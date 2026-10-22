@@ -40,6 +40,11 @@ public enum AlchemyStage {
         return name().toLowerCase(Locale.ROOT);
     }
 
+    public static AlchemyStage byId(String id) {
+        for (AlchemyStage s : values()) if (s.id().equals(id)) return s;
+        return null;
+    }
+
     public static AlchemyStage byIndex(int i) {
         return values()[Math.max(0, Math.min(values().length - 1, i))];
     }

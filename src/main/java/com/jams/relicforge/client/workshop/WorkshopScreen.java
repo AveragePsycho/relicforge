@@ -88,7 +88,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
 
     @Override
     protected void sendLeave() {
-        if (practice() || open.job() == StageOpenPacket.BREW_JOB) return;
+        if (practice()) return; // a brew at the altar too: the server hands it to the lab (rf487)
         ModNetwork.CHANNEL.sendToServer(new com.jams.relicforge.network.StageLeavePacket(open.pos(), open.stage(), open.offhand()));
     }
 

@@ -69,6 +69,10 @@ public class BrewVesselItem extends Item {
         t.putString("SealWhen", s.sealWhen);
         t.putString("SealHow", s.sealHow);
         t.putBoolean("Skipped", s.skipped);
+        if (s.open != null) t.putString("Open", s.open.id());
+        net.minecraft.nbt.ListTag retried = new net.minecraft.nbt.ListTag();
+        for (AlchemyStage st : s.retried) retried.add(net.minecraft.nbt.StringTag.valueOf(st.id()));
+        t.put("Retried", retried);
         stack.getOrCreateTag().put(KEY, t);
     }
 
@@ -101,6 +105,11 @@ public class BrewVesselItem extends Item {
         s.sealWhen = t.getString("SealWhen");
         s.sealHow = t.getString("SealHow");
         s.skipped = t.getBoolean("Skipped");
+        s.open = AlchemyStage.byId(t.getString("Open"));
+        for (Tag e : t.getList("Retried", Tag.TAG_STRING)) {
+            AlchemyStage st = AlchemyStage.byId(e.getAsString());
+            if (st != null) s.retried.add(st);
+        }
         return s;
     }
 

@@ -227,7 +227,9 @@ public final class Brewing {
         if (s.done(AlchemyStage.RESONANCE) && r.atLeast(Rarity.FABLED) && s.score(AlchemyStage.RESONANCE) < Grading.PARTIAL_FORMATION) {
             r = Rarity.values()[r.ordinal() - 1];
         }
-        if (q == Quality.PERFECT && r != Rarity.MYTHIC && s.tier.makes(r.promoted())) r = r.promoted();
+        // rf487: a brew with a stage retried by a Phoenix Cinder never rises into Fabled or Mythic (as at the forge).
+        boolean held = !s.retried.isEmpty() && r.promoted().atLeast(Rarity.FABLED);
+        if (q == Quality.PERFECT && r != Rarity.MYTHIC && s.tier.makes(r.promoted()) && !held) r = r.promoted();
         return new Outcome(q, s.tier.cap(r), score);
     }
 

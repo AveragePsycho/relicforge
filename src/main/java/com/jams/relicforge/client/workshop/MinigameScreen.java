@@ -82,8 +82,8 @@ public abstract class MinigameScreen extends Screen {
     protected abstract void sendSkip();
 
     /**
-     * The game closed before it sent a result (rf486: leaving counts, so Escape is no free second try). The forge tells
-     * the server; the alchemy lab's games don't need to.
+     * The game closed before it sent a result (rf486: leaving counts, so Escape is no free second try). The forge and
+     * (rf487) the alchemy lab tell the server.
      */
     protected void sendLeave() {
     }

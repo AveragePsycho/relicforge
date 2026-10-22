@@ -22,6 +22,7 @@ import com.jams.relicforge.core.workshop.WorkshopTier;
 import com.jams.relicforge.item.BrewVesselItem;
 import com.jams.relicforge.item.FlaskItem;
 import com.jams.relicforge.network.LabOpenPacket;
+import com.jams.relicforge.network.LabLeavePacket;
 import com.jams.relicforge.network.LabResultPacket;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.StageOpenPacket;
@@ -165,6 +166,12 @@ public final class LabService {
         }
         ItemStack stack = player.getItemInHand(hand);
         BrewState s = BrewVesselItem.read(stack);
+        // rf487: a stage left open (the game closed without a result, a logout) is settled first.
+        if (s.open != null) {
+            PENDING.remove(player.getUUID());
+            abandon(player, hand, stack, s, pos);
+            return;
+        }
         AlchemyStage next = s.next();
         if (next == null || station.stage != next) {
             tell(player, Component.translatable("message.relicforge.workshop.wrong_station",
@@ -179,6 +186,8 @@ public final class LabService {
             default -> List.of();
         };
         PENDING.put(player.getUUID(), new Pending(pos.immutable(), next, hand, player.level().getGameTime(), window));
+        s.open = next;
+        BrewVesselItem.write(stack, s);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new LabOpenPacket(pos, next, hand == InteractionHand.OFF_HAND,
                 window, s.seed, s.volatility, SteepGame.clashes(s.weights), values, s.reagents, BrewColours.of(Brewing.finish(s)),
                 s.rarity.ordinal(), aids, false));
@@ -245,6 +254,11 @@ public final class LabService {
         if (hand == null || com.jams.relicforge.workshop.WorkpieceNbt.is(player.getMainHandItem())) return false;
         ItemStack stack = player.getItemInHand(hand);
         BrewState s = BrewVesselItem.read(stack);
+        if (s.open != null) {
+            PENDING.remove(player.getUUID());
+            abandon(player, hand, stack, s, pos);
+            return true;
+        }
         if (s.next() != AlchemyStage.RESONANCE) {
             AlchemyStage next = s.next();
             tell(player, Component.translatable("message.relicforge.workshop.wrong_station",
@@ -258,6 +272,8 @@ public final class LabService {
         List<Component> aids = new ArrayList<>();
         double window = window(player, Workshop.tierAt(player.level(), pos), aids);
         PENDING.put(player.getUUID(), new Pending(pos.immutable(), AlchemyStage.RESONANCE, hand, player.level().getGameTime(), window));
+        s.open = AlchemyStage.RESONANCE;
+        BrewVesselItem.write(stack, s);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, Stage.RESONANCE,
                 hand == InteractionHand.OFF_HAND, window, s.seed, s.volatility, s.elements, List.of(), List.of(), 0,
                 StageOpenPacket.BREW_JOB, s.rarity.ordinal(), aids, List.of(), false));
@@ -282,11 +298,14 @@ public final class LabService {
         if (s.next() != AlchemyStage.RESONANCE) return true;
         // As at the forge's altar: too soon to be real is turned down, merely quick is capped (rf310).
         long took = player.level().getGameTime() - p.openedAt;
+        PENDING.remove(player.getUUID());
         if (!msg.skip() && !msg.disaster() && took < WorkshopService.ALTAR_LEAST / 4) {
+            // rf487: not a free second try either; it counts as leaving the game.
             tell(player, Component.translatable("message.relicforge.workshop.rejected"), ChatFormatting.YELLOW);
+            abandon(player, hand, stack, s, msg.pos());
             return true;
         }
-        PENDING.remove(player.getUUID());
+        s.open = null;
         if (msg.skip()) {
             skip(player, hand, stack, s, msg.pos());
             return true;
@@ -323,33 +342,90 @@ public final class LabService {
             default -> 0;
         };
         // A quarter of the honest least, so a server running slow doesn't throw away a real result.
+        PENDING.remove(player.getUUID());
         if (!msg.skip() && now - p.openedAt < least / 4) {
+            // rf487: not a free second try either; it counts as leaving the game.
             tell(player, Component.translatable("message.relicforge.workshop.rejected"), ChatFormatting.YELLOW);
+            abandon(player, hand, stack, s, msg.pos());
             return;
         }
-        PENDING.remove(player.getUUID());
+        s.open = null;
         if (msg.skip()) {
             skip(player, hand, stack, s, msg.pos());
             return;
         }
-        double score = WorkshopService.plausible(clamp(msg.score()), now - p.openedAt, least);
-        s.scores.put(msg.stage(), score);
-        switch (msg.stage()) {
-            case GRIND -> s.scorched = msg.aux() != 0;
+        record(player, hand, stack, s, msg.pos(), msg.stage(), WorkshopService.plausible(clamp(msg.score()), now - p.openedAt, least), msg.aux());
+        ServerLevel level = player.serverLevel();
+        Vec3 c = Vec3.atCenterOf(msg.pos()).add(0, 0.6, 0);
+        level.playSound(null, msg.pos(), SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.6f, 1.2f);
+        level.sendParticles(ParticleTypes.EFFECT, c.x, c.y, c.z, 10, 0.2, 0.2, 0.2, 0.02);
+    }
+
+    /** Writes a lab stage's score on the brew (the seal also finishes it); {@code aux} as {@link LabResultPacket#aux}. */
+    private static void record(ServerPlayer player, InteractionHand hand, ItemStack stack, BrewState s, BlockPos at, AlchemyStage stage,
+                               double score, int aux) {
+        s.scores.put(stage, score);
+        switch (stage) {
+            case GRIND -> s.scorched = aux != 0;
             case SEAL -> {
-                s.form = Form.values()[Math.max(0, Math.min(Form.values().length - 1, msg.aux()))];
-                finish(player, hand, s, msg.pos());
+                s.form = Form.values()[Math.max(0, Math.min(Form.values().length - 1, aux))];
+                finish(player, hand, s, at);
                 return;
             }
             default -> {
             }
         }
         BrewVesselItem.write(stack, s);
-        stageDone(player, s, msg.stage());
-        ServerLevel level = player.serverLevel();
-        Vec3 c = Vec3.atCenterOf(msg.pos()).add(0, 0.6, 0);
-        level.playSound(null, msg.pos(), SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.6f, 1.2f);
-        level.sendParticles(ParticleTypes.EFFECT, c.x, c.y, c.z, 10, 0.2, 0.2, 0.2, 0.02);
+        stageDone(player, s, stage);
+    }
+
+    // --- leaving a stage (rf487) ----------------------------------------------------------------
+
+    /** The client closed a lab stage's game without a result: settle it now (see {@link #abandon}). */
+    public static void leave(ServerPlayer player, LabLeavePacket msg) {
+        leave(player, msg.pos(), msg.stage(), msg.offhand());
+    }
+
+    /** A brew's altar game closed without a result: true if it was a brew's (handled here), false for the forge's work. */
+    public static boolean altarLeave(ServerPlayer player, com.jams.relicforge.network.StageLeavePacket msg) {
+        Pending p = PENDING.get(player.getUUID());
+        if (p == null || p.stage != AlchemyStage.RESONANCE || msg.stage() != Stage.RESONANCE || !p.pos.equals(msg.pos())) return false;
+        leave(player, msg.pos(), AlchemyStage.RESONANCE, msg.offhand());
+        return true;
+    }
+
+    private static void leave(ServerPlayer player, BlockPos pos, AlchemyStage stage, boolean offhand) {
+        Pending p = PENDING.get(player.getUUID());
+        if (p == null || !p.pos.equals(pos) || p.stage != stage) return;
+        PENDING.remove(player.getUUID());
+        InteractionHand hand = offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        ItemStack stack = player.getItemInHand(hand);
+        // Out of the hand, the brew keeps its open mark and is settled at the next station it's used on.
+        if (hand != p.hand || !BrewVesselItem.is(stack)) return;
+        BrewState s = BrewVesselItem.read(stack);
+        if (s.open != stage) return;
+        abandon(player, hand, stack, s, pos);
+    }
+
+    /**
+     * Walking away from a lab stage's game counts, as at the forge (rf487, see {@code WorkshopService.abandon}): a carried
+     * Phoenix Cinder burns and the stage can be played again (once per stage of a brew), else the stage scores nothing
+     * (a seal left botched bottles a draught) and the brew moves on.
+     */
+    static void abandon(ServerPlayer player, InteractionHand hand, ItemStack stack, BrewState s, BlockPos at) {
+        AlchemyStage stage = s.open;
+        s.open = null;
+        if (stage == null || stage != s.next()) {
+            BrewVesselItem.write(stack, s);
+            return;
+        }
+        if (!s.retried.contains(stage) && WorkshopService.burnCinder(player, at)) {
+            s.retried.add(stage);
+            BrewVesselItem.write(stack, s);
+            return;
+        }
+        WorkshopService.botched(player, at);
+        record(player, hand, stack, s, at, stage, 0, 0);
     }
 
     private static void stageDone(ServerPlayer player, BrewState s, AlchemyStage stage) {

@@ -9093,3 +9093,14 @@ feature, paid for with a rare resource. Not playtested.
   Fabled or Mythic (below Fabled it still promotes). `WorkshopTest.aRetriedWorkNeverRisesIntoFabled`.
 - **Source:** chests only, through the chest tiers' new `cinder_chance` (`ChestLoot.rollCinder`, capped at 15% however
   the server scales chest odds): dungeon 2%, treasure 5%, none in common/default chests.
+
+## rf487: leaving an alchemy lab stage counts too
+
+Jams (2026-10-22): close the lab's Escape retry the same way as rf486. Not playtested.
+- `BrewState.open`/`retried` (vessel NBT `Open`, `Retried`) as at the forge. `LabService.useStation`/`useAltar` mark the
+  stage open and settle a still-open one first; `LabScreen.sendLeave` sends `LabLeavePacket`, and a brew's altar game
+  sends the forge's `StageLeavePacket`, which `WorkshopService.leave` hands to `LabService.altarLeave`. A result
+  rejected as too fast counts as leaving.
+- `LabService.abandon`: a Phoenix Cinder burns (`WorkshopService.burnCinder`, once per stage per brew) and the stage is
+  left to replay, else it scores 0 (`WorkshopService.botched` fx; a botched seal bottles a draught).
+- `Brewing.grade`: a brew with a retried stage never promotes into Fabled or Mythic (AlchemyTest).

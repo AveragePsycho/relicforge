@@ -683,6 +683,7 @@ public final class WorkshopService {
 
     /** The client closed a stage's game without a result: settle it now (see {@link #abandon}). */
     public static void leave(ServerPlayer player, StageLeavePacket msg) {
+        if (com.jams.relicforge.alchemy.LabService.altarLeave(player, msg)) return;
         Pending p = PENDING.get(player.getUUID());
         if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
         PENDING.remove(player.getUUID());
@@ -708,24 +709,40 @@ public final class WorkshopService {
             WorkpieceNbt.write(stack, w);
             return;
         }
-        ServerLevel level = player.serverLevel();
-        Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
-        if (!w.retried.contains(stage) && take(player.getInventory(), s -> s.is(ModItems.PHOENIX_CINDER.get()), 1)) {
+        if (!w.retried.contains(stage) && burnCinder(player, at)) {
             w.retried.add(stage);
             WorkpieceNbt.write(stack, w);
-            level.playSound(null, at, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.9f, 0.6f);
-            level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8f, 0.7f);
-            level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 24, 0.2, 0.35, 0.2, 0.06);
-            level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 6, 0.15, 0.1, 0.15, 0);
             return;
         }
-        level.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.4f, 0.5f);
-        level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 0.8f);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.25, 0.2, 0.25, 0.01);
+        botched(player, at);
         StageResultPacket botched = new StageResultPacket(at, stage, hand == InteractionHand.OFF_HAND, false, false, 0, 0, "",
                 List.of(), List.of(), Medium.WATER.ordinal(), List.of(), List.of());
         QuenchGame quench = stage == Stage.QUENCH ? QuenchGame.replay(Medium.WATER, heat, window, List.of()) : null;
         record(player, hand, stack, w, botched, 0, quench, heat, window);
+    }
+
+    /**
+     * Takes one Phoenix Cinder from the inventory and lets it flare at the station (the forge's and the lab's, rf486).
+     * False, with nothing taken, when the player carries none.
+     */
+    public static boolean burnCinder(ServerPlayer player, BlockPos at) {
+        if (!take(player.getInventory(), s -> s.is(ModItems.PHOENIX_CINDER.get()), 1)) return false;
+        ServerLevel level = player.serverLevel();
+        Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
+        level.playSound(null, at, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.9f, 0.6f);
+        level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8f, 0.7f);
+        level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 24, 0.2, 0.35, 0.2, 0.06);
+        level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 6, 0.15, 0.1, 0.15, 0);
+        return true;
+    }
+
+    /** A stage left with no cinder to spare: smoke and a dull thunk at the station (rf486). */
+    public static void botched(ServerPlayer player, BlockPos at) {
+        ServerLevel level = player.serverLevel();
+        Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
+        level.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.4f, 0.5f);
+        level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 0.8f);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.25, 0.2, 0.25, 0.01);
     }
 
     /** Least honest time for the anvil's eight strikes, in ticks (a fast smith manages about ten a strike). */
