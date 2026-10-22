@@ -9179,3 +9179,11 @@ Jams (2026-10-22, design doc "Artifact alloying design", answers 1A-12A with 9A 
   `/relicforge guide unlock` writes them too. Long chapters now draw narrower page dots (`GuideView.dotWidth`).
 - **Vellum (11B):** optional `alloy:0`/`alloy:1` and `units:*` lines write an exact alloy (`ArtifactWriting`).
 - **Only forged (10A):** loot and drops never make alloys. Tests: `AlloyTest`.
+
+## rf491: the Formal Complaint files itself
+
+Jams (2026-10-22): the complaint should be used automatically when the fight starts if it's in the player's inventory,
+not used on the Head beforehand. `DepartmentHead.mobInteract` is gone; on a Head's first blow `BossFight.take` calls
+`DepartmentHead.fileComplaint`, which takes one form from whoever struck first, else from anyone else fighting in its
+room (creative players never pay), files the writ and plays the red stage-line ring. One per fight; the rest stay in
+the inventory for the next. Tooltip updated. Not playtested.

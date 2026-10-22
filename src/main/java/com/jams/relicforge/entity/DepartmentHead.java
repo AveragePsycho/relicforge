@@ -776,25 +776,30 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);
     }
 
-    /** rf485 (D7A): a Formal Complaint filed on it before the fight: harder, and it pays more. */
-    @Override
-    protected net.minecraft.world.InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
-        ItemStack held = player.getItemInHand(hand);
-        if (!held.is(ModItems.FORMAL_COMPLAINT.get())) return super.mobInteract(player, hand);
-        if (!(level() instanceof ServerLevel sl)) return net.minecraft.world.InteractionResult.SUCCESS;
-        if (!fight().file()) {
-            // Already filed, or it's already begun: the form is waved off.
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.VILLAGER_NO, SoundSource.HOSTILE, 1.0f, 0.5f);
-            return net.minecraft.world.InteractionResult.FAIL;
+    /**
+     * rf485 (D7A): a Formal Complaint filed on it makes the fight harder, and it pays more. rf491 (Jams): it files itself
+     * as the fight starts, from the inventory of whoever struck first, else of anyone else fighting it in its room; one
+     * form is used up. Called by the shared fight reader on the first blow, before the blow is read.
+     */
+    public void fileComplaint(ServerLevel sl, DamageSource first) {
+        List<ServerPlayer> who = new ArrayList<>();
+        if (first.getEntity() instanceof ServerPlayer p) who.add(p);
+        for (ServerPlayer p : sl.players()) if (!who.contains(p) && p.isAlive() && !p.isSpectator() && inRoom(p, 2)) who.add(p);
+        for (ServerPlayer p : who) {
+            if (p.isCreative()) continue;
+            var inv = p.getInventory();
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                ItemStack stack = inv.getItem(i);
+                if (!stack.is(ModItems.FORMAL_COMPLAINT.get()) || !fight().file()) continue;
+                stack.shrink(1);
+                // The stakes go up: its stage-line ring snaps shut in the complaint's red, a page turning in the flash.
+                com.jams.relicforge.cast.Visuals.tinted(sl, 0xDB1F1A, com.jams.relicforge.core.visual.PowerCue.FIGHT_LINE,
+                        position().add(0, getBbHeight() * 0.5, 0), position(), getBbWidth(), 0);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.6f, 0.6f);
+                voice("hurt", 2.2f);
+                return;
+            }
         }
-        if (!player.getAbilities().instabuild) held.shrink(1);
-        // The stakes go up: its stage-line ring snaps shut in the complaint's red, the form burning off in the flash.
-        com.jams.relicforge.cast.Visuals.tinted(sl, 0xDB1F1A, com.jams.relicforge.core.visual.PowerCue.FIGHT_LINE,
-                position().add(0, getBbHeight() * 0.5, 0), position(), getBbWidth(), 0);
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.6f, 0.6f);
-        voice("hurt", 2.2f);
-        if (getTarget() == null) setTarget(player);
-        return net.minecraft.world.InteractionResult.CONSUME;
     }
 
     /** Taken away without dying (Peaceful, a command): its lair waits for the next one rather than holding still. */

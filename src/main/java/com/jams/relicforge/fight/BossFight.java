@@ -121,6 +121,8 @@ public final class BossFight {
     /** A blow on its way in (LivingHurtEvent): its hardening and plating take their share, each with its cue. */
     float take(ServerLevel sl, DamageSource source, float amount) {
         if (amount <= 0) return amount;
+        // rf491: a Department Head's fight starting files any Formal Complaint its fighters carry.
+        if (!read.started() && boss instanceof com.jams.relicforge.entity.DepartmentHead h) h.fileComplaint(sl, source);
         String element = element(source);
         FightRead.Blow b = read.take(sl.getGameTime(), element, amount, boss.getMaxHealth());
         Vec3 from = source.getSourcePosition() != null ? source.getSourcePosition()
