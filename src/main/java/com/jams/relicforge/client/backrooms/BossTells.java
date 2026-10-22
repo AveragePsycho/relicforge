@@ -217,7 +217,7 @@ public final class BossTells {
         float pt = event.getPartialTick();
         long tick = level.getGameTime();
         float now = tick + pt;
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         RenderType type = RelicRenderTypes.additive(RelicRenderTypes.WHITE);
         Pen pen = new Pen(event.getPoseStack().last().pose(), buffers.getBuffer(type), event.getCamera());
         Iterator<Tell> it = ACTIVE.values().iterator();

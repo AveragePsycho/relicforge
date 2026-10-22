@@ -54,7 +54,7 @@ public final class ClientWriting {
         SHOWING.removeIf(w -> time > w.start() + Echo.SHOWN + 2);
         PoseStack pose = event.getPoseStack();
         Vec3 cam = event.getCamera().getPosition();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         Font font = mc.font;
         for (BlightWritingPacket w : SHOWING) {
             double t = time - w.start(), shown = Echo.shown(t);

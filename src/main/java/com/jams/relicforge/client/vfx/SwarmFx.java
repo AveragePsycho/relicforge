@@ -348,7 +348,7 @@ public final class SwarmFx {
         Camera camera = event.getCamera();
         Vec3 cam = camera.getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         float time = level.getGameTime() + pt;
 
         // Bodies and wings: lit by the world, like any creature.

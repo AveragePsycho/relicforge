@@ -121,7 +121,7 @@ public final class Scorch {
         Camera camera = event.getCamera();
         Vec3 cam = camera.getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer soot = buffers.getBuffer(RelicRenderTypes.GLASSY);
         for (Mark m : MARKS) m.soot(soot, pose, cam, now);
         buffers.endBatch(RelicRenderTypes.GLASSY);

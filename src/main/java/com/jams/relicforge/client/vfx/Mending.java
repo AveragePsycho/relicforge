@@ -107,7 +107,7 @@ public final class Mending {
         float now = level.getGameTime() + pt;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         boolean self = mc.options.getCameraType().isFirstPerson();
         for (int pass = 0; pass < 2; pass++) {
             boolean glass = pass == 1;

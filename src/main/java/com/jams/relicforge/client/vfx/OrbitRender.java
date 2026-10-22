@@ -388,7 +388,7 @@ public final class OrbitRender {
         double now = tick + partial;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack stack = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         Set<RenderType> used = new HashSet<>();
         for (Ring r : RINGS.values()) {
             Entity e = level.getEntity(r.entity);

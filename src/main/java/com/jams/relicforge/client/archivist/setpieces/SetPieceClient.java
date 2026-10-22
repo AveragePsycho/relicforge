@@ -93,7 +93,7 @@ public final class SetPieceClient {
         if (mc.level == null) return;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         float partial = event.getPartialTick();
         if (fx) FingerFx.draw(pose, buffers.getBuffer(RenderType.lightning()), cam);
         for (Player p : mc.level.players()) {

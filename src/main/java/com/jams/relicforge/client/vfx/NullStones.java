@@ -185,7 +185,7 @@ public final class NullStones {
         float pt = event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
         TextureAtlasSprite side = mc.getBlockRenderer().getBlockModelShaper().getParticleIcon(Blocks.BASALT.defaultBlockState());
         TextureAtlasSprite top = mc.getBlockRenderer().getBlockModelShaper().getParticleIcon(Blocks.POLISHED_BASALT.defaultBlockState());

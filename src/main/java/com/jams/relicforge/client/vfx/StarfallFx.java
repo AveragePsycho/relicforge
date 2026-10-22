@@ -206,7 +206,7 @@ public final class StarfallFx {
         float now = mc.level.getGameTime() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack stack = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         for (Meteor m : METEORS) {
             Vec3 p = m.at(now);
             float spin = (now - m.born) * 0.35f;

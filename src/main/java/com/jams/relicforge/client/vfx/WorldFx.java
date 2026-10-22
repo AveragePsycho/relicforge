@@ -156,7 +156,7 @@ public final class WorldFx {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         float now = mc.level.getGameTime() + event.getPartialTick();
-        Draw d = new Draw(event.getPoseStack(), mc.renderBuffers().bufferSource(), event.getCamera(), now);
+        Draw d = new Draw(event.getPoseStack(), com.jams.relicforge.client.ShaderPacks.levelBuffers(), event.getCamera(), now);
         Iterator<Shape> it = ACTIVE.iterator();
         while (it.hasNext()) {
             Shape s = it.next();

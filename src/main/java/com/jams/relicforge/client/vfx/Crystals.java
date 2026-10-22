@@ -118,7 +118,7 @@ public final class Crystals {
         float now = mc.level.getGameTime() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer vc = buffers.getBuffer(RelicRenderTypes.GLASSY);
         for (Cluster c : ACTIVE) c.render(mc.level, vc, pose, cam, now);
         buffers.endBatch(RelicRenderTypes.GLASSY);

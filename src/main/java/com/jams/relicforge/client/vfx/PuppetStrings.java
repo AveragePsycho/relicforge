@@ -75,7 +75,7 @@ public final class PuppetStrings {
         float partial = event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer buf = buffers.getBuffer(RenderType.lightning());
         Matrix4f m = pose.last().pose();
         boolean drew = false;

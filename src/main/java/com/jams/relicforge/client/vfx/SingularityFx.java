@@ -207,7 +207,7 @@ public final class SingularityFx {
         float now = mc.level.getGameTime() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack stack = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer vc = buffers.getBuffer(RelicRenderTypes.GLASSY);
         for (Hole h : HOLES) {
             if (h.closed) continue;

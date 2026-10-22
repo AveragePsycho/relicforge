@@ -153,7 +153,7 @@ public final class Vines {
         double now = level.getGameTime() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack stack = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         RenderType type = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
         VertexConsumer vc = buffers.getBuffer(type);
         var atlas = mc.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);

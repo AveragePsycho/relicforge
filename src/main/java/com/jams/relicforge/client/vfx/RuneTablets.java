@@ -107,7 +107,7 @@ public final class RuneTablets {
         float now = level.getGameTime() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         TextureAtlasSprite face = mc.getBlockRenderer().getBlockModelShaper().getParticleIcon(STONE);
         VertexConsumer vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
         for (Field f : FIELDS) f.stone(vc, pose, cam, face, level, now);

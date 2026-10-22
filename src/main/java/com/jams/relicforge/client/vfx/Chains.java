@@ -460,7 +460,7 @@ public final class Chains {
         float pt = event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose last = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
         TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getParticleIcon(Blocks.CHAIN.defaultBlockState());
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();

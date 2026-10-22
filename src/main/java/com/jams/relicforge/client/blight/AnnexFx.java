@@ -303,7 +303,7 @@ public final class AnnexFx {
         double now = mc.level.getGameTime() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         Double at = purgeAt(now), edge = edge(now);
         if (edge != null) {
             // The Cataclysm first, so the fog in front of it shrouds it.

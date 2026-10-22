@@ -102,7 +102,7 @@ public final class BoneSpurs {
         float now = mc.level.getGameTime() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         // The rot stains first, then the bone.
         VertexConsumer stain = buffers.getBuffer(RelicRenderTypes.GLASSY);
         for (Field f : FIELDS) f.stains(stain, pose, cam, now);

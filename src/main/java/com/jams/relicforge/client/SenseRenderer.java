@@ -113,8 +113,18 @@ public final class SenseRenderer {
         return 0xE05BFF;
     }
 
+    private static final org.joml.Matrix4f view = new org.joml.Matrix4f();
+    private static final org.joml.Matrix3f viewNormal = new org.joml.Matrix3f();
+    private static boolean haveView;
+
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !ShaderPacks.inShadowPass()) {
+            view.set(event.getPoseStack().last().pose());
+            viewNormal.set(event.getPoseStack().last().normal());
+            haveView = true;
+            return;
+        }
         // After the whole level, Fabulous graphics' layer merge included: drawn earlier, the lines land in
         // the translucent layer and that merge puts them back behind the walls.
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
@@ -133,9 +143,16 @@ public final class SenseRenderer {
         // The view is built from the camera here rather than taken from the event: at AFTER_LEVEL the
         // event's pose stack no longer carries the camera's rotation, which left the outlines turning
         // with the screen instead of sitting on what they mark.
+        // rf483: the view is the one AFTER_PARTICLES saw this frame, so under a shader pack (which moves view bobbing
+        // into that pose stack) the outlines bob with the world instead of holding still while it sways.
         PoseStack pose = new PoseStack();
-        pose.mulPose(Axis.XP.rotationDegrees(event.getCamera().getXRot()));
-        pose.mulPose(Axis.YP.rotationDegrees(event.getCamera().getYRot() + 180.0f));
+        if (haveView) {
+            pose.last().pose().set(view);
+            pose.last().normal().set(viewNormal);
+        } else {
+            pose.mulPose(Axis.XP.rotationDegrees(event.getCamera().getXRot()));
+            pose.mulPose(Axis.YP.rotationDegrees(event.getCamera().getYRot() + 180.0f));
+        }
         MultiBufferSource.BufferSource buffers = BUFFERS;
         VertexConsumer lines = buffers.getBuffer(RelicRenderTypes.SEE_THROUGH_LINES);
 

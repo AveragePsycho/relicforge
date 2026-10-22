@@ -110,7 +110,7 @@ public final class DropBeams {
         Minecraft mc = Minecraft.getInstance();
         float pt = event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         RenderType type = RelicRenderTypes.additive(RelicRenderTypes.WHITE);
         VertexConsumer vc = buffers.getBuffer(type);
         Matrix4f m = event.getPoseStack().last().pose();

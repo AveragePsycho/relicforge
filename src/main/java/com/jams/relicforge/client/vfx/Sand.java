@@ -83,7 +83,7 @@ public final class Sand {
         double time = level.getGameTime() + pt;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack stack = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         BlockRenderDispatcher blocks = mc.getBlockRenderer();
         java.util.Set<RenderType> used = new java.util.HashSet<>();
         java.util.List<double[]> sheens = new java.util.ArrayList<>();

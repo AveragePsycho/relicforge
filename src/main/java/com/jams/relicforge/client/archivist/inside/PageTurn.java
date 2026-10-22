@@ -45,7 +45,7 @@ public final class PageTurn {
         Vec3 cam = event.getCamera().getPosition();
         double x = front + Math.round((cam.x - front) / Bands.TWO_LEN) * (double) Bands.TWO_LEN;
         if (Math.abs(x - cam.x) > 320) return;
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         RenderType type = RelicRenderTypes.FOG_WALL;
         VertexConsumer vc = buffers.getBuffer(type);
         Matrix4f pose = event.getPoseStack().last().pose();

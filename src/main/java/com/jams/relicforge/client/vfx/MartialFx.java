@@ -650,7 +650,7 @@ public final class MartialFx {
         float now = mc.level.getGameTime() + partial;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack ps = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         WorldFx.Draw d = new WorldFx.Draw(ps, buffers, event.getCamera(), now);
 
         for (Throw t : THROWN.values()) {

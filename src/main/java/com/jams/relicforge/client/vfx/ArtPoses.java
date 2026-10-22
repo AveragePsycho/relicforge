@@ -299,7 +299,7 @@ public final class ArtPoses {
         if (mc.level == null) return;
         float partial = event.getPartialTick();
         float now = now(partial);
-        WorldFx.Draw d = new WorldFx.Draw(event.getPoseStack(), mc.renderBuffers().bufferSource(), event.getCamera(), now);
+        WorldFx.Draw d = new WorldFx.Draw(event.getPoseStack(), com.jams.relicforge.client.ShaderPacks.levelBuffers(), event.getCamera(), now);
         boolean drew = false;
         for (Map.Entry<Integer, Playing> en : PLAYING.entrySet()) {
             Playing p = en.getValue();

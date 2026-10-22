@@ -250,7 +250,7 @@ public final class Liquids {
         float now = level.getGameTime() + pt;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer vc = buffers.getBuffer(RelicRenderTypes.GLASSY);
         for (Mark m : MARKS) m.render(level, vc, pose, cam, now);
         for (Drop d : DROPS) {

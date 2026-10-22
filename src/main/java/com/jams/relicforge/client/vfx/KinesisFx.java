@@ -229,7 +229,7 @@ public final class KinesisFx {
         float now = level.getGameTime() + pt;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack stack = event.getPoseStack();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         Blocks3D blocks = new Blocks3D(mc.getBlockRenderer(), level, stack, buffers, cam);
 
         // Solids: real block models.

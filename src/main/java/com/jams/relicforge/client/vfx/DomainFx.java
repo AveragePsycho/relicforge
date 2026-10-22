@@ -257,7 +257,7 @@ public final class DomainFx {
         float now = level.getGameTime() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose pose = event.getPoseStack().last();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         for (int pass = 0; pass < 2; pass++) {
             boolean glass = pass == 1;
             VertexConsumer vc = buffers.getBuffer(glass ? RelicRenderTypes.GLASSY : Sheets.cutoutBlockSheet());

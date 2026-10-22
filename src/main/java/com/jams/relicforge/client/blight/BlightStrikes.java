@@ -308,7 +308,7 @@ public final class BlightStrikes {
         if (level == null) return;
         float pt = event.getPartialTick();
         float now = level.getGameTime() + pt;
-        Pen pen = new Pen(event.getPoseStack(), mc.renderBuffers().bufferSource(), event.getCamera().getPosition(), level);
+        Pen pen = new Pen(event.getPoseStack(), com.jams.relicforge.client.ShaderPacks.levelBuffers(), event.getCamera().getPosition(), level);
         Iterator<Strike> it = ACTIVE.iterator();
         while (it.hasNext()) {
             Strike s = it.next();

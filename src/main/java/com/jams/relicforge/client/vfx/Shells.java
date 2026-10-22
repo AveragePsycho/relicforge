@@ -162,7 +162,7 @@ public final class Shells {
         PoseStack.Pose pose = event.getPoseStack().last();
         Entity self = mc.getCameraEntity();
         boolean firstPerson = mc.options.getCameraType().isFirstPerson();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         for (int pass = 0; pass < 2; pass++) {
             boolean glass = pass == 1;
             VertexConsumer vc = buffers.getBuffer(glass ? RelicRenderTypes.GLASSY : Sheets.cutoutBlockSheet());

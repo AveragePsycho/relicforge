@@ -1,9 +1,15 @@
 package com.jams.relicforge.client;
 
+import com.jams.relicforge.RelicForge;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -13,6 +19,7 @@ import java.lang.reflect.Method;
  * neither is needed to build or run. A pack draws the world its own way: screen passes go wrong under it, and the
  * sky's flat-coloured geometry is replaced by the pack's own sky (see {@code indoorSkyUnderShaders}).
  */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class ShaderPacks {
     private ShaderPacks() {}
 
@@ -70,6 +77,18 @@ public final class ShaderPacks {
         if (!inUse()) return Minecraft.getInstance().renderBuffers().bufferSource();
         if (ownBuffers == null) ownBuffers = MultiBufferSource.immediate(new BufferBuilder(1 << 16));
         return ownBuffers;
+    }
+
+    /**
+     * Draws whatever a level-stage renderer left in our own buffers before the stage is over (rf483): a renderer that
+     * only ends some of its types, or none, would otherwise carry them into the next frame, the very lag
+     * {@link #levelBuffers()} is there to stop. Under a pack Oculus also moves view bobbing out of the projection and
+     * into the stage's pose stack, so geometry drawn a frame late doesn't just trail the camera, it bobs out of step
+     * with the ground it sits on.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void flushStage(RenderLevelStageEvent event) {
+        if (ownBuffers != null) ownBuffers.endBatch();
     }
 
     private static void look() {

@@ -46,7 +46,7 @@ public final class GazeColumn {
         double run = f * InsideRules.GAZE_RUN;
         float open = (float) Math.min(1, Math.min(run / 20, (InsideRules.GAZE_RUN - run) / 20));
         Vec3 cam = event.getCamera().getPosition();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         RenderType type = RelicRenderTypes.FOG_WALL;
         VertexConsumer vc = buffers.getBuffer(type);
         Matrix4f pose = event.getPoseStack().last().pose();
