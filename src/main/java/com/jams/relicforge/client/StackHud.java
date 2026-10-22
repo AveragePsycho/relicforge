@@ -238,7 +238,8 @@ public final class StackHud {
     static void cell(GuiGraphics g, Font font, int x, int y, ClientStacks.Row row, long now, float pt, long ms) {
         StackEntry e = row.entry;
         boolean pulse = e.ready() && ((ms - row.readySince) / 250) % 2 == 0;
-        StackCellArt.draw(g::fill, x, y, e, row.timeLeft(now, pt), pulse);
+        // rf497: one batch, not a flush per pixel (an unmanaged GuiGraphics.fill draws at once; a cell is ~40 of them).
+        g.drawManaged(() -> StackCellArt.draw(g::fill, x, y, e, row.timeLeft(now, pt), pulse));
         if (e.stacked()) {
             String count = Integer.toString(e.stacks());
             g.drawString(font, count, StackCellArt.countX(x) - font.width(count), y + StackCellArt.COUNT_Y,

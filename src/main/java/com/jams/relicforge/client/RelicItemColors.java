@@ -77,8 +77,8 @@ public final class RelicItemColors {
         // The brew in progress (rf113): the brew showing under the lid, in its colour so far.
         event.register((stack, tint) -> tint != 0 ? -1 : com.jams.relicforge.item.BrewVesselItem.colour(stack),
                 com.jams.relicforge.registry.ModItems.BREW_VESSEL.get());
-        event.register((stack, tintIndex) -> tintIndex != 0 ? -1
-                        : RelicNbt.fromStack(stack).map(RelicItemColors::colorOf).orElse(0xFFFFFF),
+        event.register(TintCache.of(1, (stack, tintIndex) -> tintIndex != 0 ? -1
+                        : RelicNbt.fromStack(stack).map(RelicItemColors::colorOf).orElse(0xFFFFFF)),
                 ModItems.RELIC.get());
         // Shards glow in their rank's colour.
         event.register((stack, tintIndex) -> tintIndex != 0 ? -1
@@ -115,7 +115,7 @@ public final class RelicItemColors {
         }, com.jams.relicforge.registry.ModBlocks.workshop().stream().map(b -> (net.minecraft.world.level.ItemLike) b)
                 .toArray(net.minecraft.world.level.ItemLike[]::new));
         // Artifacts: layer 0 in the material's colour, layer 1 (the accent) in the rank's.
-        event.register(com.jams.relicforge.artifact.ArtifactColors::tint,
+        event.register(TintCache.of(3, com.jams.relicforge.artifact.ArtifactColors::tint),
                 ModItems.ARTIFACTS.values().stream().map(r -> (net.minecraft.world.level.ItemLike) r.get())
                         .toArray(net.minecraft.world.level.ItemLike[]::new));
     }

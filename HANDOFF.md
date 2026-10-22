@@ -9302,3 +9302,18 @@ or switch off the effect with its sound. Not playtested.
   boon's held effects and rules run inside `Muffle`, and every VfxPacket sent with that relic's seed goes out muted
   (`Muffle.silentSeed`, over every watched core), so impacts and cues ticks later stay quiet too. Its local boon
   visuals (dash, double jump) are muffled on the client. Cast relics can't be set silent.
+
+## rf497: Backrooms lobby frame lag (client Spark profile)
+
+Jams (2026-10-22) sent a client Spark profile with frame lag in the Backrooms lobby. Report:
+`/mnt/project-files/performance/spark-2026-10-22-client.md`. Not playtested.
+- Cause: a woken flickering panel flickered forever, in every loaded chunk, and every cut-out played its fizz on the
+  client (render thread waits on the sound thread for a channel), plus a relight and chunk rebuild. Up to 18% of the
+  frame on the fizz alone, growing each minute in the lobby.
+- `FluorescentPanelBlock`: a panel only cuts out with a player within `FLICKER_RANGE` (32); with nobody near it
+  settles lit and sleeps until a random tick finds someone near.
+- `client/backrooms/PanelFizz`: the fizz plays only within 16 blocks of the camera, at most 2 a tick.
+- `StackHud` cells and `CoreHudOverlay` bars draw inside `GuiGraphics.drawManaged` (an unmanaged `fill` is its own
+  draw call; the glyphs are a fill per pixel). New HUD pixel art should do the same.
+- `client/TintCache`: relic and artifact item colours remembered per stack tag (weak identity keys). Only for tints
+  that depend on the tag alone (not the workpiece's heat).

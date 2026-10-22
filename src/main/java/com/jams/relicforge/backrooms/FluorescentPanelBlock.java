@@ -19,6 +19,11 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
  * A fluorescent panel, set in a ceiling, a floor or a wall and facing out of it. Lit, dead, or
  * flickering: once a random tick wakes a flickering one, it keeps cutting out for a few ticks every
  * so often, sometimes twice in a row, with a faint electric fizz (heard client-side, rf318).
+ *
+ * <p>rf497: only near a player. Every cut is a light update and a chunk rebuild on every client, and a woken panel used
+ * to flicker for good, so a lobby walked for a few minutes had hundreds of far-off panels relighting at once (Jams's
+ * client Spark profile, 2026-10-22). A panel with nobody within {@link #FLICKER_RANGE} settles lit until a random
+ * tick finds someone near again.
  */
 public class FluorescentPanelBlock extends Block implements net.minecraft.world.level.block.SimpleWaterloggedBlock {
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty WATERLOGGED =
@@ -28,6 +33,8 @@ public class FluorescentPanelBlock extends Block implements net.minecraft.world.
     public static final BooleanProperty FLICKERS = BooleanProperty.create("flickers");
     /** The wallpaper on a wall panel's back (ceiling panels ignore it). */
     public static final net.minecraft.world.level.block.state.properties.IntegerProperty PATTERN = WallpaperBlock.PATTERN;
+    /** rf497: how near a player has to be for a flickering panel to flicker (blocks). */
+    static final double FLICKER_RANGE = 32;
 
     public FluorescentPanelBlock(Properties properties) {
         this(properties, 15);
@@ -68,7 +75,11 @@ public class FluorescentPanelBlock extends Block implements net.minecraft.world.
     @Override
     @SuppressWarnings("deprecation")
     public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (state.getValue(LIT)) cut(state, level, pos, random);
+        if (state.getValue(LIT) && watched(level, pos)) cut(state, level, pos, random);
+    }
+
+    private static boolean watched(ServerLevel level, BlockPos pos) {
+        return level.hasNearbyAlivePlayer(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, FLICKER_RANGE);
     }
 
     @Override
@@ -80,9 +91,10 @@ public class FluorescentPanelBlock extends Block implements net.minecraft.world.
             return;
         }
         if (state.getValue(LIT)) {
-            cut(state, level, pos, random);
+            if (watched(level, pos)) cut(state, level, pos, random);
         } else {
             level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_CLIENTS);
+            if (!watched(level, pos)) return; // rf497: nobody near, it settles lit
             // Half the time it stutters again straight away; otherwise it holds a while, then cuts out again.
             level.scheduleTick(pos, this, random.nextBoolean() ? 1 + random.nextInt(5) : 20 + random.nextInt(280));
         }
@@ -111,8 +123,8 @@ public class FluorescentPanelBlock extends Block implements net.minecraft.world.
     public void onBlockStateChange(LevelReader reader, BlockPos pos, BlockState oldState, BlockState newState) {
         if (!(reader instanceof Level level) || !level.isClientSide) return;
         if (oldState.getBlock() != this || !oldState.getValue(LIT) || newState.getValue(LIT) || !newState.getValue(FLICKERS)) return;
-        level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.REDSTONE_TORCH_BURNOUT,
-                SoundSource.BLOCKS, 0.12f, 1.8f + level.getRandom().nextFloat() * 0.2f, false);
+        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> com.jams.relicforge.client.backrooms.PanelFizz.play(level, pos));
     }
 
     @Override

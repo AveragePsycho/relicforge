@@ -108,8 +108,11 @@ public final class CoreHudOverlay {
 
         int bx = x + SLOT + 2;
         long pulse = now / 250;
-        bar(g, mc.font, bx, y, l.barWidth, 0, ClientCoreState.mana, maxMana, MANA_TOP, MANA_BOTTOM, MANA_TRAIL, MANA_EDGE, pulse);
-        bar(g, mc.font, bx, y + BAR_H, l.barWidth, 1, ClientCoreState.stamina, maxStamina, STAM_TOP, STAM_BOTTOM, STAM_TRAIL, STAM_EDGE, pulse);
+        // rf497: batched, as each unmanaged fill is its own draw call and the glyphs are drawn a pixel at a time.
+        g.drawManaged(() -> {
+            bar(g, mc.font, bx, y, l.barWidth, 0, ClientCoreState.mana, maxMana, MANA_TOP, MANA_BOTTOM, MANA_TRAIL, MANA_EDGE, pulse);
+            bar(g, mc.font, bx, y + BAR_H, l.barWidth, 1, ClientCoreState.stamina, maxStamina, STAM_TOP, STAM_BOTTOM, STAM_TRAIL, STAM_EDGE, pulse);
+        });
         for (int i = 0; i < 2; i++) { // rf442: the bar a press couldn't pay for flashes red
             float f = com.jams.relicforge.client.juice.JuiceClient.barRefused(i, now);
             if (f > 0) g.fill(bx + GLYPH, y + i * BAR_H, bx + GLYPH + l.barWidth, y + (i + 1) * BAR_H, ((int) (f * 170) << 24) | 0xE02020);
