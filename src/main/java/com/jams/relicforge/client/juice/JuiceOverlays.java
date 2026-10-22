@@ -29,6 +29,7 @@ public final class JuiceOverlays {
     public static void register(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "juice_hit_mark", JuiceOverlays::hitMark);
         event.registerAbove(VanillaGuiOverlay.TITLE_TEXT.id(), "juice_banner", JuiceOverlays::banner);
+        event.registerAbove(VanillaGuiOverlay.TITLE_TEXT.id(), "satchel_reveal", SatchelReveal::render); // rf481
     }
 
     // --- the hit mark -----------------------------------------------------------------------------------------------

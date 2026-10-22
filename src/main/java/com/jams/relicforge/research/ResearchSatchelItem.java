@@ -8,7 +8,9 @@ import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.research.Grade;
 import com.jams.relicforge.core.research.ResearchBag;
+import com.jams.relicforge.core.research.RevealRules;
 import com.jams.relicforge.item.RelicNbt;
+import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.item.RelicShardItem;
 import com.jams.relicforge.loot.ChunkRelicBudget;
 import com.jams.relicforge.registry.ModItems;
@@ -30,11 +32,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -85,14 +89,38 @@ public class ResearchSatchelItem extends Item {
         return out;
     }
 
+    // rf481: the seal is pulled at (hold use) before it gives, longer the better the grade, rustling higher as it goes.
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (!(player instanceof ServerPlayer p)) return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        player.startUsingItem(hand);
+        return InteractionResultHolder.consume(player.getItemInHand(hand));
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack) {
+        return RevealRules.openTicks(grade(stack));
+    }
+
+    @Override
+    public UseAnim getUseAnimation(ItemStack stack) {
+        return UseAnim.NONE; // client.juice.SatchelReveal shakes it in the hand instead
+    }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity who, ItemStack stack, int left) {
+        if (!(who instanceof ServerPlayer p)) return;
+        int total = getUseDuration(stack), held = total - left;
+        if (held % RevealRules.RUSTLE_EVERY == 0) Juice.sound(p, "satchel_rustle", RevealRules.rustlePitch(held / (double) total), 0.55f);
+    }
+
+    @Override
+    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity who) {
+        if (!(who instanceof ServerPlayer p)) return stack;
         open(p, stack);
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/satchel");
         stack.shrink(1);
-        return InteractionResultHolder.consume(stack);
+        return stack;
     }
 
     /** Gives what the satchel holds. */
@@ -135,6 +163,7 @@ public class ResearchSatchelItem extends Item {
         }
         out.add(ResearchSlipItem.create(g));
         spend(p, t, bag);
+        Juice.reveal(p, g.ordinal(), out); // before giving: giving can merge the stacks away
         for (ItemStack x : out) Research.give(p, x);
         // The flourish: papers fan out, the seal breaks.
         ServerLevel level = p.serverLevel();
@@ -142,9 +171,9 @@ public class ResearchSatchelItem extends Item {
                 10 + 4 * g.ordinal(), 0.25, 0.15, 0.25, 0.12);
         level.sendParticles(ParticleTypes.ENCHANT, p.getX(), p.getEyeY(), p.getZ(), 20 + 10 * g.ordinal(), 0.4, 0.4, 0.4, 0.6);
         if (g.atLeast(Grade.DISCOVERY)) level.sendParticles(ParticleTypes.WAX_ON, p.getX(), p.getEyeY() - 0.2, p.getZ(), 12, 0.3, 0.2, 0.3, 0.05);
-        level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.8f);
-        level.playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.8f, 1.2f);
-        if (g.atLeast(Grade.BREAKTHROUGH)) level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 0.7f);
+        // Onlookers hear the leather give; the opener hears the seal and the cards (client.juice.SatchelReveal).
+        level.playSound(p, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.8f);
+        level.playSound(p, p.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.8f, 1.2f);
     }
 
     /** Each relic and shard spends the chunk budget where the deed happened (or where it's opened, for owed bags). */

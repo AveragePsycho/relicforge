@@ -205,6 +205,34 @@ def shatter(rng):
     return crack + shards
 
 
+# --- research satchels (rf481) ---------------------------------------------------------------------------------------
+
+def satchel_rustle(rng):
+    """The satchel pulled at: a dry crinkle of leather and paper (pitched up by the server as the seal gives)."""
+    t = t_of(0.16)
+    crinkle = np.zeros_like(t)
+    for s in sorted(rng.uniform(0.0, 0.09, 6)):
+        crinkle += noise(t, rng, 1800, 7000, 0.001, 0.008, start=s) * rng.uniform(0.4, 0.9)
+    return band(crinkle + noise(t, rng, 300, 1400, 0.01, 0.05) * 0.5, 200, 9000)
+
+
+def seal_break(rng):
+    """The seal breaking: a wax snap, a flap of leather and a rush of loose pages."""
+    t = t_of(0.8)
+    snap = noise(t, rng, 1500, 6000, 0.0004, 0.012) * 1.6 + sweep(t, 900, 300, 0.02) * 0.6
+    flap = band(thwack(t, rng, 140, 300, 1800, 0.05, 0.03, start=0.03), 80, 3000) * 0.8
+    pages = noise(t, rng, 2000, 9000, 0.06, 0.18, start=0.06) * 0.5
+    return snap + flap + pages
+
+
+def card_deal(rng):
+    """A card flicked down: a paper snick and a soft woody tap (pitched up by the client card by card)."""
+    t = t_of(0.18)
+    snick = noise(t, rng, 2500, 9000, 0.004, 0.02) * 0.9
+    tap = tone(t, 420, 0.03, start=0.025, harmonics=(1, 0.3)) * 0.5 + noise(t, rng, 300, 1500, 0.001, 0.015, start=0.025) * 0.5
+    return snick + tap
+
+
 SOUNDS = {
     "hit": hit, "hit_heavy": hit_heavy, "crit": crit, "kill": kill,
     "refuse": refuse, "ready": ready, "charge_tick": charge_tick, "charge_full": charge_full, "draw_ready": draw_ready,
@@ -212,6 +240,7 @@ SOUNDS = {
     "pickup_uncommon": lambda r: pickup("uncommon", r), "pickup_rare": lambda r: pickup("rare", r),
     "pickup_fabled": lambda r: pickup("fabled", r), "pickup_mythic": lambda r: pickup("mythic", r),
     "banner": banner, "set_on": set_on, "set_off": set_off, "warn": warn, "shatter": shatter,
+    "satchel_rustle": satchel_rustle, "seal_break": seal_break, "card_deal": card_deal,
 }
 
 

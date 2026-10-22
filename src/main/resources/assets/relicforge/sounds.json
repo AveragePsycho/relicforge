@@ -816,5 +816,17 @@
   "juice.shatter": {
     "subtitle": "subtitles.relicforge.juice.shatter",
     "sounds": ["relicforge:juice/shatter"]
+  },
+  "juice.satchel_rustle": {
+    "subtitle": "subtitles.relicforge.juice.satchel_rustle",
+    "sounds": ["relicforge:juice/satchel_rustle"]
+  },
+  "juice.seal_break": {
+    "subtitle": "subtitles.relicforge.juice.seal_break",
+    "sounds": ["relicforge:juice/seal_break"]
+  },
+  "juice.card_deal": {
+    "subtitle": "subtitles.relicforge.juice.card_deal",
+    "sounds": ["relicforge:juice/card_deal"]
   }
 }

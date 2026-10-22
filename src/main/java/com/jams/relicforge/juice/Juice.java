@@ -94,6 +94,26 @@ public final class Juice {
         send(player, new JuicePacket(JuicePacket.Kind.SOUND, ModSounds.JUICE_NAMES.indexOf(name), 0, pitch, volume));
     }
 
+    /**
+     * rf481: a Research Satchel of grade {@code grade} was opened and gave {@code items}: deal them out on their screen as
+     * cards (client.juice.SatchelReveal), alike stacks as one card with their counts summed.
+     */
+    public static void reveal(ServerPlayer player, int grade, java.util.List<ItemStack> items) {
+        java.util.List<ItemStack> cards = new java.util.ArrayList<>();
+        outer:
+        for (ItemStack x : items) {
+            if (x.isEmpty()) continue;
+            for (ItemStack c : cards) {
+                if (ItemStack.isSameItemSameTags(c, x)) {
+                    c.grow(x.getCount());
+                    continue outer;
+                }
+            }
+            cards.add(x.copy());
+        }
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new com.jams.relicforge.network.SatchelRevealPacket(grade, cards));
+    }
+
     // --- blows ------------------------------------------------------------------------------------------------------
 
     /** Damage dealt inside {@link #quietly} is over time (a burn ticking, stacks bleeding): it never confirms. */
