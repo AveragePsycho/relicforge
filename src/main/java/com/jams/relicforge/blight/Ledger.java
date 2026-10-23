@@ -275,7 +275,7 @@ public final class Ledger extends SavedData {
             int y = c.base != null ? c.base.getY() : 64;
             spires.add(new Board.SpireFact(c.id, dim(c.dim), c.x, y, c.z, c.strain, veins, Integer.bitCount(c.severed), open, false,
                     surveyed.contains("spire:" + c.id)));
-            String name = "The Spire of " + c.hives.length + " Hives";
+            String name = c.reprisal() ? "The Answer" : "The Spire of " + c.hives.length + " Hives";
             for (QuestKind k : QuestKind.values()) n.put(Board.key(k, Board.TargetType.SPIRE, c.id), name);
         }
         List<Board.CrucibleFact> crucibles = new ArrayList<>();

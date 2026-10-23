@@ -125,6 +125,13 @@ public final class Spine extends SavedData {
         return new ArrayList<>(out);
     }
 
+    /** Each of {@code players} and their Crew-mates near them where they stand, each once. */
+    public static List<ServerPlayer> presentAround(Collection<ServerPlayer> players) {
+        Set<ServerPlayer> out = new LinkedHashSet<>();
+        for (ServerPlayer a : players) out.addAll(present(a, a.position()));
+        return new ArrayList<>(out);
+    }
+
     // --- firsts ---------------------------------------------------------------------------------------------------
 
     public static boolean has(ServerPlayer p, Step step) {

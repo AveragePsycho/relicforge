@@ -9439,3 +9439,23 @@ its section 5. Not playtested.
   a hex ring with band+1 spines (`SpineRules.band`: from 0/20/45/75/120 strain), turning, brightening on the beat.
   Place beat, same for everyone. `HiveWorks.ready` is public now.
 - Tests: `SpineRulesTest`.
+
+## rf505: the mid-game spine, step 2 (the Hive Mind answers)
+
+Step 2 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (B1', G3-G4). Not playtested.
+- **Reprisal:** `blight/spine/Reprisal`. A Sovereign dethroned (from `Holds.dethroned`, everyone below + Crew-mates
+  near) gives SOVEREIGN + HIVE_CLEARED and 6 Reprisal each; a Hive's Heart broken by a player (`Hives.collapse` with
+  `by`) gives HIVE_CLEARED and 3 to them and Crew-mates near. Kept per player in `Spine`.
+- **The answer:** every 20 s in the overworld, a player at 9+ (a Sovereign and a Hive, or three Hives) whose Crew
+  isn't already being answered gets one: `Convergences.answer` gathers a Convergence 160-280 from them (pushed clear
+  of the 1024 Hegemon spawn ring; `Crucibles.allowed` still decides), never within 256 of where a player of a lower
+  band (not in the Crew) stands or sleeps. Hegemon strain = the Crew's (online mates in the level) + 10. Reprisal
+  resets for the Crew when it starts.
+- **Its filaments:** from the nearest up-to-five Hives within 512 not already feeding one; with fewer than three, the
+  rest reach in from the sky (`Convergences.SKY` hive ids, anchors 340 out and 160 up round it). A Reprisal one
+  never fades for want of Hives and says nothing in chat (natural ones unchanged). It's named "The Answer" on the
+  Ledger. Everything after (the day of arcs, the Spire, the Crucible) is the existing Convergence.
+- Neglect routes (Hold ascension, Convergence of fed Hives) are unchanged.
+- **Debug:** `/relicforge spine` (steps, Reprisal, thread), `spine step <step>`, `spine reset`, `spine thread`,
+  `spine reprisal <n>`.
+- Tests: `SpineRulesTest` (reprisal site, sky anchors, the thresholds).

@@ -54,6 +54,8 @@ public final class Convergences extends SavedData {
     private static final String NAME = RelicForge.MODID + "_blight_convergences";
 
     static final int ARCING = 0, RISING = 1, STANDING = 2, UNMADE = 3;
+    /** A filament with no Hive at its end (mid-game Reprisal): it reaches in from the sky where its heart would be. */
+    public static final long SKY = Long.MIN_VALUE;
     /** How often it looks for Hives to converge (per dimension with players in it). */
     private static final int LOOK_EVERY = 2400;
     /** How often, while it stands, its Hives feed it, and how much each. */
@@ -76,6 +78,8 @@ public final class Convergences extends SavedData {
         int crucible = -1;
         /** Its veins cut so far, a bit each (rf228: a Ledger Sever). */
         int severed;
+        /** Mid-game spine (B1'): the Crew the Hive Mind is answering; empty for one gathered by neglect. */
+        final java.util.Set<java.util.UUID> crew = new java.util.HashSet<>();
         private SpirePlan.Plan plan;
 
         Convergence(int id, ResourceKey<Level> dim, long[] hives, List<BlockPos> hearts, List<Aspect> aspects, int x, int z, long seed, int strain, long start) {
@@ -104,6 +108,11 @@ public final class Convergences extends SavedData {
             return stage < UNMADE;
         }
 
+        /** Whether it's the Hive Mind answering a Crew (it doesn't fade for want of Hives: it called them). */
+        boolean reprisal() {
+            return !crew.isEmpty();
+        }
+
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
             t.putInt("Id", id);
@@ -123,6 +132,9 @@ public final class Convergences extends SavedData {
             t.putInt("Layer", layer);
             t.putInt("Crucible", crucible);
             t.putInt("Severed", severed);
+            ListTag cr = new ListTag();
+            for (java.util.UUID u : crew) cr.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            t.put("Crew", cr);
             return t;
         }
 
@@ -138,6 +150,7 @@ public final class Convergences extends SavedData {
             c.layer = t.getInt("Layer");
             c.crucible = t.getInt("Crucible");
             c.severed = t.getInt("Severed");
+            for (Tag u : t.getList("Crew", Tag.TAG_INT_ARRAY)) c.crew.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
             return c;
         }
     }
@@ -240,6 +253,78 @@ public final class Convergences extends SavedData {
         return Math.hypot(p.getX() - c.x, p.getZ() - c.z) <= r;
     }
 
+    // --- the Hive Mind answers (mid-game spine, B1') ----------------------------------------------------------------
+
+    /**
+     * The Hive Mind answers {@code crew} (they've hurt it enough): a Convergence gathers at {@code site} for a Hegemon of
+     * {@code strain}. Its filaments run from the nearest Hives not already feeding one (up to five); with fewer than
+     * three, the rest reach in from the sky round it. No words: the sky says it. False where no Hegemon may rise (too
+     * near spawn or another, none dethroned yet, Peaceful, the rule off, a cured dish).
+     */
+    public static boolean answer(ServerLevel level, java.util.Collection<java.util.UUID> crew, BlockPos site, int strain) {
+        if (com.jams.relicforge.archivist.godbox.Cure.dormant(level) || !Crucibles.allowed(level, site)) return false;
+        Convergences cs = of(level.getServer());
+        Hives hs = Hives.of(level);
+        List<Hives.Hive> near = new ArrayList<>();
+        for (Hives.Hive h : hs.all()) {
+            if (feeding(level, h.id) || HiveWorks.mastDown(h)) continue;
+            if (Math.hypot(h.heart.getX() - site.getX(), h.heart.getZ() - site.getZ()) <= HegemonSpawn.REACH) near.add(h);
+        }
+        near.sort(Comparator.comparingDouble(h -> h.heart.distSqr(site)));
+        if (near.size() > HegemonSpawn.CONVERGE_MOST) near = new ArrayList<>(near.subList(0, HegemonSpawn.CONVERGE_MOST));
+        List<long[]> ring = new ArrayList<>(); // id, x, y, z
+        List<Aspect> asp = new ArrayList<>();
+        for (Hives.Hive h : near) {
+            ring.add(new long[]{h.id, h.heart.getX(), h.heart.getY(), h.heart.getZ()});
+            asp.add(h.aspect);
+        }
+        Aspect here = Aspect.of(level.dimension().location().toString(), site.getY(), false);
+        int skies = Math.max(0, HegemonSpawn.CONVERGE_HIVES - ring.size());
+        double turn = level.getRandom().nextDouble() * Math.PI * 2;
+        for (int i = 0; i < skies; i++) {
+            double[] p = com.jams.relicforge.core.blight.spine.SpineRules.skyAnchor(site.getX(), site.getZ(), i, skies, turn);
+            ring.add(new long[]{SKY, Math.round(p[0]), site.getY() + com.jams.relicforge.core.blight.spine.SpineRules.SKY_UP, Math.round(p[1])});
+            asp.add(here);
+        }
+        // Round their middle, as a Convergence of neglect runs.
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < ring.size(); i++) order.add(i);
+        order.sort(Comparator.comparingDouble(i -> Math.atan2(ring.get(i)[3] - site.getZ(), ring.get(i)[1] - site.getX())));
+        long[] ids = new long[ring.size()];
+        List<BlockPos> hearts = new ArrayList<>();
+        List<Aspect> aspects = new ArrayList<>();
+        long seed = Seeds.combine(0x6E5C1L, site.asLong() ^ level.getGameTime());
+        for (int k = 0; k < order.size(); k++) {
+            long[] r = ring.get(order.get(k));
+            ids[k] = r[0];
+            hearts.add(new BlockPos((int) r[1], (int) r[2], (int) r[3]));
+            aspects.add(asp.get(order.get(k)));
+            seed = Seeds.combine(seed, r[0]);
+        }
+        // The nearest real Hive's aspect leads; with none, the place's own.
+        int lead = 0;
+        for (int k = 0; k < ids.length; k++) if (ids[k] != SKY) { lead = k; break; }
+        aspects.add(0, aspects.remove(lead));
+        Convergence c = new Convergence(cs.nextId++, level.dimension(), ids, hearts, aspects, site.getX(), site.getZ(), seed, strain, level.getGameTime());
+        c.crew.addAll(crew);
+        cs.all.add(c);
+        cs.setDirty();
+        level.playSound(null, site, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 8f, 0.4f);
+        return true;
+    }
+
+    /** Its first Hive that is one (not a filament from the sky), for its Crucible; {@link #SKY} with none. */
+    private static long lead(Convergence c) {
+        for (long h : c.hives) if (h != SKY) return h;
+        return SKY;
+    }
+
+    /** Whether the Hive Mind is answering {@code who} already (a Reprisal Convergence for their Crew still stands). */
+    public static boolean answering(net.minecraft.server.MinecraftServer server, java.util.UUID who) {
+        for (Convergence c : of(server).all) if (c.active() && c.crew.contains(who)) return true;
+        return false;
+    }
+
     // --- ticking --------------------------------------------------------------------------------------------------
 
     @SubscribeEvent
@@ -258,7 +343,7 @@ public final class Convergences extends SavedData {
     private static void tick(ServerLevel level, Convergences cs, Convergence c, long now) {
         switch (c.stage) {
             case ARCING -> {
-                if (now % 20 == 0 && alive(level, c) < HegemonSpawn.CONVERGE_HIVES) {
+                if (!c.reprisal() && now % 20 == 0 && alive(level, c) < HegemonSpawn.CONVERGE_HIVES) {
                     fade(level, cs, c);
                     return;
                 }
@@ -313,14 +398,15 @@ public final class Convergences extends SavedData {
         int n = c.hearts.size();
         V3 crown = c.base == null ? null : new V3(c.base.getX() + 0.5, c.base.getY() + Math.max(8, c.layer), c.base.getZ() + 0.5);
         for (int i = 0; i < n; i++) {
-            if (hs.byId(c.hives[i]) == null) continue;
+            boolean sky = c.hives[i] == SKY;
+            if (!sky && hs.byId(c.hives[i]) == null) continue;
             BlockPos h = c.hearts.get(i);
-            BlockPos mast = HiveWorks.mastTop(hs.byId(c.hives[i])); // from its Mast's lens while it stands (rf216)
+            BlockPos mast = sky ? null : HiveWorks.mastTop(hs.byId(c.hives[i])); // from its Mast's lens while it stands (rf216)
             V3 a = mast != null ? new V3(mast.getX() + 0.5, mast.getY() + 0.5, mast.getZ() + 0.5) : new V3(h.getX() + 0.5, h.getY() + 1.5, h.getZ() + 0.5);
             V3 b;
             if (toSpire && crown != null) b = crown;
             else {
-                if (hs.byId(c.hives[(i + 1) % n]) == null) continue;
+                if (c.hives[(i + 1) % n] != SKY && hs.byId(c.hives[(i + 1) % n]) == null) continue;
                 BlockPos o = c.hearts.get((i + 1) % n);
                 b = new V3(o.getX() + 0.5, o.getY() + 1.5, o.getZ() + 0.5);
             }
@@ -344,7 +430,7 @@ public final class Convergences extends SavedData {
     private static void open(ServerLevel level, Convergences cs, Convergence c) {
         int[] land = c.plan().landing();
         Crucibles.Crucible cr = Crucibles.spawn(level.getServer(), Crucibles.Source.CONVERGENCE, Seeds.combine(c.seed, 0xC0FL), c.strain,
-                c.aspect(), c.hives[0], null, level.dimension(), c.base, level.dimension(), c.base.offset(land[0], land[1], land[2]));
+                c.aspect(), lead(c), null, level.dimension(), c.base, level.dimension(), c.base.offset(land[0], land[1], land[2]));
         if (cr != null) c.crucible = cr.id;
         level.playSound(null, c.base, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 6f, 0.3f);
         Component msg = Component.translatable("blight.relicforge.spire_rises");

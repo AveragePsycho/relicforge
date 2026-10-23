@@ -676,6 +676,7 @@ public final class Hives extends SavedData {
         if (by != null) {
             StatService.award(by, com.jams.relicforge.core.blight.BlightLoot.heartXp(strain));
             com.jams.relicforge.advancement.CodeAdvancements.award(by, "ledger/hive_cleared");
+            com.jams.relicforge.blight.spine.Reprisal.hiveCleared(by); // mid-game spine: the Hive Mind takes note
             ExperienceOrb.award(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), 50 + strain);
         }
         BlightRewards.heart(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), strain);
