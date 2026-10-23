@@ -9479,11 +9479,20 @@ Step 3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (C1', G5-G6). Not
   Couriers.
 - Tests: `SpineRulesTest.couriersMeetEachPlayerAtTheirOwnStrain`.
 
-## rf507: Hold windows (E2) and sky screens that feel the Blight (E3)
+## rf507: the mid-game spine, step 4 (Breach attunement, the remaining steps)
+
+Step 4 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (H1/G7, P1b). Not playtested.
+- **Attunement:** `BreachKeyItem.useOn` refuses a key (Juice refused thunk, anchor-deplete sound, smoke; no text)
+  unless `Spine.attuned`: COURIER, HEGEMON or BREACH taken, or the `hegemon`/`annex` advancement from before the spine.
+  Creative is exempt. Riding into an open Breach with its opener's Crew is unchanged.
+- **Steps now taken where they happen:** HOLD on a Hold floor (beside the `hold` advancement, + Crew near); HEGEMON
+  for everyone in the Crucible when it's unmade (`Ledger.unmade`, + Crew near); KERNEL on picking up or crafting a
+  Hegemon Kernel (`SpineSteps`); BREACH on arriving in the Annex (+ Crew near). Each pays mentors (rf504).
+## rf508: Hold windows (E2) and sky screens that feel the Blight (E3)
 
 Items E2 and E3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md, built as place beats (P1a). Not playtested.
 - **The window:** `blight/block/BlightWindowBlock` (`blight_window`, "Lattice Pane": FACING + ASPECT, unbreakable,
-  block entity only so it can be drawn). `Holds.window` (end of `furnish`) looks along each side of the Knot chamber
+  block entity only so it can be drawn; its code commits say rf507, which another thread's step 4 also took). `Holds.window` (end of `furnish`) looks along each side of the Knot chamber
   (seeded order, sideways shifts 0, +-2, +-4) for a 5x3 stretch of whole wall one block over the floor: the plane
   stands at the middle row's deepest first wall (at most `WINDOW_CUT` 3 behind the nearest), pane cells and the 4
   in front must be plain wall/rock (`paneMay`: no fluid, nothing `HiveWorks.guarded`, no pipe/conduit, no working

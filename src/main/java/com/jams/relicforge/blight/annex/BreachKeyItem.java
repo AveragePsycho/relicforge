@@ -70,6 +70,15 @@ public class BreachKeyItem extends Item {
         if (s.getValue(BreachGateBlock.OPEN)) return InteractionResult.FAIL;
         if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
         if (level.dimension().equals(Breaches.ANNEX)) return InteractionResult.FAIL;
+        // Mid-game spine (H1, G7): a gate only takes a key from someone who has met the Blight's own answer (a Courier
+        // or a Hegemon). Anyone may still follow a Crew-mate through one that's open. No words: the key thunks off.
+        if (ctx.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp && !sp.getAbilities().instabuild
+                && !com.jams.relicforge.blight.spine.Spine.attuned(sp)) {
+            com.jams.relicforge.juice.Juice.refused(sp, -1, com.jams.relicforge.core.juice.JuiceRules.Refusal.OTHER);
+            server.playSound(null, pos, net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), net.minecraft.sounds.SoundSource.BLOCKS, 1.2f, 0.6f);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.01);
+            return InteractionResult.FAIL;
+        }
         ItemStack stack = ctx.getItemInHand();
         CompoundTag t = stack.getTag();
         long seed = t != null && t.contains(SEED) ? t.getLong(SEED) : server.getRandom().nextLong();
