@@ -9325,3 +9325,16 @@ opens `client/crew/CrewHudMover`: drag the frames anywhere (sample frames stand 
 on the left edge, Esc returns to the Crew page. Stored as shares of the free room in client config `crewX` (0) and
 `crewY` (0.4), so they keep their place across window sizes (`CrewHud.block`). Frames on the right half draw their
 status cells on their left. Not playtested.
+
+## rf499: the Slip Stream relic no longer surfaces hundreds of km out in the void
+
+Jams (2026-10-23, screenshot at X 133624 Z -174688, falling at Y -368): leaving the Backrooms by slipstream after getting
+in some other way put them past the wall. Cause: the Slip Stream relic (`rank/SlipStream`, rf127) kept its record under
+the same persisted key as the Staff Key's walk counter (`backrooms/Slipstream.DRIFT`, "RelicforgeSlip"). The counter
+wrote {X, Z} there for every entry, so for anyone who hadn't dived in with the relic the record read as "went in at
+0,0, arrived at 0,0" and they surfaced at their Backrooms position x8, with no dome clamp and no ground check.
+- The relic keeps no record of its own now: it surfaces at `Slipstream.out(level, wayIn, drift)` (way in + 8x the walked
+  drift, looped inside the dome by `SlipMap`, kept inside the border), the same spot a Staff Key would use, however
+  they got in. No ground there (void) or no way in on record: home, as an exit door would.
+- `Slipstream.drift` ignores an old relic record (one with BX) still sitting under the key in a save.
+Not playtested.

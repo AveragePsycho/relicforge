@@ -64,6 +64,9 @@ public final class Slipstream {
     /** How far (x, z) a player has walked in the Backrooms since they last came in from outside. */
     public static double[] drift(Player player) {
         CompoundTag t = persisted(player).getCompound(DRIFT);
+        // Before 2026-10-23 the Slip Stream relic kept its own record under this same key ({X, Z} where they went in,
+        // BX/BZ where they arrived): that isn't a walk, and read as one it threw them hundreds of kilometres out.
+        if (t.contains("BX")) return new double[] {0, 0};
         return new double[] {t.getDouble("X"), t.getDouble("Z")};
     }
 
@@ -130,9 +133,21 @@ public final class Slipstream {
         ServerLevel level = player.server.getLevel(from.dimension());
         if (level == null || DimensionTravel.ours(level.dimension())) return null;
         double[] d = drift(player);
-        double x = from.pos().x + d[0] * SCALE, z = from.pos().z + d[1] * SCALE;
-        // Inside the dome's wall: a walk that would carry them past it loops in from the far side (SlipMap). Then the
-        // world border.
+        double[] xz = out(level, from, d);
+        BlockPos centre = BlockPos.containing(xz[0], from.pos().y, xz[1]);
+        level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(centre), 3, centre);
+        // The heading they walked is the way they face coming out.
+        float yaw = d[0] == 0 && d[1] == 0 ? from.yaw() : (float) Math.toDegrees(Math.atan2(-d[0], d[1]));
+        return new Aim(level, centre, yaw, (int) from.pos().y);
+    }
+
+    /**
+     * Where a walk of {@code drift} comes out in {@code level}, from the way in {@code from}: {@link #SCALE} times it
+     * out from there, looped back inside the dome's wall (a walk that would carry them past it comes in from the far
+     * side, {@link SlipMap}), then kept inside the world border. The Slip Stream relic surfaces here too.
+     */
+    public static double[] out(ServerLevel level, DimensionTravel.Point from, double[] drift) {
+        double x = from.pos().x + drift[0] * SCALE, z = from.pos().z + drift[1] * SCALE;
         if (level.dimension().equals(Level.OVERWORLD) && Dome.wall()) {
             double[] at = SlipMap.loop(from.pos().x, from.pos().z, x, z, Math.max(0, Dome.radius() - WALL_MARGIN));
             x = at[0];
@@ -141,11 +156,7 @@ public final class Slipstream {
         var border = level.getWorldBorder();
         x = Math.max(border.getMinX() + 16, Math.min(border.getMaxX() - 16, x));
         z = Math.max(border.getMinZ() + 16, Math.min(border.getMaxZ() - 16, z));
-        BlockPos centre = BlockPos.containing(x, from.pos().y, z);
-        level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(centre), 3, centre);
-        // The heading they walked is the way they face coming out.
-        float yaw = d[0] == 0 && d[1] == 0 ? from.yaw() : (float) Math.toDegrees(Math.atan2(-d[0], d[1]));
-        return new Aim(level, centre, yaw, (int) from.pos().y);
+        return new double[] {x, z};
     }
 
     /**
