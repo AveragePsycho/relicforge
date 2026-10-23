@@ -79,4 +79,21 @@ class SpineRulesTest {
             assertEquals(s, Step.byId(s.id()));
         }
     }
+
+    @Test
+    void theHiveMindAnswersNearbyButNeverAtSpawn() {
+        double clear = 1024 + 32;
+        for (int i = 0; i < 64; i++) {
+            double[] p = SpineRules.reprisalSite(3000, 0, i * 0.41, (i % 7) / 6.0, 0, 0, clear);
+            double d = Math.hypot(p[0] - 3000, p[1]);
+            assertTrue(d >= SpineRules.REPRISAL_MIN - 1e-6 && d <= SpineRules.REPRISAL_MAX + 1e-6);
+            double[] q = SpineRules.reprisalSite(100, 100, i * 0.41, 0.5, 0, 0, clear);
+            assertTrue(Math.hypot(q[0], q[1]) >= clear - 1e-6);
+        }
+        assertTrue(SpineRules.REPRISAL_SOVEREIGN + SpineRules.REPRISAL_HIVE >= SpineRules.REPRISAL_FULL, "a Sovereign and a Hive is an answer");
+        assertTrue(SpineRules.REPRISAL_SOVEREIGN < SpineRules.REPRISAL_FULL, "one Sovereign alone isn't");
+        double[] a = SpineRules.skyAnchor(0, 0, 0, 2, 0), b = SpineRules.skyAnchor(0, 0, 1, 2, 0);
+        assertEquals(SpineRules.SKY_OUT, Math.hypot(a[0], a[1]), 1e-6);
+        assertEquals(-a[0], b[0], 1e-6);
+    }
 }

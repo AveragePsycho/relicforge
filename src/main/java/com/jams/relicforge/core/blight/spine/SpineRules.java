@@ -98,6 +98,44 @@ public final class SpineRules {
         return new double[]{px, pz};
     }
 
+    // --- Reprisal (B1', G4) ---------------------------------------------------------------------------------------
+
+    /** Reprisal a Sovereign dethroned is worth to each player present, and a Hive's Heart broken. */
+    public static final int REPRISAL_SOVEREIGN = 6, REPRISAL_HIVE = 3;
+    /** At this much, the Hive Mind answers: a Convergence gathers near them. */
+    public static final int REPRISAL_FULL = 9;
+    /** Its Hegemon: this much over what the Crew meets (Convergences of neglect add 30 over their strongest Hive). */
+    public static final int REPRISAL_BONUS = 10;
+    /** How far from the player it gathers. */
+    public static final int REPRISAL_MIN = 160, REPRISAL_MAX = 280;
+    /** Never this close to where a player of a lower band stands or sleeps (G4: newcomers' bases stay out of it). */
+    public static final int SPARE = 256;
+    /** With fewer than three Hives near, the rest of its filaments reach in from the sky this far out and this high. */
+    public static final int SKY_OUT = 340, SKY_UP = 160;
+
+    /** Where a Reprisal Convergence gathers: like {@link #site}, nearer, and clear of {@code clear} round spawn. */
+    public static double[] reprisalSite(double x, double z, double angle, double k, double sx, double sz, double clear) {
+        double d = REPRISAL_MIN + (REPRISAL_MAX - REPRISAL_MIN) * Math.max(0, Math.min(1, k));
+        double px = x + Math.cos(angle) * d, pz = z + Math.sin(angle) * d;
+        double ox = px - sx, oz = pz - sz, from = Math.hypot(ox, oz);
+        if (from < clear) {
+            if (from < 1e-6) {
+                ox = Math.cos(angle);
+                oz = Math.sin(angle);
+                from = 1;
+            }
+            px = sx + ox / from * clear;
+            pz = sz + oz / from * clear;
+        }
+        return new double[]{px, pz};
+    }
+
+    /** The {@code i}th of {@code n} sky anchors round a site (x, z), evenly round, turned by {@code turn}. */
+    public static double[] skyAnchor(double x, double z, int i, int n, double turn) {
+        double a = turn + i * Math.PI * 2 / Math.max(1, n);
+        return new double[]{x + Math.cos(a) * SKY_OUT, z + Math.sin(a) * SKY_OUT};
+    }
+
     // --- mentors (F4) ---------------------------------------------------------------------------------------------
 
     /** Renown a mentor earns when a newer Crew-mate gets a step they already have, by step. */
