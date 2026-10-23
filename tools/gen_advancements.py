@@ -156,6 +156,10 @@ TREE = {
              'Go down into a Hive\'s Hold.', {'hold': code()}, None, False),
     'main/sovereign': ('main/hold', 'relicforge:blight_chitin', 'goal', 'Regicide',
                   'Kill a Blight Sovereign.', {'sovereign': kill('relicforge:blight_sovereign')}, None, False),
+    # Mid-game E1: the Encroachment pages, one criterion each (each writes its own loose page into the guide).
+    'main/encroachment': ('main/hold', 'relicforge:torn_page', 'goal', 'Encroachment',
+                     'Read every page someone tore out about the Blight\'s coming.',
+                     {f'page_{n}': code() for n in range(1, 6)}, [[f'page_{n}'] for n in range(1, 6)], False),
     'main/kernel_shard': ('main/sovereign', 'relicforge:hegemon_kernel_shard', 'task', 'Splinter of the Colossus',
                      'Pick up a Hegemon Kernel Shard.', {'shard': has('relicforge:hegemon_kernel_shard')}, None, False),
     'main/hegemon': ('main/sovereign', 'relicforge:hegemon_kernel', 'challenge', 'Unmade',

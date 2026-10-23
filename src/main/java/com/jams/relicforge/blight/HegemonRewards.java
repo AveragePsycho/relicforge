@@ -60,6 +60,7 @@ public final class HegemonRewards {
         if (g != null) drop(level, at, HegemonModelBlock.of(g));
         Component msg = Component.translatable("blight.relicforge.hegemon_paid", g != null ? g.name() : h.getDisplayName().getString());
         for (ServerPlayer p : in) p.sendSystemMessage(msg);
+        TornPages.unmade(c, in, net.minecraft.world.phys.Vec3.atCenterOf(at)); // mid-game E1: a Spire's or a Throne's
         pushBack(level, c);
     }
 

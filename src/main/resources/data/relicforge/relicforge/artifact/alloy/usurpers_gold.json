@@ -1,0 +1,32 @@
+{
+  "name": "Usurper's Gold",
+  "parts": [
+    {
+      "materials": ["regalia_overgrown", "regalia_hollow", "regalia_abyssal", "regalia_drowned", "regalia_cinder", "regalia_void", "regalia_wallpaper", "regalia_engine", "regalia_furnace", "regalia_chlorine", "regalia_mannequin", "regalia_host", "regalia_lesson", "regalia_index", "regalia_echo", "regalia_annex"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["blight_ichor"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Usurping",
+    "stats": [
+      {"stat": "might", "value": 3}
+    ],
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"cooldown": 5},
+        "do": [
+          {"type": "heal", "share": 0.12, "target": "self", "cue": "gloom"}
+        ]
+      }
+    ]
+  },
+  "words": ["Usurping", "Throne-Cast"],
+  "tint": "#8A7A3A"
+}

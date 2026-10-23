@@ -1,0 +1,52 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:torn_page"
+    },
+    "title": {
+      "translate": "advancements.relicforge.encroachment.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.encroachment.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/hold",
+  "criteria": {
+    "page_1": {
+      "trigger": "minecraft:impossible"
+    },
+    "page_2": {
+      "trigger": "minecraft:impossible"
+    },
+    "page_3": {
+      "trigger": "minecraft:impossible"
+    },
+    "page_4": {
+      "trigger": "minecraft:impossible"
+    },
+    "page_5": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "page_1"
+    ],
+    [
+      "page_2"
+    ],
+    [
+      "page_3"
+    ],
+    [
+      "page_4"
+    ],
+    [
+      "page_5"
+    ]
+  ]
+}

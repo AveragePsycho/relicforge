@@ -93,6 +93,8 @@ public class BlightSovereign extends Monster {
     private double pool = 1;
     /** The creatures it called out of the walls (sent back when it resets), and since when its arena has stood empty. */
     private final List<java.util.UUID> called = new ArrayList<>();
+    /** Mid-game D1: everyone who struck it (a creature's blow counts for its owner), each owed a piece of its Regalia. */
+    private final java.util.Set<java.util.UUID> strikers = new java.util.LinkedHashSet<>();
     private long emptySince = -1;
 
     public BlightSovereign(EntityType<? extends BlightSovereign> type, Level level) {
@@ -297,6 +299,8 @@ public class BlightSovereign extends Monster {
         }
         boolean hit = super.hurt(source, (float) (amount * scale));
         if (!hit) return false;
+        java.util.UUID side = source.getEntity() == null ? null : com.jams.relicforge.party.Crews.side(source.getEntity());
+        if (side != null) strikers.add(side);
         if (shielded()) playSound(SoundEvents.AMETHYST_BLOCK_HIT, 2f, 0.5f);
         if (part == Sovereign.Part.HEART) playSound(SoundEvents.SCULK_SHRIEKER_BREAK, 2f, 0.7f);
         if (part == Sovereign.Part.LEG) {
@@ -544,6 +548,7 @@ public class BlightSovereign extends Monster {
 
     private void reset(ServerLevel level, double top) {
         BlightSetPieces.stopListening(this);
+        strikers.clear(); // a fight given up owes no Regalia
         entityData.set(ACT, WALK);
         legDamage = 0;
         aim = null;
@@ -651,7 +656,21 @@ public class BlightSovereign extends Monster {
         BlightSetPieces.stopListening(this);
         for (BlockPos p : nodes) if (level.getBlockState(p).is(ModBlocks.BLIGHT_KNOT.get())) level.removeBlock(p, false);
         playSound(SoundEvents.WARDEN_DEATH, 4f, 0.5f);
+        regalia(level);
         Holds.dethroned(level, hive);
+    }
+
+    /**
+     * Mid-game D1: its crown breaks, a piece of its Aspect's Regalia for each player who struck it, theirs alone to pick
+     * up (CrewLoot.dropFor). Strikers who've left, or are elsewhere, get none.
+     */
+    private void regalia(ServerLevel level) {
+        net.minecraft.world.item.Item piece = com.jams.relicforge.registry.ModItems.REGALIA.get(aspect).get();
+        for (java.util.UUID u : strikers) {
+            if (!(level.getPlayerByUUID(u) instanceof ServerPlayer p) || p.isSpectator()) continue;
+            com.jams.relicforge.party.CrewLoot.dropFor(p, this, new net.minecraft.world.item.ItemStack(piece, com.jams.relicforge.core.blight.Regalia.PER_STRIKER));
+        }
+        strikers.clear();
     }
 
     // --- its host's voice and drops ------------------------------------------------------------------------------
@@ -712,6 +731,7 @@ public class BlightSovereign extends Monster {
         tag.putInt("Radius", radius);
         tag.putInt("Phase", phase);
         tag.putDouble("Pool", pool);
+        tag.putLongArray("Strikers", strikers.stream().flatMapToLong(u -> java.util.stream.LongStream.of(u.getMostSignificantBits(), u.getLeastSignificantBits())).toArray());
         tag.putLongArray("Called", called.stream().flatMapToLong(u -> java.util.stream.LongStream.of(u.getMostSignificantBits(), u.getLeastSignificantBits())).toArray());
         tag.putLongArray("Slots", slots.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putLongArray("Nodes", nodes.stream().mapToLong(BlockPos::asLong).toArray());
@@ -740,6 +760,9 @@ public class BlightSovereign extends Monster {
         called.clear();
         long[] c = tag.getLongArray("Called");
         for (int i = 0; i + 1 < c.length; i += 2) called.add(new java.util.UUID(c[i], c[i + 1]));
+        strikers.clear();
+        long[] st = tag.getLongArray("Strikers");
+        for (int i = 0; i + 1 < st.length; i += 2) strikers.add(new java.util.UUID(st[i], st[i + 1]));
         slots.clear();
         for (long p : tag.getLongArray("Slots")) slots.add(BlockPos.of(p));
         nodes.clear();

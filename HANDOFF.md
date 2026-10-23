@@ -9515,3 +9515,27 @@ Items E2 and E3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md, built a
   repairs by the square root; the Lattice glitch (`Glitch.lattice`: flicker, `Rot.BEAT` ticks of Lattice over the whole
   dome, flicker) at 1/1800 a tick under a Convergence. All rolls are `SkyStrain.roll(tick, place, salt)` over the
   level clock and a 256-block square, so players together get the same slips. `/skyscreen lattice` shows it.
+
+## rf509: mid-game loot: Sovereign Regalia, the Encroachment pages, first-kill Kernel shards
+
+Jams (2026-10-23) approved the mid-game plan G1-G13 "all as recommended" (project files
+midgame/midgame-gap-brainstorm.md); this is D1, E1 and F1 (section 5 step 7). Not playtested.
+- **D1 Sovereign Regalia** (`core.blight.Regalia`, `item.RegaliaItem`, `ModItems.REGALIA`): one material per Aspect
+  (`regalia_<aspect>`, 16), tier 5 under the Kernel (power 1.35, Kernel mining), min rarity Rare so it is never a sure
+  Fabled route, set `hive`, source `sovereign` (nothing rolls it). Each leans the way its Hold fights
+  (`DefaultArtifactPool.regalia`); all share the property Crowned (kills knock back and slow those near). One alloy,
+  Usurper's Gold (any Regalia + ichor). `BlightSovereign` keeps who struck it (`Crews.side`, so summons count for their
+  owner; saved as "Strikers", cleared when it resets); on death each striker online in the level gets one piece dropped
+  for them alone (`CrewLoot.dropFor`). Models and textures: `tools/gen_regalia.py` (a broken crown arc in Annex chitin,
+  lit in the Aspect's colour).
+- **E1 Encroachment pages** (`core.blight.TornPageSet`, `blight.TornPages`, `item.TornPageItem`): five pages in the
+  first loose page's hand. Found on a Hold floor's Knot cut (50%, fixed per floor), when a Throne's Sovereign falls
+  (everyone below), and when a Hegemon is unmade in a Convergence or Ascension Crucible. Everyone there plus their
+  Crew-mates near (`Spine.present`) finds their own next page (kept per player, "relicforge_encroachment_found"),
+  dropped for them alone. Underbelly Holds and Annex Crucibles give none. Reading one (use) awards criterion `page_<n>`
+  of `main/encroachment` and opens the guide on it (`GuideScreen.openOn`); a page already read stays a keepsake. Guide
+  unlocks may now be `advancement#criterion` (`GuideUnlocks`, `/relicforge guide unlock`, GuideTest).
+- **F1 first-kill shards:** `DepartmentHead.kernelShard` gives one Hegemon Kernel Shard to each player in a Head's or
+  the Leviathan's `firsts` (first time they let it go, with a real share of the damage). Eight Heads and the Leviathan
+  give nine, enough for one Kernel.
+- Tests: `MidgameLootTest` (Regalia per Aspect, pages in order, each page writes its own loose page).
