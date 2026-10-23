@@ -9408,3 +9408,73 @@ payload slot and only ~17% of striking relics dealt any hit (~6% a full one). No
 - **Mimicry (9A):** ravager/iron golem -> impact, spider -> lacerate, guardian -> hone, evoker -> aftershock, warden ->
   breach, wither -> grievous, creeper -> spillover.
 - Demos `wound_*` in DemoRelics, explainer lines for each.
+
+## rf504: the mid-game spine, step 1 (strain crowns, the thread in the sky, Crew firsts)
+
+Jams (2026-10-23) answered G1-G13 all A in /mnt/project-files/midgame/midgame-gap-brainstorm.md (fill the gap between
+the Mutant and the Annex on busy multiplayer servers: personal in what it counts, shared in what it shows). Step 1 of
+its section 5. Not playtested.
+- **Firsts (P1b):** `blight/spine/Spine` (overworld SavedData `relicforge_spine`) keeps each player's mid-game steps
+  (`core/blight/spine/Step`: AWOKEN, HIVE, HIVE_CLEARED, HOLD, SOVEREIGN, COURIER, HEGEMON, KERNEL, BREACH) and free-form
+  firsts. `Spine.present(actor, at)` = actor + Crew-mates within the Crew share range (Crews.near);
+  `Spine.reach(present, step)` marks the step for each and returns who it was new for; `Spine.firsts(present, key)` /
+  `first(p, key)` for other features' firsts. Use these for any per-player first that should count for Crew-mates.
+- **Mentor pay (F4):** in `reach`, Crew-mates present who already had the step and are clearly ahead
+  (`SpineRules.mentors`: a strain band or 10 levels) earn Renown (`mentorRenown`) and a research deed (new
+  `Verb.MENTOR`, "Saw %s through").
+- **The thread (A1', G1-G2, P1a):** `blight/spine/SpineThreads`. A Mutant kill (killer + Crew near) or reaching level
+  20 is AWOKEN; a thread goes up from there to the nearest standing Hive within 1200 that fits the Crew
+  (`SpineRules.crewStrain/fits`: strain within +12/-30 of what a Hive seeded near them would start at), or to a site
+  600-900 out pushed clear of spawn (`SpineRules.site`), where a Hive roots (`Hives.create`, via the now-public
+  `Hives.site`) once a Crew-mate is within 160 with the ground loaded. Reaching any Heart within 40 marks HIVE for the
+  Crew there and takes the thread down. A thread whose Hive dies goes out; anyone still owed one gets a new one from
+  where they stand. Awoken outside the overworld: the thread goes up when they're next in it. Players who already had
+  Ledger Renown when this landed are marked AWOKEN+HIVE silently (no thread for veterans).
+- **Who sees it:** `SpineSync` sends `SpinePacket` (PROTOCOL 99) every 2 s when it changes: the thread whole to its
+  Crew (anyone in a Crew with one of its members, so joiners see it at once), as an echo to bystanders within 64 of a
+  member and to mates already past HIVE. Client `client/blight/SpineSky`: the lance across the sky (3 s), pulses
+  running toward the Heart, flakes drifting up off its foot; far parts pulled in to 70% of render distance so it reads
+  across the sky; fades out when it goes.
+- **Strain crowns (E5):** every Hive within 320 shows a crown over its Apex spine (or just over the Heart in caves):
+  a hex ring with band+1 spines (`SpineRules.band`: from 0/20/45/75/120 strain), turning, brightening on the beat.
+  Place beat, same for everyone. `HiveWorks.ready` is public now.
+- Tests: `SpineRulesTest`.
+
+## rf505: the mid-game spine, step 2 (the Hive Mind answers)
+
+Step 2 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (B1', G3-G4). Not playtested.
+- **Reprisal:** `blight/spine/Reprisal`. A Sovereign dethroned (from `Holds.dethroned`, everyone below + Crew-mates
+  near) gives SOVEREIGN + HIVE_CLEARED and 6 Reprisal each; a Hive's Heart broken by a player (`Hives.collapse` with
+  `by`) gives HIVE_CLEARED and 3 to them and Crew-mates near. Kept per player in `Spine`.
+- **The answer:** every 20 s in the overworld, a player at 9+ (a Sovereign and a Hive, or three Hives) whose Crew
+  isn't already being answered gets one: `Convergences.answer` gathers a Convergence 160-280 from them (pushed clear
+  of the 1024 Hegemon spawn ring; `Crucibles.allowed` still decides), never within 256 of where a player of a lower
+  band (not in the Crew) stands or sleeps. Hegemon strain = the Crew's (online mates in the level) + 10. Reprisal
+  resets for the Crew when it starts.
+- **Its filaments:** from the nearest up-to-five Hives within 512 not already feeding one; with fewer than three, the
+  rest reach in from the sky (`Convergences.SKY` hive ids, anchors 340 out and 160 up round it). A Reprisal one
+  never fades for want of Hives and says nothing in chat (natural ones unchanged). It's named "The Answer" on the
+  Ledger. Everything after (the day of arcs, the Spire, the Crucible) is the existing Convergence.
+- Neglect routes (Hold ascension, Convergence of fed Hives) are unchanged.
+- **Debug:** `/relicforge spine` (steps, Reprisal, thread), `spine step <step>`, `spine reset`, `spine thread`,
+  `spine reprisal <n>`.
+- Tests: `SpineRulesTest` (reprisal site, sky anchors, the thresholds).
+
+## rf506: the mid-game spine, step 3 (Couriers on the Convergence day)
+
+Step 3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (C1', G5-G6). Not playtested.
+- **Setting out:** `blight/Couriers`. While any Convergence (natural or Reprisal) is arcing, each filament sends an
+  Annex Construct every 2 min (staggered round the ring) onto the ground under it nearest a player within 96 (never
+  within 24 of them, only on loaded ground), at the strain the players there meet (never above the Convergence's).
+  At most 2 + players-near out at once (6 cap). `AnnexConstruct.courier(site, id)`: a new Errand goal walks it to
+  the Spire's site when it has nobody to fight; saved (`Errand`, `ErrandOf`).
+- **Its doing:** walking in at the site adds 3 to the coming Hegemon's strain; each one broken takes 2
+  (`Convergence.shift`, -20..+30, saved, added at `open`). A Courier whose Convergence is past arcing fades.
+- **Public event, own strain (G5):** blows on a Courier scale by its health scale over the striker's
+  (`SpineRules.hitScale`), its blows on a player by the player's damage scale over its own (`harmScale`), both 0.25-4,
+  so each player meets it at their own strain.
+- **Pay (G6):** everyone who struck it gets their own Kernel shard (`CrewLoot.dropFor`), at most 5 per player per
+  Convergence (not saved across restarts); COURIER step for strikers and Crew-mates near. Five shards make a Kernel as
+  before, so a day of Couriers can open a first Breach without the Hegemon. Annex pay (`Pressure.onMindDeath`) skips
+  Couriers.
+- Tests: `SpineRulesTest.couriersMeetEachPlayerAtTheirOwnStrain`.

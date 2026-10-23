@@ -1178,6 +1178,7 @@ public final class Holds extends SavedData {
             // An Underbelly stretch doesn't come down: its way on and a way out open (step 6).
             Ledger.dethroned(level.getServer(), hold);
             Underbelly.dethroned(level.getServer(), hold);
+            com.jams.relicforge.blight.spine.Reprisal.dethroned(below(level.getServer(), hold));
             return;
         }
         Floor t = hold.throne();
@@ -1185,6 +1186,7 @@ public final class Holds extends SavedData {
         hold.collapseAt = level.getGameTime() + Sovereign.COLLAPSE;
         hs.setDirty();
         Ledger.dethroned(level.getServer(), hold);
+        com.jams.relicforge.blight.spine.Reprisal.dethroned(below(level.getServer(), hold));
         for (ServerPlayer p : below(level.getServer(), hold)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/hive_cleared"); // its Hive's Heart breaks with it
         for (Floor f : hold.floors) {
             ServerLevel fl = f.dim == null ? null : level.getServer().getLevel(f.dim);

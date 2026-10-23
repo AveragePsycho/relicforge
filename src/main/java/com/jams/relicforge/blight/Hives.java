@@ -676,6 +676,7 @@ public final class Hives extends SavedData {
         if (by != null) {
             StatService.award(by, com.jams.relicforge.core.blight.BlightLoot.heartXp(strain));
             com.jams.relicforge.advancement.CodeAdvancements.award(by, "ledger/hive_cleared");
+            com.jams.relicforge.blight.spine.Reprisal.hiveCleared(by); // mid-game spine: the Hive Mind takes note
             ExperienceOrb.award(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), 50 + strain);
         }
         BlightRewards.heart(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), strain);
@@ -1129,7 +1130,7 @@ public final class Hives extends SavedData {
      * {@link HiveGrowth#SEED_DEPTH} under the surface, far enough from spawn and other Hives, in loaded ground with
      * nothing built near it. Null if there's nowhere.
      */
-    static BlockPos site(ServerLevel level, Hives hs, int x, int z, int nearY) {
+    public static BlockPos site(ServerLevel level, Hives hs, int x, int z, int nearY) {
         // rf234: never in the pocket, where fold realms, Hold floors and Crucibles stand on their own grid.
         if (level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)) return null;
         // Nor in the Annex: its regions are the Blight's already, and they close.

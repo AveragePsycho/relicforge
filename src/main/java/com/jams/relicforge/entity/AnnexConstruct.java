@@ -80,6 +80,9 @@ public class AnnexConstruct extends Monster {
             () -> MobVoice.idVoice(this) * Mth.clamp(1.2 - plan().span() * 0.04, 0.75, 1.15));
     /** How its body follows where it goes (feet, roll, wave), for its pose; client and server alike. */
     private ConstructGait gait;
+    /** Mid-game spine (C1'): a Courier carries food to a Spire's site on its Convergence day; null when it isn't one. */
+    private BlockPos errand;
+    private int errandOf = -1;
 
     public AnnexConstruct(EntityType<? extends AnnexConstruct> type, Level level) {
         super(type, level);
@@ -171,9 +174,38 @@ public class AnnexConstruct extends Monster {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new KeepInReach());
+        goalSelector.addGoal(5, new Errand());
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    /** A Courier: makes {@code to} (its Convergence's site) when it has nobody to fight. */
+    public void courier(BlockPos to, int convergence) {
+        errand = to.immutable();
+        errandOf = convergence;
+    }
+
+    /** The Convergence it's a Courier of, or -1. */
+    public int errandOf() {
+        return errand == null ? -1 : errandOf;
+    }
+
+    /** A Courier with nobody to fight walks its food to the site. */
+    private final class Errand extends Goal {
+        Errand() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return errand != null && getTarget() == null;
+        }
+
+        @Override
+        public void tick() {
+            if (errand != null && tickCount % 20 == 0) getNavigation().moveTo(errand.getX() + 0.5, errand.getY(), errand.getZ() + 0.5, 0.8);
+        }
     }
 
     /** Comes within reach of its shortest move, then holds there facing its quarry. */
@@ -224,7 +256,10 @@ public class AnnexConstruct extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide()) voice.tick();
+        if (!level().isClientSide()) {
+            voice.tick();
+            if (errand != null && level() instanceof ServerLevel sl) com.jams.relicforge.blight.Couriers.tick(sl, this, errand, errandOf);
+        }
         gait().tick(new V3(getX(), getY(), getZ()), getYRot(), level().getGameTime(), this::groundAt);
     }
 
@@ -487,6 +522,10 @@ public class AnnexConstruct extends Monster {
         super.addAdditionalSaveData(t);
         t.putLong("ConstructSeed", entityData.get(SEED));
         t.putInt("ConstructStrain", strain());
+        if (errand != null) {
+            t.putLong("Errand", errand.asLong());
+            t.putInt("ErrandOf", errandOf);
+        }
     }
 
     @Override
@@ -494,6 +533,10 @@ public class AnnexConstruct extends Monster {
         super.readAdditionalSaveData(t);
         entityData.set(SEED, t.getLong("ConstructSeed"));
         if (t.contains("ConstructStrain")) entityData.set(STRAIN, t.getInt("ConstructStrain"));
+        if (t.contains("Errand")) {
+            errand = BlockPos.of(t.getLong("Errand"));
+            errandOf = t.getInt("ErrandOf");
+        }
         refreshDimensions();
     }
 
