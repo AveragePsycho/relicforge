@@ -1,5 +1,7 @@
 package com.jams.relicforge.core.artifact;
 
+import com.jams.relicforge.core.blight.Aspect;
+
 import com.jams.relicforge.core.compose.EffectSpec;
 import com.jams.relicforge.core.compose.MotifRule;
 import com.jams.relicforge.core.compose.ProfileModifier;
@@ -270,12 +272,46 @@ public final class DefaultArtifactPool {
         material(m, "hegemon_kernel", 1, Rarity.FABLED, ALL, Set.of("hegemon"), "", "hive", "relicforge:hegemon_kernel", 0x5FB0FF,
                 nums("power", 1.4, "durability", 3.2, "tool_durability", 12, "toughness", 4, "knockback", 0.15, "mining_speed", 12, "tier", 5),
                 lines(StatLine.of("might", 3, 6), StatLine.of("spirit", 3, 6), StatLine.of("health_regen", 0.2, 0.4)), "Kernel", "Unmade");
+        regalia(m);
         // The Annex's Lattice Ingot (part 5, step 7): the one tier 6 material, found only there, its own set. Its power stays
         // the Kernel's (more would carry armour past vanilla's cap of 30); it is tougher, lasts longer and leans harder.
         material(m, "annex_lattice", 1, Rarity.FABLED, ALL, Set.of("annex"), "", "lattice", "relicforge:lattice_ingot", 0x7FD8FF,
                 nums("power", 1.4, "durability", 3.8, "tool_durability", 14, "toughness", 5, "knockback", 0.15, "mining_speed", 13, "tier", 6),
                 lines(StatLine.of("might", 4, 7), StatLine.of("spirit", 4, 7), StatLine.of("element_power", 0.04, 0.08)), "Lattice", "Annexed");
         fixtures(m);
+    }
+
+    /**
+     * Mid-game D1: Sovereign Regalia, one material per Aspect, off a Sovereign of that Aspect's Hold (a piece for each
+     * player who struck it). Tier 5 under the Kernel: its mining, a little less of everything else, and Rare at most, so
+     * the Kernel stays the one sure way to a Fabled piece. The Hive's set, like ichor and the Kernel; each leans the way
+     * its Hold fights. Nothing rolls them (source {@link com.jams.relicforge.core.blight.Regalia#SOURCE}).
+     */
+    private static void regalia(Map<String, ArtifactMaterial> m) {
+        regal(m, Aspect.OVERGROWN, 0x9CFF3C, "Briarcrown", StatLine.of("verdant_power", 0.05, 0.09), StatLine.of("vitality", 2, 4));
+        regal(m, Aspect.HOLLOW, 0x46FFC8, "Hollowcrown", StatLine.of("earth_power", 0.05, 0.09), StatLine.of("resolve", 2, 4));
+        regal(m, Aspect.ABYSSAL, 0x3C6CFF, "Deepcrown", StatLine.of("necrotic_power", 0.05, 0.09), StatLine.of("armor_pen", 0.04, 0.07));
+        regal(m, Aspect.DROWNED, 0x2CE8FF, "Tidecrown", StatLine.of("water_power", 0.05, 0.09), StatLine.of("stamina_regen", 0.1, 0.18));
+        regal(m, Aspect.CINDER, 0xFF9628, "Ashcrown", StatLine.of("fire_power", 0.05, 0.09), StatLine.of("might", 2, 4));
+        regal(m, Aspect.VOID, 0xB45CFF, "Voidcrown", StatLine.of("void_power", 0.05, 0.09), StatLine.of("intellect", 2, 4));
+        regal(m, Aspect.WALLPAPER, 0xE8E070, "Papercrown", StatLine.of("psychic_power", 0.05, 0.09), StatLine.of("status_resist", 0.04, 0.07));
+        regal(m, Aspect.ENGINE, 0xFFD23C, "Gearcrown", StatLine.of("force_power", 0.05, 0.09), StatLine.of("attack_speed", 0.04, 0.07));
+        regal(m, Aspect.FURNACE, 0xFF5A28, "Slagcrown", StatLine.of("fire_power", 0.04, 0.07), StatLine.of("crit_damage", 0.08, 0.15));
+        regal(m, Aspect.CHLORINE, 0x8CFFF0, "Tilecrown", StatLine.of("corrosive_power", 0.05, 0.09), StatLine.of("health_regen", 0.15, 0.3));
+        regal(m, Aspect.MANNEQUIN, 0xFF8CC8, "Poised", StatLine.of("finesse", 2, 4), StatLine.of("move_speed", 0.04, 0.07));
+        regal(m, Aspect.HOST, 0xD2A0FF, "Hostcrown", StatLine.of("spirit", 2, 4), StatLine.of("healing_power", 0.05, 0.09));
+        regal(m, Aspect.LESSON, 0xC8FF64, "Learned", StatLine.of("intellect", 2, 4), StatLine.of("cooldown_recovery", 0.03, 0.05));
+        regal(m, Aspect.INDEX, 0xF0DCA0, "Indexed", StatLine.of("spatial_power", 0.05, 0.09), StatLine.of("max_mana", 4, 8));
+        regal(m, Aspect.ECHO, 0xFFFFFF, "Echoing", StatLine.of("spatial_power", 0.04, 0.07), StatLine.of("crit_chance", 0.03, 0.05));
+        regal(m, Aspect.ANNEX, 0x2E9BFF, "Annexed", StatLine.of("lightning_power", 0.05, 0.09), StatLine.of("element_power", 0.03, 0.05));
+    }
+
+    private static void regal(Map<String, ArtifactMaterial> m, Aspect aspect, int tint, String word, StatLine... leanings) {
+        String id = com.jams.relicforge.core.blight.Regalia.id(aspect);
+        String name = aspect.id().substring(0, 1).toUpperCase(java.util.Locale.ROOT) + aspect.id().substring(1);
+        material(m, id, 1, Rarity.RARE, ALL, Set.of(com.jams.relicforge.core.blight.Regalia.SOURCE), "", "hive", "relicforge:" + id, tint,
+                nums("power", 1.35, "durability", 3.0, "tool_durability", 11, "toughness", 3.5, "knockback", 0.15, "mining_speed", 12, "tier", 5),
+                lines(leanings), name, word);
     }
 
     /** The source the Fixtures come from: nothing rolls it, so they're only ever forged (or asked for by name). */

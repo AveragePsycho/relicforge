@@ -27,10 +27,16 @@ final class GuideUnlocks {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.player.connection == null) return false;
         ClientAdvancements adv = mc.player.connection.getAdvancements();
-        Advancement a = adv.getAdvancements().get(new ResourceLocation(id));
+        // Mid-game E1: "advancement#criterion" waits on one criterion of it (a torn page read), not the whole of it.
+        int hash = id.indexOf('#');
+        String criterion = hash < 0 ? null : id.substring(hash + 1);
+        Advancement a = adv.getAdvancements().get(new ResourceLocation(hash < 0 ? id : id.substring(0, hash)));
         if (a == null) return false;
         Map<?, ?> map = progressOf(adv);
-        return map != null && map.get(a) instanceof AdvancementProgress p && p.isDone();
+        if (map == null || !(map.get(a) instanceof AdvancementProgress p)) return false;
+        if (criterion == null) return p.isDone();
+        net.minecraft.advancements.CriterionProgress c = p.getCriterion(criterion);
+        return c != null && c.isDone();
     }
 
     private static Map<?, ?> progressOf(ClientAdvancements adv) {

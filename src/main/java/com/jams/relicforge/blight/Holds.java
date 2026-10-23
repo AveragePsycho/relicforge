@@ -1067,6 +1067,7 @@ public final class Holds extends SavedData {
         hs.setDirty();
         Ledger.dethroned(level.getServer(), hold);
         for (ServerPlayer p : below(level.getServer(), hold)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/hive_cleared"); // its Hive's Heart breaks with it
+        TornPages.dethroned(hold, below(level.getServer(), hold)); // mid-game E1
         for (Floor f : hold.floors) {
             ServerLevel fl = f.dim == null ? null : level.getServer().getLevel(f.dim);
             if (fl == null || !f.built) continue;
@@ -1597,6 +1598,7 @@ public final class Holds extends SavedData {
         f.knotCut = true;
         of(level.getServer()).setDirty();
         Ledger.knotCut(level, hold.hive, pos);
+        TornPages.knotCut(level, hold, f, pos); // mid-game E1: now and then a page lies there
         if (f.down != null) open(level, f.down);
         BlockParticleOption flake = new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState());
         for (BlockPos d : f.doors) {
