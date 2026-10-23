@@ -6,6 +6,7 @@ import com.jams.relicforge.core.grove.GroveSpec;
 import com.jams.relicforge.core.grove.Seed;
 import com.jams.relicforge.core.grove.Species;
 import com.jams.relicforge.effect.RelicSounds;
+import com.jams.relicforge.fight.BossFights;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.registry.ModDamageTypes;
 import com.jams.relicforge.support.Allies;
@@ -160,6 +161,24 @@ public class GrovePlant extends Entity {
 
     public long relic() {
         return relic;
+    }
+
+    /** Grown far enough to work (server side). */
+    public boolean working() {
+        return growth >= GroveSpec.ACT_FROM;
+    }
+
+    /** Its most health (server side). */
+    public double maxHealth() {
+        return maxHealth;
+    }
+
+    /** Torn out by a boss reading the fight (fight.BossFight, rf502). */
+    public void weeded() {
+        if (level() instanceof ServerLevel sl)
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ROOTED_DIRT.defaultBlockState()), getX(), getY() + 0.1, getZ(),
+                    16, 0.3, 0.05, 0.3, 0.15);
+        wither(true);
     }
 
     /** How big it is drawn and stands: a seedling a quarter of its size, grown its whole size. */
@@ -409,6 +428,8 @@ public class GrovePlant extends Entity {
                 for (LivingEntity e : foes(sl, getBoundingBox().inflate(0.35 * reach), mid, 99)) {
                     harm(e, s.share() * hard);
                     effect(sl, e, s.effect(), hard, mid);
+                    // rf502: a boss tramples a thornwall rather than bounce off it (fight.BossFight).
+                    if (BossFights.reads(e)) continue;
                     Vec3 away = e.position().subtract(position()).multiply(1, 0, 1);
                     if (away.lengthSqr() > 1e-4) e.push(away.normalize().x * 0.3, 0.05, away.normalize().z * 0.3);
                     e.hurtMarked = true;
@@ -418,7 +439,7 @@ public class GrovePlant extends Entity {
             case Species.HEAL -> {
                 boolean any = false;
                 for (LivingEntity e : allies(sl, mid, r)) {
-                    if (e.getHealth() >= e.getMaxHealth()) continue;
+                    if (e.getHealth() >= e.getMaxHealth() || !mendNow(e, sl.getGameTime())) continue;
                     e.heal((float) (e.getMaxHealth() * s.share() * hard));
                     sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 4, 0.3, 0.4, 0.3, 0);
                     any = true;
@@ -517,10 +538,13 @@ public class GrovePlant extends Entity {
             case "burn" -> e.setSecondsOnFire(3);
             case "root" -> {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 4), this);
+                // rf502: a boss that shook the hold off (its control-chain shrug) isn't held still either.
+                if (BossFights.reads(e) && !e.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)) return;
                 e.setDeltaMovement(0, Math.min(0, e.getDeltaMovement().y), 0);
                 e.hurtMarked = true;
             }
             case "pull" -> {
+                if (BossFights.reads(e)) return;
                 Vec3 in = mid.subtract(e.position()).multiply(1, 0, 1);
                 if (in.lengthSqr() > 1.5) {
                     Vec3 v = in.normalize().scale(0.18 * Math.min(1.5, hard));
@@ -529,7 +553,7 @@ public class GrovePlant extends Entity {
                 }
             }
             case "blink" -> {
-                if (e.getType().is(net.minecraftforge.common.Tags.EntityTypes.BOSSES)) return;
+                if (e.getType().is(net.minecraftforge.common.Tags.EntityTypes.BOSSES) || BossFights.reads(e)) return;
                 for (int i = 0; i < 8; i++) {
                     double x = e.getX() + (random.nextDouble() - 0.5) * 12, z = e.getZ() + (random.nextDouble() - 0.5) * 12;
                     double y = Mth.clamp(e.getY() + random.nextInt(6) - 3, sl.getMinBuildHeight(), sl.getMinBuildHeight() + sl.getLogicalHeight() - 1);
@@ -548,6 +572,21 @@ public class GrovePlant extends Entity {
         }
     }
 
+    /** When each creature was last mended by a mendtree, game time (rf502). */
+    private static final java.util.Map<LivingEntity, Long> MENDED = new java.util.WeakHashMap<>();
+
+    /**
+     * Whether a mendtree may mend {@code e} now. In a boss's fight (fight.BossFights#fighting) only one mendtree mends
+     * a creature each round of mending (rf502: stacked mendtrees made a keeper unkillable); outside one they all do.
+     */
+    static boolean mendNow(LivingEntity e, long now) {
+        if (!BossFights.fighting(e)) return true;
+        Long last = MENDED.get(e);
+        if (last != null && now - last < Species.MEND.interval()) return false;
+        MENDED.put(e, now);
+        return true;
+    }
+
     private void harm(LivingEntity e, double share) {
         float amount = (float) (damage * share);
         if (amount <= 0) return;
@@ -560,6 +599,8 @@ public class GrovePlant extends Entity {
     private void stopShots(ServerLevel sl, double r) {
         for (Projectile p : sl.getEntitiesOfClass(Projectile.class, getBoundingBox().inflate(r))) {
             if (!(p.getOwner() instanceof LivingEntity shooter) || !foe(shooter) || p.getDeltaMovement().lengthSqr() < 0.01) continue;
+            // rf502: a boss's shots go through the crown.
+            if (BossFights.reads(shooter)) continue;
             sl.sendParticles(leaves(), p.getX(), p.getY(), p.getZ(), 6, 0.2, 0.2, 0.2, 0.05);
             RelicSounds.play(sl, p.getX(), p.getY(), p.getZ(), SoundEvents.AZALEA_LEAVES_HIT, SoundSource.BLOCKS, 0.8f, 1.2f);
             p.discard();

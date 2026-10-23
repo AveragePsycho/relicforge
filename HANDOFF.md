@@ -9364,3 +9364,19 @@ Jams (2026-10-23), after rf482: veins, trees the Blight took and Tenders' resin 
   `Takeovers.collapse` queues them to grow back (`Hives.restoring`, saved), first in line. Trees taken before rf501
   have no record: their Works blocks just come down. Villages still stay as they were taken.
 - Leftovers of Hives that died before this build are not tracked any more and stay.
+
+## rf502: bosses fight the Grove
+
+Jams (2026-10-23): Grove far too strong in boss fights; picked "A + one mendtree vs bosses" from
+/mnt/project-files/grove/grove-boss-nerf.md. Plants are plain entities, so bosses never saw or hit them. Not playtested.
+- **Summons:** a boss's read (`fight.BossFight`) counts working Grove plants within 8 as fighting through summons, and
+  its sweep takes 35% of each plant's health (the World Tree too).
+- **Trample and splash:** each second a boss tramples plants touching it (25% of their health); a boss's blow on
+  anything also lands on plants within 2.5 of it (`BossFights.onHurt` -> `BossFight.splash`).
+- **Weeding:** while behind pace (pressure > 0), every 8 s it tears out the nearest plant within 16 (never the World
+  Tree), with a small FIGHT_SWEEP cue on the plant (`GrovePlant.weeded`).
+- **Control:** strangler root only stills a boss whose slowness actually landed (so the control-chain shrug works on
+  it); thornwalls and tidekelp no longer shove or drag bosses; chorus blink skips every boss `BossFights` reads.
+- **Wards:** a boss's projectiles go through ward oak crowns.
+- **Mendtrees:** anyone in a started boss fight (`BossFights.fighting`) is mended by one mendtree per 3 s
+  (`GrovePlant.mendNow`); outside boss fights they still stack.

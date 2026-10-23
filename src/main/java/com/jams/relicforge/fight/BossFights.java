@@ -97,6 +97,21 @@ public final class BossFights {
         return f;
     }
 
+    /**
+     * Whether {@code e} stands in a boss's fight right now (one that has started, within its fighters' reach). rf502:
+     * a Grove keeper fighting a boss is mended by one mendtree at a time.
+     */
+    public static boolean fighting(LivingEntity e) {
+        if (e.level().isClientSide()) return false;
+        for (BossFight f : FIGHTS.values()) {
+            LivingEntity b = f.boss;
+            if (b == e || b.isRemoved() || !b.isAlive() || b.level() != e.level() || !f.read().started()) continue;
+            double r = f.profile.range() + b.getBbWidth();
+            if (b.distanceToSqr(e) <= r * r) return true;
+        }
+        return false;
+    }
+
     /** Whether {@code e} is telling an answer (its own moves wait). */
     public static boolean busy(LivingEntity e) {
         BossFight f = e.level().isClientSide() ? null : FIGHTS.get(e);
@@ -111,6 +126,9 @@ public final class BossFights {
         if (!(event.getEntity().level() instanceof ServerLevel sl) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         BossFight f = of(event.getEntity());
         if (f != null) event.setAmount(f.take(sl, event.getSource(), event.getAmount()));
+        // rf502: a boss's blow also lands on the Grove plants beside whatever it hit.
+        BossFight by = f == null && event.getSource().getEntity() instanceof LivingEntity b ? FIGHTS.get(b) : null;
+        if (by != null) by.splash(sl, event.getEntity(), event.getAmount());
     }
 
     /** Its next stage line holds whatever would carry it past (the last thing before the health comes off). */
