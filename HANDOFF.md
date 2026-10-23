@@ -9500,8 +9500,9 @@ Items E2 and E3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md, built a
   cells). Older floors get one when a player is within 64 of the origin (`glow`); `regrow`/`rework` take it down
   first (`unwindow`, chitin back). Thrones get none.
 - **The view:** `core/blight/WindowView` (pure): a scene in pane units (s across, u up, d back) built once per pane
-  from its position (shell hex seams, caged light, ground conduits, the Index, ~46 towers with lit windows, 11-15
-  Masts with lenses), each frame projected from the eye onto the pane plane and clipped (Sutherland-Hodgman), painter's
+  from its position (shell hex seams, caged light, hex paving and conduits; rf510 (commit says rf509) swapped the first pass's towers
+  for the Annex's districts: a Convergence Spire, Index Cloisters with membrane cases, Refinery tanks of ichor, Foundry
+  pads with print frames, Siphon bores, Grid pylons; 7-10 Masts with lenses off to the sides), each frame projected from the eye onto the pane plane and clipped (Sutherland-Hodgman), painter's
   order, flat colours; signals arc between crowns (`SIGNALS` 4, 40 ticks each) and seams pulse on `BlightClock`.
   `pane()` draws the diamond mullions and frame in the Hold's colour. `client/blight/HoldWindowRenderer`: the corner
   cell (lowest, leftmost as you face it) measures the pane (up to 8x8) and draws it into `RelicRenderTypes.HOLD_WINDOW`

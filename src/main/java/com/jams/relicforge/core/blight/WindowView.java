@@ -6,14 +6,14 @@ import java.util.Random;
 
 /**
  * A Hold window's far view (E2, mid-game plan): in each Hold's Knot chamber a lattice pane looks out onto the Annex,
- * the Blight's city, long before anyone can reach it. Nothing explains it. Its skyline under the Lattice, a Mast forest
- * near, signals arcing between the Masts' crowns on the Blight's beat, the caged light hanging where the sun would be,
- * and far off the Index lit up.
+ * long before anyone can reach it. Nothing explains it. Its districts on the hex-paved plain under the Lattice (a
+ * Convergence Spire, the Index Cloisters, Refinery tanks, Foundry pads, Siphon bores, the Grid's pylons), a Mast forest
+ * near with signals arcing between the crowns on the Blight's beat, the caged light hanging where the sun would be.
  *
  * <p>The view is a real scene behind the pane, in pane units: {@code s} across (0 at the pane's left edge as you face
  * it, rightward), {@code u} up (0 at the pane's foot), {@code d} back (0 on the pane, deeper behind it). Each frame
  * every shape is projected from the eye onto the pane's plane and clipped to the pane ({@link #draw}), so it stands
- * at its depth as you walk about the chamber: the Masts slide across the city, the city barely moves. Flat-coloured
+ * at its depth as you walk about the chamber: the Masts slide across the districts, the far Spire barely moves. Flat-coloured
  * polygons, painter's order, nothing textured; it is the same for everyone standing there (seeded from the pane's
  * place: a place beat, P1a).
  *
@@ -62,8 +62,7 @@ public final class WindowView {
         // the city's pieces, each (depth, first shape, end), drawn far pieces first with each piece's shapes together
         List<Prim> city = new ArrayList<>();
         List<float[]> pieces = new ArrayList<>();
-        index(city, pieces, mid, rng);
-        skyline(city, pieces, mid, rng);
+        districts(city, pieces, mid, rng);
         List<Crown> crowns = new ArrayList<>();
         masts(city, pieces, crowns, mid, rng);
         pieces.sort((a, b) -> Float.compare(b[0], a[0]));
@@ -131,7 +130,7 @@ public final class WindowView {
         }
     }
 
-    /** The ground far below: dark, fogging out, with lit conduits running away toward the Index. */
+    /** The ground far below: hex-paved, dark, fogging out, with conduits running away toward the heart. */
     private static void ground(List<Prim> out, float mid, Random rng) {
         float y = GROUND;
         float[] ds = {10, 60, 140, 300, 600, 1100, 1900, 3000, 4400, FAR - 1};
@@ -139,90 +138,229 @@ public final class WindowView {
             int c = fog(0x07090F, (ds[i] + ds[i + 1]) / 2);
             out.add(quad(mid - 40000, y, ds[i], mid + 40000, y, ds[i], mid + 40000, y, ds[i + 1], mid - 40000, y, ds[i + 1], c, 1, PLAIN));
         }
-        for (int i = 0; i < 9; i++) {
+        // the paving: hex cells, their seams barely lit
+        float cell = 60;
+        int n = (int) (2400 / (cell * 1.5f)) + 2;
+        for (int q = -n; q <= n; q++) {
+            for (int r = -n; r <= n; r++) {
+                float cs = mid + cell * 1.5f * q, cd = cell * (float) Math.sqrt(3) * (r + q / 2f);
+                if (cd < 200 || cd > 2400 || Math.abs(cs - mid) > cd * 1.6f + 200) continue;
+                for (int e = 0; e < 3; e++) {
+                    double a0 = Math.PI / 3 * e, a1 = Math.PI / 3 * (e + 1);
+                    float s0 = cs + cell * (float) Math.cos(a0), d0 = cd + cell * (float) Math.sin(a0);
+                    float s1 = cs + cell * (float) Math.cos(a1), d1 = cd + cell * (float) Math.sin(a1);
+                    float wid = 0.6f + cd * 0.0008f, ds0 = d1 - d0, ss = s1 - s0, len = (float) Math.hypot(ss, ds0);
+                    float ns = -ds0 / len * wid, nd = ss / len * wid;
+                    out.add(quad(s0 - ns, y + 0.1f, d0 - nd, s0 + ns, y + 0.1f, d0 + nd, s1 + ns, y + 0.1f, d1 + nd, s1 - ns, y + 0.1f, d1 - nd,
+                            fog(scale(BLUE, 0.3f), cd), 0.7f, PLAIN));
+                }
+            }
+        }
+        // conduits the width of rivers, running in toward the world's heart
+        for (int i = 0; i < 5; i++) {
             float s0 = mid + (rng.nextFloat() - 0.5f) * 1400, s1 = mid + (rng.nextFloat() - 0.5f) * 500;
             float d0 = 40 + rng.nextFloat() * 200, d1 = 2400;
             int steps = 8;
             for (int k = 0; k < steps; k++) {
                 float f0 = (float) k / steps, f1 = (float) (k + 1) / steps;
                 float a0 = s0 + (s1 - s0) * f0, a1 = s0 + (s1 - s0) * f1, e0 = d0 + (d1 - d0) * f0, e1 = d0 + (d1 - d0) * f1;
-                float wid = 1.6f + e0 * 0.002f;
+                float wid = 2.5f + e0 * 0.003f;
                 int c = fog(scale(BLUE, 0.7f), (e0 + e1) / 2 * 0.7f);
                 out.add(quad(a0 - wid, y + 0.2f, e0, a0 + wid, y + 0.2f, e0, a1 + wid, y + 0.2f, e1, a1 - wid, y + 0.2f, e1, c, 0.8f, LIT));
             }
         }
     }
 
-    /** The Index, far off and lit up: a wide stepped cloister, bands of glyph light on every step. */
-    private static void index(List<Prim> city, List<float[]> pieces, float mid, Random rng) {
-        float d = 2000, s = mid + (rng.nextFloat() - 0.5f) * 300;
-        int from = city.size();
-        int steps = 4;
-        float base = GROUND, half = 800;
-        for (int i = 0; i < steps; i++) {
-            float h = 60 + i * 8, top = base + h;
-            float sd = d + i * 40;
-            city.add(quad(s - half, base, sd, s + half, base, sd, s + half, top, sd, s - half, top, sd, fog(0x0B1220, sd), 1, PLAIN));
-            // glyph bands: broken lines of light across the face
-            for (int band = 0; band < 3; band++) {
-                float bu = base + h * (0.25f + band * 0.25f);
-                float x = s - half + 10;
-                while (x < s + half - 20) {
-                    float len = 10 + rng.nextFloat() * 50;
-                    if (rng.nextFloat() < 0.7f) {
-                        int c = fog(mix(BLUE, 0xFFFFFF, 0.45f), sd * 0.3f);
-                        city.add(quad(x, bu, sd - 1, x + len, bu, sd - 1, x + len, bu + 6, sd - 1, x, bu + 6, sd - 1, c, 1, LIT));
-                    }
-                    x += len + 6 + rng.nextFloat() * 14;
-                }
-            }
-            base = top;
-            half *= 0.72f;
+    /**
+     * The districts, as the Annex grows them (blight-annex-design 2.3): the ground is one hex-paved plain and nothing on
+     * it is a building. A Convergence Spire far off, its lattice wound with lit seams; the Index Cloisters low and wide,
+     * glyph walls and rows of membrane cases; Refinery tanks lying open on the plain, ichor under membrane rims, vents
+     * round them; Foundry pads with print frames and half-printed bodies; Siphon bores lifting stacked rings on a
+     * thread; and the Grid's causeways, Ward pylons in lines with membrane between them.
+     */
+    private static void districts(List<Prim> city, List<float[]> pieces, float mid, Random rng) {
+        spire(city, pieces, mid + (rng.nextFloat() - 0.5f) * 900, 2400 + rng.nextFloat() * 600, rng);
+        cloister(city, pieces, mid + (rng.nextFloat() - 0.5f) * 500, 1700 + rng.nextFloat() * 500, rng);
+        for (int i = 0; i < 3; i++) {
+            float d = 700 + rng.nextFloat() * 2400;
+            tank(city, pieces, mid + (rng.nextFloat() - 0.5f) * d * 2.2f, d, rng);
         }
-        // its crown: a spire up into the shell, a lit seam up its middle
-        city.add(quad(s - 26, base, d + 160, s + 26, base, d + 160, s + 6, SHELL, d + 160, s - 6, SHELL, d + 160, fog(0x0B1220, d), 1, PLAIN));
-        city.add(quad(s - 2, base, d + 159, s + 2, base, d + 159, s + 1, SHELL, d + 159, s - 1, SHELL, d + 159, fog(mix(BLUE, 0xFFFFFF, 0.5f), d * 0.4f), 1, LIT));
+        for (int i = 0; i < 4; i++) {
+            float d = 600 + rng.nextFloat() * 2600;
+            foundry(city, pieces, mid + (rng.nextFloat() - 0.5f) * d * 2.2f, d, rng);
+        }
+        for (int i = 0; i < 2; i++) {
+            float d = 1200 + rng.nextFloat() * 2400;
+            bore(city, pieces, mid + (rng.nextFloat() - 0.5f) * d * 2f, d, rng);
+        }
+        for (int i = 0; i < 3; i++) causeway(city, pieces, mid, rng);
+    }
+
+    /** A Convergence Spire: a tapering lattice from the plain nearly to the shell, lit seams wound up it. */
+    private static void spire(List<Prim> city, List<float[]> pieces, float s, float d, Random rng) {
+        int from = city.size();
+        float top = SHELL - 20, base = 150, tip = 10;
+        int dark = fog(0x080C16, d), lit = fog(mix(BLUE, 0xFFFFFF, 0.3f), d * 0.45f);
+        city.add(quad(s - base / 2, GROUND, d, s + base / 2, GROUND, d, s + tip / 2, top, d, s - tip / 2, top, d, dark, 1, PLAIN));
+        // the plinth it breaks the ground with
+        city.add(quad(s - base, GROUND, d - 2, s + base, GROUND, d - 2, s + base * 0.6f, GROUND + 14, d - 2, s - base * 0.6f, GROUND + 14, d - 2, dark, 1, PLAIN));
+        // seams wound up it: a helix seen side on, segments crossing the face
+        int turns = 7, steps = 18;
+        for (int k = 0; k < 2; k++) {
+            for (int i = 0; i < turns * steps; i++) {
+                float f0 = (float) i / (turns * steps), f1 = (float) (i + 1) / (turns * steps);
+                float a0 = (float) (f0 * turns * Math.PI * 2 + k * Math.PI), a1 = (float) (f1 * turns * Math.PI * 2 + k * Math.PI);
+                if (Math.cos((a0 + a1) / 2) < 0) continue; // round the back
+                float u0 = GROUND + (top - GROUND) * f0, u1 = GROUND + (top - GROUND) * f1;
+                float r0 = (base + (tip - base) * f0) / 2, r1 = (base + (tip - base) * f1) / 2;
+                float x0 = s + r0 * (float) Math.sin(a0), x1 = s + r1 * (float) Math.sin(a1), t = 3;
+                city.add(quad(x0, u0 - t, d - 3, x1, u1 - t, d - 3, x1, u1 + t, d - 3, x0, u0 + t, d - 3, lit, 0.9f, LIT));
+            }
+        }
         piece(pieces, city, d, from);
     }
 
-    /** The skyline: blocky towers either side, back toward the far wall, their windows lit here and there. */
-    private static void skyline(List<Prim> city, List<float[]> pieces, float mid, Random rng) {
-        for (int i = 0; i < 46; i++) {
-            float d = 900 + rng.nextFloat() * 3200;
-            float s = mid + (rng.nextFloat() - 0.5f) * d * 2.6f;
-            float w = 40 + rng.nextFloat() * 140, h = 60 + rng.nextFloat() * (rng.nextFloat() < 0.2f ? 300 : 150);
-            int from = city.size();
-            float top = GROUND + h;
-            city.add(quad(s - w / 2, GROUND, d, s + w / 2, GROUND, d, s + w / 2, top, d, s - w / 2, top, d, fog(0x090E18, d), 1, PLAIN));
-            // a stepped top now and then
-            if (rng.nextFloat() < 0.4f) {
-                float tw = w * (0.3f + 0.3f * rng.nextFloat()), th = 20 + rng.nextFloat() * 50;
-                city.add(quad(s - tw / 2, top - 1, d, s + tw / 2, top - 1, d, s + tw / 2, top + th, d, s - tw / 2, top + th, d, fog(0x090E18, d), 1, PLAIN));
-            }
-            // the roof's lit seam
-            city.add(quad(s - w / 2, top - 2, d - 1, s + w / 2, top - 2, d - 1, s + w / 2, top, d - 1, s - w / 2, top, d - 1, fog(scale(BLUE, 0.9f), d * 0.6f), 1, LIT));
-            // windows: a grid, some lit
-            int cols = Math.max(2, (int) (w / 14)), rows = Math.max(3, (int) (h / 16));
-            float cw = w / cols, rh = h / rows;
-            float lit = 0.12f + rng.nextFloat() * 0.25f;
-            for (int c = 0; c < cols; c++) {
-                for (int r = 0; r < rows - 1; r++) {
-                    if (rng.nextFloat() > lit) continue;
-                    float x0 = s - w / 2 + c * cw + cw * 0.3f, y0 = GROUND + r * rh + rh * 0.35f;
-                    int col = fog(rng.nextFloat() < 0.8f ? mix(BLUE, 0xFFFFFF, 0.25f) : 0xBFE6FF, d * 0.55f);
-                    city.add(quad(x0, y0, d - 1, x0 + cw * 0.4f, y0, d - 1, x0 + cw * 0.4f, y0 + rh * 0.4f, d - 1, x0, y0 + rh * 0.4f, d - 1, col, 1, PLAIN));
+    /** The Index Cloisters: low, wide, stepped; glyph walls in broken lines of light, membrane cases along the front. */
+    private static void cloister(List<Prim> city, List<float[]> pieces, float s, float d, Random rng) {
+        int from = city.size();
+        float base = GROUND, half = 420;
+        int dark = fog(0x0A101C, d);
+        for (int i = 0; i < 3; i++) {
+            float h = 22 + i * 6, top = base + h, sd = d + i * 50;
+            city.add(quad(s - half, base, sd, s + half, base, sd, s + half, top, sd, s - half, top, sd, fog(0x0A101C, sd), 1, PLAIN));
+            // glyph bands
+            for (int band = 0; band < 2; band++) {
+                float bu = base + h * (0.35f + band * 0.35f), x = s - half + 8;
+                while (x < s + half - 14) {
+                    float len = 6 + rng.nextFloat() * 30;
+                    if (rng.nextFloat() < 0.65f) {
+                        city.add(quad(x, bu, sd - 1, x + len, bu, sd - 1, x + len, bu + 2.5f, sd - 1, x, bu + 2.5f, sd - 1,
+                                fog(mix(BLUE, 0xFFFFFF, 0.45f), sd * 0.3f), 1, LIT));
+                    }
+                    x += len + 4 + rng.nextFloat() * 10;
                 }
             }
-            piece(pieces, city, d, from);
+            base = top;
+            half *= 0.62f;
         }
+        // the membrane cases: pale lit panes in a row before the walls, each with a dark specimen in it
+        int cases = 9 + rng.nextInt(5);
+        float span = 840, cw = span / cases;
+        for (int i = 0; i < cases; i++) {
+            float x = s - span / 2 + i * cw + cw * 0.15f, wc = cw * 0.7f, hc = 26 + rng.nextFloat() * 10, cd = d - 60;
+            city.add(quad(x, GROUND, cd, x + wc, GROUND, cd, x + wc, GROUND + hc, cd, x, GROUND + hc, cd, fog(scale(BLUE, 0.75f), cd * 0.5f), 0.85f, LIT));
+            float bw = wc * (0.3f + 0.3f * rng.nextFloat()), bh = hc * (0.4f + 0.4f * rng.nextFloat()), bx = x + (wc - bw) / 2;
+            city.add(quad(bx, GROUND + 3, cd - 1, bx + bw, GROUND + 3, cd - 1, bx + bw, GROUND + 3 + bh, cd - 1, bx, GROUND + 3 + bh, cd - 1, dark, 1, PLAIN));
+        }
+        piece(pieces, city, d, from);
+    }
+
+    /** A Refinery tank lying open on the plain: a hex of ichor under a membrane rim, vent stacks round it. */
+    private static void tank(List<Prim> city, List<float[]> pieces, float s, float d, Random rng) {
+        int from = city.size();
+        float r = 90 + rng.nextFloat() * 90, y = GROUND + 0.4f;
+        city.add(flatHex(s, y + 6, d, r + 14, fog(scale(BLUE, 0.6f), d * 0.5f), 1, LIT));
+        city.add(flatHex(s, y + 6.5f, d, r, fog(0xC2581C, d * 0.5f), 1, LIT));
+        // its rim's wall, the side facing the pane
+        city.add(quad(s - r - 14, GROUND, d - (r + 14) * 0.87f, s + r + 14, GROUND, d - (r + 14) * 0.87f, s + r + 14, y + 6, d - (r + 14) * 0.87f,
+                s - r - 14, y + 6, d - (r + 14) * 0.87f, fog(0x0A101C, d), 1, PLAIN));
+        for (int i = 0; i < 6; i++) {
+            double a = i * Math.PI / 3 + Math.PI / 6;
+            float vs = s + (r + 30) * (float) Math.cos(a), vd = d + (r + 30) * (float) Math.sin(a), vh = 24 + rng.nextFloat() * 14;
+            int from2 = city.size();
+            city.add(quad(vs - 3, GROUND, vd, vs + 3, GROUND, vd, vs + 3, GROUND + vh, vd, vs - 3, GROUND + vh, vd, fog(0x070A12, vd), 1, PLAIN));
+            city.add(quad(vs - 2, GROUND + vh, vd - 1, vs + 2, GROUND + vh, vd - 1, vs + 2, GROUND + vh + 3, vd - 1, vs - 2, GROUND + vh + 3, vd - 1,
+                    fog(mix(BLUE, 0xFFFFFF, 0.4f), vd * 0.4f), 1, LIT));
+            if (vd < d) piece(pieces, city, vd, from2);
+        }
+        piece(pieces, city, d + r, from);
+    }
+
+    /** A Foundry pad: a low round yard, print frames standing on it, half-printed bodies climbing them. */
+    private static void foundry(List<Prim> city, List<float[]> pieces, float s, float d, Random rng) {
+        int from = city.size();
+        float r = 60 + rng.nextFloat() * 40;
+        city.add(flatHex(s, GROUND + 5, d, r, fog(0x0C1424, d), 1, PLAIN));
+        city.add(quad(s - r, GROUND, d - r * 0.87f, s + r, GROUND, d - r * 0.87f, s + r, GROUND + 5, d - r * 0.87f, s - r, GROUND + 5, d - r * 0.87f,
+                fog(0x080C16, d), 1, PLAIN));
+        int frames = 2 + rng.nextInt(3);
+        int dark = fog(0x05070B, d * 0.9f), lit = fog(scale(BLUE, 0.9f), d * 0.45f);
+        for (int i = 0; i < frames; i++) {
+            float fs = s - r * 0.6f + i * (r * 1.2f / Math.max(1, frames - 1)), fd = d + (rng.nextFloat() - 0.5f) * r * 0.6f;
+            float fw = 14 + rng.nextFloat() * 6, fh = 34 + rng.nextFloat() * 18, b = GROUND + 5, t = 1.6f;
+            city.add(quad(fs - fw / 2 - t, b, fd, fs - fw / 2 + t, b, fd, fs - fw / 2 + t, b + fh, fd, fs - fw / 2 - t, b + fh, fd, dark, 1, PLAIN));
+            city.add(quad(fs + fw / 2 - t, b, fd, fs + fw / 2 + t, b, fd, fs + fw / 2 + t, b + fh, fd, fs + fw / 2 - t, b + fh, fd, dark, 1, PLAIN));
+            city.add(quad(fs - fw / 2 - t, b + fh - t * 2, fd, fs + fw / 2 + t, b + fh - t * 2, fd, fs + fw / 2 + t, b + fh, fd, fs - fw / 2 - t, b + fh, fd, dark, 1, PLAIN));
+            // the print head's line, and the body as far as it has got: blocks stacked up from the pad
+            float got = fh * (0.25f + rng.nextFloat() * 0.6f);
+            city.add(quad(fs - fw / 2, b + got, fd - 1, fs + fw / 2, b + got, fd - 1, fs + fw / 2, b + got + 1.2f, fd - 1, fs - fw / 2, b + got + 1.2f, fd - 1, lit, 1, LIT));
+            for (float y = b; y < b + got - 3; y += 5) {
+                float bw = fw * (0.25f + 0.35f * rng.nextFloat());
+                city.add(quad(fs - bw / 2, y, fd - 0.5f, fs + bw / 2, y, fd - 0.5f, fs + bw / 2, y + 4.5f, fd - 0.5f, fs - bw / 2, y + 4.5f, fd - 0.5f,
+                        fog(0x111A2C, fd), 1, PLAIN));
+            }
+        }
+        piece(pieces, city, d, from);
+    }
+
+    /** A Siphon bore: a dark pit's lip on the plain, a lit thread up out of it with rings lifted along it. */
+    private static void bore(List<Prim> city, List<float[]> pieces, float s, float d, Random rng) {
+        int from = city.size();
+        float r = 40 + rng.nextFloat() * 30;
+        city.add(flatHex(s, GROUND + 0.6f, d, r + 10, fog(0x0E1626, d), 1, PLAIN));
+        city.add(flatHex(s, GROUND + 0.8f, d, r, 0x010203, 1, PLAIN));
+        int lit = fog(mix(BLUE, 0xFFFFFF, 0.35f), d * 0.4f);
+        city.add(quad(s - 1, GROUND, d, s + 1, GROUND, d, s + 1, SHELL, d, s - 1, SHELL, d, lit, 0.7f, LIT));
+        int rings = 5 + rng.nextInt(4);
+        for (int i = 0; i < rings; i++) {
+            float u = GROUND + 20 + i * (SHELL - GROUND - 60) / rings + rng.nextFloat() * 10, rr = r * (0.9f - i * 0.06f);
+            ellipse(city, s, u, d - 1, rr, rr * 0.22f, 2.2f, fog(scale(BLUE, 0.8f), d * 0.5f), 0.9f);
+        }
+        piece(pieces, city, d, from);
+    }
+
+    /** A causeway of the Grid: Ward pylons in a line across the plain, lit at their tips, membrane faint between them. */
+    private static void causeway(List<Prim> city, List<float[]> pieces, float mid, Random rng) {
+        float d0 = 250 + rng.nextFloat() * 400, d1 = d0 + 1200 + rng.nextFloat() * 1600;
+        float s0 = mid + (rng.nextFloat() - 0.5f) * d0 * 3, s1 = mid + (rng.nextFloat() - 0.5f) * d1 * 2;
+        int n = 14;
+        float prevS = 0, prevD = 0, prevH = 0;
+        for (int i = 0; i <= n; i++) {
+            float f = (float) i / n, s = s0 + (s1 - s0) * f, d = d0 + (d1 - d0) * f, h = 16;
+            int from = city.size();
+            city.add(quad(s - 1.5f, GROUND, d, s + 1.5f, GROUND, d, s + 1.5f, GROUND + h, d, s - 1.5f, GROUND + h, d, fog(0x05070B, d), 1, PLAIN));
+            city.add(quad(s - 2, GROUND + h, d - 0.5f, s + 2, GROUND + h, d - 0.5f, s + 2, GROUND + h + 3, d - 0.5f, s - 2, GROUND + h + 3, d - 0.5f,
+                    fog(mix(BLUE, 0xFFFFFF, 0.5f), d * 0.35f), 1, LIT));
+            if (i > 0) {
+                city.add(new Prim(new float[] {prevS, GROUND, prevD, s, GROUND, d, s, GROUND + h, d, prevS, GROUND + prevH, prevD},
+                        fog(scale(BLUE, 0.7f), d * 0.5f), 0.12f, PLAIN));
+            }
+            piece(pieces, city, d, from);
+            prevS = s;
+            prevD = d;
+            prevH = h;
+        }
+    }
+
+    /** A hexagon lying flat on the plain, {@code r} to its corners. */
+    private static Prim flatHex(float s, float u, float d, float r, int rgb, float a, int kind) {
+        float[] p = new float[18];
+        for (int i = 0; i < 6; i++) {
+            double t = i * Math.PI / 3;
+            p[i * 3] = s + r * (float) Math.cos(t);
+            p[i * 3 + 1] = u;
+            p[i * 3 + 2] = d + r * (float) Math.sin(t);
+        }
+        return new Prim(p, rgb, a, kind);
     }
 
     /** The Mast forest, nearer: trusses up to the shell, a lens at each crown. */
     private static void masts(List<Prim> city, List<float[]> pieces, List<Crown> crowns, float mid, Random rng) {
-        int n = 11 + rng.nextInt(5);
+        int n = 7 + rng.nextInt(4);
         for (int i = 0; i < n; i++) {
             float d = 110 + rng.nextFloat() * 820;
-            float s = mid + (rng.nextFloat() - 0.5f) * Math.max(160, d * 1.9f);
+            // off to either side, so the middle of the pane looks out over the plain
+            float side = rng.nextBoolean() ? 1 : -1, s = mid + side * (0.25f + 0.75f * rng.nextFloat()) * Math.max(80, d * 0.95f);
             float half = 3.2f + d * 0.004f, rail = 0.9f + d * 0.0012f;
             int from = city.size();
             int dark = fog(0x05070B, d * 0.8f), seam = fog(scale(BLUE, 0.85f), d * 0.5f);
