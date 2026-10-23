@@ -115,4 +115,13 @@ class SpineRulesTest {
         assertTrue(SpineRules.couriersOut(0) >= 2 && SpineRules.couriersOut(40) <= 6);
         assertEquals(5, SpineRules.SHARDS_MOST, "five shards, one Kernel");
     }
+
+    @Test
+    void lingeringHivesArePaler() {
+        int c = 0x9CFF3C, p = SpineRules.pale(c);
+        int sat = Math.max(Math.max(c >> 16 & 255, c >> 8 & 255), c & 255) - Math.min(Math.min(c >> 16 & 255, c >> 8 & 255), c & 255);
+        int satP = Math.max(Math.max(p >> 16 & 255, p >> 8 & 255), p & 255) - Math.min(Math.min(p >> 16 & 255, p >> 8 & 255), p & 255);
+        assertTrue(satP < sat / 2);
+        assertTrue(SpineRules.LINGER_RATE > 0 && SpineRules.LINGER_RATE < 1);
+    }
 }

@@ -9488,3 +9488,14 @@ Step 4 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (H1/G7, P1b). Not
 - **Steps now taken where they happen:** HOLD on a Hold floor (beside the `hold` advancement, + Crew near); HEGEMON
   for everyone in the Crucible when it's unmade (`Ledger.unmade`, + Crew near); KERNEL on picking up or crafting a
   Hegemon Kernel (`SpineSteps`); BREACH on arriving in the Annex (+ Crew near). Each pays mentors (rf504).
+
+## rf508: the mid-game spine, step 5 (lingering Hives after the cure)
+
+Step 5 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (I1, G9). Not playtested.
+- Once the Archivist is cured, `Hives.seed` still seeds near players who haven't taken KERNEL, at half the rate
+  (`SpineRules.LINGER_RATE`) and 10 strain weaker (`LINGER_START`); those Hives are `lingering` (saved). They never
+  spread (unchanged cured rule) but do dig Holds, so late joiners still get Holds, Sovereigns and Reprisal. A thread's
+  pending Hive rooted in a cured world is lingering too.
+- `Convergences.answer` (Reprisal) no longer stops in a cured world; natural Convergences still do.
+- Lingering Hives' crowns are drawn pale (`SpineRules.pale`). Veterans with a Kernel see a clean world.
+- The core suite is 1829/1829 green with steps 1-5.

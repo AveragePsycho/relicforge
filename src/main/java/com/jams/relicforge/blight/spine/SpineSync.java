@@ -94,7 +94,8 @@ public final class SpineSync {
             int strain = h.strain(now);
             // Over the Apex's spine where it stands, just over the Heart where it doesn't (caves, outposts).
             int top = HiveWorks.ready(h, HivePlan.Kind.APEX) ? HivePlan.apexHeight(strain) + 6 : 4;
-            crowns.add(new SpinePacket.Crown(h.heart.getX(), h.heart.getY() + top, h.heart.getZ(), SpineRules.band(strain), h.aspect.colour));
+            crowns.add(new SpinePacket.Crown(h.heart.getX(), h.heart.getY() + top, h.heart.getZ(), SpineRules.band(strain),
+                    h.lingering ? SpineRules.pale(h.aspect.colour) : h.aspect.colour));
         }
         return new SpinePacket(lines, crowns);
     }

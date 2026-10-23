@@ -173,6 +173,20 @@ public final class SpineRules {
         return Math.max(0.25, Math.min(4, damageTarget / Math.max(1e-6, damageBuilt)));
     }
 
+    // --- after the cure (I1, G9) -----------------------------------------------------------------------------------
+
+    /** In a cured world, a Hive seeds near someone without a Kernel of their own this share as often as before... */
+    public static final double LINGER_RATE = 0.5;
+    /** ...and starts this much weaker. */
+    public static final int LINGER_START = 10;
+
+    /** A lingering Hive's light: its colour washed most of the way to a cold grey. */
+    public static int pale(int rgb) {
+        int g = 0xB4;
+        int r = ((rgb >> 16) & 255) * 45 / 100 + g * 55 / 100, gr = ((rgb >> 8) & 255) * 45 / 100 + g * 55 / 100, b = (rgb & 255) * 45 / 100 + g * 55 / 100;
+        return r << 16 | gr << 8 | b;
+    }
+
     // --- mentors (F4) ---------------------------------------------------------------------------------------------
 
     /** Renown a mentor earns when a newer Crew-mate gets a step they already have, by step. */

@@ -283,6 +283,7 @@ public final class SpineThreads {
             return true;
         }
         Hives.Hive h = Hives.create(level, site, t.strain);
+        if (com.jams.relicforge.archivist.godbox.Cure.dormant(level)) h.lingering = true; // I1: a cured dish, a lingering Hive
         t.hive = h.id;
         t.tx = h.heart.getX() + 0.5;
         t.ty = h.heart.getY() + 1.5;

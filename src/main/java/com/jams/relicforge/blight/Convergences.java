@@ -266,7 +266,7 @@ public final class Convergences extends SavedData {
      * near spawn or another, none dethroned yet, Peaceful, the rule off, a cured dish).
      */
     public static boolean answer(ServerLevel level, java.util.Collection<java.util.UUID> crew, BlockPos site, int strain) {
-        if (com.jams.relicforge.archivist.godbox.Cure.dormant(level) || !Crucibles.allowed(level, site)) return false;
+        if (!Crucibles.allowed(level, site)) return false; // a cured dish still answers (I1): lingering Hives draw it
         Convergences cs = of(level.getServer());
         Hives hs = Hives.of(level);
         List<Hives.Hive> near = new ArrayList<>();

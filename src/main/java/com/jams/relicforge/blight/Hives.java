@@ -154,6 +154,8 @@ public final class Hives extends SavedData {
         boolean lordWards;
         /** Whether it cut a chamber round its Heart (rf482: its chitin goes back to rock when it dies). */
         boolean chambered;
+        /** Mid-game spine (I1): grown in a cured world for someone without a Kernel of their own: it never spreads, paler. */
+        public boolean lingering;
 
         Hive(long id, BlockPos heart, Aspect aspect, int start, long born, int food) {
             this.id = id;
@@ -228,6 +230,7 @@ public final class Hives extends SavedData {
             t.putLong("LordDue", lordDue);
             t.putLong("SealedUntil", sealedUntil);
             t.putBoolean("Chambered", chambered);
+            if (lingering) t.putBoolean("Lingering", true);
             ListTag ws = new ListTag();
             for (HiveWorks.Work w : works.values()) ws.add(w.save());
             t.put("Works", ws);
@@ -267,6 +270,7 @@ public final class Hives extends SavedData {
             h.sealedUntil = t.getLong("SealedUntil");
             // Saved before rf482: no flag; only cave Hives' chitin matches a chamber, and that's checked block by block.
             h.chambered = !t.contains("Chambered") || t.getBoolean("Chambered");
+            h.lingering = t.getBoolean("Lingering");
             for (Tag w : t.getList("Works", Tag.TAG_COMPOUND)) {
                 HiveWorks.Work work = HiveWorks.Work.load((CompoundTag) w);
                 if (work != null) h.works.put(work.kind(), work);
@@ -903,7 +907,7 @@ public final class Hives extends SavedData {
                 && !Convergences.feeding(level, h.id) && !com.jams.relicforge.archivist.godbox.Cure.dormant(level)) spread(level, hs, h); // in a Convergence it feeds its Spire instead
         // Fed long enough, it digs in: a Hold under its Heart.
         if (level.getGameRules().getBoolean(NATURAL) && (now + Math.floorMod(h.id, 40)) % 200 == 0 && Holds.ready(h, now)
-                && !com.jams.relicforge.archivist.godbox.Cure.dormant(level)
+                && (h.lingering || !com.jams.relicforge.archivist.godbox.Cure.dormant(level)) // a lingering Hive still digs in (I1)
                 && Holds.of(level.getServer()).of(h.id) == null) Holds.dig(level, h);
     }
 
@@ -1109,10 +1113,14 @@ public final class Hives extends SavedData {
             if (!unlocked(level)) return;
         }
         if (!level.getGameRules().getBoolean(NATURAL) || level.getDifficulty() == Difficulty.PEACEFUL) return;
-        if (com.jams.relicforge.archivist.godbox.Cure.dormant(level)) return; // the Archivist is cured: the dish stays clean
+        // The Archivist is cured: the dish stays clean, but for those who never had a Kernel of their own (mid-game spine
+        // I1): a lingering Hive now and then, so a late joiner still has a mid-game.
+        boolean cured = com.jams.relicforge.archivist.godbox.Cure.dormant(level);
         RandomSource rng = level.getRandom();
         for (ServerPlayer p : level.players()) {
             if (p.isCreative() || p.isSpectator() || rng.nextDouble() >= HiveGrowth.SEED_CHANCE) continue;
+            if (cured && (com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.KERNEL)
+                    || rng.nextDouble() >= com.jams.relicforge.core.blight.spine.SpineRules.LINGER_RATE)) continue;
             if (Outposts.is(level) && rng.nextDouble() >= Outposts.FOUND_CHANCE) continue; // outposts found half as often
             double a = rng.nextDouble() * Math.PI * 2;
             int d = 48 + rng.nextInt(49);
@@ -1120,8 +1128,12 @@ public final class Hives extends SavedData {
             if (site == null) continue;
             List<Integer> levels = new ArrayList<>();
             for (ServerPlayer q : level.players()) if (q.blockPosition().closerThan(site, 128)) levels.add(HiveGrowth.level(StatService.xp(q)));
-            create(level, site, HiveGrowth.startStrain(HiveGrowth.meets(levels.stream().mapToInt(Integer::intValue).toArray()))
-                    + (Outposts.is(level) ? Outposts.START_BONUS : 0));
+            Hive grown = create(level, site, HiveGrowth.startStrain(HiveGrowth.meets(levels.stream().mapToInt(Integer::intValue).toArray()))
+                    + (Outposts.is(level) ? Outposts.START_BONUS : 0) - (cured ? com.jams.relicforge.core.blight.spine.SpineRules.LINGER_START : 0));
+            if (cured) {
+                grown.lingering = true;
+                hs.setDirty();
+            }
         }
     }
 
