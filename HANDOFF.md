@@ -9583,3 +9583,18 @@ Jams (2026-10-23), after rf502: players prebuild a grove arena before a boss fig
 - **Bug fix:** plants applied the rite's power and the seed's vigour twice (once into their damage at planting, again as
   they worked); now once. Saved plants from before are rescaled on load (no `PlainDamage` flag: damage / (power x
   vigour) x 0.6).
+## rf513: the Leviathan's bar comes down, and its Sump never calls up a second one
+
+Jams (2026-10-23): the Leviathan's boss bar stayed on screen for good, and coming back near its Sump without killing it
+called up another Leviathan. Not playtested.
+- **Bar:** it was only ever updated in `aiStep`, so a Leviathan that stopped swimming (chunk out of simulation range, put
+  away with its chunk, or the player gone from the Abyss/respawned) left its bar up. Now `stopSeenByPlayer` drops the
+  player, `onRemovedFromWorld` (unloads too) drops everyone, and `LeviathanEvents` drops the bar of any loaded
+  Leviathan that hasn't updated it in 40 ticks (`Leviathan.LIVE`, `dropIdleBars`).
+- **Second Leviathan:** `BossLairs.enter` calls a boss up again after it's been missing 10 s where it was last seen.
+  "Last seen" was its once-a-second check-in, and it swims up to ~23 blocks a second, so it was often put away a chunk
+  or two over: that spot loaded empty and a second came up. Now its unload records the exact spot (`BossLairs.left`),
+  and the missing check needs the chunks within two of that spot loaded (`loadedRound`).
+- **Spares go:** `BossLairs.seen` now returns false for a boss whose lair is closed or held by another live boss; a
+  Leviathan that gets false gives its lent blocks back and discards itself, which clears duplicates already in a world.
+  Department Heads ignore the result for now.

@@ -201,6 +201,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     private int heldTicks;
     private int emptyFor, kiteFor;
     private final ServerBossEvent bar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.NOTCHED_6);
+    /** When its bar was last brought up to date (game time); it's only kept while it swims (see {@link #LIVE}). */
+    private long barAt;
+    /** The server's Leviathans in loaded chunks, so their bars come down when they stop swimming (out of everyone's reach). */
+    private static final Set<Leviathan> LIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private final Map<Integer, Long> bitten = new HashMap<>();
     /** Every block it has lent (bitten out, torn away, flooded), as BlockPos longs, and when each goes back by itself. */
     private final Map<Long, Long> lentHere = new HashMap<>();
@@ -633,7 +637,12 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         }
         setDeltaMovement(Vec3.ZERO);
         if (tickCount % 10 == 0) bar(sl);
-        if (tickCount % 20 == 0 && lair != null) BossLairs.seen(sl, lair, this);
+        if (tickCount % 20 == 0 && lair != null && !BossLairs.seen(sl, lair, this)) {
+            // A spare (its lair has another Leviathan, or closed when its twin died): it sinks back into the fog.
+            giveBack(sl);
+            discard();
+            return;
+        }
         if (tickCount % 20 == 0 && watchEmpty(sl)) return;
         if (tickCount % 20 == 0) acquire(sl);
         LivingEntity target = getTarget();
@@ -1569,6 +1578,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     // --- its bar, resets ------------------------------------------------------------------------------------------
 
     private void bar(ServerLevel sl) {
+        barAt = sl.getGameTime();
         bar.setName(getDisplayName());
         bar.setProgress(getHealth() / Math.max(1f, getMaxHealth()));
         LivingEntity target = getTarget();
@@ -1825,5 +1835,39 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
+    }
+
+    /** Out of their sight (gone from the Abyss, respawned, too far): its bar goes with it. */
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        bar.removePlayer(player);
+    }
+
+    @Override
+    public void onAddedToWorld() {
+        super.onAddedToWorld();
+        if (!level().isClientSide) LIVE.add(this);
+    }
+
+    /** Put away with its chunk (or gone for good): its bar comes down, and its lair learns exactly where it was left. */
+    @Override
+    public void onRemovedFromWorld() {
+        super.onRemovedFromWorld();
+        if (level().isClientSide) return;
+        LIVE.remove(this);
+        bar.removeAllPlayers();
+        if (getRemovalReason() == RemovalReason.UNLOADED_TO_CHUNK && lair != null && level() instanceof ServerLevel sl) BossLairs.left(sl, lair, this);
+    }
+
+    /**
+     * Every second (LeviathanEvents): a Leviathan that has stopped swimming (nobody near enough to keep it moving, though
+     * its chunk is still loaded) takes its bar down, so nobody keeps it on their screen while it's out of the fight.
+     */
+    static void dropIdleBars(net.minecraft.server.MinecraftServer server) {
+        for (Leviathan lv : List.copyOf(LIVE)) {
+            if (lv.bar.getPlayers().isEmpty() || !(lv.level() instanceof ServerLevel sl)) continue;
+            if (lv.isRemoved() || sl.getGameTime() - lv.barAt > 40) lv.bar.removeAllPlayers();
+        }
     }
 }

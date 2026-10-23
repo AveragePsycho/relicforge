@@ -138,12 +138,11 @@ public final class BossLairs extends SavedData {
             }
             // rf282: it only counts as missing where it could be found: on the Parkade's big roof it may stand in a section
             // nobody has loaded, and coming again there would make two. Where it was last seen must be loaded, creatures too.
-            if (l.lastPos != Long.MIN_VALUE) {
-                BlockPos last = BlockPos.of(l.lastPos);
-                if (!level.isLoaded(last) || !level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(last))) {
-                    l.missingSince = -1;
-                    return;
-                }
+            // The Leviathan swims twenty blocks a second and checks in once a second, so the chunks round that spot must be
+            // loaded too: it may have gone on a chunk or two before it stopped (two of them came up this way).
+            if (l.lastPos != Long.MIN_VALUE && !loadedRound(level, BlockPos.of(l.lastPos))) {
+                l.missingSince = -1;
+                return;
             }
             // Missing on every check (each second someone's in the room) for ten seconds running.
             if (l.missingSince < 0 || now - l.lastMiss > 40) l.missingSince = now;
@@ -178,6 +177,15 @@ public final class BossLairs extends SavedData {
                 p.displayClientMessage(Component.translatable("message.relicforge.backrooms.boss.wake." + sheet.level()).withStyle(ChatFormatting.GOLD), true);
             }
         }
+    }
+
+    /** Whether the chunks within two of {@code at}'s are loaded, their creatures too. */
+    private static boolean loadedRound(ServerLevel level, BlockPos at) {
+        if (!level.isLoaded(at)) return false;
+        int cx = at.getX() >> 4, cz = at.getZ() >> 4;
+        for (int dx = -2; dx <= 2; dx++)
+            for (int dz = -2; dz <= 2; dz++) if (!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(cx + dx, cz + dz))) return false;
+        return true;
     }
 
     /** A spot on the floor across the arena from where they came in: two blocks of air over something solid. */
@@ -298,16 +306,34 @@ public final class BossLairs extends SavedData {
 
     // --- its boss ---------------------------------------------------------------------------------
 
-    /** The boss checking in (every second): its lair knows it still lives. */
-    public static void seen(ServerLevel level, int[] lair, net.minecraft.world.entity.Mob h) {
+    /**
+     * The boss checking in (every second): its lair knows it still lives. False if it's a spare: its lair closed (its
+     * twin died), or another boss of the lair is alive and about. It should go then (one lair, one boss).
+     */
+    public static boolean seen(ServerLevel level, int[] lair, net.minecraft.world.entity.Mob h) {
         BossLairs d = get(level);
-        if (d == null) return;
+        if (d == null) return true;
         Lair l = d.lairs.get(key(lair[0], lair[1], lair[2]));
-        if (l == null || l.closed) return;
-        if (!h.getUUID().equals(l.boss)) d.setDirty();
+        if (l == null) return true;
+        if (l.closed) return false;
+        if (l.boss != null && !h.getUUID().equals(l.boss)) {
+            if (level.getEntity(l.boss) instanceof net.minecraft.world.entity.Mob o && o instanceof LairBoss && o.isAlive()) return false;
+            d.setDirty();
+        }
         l.boss = h.getUUID();
         l.seen = level.getGameTime();
         if (l.at(h)) d.setDirty();
+        return true;
+    }
+
+    /** Its boss leaving the loaded world (its chunk unloading): where it was put away, exactly, for the next entry to look. */
+    public static void left(ServerLevel level, int[] lair, net.minecraft.world.entity.Mob h) {
+        BossLairs d = get(level);
+        if (d == null) return;
+        Lair l = d.lairs.get(key(lair[0], lair[1], lair[2]));
+        if (l == null || l.closed || !h.getUUID().equals(l.boss)) return;
+        l.at(h);
+        d.setDirty();
     }
 
     /** Its boss was taken away without dying: the lair is open again, for the next one to come up in. */
