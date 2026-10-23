@@ -70,7 +70,8 @@ public final class GroveRite implements RiteKind {
         boolean alone = ctx.standsAlone();
         String trigger = ctx.castsAs(ID) ? Rite.CAST : rng.fork("trigger").chance(0.35) ? Rite.HIT : Rite.KILL;
         int plants = PLANTS[t] + (alone ? 2 : 0);
-        double grow = GROW[t] * (alone ? 0.8 : 1) * (ctx.has("fast_bloom") ? 0.5 : 1) * rng.fork("grow").nextDouble(0.92, 1.08);
+        double grow = GROW[t] * (alone ? 0.8 : 1) * (ctx.has("fast_bloom") ? 0.5 : 1)
+                * (ctx.has(GroveSpec.SLOW_GROWING) ? GroveSpec.SLOW_GROW : 1) * rng.fork("grow").nextDouble(0.92, 1.08);
         double power = (0.8 + 0.1 * t) * (alone ? 1.2 : 1) + rng.fork("power").nextDouble(-0.05, 0.05);
         double health = HEALTH[t] * (alone ? 1.25 : 1);
         int library = LIBRARY[t] + (alone ? 2 : 0);

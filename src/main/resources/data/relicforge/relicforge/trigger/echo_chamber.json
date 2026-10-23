@@ -1,5 +1,5 @@
 {
-  "order": 750,
+  "order": 751,
   "weight": 3,
   "provides": ["trigger:echo_chamber"],
   "words": ["Echoing", "Resounding", "Answering"],

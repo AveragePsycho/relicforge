@@ -3487,6 +3487,9 @@ handler `grove.GroveService`) on the necromancy and fold pattern.
   it tears out the nearest plant every 8 s. Roots only still a boss that let the slowness land, walls and kelp don't
   move bosses, chorus doesn't blink them, and their shots pass ward crowns. In a boss fight you're mended by one
   mendtree at a time.
+- **Damage (rf512):** a Grove relic hits at 60% of its rank's damage (its plants with it), unless it rolled the
+  **Slow Growing** motif (Rare, binds the Grove): full damage, but it waits 2.5x as long between casts and its plants
+  take 2.5x as long to grow. Plants carry their power and vigour once (they used to count it twice).
 
 ## Contagion, a plague you design (cornerstone idea 20, rf451)
 

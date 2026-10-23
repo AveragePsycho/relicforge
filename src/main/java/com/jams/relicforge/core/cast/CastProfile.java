@@ -120,6 +120,10 @@ public record CastProfile(
                 * Math.pow(1.25, g.activeCount(Mutation.Kind.POTENCY));
         if (modifiers.contains("costly_amplify")) damage *= 1.4;
         damage *= com.jams.relicforge.core.rank.RankRules.damageScale(g); // rf124: a bargain's price buys power
+        // rf512: a Grove relic hits softer, unless it's slow growing (which waits far longer instead, below).
+        boolean grove = g.signature().rite().kind().equals(com.jams.relicforge.core.rite.GroveRite.ID);
+        boolean slowGrowing = grove && motifs.contains(com.jams.relicforge.core.grove.GroveSpec.SLOW_GROWING);
+        if (grove && !slowGrowing) damage *= com.jams.relicforge.core.grove.GroveSpec.DAMAGE_CUT;
 
         double cost;
         double perSecond;
@@ -136,6 +140,7 @@ public record CastProfile(
         // A martial art waits at least its own floor (a flurry can't be thrown back to back like a bolt).
         if (art != null) cooldown = com.jams.relicforge.core.martial.MartialRules.cooldown(art, cooldown);
         if (modifiers.contains("quick_cast")) cooldown = (int) Math.round(cooldown * 0.7);
+        if (slowGrowing) cooldown = (int) Math.round(cooldown * com.jams.relicforge.core.grove.GroveSpec.SLOW_COOLDOWN);
         // A veil's parry and the lockout after it (core.form.VeilForm) are its real cooldown: the relic waits them
         // out too, so it never shows ready while a cast would only be refused.
         if (g.delivery().equals("veil")) {

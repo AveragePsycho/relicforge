@@ -9550,3 +9550,15 @@ Step 5 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (I1, G9). Not pla
 - `Convergences.answer` (Reprisal) no longer stops in a cured world; natural Convergences still do.
 - Lingering Hives' crowns are drawn pale (`SpineRules.pale`). Veterans with a Kernel see a clean world.
 - The core suite is 1829/1829 green with steps 1-5.
+
+## rf512: Grove relics hit softer; the slow-growing motif buys it back
+
+Jams (2026-10-23), after rf502: players prebuild a grove arena before a boss fight. Not playtested.
+- **Damage cut:** a Grove relic's base damage is x0.6 (`GroveSpec.DAMAGE_CUT`, in `CastProfile.base`). Plants take
+  their damage from the relic's hit, so they hit softer too.
+- **Slow Growing** (motif `slow_growing`, Rare, weight 3, binds the Grove rite like Patron's invocation): no damage cut,
+  but the relic's cooldown x2.5 (`SLOW_COOLDOWN`) and its plants' grow time x2.5 (`SLOW_GROW`, in `GroveRite.compose`).
+  Explained as `explain.relicforge.motif.slow_growing`. Added last in `DefaultAxisPool`; shipped JSON re-exported.
+- **Bug fix:** plants applied the rite's power and the seed's vigour twice (once into their damage at planting, again as
+  they worked); now once. Saved plants from before are rescaled on load (no `PlainDamage` flag: damage / (power x
+  vigour) x 0.6).

@@ -1252,6 +1252,11 @@ public final class DefaultAxisPool {
         transmutation(pool);   // the Transmutation cornerstone
         com.jams.relicforge.core.sonance.SonanceEntries.add(pool);   // the Sonance cornerstone
         damagePayloads(pool);   // the damage payloads (2026-10-23)
+        // rf512: Grove relics hit softer (GroveSpec.DAMAGE_CUT); a slow-growing one binds the rite and hits at full
+        // strength, its plants grow far slower and it waits far longer between casts (core.cast.CastProfile). Last,
+        // so every earlier entry keeps its order.
+        pool.add(new AxisEntry(com.jams.relicforge.core.grove.GroveSpec.SLOW_GROWING, AxisType.MOTIF, 3, Rarity.RARE,
+                tags("garden", "rite:grove"), none(), none(), List.of("of Slow Growth", "of the Old Wood")));
         return pool;
     }
 

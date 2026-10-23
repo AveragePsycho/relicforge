@@ -1,5 +1,5 @@
 {
-  "order": 721,
+  "order": 722,
   "weight": 4,
   "provides": ["boon", "boon:stance"],
   "words": ["Night's Stay", "Guest"],

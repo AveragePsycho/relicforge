@@ -1,0 +1,7 @@
+{
+  "order": 520,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["garden", "rite:grove"],
+  "words": ["of Slow Growth", "of the Old Wood"]
+}

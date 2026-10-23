@@ -212,7 +212,7 @@ public final class GroveService {
             if (loud) refuse(p, "message.relicforge.grove.not_yours");
             return null;
         }
-        GrovePlant plant = spawn(level, p.getUUID(), genome.seed(), seed, spec, damage * spec.power() * seed.vigour(), lead(genome), spot, false, -1);
+        GrovePlant plant = spawn(level, p.getUUID(), genome.seed(), seed, spec, damage, lead(genome), spot, false, -1);
         if (plant == null) return null;
         List<UUID> gone = GroveSavedData.get(p.server).add(new GroveSavedData.Plant(plant.getUUID(), p.getUUID(), genome.seed(),
                 level.dimension(), spot, level.getGameTime(), false, seed.species(), seed.graft()), spec.plants());
@@ -361,7 +361,7 @@ public final class GroveService {
             return;
         }
         CastContext ctx = CastContext.of(p, genome, 1.0);
-        GrovePlant tree = spawn(level, p.getUUID(), genome.seed(), Seed.wild(Species.WARD_OAK.id()), spec, ctx.profile().damage() * spec.power(),
+        GrovePlant tree = spawn(level, p.getUUID(), genome.seed(), Seed.wild(Species.WARD_OAK.id()), spec, ctx.profile().damage(),
                 lead(genome), spot, true, -1);
         if (tree == null) return;
         data.add(new GroveSavedData.Plant(tree.getUUID(), p.getUUID(), genome.seed(), level.dimension(), spot, level.getGameTime(), true,

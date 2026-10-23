@@ -1,5 +1,5 @@
 {
-  "order": 737,
+  "order": 738,
   "weight": 4,
   "min_rarity": "uncommon",
   "provides": ["trigger:executioners"],

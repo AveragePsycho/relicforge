@@ -759,6 +759,7 @@ public class GrovePlant extends Entity {
         tag.putDouble("Health", health);
         tag.putDouble("MaxHealth", maxHealth);
         tag.putDouble("Damage", damage);
+        tag.putBoolean("PlainDamage", true);
         tag.putDouble("Power", power);
         tag.putDouble("Grow", grow);
         tag.putString("Element", element);
@@ -778,6 +779,9 @@ public class GrovePlant extends Entity {
         maxHealth = Math.max(1, tag.getDouble("MaxHealth"));
         damage = tag.getDouble("Damage");
         power = tag.contains("Power") ? tag.getDouble("Power") : 1;
+        // rf512: plants from before it carried their power twice over (once here, once again as they worked) and the
+        // relic's damage before the Grove cut: brought into line with a plant planted now.
+        if (!tag.getBoolean("PlainDamage")) damage = damage / Math.max(0.05, power * seed.vigour()) * GroveSpec.DAMAGE_CUT;
         grow = Math.max(10, tag.getDouble("Grow"));
         element = tag.getString("Element");
         lastTick = tag.contains("LastTick") ? tag.getLong("LastTick") : -1;

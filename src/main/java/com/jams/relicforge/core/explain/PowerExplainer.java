@@ -1705,6 +1705,8 @@ public final class PowerExplainer {
                 String.valueOf(com.jams.relicforge.core.rank.ForgeHeart.CAP))); // rf126
         if (g.activeMotifs().contains("counterfeit")) out.add(Line.of(Section.MOTIF, "motif.counterfeit", pct(0.1))); // rf443
         if (g.activeMotifs().contains("inheritance")) out.add(Line.of(Section.MOTIF, "motif.inheritance")); // rf447
+        if (g.activeMotifs().contains(com.jams.relicforge.core.grove.GroveSpec.SLOW_GROWING)) out.add(Line.of(Section.MOTIF, // rf512
+                "motif.slow_growing", num(com.jams.relicforge.core.grove.GroveSpec.SLOW_GROW), num(com.jams.relicforge.core.grove.GroveSpec.SLOW_COOLDOWN)));
         if (g.activeMotifs().contains("double_or_nothing")) out.add(Line.of(Section.MOTIF, "motif.double_or_nothing", // rf453
                 pct(g.activeModifiers().contains(com.jams.relicforge.core.rite.FortuneRite.LOADED_DICE) ? 0.6 : 0.5)));
         formMotifLines(g, out);

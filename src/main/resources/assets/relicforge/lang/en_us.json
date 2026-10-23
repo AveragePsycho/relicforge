@@ -4131,6 +4131,8 @@
   "relicforge.payload.seedling": "Seedling",
   "relicforge.motif.overgrowth": "Overgrowth",
   "relicforge.modifier.fast_bloom": "Fast Bloom",
+  "relicforge.motif.slow_growing": "Slow Growing",
+  "explain.relicforge.motif.slow_growing": "Slow Growing: hits at a Grove's full strength, but its plants take %sx as long to grow and it waits %sx as long between casts.",
   "explain.relicforge.delivery.sow": "Casting performs its signature's rite: it plants the seed picked on the relic panel (G) where you aim (see the signature below).",
   "tooltip.relicforge.delivery_hint.sow": "Cast to plant a seed; sneak-cast at one of your plants to uproot it; G for the seed library",
   "explain.relicforge.effect.plant_seed": "Plants a seed in what it hits for %s: it's slowed as roots take hold, and if it dies before then, your picked seed sprouts where it fell.",

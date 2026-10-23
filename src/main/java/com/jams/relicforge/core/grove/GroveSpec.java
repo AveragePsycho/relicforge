@@ -28,6 +28,13 @@ public record GroveSpec(int plants, double grow, double power, double health, in
     public static final double TREE_HEALTH = 300, TREE_REACH = 10;
     /** How close to one of your plants (or the tree) you must stand to take the root road. */
     public static final double ROAD_REACH = 8;
+    /**
+     * rf512 (Jams 2026-10-23: players prebuilt arenas for boss fights): a Grove relic hits this much as hard as its
+     * rank would give, unless it rolled the {@link #SLOW_GROWING} motif, which gives the damage back for growing its
+     * plants {@link #SLOW_GROW} times as slowly and waiting {@link #SLOW_COOLDOWN} times as long between casts.
+     */
+    public static final double DAMAGE_CUT = 0.6, SLOW_GROW = 2.5, SLOW_COOLDOWN = 2.5;
+    public static final String SLOW_GROWING = "slow_growing";
     /** XP levels a crossing costs (none in creative). */
     public static final int CROSS_LEVELS = 1;
     /** A plant sprouted by a seedling hit on a relic without the rite: a bramble that withers this soon (seconds). */
