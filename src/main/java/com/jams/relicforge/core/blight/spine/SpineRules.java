@@ -1,0 +1,137 @@
+package com.jams.relicforge.core.blight.spine;
+
+import com.jams.relicforge.core.blight.HiveGrowth;
+
+import java.util.Collection;
+import java.util.Set;
+
+/**
+ * The mid-game spine's rules (project files midgame/midgame-gap-brainstorm.md, rev 2): personal in what it counts,
+ * shared in what it shows. Who is "present" for a first, which step a Crew is on, the strain band a Hive shows, the
+ * Hive a Crew's thread may point at, and where a thread seeds one when none fits. Pure.
+ */
+public final class SpineRules {
+    private SpineRules() {}
+
+    // --- sync (P1a-P1c) -------------------------------------------------------------------------------------------
+
+    /** Bystanders this close to a Crew-mate see that Crew's personal tells as an echo (P1a). */
+    public static final double ECHO_RANGE = 64;
+
+    /**
+     * The step a Crew is on (P1c): the first, in order, that at least half of {@code members} haven't done. Null when
+     * they're all through (or there's nobody).
+     */
+    public static Step crewStep(Collection<Set<Step>> members) {
+        if (members.isEmpty()) return null;
+        for (Step s : Step.values()) {
+            int lacking = 0;
+            for (Set<Step> done : members) if (!done.contains(s)) lacking++;
+            if (lacking * 2 >= members.size()) return s;
+        }
+        return null;
+    }
+
+    /** Whether a beat of {@code step} shows to someone who has done {@code done} as an echo (they're past it). */
+    public static boolean echo(Set<Step> done, Step step) {
+        return done.contains(step);
+    }
+
+    // --- strain bands (E5) ----------------------------------------------------------------------------------------
+
+    /** Where each band starts: one spine on the crown under 20, two from 20, three from 45, four from 75, five from 120. */
+    public static final int[] BAND_FROM = {0, 20, 45, 75, 120};
+
+    /** A Hive's band (0-4) at {@code strain}: how many spines its crown shows, less one. */
+    public static int band(int strain) {
+        int b = 0;
+        for (int i = 1; i < BAND_FROM.length; i++) if (strain >= BAND_FROM[i]) b = i;
+        return b;
+    }
+
+    // --- the thread (A1') -----------------------------------------------------------------------------------------
+
+    /** The strain a Crew of these levels meets: the same rule a Hive seeded near them starts at. */
+    public static int crewStrain(int[] levels) {
+        return HiveGrowth.startStrain(HiveGrowth.meets(levels));
+    }
+
+    /** A standing Hive fits a Crew when its strain is no more than this over theirs... */
+    public static final int FIT_ABOVE = 12;
+    /** ...and no more than this under it (a pushover teaches nothing). */
+    public static final int FIT_BELOW = 30;
+
+    public static boolean fits(int hiveStrain, int crewStrain) {
+        return hiveStrain <= crewStrain + FIT_ABOVE && hiveStrain >= crewStrain - FIT_BELOW;
+    }
+
+    /** How far a thread looks for a standing Hive that fits. */
+    public static final int SEEK = 1200;
+    /** With none, it lands this far from where it rose, and a Hive roots there for them. */
+    public static final int SITE_MIN = 600, SITE_MAX = 900;
+    /** A waiting site roots once a Crew-mate comes this close (its ground must be loaded)... */
+    public static final int ROOT_NEAR = 160;
+    /** ...and the thread is done once one of them reaches this close to the Heart. */
+    public static final int ARRIVE = 40;
+    /** Ticks the thread takes to lance across the sky when it goes up. */
+    public static final int LANCE_TICKS = 60;
+
+    /**
+     * Where a thread rising at ({@code x}, {@code z}) lands with no Hive to point at: {@code angle} radians round,
+     * {@code k} (0-1) of the way from {@link #SITE_MIN} to {@link #SITE_MAX} out, then pushed straight away from world
+     * spawn ({@code sx}, {@code sz}) until it's clear of {@link HiveGrowth#SPAWN_CLEAR}.
+     */
+    public static double[] site(double x, double z, double angle, double k, double sx, double sz) {
+        double d = SITE_MIN + (SITE_MAX - SITE_MIN) * Math.max(0, Math.min(1, k));
+        double px = x + Math.cos(angle) * d, pz = z + Math.sin(angle) * d;
+        double ox = px - sx, oz = pz - sz, from = Math.hypot(ox, oz);
+        double clear = HiveGrowth.SPAWN_CLEAR + 32;
+        if (from < clear) {
+            if (from < 1e-6) {
+                ox = Math.cos(angle);
+                oz = Math.sin(angle);
+                from = 1;
+            }
+            px = sx + ox / from * clear;
+            pz = sz + oz / from * clear;
+        }
+        return new double[]{px, pz};
+    }
+
+    // --- mentors (F4) ---------------------------------------------------------------------------------------------
+
+    /** Renown a mentor earns when a newer Crew-mate gets a step they already have, by step. */
+    public static int mentorRenown(Step s) {
+        return switch (s) {
+            case AWOKEN, HIVE -> 2;
+            case HOLD, HIVE_CLEARED -> 4;
+            case SOVEREIGN, COURIER -> 6;
+            case HEGEMON, KERNEL -> 10;
+            case BREACH -> 8;
+        };
+    }
+
+    /** What a mentor's research deed calls it ("Saw %s through"). */
+    public static String mentorWords(Step s) {
+        return switch (s) {
+            case AWOKEN -> "a newcomer's first look at the Blight";
+            case HIVE -> "a newcomer to their first Hive";
+            case HIVE_CLEARED -> "a newcomer's first cleared Hive";
+            case HOLD -> "a newcomer down their first Hold";
+            case SOVEREIGN -> "a newcomer's first Sovereign";
+            case COURIER -> "a newcomer's first Courier";
+            case HEGEMON -> "a newcomer's first Hegemon";
+            case KERNEL -> "a newcomer to their first Kernel";
+            case BREACH -> "a newcomer through their first Breach";
+        };
+    }
+
+    /**
+     * Whether someone at {@code mentorLevel} who has the step mentors someone at {@code level} who just got it: they
+     * must be clearly further along (a band of strain or more ahead), so equals helping each other aren't paid.
+     */
+    public static boolean mentors(int mentorLevel, int level) {
+        return HiveGrowth.startStrain(mentorLevel) - HiveGrowth.startStrain(level) >= BAND_FROM[1]
+                || mentorLevel - level >= 10;
+    }
+}

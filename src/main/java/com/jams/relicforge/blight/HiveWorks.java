@@ -617,7 +617,7 @@ public final class HiveWorks {
     }
 
     /** Whether a Work of the Hive has stood and stands mostly whole (its job runs). */
-    static boolean ready(Hives.Hive h, HivePlan.Kind k) {
+    public static boolean ready(Hives.Hive h, HivePlan.Kind k) {
         Work w = h.works.get(k);
         return w != null && w.ready();
     }

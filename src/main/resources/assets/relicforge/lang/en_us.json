@@ -7243,6 +7243,7 @@
   "research.relicforge.verb.brew": "Brewed %s",
   "research.relicforge.verb.streak": "Felled %s foes without dying",
   "research.relicforge.verb.wander": "Wandered %s blocks from spawn",
+  "research.relicforge.verb.mentor": "Saw %s through",
   "research.relicforge.q.lead": ", ",
   "research.relicforge.q.sep": ", ",
   "research.relicforge.q.low_health": "badly hurt",
