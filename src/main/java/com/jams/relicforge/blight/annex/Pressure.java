@@ -236,7 +236,7 @@ public final class Pressure {
         net.minecraft.world.entity.Entity killer = event.getSource().getEntity();
         boolean byPlayer = killer instanceof net.minecraft.world.entity.player.Player
                 || killer instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwner() instanceof net.minecraft.world.entity.player.Player;
-        if (byPlayer && c.level() instanceof ServerLevel sl) {
+        if (byPlayer && c.errandOf() < 0 && c.level() instanceof ServerLevel sl) { // a Courier (mid-game spine) pays its own way
             Breaches.Region at = null;
             for (Breaches.Region r : b.regions()) if (c.getUUID().equals(r.mind)) at = r; // the Mind hunts wherever they are
             boolean mind = at != null;

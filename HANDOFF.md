@@ -9459,3 +9459,22 @@ Step 2 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (B1', G3-G4). Not
 - **Debug:** `/relicforge spine` (steps, Reprisal, thread), `spine step <step>`, `spine reset`, `spine thread`,
   `spine reprisal <n>`.
 - Tests: `SpineRulesTest` (reprisal site, sky anchors, the thresholds).
+
+## rf506: the mid-game spine, step 3 (Couriers on the Convergence day)
+
+Step 3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (C1', G5-G6). Not playtested.
+- **Setting out:** `blight/Couriers`. While any Convergence (natural or Reprisal) is arcing, each filament sends an
+  Annex Construct every 2 min (staggered round the ring) onto the ground under it nearest a player within 96 (never
+  within 24 of them, only on loaded ground), at the strain the players there meet (never above the Convergence's).
+  At most 2 + players-near out at once (6 cap). `AnnexConstruct.courier(site, id)`: a new Errand goal walks it to
+  the Spire's site when it has nobody to fight; saved (`Errand`, `ErrandOf`).
+- **Its doing:** walking in at the site adds 3 to the coming Hegemon's strain; each one broken takes 2
+  (`Convergence.shift`, -20..+30, saved, added at `open`). A Courier whose Convergence is past arcing fades.
+- **Public event, own strain (G5):** blows on a Courier scale by its health scale over the striker's
+  (`SpineRules.hitScale`), its blows on a player by the player's damage scale over its own (`harmScale`), both 0.25-4,
+  so each player meets it at their own strain.
+- **Pay (G6):** everyone who struck it gets their own Kernel shard (`CrewLoot.dropFor`), at most 5 per player per
+  Convergence (not saved across restarts); COURIER step for strikers and Crew-mates near. Five shards make a Kernel as
+  before, so a day of Couriers can open a first Breach without the Hegemon. Annex pay (`Pressure.onMindDeath`) skips
+  Couriers.
+- Tests: `SpineRulesTest.couriersMeetEachPlayerAtTheirOwnStrain`.
