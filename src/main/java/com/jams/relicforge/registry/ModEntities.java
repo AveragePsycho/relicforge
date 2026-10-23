@@ -232,6 +232,14 @@ public final class ModEntities {
                     .updateInterval(1)
                     .build(RelicForge.id("manifest_spirit").toString()));
 
+    /** rf511: a knot holding a boss's phase ward up (fight.WardKnot). */
+    public static final RegistryObject<EntityType<com.jams.relicforge.fight.WardKnot>> WARD_KNOT = ENTITIES.register("ward_knot",
+            () -> EntityType.Builder.<com.jams.relicforge.fight.WardKnot>of(com.jams.relicforge.fight.WardKnot::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f)
+                    .fireImmune()
+                    .clientTrackingRange(8)
+                    .build(RelicForge.id("ward_knot").toString()));
+
     @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus.MOD)
     public static final class Events {
         private Events() {}
@@ -243,6 +251,7 @@ public final class ModEntities {
             event.put(WINGED_FACSIMILE.get(), com.jams.relicforge.entity.Facsimile.createAttributes().build());
             event.put(MUTANT_FACSIMILE.get(), com.jams.relicforge.entity.MutantFacsimile.createAttributes().build());
             event.put(DEPARTMENT_HEAD.get(), com.jams.relicforge.entity.DepartmentHead.createAttributes().build());
+            event.put(WARD_KNOT.get(), com.jams.relicforge.fight.WardKnot.createAttributes().build());
             event.put(LEVIATHAN.get(), com.jams.relicforge.entity.Leviathan.createAttributes().build());
             event.put(BLIGHT_SOVEREIGN.get(), com.jams.relicforge.entity.BlightSovereign.createAttributes().build());
             event.put(BLIGHT_HEGEMON.get(), com.jams.relicforge.entity.BlightHegemon.createAttributes().build());

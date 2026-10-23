@@ -48,6 +48,7 @@ public class MutantEffigyItem extends Item {
             tell(player, "item.relicforge.mutant_effigy.no_room");
             return InteractionResult.FAIL;
         }
+        com.jams.relicforge.bearer.MobLevels.presetBoss(sl, m);
         sl.addFreshEntity(m);
         if (player != null) m.setTarget(player);
         if (player == null || !player.getAbilities().instabuild) ctx.getItemInHand().shrink(1);

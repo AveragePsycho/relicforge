@@ -1034,6 +1034,7 @@
   "item.relicforge.mutant_effigy.no_room": "There isn't room here for what would come.",
   "item.relicforge.mutant_effigy.used": "Something is coming up through the floor.",
   "entity.relicforge.department_head": "Department Head",
+  "entity.relicforge.ward_knot": "Ward Knot",
   "entity.relicforge.department_head.custodian": "the Custodian of Floor %s",
   "entity.relicforge.department_head.foreman": "the Foreman of Line %s",
   "item.relicforge.department_head_spawn_egg": "Department Head Spawn Egg",

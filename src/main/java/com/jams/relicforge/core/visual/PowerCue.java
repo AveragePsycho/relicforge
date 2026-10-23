@@ -199,7 +199,17 @@ public enum PowerCue {
     /** No healing (theme 0 its cracks, every second; 1 a heal refused): a its middle, radius its width. */
     WOUND_GRIEVOUS,
     /** An aftershock (theme 0 the cracks running out, at the blow; 1 the ground going off): a the centre on the ground, radius its reach. */
-    WOUND_AFTERSHOCK;
+    WOUND_AFTERSHOCK,
+
+    // --- rf511: a boss's phase ward at a stage line (core.fight.FightRead.ward; fight.WardKnot) ----------------
+    /** Its ward (colour: the knots'): a its middle, b its feet, radius its width, theme 0 once a second while it's up, 1 its raising. */
+    FIGHT_WARD,
+    /** A blow turned by its ward (colour): a its middle, b where the blow came from, radius its width. */
+    FIGHT_WARD_HIT,
+    /** Its ward breaking, the last knot gone (colour): a its middle, b its feet, radius its width. */
+    FIGHT_WARD_BREAK,
+    /** A ward knot (colour): theme 0 its mend, once a second (a the knot, b the boss's middle); 1 its shattering (a the knot). */
+    FIGHT_KNOT;
 
     public static PowerCue of(int ordinal) {
         PowerCue[] all = values();

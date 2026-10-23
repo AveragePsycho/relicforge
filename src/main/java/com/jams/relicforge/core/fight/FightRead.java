@@ -25,13 +25,13 @@ import java.util.Map;
  */
 public final class FightRead {
     /** How far ahead of pace (as a share of its bar) counts as full pressure. */
-    public static final double AHEAD_FULL = 0.25;
+    public static final double AHEAD_FULL = 0.15;
     /** Plating: grown each second at full pressure, its most, the share of a blow it takes, and its fade each second off pace (shares of max health). */
-    public static final double PLATING_RATE = 0.08, PLATING_CAP = 0.20, PLATING_ABSORB = 0.6, PLATING_FADE = 0.03;
+    public static final double PLATING_RATE = 0.12, PLATING_CAP = 0.30, PLATING_ABSORB = 0.7, PLATING_FADE = 0.03;
     /** A blow of anything but what it has hardened against breaks this many times its share of plating. */
     public static final double OFF_ELEMENT_BREAK = 2.0;
     /** Adaptation: the most it cuts the element it's hardened against, seconds to full at full pressure, seconds to lose it off pace. */
-    public static final double ADAPT_MAX = 0.35, ADAPT_SECONDS = 12, UNADAPT_SECONDS = 24;
+    public static final double ADAPT_MAX = 0.5, ADAPT_SECONDS = 9, UNADAPT_SECONDS = 24;
     /** What it keeps of its adaptation when the element doing most of the work changes. */
     public static final double SWITCH_KEEP = 0.5;
     /** The share of recent harm an element needs to be the one it hardens against; recent harm fades by this each second. */
@@ -53,11 +53,12 @@ public final class FightRead {
     }
 
     /**
-     * The shortest fight a boss with {@code health} on its sheet means to give, seconds: 45 for the Lobby's 240, 90 for
-     * the Library's 500, along the line between (never under 30 nor over 120).
+     * The shortest fight a boss with {@code health} on its sheet means to give, seconds: 75 for the Lobby's 240, 150 for
+     * the Library's 500, along the line between (never under 45 nor over 180). rf511: was 45-90 (Jams 2026-10-23: bosses
+     * still went down a little too fast).
      */
     public static double paceSeconds(double health) {
-        return Math.max(30, Math.min(120, 45 + 45 * (health - 240) / 260.0));
+        return Math.max(45, Math.min(180, 75 + 75 * (health - 240) / 260.0));
     }
 
     private final double paceTicks;
@@ -78,6 +79,10 @@ public final class FightRead {
     private final int[] answered = new int[Tactic.values().length];
     private int shrugs;
     private double peak;
+    /** rf511: whether its phase ward is up, the share of max health of the line it was last raised on (wards go up once a line), and wards raised. */
+    private boolean warded;
+    private double wardLine = 2;
+    private int wards;
 
     public FightRead(double paceSeconds, boolean writ) {
         this.paceTicks = Math.max(20, paceSeconds * 20);
@@ -164,7 +169,7 @@ public final class FightRead {
 
     /** rf489: the shares of max health a boss with no stages of its own is held on, highest first, and ticks each holds. */
     public static final double[] LINES = {2.0 / 3.0, 1.0 / 3.0};
-    public static final int LINE_HOLD = 40;
+    public static final int LINE_HOLD = 80;
 
     /**
      * rf489: for a boss with no stages of its own (D3A across the mod), the lowest its health may go now, or -1 for none:
@@ -185,6 +190,57 @@ public final class FightRead {
         if (lineUntil >= 0) return false;
         lineUntil = now + LINE_HOLD;
         return true;
+    }
+
+    // --- phase wards (rf511) ------------------------------------------------------------------------------------------
+
+    /** Most ward knots a ward calls up (before a writ's one more), and each knot's health: its share of the boss's max, never under the least. */
+    public static final int KNOTS_MAX = 4;
+    public static final double KNOT_SHARE = 0.04, KNOT_LEAST = 20;
+    /** Each live knot mends the boss this share of its max health a second. */
+    public static final double KNOT_MEND = 0.005;
+    /** A line counts as new for a ward when it's this far (share of max) under the last one warded. */
+    static final double WARD_GAP = 0.05;
+
+    /** How many knots a ward calls up for {@code fighters} players: two, one more for each fighter past the first. */
+    public static int knots(int fighters, boolean writ) {
+        return Math.min(KNOTS_MAX, 2 + Math.max(0, fighters - 1)) + (writ ? 1 : 0);
+    }
+
+    public int knots(int fighters) {
+        return knots(fighters, writ);
+    }
+
+    /** A knot's health for a boss of {@code max}. */
+    public static double knotHealth(double max) {
+        return Math.max(KNOT_LEAST, max * KNOT_SHARE);
+    }
+
+    /**
+     * A blow was stopped on the line at {@code floor} (health) of {@code max}: true when that raises its ward (the
+     * first time on this line), and it takes no harm until {@link #unward}.
+     */
+    public boolean ward(double floor, double max) {
+        if (warded || max <= 0) return false;
+        double line = floor / max;
+        if (line > wardLine - WARD_GAP) return false;
+        warded = true;
+        wardLine = line;
+        wards++;
+        return true;
+    }
+
+    public boolean warded() {
+        return warded;
+    }
+
+    /** Its knots are all gone: the ward breaks. */
+    public void unward() {
+        warded = false;
+    }
+
+    public int wards() {
+        return wards;
     }
 
     /** Notes damage a stage line held back, for the report. */
@@ -269,6 +325,9 @@ public final class FightRead {
         adapt = plating = gated = plated = resisted = peak = 0;
         linesPassed = 0;
         lineUntil = -1;
+        warded = false;
+        wardLine = 2;
+        wards = 0;
         java.util.Arrays.fill(tactics, 0);
         java.util.Arrays.fill(ready, 0);
         java.util.Arrays.fill(answered, 0);
@@ -294,9 +353,9 @@ public final class FightRead {
             by.append(e.getKey()).append(' ').append(Math.round(100 * e.getValue() / Math.max(1e-9, total))).append('%');
         }
         return String.format(Locale.ROOT, "%s after %.1fs (pace %.0fs%s), peak pressure %.2f; harm by element [%s]; held back:"
-                        + " stage lines %.0f, plating %.0f, adaptation %.0f (%s); answered air %d, range %d, summons %d; shrugged control %d",
+                        + " stage lines %.0f, plating %.0f, adaptation %.0f (%s); wards %d; answered air %d, range %d, summons %d; shrugged control %d",
                 outcome, start < 0 ? 0 : (now - start) / 20.0, pace() / 20, writ ? ", writ" : "", peak, by, gated, plated, resisted,
-                adapted.isEmpty() ? "none" : adapted, answered[0], answered[1], answered[2], shrugs);
+                adapted.isEmpty() ? "none" : adapted, wards, answered[0], answered[1], answered[2], shrugs);
     }
 
     // --- saving ----------------------------------------------------------------------------------------------------
@@ -315,6 +374,9 @@ public final class FightRead {
         m.put("shrugs", (double) shrugs);
         m.put("lines", (double) linesPassed);
         m.put("line_until", (double) lineUntil);
+        m.put("warded", warded ? 1.0 : 0.0);
+        m.put("ward_line", wardLine);
+        m.put("wards", (double) wards);
         for (Tactic t : Tactic.values()) {
             m.put("habit:" + t.name(), tactics[t.ordinal()]);
             m.put("ready:" + t.name(), (double) ready[t.ordinal()]);
@@ -341,6 +403,9 @@ public final class FightRead {
         f.shrugs = (int) (double) m.getOrDefault("shrugs", 0.0);
         f.linesPassed = (int) (double) m.getOrDefault("lines", 0.0);
         f.lineUntil = (long) (double) m.getOrDefault("line_until", -1.0);
+        f.warded = m.getOrDefault("warded", 0.0) > 0;
+        f.wardLine = m.getOrDefault("ward_line", 2.0);
+        f.wards = (int) (double) m.getOrDefault("wards", 0.0);
         for (Tactic t : Tactic.values()) {
             f.tactics[t.ordinal()] = m.getOrDefault("habit:" + t.name(), 0.0);
             f.ready[t.ordinal()] = (long) (double) m.getOrDefault("ready:" + t.name(), 0.0);

@@ -67,6 +67,14 @@ public final class MobScaling {
         return 1 + 0.025 * clamp(level);
     }
 
+    /**
+     * rf511: a boss's (a Mutant's, so a Department Head's) max health multiplier: a fifth more at level 0, then +4.5% a
+     * level (x3.2 at the top), in place of {@link #health}. Jams 2026-10-23: bosses still went down a little too fast.
+     */
+    public static double bossHealth(int level) {
+        return 1.2 + 0.045 * clamp(level);
+    }
+
     /** Armour added: 0.15 a level, at most 8. */
     public static double armour(int level) {
         return Math.min(8, 0.15 * clamp(level));
