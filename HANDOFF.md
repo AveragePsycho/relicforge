@@ -9364,3 +9364,32 @@ Jams (2026-10-23), after rf482: veins, trees the Blight took and Tenders' resin 
   `Takeovers.collapse` queues them to grow back (`Hives.restoring`, saved), first in line. Trees taken before rf501
   have no record: their Works blocks just come down. Villages still stay as they were taken.
 - Leftovers of Hives that died before this build are not tracked any more and stay.
+
+## rf503: damage payloads (16 new ways for a hit to land, and most striking relics now hit)
+
+Jams (2026-10-23): "burst is effectively the only damaging payload". Design and answers (all A):
+`relic-powers/damage-payloads/damage-payloads-design.md` in the project files. Before this, Common to Rare relics had one
+payload slot and only ~17% of striking relics dealt any hit (~6% a full one). Not playtested.
+- **Payloads** (`DefaultAxisPool.damagePayloads`, last so earlier orders hold). Common: rupture (crystal grows, pops),
+  impact (shove; slammed into a wall or creature hurts both), barbs (shards the caster's next blow of any kind tears out),
+  lacerate (bleed 3x faster on the move), shrapnel (shards out of the far side), hone (same-target streak), haymaker
+  (grows with rest since the relic last fired). Uncommon: coup_de_grace, ambush, giantsbane, isolate, catalyst (uses up
+  a status). Rare: spillover (overkill leaps), breach (x2 through absorption/barriers/shields/plating, cracks them),
+  grievous (no healing; 3 s on players, 5A), aftershock (ground ring a second later).
+- **Scaled hits as data:** a `damage` primitive with `scale_by` (`core.compose.DamageScales`: missing_health, unaware,
+  target_size, isolation, statuses, since_last_cast, same_target_streak) plus per/max/boss_max (bosses cap at 1.3, 4A).
+- **Runtime:** `effect.Wounds` (marks in `Afflictions.wounds`, ticked from `AfflictionService.tick`; hits via
+  `Wounds.before/after/killed` in `PayloadApplier`; `Wounds.fired` from `EffectRunner.fire`). Numbers in
+  `core.compose.WoundRules`. New primitives: rupture, impact, barbs, lacerate, shrapnel, spillover, breach, grievous,
+  aftershock, consume_status. Barbs ignore damage over time (`Juice.quiet()`) and the wounds' own damage.
+- **Tells:** `PowerCue.WOUND_*` drawn by `client.vfx.WoundVfx` (shards via Rubble, real blood drops via Liquids, cracks,
+  dust, block chunks). Haymaker glints in the hand as it charges; only its bearer hears the hum (7A). Status cells
+  RUPTURING, BARBED, LACERATED, GRIEVOUS with glyphs. No chat anywhere.
+- **Rolls (1A):** `RelicGenerator.DAMAGE_LEAN`: an active relic whose delivery isn't self_only rolls its first payload
+  from the damage payloads 2 times in 3. Measured over 3000 seeds: ~73% (Common), 71% (Uncommon), 66% (Rare) of striking
+  relics now hit (`DamagePayloadsTest`). Existing relics keep their saved payloads.
+- **Finishers (3A):** eviscerate (0.6) and unload (0.7) have a hit of their own; keen_edge, titans_grip and berserk are
+  `buff` only, so damage motifs no longer roll dead on them.
+- **Mimicry (9A):** ravager/iron golem -> impact, spider -> lacerate, guardian -> hone, evoker -> aftershock, warden ->
+  breach, wither -> grievous, creeper -> spillover.
+- Demos `wound_*` in DemoRelics, explainer lines for each.

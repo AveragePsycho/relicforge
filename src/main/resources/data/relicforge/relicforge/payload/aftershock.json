@@ -1,0 +1,12 @@
+{
+  "order": 362,
+  "weight": 2,
+  "min_rarity": "rare",
+  "provides": ["area", "damage"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Quaking", "Aftershock"],
+  "effects": [
+    {"type": "damage", "share": 0.6},
+    {"type": "aftershock", "seconds": 1, "radius": 3, "share": 0.6, "hobble": 1}
+  ]
+}

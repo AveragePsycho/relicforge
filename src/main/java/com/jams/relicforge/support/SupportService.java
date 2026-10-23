@@ -139,6 +139,16 @@ public final class SupportService {
         send(bearer, s, grew ? SupportPacket.Event.RAISE : SupportPacket.Event.STATE, giver(ctx, bearer));
     }
 
+    /** A breach (effect.Wounds) cracks {@code share} of a barrier away. Returns whether there was one up. */
+    public static boolean crack(LivingEntity e, double share) {
+        State s = STATES.get(e);
+        long now = e.level().getGameTime();
+        if (s == null || s.barrier == null || !s.barrier.up(now)) return false;
+        s.barrier = new SupportRules.Barrier(s.barrier.points() * Math.max(0, 1 - share), s.barrier.capacity(), s.barrier.until());
+        send(e, s, SupportPacket.Event.STATE, e.position());
+        return true;
+    }
+
     public static boolean hasBarrier(LivingEntity e) {
         State s = STATES.get(e);
         return s != null && s.barrier != null && s.barrier.up(e.level().getGameTime());

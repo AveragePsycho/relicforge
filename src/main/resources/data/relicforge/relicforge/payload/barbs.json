@@ -1,0 +1,11 @@
+{
+  "order": 349,
+  "weight": 6,
+  "provides": ["damage"],
+  "excludes": ["self_only"],
+  "words": ["Barbed", "Splintering"],
+  "effects": [
+    {"type": "damage", "share": 0.6},
+    {"type": "barbs", "share": 0.25, "max": 3, "seconds": 8}
+  ]
+}

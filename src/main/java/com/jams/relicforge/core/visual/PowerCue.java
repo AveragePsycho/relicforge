@@ -171,7 +171,35 @@ public enum PowerCue {
     /** Two Crew-mates' elements meeting on one target (colour: the combo's): a its middle, b where the second blow came from, radius the combo's reach, theme the effect (core.party.Combo.EFFECTS order in CrewCombos.EFFECT_ORDER). */
     CREW_COMBO,
     /** A downed Crew-mate picked up (colour: the Crew's): a their feet, b the one who picked them up. */
-    CREW_REVIVE;
+    CREW_REVIVE,
+
+    // --- wounds: the damage payloads (effect.Wounds, relic-powers/damage-payloads) ---------------------------------
+    /** A rupture crystal in a creature (theme 1-3 its growth, every quarter second; 4 it pops): a where it sits, radius its width. */
+    WOUND_RUPTURE,
+    /** A creature slammed into something: a where it struck, b its middle, radius its width. */
+    WOUND_IMPACT,
+    /** Barbs in a creature, every half second (theme how many; theme 8 + how many when they're torn out): a its middle, b where the blow came from, radius its width. */
+    WOUND_BARBS,
+    /** A bleed's drops, every half second (theme 1 on the move, 0 standing): a its middle, radius its width. */
+    WOUND_BLEED,
+    /** Shrapnel out of the far side of a creature: a where it bursts out, b the way it flies (a point along it), radius its reach. */
+    WOUND_SHRAPNEL,
+    /** A whetted hit (theme the streak, 1-5): a the struck creature's middle, b the hand, radius its width. */
+    WOUND_HONE,
+    /** A wound-up relic's charge (theme 1-3): a the hand. */
+    WOUND_HAYMAKER,
+    /** A hit the moment made heavy (theme 0 a coup de grace, 1 an ambush, 2 a giant felled, 3 a lone prey): a its middle, b where the blow came from, radius its width. */
+    WOUND_HEAVY,
+    /** A status used up by a catalyst (colour: the status's): a its middle, radius its width. */
+    WOUND_CATALYST,
+    /** Overkill leaping on: a the one it left, b the one it lands on. */
+    WOUND_SPILL,
+    /** A guard broken through (a ward, a shield, absorption, plating): a its middle, b where the blow came from, radius its width. */
+    WOUND_BREACH,
+    /** No healing (theme 0 its cracks, every second; 1 a heal refused): a its middle, radius its width. */
+    WOUND_GRIEVOUS,
+    /** An aftershock (theme 0 the cracks running out, at the blow; 1 the ground going off): a the centre on the ground, radius its reach. */
+    WOUND_AFTERSHOCK;
 
     public static PowerCue of(int ordinal) {
         PowerCue[] all = values();

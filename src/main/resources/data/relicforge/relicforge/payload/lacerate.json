@@ -1,0 +1,11 @@
+{
+  "order": 350,
+  "weight": 7,
+  "provides": ["damage", "lingering"],
+  "excludes": ["self_only"],
+  "words": ["Lacerating", "Gashing"],
+  "effects": [
+    {"type": "damage", "share": 0.4},
+    {"type": "lacerate", "still": 0.06, "moving": 0.18, "seconds": 6}
+  ]
+}

@@ -5,6 +5,7 @@
   "provides": ["damage", "finisher"],
   "excludes": ["channel", "role:reactive", "toggle"],
   "effects": [
+    {"type": "damage", "share": 0.6},
     {
       "type": "spend",
       "resource": "combo",

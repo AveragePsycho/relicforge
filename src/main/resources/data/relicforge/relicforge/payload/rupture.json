@@ -1,0 +1,11 @@
+{
+  "order": 347,
+  "weight": 7,
+  "provides": ["damage", "delayed"],
+  "excludes": ["self_only"],
+  "words": ["Rupturing", "Cracking"],
+  "effects": [
+    {"type": "damage", "share": 0.35},
+    {"type": "rupture", "share": 0.9, "add": 0.2, "seconds": 1.5, "radius": 1.5}
+  ]
+}

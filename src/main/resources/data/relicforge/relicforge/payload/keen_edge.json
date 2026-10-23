@@ -2,7 +2,7 @@
   "order": 270,
   "weight": 3,
   "min_rarity": "uncommon",
-  "provides": ["buff", "damage"],
+  "provides": ["buff"],
   "excludes": ["channel", "toggle"],
   "effects": [
     {

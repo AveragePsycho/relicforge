@@ -1,5 +1,5 @@
 {
-  "order": 393,
+  "order": 409,
   "weight": 3,
   "requires_any": ["damage"],
   "words": ["of Kindling", "of Embers"],

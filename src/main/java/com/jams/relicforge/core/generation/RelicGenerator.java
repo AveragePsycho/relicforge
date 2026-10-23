@@ -54,6 +54,21 @@ public final class RelicGenerator {
         return roll(rarity, seed, affinity, Set.of(), null);
     }
 
+    /** How often a cast relic that strikes something rolls its first payload from the damage payloads (Jams, 1A). */
+    public static final double DAMAGE_LEAN = 2.0 / 3.0;
+
+    /** A cast relic aimed at something (not one that only works on its caster). */
+    static boolean strikes(List<String> roles, Set<String> tags) {
+        return roles.contains(com.jams.relicforge.core.role.Roles.ACTIVE) && !tags.contains("self_only");
+    }
+
+    /** The payloads that hit: they provide "damage". */
+    public static List<AxisEntry> damaging(List<AxisEntry> payloads) {
+        List<AxisEntry> out = new ArrayList<>();
+        for (AxisEntry e : payloads) if (e.provides().contains("damage")) out.add(e);
+        return out;
+    }
+
     /** How many reseeded tries {@link #generate(Rarity, long, Set, String)} makes to fit its origin entry in. */
     static final int ORIGIN_TRIES = 32;
 
@@ -185,6 +200,11 @@ public final class RelicGenerator {
         if (delivered) {
             composer.placeLean(provenance, AxisType.PAYLOAD, rarity, tags, payloads);
             composer.placeLean(lean, AxisType.PAYLOAD, rarity, tags, payloads);
+            // 2026-10-23 (damage payloads, Jams 1A): a cast relic that strikes something rolls its first payload from the
+            // damage payloads two times in three, so most hit; a pure control or support relic is still there a third of the time.
+            if (payloads.isEmpty() && strikes(roles, tags) && rng.fork("damage_lean").chance(DAMAGE_LEAN)) {
+                composer.fill(damaging(pool.entries(AxisType.PAYLOAD)), rarity, tags, payloads, 1, rng.fork("damage_payload"), weight);
+            }
             composer.fill(pool.entries(AxisType.PAYLOAD), rarity, tags, payloads, rarity.payloadSlots, rng.fork("payload"), weight);
             composer.placeLean(provenance, AxisType.MOTIF, rarity, tags, motifs);
             composer.placeLean(lean, AxisType.MOTIF, rarity, tags, motifs);

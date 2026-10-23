@@ -1,0 +1,12 @@
+{
+  "order": 359,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["damage"],
+  "excludes": ["self_only"],
+  "words": ["Overflowing", "Spilling"],
+  "effects": [
+    {"type": "damage", "share": 1},
+    {"type": "spillover", "jumps": 3, "keep": 0.8, "range": 6}
+  ]
+}

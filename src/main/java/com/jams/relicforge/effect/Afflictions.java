@@ -111,6 +111,8 @@ public final class Afflictions {
 
     public final Map<Long, RelicStacks> stacks = new HashMap<>();
     public final Map<Long, Dot> dots = new HashMap<>();
+    /** The damage payloads' wounds on it (effect.Wounds, 2026-10-23), by kind and relic. */
+    public final Map<String, Wounds.Mark> wounds = new HashMap<>();
     /** Relics with a delayed detonation already ticking on this creature. */
     public final Set<Long> pendingFuses = new HashSet<>();
 
@@ -136,7 +138,7 @@ public final class Afflictions {
 
     public boolean isEmpty() {
         return stacks.isEmpty() && dots.isEmpty() && prisonTicks <= 0 && sunderTicks <= 0 && marks.isEmpty() && blessings.isEmpty()
-                && brands.isEmpty() && vows.isEmpty();
+                && brands.isEmpty() && vows.isEmpty() && wounds.isEmpty();
     }
 
     public boolean imprisoned() {

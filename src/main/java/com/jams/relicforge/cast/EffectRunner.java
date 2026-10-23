@@ -35,6 +35,7 @@ public final class EffectRunner {
         // Composed motifs: a real cast is counted and may be empowered; pulses take the simple rules.
         if (ctx.sustained()) ctx = MotifRuntime.onPulse(ctx);
         else if (!ctx.echo() && ctx.depth() == 0) ctx = MotifRuntime.onCast(ctx);
+        com.jams.relicforge.effect.Wounds.fired(ctx); // a wound-up relic's wait starts over (2026-10-23)
         // The muzzle: element flash and cast sound at the hand. Touch draws its own infusion instead.
         boolean conjures = Conjured.conjures(ctx);
         Targeting.Shape shape = Targeting.shapeOf(ctx.genome().delivery());

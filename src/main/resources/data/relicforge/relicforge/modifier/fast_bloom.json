@@ -1,5 +1,5 @@
 {
-  "order": 564,
+  "order": 580,
   "weight": 5,
   "requires_any": ["garden"]
 }

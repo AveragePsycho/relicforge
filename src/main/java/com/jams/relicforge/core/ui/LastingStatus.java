@@ -37,7 +37,12 @@ public enum LastingStatus {
     PACIFIED("pacified", true),
     REVEAL("reveal", false),
     RECALL("recall", false),
-    BOON("boon", false);
+    BOON("boon", false),
+    // the damage payloads' wounds (effect.Wounds, 2026-10-23)
+    RUPTURING("rupturing", true),
+    BARBED("barbed", true),
+    LACERATED("lacerated", true),
+    GRIEVOUS("grievous", true);
 
     private final String id, glyph;
     private final boolean harmful;

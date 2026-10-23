@@ -1,5 +1,5 @@
 {
-  "order": 739,
+  "order": 755,
   "weight": 1,
   "provides": ["suits:blood", "suits:corrosive", "suits:water"],
   "words": ["Cascade"],

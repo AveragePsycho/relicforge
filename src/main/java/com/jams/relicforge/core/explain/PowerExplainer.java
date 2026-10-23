@@ -1,5 +1,7 @@
 package com.jams.relicforge.core.explain;
 
+import com.jams.relicforge.core.compose.DamageScales;
+import com.jams.relicforge.core.compose.WoundRules;
 import com.jams.relicforge.core.element.ElementBook;
 import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.axis.AxisPool;
@@ -1023,7 +1025,8 @@ public final class PowerExplainer {
         if (steps > 1 && !pulses) out.add(Line.of(Section.EFFECT, "kit", String.valueOf(steps),
                 num(com.jams.relicforge.core.cast.PressRules.COMBO_WINDOW_TICKS / 20.0)));
         for (EffectSpec e : entry.effects()) {
-            if (e.type().equals("damage") && e.target().equals("target")) continue; // in the damage line
+            // in the damage line (2026-10-23: one that grows with the moment says how, below it)
+            if (e.type().equals("damage") && e.target().equals("target") && !DamageScales.scaled(e)) continue;
             if (pulses && (e.type().equals("aim") || !com.jams.relicforge.core.cast.PressRules.fires(e, com.jams.relicforge.core.cast.PressRules.Press.PLAIN))) continue;
             boolean sneak = com.jams.relicforge.core.cast.PressRules.SNEAK.equals(e.params().get("input"));
             if (sneak && clash == com.jams.relicforge.core.cast.PressRules.SneakClash.ALWAYS) continue;
@@ -1212,6 +1215,19 @@ public final class PowerExplainer {
         return e.params().containsKey("step") ? Key.of("gate.step", String.valueOf(e.integer("step", 1)), k) : k;
     }
 
+    /** A hit that grows with the moment (2026-10-23, core.compose.DamageScales): its floor, its ceiling and what it reads. */
+    private static Key scaledDamage(EffectSpec e, CastProfile cp) {
+        String by = e.str("scale_by", "");
+        String low = num(cp.damage() * e.num("share", 0)), high = num(cp.damage() * DamageScales.ceiling(e));
+        return switch (by) {
+            case "isolation" -> Key.of("effect.damage_scale.isolation", low, high, num(e.num("radius", DamageScales.ISOLATION_RADIUS)));
+            case "since_last_cast" -> Key.of("effect.damage_scale.since_last_cast", low, high, secs(e.num("full", DamageScales.FULL_SECONDS) * 20));
+            case "same_target_streak" -> Key.of("effect.damage_scale.same_target_streak", low, high, secs(DamageScales.STREAK_WINDOW_SECONDS * 20));
+            case "missing_health", "unaware", "target_size", "statuses" -> Key.of("effect.damage_scale." + by, low, high);
+            default -> Key.of("effect.damage_scale.other", low, high);
+        };
+    }
+
     /** One effect primitive in plain words. */
     static Key effectPhrase(EffectSpec e, RelicGenome g, CastProfile cp, EffectProfile fx) {
         e = com.jams.relicforge.core.compose.Scaling.resolve(e, scale(g)); // rf239: numbers that grow
@@ -1219,7 +1235,8 @@ public final class PowerExplainer {
         String t = e.target();
         String allies = num(Primitives.ALLY_RADIUS);
         return switch (e.type()) {
-            case "damage" -> Key.of("effect.damage", num(cp.damage() * e.num("share", 0)), new Key("explain.relicforge.damage_type."
+            case "damage" -> DamageScales.scaled(e) ? scaledDamage(e, cp)
+                    : Key.of("effect.damage", num(cp.damage() * e.num("share", 0)), new Key("explain.relicforge.damage_type."
                     + (e.str("type", "").isEmpty() ? damageType(g.elements().isEmpty() ? "" : g.elements().get(0)) : e.str("type", ""))));
             case "mob_effect" -> {
                 String id = e.str("effect", "minecraft:slowness");
@@ -1308,6 +1325,25 @@ public final class PowerExplainer {
                         secs(Primitives.seconds(e, 3, sus) * 20), first);
             }
             case "self_damage" -> Key.of("effect.self_damage", pct(e.num("share", 0.05)));
+            // The damage payloads' wounds (2026-10-23, core.compose.WoundRules).
+            case "rupture" -> Key.of("effect.rupture", secs(e.num("seconds", WoundRules.RUPTURE_FUSE_SECONDS) * 20),
+                    num(cp.damage() * e.num("share", WoundRules.RUPTURE_SHARE)), num(cp.damage() * e.num("add", WoundRules.RUPTURE_ADD)));
+            case "impact" -> Key.of("effect.impact", num(cp.damage() * e.num("share", WoundRules.IMPACT_SHARE)),
+                    num(cp.damage() * e.num("splash", WoundRules.IMPACT_SPLASH)));
+            case "barbs" -> Key.of("effect.barbs", String.valueOf(e.integer("max", WoundRules.BARB_MAX)),
+                    secs(e.num("seconds", WoundRules.BARB_SECONDS) * 20), num(cp.damage() * e.num("share", WoundRules.BARB_SHARE)));
+            case "lacerate" -> Key.of("effect.lacerate", secs(Primitives.seconds(e, WoundRules.LACERATE_SECONDS, sus) * 20),
+                    num(cp.damage() * e.num("still", WoundRules.LACERATE_STILL)), num(cp.damage() * e.num("moving", WoundRules.LACERATE_MOVING)));
+            case "shrapnel" -> Key.of("effect.shrapnel", num(cp.damage() * e.num("share", WoundRules.SHRAPNEL_SHARE)),
+                    num(e.num("range", WoundRules.SHRAPNEL_RANGE)));
+            case "spillover" -> Key.of("effect.spillover", num(e.num("range", WoundRules.SPILL_RANGE)),
+                    String.valueOf(e.integer("jumps", WoundRules.SPILL_JUMPS)), pct(e.num("keep", WoundRules.SPILL_KEEP)));
+            case "breach" -> Key.of("effect.breach", num(e.num("multiplier", WoundRules.BREACH_MULTIPLIER)), pct(e.num("strip", WoundRules.BREACH_STRIP)));
+            case "grievous" -> Key.of("effect.grievous", secs(Primitives.seconds(e, WoundRules.GRIEVOUS_SECONDS, sus) * 20),
+                    secs(e.num("player_seconds", WoundRules.GRIEVOUS_PLAYER_SECONDS) * 20));
+            case "aftershock" -> Key.of("effect.aftershock", secs(e.num("seconds", WoundRules.AFTERSHOCK_DELAY_SECONDS) * 20),
+                    num(cp.damage() * e.num("share", WoundRules.AFTERSHOCK_SHARE)), num(e.num("radius", WoundRules.AFTERSHOCK_RADIUS)));
+            case "consume_status" -> Key.of("effect.consume_status");
             case "in_sync" -> Key.of("effect.in_sync", pct(e.num("share", 0.5)), secs(com.jams.relicforge.core.manifest.StandRules.SYNC_WINDOW));
             case "add_stacks" -> Key.of("effect.add_stacks", String.valueOf(e.integer("amount", 1)), new Literal(fx.stackName()));
             case "consume_stacks" -> Key.of("effect.consume_stacks", new Literal(fx.stackName()));

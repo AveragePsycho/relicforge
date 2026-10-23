@@ -1,0 +1,19 @@
+{
+  "order": 358,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["damage"],
+  "excludes": ["self_only"],
+  "words": ["Catalysing", "Kindling"],
+  "effects": [
+    {
+      "type": "damage",
+      "share": 0.6,
+      "scale_by": "statuses",
+      "per": 0.5,
+      "max": 2.1,
+      "cap": 3
+    },
+    {"type": "consume_status"}
+  ]
+}

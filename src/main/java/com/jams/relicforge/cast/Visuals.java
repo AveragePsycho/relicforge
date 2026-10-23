@@ -47,7 +47,8 @@ public final class Visuals {
 
     /** Cues that repeat while something lasts: only seen up close. */
     private static final java.util.Set<PowerCue> IDLE = java.util.EnumSet.of(PowerCue.SUMMON_BOUND, PowerCue.VENTING, PowerCue.AIM_HELD,
-            PowerCue.BOON, PowerCue.RESOURCE_GAIN, PowerCue.SOUL_WAIT, PowerCue.DAZED, PowerCue.CLOUD);
+            PowerCue.BOON, PowerCue.RESOURCE_GAIN, PowerCue.SOUL_WAIT, PowerCue.DAZED, PowerCue.CLOUD,
+            PowerCue.WOUND_BARBS, PowerCue.WOUND_BLEED, PowerCue.WOUND_GRIEVOUS, PowerCue.WOUND_HAYMAKER);
 
     private static void cue(ServerLevel level, long seed, int rarity, String delivery, java.util.List<String> elements, PowerCue cue,
                             Vec3 a, Vec3 b, float radius, int theme) {

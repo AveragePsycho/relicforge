@@ -1,5 +1,5 @@
 {
-  "order": 389,
+  "order": 405,
   "weight": 2,
   "min_rarity": "mythic",
   "provides": ["forge_heart"],

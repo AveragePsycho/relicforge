@@ -97,10 +97,13 @@ public final class PayloadApplier {
         int stacksBefore = AfflictionService.stacksFrom(target, ctx.genome().seed());
 
         // --- the hit ---------------------------------------------------------------------
-        double share = EffectProfile.hitShare(payloads, com.jams.relicforge.RelicContent.pool(), ctx.scale());
+        // 2026-10-23: the damage payloads' hits that grow with the moment, and a breach through a guard (effect.Wounds).
+        com.jams.relicforge.effect.Wounds.Hit wound = com.jams.relicforge.effect.Wounds.before(ctx, target);
+        double share = EffectProfile.hitShare(payloads, com.jams.relicforge.RelicContent.pool(), ctx.scale()) + wound.extra();
         double dealt = 0;
+        double healthBefore = VariantHealth.current(target);
         if (share > 0) {
-            double amount = ctx.profile().damage() * share * ctx.intensity();
+            double amount = ctx.profile().damage() * share * ctx.intensity() * wound.multiplier();
             amount *= MotifRuntime.hitMultiplier(ctx, target);
             amount *= com.jams.relicforge.rite.FortuneService.coin(ctx, target); // rf453: double or nothing
             amount *= com.jams.relicforge.stats.StatEffects.relicHit(ctx, target); // stat crits and armour penetration
@@ -112,10 +115,12 @@ public final class PayloadApplier {
             // rf282: a payload may name the hit's own damage type (the Boiler Rooms' scald is steam).
             String type = EffectProfile.hitType(payloads, com.jams.relicforge.RelicContent.pool());
             if (AfflictionService.damage(ctx, target, amount, type)) dealt = amount;
+            com.jams.relicforge.effect.Wounds.after(ctx, target, wound, dealt > 0);
         }
 
         if (dealt > 0 && target.isDeadOrDying()) {
             if (fx.chainReaction()) MotifEffects.chainReaction(ctx, target, stacksBefore);
+            com.jams.relicforge.effect.Wounds.killed(ctx, target, dealt - healthBefore); // spillover: the overkill leaps on
             com.jams.relicforge.rite.RiteRuntime.onKill(ctx, target); // a signature rite set off by kills (rf58)
             MotifRuntime.afterHit(ctx, target, true);
             return dealt;

@@ -84,6 +84,12 @@ public final class BossFights {
 
     private static final Map<LivingEntity, BossFight> FIGHTS = new WeakHashMap<>();
 
+    /** How much of its health its plating holds now, 0 when it has none or isn't in a fight (a breach, effect.Wounds). */
+    public static double plating(LivingEntity e) {
+        BossFight f = e.level().isClientSide() ? null : FIGHTS.get(e);
+        return f == null || f.read() == null ? 0 : f.read().plating();
+    }
+
     /** The fight {@code e} is reading, made on first ask; null for anything that isn't a boss, or on the client. */
     @Nullable
     public static BossFight of(LivingEntity e) {

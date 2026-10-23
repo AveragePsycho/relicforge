@@ -119,6 +119,11 @@ public final class Juice {
     /** Damage dealt inside {@link #quietly} is over time (a burn ticking, stacks bleeding): it never confirms. */
     private static int quiet;
 
+    /** Whether the damage being dealt now is over time (inside {@link #quietly}). */
+    public static boolean quiet() {
+        return quiet > 0;
+    }
+
     public static void quietly(Runnable damage) {
         quiet++;
         try {
