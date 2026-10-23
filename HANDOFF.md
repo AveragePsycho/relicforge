@@ -9338,3 +9338,16 @@ wrote {X, Z} there for every entry, so for anyone who hadn't dived in with the r
   they got in. No ground there (void) or no way in on record: home, as an exit door would.
 - `Slipstream.drift` ignores an old relic record (one with BX) still sitting under the key in a save.
 Not playtested.
+
+## rf500: Lobby Escher folds move you once, not every tick
+
+Jams (2026-10-23, screenshot in the dark at X -23502 Y -116 Z 9760, under the Lobby): the Escher pieces (Endless Hall,
+Penrose Stair, Closet twin) threw the player off in one direction for good. Cause: `BackroomsEvents` ran folds from
+`PlayerTickEvent`, which fires inside `ServerGamePacketListenerImpl.tick()`; right after `doTick()` vanilla calls
+`absMoveTo(firstGoodX/Y/Z)`, putting the server's player back where the tick began. So the server stayed in the
+trigger and folded again every tick until the client confirmed, and each fold is a relative packet, so the client was
+shifted once per tick: dozens of periods down the hall, or a storey a tick through the Penrose floor into the void.
+- Folds and the rf318 stranded check now run from `onLevelTick` (`movePlayers`), which runs before the connections tick,
+  so the move sticks. Overtime and boiler heat stay on the player tick. Applies to the Abyss loop too.
+- Rule: never move a player with a relative `connection.teleport` from `PlayerTickEvent` (absolute teleports only
+  survive by repeating). Not playtested.

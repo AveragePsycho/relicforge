@@ -88,7 +88,7 @@ public final class BackroomsEvents {
         else player.setHealth(0);
     }
 
-    /** Folds: step into one and you're moved, momentum and view kept, with nothing in sight changing. */
+    /** Overtime and the boiler rooms' heat; folds are in {@link #movePlayers}. */
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
@@ -96,8 +96,23 @@ public final class BackroomsEvents {
         OvertimeClock.tick(player); // rf473
         // The boiler rooms' heat wears on you: hunger drains about twice as fast down there (rf150).
         if (player.level().dimension().equals(BackroomsLevels.BOILER_ROOMS.key()) && !player.isCreative()) player.causeFoodExhaustion(HEAT);
-        LevelPlan layout = BackroomsLevels.plan(player.level());
-        if (layout == null) return;
+    }
+
+    /**
+     * rf500: folds and strandings move players from the level's tick, never from the player's own. The player's tick
+     * runs inside its connection's tick, which puts the player back where that tick began as soon as it ends; a fold
+     * moved from there left the server still standing in the trigger, so it fired again every tick until the client
+     * answered, and each relative packet shifted the client once more: off down the endless hall, or a storey at a
+     * time out through the Penrose stair's floor into the void.
+     */
+    private static void movePlayers(ServerLevel level, LevelPlan layout, Epochs epochs) {
+        for (ServerPlayer player : level.players()) {
+            if (player.isSpectator()) continue;
+            movePlayer(player, layout, epochs);
+        }
+    }
+
+    private static void movePlayer(ServerPlayer player, LevelPlan layout, Epochs epochs) {
         // rf318: out on top of a level's ceiling (a chorus fruit, a pearl, a blink, ground drawn before the tops were
         // sealed): back down somewhere in the level. Creative players may fly where they like.
         if (player.tickCount % 10 == 0 && !player.isCreative() && BackroomsLevels.stranded(layout, player)) {
@@ -110,7 +125,7 @@ public final class BackroomsEvents {
             player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DARKNESS, 40, 0, false, false));
             return;
         }
-        Piece.Fold f = layout.foldAt(player.getX(), player.getY(), player.getZ(), epochs(player.level()));
+        Piece.Fold f = layout.foldAt(player.getX(), player.getY(), player.getZ(), epochs);
         if (f == null) return;
         // The Abyss's loop takes a rider round with their mount (AbyssEvents moves the vehicle); nobody is thrown off.
         if (player.isPassenger() && layout instanceof com.jams.relicforge.core.backrooms.AbyssLevel) return;
@@ -143,13 +158,18 @@ public final class BackroomsEvents {
         if (event.getLevel() instanceof ServerLevel level && Backrooms.inside(level)) event.setCanceled(true);
     }
 
-    /** What lives here: a Facsimile or two out of sight of each player, more where the lights are dead. */
+    /**
+     * Folds: step into one and you're moved, momentum and view kept, with nothing in sight changing. And what lives
+     * here: a Facsimile or two out of sight of each player, more where the lights are dead.
+     */
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !Backrooms.inside(level)) return;
         LevelPlan layout = BackroomsLevels.plan(level);
         if (layout == null) return;
-        carry(level, layout, epochs(level));
+        Epochs epochs = epochs(level);
+        movePlayers(level, layout, epochs);
+        carry(level, layout, epochs);
         if (level.getGameTime() % LOOK_EVERY != 0 || level.getDifficulty() == Difficulty.PEACEFUL) return;
         // Nothing walks the Abyss: what lives there swims (Abyss step 3).
         if (layout instanceof com.jams.relicforge.core.backrooms.AbyssLevel) {
