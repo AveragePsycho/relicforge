@@ -3482,6 +3482,11 @@ handler `grove.GroveService`) on the necromancy and fold pattern.
   (needs a garden relic; `tend_grove`: every hit grows your plants within 16 of the target by 4%), modifier
   `fast_bloom` (halves growing time). All three, and sow, carry the `garden` tag; plants are a player's (bearers never
   carry them).
+- **Against bosses (rf502):** a boss fights the garden: its read counts working plants as summons (its sweep takes 35%
+  of their health), it tramples plants it walks into and its blows land on plants beside what they hit, and behind pace
+  it tears out the nearest plant every 8 s. Roots only still a boss that let the slowness land, walls and kelp don't
+  move bosses, chorus doesn't blink them, and their shots pass ward crowns. In a boss fight you're mended by one
+  mendtree at a time.
 
 ## Contagion, a plague you design (cornerstone idea 20, rf451)
 

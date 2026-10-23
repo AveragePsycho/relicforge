@@ -8,6 +8,7 @@ import com.jams.relicforge.core.fight.FightRead;
 import com.jams.relicforge.core.visual.PowerCue;
 import com.jams.relicforge.effect.Summons;
 import com.jams.relicforge.flight.FlightService;
+import com.jams.relicforge.grove.GrovePlant;
 import com.jams.relicforge.spatial.SpatialCore;
 import com.jams.relicforge.stats.StatEffects;
 import net.minecraft.core.BlockPos;
@@ -52,6 +53,12 @@ public final class BossFight {
     static final double SWEEP = 8, SWEEP_SHARE = 0.35;
     /** A pull down and a reel in: how hard. */
     static final double PULL_DOWN = 1.6, REEL = 2.2;
+    /**
+     * rf502 (Jams 2026-10-23: Grove far too strong in boss fights): a Grove plant in its way is trampled for this share
+     * of its health a second; a plant is weeded out this often (ticks) while it's behind pace, from this far.
+     */
+    static final double TRAMPLE_SHARE = 0.25, WEED_REACH = 16;
+    static final int WEED_EVERY = 160;
     /** Its steel and its line's white, for the colour cues. */
     static final int STEEL = 0xB9C2CC, LINE = 0xF2EEE4;
 
@@ -66,6 +73,8 @@ public final class BossFight {
     private int pendingTicks;
     /** Ticks with nobody fighting it since the fight began. */
     private int alone;
+    /** Ticks until it may weed out another Grove plant. */
+    private int weedRest = WEED_EVERY / 2;
 
     BossFight(LivingEntity boss, BossFights.Profile profile) {
         this.boss = boss;
@@ -160,6 +169,7 @@ public final class BossFight {
                 m.getNavigation().stop();
             }
         }
+        if (weedRest > 0) weedRest--;
         if (boss.tickCount % 20 != 0 || !read.started()) return;
         List<ServerPlayer> in = fighters(sl);
         if (in.isEmpty()) {
@@ -174,9 +184,12 @@ public final class BossFight {
             air |= up(sl, p);
             range |= p.distanceTo(boss) > reach;
         }
-        read.sample(air, range, !summons(sl).isEmpty());
+        List<GrovePlant> plants = plants(sl, SWEEP);
+        read.sample(air, range, !summons(sl).isEmpty() || !plants.isEmpty());
         read.second(now, lost());
         double pressure = pressure();
+        trample(sl);
+        if (pressure > 0 && weedRest <= 0 && weed(sl)) weedRest = WEED_EVERY;
         if (read.plating() > 0.005) {
             Visuals.tinted(sl, STEEL, PowerCue.FIGHT_PLATE, middle(), boss.position(), width(), (int) Math.round(read.plating() * 20));
         }
@@ -229,6 +242,45 @@ public final class BossFight {
         }
         return out;
     }
+
+    /** Working Grove plants of players' near it (rf502: a garden is fought like summons, not ignored). */
+    private List<GrovePlant> plants(ServerLevel sl, double reach) {
+        List<GrovePlant> out = new ArrayList<>();
+        for (GrovePlant p : sl.getEntitiesOfClass(GrovePlant.class, boss.getBoundingBox().inflate(reach))) {
+            if (!p.isRemoved() && p.working() && p.owner() != null && sl.getPlayerByUUID(p.owner()) != null) out.add(p);
+        }
+        return out;
+    }
+
+    /** Plants it walks into are trampled. */
+    private void trample(ServerLevel sl) {
+        for (GrovePlant p : sl.getEntitiesOfClass(GrovePlant.class, boss.getBoundingBox().inflate(1.0))) {
+            if (!p.isRemoved() && p.owner() != null) p.hurt(boss.damageSources().mobAttack(boss), (float) Math.max(2, p.maxHealth() * TRAMPLE_SHARE));
+        }
+    }
+
+    /** Behind pace, it tears the nearest of a garden's plants out by the roots (never a World Tree). */
+    private boolean weed(ServerLevel sl) {
+        GrovePlant best = null;
+        for (GrovePlant p : plants(sl, WEED_REACH)) {
+            if (p.tree()) continue;
+            if (best == null || p.distanceToSqr(boss) < best.distanceToSqr(boss)) best = p;
+        }
+        if (best == null) return false;
+        Visuals.tinted(sl, 0, PowerCue.FIGHT_SWEEP, best.position(), best.position(), 1.5f, 1);
+        best.weeded();
+        return true;
+    }
+
+    /** One of its blows landed on {@code at}: Grove plants right beside it take the blow too. */
+    void splash(ServerLevel sl, LivingEntity at, float amount) {
+        for (GrovePlant p : sl.getEntitiesOfClass(GrovePlant.class, at.getBoundingBox().inflate(SPLASH))) {
+            if (!p.isRemoved() && p.owner() != null) p.hurt(boss.damageSources().mobAttack(boss), amount);
+        }
+    }
+
+    /** How close to what it hits a plant must stand to take the blow too. */
+    static final double SPLASH = 2.5;
 
     // --- answers -------------------------------------------------------------------------------------------------
 
@@ -288,6 +340,7 @@ public final class BossFight {
                     Vec3 away = e.position().subtract(boss.position()).normalize().scale(0.8);
                     e.push(away.x, 0.3, away.z);
                 }
+                for (GrovePlant p : plants(sl, SWEEP)) p.hurt(boss.damageSources().mobAttack(boss), (float) Math.max(4, p.maxHealth() * SWEEP_SHARE));
                 Visuals.tinted(sl, 0, PowerCue.FIGHT_SWEEP, boss.position(), boss.position(), (float) (SWEEP + boss.getBbWidth() * 0.5), 1);
             }
         }
