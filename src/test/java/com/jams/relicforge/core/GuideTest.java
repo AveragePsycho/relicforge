@@ -306,7 +306,8 @@ public class GuideTest {
                             p.caption() + " waits on alloy " + alloy + ", which doesn't exist");
                     continue;
                 }
-                String[] id = p.unlock().split(":");
+                // Mid-game E1: "advancement#criterion" waits on one criterion of it.
+                String[] id = p.unlock().split("#")[0].split(":");
                 assertTrue(Files.exists(Path.of("src/main/resources/data/" + id[0] + "/advancements/" + id[1] + ".json")),
                         p.caption() + " waits on " + p.unlock() + ", which doesn't exist");
             }

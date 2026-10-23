@@ -307,6 +307,20 @@ public final class ModItems {
                     tip.add(net.minecraft.network.chat.Component.translatable("item.relicforge.hegemon_kernel_shard.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
+    /** Mid-game D1: a Sovereign's Regalia, one per Aspect (core.blight.Regalia), a tier 5 forging material. */
+    public static final Map<com.jams.relicforge.core.blight.Aspect, RegistryObject<Item>> REGALIA =
+            new java.util.EnumMap<>(com.jams.relicforge.core.blight.Aspect.class);
+
+    static {
+        for (com.jams.relicforge.core.blight.Aspect a : com.jams.relicforge.core.blight.Aspect.values()) {
+            REGALIA.put(a, ITEMS.register(com.jams.relicforge.core.blight.Regalia.id(a),
+                    () -> new com.jams.relicforge.item.RegaliaItem(a, new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant())));
+        }
+    }
+
+    /** Mid-game E1: a torn page about the Blight's coming (blight.TornPages), read into the Smith's Guide. */
+    public static final RegistryObject<com.jams.relicforge.item.TornPageItem> TORN_PAGE = ITEMS.register("torn_page",
+            () -> new com.jams.relicforge.item.TornPageItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     /** A sigil stone (rf270, sigil.SigilStoneItem): set into an artifact at an anvil, single use. */
     public static final RegistryObject<com.jams.relicforge.sigil.SigilStoneItem> SIGIL_STONE = ITEMS.register("sigil_stone",
             () -> new com.jams.relicforge.sigil.SigilStoneItem(new Item.Properties().stacksTo(1).fireResistant()));

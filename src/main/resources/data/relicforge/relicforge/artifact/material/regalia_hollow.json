@@ -1,0 +1,43 @@
+{
+  "weight": 1,
+  "min_rarity": "rare",
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "sources": ["sovereign"],
+  "numbers": {
+    "durability": 3,
+    "knockback": 0.15,
+    "mining_speed": 12,
+    "power": 1.35,
+    "tier": 5,
+    "tool_durability": 11,
+    "toughness": 3.5
+  },
+  "leanings": [
+    {"stat": "earth_power", "min": 0.05, "max": 0.09},
+    {"stat": "resolve", "min": 2, "max": 4}
+  ],
+  "set": "hive",
+  "repair": "relicforge:regalia_hollow",
+  "tint": "#46FFC8",
+  "words": ["Hollow", "Hollowcrown"],
+  "property": {
+    "name": "Crowned",
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"cooldown": 8},
+        "do": [
+          {
+            "type": "area",
+            "radius": 4,
+            "cue": "gloom",
+            "effects": [
+              {"type": "knockback", "strength": 1},
+              {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 1}
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

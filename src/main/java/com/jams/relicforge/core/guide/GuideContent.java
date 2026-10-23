@@ -399,7 +399,13 @@ final class GuideContent {
                 .page(TornPage::staffMore, cap("facsimiles", "torn_staff_more"), DEPARTMENT_HEAD)
                 // rf373 (Abyss step 6): someone who went down the drain in the deep end.
                 .page(TornPage::abyss, cap("facsimiles", "torn_abyss"), ABYSS)
-                .page(TornPage::reservoir, cap("facsimiles", "torn_reservoir"), ABYSS);
+                .page(TornPage::reservoir, cap("facsimiles", "torn_reservoir"), ABYSS)
+                // Mid-game E1: the Encroachment set, found in Holds and Spire sites, each written in once it's read.
+                .page(() -> TornPage.encroachment(1), cap("facsimiles", "torn_encroach_1"), com.jams.relicforge.core.blight.TornPageSet.unlock(1))
+                .page(() -> TornPage.encroachment(2), cap("facsimiles", "torn_encroach_2"), com.jams.relicforge.core.blight.TornPageSet.unlock(2))
+                .page(() -> TornPage.encroachment(3), cap("facsimiles", "torn_encroach_3"), com.jams.relicforge.core.blight.TornPageSet.unlock(3))
+                .page(() -> TornPage.encroachment(4), cap("facsimiles", "torn_encroach_4"), com.jams.relicforge.core.blight.TornPageSet.unlock(4))
+                .page(() -> TornPage.encroachment(5), cap("facsimiles", "torn_encroach_5"), com.jams.relicforge.core.blight.TornPageSet.unlock(5));
 
         // The Sub-space Pocket: why it is there, the search, and the two seams that widen it.
         book.addChapter("pocket", Icon.of("pocket_seam"), "workshop")

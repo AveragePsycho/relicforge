@@ -46,6 +46,14 @@ public final class CodeAdvancements {
         if (a != null && a.getCriteria().containsKey(criterion)) player.getAdvancements().award(a, criterion);
     }
 
+    /** Whether the player has met one named criterion of it (a torn page read, mid-game E1). */
+    public static boolean has(ServerPlayer player, String id, String criterion) {
+        Advancement a = get(player, id);
+        if (a == null) return false;
+        net.minecraft.advancements.CriterionProgress c = player.getAdvancements().getOrStartProgress(a).getCriterion(criterion);
+        return c != null && c.isDone();
+    }
+
     /** Whether the player has earned it. */
     public static boolean has(ServerPlayer player, String id) {
         Advancement a = get(player, id);

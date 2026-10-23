@@ -609,6 +609,7 @@ public final class SkyScreens {
         if (pattern) testPattern(b, pose, 0);
         Events.drawRefresh(b, pose, 0, now);
         Events.drawRepair(b, pose, 0, now, p);
+        if (glitch != null && glitch.latticeOn(now)) SkyStrain.drawLattice(b, pose, 0, now - glitch.at, level);
         if (glitch != null && glitch.black(now)) blackout(b, pose, 0);
         BufferUploader.drawWithShader(b.end());
         if (cut != null) {
@@ -812,6 +813,8 @@ public final class SkyScreens {
         static final float REFRESH_TICKS = 90, REPAIR_TICKS = 200;
         /** Chances per tick: a refresh line every ~3 minutes, a repair every ~2, the glitch about once a day and a half. */
         static final float REFRESH_CHANCE = 1 / 3600f, REPAIR_CHANCE = 1 / 2400f, GLITCH_CHANCE = 1 / 36000f;
+        /** How long the Lattice shows: one of the Blight's beats. */
+        static final int LATTICE_TICKS = com.jams.relicforge.core.blight.Rot.BEAT;
 
         static double refreshAt = -1e9;
         static float refreshDir;
@@ -819,12 +822,17 @@ public final class SkyScreens {
         static double repairAt = -1e9;
         static Glitch glitch;
 
-        /** Dead to the world for a moment: flicker, test pattern, the vault underneath, flicker, back. */
+        /**
+         * Dead to the world for a moment: flicker, test pattern, the vault underneath, flicker, back. Or, under a
+         * Convergence, flicker, the Lattice for one of the Blight's beats, flicker, back.
+         */
         static final class Glitch {
             final double at;
+            final boolean lattice;
 
-            Glitch(double at) {
+            Glitch(double at, boolean lattice) {
                 this.at = at;
+                this.lattice = lattice;
             }
 
             float t(double now) {
@@ -833,17 +841,24 @@ public final class SkyScreens {
 
             boolean black(double now) {
                 float t = t(now);
+                if (lattice) return (t < 4 && ((int) t) % 2 == 0) || (t >= 4 + LATTICE_TICKS && t < 50 && ((int) t) % 2 == 1);
                 return (t < 4 && ((int) t) % 2 == 0) || (t >= 46 && t < 50 && ((int) t) % 2 == 1);
             }
 
             boolean pattern(double now) {
                 float t = t(now);
-                return t >= 4 && t < 16;
+                return !lattice && t >= 4 && t < 16;
             }
 
             boolean bare(double now) {
                 float t = t(now);
-                return t >= 16 && t < 46;
+                return !lattice && t >= 16 && t < 46;
+            }
+
+            /** Whether the screens show the Lattice just now (one beat). */
+            boolean latticeOn(double now) {
+                float t = t(now);
+                return lattice && t >= 4 && t < 4 + LATTICE_TICKS;
             }
 
             boolean over(double now) {
@@ -851,18 +866,32 @@ public final class SkyScreens {
             }
         }
 
+        /**
+         * E3 (mid-game plan): the slips come oftener the more Blight strain there is round the place ({@link SkyStrain}),
+         * and they are rolled from the level's clock and where you stand, not from this client's dice, so everyone in
+         * the same place sees the same slip at the same moment (P1a: a place beat). Under a Convergence the screens
+         * now and then show the Lattice for a beat.
+         */
         static void tick(ClientLevel level, Camera camera) {
-            double now = level.getGameTime();
+            long now = level.getGameTime();
             if (glitch != null && glitch.over(now)) glitch = null;
             if (TornSky.busy()) return; // the finale has the sky
-            if (RANDOM.nextFloat() < REFRESH_CHANCE) refresh(now);
-            if (now - repairAt > REPAIR_TICKS && RANDOM.nextFloat() < REPAIR_CHANCE) repair(now, camera);
-            if (glitch == null && RANDOM.nextFloat() < GLITCH_CHANCE) glitch(now);
+            net.minecraft.world.phys.Vec3 eye = camera.getPosition();
+            long place = SkyStrain.place(eye.x, eye.z);
+            float strained = SkyStrain.rate(level), small = (float) Math.sqrt(strained);
+            if (SkyStrain.roll(now, place, 1) < REFRESH_CHANCE * small) refresh(now, SkyStrain.roll(now, place, 2));
+            if (now - repairAt > REPAIR_TICKS && SkyStrain.roll(now, place, 3) < REPAIR_CHANCE * small) repair(now, camera);
+            if (glitch == null && SkyStrain.roll(now, place, 4) < GLITCH_CHANCE * strained) glitch(now, false);
+            if (glitch == null && SkyStrain.lattice(level) && SkyStrain.roll(now, place, 5) < SkyStrain.LATTICE_CHANCE) glitch(now, true);
         }
 
         static void refresh(double now) {
+            refresh(now, RANDOM.nextFloat());
+        }
+
+        static void refresh(double now, double dir) {
             refreshAt = now;
-            refreshDir = (float) (RANDOM.nextFloat() * Math.PI * 2);
+            refreshDir = (float) (dir * Math.PI * 2);
         }
 
         /** Picks a screen in front of the camera, between low and high in the sky, and kills it. */
@@ -875,9 +904,10 @@ public final class SkyScreens {
             repairAt = now;
         }
 
-        static void glitch(double now) {
-            glitch = new Glitch(now);
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BEACON_DEACTIVATE, 0.5f, 0.6f));
+        static void glitch(double now, boolean lattice) {
+            glitch = new Glitch(now, lattice);
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(lattice ? SoundEvents.SCULK_SHRIEKER_SHRIEK : SoundEvents.BEACON_DEACTIVATE,
+                    lattice ? 0.35f : 0.5f, lattice ? 0.5f : 0.6f));
         }
 
         /** Whether the repairing screen hides its clouds just now. */
@@ -984,11 +1014,12 @@ public final class SkyScreens {
             Events.tick(mc.level, mc.gameRenderer.getMainCamera());
         }
 
-        /** {@code /skyscreen glitch|repair|refresh}: show the screens' slips on demand (ops only, rf313). */
+        /** {@code /skyscreen glitch|lattice|repair|refresh}: show the screens' slips on demand (ops only, rf313). */
         @SubscribeEvent
         public static void commands(RegisterClientCommandsEvent event) {
             event.getDispatcher().register(Commands.literal("skyscreen").requires(s -> s.hasPermission(2))
                     .then(Commands.literal("glitch").executes(ctx -> run("glitch")))
+                    .then(Commands.literal("lattice").executes(ctx -> run("lattice")))
                     .then(Commands.literal("repair").executes(ctx -> run("repair")))
                     .then(Commands.literal("refresh").executes(ctx -> run("refresh"))));
         }
@@ -998,7 +1029,8 @@ public final class SkyScreens {
             if (mc.level == null) return 0;
             double now = mc.level.getGameTime();
             switch (what) {
-                case "glitch" -> Events.glitch(now);
+                case "glitch" -> Events.glitch(now, false);
+                case "lattice" -> Events.glitch(now, true);
                 case "repair" -> Events.repair(now, mc.gameRenderer.getMainCamera());
                 default -> Events.refresh(now);
             }

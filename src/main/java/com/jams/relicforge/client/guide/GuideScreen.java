@@ -31,6 +31,20 @@ public class GuideScreen extends Screen {
         Minecraft.getInstance().setScreen(new GuideScreen());
     }
 
+    /**
+     * Opens the book on the page that waits on {@code unlock}, written in already (mid-game E1: a torn page just read is
+     * tucked in before the server's word that it counts arrives).
+     */
+    public static void openOn(String unlock) {
+        GuideBook book = GuideBook.get().shownTo(id -> id.equals(unlock) || GuideUnlocks.earned(id));
+        GuideScreen screen = new GuideScreen();
+        for (int c = 0; c < book.chapters().size(); c++) {
+            var pages = book.chapters().get(c).pages();
+            for (int p = 0; p < pages.size(); p++) if (unlock.equals(pages.get(p).unlock())) screen.view = new GuideView(book, c, p);
+        }
+        Minecraft.getInstance().setScreen(screen);
+    }
+
     @Override
     protected void init() {
         if (view == null) view = new GuideView(GuideBook.get().shownTo(GuideUnlocks::earned));

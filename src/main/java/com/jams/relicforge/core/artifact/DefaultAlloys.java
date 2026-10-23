@@ -102,6 +102,12 @@ public final class DefaultAlloys {
         prop(m, "annex_lattice", "Annexed", lines(StatLine.fixed("element_power", 0.06)), List.of(),
                 rule("hit", cond("chance", 0.1, "cooldown", 3), EffectSpec.of("area", "radius", 2.5, "cue", "rune", "effects",
                         List.of(EffectSpec.of("damage", "share", 0.3)))));
+        // Mid-game D1: a Sovereign's Regalia, each Aspect's alike: a kill makes those near you kneel.
+        for (String id : com.jams.relicforge.core.blight.Regalia.ids())
+            prop(m, id, "Crowned", List.of(), List.of(),
+                    rule("kill", cond("cooldown", 8), EffectSpec.of("area", "radius", 4, "cue", "gloom", "effects",
+                            List.of(EffectSpec.of("knockback", "strength", 1.0), EffectSpec.of("mob_effect", "effect", "minecraft:slowness",
+                                    "seconds", 2, "amplifier", 1)))));
     }
 
     /** The named alloys. */
@@ -242,6 +248,11 @@ public final class DefaultAlloys {
                         List.of(), rule("struck", cond("chance", 0.15, "cooldown", 8), EffectSpec.of("ward", "share", 0.4, "seconds", 4, "target", "self",
                                 "cue", "rune"))),
                 words("Lattice-Steel", "Gridded"), part(0.5, 0.8, "annex_lattice"), part(0.2, 0.5, "iron", "netherite", "diamond"));
+        // Mid-game D1: any Sovereign's Regalia let down with ichor.
+        alloy(a, "usurpers_gold", "Usurper's Gold", 0x8A7A3A, property("usurpers_gold", "Usurping", lines(StatLine.fixed("might", 3)), List.of(),
+                        rule("kill", cond("cooldown", 5), EffectSpec.of("heal", "share", 0.12, "target", "self", "cue", "gloom"))),
+                words("Usurping", "Throne-Cast"), part(0.5, 0.8, com.jams.relicforge.core.blight.Regalia.ids().toArray(new String[0])),
+                part(0.2, 0.5, "blight_ichor"));
         // --- the Backrooms' Fixtures ----------------------------------------------------------------------
         alloy(a, "fluorescent", "Fluorescent", 0xE8E4B0, property("fluorescent", "Humming", lines(StatLine.fixed("status_resist", 0.05)), List.of(),
                         rule("interval", cond("seconds", 20), EffectSpec.of("reveal", "what", "monsters", "radius", 12, "seconds", 4, "target", "self",

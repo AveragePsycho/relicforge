@@ -2064,11 +2064,22 @@ public final class RelicCommand {
                     granted++;
                     continue;
                 }
-                net.minecraft.advancements.Advancement a = p.server.getAdvancements().getAdvancement(new net.minecraft.resources.ResourceLocation(id));
+                // Mid-game E1: "advancement#criterion" waits on that one criterion (a torn page read).
+                int hash = id.indexOf('#');
+                String criterion = hash < 0 ? null : id.substring(hash + 1);
+                net.minecraft.advancements.Advancement a = p.server.getAdvancements().getAdvancement(
+                        new net.minecraft.resources.ResourceLocation(hash < 0 ? id : id.substring(0, hash)));
                 if (a == null) continue;
                 net.minecraft.advancements.AdvancementProgress progress = p.getAdvancements().getOrStartProgress(a);
+                if (criterion != null) {
+                    net.minecraft.advancements.CriterionProgress cp = progress.getCriterion(criterion);
+                    if (cp == null || cp.isDone()) continue;
+                    p.getAdvancements().award(a, criterion);
+                    granted++;
+                    continue;
+                }
                 if (progress.isDone()) continue;
-                for (String criterion : progress.getRemainingCriteria()) p.getAdvancements().award(a, criterion);
+                for (String c2 : progress.getRemainingCriteria()) p.getAdvancements().award(a, c2);
                 granted++;
             }
         }

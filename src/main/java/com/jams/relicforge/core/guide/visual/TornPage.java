@@ -95,6 +95,22 @@ public final class TornPage extends Anim {
                 new int[] {5, 12, 7, 3, 10}, new int[] {2, 0, 1, 1, 0}, -1);
     }
 
+    /** Line indents, tilts and the crossed-out line of each Encroachment page. */
+    private static final int[][] ENCROACH_INDENT = {{5, 11, 4, 9, 7}, {8, 4, 12, 6, 3}, {4, 10, 6, 13, 8}, {7, 3, 9, 5, 12}, {6, 12, 4, 8, 10}};
+    private static final int[][] ENCROACH_DROP = {{1, 0, 2, 0, 1}, {0, 2, 1, 1, 0}, {2, 1, 0, 1, 2}, {1, 1, 0, 2, 0}, {0, 1, 2, 0, 1}};
+    private static final int[] ENCROACH_CROSSED = {4, -1, 2, -1, 3};
+
+    /**
+     * Mid-game E1: the Encroachment set, page {@code n} of five, in the first loose page's hand: the Hives coming, the
+     * Holds dug under them, the threads in the sky, the walkers under them, and where they go.
+     */
+    public static TornPage encroachment(int n) {
+        int i = com.jams.relicforge.core.blight.TornPageSet.clamp(n) - 1;
+        String[] lines = new String[5];
+        for (int l = 0; l < 5; l++) lines[l] = "encroach_" + (i + 1) + "_" + (l + 1);
+        return new TornPage(lines, ENCROACH_INDENT[i], ENCROACH_DROP[i], ENCROACH_CROSSED[i]);
+    }
+
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
         float t = time(partial);

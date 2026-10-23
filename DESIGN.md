@@ -3829,3 +3829,15 @@ them, found by playing). Some new bond signatures count Crew-mates nearby. In th
 clock, and killing a recent Crew-mate pays nothing. Leaving a Crew locks you out of joining another for a few
 minutes. Details in HANDOFF rf493.
 
+
+## Hold windows and a sky that feels the Blight (rf508, mid-game plan E2 and E3)
+
+Every Hold's Knot chamber has a Lattice Pane set into its wall. Through it lies the Annex, long before anyone can reach
+it: the Lattice overhead, the caged light, a Mast forest with signals arcing between the crowns on the Blight's beat,
+a blocky skyline and the Index lit up far off. It stands at its depth as you walk about the room. You can't pass it or
+break it, and nothing explains it. Everyone standing there sees the same view.
+
+The overworld's sky screens slip oftener the more Blight strain there is round the place you stand (the strongest
+Hive near, fading out past its territory), and under a Convergence they now and then show the Lattice for one beat.
+The slips are rolled from the place and the clock, so players together see the same slip at the same moment.
+Details in HANDOFF rf508.
