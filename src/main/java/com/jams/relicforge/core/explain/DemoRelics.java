@@ -605,7 +605,24 @@ public final class DemoRelics {
             spec("infest", Rarity.RARE, "bolt", p("burst_damage", "infest"), none(), none(), e("fire")),
             // The Transmutation cornerstone: a circle book, and at Mythic the forbidden circles.
             spec("transmute", Rarity.FABLED, "transmute", p("burst_damage"), none(), none(), e("earth")),
-            spec("transmute_mythic", Rarity.MYTHIC, "transmute", p("burst_damage", "deconstruct"), mo("exchange"), m("circleless"), e("earth"))
+            spec("transmute_mythic", Rarity.MYTHIC, "transmute", p("burst_damage", "deconstruct"), mo("exchange"), m("circleless"), e("earth")),
+            // The damage payloads (2026-10-23): one demo each, alone on its relic, as most will roll.
+            spec("wound_rupture", Rarity.COMMON, "bolt", p("rupture"), none(), none(), e("ice")),
+            spec("wound_impact", Rarity.COMMON, "touch", p("impact"), none(), none(), e("earth")),
+            spec("wound_barbs", Rarity.COMMON, "bolt", p("barbs"), none(), none(), e("metal")),
+            spec("wound_lacerate", Rarity.COMMON, "sweeping_arc", p("lacerate"), none(), none(), e("blood")),
+            spec("wound_shrapnel", Rarity.COMMON, "bolt", p("shrapnel"), none(), none(), e("earth")),
+            spec("wound_hone", Rarity.COMMON, "beam", p("hone"), none(), none(), e("lightning")),
+            spec("wound_haymaker", Rarity.COMMON, "bolt", p("haymaker"), none(), none(), e("force")),
+            spec("wound_coup_de_grace", Rarity.UNCOMMON, "bolt", p("coup_de_grace"), none(), none(), e("shadow")),
+            spec("wound_ambush", Rarity.UNCOMMON, "touch", p("ambush"), none(), none(), e("shadow")),
+            spec("wound_giantsbane", Rarity.UNCOMMON, "bolt", p("giantsbane"), none(), none(), e("force")),
+            spec("wound_isolate", Rarity.UNCOMMON, "bolt", p("isolate"), none(), none(), e("wind")),
+            spec("wound_catalyst", Rarity.FABLED, "bolt", p("slow", "catalyst"), none(), none(), e("fire")),
+            spec("wound_spillover", Rarity.RARE, "nova", p("spillover"), none(), none(), e("fire")),
+            spec("wound_breach", Rarity.RARE, "bolt", p("breach"), none(), none(), e("metal")),
+            spec("wound_grievous", Rarity.RARE, "bolt", p("grievous"), none(), none(), e("necrotic")),
+            spec("wound_aftershock", Rarity.RARE, "ground_eruption", p("aftershock"), none(), none(), e("earth"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {

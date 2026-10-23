@@ -57,6 +57,8 @@ public final class MoveBook {
             "minecraft:elder_guardian");
 
     static {
+        // 2026-10-23 (Jams 9A): the moves that fit them land as the damage payloads do (impact, lacerate, hone, aftershock,
+        // breach, grievous, spillover) rather than all as burst.
         String mc = "minecraft:";
         v(mc + "skeleton", Event.SHOT, t("arrow", "bolt", List.of("burst_damage"), "force"));
         v(mc + "stray", Event.SHOT, t("frost_arrow", "bolt", List.of("burst_damage", "slow"), "ice"));
@@ -70,24 +72,24 @@ public final class MoveBook {
         v(mc + "witch", Event.SHOT, t("brew", "lobbed_flask", List.of("weaken", "slow"), "corrosive"));
         v(mc + "drowned", Event.SHOT, t("trident", "thrown_spear", List.of("burst_damage"), "water"));
         v(mc + "snow_golem", Event.SHOT, t("snowballs", "scattershot", List.of("slow"), "ice"));
-        v(mc + "evoker", Event.SHOT, t("fangs", "ground_eruption", List.of("burst_damage"), "shadow"));
-        v(mc + "wither", Event.SHOT, t("wither_skull", "death_orb", List.of("damage_over_time"), "necrotic"));
+        v(mc + "evoker", Event.SHOT, t("fangs", "ground_eruption", List.of("aftershock"), "shadow"));
+        v(mc + "wither", Event.SHOT, t("wither_skull", "death_orb", List.of("grievous"), "necrotic"));
         v(mc + "ender_dragon", Event.SHOT, t("dragon_breath", "dragons_breath", List.of("damage_over_time"), "void"));
-        v(mc + "creeper", Event.BLAST, t("blast", "nova", List.of("burst_damage", "knockback"), "force"));
+        v(mc + "creeper", Event.BLAST, t("blast", "nova", List.of("spillover", "knockback"), "force"));
         v(mc + "enderman", Event.BLINK, t("blink", "blink", List.of(), "spatial"));
-        v(mc + "spider", Event.STRIKE, t("pounce", "dash_strike", List.of("burst_damage"), "shadow"));
+        v(mc + "spider", Event.STRIKE, t("pounce", "dash_strike", List.of("lacerate"), "shadow"));
         v(mc + "cave_spider", Event.STRIKE, t("venom_bite", "touch", List.of("damage_over_time"), "corrosive"));
         v(mc + "bee", Event.STRIKE, t("sting", "touch", List.of("damage_over_time"), "verdant"));
         v(mc + "wither_skeleton", Event.STRIKE, t("withering_blow", "touch", List.of("damage_over_time"), "necrotic"));
         v(mc + "magma_cube", Event.STRIKE, t("searing_hop", "touch", List.of("ignite"), "fire"));
         v(mc + "phantom", Event.STRIKE, t("swoop", "dash_strike", List.of("burst_damage"), "shadow"));
-        v(mc + "ravager", Event.STRIKE, t("charge", "dash_strike", List.of("knockback"), "force"));
+        v(mc + "ravager", Event.STRIKE, t("charge", "dash_strike", List.of("impact"), "force"));
         v(mc + "hoglin", Event.STRIKE, t("toss", "touch", List.of("knockback"), "force"));
-        v(mc + "iron_golem", Event.STRIKE, t("fling", "touch", List.of("burst_damage", "knockback"), "earth"));
+        v(mc + "iron_golem", Event.STRIKE, t("fling", "touch", List.of("impact"), "earth"));
         v(mc + "vindicator", Event.STRIKE, t("axe", "touch", List.of("burst_damage"), "metal"));
-        v(mc + "guardian", Event.STRIKE, t("beam", "piercing_lance", List.of("damage_over_time"), "water"));
+        v(mc + "guardian", Event.STRIKE, t("beam", "piercing_lance", List.of("hone"), "water"));
         v(mc + "elder_guardian", Event.STRIKE, t("laser", "piercing_lance", List.of("burst_damage", "slow"), "water"));
-        v(mc + "warden", Event.STRIKE, t("sonic_boom", "piercing_lance", List.of("burst_damage", "knockback"), "sound"));
+        v(mc + "warden", Event.STRIKE, t("sonic_boom", "piercing_lance", List.of("breach", "knockback"), "sound"));
     }
 
     /** A vanilla creature's move, or null if that isn't one worth copying. */

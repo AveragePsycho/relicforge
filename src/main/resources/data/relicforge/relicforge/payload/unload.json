@@ -5,6 +5,7 @@
   "provides": ["damage"],
   "excludes": ["channel", "role:reactive", "toggle"],
   "effects": [
+    {"type": "damage", "share": 0.7},
     {"type": "spend", "resource": "charges", "amount": 1, "all": true, "power_per": 0.35},
     {"type": "knockback", "strength": 1}
   ]

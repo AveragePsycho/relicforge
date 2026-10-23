@@ -2,7 +2,7 @@
   "order": 247,
   "weight": 2,
   "min_rarity": "rare",
-  "provides": ["buff", "damage"],
+  "provides": ["buff"],
   "excludes": ["channel", "role:reactive", "toggle"],
   "effects": [
     {"type": "spend", "resource": "rage", "amount": 30, "all": true, "power_per": 0.01},

@@ -1,0 +1,18 @@
+{
+  "order": 357,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["damage"],
+  "excludes": ["self_only"],
+  "words": ["Culling", "Straggler's"],
+  "effects": [
+    {
+      "type": "damage",
+      "share": 0.7,
+      "scale_by": "isolation",
+      "per": 0.7,
+      "max": 1.4,
+      "radius": 5
+    }
+  ]
+}

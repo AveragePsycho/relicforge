@@ -1,5 +1,5 @@
 {
-  "order": 397,
+  "order": 413,
   "weight": 3,
   "requires_any": ["missile", "projectile"],
   "words": ["of Point Blank", "of the Close Call"],

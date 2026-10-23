@@ -1,0 +1,12 @@
+{
+  "order": 361,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["damage", "debuff"],
+  "excludes": ["self_only"],
+  "words": ["Grievous", "Festering"],
+  "effects": [
+    {"type": "damage", "share": 0.9},
+    {"type": "grievous", "seconds": 6, "player_seconds": 3}
+  ]
+}

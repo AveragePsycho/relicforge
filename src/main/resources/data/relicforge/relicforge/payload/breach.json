@@ -1,0 +1,12 @@
+{
+  "order": 360,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["damage"],
+  "excludes": ["self_only"],
+  "words": ["Breaching", "Sundering"],
+  "effects": [
+    {"type": "damage", "share": 0.8},
+    {"type": "breach", "multiplier": 2, "strip": 0.5}
+  ]
+}

@@ -553,6 +553,17 @@ public final class EffectPrimitives {
                             SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.9f, 1.5f);
                 }
             }
+            // The damage payloads' wounds (2026-10-23, effect.Wounds). spillover goes off on a kill (PayloadApplier).
+            case "rupture" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.rupture(ctx, target, e); }
+            case "impact" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.impact(ctx, target, e); }
+            case "barbs" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.barbs(ctx, target, e); }
+            case "lacerate" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.lacerate(ctx, target, e); }
+            case "shrapnel" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.shrapnel(ctx, target, e); }
+            case "breach" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.breach(ctx, target, e); }
+            case "grievous" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.grievous(ctx, target, e); }
+            case "aftershock" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.aftershock(ctx, target, e); }
+            case "consume_status" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.consumeStatus(ctx, target); }
+            case "spillover" -> { }
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }

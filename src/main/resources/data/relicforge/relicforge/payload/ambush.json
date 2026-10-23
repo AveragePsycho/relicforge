@@ -1,0 +1,11 @@
+{
+  "order": 355,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["damage"],
+  "excludes": ["self_only"],
+  "words": ["Ambushing", "Waylaying"],
+  "effects": [
+    {"type": "damage", "share": 0.6, "scale_by": "unaware", "per": 1, "max": 1.6}
+  ]
+}

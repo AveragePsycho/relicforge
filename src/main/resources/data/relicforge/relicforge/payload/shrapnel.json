@@ -1,0 +1,11 @@
+{
+  "order": 351,
+  "weight": 6,
+  "provides": ["damage"],
+  "excludes": ["area", "centered", "channel", "self_only", "toggle", "zone"],
+  "words": ["Shrapnel", "Shattering"],
+  "effects": [
+    {"type": "damage", "share": 0.7},
+    {"type": "shrapnel", "share": 0.4, "range": 6, "angle": 30, "count": 5}
+  ]
+}

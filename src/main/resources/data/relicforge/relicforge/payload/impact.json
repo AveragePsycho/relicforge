@@ -1,0 +1,11 @@
+{
+  "order": 348,
+  "weight": 7,
+  "provides": ["control", "damage"],
+  "excludes": ["centered", "channel", "self_only", "toggle"],
+  "words": ["Battering", "Ramming"],
+  "effects": [
+    {"type": "damage", "share": 0.6},
+    {"type": "impact", "strength": 1.2, "share": 0.8, "splash": 0.4}
+  ]
+}

@@ -873,7 +873,9 @@ public final class DefaultAxisPool {
         resource(pool, "arcane", new ResourceSpec("Arcane Charge", 0xB06CFF, 4, 0, -1, 8, Map.of("cast", 1.0), 0, false, false, List.of()));
         // ...and what spends them. Most are a tap that hits (building it) and a hold that spends, so a relic alone can fill
         // its own: a finisher on every combo point...
+        // 2026-10-23: a hit of its own, so a one-payload relic deals damage (the spend makes it stronger).
         p(pool, "eviscerate", 3, Rarity.UNCOMMON, tags("damage"),
+                fx("damage", "share", 0.6),
                 fx("spend", "resource", "combo", "amount", 2, "all", true, "power_per", 0.3, "input", "hold"),
                 fx("shred", "seconds", 6, "amplifier", 1, "input", "hold"));
         // ...a nova from all the charge built up...
@@ -881,7 +883,8 @@ public final class DefaultAxisPool {
                 fx("spend", "resource", "arcane", "amount", 2, "all", true, "power_per", 0.25, "input", "hold"),
                 fx("area", "radius", 5, "target", "self", "input", "hold", "effects", List.of(fx("damage", "share", 0.9), fx("knockback", "strength", 1.2))));
         // ...the rest of rage at once...
-        p(pool, "berserk", 2, Rarity.RARE, tags("buff", "damage"),
+        // 2026-10-23: a buff, not a hit, so damage motifs and modifiers don't roll dead on it.
+        p(pool, "berserk", 2, Rarity.RARE, tags("buff"),
                 fx("spend", "resource", "rage", "amount", 30, "all", true, "power_per", 0.01),
                 fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", 0.35, "operation", "multiply_total", "seconds", 10,
                         "target", "self"),
@@ -900,6 +903,7 @@ public final class DefaultAxisPool {
                 fx("area", "radius", 3, "input", "hold", "effects", List.of(fx("ignite", "seconds", 4))));
         // ...and every charge in one shot.
         p(pool, "unload", 2, Rarity.UNCOMMON, tags("damage"),
+                fx("damage", "share", 0.7),
                 fx("spend", "resource", "charges", "amount", 1, "all", true, "power_per", 0.35),
                 fx("knockback", "strength", 1.0));
         // Motifs that read them: running hot, keeping cool, feeding on souls, and charge and combo pressed home.
@@ -940,7 +944,7 @@ public final class DefaultAxisPool {
                 tags("area", "zone", "centered", "self_only", "multi", "toggle", "channel", "chain"), List.of(),
                 List.of(fx("teleport", "to", "point")), List.of(), ""));
         // ...bodies made stronger, quicker or heavier...
-        p(pool, "titans_grip", 3, Rarity.UNCOMMON, tags("buff", "damage"),
+        p(pool, "titans_grip", 3, Rarity.UNCOMMON, tags("buff"),
                 fx("attribute", "attribute", "minecraft:generic.attack_damage", "amount", grow("base", 0.2, "per_tier", 0.05), "operation",
                         "multiply_total", "seconds", 12, "target", "self"),
                 fx("attribute", "attribute", "minecraft:generic.attack_knockback", "amount", 1, "seconds", 12, "target", "self"));
@@ -986,7 +990,7 @@ public final class DefaultAxisPool {
         // Items: luck, an edge, frost underfoot, and lead to gold.
         items(pool, "fortunes_favour", 2, Rarity.RARE, tags("buff", "utility"),
                 fx("enchant", "enchantment", "minecraft:looting", "level", 2, "seconds", 30, "target", "self"));
-        items(pool, "keen_edge", 3, Rarity.UNCOMMON, tags("buff", "damage"),
+        items(pool, "keen_edge", 3, Rarity.UNCOMMON, tags("buff"),
                 fx("enchant", "enchantment", "minecraft:sharpness", "level", grow("base", 2, "per_tier", 0.5, "max", 4), "seconds", 20,
                         "target", "self"));
         items(pool, "frost_stride", 3, Rarity.UNCOMMON, tags("buff", "mobility"),
@@ -1247,7 +1251,59 @@ public final class DefaultAxisPool {
         lookingGlass(pool);   // cornerstone: the mirror world
         transmutation(pool);   // the Transmutation cornerstone
         com.jams.relicforge.core.sonance.SonanceEntries.add(pool);   // the Sonance cornerstone
+        damagePayloads(pool);   // the damage payloads (2026-10-23)
         return pool;
+    }
+
+    /**
+     * The damage payloads (2026-10-23, relic-powers/damage-payloads/damage-payloads-design.md; Jams answered all A): each
+     * changes how the damage lands, not just how much, about burst's worth on average with a lower floor and a higher
+     * ceiling. Common workhorses (the hit planted, shoved, barbed, bled, sprayed, whetted or wound up), Uncommon hits that
+     * read the moment (core.compose.DamageScales) and Rare showpieces. Runtime in effect.Wounds. Last, so every earlier
+     * entry keeps its order.
+     */
+    private static void damagePayloads(AxisPool pool) {
+        // Common.
+        hit(pool, "rupture", 7, Rarity.COMMON, tags("damage", "delayed"), tags("self_only"), List.of("Rupturing", "Cracking"),
+                fx("damage", "share", 0.35), fx("rupture", "share", 0.9, "add", 0.2, "seconds", 1.5, "radius", 1.5));
+        hit(pool, "impact", 7, Rarity.COMMON, tags("damage", "control"), tags("self_only", "centered", "toggle", "channel"),
+                List.of("Battering", "Ramming"), fx("damage", "share", 0.6), fx("impact", "strength", 1.2, "share", 0.8, "splash", 0.4));
+        hit(pool, "barbs", 6, Rarity.COMMON, tags("damage"), tags("self_only"), List.of("Barbed", "Splintering"),
+                fx("damage", "share", 0.6), fx("barbs", "share", 0.25, "max", 3, "seconds", 8));
+        hit(pool, "lacerate", 7, Rarity.COMMON, tags("damage", "lingering"), tags("self_only"), List.of("Lacerating", "Gashing"),
+                fx("damage", "share", 0.4), fx("lacerate", "still", 0.06, "moving", 0.18, "seconds", 6));
+        hit(pool, "shrapnel", 6, Rarity.COMMON, tags("damage"), tags("self_only", "area", "centered", "zone", "toggle", "channel"),
+                List.of("Shrapnel", "Shattering"), fx("damage", "share", 0.7), fx("shrapnel", "share", 0.4, "range", 6, "angle", 30, "count", 5));
+        hit(pool, "hone", 7, Rarity.COMMON, tags("damage"), tags("self_only"), List.of("Whetted", "Honed"),
+                fx("damage", "share", 0.7, "scale_by", "same_target_streak", "per", 0.15, "max", 1.45));
+        hit(pool, "haymaker", 6, Rarity.COMMON, tags("damage"), tags("self_only", "toggle", "channel"), List.of("Haymaker", "Wound-Up"),
+                fx("damage", "share", 0.5, "scale_by", "since_last_cast", "per", 1.3, "max", 1.8, "full", 8));
+        // Uncommon: the moment decides.
+        hit(pool, "coup_de_grace", 5, Rarity.UNCOMMON, tags("damage", "finisher"), tags("self_only"), List.of("Merciful", "Finishing"),
+                fx("damage", "share", 0.5, "scale_by", "missing_health", "per", 1.2, "max", 1.7, "boss_max", 1.3));
+        hit(pool, "ambush", 4, Rarity.UNCOMMON, tags("damage"), tags("self_only"), List.of("Ambushing", "Waylaying"),
+                fx("damage", "share", 0.6, "scale_by", "unaware", "per", 1.0, "max", 1.6));
+        hit(pool, "giantsbane", 4, Rarity.UNCOMMON, tags("damage"), tags("self_only"), List.of("Giantsbane", "Felling"),
+                fx("damage", "share", 0.6, "scale_by", "target_size", "per", 1.0, "max", 1.6, "boss_max", 1.3));
+        hit(pool, "isolate", 4, Rarity.UNCOMMON, tags("damage"), tags("self_only"), List.of("Culling", "Straggler's"),
+                fx("damage", "share", 0.7, "scale_by", "isolation", "per", 0.7, "max", 1.4, "radius", 5));
+        hit(pool, "catalyst", 5, Rarity.UNCOMMON, tags("damage"), tags("self_only"), List.of("Catalysing", "Kindling"),
+                fx("damage", "share", 0.6, "scale_by", "statuses", "per", 0.5, "max", 2.1, "cap", 3), fx("consume_status"));
+        // Rare showpieces.
+        hit(pool, "spillover", 3, Rarity.RARE, tags("damage"), tags("self_only"), List.of("Overflowing", "Spilling"),
+                fx("damage", "share", 1.0), fx("spillover", "jumps", 3, "keep", 0.8, "range", 6));
+        hit(pool, "breach", 3, Rarity.RARE, tags("damage"), tags("self_only"), List.of("Breaching", "Sundering"),
+                fx("damage", "share", 0.8), fx("breach", "multiplier", 2, "strip", 0.5));
+        hit(pool, "grievous", 3, Rarity.RARE, tags("damage", "debuff"), tags("self_only"), List.of("Grievous", "Festering"),
+                fx("damage", "share", 0.9), fx("grievous", "seconds", 6, "player_seconds", 3));
+        hit(pool, "aftershock", 2, Rarity.RARE, tags("damage", "area"), tags("self_only", "toggle", "channel"), List.of("Quaking", "Aftershock"),
+                fx("damage", "share", 0.6), fx("aftershock", "seconds", 1, "radius", 3, "share", 0.6, "hobble", 1));
+    }
+
+    /** A damage payload (2026-10-23): its own hit and how it lands. */
+    private static void hit(AxisPool p, String id, int w, Rarity min, Set<String> provides, Set<String> excludes, List<String> words,
+                            EffectSpec... effects) {
+        p.add(new AxisEntry(id, AxisType.PAYLOAD, w, min, provides, none(), excludes, words, List.of(effects), List.of(), ""));
     }
 
     /**

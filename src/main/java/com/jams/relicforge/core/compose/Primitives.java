@@ -164,6 +164,26 @@ import java.util.Set;
  * Arcana (rf456; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
  *   draw_card     []                            the caster's Arcana deck (a relic they carry with the arcana rite) draws a
  *                                               card into its hand, if it has room (nothing without one)
+ * Wounds (the damage payloads, 2026-10-23; numbers in core.compose.WoundRules and DamageScales, runtime in effect.Wounds):
+ *   damage        [share, scale_by, per, max, boss_max]   with scale_by, the hit grows with the moment: share + per x the
+ *                                               condition, up to max (boss_max against a boss); see DamageScales
+ *   rupture       [share, add, seconds, radius] a crystal grows in the target and pops after seconds for share to it and
+ *                                               what touches it; struck again first, the fuse starts over, add more
+ *   impact        [strength, share, splash]     the target is shoved; slammed into a wall or a creature within a second, it
+ *                                               takes share more and what it hit takes splash
+ *   barbs         [share, max, seconds]         a shard stays in the target (at most max); the caster's next blow of any kind
+ *                                               tears them all out for share each
+ *   lacerate      [still, moving, seconds]      a bleed of still (standing) or moving (on the move) shares a second
+ *   shrapnel      [share, range, angle, count]  shards burst out of the far side of the target: share to each creature in
+ *                                               the cone behind it
+ *   spillover     [jumps, keep, range]          (a kill) what the hit had left over leaps to the nearest creature, keep of it
+ *                                               each jump
+ *   breach        [multiplier, strip]           the hit deals multiplier through absorption, wards, barriers, a raised shield
+ *                                               or a boss's plating, and strips that share of the absorption and barrier
+ *   grievous      [seconds, player_seconds]     the target can't heal
+ *   aftershock    [seconds, radius, share, hobble]   that long after, the ground cracks out from where it was struck:
+ *                                               share to everything standing within radius, hobbled a moment
+ *   consume_status []                           the target's longest harmful effect (or its burning) is used up
  * Motif actions only:
  *   power         [multiplier]                  this cast hits harder
  *   hit_power     [multiplier]                  this hit deals more (with a "chance": a critical)
@@ -224,7 +244,9 @@ public final class Primitives {
             // the Looking-Glass cornerstone: half into the glass
             "reflect",
             // the Transmutation cornerstone: armour broken into what it was made of
-            "deconstruct");
+            "deconstruct",
+            // the damage payloads (2026-10-23): wounds
+            "rupture", "impact", "barbs", "lacerate", "shrapnel", "spillover", "breach", "grievous", "aftershock", "consume_status");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

@@ -115,6 +115,19 @@ final class PowerCueVfx {
             case FIGHT_SHRUG -> FightVfx.shrug(f, a, b, r, rgb);
             case CREW_COMBO -> CrewVfx.combo(f, a, b, r, theme, rgb);
             case CREW_REVIVE -> CrewVfx.revive(f, a, b, rgb);
+            case WOUND_RUPTURE -> WoundVfx.rupture(f, a, r, theme);
+            case WOUND_IMPACT -> WoundVfx.impact(f, a, b, r);
+            case WOUND_BARBS -> WoundVfx.barbs(f, a, b, r, theme);
+            case WOUND_BLEED -> WoundVfx.bleed(f, a, r, theme > 0);
+            case WOUND_SHRAPNEL -> WoundVfx.shrapnel(f, a, b, r, theme);
+            case WOUND_HONE -> WoundVfx.hone(f, a, b, r, theme);
+            case WOUND_HAYMAKER -> WoundVfx.haymaker(f, a, theme);
+            case WOUND_HEAVY -> WoundVfx.heavy(f, a, b, r, theme);
+            case WOUND_CATALYST -> WoundVfx.catalyst(f, a, r, rgb);
+            case WOUND_SPILL -> WoundVfx.spill(f, a, b);
+            case WOUND_BREACH -> WoundVfx.breach(f, a, b, r);
+            case WOUND_GRIEVOUS -> WoundVfx.grievous(f, a, r, theme > 0);
+            case WOUND_AFTERSHOCK -> WoundVfx.aftershock(f, a, r, theme > 0);
         }
     }
 

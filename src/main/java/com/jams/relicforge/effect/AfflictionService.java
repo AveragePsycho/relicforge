@@ -307,6 +307,7 @@ public final class AfflictionService {
         }
         SignatureService.tick(entity, a);
         TenetService.tick(entity, a); // rf119: brands
+        Wounds.tick(level, entity, a); // the damage payloads' wounds (2026-10-23)
         if (entity.tickCount % 200 == 0) a.pendingFuses.clear(); // safety net for fuses whose task never ran
     }
 
