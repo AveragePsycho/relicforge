@@ -1,0 +1,38 @@
+package com.jams.relicforge.core.blight.spine;
+
+import java.util.Locale;
+
+/**
+ * The mid-game's steps, Mutant to Annex (project files midgame/midgame-gap-brainstorm.md, G1-G13 all A), in the order a
+ * player meets them. Each is a personal first: kept per player, counted for every Crew-mate present when it happens
+ * (P1b). Saved by {@link #id()}, so new steps go anywhere but ids never change.
+ */
+public enum Step {
+    /** Their own first Mutant kill, or level 20: the Blight is theirs now, and their thread goes up (G1). */
+    AWOKEN,
+    /** Reached the Hive their thread pointed at (or any Hive's Heart). */
+    HIVE,
+    /** A whole Hive cleared. */
+    HIVE_CLEARED,
+    /** Set foot on a Hold floor. */
+    HOLD,
+    /** A Sovereign dethroned. */
+    SOVEREIGN,
+    /** Struck a Courier on a Convergence day (G5). */
+    COURIER,
+    /** Was there when a Hegemon was unmade. */
+    HEGEMON,
+    /** Held a Hegemon Kernel of their own (from a Hegemon or five shards). */
+    KERNEL,
+    /** Went through a Breach. */
+    BREACH;
+
+    public String id() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    public static Step byId(String id) {
+        for (Step s : values()) if (s.id().equals(id)) return s;
+        return null;
+    }
+}

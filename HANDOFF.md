@@ -9380,3 +9380,34 @@ Jams (2026-10-23): Grove far too strong in boss fights; picked "A + one mendtree
 - **Wards:** a boss's projectiles go through ward oak crowns.
 - **Mendtrees:** anyone in a started boss fight (`BossFights.fighting`) is mended by one mendtree per 3 s
   (`GrovePlant.mendNow`); outside boss fights they still stack.
+
+## rf504: the mid-game spine, step 1 (strain crowns, the thread in the sky, Crew firsts)
+
+Jams (2026-10-23) answered G1-G13 all A in /mnt/project-files/midgame/midgame-gap-brainstorm.md (fill the gap between
+the Mutant and the Annex on busy multiplayer servers: personal in what it counts, shared in what it shows). Step 1 of
+its section 5. Not playtested.
+- **Firsts (P1b):** `blight/spine/Spine` (overworld SavedData `relicforge_spine`) keeps each player's mid-game steps
+  (`core/blight/spine/Step`: AWOKEN, HIVE, HIVE_CLEARED, HOLD, SOVEREIGN, COURIER, HEGEMON, KERNEL, BREACH) and free-form
+  firsts. `Spine.present(actor, at)` = actor + Crew-mates within the Crew share range (Crews.near);
+  `Spine.reach(present, step)` marks the step for each and returns who it was new for; `Spine.firsts(present, key)` /
+  `first(p, key)` for other features' firsts. Use these for any per-player first that should count for Crew-mates.
+- **Mentor pay (F4):** in `reach`, Crew-mates present who already had the step and are clearly ahead
+  (`SpineRules.mentors`: a strain band or 10 levels) earn Renown (`mentorRenown`) and a research deed (new
+  `Verb.MENTOR`, "Saw %s through").
+- **The thread (A1', G1-G2, P1a):** `blight/spine/SpineThreads`. A Mutant kill (killer + Crew near) or reaching level
+  20 is AWOKEN; a thread goes up from there to the nearest standing Hive within 1200 that fits the Crew
+  (`SpineRules.crewStrain/fits`: strain within +12/-30 of what a Hive seeded near them would start at), or to a site
+  600-900 out pushed clear of spawn (`SpineRules.site`), where a Hive roots (`Hives.create`, via the now-public
+  `Hives.site`) once a Crew-mate is within 160 with the ground loaded. Reaching any Heart within 40 marks HIVE for the
+  Crew there and takes the thread down. A thread whose Hive dies goes out; anyone still owed one gets a new one from
+  where they stand. Awoken outside the overworld: the thread goes up when they're next in it. Players who already had
+  Ledger Renown when this landed are marked AWOKEN+HIVE silently (no thread for veterans).
+- **Who sees it:** `SpineSync` sends `SpinePacket` (PROTOCOL 99) every 2 s when it changes: the thread whole to its
+  Crew (anyone in a Crew with one of its members, so joiners see it at once), as an echo to bystanders within 64 of a
+  member and to mates already past HIVE. Client `client/blight/SpineSky`: the lance across the sky (3 s), pulses
+  running toward the Heart, flakes drifting up off its foot; far parts pulled in to 70% of render distance so it reads
+  across the sky; fades out when it goes.
+- **Strain crowns (E5):** every Hive within 320 shows a crown over its Apex spine (or just over the Heart in caves):
+  a hex ring with band+1 spines (`SpineRules.band`: from 0/20/45/75/120 strain), turning, brightening on the beat.
+  Place beat, same for everyone. `HiveWorks.ready` is public now.
+- Tests: `SpineRulesTest`.

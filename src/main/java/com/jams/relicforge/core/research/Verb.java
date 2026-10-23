@@ -37,7 +37,9 @@ public enum Verb {
     /** rf402: an advancement the Ledger takes note of ({@link DeedRule}); its subject is a lang key for the deed. */
     ACHIEVE,
     /** Backrooms PvP: killed another player in the Backrooms; its subject is "player:" and their UUID. */
-    SLAY_PLAYER;
+    SLAY_PLAYER,
+    /** Mid-game spine (F4): saw a newer Crew-mate through a step of the mid-game they had already taken. */
+    MENTOR;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);
