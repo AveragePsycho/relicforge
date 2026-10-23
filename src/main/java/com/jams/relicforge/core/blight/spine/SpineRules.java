@@ -136,6 +136,43 @@ public final class SpineRules {
         return new double[]{x + Math.cos(a) * SKY_OUT, z + Math.sin(a) * SKY_OUT};
     }
 
+    // --- Couriers (C1', G5-G6) ------------------------------------------------------------------------------------
+
+    /** Ticks between Couriers setting out along each filament (while someone is near it). */
+    public static final int COURIER_EVERY = 2400;
+    /** A Courier sets out only where a player is this close to its filament's ground. */
+    public static final int COURIER_NEAR = 96;
+    /** It has arrived this close to the site (its food goes in). */
+    public static final int COURIER_ARRIVE = 6;
+    /** What a Courier does to its Hegemon: food walked in adds, a Courier broken takes away, within these bounds. */
+    public static final int SHIFT_IN = 3, SHIFT_DOWN = 2, SHIFT_LEAST = -20, SHIFT_MOST = 30;
+    /** Kernel shards one player may take from one Convergence's Couriers (five make a Kernel). */
+    public static final int SHARDS_MOST = 5;
+
+    /** At most this many of a Convergence's Couriers out at once, with {@code players} near it. */
+    public static int couriersOut(int players) {
+        return Math.min(6, 2 + Math.max(0, players));
+    }
+
+    /** Its shift after a Courier arrives ({@code in}) or is broken. */
+    public static int shift(int was, boolean in) {
+        return Math.max(SHIFT_LEAST, Math.min(SHIFT_MOST, was + (in ? SHIFT_IN : -SHIFT_DOWN)));
+    }
+
+    /**
+     * Each player meets a Courier at their own strain (G5, a public event): a blow from someone who meets
+     * {@code striker} on one built at {@code built} lands this many times over, so it takes them as many blows as one of
+     * their own would. Health scale goes as {@code health}.
+     */
+    public static double hitScale(double healthBuilt, double healthStriker) {
+        return Math.max(0.25, Math.min(4, healthBuilt / Math.max(1e-6, healthStriker)));
+    }
+
+    /** And its blows on them land as one of their own strain's would ({@code damage} scales). */
+    public static double harmScale(double damageBuilt, double damageTarget) {
+        return Math.max(0.25, Math.min(4, damageTarget / Math.max(1e-6, damageBuilt)));
+    }
+
     // --- mentors (F4) ---------------------------------------------------------------------------------------------
 
     /** Renown a mentor earns when a newer Crew-mate gets a step they already have, by step. */

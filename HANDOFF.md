@@ -9460,7 +9460,62 @@ Step 2 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (B1', G3-G4). Not
   `spine reprisal <n>`.
 - Tests: `SpineRulesTest` (reprisal site, sky anchors, the thresholds).
 
-## rf506: mid-game loot: Sovereign Regalia, the Encroachment pages, first-kill Kernel shards
+## rf506: the mid-game spine, step 3 (Couriers on the Convergence day)
+
+Step 3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (C1', G5-G6). Not playtested.
+- **Setting out:** `blight/Couriers`. While any Convergence (natural or Reprisal) is arcing, each filament sends an
+  Annex Construct every 2 min (staggered round the ring) onto the ground under it nearest a player within 96 (never
+  within 24 of them, only on loaded ground), at the strain the players there meet (never above the Convergence's).
+  At most 2 + players-near out at once (6 cap). `AnnexConstruct.courier(site, id)`: a new Errand goal walks it to
+  the Spire's site when it has nobody to fight; saved (`Errand`, `ErrandOf`).
+- **Its doing:** walking in at the site adds 3 to the coming Hegemon's strain; each one broken takes 2
+  (`Convergence.shift`, -20..+30, saved, added at `open`). A Courier whose Convergence is past arcing fades.
+- **Public event, own strain (G5):** blows on a Courier scale by its health scale over the striker's
+  (`SpineRules.hitScale`), its blows on a player by the player's damage scale over its own (`harmScale`), both 0.25-4,
+  so each player meets it at their own strain.
+- **Pay (G6):** everyone who struck it gets their own Kernel shard (`CrewLoot.dropFor`), at most 5 per player per
+  Convergence (not saved across restarts); COURIER step for strikers and Crew-mates near. Five shards make a Kernel as
+  before, so a day of Couriers can open a first Breach without the Hegemon. Annex pay (`Pressure.onMindDeath`) skips
+  Couriers.
+- Tests: `SpineRulesTest.couriersMeetEachPlayerAtTheirOwnStrain`.
+
+## rf507: the mid-game spine, step 4 (Breach attunement, the remaining steps)
+
+Step 4 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (H1/G7, P1b). Not playtested.
+- **Attunement:** `BreachKeyItem.useOn` refuses a key (Juice refused thunk, anchor-deplete sound, smoke; no text)
+  unless `Spine.attuned`: COURIER, HEGEMON or BREACH taken, or the `hegemon`/`annex` advancement from before the spine.
+  Creative is exempt. Riding into an open Breach with its opener's Crew is unchanged.
+- **Steps now taken where they happen:** HOLD on a Hold floor (beside the `hold` advancement, + Crew near); HEGEMON
+  for everyone in the Crucible when it's unmade (`Ledger.unmade`, + Crew near); KERNEL on picking up or crafting a
+  Hegemon Kernel (`SpineSteps`); BREACH on arriving in the Annex (+ Crew near). Each pays mentors (rf504).
+## rf508: Hold windows (E2) and sky screens that feel the Blight (E3)
+
+Items E2 and E3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md, built as place beats (P1a). Not playtested.
+- **The window:** `blight/block/BlightWindowBlock` (`blight_window`, "Lattice Pane": FACING + ASPECT, unbreakable,
+  block entity only so it can be drawn; its code commits say rf507, which another thread's step 4 also took). `Holds.window` (end of `furnish`) looks along each side of the Knot chamber
+  (seeded order, sideways shifts 0, +-2, +-4) for a 5x3 stretch of whole wall one block over the floor: the plane
+  stands at the middle row's deepest first wall (at most `WINDOW_CUT` 3 behind the nearest), pane cells and the 4
+  in front must be plain wall/rock (`paneMay`: no fluid, nothing `HiveWorks.guarded`, no pipe/conduit, no working
+  Works block, no player block); the wall in front is cut to cave air. Saved on the floor (`Windowed`, `Window`
+  cells). Older floors get one when a player is within 64 of the origin (`glow`); `regrow`/`rework` take it down
+  first (`unwindow`, chitin back). Thrones get none.
+- **The view:** `core/blight/WindowView` (pure): a scene in pane units (s across, u up, d back) built once per pane
+  from its position (shell hex seams, caged light, ground conduits, the Index, ~46 towers with lit windows, 11-15
+  Masts with lenses), each frame projected from the eye onto the pane plane and clipped (Sutherland-Hodgman), painter's
+  order, flat colours; signals arc between crowns (`SIGNALS` 4, 40 ticks each) and seams pulse on `BlightClock`.
+  `pane()` draws the diamond mullions and frame in the Hold's colour. `client/blight/HoldWindowRenderer`: the corner
+  cell (lowest, leftmost as you face it) measures the pane (up to 8x8) and draws it into `RelicRenderTypes.HOLD_WINDOW`
+  (POSITION_COLOR, blended, depth tested, no depth write, unsorted). Preview: `tools/hold_window_preview/preview.sh
+  out.png [seed]` (six eyes). Tests: `WindowViewTest`.
+- **Sky strain:** `blight/PlaceStrain` every 100 ticks per overworld player: strain at the 64-block square's middle =
+  the strongest Hive's strain, full inside its territory, thinning to 0 at 768 past it; Lattice flag if an active
+  Convergence's middle is within 512 (its aspect colour). `SkyStrainPacket` only when it changes (reset on dimension
+  change, respawn, logout). `client/sky/SkyStrain`: big glitch rate x(1 + strain/25), at most x10; refresh lines and
+  repairs by the square root; the Lattice glitch (`Glitch.lattice`: flicker, `Rot.BEAT` ticks of Lattice over the whole
+  dome, flicker) at 1/1800 a tick under a Convergence. All rolls are `SkyStrain.roll(tick, place, salt)` over the
+  level clock and a 256-block square, so players together get the same slips. `/skyscreen lattice` shows it.
+
+## rf509: mid-game loot: Sovereign Regalia, the Encroachment pages, first-kill Kernel shards
 
 Jams (2026-10-23) approved the mid-game plan G1-G13 "all as recommended" (project files
 midgame/midgame-gap-brainstorm.md); this is D1, E1 and F1 (section 5 step 7). Not playtested.

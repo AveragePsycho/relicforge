@@ -80,6 +80,8 @@ public final class Convergences extends SavedData {
         int severed;
         /** Mid-game spine (B1'): the Crew the Hive Mind is answering; empty for one gathered by neglect. */
         final java.util.Set<java.util.UUID> crew = new java.util.HashSet<>();
+        /** Mid-game spine (C1'): its Couriers' doing: food walked in raises its Hegemon, Couriers broken lower it. */
+        int shift;
         private SpirePlan.Plan plan;
 
         Convergence(int id, ResourceKey<Level> dim, long[] hives, List<BlockPos> hearts, List<Aspect> aspects, int x, int z, long seed, int strain, long start) {
@@ -132,6 +134,7 @@ public final class Convergences extends SavedData {
             t.putInt("Layer", layer);
             t.putInt("Crucible", crucible);
             t.putInt("Severed", severed);
+            t.putInt("Shift", shift);
             ListTag cr = new ListTag();
             for (java.util.UUID u : crew) cr.add(net.minecraft.nbt.NbtUtils.createUUID(u));
             t.put("Crew", cr);
@@ -150,6 +153,7 @@ public final class Convergences extends SavedData {
             c.layer = t.getInt("Layer");
             c.crucible = t.getInt("Crucible");
             c.severed = t.getInt("Severed");
+            c.shift = t.getInt("Shift");
             for (Tag u : t.getList("Crew", Tag.TAG_INT_ARRAY)) c.crew.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
             return c;
         }
@@ -319,6 +323,12 @@ public final class Convergences extends SavedData {
         return SKY;
     }
 
+    /** The Convergence {@code id}, or null. */
+    static Convergence byId(MinecraftServer server, int id) {
+        for (Convergence c : of(server).all) if (c.id == id) return c;
+        return null;
+    }
+
     /** Whether the Hive Mind is answering {@code who} already (a Reprisal Convergence for their Crew still stands). */
     public static boolean answering(net.minecraft.server.MinecraftServer server, java.util.UUID who) {
         for (Convergence c : of(server).all) if (c.active() && c.crew.contains(who)) return true;
@@ -348,7 +358,9 @@ public final class Convergences extends SavedData {
                     return;
                 }
                 if (now % 10 == 0) arcs(level, c, now, false);
+                if (now % 20 == 0) Couriers.send(level, c, now);
                 if (now - c.start >= HegemonSpawn.ARC_TICKS) {
+                    Couriers.forget(c.id);
                     c.stage = RISING;
                     cs.setDirty();
                 }
@@ -429,7 +441,7 @@ public final class Convergences extends SavedData {
     /** Its Crucible starts growing in the pocket as the Spire starts to rise. */
     private static void open(ServerLevel level, Convergences cs, Convergence c) {
         int[] land = c.plan().landing();
-        Crucibles.Crucible cr = Crucibles.spawn(level.getServer(), Crucibles.Source.CONVERGENCE, Seeds.combine(c.seed, 0xC0FL), c.strain,
+        Crucibles.Crucible cr = Crucibles.spawn(level.getServer(), Crucibles.Source.CONVERGENCE, Seeds.combine(c.seed, 0xC0FL), c.strain + c.shift,
                 c.aspect(), lead(c), null, level.dimension(), c.base, level.dimension(), c.base.offset(land[0], land[1], land[2]));
         if (cr != null) c.crucible = cr.id;
         level.playSound(null, c.base, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 6f, 0.3f);

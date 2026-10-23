@@ -68,6 +68,9 @@ public final class ClientRegistration {
                 com.jams.relicforge.client.blight.SpecimenRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_TURRET.get(),
                 com.jams.relicforge.client.blight.TurretRenderer::new);
+        // A Hold window (E2): the Annex through the pane.
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.BLIGHT_WINDOW.get(),
+                com.jams.relicforge.client.blight.HoldWindowRenderer::new);
     }
 
     /**

@@ -96,4 +96,23 @@ class SpineRulesTest {
         assertEquals(SpineRules.SKY_OUT, Math.hypot(a[0], a[1]), 1e-6);
         assertEquals(-a[0], b[0], 1e-6);
     }
+
+    @Test
+    void couriersMeetEachPlayerAtTheirOwnStrain() {
+        // a newcomer on a Courier built for a veteran: their blows land harder, its blows on them softer
+        double vet = com.jams.relicforge.core.blight.Strain.health(60), fresh = com.jams.relicforge.core.blight.Strain.health(0);
+        assertTrue(SpineRules.hitScale(vet, fresh) > 1);
+        assertTrue(SpineRules.hitScale(fresh, vet) < 1);
+        assertEquals(1, SpineRules.hitScale(vet, vet), 1e-9);
+        double dv = com.jams.relicforge.core.blight.Strain.damage(60), df = com.jams.relicforge.core.blight.Strain.damage(0);
+        assertTrue(SpineRules.harmScale(dv, df) <= 1);
+        assertTrue(SpineRules.hitScale(1e9, 1) <= 4 && SpineRules.harmScale(1, 1e9) <= 4, "bounded");
+        int s = 0;
+        for (int i = 0; i < 50; i++) s = SpineRules.shift(s, true);
+        assertEquals(SpineRules.SHIFT_MOST, s);
+        for (int i = 0; i < 50; i++) s = SpineRules.shift(s, false);
+        assertEquals(SpineRules.SHIFT_LEAST, s);
+        assertTrue(SpineRules.couriersOut(0) >= 2 && SpineRules.couriersOut(40) <= 6);
+        assertEquals(5, SpineRules.SHARDS_MOST, "five shards, one Kernel");
+    }
 }
