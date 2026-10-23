@@ -39,6 +39,9 @@ public class WardKnot extends Mob implements Enemy {
     @Nullable
     private UUID boss;
     private int slot, of = 1, lost;
+    /** The spot it circles (left where its boss's ward went up), or null to circle its boss. */
+    @Nullable
+    private Vec3 anchor;
 
     public WardKnot(EntityType<? extends WardKnot> type, Level level) {
         super(type, level);
@@ -53,8 +56,9 @@ public class WardKnot extends Mob implements Enemy {
     }
 
     /** One of {@code of} knots for {@code boss}'s ward, {@code health} each, in its stuff. */
-    void bind(LivingEntity boss, int slot, int of, double health, BlockState look) {
+    void bind(LivingEntity boss, int slot, int of, double health, BlockState look, @Nullable Vec3 anchor) {
         this.boss = boss.getUUID();
+        this.anchor = anchor;
         this.slot = slot;
         this.of = Math.max(1, of);
         entityData.set(BLOCK, Block.getId(look));
@@ -100,7 +104,9 @@ public class WardKnot extends Mob implements Enemy {
         double turn = (level().getGameTime() % 360) / 360.0 * Math.PI * 2 + slot * Math.PI * 2 / of;
         double r = Math.min(6, b.getBbWidth()) * 0.5 + 3;
         double y = b.getY() + Math.min(4, b.getBbHeight()) * 0.6 + Math.sin(tickCount * 0.08 + slot) * 0.4;
-        Vec3 to = new Vec3(b.getX() + Math.cos(turn) * r, y, b.getZ() + Math.sin(turn) * r);
+        if (anchor != null) y += anchor.y - b.getY();
+        double cx = anchor != null ? anchor.x : b.getX(), cz = anchor != null ? anchor.z : b.getZ();
+        Vec3 to = new Vec3(cx + Math.cos(turn) * r, y, cz + Math.sin(turn) * r);
         setDeltaMovement(Vec3.ZERO);
         setPos(to.x, to.y, to.z);
     }
@@ -157,6 +163,11 @@ public class WardKnot extends Mob implements Enemy {
         if (boss != null) tag.putUUID("Boss", boss);
         tag.putInt("Slot", slot);
         tag.putInt("Of", of);
+        if (anchor != null) {
+            tag.putDouble("AnchorX", anchor.x);
+            tag.putDouble("AnchorY", anchor.y);
+            tag.putDouble("AnchorZ", anchor.z);
+        }
         tag.putInt("Block", entityData.get(BLOCK));
     }
 
@@ -166,6 +177,7 @@ public class WardKnot extends Mob implements Enemy {
         boss = tag.hasUUID("Boss") ? tag.getUUID("Boss") : null;
         slot = tag.getInt("Slot");
         of = Math.max(1, tag.getInt("Of"));
+        anchor = tag.contains("AnchorX") ? new Vec3(tag.getDouble("AnchorX"), tag.getDouble("AnchorY"), tag.getDouble("AnchorZ")) : null;
         if (tag.contains("Block")) entityData.set(BLOCK, tag.getInt("Block"));
     }
 }

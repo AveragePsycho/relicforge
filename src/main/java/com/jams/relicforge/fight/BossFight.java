@@ -83,6 +83,9 @@ public final class BossFight {
     private int weedRest = WEED_EVERY / 2;
     /** Game time of its last ward-turned-a-blow cue. */
     private long wardHit;
+    /** Where its knots were left (a boss whose knots stay put), or null: they circle it. */
+    @Nullable
+    private Vec3 knotsAt;
 
     BossFight(LivingEntity boss, BossFights.Profile profile) {
         this.boss = boss;
@@ -172,10 +175,11 @@ public final class BossFight {
         int n = read.knots(Math.max(1, fighters(sl).size()));
         double health = FightRead.knotHealth(boss.getMaxHealth());
         BlockState look = knotLook();
+        knotsAt = knotsStay() ? boss.position() : null;
         for (int i = 0; i < n; i++) {
             WardKnot k = com.jams.relicforge.registry.ModEntities.WARD_KNOT.get().create(sl);
             if (k == null) continue;
-            k.bind(boss, i, n, health, look);
+            k.bind(boss, i, n, health, look, knotsAt);
             sl.addFreshEntity(k);
         }
         Visuals.tinted(sl, WARD, PowerCue.FIGHT_WARD, middle(), boss.position(), width(), 1);
@@ -185,6 +189,8 @@ public final class BossFight {
     /** Once a second while warded: each knot mends it; none left, the ward breaks. */
     private void hold(ServerLevel sl) {
         List<WardKnot> knots = knots(sl);
+        // Knots left behind in chunks that have gone to sleep still hold it (it isn't mended by them meanwhile).
+        if (knots.isEmpty() && knotsAt != null && !sl.isLoaded(net.minecraft.core.BlockPos.containing(knotsAt))) return;
         if (knots.isEmpty()) {
             read.unward();
             Visuals.tinted(sl, WARD, PowerCue.FIGHT_WARD_BREAK, middle(), boss.position(), width(), 0);
@@ -198,7 +204,8 @@ public final class BossFight {
 
     private List<WardKnot> knots(ServerLevel sl) {
         List<WardKnot> out = new ArrayList<>();
-        for (WardKnot k : sl.getEntitiesOfClass(WardKnot.class, boss.getBoundingBox().inflate(16))) if (k.isAlive() && k.holds(boss)) out.add(k);
+        // (Anywhere loaded: a boss that swims off leaves its knots where they were called up.)
+        for (WardKnot k : sl.getEntities(com.jams.relicforge.registry.ModEntities.WARD_KNOT.get(), k -> k.isAlive() && k.holds(boss))) out.add(k);
         return out;
     }
 
@@ -206,6 +213,14 @@ public final class BossFight {
     private void clearKnots(ServerLevel sl) {
         for (WardKnot k : knots(sl)) k.discard();
         read.unward();
+    }
+
+    /**
+     * Whether its knots stay where its ward went up instead of circling it (rf515, Jams: the Leviathan bolts for its
+     * Sump at a stage line, far quicker than anyone swims, so knots riding along were out of a melee build's reach).
+     */
+    private boolean knotsStay() {
+        return "leviathan".equals(profile.kind());
     }
 
     /** What its knots are made of: its own stuff. */

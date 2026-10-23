@@ -111,7 +111,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
 
     // --- what it's doing (synced as ACT; the client opens its mouth, flickers its lure by it) ---------------------
     public static final byte ROAM = 0, CIRCLE = 1, LUNGE_TELL = 2, LUNGE = 3, COIL = 4, DIVE = 5, CALL_TELL = 6, RETREAT = 7,
-            SUMP = 8, SUCTION = 9, LIGHTS_OUT = 10, TEAR = 11, SWALLOWING = 12;
+            SUMP = 8, SUCTION = 9, LIGHTS_OUT = 10, TEAR = 11, SWALLOWING = 12, STALL = 13;
 
     // --- numbers (design 5, "defaults to tune") ------------------------------------------------------------------
     /** How far from its Sump's middle it hunts (blocks, across). Past it it lets you go. */
@@ -126,6 +126,14 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     static final int GAP_MIN = 70, GAP_MAX = 130;
     static final int LUNGE_TELL_TICKS = 26, CALL_TELL_TICKS = 40, COIL_TICKS = 72, SUCTION_TICKS = 140, TEAR_TICKS = 30,
             LIGHTS_TICKS = 30;
+    /**
+     * rf515 (Jams: melee gets fair openings): a lunge whose head gets past you this close pulls up and thrashes where it
+     * is for {@link #STALL_TICKS}, its body lying by you, barely moving and not ramming: the time to swing at it.
+     */
+    static final double STALL_NEAR = 12, STALL_SPEED = 0.06;
+    static final int STALL_TICKS = 40;
+    /** How much harder its swim wave swings while it thrashes (its tell). */
+    static final double THRASH_SWAY = 1.7;
     static final int DIVE_COOLDOWN = 500, CALL_COOLDOWN = 700, COIL_COOLDOWN = 260;
     /** A lunge's tell starts this near you, well inside the Abyss's fog (36); it spends at most this long coming in. */
     static final double TELL_RANGE = 26;
@@ -178,6 +186,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     private double swum, swumO;
     /** How far its jaw hangs open, 0 to 1 (the client's: wide on a lunge's tell and its suction, shut when it holds someone). */
     private float mouth, mouthO;
+    /** How hard it's thrashing, 0 to 1 (eased; both sides, so its hitboxes swing as it's drawn). */
+    private float thrash;
+    /** The swim wave's own running phase, radians (quicker while it thrashes). */
+    private double wave, waveO;
 
     // --- server ------------------------------------------------------------------------------------------------
     private long seed;
@@ -402,9 +414,14 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         return parts[parts.length - 1];
     }
 
+    /** How far its swim wave swings its tail now, blocks (harder while it thrashes after a lunge). */
+    public double sway() {
+        return LeviathanBody.SWAY * (1 + (THRASH_SWAY - 1) * thrash);
+    }
+
     /** The swim wave's phase, radians: how far it has swum and the time (its renderer's, so its hitboxes swing with it). */
     public double swimPhase(float partial) {
-        return swum(partial) * 0.22 + (tickCount + partial) * 0.04;
+        return swum(partial) * 0.22 + waveO + (wave - waveO) * partial;
     }
 
     @Override
@@ -433,7 +450,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         double phase = swimPhase(0);
         for (int i = 0; i < n && i < parts.length - 1; i++) {
             // Where its link is drawn: swung aside by the swim wave as the renderer swings it.
-            double[] f = c.facing(i), w = LeviathanBody.swayAt(f, i, n, phase, LeviathanBody.SWAY);
+            double[] f = c.facing(i), w = LeviathanBody.swayAt(f, i, n, phase, sway());
             double r = LeviathanBody.reach(i, n), x = c.x(i) + w[0], y = c.y(i) + w[1], z = c.z(i) + w[2];
             parts[i].place(new AABB(x - r, y - r, z - r, x + r, y + r, z + r));
         }
@@ -608,6 +625,10 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     @Override
     public void tick() {
         super.tick();
+        float want = act() == STALL ? 1 : 0;
+        thrash += (want - thrash) * 0.15f;
+        waveO = wave;
+        wave += 0.04 + 0.2 * thrash;
         if (level().isClientSide) clientTick();
     }
 
@@ -787,7 +808,24 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
                 Vec3 run = heading;
                 swimToward(to, TURN_LUNGE, LUNGING);
                 double far = aim == null ? 0 : loopDelta(position(), aim).length();
+                if (target != null && actTicks > 5) {
+                    Vec3 toTarget = loopDelta(headAt(), target.position());
+                    if (toTarget.dot(heading) < 0 && toTarget.length() < STALL_NEAR) {
+                        act(STALL);
+                        cue("abyss.coil_miss", 1.2f);
+                        return;
+                    }
+                }
                 if (actTicks > 90 || run.dot(heading) < 0.2 || far > 70 && actTicks > 20 || blockedAhead(4)) {
+                    nextGap();
+                    act(stage > 0 ? SUMP : CIRCLE);
+                }
+            }
+            case STALL -> {
+                double a = actTicks * 0.45;
+                Vec3 side = new Vec3(-heading.z, 0, heading.x);
+                swimToward(position().add(heading.scale(4)).add(side.scale(Math.sin(a) * 3)), TURN * 0.6, STALL_SPEED);
+                if (actTicks >= STALL_TICKS) {
                     nextGap();
                     act(stage > 0 ? SUMP : CIRCLE);
                 }

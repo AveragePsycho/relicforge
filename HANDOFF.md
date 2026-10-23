@@ -9613,3 +9613,14 @@ Jams (2026-10-23): look into the Leviathan's hitbox and whether a melee build ca
   box is only ~1 block each way), the boxes didn't. `LeviathanBody.swayAt` gives the same offset `linkFrames` draws,
   `Leviathan.swimPhase` is the phase both use. Test: `LeviathanTest.itsHitboxesSwingWithTheLinksYouSee`.
 - Melee feasibility findings (speeds, windows, knots) went to Jams as options; nothing about the fight's design changed.
+
+## rf515: the Leviathan gives melee its openings
+
+Jams (2026-10-23, after rf514's findings) chose: a stall after each lunge, and ward knots that stay put. Not playtested.
+- **Lunge stall:** once a lunge's head is past its target and within `STALL_NEAR` 12 blocks, it pulls up (`STALL`
+  act, `abyss.coil_miss` flop) and thrashes where it is for `STALL_TICKS` 40: `STALL_SPEED` 0.06, no ramming, its body
+  lying by you. The tell is the thrash itself: its swim wave swings `THRASH_SWAY` x1.7 and quicker (eased `thrash`,
+  run on both sides; the phase is now its own running `wave`, so hitboxes still match what's drawn via `sway()`).
+- **Knots stay put:** `BossFight.knotsStay` (the Leviathan only) leaves its knots circling the spot its ward went up
+  (`WardKnot.anchor`, saved) instead of riding along as it bolts for the Sump. Knots are now found anywhere loaded by
+  their boss's id (not within 16 of it), and a ward whose knots' spot is unloaded holds without mending.
