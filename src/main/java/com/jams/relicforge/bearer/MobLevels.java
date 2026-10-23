@@ -130,6 +130,11 @@ public final class MobLevels {
         mob.getPersistentData().put(TAG, t);
     }
 
+    /** rf511: a boss that skips Forge's spawn event (a Mutant taking a deep Facsimile's place, an effigy's) takes the level of the players round it. */
+    public static void presetBoss(ServerLevel level, Mob mob) {
+        if (!mob.getPersistentData().contains(TAG)) preset(mob, Math.max(0, measure(level, mob)));
+    }
+
     /** Puts the body changes and any armour on, once, as the measured mob first joins the world. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onJoin(EntityJoinLevelEvent event) {
@@ -146,7 +151,8 @@ public final class MobLevels {
     }
 
     private static void attributes(Mob mob, int level) {
-        modifier(mob, Attributes.MAX_HEALTH, HEALTH, "Scaled to players", MobScaling.health(level) - 1, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        double health = mob instanceof com.jams.relicforge.entity.MutantFacsimile m && !m.isMount() ? MobScaling.bossHealth(level) : MobScaling.health(level);
+        modifier(mob, Attributes.MAX_HEALTH, HEALTH, "Scaled to players", health - 1, AttributeModifier.Operation.MULTIPLY_TOTAL);
         modifier(mob, Attributes.ARMOR, ARMOUR, "Scaled to players", MobScaling.armour(level), AttributeModifier.Operation.ADDITION);
         modifier(mob, Attributes.ARMOR_TOUGHNESS, TOUGHNESS, "Scaled to players", MobScaling.toughness(level), AttributeModifier.Operation.ADDITION);
         modifier(mob, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK, "Scaled to players", MobScaling.knockback(level), AttributeModifier.Operation.ADDITION);

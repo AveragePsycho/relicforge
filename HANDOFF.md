@@ -9550,3 +9550,25 @@ Step 5 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (I1, G9). Not pla
 - `Convergences.answer` (Reprisal) no longer stops in a cured world; natural Convergences still do.
 - Lingering Hives' crowns are drawn pale (`SpineRules.pale`). Veterans with a Kernel see a clean world.
 - The core suite is 1829/1829 green with steps 1-5.
+
+## rf511: longer boss fights (stronger pace knobs, boss health, phase wards)
+
+Jams (2026-10-23): bosses still go down a little too fast; picked "both" (retune the numbers and add phase shields at
+each stage), and Mutant Facsimiles get the same pass. Not playtested.
+- **Pace:** `FightRead.paceSeconds` is now 75 s at the Lobby's 240 to 150 s at the Library's 500 (clamped 45-180).
+  Profiles: Leviathan and Hegemon 240, Sovereign 150, Guardian 120, Heart 180, Hive Lord 75, Construct 60, Part 45.
+  `AHEAD_FULL` 0.15 (full pressure sooner).
+- **Plating** 12%/s, cap 30%, takes 70% of a blow. **Adaptation** up to 50%, full in 9 s. **Stage lines** hold 80 ticks.
+- **Boss health:** `MobScaling.bossHealth(level)` = 1.2 + 0.045 x level (x3.2 at 44) for Mutants and Heads in place of
+  `health()`. Mutants now take a level as they rise (`MobLevels.presetBoss` in `MutantFacsimile.replace` and the effigy);
+  Behemoth mounts are left out.
+- **Phase wards** (every boss with lines: Heads, Mutants, Leviathan, Hegemon, Sovereign, Guardians): a blow stopped on
+  a stage line wards it (`FightRead.ward`, once a line, saved). Warded, every blow is turned in `LivingAttackEvent`
+  (no flinch, `FIGHT_WARD_HIT`). It calls `FightRead.knots` ward knots (2, +1 per extra fighter, max 4, +1 with a writ),
+  each max(20, 4% of its max) health, circling it (`fight/WardKnot`, `client/fight/WardKnotRenderer`: two cubes of its
+  stuff knotted through each other). Each live knot mends it 0.5% of max a second (`FIGHT_KNOT` thread); the last
+  knot's death breaks the ward (`FIGHT_WARD_BREAK`). Knots go when the fight ends, resets or the boss dies; a knot
+  whose boss is gone 5 s or no longer warded discards itself. Knots drop nothing. Not pace-gated: it's the stage beat.
+- New cues `FIGHT_WARD`, `FIGHT_WARD_HIT`, `FIGHT_WARD_BREAK`, `FIGHT_KNOT` drawn in `client/vfx/FightVfx` (Lodestone
+  glyph bands, dome, beams, shard bursts, beacon/amethyst sounds). `[fight]` log lines now count wards.
+- Core suite 1840/1840 green.

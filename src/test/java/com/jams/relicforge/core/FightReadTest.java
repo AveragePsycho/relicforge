@@ -17,9 +17,9 @@ class FightReadTest {
 
     @Test
     void paceRunsFromTheLobbyToTheLibrary() {
-        assertEquals(45, FightRead.paceSeconds(240), 1e-9);
-        assertEquals(90, FightRead.paceSeconds(500), 1e-9);
-        assertTrue(FightRead.paceSeconds(340) > 45 && FightRead.paceSeconds(340) < 90);
+        assertEquals(75, FightRead.paceSeconds(240), 1e-9);
+        assertEquals(150, FightRead.paceSeconds(500), 1e-9);
+        assertTrue(FightRead.paceSeconds(340) > 75 && FightRead.paceSeconds(340) < 150);
     }
 
     @Test
@@ -55,9 +55,10 @@ class FightReadTest {
         assertEquals(1, f.adaptation(), 1e-9);
         assertEquals(FightRead.PLATING_CAP, f.plating(), 1e-9);
         FightRead.Blow b = f.take(400, "fire", 100, MAX);
-        assertEquals(35, b.resisted(), 1e-9, "a third of fire cut");
-        assertEquals(65 * FightRead.PLATING_ABSORB, b.plated(), 1e-9);
-        assertEquals(65 * (1 - FightRead.PLATING_ABSORB), b.amount(), 1e-9);
+        double left = 100 * (1 - FightRead.ADAPT_MAX);
+        assertEquals(100 * FightRead.ADAPT_MAX, b.resisted(), 1e-9, "its hardening cut off the fire");
+        assertEquals(left * FightRead.PLATING_ABSORB, b.plated(), 1e-9);
+        assertEquals(left * (1 - FightRead.PLATING_ABSORB), b.amount(), 1e-9);
     }
 
     @Test
@@ -152,7 +153,7 @@ class FightReadTest {
         FightRead plain = new FightRead(45, false);
         plain.take(0, "fire", 1, MAX);
         f.take(0, "fire", 1, MAX);
-        assertTrue(f.pressure(400, 0.6) > plain.pressure(400, 0.6));
+        assertTrue(f.pressure(400, 0.5) > plain.pressure(400, 0.5));
         FightRead late = new FightRead(45, false);
         late.take(0, "fire", 1, MAX);
         assertFalse(late.file(), "not once it's begun");
@@ -173,6 +174,35 @@ class FightReadTest {
         g.reset();
         assertFalse(g.started());
         assertEquals(0, g.plating(), 1e-9);
+    }
+
+    @Test
+    void aStageLineRaisesAWardOnceAndItSaves() {
+        FightRead f = new FightRead(75, false);
+        double first = MAX * 2 / 3 - 0.5, second = MAX / 3 - 0.5;
+        assertTrue(f.ward(first, MAX), "the first line wards it");
+        assertTrue(f.warded());
+        assertFalse(f.ward(first, MAX), "already up");
+        f.unward();
+        assertFalse(f.ward(first, MAX), "one ward a line");
+        Map<String, Double> m = new LinkedHashMap<>(f.numbers());
+        FightRead g = FightRead.load(75, m, "");
+        assertFalse(g.ward(first, MAX), "still once a line after a reload");
+        assertTrue(g.ward(second, MAX), "the next line wards it again");
+        assertEquals(2, g.wards());
+        g.reset();
+        assertFalse(g.warded());
+        assertTrue(g.ward(first, MAX), "a reset forgets its wards");
+    }
+
+    @Test
+    void wardKnotsGrowWithThePartyAndAWrit() {
+        assertEquals(2, FightRead.knots(1, false));
+        assertEquals(3, FightRead.knots(2, false));
+        assertEquals(FightRead.KNOTS_MAX, FightRead.knots(8, false));
+        assertEquals(FightRead.KNOTS_MAX + 1, FightRead.knots(8, true));
+        assertEquals(FightRead.KNOT_LEAST, FightRead.knotHealth(100), 1e-9);
+        assertEquals(40, FightRead.knotHealth(1000), 1e-9);
     }
 
     // --- the Backrooms ---------------------------------------------------------------------------------------------

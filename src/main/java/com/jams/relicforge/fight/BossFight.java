@@ -23,6 +23,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -61,6 +63,10 @@ public final class BossFight {
     static final int WEED_EVERY = 160;
     /** Its steel and its line's white, for the colour cues. */
     static final int STEEL = 0xB9C2CC, LINE = 0xF2EEE4;
+    /** rf511: its phase ward's pale blue. */
+    static final int WARD = 0x9FD8FF;
+    /** rf511: ticks between two ward-turned-a-blow cues. */
+    static final int WARD_HIT_EVERY = 6;
 
     /** In its persistent data. */
     static final String TAG = "relicforge_fight";
@@ -75,6 +81,8 @@ public final class BossFight {
     private int alone;
     /** Ticks until it may weed out another Grove plant. */
     private int weedRest = WEED_EVERY / 2;
+    /** Game time of its last ward-turned-a-blow cue. */
+    private long wardHit;
 
     BossFight(LivingEntity boss, BossFights.Profile profile) {
         this.boss = boss;
@@ -142,9 +150,78 @@ public final class BossFight {
         return (float) b.amount();
     }
 
+    // --- phase wards (rf511) -------------------------------------------------------------------------------------
+
+    /** Whether {@code boss}'s phase ward is up (read from its saved fight, so a knot can ask after a reload). */
+    public static boolean warded(LivingEntity boss) {
+        return boss.getPersistentData().getCompound(TAG).getDouble("warded") > 0;
+    }
+
+    /** A blow on its ward (LivingAttackEvent): turned, its cue now and then. */
+    void turn(ServerLevel sl, DamageSource source) {
+        long now = sl.getGameTime();
+        if (now - wardHit < WARD_HIT_EVERY) return;
+        wardHit = now;
+        Vec3 from = source.getSourcePosition() != null ? source.getSourcePosition()
+                : source.getEntity() != null ? source.getEntity().getEyePosition() : middle().add(0, 1, 0);
+        Visuals.tinted(sl, WARD, PowerCue.FIGHT_WARD_HIT, middle(), from, width(), 0);
+    }
+
+    /** Stopped on a stage line: it wards itself and calls its knots up round it, more for more fighters. */
+    private void raise(ServerLevel sl) {
+        int n = read.knots(Math.max(1, fighters(sl).size()));
+        double health = FightRead.knotHealth(boss.getMaxHealth());
+        BlockState look = knotLook();
+        for (int i = 0; i < n; i++) {
+            WardKnot k = com.jams.relicforge.registry.ModEntities.WARD_KNOT.get().create(sl);
+            if (k == null) continue;
+            k.bind(boss, i, n, health, look);
+            sl.addFreshEntity(k);
+        }
+        Visuals.tinted(sl, WARD, PowerCue.FIGHT_WARD, middle(), boss.position(), width(), 1);
+        save();
+    }
+
+    /** Once a second while warded: each knot mends it; none left, the ward breaks. */
+    private void hold(ServerLevel sl) {
+        List<WardKnot> knots = knots(sl);
+        if (knots.isEmpty()) {
+            read.unward();
+            Visuals.tinted(sl, WARD, PowerCue.FIGHT_WARD_BREAK, middle(), boss.position(), width(), 0);
+            save();
+            return;
+        }
+        boss.heal((float) (knots.size() * FightRead.KNOT_MEND * boss.getMaxHealth()));
+        for (WardKnot k : knots) Visuals.tinted(sl, WARD, PowerCue.FIGHT_KNOT, k.position().add(0, k.getBbHeight() * 0.5, 0), middle(), 1, 0);
+        Visuals.tinted(sl, WARD, PowerCue.FIGHT_WARD, middle(), boss.position(), width(), 0);
+    }
+
+    private List<WardKnot> knots(ServerLevel sl) {
+        List<WardKnot> out = new ArrayList<>();
+        for (WardKnot k : sl.getEntitiesOfClass(WardKnot.class, boss.getBoundingBox().inflate(16))) if (k.isAlive() && k.holds(boss)) out.add(k);
+        return out;
+    }
+
+    /** Its knots go (the fight's over). */
+    private void clearKnots(ServerLevel sl) {
+        for (WardKnot k : knots(sl)) k.discard();
+        read.unward();
+    }
+
+    /** What its knots are made of: its own stuff. */
+    private BlockState knotLook() {
+        return switch (profile.kind()) {
+            case "leviathan" -> Blocks.SEA_LANTERN.defaultBlockState();
+            case "hegemon", "sovereign" -> Blocks.SCULK_CATALYST.defaultBlockState();
+            case "archivist guardian" -> Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState();
+            default -> Blocks.CRYING_OBSIDIAN.defaultBlockState();
+        };
+    }
+
     /** The damage about to come off its health (LivingDamageEvent): held on its next stage line. */
     float gate(ServerLevel sl, float amount) {
         if (amount <= 0 || !profile.lines()) return amount;
+        if (read.warded()) return 0;
         double health = boss.getHealth(), max = boss.getMaxHealth();
         double host = boss instanceof FightHost h ? h.fightFloor() : Double.NaN;
         boolean shared = Double.isNaN(host);
@@ -154,6 +231,7 @@ public final class BossFight {
         read.gated(amount - allowed);
         boolean fresh = shared ? read.lineHeld(sl.getGameTime()) : allowed > 0;
         if (fresh) Visuals.tinted(sl, LINE, PowerCue.FIGHT_LINE, middle(), boss.position(), width(), 0);
+        if (read.ward(floor, max)) raise(sl);
         return allowed;
     }
 
@@ -171,6 +249,7 @@ public final class BossFight {
         }
         if (weedRest > 0) weedRest--;
         if (boss.tickCount % 20 != 0 || !read.started()) return;
+        if (read.warded()) hold(sl);
         List<ServerPlayer> in = fighters(sl);
         if (in.isEmpty()) {
             alone += 20;
@@ -391,6 +470,7 @@ public final class BossFight {
         }
         RelicForge.LOGGER.info("[fight] {} ({}, {} hp): {}{}", name(), profile.kind(), Math.round(boss.getMaxHealth()),
                 read.report(sl.getGameTime(), outcome), who.length() > 0 ? "; by player [" + who + "]" : "");
+        clearKnots(sl);
         if (!"let go".equals(outcome)) {
             boolean writ = read.writ();
             read.reset();

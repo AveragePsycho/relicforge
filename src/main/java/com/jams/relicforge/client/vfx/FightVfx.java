@@ -240,6 +240,100 @@ final class FightVfx {
         f.sound(() -> SoundEvents.CHAIN_BREAK, middle, 1.2f, 0.7f);
     }
 
+    // --- phase wards (rf511) -------------------------------------------------------------------------------------------
+
+    /**
+     * Its ward: a sphere of light round it, banded by two slow rings of glyphs, over a lit circle on the floor. Raised,
+     * the sphere snaps out of the floor with a flash, a wave and a deep chime; up, it holds faint and hums.
+     */
+    static void ward(Fx f, Vec3 middle, Vec3 feet, float width, boolean raise, int rgb) {
+        int c = rgb == 0 ? 0x9FD8FF : rgb, pale = ColorMath.mix(c, 0xFFFFFF, 0.55f);
+        float height = (float) Math.max(0.8, (middle.y - feet.y) * 2);
+        float shell = Math.max(width * 0.75f, height * 0.6f) + 0.6f;
+        Vec3 ground = f.onGround(feet).add(0, 0.05, 0);
+        WorldFx.dome(middle, shell, c, 24, raise ? 0.22f : 0.1f, true);
+        WorldFx.edge(ground, shell, c, 24);
+        WorldFx.groundGlow(ground, shell, ColorMath.mix(c, 0x000000, 0.35f), 24);
+        double turn = (f.level.getGameTime() % 120) / 120.0 * Math.PI * 2;
+        for (int band = 0; band < 2; band++) {
+            double y = (band == 0 ? 0.3 : -0.3) * height * 0.5, rr = Math.sqrt(Math.max(0.1, shell * shell - y * y));
+            for (int i = 0; i < 8; i++) {
+                double a = (band == 0 ? turn : -turn) + i * Math.PI / 4;
+                Vec3 p = middle.add(Math.cos(a) * rr, y, Math.sin(a) * rr);
+                PowerCueVfx.sprite(ModParticles.GLYPH, pale, c, 0.16f, 22).setMotion(-Math.sin(a) * 0.02, 0, Math.cos(a) * 0.02)
+                        .spawn(f.level, p.x, p.y, p.z);
+            }
+        }
+        if (!raise) {
+            f.sound(() -> SoundEvents.BEACON_AMBIENT, middle, 0.5f, 0.6f);
+            return;
+        }
+        WorldFx.flash(middle, 1.4f + width * 0.4f, pale, 6);
+        WorldFx.shockwave(ground, shell + 3f, c, 16);
+        for (int i = 0; i < f.count(18); i++) {
+            Vec3 p = ground.add(jitter(shell), 0.1, jitter(shell));
+            f.streak(0.8f, 0.3f, 10).setColorData(Fx.color(0xFFFFFF, c)).setMotion(0, 0.35 + RANDOM.nextDouble() * 0.2, 0)
+                    .spawn(f.level, p.x, p.y, p.z);
+        }
+        f.sound(() -> SoundEvents.BEACON_ACTIVATE, middle, 1.5f, 0.6f);
+        f.sound(() -> SoundEvents.AMETHYST_BLOCK_RESONATE, middle, 1.2f, 0.5f);
+    }
+
+    /** A blow turned by its ward: a hex-bright patch lights where it landed and the blow's sparks skate off the sphere. */
+    static void wardHit(Fx f, Vec3 middle, Vec3 from, float width, int rgb) {
+        int c = rgb == 0 ? 0x9FD8FF : rgb;
+        Vec3 d = toward(middle, from);
+        float shell = width * 0.75f + 0.6f;
+        Vec3 face = middle.add(d.scale(shell));
+        WorldFx.crescent(face, d, 0.9f + width * 0.2f, (float) Math.toRadians(140), 0.2f, c, 6);
+        WorldFx.flash(face, 0.6f, ColorMath.mix(c, 0xFFFFFF, 0.6f), 4);
+        Vec3[] side = Fx.perpendiculars(d);
+        for (int i = 0; i < f.count(6); i++) {
+            Vec3 m = side[0].scale(jitter(1)).add(side[1].scale(jitter(1))).normalize().scale(0.2);
+            f.streak(0.3f, 0.2f, 5).setColorData(Fx.color(0xFFFFFF, c)).setMotion(m).spawn(f.level, face.x, face.y, face.z);
+        }
+        f.sound(() -> SoundEvents.AMETHYST_BLOCK_HIT, face, 1.0f, 0.6f);
+    }
+
+    /** Its ward giving way: the sphere bursts into falling panes of light, a ring rolls out, a glassy crash. */
+    static void wardBreak(Fx f, Vec3 middle, Vec3 feet, float width, int rgb) {
+        int c = rgb == 0 ? 0x9FD8FF : rgb;
+        float height = (float) Math.max(0.8, (middle.y - feet.y) * 2);
+        float shell = Math.max(width * 0.75f, height * 0.6f) + 0.6f;
+        Vec3 ground = f.onGround(feet).add(0, 0.05, 0);
+        WorldFx.flash(middle, 2f + width * 0.5f, 0xFFFFFF, 6);
+        WorldFx.dome(middle, shell + 0.4f, 0xFFFFFF, 6, 0.3f, true);
+        WorldFx.shockwave(ground, shell + 4f, c, 14);
+        for (int i = 0; i < f.count(24); i++) {
+            Vec3 d = randomDir();
+            Rubble.throwShard(middle.add(d.scale(shell)), d.scale(0.16).add(0, 0.12, 0), 0.06f, ColorMath.mix(c, 0xFFFFFF, 0.3f));
+        }
+        f.sound(() -> SoundEvents.GLASS_BREAK, middle, 1.5f, 0.5f);
+        f.sound(() -> SoundEvents.BEACON_DEACTIVATE, middle, 1.4f, 0.7f);
+    }
+
+    /** A ward knot: once a second a thread of light runs from it into the boss (its mend); killed, it bursts in shards. */
+    static void knot(Fx f, Vec3 knot, Vec3 boss, boolean shatter, int rgb) {
+        int c = rgb == 0 ? 0x9FD8FF : rgb;
+        if (!shatter) {
+            WorldFx.beam(knot, boss, 0.08f, ColorMath.mix(c, 0xFFFFFF, 0.5f), c, 20, false);
+            Vec3 d = boss.subtract(knot);
+            for (int i = 0; i < f.count(4); i++) {
+                Vec3 p = knot.add(d.scale(RANDOM.nextDouble()));
+                PowerCueVfx.mote(f, 0xFFFFFF, c, 0.25f, 14).setMotion(d.normalize().scale(0.12)).spawn(f.level, p.x, p.y, p.z);
+            }
+            PowerCueVfx.sprite(ModParticles.GLYPH, ColorMath.mix(c, 0xFFFFFF, 0.5f), c, 0.2f, 18).spawn(f.level, knot.x, knot.y + 0.7, knot.z);
+            return;
+        }
+        WorldFx.flash(knot, 1.2f, ColorMath.mix(c, 0xFFFFFF, 0.5f), 5);
+        WorldFx.dome(knot, 1.2f, c, 8, 0.2f, true);
+        for (int i = 0; i < f.count(12); i++) {
+            Vec3 d = randomDir();
+            Rubble.throwShard(knot, d.scale(0.18).add(0, 0.08, 0), 0.05f, c);
+        }
+        f.sound(() -> SoundEvents.AMETHYST_CLUSTER_BREAK, knot, 1.3f, 0.6f);
+    }
+
     private static Vec3 toward(Vec3 middle, Vec3 from) {
         Vec3 d = from.subtract(middle);
         return d.lengthSqr() < 1e-4 ? randomDir() : d.normalize();

@@ -32,6 +32,7 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.WINGED_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.MUTANT_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.DEPARTMENT_HEAD.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
+        event.registerEntityRenderer(ModEntities.WARD_KNOT.get(), com.jams.relicforge.client.fight.WardKnotRenderer::new);
         event.registerEntityRenderer(ModEntities.LEVIATHAN.get(), com.jams.relicforge.client.backrooms.LeviathanRenderer::new);
         event.registerEntityRenderer(ModEntities.MIMIC_FACSIMILE.get(), com.jams.relicforge.client.facsimile.FacsimileRenderer::new);
         event.registerEntityRenderer(ModEntities.FACSIMILE_SPIT.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);

@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -50,17 +51,17 @@ public final class BossFights {
     static final Profile HEAD = new Profile("department head", 0, true, BossFight.ALL, 32);
     static final Profile MUTANT = new Profile("mutant", 0, true, BossFight.ALL, 32);
     /** Fought in open water round a body a hundred blocks long: reeling a swimmer into it would only drown them. */
-    static final Profile LEVIATHAN = new Profile("leviathan", 150, true, NOT_RANGE, 96);
-    static final Profile HEGEMON = new Profile("hegemon", 150, true, BossFight.ALL, 64);
-    static final Profile SOVEREIGN = new Profile("sovereign", 90, true, BossFight.ALL, 48);
-    static final Profile HIVE_LORD = new Profile("hive lord", 45, false, BossFight.ALL, 32);
+    static final Profile LEVIATHAN = new Profile("leviathan", 240, true, NOT_RANGE, 96);
+    static final Profile HEGEMON = new Profile("hegemon", 240, true, BossFight.ALL, 64);
+    static final Profile SOVEREIGN = new Profile("sovereign", 150, true, BossFight.ALL, 48);
+    static final Profile HIVE_LORD = new Profile("hive lord", 75, false, BossFight.ALL, 32);
     /** The Annex's elites: no stages, a short fight, and no reeling across a raid. */
-    static final Profile CONSTRUCT = new Profile("annex construct", 40, false, NOT_RANGE, 32);
-    static final Profile GUARDIAN = new Profile("archivist guardian", 75, true, BossFight.ALL, 40);
+    static final Profile CONSTRUCT = new Profile("annex construct", 60, false, NOT_RANGE, 32);
+    static final Profile GUARDIAN = new Profile("archivist guardian", 120, true, BossFight.ALL, 40);
     /** The Heart's forms are its stages, and its chamber is a set piece: it only sweeps summons. */
-    static final Profile HEART = new Profile("the heart", 120, false, EnumSet.of(FightRead.Tactic.SUMMONS), 64);
+    static final Profile HEART = new Profile("the heart", 180, false, EnumSet.of(FightRead.Tactic.SUMMONS), 64);
     /** The Archivist's near parts (seams, wrists, eyes) live inside set pieces of their own: plating and hardening only. */
-    static final Profile PART = new Profile("archivist part", 30, false, NONE, 64);
+    static final Profile PART = new Profile("archivist part", 45, false, NONE, 64);
 
     /** How {@code e} is read, or null if it isn't one of the mod's bosses. */
     @Nullable
@@ -135,6 +136,17 @@ public final class BossFights {
         // rf502: a boss's blow also lands on the Grove plants beside whatever it hit.
         BossFight by = f == null && event.getSource().getEntity() instanceof LivingEntity b ? FIGHTS.get(b) : null;
         if (by != null) by.splash(sl, event.getEntity(), event.getAmount());
+    }
+
+    /** rf511: a blow on a warded boss is turned before it lands at all (no flinch, no knockback). */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onAttack(LivingAttackEvent event) {
+        LivingEntity e = event.getEntity();
+        if (!(e.level() instanceof ServerLevel sl) || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        BossFight f = FIGHTS.get(e);
+        if (f == null || !f.read().warded()) return;
+        event.setCanceled(true);
+        f.turn(sl, event.getSource());
     }
 
     /** Its next stage line holds whatever would carry it past (the last thing before the health comes off). */

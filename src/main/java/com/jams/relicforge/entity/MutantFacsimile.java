@@ -323,6 +323,7 @@ public class MutantFacsimile extends Facsimile implements com.jams.relicforge.fi
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(old.blockPosition()), MobSpawnType.NATURAL, null, null);
         if (!level.noCollision(m)) return false;
         m.natural = true;
+        com.jams.relicforge.bearer.MobLevels.presetBoss(level, m);
         level.addFreshEntity(m);
         old.discard();
         m.warnFarAndWide(level);
