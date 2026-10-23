@@ -87,7 +87,7 @@ public class LeviathanRenderer extends EntityRenderer<Leviathan> {
             pts[s * 3 + 2] = z - ez;
             light[s] = LevelRenderer.getLightColor(lv.level(), BlockPos.containing(x, y, z));
         }
-        double phase = lv.swum(partial) * 0.22 + (lv.tickCount + partial) * 0.04;
+        double phase = lv.swimPhase(partial);
         Mat4[] links = LeviathanBody.linkFrames(b.shape(), pts, phase, LeviathanBody.SWAY);
         Mat4[] rest = LeviathanBody.jawFrames(b.body(), b.shape(), lv.mouth(partial));
         int overlay = LivingEntityRenderer.getOverlayCoords(lv, 0);

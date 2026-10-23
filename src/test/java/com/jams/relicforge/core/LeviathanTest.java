@@ -82,6 +82,25 @@ class LeviathanTest {
     }
 
     @Test
+    void itsHitboxesSwingWithTheLinksYouSee() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        BodyGenome g = LeviathanBody.roll(pool, 11);
+        LeviathanBody.Shape s = LeviathanBody.shape(BodyAssembly.assemble(pool, g), g.segments());
+        LeviathanChain c = new LeviathanChain(LeviathanBody.gaps(s.links()));
+        c.lay(5, 10, -3, 1, 0.2, 0.5);
+        for (int t = 0; t < 80; t++) c.follow(5 + t * 0.8, 10 + Math.sin(t * 0.1) * 3, -3 + Math.sin(t * 0.07) * 9);
+        double[] pts = c.save();
+        for (double phase : new double[] {0, 1.3, 4.0}) {
+            Mat4[] drawn = LeviathanBody.linkFrames(s, pts, phase, LeviathanBody.SWAY);
+            for (int i = 0; i < s.links(); i++) {
+                double[] m = s.middle()[i], at = drawn[i].apply(m[0], m[1], m[2]);
+                double[] w = LeviathanBody.swayAt(c.facing(i), i, s.links(), phase, LeviathanBody.SWAY);
+                for (int k = 0; k < 3; k++) assertEquals(at[k], pts[i * 3 + k] + w[k], 1e-6, "link " + i + " at phase " + phase);
+            }
+        }
+    }
+
+    @Test
     void eachLinkLandsOnItsPointFacingTheWayItSwims() throws IOException {
         BodyPool pool = FacsimileTest.pool();
         BodyGenome g = LeviathanBody.roll(pool, 7);

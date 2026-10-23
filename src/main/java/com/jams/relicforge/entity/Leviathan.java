@@ -164,7 +164,13 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     /** The client's chain as it was last tick (for drawing between ticks). */
     @Nullable
     private double[] chainO;
-    private LeviathanPart[] parts = new LeviathanPart[0];
+    /**
+     * Its hitboxes: a slot for each link its longest body can have, then its head (the last). Made once, here: the
+     * client files a multipart entity's parts as it starts tracking it, before its body has synced, so parts made
+     * later were never the ones it aimed at (they sat where it first saw it, and nothing could be hit up close).
+     * A shorter body leaves its last link slots parked (not pickable).
+     */
+    private final LeviathanPart[] parts = makeParts();
     /** The spawn packet's chain, until the client's body is ready for it. */
     @Nullable
     private double[] pendingChain;
@@ -359,7 +365,6 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             chain.lay(getX(), getY(), getZ(), heading.x, heading.y, heading.z);
             if (pendingChain != null && chain.load(pendingChain)) pendingChain = null;
             chainO = chain.save();
-            makeParts();
         }
         return chain;
     }
@@ -378,20 +383,28 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         return mouthO + (mouth - mouthO) * partial;
     }
 
-    private void makeParts() {
-        int n = links();
-        LeviathanPart[] made = new LeviathanPart[n + 1];
-        for (int i = 0; i < n; i++) made[i] = new LeviathanPart(this, i);
-        made[n] = new LeviathanPart(this, LeviathanPart.HEAD);
-        parts = made;
-        int id = getId();
-        for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    private LeviathanPart[] makeParts() {
+        LeviathanPart[] made = new LeviathanPart[MAX_PARTS];
+        for (int i = 0; i < LeviathanBody.MAX_LINKS; i++) made[i] = new LeviathanPart(this, i);
+        made[LeviathanBody.MAX_LINKS] = new LeviathanPart(this, LeviathanPart.HEAD);
+        return made;
     }
 
     @Override
     public void setId(int id) {
         super.setId(id);
+        if (parts == null) return;   // (the constructor's first id, before its parts are made)
         for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    /** Its head's hitbox. */
+    private LeviathanPart headPart() {
+        return parts[parts.length - 1];
+    }
+
+    /** The swim wave's phase, radians: how far it has swum and the time (its renderer's, so its hitboxes swing with it). */
+    public double swimPhase(float partial) {
+        return swum(partial) * 0.22 + (tickCount + partial) * 0.04;
     }
 
     @Override
@@ -417,13 +430,17 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
     private void placeParts() {
         LeviathanChain c = chain();
         int n = links();
+        double phase = swimPhase(0);
         for (int i = 0; i < n && i < parts.length - 1; i++) {
-            double r = LeviathanBody.reach(i, n);
-            parts[i].place(new AABB(c.x(i) - r, c.y(i) - r, c.z(i) - r, c.x(i) + r, c.y(i) + r, c.z(i) + r));
+            // Where its link is drawn: swung aside by the swim wave as the renderer swings it.
+            double[] f = c.facing(i), w = LeviathanBody.swayAt(f, i, n, phase, LeviathanBody.SWAY);
+            double r = LeviathanBody.reach(i, n), x = c.x(i) + w[0], y = c.y(i) + w[1], z = c.z(i) + w[2];
+            parts[i].place(new AABB(x - r, y - r, z - r, x + r, y + r, z + r));
         }
         Vec3 h = headAt();
+        for (int i = n; i < parts.length - 1; i++) parts[i].park(h);
         double r = LeviathanBody.reach(0, n) * 1.25;
-        parts[parts.length - 1].place(new AABB(h.x - r, h.y - r, h.z - r, h.x + r, h.y + r, h.z + r));
+        headPart().place(new AABB(h.x - r, h.y - r, h.z - r, h.x + r, h.y + r, h.z + r));
     }
 
     @Override
@@ -1183,7 +1200,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         boolean ramming = act == LUNGE || act == COIL || act == DIVE;
         if (!biting && !ramming) return;
         long now = sl.getGameTime();
-        LeviathanPart head = parts[parts.length - 1];
+        LeviathanPart head = headPart();
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBoxForCulling(),
                 e -> e != this && e.isAlive() && !(e instanceof Leviathan) && !swallowed(e) && !(e instanceof Player p && (p.isCreative() || p.isSpectator())))) {
             if (bitten.getOrDefault(e.getId(), 0L) > now) continue;
@@ -1200,7 +1217,7 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             }
             if (!ramming) continue;
             for (int i = 0; i < parts.length - 1; i++) {
-                if (!parts[i].getBoundingBox().intersects(e.getBoundingBox())) continue;
+                if (!parts[i].live() || !parts[i].getBoundingBox().intersects(e.getBoundingBox())) continue;
                 bitten.put(e.getId(), now + 15);
                 e.hurt(damageSources().mobAttack(this), RAM * scale());
                 Vec3 push = e.position().subtract(parts[i].getBoundingBox().getCenter());

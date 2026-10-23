@@ -250,7 +250,7 @@ public final class LeviathanBody {
             xx /= xl;
             xz /= xl;
             double yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
-            double wave = sway * Math.sin(phase - s * 0.55) * (0.15 + 0.85 * s / Math.max(1.0, n - 1));
+            double wave = wave(s, n, phase, sway);
             double k = blocksPerPx(s, n);
             double[] rot = {xx * k, yx * k, zx * k, xy * k, yy * k, zy * k, xz * k, yz * k, zz * k};
             double[] at = {points[s * 3] + xx * wave, points[s * 3 + 1] + xy * wave, points[s * 3 + 2] + xz * wave};
@@ -258,6 +258,28 @@ public final class LeviathanBody {
             out[s] = Mat4.of(rot, at).translate(-m[0], -m[1], -m[2]);
         }
         return out;
+    }
+
+    /** How far the swim wave swings link {@code s} of {@code n} aside, blocks (along its left). */
+    static double wave(int s, int n, double phase, double sway) {
+        return sway * Math.sin(phase - s * 0.55) * (0.15 + 0.85 * s / Math.max(1.0, n - 1));
+    }
+
+    /**
+     * Where the swim wave puts link {@code s} of {@code n}, from its middle on the path, blocks: aside along its left as
+     * {@link #linkFrames} draws it ({@code facing} the way the link before it is, as LeviathanChain.facing gives it), so
+     * its hitbox can sit over the link you see.
+     */
+    public static double[] swayAt(double[] facing, int s, int n, double phase, double sway) {
+        double xx = -facing[2], xz = facing[0];
+        double xl = Math.sqrt(xx * xx + xz * xz);
+        if (n < 2 || xl < 1e-6) {
+            xx = 1;
+            xz = 0;
+            xl = 1;
+        }
+        double w = wave(s, n, phase, sway);
+        return new double[] {xx / xl * w, 0, xz / xl * w};
     }
 
     /** Every bone's frame at rest with its jaw dropped {@code open} (0 to 1) of the way. */

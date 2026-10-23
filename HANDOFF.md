@@ -9598,3 +9598,18 @@ called up another Leviathan. Not playtested.
 - **Spares go:** `BossLairs.seen` now returns false for a boss whose lair is closed or held by another live boss; a
   Leviathan that gets false gives its lent blocks back and discards itself, which clears duplicates already in a world.
   Department Heads ignore the result for now.
+
+## rf514: the Leviathan can be hit where it's drawn
+
+Jams (2026-10-23): look into the Leviathan's hitbox and whether a melee build can fight it. Not playtested.
+- **Stale hitboxes (the real bug):** the client files a multipart entity's parts when it starts tracking it, before the
+  body's synced data arrives, so it filed a 16-link default; when the body came in (16-24 links) `chain()` made new
+  parts the client never knew about. Crosshair picks and Better Combat swings (both go through `Level.getPartEntities`)
+  only ever saw the old, unplaced boxes, so nothing landed up close unless the body happened to be 16 links. Ranged and
+  server-side powers were fine (the server's parts were made before it was added). Now `Leviathan.parts` is made once
+  in the constructor, `MAX_LINKS` link slots plus the head last (as Facsimile's slots are); a shorter body parks its
+  spare slots at its head (`LeviathanPart.park`, not pickable, not hurt, no rams).
+- **Hitboxes follow the swim wave:** the renderer swings links up to `SWAY` 1.4 blocks aside (most at the tail, whose
+  box is only ~1 block each way), the boxes didn't. `LeviathanBody.swayAt` gives the same offset `linkFrames` draws,
+  `Leviathan.swimPhase` is the phase both use. Test: `LeviathanTest.itsHitboxesSwingWithTheLinksYouSee`.
+- Melee feasibility findings (speeds, windows, knots) went to Jams as options; nothing about the fight's design changed.
