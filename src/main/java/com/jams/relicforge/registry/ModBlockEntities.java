@@ -47,6 +47,11 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightWardBlockEntity>> BLIGHT_WARD =
             BLOCK_ENTITIES.register("blight_ward", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightWardBlockEntity::new,
                     ModBlocks.BLIGHT_WARD.get()).build(null));
+    /** A Hold window's pane (E2): its view is drawn. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightWindowBlockEntity>> BLIGHT_WINDOW =
+            BLOCK_ENTITIES.register("blight_window", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightWindowBlockEntity::new,
+                    ModBlocks.BLIGHT_WINDOW.get()).build(null));
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightSpecimenBlockEntity>> BLIGHT_SPECIMEN =
             BLOCK_ENTITIES.register("blight_specimen", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightSpecimenBlockEntity::new,
                     ModBlocks.BLIGHT_SPECIMEN.get(), ModBlocks.BLIGHT_BODY.get()).build(null));

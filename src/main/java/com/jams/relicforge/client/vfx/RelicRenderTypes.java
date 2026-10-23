@@ -35,6 +35,20 @@ public final class RelicRenderTypes extends RenderType {
     public static final ResourceLocation WHITE = RelicForge.id("textures/vfx/white.png");
 
     /**
+     * A Hold window's view (E2, client.blight.HoldWindowRenderer): flat-coloured shapes laid on the pane, blended in
+     * the order they're given (never sorted: they are painter's order), depth tested so whatever stands in front of the
+     * pane hides it, never writing depth.
+     */
+    public static final RenderType HOLD_WINDOW = create("relicforge_hold_window",
+            DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1 << 17, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
+    /**
      * Glassy meshes such as ice crystals, liquids and their puddles (rf76, rf78). Vanilla's entity
      * translucent type, so they take the world's light and shade, sort and depth test like any entity
      * (and stay right under shader packs). The facets' glint and rim are worked out on the CPU

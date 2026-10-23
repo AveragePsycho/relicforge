@@ -107,6 +107,9 @@ public final class Holds extends SavedData {
         int stair;
         /** Its hollows drained and the water round them walled off (rf331); an older first floor's are when next visited. */
         boolean drained;
+        /** Its Knot chamber's window onto the Annex looked for (E2), and the panes it set (none if no wall would take one). */
+        boolean windowed;
+        long[] window = new long[0];
         int woken; // a bit per room
         BlockPos knot, down, up;
         final List<BlockPos> doors = new ArrayList<>();
@@ -131,6 +134,8 @@ public final class Holds extends SavedData {
             t.putBoolean("Framed", framed);
             t.putInt("StairV", stair);
             t.putBoolean("Drained", drained);
+            t.putBoolean("Windowed", windowed);
+            t.putLongArray("Window", window);
             t.putInt("Woken", woken);
             if (knot != null) t.putLong("Knot", knot.asLong());
             if (down != null) t.putLong("Down", down.asLong());
@@ -153,6 +158,8 @@ public final class Holds extends SavedData {
             f.works = t.getBoolean("Works");
             f.framed = t.getBoolean("Framed");
             f.drained = t.getBoolean("Drained");
+            f.windowed = t.getBoolean("Windowed");
+            f.window = t.getLongArray("Window");
             f.stair = t.contains("StairV") ? t.getInt("StairV") : t.getBoolean("Stair") ? 1 : 0;
             f.woken = t.getInt("Woken");
             if (t.contains("Knot")) f.knot = BlockPos.of(t.getLong("Knot"));
@@ -909,6 +916,118 @@ public final class Holds extends SavedData {
         }
         com.jams.relicforge.rune.RuneTraps.carveIn(level, rooms, HoldPlan.trapDanger(f.index, f.strain), HoldPlan.traps(f.index, f.strain),
                 hold.seed * 13 + f.index);
+        window(level, hold, f, plan);
+    }
+
+    // --- the window onto the Annex (E2, mid-game plan) ------------------------------------------------------------
+
+    /** A Hold window's panes: this many across and up, the lowest row this far over the Knot chamber's floor. */
+    static final int WINDOW_W = 5, WINDOW_H = 3, WINDOW_LIFT = 1;
+    /** How many layers of wall in front of the panes it may cut back to stand them flush (a hex hall's walls slant). */
+    static final int WINDOW_CUT = 3;
+
+    /**
+     * Sets a window into the Knot chamber's wall (E2): a flat run of panes facing into the room, the Annex through them
+     * ({@code client.blight.HoldWindowRenderer}). It looks along each side in turn (from the Hold's seed) for a stretch
+     * of wall that is whole (no doorway, duct, seal, conduit or anything with a block entity in it), standing the panes
+     * at the stretch's deepest point and cutting the wall in front back to them. Never over a player's block.
+     */
+    private static void window(ServerLevel level, Hold hold, Floor f, HoldPlan.Floor plan) {
+        f.windowed = true;
+        of(level.getServer()).setDirty();
+        int knot = plan.knot();
+        if (knot < 0 || f.throne) return;
+        HoldPlan.Chamber k = plan.chambers().get(knot);
+        BlockPos kc = f.origin.offset(k.x(), k.y(), k.z());
+        net.minecraft.core.Direction[] dirs = {net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.EAST,
+                net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST};
+        int first = (int) Math.floorMod(hold.seed + f.index * 7L, 4L);
+        int aspect = hold.aspect.ordinal();
+        for (int i = 0; i < 4; i++) {
+            net.minecraft.core.Direction out = dirs[(first + i) % 4];
+            for (int shift : new int[] {0, -2, 2, -4, 4}) {
+                long[] cells = windowAt(level, kc, out, shift, k.rx() + WINDOW_CUT + 4);
+                if (cells == null) continue;
+                net.minecraft.core.Direction facing = out.getOpposite();
+                BlockState pane = ModBlocks.BLIGHT_WINDOW.get().defaultBlockState()
+                        .setValue(com.jams.relicforge.blight.block.BlightWindowBlock.FACING, facing).setValue(BlightBlocks.ASPECT, aspect);
+                for (long c : cells) {
+                    BlockPos q = BlockPos.of(c);
+                    level.setBlock(q, pane, 2);
+                    // the wall in front cut back to it
+                    for (int d = 1; d <= WINDOW_CUT + 1; d++) {
+                        BlockPos front = q.relative(facing, d);
+                        if (!level.getBlockState(front).isAir()) level.setBlock(front, Blocks.CAVE_AIR.defaultBlockState(), 2);
+                    }
+                }
+                f.window = cells;
+                return;
+            }
+        }
+    }
+
+    /**
+     * The panes' cells for a window on the wall {@code out} of {@code kc}, shifted {@code shift} sideways, or null where
+     * the wall won't take one: the plane stands at the deepest of the middle row's first walls (no deeper than
+     * {@link #WINDOW_CUT} behind the nearest), every pane cell there must be wall a Hold may build over, and everything
+     * in front of it, that far and one more, open or wall it may cut.
+     */
+    private static long[] windowAt(ServerLevel level, BlockPos kc, net.minecraft.core.Direction out, int shift, int reach) {
+        net.minecraft.core.Direction side = out.getClockWise();
+        int mid = WINDOW_LIFT + WINDOW_H / 2;
+        int deepest = -1, nearest = Integer.MAX_VALUE;
+        for (int a = 0; a < WINDOW_W; a++) {
+            int lat = shift + a - WINDOW_W / 2;
+            int hit = -1;
+            for (int d = 1; d <= reach; d++) {
+                BlockPos q = kc.relative(side, lat).relative(out, d).above(mid);
+                if (!level.getBlockState(q).isAir()) {
+                    hit = d;
+                    break;
+                }
+            }
+            if (hit < 0) return null; // open all the way: a doorway or a tunnel
+            deepest = Math.max(deepest, hit);
+            nearest = Math.min(nearest, hit);
+        }
+        if (deepest - nearest > WINDOW_CUT || nearest < 2) return null;
+        long[] cells = new long[WINDOW_W * WINDOW_H];
+        int n = 0;
+        for (int a = 0; a < WINDOW_W; a++) {
+            int lat = shift + a - WINDOW_W / 2;
+            for (int y = 0; y < WINDOW_H; y++) {
+                BlockPos q = kc.relative(side, lat).relative(out, deepest).above(WINDOW_LIFT + y);
+                BlockState s = level.getBlockState(q);
+                if (s.isAir() || !paneMay(level, q, s)) return null;
+                // what stands in front: open, or wall it may cut
+                for (int d = 1; d <= WINDOW_CUT + 1; d++) {
+                    BlockPos front = q.relative(out.getOpposite(), d);
+                    BlockState fs = level.getBlockState(front);
+                    if (!fs.isAir() && !paneMay(level, front, fs)) return null;
+                }
+                cells[n++] = q.asLong();
+            }
+        }
+        return cells;
+    }
+
+    /** Whether a window may take or cut the block at {@code q}: plain wall or rock, never anything that works or anyone's. */
+    private static boolean paneMay(ServerLevel level, BlockPos q, BlockState s) {
+        if (!s.getFluidState().isEmpty() || HiveWorks.guarded(level, q, s)) return false;
+        if (s.getBlock() instanceof com.jams.relicforge.blight.block.BlightPipeBlock || s.is(ModBlocks.BLIGHT_CONDUIT.get())) return false;
+        if (HiveWorks.works(s) && !BlightBlocks.fabric(s)) return false;
+        return !com.jams.relicforge.realm.PlacedBlocks.get(level).placed(q);
+    }
+
+    /** A floor's window taken down (it regrows, or is rebuilt): wall where its panes stood. */
+    private static void unwindow(ServerLevel level, Floor f) {
+        BlockState chitin = ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+        for (long c : f.window) {
+            BlockPos q = BlockPos.of(c);
+            if (level.getBlockState(q).is(ModBlocks.BLIGHT_WINDOW.get())) level.setBlock(q, chitin, 2);
+        }
+        f.window = new long[0];
+        f.windowed = false;
     }
 
     /**
@@ -1336,6 +1455,7 @@ public final class Holds extends SavedData {
         for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(f.origin).inflate(CELL / 2.0, 64, CELL / 2.0), m -> m.getPersistentData().getBoolean(HELD))) {
             m.discard();
         }
+        unwindow(level, f);
         f.generation++;
         f.built = false;
         f.knotCut = false;
@@ -1357,6 +1477,7 @@ public final class Holds extends SavedData {
         }
         for (BlockPos q : new BlockPos[]{f.knot, f.down, f.up}) if (q != null) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
         for (BlockPos q : f.doors) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+        unwindow(level, f);
         boolean cut = f.knotCut;
         f.built = false;
         f.woken = 0;
@@ -1695,6 +1816,10 @@ public final class Holds extends SavedData {
                 if (f.index == 0 && f.works && !f.drained && !f.throne && !hold.pocketOnly() && t % 20 == 0 && !building(f)
                         && level.getNearestPlayer(f.origin.getX() + 0.5, f.origin.getY(), f.origin.getZ() + 0.5, 96, false) != null)
                     drainOld(level, hold, f);
+                // a floor grown before the windows (E2) gets its window when someone comes near
+                if (!f.windowed && !f.throne && f.origin != null && t % 20 == 10 && !building(f)
+                        && level.getNearestPlayer(f.origin.getX() + 0.5, f.origin.getY(), f.origin.getZ() + 0.5, 64, false) != null)
+                    window(level, hold, f, f.plan(hold));
                 for (BlockPos seal : new BlockPos[]{f.down, f.up}) {
                     if (seal == null || level.getNearestPlayer(seal.getX() + 0.5, seal.getY(), seal.getZ() + 0.5, 40, false) == null) continue;
                     if (!f.framed) frames(level, hold, f);
