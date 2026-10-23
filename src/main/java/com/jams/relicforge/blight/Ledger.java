@@ -487,6 +487,7 @@ public final class Ledger extends SavedData {
     static void unmade(ServerLevel level, Crucibles.Crucible c, com.jams.relicforge.entity.BlightHegemon h) {
         List<ServerPlayer> in = Crucibles.inside(level, c);
         credit(withCrews(in), QuestKind.UNMAKE, c.id, 1);
+        com.jams.relicforge.blight.spine.Spine.reach(com.jams.relicforge.blight.spine.Spine.presentAround(in), com.jams.relicforge.core.blight.spine.Step.HEGEMON);
         StringBuilder party = new StringBuilder();
         for (ServerPlayer p : in) party.append(party.length() == 0 ? "" : ", ").append(p.getGameProfile().getName());
         com.jams.relicforge.core.blight.hegemon.HegemonGenome g = h.genome();

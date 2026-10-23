@@ -9478,3 +9478,13 @@ Step 3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (C1', G5-G6). Not
   before, so a day of Couriers can open a first Breach without the Hegemon. Annex pay (`Pressure.onMindDeath`) skips
   Couriers.
 - Tests: `SpineRulesTest.couriersMeetEachPlayerAtTheirOwnStrain`.
+
+## rf507: the mid-game spine, step 4 (Breach attunement, the remaining steps)
+
+Step 4 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (H1/G7, P1b). Not playtested.
+- **Attunement:** `BreachKeyItem.useOn` refuses a key (Juice refused thunk, anchor-deplete sound, smoke; no text)
+  unless `Spine.attuned`: COURIER, HEGEMON or BREACH taken, or the `hegemon`/`annex` advancement from before the spine.
+  Creative is exempt. Riding into an open Breach with its opener's Crew is unchanged.
+- **Steps now taken where they happen:** HOLD on a Hold floor (beside the `hold` advancement, + Crew near); HEGEMON
+  for everyone in the Crucible when it's unmade (`Ledger.unmade`, + Crew near); KERNEL on picking up or crafting a
+  Hegemon Kernel (`SpineSteps`); BREACH on arriving in the Annex (+ Crew near). Each pays mentors (rf504).

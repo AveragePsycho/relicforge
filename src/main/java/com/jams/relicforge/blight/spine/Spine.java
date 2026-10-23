@@ -182,6 +182,16 @@ public final class Spine extends SavedData {
         return !firsts(List.of(p), key).isEmpty();
     }
 
+    /**
+     * Whether a Breach Gate takes {@code p}'s key (H1): they've struck a Courier or been there when a Hegemon was unmade,
+     * or have been through a Breach (or did either before the spine kept track: the advancements).
+     */
+    public static boolean attuned(ServerPlayer p) {
+        Set<Step> s = steps(p);
+        if (s.contains(Step.COURIER) || s.contains(Step.HEGEMON) || s.contains(Step.BREACH)) return true;
+        return com.jams.relicforge.advancement.CodeAdvancements.has(p, "hegemon") || com.jams.relicforge.advancement.CodeAdvancements.has(p, "annex");
+    }
+
     /** A player's level for the spine: the Blight's (Paragon levels count past 60). */
     public static int level(ServerPlayer p) {
         return HiveGrowth.level(StatService.xp(p));

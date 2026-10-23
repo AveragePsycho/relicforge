@@ -1470,6 +1470,9 @@ public final class Holds extends SavedData {
                     // Down on the floor itself (not just over it): the Hold advancement, and its guide page (rf393).
                     if (p instanceof net.minecraft.server.level.ServerPlayer sp && p.getY() < f.origin.getY() + 8 && p.blockPosition().closerThan(f.origin, 48)) {
                         com.jams.relicforge.advancement.CodeAdvancements.award(sp, "hold");
+                        if (!com.jams.relicforge.blight.spine.Spine.has(sp, com.jams.relicforge.core.blight.spine.Step.HOLD)) // mid-game spine
+                            com.jams.relicforge.blight.spine.Spine.reach(com.jams.relicforge.blight.spine.Spine.present(sp, sp.position()),
+                                    com.jams.relicforge.core.blight.spine.Step.HOLD);
                     }
                     if (f.throne) {
                         // Its Sovereign stands once someone comes in past the threshold (once: when it falls, it's done).
