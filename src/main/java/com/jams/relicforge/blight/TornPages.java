@@ -37,7 +37,7 @@ public final class TornPages {
         Vec3 at = Vec3.atCenterOf(pos);
         for (ServerPlayer p : level.players())
             if (!p.isSpectator() && p.isAlive() && p.position().distanceTo(at) <= TornPageSet.NEAR_KNOT) near.add(p);
-        found(present(near, at), at);
+        found(com.jams.relicforge.blight.spine.Spine.present(near, at), at);
     }
 
     /** A Throne's Sovereign fell: everyone below finds a page, at their feet. */
@@ -49,7 +49,7 @@ public final class TornPages {
     /** A Hegemon was unmade in a Crucible: those inside (and their Crew-mates near) find a page, at the Crucible's heart. */
     static void unmade(Crucibles.Crucible c, List<ServerPlayer> inside, Vec3 at) {
         if (c.source != Crucibles.Source.CONVERGENCE && c.source != Crucibles.Source.ASCENSION) return;
-        found(present(inside, at), at);
+        found(com.jams.relicforge.blight.spine.Spine.present(inside, at), at);
     }
 
     /**
@@ -75,16 +75,6 @@ public final class TornPages {
         CompoundTag kept = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         kept.putInt(FOUND, mask);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
-    }
-
-    /**
-     * Those taking part and their Crew-mates near ({@code Crews.near}, the research presence rule), each once.
-     * TODO(mid-game spine): the shared Spine.present once it is on master.
-     */
-    private static List<ServerPlayer> present(Collection<ServerPlayer> actors, Vec3 at) {
-        LinkedHashSet<ServerPlayer> out = new LinkedHashSet<>();
-        for (ServerPlayer a : actors) out.addAll(com.jams.relicforge.party.Crews.near(a, at, com.jams.relicforge.core.party.CrewRules.SHARE_RANGE));
-        return new ArrayList<>(out);
     }
 
     private static void drop(ServerPlayer owner, Vec3 at, ItemStack stack) {

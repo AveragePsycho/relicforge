@@ -2078,7 +2078,7 @@ public final class RelicCommand {
                     continue;
                 }
                 if (progress.isDone()) continue;
-                for (String criterion : progress.getRemainingCriteria()) p.getAdvancements().award(a, criterion);
+                for (String c2 : progress.getRemainingCriteria()) p.getAdvancements().award(a, c2);
                 granted++;
             }
         }
