@@ -293,6 +293,9 @@ public final class Hives extends SavedData {
     private final Deque<BlockPos> receding = new ArrayDeque<>();
     /** Chitin and comb of dead Hives' chambers, going back to the rock they were cut from once the rest is down (rf482). */
     private final Deque<BlockPos> refilling = new ArrayDeque<>();
+    /** Blocks of trees dead Hives took, going back to what they were (rf501): where, and the block as saved. */
+    record Restore(BlockPos pos, CompoundTag state) {}
+    private final Deque<Restore> restoring = new ArrayDeque<>();
     /** Whether the world is ready for the Blight (kept on the overworld's list). */
     private boolean unlocked;
 
@@ -661,6 +664,7 @@ public final class Hives extends SavedData {
             }
         }
         HiveWorks.collapse(level, hs, h, others);
+        Takeovers.collapse(level, hs, h, others); // rf501: the trees it took grow back
         Tenders.collapse(level, hs, h);
         Outposts.forget(h.id);
         // The Hives round it weaken: the front gets weaker where you fight it.
@@ -803,25 +807,7 @@ public final class Hives extends SavedData {
         Hives hs = of(level);
         long now = level.getGameTime();
         if (level.dimension() == Level.OVERWORLD && now % 20 == 0) BlightLoad.watch(level.getServer());
-        // Dead Hives' veins recede, a few a tick; then their chambers' chitin goes back to rock (rf482). A block a player
-        // set is never taken.
-        int budget = 12;
-        for (; budget > 0 && !hs.receding.isEmpty(); budget--) {
-            BlockPos p = hs.receding.pollFirst();
-            if (level.isLoaded(p) && !com.jams.relicforge.realm.PlacedBlocks.get(level).placed(p)) {
-                BlockState b = level.getBlockState(p);
-                if (b.is(ModBlocks.BLIGHT_VEIN.get()) || HiveWorks.works(b)) level.removeBlock(p, false);
-            }
-            hs.setDirty();
-        }
-        for (; budget > 0 && hs.receding.isEmpty() && !hs.refilling.isEmpty(); budget--) {
-            BlockPos p = hs.refilling.pollFirst();
-            if (level.isLoaded(p) && !com.jams.relicforge.realm.PlacedBlocks.get(level).placed(p)) {
-                BlockState b = level.getBlockState(p);
-                if (b.is(ModBlocks.BLIGHT_CHITIN.get()) || b.is(ModBlocks.BLIGHT_COMB.get())) level.setBlock(p, rock(level, p), 2);
-            }
-            hs.setDirty();
-        }
+        hs.undo(level);
         // Each Hive on its own tick of the cycle (by its id), so they don't all land on one tick (rf212); one far from
         // every player waits (its strain still grows with time) (rf212).
         for (Hive h : List.copyOf(hs.hives)) {
@@ -1025,6 +1011,72 @@ public final class Hives extends SavedData {
         return level.dimension() == Level.OVERWORLD || level.dimension() == Level.NETHER;
     }
 
+    /** Blocks a tick that dead Hives' leftovers come down by (scaled by the load), and the most queued blocks looked at. */
+    static final int UNDO_PER_TICK = 48, UNDO_LOOKS = 512;
+
+    /**
+     * Dead Hives' leftovers, a few dozen blocks a tick (rf501; 12 before): taken trees grow back, then their Works,
+     * veins and resin come down, then their chambers' chitin goes back to rock (rf482). A block in a chunk that isn't
+     * loaded waits at the back of its queue for its chunk (before rf501 it was dropped, so far veins stayed for good).
+     * A block a player set is never taken.
+     */
+    private void undo(ServerLevel level) {
+        if (receding.isEmpty() && refilling.isEmpty() && restoring.isEmpty()) return;
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
+        int budget = BlightLoad.scaled(UNDO_PER_TICK);
+        var blocks = level.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
+        for (int i = 0, n = Math.min(restoring.size(), UNDO_LOOKS); i < n && budget > 0; i++) {
+            Restore r = restoring.pollFirst();
+            if (!level.isLoaded(r.pos())) {
+                restoring.addLast(r);
+                continue;
+            }
+            budget--;
+            BlockState b = level.getBlockState(r.pos());
+            if (!placed.placed(r.pos()) && (b.isAir() || HiveWorks.works(b) || leftover(b))) {
+                BlockState was = net.minecraft.nbt.NbtUtils.readBlockState(blocks, r.state());
+                if (was != b) level.setBlock(r.pos(), was, 2 | 16);
+            }
+        }
+        int took = 0;
+        for (int i = 0, n = Math.min(receding.size(), UNDO_LOOKS); i < n && budget > 0; i++) {
+            BlockPos p = receding.pollFirst();
+            if (!level.isLoaded(p)) {
+                receding.addLast(p);
+                continue;
+            }
+            budget--;
+            took++;
+            if (placed.placed(p)) continue;
+            BlockState b = level.getBlockState(p);
+            if (HiveWorks.works(b) || leftover(b)) level.removeBlock(p, false);
+        }
+        // The chambers go back last: only while nothing else of the Hives' is left in loaded ground.
+        for (int i = 0, n = took > 0 ? 0 : Math.min(refilling.size(), UNDO_LOOKS); i < n && budget > 0; i++) {
+            BlockPos p = refilling.pollFirst();
+            if (!level.isLoaded(p)) {
+                refilling.addLast(p);
+                continue;
+            }
+            budget--;
+            if (placed.placed(p)) continue;
+            BlockState b = level.getBlockState(p);
+            if (b.is(ModBlocks.BLIGHT_CHITIN.get()) || b.is(ModBlocks.BLIGHT_COMB.get())) level.setBlock(p, rock(level, p), 2);
+        }
+        setDirty();
+    }
+
+    /** What a Hive leaves about that isn't part of its Works: veins and Tenders' resin (rf501). */
+    static boolean leftover(BlockState b) {
+        return b.is(ModBlocks.BLIGHT_VEIN.get()) || b.is(ModBlocks.BLIGHT_RESIN.get());
+    }
+
+    /** Queues a taken block to go back to {@code state} once its Hive is dead (rf501). */
+    void restore(long pos, CompoundTag state) {
+        restoring.add(new Restore(BlockPos.of(pos), state));
+        setDirty();
+    }
+
     /** What a dead Hive's chamber goes back to (rf482): the ground's rock where it is rock, else nothing. */
     private static BlockState rock(Level level, BlockPos p) {
         if (level.dimension() == Level.NETHER) return net.minecraft.world.level.block.Blocks.NETHERRACK.defaultBlockState();
@@ -1150,6 +1202,14 @@ public final class Hives extends SavedData {
         tag.put("Hives", list);
         tag.putLongArray("Receding", receding.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putLongArray("Refilling", refilling.stream().mapToLong(BlockPos::asLong).toArray());
+        ListTag rs = new ListTag();
+        for (Restore r : restoring) {
+            CompoundTag e = new CompoundTag();
+            e.putLong("Pos", r.pos().asLong());
+            e.put("State", r.state());
+            rs.add(e);
+        }
+        tag.put("Restoring", rs);
         tag.putBoolean("Unlocked", unlocked);
         return tag;
     }
@@ -1159,6 +1219,8 @@ public final class Hives extends SavedData {
         for (Tag t : tag.getList("Hives", Tag.TAG_COMPOUND)) hs.hives.add(Hive.load((CompoundTag) t));
         for (long p : tag.getLongArray("Receding")) hs.receding.add(BlockPos.of(p));
         for (long p : tag.getLongArray("Refilling")) hs.refilling.add(BlockPos.of(p));
+        for (Tag e : tag.getList("Restoring", Tag.TAG_COMPOUND))
+            hs.restoring.add(new Restore(BlockPos.of(((CompoundTag) e).getLong("Pos")), ((CompoundTag) e).getCompound("State")));
         hs.unlocked = tag.getBoolean("Unlocked");
         return hs;
     }

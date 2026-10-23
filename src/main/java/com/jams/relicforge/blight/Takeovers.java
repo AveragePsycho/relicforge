@@ -69,6 +69,13 @@ public final class Takeovers {
         int villagers;
         /** Held through the night by its defenders (rf231): the Hive leaves it be. */
         boolean spared;
+        /** A tree's blocks as they were before it was taken (rf501), by packed position: they grow back when its Hive dies. */
+        final java.util.LinkedHashMap<Long, CompoundTag> was = new java.util.LinkedHashMap<>();
+
+        /** Remembers what was at {@code pos} before the Hive first changed it (trees only). */
+        void remember(BlockPos pos, BlockState s) {
+            if (kind == Takeover.Kind.TREE) was.putIfAbsent(pos.asLong(), net.minecraft.nbt.NbtUtils.writeBlockState(s));
+        }
 
         Place(Takeover.Kind kind, long id) {
             this.kind = kind;
@@ -101,6 +108,14 @@ public final class Takeovers {
             t.putLongArray("Chimneys", chimneys.stream().mapToLong(Long::longValue).toArray());
             t.putInt("Villagers", villagers);
             t.putBoolean("Spared", spared);
+            ListTag ws = new ListTag();
+            for (var e : was.entrySet()) {
+                CompoundTag c = new CompoundTag();
+                c.putLong("Pos", e.getKey());
+                c.put("State", e.getValue());
+                ws.add(c);
+            }
+            t.put("Was", ws);
             return t;
         }
 
@@ -128,6 +143,7 @@ public final class Takeovers {
             for (long l : t.getLongArray("Chimneys")) p.chimneys.add(l);
             p.villagers = t.getInt("Villagers");
             p.spared = t.getBoolean("Spared");
+            for (Tag e : t.getList("Was", Tag.TAG_COMPOUND)) p.was.put(((CompoundTag) e).getLong("Pos"), ((CompoundTag) e).getCompound("State"));
             return p;
         }
 
@@ -358,6 +374,7 @@ public final class Takeovers {
             Echoes.readBook(level, h, lec.getBook());
         BlockState to = into(Takeover.into(src), s, h.aspect.ordinal());
         if (to == null || !allowed(level, pos, s)) return false;
+        p.remember(pos, s);
         level.setBlock(pos, to, 2 | 16);
         if (level.getRandom().nextInt(3) == 0)
             level.sendParticles(HiveWorks.dust(h), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0);
@@ -434,7 +451,7 @@ public final class Takeovers {
         int changed = 0;
         while (p.cursor < cells.size() && changed < Takeover.CHANGES * 2) {
             Takeover.Cell c = cells.get(p.cursor++);
-            if (lay(level, h, c)) changed++;
+            if (lay(level, h, p, c)) changed++;
         }
         if (changed > 0) level.playSound(null, new BlockPos(b[0], b[1], b[2]), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.6f, 0.8f);
         if (p.cursor >= cells.size()) {
@@ -570,7 +587,7 @@ public final class Takeovers {
     }
 
     /** Lays one reorganised cell, if it may go there. */
-    private static boolean lay(ServerLevel level, Hives.Hive h, Takeover.Cell c) {
+    private static boolean lay(ServerLevel level, Hives.Hive h, Place p, Takeover.Cell c) {
         BlockPos pos = new BlockPos(c.x(), c.y(), c.z());
         if (!level.isLoaded(pos)) return false;
         BlockState s = level.getBlockState(pos);
@@ -587,9 +604,32 @@ public final class Takeovers {
         BlockState to = c.part() == Part.AIR ? Blocks.AIR.defaultBlockState() : HiveWorks.block(c.part(), h.aspect.ordinal());
         if (s == to) return false;
         if (com.jams.relicforge.realm.PlacedBlocks.get(level).placed(pos) || !allowed(level, pos, s)) return false;
+        p.remember(pos, s);
         level.setBlock(pos, to, 3);
         if (level.getRandom().nextInt(2) == 0) level.sendParticles(HiveWorks.dust(h), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
         return true;
+    }
+
+    // --- when its Hive dies (rf501) ------------------------------------------------------------------------------
+
+    /**
+     * The Hive is dead: the trees it took grow back as they were. A tree taken before rf501 has no record of itself,
+     * so its Works blocks just come down; a village stays as it was taken. Nothing in {@code others} (a living Hive's
+     * Works) is touched.
+     */
+    static void collapse(ServerLevel level, Hives hs, Hives.Hive h, it.unimi.dsi.fastutil.longs.LongSet others) {
+        for (Place p : h.places) {
+            if (p.kind != Takeover.Kind.TREE || p.phase == Takeover.Phase.FOUND) continue;
+            if (!p.was.isEmpty()) {
+                for (var e : p.was.entrySet()) if (!others.contains((long) e.getKey())) hs.restore(e.getKey(), e.getValue());
+                continue;
+            }
+            for (int[] b : p.boxes) {
+                for (BlockPos q : BlockPos.betweenClosed(b[0], b[1], b[2], b[3], b[4] + 1, b[5])) {
+                    if (!others.contains(q.asLong())) hs.recede(q);
+                }
+            }
+        }
     }
 
     // --- echoes (the Works design section 6) --------------------------------------------------------------------

@@ -9351,3 +9351,16 @@ shifted once per tick: dozens of periods down the hall, or a storey a tick throu
   so the move sticks. Overtime and boiler heat stay on the player tick. Applies to the Abyss loop too.
 - Rule: never move a player with a relative `connection.teleport` from `PlayerTickEvent` (absolute teleports only
   survive by repeating). Not playtested.
+
+## rf501: dead Hives take their veins and resin, and give taken trees back
+
+Jams (2026-10-23), after rf482: veins, trees the Blight took and Tenders' resin were still left when a Hive died. Not playtested.
+- **Veins:** the leftover queues (`Hives.undo`) no longer drop a block whose chunk isn't loaded; it waits at the back
+  of its queue for its chunk. Before, anything popped while unloaded (far veins, mostly, since they came down last)
+  stayed for good. Budget is now `BlightLoad.scaled(48)` blocks a tick (was 12), looking at up to 512 queued blocks.
+- **Resin:** Sealers and plugs put resin into Works holes; the queue now takes resin and veins (`Hives.leftover`) as
+  well as Works blocks, so older resin goes too.
+- **Trees:** `Takeovers.Place.was` saves each tree block before the Hive first changes it (transmute and reorganise);
+  `Takeovers.collapse` queues them to grow back (`Hives.restoring`, saved), first in line. Trees taken before rf501
+  have no record: their Works blocks just come down. Villages still stay as they were taken.
+- Leftovers of Hives that died before this build are not tracked any more and stay.
