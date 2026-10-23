@@ -9478,3 +9478,30 @@ Step 3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (C1', G5-G6). Not
   before, so a day of Couriers can open a first Breach without the Hegemon. Annex pay (`Pressure.onMindDeath`) skips
   Couriers.
 - Tests: `SpineRulesTest.couriersMeetEachPlayerAtTheirOwnStrain`.
+
+## rf507: Hold windows (E2) and sky screens that feel the Blight (E3)
+
+Items E2 and E3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md, built as place beats (P1a). Not playtested.
+- **The window:** `blight/block/BlightWindowBlock` (`blight_window`, "Lattice Pane": FACING + ASPECT, unbreakable,
+  block entity only so it can be drawn). `Holds.window` (end of `furnish`) looks along each side of the Knot chamber
+  (seeded order, sideways shifts 0, +-2, +-4) for a 5x3 stretch of whole wall one block over the floor: the plane
+  stands at the middle row's deepest first wall (at most `WINDOW_CUT` 3 behind the nearest), pane cells and the 4
+  in front must be plain wall/rock (`paneMay`: no fluid, nothing `HiveWorks.guarded`, no pipe/conduit, no working
+  Works block, no player block); the wall in front is cut to cave air. Saved on the floor (`Windowed`, `Window`
+  cells). Older floors get one when a player is within 64 of the origin (`glow`); `regrow`/`rework` take it down
+  first (`unwindow`, chitin back). Thrones get none.
+- **The view:** `core/blight/WindowView` (pure): a scene in pane units (s across, u up, d back) built once per pane
+  from its position (shell hex seams, caged light, ground conduits, the Index, ~46 towers with lit windows, 11-15
+  Masts with lenses), each frame projected from the eye onto the pane plane and clipped (Sutherland-Hodgman), painter's
+  order, flat colours; signals arc between crowns (`SIGNALS` 4, 40 ticks each) and seams pulse on `BlightClock`.
+  `pane()` draws the diamond mullions and frame in the Hold's colour. `client/blight/HoldWindowRenderer`: the corner
+  cell (lowest, leftmost as you face it) measures the pane (up to 8x8) and draws it into `RelicRenderTypes.HOLD_WINDOW`
+  (POSITION_COLOR, blended, depth tested, no depth write, unsorted). Preview: `tools/hold_window_preview/preview.sh
+  out.png [seed]` (six eyes). Tests: `WindowViewTest`.
+- **Sky strain:** `blight/PlaceStrain` every 100 ticks per overworld player: strain at the 64-block square's middle =
+  the strongest Hive's strain, full inside its territory, thinning to 0 at 768 past it; Lattice flag if an active
+  Convergence's middle is within 512 (its aspect colour). `SkyStrainPacket` only when it changes (reset on dimension
+  change, respawn, logout). `client/sky/SkyStrain`: big glitch rate x(1 + strain/25), at most x10; refresh lines and
+  repairs by the square root; the Lattice glitch (`Glitch.lattice`: flicker, `Rot.BEAT` ticks of Lattice over the whole
+  dome, flicker) at 1/1800 a tick under a Convergence. All rolls are `SkyStrain.roll(tick, place, salt)` over the
+  level clock and a 256-block square, so players together get the same slips. `/skyscreen lattice` shows it.
