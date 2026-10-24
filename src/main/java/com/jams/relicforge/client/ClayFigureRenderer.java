@@ -57,7 +57,8 @@ public class ClayFigureRenderer extends EntityRenderer<ClayFigure> {
         pose.scale(grow, grow, grow);
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
         Body body = new Body(pose, vc, r, g, b, light, LivingEntityRenderer.getOverlayCoords(e, 0));
-        float pace = (float) Math.min(1, e.getDeltaMovement().horizontalDistance() * 8);
+        // How fast it's going, from where it was last tick: the client hears positions, not velocities.
+        float pace = (float) Math.min(1, Math.hypot(e.getX() - e.xo, e.getZ() - e.zo) * 8);
         switch (d) {
             case SPARROW -> sparrow(body, t);
             case SPIDER -> spider(body, t, pace);
@@ -83,11 +84,16 @@ public class ClayFigureRenderer extends EntityRenderer<ClayFigure> {
     private static void spider(Body x, float t, float pace) {
         x.box(0, 0.2, -0.12, 0.26, 0.18, 0.26, 1);
         x.box(0, 0.18, 0.16, 0.16, 0.12, 0.14, 1.05);
+        // Fanned from front to back, stepping in alternate fours: a leg swings forward lifted and pushes back planted.
         for (int i = 0; i < 4; i++) {
             float z = 0.14f - i * 0.1f;
-            float swing = Mth.sin(t * 0.9f + i * 1.6f) * 22 * pace;
-            x.leg(0.1, 0.18, z, 25 + swing, 0.3, 0.85);
-            x.leg(-0.1, 0.18, z, -25 - swing, 0.3, 0.85);
+            float fan = 40 - i * 27;
+            for (int side = -1; side <= 1; side += 2) {
+                float phase = t * 0.9f + i * Mth.PI + (side > 0 ? 0 : Mth.PI);
+                float swing = Mth.sin(phase) * 22 * pace;
+                float lift = Math.max(0, Mth.cos(phase)) * 25 * pace;
+                x.leg(side * 0.1, 0.18, z, fan + swing, lift, 0.3, 0.85);
+            }
         }
     }
 
@@ -104,9 +110,12 @@ public class ClayFigureRenderer extends EntityRenderer<ClayFigure> {
             float z = 0.32f - i * 0.13f;
             float wind = Mth.sin(t * 0.5f - i * 0.7f) * 0.04f;
             x.box(wind, 0.12, z, 0.16, 0.12, 0.12, i == 0 ? 1.05 : 1);
-            float swing = Mth.sin(t * 1.1f + i * 1.3f) * 25 * pace;
-            x.leg(0.07 + wind, 0.1, z, 35 + swing, 0.18, 0.85);
-            x.leg(-0.07 + wind, 0.1, z, -35 - swing, 0.18, 0.85);
+            for (int side = -1; side <= 1; side += 2) {
+                float phase = t * 1.1f + i * 1.3f + (side > 0 ? 0 : Mth.PI);
+                float swing = Mth.sin(phase) * 25 * pace;
+                float lift = Math.max(0, Mth.cos(phase)) * 20 * pace;
+                x.leg(side * 0.07 + wind, 0.1, z, swing, lift, 0.18, 0.85);
+            }
         }
     }
 
@@ -155,13 +164,17 @@ public class ClayFigureRenderer extends EntityRenderer<ClayFigure> {
             pose.popPose();
         }
 
-        /** A leg splayed out sideways and down from its hip. */
-        void leg(double x, double y, double z, float deg, double len, double k) {
+        /**
+         * A leg out sideways and down from its hip, the side {@code x} is on: turned {@code forward} degrees toward the
+         * front (negative toward the back) and raised {@code lift} degrees off its planted slope.
+         */
+        void leg(double x, double y, double z, float forward, float lift, double len, double k) {
+            float side = Math.signum((float) x);
             pose.pushPose();
             pose.translate(x, y, z);
-            pose.mulPose(Axis.YP.rotationDegrees(deg * 0.4f));
-            pose.mulPose(Axis.ZP.rotationDegrees((float) Math.signum(x) * 30));
-            pose.translate(Math.signum(x) * len * 0.5, -len * 0.25, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(-side * forward));
+            pose.mulPose(Axis.ZP.rotationDegrees(-side * (35 - lift)));
+            pose.translate(side * len * 0.5, 0, 0);
             pose.scale((float) len, 0.04f, 0.04f);
             cube(this, k);
             pose.popPose();

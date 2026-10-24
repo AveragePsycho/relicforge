@@ -9912,3 +9912,10 @@ Jams (2026-10-24) wanted the old "clashing elements" page back, gated on failing
 workshop's stages section and waits on `relicforge:workshop/out_of_tune`, a hidden advancement with no toast and no
 chat line (gen_advancements.py QUIET set). WorkshopService.result grants it on an altar collapse or a played seal
 scored under Plain; walking away (abandon) doesn't count. Not playtested.
+
+## rf532: clay spider and centipede legs reach down and walk
+
+Jams saw the clay spider's legs pointing at the sky and not moving. `ClayFigureRenderer.Body.leg` sloped them up (wrong
+sign on the hip tilt) and the walk read `getDeltaMovement`, which the client never gets for this mob; it now slopes legs
+down to the ground, fans them front to back, and steps alternate sets by distance moved since last tick (`xo`/`zo`).
+Not playtested.
