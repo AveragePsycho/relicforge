@@ -9851,3 +9851,15 @@ Tests: `CornerstonesFourTest`. Not playtested.
 
 Also: `Ascension` no longer adds a payload or motif that a kept later entry excludes (a latent rank-up incoherence the
 new entries' RNG shift surfaced). Network protocol bumped.
+
+## rf527: live relic panels
+
+Jams asked for relic panels whose values change (fold cooldown, Prism charge, ...) to update while open.
+- `panel/Panels`: sessions know whether their panel is on screen (`watching`, set by `PanelWatchPacket` from
+  `PanelScreen.init`/`removed`) and the JSON last sent. A server tick every `LIVE_EVERY` (5) ticks rebuilds each watched
+  panel and sends it only if the JSON differs; panels over 32 KB at most every `BIG_EVERY` (20) ticks. A subject that
+  resolves to null (relic gone, walked off the face) stops being watched.
+- Generic: every `PageSource`/`RiteHandler.panel` page is live with no per-page code. Pages must stay cheap and free of
+  side effects when built, since they're now built a few times a second while open.
+- The client already swaps a refreshed panel in place (tab, scroll, typing, slider drag kept). Protocol bumped to 106.
+Not playtested.

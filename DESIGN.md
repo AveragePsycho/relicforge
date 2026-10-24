@@ -2410,6 +2410,10 @@ fly so relics and artifacts can offer deeper choices.
 - **Pages so far:** the ossuary (necromancy) and rooms (pocket realm: name, access, unfold from the threshold or inside).
 - **Look:** walnut and brass frame, the relic's colour as accent, animated open and tab change, hover glow, confirm-twice
   danger buttons, 3D previews.
+- **Live (rf527):** a panel on screen keeps itself current. The client tells the server when it opens and closes
+  (`PanelWatchPacket`); while it's up the server rebuilds it every 5 ticks and sends it again only when it changed
+  (cooldowns counting down, a Prism's charge, rooms filling up), at most once a second for a very large panel. Every page
+  is live this way; a page needs nothing extra, just build from the world as it is.
 
 ## Runic Awling (designed rf83; Jams's answers 2026-10-07)
 
