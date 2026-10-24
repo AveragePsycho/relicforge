@@ -9762,3 +9762,29 @@ step. Build order in the doc: 1 rank layer, 2 Witness Spires + Tithes + Throne S
   emptied and untithed, the bearer's and present Crew's deeds spent, a `TranscendenceData.Transcended` record (chorus =
   players near). Lost: each Spire keeps 75% of its bank, Essence back, Tithes kept.
 - Not playtested.
+
+## rf523: Transcendent's payoff and lore (step 6 of 6)
+
+- Reflection call (8A): sneak + Unleash on a Transcendent relic (`transcend/ReflectionCall`, hooked first in
+  `UnleashPacket.handle`) calls an ally `Doppelganger` spirit of the bearer in white gold for 45 s, lent the relic (its
+  bound tag stripped), 2.5x the bearer's health, through a brief rift; 20-minute rest per relic in the player's
+  persisted data (`relicforge_reflection_rest`). Deviation: sneak + Unleash, not a held Unleash, so the calamity's tap
+  keeps firing on press.
+- Ledger: a TRANSCENDED tab (`LedgerView.Tab.TRANSCENDED`, `LedgerView.Transcended`, synced in `LedgerData`, filled by
+  `TranscendenceData.ledgerRows`), shown only once a relic has transcended: relic, bearer, day, everyone there.
+- Sky: one fixed white-gold star per Transcendent relic in the overworld's night sky (`TranscendStarsPacket`,
+  `transcend/TranscendSky` on login and on each new one, client `client/rune/TranscendStars`, AFTER_SKY, SKY_WASH).
+- Lore: Archivist journal entries 13-17 (`Journal.CLIMB_FIRST..LAST`, lang `archivist.relicforge.journal.13..17`), the
+  cured voice remembering the one that climbed, each hiding a rule; they read clear (`JournalText.eaten` 0), are
+  keepsake pages only (`markRead` refuses them), found in Fallen Ladder chests.
+- Fallen Ladders (`core/rank/FallenLadders` layout on a 4096 grid from the world seed, 35% of cells, inside the dome;
+  `transcend/FallenLadderFeature` per chunk via biome modifier `fallen_ladder`, registered on `DomeWallFeature.FEATURES`):
+  a burnt-out crucible, a gapped Ladder stump 18-31 tall with two calcite figures locked together on top, a chest of
+  Climb pages; and four old Witness stumps, one per quarter 788-988 out, each with a 3x3 block mural of its house's trophy.
+  No runes carved on them (deviation). Test: `FallenLaddersTest`.
+- Witnesses within 768 of an Apotheosis Engine never wake (`witness_close`): no banking, a low hum, and crown light
+  drifting the way it should move (`Witnesses.nearestEngine/lean`, looked up every 30 cycles).
+- Guide: the Engine page's margin note ("it stopped at the lid. we did not."); the Witness page is the Array's guide page.
+- Not playtested. Not built from the design: the Engine page's greyed fifth-rank silhouette (a note line only), the awl's
+  ghost lines towards each quarter, keystone trophy-shaped inlays, stale-Tithe ash at the Spire (ash shows at the Engine
+  on a refused Kindle instead).

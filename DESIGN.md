@@ -3860,3 +3860,11 @@ Array: a Ladder carved up to the build limit and four Witness Spires far out acr
 A Transcendent relic keeps everything it had and gains a payload, a motif and an element slot (4/3/3/4), reads its numbers
 one tier past Mythic, shows in white gold, and is never forged, fed, etched, burnt or used as Essence. In the code it is a
 Mythic with a mark (`RankTraits.transcendent`), so nothing sized to the five ranks changes.
+The rite (rf521-rf523): four Witness Spires (3x3 frame columns, a boss trophy framed on the keystone, 768-4096 blocks out,
+one per quarter, four different houses) bank 1.5M Mana each and hold a fresh Tithe; after the Archivist is cured, with a
+plain Mythic framed on the largest Engine, its Halo, a Ladder of frame rings to near the build limit and 3,600 Essence, the
+bearer kindles a 40-minute Climb that pauses whenever anything goes dark and draws hostiles to the Spires. At the top a
+rift tears open in the air over a platform and the relic's Reflection (a double of its bearer casting the relic) steps
+out; beaten, the relic comes down Transcendent and bound to its bearer, a star appears in the sky and the Ledger records it.
+Fallen Ladder ruins, murals, the Archivist's Climb memories and leaning too-close Spires teach it without text.
+

@@ -384,6 +384,7 @@ final class Transcendences {
             if (p.blockPosition().distSqr(mid) > 160 * 160) continue;
             Juice.banner(p, after.getHoverName().copy(), Component.translatable("works.relicforge.transcend.risen"), RGB, "drop_mythic");
         }
+        com.jams.relicforge.transcend.TranscendSky.sync(c.level.getServer());
     }
 
     /** Lost (7A): the relic stays unharmed, the Essence and Tithes are kept, each Spire loses a quarter of its bank. */

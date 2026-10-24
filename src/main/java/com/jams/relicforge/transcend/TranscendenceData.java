@@ -102,6 +102,16 @@ public final class TranscendenceData extends SavedData {
         return List.copyOf(transcended);
     }
 
+    /** The Ledger's page of them, newest first. */
+    public List<com.jams.relicforge.core.blight.ledger.LedgerView.Transcended> ledgerRows() {
+        List<com.jams.relicforge.core.blight.ledger.LedgerView.Transcended> out = new ArrayList<>();
+        for (int i = transcended.size() - 1; i >= 0; i--) {
+            Transcended t = transcended.get(i);
+            out.add(new com.jams.relicforge.core.blight.ledger.LedgerView.Transcended(t.relic(), t.bearerName(), List.copyOf(t.chorus()), t.day()));
+        }
+        return out;
+    }
+
     public void add(Transcended t) {
         transcended.add(t);
         setDirty();

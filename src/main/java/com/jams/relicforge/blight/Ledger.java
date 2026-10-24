@@ -340,7 +340,8 @@ public final class Ledger extends SavedData {
         for (Contract c : b.contracts) if (names.containsKey(c.offer().key())) nm.put(c.offer().key(), names.get(c.offer().key()));
         return new LedgerView.Data(b.renown, near, List.copyOf(b.contracts), b.tracked, nm, u, dim(p.level().dimension()), at.getX(), at.getZ(), source,
                 com.jams.relicforge.blight.annex.Breaches.of(p.server).records(), com.jams.relicforge.blight.annex.Breaches.of(p.server).deepest(), bs,
-                com.jams.relicforge.research.Research.page(p)).withJournal(com.jams.relicforge.archivist.Prelude.page(p));
+                com.jams.relicforge.research.Research.page(p)).withJournal(com.jams.relicforge.archivist.Prelude.page(p))
+                .withTranscended(com.jams.relicforge.transcend.TranscendenceData.of(p.server).ledgerRows());
     }
 
     /** What the client asked from the book: take a contract, track one, or give one up. */

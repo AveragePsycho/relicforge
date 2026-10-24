@@ -121,6 +121,18 @@ public final class LedgerData {
         t.put("Badges", bs);
         t.put("Research", research(d.research()));
         t.put("Journal", journal(d.journal()));
+        ListTag tr = new ListTag();
+        for (LedgerView.Transcended x : d.transcended()) {
+            CompoundTag e = new CompoundTag();
+            e.putString("Relic", x.relic());
+            e.putString("Bearer", x.bearer());
+            ListTag ch = new ListTag();
+            for (String n : x.chorus()) ch.add(net.minecraft.nbt.StringTag.valueOf(n));
+            e.put("Chorus", ch);
+            e.putLong("Day", x.day());
+            tr.add(e);
+        }
+        t.put("Transcended", tr);
         return t;
     }
 
@@ -223,7 +235,18 @@ public final class LedgerData {
                 t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"), t.getString("Source"), as,
                 t.contains("Deepest") ? new LedgerView.AnnexRecord(t.getCompound("Deepest").getInt("Tier"), 0,
                         t.getCompound("Deepest").getString("Party"), t.getCompound("Deepest").getLong("Day")) : null, bs,
-                research(t.getCompound("Research"))).withJournal(journal(t.getCompound("Journal")));
+                research(t.getCompound("Research"))).withJournal(journal(t.getCompound("Journal"))).withTranscended(transcended(t));
+    }
+
+    private static List<LedgerView.Transcended> transcended(CompoundTag t) {
+        List<LedgerView.Transcended> out = new ArrayList<>();
+        for (Tag x : t.getList("Transcended", Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) x;
+            List<String> chorus = new ArrayList<>();
+            for (Tag n : e.getList("Chorus", Tag.TAG_STRING)) chorus.add(n.getAsString());
+            out.add(new LedgerView.Transcended(e.getString("Relic"), e.getString("Bearer"), chorus, e.getLong("Day")));
+        }
+        return out;
     }
 
     /** rf418: the Archivist's journal as this reader sees it. */

@@ -29,7 +29,16 @@ public final class Journal {
         return (long) (n - 1) * EVERY;
     }
 
+    /**
+     * Transcendent's lore: the cured Archivist's memories of the one thing that ever climbed out of the dish, entries
+     * {@link #CLIMB_FIRST} to {@link #LAST}, found as keepsake pages in the Fallen Ladders. Each hides one of the rite's rules.
+     * They are never on the board and never count as read.
+     */
+    public static final int CLIMB_FIRST = ENTRIES + 1, LAST = ENTRIES + 5;
+    private static final int[] CLIMB_LINES = {4, 4, 4, 4, 4};
+
     public static int lines(int n) {
+        if (n >= CLIMB_FIRST && n <= LAST) return CLIMB_LINES[n - CLIMB_FIRST];
         return n < 1 || n > ENTRIES ? 0 : LINES[n - 1];
     }
 }
