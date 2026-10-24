@@ -270,6 +270,10 @@ public final class ServerConfig {
             .comment("Apotheosis Engines: huge crucibles that raise a framed Rare or Fabled relic or artifact one rank, for sure, for relics poured in and a colossal amount of Mana.")
             .translation("relicforge.configgui.grandWorks.apotheosisEngines")
             .define("apotheosisEngines", true);
+    public static final ForgeConfigSpec.BooleanValue WITNESS_SPIRES = BUILDER
+            .comment("Witness Spires: tall columns far out from an Apotheosis Engine that bank Mana and hold a great house's Tithe for the Transcendence rite.")
+            .translation("relicforge.configgui.grandWorks.witnessSpires")
+            .define("witnessSpires", true);
 
     static { BUILDER.pop(); }
 
@@ -370,6 +374,7 @@ public final class ServerConfig {
     public static boolean choirs() { return get(CHOIRS, true); }
     public static boolean breachEngines() { return get(BREACH_ENGINES, true); }
     public static boolean apotheosisEngines() { return get(APOTHEOSIS_ENGINES, true); }
+    public static boolean witnessSpires() { return get(WITNESS_SPIRES, true); }
 
     public static boolean pvpBackrooms() { return get(PVP_BACKROOMS, true); }
     public static boolean pvpElsewhere() { return get(PVP_ELSEWHERE, false); }

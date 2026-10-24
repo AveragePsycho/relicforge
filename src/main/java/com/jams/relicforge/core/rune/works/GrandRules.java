@@ -26,6 +26,7 @@ public final class GrandRules {
             case CHOIR -> 8000;
             case BREACH -> 30000;
             case APOTHEOSIS -> 50000;
+            case WITNESS -> 30000;
             default -> 0;
         };
     }
@@ -46,6 +47,7 @@ public final class GrandRules {
             case CHOIR -> 5000;
             case BREACH -> 20000;
             case APOTHEOSIS -> 40000;
+            case WITNESS -> 20000;
             default -> 0;
         };
     }
@@ -66,6 +68,7 @@ public final class GrandRules {
             case CHOIR -> 1;
             case BREACH -> 2;
             case APOTHEOSIS -> 2;
+            case WITNESS -> 2;
             default -> 0;
         };
     }

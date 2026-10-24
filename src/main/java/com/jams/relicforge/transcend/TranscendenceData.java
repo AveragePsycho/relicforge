@@ -4,6 +4,7 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.rank.EmpyreanArray;
 import com.jams.relicforge.core.rank.EmpyreanArray.House;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -33,6 +34,8 @@ public final class TranscendenceData extends SavedData {
     public static final class Spire {
         public final ResourceKey<Level> dim;
         public final BlockPos pos;
+        /** The face its keystone is carved on (to find its inscription again). */
+        public Direction face = Direction.NORTH;
         public House house;
         public double banked;
         /** Whether a Tithe of its house is in it, waiting for a rite. */
@@ -113,6 +116,7 @@ public final class TranscendenceData extends SavedData {
             CompoundTag e = new CompoundTag();
             e.putString("Dim", s.dim.location().toString());
             e.putLong("Pos", s.pos.asLong());
+            e.putString("Face", s.face.getSerializedName());
             if (s.house != null) e.putString("House", s.house.id());
             e.putDouble("Banked", s.banked);
             e.putBoolean("Tithed", s.tithed);
@@ -148,6 +152,8 @@ public final class TranscendenceData extends SavedData {
             if (dim == null) continue;
             ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, dim);
             Spire s = new Spire(key, BlockPos.of(e.getLong("Pos")));
+            Direction face = Direction.byName(e.getString("Face"));
+            if (face != null) s.face = face;
             s.house = House.byId(e.getString("House"));
             s.banked = e.getDouble("Banked");
             s.tithed = e.getBoolean("Tithed");

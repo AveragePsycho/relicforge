@@ -1164,6 +1164,7 @@ public final class WorksRuntime {
     private static boolean takes(Node module, ItemStack stack) {
         if (module.kind() == ModuleKind.BREACH) return false; // it only gives (rf415)
         if (module.kind() == ModuleKind.APOTHEOSIS) return Apotheoses.takes(module.ins.module, stack);
+        if (module.kind() == ModuleKind.WITNESS) return Witnesses.takes(module.ins, stack);
         return module.kind() != ModuleKind.LODESTAR && module.kind() != ModuleKind.REACTOR || Lodestars.isIce(stack);
     }
 

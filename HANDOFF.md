@@ -9714,3 +9714,21 @@ step. Build order in the doc: 1 rank layer, 2 Witness Spires + Tithes + Throne S
 - Looks: white gold `RelicItem.TRANSCENDENT_RGB` on name, rank line (`RelicItem.style/rankKey`, lang
   `rarity.relicforge.transcendent`) and level bar; drop beam 1.6x tall, always sparking (`DropBeams`, `JuiceItems.transcendent`).
 - Tests: `TranscendenceTest`.
+
+## rf521: Witness Spires (Transcendent step 2 of 6)
+
+- `ModuleKind.WITNESS` (rune `witness`, shape `eqqweq`, Mythic awl, Resonant frame, cap 30k, wake 20k, config
+  `witnessSpires`): a solid 3x3 frame column 40+ rows tall (128 counted), keystone mid-side of its lowest row
+  (`Shapes.witness`). Guide page `grand_witness` (ShapeModels.GRAND_FOURTEENTH).
+- `rune/Witnesses`: the trophy framed on the keystone picks its house (`Witnesses.house`: a non-Abyss badge = Stacks,
+  the Abyss badge or Leviathan jaw = Deep, a Kernel or Kernel Shard = Hive, a Throne Sliver = Annex). It banks up to
+  `EmpyreanArray.BANK_RATE` (600) Mana a second from its keystone charge into `TranscendenceData` (overworld saved data)
+  up to 1.5M, so an Engine counts it with its chunk unloaded. Its Intakes take one Tithe of its house (Kernel, or five
+  Shards), consumed into the record's `tithed`; the house and tithe are mirrored in its settings (`wit_house`,
+  `wit_tithed`) for `WorksRuntime.takes`. Changing the trophy's house drops the Tithe; the bank stays.
+- Dark while a hostile crowds its foot (`Witnesses.dark`, `Spire.darkUntil`, not saved). `Witnesses.gone` tells an Engine
+  a recorded Spire was uncarved (chunk loaded, no Witness keystone there); a broken but carved one keeps its bank.
+- Deviation from the design: Spires bind to an Engine by place alone (768-4096 blocks out, one per compass quarter, four
+  different houses: `EmpyreanArray.standing`), not by a Gatehouse line; Gatehouses are just the practical way to get
+  Mana that far out. Tithe freshness (4A) is checked at Kindling against the bearer's and Crew's `Deeds` (step 4).
+- Tests: `EmpyreanArrayTest`. Not playtested.

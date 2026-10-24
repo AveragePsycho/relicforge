@@ -49,6 +49,7 @@ final class GrandWorks {
                 case CHOIR -> Choirs.run(c, n);
                 case BREACH -> BreachEngines.run(c, n);
                 case APOTHEOSIS -> Apotheoses.run(c, n);
+                case WITNESS -> Witnesses.run(c, n);
                 default -> {}
             }
         }
@@ -69,6 +70,7 @@ final class GrandWorks {
             case CHOIR -> Choirs.idle(c, n);
             case BREACH -> {}
             case APOTHEOSIS -> Apotheoses.idle(c, n);
+            case WITNESS -> Witnesses.idle(c, n);
             default -> {}
         }
     }
@@ -113,6 +115,7 @@ final class GrandWorks {
             case CHOIR -> com.jams.relicforge.config.ServerConfig.choirs();
             case BREACH -> com.jams.relicforge.config.ServerConfig.breachEngines();
             case APOTHEOSIS -> com.jams.relicforge.config.ServerConfig.apotheosisEngines();
+            case WITNESS -> com.jams.relicforge.config.ServerConfig.witnessSpires();
             default -> true;
         };
     }
@@ -148,5 +151,6 @@ final class GrandWorks {
         if (kind == ModuleKind.CHOIR) Choirs.notes(level, pos, ins, m, notes);
         if (kind == ModuleKind.BREACH) BreachEngines.notes(level, pos, ins, m, notes);
         if (kind == ModuleKind.APOTHEOSIS) Apotheoses.notes(level, pos, face, ins, m, notes);
+        if (kind == ModuleKind.WITNESS) Witnesses.notes(level, pos, ins, m, notes);
     }
 }

@@ -88,6 +88,7 @@ public final class Shapes {
             case CHOIR -> choir(t, key, face);
             case BREACH -> breach(t, key, face);
             case APOTHEOSIS -> crucible(t, key, face);
+            case WITNESS -> witness(t, key, face);
         };
     }
 
@@ -848,6 +849,40 @@ public final class Shapes {
         if (h == 0) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_walls");
         if (h < MIN_CRUCIBLE_H) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_short");
         return made(ModuleKind.APOTHEOSIS, blocks, inside, n * n * h, t);
+    }
+
+    /**
+     * A Witness Spire (Transcendent, core.rank.EmpyreanArray): a solid 3 by 3 column of frame blocks standing
+     * {@link EmpyreanArray#WITNESS_MIN} rows or more ({@link EmpyreanArray#WITNESS_MAX} counted), its keystone carved in the
+     * middle of one side of its lowest row. Its size is its height.
+     */
+    private static Shape witness(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.WITNESS, "witness_side");
+        Cell mid = key.step(face.opposite());
+        if (!t.frame(mid)) return Shape.broken(ModuleKind.WITNESS, "witness_core");
+        Side[] ax = axes(face);
+        Side across = ax[0].vertical() ? ax[1] : ax[0];
+        Set<Cell> blocks = new LinkedHashSet<>();
+        int h = 0;
+        for (; h < com.jams.relicforge.core.rank.EmpyreanArray.WITNESS_MAX; h++) {
+            Set<Cell> row = new LinkedHashSet<>();
+            boolean whole = true;
+            for (int u = -1; u <= 1 && whole; u++) {
+                for (int v = -1; v <= 1; v++) {
+                    Cell c = mid.step(Side.UP, h).step(face, u).step(across, v);
+                    if (!t.frame(c)) {
+                        whole = false;
+                        break;
+                    }
+                    row.add(c);
+                }
+            }
+            if (!whole) break;
+            blocks.addAll(row);
+        }
+        if (h == 0) return Shape.broken(ModuleKind.WITNESS, "witness_core");
+        if (h < com.jams.relicforge.core.rank.EmpyreanArray.WITNESS_MIN) return Shape.broken(ModuleKind.WITNESS, "witness_short");
+        return made(ModuleKind.WITNESS, blocks, Set.of(), h, t);
     }
 
     /** A formed Apotheosis Engine's crucible's inside: x0, x1, z0, z1, its floor's y (the lowest open row), its top row's y. */

@@ -60,6 +60,7 @@ public final class FrameGlyphs {
             case CHOIR -> 0xE8D9FF;
             case BREACH -> 0xB0413E;
             case APOTHEOSIS -> 0xF2D27A;
+            case WITNESS -> 0xFFF1C4;
         };
     }
 

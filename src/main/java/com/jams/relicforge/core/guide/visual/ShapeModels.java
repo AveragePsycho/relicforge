@@ -43,7 +43,8 @@ public final class ShapeModels extends Anim {
             GRAND_TENTH = List.of(ModuleKind.DEMESNE),
             GRAND_ELEVENTH = List.of(ModuleKind.CHOIR),
             GRAND_TWELFTH = List.of(ModuleKind.BREACH),
-            GRAND_THIRTEENTH = List.of(ModuleKind.APOTHEOSIS);
+            GRAND_THIRTEENTH = List.of(ModuleKind.APOTHEOSIS),
+            GRAND_FOURTEENTH = List.of(ModuleKind.WITNESS);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -183,7 +184,16 @@ public final class ShapeModels extends Anim {
                     {"sssss", "s...s", "s...s", "s...s", "sssss"}, {"sssss", "s...s", "s...s", "s...s", "sssss"},
                     {"#####", "#...#", "#...#", "#...#", "##K##"}});
             case APOTHEOSIS -> new Layout(kind, Side.SOUTH, 2, crucibleLayers());
+            case WITNESS -> new Layout(kind, Side.SOUTH, 2, witnessLayers());
         };
+    }
+
+    /** A Witness Spire: a solid 3 by 3 frame column 40 rows tall, keystone in the middle of its lowest row's south side. */
+    private static String[][] witnessLayers() {
+        int h = com.jams.relicforge.core.rank.EmpyreanArray.WITNESS_MIN;
+        String[][] layers = new String[h][];
+        for (int y = 0; y < h; y++) layers[y] = y == 0 ? new String[] {"###", "###", "#K#"} : new String[] {"###", "###", "###"};
+        return layers;
     }
 
     /** An Apotheosis Engine's crucible: a 9 by 9 frame floor and walls 20 rows tall round a 7 by 7 inside, keystone low on the south wall. */
