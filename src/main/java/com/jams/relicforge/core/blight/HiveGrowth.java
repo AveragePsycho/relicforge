@@ -120,4 +120,7 @@ public final class HiveGrowth {
     public static final int SEED_TRIES = 12;
     /** A seeded Hive's Heart is at least this many blocks under the surface (Jams's answer 2A: far out and deep). */
     public static final int SEED_DEPTH = 12;
+
+    /** How far from a chunk players have settled a Hive never takes root (rf544), in blocks: clear of its inner Works. */
+    public static final int SETTLED_CLEAR = 64;
 }

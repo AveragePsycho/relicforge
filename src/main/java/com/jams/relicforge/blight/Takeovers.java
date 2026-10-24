@@ -69,12 +69,15 @@ public final class Takeovers {
         int villagers;
         /** Held through the night by its defenders (rf231): the Hive leaves it be. */
         boolean spared;
-        /** A tree's blocks as they were before it was taken (rf501), by packed position: they grow back when its Hive dies. */
+        /**
+         * Its blocks as they were before it was taken, by packed position: they go back when its Hive dies (trees since
+         * rf501, villages and mineshafts since rf544).
+         */
         final java.util.LinkedHashMap<Long, CompoundTag> was = new java.util.LinkedHashMap<>();
 
-        /** Remembers what was at {@code pos} before the Hive first changed it (trees only). */
+        /** Remembers what was at {@code pos} before the Hive first changed it. */
         void remember(BlockPos pos, BlockState s) {
-            if (kind == Takeover.Kind.TREE) was.putIfAbsent(pos.asLong(), net.minecraft.nbt.NbtUtils.writeBlockState(s));
+            was.putIfAbsent(pos.asLong(), net.minecraft.nbt.NbtUtils.writeBlockState(s));
         }
 
         Place(Takeover.Kind kind, long id) {
@@ -108,14 +111,20 @@ public final class Takeovers {
             t.putLongArray("Chimneys", chimneys.stream().mapToLong(Long::longValue).toArray());
             t.putInt("Villagers", villagers);
             t.putBoolean("Spared", spared);
-            ListTag ws = new ListTag();
+            // A village's worth of blocks: a palette of states, and per block its place and its state's index (rf544).
+            java.util.Map<CompoundTag, Integer> palette = new java.util.LinkedHashMap<>();
+            long[] at = new long[was.size()];
+            int[] of = new int[was.size()];
+            int i = 0;
             for (var e : was.entrySet()) {
-                CompoundTag c = new CompoundTag();
-                c.putLong("Pos", e.getKey());
-                c.put("State", e.getValue());
-                ws.add(c);
+                at[i] = e.getKey();
+                of[i++] = palette.computeIfAbsent(e.getValue(), k -> palette.size());
             }
-            t.put("Was", ws);
+            ListTag ps = new ListTag();
+            ps.addAll(palette.keySet());
+            t.put("WasPalette", ps);
+            t.putLongArray("WasAt", at);
+            t.putIntArray("WasOf", of);
             return t;
         }
 
@@ -144,6 +153,10 @@ public final class Takeovers {
             p.villagers = t.getInt("Villagers");
             p.spared = t.getBoolean("Spared");
             for (Tag e : t.getList("Was", Tag.TAG_COMPOUND)) p.was.put(((CompoundTag) e).getLong("Pos"), ((CompoundTag) e).getCompound("State"));
+            ListTag ps = t.getList("WasPalette", Tag.TAG_COMPOUND);
+            long[] at = t.getLongArray("WasAt");
+            int[] of = t.getIntArray("WasOf");
+            for (int i = 0; i < Math.min(at.length, of.length); i++) if (of[i] < ps.size()) p.was.put(at[i], ps.getCompound(of[i]));
             return p;
         }
 
@@ -288,9 +301,10 @@ public final class Takeovers {
 
     // --- what it leaves alone (rf304) ----------------------------------------------------------------------------
 
-    /** Whether players have built anything in a box's columns ({@link com.jams.relicforge.realm.PlacedBlocks}). */
+    /** Whether players have built anything in a box's columns, or settled a chunk it reaches ({@link com.jams.relicforge.realm.PlacedBlocks}). */
     static boolean built(ServerLevel level, int[] b) {
-        return com.jams.relicforge.realm.PlacedBlocks.get(level).anyIn(b[0], b[2], b[3], b[5]);
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
+        return placed.settledIn(b[0], b[2], b[3], b[5]) || placed.anyIn(b[0], b[2], b[3], b[5]);
     }
 
     /** A villager someone cares for: traded with, named, or on a lead. The Hive leaves them be. */
@@ -362,7 +376,7 @@ public final class Takeovers {
     private static boolean transmuteAt(ServerLevel level, Hives.Hive h, Place p, BlockPos pos) {
         BlockState s = level.getBlockState(pos);
         if (s.isAir() || HiveWorks.works(s)) return false;
-        if (com.jams.relicforge.realm.PlacedBlocks.get(level).placed(pos)) return false;
+        if (com.jams.relicforge.realm.PlacedBlocks.get(level).spared(pos)) return false;
         Takeover.Source src = classify(level, pos, s);
         // What the echoes will need.
         if (s.getBlock() instanceof DoorBlock && s.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) p.doors.add(pos.asLong());
@@ -455,7 +469,7 @@ public final class Takeovers {
         }
         if (changed > 0) level.playSound(null, new BlockPos(b[0], b[1], b[2]), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.6f, 0.8f);
         if (p.cursor >= cells.size()) {
-            if (b[6] == HOUSE) clearRoof(level, b, cells);
+            if (b[6] == HOUSE) clearRoof(level, p, b, cells);
             p.box++;
             p.cursor = 0;
             CELLS.remove(cellsKey(p, b));
@@ -535,7 +549,7 @@ public final class Takeovers {
     }
 
     /** What's left of the old roof above the new one, and its overhang: cleared. */
-    private static void clearRoof(ServerLevel level, int[] b, List<Takeover.Cell> cells) {
+    private static void clearRoof(ServerLevel level, Place p, int[] b, List<Takeover.Cell> cells) {
         int roof = Integer.MIN_VALUE, x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
         for (Takeover.Cell c : cells) {
             if (c.part() == Part.ROTOR) roof = c.y();
@@ -551,8 +565,10 @@ public final class Takeovers {
             BlockState s = level.getBlockState(q);
             if (s.is(ModBlocks.BLIGHT_CHITIN_STAIRS.get()) || s.is(ModBlocks.BLIGHT_CHITIN_SLAB.get())
                     || ((!inside && q.getY() > roof - 3 || inside && q.getY() > roof)
-                        && (s.is(ModBlocks.BLIGHT_PLATING.get()) || s.is(ModBlocks.BLIGHT_PILLAR.get()))))
+                        && (s.is(ModBlocks.BLIGHT_PLATING.get()) || s.is(ModBlocks.BLIGHT_PILLAR.get())))) {
+                p.remember(q, s);
                 level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
         }
     }
 
@@ -603,33 +619,119 @@ public final class Takeovers {
         }
         BlockState to = c.part() == Part.AIR ? Blocks.AIR.defaultBlockState() : HiveWorks.block(c.part(), h.aspect.ordinal());
         if (s == to) return false;
-        if (com.jams.relicforge.realm.PlacedBlocks.get(level).placed(pos) || !allowed(level, pos, s)) return false;
+        if (com.jams.relicforge.realm.PlacedBlocks.get(level).spared(pos) || !allowed(level, pos, s)) return false;
         p.remember(pos, s);
         level.setBlock(pos, to, 3);
         if (level.getRandom().nextInt(2) == 0) level.sendParticles(HiveWorks.dust(h), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
         return true;
     }
 
-    // --- when its Hive dies (rf501) ------------------------------------------------------------------------------
+    // --- when its Hive dies (rf501, rf544) -----------------------------------------------------------------------
 
     /**
-     * The Hive is dead: the trees it took grow back as they were. A tree taken before rf501 has no record of itself,
-     * so its Works blocks just come down; a village stays as it was taken. Nothing in {@code others} (a living Hive's
-     * Works) is touched.
+     * The Hive is dead: every place it took goes back as it was (trees since rf501; villages and mineshafts too since
+     * rf544, and their remembered blocks are restored). What it changed before it kept a record (a place taken before
+     * then) is turned back into the nearest plain block ({@link #standIn}) or cleared. Nothing in {@code others} (a
+     * living Hive's Works) is touched. Its villagers aren't given back.
      */
     static void collapse(ServerLevel level, Hives hs, Hives.Hive h, it.unimi.dsi.fastutil.longs.LongSet others) {
         for (Place p : h.places) {
-            if (p.kind != Takeover.Kind.TREE || p.phase == Takeover.Phase.FOUND) continue;
-            if (!p.was.isEmpty()) {
-                for (var e : p.was.entrySet()) if (!others.contains((long) e.getKey())) hs.restore(e.getKey(), e.getValue());
-                continue;
-            }
+            if (p.phase == Takeover.Phase.FOUND) continue;
+            for (var e : p.was.entrySet()) if (!others.contains((long) e.getKey())) hs.restore(e.getKey(), e.getValue());
             for (int[] b : p.boxes) {
-                for (BlockPos q : BlockPos.betweenClosed(b[0], b[1], b[2], b[3], b[4] + 1, b[5])) {
-                    if (!others.contains(q.asLong())) hs.recede(q);
+                // A box's top and the space round it: a lens set on a tree's crown, a roof's overhang.
+                for (BlockPos q : BlockPos.betweenClosed(b[0] - 1, b[1], b[2] - 1, b[3] + 1, b[4] + 2, b[5] + 1)) {
+                    long k = q.asLong();
+                    if (p.was.containsKey(k) || others.contains(k)) continue;
+                    if (level.isLoaded(q) && !taken(level.getBlockState(q))) continue;
+                    hs.revert(q);
                 }
             }
         }
+    }
+
+    /** Whether a block is one a takeover or a Hive leaves: its Works' blocks, the chitin stairs, slabs and walls, veins, resin. */
+    static boolean taken(BlockState s) {
+        return HiveWorks.works(s) || Hives.leftover(s) || s.is(ModBlocks.BLIGHT_CHITIN_STAIRS.get()) || s.is(ModBlocks.BLIGHT_CHITIN_SLAB.get())
+                || s.is(ModBlocks.BLIGHT_CHITIN_WALL.get());
+    }
+
+    /**
+     * The plain block a taken one goes back to when nothing remembers what it was (rf544): the reverse of
+     * {@link Takeover#into}, in the wood and stone of the land round it (spruce in the cold and the taiga, acacia on the
+     * savanna, sandstone in the desert, oak and cobblestone elsewhere). What has no plain twin (rotors, grilles, glyphs,
+     * trusses, veins, resin, defences) is cleared.
+     */
+    static BlockState standIn(ServerLevel level, BlockPos pos, BlockState s) {
+        var biome = level.getBiome(pos);
+        boolean desert = biome.is(net.minecraft.world.level.biome.Biomes.DESERT);
+        boolean cold = biome.is(net.minecraftforge.common.Tags.Biomes.IS_SNOWY)
+                || biome.is(net.minecraft.tags.BiomeTags.IS_TAIGA);
+        boolean savanna = biome.is(net.minecraft.tags.BiomeTags.IS_SAVANNA);
+        Block log = cold ? Blocks.SPRUCE_LOG : savanna ? Blocks.ACACIA_LOG : Blocks.OAK_LOG;
+        Block planks = cold ? Blocks.SPRUCE_PLANKS : savanna ? Blocks.ACACIA_PLANKS : Blocks.OAK_PLANKS;
+        Block fence = cold ? Blocks.SPRUCE_FENCE : savanna ? Blocks.ACACIA_FENCE : Blocks.OAK_FENCE;
+        BlockState out;
+        if (s.is(ModBlocks.BLIGHT_PILLAR.get())) out = log.defaultBlockState().trySetValue(BlockStateProperties.AXIS,
+                s.hasProperty(BlockStateProperties.AXIS) ? s.getValue(BlockStateProperties.AXIS) : Direction.Axis.Y);
+        else if (s.is(ModBlocks.BLIGHT_PLATING.get())) out = planks.defaultBlockState();
+        else if (s.is(ModBlocks.BLIGHT_CHITIN.get())) out = (desert ? Blocks.SMOOTH_SANDSTONE : Blocks.COBBLESTONE).defaultBlockState();
+        else if (s.is(ModBlocks.BLIGHT_CHITIN_STAIRS.get())) out = (desert ? Blocks.SANDSTONE_STAIRS : Blocks.COBBLESTONE_STAIRS).withPropertiesOf(s);
+        else if (s.is(ModBlocks.BLIGHT_CHITIN_SLAB.get())) out = (desert ? Blocks.SANDSTONE_SLAB : Blocks.COBBLESTONE_SLAB).withPropertiesOf(s);
+        else if (s.is(ModBlocks.BLIGHT_CHITIN_WALL.get())) out = (desert ? Blocks.SANDSTONE_WALL : Blocks.COBBLESTONE_WALL).defaultBlockState();
+        else if (s.is(ModBlocks.BLIGHT_STRUT.get())) out = fence.defaultBlockState();
+        else if (s.is(ModBlocks.BLIGHT_MEMBRANE.get())) out = Blocks.GLASS_PANE.defaultBlockState();
+        else if (s.is(ModBlocks.BLIGHT_COMB.get())) out = Blocks.HAY_BLOCK.defaultBlockState();
+        else if (s.is(ModBlocks.BLIGHT_LENS.get())) out = Blocks.LANTERN.defaultBlockState()
+                .setValue(LanternBlock.HANGING, !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP));
+        else if (s.is(ModBlocks.BLIGHT_PIPE.get())) out = Blocks.DIRT_PATH.defaultBlockState();
+        else out = Blocks.AIR.defaultBlockState();
+        return out.isAir() ? out : Block.updateFromNeighbourShapes(out, level, pos);
+    }
+
+    /**
+     * /relicforge blight cleanup (rf544): what Hives that died before they cleaned up after themselves left round
+     * {@code at}, within {@code r} blocks: their Works' blocks, veins, resin and taken places, turned back into plain
+     * blocks ({@link #standIn}) or cleared. Leaves alone every block a player set, anything near a living Hive (its
+     * Works, its takeovers, its Convergence), Hold floors, Hearts and Seals. Loaded chunks only. Returns the blocks changed.
+     */
+    public static int cleanup(ServerLevel level, BlockPos at, int r) {
+        if (level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)
+                || level.dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)) return 0;
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
+        List<Hives.Hive> alive = new ArrayList<>(Hives.of(level).all());
+        int changed = 0;
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int cx = (at.getX() - r) >> 4; cx <= (at.getX() + r) >> 4; cx++) {
+            for (int cz = (at.getZ() - r) >> 4; cz <= (at.getZ() + r) >> 4; cz++) {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                var sections = chunk.getSections();
+                for (int si = 0; si < sections.length; si++) {
+                    var section = sections[si];
+                    if (section.hasOnlyAir() || !section.getStates().maybeHas(Takeovers::taken)) continue;
+                    int y0 = level.getSectionYFromSectionIndex(si) << 4;
+                    for (int i = 0; i < 4096; i++) {
+                        int lx = i & 15, lz = (i >> 4) & 15, ly = i >> 8;
+                        BlockState b = section.getBlockState(lx, ly, lz);
+                        if (!taken(b) || b.is(ModBlocks.BLIGHT_HEART.get()) || b.is(ModBlocks.BLIGHT_SEAL.get())) continue;
+                        q.set((cx << 4) + lx, y0 + ly, (cz << 4) + lz);
+                        if (Math.abs(q.getX() - at.getX()) > r || Math.abs(q.getZ() - at.getZ()) > r || placed.placed(q)) continue;
+                        boolean near = false;
+                        for (Hives.Hive h : alive) {
+                            double dx = h.heart.getX() - q.getX(), dz = h.heart.getZ() - q.getZ(), keep = h.radius() + HivePlan.MAST_REACH + 32;
+                            if (dx * dx + dz * dz <= keep * keep) near = true;
+                        }
+                        if (near || Holds.within(level, q)) continue;
+                        BlockState to = standIn(level, q, b);
+                        if (to == b) continue;
+                        level.setBlock(q, to, 2 | 16);
+                        changed++;
+                    }
+                }
+            }
+        }
+        return changed;
     }
 
     // --- echoes (the Works design section 6) --------------------------------------------------------------------

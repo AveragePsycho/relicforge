@@ -303,6 +303,8 @@ public final class Hives extends SavedData {
     /** The ground dead Hives dug, healing over (rf539), lowest first. */
     record Regrade(BlockPos pos, BlockState state) {}
     private final Deque<Regrade> regrading = new ArrayDeque<>();
+    /** Blocks of places dead Hives took with no record of what they were, going back to plain blocks (rf544). */
+    private final Deque<BlockPos> reverting = new ArrayDeque<>();
     /** Whether the world is ready for the Blight (kept on the overworld's list). */
     private boolean unlocked;
 
@@ -938,6 +940,7 @@ public final class Hives extends SavedData {
     /** Grows a vein on from the end of a strand: into open air beside it that holds a vein, leaning out from the Heart. */
     private static BlockPos crawl(ServerLevel level, Hive h, RandomSource rng, double front) {
         var vein = ModBlocks.BLIGHT_VEIN.get();
+        var settled = com.jams.relicforge.realm.PlacedBlocks.get(level);
         int n = h.veins.size();
         for (int tries = 0; tries < 4; tries++) {
             // Mostly a tip (one of the newest), sometimes anywhere along the strands, so they branch.
@@ -964,7 +967,7 @@ public final class Hives extends SavedData {
                     double dx = p.getX() - h.heart.getX() - 0.5, dz = p.getZ() - h.heart.getZ() - 0.5;
                     double out = Math.sqrt(dx * dx + dz * dz);
                     if (out > front || Math.abs(p.getY() - h.heart.getY()) > HiveGrowth.HEIGHT || !level.isLoaded(p)) continue;
-                    if (!level.getBlockState(p).isAir() || !level.getFluidState(p).isEmpty()) continue;
+                    if (!level.getBlockState(p).isAir() || !level.getFluidState(p).isEmpty() || settled.settled(p)) continue;
                     BlockState g = vein.grown(level, p, h.aspect.ordinal());
                     if (g == null) continue;
                     if (b == a) {
@@ -993,6 +996,8 @@ public final class Hives extends SavedData {
         double a = rng.nextDouble() * Math.PI * 2, d = Math.sqrt(rng.nextDouble()) * front;
         int x = h.heart.getX() + (int) Math.round(Math.cos(a) * d), z = h.heart.getZ() + (int) Math.round(Math.sin(a) * d);
         int y0 = h.heart.getY() + rng.nextInt(17) - 8;
+        // rf544: no veins in a chunk players have settled.
+        if (com.jams.relicforge.realm.PlacedBlocks.get(level).settled(new BlockPos(x, y0, z))) return null;
         for (int k = 0; k < 16; k++) {
             BlockPos p = new BlockPos(x, y0 - k, z);
             if (!level.isLoaded(p)) return null;
@@ -1029,7 +1034,7 @@ public final class Hives extends SavedData {
      * A block a player set is never taken.
      */
     private void undo(ServerLevel level) {
-        if (receding.isEmpty() && refilling.isEmpty() && restoring.isEmpty() && regrading.isEmpty()) return;
+        if (receding.isEmpty() && refilling.isEmpty() && restoring.isEmpty() && regrading.isEmpty() && reverting.isEmpty()) return;
         var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
         int budget = BlightLoad.scaled(UNDO_PER_TICK);
         var blocks = level.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
@@ -1041,7 +1046,7 @@ public final class Hives extends SavedData {
             }
             budget--;
             BlockState b = level.getBlockState(r.pos());
-            if (!placed.placed(r.pos()) && (b.isAir() || HiveWorks.works(b) || leftover(b))) {
+            if (!placed.placed(r.pos()) && (b.isAir() || Takeovers.taken(b))) {
                 BlockState was = net.minecraft.nbt.NbtUtils.readBlockState(blocks, r.state());
                 if (was != b) level.setBlock(r.pos(), was, 2 | 16);
             }
@@ -1058,6 +1063,20 @@ public final class Hives extends SavedData {
             if (placed.placed(p)) continue;
             BlockState b = level.getBlockState(p);
             if (HiveWorks.works(b) || leftover(b)) level.removeBlock(p, false);
+        }
+        // Taken places nothing remembers go back to plain blocks (rf544), after the Works round them are down.
+        for (int i = 0, n = took > 0 ? 0 : Math.min(reverting.size(), UNDO_LOOKS); i < n && budget > 0; i++) {
+            BlockPos p = reverting.pollFirst();
+            if (!level.isLoaded(p)) {
+                reverting.addLast(p);
+                continue;
+            }
+            budget--;
+            if (placed.placed(p)) continue;
+            BlockState b = level.getBlockState(p);
+            if (!Takeovers.taken(b) || guardedLeftover(b)) continue;
+            BlockState to = Takeovers.standIn(level, p, b);
+            if (to != b) level.setBlock(p, to, 2 | 16);
         }
         // Then the ground they dug heals over (rf539), lowest first, once their Works are down: only into air, plants
         // or water, never a block a player set.
@@ -1175,6 +1194,8 @@ public final class Hives extends SavedData {
         if (!level.isLoaded(new BlockPos(x, nearY, z))) return null;
         // rf408: never under an Aegis Ward's Seal.
         if (com.jams.relicforge.rune.Wards.sealedQuietly(level, new BlockPos(x, nearY, z))) return null;
+        // rf544: nor near a chunk players have settled.
+        if (com.jams.relicforge.realm.PlacedBlocks.get(level).settledNear(x, z, HiveGrowth.SETTLED_CLEAR)) return null;
         if (level.dimension() == Level.OVERWORLD
                 && level.getSharedSpawnPos().distSqr(new BlockPos(x, level.getSharedSpawnPos().getY(), z)) < (double) HiveGrowth.SPAWN_CLEAR * HiveGrowth.SPAWN_CLEAR) return null;
         int near = 0;
@@ -1241,6 +1262,7 @@ public final class Hives extends SavedData {
         tag.put("Hives", list);
         tag.putLongArray("Receding", receding.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putLongArray("Refilling", refilling.stream().mapToLong(BlockPos::asLong).toArray());
+        tag.putLongArray("Reverting", reverting.stream().mapToLong(BlockPos::asLong).toArray());
         ListTag rs = new ListTag();
         for (Restore r : restoring) {
             CompoundTag e = new CompoundTag();
@@ -1274,6 +1296,7 @@ public final class Hives extends SavedData {
         for (Tag t : tag.getList("Hives", Tag.TAG_COMPOUND)) hs.hives.add(Hive.load((CompoundTag) t));
         for (long p : tag.getLongArray("Receding")) hs.receding.add(BlockPos.of(p));
         for (long p : tag.getLongArray("Refilling")) hs.refilling.add(BlockPos.of(p));
+        for (long p : tag.getLongArray("Reverting")) hs.reverting.add(BlockPos.of(p));
         for (Tag e : tag.getList("Restoring", Tag.TAG_COMPOUND))
             hs.restoring.add(new Restore(BlockPos.of(((CompoundTag) e).getLong("Pos")), ((CompoundTag) e).getCompound("State")));
         CompoundTag rg = tag.getCompound("Regrading");
@@ -1294,6 +1317,17 @@ public final class Hives extends SavedData {
     void regrade(Regrade r) {
         regrading.add(r);
         setDirty();
+    }
+
+    /** Queues a block of a place a dead Hive took, with no record of it, to go back to a plain block (rf544). */
+    void revert(BlockPos p) {
+        reverting.add(p.immutable());
+        setDirty();
+    }
+
+    /** A Heart, Seal or other block of the Blight's that only its own end takes away: never reverted. */
+    private static boolean guardedLeftover(BlockState b) {
+        return b.is(ModBlocks.BLIGHT_HEART.get()) || b.is(ModBlocks.BLIGHT_SEAL.get());
     }
 
     /** Queues a block to come down (a dead Hive's, or what a regrown Work no longer has). */

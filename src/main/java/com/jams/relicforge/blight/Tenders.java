@@ -705,7 +705,7 @@ public final class Tenders {
         t.act(0.5f + 0.5f * (float) Math.sin(t.worked * 0.6));
         if (t.worked % 3 == 0) thread(level, t, task.pos, h.aspect.colour);
         BlockState s = level.getBlockState(task.pos);
-        if (HiveWorks.guarded(level, task.pos, s)) {
+        if (HiveWorks.guarded(level, task.pos, s) || com.jams.relicforge.realm.PlacedBlocks.get(level).spared(task.pos)) {
             done(t);
             return;
         }
@@ -721,7 +721,7 @@ public final class Tenders {
     }
 
     private static void sealing(ServerLevel level, Hives.Hive h, BlightTender t, Task task) {
-        if (!level.getBlockState(task.pos).isAir()) {
+        if (!level.getBlockState(task.pos).isAir() || com.jams.relicforge.realm.PlacedBlocks.get(level).settled(task.pos)) {
             done(t);
             return;
         }

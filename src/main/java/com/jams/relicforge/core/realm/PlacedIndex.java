@@ -81,6 +81,23 @@ public final class PlacedIndex {
         return false;
     }
 
+    /** How many marks a held chunk has now (0 if it has none or isn't held). */
+    public int count(long key) {
+        Marks s = byChunk.get(key);
+        return s == null ? 0 : s.size;
+    }
+
+    /**
+     * How many of a chunk's blocks must be players' at once for it to count as settled (a home, a farm, a base),
+     * not a torch on a cave wall or a block pillared up and left.
+     */
+    public static final int SETTLED_AT = 8;
+
+    /** Whether a held chunk has enough marks to be settled ({@link #SETTLED_AT}). */
+    public boolean settles(long key) {
+        return count(key) >= SETTLED_AT;
+    }
+
     /** Marks held right now (chunks that are away aren't counted). */
     public int size() {
         int n = 0;

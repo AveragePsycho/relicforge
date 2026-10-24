@@ -155,6 +155,10 @@ public final class RelicCommand {
                                 .then(Commands.argument("strain", IntegerArgumentType.integer(0, 100000))
                                         .executes(c -> blightHive(c, IntegerArgumentType.getInteger(c, "strain")))))
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
+                        .then(Commands.literal("cleanup").executes(c -> blightCleanup(c, 64))
+                                .then(Commands.argument("radius", IntegerArgumentType.integer(1, 192))
+                                        .executes(c -> blightCleanup(c, IntegerArgumentType.getInteger(c, "radius")))))
+                        .then(Commands.literal("settled").executes(RelicCommand::blightSettled))
                         .then(Commands.literal("works").executes(c -> blightWorks(c, false))
                                 .then(Commands.literal("all").executes(c -> blightWorks(c, true))))
                         .then(Commands.literal("takeover").executes(c -> {
@@ -896,6 +900,24 @@ public final class RelicCommand {
                     + "; Tenders: " + com.jams.relicforge.blight.Tenders.report(player.serverLevel(), h)), false);
         }
         return hives.size();
+    }
+
+    /** Clears what dead Hives left round you (rf544): Works blocks, veins, resin, taken villages back to plain blocks. */
+    private static int blightCleanup(CommandContext<CommandSourceStack> c, int radius) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        int n = com.jams.relicforge.blight.Takeovers.cleanup(player.serverLevel(), player.blockPosition(), radius);
+        c.getSource().sendSuccess(() -> Component.literal("Cleaned up " + n + " Blight blocks within " + radius), true);
+        return n;
+    }
+
+    /** Whether the chunk you stand in is settled (rf544: no Blight there), and how many are. */
+    private static int blightSettled(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(player.serverLevel());
+        boolean here = placed.settled(player.blockPosition());
+        c.getSource().sendSuccess(() -> Component.literal("This chunk is " + (here ? "settled" : "not settled") + "; "
+                + placed.settledChunks() + " settled chunks in this dimension"), false);
+        return here ? 1 : 0;
     }
 
     /** Builds the nearest Hive's Works now, as far as it may have them (rf208); "all" feeds it enough for every Work first (rf216). */

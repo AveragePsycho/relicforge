@@ -45,6 +45,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * "built" (see {@link PlacedIndex}). Pistons carry marks along; a mark whose block has gone (a quarry, another
  * mod) is dropped when its chunk saves. Worlds saved before keep their old file until each chunk has loaded
  * once and taken its marks.
+ * <p>
+ * rf544: a chunk where players have set {@link PlacedIndex#SETTLED_AT} blocks or more is settled, for good: the
+ * Blight never roots near it, nor grows, takes over or builds in it ({@link #spared}). It is kept in the dimension's
+ * file, so it holds even when the build has been taken down again. A chunk built up inside a living Hive's territory
+ * (a siege tower, a bridge to its Heart) doesn't settle: its blocks are still spared one by one.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class PlacedBlocks extends SavedData {
@@ -60,6 +65,8 @@ public final class PlacedBlocks extends SavedData {
     private PlacedIndex legacy;
     /** The dimension these are of (so a change can flag its chunk for saving). */
     private ServerLevel level;
+    /** Settled chunks by key (rf544): kept for good. */
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet settled = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
 
     public static PlacedBlocks get(ServerLevel level) {
         PlacedBlocks d = level.getDataStorage().computeIfAbsent(PlacedBlocks::load, PlacedBlocks::new, NAME);
@@ -79,7 +86,48 @@ public final class PlacedBlocks extends SavedData {
 
     public void mark(BlockPos pos) {
         int before = index.builtChunks();
-        if (index.add(pos.getX(), pos.getY(), pos.getZ())) changed(pos, before);
+        if (!index.add(pos.getX(), pos.getY(), pos.getZ())) return;
+        changed(pos, before);
+        long k = PlacedIndex.chunkOf(pos.getX(), pos.getZ());
+        if (index.settles(k)) settle(k, pos);
+    }
+
+    // --- settled chunks (rf544) ------------------------------------------------------------------
+
+    /** Whether the chunk {@code pos} is in is settled. */
+    public boolean settled(BlockPos pos) {
+        return settled.contains(PlacedIndex.chunkOf(pos.getX(), pos.getZ()));
+    }
+
+    /** Whether any chunk within {@code r} blocks (as a square) of column ({@code x}, {@code z}) is settled. */
+    public boolean settledNear(int x, int z, int r) {
+        return settledIn(x - r, z - r, x + r, z + r);
+    }
+
+    /** Whether any chunk the columns x0..x1, z0..z1 (inclusive) reach is settled. */
+    public boolean settledIn(int x0, int z0, int x1, int z1) {
+        if (settled.isEmpty()) return false;
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++)
+            for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) if (settled.contains(PlacedIndex.chunkKey(cx, cz))) return true;
+        return false;
+    }
+
+    /** Whether the Blight must leave the block at {@code pos} be: a player set it, or its chunk is settled. */
+    public boolean spared(BlockPos pos) {
+        return settled(pos) || placed(pos);
+    }
+
+    /** How many chunks of this dimension are settled. */
+    public int settledChunks() {
+        return settled.size();
+    }
+
+    /** The chunk has enough of players' blocks to settle: it does, unless it's being built up inside a Hive's territory. */
+    private void settle(long key, BlockPos at) {
+        if (settled.contains(key) || level == null) return;
+        if (level.getServer().isSameThread() && com.jams.relicforge.blight.Hives.of(level).at(at.getX() + 0.5, at.getY(), at.getZ() + 0.5) != null) return;
+        settled.add(key);
+        setDirty();
     }
 
     public void unmark(BlockPos pos) {
@@ -179,10 +227,13 @@ public final class PlacedBlocks extends SavedData {
         if (data == null) return;
         long k = key(chunk.getPos());
         data.index.arrived(k);
+        // A chunk built up before rf544 (or whose marks came from its own save) settles as it loads.
+        if (data.index.settles(k)) data.settle(k, chunk.getPos().getMiddleBlockPosition(level.getSeaLevel()));
         if (data.legacy == null) return;
         long[] old = data.legacy.take(k);
         if (old == null) return;
         data.index.loadChunk(k, old);
+        if (data.index.settles(k)) data.settle(k, chunk.getPos().getMiddleBlockPosition(level.getSeaLevel()));
         chunk.setUnsaved(true);
         if (data.legacy.isEmpty()) data.legacy = null;
         data.setDirty();
@@ -226,6 +277,7 @@ public final class PlacedBlocks extends SavedData {
     public CompoundTag save(CompoundTag tag) {
         tag.putInt("Version", 2);
         tag.putLongArray("Built", index.built());
+        tag.putLongArray("Settled", settled.toLongArray());
         if (legacy != null) {
             ListTag chunks = new ListTag();
             for (long[] packed : legacy.export().values()) chunks.add(new LongArrayTag(packed));
@@ -237,6 +289,7 @@ public final class PlacedBlocks extends SavedData {
     public static PlacedBlocks load(CompoundTag tag) {
         PlacedBlocks d = new PlacedBlocks();
         d.index.away(tag.getLongArray("Built"));
+        for (long k : tag.getLongArray("Settled")) d.settled.add(k);
         ListTag chunks = tag.getList("Chunks", Tag.TAG_LONG_ARRAY);
         if (!chunks.isEmpty()) {
             d.legacy = new PlacedIndex();

@@ -408,6 +408,7 @@ public final class HiveWorks {
         List<Cell> cells = cells(level, h, w);
         boolean hold = Holds.of(level.getServer()).of(h.id) != null;
         int aspect = h.aspect.ordinal();
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
         BlockPos last = null;
         for (int n = 0; n < look && budget[0] > 0; n++) {
             if (w.cursor >= cells.size()) {
@@ -429,6 +430,8 @@ public final class HiveWorks {
             w.cursor++;
             if (hold && w.kind == HivePlan.Kind.APEX && Holds.inShaft(h.heart, pos)) continue; // the way down to its Hold
             if (pos.equals(h.heart)) continue;
+            // rf544: never a block a player set, nor anything in a chunk players have settled (it builds round them).
+            if (placed.spared(pos)) continue;
             BlockState s = level.getBlockState(pos);
             // Once a Work has stood, its ground stays as it is and its Tenders mend its blocks (rf211).
             if (w.stood && !c.part.built) continue;

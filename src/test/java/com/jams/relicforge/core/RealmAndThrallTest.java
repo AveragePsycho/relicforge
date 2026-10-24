@@ -336,6 +336,21 @@ class RealmAndThrallTest {
     }
 
     @Test
+    void aChunkSettlesOnceEnoughOfItsBlocksArePlayers() {
+        var idx = new com.jams.relicforge.core.realm.PlacedIndex();
+        long here = com.jams.relicforge.core.realm.PlacedIndex.chunkOf(5, -3);
+        int at = com.jams.relicforge.core.realm.PlacedIndex.SETTLED_AT;
+        for (int i = 0; i < at - 1; i++) idx.add(i, 70, -3);
+        idx.add(40, 70, -3); // the next chunk over doesn't count
+        assertEquals(at - 1, idx.count(here));
+        assertFalse(idx.settles(here), "a few torches don't settle a chunk");
+        idx.add(0, 71, -3);
+        assertTrue(idx.settles(here));
+        idx.unloadChunk(here);
+        assertEquals(0, idx.count(here), "an unloaded chunk's count isn't known here");
+    }
+
+    @Test
     void placedMarksGoWithTheirChunkAndAnAwayChunkCountsAsBuilt() {
         var idx = new com.jams.relicforge.core.realm.PlacedIndex();
         long here = com.jams.relicforge.core.realm.PlacedIndex.chunkOf(5, -3);
