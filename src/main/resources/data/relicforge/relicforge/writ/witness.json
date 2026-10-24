@@ -1,0 +1,24 @@
+{
+  "crown": [
+    "hearing",
+    "sight",
+    "stocked",
+    "signal",
+    "far_ward"
+  ],
+  "folios": [
+    [
+      "sight",
+      "hearing",
+      "signal",
+      "lead",
+      "players",
+      "all"
+    ]
+  ],
+  "countersign": [
+    "el_psychic",
+    "rank_mythic",
+    "sight"
+  ]
+}

@@ -7,6 +7,7 @@ import com.jams.relicforge.core.rune.Hex;
 import com.jams.relicforge.core.rune.RuneBook;
 import com.jams.relicforge.core.rune.Stroke;
 import com.jams.relicforge.core.rune.works.FrameGlyphs;
+import com.jams.relicforge.core.rune.works.GrandWrits;
 import com.jams.relicforge.core.rune.works.ModuleKind;
 import com.jams.relicforge.core.rune.works.WritBook;
 import com.jams.relicforge.core.rune.works.WritExample;
@@ -21,14 +22,27 @@ import java.util.function.Supplier;
  * Writs (design automation/inscriptions/writs-design.md), as the Smith's Guide shows them: no labels, only the writ.
  * {@link #CUTTING}: a Tempered Crusher's writ cut line by line across a 5-wide wall of stone, then lit from the seal
  * out. {@link #MODULES}: every module's writ in turn, Crude, Tempered and Resonant side by side. {@link #MARKS}: the
- * writ's own marks, a frame's tier and the elements, each named under the mouse. Every writ drawn is one
- * {@link WritExample} makes, which WritTest reads back whole.
+ * writ's own marks, a frame's tier and the elements, each named under the mouse. {@link #GRAND}: each grand work's
+ * crown beside its other folios in turn, this world's lost words scratched out. Every writ drawn is one
+ * {@link WritExample} makes, which WritTest and GrandWritTest read back whole. {@link #leaf} draws a Writ Leaf.
  */
 public final class WritDemo extends Anim {
-    public static final int CUTTING = 0, MODULES = 1, MARKS = 2;
+    public static final int CUTTING = 0, MODULES = 1, MARKS = 2, GRAND = 3;
+    /** Where this world's lost words lie, per grand work: "writ.chamber" (the server says when a player joins). */
+    private static volatile java.util.Map<String, java.util.Set<String>> lost = java.util.Map.of();
     private static volatile Supplier<RuneBook> runes = RuneBook::new;
     private static volatile Supplier<WritBook> writs = () -> WritBook.EMPTY;
     private static final int LINE = 7, LIGHT = 3, HOLD = 70, PER_MODULE = 80;
+
+    /** Where this world's lost words lie, as rune.WritLeaves#places sends them. */
+    public static void lostPlaces(String places) {
+        java.util.Map<String, java.util.Set<String>> m = new java.util.HashMap<>();
+        for (String one : places == null ? new String[0] : places.split(";")) {
+            String[] p = one.split(":", 2);
+            if (p.length == 2) m.put(p[0], java.util.Set.of(p[1].split(",")));
+        }
+        lost = java.util.Map.copyOf(m);
+    }
 
     /** Where the shipped words come from (RelicContent in game, the shipped files in a preview). */
     public static void source(Supplier<RuneBook> r, Supplier<WritBook> w) {
@@ -50,6 +64,7 @@ public final class WritDemo extends Anim {
         switch (mode) {
             case CUTTING -> cutting(c, x, y, w, h, partial, rb, wb);
             case MODULES -> modules(c, x, y, w, h, partial, rb, wb);
+            case GRAND -> grand(c, x, y, w, h, partial, rb, wb);
             default -> marks(c, x, y, w, h, rb, wb);
         }
     }
@@ -117,6 +132,84 @@ public final class WritDemo extends Anim {
             double[] start = WritLattice.uv(s.points().get(0));
             Draw.disc(c, ox + start[0] * scale, oy + start[1] * scale, 1.5, Draw.TEXT);
             c.tip(cx, cy, cell, cell, "writ.relicforge.mark." + m.id());
+        }
+    }
+
+    private void grand(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        List<ModuleKind> kinds = new ArrayList<>();
+        for (ModuleKind k : ModuleKind.values()) if (k.grand() && wb.grand(k) != null) kinds.add(k);
+        if (kinds.isEmpty()) return;
+        int step = (int) (time(partial) / PER_MODULE);
+        ModuleKind kind = kinds.get((step / 2) % kinds.size());
+        int folios = GrandWrits.count(kind, wb) - 1, folio = 1 + (step % 2 == 0 ? 0 : (step / 2 / kinds.size()) % Math.max(1, folios));
+        Draw.centred(c, "rune.relicforge.name." + kind.id, x + w / 2, y + 2, Draw.TEXT);
+        int top = y + 13, blocks = 7;
+        int tile = Math.max(1, Math.min((h - 13 - 4) / blocks, (w - 12) / (2 * blocks)));
+        int span = tile * blocks, gap = Math.max(6, w - 2 * span) / 3;
+        int sx = x + (w - 2 * span - gap) / 2, sy = top + (h - 13 - span) / 2;
+        java.util.Set<String> gone = lost.getOrDefault(kind.id, java.util.Set.of());
+        List<String> cs = GrandWrits.countersign(kind, wb);
+        writ(c, kind, 0, cs, gone, sx, sy, blocks, tile, wb, rb);
+        writ(c, kind, folio, cs, gone, sx + span + gap, sy, blocks, tile, wb, rb);
+    }
+
+    /** Folio {@code which} of a grand work's writ, whole, on a wall; chambers in {@code gone} ("writ.chamber") scratched out. */
+    private static void writ(Canvas c, ModuleKind kind, int which, List<String> cs, java.util.Set<String> gone, int sx, int sy, int blocks,
+                             int tile, WritBook wb, RuneBook rb) {
+        wall(c, sx, sy, blocks, tile);
+        Writs.Spec full = GrandWrits.spec(kind, which, 2, false, cs, List.of(), wb, rb);
+        List<String> words = new ArrayList<>(full.words());
+        for (int k = 0; k < words.size(); k++) if (gone.contains(which + "." + k)) words.set(k, null);
+        Writs.Spec shown = new Writs.Spec(full.seal(), full.tier(), words, -1, false, full.beadWords(), full.bond());
+        int colour = FrameGlyphs.colour(kind);
+        for (Stroke s : WritExample.of(shown, wb, rb, 3)) line(c, s, sx, sy, blocks, tile, 1, colour, false);
+        int[] r = WritExample.radii(shown.tier());
+        double[] mids = {90, 30, 330, 270, 210, 150};
+        for (int k = 0; k < words.size(); k++) {
+            if (words.get(k) != null) continue;
+            double a = Math.toRadians(mids[k]), steps = (r[0] + r[1]) / 2.0;
+            double[] o = WritLattice.uv(new Hex(0, 0));
+            int half = blocks / 2;
+            double cx = sx + (o[0] + Math.cos(a) * steps * WritLattice.SPACING + half) * tile;
+            double cy = sy + (o[1] - Math.sin(a) * steps * WritLattice.SPACING + half) * tile;
+            scratch(c, cx, cy, tile * 0.32);
+        }
+    }
+
+    /** A word scratched out of the stone: a knot of hatching where it was. */
+    private static void scratch(Canvas c, double cx, double cy, double r) {
+        for (int i = -2; i <= 2; i++) {
+            double o = i * r / 2.5;
+            Draw.line(c, cx - r + o, cy - r, cx + r + o, cy + r, 0xFF2C2A28, 1);
+            Draw.line(c, cx + r + o, cy - r, cx - r + o, cy + r, 0xFF3A3632, 1);
+        }
+    }
+
+    /**
+     * A Writ Leaf: folio {@code which} of {@code kind}'s writ, bare (rings, spokes, seal, bond), with only the one lost
+     * {@code word} cut in chamber {@code chamber}, on old paper.
+     */
+    public static void leaf(Canvas c, int x, int y, int w, int h, String kindId, int which, int chamber, String word) {
+        RuneBook rb = runes.get();
+        WritBook wb = writs.get();
+        ModuleKind kind = ModuleKind.byId(kindId);
+        if (kind == null) return;
+        c.fill(x, y, x + w, y + h, 0xFFC9B58C);
+        c.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFFD8C69E);
+        Draw.centred(c, "rune.relicforge.name." + kind.id, x + w / 2, y + 5, 0xFF4A3A28);
+        Writs.Spec full = GrandWrits.spec(kind, which, 2, false, null, List.of(), wb, rb);
+        List<String> words = new ArrayList<>();
+        for (int k = 0; k < full.words().size(); k++) words.add(k == chamber ? word : null);
+        Writs.Spec shown = new Writs.Spec(full.seal(), full.tier(), words, -1, false, which == 0 ? List.of() : null, full.bond());
+        int blocks = 7, tile = Math.max(1, Math.min((h - 22) / blocks, (w - 8) / blocks));
+        int sx = x + (w - tile * blocks) / 2, sy = y + 16 + (h - 20 - tile * blocks) / 2;
+        int half = blocks / 2;
+        for (Stroke s : WritExample.of(shown, wb, rb, 3)) {
+            for (int k = 0; k + 1 < s.points().size(); k++) {
+                double[] a = WritLattice.uv(s.points().get(k)), b = WritLattice.uv(s.points().get(k + 1));
+                Draw.line(c, sx + (a[0] + half) * tile, sy + (a[1] + half) * tile, sx + (b[0] + half) * tile, sy + (b[1] + half) * tile,
+                        0xFF3A2A1A, 1);
+            }
         }
     }
 

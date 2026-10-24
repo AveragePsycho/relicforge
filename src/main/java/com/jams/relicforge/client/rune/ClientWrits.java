@@ -48,25 +48,41 @@ public final class ClientWrits {
     /** One writ: its keystone's chunk, the faces it lies on, and each block's piece of it as (u0, v0, u1, v1, mark). */
     record Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces) {}
 
-    /** Writs by their keystone (pos * 6 + face). */
-    private static final Map<Long, Shown> WRITS = new HashMap<>();
+    /** Writs by their keystone (pos * 6 + face): a module's one, or a grand work's crown and folios. */
+    private static final Map<Long, List<Shown>> WRITS = new HashMap<>();
     private static final double RANGE = 48;
     private static final RenderType BLOCKS = RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS);
     private static final RenderType FILL = RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE);
     private static final Random RANDOM = new Random();
-    private static final int DIM = 0x8A7448, CRACKED = 0x6E2A1E;
+    private static final int DIM = 0x8A7448, CRACKED = 0x6E2A1E, GUTTER = 0xFFB060;
 
     static long key(BlockPos pos, Direction dir) {
         return pos.asLong() * 6 + dir.ordinal();
     }
 
-    /** A keystone's writ arrived (empty: it has none); {@code fresh}, it changed in view, so new lines throw chips. */
+    /** A keystone's writs arrived ("~" between; empty: it has none); {@code fresh}, they changed in view, so new lines throw chips. */
     static void receive(ClientLevel level, long chunk, BlockPos keyPos, Direction keyFace, String encoded, boolean fresh) {
         long key = key(keyPos, keyFace);
-        Shown old = WRITS.remove(key);
+        List<Shown> old = WRITS.remove(key);
         if (encoded == null || encoded.isEmpty()) return;
+        List<Shown> now = new ArrayList<>();
+        for (String one : encoded.split("~")) {
+            Shown s = parse(chunk, one);
+            if (s == null) continue;
+            now.add(s);
+            if (!fresh) continue;
+            Shown was = null;
+            if (old != null) for (Shown o : old) if (o.anchor().equals(s.anchor()) && o.side() == s.side()) was = o;
+            int had = was == null ? 0 : was.pieces().values().stream().mapToInt(List::size).sum();
+            int has = s.pieces().values().stream().mapToInt(List::size).sum();
+            if (has > had) chips(level, s, 2);
+        }
+        if (!now.isEmpty()) WRITS.put(key, now);
+    }
+
+    private static Shown parse(long chunk, String encoded) {
         String[] p = encoded.split("#", 5);
-        if (p.length < 4) return;
+        if (p.length < 4) return null;
         BlockPos anchor;
         Direction side;
         int colour;
@@ -75,7 +91,7 @@ public final class ClientWrits {
             side = Direction.from3DDataValue(Integer.parseInt(p[1]));
             colour = Integer.parseInt(p[2]);
         } catch (NumberFormatException e) {
-            return;
+            return null;
         }
         String marks = p[3];
         List<Stroke> strokes = new ArrayList<>();
@@ -90,13 +106,7 @@ public final class ClientWrits {
             int mark = i < marks.length() ? marks.charAt(i) - '0' : Writs.DARK;
             cut(anchor, side, strokes.get(i), mark, pieces);
         }
-        Shown now = new Shown(chunk, anchor, side, colour, pieces);
-        WRITS.put(key, now);
-        if (fresh) {
-            int had = old == null ? 0 : old.pieces().values().stream().mapToInt(List::size).sum();
-            int has = pieces.values().stream().mapToInt(List::size).sum();
-            if (has > had) chips(level, now, 2);
-        }
+        return new Shown(chunk, anchor, side, colour, pieces);
     }
 
     /** {@code s} split at the seams between blocks, each piece in its block's own face coordinates. */
@@ -126,12 +136,12 @@ public final class ClientWrits {
 
     /** Whether a writ lies over {@code pos}'s face {@code dir} (a keystone under its own writ's seal shows the seal alone). */
     static boolean covers(BlockPos pos, Direction dir) {
-        for (Shown w : WRITS.values()) if (w.side() == dir && w.anchor().equals(pos)) return true;
+        for (List<Shown> ws : WRITS.values()) for (Shown w : ws) if (w.side() == dir && w.anchor().equals(pos)) return true;
         return false;
     }
 
     static void unload(long chunk) {
-        WRITS.values().removeIf(w -> w.chunk() == chunk);
+        WRITS.values().removeIf(ws -> !ws.isEmpty() && ws.get(0).chunk() == chunk);
     }
 
     static void clear() {
@@ -172,7 +182,7 @@ public final class ClientWrits {
         MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer blocks = buffers.getBuffer(BLOCKS);
         List<Object[]> lit = new ArrayList<>();
-        for (Shown w : WRITS.values()) {
+        for (List<Shown> ws : WRITS.values()) for (Shown w : ws) {
             if (w.anchor().distToCenterSqr(cam) > RANGE * RANGE) continue;
             for (Map.Entry<BlockPos, List<double[]>> e : w.pieces().entrySet()) {
                 BlockPos pos = e.getKey();
@@ -192,16 +202,20 @@ public final class ClientWrits {
         buffers.endBatch(BLOCKS);
         if (lit.isEmpty()) return;
         VertexConsumer fill = buffers.getBuffer(FILL);
+        // A guttering word (a grand work's waking rite) flickers like a candle about to go out.
+        long t = level.getGameTime();
+        boolean flame = ((t * 7 + (t >> 2) * 13) % 5) < 3;
         for (Object[] o : lit) {
             ClientInscriptions.Face f = (ClientInscriptions.Face) o[0];
             @SuppressWarnings("unchecked") List<double[]> segs = (List<double[]>) o[1];
             int colour = (int) o[2], light = (int) o[3];
             double dist = (double) o[4];
-            for (int mark : new int[] {Writs.LIT, Writs.DIM, Writs.CRACKED}) {
+            for (int mark : new int[] {Writs.LIT, Writs.DIM, Writs.CRACKED, Writs.GUTTER}) {
+                if (mark == Writs.GUTTER && !flame) continue;
                 List<double[]> these = new ArrayList<>();
                 for (double[] s : segs) if ((int) s[4] == mark) these.add(s);
                 if (these.isEmpty()) continue;
-                int c = mark == Writs.LIT ? colour : mark == Writs.DIM ? DIM : CRACKED;
+                int c = mark == Writs.LIT ? colour : mark == Writs.DIM ? DIM : mark == Writs.GUTTER ? GUTTER : CRACKED;
                 ClientInscriptions.Face filled = new ClientInscriptions.Face(f.pos(), f.dir(), List.of(), 1, c, false, 0, false, (byte) 0, 0);
                 ClientInscriptions.fillGrooves(fill, last, cam, filled, these, light,
                         ClientInscriptions.lift(dist) + 3 * ClientInscriptions.step(dist), ClientInscriptions.step(dist));

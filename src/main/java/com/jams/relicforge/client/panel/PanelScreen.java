@@ -434,6 +434,11 @@ public class PanelScreen extends Screen {
         java.util.function.Function<Hex, double[]> at = box::at;
         float groove = (float) Math.max(1.4, box.scale() * 0.05);
         List<Object> carved = w.list("carved"), marks = w.list("marks");
+        // A grand rubbing's stencil, faint under everything, to trace over.
+        for (Object o : w.list("ghost")) {
+            Stroke st = Stroke.decode(String.valueOf(o), com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
+            if (st != null) path(g, at, st.points(), groove, 0x48EDE6D6, 0);
+        }
         for (int i = 0; i < carved.size(); i++) {
             Stroke st = Stroke.decode(String.valueOf(carved.get(i)), com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
             if (st == null) continue;

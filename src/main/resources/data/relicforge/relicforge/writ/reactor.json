@@ -1,0 +1,56 @@
+{
+  "crown": [
+    "kindle",
+    "burning",
+    "surge",
+    "harden",
+    "amplify"
+  ],
+  "folios": [
+    [
+      "burning",
+      "surge",
+      "harden",
+      "delay",
+      "not",
+      "all"
+    ],
+    [
+      "kindle",
+      "pressure",
+      "harden",
+      "amplify",
+      "every",
+      "and"
+    ],
+    [
+      "surge",
+      "wounded",
+      "slow",
+      "widen",
+      "not",
+      "strongest"
+    ],
+    [
+      "burning",
+      "powered",
+      "surge",
+      "quicken",
+      "repeat",
+      "all"
+    ],
+    [
+      "harden",
+      "ward",
+      "slow",
+      "extend",
+      "and",
+      "weakest"
+    ]
+  ],
+  "countersign": [
+    "el_corrosive",
+    "rank_mythic",
+    "burning"
+  ]
+}

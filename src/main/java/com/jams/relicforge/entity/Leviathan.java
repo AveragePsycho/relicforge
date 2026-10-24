@@ -1754,6 +1754,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         if (!recentlyHit || !(level() instanceof ServerLevel sl)) return;
         Vec3 at = headAt();
         drop(BossKeepsakeItem.badge(title(), "abyss", sl.getServer()), at);
+        // Grand writs: a Writ Leaf, now and then.
+        if (getRandom().nextDouble() < com.jams.relicforge.rune.WritLeaves.BOSS_CHANCE) drop(com.jams.relicforge.rune.WritLeaves.blank(), at);
         com.jams.relicforge.blight.Ledger.badge(sl.getServer(), titleText(), com.jams.relicforge.core.backrooms.FloorStock.ABYSS_COLOUR, sl.getServer().overworld().getDayTime() / 24000L + 1);
         net.minecraft.world.item.Item material = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
                 new net.minecraft.resources.ResourceLocation(BossSheet.ABYSS.material()));

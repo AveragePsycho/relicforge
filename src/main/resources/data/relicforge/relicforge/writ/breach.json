@@ -1,0 +1,40 @@
+{
+  "crown": [
+    "pull",
+    "spike",
+    "harvest",
+    "wounded",
+    "extend"
+  ],
+  "folios": [
+    [
+      "pull",
+      "ferry",
+      "stocked",
+      "extend",
+      "undead",
+      "and"
+    ],
+    [
+      "spike",
+      "struck",
+      "pull",
+      "lead",
+      "monsters",
+      "not"
+    ],
+    [
+      "harvest",
+      "pressure",
+      "ferry",
+      "amplify",
+      "every",
+      "all"
+    ]
+  ],
+  "countersign": [
+    "el_void",
+    "rank_mythic",
+    "wounded"
+  ]
+}

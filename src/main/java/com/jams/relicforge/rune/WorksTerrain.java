@@ -33,6 +33,10 @@ public final class WorksTerrain implements Terrain {
         this.level = level;
     }
 
+    public Level level() {
+        return level;
+    }
+
     public static BlockPos pos(Cell c) {
         return new BlockPos(c.x(), c.y(), c.z());
     }

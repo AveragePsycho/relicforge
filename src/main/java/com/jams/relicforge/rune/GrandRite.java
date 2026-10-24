@@ -1,0 +1,165 @@
+package com.jams.relicforge.rune;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.rune.Stroke;
+import com.jams.relicforge.core.rune.works.GrandRules;
+import com.jams.relicforge.core.rune.works.WorksRules;
+import com.jams.relicforge.core.rune.works.Writs;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A grand work's waking rite (design automation/inscriptions/writs-design.md section 7): once its wake charge is in and
+ * its writ is whole, a word gutters in each folio someone stands at (each player is counted at the folio nearest them,
+ * so a crew at different folios has them gutter at once; alone, they come one after another). The guttering word is
+ * gone from that folio's Writ page; whoever draws it there again from memory holds the folio. A wrong word, or none
+ * in {@link #GUTTER_TICKS}, and the word is lost from the stone (cut it again) and a quarter of the wake charge leaks
+ * away. When every folio holds, the work wakes.
+ */
+final class GrandRite {
+    private GrandRite() {}
+
+    /** How long a word gutters before it's lost, in ticks. */
+    static final int GUTTER_TICKS = 160;
+    /** How near a folio's anchor a player stands to tend it, in blocks. */
+    static final double REACH = 8;
+    /** The share of the wake charge a missed word leaks. */
+    static final double LEAK = 0.25;
+
+    /** One rite: per writ (0 the crown, then the folios), whether it holds, which chamber gutters (-1 none) and until when. */
+    static final class State {
+        final boolean[] held;
+        final int[] gutter;
+        final long[] until;
+
+        State(int writs) {
+            held = new boolean[writs];
+            gutter = new int[writs];
+            until = new long[writs];
+            java.util.Arrays.fill(gutter, -1);
+        }
+    }
+
+    /** The stroke of writ {@code which} guttering now, or -1. */
+    static int guttering(Inscription ins, int which) {
+        ModuleState m = ins.module;
+        if (m == null || m.rite == null || which < 0 || which >= m.rite.gutter.length || m.rite.gutter[which] < 0) return -1;
+        return WritService.reading(ins, which).chamber(m.rite.gutter[which]);
+    }
+
+    /** One cycle of the rite of a grand work whose writ is whole and wake charge in: true once every folio holds. */
+    static boolean cycle(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        Inscription ins = n.ins;
+        ModuleState m = ins.module;
+        int writs = 1 + ins.folios.size();
+        if (m.rite == null || m.rite.held.length != writs) m.rite = new State(writs);
+        State s = m.rite;
+        long now = c.level.getGameTime();
+        for (int w = 0; w < writs; w++) {
+            if (s.gutter[w] >= 0 && (now > s.until[w] || guttering(ins, w) < 0)) {
+                miss(c.level, n, w);
+                return false;
+            }
+        }
+        boolean changed = false;
+        for (ServerPlayer p : c.level.players()) {
+            if (p.isSpectator()) continue;
+            int best = -1;
+            double bestD = REACH * REACH;
+            for (int w = 0; w < writs; w++) {
+                Writ wr = WritService.writ(ins, w);
+                if (s.held[w] || wr == null) continue;
+                double d = p.distanceToSqr(Vec3.atCenterOf(wr.anchor));
+                if (d < bestD) {
+                    bestD = d;
+                    best = w;
+                }
+            }
+            if (best >= 0 && s.gutter[best] < 0) changed |= gutter(c.level, ins, best, now);
+        }
+        if (changed) InscriptionService.sync(c.level, n.pos, n.dir);
+        for (boolean h : s.held) if (!h) return false;
+        return true;
+    }
+
+    /** A word of writ {@code w} starts to gutter: a chamber with a word cut in it, at random. */
+    private static boolean gutter(ServerLevel level, Inscription ins, int w, long now) {
+        State s = ins.module.rite;
+        Writs.Reading r = WritService.reading(ins, w);
+        java.util.List<Integer> chambers = new java.util.ArrayList<>();
+        for (int k = 0; k < r.words().size(); k++) if (r.chamber(k) >= 0) chambers.add(k);
+        if (chambers.isEmpty()) return false;
+        s.gutter[w] = chambers.get(level.random.nextInt(chambers.size()));
+        s.until[w] = now + GUTTER_TICKS;
+        BlockPos at = WritService.writ(ins, w).anchor;
+        level.playSound(null, at, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.4f, 0.6f);
+        level.playSound(null, at, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.5f, 1.6f);
+        return true;
+    }
+
+    /** A line retraced on writ {@code f.which()}'s page while a word of it gutters: the right word holds it, any other loses it. */
+    static void retrace(ServerPlayer player, ServerLevel level, WritService.Found f, Stroke drawn) {
+        Inscription ins = f.ins();
+        ModuleState m = ins.module;
+        int w = f.which();
+        if (m == null || m.rite == null || drawn == null || w >= m.rite.gutter.length || m.rite.gutter[w] < 0) return;
+        int k = m.rite.gutter[w];
+        Writs.Reading r = WritService.reading(ins, w);
+        String want = k < r.words().size() ? r.words().get(k) : null;
+        String said = drawn.problem() == null ? RelicContent.writs().word(drawn, RelicContent.runes()) : null;
+        if (want == null || !want.equals(said)) {
+            miss(level, null, w, ins, f.keyPos(), f.keyFace());
+            return;
+        }
+        m.rite.held[w] = true;
+        m.rite.gutter[w] = -1;
+        BlockPos at = f.anchor();
+        level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.6f, 0.8f);
+        level.playSound(null, at, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 0.6f, 1.4f);
+        Vec3 c = Vec3.atCenterOf(at).relative(f.side(), 0.6);
+        level.sendParticles(ParticleTypes.ENCHANT, c.x, c.y, c.z, 24, 0.6, 0.6, 0.6, 0.4);
+        InscriptionService.sync(level, f.keyPos(), f.keyFace());
+    }
+
+    private static void miss(ServerLevel level, WorksRuntime.Node n, int w) {
+        miss(level, n, w, n.ins, n.pos, n.dir);
+    }
+
+    /** Writ {@code w}'s guttering word is lost from the stone, a quarter of the wake charge leaks, the rite starts again. */
+    private static void miss(ServerLevel level, WorksRuntime.Node n, int w, Inscription ins, BlockPos keyPos, net.minecraft.core.Direction keyFace) {
+        int stroke = guttering(ins, w);
+        Writ wr = WritService.writ(ins, w);
+        if (wr != null && stroke >= 0 && stroke < wr.strokes.size()) {
+            wr.strokes.remove(stroke);
+            if (wr.strokes.isEmpty()) WritService.drop(ins, wr);
+            BlockPos at = wr.anchor;
+            level.playSound(null, at, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.2f, 0.5f);
+            level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 0.7f);
+            Vec3 c = Vec3.atCenterOf(at).relative(wr.side, 0.6);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 12, 0.5, 0.5, 0.5, 0.02);
+        }
+        var kind = com.jams.relicforge.core.rune.works.Works.module(ins.compiled().program());
+        if (kind != null) ins.charge = Math.max(0, ins.charge - GrandRules.wake(kind) * LEAK);
+        ins.module.rite = null;
+        ins.module.sinceShaped = WorksRules.RESHAPE_CYCLES;
+        InscriptionData.get(level).setDirty();
+        InscriptionService.sync(level, keyPos, keyFace);
+    }
+
+    /** The rite is done: the whole writ flares at every folio. */
+    static void flare(ServerLevel level, Inscription ins) {
+        for (int w = 0; w <= ins.folios.size(); w++) {
+            Writ wr = WritService.writ(ins, w);
+            if (wr == null) continue;
+            Vec3 c = Vec3.atCenterOf(wr.anchor).relative(wr.side, 0.6);
+            level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 30, 1.2, 1.2, 1.2, 0.05);
+            level.playSound(null, wr.anchor, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.4f, 0.7f);
+        }
+        ins.module.rite = null;
+    }
+}

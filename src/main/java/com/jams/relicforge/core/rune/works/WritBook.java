@@ -16,12 +16,15 @@ import java.util.Map;
  * The words of writs (design automation/inscriptions/writs-design.md), from data packs. Pure.
  * <pre>
  * relicforge/writ/&lt;module&gt;.json       { "deed": ["struck", "pressure"], "takes": "intake", "gives": "outflow" }
+ * relicforge/writ/&lt;grand work&gt;.json   { "crown": [5 words], "folios": [[6 words], ...], "countersign": [3 words] }
  * relicforge/writ_mark/&lt;id&gt;.json      { "shape": "wdwqw", "mark": "matter", "of": "crude" }
  * </pre>
  * A module's deed is two words (any rune but a module's own); what it takes and gives default by what it handles
  * (Intake and Outflow for items, Trough for fluids alone, Not for neither). Marks are the writ's own runes, never cut
  * in an array: one per frame tier ({@code matter}), per element ({@code element}) and per rank ({@code rank}). A word
  * is read by its shape, against the runes first and the marks after, so no mark may share a rune's shape.
+ * <p>A grand work's writ ({@link GrandWrits}) is a crown folio (its matter mark, then five words) and one more folio of
+ * six words per other wall; a work whose core is no relic has its countersign (three beads in the crown's girdle) here.
  */
 public final class WritBook {
     public static final String FOLDER = "writ/", MARKS = "writ_mark/";
@@ -37,10 +40,22 @@ public final class WritBook {
         }
     }
 
+    /** A grand work's words: its crown's five (after the matter mark), each other folio's six, its countersign (null for a relic core's). */
+    public record Grand(List<String> crown, List<List<String>> folios, List<String> countersign) {
+        public Grand {
+            crown = List.copyOf(crown);
+            List<List<String>> f = new ArrayList<>();
+            for (List<String> l : folios) f.add(List.copyOf(l));
+            folios = List.copyOf(f);
+            countersign = countersign == null ? null : List.copyOf(countersign);
+        }
+    }
+
     /** A mark: its shape, what kind (matter, element, rank), and what of. */
     public record Mark(String id, String shape, String mark, String of) {}
 
     private final Map<String, Entry> entries = new LinkedHashMap<>();
+    private final Map<String, Grand> grands = new LinkedHashMap<>();
     private final Map<String, Mark> marks = new LinkedHashMap<>();
     private final Map<String, Mark> byShape = new LinkedHashMap<>();
 
@@ -59,7 +74,19 @@ public final class WritBook {
             try {
                 Map<String, Object> m = Json.parseObject(f.text());
                 if (entry) {
-                    if (ModuleKind.byId(name) == null) throw new IllegalArgumentException("no module " + name);
+                    ModuleKind kind = ModuleKind.byId(name);
+                    if (kind == null) throw new IllegalArgumentException("no module " + name);
+                    if (kind.grand()) {
+                        List<String> crown = words(m.get("crown"));
+                        if (crown.size() != 5) throw new IllegalArgumentException("a crown is five words");
+                        List<List<String>> folios = new ArrayList<>();
+                        if (m.get("folios") instanceof List<?> l) for (Object o : l) folios.add(words(o));
+                        for (List<String> fo : folios) if (fo.size() != 6) throw new IllegalArgumentException("a folio is six words");
+                        List<String> cs = m.containsKey("countersign") ? words(m.get("countersign")) : null;
+                        if (cs != null && cs.size() != 3) throw new IllegalArgumentException("a countersign is three words");
+                        b.grands.put(name, new Grand(crown, folios, cs));
+                        continue;
+                    }
                     List<String> deed = new ArrayList<>();
                     if (m.get("deed") instanceof List<?> l) for (Object o : l) deed.add(String.valueOf(o));
                     if (deed.size() != 2) throw new IllegalArgumentException("a deed is two words");
@@ -79,6 +106,28 @@ public final class WritBook {
             }
         }
         return new Result(b, errors);
+    }
+
+    private static List<String> words(Object o) {
+        List<String> out = new ArrayList<>();
+        if (o instanceof List<?> l) for (Object w : l) out.add(String.valueOf(w));
+        return out;
+    }
+
+    /** A grand work's words, or null when the packs give none. */
+    public Grand grand(ModuleKind kind) {
+        return grands.get(kind.id);
+    }
+
+    /** Every word any writ's chamber names (deeds, crowns, folios), in a fixed order. */
+    public List<String> chamberWords() {
+        java.util.TreeSet<String> out = new java.util.TreeSet<>();
+        for (Entry e : entries.values()) out.addAll(e.deed());
+        for (Grand g : grands.values()) {
+            out.addAll(g.crown());
+            for (List<String> f : g.folios()) out.addAll(f);
+        }
+        return List.copyOf(out);
     }
 
     private static String str(Map<String, Object> m, String key) {
@@ -128,10 +177,10 @@ public final class WritBook {
     }
 
     public boolean has(ModuleKind kind) {
-        return entries.containsKey(kind.id);
+        return entries.containsKey(kind.id) || grands.containsKey(kind.id);
     }
 
     public int size() {
-        return entries.size() + marks.size();
+        return entries.size() + grands.size() + marks.size();
     }
 }

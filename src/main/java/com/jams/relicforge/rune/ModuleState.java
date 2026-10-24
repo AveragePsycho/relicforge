@@ -45,6 +45,11 @@ public final class ModuleState {
     Shapes.Shape formed;
     /** Its writ as last read (null when it needs none). */
     com.jams.relicforge.core.rune.works.Writs.Reading reading;
+    /** A grand work's: each of its other folios as last read, in its folios' order, and which folio of its data each is. */
+    java.util.List<com.jams.relicforge.core.rune.works.Writs.Reading> folioReadings = java.util.List.of();
+    int[] folioOf = new int[0];
+    /** A grand work's waking rite under way (null when none; not saved: a restart starts it again). */
+    GrandRite.State rite;
     int sinceShaped;
     /** What it's doing or why it isn't, a lang key under works.relicforge.status or .problem. */
     String status = "works.relicforge.status.idle";

@@ -138,8 +138,14 @@ public final class Widgets {
     /** A writ's wall (design automation/inscriptions/writs-design.md): its blocks, its lines cut and how they read, lines pencilled in. */
     public static Widget writ(String id, String block, List<String> wall, List<String> carved, List<Object> marks, List<String> draft, int height,
                               boolean enabled) {
+        return writ(id, block, wall, carved, marks, draft, List.of(), height, enabled);
+    }
+
+    /** {@link #writ}, with a stencil's lines laid faintly under it to trace ({@code ghost}). */
+    public static Widget writ(String id, String block, List<String> wall, List<String> carved, List<Object> marks, List<String> draft,
+                              List<String> ghost, int height, boolean enabled) {
         return w(WRIT, id, "block", block, "wall", List.copyOf(wall), "carved", List.copyOf(carved), "marks", List.copyOf(marks),
-                "draft", List.copyOf(draft), "height", (double) height, "enabled", enabled);
+                "draft", List.copyOf(draft), "ghost", List.copyOf(ghost), "height", (double) height, "enabled", enabled);
     }
 
     public static Widget spacer(int height) {

@@ -90,6 +90,9 @@ final class GrandWorks {
         if (!m.awake) {
             double need = GrandRules.wake(kind);
             if (n.ins.charge < need) return "works.relicforge.status.grand_waking";
+            // Grand writs: a work carved since they came in wakes only through its rite.
+            if (n.ins.needsWrit && !GrandRite.cycle(c, n)) return "works.relicforge.status.grand_rite";
+            if (n.ins.needsWrit) GrandRite.flare(c.level, n.ins);
             double before = n.ins.charge;
             n.ins.charge -= need;
             m.awake = true;

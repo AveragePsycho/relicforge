@@ -40,16 +40,28 @@ public final class WritPanel {
      * @param mine    the player carved the module
      * @param whole   the writ says all it must
      * @param blots   lines inside it that aren't part of it
+     * @param ghosts  a grand rubbing's stencil, laid faintly under the writ to trace
+     * @param retrace a grand work's waking rite has a word of this writ guttering: the next line drawn is judged at once,
+     *                from memory, as that word ({@link #RETRACE}), not pencilled
      */
     public record State(String block, Set<WritLattice.Spot> wall, List<Stroke> carved, byte[] marks, boolean holding, boolean mine,
-                        boolean whole, int blots) {
+                        boolean whole, int blots, List<Stroke> ghosts, boolean retrace) {
         public State {
             wall = Set.copyOf(wall);
             carved = List.copyOf(carved);
+            ghosts = List.copyOf(ghosts);
+        }
+
+        public State(String block, Set<WritLattice.Spot> wall, List<Stroke> carved, byte[] marks, boolean holding, boolean mine, boolean whole,
+                     int blots) {
+            this(block, wall, carved, marks, holding, mine, whole, blots, List.of(), false);
         }
     }
 
-    /** What an action asks of the world: crumble (value: why), carve, scrape. */
+    /** What the world does with a retraced line (value: the line, encoded). */
+    public static final String RETRACE = "writ_retrace";
+
+    /** What an action asks of the world: crumble (value: why), carve, scrape, retrace. */
     public record Change(String what, String value) {}
 
     public static List<Stroke> draft(Map<String, String> view) {
@@ -93,8 +105,9 @@ public final class WritPanel {
         for (WritLattice.Spot sp : s.wall()) wall.add(spot(sp));
         List<Object> marks = new ArrayList<>();
         for (byte b : s.marks()) marks.add((double) b);
+        // In the rite anyone at the folio may retrace (the work wakes for all of them), awl or no awl.
         Widget writ = Widgets.writ(WRIT, s.block(), wall, s.carved().stream().map(Stroke::encode).toList(), marks,
-                draft.stream().map(Stroke::encode).toList(), 220, edit);
+                draft.stream().map(Stroke::encode).toList(), s.ghosts().stream().map(Stroke::encode).toList(), 220, edit || s.retrace());
         List<Widget> col = new ArrayList<>();
         col.add(writ);
         List<Widget> side = new ArrayList<>();
@@ -144,6 +157,7 @@ public final class WritPanel {
         return switch (action.widget()) {
             case WRIT -> {
                 Stroke st = Stroke.decode(action.value(), LINE_CHARS);
+                if (s.retrace() && st != null) yield new Change(RETRACE, st.encode());
                 String why = st == null ? "unknown" : drawProblem(s, draft, st);
                 if (why != null) yield new Change("crumble", why);
                 draft.add(st);

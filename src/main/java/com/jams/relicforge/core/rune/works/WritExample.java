@@ -25,9 +25,17 @@ public final class WritExample {
 
     /** The writ {@code spec} asks for, words looked up in {@code book} and {@code runes}. */
     public static List<Stroke> of(Writs.Spec spec, WritBook book, RuneBook runes) {
+        return of(spec, book, runes, 3);
+    }
+
+    /**
+     * The writ {@code spec} asks for; a grand folio's bond runs {@code bond} steps on past its outermost loop, out to the
+     * right (where the wall's edge must be for it to read).
+     */
+    public static List<Stroke> of(Writs.Spec spec, WritBook book, RuneBook runes, int bond) {
         int[] r = radii(spec.tier());
         List<Stroke> out = new ArrayList<>();
-        out.add(place(spec.seal(), 0, 0, null, 0, r[0]));
+        if (!spec.eye()) out.add(place(spec.seal(), 0, 0, null, 0, r[0]));
         int[] corners = spec.spokes() == 3 ? new int[] {0, 2, 4} : new int[] {0, 1, 2, 3, 4, 5};
         out.add(hexagon(r[0]));
         boolean notch = spec.tier() <= 0;
@@ -40,7 +48,16 @@ public final class WritExample {
             String shape = spec.words().get(k) == null ? null : book.shape(spec.words().get(k), runes);
             if (shape != null) out.add(place(shape, mids[k], (r[0] + r[1]) / 2.0, corners, r[0], notch ? -r[1] : r[1]));
         }
-        for (int k = 0; k < spec.beads(); k++) out.add(place(spec.seal(), 60 * k, (r[1] + r[2]) / 2.0, null, r[1], r[2])); // the spokes stop at the ring
+        int beads = spec.beads();
+        for (int k = 0; k < beads; k++) {
+            // The spokes stop at the ring. Beads sit in the girdle's corners, a countersign's three every other one.
+            String shape = spec.beadWords() == null ? spec.seal() : book.shape(spec.beadWords().get(k), runes);
+            if (shape != null) out.add(place(shape, 360.0 * k / beads, (r[1] + r[2]) / 2.0, null, r[1], r[2]));
+        }
+        if (spec.bond()) {
+            int outer = spec.loops() > 2 ? r[2] : r[1];
+            out.add(spoke(0, outer, outer + bond));
+        }
         return out;
     }
 

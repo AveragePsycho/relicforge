@@ -148,6 +148,16 @@ public class GuidePreview {
         var runeBook = com.jams.relicforge.core.rune.RuneData.load(data).book();
         var writBook = com.jams.relicforge.core.rune.works.WritBook.load(data).book();
         com.jams.relicforge.core.guide.visual.WritDemo.source(() -> runeBook, () -> writBook);
+        // A world's lost words (seed 0), so the grand writ page shows them scratched out as a joined player sees it.
+        StringBuilder lost = new StringBuilder();
+        for (var k : com.jams.relicforge.core.rune.works.ModuleKind.values()) {
+            if (!k.grand()) continue;
+            java.util.List<String> at = new java.util.ArrayList<>();
+            for (var l : com.jams.relicforge.core.rune.works.GrandWrits.lost(k, 0, writBook)) at.add(l.writ() + "." + l.chamber());
+            if (lost.length() > 0) lost.append(';');
+            lost.append(k.id).append(':').append(String.join(",", at));
+        }
+        com.jams.relicforge.core.guide.visual.WritDemo.lostPlaces(lost.toString());
         String chapter = a[0];
         int page = Integer.parseInt(a[1]), frames = Integer.parseInt(a[2]), step = Integer.parseInt(a[3]);
         String out = a[4];

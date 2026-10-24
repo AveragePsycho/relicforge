@@ -61,6 +61,13 @@ public final class Inscription {
      */
     public Writ writ;
     public boolean needsWrit;
+    /**
+     * A grand work's other folios, one per wall of its frame, in the order they were begun ({@link #writ} is its crown,
+     * the folio on the keystone's wall). Empty for every other face.
+     */
+    public final List<Writ> folios = new ArrayList<>();
+    /** A grand rubbing's stencil: the writs it was taken from, laid as ghosts on the Writ page to trace (null for none). */
+    public List<Writ> stencil;
     /** A port's or groove's doing this cycle, a lang key (rf391, Runeworks; not saved): moving, idle, gated or spare. */
     public String portStatus;
     private ArrayCompiler.Result compiled;
@@ -143,6 +150,16 @@ public final class Inscription {
         if (order != 0) t.putLong("Order", order);
         if (writ != null) t.put("Writ", writ.save());
         if (needsWrit) t.putBoolean("NeedsWrit", true);
+        if (!folios.isEmpty()) {
+            ListTag fl = new ListTag();
+            for (Writ w : folios) fl.add(w.save());
+            t.put("Folios", fl);
+        }
+        if (stencil != null && !stencil.isEmpty()) {
+            ListTag sl = new ListTag();
+            for (Writ w : stencil) sl.add(w.save());
+            t.put("Stencil", sl);
+        }
         if (!settings.isEmpty()) {
             CompoundTag set = new CompoundTag();
             settings.forEach(set::putString);
@@ -168,6 +185,14 @@ public final class Inscription {
         i.order = t.getLong("Order");
         if (t.contains("Writ")) i.writ = Writ.load(t.getCompound("Writ"));
         i.needsWrit = t.getBoolean("NeedsWrit");
+        for (Tag f : t.getList("Folios", Tag.TAG_COMPOUND)) {
+            Writ w = Writ.load((CompoundTag) f);
+            if (!w.strokes.isEmpty()) i.folios.add(w);
+        }
+        if (t.contains("Stencil")) {
+            i.stencil = new ArrayList<>();
+            for (Tag f : t.getList("Stencil", Tag.TAG_COMPOUND)) i.stencil.add(Writ.load((CompoundTag) f));
+        }
         CompoundTag set = t.getCompound("Settings");
         for (String k : set.getAllKeys()) i.settings.put(k, set.getString(k));
         return i;

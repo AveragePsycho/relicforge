@@ -79,6 +79,7 @@ public final class ModCreativeTabs {
                 output.accept(com.jams.relicforge.item.GritItem.of(ModItems.DUST.get(), "minecraft:iron_ingot", 1));
                 output.accept(com.jams.relicforge.item.GritItem.of(ModItems.PURE_DUST.get(), "minecraft:iron_ingot", 1));
                 output.accept(ModItems.RUBBING.get());
+                output.accept(ModItems.WRIT_LEAF.get());
                 output.accept(ModItems.BEARING.get());
                 // Looking-Glass: a trapped reflection, shown holding a Wither.
                 output.accept(com.jams.relicforge.glass.TrappedReflectionItem.of(new com.jams.relicforge.core.glass.GlassCollection.Trophy(

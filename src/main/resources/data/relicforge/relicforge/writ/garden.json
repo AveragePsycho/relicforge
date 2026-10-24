@@ -1,0 +1,40 @@
+{
+  "crown": [
+    "sow",
+    "ripe",
+    "harvest",
+    "harden",
+    "delay"
+  ],
+  "folios": [
+    [
+      "sow",
+      "stocked",
+      "harvest",
+      "mend",
+      "every",
+      "and"
+    ],
+    [
+      "ripe",
+      "harden",
+      "dose",
+      "repeat",
+      "all",
+      "not"
+    ],
+    [
+      "harvest",
+      "sow",
+      "widen",
+      "quicken",
+      "items",
+      "every"
+    ]
+  ],
+  "countersign": [
+    "el_earth",
+    "rank_fabled",
+    "ripe"
+  ]
+}

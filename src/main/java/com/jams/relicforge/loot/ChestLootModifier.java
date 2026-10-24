@@ -107,6 +107,10 @@ public class ChestLootModifier extends LootModifier {
             }
         });
         if (ChestLoot.rollCinder(r.tier(), rng, multiplier)) out.add(new ItemStack(com.jams.relicforge.registry.ModItems.PHOENIX_CINDER.get()));
+        // Grand writs: a treasure-tier chest now and then holds a Writ Leaf (written with this world's word when carried).
+        if (r.tier().rank() >= 3 && rng.nextDouble() < Math.min(ChestLoot.MAX_CINDER, com.jams.relicforge.rune.WritLeaves.CHEST_CHANCE * multiplier)) {
+            out.add(com.jams.relicforge.rune.WritLeaves.blank());
+        }
         for (String kind : ChestLoot.rollUtility(r, rng, multiplier)) {
             UtilityLootModifier.chestPiece(kind, random).ifPresent(out::add);
         }

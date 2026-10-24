@@ -108,19 +108,47 @@ public final class Rubbings {
         // A blank off a stack becomes the rubbing; a full one is rubbed over.
         ItemStack out = stack.getCount() > 1 ? stack.split(1) : stack;
         write(out, copy);
+        ModuleKind taken = whole && ins.worksRole() == Works.Role.MODULE ? Works.module(ins.compiled().program()) : null;
         if (whole && ins.writ != null && !ins.writ.strokes.isEmpty()) {
-            CompoundTag w = new CompoundTag();
-            BlockPos off = ins.writ.anchor.subtract(pos);
-            w.putIntArray("At", new int[] {off.getX(), off.getY(), off.getZ()});
-            w.putString("Face", WorksTerrain.side(ins.writ.side).id());
-            w.putString("Strokes", ins.writ.encoded());
-            out.getOrCreateTag().getCompound(TAG).put("Writ", w);
+            // A grand crown's countersign is the core's own: a rubbing never takes it.
+            List<Stroke> lines = taken != null && taken.grand() ? withoutCountersign(ins, taken) : ins.writ.strokes;
+            out.getOrCreateTag().getCompound(TAG).put("Writ", writTag(ins.writ, pos, lines));
+        }
+        if (whole && taken != null && taken.grand() && !ins.folios.isEmpty()) {
+            net.minecraft.nbt.ListTag fl = new net.minecraft.nbt.ListTag();
+            for (Writ f : ins.folios) fl.add(writTag(f, pos, f.strokes));
+            out.getOrCreateTag().getCompound(TAG).put("Folios", fl);
         }
         if (!whole) Gatehouses.rubbed(out, level, pos, face, ins);
         if (out != stack && !player.getInventory().add(out)) player.drop(out, false);
         level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.8f);
         InscriptionService.bar(player, Component.translatable(whole ? "message.relicforge.rubbing.took_module" : "message.relicforge.rubbing.took_face",
                 entries.size()));
+    }
+
+    private static CompoundTag writTag(Writ writ, BlockPos pos, List<Stroke> lines) {
+        CompoundTag w = new CompoundTag();
+        BlockPos off = writ.anchor.subtract(pos);
+        w.putIntArray("At", new int[] {off.getX(), off.getY(), off.getZ()});
+        w.putString("Face", WorksTerrain.side(writ.side).id());
+        w.putString("Strokes", String.join("|", lines.stream().map(Stroke::encode).toList()));
+        return w;
+    }
+
+    /** A grand crown's lines but its countersign's beads (lines reading as a countersign word, in no chamber). */
+    private static List<Stroke> withoutCountersign(Inscription ins, ModuleKind kind) {
+        List<String> cs = WritService.countersign(ins, kind);
+        var r = WritService.reading(ins, 0);
+        List<Stroke> out = new ArrayList<>();
+        for (int i = 0; i < ins.writ.strokes.size(); i++) {
+            Stroke st = ins.writ.strokes.get(i);
+            boolean chamber = i < r.chambers().length && r.chambers()[i] >= 0;
+            String word = RelicContent.writs().word(st, RelicContent.runes());
+            if (!chamber && word != null && (cs != null && cs.contains(word) || RelicContent.writs().marks().containsKey(word)
+                    && !"matter".equals(RelicContent.writs().marks().get(word).mark()))) continue;
+            out.add(st);
+        }
+        return out;
     }
 
     private static Rubbing.Entry entry(BlockPos off, Direction d, Inscription ins) {
@@ -208,7 +236,21 @@ public final class Rubbings {
         Writ writ = null;
         Plan keystone = null;
         for (Plan p : plans) if (copy.whole() && p.pos().equals(pos) && p.face() == WorksTerrain.dir(placed.get(0).face())) keystone = p;
-        if (keystone != null && keystone.role() == Works.Role.MODULE) writ = writ(stack, copy, keystone.pos(), face, player);
+        boolean grandKey = keystone != null && keystone.role() == Works.Role.MODULE
+                && InscriptionService.grand(ArrayCompiler.compile(keystone.strokes(), RelicContent.runes(), awl, null).program());
+        CompoundTag tag = stack.getTag() == null ? new CompoundTag() : stack.getTag().getCompound(TAG);
+        if (keystone != null && keystone.role() == Works.Role.MODULE) writ = writ(tag.getCompound("Writ"), copy, keystone.pos(), face, player);
+        // A grand rubbing lays no writ: a stencil of it, to trace over on each wall's Writ page.
+        List<Writ> stencil = null;
+        if (grandKey) {
+            stencil = new ArrayList<>();
+            if (writ != null) stencil.add(writ);
+            for (net.minecraft.nbt.Tag f : tag.getList("Folios", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                Writ fw = writ((CompoundTag) f, copy, keystone.pos(), face, player);
+                if (fw != null) stencil.add(fw);
+            }
+            writ = null;
+        }
         if (writ != null) strokes += writ.strokes.size();
         double mana = strokes * Rubbing.MANA_PER_STROKE;
         SpatialCore core = SpatialCore.get(player).orElse(null);
@@ -222,9 +264,12 @@ public final class Rubbings {
         for (Plan p : plans) {
             Inscription ins = new Inscription(player.getUUID(), awl);
             ins.strokes.addAll(p.strokes());
-            if (p.role() == Works.Role.MODULE && !InscriptionService.grand(ArrayCompiler.compile(p.strokes(), RelicContent.runes(), awl, null).program())) {
+            if (p.role() == Works.Role.MODULE) {
                 ins.needsWrit = true;
-                if (p == keystone) ins.writ = writ;
+                if (p == keystone) {
+                    ins.writ = writ;
+                    if (stencil != null && !stencil.isEmpty()) ins.stencil = stencil;
+                }
             }
             ins.changed();
             data.put(p.pos(), p.face(), ins);
@@ -237,9 +282,8 @@ public final class Rubbings {
                 plans.size(), (int) mana, skipped));
     }
 
-    /** The writ a whole rubbing took, turned and laid round a keystone at {@code keyPos}, or null. */
-    private static Writ writ(ItemStack stack, Rubbing.Copy copy, BlockPos keyPos, Direction face, ServerPlayer player) {
-        CompoundTag w = stack.getTag() == null ? null : stack.getTag().getCompound(TAG).getCompound("Writ");
+    /** A writ a whole rubbing took ({@code w}), turned and laid round a keystone at {@code keyPos}, or null. */
+    private static Writ writ(CompoundTag w, Rubbing.Copy copy, BlockPos keyPos, Direction face, ServerPlayer player) {
         if (w == null || w.isEmpty()) return null;
         int[] at = w.getIntArray("At");
         Side s = side(w.getString("Face"));

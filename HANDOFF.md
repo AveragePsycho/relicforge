@@ -9980,3 +9980,34 @@ block (a keystone under its own writ's seal hides its little rune). `PanelAction
 only. Rubbings carry a whole module's writ. Guide: `WritDemo` (cutting, all modules, marks); `GuidePreview` loads the
 writ data. Not playtested: how fiddly a 9-step ring is to drag on the panel is the thing to feel out.
 
+## rf541: writ guide pages say how things are; the module page keeps its tier names
+
+Jams: the modules page clipped its Crude/Tempered/Resonant names, and the writ pages read like patch notes ("a module
+carved now sleeps"). `WritDemo.modules` leaves 12 px under the walls whatever the page height; the captions say how
+writs work rather than what changed.
+
+## rf542: Grand writs and the waking rite
+
+Steps 4-5 of the writs design (`/mnt/project-files/automation/inscriptions/writs-design.md`), DESIGN.md "Grand writs".
+Core: `Writs.Spec` gained `eye` (no seal: the anchor block's middle is the writ's), `beadWords` (a countersign, any
+order; a wrong mark of the right kind cracks) and `bond` (a straight line from the outermost loop to a wall edge dot,
+`Writs.edge`); `Reading` gained `bond` and `chambers` (which chamber each stroke fills, `chamber(k)`); mark `GUTTER`.
+`WritBook.Grand` (crown 5, folios of 6, countersign 3) from `writ/<grand>.json`; `GrandWrits` builds crown/folio specs,
+the world's lost words (`lost(kind, seed)`, 2 Fabled / 3 Mythic, never the matter chamber, from `chamberWords()`) and
+countersigns (`whenOf(trigger)`). `WritExample.of(spec, .., bond)` draws eyes, countersign beads and bonds;
+`GrandWritTest` reads every folio of every grand work back whole (with and without eyes) and checks bonds, wrong
+countersigns and guide words in lost chambers. Runtime: `Inscription.folios` (+ `stencil`), `needsWrit` now set on
+grand keystones too (carving and rubbing); `WritService.gate` reads a grand writ (`grand()`: crown + each folio matched
+greedily to its best data folio, walls must not overlap); `Found.which` (0 crown, then folios) drives the Writ page,
+carve, scrape and `lose`; sync sends every writ of a keystone ("~" between), `ClientWrits` keeps a list per keystone and
+flickers GUTTER lines. `GrandRite` (state on `ModuleState.rite`, not saved) runs from `GrandWorks.ready` once the wake
+charge is in: gutters a chamber per tended folio for 160 ticks, `WritPanel` `retrace` mode turns the next drawn line
+into a `RETRACE` change judged by word, a miss removes the word's line and leaks a quarter of the wake, all held flares
+and wakes. Status `grand_rite`. Grand rubbings carry folios (tag "Folios") and lay `ins.stencil`; the writ widget draws
+`ghost` lines. `WritLeafItem` + `WritLeaves` (blank in loot, written on first inventory tick from the overworld seed;
+chests rank >= 3 at 4%, `DepartmentHead`/`Leviathan` death loot at 35%); `client/rune/WritLeafScreen` draws
+`WritDemo.leaf`. `GrandLostPacket` (protocol 108) sends lost chamber places on login for the guide's `WritDemo.GRAND`
+page (scratched chambers); `GuidePreview` fakes seed 0. Not playtested. Things to feel out: narrow grand frames need
+frame tablets to hold a 7-wide folio; whether 8 s per gutter is fair; Leaves not yet in Hold vaults, Annex caches or the
+Archivist finale.
+

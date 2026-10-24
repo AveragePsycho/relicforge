@@ -322,8 +322,8 @@ public final class InscriptionService {
                 }
                 if (ins == null) ins = new Inscription(player.getUUID(), held);
                 ins.awl = held;
-                // Writs: a module carved from now on sleeps until its writ is cut (those carved before keep running).
-                if (role == com.jams.relicforge.core.rune.works.Works.Role.MODULE && !wasModule && !grand(compiled.program())) ins.needsWrit = true;
+                // Writs: a module or grand work carved from now on sleeps until its writ is cut (those carved before keep running).
+                if (role == com.jams.relicforge.core.rune.works.Works.Role.MODULE && !wasModule) ins.needsWrit = true;
                 ins.strokes.addAll(draft);
                 ins.changed();
                 data.put(pos, face, ins);

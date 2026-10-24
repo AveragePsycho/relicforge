@@ -840,6 +840,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (!recentlyHit || !(level() instanceof ServerLevel sl)) return;
         spawnAtLocation(BossKeepsakeItem.badge(title(), sheet().level(), sl.getServer()));
+        // Grand writs: a Writ Leaf, now and then.
+        if (getRandom().nextDouble() < com.jams.relicforge.rune.WritLeaves.BOSS_CHANCE) spawnAtLocation(com.jams.relicforge.rune.WritLeaves.blank());
         // rf292: and the Ledger's Unmade page pins one up too.
         var floor = com.jams.relicforge.core.backrooms.FloorStock.of(sheet().level());
         com.jams.relicforge.blight.Ledger.badge(sl.getServer(), titleText(), floor != null ? floor.colour() : 0xE8D44D,

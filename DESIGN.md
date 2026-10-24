@@ -2504,8 +2504,26 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   Mana, up to five. Words: data `relicforge/writ/<module>.json` (deed, takes, gives) and marks
   `relicforge/writ_mark/<id>.json` (tier, element and rank marks, never shared with a rune's shape). Cut from the Writ
   page of any face of the wall (awl in hand, carver only), awl wear per line; breaking a block takes the lines over it.
-  Whole-module rubbings carry the writ, a Mana a line. Keystones carved before writs (and grand works, for now) don't
-  need one. The Smith's Guide shows a writ being cut, every module's writ at each tier, and the marks.
+  Whole-module rubbings carry the writ, a Mana a line. Keystones carved before writs don't need one. The Smith's Guide
+  shows a writ being cut, every module's writ at each tier, and the marks.
+  Grand writs (rf542): a grand keystone carved from now on needs a writ on every wall of its frame before it wakes.
+  The crown (on the keystone's wall) is a Resonant-style writ: seal, the frame's matter mark and five words, a girdle
+  holding the countersign as three beads (a relic core's element mark, rank mark and its trigger read as a When word;
+  other cores have theirs in data). Each other folio is Tempered-style, six words, round the seal or round an eye (a
+  conduit carved on its anchor block), with a bond: a straight line from its ring out to the wall's edge. Folios are
+  read against whichever folio of the data they best say, so walls can be done in any order; a second folio on a wall
+  already taken counts for nothing. Folio counts (crown included): Gatehouse, Orrery, Wellspring, Spire, Aegis, Choir,
+  Witness 2; Deed Hall 3; Lodestar, Quickening, Garden, Breach, Apotheosis 4; Reactor 6. Narrow frames (spires,
+  columns) need tablets of frame beside them to hold a folio. Lost words: two of a Fabled work's chambers (three of a
+  Mythic one) hold words picked per world from its seed; the guide scratches those chambers out (players learn where,
+  never what, when they join). Writ Leaves (treasure-tier chests 4%, Department Heads and the Leviathan 35%) are
+  written with one of the world's lost words when first carried; use one to see that folio with only that word in it.
+  Waking rite: with the writ whole and the wake charge in, a word gutters (flickers in the world, blank on the Writ
+  page) in each folio a player stands at, each player counted at the folio nearest them; whoever draws that word there
+  from memory holds the folio. A wrong word or 8 s with none and the word is gone from the stone and a quarter of the
+  wake charge leaks; when every folio holds, the writ flares and the work wakes. Grand rubbings lay no writ but a
+  stencil on each wall's Writ page to trace (never the countersign). Data: `writ/<grand>.json` (crown, folios,
+  countersign).
 
 ## Support powers (built in rf86)
 

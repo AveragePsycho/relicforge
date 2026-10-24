@@ -23,6 +23,9 @@ import java.util.Set;
  *   <li>a <b>word</b> in each chamber between two spokes, read clockwise from the one at the top;</li>
  *   <li>at Resonant, six <b>beads</b> between the ring and the girdle, each the seal again.</li>
  * </ul>
+ * A grand work's writ is several of these, one per wall ({@link GrandWrits}): each folio is Tempered-style, may have an
+ * <b>eye</b> (a conduit carved on its middle block) in place of a seal, and a <b>bond</b>, a straight great line from
+ * its outermost loop out to the wall's edge; the crown folio's girdle holds the <b>countersign</b> as its beads.
  * Closed lines are one stroke each, ending on the dot they began on. Anything else cut inside the writ is a
  * <b>blot</b>: it doesn't stop the module, but each costs it Mana ({@link #blotCost}). What each line shows in the
  * world (lit, dim, dark, cracked, a blot) comes back with the reading, so the stone tells the carver what's wrong
@@ -39,8 +42,11 @@ public final class Writs {
     public static final double BLOT_COST = 0.10;
     public static final int MOST_BLOTS = 5;
 
-    /** How a line shows: dark (not joined up yet), lit, dim (right kind, not right), cracked (a wrong word), a blot. */
-    public static final byte DARK = 0, LIT = 1, DIM = 2, CRACKED = 3, BLOT = 4;
+    /**
+     * How a line shows: dark (not joined up yet), lit, dim (right kind, not right), cracked (a wrong word), a blot; and
+     * guttering, a word a grand work's waking rite has put out (the world draws it flickering, the Writ page not at all).
+     */
+    public static final byte DARK = 0, LIT = 1, DIM = 2, CRACKED = 3, BLOT = 4, GUTTER = 5;
 
     /**
      * What a module's writ must say.
@@ -48,12 +54,20 @@ public final class Writs {
      * @param seal  the module rune's shape
      * @param tier  its frame's tier, 0 Crude to 2 Resonant
      * @param words what each chamber must hold, clockwise from the top
-     * @param bent  which chamber names the focus's element (it reads dim, not wrong, when it names another)
+     * @param bent  which chamber names the focus's element (it reads dim, not wrong, when it names another); -1 for none
+     * @param eye   no seal is cut: the middle of the anchor block is the writ's middle (a grand folio round a conduit)
+     * @param beadWords what the beads between ring and girdle must say, in any order (null: the seal, six times)
+     * @param bond  it needs a bond: a straight line from its outermost loop out to the wall's edge
      */
-    public record Spec(String seal, int tier, List<String> words, int bent) {
+    public record Spec(String seal, int tier, List<String> words, int bent, boolean eye, List<String> beadWords, boolean bond) {
         public Spec {
             seal = Stroke.canonical(seal);
-            words = List.copyOf(words);
+            words = Collections.unmodifiableList(new ArrayList<>(words));
+            beadWords = beadWords == null ? null : List.copyOf(beadWords);
+        }
+
+        public Spec(String seal, int tier, List<String> words, int bent) {
+            this(seal, tier, words, bent, false, null, false);
         }
 
         public int spokes() {
@@ -70,7 +84,7 @@ public final class Writs {
         }
 
         public int beads() {
-            return tier >= 2 ? 6 : 0;
+            return beadWords != null ? beadWords.size() : tier >= 2 ? 6 : 0;
         }
 
         /**
@@ -110,11 +124,18 @@ public final class Writs {
      * @param small    the outermost line doesn't reach out far enough
      */
     public record Reading(byte[] marks, boolean whole, boolean stale, int blots, List<String> words, boolean seal, boolean hub, boolean ring,
-                          boolean girdle, int spokes, int beads, boolean small) {
-        public static final Reading NONE = new Reading(new byte[0], false, false, 0, List.of(), false, false, false, false, 0, 0, false);
+                          boolean girdle, int spokes, int beads, boolean small, boolean bond, int[] chambers) {
+        public static final Reading NONE = new Reading(new byte[0], false, false, 0, List.of(), false, false, false, false, 0, 0, false, false,
+                new int[0]);
 
-        Reading with(boolean whole) {
-            return new Reading(marks, whole, stale, blots, words, seal, hub, ring, girdle, spokes, beads, small);
+        public Reading with(boolean whole) {
+            return new Reading(marks, whole, stale, blots, words, seal, hub, ring, girdle, spokes, beads, small, bond, chambers);
+        }
+
+        /** The stroke that holds chamber {@code k}'s word, or -1. */
+        public int chamber(int k) {
+            for (int i = 0; i < chambers.length; i++) if (chambers[i] == k) return i;
+            return -1;
         }
 
         /** Its Mana costs are multiplied by this. */
@@ -168,11 +189,15 @@ public final class Writs {
             poly[i] = uvs(s);
             centre[i] = centroid(poly[i], closed[i]);
         }
-        // The seal: of the strokes that read as the module's rune, the one most closed lines go round.
+        // The seal: of the strokes that read as the module's rune, the one most closed lines go round. An eye has none:
+        // the middle of the anchor block stands for it.
         String sealId = null;
         for (RuneDef r : runes.all()) if (r.shape().equals(spec.seal())) sealId = r.id();
         int seal = -1, sealRings = -1;
-        for (int i = 0; i < n; i++) {
+        double[] heart = WritLattice.uv(new Hex(0, 0));
+        int[] chambered = new int[n];
+        Arrays.fill(chambered, -1);
+        for (int i = 0; i < n && !spec.eye(); i++) {
             if (!valid[i] || sealId == null || !sealId.equals(word[i])) continue;
             int rings = 0;
             for (int j = 0; j < n; j++) if (j != i && closed[j] && inside(poly[j], centre[i])) rings++;
@@ -182,12 +207,15 @@ public final class Writs {
             }
         }
         boolean[] used = new boolean[n];
-        if (seal < 0) return dark(mark, valid, n);
-        used[seal] = true;
-        mark[seal] = LIT;
+        if (seal < 0 && !spec.eye()) return dark(mark, valid, n);
+        if (seal >= 0) {
+            used[seal] = true;
+            mark[seal] = LIT;
+            heart = centre[seal];
+        }
         // The closed lines round it, smallest first: the hub, the ring, the girdle.
         List<Integer> round = new ArrayList<>();
-        for (int j = 0; j < n; j++) if (j != seal && closed[j] && inside(poly[j], centre[seal])) round.add(j);
+        for (int j = 0; j < n; j++) if (j != seal && closed[j] && inside(poly[j], heart)) round.add(j);
         round.sort((a, b) -> Double.compare(area(poly[a]), area(poly[b])));
         int hub = round.size() > 0 ? round.get(0) : -1, ring = round.size() > 1 ? round.get(1) : -1;
         int girdle = spec.loops() > 2 && round.size() > 2 ? round.get(2) : -1;
@@ -195,13 +223,13 @@ public final class Writs {
             used[round.get(k)] = true;
             mark[round.get(k)] = BLOT;
         }
-        if (hub < 0) return finish(mark, valid, used, n, true, false, false, false, 0, 0, false, List.of(), false);
+        if (hub < 0) return finish(mark, valid, used, n, true, false, false, false, 0, 0, false, List.of(), false, false, chambered);
         used[hub] = true;
         mark[hub] = LIT;
         double[] mid = centroid(poly[hub], true);
         if (ring >= 0 && !nested(poly[hub], poly[ring])) ring = -1;
         if (girdle >= 0 && (ring < 0 || !nested(poly[ring], poly[girdle]))) girdle = -1;
-        if (ring < 0) return finish(mark, valid, used, n, true, true, false, false, 0, 0, false, List.of(), false);
+        if (ring < 0) return finish(mark, valid, used, n, true, true, false, false, 0, 0, false, List.of(), false, false, chambered);
         used[ring] = true;
         int outer = spec.loops() > 2 ? girdle : ring;
         boolean small = outer >= 0 && !reaches(poly[outer], mid, spec.radius());
@@ -223,6 +251,24 @@ public final class Writs {
         for (int i : spokes) {
             used[i] = true;
             mark[i] = spokesOk ? LIT : DIM;
+        }
+        // The bond: a straight great line from the outermost loop out to the edge of the wall.
+        int outerLoop = girdle >= 0 ? girdle : ring;
+        boolean bond = false;
+        if (spec.bond() && outerLoop >= 0) {
+            Set<Hex> outerDots = new HashSet<>(strokes.get(outerLoop).points());
+            for (int i = 0; i < n && !bond; i++) {
+                if (used[i] || !valid[i] || closed[i] || !straight(strokes.get(i))) continue;
+                List<Hex> p = strokes.get(i).points();
+                Hex a = p.get(0), b = p.get(p.size() - 1);
+                Hex in = outerDots.contains(a) ? a : outerDots.contains(b) ? b : null;
+                if (in == null) continue;
+                Hex end = in == a ? b : a;
+                if (!edge(wall, end) || inside(poly[outerLoop], WritLattice.uv(end))) continue;
+                bond = true;
+                used[i] = true;
+                mark[i] = LIT;
+            }
         }
         // The chambers, between spokes in turn round the middle, the one over the top first, then clockwise.
         List<String> read = new ArrayList<>();
@@ -269,21 +315,26 @@ public final class Writs {
                     used[i] = true;
                     mark[i] = i == pick ? (i == right ? LIT : i == near ? DIM : CRACKED) : BLOT;
                 }
+                if (pick >= 0) chambered[pick] = k;
                 read.add(pick < 0 ? null : word[pick]);
                 if (pick < 0 || (pick != right && pick != near)) wordsOk = false;
                 if (pick == near && pick >= 0) stale = true;
             }
         }
-        // Beads: the seal again, six times, between the ring and the girdle.
+        // Beads: the seal again, six times, between the ring and the girdle (a crown folio's: its countersign, in any order).
+        List<String> want = new ArrayList<>();
+        if (spec.beadWords() != null) want.addAll(spec.beadWords());
+        else for (int k = 0; k < spec.beads(); k++) want.add(sealId);
         for (int i : beadCands) {
             used[i] = true;
-            boolean isBead = sealId.equals(word[i]) && beads < spec.beads();
+            boolean isBead = want.remove(word[i]);
             if (isBead) beads++;
-            mark[i] = isBead ? LIT : BLOT;
+            // A bead of the right kind but the wrong word (another element, another rank) cracks, as a wrong word does.
+            mark[i] = isBead ? LIT : spec.beadWords() != null && word[i] != null && book.marks().containsKey(word[i]) ? CRACKED : BLOT;
         }
         boolean girdleOk = spec.loops() < 3 || girdle >= 0;
-        boolean whole = spokesOk && wordsOk && !small && girdleOk && beads >= spec.beads();
-        return finish(mark, valid, used, n, true, true, true, girdle >= 0, spokes.size(), beads, small, read, stale && whole)
+        boolean whole = spokesOk && wordsOk && !small && girdleOk && beads >= spec.beads() && (bond || !spec.bond());
+        return finish(mark, valid, used, n, true, true, true, girdle >= 0, spokes.size(), beads, small, read, stale && whole, bond, chambered)
                 .with(whole);
     }
 
@@ -291,18 +342,18 @@ public final class Writs {
     private static Reading dark(byte[] mark, boolean[] valid, int n) {
         int blots = 0;
         for (int i = 0; i < n; i++) if (mark[i] == BLOT) blots++;
-        return new Reading(mark, false, false, blots, List.of(), false, false, false, false, 0, 0, false);
+        return new Reading(mark, false, false, blots, List.of(), false, false, false, false, 0, 0, false, false, new int[n]);
     }
 
     private static Reading finish(byte[] mark, boolean[] valid, boolean[] used, int n, boolean seal, boolean hub, boolean ring, boolean girdle,
-                                  int spokes, int beads, boolean small, List<String> words, boolean stale) {
+                                  int spokes, int beads, boolean small, List<String> words, boolean stale, boolean bond, int[] chambers) {
         int blots = 0;
         for (int i = 0; i < n; i++) {
             if (!used[i] && valid[i]) mark[i] = DARK;
             if (mark[i] == BLOT) blots++;
         }
         return new Reading(mark, false, stale, blots, Collections.unmodifiableList(new ArrayList<>(words)), seal, hub, ring, girdle, spokes, beads,
-                small);
+                small, bond, chambers);
     }
 
     private static boolean bentWord(String w, WritBook book) {
@@ -340,6 +391,13 @@ public final class Writs {
         if (s.points().size() == 2) return true;
         String sh = s.shape();
         return !sh.isEmpty() && sh.chars().allMatch(c -> c == 'w');
+    }
+
+    /** Whether a dot of the wall sits at its edge: a step on from it leaves the wall. */
+    static boolean edge(Set<WritLattice.Spot> wall, Hex h) {
+        if (!WritLattice.on(wall, h)) return false;
+        for (int d = 0; d < 6; d++) if (!WritLattice.on(wall, h.step(d))) return true;
+        return false;
     }
 
     private static boolean onWall(Stroke s, Set<WritLattice.Spot> wall) {

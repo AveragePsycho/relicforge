@@ -251,6 +251,8 @@ final class GuideContent {
                 // rf401 (Jams): the grand works are written in only once the reader has built half the ordinary modules.
                 .section("guide.relicforge.section.runes.grand")
                 .page(() -> new RuneTable(RuneTable.GRAND), cap("runes", "grand_runes"), GRAND_WORKS)
+                // Grand writs: each work's crown beside its folios, this world's lost words scratched out.
+                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.GRAND), cap("runes", "writ_grand"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_FIRST), cap("runes", "grand_gatehouse"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_SECOND), cap("runes", "grand_lodestar"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_THIRD), cap("runes", "grand_orrery"), GRAND_WORKS)
