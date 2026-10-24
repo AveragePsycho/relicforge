@@ -30,7 +30,7 @@ class ShippedPoolTest {
     /** Ordinary relics rolled at each rank before the stragglers get help. */
     private static final int ROLLS = 2000;
     /** Seeds tried at each rank on each carrier for an entry that never came up. */
-    private static final int CARRIER_SEEDS = 20;
+    private static final int CARRIER_SEEDS = 60;
 
     /** Every entry is written to its file, loads back without a complaint (AxisJson.problem and the pool checks) and writes the same. */
     @Test

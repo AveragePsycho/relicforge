@@ -630,7 +630,8 @@ public final class CastingService {
             java.util.Set<String> cornerstones = java.util.Set.of("necromancy", "pocket_realm", "mimicry", "puppetry", "nullspace", "manifest",
                     "covenant", "patron", "exosuit", "grove", "contagion", "umbral", "fortune", "hemomancy", "release", "arcana", "swarm",
                     "looking_glass", "transmutation", "sonance",
-                    "atlas", "dreamwalker", "seals", "magnetism", "prism", "flash_marks");
+                    "atlas", "dreamwalker", "seals", "magnetism", "prism", "flash_marks",
+                    "hexcraft", "fateweaver", "clay_art", "cultivation");
             for (int i = 0; i < SpatialCore.SEATS; i++) {
                 var g = core.genome(i);
                 if (g != null && cornerstones.contains(g.signature().rite().kind())) {

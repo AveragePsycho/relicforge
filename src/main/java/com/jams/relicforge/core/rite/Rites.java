@@ -92,6 +92,10 @@ public final class Rites {
         register(new RavenousRite());    // cornerstone 34: a weapon that evolves by what it eats
         register(new RitualistRite());   // cornerstone 32: slow, prepared power
         register(new StarchartRite());   // cornerstone 37: constellations
+        register(new HexcraftRite());   // cornerstone 42: dolls and effigies
+        register(new FateweaverRite()); // cornerstone 43: threads of fate
+        register(new ClayArtRite());    // cornerstone 45: explosive sculptures
+        register(new CultivationRite()); // cornerstone 49: realms and breakthroughs
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

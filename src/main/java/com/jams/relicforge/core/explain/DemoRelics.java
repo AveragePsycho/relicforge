@@ -634,6 +634,19 @@ public final class DemoRelics {
             // The Transmutation cornerstone: a circle book, and at Mythic the forbidden circles.
             spec("transmute", Rarity.FABLED, "transmute", p("burst_damage"), none(), none(), e("earth")),
             spec("transmute_mythic", Rarity.MYTHIC, "transmute", p("burst_damage", "deconstruct"), mo("exchange"), m("circleless"), e("earth")),
+            // Cornerstones 42, 43, 45, 49 (relic-powers/cornerstone-rites-ideas-5.md): each delivery at Rare and Mythic, and its payload.
+            spec("hex_doll", Rarity.RARE, "hex_doll", p("burst_damage"), none(), none(), e("necrotic")),
+            spec("hex_doll_mythic", Rarity.MYTHIC, "hex_doll", p("burst_damage"), mo("sympathy"), m("strong_link"), e("necrotic")),
+            spec("lock_of_hair", Rarity.RARE, "bolt", p("burst_damage", "lock_of_hair"), none(), none(), e("blood")),
+            spec("weave", Rarity.RARE, "weave", p("burst_damage"), none(), none(), e("psychic")),
+            spec("weave_mythic", Rarity.MYTHIC, "weave", p("burst_damage"), mo("shared_fate"), m("long_thread"), e("psychic")),
+            spec("knot", Rarity.RARE, "bolt", p("burst_damage", "knot"), none(), none(), e("spatial")),
+            spec("sculpt", Rarity.RARE, "sculpt", p("burst_damage"), none(), none(), e("earth")),
+            spec("sculpt_mythic", Rarity.MYTHIC, "sculpt", p("burst_damage"), mo("chain_blast"), m("fine_clay"), e("fire")),
+            spec("clay_seed", Rarity.RARE, "bolt", p("burst_damage", "clay_seed"), none(), none(), e("earth")),
+            spec("cultivate", Rarity.RARE, "cultivate", p("burst_damage"), none(), none(), e("force")),
+            spec("cultivate_mythic", Rarity.MYTHIC, "cultivate", p("burst_damage"), mo("foundation"), m("steady_heart"), e("lightning")),
+            spec("qi_strike", Rarity.RARE, "touch", p("burst_damage", "qi_strike"), none(), none(), e("force")),
             // The damage payloads (2026-10-23): one demo each, alone on its relic, as most will roll.
             spec("wound_rupture", Rarity.COMMON, "bolt", p("rupture"), none(), none(), e("ice")),
             spec("wound_impact", Rarity.COMMON, "touch", p("impact"), none(), none(), e("earth")),

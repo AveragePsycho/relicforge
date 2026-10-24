@@ -1,0 +1,10 @@
+{
+  "order": 392,
+  "weight": 3,
+  "provides": ["control", "exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "damage", "share": 0.4},
+    {"type": "fate_knot", "seconds": 8, "share": 0.4}
+  ]
+}

@@ -9879,3 +9879,28 @@ Polish (see DESIGN "The third cornerstones" rf528 note):
 - Prism: `PrismOptics.trace(..., clear)` so a beam only reaches a prism with no wall between (PrismTest covers it).
 
 Not playtested.
+
+## rf529: cornerstones 42, 43, 45, 49 (Hexcraft, Fateweaver, Clay Art, Cultivation)
+
+Jams approved these four from the fifth brainstorm (`relic-powers/cornerstone-rites-ideas-5.md`); DESIGN.md "The fifth
+ten" has the rules and numbers.
+- Hexcraft: `core/hex` (Hex, Effigy, HexAct, HexCurse, HexSpec, HexPanel, HexEntries), `core/rite/HexcraftRite`,
+  `hex/HexService`. Delivery `hex_doll`, payload `lock_of_hair` (primitive `take_lock`), motif `sympathy`, modifier
+  `strong_link`. Fits any relic (HIT lock chance off the doll).
+- Fateweaver: `core/fate` (Loom, Knot, FateSpec, LoomPanel, FateEntries), `core/rite/FateweaverRite`, `fate/FateService`,
+  `fate/FatePacket` (registered last in ModNetwork), client `client/vfx/FateThreads`. Delivery `weave`, payload `knot`
+  (`fate_knot`), motif `shared_fate`, modifier `long_thread`.
+- Clay Art: `core/clay` (ClayDesign, ClayBook, ClaySpec, ClayPanel, ClayEntries), `core/rite/ClayArtRite`,
+  `clay/ClayService`, `clay/ClayContent` (entity `relicforge:clay_figure`, own init line in RelicForge),
+  `entity/ClayFigure`, client `client/ClayFigureRenderer`. Delivery `sculpt`, payload `clay_seed`, motif `chain_blast`,
+  modifier `fine_clay`.
+- Cultivation: `core/cultivate` (Cultivation, CultivateSpec, CultivatePath, Technique, CultivationPanel,
+  CultivateEntries), `core/rite/CultivationRite`, `cultivate/CultivationService`. Delivery `cultivate`, payload
+  `qi_strike`, motif `foundation`, modifier `steady_heart`.
+- Fateweaver, Clay Art and Cultivation fit only their own delivery; their payloads work on any relic without binding the
+  rite. Shared aim helper `rite/Aim`.
+- Wiring: Rites, RiteRuntime (+PLAYER_ONLY), DefaultAxisPool (appended last), Primitives, EffectPrimitives,
+  PowerExplainer, DemoRelics (12 demos), CastingService cornerstone set, `tools/gen_advancements.py` (8 advancements),
+  lang, shipped data. Tests: HexcraftTest, FateweaverTest, ClayArtTest, CultivationTest, CornerstoneBindingsTest rows.
+- Not playtested. Worth a look in game: owl flight feel (client-driven like a horse), figure pathing on walls, clay
+  crater sizes, tribulation strike damage at high realms, the attribute gains' size.
