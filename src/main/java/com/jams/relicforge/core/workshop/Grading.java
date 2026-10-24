@@ -20,6 +20,15 @@ import com.jams.relicforge.core.relic.Rarity;
  *       2% per lined-up synergy, less 4% per flaw, and 3% per over-inscribed rune.</li>
  * </ul>
  * Skipping the minigames gives a fixed Plain, unflawed result at the inputs' rarity.
+ *
+ * <p>rf516, harder Fabled and Mythic relics (works started since; older ones finish under the rules above):
+ * <ul>
+ *   <li>A fusion's promotion into Fabled only holds for a Fine forging or better, into Mythic for a Masterwork
+ *       ({@link #bar}); short of it the work settles at its top input's rank ({@link WorkState#floor()}), the inputs
+ *       spent all the same. The altar's partial formation doesn't drop a settled work again.</li>
+ *   <li>A Perfect forging never lifts a relic into Mythic: a Mythic takes two Fabled inputs.</li>
+ *   <li>Skipping the minigames never promotes into Fabled or Mythic either.</li>
+ * </ul>
  */
 public final class Grading {
     private Grading() {}
@@ -55,11 +64,13 @@ public final class Grading {
     }
 
     public static Outcome grade(WorkState w) {
-        if (w.skipped) return new Outcome(Quality.PLAIN, w.rarity, 0, Quality.PLAIN.scale(), PLAIN);
+        if (w.skipped) return new Outcome(Quality.PLAIN, holds(w, PLAIN) ? w.rarity : w.floor(), 0, Quality.PLAIN.scale(), PLAIN);
         double score = score(w);
         Quality q = quality(score);
         Rarity r = w.rarity;
-        if (w.done(Stage.RESONANCE) && r.atLeast(Rarity.FABLED) && w.score(Stage.RESONANCE) < PARTIAL_FORMATION) {
+        if (!holds(w, score)) {
+            r = w.floor();
+        } else if (w.done(Stage.RESONANCE) && r.atLeast(Rarity.FABLED) && w.score(Stage.RESONANCE) < PARTIAL_FORMATION) {
             r = Rarity.values()[r.ordinal() - 1];
         }
         if (q == Quality.PERFECT && r != Rarity.MYTHIC && w.tier.makes(r.promoted()) && !intoFabled(w, r)) r = r.promoted();
@@ -74,6 +85,17 @@ public final class Grading {
         return new Outcome(q, r, flaws, potency, score);
     }
 
+    /** rf516: the overall score a fusion's promotion into {@code r} has to reach to hold: Fine into Fabled, Masterwork into Mythic. */
+    public static double bar(Rarity r) {
+        return r == Rarity.MYTHIC ? MASTERWORK : r == Rarity.FABLED ? FINE : 0;
+    }
+
+    /** rf516: whether the work keeps the rank its inputs promised at {@code score} (always, for old works and anything that doesn't promote). */
+    public static boolean holds(WorkState w, double score) {
+        if (w.rules < 1 || w.floor() == w.rarity || !w.rarity.atLeast(Rarity.FABLED)) return true;
+        return score >= bar(w.rarity);
+    }
+
     /**
      * rf325: a Perfect forging never lifts an artifact into Fabled. Only a Fabled material (a Lattice Ingot) starts
      * one there; a piece already Fabled can still go on to Mythic. rf486: nor does it lift any work that had a stage
@@ -81,6 +103,8 @@ public final class Grading {
      */
     static boolean intoFabled(WorkState w, Rarity r) {
         if (!w.retried.isEmpty() && r.promoted().atLeast(Rarity.FABLED)) return true;
+        // rf516: nor a relic into Mythic.
+        if (w.rules >= 1 && w.kind.relic() && r.promoted() == Rarity.MYTHIC) return true;
         return !w.kind.relic() && !r.atLeast(Rarity.FABLED) && r.promoted().atLeast(Rarity.FABLED);
     }
 

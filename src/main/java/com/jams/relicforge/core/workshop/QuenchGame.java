@@ -20,6 +20,10 @@ import java.util.List;
  *
  * <p>Everything is plain arithmetic per tick, so the server replays the smith's dips
  * ({@link #replay}) and gets exactly what the client showed.
+ *
+ * <p>rf516, twists ({@link #twist}), replayed with the dips: a golden draw (ride the gap between {@link #DRAW_LOW} of the
+ * line and the line for half its run) or a cold snap (the bath bites {@link #COLD} times harder; come through it with
+ * no more than {@link #COLD_STRAIN} strain).
  */
 public final class QuenchGame {
     public static final double BAND_TOP = 0.5, BAND_BOTTOM = 0.2;
@@ -39,6 +43,11 @@ public final class QuenchGame {
     private int tick, bandTicks;
     private double bandFrom = -1;
     private final List<Integer> toggles = new ArrayList<>();
+    private TwistRun twist = TwistRun.none();
+    private double strainAtSnap;
+    /** rf516: a twist's run, the golden draw's floor (a share of the line), the cold snap's bite and the strain it allows. */
+    public static final int TWIST_TICKS = 60;
+    public static final double DRAW_LOW = 0.6, COLD = 1.8, COLD_STRAIN = 0.015;
 
     public QuenchGame(Medium medium, double heat, double window) {
         this.medium = medium;
@@ -46,6 +55,38 @@ public final class QuenchGame {
         this.skin = start;
         this.core = start;
         this.window = window(window);
+    }
+
+    /** rf516: sets the twist (before the first tick), coming 1.25 to 3 seconds into the quench. */
+    public QuenchGame twist(Twist t, long seed) {
+        if (t == null || !t.any() || tick > 0) return this;
+        int start = t.startTick(seed, 25, 60);
+        twist = switch (t) {
+            case GOLDEN_DRAW -> new TwistRun(t, start, TWIST_TICKS, TWIST_TICKS / 2);
+            case COLD_SNAP -> new TwistRun(t, start, TWIST_TICKS, TWIST_TICKS);
+            default -> new TwistRun(t, start, 1, 1);
+        };
+        return this;
+    }
+
+    public TwistRun twistRun() {
+        return twist;
+    }
+
+    /** rf516: whether the bath has turned icy. */
+    public boolean coldSnap() {
+        return twist.twist == Twist.COLD_SNAP && twist.during(tick) && twist.open();
+    }
+
+    /** rf516: whether the golden draw shows on the gap gauge. */
+    public boolean goldenDraw() {
+        return twist.twist == Twist.GOLDEN_DRAW && twist.during(tick) && twist.open();
+    }
+
+    /** rf516: the gap riding in the golden draw, under the line but not far under. */
+    public boolean inDraw() {
+        double k = gap() / Math.max(1e-6, line());
+        return k >= DRAW_LOW && k <= 1;
     }
 
     /** Dips the work (true) or lifts it out (false), from the next tick. Once it has fallen in, it stays. */
@@ -58,15 +99,31 @@ public final class QuenchGame {
     public void tick() {
         if (done()) return;
         if (tick >= MAX_TICKS) dipped = true;
-        if (dipped) skin -= DIP * medium.rate * (skin - BATH);
+        boolean live = twist.during(tick);
+        if (live && twist.twist == Twist.COLD_SNAP && tick == twist.start) strainAtSnap = strain;
+        double bite = live && twist.twist == Twist.COLD_SNAP ? COLD : 1;
+        if (dipped) skin -= DIP * medium.rate * bite * (skin - BATH);
         else skin -= AIR * (skin - BATH);
         double q = CONDUCT * (core - skin);
         core -= q;
         skin += q * SKIN;
         strain += Math.max(0, gap() - line()) * STRAIN;
+        if (live) {
+            if (twist.twist == Twist.COLD_SNAP) {
+                if (strain - strainAtSnap > COLD_STRAIN) twist.lose();
+                else twist.count(true);
+            } else {
+                twist.count(inDraw());
+            }
+        }
         tick++;
         if (bandFrom < 0 && core <= BAND_TOP) bandFrom = Math.min(start, BAND_TOP);
         if (bandFrom >= 0) bandTicks++;
+        if (done()) {
+            // Out of the band mid cold snap with the strain still in hand: it was weathered.
+            if (twist.twist == Twist.COLD_SNAP && twist.state() == TwistRun.State.LIVE) twist.win();
+            twist.finish();
+        }
     }
 
     public boolean done() {
@@ -133,7 +190,7 @@ public final class QuenchGame {
     /** The score within another window (the server checks the client's accessibility widening against it). */
     public double score(double window) {
         double shortfall = Math.max(0, par(medium, start) - speed());
-        return clamp(1 - (shortfall + 1.2 * strain) / window);
+        return twist.apply(clamp(1 - (shortfall + 1.2 * strain) / window));
     }
 
     /** The results card: hardness against par, the strain taken, how many dips. */
@@ -145,6 +202,7 @@ public final class QuenchGame {
         b.line("quench.strain", StageReport.pct(brittleness()), brittleness() >= 0.5 ? StageReport.Tone.POOR
                 : brittleness() >= 0.25 ? StageReport.Tone.FAIR : StageReport.Tone.GOOD);
         b.line("quench.dips", (toggles.size() + 1) / 2, StageReport.Tone.PLAIN);
+        twist.report(b);
         return b.build();
     }
 
@@ -165,7 +223,12 @@ public final class QuenchGame {
 
     /** Plays a quench back from its dips and lifts. */
     public static QuenchGame replay(Medium m, double heat, double window, List<Integer> toggles) {
-        QuenchGame g = new QuenchGame(m, heat, window);
+        return replay(m, heat, window, toggles, Twist.NONE, 0);
+    }
+
+    /** rf516: plays a quench back with its twist. */
+    public static QuenchGame replay(Medium m, double heat, double window, List<Integer> toggles, Twist twist, long seed) {
+        QuenchGame g = new QuenchGame(m, heat, window).twist(twist, seed);
         int next = 0;
         int n = Math.min(toggles.size(), MAX_TOGGLES);
         while (!g.done()) {

@@ -142,10 +142,28 @@ public abstract class MinigameScreen extends Screen {
             return;
         }
         if (report != null) return;
-        tickGame();
+        if (!holdGame()) tickGame();
     }
 
     protected abstract void tickGame();
+
+    /** rf516: true while something plays before the game starts (the forge's twist wheel): the game doesn't tick. */
+    protected boolean holdGame() {
+        return false;
+    }
+
+    /** rf516: drawn over the game, under the results card (the forge's twist wheel and badge). */
+    protected void drawOverlay(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    }
+
+    /** rf516: an extra line for the strip under the panel, or null, and its colour. */
+    protected Component stripLine() {
+        return null;
+    }
+
+    protected int stripColour() {
+        return WARN;
+    }
 
     protected int ticks() {
         return ticks;
@@ -283,6 +301,7 @@ public abstract class MinigameScreen extends Screen {
         int ruleTo = px + panelW - (ClientConfig.forgeSkip() && !practice() ? 80 : 10);
         WorkshopSkin.heading(g, font, Component.literal(font.plainSubstrByWidth(title.getString(), Math.max(20, ruleTo - px - 12))), px + 8, py + 7, ruleTo);
         drawGame(g, mouseX, mouseY, partialTick);
+        drawOverlay(g, mouseX, mouseY, partialTick);
         if (report != null && ticks >= reportAt) {
             drawCard(g, partialTick);
         } else if (outcome != null) {
@@ -339,7 +358,7 @@ public abstract class MinigameScreen extends Screen {
                 case PLAIN -> TEXT;
             };
             g.fill(x + 10, y + 43 + i * 11, x + 13, y + 46 + i * 11, c);
-            text(g, Component.translatable("report.relicforge." + l.key(), l.arg()), x + 17, y + 41 + i * 11, w - 24, TEXT);
+            text(g, line(l), x + 17, y + 41 + i * 11, w - 24, TEXT);
         }
         int by = y + 44 + lines * 11;
         Component best = newBest ? Component.translatable(bestBefore < 0 ? "report.relicforge.first" : "report.relicforge.new_best",
@@ -357,6 +376,18 @@ public abstract class MinigameScreen extends Screen {
         }
     }
 
+    /** A results card line; rf516's twist line packs the twist, won or lost, and the change as "id|state|change". */
+    private static Component line(com.jams.relicforge.core.workshop.StageReport.Line l) {
+        if (l.key().equals("twist")) {
+            String[] parts = l.arg().split("\\|");
+            if (parts.length == 3) {
+                return Component.translatable("report.relicforge.twist." + parts[1],
+                        Component.translatable("workshop.relicforge.twist." + parts[0]), parts[2]);
+            }
+        }
+        return Component.translatable("report.relicforge." + l.key(), l.arg());
+    }
+
     /** Under the panel: how to play (up to three lines), and what widened the window. */
     private void drawStrip(GuiGraphics g) {
         Component hint = hint();
@@ -371,10 +402,13 @@ public abstract class MinigameScreen extends Screen {
             al = font.split(line, panelW - 12);
         }
         int na = Math.min(2, al.size());
-        int top = py + panelH + 3, h = (n + na) * 10 + 6;
+        Component extra = stripLine();
+        int ne = extra == null ? 0 : 1;
+        int top = py + panelH + 3, h = (n + na + ne) * 10 + 6;
         ForgeFrame.plaque(g::fill, px, top, panelW, h, ForgeFrame.BRASS_DARK);
         for (int i = 0; i < n; i++) g.drawString(font, lines.get(i), px + 6, top + 4 + i * 10, MUTED, false);
         for (int i = 0; i < na; i++) g.drawString(font, al.get(i), px + 6, top + 4 + (n + i) * 10, GOOD, false);
+        if (extra != null) text(g, extra, px + 6, top + 4 + (n + na) * 10, panelW - 12, stripColour());
     }
 
     protected abstract void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick);

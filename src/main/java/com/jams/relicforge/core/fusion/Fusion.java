@@ -44,6 +44,13 @@ public final class Fusion {
         this.composer = new RelicComposer(pool);
     }
 
+    /** The highest input rarity (rf516: where a promotion that doesn't hold settles). */
+    public static Rarity topRarity(List<RelicGenome> inputs) {
+        Rarity top = Rarity.COMMON;
+        for (RelicGenome g : inputs) if (g.rarity().atLeast(top)) top = g.rarity();
+        return top;
+    }
+
     public static Rarity resultRarity(List<RelicGenome> inputs) {
         Rarity top = Rarity.COMMON;
         for (RelicGenome g : inputs) if (g.rarity().atLeast(top)) top = g.rarity();

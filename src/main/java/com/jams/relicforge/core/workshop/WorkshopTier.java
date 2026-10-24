@@ -25,6 +25,17 @@ public enum WorkshopTier {
         this.window = window;
     }
 
+    /** rf516: a Mythic relic work's window, narrower than Crude's. */
+    public static final double MYTHIC_WINDOW = 0.85;
+
+    /**
+     * rf516: the window a relic work of rank {@code r} plays at: a better station widens nothing for Fabled work (it
+     * plays at Crude's) and a Mythic plays narrower still; below Fabled, the tier's own.
+     */
+    public double window(Rarity r) {
+        return r == Rarity.MYTHIC ? MYTHIC_WINDOW : r == Rarity.FABLED ? CRUDE.window : window;
+    }
+
     public boolean makes(Rarity r) {
         return maxRarity.atLeast(r);
     }

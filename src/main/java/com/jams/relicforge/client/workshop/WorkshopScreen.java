@@ -19,18 +19,203 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.Vec3;
 
+import com.jams.relicforge.core.workshop.Twist;
+import com.jams.relicforge.core.workshop.TwistRun;
+
 import java.util.List;
 
 /**
  * A forge workshop stage's screen (see {@link MinigameScreen} for what every minigame shares): the effects
  * everyone nearby sees ({@link ForgeFxPacket}) and sending the result for the workpiece in hand.
+ *
+ * <p>rf516: a Fabled or Mythic relic's stage may meet a {@link Twist}. The station's wheel spins first ({@link #SPIN}
+ * ticks, the game held), slowing click by click until it lands; the twist's name then sits in the strip under the
+ * panel, and when it's settled a jingle or a sad trombone plays and the change floats up over the panel.
  */
 public abstract class WorkshopScreen extends MinigameScreen {
     protected final StageOpenPacket open;
+    /** rf516: the twist this stage meets, the wheel's faces, and how the twist stood last tick. */
+    protected final Twist twist;
+    private final List<Twist> wheel;
+    private TwistRun.State lastState;
+    private int settledAt = -1, lastFace = -1;
+    /** rf516: how long the wheel spins, in ticks, and the pause after it lands before the game starts. */
+    public static final int SPIN = 34, LANDED = 10;
+    protected static final int GOLD = 0xFFFFD86B, LUCK = 0xFF7EE08A, HAZARD = 0xFFE8743C;
 
     protected WorkshopScreen(StageOpenPacket open) {
         super(Component.translatable("workshop.relicforge.stage." + open.stage().id()), open.window());
         this.open = open;
+        this.twist = open.twistKind();
+        List<Twist> faces = Twist.wheel(open.stage());
+        if (twist.any() && !faces.contains(twist)) faces.add(twist);
+        this.wheel = faces;
+    }
+
+    /** rf516: the game's twist run, or null for a stage without one. */
+    protected TwistRun twistRun() {
+        return null;
+    }
+
+    /** rf516: the colour a twist reads in: gold for a chance, green for luck, orange for a hazard. */
+    protected static int colour(Twist t) {
+        return switch (t.kind) {
+            case CHANCE -> GOLD;
+            case LUCKY -> LUCK;
+            case HAZARD -> HAZARD;
+            case NONE -> TEXT;
+        };
+    }
+
+    @Override
+    protected boolean holdGame() {
+        return twist.any() && ticks() < SPIN + LANDED;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!twist.any()) return;
+        // The wheel clicks as each face goes by, slower and slower, and sounds the landing.
+        if (ticks() <= SPIN) {
+            int face = face(ticks());
+            if (face != lastFace && ticks() < SPIN) sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 1.2f + 0.6f * ticks() / SPIN, 0.5f);
+            lastFace = face;
+            if (ticks() == SPIN) landed();
+        }
+        TwistRun run = twistRun();
+        if (run == null) return;
+        TwistRun.State st = run.state();
+        if (lastState != null && st != lastState && run.resolved() && twist != Twist.LUCKY) settled(st == TwistRun.State.WON);
+        lastState = st;
+    }
+
+    private void landed() {
+        hit(0.3f);
+        switch (twist.kind) {
+            case CHANCE -> sound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.6f, 0.5f);
+            case LUCKY -> {
+                sound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.4f, 1f);
+                sound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2f, 0.6f);
+                settledAt = ticks();
+            }
+            default -> {
+                sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 1f);
+                sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(), 0.5f, 0.8f);
+            }
+        }
+    }
+
+    /** The twist is settled: a jingle for a win, a sad trombone for a loss, and the change floats up. */
+    private void settled(boolean won) {
+        settledAt = ticks();
+        if (won) {
+            sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1.5f, 0.8f);
+            sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 2.0f, 0.6f);
+            sound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1.4f, 0.5f);
+        } else {
+            sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), 0.8f, 0.8f);
+            sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), 0.6f, 0.7f);
+            hit(0.3f);
+        }
+    }
+
+    /** The face the wheel shows at tick {@code t}: it slows as it goes and stops on the twist at {@link #SPIN}. */
+    private double position(double t) {
+        double k = Math.min(1, t / SPIN);
+        int target = Math.max(0, wheel.indexOf(twist));
+        double steps = wheel.size() * 4 + target;
+        return steps * (1 - Math.pow(1 - k, 3));
+    }
+
+    private int face(double t) {
+        return Math.floorMod((int) Math.floor(position(t) + 0.5), wheel.size());
+    }
+
+    @Override
+    protected void drawOverlay(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (!twist.any()) return;
+        double t = ticks() + partialTick;
+        if (t < SPIN + LANDED) {
+            drawWheel(g, t);
+            return;
+        }
+        if (settledAt >= 0) {
+            TwistRun run = twistRun();
+            double since = t - settledAt;
+            if (since < 36) {
+                double d = twist == Twist.LUCKY ? Twist.LUCKY_BONUS : run == null ? 0 : run.delta();
+                String change = (d >= 0 ? "+" : "-") + Math.round(Math.abs(d) * 100) + "%";
+                int c = d >= 0 ? (twist == Twist.LUCKY ? LUCK : GOLD) : BAD;
+                int alpha = (int) (255 * Math.min(1, (36 - since) / 10.0));
+                int y = py + 30 - (int) (since * 0.6);
+                g.pose().pushPose();
+                g.pose().translate(px + panelW / 2f, y, 0);
+                g.pose().scale(2, 2, 1);
+                Component text = Component.literal(change);
+                g.drawString(font, text, -font.width(text) / 2, 0, alpha << 24 | (c & 0xFFFFFF), true);
+                g.pose().popPose();
+            }
+        }
+    }
+
+    /** The wheel: a plaque across the panel with three faces showing, the middle one framed, spinning to a stop. */
+    private void drawWheel(GuiGraphics g, double t) {
+        int w = Math.min(panelW - 20, 210), h = 46, x = px + (panelW - w) / 2, y = py + (panelH - h) / 2 - 10;
+        g.fill(px, py, px + panelW, py + panelH, 0x90000000);
+        com.jams.relicforge.core.ui.ForgeFrame.window(g::fill, x, y, w, h, 516);
+        double pos = position(t);
+        int cell = 70, cx = x + w / 2, cy = y + h / 2 - 4;
+        double frac = pos - Math.floor(pos);
+        int base = (int) Math.floor(pos);
+        for (int k = -2; k <= 2; k++) {
+            Twist face = wheel.get(Math.floorMod(base + k, wheel.size()));
+            int fx = cx + (int) Math.round((k - frac) * cell);
+            if (fx < x + 8 || fx > x + w - 8) continue;
+            Component name = Component.translatable("workshop.relicforge.twist." + face.id());
+            double near = 1 - Math.min(1, Math.abs(k - frac));
+            int c = lerpColour(MUTED, colour(face), near);
+            g.pose().pushPose();
+            g.pose().translate(fx, cy, 0);
+            float sc = 0.7f + 0.3f * (float) near;
+            g.pose().scale(sc, sc, 1);
+            int tw = Math.min(cell * 2 - 8, font.width(name));
+            text(g, name, -tw / 2, -4, cell * 2 - 8, c);
+            g.pose().popPose();
+        }
+        // The pointer, and once it has landed, the frame lights up.
+        boolean landed = t >= SPIN;
+        int fc = landed ? colour(twist) : com.jams.relicforge.core.ui.ForgeFrame.BRASS;
+        g.fill(cx - cell / 2, cy - 9, cx + cell / 2, cy - 8, fc);
+        g.fill(cx - cell / 2, cy + 8, cx + cell / 2, cy + 9, fc);
+        g.fill(cx - 2, y + 3, cx + 3, y + 6, fc);
+        Component head = Component.translatable(landed ? "screen.relicforge.workshop.twist.landed" : "screen.relicforge.workshop.twist.spin");
+        centred(g, head, cx, y + h - 13, landed ? fc : MUTED);
+        if (landed && (int) (t * 2) % 2 == 0) {
+            for (int i = 0; i < 6; i++) {
+                int sx = x + 6 + (int) (Math.random() * (w - 12)), sy = y + 4 + (int) (Math.random() * (h - 8));
+                g.fill(sx, sy, sx + 2, sy + 2, fc);
+            }
+        }
+    }
+
+    @Override
+    protected Component stripLine() {
+        if (!twist.any() || ticks() < SPIN) return null;
+        Component name = Component.translatable("workshop.relicforge.twist." + twist.id());
+        TwistRun run = twistRun();
+        if (twist == Twist.LUCKY || run != null && run.resolved()) {
+            boolean won = twist == Twist.LUCKY || run.state() == TwistRun.State.WON;
+            return Component.translatable("screen.relicforge.workshop.twist." + (won ? "won" : "lost"), name);
+        }
+        return Component.translatable("screen.relicforge.workshop.twist.now", name);
+    }
+
+    @Override
+    protected int stripColour() {
+        TwistRun run = twistRun();
+        if (run != null && run.state() == TwistRun.State.LOST) return BAD;
+        return colour(twist);
     }
 
     @Override

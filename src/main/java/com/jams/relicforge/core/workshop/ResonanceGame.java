@@ -20,6 +20,9 @@ import java.util.List;
  * <p>The rings are coupled (rf191): turning one drags each ring it sings with a fifth as far the same
  * way, and pushes each ring it clashes with a fifth as far the other way, so the order they're set in
  * matters. Each ring hums a note of a chord ({@link #pitch}), in tune when it's lined up.
+ *
+ * <p>rf516, twists ({@link #twist}): a tuning fork (one ring rings gold; keep it true) or a tremor (after a shiver of
+ * {@link #TELL} ticks every ring is knocked askew; set them back in time). The altar won't seal while one is open.
  */
 public final class ResonanceGame {
     public static final int DURATION = 400;
@@ -37,9 +40,15 @@ public final class ResonanceGame {
     private int tick;
     private double strain, peakStrain;
     private boolean sealed, collapsed;
+    private final long seed;
+    private TwistRun twist = TwistRun.none();
+    /** rf516: the shiver before a tremor, a tuning fork's ring and run, and a tremor's time to set the rings back. */
+    public static final int TELL = 20, FORK_TICKS = 100, TREMOR_TICKS = 80;
+    private int forkRing;
 
     public ResonanceGame(List<String> elements, SynergyTable synergies, double window, long seed) {
         this.elements = List.copyOf(elements);
+        this.seed = seed;
         int n = elements.size();
         this.tolerance = Math.min(60, 22 * window);
         this.angle = new double[n];
@@ -55,6 +64,43 @@ public final class ResonanceGame {
             for (int j = 0; j < n; j++) push += Math.max(0, -score[i][j]);
             drift[i] = DRIFT * push * (r.chance(0.5) ? 1 : -1);
         }
+    }
+
+    /**
+     * rf516: sets the twist (before the first tick). It comes 2.5 to 5.5 seconds in: a tuning fork wants its ring
+     * at least 80% true for 60 of its 100 ticks; a tremor wants the rings back to 75% within four seconds.
+     */
+    public ResonanceGame twist(Twist t) {
+        if (t == null || !t.any() || tick > 0) return this;
+        int start = t.startTick(seed, 50, 110);
+        twist = switch (t) {
+            case TUNING_FORK -> new TwistRun(t, start, FORK_TICKS, 60);
+            case TREMOR -> new TwistRun(t, start, TREMOR_TICKS, 1);
+            default -> new TwistRun(t, start, 1, 1);
+        };
+        forkRing = t.pick(seed, angle.length);
+        return this;
+    }
+
+    public TwistRun twistRun() {
+        return twist;
+    }
+
+    /** rf516: the ring a tuning fork rings, or -1 while none does. */
+    public int forkRing() {
+        return twist.twist == Twist.TUNING_FORK && twist.during(tick) && twist.open() ? forkRing : -1;
+    }
+
+    /** rf516: ticks until a tremor lands (the rings shiver), or -1 if none is coming within {@link #TELL}. */
+    public int tremorIn() {
+        if (twist.twist != Twist.TREMOR) return -1;
+        int in = twist.start - tick;
+        return in >= 0 && in <= TELL ? in : -1;
+    }
+
+    /** rf516: whether a twist still has to play out (the altar won't seal until it has). */
+    public boolean twistPending() {
+        return twist.any() && twist.open();
     }
 
     public int rings() {
@@ -86,6 +132,10 @@ public final class ResonanceGame {
 
     public void tick() {
         if (done()) return;
+        if (twist.twist == Twist.TREMOR && tick == twist.start) {
+            SeededRandom r = new SeededRandom(seed).fork("tremor");
+            for (int i = 0; i < angle.length; i++) angle[i] = wrap(angle[i] + r.nextDouble(25, 40) * (r.chance(0.5) ? 1 : -1));
+        }
         for (int i = 0; i < angle.length; i++) {
             double d = drift[i];
             if (d != 0 && heldBySynergy(i)) d *= 0.5;
@@ -98,7 +148,9 @@ public final class ResonanceGame {
         strain += STRAIN * pressure * (1 - meanAlignment());
         peakStrain = Math.max(peakStrain, strain);
         if (strain >= 1) collapsed = true;
+        if (twist.during(tick)) twist.count(twist.twist == Twist.TUNING_FORK ? alignment(forkRing) >= 0.8 : meanAlignment() >= 0.75);
         tick++;
+        if (done()) twist.finish();
     }
 
     private boolean heldBySynergy(int i) {
@@ -138,6 +190,7 @@ public final class ResonanceGame {
     }
 
     public void seal() {
+        if (twistPending()) return;
         sealed = true;
     }
 
@@ -158,7 +211,7 @@ public final class ResonanceGame {
     }
 
     public double stability() {
-        return Math.min(1, meanAlignment() + 0.05 * synergies());
+        return twist.apply(Math.min(1, meanAlignment() + 0.05 * synergies()));
     }
 
     /** The results card: how well the rings lined up, synergies held, the worst of the strain. */
@@ -169,6 +222,7 @@ public final class ResonanceGame {
         if (pairs > 0) b.line("altar.synergies", synergies() + "/" + pairs, StageReport.tone(synergies() / (double) pairs, 0.99, 0.5));
         if (peakStrain > 0.05) b.line("altar.strain", StageReport.pct(Math.min(1, peakStrain)), StageReport.tone(1 - peakStrain, 0.7, 0.4));
         b.line("altar.time", StageReport.pct(progress()), StageReport.Tone.PLAIN);
+        twist.report(b);
         return b.build();
     }
 

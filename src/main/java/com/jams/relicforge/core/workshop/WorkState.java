@@ -15,6 +15,17 @@ public final class WorkState {
     public JobKind kind = JobKind.ARTIFACT;
     /** The rarity the inputs make, before the outcome promotes or demotes it. */
     public Rarity rarity = Rarity.COMMON;
+    /**
+     * rf516: the rank the work settles at if a fusion's promotion doesn't hold (its top input's rank); null when the
+     * inputs promote nothing ({@link #floor()}).
+     */
+    public Rarity floor;
+    /**
+     * rf516: the forging rules the work started under. Works begun before rf516 read as 0 and finish under the old
+     * rules (no rank bar, no twists, the tier's windows); new works start at {@link #RULES}.
+     */
+    public int rules = RULES;
+    public static final int RULES = 1;
     public long seed;
     /** The work's elements, leading one first: these are the altar's rings and the essence's element. */
     public List<String> elements = new ArrayList<>();
@@ -62,6 +73,21 @@ public final class WorkState {
 
     /** Stages played again by spending a Phoenix Cinder (rf486): once each, and a retried work never rises into Fabled. */
     public final java.util.Set<Stage> retried = java.util.EnumSet.noneOf(Stage.class);
+
+    /** The rank a promotion that doesn't hold settles back to: {@link #floor}, or the work's rank when nothing promotes. */
+    public Rarity floor() {
+        return floor == null || floor.ordinal() > rarity.ordinal() ? rarity : floor;
+    }
+
+    /** rf516: whether this is a relic work forged under the harder Fabled and Mythic rules. */
+    public boolean harder() {
+        return rules >= 1 && kind.relic() && rarity.atLeast(Rarity.FABLED);
+    }
+
+    /** rf516: the twist the work meets at {@code stage} (none for old works, artifacts and anything below Fabled). */
+    public Twist twist(Stage stage) {
+        return harder() ? Twist.at(seed, rarity, elements.size(), stage) : Twist.NONE;
+    }
 
     public boolean done(Stage s) {
         return scores.containsKey(s);

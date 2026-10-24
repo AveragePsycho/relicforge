@@ -21,10 +21,22 @@ import java.util.function.Supplier;
  * @param aids     what widened this stage's window (flux, blaze powder, the smith's mastery), to show the player
  * @param glyphs   the inscription table's script (rf191): each rune as {@code RuneScript.Glyph.encode} writes it
  * @param practice a practice run (rf191): nothing is held and no result goes back
+ * @param twist    the twist the station's wheel lands on (rf516, {@code Twist.id()}; "none" for none)
  */
 public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double window, long seed, double volatility,
                               List<String> elements, List<String> options, List<List<Choice>> choices, double heat,
-                              int job, int rarity, List<Component> aids, List<String> glyphs, boolean practice) {
+                              int job, int rarity, List<Component> aids, List<String> glyphs, boolean practice, String twist) {
+    public StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double window, long seed, double volatility, List<String> elements,
+                           List<String> options, List<List<Choice>> choices, double heat, int job, int rarity, List<Component> aids,
+                           List<String> glyphs, boolean practice) {
+        this(pos, stage, offhand, window, seed, volatility, elements, options, choices, heat, job, rarity, aids, glyphs, practice, "none");
+    }
+
+    /** rf516: the twist this stage meets. */
+    public com.jams.relicforge.core.workshop.Twist twistKind() {
+        return com.jams.relicforge.core.workshop.Twist.byId(twist);
+    }
+
     /** A candidate: its id, label, and its weave aspect at the inscription table ("" for none). */
     public record Choice(String id, Component label, String tag) {
         public Choice(String id, Component label) {
@@ -59,6 +71,7 @@ public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double
         buf.writeCollection(p.aids, FriendlyByteBuf::writeComponent);
         buf.writeCollection(p.glyphs, FriendlyByteBuf::writeUtf);
         buf.writeBoolean(p.practice);
+        buf.writeUtf(p.twist == null ? "none" : p.twist, 32);
     }
 
     public static StageOpenPacket decode(FriendlyByteBuf buf) {
@@ -85,7 +98,8 @@ public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double
         for (int i = 0; i < na; i++) aids.add(buf.readComponent());
         List<String> glyphs = buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 16), b -> b.readUtf(128));
         boolean practice = buf.readBoolean();
-        return new StageOpenPacket(pos, stage, offhand, window, seed, vol, elements, options, choices, heat, job, rarity, aids, glyphs, practice);
+        String twist = buf.readUtf(32);
+        return new StageOpenPacket(pos, stage, offhand, window, seed, vol, elements, options, choices, heat, job, rarity, aids, glyphs, practice, twist);
     }
 
     public static void handle(StageOpenPacket msg, Supplier<NetworkEvent.Context> ctx) {
