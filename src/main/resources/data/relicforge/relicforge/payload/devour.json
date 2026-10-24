@@ -1,0 +1,10 @@
+{
+  "order": 379,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["damage", "exotic", "ravenous", "rite:ravenous"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "devour", "below": 0.2}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "order": 549,
+  "weight": 4,
+  "requires_any": ["warband_cast"],
+  "words": ["of the Standard", "of the Banner"]
+}

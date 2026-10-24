@@ -61,6 +61,7 @@ public final class Revival {
     public static void died(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.server.isHardcore()) return;
         if (DuelService.duelling(p)) return; // rf245: a duel is to the death, as undying knows
+        if (com.jams.relicforge.phoenix.PhoenixService.ashen(p)) return; // dying while Ashen is final (cornerstone 36)
         FALLEN.put(p.getUUID(), new Fallen(p.level().dimension(), p.position(), p.getYRot(), now(p.server)));
     }
 

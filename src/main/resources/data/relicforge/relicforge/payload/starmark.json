@@ -1,0 +1,9 @@
+{
+  "order": 381,
+  "weight": 3,
+  "provides": ["exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "starmark", "seconds": 10}
+  ]
+}

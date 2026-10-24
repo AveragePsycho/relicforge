@@ -493,6 +493,10 @@ public class PanelScreen extends Screen {
             int rw = p.w() / 2 - 6 - i * 6;
             g.fill(cx - rw, by - 1 + i, cx + rw, by + i, ((panel.accent() & 0xFFFFFF) | (0x18 + i * 0x0C) << 24));
         }
+        if ("map".equals(w.str("type", ""))) {
+            map(g, p, w.str("data", ""));
+            return;
+        }
         if (!"body".equals(w.str("type", "")) || minecraft == null || minecraft.level == null) return;
         String data = w.str("data", "");
         Facsimile f = previews.get(data);
@@ -512,6 +516,74 @@ public class PanelScreen extends Screen {
         float bh = Math.max(0.6f, f.getBbHeight());
         int scale = (int) Math.max(10, Math.min(48, (p.h() - 22) / bh));
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx, by - 2, scale, cx - mx, by - p.h() / 2f - my, f);
+    }
+
+    /**
+     * An Atlas's map (cornerstone 24, core.atlas.AtlasPanel#mapData): the regions round the bearer, charted ones in ink on
+     * parchment and the rest in fog, its marks as dots (the one the pen rests on ringed, a trapped one barbed, charted
+     * creatures in red) and the bearer as an arrow in the middle.
+     */
+    private void map(GuiGraphics g, PanelLayout.Placed p, String data) {
+        String[] parts = data.split("\\|", -1);
+        if (parts.length < 4) return;
+        int reach;
+        try {
+            reach = Integer.parseInt(parts[0]);
+        } catch (NumberFormatException e) {
+            return;
+        }
+        int side = 2 * reach + 1;
+        int cell = Math.max(2, Math.min((p.w() - 8) / side, (p.h() - 8) / side));
+        int size = cell * side, x0 = p.x() + (p.w() - size) / 2, y0 = p.y() + (p.h() - size) / 2;
+        g.fill(x0 - 2, y0 - 2, x0 + size + 2, y0 + size + 2, 0xFF3A3024);
+        String bits = parts[1];
+        for (int i = 0; i < side * side; i++) {
+            int nibble = i / 4 < bits.length() ? Character.digit(bits.charAt(i / 4), 16) : 0;
+            boolean charted = nibble >= 0 && (nibble & (8 >> (i % 4))) != 0;
+            int cx = x0 + (i % side) * cell, cy = y0 + (i / side) * cell;
+            // Parchment where it's charted, a little mottled; fog where it isn't.
+            int shade = ((i * 7 + i / side * 3) % 5) * 3;
+            g.fill(cx, cy, cx + cell, cy + cell, charted ? 0xFF000000 | (0xD8 - shade) << 16 | (0xC8 - shade) << 8 | (0xA0 - shade) : 0xFF4A4238);
+        }
+        g.renderOutline(x0 - 2, y0 - 2, size + 4, size + 4, BRASS_DARK);
+        double mid = reach + 0.5;
+        if (!parts[2].isEmpty()) {
+            for (String m : parts[2].split(";")) {
+                String[] f = m.split(",");
+                if (f.length < 3) continue;
+                double dx, dz;
+                int kind;
+                try {
+                    dx = Double.parseDouble(f[0]);
+                    dz = Double.parseDouble(f[1]);
+                    kind = Integer.parseInt(f[2]);
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+                double fx = Mth.clamp(mid + dx, 0.3, side - 0.3), fz = Mth.clamp(mid + dz, 0.3, side - 0.3);
+                int px = x0 + (int) Math.round(fx * cell), py = y0 + (int) Math.round(fz * cell);
+                int colour = kind == 3 ? 0xFFC03030 : kind == 2 ? 0xFF8A3A9A : 0xFF2A3A7A;
+                g.fill(px - 2, py - 2, px + 2, py + 2, colour);
+                if (kind == 1) g.renderOutline(px - 4, py - 4, 8, 8, 0xFFFFE070);
+                if (kind == 2) {
+                    g.fill(px - 4, py, px - 2, py + 1, colour);
+                    g.fill(px + 2, py, px + 4, py + 1, colour);
+                }
+            }
+        }
+        // The bearer: an arrow pointing the way they face (yaw 0 faces south, +z, which is down on the map).
+        double yaw = 0;
+        try {
+            yaw = Math.toRadians(Double.parseDouble(parts[3]));
+        } catch (NumberFormatException ignored) {
+        }
+        int cx = x0 + (int) Math.round(mid * cell), cy = y0 + (int) Math.round(mid * cell);
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        for (int k = 0; k <= 5; k++) {
+            int ax = cx + (int) Math.round(fx * k), ay = cy + (int) Math.round(fz * k);
+            g.fill(ax - 1, ay - 1, ax + 1, ay + 1, 0xFFB02020);
+        }
+        g.fill(cx - 2, cy - 2, cx + 2, cy + 2, 0xFF701010);
     }
 
     private void strip(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my, int accent) {

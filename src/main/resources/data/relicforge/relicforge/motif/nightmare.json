@@ -1,0 +1,16 @@
+{
+  "order": 555,
+  "weight": 3,
+  "min_rarity": "rare",
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["of Nightmares", "of Bad Dreams", "of the Night Terror"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"chance": 0.35},
+      "do": [
+        {"type": "nightmare", "power": 0.5}
+      ]
+    }
+  ]
+}

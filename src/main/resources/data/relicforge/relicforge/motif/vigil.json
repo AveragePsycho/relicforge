@@ -1,0 +1,6 @@
+{
+  "order": 551,
+  "weight": 4,
+  "requires_any": ["ritual_cast"],
+  "words": ["of the Vigil", "of the Circle"]
+}

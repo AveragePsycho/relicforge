@@ -46,6 +46,7 @@ public final class PayloadApplier {
                     double amount = ctx.profile().damage() * SupportRules.HEAL_SHARE * ctx.intensity()
                             * com.jams.relicforge.stats.StatEffects.healing(caster);
                     for (LivingEntity r : helped = recipients(ctx, helped)) {
+                        if (!com.jams.relicforge.phoenix.PhoenixService.mayHeal(caster, r)) continue; // the Ashen heal only themselves
                         VariantHealth.heal(r, amount);
                         if (!ctx.sustained() || caster.tickCount % 20 == 0) Visuals.heal(ctx, r);
                     }
@@ -106,6 +107,10 @@ public final class PayloadApplier {
             double amount = ctx.profile().damage() * share * ctx.intensity() * wound.multiplier();
             amount *= MotifRuntime.hitMultiplier(ctx, target);
             amount *= com.jams.relicforge.rite.FortuneService.coin(ctx, target); // rf453: double or nothing
+            amount *= com.jams.relicforge.phoenix.PhoenixService.hitMultiplier(ctx, target); // Phoenix: last_flame and embers
+            amount *= com.jams.relicforge.warband.WarbandService.hitMultiplier(ctx, target); // Warband: the battle standard
+            amount *= com.jams.relicforge.ritual.RitualService.hitMultiplier(ctx, target); // Ritualist: the vigil motif
+            amount *= com.jams.relicforge.ravenous.RavenousService.hitMultiplier(ctx, target); // Ravenous Edge: bane, final form, glut
             amount *= com.jams.relicforge.stats.StatEffects.relicHit(ctx, target); // stat crits and armour penetration
             amount *= AfflictionService.cascadeMultiplier(ctx, target);
             amount *= SignatureService.unleash(caster); // full unleash blessings are spent on the next hit
@@ -115,6 +120,7 @@ public final class PayloadApplier {
             // rf282: a payload may name the hit's own damage type (the Boiler Rooms' scald is steam).
             String type = EffectProfile.hitType(payloads, com.jams.relicforge.RelicContent.pool());
             if (AfflictionService.damage(ctx, target, amount, type)) dealt = amount;
+            com.jams.relicforge.ravenous.RavenousService.struck(ctx, target, dealt); // its grown branches
             com.jams.relicforge.effect.Wounds.after(ctx, target, wound, dealt > 0);
         }
 

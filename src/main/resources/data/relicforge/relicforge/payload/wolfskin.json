@@ -1,5 +1,5 @@
 {
-  "order": 206,
+  "order": 218,
   "weight": 2,
   "min_rarity": "uncommon",
   "provides": ["buff", "mobility"],

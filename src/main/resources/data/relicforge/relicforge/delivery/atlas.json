@@ -1,0 +1,7 @@
+{
+  "order": 127,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["atlas", "rite:atlas", "rite_cast", "self_only", "sense"],
+  "words": ["Atlas", "Chart", "Map", "Wayfinder"]
+}

@@ -1252,11 +1252,26 @@ public final class DefaultAxisPool {
         transmutation(pool);   // the Transmutation cornerstone
         com.jams.relicforge.core.sonance.SonanceEntries.add(pool);   // the Sonance cornerstone
         damagePayloads(pool);   // the damage payloads (2026-10-23)
+        com.jams.relicforge.core.phoenix.PhoenixEntries.add(pool);   // cornerstone 36: Phoenix
+        com.jams.relicforge.core.barrier.BarrierEntries.add(pool);   // cornerstone 40: Barrier Arts
+        com.jams.relicforge.core.mind.MindlinkEntries.add(pool);     // cornerstone 38: Mindlink
+        com.jams.relicforge.core.warband.WarbandEntries.add(pool);   // cornerstone 33: Warband
+        com.jams.relicforge.core.ravenous.RavenousEntries.add(pool); // cornerstone 34: Ravenous Edge
+        com.jams.relicforge.core.ritual.RitualEntries.add(pool);     // cornerstone 32: Ritualist
+        com.jams.relicforge.core.star.StarEntries.add(pool);         // cornerstone 37: Starchart
         // rf512: Grove relics hit softer (GroveSpec.DAMAGE_CUT); a slow-growing one binds the rite and hits at full
         // strength, its plants grow far slower and it waits far longer between casts (core.cast.CastProfile). Last,
         // so every earlier entry keeps its order.
         pool.add(new AxisEntry(com.jams.relicforge.core.grove.GroveSpec.SLOW_GROWING, AxisType.MOTIF, 3, Rarity.RARE,
                 tags("garden", "rite:grove"), none(), none(), List.of("of Slow Growth", "of the Old Wood")));
+        // Cornerstones 24-30 (2026-10-24), after everything so every earlier entry keeps its order.
+        com.jams.relicforge.core.atlas.AtlasEntries.add(pool);   // 24: the Atlas
+        com.jams.relicforge.core.dream.DreamEntries.add(pool);   // 25: into a creature's dream
+        com.jams.relicforge.core.seal.SealEntries.add(pool);   // 26: store anything, let it out later
+        com.jams.relicforge.core.magnet.MagnetEntries.add(pool);   // 27: polarity
+        com.jams.relicforge.core.prism.PrismEntries.add(pool);   // 28: prism
+        com.jams.relicforge.core.beast.BeastEntries.add(pool);   // 29: bound beast
+        com.jams.relicforge.core.flash.FlashEntries.add(pool);   // 30: flash marks
         return pool;
     }
 

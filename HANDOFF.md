@@ -9802,3 +9802,52 @@ only in their chests).
   slabs, fences, wool, beds, rails, storage blocks...). A left-out piece is never tried again.
 - `Prelude.tornPage`: once CURED, an Under-Archivist let go drops a Climb page (13 to 17), so the lore never hangs on a ruin.
 - Previews: `tools/transcend_preview/render.sh <out dir>` (ruin, old Witnesses, a built Array, a site map).
+
+## rf524: cornerstones 24 to 30 (Atlas, Dreamwalker, Seals, Magnetism, Prism, Bound Beast, Flash Marks)
+
+Jams (2026-10-24) approved 24-30 from `relic-powers/cornerstone-rites-ideas-3.md` (not 21-23). DESIGN "The third
+cornerstones, 24 to 30" has the rules and numbers. Each is wired the usual way: `Rites` + `RiteRuntime` (PLAYER_ONLY),
+entries after `AtlasEntries` in `DefaultAxisPool`, effects in `Primitives`/`EffectPrimitives`/`PowerExplainer`, demos,
+`CastingService` rite ids, `RelicItem` deliveries, a test each plus `CornerstoneBindingsTest`; advancements
+`cornerstones/<id>` and `<id>_mythic` (tools/gen_advancements.py).
+- New shared helpers: `Props` (block/item/text display props, `turn`, `pose`, dropped when loaded back from disk) and
+  `TestLang`-checked panel texts (`PanelTexts.walk` in tests).
+- Pocket arenas: Dreamwalker dreams at X 8192+96n, Z -24576; Bound Beast dens at X 8192+64n, Z -26624. Both release
+  their forced chunks on server start.
+- New item: `seal_talisman` (a sealed thing as an item).
+- Things worth a look in play: tails riding the player (display entities as passengers, re-posed every other tick),
+  Flash Marks blades riding marked creatures, a rampage steering the player by velocity, Prism props on shoulders.
+- Motif `afterimage` already existed, so Flash Marks' motif is `flash_image`.
+- Fix found on the way (new entries moved a roll): `Ascension.rise` let a new payload provide a tag an existing motif
+  or modifier excludes (seed 397: `secondary_activation` shut out by `sneak_move`); their excludes are shut out now.
+- Not playtested.
+## rf525: cornerstones 32, 33, 34, 36, 37, 38, 40 (Ritualist, Warband, Ravenous Edge, Phoenix, Starchart, Mindlink, Barrier Arts)
+
+Seven more cornerstone rites from `relic-powers/cornerstone-rites-ideas-4.md` (31, 35 and 39 not built). Each has a rite
+kind, state on the stack, a panel page, supporting entries, Rare/Fabled/Mythic tiers and a lone bonus; none sends chat.
+Tests: `CornerstonesFourTest`. Not playtested.
+
+- **Phoenix** (`core/phoenix`, `phoenix/PhoenixService`): a fatal blow is refused and you rise in fire. The cost: you
+  come back **Ashen** (no healing from anyone else, no crew revive), and the flame sleeps 3 in-game days of *online* play
+  (Fabled 2.5, Mythic 2; `slow_ash` trades a shorter Ashen for +1 day). Nothing shortens the sleep. Payload `cinder`,
+  motif `last_flame`. Heal paths check `PhoenixService.mayHeal`; `CrewDowned`/`Revival` check `ashen`.
+- **Barrier Arts** (`core/barrier`, `barrier/*`, `client/barrier/ClientBarriers`, `BarrierPacket`): boxes closed round a
+  target (box/cage/nested/crush); a tighter fit holds longer. Delivery `box_in`, payload `encase`, motif `crush`,
+  modifier `true_edge`.
+- **Mindlink** (`core/mind`, `mind/MindlinkService`): link allies and pets (sight, shared pain, a strength share that
+  grows with time held); Mythic "one mind". Delivery `mind_reach`, payload `intrude`, motif `shared_pain`, modifier
+  `wide_web`. It does not lean on sound relics (sound reads as psychic but belongs to Sonance).
+- **Warband** (`core/warband`, `warband/*`): recruit villagers/mobs as named soldiers who rank up, orders and
+  formations, a banner (Fabled), holding while away (Mythic, 3x3 chunks kept loaded). Fallen are remembered. Delivery
+  `muster`, payload `call_to_arms`, motif `battle_standard`, modifier `drillmaster`. `Allies.of` counts your soldiers.
+- **Ravenous Edge** (`core/ravenous`, `ravenous/RavenousService`): kills feed diets that grow branches; Fabled fuses
+  two grown (level 2) branches, Mythic a final form. Payload `devour`, motif `glut`, modifier `picky_eater`.
+- **Ritualist** (`core/ritual`, `ritual/RitualService`): draw a circle, set candles and offerings, perform at the right
+  time; Rare small rituals, Fabled area ones, Mythic the great rite (biome for a day, restored from biome-source
+  noise). Delivery `inscribe`, payload `anoint`, motif `vigil`, modifier `quick_rite`.
+- **Starchart** (`core/star`, `star/StarchartService`, `client/star/ClientStars`): chart stars seen only by you, draw
+  constellations on the panel, call them; Fabled names, Mythic starfall. Delivery `star_call`, payload `starmark`,
+  motif `alignment`, modifier `cloudless`.
+
+Also: `Ascension` no longer adds a payload or motif that a kept later entry excludes (a latent rank-up incoherence the
+new entries' RNG shift surfaced). Network protocol bumped.

@@ -74,15 +74,24 @@ public final class Ascension {
             }
         }
 
+        // Nor may a new payload or motif shut out a motif or modifier the relic already has (they're checked after it).
+        for (String id : g.motifs()) pool.get(AxisType.MOTIF, id).ifPresent(e -> shut.addAll(e.excludes()));
+        for (String id : g.modifiers()) pool.get(AxisType.MODIFIER, id).ifPresent(e -> shut.addAll(e.excludes()));
+
         List<String> payloads = new ArrayList<>(g.payloads()), motifs = new ArrayList<>(g.motifs()),
                 modifiers = new ArrayList<>(g.modifiers()), elements = new ArrayList<>(g.elements());
+        // Nor may a new pick provide what an entry checked after it already excludes (a payload against a kept motif).
+        Set<String> shutByModifiers = new java.util.HashSet<>(shut), shutByLater = new java.util.HashSet<>(shut);
+        for (String id : modifiers) pool.get(AxisType.MODIFIER, id).ifPresent(e -> shutByModifiers.addAll(e.excludes()));
+        shutByLater.addAll(shutByModifiers);
+        for (String id : motifs) pool.get(AxisType.MOTIF, id).ifPresent(e -> shutByLater.addAll(e.excludes()));
         tags.addAll(composer.tagsOf(AxisType.PAYLOAD, payloads));
         if (Roles.needsDelivery(g.roles())) {
             composer.fill(pool.entries(AxisType.PAYLOAD), to, tags, payloads, payloadSlots, rng.fork("payload"),
-                    weight(AxisType.PAYLOAD, lean, origins, shut));
+                    weight(AxisType.PAYLOAD, lean, origins, shutByLater));
             tags.addAll(composer.tagsOf(AxisType.MOTIF, motifs));
             composer.fill(pool.entries(AxisType.MOTIF), to, tags, motifs, motifSlots, rng.fork("motif"),
-                    weight(AxisType.MOTIF, lean, origins, shut));
+                    weight(AxisType.MOTIF, lean, origins, shutByModifiers));
             tags.addAll(composer.tagsOf(AxisType.MODIFIER, modifiers));
             composer.fill(pool.entries(AxisType.MODIFIER), to, tags, modifiers, modifierSlots, rng.fork("modifier"),
                     weight(AxisType.MODIFIER, lean, origins, shut));

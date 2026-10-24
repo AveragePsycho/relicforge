@@ -1,0 +1,10 @@
+{
+  "order": 388,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "flash_mark", "every": 3}
+  ]
+}

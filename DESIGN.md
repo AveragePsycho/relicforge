@@ -3868,3 +3868,61 @@ rift tears open in the air over a platform and the relic's Reflection (a double 
 out; beaten, the relic comes down Transcendent and bound to its bearer, a star appears in the sky and the Ledger records it.
 Fallen Ladder ruins, murals, the Archivist's Climb memories and leaning too-close Spires teach it without text.
 
+
+## The third cornerstones, 24 to 30 (rf524)
+
+Jams approved seven of the third ten on 2026-10-24 (spec: project file `relic-powers/cornerstone-rites-ideas-3.md`, 24 to
+30; 21 Chronicle, 22 Repertoire and 23 Devotion were left out). Each follows the Signature rites pattern: a `RiteKind`
+bound only by its own delivery (`rite:<id>`, cast, never rolled by affinity), a `RiteHandler` with presses through
+CastBindings (cast and sneak-cast), a relic panel page, a payload, a motif and a modifier for other relics, Rare/Fabled/
+Mythic tiers and a lone bonus. No chat text: refusals are action-bar thunks, the rest is sound, props and VFX. State on
+the relic's stack where it should last; props (cast.Props, display entities) and charges live in memory and are dropped
+if they come back from disk.
+
+- **Atlas (24, `atlas`)**: a living map on the stack (core.atlas). It charts regions as you explore; sneak-cast inks a
+  mark where you point (2/3/4/6 marks, +2 alone); a cast acts on the mark the pen rests on from anywhere in its world:
+  a storm over it, a trap on it, from Fabled a fold to step onto it, at Mythic the land round it levelled or raised.
+  Structures, the Backrooms and Holds give special inks. Entries `charted`, `cartographer`, `fine_nib`.
+- **Dreamwalker (25, `dreamwalk`)**: lull a creature asleep and walk into its dream, a pocket arena built from what it
+  is (core.dream.DreamTheme), where its fears come in waves. Win a memory (its loot), a weakness or, once you know its
+  kind, its loyalty. At night a sleeping villager or ally can be visited for a buff. Fabled: drowsy bosses; Mythic: close
+  allies walk in too. A death in a dream only wakes you. Entries `drowse`, `nightmare`, `lucid`.
+- **Seals (26, `seal`)**: seal what you aim at into a talisman (a shot, a block or lava; Fabled a worn creature, a
+  relic shot, a fresh lightning bolt; Mythic part of a boss's power, weakening it); sneak-cast lets the chosen one out.
+  Talismans come out of the case as items (`seal_talisman`) anyone can use or trade. Entries `seal_mark`, `trap_seal`
+  (laid traps), `iron_seal`.
+- **Magnetism (27, `polarity`)**: cast charges north, sneak-cast south; opposites pull and slam, likes push; worn iron
+  makes things more magnetic, bosses barely move. Carry a pole yourself to be moved by fields and bend shots. Fabled:
+  blocks and lodestones; Mythic: flip every pole round you. Entries `polarize`, `attraction`, `field_strength`.
+- **Prism (28, `prism`)**: soaks sunlight while worn under an open day sky (half in rain, a little by bright lamps) up
+  to 100/140/200 (x1.5 alone); a cast spends 10 (8 wide) on a beam. Crystals set in on the panel for good change the
+  lens: blaze powder heat, amethyst healing (mends allies it passes, sears undead), glowstone blinding. Fabled: up to 4/6
+  amethyst prisms set where you look or on an ally's shoulder, each bending a beam to the nearest foe it sees,
+  splitting it 3 ways or focusing it (core.prism.PrismOptics, at most 6 hops). Mythic: looking straight up with the
+  relic 80% full, sneak-cast calls 30 s of noon round you. Entries `glare`, `prismatic`, `wide_lens`.
+- **Bound Beast (29, `bound_beast`)**: a fox, wolf, bear or ravager (by seed) lives in the relic. Cast draws a tail of its
+  cloak (1/5/9, +1 alone): +4% speed, +10% melee damage, +1 armour each; sneak-cast lets go. Tails are wool block props
+  riding the bearer, re-posed every other tick so they sway, and thrash harder as strain climbs. Trust (0-100 on the
+  stack, core.beast.BeastBond) lets you hold one more tail safely every 12.5; past that the beast pulls 8 a second per
+  extra tail, a heartbeat quickens past half, and at full it rampages for 4 s + 1 per extra tail: the body lunges at
+  and rakes the nearest thing that isn't a friend, a pet, a villager or named, and casting is silenced (costs 8 trust).
+  Trust from food on the panel (raw meat/fish, 5 a day, its favourite counts double), kills made cloaked (10 a day), and
+  one daily meeting in its den in the pocket world: crouch by it 10 s (+6) or fight it below a quarter health (+12,
+  losing gives +3 and only sends you back). Fabled: 4+ tails is the beast's form (grown, jump, melee sweeps 40%
+  round the target). Mythic: with 50 trust, sneak-cast with no cloak lets it out as itself for 60 s (Dominion-bound,
+  tougher with trust); if it falls it rests 120 s. Entries `beast_claw`, `rampage` (when struck), `tamed`.
+- **Flash Marks (30, `flash_marks`)**: cast throws a marked blade (an iron sword item prop stepped by the server) that
+  sticks in a wall or creature (allies unhurt) as a mark: 3/5/7 marks (+2 alone) for 60/120/300 s. Sneak-cast flashes to
+  the mark nearest your look (25 degree cone, 48/96/256 blocks), on a fitting spot on the near side of walls; a foe's mark
+  puts you behind it and is spent on a strike. Ink the weapon in your hand on the panel (1/2/3): whoever carries it is a
+  mark. The panel picks the next flash's mark. Fabled: allies touching you come along. Mythic: a mark picked on the panel
+  can be in another world (never into or out of the mod's own worlds). Entries `flash_mark` (flash behind what it hits,
+  every 3 s), `flash_image` (an image left where you stood strikes round it; `afterimage` was taken), `many_marks`.
+- Code: `core/rite/{Atlas,Dreamwalker,Seals,Magnetism,Prism,BoundBeast,FlashMarks}Rite`, `core/{atlas,dream,seal,magnet,
+  prism,beast,flash}/*`, runtimes in `atlas/`, `dream/`, `seal/`, `magnet/`, `prism/`, `beast/`, `flash/`.
+
+## Cornerstones 32-40 (rf525)
+
+Ritualist, Warband, Ravenous Edge, Phoenix, Starchart, Mindlink and Barrier Arts (HANDOFF rf525). Phoenix is the only
+one with a deliberate cost: the life it saves is paid for with Ashen (no outside healing or revives) and days of sleep
+counted only while the bearer plays, so it can't be waited out offline.

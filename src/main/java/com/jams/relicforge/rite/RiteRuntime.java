@@ -40,11 +40,23 @@ public final class RiteRuntime {
             com.jams.relicforge.core.rite.PatronRite.ID, com.jams.relicforge.core.rite.GroveRite.ID, com.jams.relicforge.core.rite.ContagionRite.ID, com.jams.relicforge.core.rite.UmbralRite.ID,
             com.jams.relicforge.core.rite.ReleaseRite.ID, com.jams.relicforge.core.rite.ArcanaRite.ID,
             com.jams.relicforge.core.rite.LookingGlassRite.ID, com.jams.relicforge.core.rite.SonanceRite.ID,
+            // cornerstones 24-30
+            com.jams.relicforge.core.rite.AtlasRite.ID,
+            com.jams.relicforge.core.rite.DreamwalkerRite.ID,
+            com.jams.relicforge.core.rite.SealsRite.ID,
+            com.jams.relicforge.core.rite.MagnetismRite.ID,
+            com.jams.relicforge.core.rite.PrismRite.ID,
+            com.jams.relicforge.core.rite.BoundBeastRite.ID,
+            com.jams.relicforge.core.rite.FlashMarksRite.ID,
             // Their handlers do nothing for a creature's cast (a covenant's trials, a suit to wear, luck on the stack), so a
             // bearer shouldn't pick them: the rest of the cornerstones that don't give a bearer its own version (Hemomancy's
             // plain lance, the Swarm's sortie, Transmutation's spikes).
             com.jams.relicforge.core.rite.CovenantRite.ID, com.jams.relicforge.core.rite.ExosuitRite.ID,
-            com.jams.relicforge.core.rite.FortuneRite.ID);
+            com.jams.relicforge.core.rite.FortuneRite.ID,
+            // cornerstones 32-40 (ideas file 4): each keeps its state on a player's relic stack.
+            com.jams.relicforge.core.rite.PhoenixRite.ID, com.jams.relicforge.core.rite.BarrierRite.ID, com.jams.relicforge.core.rite.MindlinkRite.ID,
+            com.jams.relicforge.core.rite.WarbandRite.ID, com.jams.relicforge.core.rite.RavenousRite.ID, com.jams.relicforge.core.rite.RitualistRite.ID,
+            com.jams.relicforge.core.rite.StarchartRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
@@ -108,6 +120,20 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.SwarmRite.ID, com.jams.relicforge.swarm.SwarmService.HANDLER); // the Swarm cornerstone
         register(com.jams.relicforge.core.rite.TransmutationRite.ID, com.jams.relicforge.transmute.TransmuteService.HANDLER);
         register(com.jams.relicforge.core.rite.SonanceRite.ID, com.jams.relicforge.sonance.SonanceService.HANDLER); // Sonance cornerstone
+        register(com.jams.relicforge.core.rite.AtlasRite.ID, com.jams.relicforge.atlas.AtlasService.HANDLER); // cornerstone 24
+        register(com.jams.relicforge.core.rite.DreamwalkerRite.ID, com.jams.relicforge.dream.DreamService.HANDLER); // cornerstone 25
+        register(com.jams.relicforge.core.rite.SealsRite.ID, com.jams.relicforge.seal.SealService.HANDLER); // cornerstone 26
+        register(com.jams.relicforge.core.rite.MagnetismRite.ID, com.jams.relicforge.magnet.MagnetService.HANDLER); // cornerstone 27
+        register(com.jams.relicforge.core.rite.PrismRite.ID, com.jams.relicforge.prism.PrismService.HANDLER); // cornerstone 28
+        register(com.jams.relicforge.core.rite.BoundBeastRite.ID, com.jams.relicforge.beast.BeastService.HANDLER); // cornerstone 29
+        register(com.jams.relicforge.core.rite.FlashMarksRite.ID, com.jams.relicforge.flash.FlashService.HANDLER); // cornerstone 30
+        register(com.jams.relicforge.core.rite.PhoenixRite.ID, com.jams.relicforge.phoenix.PhoenixService.HANDLER); // cornerstone 36
+        register(com.jams.relicforge.core.rite.BarrierRite.ID, com.jams.relicforge.barrier.BarrierService.HANDLER); // cornerstone 40
+        register(com.jams.relicforge.core.rite.MindlinkRite.ID, com.jams.relicforge.mind.MindlinkService.HANDLER); // cornerstone 38
+        register(com.jams.relicforge.core.rite.WarbandRite.ID, com.jams.relicforge.warband.WarbandService.HANDLER); // cornerstone 33
+        register(com.jams.relicforge.core.rite.RavenousRite.ID, com.jams.relicforge.ravenous.RavenousService.HANDLER); // cornerstone 34
+        register(com.jams.relicforge.core.rite.RitualistRite.ID, com.jams.relicforge.ritual.RitualService.HANDLER); // cornerstone 32
+        register(com.jams.relicforge.core.rite.StarchartRite.ID, com.jams.relicforge.star.StarchartService.HANDLER); // cornerstone 37
     }
 
     public static void register(String kind, RiteHandler handler) {

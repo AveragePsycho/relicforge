@@ -1,0 +1,9 @@
+{
+  "order": 377,
+  "weight": 3,
+  "provides": ["control", "exotic", "mind_intrude", "mindlink", "rite:mindlink"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "intrude", "seconds": 5}
+  ]
+}

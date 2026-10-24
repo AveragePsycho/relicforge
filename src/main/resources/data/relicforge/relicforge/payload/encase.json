@@ -1,0 +1,9 @@
+{
+  "order": 376,
+  "weight": 3,
+  "provides": ["barrier", "control", "exotic", "rite:barrier"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "encase", "seconds": 1.5}
+  ]
+}

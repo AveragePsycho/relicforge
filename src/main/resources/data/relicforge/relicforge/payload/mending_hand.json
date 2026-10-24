@@ -1,5 +1,5 @@
 {
-  "order": 243,
+  "order": 255,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["finisher", "heal"],
