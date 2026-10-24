@@ -180,7 +180,7 @@ final class GuideContent {
                 .page(HeatDemo::new, cap("stages", "furnace"))
                 .page(AnvilDemo::new, cap("stages", "anvil"))
                 .page(AltarDemo::new, cap("stages", "altar"))
-                // rf530: the element ring (who sings, who clashes) waits until the reader has lost or botched a seal at the altar.
+                // rf531: the element ring (who sings, who clashes) waits until the reader has lost or botched a seal at the altar.
                 .page(com.jams.relicforge.core.guide.visual.ElementWheel::new, cap("relics", "elements"), OUT_OF_TUNE)
                 .page(RuneDemo::new, cap("stages", "table"))
                 .page(QuenchDemo::new, cap("stages", "trough"))

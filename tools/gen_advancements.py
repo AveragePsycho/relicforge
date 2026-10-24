@@ -284,7 +284,7 @@ NEW = {
     'workshop/toxic': t('workshop/first_brew', 'minecraft:spider_eye', 'task', 'Side Effects', 'Fill your toxicity meter.'),
     'workshop/tonic': t('main/athanor', 'relicforge:assimilation_tonic', 'goal', 'Assimilated', 'Drink an Assimilation Tonic.'),
     'workshop/grand_work_built': t('main/grand_works', 'minecraft:beacon', 'challenge', 'Monument', 'Form one of the twelve Grand Runeworks.'),
-    # rf530: hidden and quiet (no toast, no chat); it writes the Smith's Guide's element ring into the reader's book.
+    # rf531: hidden and quiet (no toast, no chat); it writes the Smith's Guide's element ring into the reader's book.
     'workshop/out_of_tune': t('main/hearth', 'relicforge:resonance_altar', 'task', 'Out of Tune',
                               'Lose a work at the Resonance Altar, or seal one badly.', hidden=True),
     'workshop/ink_blot': t('main/root', 'minecraft:ink_sac', 'challenge', 'Stain Remover', 'Fill the binder: earn every other Relic Forge advancement.'),
@@ -390,7 +390,7 @@ TREE.update(NEW)
 ROOTS = {'main/root': 'workshop', 'main/relic': 'relics', 'cornerstones/root': 'cornerstones', 'main/facsimile': 'field',
          'main/backrooms': 'personnel', 'main/ichor': 'ledger', 'main/the_wall': 'beyond'}
 # Shown as a redacted bar in the binder until earned (the Beyond the Wall pages and the jokes); see BinderScreen.
-# Earned without a toast or a chat line (rf530: a page's unlock the player shouldn't be told about).
+# Earned without a toast or a chat line (rf531: a page's unlock the player shouldn't be told about).
 QUIET = {'workshop/out_of_tune'}
 REDACTED = {k for k in TREE if k.startswith('beyond/') or k in ('workshop/ink_blot', 'relics/no_refunds', 'personnel/nap')}
 

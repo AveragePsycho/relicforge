@@ -9904,3 +9904,11 @@ ten" has the rules and numbers.
   lang, shipped data. Tests: HexcraftTest, FateweaverTest, ClayArtTest, CultivationTest, CornerstoneBindingsTest rows.
 - Not playtested. Worth a look in game: owl flight feel (client-driven like a horse), figure pathing on walls, clay
   crater sizes, tribulation strike damage at high realms, the attribute gains' size.
+
+## rf531: the element ring guide page returns, after a failed altar seal
+
+Jams (2026-10-24) wanted the old "clashing elements" page back, gated on failing the Resonance Altar. The element ring
+(ElementWheel, caption guide.relicforge.page.relics.elements; cut in rf391) now sits after the altar page in the
+workshop's stages section and waits on `relicforge:workshop/out_of_tune`, a hidden advancement with no toast and no
+chat line (gen_advancements.py QUIET set). WorkshopService.result grants it on an altar collapse or a played seal
+scored under Plain; walking away (abandon) doesn't count. Not playtested.

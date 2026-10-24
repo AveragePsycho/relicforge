@@ -675,7 +675,7 @@ public final class WorkshopService {
             return;
         }
         w.open = null;
-        // rf530: a collapse or a poor seal (played, not walked away from) writes the element ring into the Smith's Guide.
+        // rf531: a collapse or a poor seal (played, not walked away from) writes the element ring into the Smith's Guide.
         if (msg.stage() == Stage.RESONANCE && !msg.skip() && (msg.disaster() || clamp(msg.score()) < Grading.PLAIN))
             com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/out_of_tune");
         record(player, hand, stack, w, msg, plausible(clamp(msg.score()), took, honest), quench, p.heat, p.window);
