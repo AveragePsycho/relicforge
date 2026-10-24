@@ -1122,9 +1122,15 @@ public final class Hives extends SavedData {
             if (cured && (com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.KERNEL)
                     || rng.nextDouble() >= com.jams.relicforge.core.blight.spine.SpineRules.LINGER_RATE)) continue;
             if (Outposts.is(level) && rng.nextDouble() >= Outposts.FOUND_CHANCE) continue; // outposts found half as often
-            double a = rng.nextDouble() * Math.PI * 2;
-            int d = 48 + rng.nextInt(49);
-            BlockPos site = site(level, hs, p.getBlockX() + (int) (Math.cos(a) * d), p.getBlockZ() + (int) (Math.sin(a) * d), p.getBlockY());
+            // 96 to 128 blocks out (Jams 2026-10-24; 48-96 before). A roll that wins looks round the whole ring before it
+            // gives up: one bad column (water, a slope, a bee nest) used to waste the roll.
+            BlockPos site = null;
+            double a0 = rng.nextDouble() * Math.PI * 2;
+            for (int i = 0; i < HiveGrowth.SEED_TRIES && site == null; i++) {
+                double a = a0 + i * Math.PI * 2 / HiveGrowth.SEED_TRIES;
+                int d = HiveGrowth.SEED_MIN + rng.nextInt(HiveGrowth.SEED_MAX - HiveGrowth.SEED_MIN + 1);
+                site = site(level, hs, p.getBlockX() + (int) (Math.cos(a) * d), p.getBlockZ() + (int) (Math.sin(a) * d), p.getBlockY());
+            }
             if (site == null) continue;
             List<Integer> levels = new ArrayList<>();
             for (ServerPlayer q : level.players()) if (q.blockPosition().closerThan(site, 128)) levels.add(HiveGrowth.level(StatService.xp(q)));
@@ -1201,7 +1207,10 @@ public final class Hives extends SavedData {
     /** Whether anything with a block entity (chests, furnaces, beds) is within 12 blocks: someone's been here. */
     static boolean built(ServerLevel level, BlockPos p) {
         for (BlockPos q : BlockPos.betweenClosed(p.offset(-12, -6, -12), p.offset(12, 6, 12))) {
-            if (level.getBlockState(q).hasBlockEntity()) return true;
+            BlockState b = level.getBlockState(q);
+            // Bee nests and the deep dark's sculk grow on their own: nobody's been there.
+            if (b.hasBlockEntity() && !b.is(net.minecraft.world.level.block.Blocks.BEE_NEST) && !b.is(net.minecraft.world.level.block.Blocks.SCULK_SENSOR)
+                    && !b.is(net.minecraft.world.level.block.Blocks.SCULK_SHRIEKER) && !b.is(net.minecraft.world.level.block.Blocks.SCULK_CATALYST)) return true;
         }
         return false;
     }
