@@ -107,6 +107,7 @@ RUNES = {
     "demesne": ("what", "demesne", "qwewqe", "", 3, [], {}),
     "choir": ("what", "choir", "ewqqwe", "", 3, [], {}),
     "breach": ("what", "breach", "wqewqe", "", 4, [], {}),
+    "apotheosis": ("what", "apotheosis", "qewwqe", "", 4, [], {}),
     # HOW
     "amplify":    ("how", "amplify", "wawaw", "", 1, [], {}),
     "repeat":     ("how", "repeat", "qq", "", 1, [], {}),

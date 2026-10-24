@@ -42,7 +42,8 @@ public final class ShapeModels extends Anim {
             GRAND_NINTH = List.of(ModuleKind.GARDEN),
             GRAND_TENTH = List.of(ModuleKind.DEMESNE),
             GRAND_ELEVENTH = List.of(ModuleKind.CHOIR),
-            GRAND_TWELFTH = List.of(ModuleKind.BREACH);
+            GRAND_TWELFTH = List.of(ModuleKind.BREACH),
+            GRAND_THIRTEENTH = List.of(ModuleKind.APOTHEOSIS);
 
     private static final double TILT = Math.toRadians(32), COS = Math.cos(TILT), SIN = Math.sin(TILT);
     private static final double[] LIGHT = norm(-0.45, 0.8, 0.4);
@@ -181,7 +182,26 @@ public final class ShapeModels extends Anim {
             case BREACH -> new Layout(kind, Side.UP, 2, new String[][] {
                     {"sssss", "s...s", "s...s", "s...s", "sssss"}, {"sssss", "s...s", "s...s", "s...s", "sssss"},
                     {"#####", "#...#", "#...#", "#...#", "##K##"}});
+            case APOTHEOSIS -> new Layout(kind, Side.SOUTH, 2, crucibleLayers());
         };
+    }
+
+    /** An Apotheosis Engine's crucible: a 9 by 9 frame floor and walls 20 rows tall round a 7 by 7 inside, keystone low on the south wall. */
+    private static String[][] crucibleLayers() {
+        int w = Shapes.MIN_CRUCIBLE + 2, h = Shapes.MIN_CRUCIBLE_H;
+        String[][] layers = new String[h + 1][];
+        for (int y = 0; y <= h; y++) {
+            layers[y] = new String[w];
+            for (int z = 0; z < w; z++) {
+                StringBuilder row = new StringBuilder();
+                for (int x = 0; x < w; x++) {
+                    boolean wall = y == 0 || z == 0 || z == w - 1 || x == 0 || x == w - 1;
+                    row.append(y == 1 && z == w - 1 && x == w / 2 ? 'K' : wall ? '#' : '.');
+                }
+                layers[y][z] = row.toString();
+            }
+        }
+        return layers;
     }
 
     /** A Lodestar Gate (rf403): a 7 by 8 frame (a 5 by 6 opening) and above its keystone the Lodestar's three rings. */

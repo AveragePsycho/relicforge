@@ -256,6 +256,7 @@ final class GuideContent {
                 .page(() -> new ShapeModels(ShapeModels.GRAND_TENTH), cap("runes", "grand_demesne"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_ELEVENTH), cap("runes", "grand_choir"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_TWELFTH), cap("runes", "grand_breach"), GRAND_WORKS)
+                .page(() -> new ShapeModels(ShapeModels.GRAND_THIRTEENTH), cap("runes", "grand_apotheosis"), GRAND_WORKS)
                 .page(() -> new WorksPlans(WorksPlans.Plan.GRAND), cap("runes", "plan_grand"), GRAND_WORKS);
 
         // Emblems step 5: what they are, binding one at a Concord, picking from one, and what they give.

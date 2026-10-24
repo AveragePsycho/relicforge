@@ -1162,6 +1162,7 @@ public final class WorksRuntime {
     /** Whether a module takes this kind of item at all (rf403: a Lodestar Gate only ice, for its rings). */
     private static boolean takes(Node module, ItemStack stack) {
         if (module.kind() == ModuleKind.BREACH) return false; // it only gives (rf415)
+        if (module.kind() == ModuleKind.APOTHEOSIS) return Apotheoses.takes(module.ins.module, stack);
         return module.kind() != ModuleKind.LODESTAR && module.kind() != ModuleKind.REACTOR || Lodestars.isIce(stack);
     }
 
@@ -1803,7 +1804,7 @@ public final class WorksRuntime {
             for (Inscription ins : onNet) {
                 ModuleKind k = ins.module == null || ins.module.shape == null ? null : ins.module.shape.kind();
                 if (k != null && k.grand()) c.cisterns.merge(ins, stores, Math::max);
-                if (k == ModuleKind.WELLSPRING || k == ModuleKind.SPIRE || k == ModuleKind.WARD) c.nets.computeIfAbsent(ins, x -> new ArrayList<>()).add(net);
+                if (k == ModuleKind.WELLSPRING || k == ModuleKind.SPIRE || k == ModuleKind.WARD || k == ModuleKind.APOTHEOSIS) c.nets.computeIfAbsent(ins, x -> new ArrayList<>()).add(net);
             }
             for (Cell cell : tapped) {
                 Node m = c.moduleAt.get(cell);
