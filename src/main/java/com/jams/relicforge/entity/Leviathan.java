@@ -1770,8 +1770,6 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             if (total <= 0 || !e.getKey().equals(top) && e.getValue() < total * SHARE) continue;
             if (sl.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p && DepartmentHead.firstLetGo(p, "abyss")) firsts.add(e.getKey());
         }
-        // Mid-game F1: as a Head's, a Kernel shard for each first.
-        for (UUID u : firsts) if (sl.getPlayerByUUID(u) instanceof ServerPlayer p) DepartmentHead.kernelShard(p);
         // Transcendent (4A): a fresh deed of the Deep for everyone who struck it, and their Crew there.
         com.jams.relicforge.transcend.Deeds.struck(sl, com.jams.relicforge.core.rank.EmpyreanArray.House.DEEP, damage.keySet(), at);
         int materials = firsts.isEmpty() ? com.jams.relicforge.core.backrooms.Overtime.HEAD_MATERIALS_REMATCH : MATERIAL_DROP;

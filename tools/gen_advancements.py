@@ -235,6 +235,10 @@ RITES = {
     'magnetism': ('minecraft:lodestone', 'Opposites Attract', 'Charge something with a pole.', 'Pole Shift', 'Flip the poles of a whole area.'),
     'prism': ('minecraft:amethyst_shard', 'Light Show', 'Bend stored sunlight through a prism.', 'High Noon', 'Call noon down on one spot.'),
     'flash_marks': ('minecraft:iron_sword', 'Yellow Flash', 'Flash to one of your marks.', 'Anywhere', 'Flash to a mark in another world.'),
+    'hexcraft': ('minecraft:wither_rose', 'Pins and Needles', 'Work an effigy.', 'Genius Loci', 'Work an effigy of a place.'),
+    'fateweaver': ('minecraft:cobweb', 'Red String', 'Tie a thread of fate.', 'Cut the Cord', 'Cut a boss\'s thread and doom it.'),
+    'clay_art': ('minecraft:clay_ball', 'Art Is a Blast', 'Loose a clay figure.', 'Self-Portrait', 'Burst a clay likeness of yourself.'),
+    'cultivation': ('minecraft:bamboo', 'First Realm', 'Survive a heavenly tribulation.', 'Ascension', 'Ascend past the ninth realm.'),
 }
 
 

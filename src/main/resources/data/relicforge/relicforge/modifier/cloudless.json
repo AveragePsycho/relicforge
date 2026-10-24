@@ -1,5 +1,5 @@
 {
-  "order": 636,
+  "order": 648,
   "weight": 5,
   "requires_any": ["starchart"]
 }

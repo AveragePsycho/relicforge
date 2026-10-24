@@ -1,5 +1,5 @@
 {
-  "order": 586,
+  "order": 598,
   "weight": 4,
   "provides": ["flared"],
   "requires_any": ["angled"],

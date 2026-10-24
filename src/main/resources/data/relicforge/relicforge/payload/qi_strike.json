@@ -1,0 +1,10 @@
+{
+  "order": 394,
+  "weight": 3,
+  "provides": ["damage", "exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "damage", "share": 0.5},
+    {"type": "qi_strike", "share": 0.25}
+  ]
+}

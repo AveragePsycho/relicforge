@@ -1,5 +1,5 @@
 {
-  "order": 617,
+  "order": 629,
   "weight": 6,
   "requires_any": ["rite:exosuit"]
 }

@@ -1,5 +1,5 @@
 {
-  "order": 672,
+  "order": 688,
   "weight": 7,
   "provides": ["missile", "volatile"],
   "requires_any": ["lobbed"],

@@ -1,0 +1,7 @@
+{
+  "order": 134,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["fate", "rite:fateweaver", "rite_cast", "self_only"],
+  "words": ["Loom", "Spindle", "Thread"]
+}

@@ -1,0 +1,6 @@
+{
+  "order": 568,
+  "weight": 4,
+  "requires_any": ["clay"],
+  "words": ["of the Chain Blast", "of Art That Bursts", "of the Fleeting"]
+}

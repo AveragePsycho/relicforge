@@ -1,5 +1,5 @@
 {
-  "order": 635,
+  "order": 647,
   "weight": 5,
   "requires_any": ["ritual"]
 }
