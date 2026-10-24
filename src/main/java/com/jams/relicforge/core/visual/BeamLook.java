@@ -26,6 +26,11 @@ public final class BeamLook {
     /** Ticks it takes to go out once it stops being renewed, and to flare up when it starts. */
     public static final int FADE_TICKS = 5, IGNITE_TICKS = 4;
 
+    /** How much wider a beam-shaped ray (Kind.BEAM) is drawn than a plain hitscan line of the same power. */
+    public static final float BEAM_RAY = 1.6f;
+    /** The least a beam reaches out from its line to hit, in blocks: the old fixed pad, so no beam got narrower. */
+    public static final double HIT_PAD = 0.3;
+
     /** {@code power} as a multiple of {@link #REFERENCE}. */
     public static double scale(double power) {
         return Math.max(0, power) / REFERENCE;
@@ -39,6 +44,22 @@ public final class BeamLook {
     /** A one-off ray's width: thinner than a held beam of the same power, it only flashes. */
     public static float rayWidth(double power) {
         return (float) clamp(0.1 + 0.2 * Math.sqrt(scale(power)), 0.12, 0.9);
+    }
+
+    /**
+     * How far from its line a held beam hits (rf518): half its coloured body (HeldBeams draws it 1.4 times
+     * {@link #width} across), so what the beam visibly touches is what it hits.
+     */
+    public static double heldReach(double power) {
+        return Math.max(HIT_PAD, width(power) * 0.7);
+    }
+
+    /**
+     * How far from its line a one-off ray hits (rf518): half its coloured band (WorldFx.Beam draws it 1.9 times the
+     * ray's width across), {@code beam} for a beam-shaped ray drawn {@link #BEAM_RAY} times wider.
+     */
+    public static double rayReach(double power, boolean beam) {
+        return Math.max(HIT_PAD, rayWidth(power) * (beam ? BEAM_RAY : 1) * 0.95);
     }
 
     /**

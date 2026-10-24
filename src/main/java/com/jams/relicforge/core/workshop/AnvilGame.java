@@ -17,6 +17,9 @@ import java.util.List;
  *
  * Form is the average strike, lifted by the longest streak of hits and the ringing. Time is in ticks
  * and may be fractional (the screen advances it every frame).
+ *
+ * <p>rf516, twists ({@link #twist}), counted in strikes: a golden strike whose sweet spot is half as wide (land it dead
+ * centre with the right hammer), or double time, three strikes at {@link #DOUBLE_TIME} the speed (land two).
  */
 public final class AnvilGame {
     public static final int STRIKES = 8;
@@ -33,15 +36,55 @@ public final class AnvilGame {
     private double time, strikeStart, speed = SPEED, phase, mark;
     private int streak, longest, perfectRun, rings, wrongHammer;
     private boolean heavy;
+    private final long seed;
+    private TwistRun twist = TwistRun.none();
+    /** rf516: how much faster the marker runs in double time. */
+    public static final double DOUBLE_TIME = 1.5;
 
     /** One strike's result. */
     public enum Hit { PERFECT, GOOD, MISS }
 
     public AnvilGame(double window, long seed) {
         this.window = Math.min(0.2, 0.075 * window);
+        this.seed = seed;
         this.rng = new SeededRandom(seed).fork("anvil");
         this.phase = rng.nextDouble();
         this.mark = nextMark();
+    }
+
+    /** rf516: sets the twist (before the first strike): a golden strike from the third to the sixth, double time from the third to the fifth. */
+    public AnvilGame twist(Twist t) {
+        if (t == null || !t.any() || !hits.isEmpty()) return this;
+        twist = switch (t) {
+            case GOLDEN_STRIKE -> new TwistRun(t, t.startTick(seed, 2, 5), 1, 1);
+            case DOUBLE_TIME -> new TwistRun(t, t.startTick(seed, 2, 4), 3, 2);
+            default -> new TwistRun(t, 0, 1, 1);
+        };
+        return this;
+    }
+
+    public TwistRun twistRun() {
+        return twist;
+    }
+
+    /** rf516: whether strike {@code i} (0 for the first) is in the twist's run. */
+    public boolean twisted(int i) {
+        return twist.twist.stage == Stage.SHAPE && twist.during(i);
+    }
+
+    /** rf516: whether the strike to come is the golden one. */
+    public boolean golden() {
+        return twist.twist == Twist.GOLDEN_STRIKE && twisted(hits.size());
+    }
+
+    /** rf516: whether the strike to come is in double time. */
+    public boolean doubleTime() {
+        return twist.twist == Twist.DOUBLE_TIME && twisted(hits.size());
+    }
+
+    /** The marker's speed for the strike to come. */
+    private double speedNow() {
+        return doubleTime() ? speed * DOUBLE_TIME : speed;
     }
 
     private double nextMark() {
@@ -52,18 +95,18 @@ public final class AnvilGame {
     public Hit advance(double ticks) {
         if (done()) return null;
         time += ticks;
-        if (time - strikeStart > 2 * period()) return record(0);
+        if (time - strikeStart > 2 * period()) return record(0, false);
         return null;
     }
 
     /** One full sweep there and back, in ticks. */
     public double period() {
-        return 2 / speed;
+        return 2 / speedNow();
     }
 
     /** Where the marker is now, 0..1. */
     public double marker() {
-        double x = (phase + speed * (time - strikeStart)) % 2;
+        double x = (phase + speedNow() * (time - strikeStart)) % 2;
         return x <= 1 ? x : 2 - x;
     }
 
@@ -85,7 +128,7 @@ public final class AnvilGame {
             q = Math.min(0.5, q);
             wrongHammer++;
         }
-        return record(q);
+        return record(q, golden() ? err <= window / 6 && heavyHammer == heavy : q > 0);
     }
 
     /** Whether the mark now calls for the heavy hammer. */
@@ -93,13 +136,16 @@ public final class AnvilGame {
         return heavy;
     }
 
-    private Hit record(double q) {
+    private Hit record(double q, boolean twistOk) {
+        if (twisted(hits.size())) twist.count(twistOk);
+        double at = marker(); // where the marker stood, at the speed of the strike just made
         hits.add(q);
+        if (done()) twist.finish();
         streak = q > 0 ? streak + 1 : 0;
         longest = Math.max(longest, streak);
         perfectRun = q >= 1 ? perfectRun + 1 : 0;
         if (perfectRun >= 3) rings++;
-        phase = marker();
+        phase = at;
         strikeStart = time;
         speed *= QUICKEN;
         mark = nextMark();
@@ -128,7 +174,7 @@ public final class AnvilGame {
         if (hits.isEmpty()) return 0;
         double sum = 0;
         for (double h : hits) sum += h;
-        return Math.min(1, sum / STRIKES * (0.85 + 0.15 * longest / (double) STRIKES) + RING * rings);
+        return twist.apply(Math.min(1, sum / STRIKES * (0.85 + 0.15 * longest / (double) STRIKES) + RING * rings));
     }
 
     /** The results card: strikes by kind, wrong hammers, the longest streak and the ringing. */
@@ -146,6 +192,7 @@ public final class AnvilGame {
         if (wrongHammer > 0) b.line("anvil.wrong", wrongHammer, StageReport.Tone.POOR);
         b.line("anvil.streak", longest, StageReport.tone(longest / (double) STRIKES, 0.99, 0.5));
         if (rings > 0) b.line("anvil.rings", rings, StageReport.Tone.GOOD);
+        twist.report(b);
         return b.build();
     }
 }

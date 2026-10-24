@@ -360,15 +360,15 @@ public final class Hemomancy {
             }
             case LANCE -> {
                 Vec3 end = Targeting.blockEnd(ctx, eye, look, form.reach);
-                List<LivingEntity> hit = Targeting.alongRay(ctx, eye, end);
+                // rf476: the lance drawn as heavy as it strikes (core.visual.BeamLook); rf518: and hits as wide.
+                double drawn = ctx.profile().damage() * ctx.intensity() * form.share * power;
+                List<LivingEntity> hit = Targeting.alongRay(ctx, eye, end, com.jams.relicforge.core.visual.BeamLook.rayReach(drawn, true));
                 Vec3 stop = end;
                 for (int i = 0; i < Math.min(form.hits, hit.size()); i++) {
                     strike(ctx, hit.get(i), form.share * power * (i == 0 ? 1 : 0.7), type);
                     if (i == form.hits - 1) stop = hit.get(i).getBoundingBox().getCenter();
                 }
-                // rf476: the lance drawn as heavy as it strikes (core.visual.BeamLook).
-                Visuals.send(level, VfxPacket.Kind.BEAM, seed, rarity, DELIVERY, BLOOD, hand, stop,
-                        (float) (ctx.profile().damage() * ctx.intensity() * form.share * power), 1);
+                Visuals.send(level, VfxPacket.Kind.BEAM, seed, rarity, DELIVERY, BLOOD, hand, stop, (float) drawn, 1);
                 Visuals.send(level, VfxPacket.Kind.IMPACT, seed, rarity, DELIVERY, BLOOD, stop, look.scale(0.6), 0.8f, 1);
                 RelicSounds.play(level, caster.getX(), caster.getY(), caster.getZ(), SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.9f, 0.7f);
             }

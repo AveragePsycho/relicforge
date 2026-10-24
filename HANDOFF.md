@@ -9624,3 +9624,74 @@ Jams (2026-10-23, after rf514's findings) chose: a stall after each lunge, and w
 - **Knots stay put:** `BossFight.knotsStay` (the Leviathan only) leaves its knots circling the spot its ward went up
   (`WardKnot.anchor`, saved) instead of riding along as it bolts for the Sump. Knots are now found anywhere loaded by
   their boss's id (not within 16 of it), and a ward whose knots' spot is unloaded holds without mending.
+
+## rf516: harder Fabled and Mythic relics, with twists
+
+Jams (2026-10-24): Fabled/Mythic relics were a touch easy (the minigames are masterable); make them harder without
+upsetting existing players. Doc: https://claude.ai/artifact/PDqVhcFdt2M3W9Fgppcbcg. Jams picked ideas 1, 2, 3 and 5,
+answers 2A-9A, no smith's strain ("takes away from the gambling feeling"), and twists that are "mario party, not pure
+punishment". Not playtested.
+- **Grandfathered:** relics already made are never touched. A workpiece carries `WorkState.rules` (NBT `Rules`); works
+  begun before rf516 read 0 and finish under the old rules (no bar, no twists, the tier's windows). New works start at
+  `WorkState.RULES` 1. `WorkState.harder()` = rules 1, a relic job (fusion or shards), Fabled or Mythic.
+- **The rank must hold (1):** a fusion's promotion (two inputs at the top rank) only holds for a Fine overall score into
+  Fabled, Masterwork into Mythic (`Grading.bar`, `Grading.holds`); short of it the work settles at its top input's rank
+  (`WorkState.floor`, NBT `Floor`, set in `WorkshopService.start` from `Fusion.topRarity`). Inputs are spent either way
+  (3A). A settled work isn't dropped again by the altar's partial formation. A Phoenix Cinder retry can still meet the
+  bar (7A). Skipping never promotes into Fabled/Mythic (9A: Plain is under the bar).
+- **No Perfect into Mythic (5):** `Grading.intoFabled` refuses a Perfect promotion of a relic into Mythic (Perfect into
+  Fabled still works). Artifacts are untouched (rf325's Lattice Ingot route, Perfect Fabled to Mythic, both stand).
+- **Windows (2):** `WorkshopTier.window(Rarity)`: Fabled relic work plays at Crude's window at any tier, Mythic at
+  `MYTHIC_WINDOW` 0.85 (4A); flux, blaze and mastery still widen it. Practice runs keep the tier's window.
+- **Twists (3):** `core/workshop/Twist` (the kinds, the seeded roll) and `TwistRun` (one run's state: WAITING, LIVE, WON,
+  LOST). A Fabled work meets one, a Mythic two (5A), at different stations among furnace, anvil, altar (two elements
+  or more) and trough, never the Inscription Table. Seeded by the work, so the same inputs meet the same twists.
+  Chance: +6% won, -3% lost; hazard: +3% won, -8% lost; Lucky Break (one wheel in six): +4%, nothing to do. The change
+  goes on the stage's score (`TwistRun.apply`) and the results card gets a line (`report.relicforge.twist.won/lost`).
+  - Furnace: Golden Ember (a gold sliver in the band, 60 ticks, hold the needle on it for 25) / Backdraft (a roar
+    `HeatGame.TELL` ahead, then the band is thrown `LURCH` 0.08 away for 80 ticks; in the band for 40 wins; the band's
+    preview shows it coming).
+  - Anvil: Golden Strike (one strike from the 3rd to 6th; land within a sixth of the window with the right hammer) /
+    Double Time (three strikes at x1.5 marker speed; land two).
+  - Altar: Tuning Fork (a ring rings gold for 100 ticks; 80% true for 60 of them) / Tremor (rings shiver for 20 ticks,
+    then every ring is knocked 25-40 degrees; back to 75% within 80 ticks). The altar won't seal while one is open.
+  - Trough: Golden Draw (gap between 0.6 and 1.0 of the line for 30 of 60 ticks) / Cold Snap (the bath bites x1.8 for
+    60 ticks; no more than 0.015 strain). Replayed on the server with the dips (`QuenchGame.replay(..., twist, seed)`).
+- **Client:** `StageOpenPacket.twist` (PROTOCOL 101). `WorkshopScreen` spins the station's wheel first (`SPIN` 34 ticks +
+  `LANDED` 10, game held via `MinigameScreen.holdGame`), clicking slower to a stop, then a level-up chime (chance),
+  bass (hazard) or chime + orb (lucky). Won/lost play a bell jingle or a didgeridoo "wah-wah", and the change floats
+  up over the panel. The twist's name sits in the strip under the panel; the clock meters and anvil pips mark where
+  it comes (like a board space). No chat.
+- Tests: `HarderForgingTest`. Tuning (bars, deltas, ember/backdraft sizes) may want Jams's feel.
+
+## rf519: the Apotheosis Engine, a grand work that raises a relic or artifact one rank for sure
+Design: Claude Doc https://claude.ai/artifact/WV1JxmwrGc1rpRNV4JbFnZ. Jams (2026-10-24): 1B (relics and artifacts; Fabled
+artifacts need nothing extra, Mythic artifacts eat a Lattice Ingot: an exception to the rf325 rule, for this work only),
+2A, 3C (double the draft's price), 4A..9A. The Hearth stays the gamble (rf516); this is the slow, sure road. Not playtested.
+- `ModuleKind.APOTHEOSIS` (rune `apotheosis`, `qewwqe`, Mythic awl, Resonant frame, wake 40,000, cap 50,000). Shape
+  `Shapes.crucible`: a square frame floor under an open inside 7-13 across, walled all round (corners too) 20-40 rows up
+  (rows past 40 don't count); keystone carved on the outside of the lowest wall row. Space = the whole inside, size =
+  its volume. `Shapes.crucibleBox/crucibleSize`.
+- Game side `rune/Apotheoses`: key = a Department Head's name badge framed on the keystone; the piece to raise framed on
+  the wall block above it (same facing). Needs 4+ formed Kilns within 2 of its walls near its floor; they render 1 relic a
+  second per 2 Kilns from its Intake buffer into Essence (`GrandRules.essence`: C1 U3 R9 F27 M81; cap 1,200). It takes
+  only relics and up to 2 Lattice Ingots through Intakes. Each rendered relic adds its entries/origins to a lean
+  (settings `apo_lean`, `GrandRules.readLean/writeLean`, top 64 kept, halved after each rising).
+- A rising starts once Essence >= 240 (Fabled) / 800 (Mythic): the Essence is committed, then it draws up to
+  80 / 160 Mana a second (x1 to x2 by crucible volume, `GrandRules.drawRate`) until 240,000 / 1,200,000 is paid. Short
+  of Mana it waits. Taking the piece down (or swapping it) cancels: Essence back, Mana spent.
+- Mythic needs the Halo: in each eighth of the circle, 16-32 out from the crucible's middle, a frame block on one of its
+  conduit networks with frame above/below (3+ tall). From 80% the Halo sends `ApotheosisBeamPacket` to the dimension
+  (client `client/rune/ApotheosisBeams`, a wide beam drawn at any distance) and every 30 s draws 1-3 blighted (strain 40)
+  zombies/husks/skeletons/strays/spiders near a pylon while a player is within 64 (cap 8, none on Peaceful); they head
+  for the nearest pylon when nobody's near them. A hostile within 3 across / 4 up of a pylon darkens it and pauses the
+  rising until cleared.
+- Result (`core/fusion/Ascension.ascend`): the relic keeps seed, name, level, potency, delivery, form, roles, trigger,
+  boon, every entry, dormant shifts and signature; new slots are filled fresh, each pick's weight x(1 + 2 per fed relic
+  that carried it, max 6), entries giving a tag a dormant shift excludes are left out, elements only from what was fed;
+  rank traits via `RankRules.inherit`. Artifacts: `ArtifactGenerator.ascended` (keeps quality 7B, affixes, sigils, alloy;
+  adds the new rank's affix slot). A banner (`Juice.banner`, the piece's name, "Risen to Fabled/Mythic").
+- 8A: only the carver and allies (`Demesnes.ally`) can use the frames on a running Engine's keystone and seed block
+  (`Apotheoses.touched/struck`; refusal thunk). Anyone can feed it through Intakes.
+- Config `grandWorks.apotheosisEngines`. Guide page `GRAND_THIRTEENTH` (rune table + 3D crucible). ModNetwork protocol 102.
+- Tests: `ApotheosisTest`.

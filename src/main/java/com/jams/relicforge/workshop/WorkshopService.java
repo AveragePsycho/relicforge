@@ -139,6 +139,13 @@ public final class WorkshopService {
         WorkState w = new WorkState();
         w.kind = plan.kind();
         w.rarity = plan.rarity();
+        // rf516: a fusion that promotes settles back to its top input's rank if the forging doesn't hold the promotion.
+        if (plan.kind() == JobKind.FUSION) {
+            List<com.jams.relicforge.core.relic.RelicGenome> relics = new ArrayList<>();
+            for (ItemStack s : inputs) com.jams.relicforge.item.RelicNbt.fromStack(s).ifPresent(relics::add);
+            Rarity top = com.jams.relicforge.core.fusion.Fusion.topRarity(relics);
+            if (top != w.rarity) w.floor = top;
+        }
         w.elements = new ArrayList<>(plan.elements());
         if (plan.alloy()) {
             // The base metal first (rf490).
@@ -363,8 +370,9 @@ public final class WorkshopService {
 
     private static void open(ServerPlayer player, BlockPos pos, InteractionHand hand, ItemStack stack, WorkState w, Stage stage,
                              WorkshopTier tier, double heat, boolean blaze) {
-        // The window: the tier's, widened by a flux (spent now), blaze powder at the furnace, and mastery.
-        double window = tier.window;
+        // The window: the tier's (rf516: a Fabled or Mythic relic's own), widened by a flux (spent now), blaze powder at
+        // the furnace, and mastery.
+        double window = w.harder() ? tier.window(w.rarity) : tier.window;
         List<Component> aids = new ArrayList<>();
         if (com.jams.relicforge.pocket.PocketSpend.coverQuietly(player, com.jams.relicforge.pocket.PocketSpend.FLUX, 1)
                 && take(player.getInventory(), s -> s.is(ModItems.FORGE_FLUX.get()), 1)) {
@@ -406,7 +414,7 @@ public final class WorkshopService {
         WorkpieceNbt.write(stack, w);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, hand == InteractionHand.OFF_HAND,
                 window, w.seed, Volatility.of(w.elements), w.elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal(), aids,
-                glyphs, false));
+                glyphs, false, w.twist(stage).id()));
     }
 
     /** The Inscription Table's script for a work with {@code slots} slots, as this smith sees it (rf191). */
@@ -462,7 +470,8 @@ public final class WorkshopService {
         }
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, station.stage, false, tier.window, seed,
                 Volatility.of(elements), elements, options, choices, 1.0, JobKind.ARTIFACT.ordinal(), rarity.ordinal(),
-                List.of(Component.translatable("screen.relicforge.workshop.practice")), glyphs, true));
+                List.of(Component.translatable("screen.relicforge.workshop.practice")), glyphs, true,
+                com.jams.relicforge.core.workshop.Twist.practice(seed, rarity, station.stage).id()));
         return true;
     }
 
@@ -649,7 +658,7 @@ public final class WorkshopService {
         // under a quarter of that can't be one (a quarter, so a server running slow doesn't throw away an
         // honest result); one back sooner than the whole least has its score capped by plausible().
         QuenchGame quench = msg.stage() == Stage.QUENCH && !msg.skip()
-                ? QuenchGame.replay(Medium.byIndex(msg.medium()), p.heat, p.window, msg.dips()) : null;
+                ? QuenchGame.replay(Medium.byIndex(msg.medium()), p.heat, p.window, msg.dips(), w.twist(Stage.QUENCH), w.seed) : null;
         int honest = switch (msg.stage()) {
             case HEAT -> HeatGame.duration(Math.max(1, w.clutch.size()));
             case SHAPE -> ANVIL_LEAST;
@@ -720,7 +729,7 @@ public final class WorkshopService {
                         && takeLowestShards(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent(), 1))) m = Medium.WATER;
                 // The quench was replayed above from the client's dips and lifts and the heat the trough
                 // opened with, so hardness and strain are the server's own.
-                if (quench == null || m != Medium.byIndex(msg.medium())) quench = QuenchGame.replay(m, heat, window, msg.dips());
+                if (quench == null || m != Medium.byIndex(msg.medium())) quench = QuenchGame.replay(m, heat, window, msg.dips(), w.twist(Stage.QUENCH), w.seed);
                 double band = QuenchGame.window(window);
                 w.medium = m;
                 w.hardness = quench.hardness();
@@ -779,7 +788,7 @@ public final class WorkshopService {
         botched(player, at);
         StageResultPacket botched = new StageResultPacket(at, stage, hand == InteractionHand.OFF_HAND, false, false, 0, 0, "",
                 List.of(), List.of(), Medium.WATER.ordinal(), List.of(), List.of());
-        QuenchGame quench = stage == Stage.QUENCH ? QuenchGame.replay(Medium.WATER, heat, window, List.of()) : null;
+        QuenchGame quench = stage == Stage.QUENCH ? QuenchGame.replay(Medium.WATER, heat, window, List.of(), w.twist(Stage.QUENCH), w.seed) : null;
         record(player, hand, stack, w, botched, 0, quench, heat, window);
     }
 

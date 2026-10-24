@@ -22,6 +22,8 @@ import java.util.List;
  * marker, and three perfect strikes in a row set the anvil ringing. The work on the face takes
  * the pattern's shape a strike at a time. An artifact pattern the smith carries a blueprint for
  * asks a second question first: which drawn-up base, or leave it to chance.
+ * rf516 twists: the golden strike (its pip gold from the start; land its narrow white heart) or double time (three
+ * striped pips: the marker races with a trail).
  */
 public class AnvilScreen extends WorkshopScreen {
     private final AnvilGame game;
@@ -34,13 +36,15 @@ public class AnvilScreen extends WorkshopScreen {
     private double lastTime = -1;
     private int flash, wrongFlash, ringing;
     private boolean lastHeavy;
+    private double lastMarker;
+    private boolean wasDouble, wasGolden;
     private final AnvilArt art = new AnvilArt();
     /** The blueprint's ink, on the patterns it can lead. */
     private static final int BLUEPRINT = 0x8CC4F0;
 
     public AnvilScreen(StageOpenPacket open) {
         super(open);
-        game = new AnvilGame(window, open.seed());
+        game = new AnvilGame(window, open.seed()).twist(twist);
         choosing = !open.options().isEmpty();
     }
 
@@ -115,8 +119,13 @@ public class AnvilScreen extends WorkshopScreen {
         return ticks() + partialTick;
     }
 
+    @Override
+    protected com.jams.relicforge.core.workshop.TwistRun twistRun() {
+        return game.twistRun();
+    }
+
     private void strike(boolean heavy) {
-        if (choosing || finished() || game.done()) return;
+        if (choosing || finished() || game.done() || holdGame()) return;
         boolean wrong = heavy != game.heavy();
         lastHeavy = heavy;
         record(game.strike(heavy));
@@ -163,6 +172,12 @@ public class AnvilScreen extends WorkshopScreen {
 
     @Override
     protected void tickGame() {
+        // rf516: double time starts with a drum roll; the golden strike's turn with a glint.
+        boolean dbl = game.doubleTime(), gold = game.golden();
+        if (dbl && !wasDouble && !choosing) sound(SoundEvents.NOTE_BLOCK_SNARE.value(), 1.4f, 0.8f);
+        if (gold && !wasGolden && !choosing) sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.9f, 1f);
+        wasDouble = dbl;
+        wasGolden = gold;
         if (flash > 0) flash--;
         if (wrongFlash > 0) wrongFlash--;
         if (ringing > 0) ringing--;
@@ -199,7 +214,7 @@ public class AnvilScreen extends WorkshopScreen {
         }
         // Advance the clock every frame so the marker moves smoothly.
         double t = now(partialTick);
-        if (lastTime >= 0 && !finished() && Minecraft.getInstance().player != null) record(game.advance(Math.max(0, t - lastTime)));
+        if (lastTime >= 0 && !finished() && !holdGame() && Minecraft.getInstance().player != null) record(game.advance(Math.max(0, t - lastTime)));
         lastTime = t;
 
         // The anvil, struck with each hit; the work glows on its face, cooling as the strikes add up.
@@ -215,6 +230,19 @@ public class AnvilScreen extends WorkshopScreen {
         boolean heavy = game.heavy();
         g.fill(Math.max(bx, m0), by, Math.min(bx + bw, m1), by + bh, heavy ? 0xA0A03A24 : 0xA0B07A2E);
         g.fill(Math.max(bx, p0), by, Math.min(bx + bw, p1), by + bh, flash > 0 ? 0xFFFFFFFF : heavy ? 0xFFE0522E : 0xFFF2C14E);
+        // rf516: the golden strike's heart (half the perfect zone), glinting; double time's racing frame.
+        if (game.golden()) {
+            int g0 = bx + (int) ((game.mark() - w / 6) * bw), g1 = bx + (int) ((game.mark() + w / 6) * bw);
+            g.fill(Math.max(bx, g0), by - 3, Math.min(bx + bw, Math.max(g0 + 1, g1)), by + bh + 3, (ticks() / 3) % 2 == 0 ? 0xFFFFFFFF : GOLD);
+            for (int i = 0; i < 4; i++) {
+                int sx = g0 - 6 + (int) (Math.random() * (g1 - g0 + 12)), sy = by - 6 + (int) (Math.random() * (bh + 12));
+                g.fill(sx, sy, sx + 1, sy + 1, 0xFFFFF4B0);
+            }
+        }
+        if (game.doubleTime() && (ticks() / 2) % 2 == 0) {
+            g.fill(bx - 2, by - 2, bx + bw + 2, by - 1, HAZARD);
+            g.fill(bx - 2, by + bh + 1, bx + bw + 2, by + bh + 2, HAZARD);
+        }
         // The hammer the mark calls for, over it.
         int hx = bx + (int) (game.mark() * bw);
         hammerIcon(g, hx, by - 10, heavy);
@@ -225,6 +253,15 @@ public class AnvilScreen extends WorkshopScreen {
         }
         if (wrongFlash > 0) centred(g, Component.translatable("screen.relicforge.workshop.wrong_hammer"), px + panelW / 2, by + bh + 4, BAD);
         int mx = bx + (int) (game.marker() * bw);
+        if (game.doubleTime()) {
+            // A trail behind the racing marker.
+            for (int k = 1; k <= 4; k++) {
+                double back = game.marker() - k * 0.012 * (lastMarker < game.marker() ? 1 : -1);
+                int tx = bx + (int) (Math.max(0, Math.min(1, back)) * bw);
+                g.fill(tx, by - 3, tx + 1, by + bh + 3, (0x90 - k * 0x20) << 24 | 0xFFC090);
+            }
+        }
+        lastMarker = game.marker();
         g.fill(mx - 1, by - 6, mx + 2, by + bh + 6, 0xFFFFFFFF);
 
         drawWork(g, px + panelW - 64, py + 40);
@@ -237,6 +274,14 @@ public class AnvilScreen extends WorkshopScreen {
                 case GOOD -> WARN;
                 case MISS -> BAD;
             };
+            // rf516: the twist's strikes are marked from the start, like spaces on a board.
+            if (game.twisted(i)) {
+                int tc = colour(twist);
+                g.fill(cx - 2, cy - 2, cx + 12, cy + 12, tc);
+                if (twist == com.jams.relicforge.core.workshop.Twist.DOUBLE_TIME) {
+                    for (int k = 0; k < 14; k += 4) g.fill(cx - 2 + k, cy + 12, cx + k, cy + 14, tc);
+                }
+            }
             g.fill(cx, cy, cx + 10, cy + 10, c);
         }
         g.drawString(font, Component.translatable(game.perfectRun() >= 3 ? "screen.relicforge.workshop.ringing" : "screen.relicforge.workshop.streak",

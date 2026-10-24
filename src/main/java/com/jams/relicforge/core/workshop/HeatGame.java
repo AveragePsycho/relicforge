@@ -22,6 +22,9 @@ import com.jams.relicforge.core.random.SeededRandom;
  * The run is longer by {@link #PHASE_EXTRA} a material and split into phases, one per material; each phase's band sits
  * higher up the gauge than the last and wanders less, and the band climbs to it over {@link #CLIMB} ticks that don't
  * count. Each phase's own purity is that material's melt ({@link #melts}); the stage's purity is their mean.
+ *
+ * <p>rf516, twists ({@link #twist}): a golden ember to hold the needle on, or a backdraft that throws the band up or
+ * down the gauge after a roar ({@link #TELL} ticks). The band's preview shows the lurch coming.
  */
 public final class HeatGame {
     public static final int DURATION = 300;
@@ -56,6 +59,13 @@ public final class HeatGame {
     private final int phases;
     private final int duration;
     private final int[] phaseBand, phaseCore, phaseTicks;
+    private final long seed;
+    /** rf516: the twist this run meets, and which way a backdraft throws the band. */
+    private TwistRun twist = TwistRun.none();
+    private double lurchSign;
+    /** rf516: how long a golden ember glows and a backdraft holds, and how far a backdraft throws the band. */
+    public static final int EMBER_TICKS = 60, BACKDRAFT_TICKS = 80, LURCH_EASE = 16;
+    public static final double LURCH = 0.08;
 
     /**
      * @param volatility 0..1, from {@link Volatility}
@@ -82,6 +92,7 @@ public final class HeatGame {
         this.phaseCore = new int[phases];
         this.phaseTicks = new int[phases];
         this.volatility = volatility;
+        this.seed = seed;
         this.half = Math.min(0.16, 0.06 * (1 - 0.45 * volatility) * window);
         SeededRandom rng = new SeededRandom(seed);
         this.flares = rng.fork("flares");
@@ -90,6 +101,65 @@ public final class HeatGame {
         this.phaseB = drift.nextDouble(0, Math.PI * 2);
         this.periodA = drift.nextDouble(150, 210);
         this.periodB = drift.nextDouble(70, 100);
+    }
+
+    /**
+     * rf516: sets the twist this run meets (before the first tick). It comes between 30% and 60% of the way through:
+     * a golden ember is held for 25 of its 60 ticks, a backdraft ridden in the band for half its hold.
+     */
+    public HeatGame twist(Twist t) {
+        if (t == null || !t.any() || tick > 0) return this;
+        int start = t.startTick(seed, (int) (duration * 0.3), (int) (duration * 0.6));
+        twist = switch (t) {
+            case GOLDEN_EMBER -> new TwistRun(t, start, EMBER_TICKS, 25);
+            case BACKDRAFT -> new TwistRun(t, start, BACKDRAFT_TICKS, BACKDRAFT_TICKS / 2);
+            default -> new TwistRun(t, start, 1, 1);
+        };
+        // Thrown away from where the band will be: down from the upper half, up from the lower.
+        lurchSign = baseCentre(start) >= phaseCentre(phaseAt(start)) ? -1 : 1;
+        return this;
+    }
+
+    public TwistRun twistRun() {
+        return twist;
+    }
+
+    /** rf516: ticks until a backdraft throws the band (the roar), or -1 if none is coming within {@link #TELL}. */
+    public int backdraftIn() {
+        if (twist.twist != Twist.BACKDRAFT) return -1;
+        int in = twist.start - tick;
+        return in >= 0 && in <= TELL ? in : -1;
+    }
+
+    /** rf516: whether the golden ember glows now. */
+    public boolean ember() {
+        return twist.twist == Twist.GOLDEN_EMBER && twist.during(tick);
+    }
+
+    /** rf516: where the golden ember sits on the gauge at tick {@code t}: off the band's middle, inside it. */
+    public double emberCentre(double t) {
+        double side = twist.twist.pick(seed, 2) == 0 ? -1 : 1;
+        return centreAt(t) + side * half * 0.55;
+    }
+
+    public double emberHalf() {
+        return Math.max(0.015, half / 2);
+    }
+
+    public boolean onEmber() {
+        return Math.abs(temp - emberCentre(tick)) <= emberHalf();
+    }
+
+    /** rf516: how far a backdraft has thrown the band at tick {@code t}. */
+    double lurch(double t) {
+        if (twist.twist != Twist.BACKDRAFT) return 0;
+        double s = twist.start, e = s + twist.length;
+        double k;
+        if (t < s || t >= e + LURCH_EASE) k = 0;
+        else if (t < s + LURCH_EASE) k = (t - s) / LURCH_EASE;
+        else if (t < e) k = 1;
+        else k = 1 - (t - e) / LURCH_EASE;
+        return lurchSign * LURCH * k * k * (3 - 2 * k);
     }
 
     public void pump() {
@@ -117,6 +187,7 @@ public final class HeatGame {
             if (inBand()) phaseBand[ph]++;
             if (inCore()) phaseCore[ph]++;
         }
+        if (twist.during(tick)) twist.count(twist.twist == Twist.GOLDEN_EMBER ? onEmber() : inBand());
         if (temp > MELT) {
             if (++overheat >= MELTDOWN_TICKS) disaster = true;
             peakOverheat = Math.max(peakOverheat, overheat);
@@ -124,6 +195,7 @@ public final class HeatGame {
             overheat = Math.max(0, overheat - 1);
         }
         tick++;
+        if (done()) twist.finish();
     }
 
     static double cooling(double t) {
@@ -132,6 +204,10 @@ public final class HeatGame {
 
     /** Where the band is centred at tick {@code t}: it starts still and swells after the first second. */
     public double centreAt(double t) {
+        return baseCentre(t) + lurch(t);
+    }
+
+    private double baseCentre(double t) {
         double ramp = Math.min(1, t / 40.0);
         double wave = 0.65 * Math.sin(phaseA + t * 2 * Math.PI / periodA) + 0.35 * Math.sin(phaseB + t * 2 * Math.PI / periodB);
         if (phases <= 1) return CENTRE + DRIFT * ramp * wave;
@@ -229,9 +305,9 @@ public final class HeatGame {
         if (phases > 1) {
             double sum = 0;
             for (double m : melts()) sum += m;
-            return sum / phases;
+            return twist.apply(sum / phases);
         }
-        return Math.min(1, (BAND_SHARE * inBand + CORE_SHARE * inCore) / (DURATION * FULL_PURITY));
+        return twist.apply(Math.min(1, (BAND_SHARE * inBand + CORE_SHARE * inCore) / (DURATION * FULL_PURITY)));
     }
 
     /** The results card: time in the band and in its core, flares weathered, any brush with melting. */
@@ -246,6 +322,7 @@ public final class HeatGame {
             for (double m : melts()) if (m >= com.jams.relicforge.core.artifact.Alloying.INCLUSION) clean++;
             b.line("heat.clean", clean + "/" + phases, clean == phases ? StageReport.Tone.GOOD : StageReport.Tone.POOR);
         }
+        twist.report(b);
         if (peakOverheat > 0) b.line("heat.melting", StageReport.pct(peakOverheat / (double) MELTDOWN_TICKS), StageReport.Tone.POOR);
         return b.build();
     }

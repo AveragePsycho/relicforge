@@ -804,7 +804,7 @@ public final class RelicVfx {
         if (length < 1e-3) return;
         Vec3 dir = delta.scale(1 / length);
         boolean jagged = forceJagged || f.is("lightning") || f.delivery.equals("chain");
-        float width = power > 0 ? BeamLook.rayWidth(power) * (beam ? 1.6f : 1f)
+        float width = power > 0 ? BeamLook.rayWidth(power) * (beam ? BeamLook.BEAM_RAY : 1f)
                 : beam ? 0.32f + 0.06f * f.rarity : 0.16f + 0.03f * f.rarity;
         int life = beam ? 7 : 9;
         if (power > 0) {

@@ -15,6 +15,8 @@ import java.util.List;
  * The band wanders up and down the gauge; follow it (its next two seconds show faintly to the right,
  * rf191). Its white-hot middle counts extra. Embers flicker and crackle a second before a flare. The
  * gauge runs to 1.2; past the red line the work starts to melt, and the meltdown meter fills.
+ * rf516 twists: a golden ember glows in the band (hold the needle on it, the gold fills as you do), or the fire roars
+ * and a backdraft throws the band up or down the gauge (the preview shows where).
  */
 public class HeatScreen extends WorkshopScreen {
     private static final double TOP = 1.2;
@@ -29,8 +31,8 @@ public class HeatScreen extends WorkshopScreen {
     public HeatScreen(StageOpenPacket open) {
         super(open);
         melts = open.stage() == com.jams.relicforge.core.workshop.Stage.HEAT ? open.options() : List.of();
-        game = melts.size() > 1 ? HeatGame.alloy(open.volatility(), window, open.seed(), melts.size())
-                : new HeatGame(open.volatility(), window, open.seed());
+        game = (melts.size() > 1 ? HeatGame.alloy(open.volatility(), window, open.seed(), melts.size())
+                : new HeatGame(open.volatility(), window, open.seed())).twist(twist);
         tints = new int[melts.size()];
         for (int i = 0; i < melts.size(); i++) {
             var m = com.jams.relicforge.RelicContent.artifacts().material(melts.get(i)).orElse(null);
@@ -46,8 +48,13 @@ public class HeatScreen extends WorkshopScreen {
         return melts.size() > 1 ? lerpColour(0xF2C14E, tints[phase], 0.65) & 0xFFFFFF : 0xF2C14E;
     }
 
+    @Override
+    protected com.jams.relicforge.core.workshop.TwistRun twistRun() {
+        return game.twistRun();
+    }
+
     private void pump() {
-        if (finished() || game.done()) return;
+        if (finished() || game.done() || holdGame()) return;
         game.pump();
         pumpAnim = 6;
         sound(SoundEvents.FIRECHARGE_USE, 1.5f + (float) Math.random() * 0.2f, 0.15f);
@@ -77,6 +84,21 @@ public class HeatScreen extends WorkshopScreen {
         // The tell: a crackle as a flare gathers.
         if (game.flareIn() == HeatGame.TELL) sound(SoundEvents.CAMPFIRE_CRACKLE, 1.3f, 0.9f);
         if (game.flareIn() > 0 && game.flareIn() % 6 == 0) sound(SoundEvents.FIRE_AMBIENT, 1.8f, 0.5f);
+        // rf516: the backdraft's roar, then the blast as the band is thrown; the ember's chime, and a twinkle while held.
+        if (game.backdraftIn() == HeatGame.TELL) sound(SoundEvents.BLAZE_SHOOT, 0.5f, 0.9f);
+        if (game.backdraftIn() > 0 && game.backdraftIn() % 4 == 0) sound(SoundEvents.FIRE_AMBIENT, 0.6f, 0.8f);
+        if (game.backdraftIn() == 0) {
+            sound(SoundEvents.GENERIC_EXPLODE, 1.6f, 0.3f);
+            hit(0.7f);
+            fx(ForgeFxPacket.Kind.OVERHEAT);
+        }
+        var run = game.twistRun();
+        if (run.twist == com.jams.relicforge.core.workshop.Twist.GOLDEN_EMBER && game.ticks() == run.start + 1) {
+            sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.8f, 1f);
+        }
+        if (game.ember() && run.open() && game.onEmber() && ticks() % 4 == 0) {
+            sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.9f + 0.8f * (float) run.toward(), 0.25f);
+        }
         if (game.done()) {
             Component text = game.disaster() ? Component.translatable("screen.relicforge.workshop.meltdown")
                     : Component.translatable("screen.relicforge.workshop.result", Component.translatable("workshop.relicforge.measure.heat"),
@@ -121,6 +143,21 @@ public class HeatScreen extends WorkshopScreen {
         double coreHalf = game.half / 3;
         int coreTop = gy + (int) ((1 - (game.centre() + coreHalf) / TOP) * gh), coreBottom = gy + (int) ((1 - (game.centre() - coreHalf) / TOP) * gh);
         g.fill(gx, coreTop, gx + gw, Math.max(coreTop + 1, coreBottom), game.inCore() ? 0xE0FFF8E0 : 0x60FFF0C8);
+        // rf516: the golden ember, glinting, filling with gold as the needle holds on it.
+        var run = game.twistRun();
+        if (game.ember() && run.open()) {
+            double ec = game.emberCentre(game.ticks()), eh = game.emberHalf();
+            int et = gy + (int) ((1 - (ec + eh) / TOP) * gh), eb = gy + (int) ((1 - (ec - eh) / TOP) * gh);
+            boolean on = game.onEmber();
+            g.fill(gx - 3, et - 1, gx + gw + 3, Math.max(et + 2, eb + 1), on ? 0xFFFFFFFF : GOLD);
+            g.fill(gx - 2, et, gx + gw + 2, Math.max(et + 1, eb), on ? GOLD : 0xC0B08A20);
+            int fill = (int) Math.round((gw + 4) * run.toward());
+            g.fill(gx - 2, Math.max(et + 1, eb) - 1, gx - 2 + fill, Math.max(et + 1, eb), 0xFFFFFFFF);
+            for (int i = 0; i < 3; i++) {
+                int sx = gx - 6 + (int) (Math.random() * (gw + 12)), sy = et - 4 + (int) (Math.random() * (eb - et + 8));
+                g.fill(sx, sy, sx + 1, sy + 1, 0xFFFFF4B0);
+            }
+        }
         // Where the band is heading: its next two seconds, fading out to the right.
         int ax = gx + gw + 3;
         for (int k = 1; k <= 20; k++) {
@@ -153,6 +190,16 @@ public class HeatScreen extends WorkshopScreen {
             }
             text(g, Component.translatable("screen.relicforge.workshop.flare"), gx - 6, gy + gh + 6, 62, lerpColour(WARN, BAD, near));
         }
+        // rf516: a backdraft gathering: the gauge's frame flickers orange and the fire's voice drops.
+        if (game.backdraftIn() >= 0) {
+            float near = 1 - game.backdraftIn() / (float) HeatGame.TELL;
+            int c = lerpColour(EMBER, HAZARD, near);
+            if ((ticks() / 2) % 2 == 0) {
+                g.fill(gx - 4, gy - 4, gx + gw + 4, gy - 2, c);
+                g.fill(gx - 4, gy + gh + 2, gx + gw + 4, gy + gh + 4, c);
+            }
+            text(g, Component.translatable("screen.relicforge.workshop.backdraft"), gx - 6, gy + gh + 16, 62, c);
+        }
 
         // The bellows: squashes on each pump.
         int bx = px + 90, by = py + 60, squash = pumpAnim * 3;
@@ -173,6 +220,13 @@ public class HeatScreen extends WorkshopScreen {
         meter(g, px + 90, py + 146, 150, game.purity(), GOOD, Component.translatable("screen.relicforge.workshop.purity",
                 Math.round(game.purity() * 100) + "%"));
         meter(g, px + 90, py + 170, 150, game.progress(), MUTED, Component.translatable("screen.relicforge.workshop.time"));
+        // rf516: where on the clock the twist comes, like a space on a board.
+        if (run.any() && run.twist != com.jams.relicforge.core.workshop.Twist.LUCKY) {
+            int dur = HeatGame.duration(Math.max(1, melts.size()));
+            int mx0 = px + 90 + (int) (150.0 * run.start / dur), mx1 = px + 90 + (int) (150.0 * (run.start + run.length) / dur);
+            g.fill(mx0, py + 168, Math.max(mx0 + 1, mx1), py + 169, colour(twist));
+            g.fill(mx0, py + 166, mx0 + 1, py + 178, colour(twist));
+        }
         if (game.meltdown() > 0) {
             meter(g, px + 90, py + 36, 150, game.meltdown(), BAD, Component.translatable("screen.relicforge.workshop.melting"));
         }

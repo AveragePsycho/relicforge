@@ -21,6 +21,8 @@ import java.util.List;
  * marker, then Seal. Clashing rings push each other away and strain the altar; lined-up
  * synergies hold steady. Turning a ring drags the rings it sings with along and pushes the ones it
  * clashes with back (rf191), and each ring hums its note of a chord, in tune when it's lined up.
+ * rf516 twists: a tuning fork (one ring rings gold; keep its notch true) or a tremor (the rings shiver, then are knocked
+ * askew). The Seal button waits until the twist has played out.
  */
 public class ResonanceScreen extends WorkshopScreen {
     private final ResonanceGame game;
@@ -31,17 +33,24 @@ public class ResonanceScreen extends WorkshopScreen {
 
     public ResonanceScreen(StageOpenPacket open) {
         super(open);
-        game = new ResonanceGame(open.elements(), RelicContent.synergies(), window, open.seed());
+        game = new ResonanceGame(open.elements(), RelicContent.synergies(), window, open.seed()).twist(twist);
         chimed = new boolean[game.rings()];
         panelH = 230;
     }
 
+    private Button sealButton;
+
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(button(Component.translatable("screen.relicforge.workshop.seal"), b -> {
+        sealButton = addRenderableWidget(button(Component.translatable("screen.relicforge.workshop.seal"), b -> {
             if (!finished()) game.seal();
         }, px + panelW - 70, py + panelH - 52, 60, 16));
+    }
+
+    @Override
+    protected com.jams.relicforge.core.workshop.TwistRun twistRun() {
+        return game.twistRun();
     }
 
     private int cx() {
@@ -59,6 +68,17 @@ public class ResonanceScreen extends WorkshopScreen {
     @Override
     protected void tickGame() {
         if (finished()) return;
+        if (sealButton != null) sealButton.active = !game.twistPending();
+        // rf516: the tremor's shiver and its blow; the tuning fork's tone while its ring holds true.
+        if (game.tremorIn() == ResonanceGame.TELL) sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.5f, 1f);
+        if (game.tremorIn() > 0 && game.tremorIn() % 5 == 0) sound(SoundEvents.AMETHYST_CLUSTER_STEP, 0.6f, 0.8f);
+        if (game.tremorIn() == 0) {
+            sound(SoundEvents.ANVIL_LAND, 0.5f, 0.6f);
+            sound(SoundEvents.AMETHYST_BLOCK_BREAK, 0.7f, 0.8f);
+            hit(0.8f);
+        }
+        int fork = game.forkRing();
+        if (fork >= 0 && ticks() % 8 == 0 && game.alignment(fork) >= 0.8) sound(SoundEvents.NOTE_BLOCK_BELL.value(), (float) game.pitch(fork) * 1.5f, 0.35f);
         if (left) game.turn(selected, -3);
         if (right) game.turn(selected, 3);
         game.tick();
@@ -107,7 +127,7 @@ public class ResonanceScreen extends WorkshopScreen {
 
     @Override
     protected boolean dragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        if (dragging && !finished()) {
+        if (dragging && !finished() && !holdGame()) {
             game.turn(selected, (mouseX - dragX) * 1.5);
             dragX = mouseX;
             return true;
@@ -123,7 +143,7 @@ public class ResonanceScreen extends WorkshopScreen {
 
     @Override
     protected boolean scrolled(double mouseX, double mouseY, double delta) {
-        if (!finished()) game.turn(selected, delta * 4);
+        if (!finished() && !holdGame()) game.turn(selected, delta * 4);
         return true;
     }
 
@@ -166,6 +186,12 @@ public class ResonanceScreen extends WorkshopScreen {
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int cx = cx(), cy = cy();
+        // rf516: rings shiver before a tremor.
+        if (game.tremorIn() >= 0) {
+            float near = 1 - game.tremorIn() / (float) ResonanceGame.TELL;
+            cx += (int) Math.round((Math.random() - 0.5) * 3 * near);
+            cy += (int) Math.round((Math.random() - 0.5) * 3 * near);
+        }
         // The marker the notches aim at.
         double outer = radius(game.rings() - 1) + 10;
         g.fill(cx - 1, cy - (int) outer - 6, cx + 2, cy - (int) outer + 2, 0xFFFFFFFF);
@@ -175,6 +201,17 @@ public class ResonanceScreen extends WorkshopScreen {
             double r = radius(i);
             int base = lerpColour(WELL, colour, 0.35 + 0.35 * game.alignment(i));
             ring(g, cx, cy, r, base, i == selected ? 3 : 2);
+            // rf516: the tuning fork's ring rings gold, brighter as it holds true, the gold filling round it.
+            if (i == game.forkRing()) {
+                var run = game.twistRun();
+                ring(g, cx, cy, r + 3, lerpColour(0xFF6A5420, GOLD, game.alignment(i)), 1);
+                int steps = (int) (48 * run.toward());
+                for (int k = 0; k < steps; k++) {
+                    double ka = Math.PI * 2 * k / 48 - Math.PI / 2;
+                    int kx = cx + (int) Math.round(Math.cos(ka) * (r + 5)), ky = cy + (int) Math.round(Math.sin(ka) * (r + 5));
+                    g.fill(kx, ky, kx + 1, ky + 1, 0xFFFFF4B0);
+                }
+            }
             double a = Math.toRadians(game.angle(i)) - Math.PI / 2;
             int nx = cx + (int) Math.round(Math.cos(a) * r), ny = cy + (int) Math.round(Math.sin(a) * r);
             int notch = game.alignment(i) >= 0.85 ? 0xFFFFFFFF : colour;
@@ -208,6 +245,13 @@ public class ResonanceScreen extends WorkshopScreen {
         meter(g, px + 175, py + 150, 70, game.stability(), GOOD, Component.translatable("screen.relicforge.workshop.stability",
                 Math.round(game.stability() * 100) + "%"));
         meter(g, px + 10, py + 186, 150, game.progress(), MUTED, Component.translatable("screen.relicforge.workshop.time"));
+        // rf516: where on the clock the twist comes.
+        var run = game.twistRun();
+        if (run.any() && run.twist != com.jams.relicforge.core.workshop.Twist.LUCKY) {
+            int mx0 = px + 10 + (int) (150.0 * run.start / ResonanceGame.DURATION), mx1 = px + 10 + (int) (150.0 * (run.start + run.length) / ResonanceGame.DURATION);
+            g.fill(mx0, py + 184, Math.max(mx0 + 1, mx1), py + 185, colour(twist));
+            g.fill(mx0, py + 182, mx0 + 1, py + 194, colour(twist));
+        }
         if (game.strain() > 0) meter(g, px + 175, py + 128, 70, game.strain(), BAD, Component.translatable("screen.relicforge.workshop.strain"));
     }
 }

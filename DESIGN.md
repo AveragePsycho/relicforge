@@ -3844,3 +3844,12 @@ The overworld's sky screens slip oftener the more Blight strain there is round t
 Hive near, fading out past its territory), and under a Convergence they now and then show the Lattice for one beat.
 The slips are rolled from the place and the clock, so players together see the same slip at the same moment.
 Details in HANDOFF rf508.
+
+## The Apotheosis Engine (grand work, rf519)
+The slow, sure road to Fabled and Mythic beside the Hearth's gamble. A towering Resonant crucible (inside 7-13 across,
+20-40 tall) with Kilns round its foot, a Department Head's badge framed on its keystone and the Rare or Fabled relic or
+artifact to raise framed above it. Relics poured in become Essence (x3 per rank). With 240 Essence and 240,000 Mana
+(Fabled) or 800 Essence and 1,200,000 Mana plus a Halo of eight pylons (Mythic) the piece rises one rank for certain:
+it keeps everything it has, and only the new slots roll, leaning towards what was poured in. A Mythic artifact also
+eats a Lattice Ingot. The last fifth of a Mythic rising throws a beam the whole dimension sees and draws the Blight to
+the Halo; a crowded pylon goes dark and pauses it. Only the carver and allies may touch its frames.

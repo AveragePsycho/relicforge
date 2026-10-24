@@ -22,6 +22,8 @@ import java.util.Random;
  * gauge is that gap with the medium's line on it: past the line the work strains, and strain is
  * brittleness. The bar under it is the core falling through the hardening band; the faster it
  * falls, the harder the work sets. It ends when the core leaves the band.
+ * rf516 twists: a golden draw (a gold stretch on the gap gauge just under the line; ride the gap in it) or a cold snap
+ * (the bath frosts over and bites far harder for three seconds).
  */
 public class QuenchScreen extends WorkshopScreen {
     private static final int TROUGH_W = 170, TROUGH_H = 64;
@@ -61,16 +63,21 @@ public class QuenchScreen extends WorkshopScreen {
 
     private void start(Medium m) {
         medium = m;
-        game = new QuenchGame(m, open.heat(), window);
+        game = new QuenchGame(m, open.heat(), window).twist(twist, open.seed());
         for (Button b : mediumButtons) removeWidget(b);
         mediumButtons.clear();
         mouseHeld = spaceHeld = false;
         sound(SoundEvents.BUCKET_FILL, 1f, 0.6f);
     }
 
+    @Override
+    protected com.jams.relicforge.core.workshop.TwistRun twistRun() {
+        return game == null ? null : game.twistRun();
+    }
+
     /** Dips while the mouse or Space is held, lifts when neither is. */
     private void steer() {
-        if (game == null || finished() || game.done()) return;
+        if (game == null || finished() || game.done() || holdGame()) return;
         boolean was = game.dipped();
         game.dip(mouseHeld || spaceHeld);
         if (game.dipped() != was) splash(game.dipped());
@@ -105,7 +112,21 @@ public class QuenchScreen extends WorkshopScreen {
         tickFx();
         if (game == null || finished()) return;
         boolean was = game.dipped();
+        boolean snapWas = game.coldSnap(), drawWas = game.goldenDraw();
+        // The tongs follow the hands from the moment the game starts (input during the wheel waited).
+        if (game.ticks() == 0) game.dip(mouseHeld || spaceHeld);
         game.tick();
+        // rf516: the bath freezing over, and thawing; the golden draw's chime and its twinkle while the gap rides in it.
+        if (game.coldSnap() && !snapWas) {
+            sound(SoundEvents.PLAYER_HURT_FREEZE, 1.2f, 0.8f);
+            sound(SoundEvents.GLASS_BREAK, 1.6f, 0.4f);
+            hit(0.4f);
+        }
+        if (!game.coldSnap() && snapWas) sound(SoundEvents.POWDER_SNOW_BREAK, 1.2f, 0.6f);
+        if (game.goldenDraw() && !drawWas) sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.8f, 1f);
+        if (game.goldenDraw() && game.inDraw() && ticks() % 4 == 0) {
+            sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.9f + 0.8f * (float) game.twistRun().toward(), 0.25f);
+        }
         // Left hanging too long it drops in on its own.
         if (!was && game.dipped()) splash(true);
         depth += ((game.dipped() ? 1 : 0) - depth) * 0.45f;
@@ -200,6 +221,7 @@ public class QuenchScreen extends WorkshopScreen {
         drawBand(g);
         float d = lastDepth + (depth - lastDepth) * partialTick;
         drawTrough(g, cx, ty, medium, time, 1);
+        if (game.coldSnap()) drawFrost(g, cx, ty, time);
         drawWork(g, cx, ty - 20 + 50 * d + (1 - d) * (float) Math.sin(time * 0.2) * 1.2f, 0, game.skin(), time);
         if (d > 0.5f) drawSurface(g, cx, ty, medium, time);
         drawSteam(g, cx, ty);
@@ -221,6 +243,16 @@ public class QuenchScreen extends WorkshopScreen {
         g.fill(ease, by, line, by + bh, 0xFF4A4424);
         g.fill(line, by, bx + bw, by + bh, 0xFF4A2224);
         g.fill(line, by - 4, line + 1, by + bh + 4, 0xFFFFFFFF);
+        // rf516: the golden draw, just under the line, its gold border filling as the gap rides in it.
+        if (game.goldenDraw()) {
+            int d0 = bx + (int) Math.min(bw, game.line() * QuenchGame.DRAW_LOW / GAP_SCALE * bw);
+            boolean in = game.inDraw();
+            g.fill(d0, by - 3, line, by - 1, in ? 0xFFFFFFFF : GOLD);
+            g.fill(d0, by + bh + 1, line, by + bh + 3, GOLD);
+            g.fill(d0, by, line, by + bh, in ? 0xA0FFD86B : 0x60FFD86B);
+            int fill = (int) Math.round((line - d0) * game.twistRun().toward());
+            g.fill(d0, by + bh + 1, d0 + fill, by + bh + 3, 0xFFFFFFFF);
+        }
         double gap = Math.max(0, game.gap());
         boolean over = gap > game.line();
         int fill = bx + (int) Math.min(bw, gap / GAP_SCALE * bw);
@@ -339,6 +371,21 @@ public class QuenchScreen extends WorkshopScreen {
                 g.fill(x, (int) (cy - 8 - ph), x + 1, (int) (cy - 4 - ph), (int) (120 * (1 - ph / 30)) << 24 | 0xFFE0B0);
             }
         }
+    }
+
+    /** rf516: a cold snap: the bath goes icy pale, with frost creeping in from the trough's sides. */
+    private void drawFrost(GuiGraphics g, int cx, int ty, float time) {
+        int x0 = cx - TROUGH_W / 2 + 6, x1 = cx + TROUGH_W / 2 - 6, top = ty + 6, bottom = ty + TROUGH_H - 6;
+        g.fill(x0, top, x1, bottom, 0x70BFE8FF);
+        Random r = new Random(516);
+        for (int i = 0; i < 40; i++) {
+            boolean left = i % 2 == 0;
+            int reach = 4 + r.nextInt(18);
+            int y = top + r.nextInt(Math.max(1, bottom - top));
+            int x = left ? x0 + r.nextInt(reach) : x1 - r.nextInt(reach);
+            g.fill(x, y, x + 2, y + 1, (int) (180 + 60 * Math.sin(time * 0.3 + i)) << 24 | 0xF0FAFF);
+        }
+        text(g, Component.translatable("screen.relicforge.workshop.cold_snap"), x0 + 4, top + 2, x1 - x0 - 8, 0xFFDDF4FF);
     }
 
     private void drawSteam(GuiGraphics g, int cx, int ty) {

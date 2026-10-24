@@ -57,6 +57,15 @@ public final class WorkpieceNbt {
         } catch (IllegalArgumentException e) {
             w.rarity = Rarity.COMMON;
         }
+        // rf516: a work begun before the harder rules has no Rules tag and finishes under the old ones.
+        w.rules = t.getInt("Rules");
+        if (t.contains("Floor")) {
+            try {
+                w.floor = Rarity.byId(t.getString("Floor"));
+            } catch (IllegalArgumentException e) {
+                w.floor = null;
+            }
+        }
         w.seed = t.getLong("Seed");
         w.elements = strings(t.getList("Elements", Tag.TAG_STRING));
         w.tier = WorkshopTier.byId(t.getString("Tier"));
@@ -96,6 +105,9 @@ public final class WorkpieceNbt {
         t.putString("Kind", w.kind.id());
         t.putString("Rarity", w.rarity.id());
         t.putLong("Seed", w.seed);
+        t.putInt("Rules", w.rules);
+        if (w.floor != null) t.putString("Floor", w.floor.id());
+        else t.remove("Floor");
         t.put("Elements", strings(w.elements));
         t.putString("Tier", w.tier.id());
         CompoundTag scores = new CompoundTag();
