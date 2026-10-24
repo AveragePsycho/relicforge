@@ -178,5 +178,7 @@ public final class WritingService {
         give(player, new ItemStack(WritingRegistry.VELLUM.get(), VELLUM_PER_PLAYER));
         give(player, new ItemStack(WritingRegistry.SUN_SHARD_ITEM.get()));
         give(player, new ItemStack(WritingRegistry.SEALED_EYE_ITEM.get()));
+        // Grand writs: everyone who saw the finale through takes a Writ Leaf away.
+        give(player, com.jams.relicforge.rune.WritLeaves.blank());
     }
 }

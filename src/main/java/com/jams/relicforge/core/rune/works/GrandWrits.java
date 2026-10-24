@@ -14,7 +14,8 @@ import java.util.Random;
  * on each wall of its frame. Writ 0 is the <b>crown</b>, on the keystone's wall: the work's seal, its matter mark and
  * five words, a girdle, and in the girdle the <b>countersign</b> (three beads read off the core: its element, its rank,
  * its trigger as a When word). Every other folio is Tempered-style, six words round the seal (or round an <b>eye</b>, a
- * conduit carved on its middle block), with a <b>bond</b> run out from its ring to the wall's edge. Two words of a
+ * conduit carved on its middle block). Every writ runs a <b>bond</b> from its outermost loop to its wall's edge, where it
+ * meets the bond of the wall beyond, so every folio is bound to the crown, directly or through others. Two words of a
  * Fabled work's writ (three of a Mythic one) are <b>lost</b>: chosen per world from its seed, found on Writ Leaves, on
  * other players' works, or by trial. Pure.
  */
@@ -120,13 +121,62 @@ public final class GrandWrits {
      */
     public static Writs.Spec spec(ModuleKind kind, int writ, int tier, boolean eye, List<String> countersign, List<Lost> lost, WritBook book,
                                   RuneBook runes) {
+        return spec(kind, writ, tier, eye, false, countersign, lost, book, runes);
+    }
+
+    /**
+     * {@link #spec}, on a {@code narrow} wall (a thin frame's: under five blocks across for a folio, seven for the
+     * crown) its loops a Crude writ's size. Every writ, the crown too, runs a bond to its wall's edge: the bonds meet
+     * across the frame's edges and bind each folio to the crown.
+     */
+    public static Writs.Spec spec(ModuleKind kind, int writ, int tier, boolean eye, boolean narrow, List<String> countersign, List<Lost> lost,
+                                  WritBook book, RuneBook runes) {
         RuneDef seal = Writs.seal(kind, runes);
         String shape = seal == null ? "" : seal.shape();
         List<String> words = words(kind, writ, tier, lost, book);
         if (writ == 0) {
             List<String> beads = countersign != null && countersign.stream().allMatch(java.util.Objects::nonNull) ? countersign : List.of("?", "?", "?");
-            return new Writs.Spec(shape, 2, words, -1, false, beads, false);
+            return new Writs.Spec(shape, 2, words, -1, false, beads, true, narrow);
         }
-        return new Writs.Spec(shape, 1, words, -1, eye, null, true);
+        return new Writs.Spec(shape, 1, words, -1, eye, null, true, narrow);
+    }
+
+    /**
+     * How far apart (in blocks) two bonds' ends may lie and still meet: across a frame's edge they're a fraction of a
+     * block apart; across a thin side (a doorway frame's front and back) a block.
+     */
+    public static final double MEET = 1.25;
+
+    /**
+     * Which writs are bound to the crown (writ 0), in the order a light run from the crown along the bonds reaches
+     * them, from each writ's bond ends as points in the world ({@code ends.get(w)}: x, y, z of each).
+     */
+    public static List<Integer> bound(List<List<double[]>> ends) {
+        List<Integer> out = new ArrayList<>();
+        if (ends.isEmpty()) return out;
+        boolean[] seen = new boolean[ends.size()];
+        java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<>();
+        todo.add(0);
+        seen[0] = true;
+        while (!todo.isEmpty()) {
+            int w = todo.poll();
+            out.add(w);
+            for (int o = 0; o < ends.size(); o++) {
+                if (seen[o] || !meet(ends.get(w), ends.get(o))) continue;
+                seen[o] = true;
+                todo.add(o);
+            }
+        }
+        return out;
+    }
+
+    private static boolean meet(List<double[]> a, List<double[]> b) {
+        for (double[] p : a) {
+            for (double[] q : b) {
+                double dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2];
+                if (dx * dx + dy * dy + dz * dz <= MEET * MEET) return true;
+            }
+        }
+        return false;
     }
 }

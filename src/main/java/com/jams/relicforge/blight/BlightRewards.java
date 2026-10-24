@@ -122,6 +122,8 @@ public final class BlightRewards {
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
         prize(level, Vec3.ZERO, strain, e -> out.add(e.getItem()));
         out.add(new ItemStack(ModItems.BLIGHT_ICHOR.get(), 2 + BlightLoot.ichor(strain)));
+        // Grand writs: a Hold's vault now and then keeps a Writ Leaf.
+        if (level.getRandom().nextDouble() < com.jams.relicforge.rune.WritLeaves.VAULT_CHANCE) out.add(com.jams.relicforge.rune.WritLeaves.blank());
         return out;
     }
 

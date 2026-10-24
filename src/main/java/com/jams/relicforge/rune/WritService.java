@@ -8,6 +8,7 @@ import com.jams.relicforge.core.rune.works.GrandRules;
 import com.jams.relicforge.core.rune.works.GrandWrits;
 import com.jams.relicforge.core.rune.works.ModuleKind;
 import com.jams.relicforge.core.rune.works.Shapes;
+import com.jams.relicforge.core.rune.works.Side;
 import com.jams.relicforge.core.rune.works.Terrain;
 import com.jams.relicforge.core.rune.works.Works;
 import com.jams.relicforge.core.rune.works.WorksRules;
@@ -59,6 +60,7 @@ public final class WritService {
             m.reading = null;
             m.folioReadings = List.of();
             m.folioOf = new int[0];
+            m.bound = List.of();
             return formed;
         }
         if (kind.grand()) {
@@ -66,6 +68,7 @@ public final class WritService {
             m.reading = g.crown();
             m.folioReadings = g.folios();
             m.folioOf = g.of();
+            m.bound = g.bound();
             return g.whole() ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
         }
         m.reading = read(ins, kind, t, formed);
@@ -80,7 +83,15 @@ public final class WritService {
     }
 
     /** A grand work's writ as read: its crown, each other folio (in its folios' order) and which folio of the data it is (-1: none yet). */
-    record Grand(Writs.Reading crown, List<Writs.Reading> folios, int[] of, boolean whole) {}
+    /**
+     * A grand work's writ as read: its crown, each other folio (in its folios' order) and which folio of the data it is
+     * (-1: none yet); {@code bound}, the writs (0 the crown, then 1 + each folio) bound to the crown, in the order the
+     * bonds reach them.
+     */
+    record Grand(Writs.Reading crown, List<Writs.Reading> folios, int[] of, List<Integer> bound, boolean whole) {}
+
+    /** A crown on a wall under seven blocks across, or a folio on one under five, is cut narrow (a Crude writ's rings). */
+    static final int CROWN_WIDE = 7, FOLIO_WIDE = 5;
 
     static Grand grand(Inscription ins, ModuleKind kind, Terrain t, Shapes.Shape formed) {
         WritBook book = RelicContent.writs();
@@ -90,25 +101,27 @@ public final class WritService {
         int tier = formed.tier(), count = GrandWrits.count(kind, book);
         Set<Long> claimed = new HashSet<>();
         Writs.Reading crown = Writs.Reading.NONE;
+        List<List<double[]>> ends = new ArrayList<>();
         if (ins.writ != null && !ins.writ.strokes.isEmpty()) {
             Set<WritLattice.Spot> wall = wall(ins.writ.cell(), ins.writ.side, t, formed);
-            crown = Writs.read(ins.writ.strokes, wall, GrandWrits.spec(kind, 0, tier, false, cs, lost, book, runes), book, runes);
+            Writs.Spec spec = GrandWrits.spec(kind, 0, tier, false, narrow(wall, CROWN_WIDE), cs, lost, book, runes);
+            crown = Writs.read(ins.writ.strokes, wall, spec, book, runes);
             claim(ins.writ, wall, claimed);
         }
+        ends.add(ends(ins.writ, crown));
         boolean[] taken = new boolean[Math.max(1, count)];
         List<Writs.Reading> out = new ArrayList<>();
         int[] of = new int[ins.folios.size()];
         Arrays.fill(of, -1);
-        int whole = 0;
         for (int i = 0; i < ins.folios.size(); i++) {
             Writ w = ins.folios.get(i);
             Set<WritLattice.Spot> wall = wall(w.cell(), w.side, t, formed);
-            boolean eye = eye(t, w), distinct = !overlaps(w, wall, claimed);
+            boolean eye = eye(t, w), distinct = !overlaps(w, wall, claimed), narrow = narrow(wall, FOLIO_WIDE);
             Writs.Reading best = Writs.Reading.NONE;
             int bestScore = -1;
             for (int k = 1; k < count; k++) {
                 if (taken[k]) continue;
-                Writs.Reading r = Writs.read(w.strokes, wall, GrandWrits.spec(kind, k, tier, eye, cs, lost, book, runes), book, runes);
+                Writs.Reading r = Writs.read(w.strokes, wall, GrandWrits.spec(kind, k, tier, eye, narrow, cs, lost, book, runes), book, runes);
                 int score = (r.whole() ? 1000 : 0) + lit(r);
                 if (score > bestScore) {
                     best = r;
@@ -118,14 +131,48 @@ public final class WritService {
             }
             // A second folio on a wall another already holds counts for nothing.
             if (!distinct) best = best.with(false);
-            if (best.whole()) {
-                taken[of[i]] = true;
-                whole++;
-            }
+            if (best.whole()) taken[of[i]] = true;
             if (distinct) claim(w, wall, claimed);
             out.add(best);
+            ends.add(best.whole() ? ends(w, best) : List.of());
         }
-        return new Grand(crown, List.copyOf(out), of, crown.whole() && count > 0 && whole >= count - 1);
+        // Only whole writs bind: the crown's bonds, then each whole folio's, meeting across the frame's edges.
+        if (!crown.whole()) ends.set(0, List.of());
+        List<Integer> bound = GrandWrits.bound(ends);
+        int whole = 0;
+        for (int w : bound) if (w > 0 && out.get(w - 1).whole()) whole++;
+        return new Grand(crown, List.copyOf(out), of, bound, crown.whole() && count > 0 && whole >= count - 1);
+    }
+
+    /** Whether {@code wall} is under {@code wide} blocks across one way or the other. */
+    static boolean narrow(Set<WritLattice.Spot> wall, int wide) {
+        if (wall.isEmpty()) return false;
+        int loA = Integer.MAX_VALUE, hiA = Integer.MIN_VALUE, loB = Integer.MAX_VALUE, hiB = Integer.MIN_VALUE;
+        for (WritLattice.Spot s : wall) {
+            loA = Math.min(loA, s.a());
+            hiA = Math.max(hiA, s.a());
+            loB = Math.min(loB, s.b());
+            hiB = Math.max(hiB, s.b());
+        }
+        return Math.min(hiA - loA, hiB - loB) + 1 < wide;
+    }
+
+    /** Where a writ's bonds end, as points in the world. */
+    static List<double[]> ends(Writ w, Writs.Reading r) {
+        List<double[]> out = new ArrayList<>();
+        if (w == null) return out;
+        Side[] ax = WritLattice.axes(WorksTerrain.side(w.side));
+        for (com.jams.relicforge.core.rune.Hex h : r.bondEnds()) {
+            double[] uv = WritLattice.uv(h);
+            WritLattice.Spot s = WritLattice.spot(uv[0], uv[1]);
+            BlockPos b = w.pos(s);
+            double fu = uv[0] - s.a() - 0.5, fv = uv[1] - s.b() - 0.5;
+            out.add(new double[] {
+                    b.getX() + 0.5 + w.side.getStepX() * 0.5 + ax[0].dx * fu + ax[1].dx * fv,
+                    b.getY() + 0.5 + w.side.getStepY() * 0.5 + ax[0].dy * fu + ax[1].dy * fv,
+                    b.getZ() + 0.5 + w.side.getStepZ() * 0.5 + ax[0].dz * fu + ax[1].dz * fv});
+        }
+        return out;
     }
 
     private static int lit(Writs.Reading r) {
@@ -205,8 +252,9 @@ public final class WritService {
         if (w == null) return "";
         byte[] m = reading(ins, which).marks();
         int gutter = GrandRite.guttering(ins, which);
+        boolean dark = GrandRite.unlit(ins, which);
         StringBuilder b = new StringBuilder();
-        for (int i = 0; i < w.strokes.size(); i++) b.append(i == gutter ? Writs.GUTTER : i < m.length ? m[i] : Writs.DARK);
+        for (int i = 0; i < w.strokes.size(); i++) b.append(dark ? Writs.DARK : i == gutter ? Writs.GUTTER : i < m.length ? m[i] : Writs.DARK);
         return b.toString();
     }
 

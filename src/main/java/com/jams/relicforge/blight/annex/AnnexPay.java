@@ -56,6 +56,8 @@ public final class AnnexPay {
         stacks(out, ModItems.BLIGHT_ICHOR.get(), p.ichor());
         stacks(out, ModItems.HEGEMON_KERNEL_SHARD.get(), p.shards());
         stacks(out, ModItems.LATTICE_INGOT.get(), p.ingots());
+        // Grand writs: an Annex site's prize now and then holds a Writ Leaf.
+        if (rng.nextDouble() < com.jams.relicforge.rune.WritLeaves.ANNEX_CHANCE) out.add(com.jams.relicforge.rune.WritLeaves.blank());
         Vec3 v = Vec3.atBottomCenterOf(at).add(0, 1.5, 0);
         for (ItemStack st : out) drop(annex, v, st, r.cell);
         annex.playSound(null, at, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 2f, 0.6f);

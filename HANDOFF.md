@@ -10011,3 +10011,17 @@ page (scratched chambers); `GuidePreview` fakes seed 0. Not playtested. Things t
 frame tablets to hold a 7-wide folio; whether 8 s per gutter is fair; Leaves not yet in Hold vaults, Annex caches or the
 Archivist finale.
 
+## rf543: grand writs, the rest: narrow walls, bonds that meet, more Leaves, the writ lighting up
+
+Jams asked for the four grand-writ pieces rf542 left out. Narrow walls: `Writs.Spec.narrow` (loops reach two steps
+less), `WritExample.radii(spec)` (narrow folio 3/6 notched with six spokes, narrow crown 3/6 notched/9);
+`WritService.narrow(wall, wide)` picks it (crown under `CROWN_WIDE` 7, folio under `FOLIO_WIDE` 5); `WritExample.place`
+now keeps a word's middle inside its chamber's angle and (given a wall) on the wall. Bonds: the reader collects every
+bond (`Reading.bondEnds`), the crown needs one too, `WritService.ends` turns bond ends into world points and
+`GrandWrits.bound` walks them from the crown (`MEET` 1.25 blocks); only bound whole folios count, and
+`ModuleState.bound` keeps the order. `WritExample.on(spec, .., wall)` runs a bond to the wall's edge (tests and the
+guide use it). Lighting: `GrandRite.State.lit` lights one bound writ a cycle before gutters start; `GrandRite.unlit`
+darkens the rest in sync. Leaves: `BlightRewards.cache` (Hold vaults, 25%), `AnnexPay.site` (30%),
+`WritingService.reward` (one each). `GrandWritTest` covers narrow writs on 3- and 5-wide walls and the bond graph.
+Not playtested; 1-wide columns (Stormspire, Aegis) still need a frame tablet beside them for any writ.
+

@@ -48,6 +48,8 @@ public final class ModuleState {
     /** A grand work's: each of its other folios as last read, in its folios' order, and which folio of its data each is. */
     java.util.List<com.jams.relicforge.core.rune.works.Writs.Reading> folioReadings = java.util.List.of();
     int[] folioOf = new int[0];
+    /** A grand work's writs bound to its crown (0 the crown, then 1 + each folio), in the order its bonds reach them. */
+    java.util.List<Integer> bound = java.util.List.of();
     /** A grand work's waking rite under way (null when none; not saved: a restart starts it again). */
     GrandRite.State rite;
     int sinceShaped;
