@@ -114,8 +114,8 @@ public final class HiveGrowth {
     public static final double SEED_CHANCE = 1 / 40.0;
     /** Ticks between seeding checks. */
     public static final int SEED_EVERY = 1200;
-    /** How far from a player the world seeds a Hive (Jams 2026-10-24: 96-128, was 48-96). */
-    public static final int SEED_MIN = 96, SEED_MAX = 128;
+    /** How far from a player the world seeds a Hive (48-96: inside a usual view distance, so the ground is loaded). */
+    public static final int SEED_MIN = 48, SEED_MAX = 96;
     /** Columns round that ring a winning seed roll tries before it gives up. */
     public static final int SEED_TRIES = 12;
     /** A seeded Hive's Heart is at least this many blocks under the surface (Jams's answer 2A: far out and deep). */

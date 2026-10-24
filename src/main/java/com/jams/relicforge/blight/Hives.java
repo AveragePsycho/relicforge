@@ -1122,7 +1122,7 @@ public final class Hives extends SavedData {
             if (cured && (com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.KERNEL)
                     || rng.nextDouble() >= com.jams.relicforge.core.blight.spine.SpineRules.LINGER_RATE)) continue;
             if (Outposts.is(level) && rng.nextDouble() >= Outposts.FOUND_CHANCE) continue; // outposts found half as often
-            // 96 to 128 blocks out (Jams 2026-10-24; 48-96 before). A roll that wins looks round the whole ring before it
+            // 48 to 96 blocks out. A roll that wins looks round the whole ring before it
             // gives up: one bad column (water, a slope, a bee nest) used to waste the roll.
             BlockPos site = null;
             double a0 = rng.nextDouble() * Math.PI * 2;
