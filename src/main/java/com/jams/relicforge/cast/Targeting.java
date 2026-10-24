@@ -146,7 +146,9 @@ public final class Targeting {
             }
             case HITSCAN, BEAM -> {
                 Vec3 end = blockEnd(ctx, eye, look, range);
-                List<LivingEntity> hits = alongRay(ctx, eye, end);
+                // rf518: the ray hits as wide as it's drawn (core.visual.BeamLook); railshots and chains keep the thin line.
+                double reach = beamReach(ctx, shape, set, delivery, split ? 0.5 : 1.0);
+                List<LivingEntity> hits = alongRay(ctx, eye, end, reach);
                 List<LivingEntity> picked = new ArrayList<>(hits.subList(0, Math.min(count, hits.size())));
                 double scale = 1.0;
                 if (split) {
@@ -408,14 +410,19 @@ public final class Targeting {
      * (its part entities) count as its body, so a beam meets it where melee and arrows do.
      */
     public static List<LivingEntity> alongRay(CastContext ctx, Vec3 from, Vec3 to) {
-        AABB box = new AABB(from, to).inflate(1.0);
+        return alongRay(ctx, from, to, com.jams.relicforge.core.visual.BeamLook.HIT_PAD);
+    }
+
+    /** As above, hitting whatever comes within {@code reach} blocks of the line (rf518: a beam's drawn half-width). */
+    public static List<LivingEntity> alongRay(CastContext ctx, Vec3 from, Vec3 to, double reach) {
+        AABB box = new AABB(from, to).inflate(1.0 + reach);
         java.util.Map<LivingEntity, Double> nearest = new java.util.LinkedHashMap<>();
         for (Entity e : ctx.level().getEntities((Entity) null, box, e -> {
             if (e instanceof PartEntity<?> && !e.isPickable()) return false; // an empty part slot has no box
             LivingEntity body = living(e);
             return body != null && isValidTarget(ctx, body);
         })) {
-            var at = e.getBoundingBox().inflate(0.3).clip(from, to);
+            var at = e.getBoundingBox().inflate(reach).clip(from, to);
             if (at.isEmpty()) continue;
             nearest.merge(living(e), at.get().distanceToSqr(from), Math::min);
             if (e instanceof com.jams.relicforge.entity.FacsimilePart part && (part.piece() == com.jams.relicforge.core.facsimile.HitParts.Piece.ARM
@@ -425,6 +432,20 @@ public final class Targeting {
         List<LivingEntity> hits = new ArrayList<>(nearest.keySet());
         hits.sort(Comparator.comparingDouble(nearest::get));
         return hits;
+    }
+
+    /**
+     * rf518: how far from its line a hitscan or beam cast hits, matching how wide it's drawn (see {@link #find}): a held
+     * channel by its damage per second, a one-off ray by its damage per hit, scaled down like its look when split.
+     */
+    private static double beamReach(CastContext ctx, Shape shape, com.jams.relicforge.core.cast.DeliverySpec set, String delivery, double scale) {
+        boolean chain = delivery.equals("chain") || set.shape().equals("chain");
+        if (chain || set.look().equals("rail") && shape == Shape.HITSCAN) return com.jams.relicforge.core.visual.BeamLook.HIT_PAD;
+        if (shape == Shape.BEAM && ctx.sustained())
+            return com.jams.relicforge.core.visual.BeamLook.heldReach(com.jams.relicforge.core.visual.BeamLook.channelPower(
+                    ctx.profile().damage(), ctx.intensity(), ctx.pulseTicks()) * scale);
+        if (set.look().equals("searing") && shape == Shape.BEAM) return com.jams.relicforge.core.visual.BeamLook.HIT_PAD;
+        return com.jams.relicforge.core.visual.BeamLook.rayReach(ctx.profile().damage() * ctx.intensity() * scale, shape == Shape.BEAM);
     }
 
     /** rf296: the creature an entity belongs to: a Facsimile for one of its hit parts, else the entity itself. */

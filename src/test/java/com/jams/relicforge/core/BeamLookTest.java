@@ -24,6 +24,21 @@ class BeamLookTest {
     }
 
     @Test
+    void hitsAsWideAsItsDrawn() {
+        // rf518: no beam hits narrower than the old fixed pad, and every tier past it reaches further.
+        for (double d : new double[]{0, 15, 25}) assertEquals(BeamLook.HIT_PAD, BeamLook.rayReach(d, false), 1e-9);
+        assertEquals(BeamLook.HIT_PAD, BeamLook.heldReach(0), 1e-9);
+        for (int i = 1; i < TIERS.length; i++) {
+            assertTrue(BeamLook.heldReach(TIERS[i]) > BeamLook.heldReach(TIERS[i - 1]), "tier " + i);
+            assertTrue(BeamLook.rayReach(TIERS[i], true) >= BeamLook.rayReach(TIERS[i - 1], true), "tier " + i);
+        }
+        // Half the coloured body: a Rare channel half a block out, a levelled Mythic pillar 1.4 at most.
+        assertEquals(BeamLook.width(110) * 0.7, BeamLook.heldReach(110), 1e-6);
+        assertEquals(1.4, BeamLook.heldReach(1e6), 1e-6);
+        assertTrue(BeamLook.rayReach(110, true) > BeamLook.rayReach(110, false));
+    }
+
+    @Test
     void onlyHeavyBeamsShake() {
         for (double d : new double[]{15, 25, 40, 55}) assertEquals(0, BeamLook.channelShake(d), "dps " + d);
         assertTrue(BeamLook.channelShake(110) > 0);
