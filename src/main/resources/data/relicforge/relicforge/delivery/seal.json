@@ -1,5 +1,5 @@
 {
-  "order": 124,
+  "order": 129,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["control", "rite:seals", "rite_cast", "seals", "self_only"],

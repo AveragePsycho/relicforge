@@ -1,0 +1,9 @@
+{
+  "order": 379,
+  "weight": 3,
+  "provides": ["damage", "fire", "phoenix", "rite:phoenix"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "cinder", "seconds": 5, "share": 0.08}
+  ]
+}

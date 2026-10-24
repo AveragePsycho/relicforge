@@ -32,7 +32,7 @@ public final class HexEntries {
         pool.add(new AxisEntry(HexcraftRite.DELIVERY, AxisType.DELIVERY, 3, Rarity.RARE, Set.of("rite_cast", "self_only", tag, bind),
                 Set.of(), Set.of(), List.of("Poppet", "Effigy", "Doll")));
         pool.add(new AxisEntry(HexcraftRite.LOCK_OF_HAIR, AxisType.PAYLOAD, 3, Rarity.COMMON, Set.of("debuff", "exotic", tag, bind), Set.of(),
-                Set.of("self_only"), List.of(), List.of(EffectSpec.of("take_lock")), List.of(), ""));
+                Set.of("self_only"), List.of(), List.of(EffectSpec.of("damage", "share", 0.4), EffectSpec.of("take_lock")), List.of(), ""));
         pool.add(new AxisEntry(HexcraftRite.SYMPATHY, AxisType.MOTIF, 4, Rarity.COMMON, Set.of(), Set.of(tag), Set.of(),
                 List.of("of Sympathy", "of the Kindred Pin", "of Like for Like")));
         pool.add(new AxisEntry(HexcraftRite.STRONG_LINK, AxisType.MODIFIER, 5, Rarity.COMMON, Set.of(), Set.of(tag), Set.of(), List.of()));

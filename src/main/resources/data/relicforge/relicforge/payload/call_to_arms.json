@@ -1,0 +1,9 @@
+{
+  "order": 382,
+  "weight": 3,
+  "provides": ["control", "exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "call_to_arms", "radius": 10}
+  ]
+}

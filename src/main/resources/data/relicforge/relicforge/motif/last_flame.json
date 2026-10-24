@@ -1,0 +1,7 @@
+{
+  "order": 554,
+  "weight": 3,
+  "provides": ["phoenix", "rite:phoenix"],
+  "requires_any": ["damage"],
+  "words": ["of the Last Flame", "of Dying Embers"]
+}

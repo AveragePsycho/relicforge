@@ -1,5 +1,5 @@
 {
-  "order": 128,
+  "order": 133,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["flash_marks", "rite:flash_marks", "rite_cast", "self_only"],

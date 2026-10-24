@@ -1,5 +1,5 @@
 {
-  "order": 126,
+  "order": 131,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["prism", "rite:prism", "rite_cast", "self_only"],

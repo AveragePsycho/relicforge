@@ -1,0 +1,7 @@
+{
+  "order": 123,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["mindlink", "rite:mindlink", "rite_cast", "self_only", "support"],
+  "words": ["Thought", "Link", "Communion"]
+}

@@ -96,6 +96,7 @@ public final class CrewDowned {
         DamageSource src = event.getSource();
         if (src.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || src.is(DamageTypes.FELL_OUT_OF_WORLD) || src.is(DamageTypes.GENERIC_KILL)) return;
         if (com.jams.relicforge.effect.DuelService.duelling(p)) return;
+        if (com.jams.relicforge.phoenix.PhoenixService.ashen(p)) return; // dying while Ashen is final (cornerstone 36)
         if (!mateNear(p)) return;
         event.setCanceled(true);
         p.setHealth(1);

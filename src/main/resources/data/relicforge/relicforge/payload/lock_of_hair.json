@@ -1,9 +1,10 @@
 {
-  "order": 381,
+  "order": 393,
   "weight": 3,
   "provides": ["debuff", "exotic", "hex", "rite:hexcraft"],
   "excludes": ["self_only"],
   "effects": [
+    {"type": "damage", "share": 0.4},
     {"type": "take_lock"}
   ]
 }

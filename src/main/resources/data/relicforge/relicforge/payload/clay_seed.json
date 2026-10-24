@@ -1,9 +1,10 @@
 {
-  "order": 383,
+  "order": 395,
   "weight": 3,
   "provides": ["damage", "exotic"],
   "excludes": ["self_only"],
   "effects": [
+    {"type": "damage", "share": 0.4},
     {"type": "clay_seed", "seconds": 4, "share": 0.5}
   ]
 }

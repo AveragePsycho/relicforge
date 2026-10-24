@@ -1,5 +1,5 @@
 {
-  "order": 434,
+  "order": 446,
   "weight": 3,
   "requires_any": ["channel", "missile", "projectile"],
   "words": ["of the Long Shot", "of Distance"],

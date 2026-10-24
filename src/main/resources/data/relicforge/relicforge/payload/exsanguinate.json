@@ -1,5 +1,5 @@
 {
-  "order": 351,
+  "order": 356,
   "weight": 4,
   "provides": ["blood", "exotic"],
   "excludes": ["self_only"],

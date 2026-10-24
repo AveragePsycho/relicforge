@@ -32,7 +32,7 @@ public final class CultivateEntries {
         pool.add(new AxisEntry(CultivationRite.DELIVERY, AxisType.DELIVERY, 3, Rarity.RARE, Set.of("rite_cast", "self_only", tag, bind),
                 Set.of(), Set.of(), List.of("Dao", "Meridian", "Cultivator")));
         pool.add(new AxisEntry(CultivationRite.QI_STRIKE, AxisType.PAYLOAD, 3, Rarity.COMMON, Set.of("damage", "exotic"), Set.of(),
-                Set.of("self_only"), List.of(), List.of(EffectSpec.of("qi_strike", "share", CultivationRite.QI_STRIKE_SHARE)), List.of(), ""));
+                Set.of("self_only"), List.of(), List.of(EffectSpec.of("damage", "share", 0.5), EffectSpec.of("qi_strike", "share", CultivationRite.QI_STRIKE_SHARE)), List.of(), ""));
         pool.add(new AxisEntry(CultivationRite.FOUNDATION, AxisType.MOTIF, 4, Rarity.COMMON, Set.of(), Set.of(tag), Set.of(),
                 List.of("of the Foundation", "of the Firm Dao", "of Deep Roots")));
         pool.add(new AxisEntry(CultivationRite.STEADY_HEART, AxisType.MODIFIER, 5, Rarity.COMMON, Set.of(), Set.of(tag), Set.of(), List.of()));

@@ -1,5 +1,5 @@
 {
-  "order": 690,
+  "order": 716,
   "weight": 6,
   "provides": ["orbit:boulders"],
   "requires_any": ["orbiting"],

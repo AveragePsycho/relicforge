@@ -191,6 +191,7 @@ public final class EffectPrimitives {
                 // "max_share" (the Annex's Rewrite, step 7c): a share of the recipient's own max health instead.
                 double ofMax = e.num("max_share", 0) * com.jams.relicforge.stats.StatEffects.healing(caster);
                 for (LivingEntity r : recipients(ctx, e, target)) {
+                    if (!com.jams.relicforge.phoenix.PhoenixService.mayHeal(caster, r)) continue; // the Ashen heal only themselves
                     VariantHealth.heal(r, ofMax > 0 ? r.getMaxHealth() * ofMax : amount);
                     if (!ctx.sustained() || caster.tickCount % 20 == 0) Visuals.heal(ctx, r);
                 }
@@ -199,6 +200,7 @@ public final class EffectPrimitives {
             case "mend" -> {
                 double total = ctx.profile().damage() * e.num("share", 0.4) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
                 for (LivingEntity r : recipients(ctx, e, target)) {
+                    if (!com.jams.relicforge.phoenix.PhoenixService.mayHeal(caster, r)) continue;
                     com.jams.relicforge.effect.Mending.mend(ctx, r, total, e.num("seconds", 8), Boolean.TRUE.equals(e.params().get("interrupt")));
                 }
             }
@@ -608,6 +610,14 @@ public final class EffectPrimitives {
             case "aftershock" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.aftershock(ctx, target, e); }
             case "consume_status" -> { if (target != null && target != caster) com.jams.relicforge.effect.Wounds.consumeStatus(ctx, target); }
             case "spillover" -> { }
+            // Cornerstones 32-40 (ideas file 4).
+            case "cinder" -> { if (target != null && target != caster) com.jams.relicforge.phoenix.PhoenixService.cinder(ctx, target, e); }
+            case "encase" -> { if (target != null && target != caster) com.jams.relicforge.barrier.BarrierService.encase(ctx, target, e); }
+            case "intrude" -> { if (target != null && target != caster) com.jams.relicforge.mind.MindlinkService.intrude(ctx, target, e); }
+            case "call_to_arms" -> { if (target != null && target != caster) com.jams.relicforge.warband.WarbandService.rally(ctx, target, e); }
+            case "devour" -> { if (target != null && target != caster) com.jams.relicforge.ravenous.RavenousService.devour(ctx, target, e); }
+            case "anoint" -> { if (target != null && target != caster) com.jams.relicforge.ritual.RitualService.anoint(ctx, target, e); }
+            case "starmark" -> { if (target != null && target != caster) com.jams.relicforge.star.StarchartService.starmark(ctx, target, e); }
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
     }

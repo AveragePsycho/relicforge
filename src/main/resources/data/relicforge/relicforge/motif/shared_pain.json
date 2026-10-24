@@ -1,0 +1,6 @@
+{
+  "order": 556,
+  "weight": 4,
+  "requires_any": ["mind_intrude"],
+  "words": ["of Shared Pain", "of One Nerve"]
+}

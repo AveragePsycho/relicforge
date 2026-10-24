@@ -32,7 +32,7 @@ public final class ClayEntries {
         pool.add(new AxisEntry(ClayArtRite.DELIVERY, AxisType.DELIVERY, 3, Rarity.RARE, Set.of("rite_cast", "self_only", tag, bind),
                 Set.of(), Set.of(), List.of("Clay", "Kiln", "Sculpture")));
         pool.add(new AxisEntry(ClayArtRite.CLAY_SEED, AxisType.PAYLOAD, 3, Rarity.COMMON, Set.of("damage", "exotic"), Set.of(),
-                Set.of("self_only"), List.of(), List.of(EffectSpec.of("clay_seed", "seconds", ClayArtRite.SEED_SECONDS,
+                Set.of("self_only"), List.of(), List.of(EffectSpec.of("damage", "share", 0.4), EffectSpec.of("clay_seed", "seconds", ClayArtRite.SEED_SECONDS,
                 "share", ClayArtRite.SEED_SHARE)), List.of(), ""));
         pool.add(new AxisEntry(ClayArtRite.CHAIN_BLAST, AxisType.MOTIF, 4, Rarity.COMMON, Set.of(), Set.of(tag), Set.of(),
                 List.of("of the Chain Blast", "of Art That Bursts", "of the Fleeting")));

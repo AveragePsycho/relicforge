@@ -1,0 +1,7 @@
+{
+  "order": 122,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["barrier", "barrier_cast", "control", "rite:barrier", "rite_cast"],
+  "words": ["Box", "Ward", "Square"]
+}

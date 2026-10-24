@@ -1,0 +1,7 @@
+{
+  "order": 124,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["rite:warband", "rite_cast", "self_only", "support", "warband", "warband_cast"],
+  "words": ["Muster", "Command", "Banner"]
+}

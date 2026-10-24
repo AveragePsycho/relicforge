@@ -473,6 +473,7 @@ public final class PowerExplainer {
             case "fold", "pull_strings", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "mimic", "manifest", "covenant", "beseech",
                  "sow_plague", "umbral", "roll_the_bones", "bloodshaping", "release", "deal", "sonar",
                  "atlas", "dreamwalk", "seal", "polarity", "prism", "bound_beast", "flash_marks",
+                 "box_in", "mind_reach", "muster", "inscribe", "star_call",
                  "hex_doll", "weave", "sculpt", "cultivate" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "sow" -> out.add(Line.of(Section.DELIVERY, "delivery.sow")); // the Grove: the cast plants (rite lines follow)
             case "resize" -> {
@@ -1572,6 +1573,14 @@ public final class PowerExplainer {
                     : Key.of("effect.guard", pct(e.num("share", 0.5)), secs(Primitives.seconds(e, 10, sus) * 20));
             case "link" -> Key.of(e.str("mode", "split").equals("echo") ? "effect.link.echo" : "effect.link.split",
                     pct(e.num("share", 0.4)), secs(Primitives.seconds(e, 10, sus) * 20));
+            // Cornerstones 32-40 (ideas file 4).
+            case "cinder" -> Key.of("effect.cinder", secs(e.num("seconds", 5) * 20), pct(e.num("share", 0.08)));
+            case "encase" -> Key.of("effect.encase", secs(e.num("seconds", 1.5) * 20));
+            case "intrude" -> Key.of("effect.intrude", secs(e.num("seconds", 5) * 20));
+            case "call_to_arms" -> Key.of("effect.call_to_arms", num(e.num("radius", 10)));
+            case "devour" -> Key.of("effect.devour", pct(e.num("below", 0.2)));
+            case "anoint" -> Key.of("effect.anoint", secs(e.num("seconds", 60) * 20));
+            case "starmark" -> Key.of("effect.starmark", secs(e.num("seconds", 10) * 20), pct(0.5));
             default -> Key.of("effect.unknown", new Literal(e.type()));
         };
     }
@@ -1731,9 +1740,26 @@ public final class PowerExplainer {
                 "motif.slow_growing", num(com.jams.relicforge.core.grove.GroveSpec.SLOW_GROW), num(com.jams.relicforge.core.grove.GroveSpec.SLOW_COOLDOWN)));
         if (g.activeMotifs().contains("double_or_nothing")) out.add(Line.of(Section.MOTIF, "motif.double_or_nothing", // rf453
                 pct(g.activeModifiers().contains(com.jams.relicforge.core.rite.FortuneRite.LOADED_DICE) ? 0.6 : 0.5)));
+        cornerstoneMotifLines(g, out);
         formMotifLines(g, out);
         shotMotifLines(g, out);
         ruleLines(g, cp, fx, out);
+    }
+
+    /** The motifs of cornerstones 32-40 (ideas file 4). */
+    private static void cornerstoneMotifLines(RelicGenome g, List<Line> out) {
+        List<String> motifs = g.activeMotifs();
+        if (motifs.contains("last_flame")) out.add(Line.of(Section.MOTIF, "motif.last_flame",
+                pct(com.jams.relicforge.core.phoenix.PhoenixRules.LAST_FLAME_LOW), pct(com.jams.relicforge.core.phoenix.PhoenixRules.LAST_FLAME_HOT - 1),
+                pct(com.jams.relicforge.core.phoenix.PhoenixRules.LAST_FLAME_LOWER), pct(com.jams.relicforge.core.phoenix.PhoenixRules.LAST_FLAME_HOTTER - 1)));
+        if (motifs.contains("crush")) out.add(Line.of(Section.MOTIF, "motif.crush"));
+        if (motifs.contains("shared_pain")) out.add(Line.of(Section.MOTIF, "motif.shared_pain", pct(0.35)));
+        if (motifs.contains("battle_standard")) out.add(Line.of(Section.MOTIF, "motif.battle_standard",
+                pct(com.jams.relicforge.core.warband.WarbandSpec.STANDARD_BONUS)));
+        if (motifs.contains("glut")) out.add(Line.of(Section.MOTIF, "motif.glut", pct(com.jams.relicforge.core.ravenous.RavenousSpec.GLUT_HIT),
+                pct(com.jams.relicforge.core.ravenous.RavenousSpec.GLUT_SLOW)));
+        if (motifs.contains("vigil")) out.add(Line.of(Section.MOTIF, "motif.vigil", pct(com.jams.relicforge.core.ritual.RitualSpec.VIGIL_BONUS)));
+        if (motifs.contains("alignment")) out.add(Line.of(Section.MOTIF, "motif.alignment", pct(com.jams.relicforge.core.star.StarSpec.ALIGNED)));
     }
 
     /** The motifs only conjured forms roll. */
@@ -1772,6 +1798,8 @@ public final class PowerExplainer {
             "faithful",   // cornerstone 16: the Patron
             "perfect_pitch",   // the Sonance cornerstone
             "fine_nib", "lucid", "iron_seal", "field_strength", "wide_lens", "tamed", "many_marks",   // cornerstones 24-30
+            // cornerstones 32-40 (ideas file 4)
+            "slow_ash", "true_edge", "wide_web", "drillmaster", "picky_eater", "quick_rite", "cloudless",
             "strong_link", "long_thread", "fine_clay", "steady_heart");   // cornerstones 42, 43, 45, 49
 
     private static void modifierLines(RelicGenome g, List<Line> out) {

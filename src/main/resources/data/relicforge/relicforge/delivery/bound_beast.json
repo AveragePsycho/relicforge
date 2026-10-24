@@ -1,5 +1,5 @@
 {
-  "order": 127,
+  "order": 132,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["bound_beast", "rite:bound_beast", "rite_cast", "self_only"],

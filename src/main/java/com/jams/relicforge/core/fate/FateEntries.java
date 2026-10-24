@@ -32,7 +32,7 @@ public final class FateEntries {
         pool.add(new AxisEntry(FateweaverRite.DELIVERY, AxisType.DELIVERY, 3, Rarity.RARE, Set.of("rite_cast", "self_only", tag, bind),
                 Set.of(), Set.of(), List.of("Loom", "Spindle", "Thread")));
         pool.add(new AxisEntry(FateweaverRite.KNOT, AxisType.PAYLOAD, 3, Rarity.COMMON, Set.of("control", "exotic"), Set.of(),
-                Set.of("self_only"), List.of(), List.of(EffectSpec.of("fate_knot", "seconds", FateweaverRite.KNOT_SECONDS,
+                Set.of("self_only"), List.of(), List.of(EffectSpec.of("damage", "share", 0.4), EffectSpec.of("fate_knot", "seconds", FateweaverRite.KNOT_SECONDS,
                 "share", FateweaverRite.KNOT_SHARE)), List.of(), ""));
         pool.add(new AxisEntry(FateweaverRite.SHARED_FATE, AxisType.MOTIF, 4, Rarity.COMMON, Set.of(), Set.of(tag), Set.of(),
                 List.of("of Shared Fate", "of the Red Thread", "of One Fate")));

@@ -1,5 +1,5 @@
 {
-  "order": 125,
+  "order": 130,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["control", "magnetism", "rite:magnetism", "rite_cast", "self_only"],

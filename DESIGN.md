@@ -3993,3 +3993,9 @@ if they come back from disk.
   every 3 s), `flash_image` (an image left where you stood strikes round it; `afterimage` was taken), `many_marks`.
 - Code: `core/rite/{Atlas,Dreamwalker,Seals,Magnetism,Prism,BoundBeast,FlashMarks}Rite`, `core/{atlas,dream,seal,magnet,
   prism,beast,flash}/*`, runtimes in `atlas/`, `dream/`, `seal/`, `magnet/`, `prism/`, `beast/`, `flash/`.
+
+## Cornerstones 32-40 (rf525)
+
+Ritualist, Warband, Ravenous Edge, Phoenix, Starchart, Mindlink and Barrier Arts (HANDOFF rf525). Phoenix is the only
+one with a deliberate cost: the life it saves is paid for with Ashen (no outside healing or revives) and days of sleep
+counted only while the bearer plays, so it can't be waited out offline.

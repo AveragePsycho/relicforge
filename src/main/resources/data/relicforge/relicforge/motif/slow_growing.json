@@ -1,5 +1,5 @@
 {
-  "order": 542,
+  "order": 561,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["garden", "rite:grove"],

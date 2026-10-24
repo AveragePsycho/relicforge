@@ -471,7 +471,8 @@ public class RelicItem extends Item {
             tooltip.add(com.jams.relicforge.client.KeyText.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "bloodshaping", "recall", "waygate", "veil", "vanish", "survey", "waymark", "world_shaper", "metamorph", "resize",
                 "call_storm", "orbiting_constructs", "domain_expansion", "grapple", "telekinesis", "kinesis", "roll_the_bones", "deal", "sonar",
-                "atlas", "dreamwalk", "seal", "polarity", "prism", "bound_beast", "flash_marks").contains(delivery)) {
+                "atlas", "dreamwalk", "seal", "polarity", "prism", "bound_beast", "flash_marks",
+                "box_in", "mind_reach", "muster", "inscribe", "star_call").contains(delivery)) {
             tooltip.add(com.jams.relicforge.client.KeyText.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }
 
@@ -494,6 +495,8 @@ public class RelicItem extends Item {
             tooltip.add(Component.translatable("tooltip.relicforge.ossuary", ossuary.remains().size(), Component.translatable(base.name()),
                     ossuary.recipe().grafts().size()).withStyle(ChatFormatting.DARK_GREEN));
         }
+
+        com.jams.relicforge.phoenix.PhoenixService.tooltip(stack, g, tooltip); // cornerstone 36: asleep or awake
 
         for (Mutation m : g.dormant()) {
             if (m.isActiveAt(g.level())) {

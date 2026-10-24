@@ -1,5 +1,5 @@
 {
-  "order": 123,
+  "order": 128,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["control", "dreamwalker", "rite:dreamwalker", "rite_cast", "self_only"],

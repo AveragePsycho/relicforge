@@ -530,6 +530,15 @@ public final class DemoRelics {
             spec("flash_marks", Rarity.RARE, "flash_marks", p("haste"), none(), none(), e("lightning")),
             spec("flash_marks_mythic", Rarity.MYTHIC, "flash_marks", p("haste"), none(), m("many_marks"), e("lightning", "spatial")),
             spec("flash_mark", Rarity.RARE, "bolt", p("flash_mark"), mo("flash_image"), none(), e("lightning")),
+            // --- cornerstones 32-40 (ideas file 4) ------------------------------------------------------------
+            spec("phoenix", Rarity.FABLED, "bolt", p("burst_damage", "cinder"), mo("last_flame"), none(), e("fire")),
+            spec("box_in", Rarity.FABLED, "box_in", p("burst_damage"), mo("crush"), m("true_edge"), e("force")),
+            spec("mind_reach", Rarity.FABLED, "mind_reach", p("haste"), none(), m("wide_web"), e("psychic")),
+            spec("intrude", Rarity.RARE, "bolt", p("burst_damage", "intrude"), mo("shared_pain"), none(), e("psychic")),
+            spec("muster", Rarity.FABLED, "muster", p("haste"), mo("battle_standard"), m("drillmaster"), e("metal")),
+            spec("devour", Rarity.FABLED, "bolt", p("burst_damage", "devour"), mo("glut"), m("picky_eater"), e("blood")),
+            spec("inscribe", Rarity.FABLED, "inscribe", p("haste"), mo("vigil"), m("quick_rite"), e("earth")),
+            spec("star_call", Rarity.MYTHIC, "star_call", p("haste"), mo("alignment"), m("cloudless"), e("radiance")),
             // The Exosuit cornerstone: a Mythic suit (a mode), a light Fabled one, and a motif that wakes inside one.
             spec("exosuit", Rarity.MYTHIC, "exosuit", p("burst_damage"), none(), none(), e("lightning")),
             spec("exosuit_light", Rarity.FABLED, "exosuit", p("burst_damage"), none(), m("light_frame"), e("fire")),

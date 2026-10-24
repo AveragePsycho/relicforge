@@ -1,0 +1,6 @@
+{
+  "order": 555,
+  "weight": 4,
+  "requires_any": ["barrier_cast"],
+  "words": ["of Crushing", "of the Closing Box"]
+}
