@@ -9838,7 +9838,24 @@ Tests: `CornerstonesFourTest`. Not playtested.
 Also: `Ascension` no longer adds a payload or motif that a kept later entry excludes (a latent rank-up incoherence the
 new entries' RNG shift surfaced). Network protocol bumped.
 
-## rf526: cornerstones 42, 43, 45, 49 (Hexcraft, Fateweaver, Clay Art, Cultivation)
+## rf526: cornerstones 24 to 30 polish, Bound Beast removed
+
+Jams asked for a quality pass over the rf524 cornerstones and for Bound Beast to go (its rampaging, trust-fed beast
+didn't fit the mod). Bound Beast is gone entirely: rite, `beast/` and `core/beast/`, its entries (`beast_claw`,
+`rampage`, `tamed`), advancements, lang and `Props.pose`. Shipped data re-exported (entry orders shift down by the
+removed entries). Relics that rolled it before simply lose the rite kind.
+
+Polish (see DESIGN "The third cornerstones" rf526 note):
+- `Allies.takesAlong(caster, e)`: crew, team-allied players, your tamed pets, your Dominion/summoned servants. Used by
+  Atlas folds, Flash Marks carry, shared dreams (and Prism shoulder prisms, Magnetism charges on players outside PvP),
+  so nobody gets moved by a stranger. Co-walkers in a won dream get XP too.
+- Seals: block/fluid release goes through `Casters.mayEdit` (claims, the dome wall); villagers and named creatures
+  can't be sealed.
+- Prism: `PrismOptics.trace(..., clear)` so a beam only reaches a prism with no wall between (PrismTest covers it).
+
+Not playtested.
+
+## rf528: cornerstones 42, 43, 45, 49 (Hexcraft, Fateweaver, Clay Art, Cultivation)
 
 Jams approved these four from the fifth brainstorm (`relic-powers/cornerstone-rites-ideas-5.md`); DESIGN.md "The fifth
 ten" has the rules and numbers.

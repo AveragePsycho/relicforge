@@ -1,5 +1,5 @@
 {
-  "order": 347,
+  "order": 346,
   "weight": 3,
   "provides": ["control", "exotic", "puppetry", "rite:puppetry"],
   "excludes": ["self_only"],

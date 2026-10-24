@@ -268,8 +268,6 @@ public final class Primitives {
             "polarize", "attraction",
             // cornerstone 28, Prism: glare [seconds] dazzles what it hits; prismatic [power] splits a ray of light off the cast
             "glare", "prismatic",
-            // cornerstone 29, Bound Beast: beast_claw [power] rakes what it hits and tears its armour; rampage [seconds] answers a blow with strength, speed and a lunge
-            "beast_claw", "rampage",
             // cornerstone 30, Flash Marks: flash_mark [every] flashes the caster behind what it hits; flash_image [power] strikes round where the caster stood a moment later
             "flash_mark", "flash_image",
             // cornerstones 32-40 (ideas file 4): Phoenix's cinder, Barrier's encase, Mindlink's intrude, Warband's rally,

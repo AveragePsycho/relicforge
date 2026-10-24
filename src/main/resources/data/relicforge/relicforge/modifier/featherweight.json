@@ -1,5 +1,5 @@
 {
-  "order": 598,
+  "order": 595,
   "weight": 4,
   "provides": ["cost_down", "twin:cheaper"],
   "excludes": ["cost_up", "twin:cheaper"],

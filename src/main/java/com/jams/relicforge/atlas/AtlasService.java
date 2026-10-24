@@ -453,7 +453,7 @@ public final class AtlasService {
         List<LivingEntity> carried = new ArrayList<>();
         if (liminal) {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(3),
-                    e -> e != p && !e.isPassenger() && !e.isVehicle() && Allies.of(p, e) && !com.jams.relicforge.cast.EffectPrimitives.boss(e))) carried.add(e);
+                    e -> Allies.takesAlong(p, e) && !com.jams.relicforge.cast.EffectPrimitives.boss(e))) carried.add(e);
         }
         Visuals.send(level, VfxPacket.Kind.PORTAL, ctx.genome(), from.add(0, 1, 0), from.add(p.getLookAngle().multiply(1, 0, 1)), 0.7f, 1.1f);
         RelicSounds.play(level, from.x, from.y, from.z, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.2f, 0.5f);

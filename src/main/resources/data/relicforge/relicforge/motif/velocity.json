@@ -1,5 +1,5 @@
 {
-  "order": 475,
+  "order": 473,
   "weight": 4,
   "requires_any": ["missile"],
   "words": ["of Velocity", "of the Swift Wind"],

@@ -3958,8 +3958,8 @@ if they come back from disk.
   Structures, the Backrooms and Holds give special inks. Entries `charted`, `cartographer`, `fine_nib`.
 - **Dreamwalker (25, `dreamwalk`)**: lull a creature asleep and walk into its dream, a pocket arena built from what it
   is (core.dream.DreamTheme), where its fears come in waves. Win a memory (its loot), a weakness or, once you know its
-  kind, its loyalty. At night a sleeping villager or ally can be visited for a buff. Fabled: drowsy bosses; Mythic: close
-  allies walk in too. A death in a dream only wakes you. Entries `drowse`, `nightmare`, `lucid`.
+  kind, its loyalty. At night a sleeping villager or ally can be visited for a buff. Fabled: drowsy bosses; Mythic: your
+  crew standing close walk in too (and are paid when it's won). A death in a dream only wakes you. Entries `drowse`, `nightmare`, `lucid`.
 - **Seals (26, `seal`)**: seal what you aim at into a talisman (a shot, a block or lava; Fabled a worn creature, a
   relic shot, a fresh lightning bolt; Mythic part of a boss's power, weakening it); sneak-cast lets the chosen one out.
   Talismans come out of the case as items (`seal_talisman`) anyone can use or trade. Entries `seal_mark`, `trap_seal`
@@ -3973,26 +3973,20 @@ if they come back from disk.
   amethyst prisms set where you look or on an ally's shoulder, each bending a beam to the nearest foe it sees,
   splitting it 3 ways or focusing it (core.prism.PrismOptics, at most 6 hops). Mythic: looking straight up with the
   relic 80% full, sneak-cast calls 30 s of noon round you. Entries `glare`, `prismatic`, `wide_lens`.
-- **Bound Beast (29, `bound_beast`)**: a fox, wolf, bear or ravager (by seed) lives in the relic. Cast draws a tail of its
-  cloak (1/5/9, +1 alone): +4% speed, +10% melee damage, +1 armour each; sneak-cast lets go. Tails are wool block props
-  riding the bearer, re-posed every other tick so they sway, and thrash harder as strain climbs. Trust (0-100 on the
-  stack, core.beast.BeastBond) lets you hold one more tail safely every 12.5; past that the beast pulls 8 a second per
-  extra tail, a heartbeat quickens past half, and at full it rampages for 4 s + 1 per extra tail: the body lunges at
-  and rakes the nearest thing that isn't a friend, a pet, a villager or named, and casting is silenced (costs 8 trust).
-  Trust from food on the panel (raw meat/fish, 5 a day, its favourite counts double), kills made cloaked (10 a day), and
-  one daily meeting in its den in the pocket world: crouch by it 10 s (+6) or fight it below a quarter health (+12,
-  losing gives +3 and only sends you back). Fabled: 4+ tails is the beast's form (grown, jump, melee sweeps 40%
-  round the target). Mythic: with 50 trust, sneak-cast with no cloak lets it out as itself for 60 s (Dominion-bound,
-  tougher with trust); if it falls it rests 120 s. Entries `beast_claw`, `rampage` (when struck), `tamed`.
 - **Flash Marks (30, `flash_marks`)**: cast throws a marked blade (an iron sword item prop stepped by the server) that
   sticks in a wall or creature (allies unhurt) as a mark: 3/5/7 marks (+2 alone) for 60/120/300 s. Sneak-cast flashes to
   the mark nearest your look (25 degree cone, 48/96/256 blocks), on a fitting spot on the near side of walls; a foe's mark
   puts you behind it and is spent on a strike. Ink the weapon in your hand on the panel (1/2/3): whoever carries it is a
-  mark. The panel picks the next flash's mark. Fabled: allies touching you come along. Mythic: a mark picked on the panel
+  mark. The panel picks the next flash's mark. Fabled: your crew and pets touching you come along. Mythic: a mark picked on the panel
   can be in another world (never into or out of the mod's own worlds). Entries `flash_mark` (flash behind what it hits,
   every 3 s), `flash_image` (an image left where you stood strikes round it; `afterimage` was taken), `many_marks`.
-- Code: `core/rite/{Atlas,Dreamwalker,Seals,Magnetism,Prism,BoundBeast,FlashMarks}Rite`, `core/{atlas,dream,seal,magnet,
-  prism,beast,flash}/*`, runtimes in `atlas/`, `dream/`, `seal/`, `magnet/`, `prism/`, `beast/`, `flash/`.
+- Code: `core/rite/{Atlas,Dreamwalker,Seals,Magnetism,Prism,FlashMarks}Rite`, `core/{atlas,dream,seal,magnet,
+  prism,flash}/*`, runtimes in `atlas/`, `dream/`, `seal/`, `magnet/`, `prism/`, `flash/`.
+- rf526 polish: Bound Beast (29) was removed (Jams: it doesn't fit the mod). Anything that moves other people with you
+  (Atlas folds, Flash Marks carry, shared dreams, prisms on a shoulder, a Magnetism charge on a player outside a fight)
+  takes only your crew, your team, your pets and your servants (`Allies.takesAlong`), never a stranger who happens to
+  stand near. Seals lets blocks and fluids out only where you may build (`Casters.mayEdit`) and won't seal villagers or
+  named creatures. Prism light no longer reaches a prism through a wall (`PrismOptics.trace` takes a `clear` test).
 
 ## Cornerstones 32-40 (rf525)
 

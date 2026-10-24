@@ -523,10 +523,6 @@ public final class EffectPrimitives {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.prism.PrismService.glare(target, caster, ticks(ctx, e, 8));
             }
             case "prismatic" -> com.jams.relicforge.prism.PrismService.prismatic(ctx, e.num("power", 0.4));
-            case "beast_claw" -> {
-                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.beast.BeastService.claw(ctx, target, ctx.profile().damage() * e.num("power", 0.5) * power);
-            }
-            case "rampage" -> com.jams.relicforge.beast.BeastService.rampage(ctx, target, ticks(ctx, e, 4));
             case "flash_mark" -> {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.flash.FlashService.flashMark(ctx, target, (int) e.num("every", 3));
             }

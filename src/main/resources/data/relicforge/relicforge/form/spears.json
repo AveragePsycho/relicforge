@@ -1,5 +1,5 @@
 {
-  "order": 715,
+  "order": 711,
   "weight": 6,
   "provides": ["orbit:spears"],
   "requires_any": ["orbiting"],

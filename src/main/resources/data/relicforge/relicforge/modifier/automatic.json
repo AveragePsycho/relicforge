@@ -1,5 +1,5 @@
 {
-  "order": 629,
+  "order": 626,
   "weight": 5,
   "requires_any": ["manifest"]
 }

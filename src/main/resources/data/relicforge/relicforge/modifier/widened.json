@@ -1,5 +1,5 @@
 {
-  "order": 583,
+  "order": 580,
   "weight": 6,
   "provides": ["boon_modifier:radial", "twin:wider"],
   "requires_any": ["area", "terrain", "zone"],

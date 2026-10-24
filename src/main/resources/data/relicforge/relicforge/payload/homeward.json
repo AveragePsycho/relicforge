@@ -1,5 +1,5 @@
 {
-  "order": 200,
+  "order": 199,
   "weight": 3,
   "provides": ["mobility"],
   "excludes": ["channel", "realm", "toggle"],

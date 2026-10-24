@@ -278,7 +278,7 @@ public final class PrismService {
         LivingEntity ally = Allies.lookedAt(p);
         Vec3 at;
         UUID on = null;
-        if (ally != null && ally.distanceTo(p) <= PrismSpec.PLACE_REACH && mine.stream().noneMatch(pl -> ally.getUUID().equals(pl.on))) {
+        if (ally != null && Allies.takesAlong(p, ally) && ally.distanceTo(p) <= PrismSpec.PLACE_REACH && mine.stream().noneMatch(pl -> ally.getUUID().equals(pl.on))) {
             on = ally.getUUID();
             at = shoulder(ally);
         } else {
@@ -316,7 +316,8 @@ public final class PrismService {
             prisms.add(new PrismOptics.Prism(pl.id, v(at), v(aimOf(p, level, pl, at)), pl.mode));
         }
         Vec3 eye = p.getEyePosition();
-        List<PrismOptics.Segment> runs = PrismOptics.trace(v(eye.add(p.getLookAngle().scale(0.4))), v(p.getLookAngle()), prisms, PrismSpec.RANGE, spec.splitArms());
+        List<PrismOptics.Segment> runs = PrismOptics.trace(v(eye.add(p.getLookAngle().scale(0.4))), v(p.getLookAngle()), prisms, PrismSpec.RANGE, spec.splitArms(),
+                (a, b) -> level.clip(new ClipContext(vec(a), vec(b), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.BLOCK);
         Set<UUID> struck = new HashSet<>();
         double base = ctx.profile().damage() * spec.beamShare();
         boolean bent = false;

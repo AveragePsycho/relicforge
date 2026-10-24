@@ -118,6 +118,19 @@ public final class Allies {
         return e instanceof Player p && !p.isCreative();
     }
 
+    /**
+     * Whether a power that moves the caster somewhere may take {@code e} along (a fold, a flash, a dream): the caster's
+     * own pets and servants, their Crew, and players on their scoreboard team. Not a stranger, who is an ally for support
+     * powers but never moved without asking.
+     */
+    public static boolean takesAlong(LivingEntity caster, LivingEntity e) {
+        if (e == caster || !e.isAlive() || e.isSpectator() || e.isPassenger() || e.isVehicle()) return false;
+        if (com.jams.relicforge.party.Crews.same(caster, e)) return true;
+        if (e instanceof Player) return caster.getTeam() != null && caster.isAlliedTo(e);
+        if (e instanceof TamableAnimal pet && pet.isOwnedBy(caster)) return true;
+        return DominionService.serves(e, caster) || com.jams.relicforge.effect.Summons.serves(e, caster);
+    }
+
     /** The caster's allies within {@code radius} of {@code center} (the caster too, if it's in range). */
     public static List<LivingEntity> near(LivingEntity caster, Vec3 center, double radius) {
         List<LivingEntity> out = new ArrayList<>();

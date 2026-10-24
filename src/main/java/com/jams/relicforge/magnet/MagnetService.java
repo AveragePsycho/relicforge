@@ -186,7 +186,7 @@ public final class MagnetService {
         for (Entity raw : p.level().getEntities(p, new AABB(eye, stop).inflate(1), e -> e instanceof LivingEntity || e.isPickable())) {
             LivingEntity e = Targeting.living(raw);
             if (e == null || e == p || !e.isAlive() || e.isSpectator()) continue;
-            if (e instanceof Player && !Allies.of(p, e) && !Allies.pvp(p, e)) continue;
+            if (e instanceof Player && !Allies.takesAlong(p, e) && !Allies.pvp(p, e)) continue; // a stranger isn't flung about without a fight
             var hit = raw.getBoundingBox().inflate(0.3).clip(eye, stop);
             if (hit.isPresent() && hit.get().distanceToSqr(eye) < bestD) {
                 bestD = hit.get().distanceToSqr(eye);

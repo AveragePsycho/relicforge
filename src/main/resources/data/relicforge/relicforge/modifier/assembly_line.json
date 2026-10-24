@@ -1,5 +1,5 @@
 {
-  "order": 620,
+  "order": 617,
   "weight": 4,
   "tweaks": [
     {"stat": "cooldown", "multiply": 0.75},

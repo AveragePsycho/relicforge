@@ -1,5 +1,5 @@
 {
-  "order": 544,
+  "order": 542,
   "weight": 8,
   "min_rarity": "rare",
   "requires_any": ["rite:contagion"],
