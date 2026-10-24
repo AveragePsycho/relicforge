@@ -2,6 +2,7 @@ package com.jams.relicforge.blight;
 
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.core.blight.works.HiveLayout;
+import com.jams.relicforge.core.blight.works.HiveRegrade;
 import com.jams.relicforge.core.blight.works.HivePlan;
 import com.jams.relicforge.core.blight.works.Part;
 import com.jams.relicforge.core.blight.works.Shape;
@@ -894,7 +895,142 @@ public final class HiveWorks {
         built.sort(up);
         for (BlockPos p : fills) hs.recede(p);
         for (BlockPos p : built) hs.recede(p);
+        if (!h.chambered && !Outposts.is(level)) regrade(level, hs, h, others);
         forget(h);
+    }
+
+    /** How far down the edge's ground is looked for under the Works' lowest cell (blocks). */
+    private static final int EDGE_DEEP = 24;
+
+    /**
+     * The ground the Hive dug heals over once its Works are down (rf539): every column it cut, bored, trenched or set
+     * a block in fills back up to the land round it ({@link HiveRegrade}), topped with what that land is topped with,
+     * its earth under that and its rock under the earth; the Siphon's bore fills with a seam of ore. Only air, plants
+     * and water are filled, never a block a player set or one where a living Hive stands; nothing above the healed
+     * ground is touched. Cave Hives (their chamber goes back to rock) and Backrooms outposts are left as they are.
+     */
+    static void regrade(ServerLevel level, Hives hs, Hives.Hive h, it.unimi.dsi.fastutil.longs.LongSet others) {
+        // The columns it dug, each with the lowest cell it dug there (from the Heart), and how high its Works stand.
+        Map<Long, Integer> low = new HashMap<>();
+        int top = 0, bottom = 0;
+        for (Work w : h.works.values()) {
+            for (Cell c : cells(level, h, w)) {
+                top = Math.max(top, c.y);
+                bottom = Math.min(bottom, c.y);
+                if (c.part == Part.FILL) continue;
+                low.merge(HiveRegrade.column(h.heart.getX() + c.x, h.heart.getZ() + c.z), c.y, Math::min);
+            }
+        }
+        if (low.isEmpty()) return;
+        // The Siphon's bore, and the band it runs through (from the Heart).
+        java.util.Set<Long> bore = new java.util.HashSet<>();
+        int boreLow = 0, boreTop = 0;
+        Work siphon = h.works.get(HivePlan.Kind.SIPHON);
+        if (siphon != null) {
+            HivePlan.Plan p = plan(h);
+            HivePlan.Site s = p.site(HivePlan.Kind.SIPHON);
+            for (Shape.Cell c : HiveLayout.shape(p, HivePlan.Kind.SIPHON, 0).cells())
+                if (c.y() == -HivePlan.BORE_DEPTH && c.part() != Part.FILL)
+                    bore.add(HiveRegrade.column(h.heart.getX() + s.x() + c.x(), h.heart.getZ() + s.z() + c.z()));
+            boreLow = siphon.y - HivePlan.BORE_DEPTH - 1;
+            boreTop = siphon.y;
+        }
+        // The land round them: its ground's top and what it is made of, looked at with the Works taken away.
+        Map<Long, Integer> edge = new HashMap<>();
+        Map<Long, BlockState[]> ground = new HashMap<>();
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
+        int from = h.heart.getY() + top + 1, to = Math.max(level.getMinBuildHeight(), h.heart.getY() + bottom - EDGE_DEEP);
+        for (long col : low.keySet()) {
+            int x = HiveRegrade.x(col), z = HiveRegrade.z(col);
+            for (long n : new long[]{HiveRegrade.column(x + 1, z), HiveRegrade.column(x - 1, z), HiveRegrade.column(x, z + 1), HiveRegrade.column(x, z - 1)}) {
+                if (low.containsKey(n) || edge.containsKey(n)) continue;
+                BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos(HiveRegrade.x(n), Math.min(from, level.getMaxBuildHeight() - 1), HiveRegrade.z(n));
+                if (!level.isLoaded(q)) continue;
+                for (; q.getY() >= to; q.move(Direction.DOWN)) {
+                    BlockState b = level.getBlockState(q);
+                    if (b.isAir() || b.canBeReplaced() || b.is(BlockTags.LEAVES) || b.is(BlockTags.LOGS) || works(b) || Hives.leftover(b)
+                            || !b.getFluidState().isEmpty() || placed.placed(q)) continue;
+                    edge.put(n, q.getY() - h.heart.getY());
+                    ground.put(n, new BlockState[]{b, level.getBlockState(q.below()), level.getBlockState(q.below(4))});
+                    break;
+                }
+            }
+        }
+        Map<Long, Integer> heights = HiveRegrade.heights(low.keySet(), edge);
+        if (heights.isEmpty()) return;
+        long[] edges = edge.keySet().stream().mapToLong(Long::longValue).toArray();
+        boolean nether = level.dimension() == net.minecraft.world.level.Level.NETHER;
+        net.minecraft.util.RandomSource rng = net.minecraft.util.RandomSource.create(h.id);
+        List<Hives.Regrade> out = new ArrayList<>();
+        for (Map.Entry<Long, Integer> e : heights.entrySet()) {
+            long col = e.getKey();
+            int x = HiveRegrade.x(col), z = HiveRegrade.z(col), heal = e.getValue();
+            boolean seam = bore.contains(col);
+            int lowest = seam ? Math.min(low.get(col), boreLow) : low.get(col);
+            if (heal < lowest) continue;
+            // Topped like the nearest land round it.
+            long near = edges[0];
+            double best = Double.MAX_VALUE;
+            for (long n : edges) {
+                double d = (double) (HiveRegrade.x(n) - x) * (HiveRegrade.x(n) - x) + (double) (HiveRegrade.z(n) - z) * (HiveRegrade.z(n) - z);
+                if (d < best) {
+                    best = d;
+                    near = n;
+                }
+            }
+            BlockState[] like = ground.get(near);
+            for (int y = lowest; y <= heal; y++) {
+                BlockPos pos = h.heart.offset(x - h.heart.getX(), y, z - h.heart.getZ());
+                if (others.contains(pos.asLong()) || Hives.nearVoid(level, pos) || Holds.inShaft(h.heart, pos)) continue;
+                BlockState rock = rock(level, pos);
+                BlockState b;
+                if (seam && y >= boreLow && y <= Math.min(boreTop, heal)) b = ore(HiveRegrade.ore(rng.nextDouble(), nether), pos, nether, rock);
+                else {
+                    int depth = heal - y;
+                    BlockState want = depth == 0 ? like[0] : depth <= 3 ? like[1] : like[2];
+                    b = earth(want) ? want.getBlock().defaultBlockState() : depth == 0 && earth(like[1]) ? like[1].getBlock().defaultBlockState() : rock;
+                    // Grass buried under more ground is earth.
+                    if (depth > 0 && (b.is(Blocks.GRASS_BLOCK) || b.is(Blocks.MYCELIUM) || b.is(Blocks.PODZOL))) b = Blocks.DIRT.defaultBlockState();
+                }
+                out.add(new Hives.Regrade(pos, b));
+            }
+        }
+        out.sort(java.util.Comparator.comparingInt(r -> r.pos().getY()));
+        for (Hives.Regrade r : out) hs.regrade(r);
+    }
+
+    /** Ground the healed land may be made of: earth and rock, never ore or anything built. */
+    private static boolean earth(BlockState s) {
+        return s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(BlockTags.BASE_STONE_OVERWORLD)
+                || s.is(BlockTags.BASE_STONE_NETHER) || s.is(BlockTags.TERRACOTTA) || s.is(Blocks.END_STONE) || s.is(Blocks.CLAY)
+                || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SANDSTONE) || s.is(Blocks.RED_SANDSTONE) || s.is(Blocks.CALCITE)
+                || s.is(BlockTags.NYLIUM) || s.is(Blocks.SOUL_SAND) || s.is(Blocks.SOUL_SOIL) || s.is(Blocks.PACKED_ICE);
+    }
+
+    /** The rock deep under the healed land: the dimension's own. */
+    private static BlockState rock(ServerLevel level, BlockPos p) {
+        if (level.dimension() == net.minecraft.world.level.Level.NETHER) return Blocks.NETHERRACK.defaultBlockState();
+        if (level.dimension() == net.minecraft.world.level.Level.END) return Blocks.END_STONE.defaultBlockState();
+        return (p.getY() < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState();
+    }
+
+    /** One block of a dead Siphon's ore seam. */
+    private static BlockState ore(HiveRegrade.Ore o, BlockPos p, boolean nether, BlockState rock) {
+        boolean deep = p.getY() < 0;
+        Block b = switch (o) {
+            case ROCK -> rock.getBlock();
+            case COAL -> deep ? Blocks.DEEPSLATE_COAL_ORE : Blocks.COAL_ORE;
+            case IRON -> deep ? Blocks.DEEPSLATE_IRON_ORE : Blocks.IRON_ORE;
+            case COPPER -> deep ? Blocks.DEEPSLATE_COPPER_ORE : Blocks.COPPER_ORE;
+            case GOLD -> nether ? Blocks.NETHER_GOLD_ORE : deep ? Blocks.DEEPSLATE_GOLD_ORE : Blocks.GOLD_ORE;
+            case REDSTONE -> deep ? Blocks.DEEPSLATE_REDSTONE_ORE : Blocks.REDSTONE_ORE;
+            case LAPIS -> deep ? Blocks.DEEPSLATE_LAPIS_ORE : Blocks.LAPIS_ORE;
+            case DIAMOND -> deep ? Blocks.DEEPSLATE_DIAMOND_ORE : Blocks.DIAMOND_ORE;
+            case EMERALD -> deep ? Blocks.DEEPSLATE_EMERALD_ORE : Blocks.EMERALD_ORE;
+            case QUARTZ -> Blocks.NETHER_QUARTZ_ORE;
+            case ANCIENT_DEBRIS -> Blocks.ANCIENT_DEBRIS;
+        };
+        return b.defaultBlockState();
     }
 
     /** Every cell of the Works of the living Hives near {@code dead} (rf482): what its collapse must leave standing. */

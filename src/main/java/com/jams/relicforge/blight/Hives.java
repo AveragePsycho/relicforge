@@ -300,6 +300,9 @@ public final class Hives extends SavedData {
     /** Blocks of trees dead Hives took, going back to what they were (rf501): where, and the block as saved. */
     record Restore(BlockPos pos, CompoundTag state) {}
     private final Deque<Restore> restoring = new ArrayDeque<>();
+    /** The ground dead Hives dug, healing over (rf539), lowest first. */
+    record Regrade(BlockPos pos, BlockState state) {}
+    private final Deque<Regrade> regrading = new ArrayDeque<>();
     /** Whether the world is ready for the Blight (kept on the overworld's list). */
     private boolean unlocked;
 
@@ -1026,7 +1029,7 @@ public final class Hives extends SavedData {
      * A block a player set is never taken.
      */
     private void undo(ServerLevel level) {
-        if (receding.isEmpty() && refilling.isEmpty() && restoring.isEmpty()) return;
+        if (receding.isEmpty() && refilling.isEmpty() && restoring.isEmpty() && regrading.isEmpty()) return;
         var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
         int budget = BlightLoad.scaled(UNDO_PER_TICK);
         var blocks = level.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
@@ -1055,6 +1058,20 @@ public final class Hives extends SavedData {
             if (placed.placed(p)) continue;
             BlockState b = level.getBlockState(p);
             if (HiveWorks.works(b) || leftover(b)) level.removeBlock(p, false);
+        }
+        // Then the ground they dug heals over (rf539), lowest first, once their Works are down: only into air, plants
+        // or water, never a block a player set.
+        for (int i = 0, n = took > 0 ? 0 : Math.min(regrading.size(), UNDO_LOOKS); i < n && budget > 0; i++) {
+            Regrade r = regrading.pollFirst();
+            if (!level.isLoaded(r.pos())) {
+                regrading.addLast(r);
+                continue;
+            }
+            budget--;
+            took++;
+            if (placed.placed(r.pos()) || level.getBlockEntity(r.pos()) != null) continue;
+            BlockState b = level.getBlockState(r.pos());
+            if (b.isAir() || b.canBeReplaced() || leftover(b)) level.setBlock(r.pos(), r.state(), 2);
         }
         // The chambers go back last: only while nothing else of the Hives' is left in loaded ground.
         for (int i = 0, n = took > 0 ? 0 : Math.min(refilling.size(), UNDO_LOOKS); i < n && budget > 0; i++) {
@@ -1232,6 +1249,22 @@ public final class Hives extends SavedData {
             rs.add(e);
         }
         tag.put("Restoring", rs);
+        // The healing ground as a palette of states and, per block, its place and its state's index.
+        Map<BlockState, Integer> palette = new java.util.LinkedHashMap<>();
+        long[] at = new long[regrading.size()];
+        int[] of = new int[regrading.size()];
+        int i = 0;
+        for (Regrade r : regrading) {
+            at[i] = r.pos().asLong();
+            of[i++] = palette.computeIfAbsent(r.state(), k -> palette.size());
+        }
+        ListTag states = new ListTag();
+        for (BlockState b : palette.keySet()) states.add(net.minecraft.nbt.NbtUtils.writeBlockState(b));
+        CompoundTag rg = new CompoundTag();
+        rg.put("Palette", states);
+        rg.putLongArray("Pos", at);
+        rg.putIntArray("State", of);
+        tag.put("Regrading", rg);
         tag.putBoolean("Unlocked", unlocked);
         return tag;
     }
@@ -1243,8 +1276,24 @@ public final class Hives extends SavedData {
         for (long p : tag.getLongArray("Refilling")) hs.refilling.add(BlockPos.of(p));
         for (Tag e : tag.getList("Restoring", Tag.TAG_COMPOUND))
             hs.restoring.add(new Restore(BlockPos.of(((CompoundTag) e).getLong("Pos")), ((CompoundTag) e).getCompound("State")));
+        CompoundTag rg = tag.getCompound("Regrading");
+        ListTag states = rg.getList("Palette", Tag.TAG_COMPOUND);
+        long[] at = rg.getLongArray("Pos");
+        int[] of = rg.getIntArray("State");
+        if (at.length == of.length && !states.isEmpty()) {
+            var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup();
+            BlockState[] palette = new BlockState[states.size()];
+            for (int i = 0; i < palette.length; i++) palette[i] = net.minecraft.nbt.NbtUtils.readBlockState(blocks, states.getCompound(i));
+            for (int i = 0; i < at.length; i++) if (of[i] >= 0 && of[i] < palette.length) hs.regrading.add(new Regrade(BlockPos.of(at[i]), palette[of[i]]));
+        }
         hs.unlocked = tag.getBoolean("Unlocked");
         return hs;
+    }
+
+    /** Queues a block of a dead Hive's dug ground to heal over (rf539). */
+    void regrade(Regrade r) {
+        regrading.add(r);
+        setDirty();
     }
 
     /** Queues a block to come down (a dead Hive's, or what a regrown Work no longer has). */
