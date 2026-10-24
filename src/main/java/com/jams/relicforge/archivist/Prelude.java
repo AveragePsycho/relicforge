@@ -98,10 +98,12 @@ public final class Prelude {
 
     /**
      * An Under-Archivist let go in the prelude leaves a torn page of an entry already surfaced (design 3.3), or
-     * nothing.
+     * nothing. Once the Archivist is cured, a page of what it remembers of the Climb (Journal 13 to 17, otherwise only in
+     * the Fallen Ladders' chests), so the rite's lore never hangs on finding a ruin.
      */
     public static ItemStack tornPage(MinecraftServer server, net.minecraft.util.RandomSource rng) {
         ArchivistState s = ArchivistState.of(server);
+        if (s.stage() == Stage.CURED) return ArchivistPageItem.of(Journal.CLIMB_FIRST + rng.nextInt(Journal.LAST - Journal.CLIMB_FIRST + 1));
         int up = s.surfaced(server);
         if (s.stage() != Stage.PRELUDE || up <= 0) return ItemStack.EMPTY;
         return ArchivistPageItem.of(1 + rng.nextInt(up));
