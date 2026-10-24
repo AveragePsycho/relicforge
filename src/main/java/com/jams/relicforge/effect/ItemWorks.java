@@ -142,7 +142,7 @@ public final class ItemWorks {
     }
 
     /** Whether {@code e} was called up by a power or serves someone through one: no loot to pick. */
-    private static boolean bound(LivingEntity e) {
+    public static boolean bound(LivingEntity e) {
         return e.getPersistentData().contains(Summons.TAG) || Summons.ownerOf(e) != null
                 || e instanceof com.jams.relicforge.entity.Facsimile f && (f.isThrall() || f.isMinion())
                 || com.jams.relicforge.rite.DominionService.master(e) != null;

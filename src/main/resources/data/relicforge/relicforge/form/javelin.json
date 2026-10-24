@@ -1,5 +1,5 @@
 {
-  "order": 619,
+  "order": 647,
   "weight": 10,
   "provides": ["missile", "reach"],
   "requires_any": ["hurled"],

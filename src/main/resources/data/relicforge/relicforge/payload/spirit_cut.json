@@ -1,5 +1,5 @@
 {
-  "order": 341,
+  "order": 348,
   "weight": 3,
   "provides": ["exotic"],
   "excludes": ["release", "self_only"],

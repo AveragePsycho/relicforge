@@ -1,5 +1,5 @@
 {
-  "order": 708,
+  "order": 736,
   "weight": 4,
   "provides": ["boon", "boon:movement", "physical_boon"],
   "words": ["Fleetfoot", "Stride"],

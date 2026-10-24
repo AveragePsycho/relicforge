@@ -1,0 +1,7 @@
+{
+  "order": 128,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["flash_marks", "rite:flash_marks", "rite_cast", "self_only"],
+  "words": ["Mark", "Flash", "Kunai", "Seal"]
+}

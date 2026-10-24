@@ -1,0 +1,16 @@
+{
+  "order": 538,
+  "weight": 3,
+  "min_rarity": "rare",
+  "excludes": ["self_only", "toggle"],
+  "words": ["of Attraction", "of the Iron Pull", "of Lodestones"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.35},
+      "do": [
+        {"type": "attraction", "seconds": 3}
+      ]
+    }
+  ]
+}

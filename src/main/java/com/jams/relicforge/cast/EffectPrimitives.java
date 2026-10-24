@@ -485,6 +485,37 @@ public final class EffectPrimitives {
             case "deconstruct" -> {
                 if (target != null) com.jams.relicforge.transmute.TransmuteService.deconstruct(ctx, target, e.num("share", 0.1));
             }
+            // Cornerstones 24-30 (2026-10-24).
+            case "chart" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.atlas.AtlasService.chart(target, caster, ticks(ctx, e, 30));
+            }
+            case "chart_echo" -> com.jams.relicforge.atlas.AtlasService.echo(ctx, e.num("power", 0.6));
+            case "drowse" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.dream.DreamService.drowse(target, caster, ticks(ctx, e, 6));
+            }
+            case "nightmare" -> com.jams.relicforge.dream.DreamService.nightmare(ctx, e.num("power", 0.5));
+            case "seal_mark" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.seal.SealService.mark(target, caster, ticks(ctx, e, 20));
+            }
+            case "trap_seal" -> com.jams.relicforge.seal.SealService.trap(ctx, e.num("power", 0.6));
+            case "polarize" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.magnet.MagnetService.polarize(target, caster, ctx, ticks(ctx, e, 8));
+            }
+            case "attraction" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.magnet.MagnetService.attract(target, caster, ctx, ticks(ctx, e, 3));
+            }
+            case "glare" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.prism.PrismService.glare(target, caster, ticks(ctx, e, 8));
+            }
+            case "prismatic" -> com.jams.relicforge.prism.PrismService.prismatic(ctx, e.num("power", 0.4));
+            case "beast_claw" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.beast.BeastService.claw(ctx, target, ctx.profile().damage() * e.num("power", 0.5) * power);
+            }
+            case "rampage" -> com.jams.relicforge.beast.BeastService.rampage(ctx, target, ticks(ctx, e, 4));
+            case "flash_mark" -> {
+                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.flash.FlashService.flashMark(ctx, target, (int) e.num("every", 3));
+            }
+            case "flash_image" -> com.jams.relicforge.flash.FlashService.afterimage(ctx, e.num("power", 0.5) * power);
             case "enchant" -> com.jams.relicforge.effect.ItemWorks.enchant(ctx, e, ticks(ctx, e, 20));
             case "repair" -> com.jams.relicforge.effect.ItemWorks.repair(ctx, e, recipients(ctx, e, target));
             case "give" -> com.jams.relicforge.effect.ItemWorks.give(ctx, e);

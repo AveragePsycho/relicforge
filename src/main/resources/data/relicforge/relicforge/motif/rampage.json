@@ -1,0 +1,16 @@
+{
+  "order": 540,
+  "weight": 3,
+  "min_rarity": "rare",
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["of the Beast Within", "of Old Hunger", "of Bared Teeth"],
+  "rules": [
+    {
+      "when": "struck",
+      "if": {"chance": 0.25, "cooldown": 12},
+      "do": [
+        {"type": "rampage", "seconds": 4}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "order": 614,
+  "weight": 5,
+  "min_rarity": "rare",
+  "requires_any": ["atlas"]
+}

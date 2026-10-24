@@ -439,4 +439,7 @@ public final class ModItems {
     /** Looking-Glass (Mythic): a boss trapped in a mirror for good; use it to send its reflection out as a decoy. */
     public static final RegistryObject<Item> TRAPPED_REFLECTION = ITEMS.register("trapped_reflection",
             () -> new com.jams.relicforge.glass.TrappedReflectionItem(new Item.Properties()));
+    /** Seals (cornerstone 26): a talisman taken out of a Seals relic's case, holding what it sealed; use it to let that out. */
+    public static final RegistryObject<Item> SEAL_TALISMAN = ITEMS.register("seal_talisman",
+            () -> new com.jams.relicforge.seal.SealTalismanItem(new Item.Properties()));
 }

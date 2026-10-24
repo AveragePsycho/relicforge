@@ -1,5 +1,5 @@
 {
-  "order": 467,
+  "order": 481,
   "weight": 3,
   "requires_any": ["damage"],
   "words": ["of the Restricted Section", "of the Locked Stacks"],

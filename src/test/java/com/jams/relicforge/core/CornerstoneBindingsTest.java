@@ -4,15 +4,22 @@ import com.jams.relicforge.core.arcana.ArcanaRules;
 import com.jams.relicforge.core.cast.CastBindings;
 import com.jams.relicforge.core.cast.CastBindings.Action;
 import com.jams.relicforge.core.cast.CastBindings.Input;
+import com.jams.relicforge.core.rite.AtlasRite;
 import com.jams.relicforge.core.rite.ContagionRite;
+import com.jams.relicforge.core.rite.DreamwalkerRite;
 import com.jams.relicforge.core.rite.CovenantRite;
 import com.jams.relicforge.core.rite.FortuneRite;
 import com.jams.relicforge.core.rite.GroveRite;
 import com.jams.relicforge.core.rite.LookingGlassRite;
+import com.jams.relicforge.core.rite.MagnetismRite;
+import com.jams.relicforge.core.rite.PrismRite;
+import com.jams.relicforge.core.rite.BoundBeastRite;
+import com.jams.relicforge.core.rite.FlashMarksRite;
 import com.jams.relicforge.core.rite.MimicryRite;
 import com.jams.relicforge.core.rite.NullspaceRite;
 import com.jams.relicforge.core.rite.PatronRite;
 import com.jams.relicforge.core.rite.PuppetryRite;
+import com.jams.relicforge.core.rite.SealsRite;
 import com.jams.relicforge.core.rite.SonanceRite;
 import com.jams.relicforge.core.rite.UmbralRite;
 import org.junit.jupiter.api.Test;
@@ -74,6 +81,13 @@ class CornerstoneBindingsTest {
             }
         }
         all.put("arcana", arcana);
+        all.put("atlas", cases(1, s -> AtlasRite.actions(s[0])));
+        all.put("dreamwalker", cases(1, s -> DreamwalkerRite.actions(s[0])));
+        all.put("seals", cases(1, s -> SealsRite.actions(s[0])));
+        all.put("magnetism", cases(2, s -> MagnetismRite.actions(s[0], s[1])));
+        all.put("prism", cases(2, s -> PrismRite.actions(s[0], s[1])));
+        all.put("bound_beast", cases(3, s -> BoundBeastRite.actions(s[0], s[1], s[2])));
+        all.put("flash_marks", cases(0, s -> FlashMarksRite.actions()));
         return all;
     }
 

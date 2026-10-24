@@ -74,6 +74,10 @@ public final class Ascension {
             }
         }
 
+        // Nor may a new payload or motif shut out a motif or modifier the relic already has (they're checked after it).
+        for (String id : g.motifs()) pool.get(AxisType.MOTIF, id).ifPresent(e -> shut.addAll(e.excludes()));
+        for (String id : g.modifiers()) pool.get(AxisType.MODIFIER, id).ifPresent(e -> shut.addAll(e.excludes()));
+
         List<String> payloads = new ArrayList<>(g.payloads()), motifs = new ArrayList<>(g.motifs()),
                 modifiers = new ArrayList<>(g.modifiers()), elements = new ArrayList<>(g.elements());
         tags.addAll(composer.tagsOf(AxisType.PAYLOAD, payloads));

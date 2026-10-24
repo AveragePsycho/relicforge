@@ -1,5 +1,5 @@
 {
-  "order": 354,
+  "order": 361,
   "weight": 5,
   "min_rarity": "uncommon",
   "provides": ["damage", "finisher"],

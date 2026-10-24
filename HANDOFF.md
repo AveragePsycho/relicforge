@@ -9788,3 +9788,22 @@ step. Build order in the doc: 1 rank layer, 2 Witness Spires + Tithes + Throne S
 - Not playtested. Not built from the design: the Engine page's greyed fifth-rank silhouette (a note line only), the awl's
   ghost lines towards each quarter, keystone trophy-shaped inlays, stale-Tithe ash at the Spire (ash shows at the Engine
   on a refused Kindle instead).
+
+## rf524: cornerstones 24 to 30 (Atlas, Dreamwalker, Seals, Magnetism, Prism, Bound Beast, Flash Marks)
+
+Jams (2026-10-24) approved 24-30 from `relic-powers/cornerstone-rites-ideas-3.md` (not 21-23). DESIGN "The third
+cornerstones, 24 to 30" has the rules and numbers. Each is wired the usual way: `Rites` + `RiteRuntime` (PLAYER_ONLY),
+entries after `AtlasEntries` in `DefaultAxisPool`, effects in `Primitives`/`EffectPrimitives`/`PowerExplainer`, demos,
+`CastingService` rite ids, `RelicItem` deliveries, a test each plus `CornerstoneBindingsTest`; advancements
+`cornerstones/<id>` and `<id>_mythic` (tools/gen_advancements.py).
+- New shared helpers: `Props` (block/item/text display props, `turn`, `pose`, dropped when loaded back from disk) and
+  `TestLang`-checked panel texts (`PanelTexts.walk` in tests).
+- Pocket arenas: Dreamwalker dreams at X 8192+96n, Z -24576; Bound Beast dens at X 8192+64n, Z -26624. Both release
+  their forced chunks on server start.
+- New item: `seal_talisman` (a sealed thing as an item).
+- Things worth a look in play: tails riding the player (display entities as passengers, re-posed every other tick),
+  Flash Marks blades riding marked creatures, a rampage steering the player by velocity, Prism props on shoulders.
+- Motif `afterimage` already existed, so Flash Marks' motif is `flash_image`.
+- Fix found on the way (new entries moved a roll): `Ascension.rise` let a new payload provide a tag an existing motif
+  or modifier excludes (seed 397: `secondary_activation` shut out by `sneak_move`); their excludes are shut out now.
+- Not playtested.

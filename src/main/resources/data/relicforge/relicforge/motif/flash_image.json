@@ -1,0 +1,16 @@
+{
+  "order": 541,
+  "weight": 3,
+  "min_rarity": "rare",
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["of the Flash Image", "of the Yellow Flash", "of Two Places"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"chance": 0.35},
+      "do": [
+        {"type": "flash_image", "power": 0.5}
+      ]
+    }
+  ]
+}

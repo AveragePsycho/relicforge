@@ -1,0 +1,7 @@
+{
+  "order": 124,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["control", "rite:seals", "rite_cast", "seals", "self_only"],
+  "words": ["Seal", "Talisman", "Binding", "Ofuda"]
+}

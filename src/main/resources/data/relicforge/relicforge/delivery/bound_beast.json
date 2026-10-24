@@ -1,0 +1,7 @@
+{
+  "order": 127,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["bound_beast", "rite:bound_beast", "rite_cast", "self_only"],
+  "words": ["Beast", "Tail", "Hide", "Fang"]
+}
