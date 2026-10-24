@@ -1,5 +1,5 @@
 {
-  "order": 719,
+  "order": 745,
   "weight": 3,
   "provides": ["boon", "boon:senses"],
   "words": ["Goggles", "Swim Goggles"],

@@ -49,6 +49,7 @@ public final class Allies {
         if (DominionService.serves(other, caster)) return true;
         if (com.jams.relicforge.effect.Summons.serves(other, caster)) return true;
         if (com.jams.relicforge.manifest.ManifestService.serves(other, caster)) return true;
+        if (com.jams.relicforge.warband.WarbandService.serves(other, caster)) return true; // a Warband soldier
         return caster.isAlliedTo(other);
     }
 

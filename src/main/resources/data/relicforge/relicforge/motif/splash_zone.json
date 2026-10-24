@@ -1,5 +1,5 @@
 {
-  "order": 457,
+  "order": 469,
   "weight": 3,
   "requires_any": ["damage"],
   "words": ["of the Splash Zone", "of the Wave"],

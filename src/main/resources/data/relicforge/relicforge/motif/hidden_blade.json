@@ -1,5 +1,5 @@
 {
-  "order": 502,
+  "order": 514,
   "weight": 4,
   "min_rarity": "rare",
   "requires_any": ["puppetry"],

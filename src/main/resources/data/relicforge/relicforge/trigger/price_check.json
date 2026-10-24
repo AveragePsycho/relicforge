@@ -1,5 +1,5 @@
 {
-  "order": 752,
+  "order": 778,
   "weight": 3,
   "provides": ["trigger:price_check"],
   "words": ["Price-Checked", "Tagged", "Scanned"],

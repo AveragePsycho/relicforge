@@ -79,6 +79,13 @@ public final class Rites {
         register(new LookingGlassRite()); // cornerstone: the mirror world
         register(new TransmutationRite()); // the Transmutation cornerstone
         register(new SonanceRite()); // Sonance cornerstone
+        register(new PhoenixRite());     // cornerstone 36: rebirth, and the Ashen after it
+        register(new BarrierRite());     // cornerstone 40: boxes of force
+        register(new MindlinkRite());    // cornerstone 38: a party mind
+        register(new WarbandRite());     // cornerstone 33: a commander
+        register(new RavenousRite());    // cornerstone 34: a weapon that evolves by what it eats
+        register(new RitualistRite());   // cornerstone 32: slow, prepared power
+        register(new StarchartRite());   // cornerstone 37: constellations
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

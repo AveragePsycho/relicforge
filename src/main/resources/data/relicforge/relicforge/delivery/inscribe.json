@@ -1,0 +1,7 @@
+{
+  "order": 125,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["rite:ritualist", "rite_cast", "ritual", "ritual_cast", "self_only", "support"],
+  "words": ["Rite", "Circle", "Ritual"]
+}

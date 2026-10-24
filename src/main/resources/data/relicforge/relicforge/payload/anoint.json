@@ -1,0 +1,9 @@
+{
+  "order": 373,
+  "weight": 3,
+  "provides": ["exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "anoint", "seconds": 60}
+  ]
+}

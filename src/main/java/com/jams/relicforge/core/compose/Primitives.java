@@ -246,7 +246,10 @@ public final class Primitives {
             // the Transmutation cornerstone: armour broken into what it was made of
             "deconstruct",
             // the damage payloads (2026-10-23): wounds
-            "rupture", "impact", "barbs", "lacerate", "shrapnel", "spillover", "breach", "grievous", "aftershock", "consume_status");
+            "rupture", "impact", "barbs", "lacerate", "shrapnel", "spillover", "breach", "grievous", "aftershock", "consume_status",
+            // cornerstones 32-40 (ideas file 4): Phoenix's cinder, Barrier's encase, Mindlink's intrude, Warband's rally,
+            // the Ravenous Edge's devour, the Ritualist's anoint, Starchart's starmark
+            "cinder", "encase", "intrude", "call_to_arms", "devour", "anoint", "starmark");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

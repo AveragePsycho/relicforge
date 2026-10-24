@@ -1,5 +1,5 @@
 {
-  "order": 714,
+  "order": 740,
   "weight": 4,
   "provides": ["boon", "boon:stance"],
   "words": ["Acclimatised", "Used to It"],

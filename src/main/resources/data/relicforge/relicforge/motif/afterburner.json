@@ -1,5 +1,5 @@
 {
-  "order": 507,
+  "order": 519,
   "weight": 2,
   "excludes": ["channel", "toggle"],
   "words": ["of the Afterburner", "of Overdrive"],

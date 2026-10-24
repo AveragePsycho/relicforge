@@ -3860,3 +3860,9 @@ Array: a Ladder carved up to the build limit and four Witness Spires far out acr
 A Transcendent relic keeps everything it had and gains a payload, a motif and an element slot (4/3/3/4), reads its numbers
 one tier past Mythic, shows in white gold, and is never forged, fed, etched, burnt or used as Essence. In the code it is a
 Mythic with a mark (`RankTraits.transcendent`), so nothing sized to the five ranks changes.
+
+## Cornerstones 32-40 (rf525)
+
+Ritualist, Warband, Ravenous Edge, Phoenix, Starchart, Mindlink and Barrier Arts (HANDOFF rf525). Phoenix is the only
+one with a deliberate cost: the life it saves is paid for with Ashen (no outside healing or revives) and days of sleep
+counted only while the bearer plays, so it can't be waited out offline.

@@ -1,5 +1,5 @@
 {
-  "order": 448,
+  "order": 460,
   "weight": 3,
   "excludes": ["channel", "toggle"],
   "words": ["of Buzzing", "of the Ballast"],
