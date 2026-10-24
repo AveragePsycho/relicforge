@@ -9919,3 +9919,12 @@ Jams saw the clay spider's legs pointing at the sky and not moving. `ClayFigureR
 sign on the hip tilt) and the walk read `getDeltaMovement`, which the client never gets for this mob; it now slopes legs
 down to the ground, fans them front to back, and steps alternate sets by distance moved since last tick (`xo`/`zo`).
 Not playtested.
+
+## rf533: escaping the Leviathan's mouth no longer leaves your camera riding it
+
+Jams saw a player's camera stay stuck to the Leviathan after getting out of its mouth. The dismount guard in
+`AbyssEvents.onDismount` ran on the client too, and the tracker sends the passengers packet before the synced `HELD`
+id, so the client still thought it was holding you, refused the dismount and kept you riding it client-side. The guard
+is now server only (the client follows the server's passengers packet). Also: `Leviathan.tickHeld` lets off any
+passenger that isn't the one it holds, and `LeviathanEvents.onTravel` lets you go before a dimension change (portal,
+/tp, relic), where the guard used to refuse the dismount. Not playtested.

@@ -1285,6 +1285,8 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
 
     private void tickHeld(ServerLevel sl) {
         int id = entityData.get(HELD);
+        // Only the one it holds rides it: anyone else still on it (the hold lost track of them) is let off.
+        for (Entity p : List.copyOf(getPassengers())) if (p.getId() != id) p.stopRiding();
         if (id < 0) return;
         Entity e = sl.getEntity(id);
         if (!(e instanceof LivingEntity v) || !v.isAlive() || v.getVehicle() != this) {
