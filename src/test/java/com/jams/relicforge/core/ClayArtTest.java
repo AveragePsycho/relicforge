@@ -117,8 +117,8 @@ class ClayArtTest {
         for (Rarity r : List.of(Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) {
             ClaySpec s = ClaySpec.of(relic(5, r, List.of(), List.of()).signature().rite());
             ClayBook b = sculpted(ClayBook.EMPTY, ClayDesign.SPARROW, 3).fire(s).withClay(10, s).mixedWith("fire").sculpt(ClayDesign.SNAKE).press(0, 0);
-            PanelTexts.check(ClayPanel.page(b, s, 0, Txt.of("relicforge.element.fire")));
-            PanelTexts.check(ClayPanel.page(ClayBook.EMPTY, s, 0, null));
+            PageLang.check(ClayPanel.page(b, s, 0, Txt.of("relicforge.element.fire")));
+            PageLang.check(ClayPanel.page(ClayBook.EMPTY, s, 0, null));
             assertEquals(ClayPanel.KNEAD, ClayPanel.apply(b, s, new PanelAction(ClayPanel.PAGE, ClayPanel.KNEAD, "")).change().what());
             ClayBook after = ClayPanel.apply(b, s, new PanelAction(ClayPanel.PAGE, ClayPanel.CELL + "1", "1,3")).after();
             assertTrue(after.cell(1, 3));

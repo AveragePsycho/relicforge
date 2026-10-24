@@ -1,5 +1,5 @@
 {
-  "order": 386,
+  "order": 400,
   "weight": 4,
   "excludes": ["channel", "toggle"],
   "words": ["of the Pact", "of Bloodprice"],

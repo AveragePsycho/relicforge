@@ -1,5 +1,5 @@
 {
-  "order": 125,
+  "order": 132,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["cultivate", "rite:cultivation", "rite_cast", "self_only"],

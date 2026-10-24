@@ -1,0 +1,7 @@
+{
+  "order": 126,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["prism", "rite:prism", "rite_cast", "self_only"],
+  "words": ["Prism", "Lens", "Facet", "Sunglass"]
+}

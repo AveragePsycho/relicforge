@@ -99,9 +99,9 @@ class FateweaverTest {
             Loom l = Loom.EMPTY.learn(Knot.WEB);
             List<Map<String, Object>> threads = List.of(Txt.of("panel.relicforge.fateweaver.thread_shared", Txt.lit("a"), Txt.lit("b"), 12),
                     Txt.of("panel.relicforge.fateweaver.thread_hazard", Txt.lit("a"), 3), Txt.of("panel.relicforge.fateweaver.thread_anchor", Txt.lit("a"), 3));
-            PanelTexts.check(LoomPanel.page(l, s, threads));
-            PanelTexts.check(LoomPanel.page(Loom.EMPTY, s, List.of()));
-            for (Knot k : Knot.values()) PanelTexts.check(LoomPanel.page(l.learn(k).withReadied(k), s, List.of()));
+            PageLang.check(LoomPanel.page(l, s, threads));
+            PageLang.check(LoomPanel.page(Loom.EMPTY, s, List.of()));
+            for (Knot k : Knot.values()) PageLang.check(LoomPanel.page(l.learn(k).withReadied(k), s, List.of()));
             Loom web = LoomPanel.apply(l, s, new PanelAction(LoomPanel.PAGE, LoomPanel.READY, "web")).after();
             assertEquals(r != Rarity.RARE, web.readied().equals("web"), r.name());
             Loom noose = LoomPanel.apply(l, s, new PanelAction(LoomPanel.PAGE, LoomPanel.READY, "noose")).after();

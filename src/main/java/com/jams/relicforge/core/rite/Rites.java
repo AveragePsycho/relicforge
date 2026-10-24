@@ -79,6 +79,13 @@ public final class Rites {
         register(new LookingGlassRite()); // cornerstone: the mirror world
         register(new TransmutationRite()); // the Transmutation cornerstone
         register(new SonanceRite()); // Sonance cornerstone
+        register(new AtlasRite());      // cornerstone 24: a living map
+        register(new com.jams.relicforge.core.rite.DreamwalkerRite());      // cornerstone 25: into a creature's dream
+        register(new com.jams.relicforge.core.rite.SealsRite());      // cornerstone 26: store anything, let it out later
+        register(new com.jams.relicforge.core.rite.MagnetismRite());      // cornerstone 27: polarity
+        register(new com.jams.relicforge.core.rite.PrismRite());      // cornerstone 28: prism
+        register(new com.jams.relicforge.core.rite.BoundBeastRite());      // cornerstone 29: bound beast
+        register(new com.jams.relicforge.core.rite.FlashMarksRite());      // cornerstone 30: flash marks
         register(new HexcraftRite());   // cornerstone 42: dolls and effigies
         register(new FateweaverRite()); // cornerstone 43: threads of fate
         register(new ClayArtRite());    // cornerstone 45: explosive sculptures

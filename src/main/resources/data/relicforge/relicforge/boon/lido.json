@@ -1,5 +1,5 @@
 {
-  "order": 734,
+  "order": 762,
   "weight": 4,
   "provides": ["boon", "boon:stance"],
   "words": ["Lido", "Swimmer"],

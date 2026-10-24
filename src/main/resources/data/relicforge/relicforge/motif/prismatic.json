@@ -1,0 +1,16 @@
+{
+  "order": 547,
+  "weight": 3,
+  "min_rarity": "rare",
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["of Many Colours", "of the Split Light", "of Prisms"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"chance": 0.3},
+      "do": [
+        {"type": "prismatic", "power": 0.4}
+      ]
+    }
+  ]
+}

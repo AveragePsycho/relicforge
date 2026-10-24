@@ -1,0 +1,16 @@
+{
+  "order": 545,
+  "weight": 3,
+  "min_rarity": "rare",
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["of Laid Seals", "of the Paper Trap", "of Waiting Wards"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"chance": 0.3},
+      "do": [
+        {"type": "trap_seal", "power": 0.6}
+      ]
+    }
+  ]
+}

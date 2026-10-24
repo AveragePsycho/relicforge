@@ -1,0 +1,10 @@
+{
+  "order": 376,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["control", "exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "seal_mark", "seconds": 20}
+  ]
+}

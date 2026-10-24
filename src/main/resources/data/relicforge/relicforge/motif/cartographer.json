@@ -1,0 +1,16 @@
+{
+  "order": 543,
+  "weight": 3,
+  "min_rarity": "rare",
+  "excludes": ["blink", "channel", "conjured", "dash", "martial", "rite_cast", "self_only", "toggle", "touch"],
+  "words": ["of the Cartographer", "of Far Marks", "of the Inked Road"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"chance": 0.3},
+      "do": [
+        {"type": "chart_echo", "power": 0.6}
+      ]
+    }
+  ]
+}

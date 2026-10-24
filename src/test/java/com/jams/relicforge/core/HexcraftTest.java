@@ -116,9 +116,9 @@ class HexcraftTest {
             HexSpec s = HexSpec.of(relic(3, r, HexcraftRite.DELIVERY, List.of("burst_damage"), List.of(), List.of(), List.of("necrotic")).signature().rite());
             Hex h = Hex.EMPTY.withLock(lock("a", Effigy.TOOTH)).withLock(lock("b", Effigy.LOCK));
             h = h.make(0, s, 0);
-            PanelTexts.check(HexPanel.page(h, s, List.of(12), 0));
-            PanelTexts.check(HexPanel.page(Hex.EMPTY, s, List.of(), 0));
-            PanelTexts.check(HexPanel.page(h, s, List.of(HexPanel.FAR), 0));
+            PageLang.check(HexPanel.page(h, s, List.of(12), 0));
+            PageLang.check(HexPanel.page(Hex.EMPTY, s, List.of(), 0));
+            PageLang.check(HexPanel.page(h, s, List.of(HexPanel.FAR), 0));
             HexPanel.Result pin = HexPanel.apply(h, s, new PanelAction(HexPanel.PAGE, HexPanel.ACT + "0:pin", ""), 0);
             assertNotNull(pin.change());
             assertEquals(HexAct.PIN, pin.change().act());

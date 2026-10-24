@@ -1257,6 +1257,14 @@ public final class DefaultAxisPool {
         // so every earlier entry keeps its order.
         pool.add(new AxisEntry(com.jams.relicforge.core.grove.GroveSpec.SLOW_GROWING, AxisType.MOTIF, 3, Rarity.RARE,
                 tags("garden", "rite:grove"), none(), none(), List.of("of Slow Growth", "of the Old Wood")));
+        // Cornerstones 24-30 (2026-10-24), after everything so every earlier entry keeps its order.
+        com.jams.relicforge.core.atlas.AtlasEntries.add(pool);   // 24: the Atlas
+        com.jams.relicforge.core.dream.DreamEntries.add(pool);   // 25: into a creature's dream
+        com.jams.relicforge.core.seal.SealEntries.add(pool);   // 26: store anything, let it out later
+        com.jams.relicforge.core.magnet.MagnetEntries.add(pool);   // 27: polarity
+        com.jams.relicforge.core.prism.PrismEntries.add(pool);   // 28: prism
+        com.jams.relicforge.core.beast.BeastEntries.add(pool);   // 29: bound beast
+        com.jams.relicforge.core.flash.FlashEntries.add(pool);   // 30: flash marks
         // Cornerstones 42, 43, 45, 49 (relic-powers/cornerstone-rites-ideas-5.md). Last, so every earlier entry keeps its order.
         com.jams.relicforge.core.hex.HexEntries.add(pool);   // cornerstone 42: Hexcraft
         com.jams.relicforge.core.fate.FateEntries.add(pool);   // cornerstone 43: Fateweaver

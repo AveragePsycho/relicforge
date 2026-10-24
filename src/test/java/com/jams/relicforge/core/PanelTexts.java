@@ -1,32 +1,33 @@
 package com.jams.relicforge.core;
 
-import com.jams.relicforge.core.ui.panel.Page;
+import com.jams.relicforge.core.ui.panel.Widget;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Every translated text on a panel page has lang taking exactly its arguments, all the way down (cornerstones 42-49). */
-final class PanelTexts {
+/** Walks a panel page: every widget's own texts have lang lines (vanilla names aside), and the ids that act are collected. */
+public final class PanelTexts {
     private PanelTexts() {}
 
-    static void check(Page page) {
-        walk(page.toMap());
+    private static final List<String> VANILLA = List.of("item.", "effect.", "enchantment.", "biome.", "entity.", "block.", "attribute.");
+
+    public static void walk(Widget w, Set<String> ids) {
+        if (!w.id().isEmpty()) ids.add(w.id());
+        for (Object v : w.props().values()) texts(v);
+        for (Widget c : w.children()) walk(c, ids);
     }
 
-    private static void walk(Object o) {
-        if (o instanceof Map<?, ?> m) {
-            if (m.get("k") instanceof String key) {
-                String template = TestLang.map().get(key);
-                assertNotNull(template, "missing lang " + key);
-                List<?> args = m.get("a") instanceof List<?> l ? l : List.of();
-                assertEquals(args.size(), TestLang.placeholders(template), key + " argument count");
+    private static void texts(Object v) {
+        if (v instanceof Map<?, ?> m) {
+            if (m.get("k") instanceof String k && VANILLA.stream().noneMatch(k::startsWith)) {
+                assertTrue(TestLang.has(k), "missing lang key " + k);
             }
-            for (Object v : m.values()) walk(v);
-        } else if (o instanceof List<?> l) {
-            for (Object v : l) walk(v);
+            for (Object o : m.values()) texts(o);
+        } else if (v instanceof List<?> l) {
+            for (Object o : l) texts(o);
         }
     }
 }

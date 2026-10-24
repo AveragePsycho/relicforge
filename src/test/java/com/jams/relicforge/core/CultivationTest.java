@@ -112,12 +112,12 @@ class CultivationTest {
             for (String path : List.of("", "body", "sword", "spirit")) {
                 for (int realm = 0; realm <= s.cap(); realm++) {
                     Cultivation c = at(realm, path);
-                    PanelTexts.check(CultivationPanel.page(c, s, false));
-                    PanelTexts.check(CultivationPanel.page(c.gain(1e7, s), s, true));
-                    PanelTexts.check(CultivationPanel.page(c.gain(1e7, s), s, false));
+                    PageLang.check(CultivationPanel.page(c, s, false));
+                    PageLang.check(CultivationPanel.page(c.gain(1e7, s), s, true));
+                    PageLang.check(CultivationPanel.page(c.gain(1e7, s), s, false));
                 }
             }
-            PanelTexts.check(CultivationPanel.page(new Cultivation(0, s.cap(), "spirit", "", s.mythic()), s, false));
+            PageLang.check(CultivationPanel.page(new Cultivation(0, s.cap(), "spirit", "", s.mythic()), s, false));
             Cultivation c = at(1, "");
             assertEquals(c, CultivationPanel.apply(c, s, new PanelAction(CultivationPanel.PAGE, CultivationPanel.TECH + "heavenly_palm", "")));
             assertEquals("body", CultivationPanel.apply(c, s, new PanelAction(CultivationPanel.PAGE, CultivationPanel.PATH + "body", "")).path());

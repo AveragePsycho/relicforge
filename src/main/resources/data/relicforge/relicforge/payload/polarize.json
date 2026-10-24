@@ -1,0 +1,10 @@
+{
+  "order": 377,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["control", "exotic"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "polarize", "seconds": 8}
+  ]
+}

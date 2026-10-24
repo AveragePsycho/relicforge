@@ -472,6 +472,7 @@ public final class PowerExplainer {
             // Rite deliveries (rf58): the signature's rite is what the cast does (its lines follow under the signature).
             case "fold", "pull_strings", "recall", "waygate", "call_storm", "domain_expansion", "stasis_field", "inversion", "fault_line", "tidal_wall", "doppelganger", "familiar", "possession", "siege_engine", "slip_stream", "mimic", "manifest", "covenant", "beseech",
                  "sow_plague", "umbral", "roll_the_bones", "bloodshaping", "release", "deal", "sonar",
+                 "atlas", "dreamwalk", "seal", "polarity", "prism", "bound_beast", "flash_marks",
                  "hex_doll", "weave", "sculpt", "cultivate" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "sow" -> out.add(Line.of(Section.DELIVERY, "delivery.sow")); // the Grove: the cast plants (rite lines follow)
             case "resize" -> {
@@ -1373,6 +1374,21 @@ public final class PowerExplainer {
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
             case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));
             case "deconstruct" -> Key.of("effect.deconstruct", pct(e.num("share", 0.1)));
+            // Cornerstones 24-30 (2026-10-24).
+            case "chart" -> Key.of("effect.chart", secs(e.num("seconds", 30) * 20));
+            case "chart_echo" -> Key.of("effect.chart_echo", pct(e.num("power", 0.6)));
+            case "drowse" -> Key.of("effect.drowse", secs(e.num("seconds", 6) * 20));
+            case "nightmare" -> Key.of("effect.nightmare", pct(e.num("power", 0.5)), num(com.jams.relicforge.core.dream.DreamSpec.NIGHTMARE_REACH));
+            case "seal_mark" -> Key.of("effect.seal_mark", secs(e.num("seconds", 20) * 20), num(com.jams.relicforge.core.seal.SealSpec.MARK_REACH));
+            case "trap_seal" -> Key.of("effect.trap_seal", pct(e.num("power", 0.6)), com.jams.relicforge.core.seal.SealSpec.TRAP_SECONDS);
+            case "polarize" -> Key.of("effect.polarize", secs(e.num("seconds", 8) * 20));
+            case "attraction" -> Key.of("effect.attraction", secs(e.num("seconds", 3) * 20));
+            case "glare" -> Key.of("effect.glare", secs(e.num("seconds", 8) * 20));
+            case "prismatic" -> Key.of("effect.prismatic", pct(e.num("power", 0.4)));
+            case "beast_claw" -> Key.of("effect.beast_claw", pct(e.num("power", 0.5)));
+            case "rampage" -> Key.of("effect.rampage", secs(e.num("seconds", 4) * 20));
+            case "flash_mark" -> Key.of("effect.flash_mark", (int) e.num("every", 3));
+            case "flash_image" -> Key.of("effect.flash_image", pct(e.num("power", 0.5)));
             case "flare" -> Key.of("effect.flare", secs(Primitives.seconds(e, 20, sus) * 20));
             case "shadow_bind" -> Key.of("effect.shadow_bind", secs(e.num("seconds", 3) * 20));
             case "nightfall" -> Key.of("effect.nightfall", num(e.num("radius", 2.5)), secs(e.num("seconds", 6) * 20));
@@ -1755,6 +1771,7 @@ public final class PowerExplainer {
             "stacking_hex", "overflow", "soul_harvest", "rattling", "bloodletting", "rallying_howl", "second_wind",
             "faithful",   // cornerstone 16: the Patron
             "perfect_pitch",   // the Sonance cornerstone
+            "fine_nib", "lucid", "iron_seal", "field_strength", "wide_lens", "tamed", "many_marks",   // cornerstones 24-30
             "strong_link", "long_thread", "fine_clay", "steady_heart");   // cornerstones 42, 43, 45, 49
 
     private static void modifierLines(RelicGenome g, List<Line> out) {
