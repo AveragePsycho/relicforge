@@ -88,9 +88,25 @@ public class RelicItem extends Item {
     @Override
     public int getBarColor(ItemStack stack) {
         return RelicNbt.fromStack(stack).map(g -> {
+            if (com.jams.relicforge.core.rank.Transcendence.is(g)) return TRANSCENDENT_RGB;
             Integer c = color(g.rarity()).getColor();
             return c == null ? 0xFFFFFF : c;
         }).orElse(0xFFFFFF);
+    }
+
+    /** Transcendent's white gold (core.rank.Transcendence): no chat colour is near it. */
+    public static final int TRANSCENDENT_RGB = 0xFFF1C4;
+
+    /** A relic's own colour: its rarity's, or Transcendent's white gold. */
+    public static net.minecraft.network.chat.Style style(RelicGenome g) {
+        return com.jams.relicforge.core.rank.Transcendence.is(g)
+                ? net.minecraft.network.chat.Style.EMPTY.withColor(TRANSCENDENT_RGB)
+                : net.minecraft.network.chat.Style.EMPTY.applyFormat(color(g.rarity()));
+    }
+
+    /** The translation key of a relic's rank name: its rarity's, or Transcendent. */
+    public static String rankKey(RelicGenome g) {
+        return "rarity.relicforge." + (com.jams.relicforge.core.rank.Transcendence.is(g) ? "transcendent" : g.rarity().id());
     }
 
     public static ChatFormatting color(Rarity rarity) {
@@ -106,7 +122,7 @@ public class RelicItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         return RelicNbt.fromStack(stack)
-                .<Component>map(g -> Component.literal(g.name()).withStyle(color(g.rarity())))
+                .<Component>map(g -> Component.literal(g.name()).withStyle(style(g)))
                 .orElseGet(() -> super.getName(stack));
     }
 
@@ -363,9 +379,8 @@ public class RelicItem extends Item {
     }
 
     private static void describe(ItemStack stack, RelicGenome g, List<Component> tooltip, boolean advanced) {
-        tooltip.add(Component.translatable("tooltip.relicforge.rank",
-                        Component.translatable("rarity.relicforge." + g.rarity().id()), g.level())
-                .withStyle(color(g.rarity())));
+        tooltip.add(Component.translatable("tooltip.relicforge.rank", Component.translatable(rankKey(g)), g.level())
+                .withStyle(style(g)));
         Leveling.Progress progress = RelicNbt.progress(stack, g);
         tooltip.add(progress.maxed()
                 ? Component.translatable("tooltip.relicforge.max_level").withStyle(ChatFormatting.DARK_GRAY)

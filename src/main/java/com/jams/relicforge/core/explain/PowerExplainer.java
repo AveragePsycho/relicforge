@@ -95,7 +95,7 @@ public final class PowerExplainer {
 
     /** Where a relic stands for numbers that grow: its rarity and the explanation's level. */
     static com.jams.relicforge.core.compose.Scaling.Scale scale(RelicGenome g) {
-        return new com.jams.relicforge.core.compose.Scaling.Scale(g.rarity().ordinal(), LEVEL.get());
+        return new com.jams.relicforge.core.compose.Scaling.Scale(com.jams.relicforge.core.rank.Transcendence.tier(g), LEVEL.get());
     }
 
     /** Fractions among the numbers that grow, said as percentages. */

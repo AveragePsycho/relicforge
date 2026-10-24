@@ -38,7 +38,12 @@ public final class WorksGear {
     public static final String STILLED = "RelicforgeStilled";
 
     public static boolean gear(ItemStack s) {
-        return artifact(s).isPresent() || relic(s).isPresent();
+        return artifact(s).isPresent() || relic(s).filter(g -> !com.jams.relicforge.core.rank.Transcendence.is(g)).isPresent();
+    }
+
+    /** A Transcendent relic: every module lets it by untouched (core.rank.Transcendence). */
+    public static boolean transcendent(ItemStack s) {
+        return relic(s).map(com.jams.relicforge.core.rank.Transcendence::is).orElse(false);
     }
 
     static Optional<ArtifactGenome> artifact(ItemStack s) {

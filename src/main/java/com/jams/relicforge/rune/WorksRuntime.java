@@ -542,7 +542,8 @@ public final class WorksRuntime {
             }
             ItemStack one = head.copyWithCount(1);
             // rf391: a Kiln lets a named, levelled or etched relic by, unless a Filter on its Intakes has a relic framed.
-            boolean spared = kind == ModuleKind.KILN && WorksGear.kept(head) && !(burnsKept != null ? burnsKept : (burnsKept = burnsKept(c, n)));
+            boolean spared = WorksGear.transcendent(head)
+                    || kind == ModuleKind.KILN && WorksGear.kept(head) && !(burnsKept != null ? burnsKept : (burnsKept = burnsKept(c, n)));
             WorksOps.Outcome o = spared ? null : WorksOps.work(ctx, one);
             if (o == null) {
                 // Nothing it can do: it passes through, and costs no time.

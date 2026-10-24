@@ -403,7 +403,7 @@ public final class CastingService {
     }
 
     private static com.jams.relicforge.core.compose.Scaling.Scale scale(ServerPlayer player, RelicGenome genome) {
-        return new com.jams.relicforge.core.compose.Scaling.Scale(genome.rarity().ordinal(), CastContext.level(player));
+        return new com.jams.relicforge.core.compose.Scaling.Scale(com.jams.relicforge.core.rank.Transcendence.tier(genome), CastContext.level(player));
     }
 
     /** rf236: the key came up on a timed press: a tap or a hold, by how long it was down. */

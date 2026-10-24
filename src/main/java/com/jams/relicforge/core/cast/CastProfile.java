@@ -45,8 +45,9 @@ public record CastProfile(
         double angle,
         double hop
 ) {
-    private static final double[] BASE_COST = {5, 10, 15, 25, 40};
-    private static final double[] BASE_DAMAGE = {15, 25, 40, 70, 110};
+    // The sixth column is Transcendent (core.rank.Transcendence): a Mythic one tier on.
+    private static final double[] BASE_COST = {5, 10, 15, 25, 40, 60};
+    private static final double[] BASE_DAMAGE = {15, 25, 40, 70, 110, 160};
     /** rf124: the least a Fabled set piece (tag set_piece) waits between casts: 20 s. */
     public static final int SET_PIECE_COOLDOWN = 400;
 
@@ -106,7 +107,7 @@ public record CastProfile(
                 : CastMode.INSTANT;
         ResourceKind resource = tags.contains("physical") ? ResourceKind.STAMINA : ResourceKind.MANA;
 
-        int tier = g.rarity().ordinal();
+        int tier = com.jams.relicforge.core.rank.Transcendence.tier(g);
         // rf240: a delivery's settings (core.cast.DeliverySpec) set its numbers before modifiers change them.
         DeliverySpec set = pool.get(AxisType.DELIVERY, g.delivery()).map(AxisEntry::settings).orElse(DeliverySpec.NONE);
         int complexity = g.payloads().size() + motifs.size() + modifiers.size();

@@ -50,7 +50,9 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
         NONE, EMPTY, MIXED, FEW_RELICS, MANY_RELICS, SPREAD, SHARD_COUNT, SHARD_RANKS, UNKNOWN_ITEM, MIXED_MATERIALS,
         FEW_MATERIALS, NO_PATTERN, SHARD_ARTIFACT, SCHEMATICS,
         // rf490: alloys
-        ALLOY_MATERIALS, ALLOY_UNITS, ALLOY_TIE;
+        ALLOY_MATERIALS, ALLOY_UNITS, ALLOY_TIE,
+        // 2026-10-24: a Transcendent relic is never forged
+        TRANSCENDENT;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -95,6 +97,9 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
 
         if (!relics.isEmpty()) {
             if (!shards.isEmpty() || !others.isEmpty()) return bad(Problem.MIXED);
+            for (RelicGenome g : relics) {
+                if (!com.jams.relicforge.core.rank.Transcendence.allows(g, com.jams.relicforge.core.rank.Transcendence.Use.FORGE)) return bad(Problem.TRANSCENDENT);
+            }
             if (relics.size() < Fusion.MIN_INPUTS) return bad(Problem.FEW_RELICS);
             if (relics.size() > Fusion.MAX_INPUTS) return bad(Problem.MANY_RELICS);
             int lo = 9, hi = -1;

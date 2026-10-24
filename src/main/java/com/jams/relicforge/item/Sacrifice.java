@@ -34,6 +34,11 @@ public final class Sacrifice {
         return 1 + (Leveling.totalToReach(genome.level()) + p.sacrificed()) / 2;
     }
 
+    /** Whether a relic may be fed to another: a Transcendent one never is. */
+    public static boolean fodder(RelicGenome g) {
+        return com.jams.relicforge.core.rank.Transcendence.allows(g, com.jams.relicforge.core.rank.Transcendence.Use.FEED);
+    }
+
     /** Outcome of feeding {@code fodder} (in order) to {@code target}: progress after, and how many get used. */
     public record Plan(Leveling.Progress before, Leveling.Progress after, int used) {
         public boolean levelled() {
@@ -50,7 +55,7 @@ public final class Sacrifice {
         for (ItemStack f : fodder) {
             if (p.maxed()) break;
             Optional<RelicGenome> fg = RelicNbt.fromStack(f);
-            if (fg.isEmpty()) continue;
+            if (fg.isEmpty() || !fodder(fg.get())) continue;
             p = Leveling.sacrifice(p, Leveling.accepted(p, value(f, fg.get())));
             used++;
         }
@@ -74,7 +79,7 @@ public final class Sacrifice {
         List<RelicGenome> eaten = new java.util.ArrayList<>();
         for (int i = 0; i < fodder.size() && cleared < plan.get().used(); i++) {
             Optional<RelicGenome> fg = RelicNbt.fromStack(fodder.get(i));
-            if (fg.isPresent()) {
+            if (fg.isPresent() && fodder(fg.get())) {
                 eaten.add(fg.get());
                 clearFodder.accept(i);
                 cleared++;

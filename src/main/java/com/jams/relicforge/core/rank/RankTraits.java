@@ -13,14 +13,20 @@ import java.util.Objects;
  * @param calamity the Mythic calamity ({@link Calamities}), {@link Rite#NONE} below Mythic
  * @param bargain  the price it was made with ({@link Bargains}), "" for none
  * @param graft    the Annex's touch ({@link Grafts}, step 7c), "" for none: any rank may carry one
+ * @param transcendent whether the relic went through the Transcendence rite ({@link Transcendence}): a Mythic
+ *                 shown and played as the rank above it. Only a Mythic keeps it
  */
-public record RankTraits(Rite calamity, String bargain, String graft) {
+public record RankTraits(Rite calamity, String bargain, String graft, boolean transcendent) {
     public static final RankTraits NONE = new RankTraits(Rite.NONE, "");
 
     public RankTraits {
         calamity = Objects.requireNonNullElse(calamity, Rite.NONE);
         bargain = Bargains.known(Objects.requireNonNullElse(bargain, "")) ? bargain : "";
         graft = Grafts.known(Objects.requireNonNullElse(graft, "")) ? graft : "";
+    }
+
+    public RankTraits(Rite calamity, String bargain, String graft) {
+        this(calamity, bargain, graft, false);
     }
 
     public RankTraits(Rite calamity, String bargain) {
@@ -55,11 +61,20 @@ public record RankTraits(Rite calamity, String bargain, String graft) {
 
     /** The same traits, touched with {@code graft}. */
     public RankTraits withGraft(String graft) {
-        return new RankTraits(calamity, bargain, graft);
+        return new RankTraits(calamity, bargain, graft, transcendent);
     }
 
-    /** The same traits fitted to a rarity: a calamity only stays on a Mythic, a price only from Fabled; a touch stays. */
+    /** The same traits, made Transcendent (the rite's end). */
+    public RankTraits transcended() {
+        return new RankTraits(calamity, bargain, graft, true);
+    }
+
+    /**
+     * The same traits fitted to a rarity: a calamity and Transcendence only stay on a Mythic, a price only from Fabled;
+     * a touch stays.
+     */
     public RankTraits fitted(Rarity rarity) {
-        return new RankTraits(rarity == Rarity.MYTHIC ? calamity : Rite.NONE, rarity.atLeast(Rarity.FABLED) ? bargain : "", graft);
+        boolean mythic = rarity == Rarity.MYTHIC;
+        return new RankTraits(mythic ? calamity : Rite.NONE, rarity.atLeast(Rarity.FABLED) ? bargain : "", graft, mythic && transcendent);
     }
 }

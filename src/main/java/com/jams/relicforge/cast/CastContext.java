@@ -65,7 +65,7 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
 
     /** Where this cast's relic and caster stand, for numbers that grow (rf239). */
     public com.jams.relicforge.core.compose.Scaling.Scale scale() {
-        return new com.jams.relicforge.core.compose.Scaling.Scale(genome.rarity().ordinal(), level(caster));
+        return new com.jams.relicforge.core.compose.Scaling.Scale(com.jams.relicforge.core.rank.Transcendence.tier(genome), level(caster));
     }
 
     /**

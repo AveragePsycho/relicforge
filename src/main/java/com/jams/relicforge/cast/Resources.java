@@ -100,7 +100,7 @@ public final class Resources {
             }
         }
         List<EffectSpec> spends = new ArrayList<>();
-        var scale = new com.jams.relicforge.core.compose.Scaling.Scale(genome.rarity().ordinal(), CastContext.level(player));
+        var scale = new com.jams.relicforge.core.compose.Scaling.Scale(com.jams.relicforge.core.rank.Transcendence.tier(genome), CastContext.level(player));
         for (EffectSpec e : ResourceRules.spends(com.jams.relicforge.core.compose.Scaling.resolve(EffectPrimitives.payloadEffects(genome), scale))) {
             if (press == null ? !PressRules.gated(e) : PressRules.fires(e, press) && PressRules.paysOn(e, press)) spends.add(e);
         }

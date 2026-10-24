@@ -195,7 +195,7 @@ public record EffectProfile(
             rules.addAll(book.rulesFor(tags));
         }
         // rf239: numbers that grow with the relic's rarity and its caster's level (core.compose.Scaling).
-        rules = com.jams.relicforge.core.compose.Scaling.resolveRules(rules, new com.jams.relicforge.core.compose.Scaling.Scale(g.rarity().ordinal(), level));
+        rules = com.jams.relicforge.core.compose.Scaling.resolveRules(rules, new com.jams.relicforge.core.compose.Scaling.Scale(com.jams.relicforge.core.rank.Transcendence.tier(g), level));
 
         SecondaryKind secondary = null;
         if (motifs.contains("secondary_activation")) {
