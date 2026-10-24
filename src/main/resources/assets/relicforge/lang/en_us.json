@@ -7094,6 +7094,7 @@
   "relicforge.configgui.backrooms.voidChance": "Void fall chance",
   "relicforge.configgui.backrooms.dragOnKillChance": "Drag-on-kill chance",
   "relicforge.configgui.backrooms.dragOnGrabChance": "Drag-on-grab chance",
+  "relicforge.configgui.backrooms.distantHorizonsGeneration": "Distant Horizons generation",
   "relicforge.configgui.annex.enabled": "Annex enabled",
   "relicforge.configgui.spawning.facsimileSpawnRate": "Facsimile spawn rate",
   "relicforge.configgui.spawning.bearerSpawnMultiplier": "Relic bearer spawn multiplier",

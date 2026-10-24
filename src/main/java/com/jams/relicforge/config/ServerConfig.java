@@ -44,6 +44,13 @@ public final class ServerConfig {
             .translation("relicforge.configgui.backrooms.dragOnGrabChance")
             .defineInRange("dragOnGrabChance", 0.06, 0.0, 1.0);
 
+    public static final ForgeConfigSpec.BooleanValue BACKROOMS_DH_GENERATION = BUILDER
+            .comment("Distant Horizons may generate far-off terrain (LODs) in the Backrooms levels, the Abyss included.",
+                    "Off by default: the levels are built for close fog and shuffle as you go, so distant generation there",
+                    "only costs CPU. LODs of rooms you have already walked through still draw. Only matters with DH installed.")
+            .translation("relicforge.configgui.backrooms.distantHorizonsGeneration")
+            .define("distantHorizonsGeneration", false);
+
     static { BUILDER.pop(); }
 
     // ---- The Annex ----
@@ -328,6 +335,8 @@ public final class ServerConfig {
     public static double dragOnKillChance() { return get(DRAG_ON_KILL_CHANCE, 0.25); }
 
     public static double dragOnGrabChance() { return get(DRAG_ON_GRAB_CHANCE, 0.06); }
+
+    public static boolean backroomsDhGeneration() { return get(BACKROOMS_DH_GENERATION, false); }
 
     public static boolean annex() { return get(ANNEX, true); }
 

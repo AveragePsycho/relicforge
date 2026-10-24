@@ -9949,3 +9949,15 @@ the stars shine half again as bright. The dome draws them itself straight after 
 (`IndoorSky.Effects.drawSky` -> `ClientStars.overDome`) with the skies' shaders (`SkyShaders.color`/`depthOff`),
 so under a shader pack they go on over the pack's picture with the dome. Off the dome (indoor sky off, the Annex)
 they're drawn at AFTER_SKY as before. Gameplay checks (night, open sky, rain) are unchanged. Not playtested.
+
+## rf538: Distant Horizons doesn't generate far terrain in the Backrooms
+
+Jams asked for DH's distant generation to be off by default on the Backrooms levels. DH asks each of its levels every
+tick whether to run distant generation (`shouldDoWorldGen`), and its API has no per-dimension switch, so a second DH
+mixin (`mixin/compat/DhLevelWorldGenMixin`, `@Pseudo`, targets DH core's `AbstractDhServerLevel` and `DhClientLevel`,
+which have no `_forge` copies in DH 3.3.3) answers no in every `BackroomsLevels` dimension, the Abyss included
+(`DistantHorizonsCompat.generationOff`). The server level covers single player and DH generating on a server; the
+client level stops a client asking a DH server for far terrain. Server config `backrooms.distantHorizonsGeneration`
+(default false) turns it back on. LODs from chunks you've actually loaded still build and draw (the Abyss already
+hides DH rendering in its fog). The log says "distant generation off in the Backrooms" the first time it applies.
+`tools/compile_stubs` gained `CallbackInfoReturnable`. Not playtested.

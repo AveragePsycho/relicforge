@@ -67,6 +67,50 @@ public final class DistantHorizonsCompat {
         }
     }
 
+    private static volatile java.lang.reflect.Method levelWrapper;
+    private static volatile java.util.Set<String> backroomsDims;
+    private static volatile boolean saidGenOff, saidGenFail;
+
+    /**
+     * Whether DH's level {@code dhLevel} (one of its own level objects) sits in a Backrooms level with distant
+     * generation turned off there ({@code backrooms.distantHorizonsGeneration}, off by default): the levels hang in
+     * close fog and shuffle and regrow as you go, so generating them far off only cost CPU. Asked by
+     * {@code DhLevelWorldGenMixin} every DH tick.
+     */
+    public static boolean generationOff(Object dhLevel) {
+        try {
+            if (ServerConfig.backroomsDhGeneration()) return false;
+            java.lang.reflect.Method m = levelWrapper;
+            if (m == null) {
+                m = Class.forName("com.seibel.distanthorizons.core.level.IDhLevel", false, dhLevel.getClass().getClassLoader())
+                        .getMethod("getLevelWrapper");
+                levelWrapper = m;
+            }
+            if (!(m.invoke(dhLevel) instanceof com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper w)) return false;
+            java.util.Set<String> dims = backroomsDims;
+            if (dims == null) {
+                dims = new java.util.HashSet<>();
+                for (var d : com.jams.relicforge.backrooms.BackroomsLevels.all()) dims.add(d.key().location().toString());
+                backroomsDims = dims;
+            }
+            String dim = w.getDimensionName();
+            // DH may prefix a server-keyed name ("key@dimension"), as its own ignore list allows for
+            if (dim != null && dim.indexOf('@') >= 0) dim = dim.substring(dim.indexOf('@') + 1);
+            boolean off = dims.contains(dim);
+            if (off && !saidGenOff) {
+                saidGenOff = true;
+                RelicForge.LOGGER.info("Relicforge: Distant Horizons distant generation off in the Backrooms (first {})", dim);
+            }
+            return off;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            if (!saidGenFail) {
+                saidGenFail = true;
+                RelicForge.LOGGER.warn("Relicforge: couldn't tell which dimension a Distant Horizons level is in; its distant generation runs as usual", e);
+            }
+            return false;
+        }
+    }
+
     private static volatile java.lang.reflect.Field roughLevel;
     private static volatile boolean saidRough, saidRoughCalled, saidOwn, saidDark;
 
