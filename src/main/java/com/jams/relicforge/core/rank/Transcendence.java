@@ -45,6 +45,8 @@ public final class Transcendence {
     public static final int CLIMB_SECONDS = 40 * 60;
     /** Share of each Spire's banked Mana lost when the Trial is lost (7A). */
     public static final double LOSS_SHARE = 0.25;
+    /** Item tag naming the player a Transcendent relic is bound to (10A): only they may cast it. */
+    public static final String BOUND_TAG = "RelicforgeBoundTo";
 
     /** The things a Transcendent relic never goes into. */
     public enum Use {

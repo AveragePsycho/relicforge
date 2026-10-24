@@ -77,6 +77,13 @@ public final class CastingService {
             refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
+        // Transcendent (10A): a Transcendent relic answers only to the bearer it was raised for; anyone else gets the thunk.
+        var bound = core.seatStack(slot).getTag();
+        if (bound != null && bound.hasUUID(com.jams.relicforge.core.rank.Transcendence.BOUND_TAG)
+                && !bound.getUUID(com.jams.relicforge.core.rank.Transcendence.BOUND_TAG).equals(player.getUUID())) {
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
+            return;
+        }
         if (player.hasEffect(com.jams.relicforge.registry.ModEffects.STUNNED.get())) {
             actionBar(player, Component.translatable("message.relicforge.stunned").withStyle(ChatFormatting.GRAY));
             refuse(player, slot, JuiceRules.Refusal.OTHER);

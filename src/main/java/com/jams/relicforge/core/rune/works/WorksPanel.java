@@ -63,6 +63,8 @@ public final class WorksPanel {
     /** A Deed Hall's page (rf412): how many chunks its estate grows to, its sky, and regrowing its land. */
     public static final String DEMESNE_SIZE = "demesne_size", DEMESNE_TIME = "demesne_time", DEMESNE_WEATHER = "demesne_weather",
             DEMESNE_REGROW = "demesne_regrow";
+    /** Transcendent: an Apotheosis Engine's Kindle, shown once its Empyrean Array stands ready (rune.Transcendences). */
+    public static final String TRANSCEND_KINDLE = "transcend_kindle";
 
     /** A Split Outflow's ratios (rf391): 1 sends alike to each Intake in turn; k, k to each of the rest for 1 to the nearest. */
     public static final int MAX_RATIO = 4;
@@ -148,6 +150,9 @@ public final class WorksPanel {
                     for (String e : GrandRules.WARD_EFFECTS) {
                         col.add(Widgets.toggle(WARD + e, Txt.of("works.relicforge.ward." + e), "true".equals(s.settings().get(WARD + e)), true));
                     }
+                }
+                if (s.kind() == ModuleKind.APOTHEOSIS && "1".equals(s.settings().get("tr_ready"))) {
+                    col.add(Widgets.button(TRANSCEND_KINDLE, Txt.of("works.relicforge.transcend.kindle"), true));
                 }
                 if (s.kind() == ModuleKind.SPIRE) {
                     col.add(Widgets.button(STORM, Txt.of("works.relicforge.spire.storm", (double) Math.round(GrandRules.SPIRE_STORM)), true));

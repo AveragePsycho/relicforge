@@ -9732,3 +9732,33 @@ step. Build order in the doc: 1 rank layer, 2 Witness Spires + Tithes + Throne S
   different houses: `EmpyreanArray.standing`), not by a Gatehouse line; Gatehouses are just the practical way to get
   Mana that far out. Tithe freshness (4A) is checked at Kindling against the bearer's and Crew's `Deeds` (step 4).
 - Tests: `EmpyreanArrayTest`. Not playtested.
+
+## rf522: the Transcendence rite and its Trial (Transcendent steps 3 to 5 of 6)
+
+- `rune/Transcendences`: the Apotheosis Engine's third mode, taken whenever a plain Mythic relic is framed above the
+  keystone or a rite is under way (`Apotheoses.run` hands over after rendering Essence; the crucible then holds up to
+  3,600). Gates, each a works status: Archivist CURED (`trans_lid`), the largest crucible 13x13x40 inside
+  (`trans_small`), the Halo, 3,600 Essence, the Ladder, four standing Witnesses full and tithed.
+- The Ladder: a square ring of frame blocks, half-width 2 to 6, round the crucible's middle on every course from just
+  over its mouth to build limit - 9 (`Transcendences.ladderTop`); checked every 30 cycles (10 during the Climb), kept in
+  `tr_ladder`. No Ladder rune: deviation from the design (frame only).
+- Kindle: a Works page button (`WorksPanel.TRANSCEND_KINDLE`, shown when `tr_ready`), allowed for the carver and allies
+  (`InscriptionService.works` lets it past the owner-only check). Refused with a thunk unless: they bear fewer than
+  `transcendentPerPlayer` (config, 1) Transcendent relics on record, and for each Witness's house they or a Crew-mate
+  present has a fresh `Deeds` entry. Commits the Essence, records the four Spires in `tr_witnesses`.
+- The Climb: draws `climbRate` Mana a second from the keystone; progress `EmpyreanArray.climbed(paid, secs)`; pauses
+  (no seconds counted) while a pylon or Witness is dark, a Witness is gone, the Ladder is broken or Mana is short. Every
+  Witness and the Ladder throw dimension-wide beams (`ApotheosisBeamPacket`); hostiles are drawn to the loaded Witnesses
+  and the Engine's foot (`Apotheoses.draw/steer`), pace config `transcendAssaultPace`.
+- The Trial (`rune/Reflections`): platform of calcite/quartz bricks (radius 7) laid in air at the Ladder's top, a rift
+  (`RiftPacket`, client `client/rune/TranscendRifts`, shape `core/visual/RiftShape`, offline preview
+  `tools/rift_preview.py` -> `tools/rift_preview/`) tears open over 3.5 s and the Reflection steps out: a foe
+  `Doppelganger` spirit of the bearer in white gold, their armour and main hand copied, the seed relic lent to its
+  `RelicBearer`; health 12x the bearer's (+50% per extra fighter on the platform), blinks behind its target with a
+  shimmer tell. `BossFights.REFLECTION` profile (build-aware difficulty). Lost if the bearer is off the platform 30 s,
+  off the server 60 s, or 12 minutes pass; a restart mid-Trial loses it kindly.
+- Endings come back through `Transcendences.ended` (`tr_state` won/lost) and pay out on the next cycle. Won:
+  `Transcendence.ascend`, item tag `RelicforgeBoundTo` (bearer; `CastingService.press` thunks anyone else), Spires
+  emptied and untithed, the bearer's and present Crew's deeds spent, a `TranscendenceData.Transcended` record (chorus =
+  players near). Lost: each Spire keeps 75% of its bank, Essence back, Tithes kept.
+- Not playtested.

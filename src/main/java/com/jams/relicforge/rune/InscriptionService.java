@@ -190,6 +190,12 @@ public final class InscriptionService {
     private static void works(ServerPlayer player, ServerLevel level, BlockPos pos, Direction face, PanelAction action) {
         InscriptionData data = InscriptionData.get(level);
         Inscription ins = data.get(pos, face);
+        if (ins != null && com.jams.relicforge.core.rune.works.WorksPanel.TRANSCEND_KINDLE.equals(action.widget())) {
+            // The bearer kindles the rite: the carver or an ally (Transcendences checks).
+            Transcendences.kindle(player, level, pos, face, ins);
+            Panels.refresh(player.server, id(level, pos, face));
+            return;
+        }
         // Only the carver sets a works face or etches on its Mana.
         if (ins == null || !ins.owner.equals(player.getUUID())) return;
         String w = action.widget();
