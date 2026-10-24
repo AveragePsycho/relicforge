@@ -84,6 +84,13 @@ public class ClayFigure extends PathfinderMob {
         refreshDimensions();
     }
 
+    /** Dressed as {@code design} in {@code tint} for a panel's turning preview: no owner, never in a world. */
+    public void previewAs(ClayDesign design, int tint) {
+        entityData.set(DESIGN, (byte) design.ordinal());
+        entityData.set(TINT, tint & 0xFFFFFF);
+        refreshDimensions();
+    }
+
     public ClayDesign design() {
         int i = entityData.get(DESIGN);
         ClayDesign[] all = ClayDesign.values();

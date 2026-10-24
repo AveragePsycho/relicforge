@@ -3840,9 +3840,15 @@ Code: `core.rite.ClayArtRite`, `core.clay`, `clay.ClayService`, `clay.ClayConten
 - **Clay.** The pouch (16/24/32, x1.5 alone) fills from your pack on the panel (a clay ball 1, a clay block 4) or by
   sneak-casting at clay (4), mud or terracotta (2), where you may build. A relic shard with an element mixed in tints and
   arms the next 6 figures (fire burns, ice slows, corrosive weakens, necrotic withers, psychic confuses).
-- **The sculpture book (what you shape).** Each design is sculpted once on a 7x7 grid on the panel and fired; quality is
-  how closely it matches the silhouette (cells shared over cells either has, fine clay x1.1), and a blast hits at
-  70-130% by quality. Firing again keeps the best.
+- **The sculpture book (what you shape).** Each design is sculpted once on a 7x7 board on the panel and fired (rf534,
+  `core.clay.ClaySculpt`). Sculpting takes the design's clay from the pouch as a lump packed in the middle (given back if
+  put down). Clay is moved, never added: pick a cell up and set it on an empty cell touching the rest (corners count);
+  any bit left unjoined crumbles away and is lost. Score lines (eyes, wing edges: the `o` cells of a silhouette) in the
+  clay as a finishing step. Each move or score is a touch and the clay dries: touches = the fewest that shape and line it,
+  x1.5, +2 (fine clay x1.25); at 0 it fires as it stands. Both hands mirrors a touch across the middle column for one
+  touch; squash returns it to the lump for 2 touches; dampen buys 3 touches for 1 clay. Quality = the silhouette match
+  (cells shared over cells either has) x (80% + 20% of the line match), fine clay x1.1, so unlined work tops out rough
+  of masterful; a blast hits at 70-130% by quality. Firing again keeps the best. The panel shows the figure turning.
 - **Figures.** Cast looses the readied design at what you look at (32 blocks): a sparrow flies, a spider scuttles and
   climbs, a snake slithers and leaps (Rare); a centipede bursts in four segments, an owl you ride by looking (Fabled); a
   self-portrait walks out, swells 3 s and wipes the area, once a day (Mythic). 3/4/5 out at once (the oldest bursts for

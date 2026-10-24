@@ -20,49 +20,49 @@ import java.util.Locale;
 public enum ClayDesign {
     SPARROW(1, Move.FLY, 2, 2.0, 0.9, 0.55, 100, Rarity.RARE, new String[] {
             "..##...",
-            ".####..",
+            ".#o##..",
             "######.",
-            ".#####.",
+            ".##o##.",
             "..###..",
             "..#.#..",
             "......."}),
     SPIDER(1, Move.CRAWL, 2, 2.5, 1.0, 0.32, 160, Rarity.RARE, new String[] {
             "#.....#",
             ".#.#.#.",
-            "..###..",
+            "..o#o..",
             "#######",
             "..###..",
             ".#.#.#.",
             "#.....#"}),
     SNAKE(1, Move.SLITHER, 2, 2.0, 0.9, 0.42, 140, Rarity.RARE, new String[] {
-            ".....##",
+            ".....#o",
             ".....#.",
             ".####..",
             ".#.....",
-            "..####.",
+            "..#o##.",
             ".....#.",
-            "####..."}),
+            "..###.."}),
     CENTIPEDE(2, Move.CRAWL, 4, 2.0, 0.7, 0.3, 200, Rarity.FABLED, new String[] {
             ".#.#.#.",
-            "#######",
+            "o######",
             ".#.#.#.",
-            ".......",
+            "...#...",
             ".#.#.#.",
-            "#######",
+            "######o",
             ".#.#.#."}),
     OWL(3, Move.RIDE, 8, 4.5, 2.5, 0.7, 600, Rarity.FABLED, new String[] {
             "#.....#",
             ".#####.",
-            ".#.#.#.",
+            ".o.#.o.",
             "#######",
             ".#####.",
             "..###..",
             "..#.#.."}),
     PORTRAIT(4, Move.WALK, 16, 10.0, 5.0, 0.18, 200, Rarity.MYTHIC, new String[] {
-            "..###..",
+            "..o#o..",
             "..###..",
             ".#####.",
-            "#.###.#",
+            "#.#o#.#",
             "..###..",
             "..#.#..",
             ".##.##."});
@@ -113,7 +113,46 @@ public enum ClayDesign {
 
     /** Whether cell (row, col) is clay in this design's silhouette. */
     public boolean cell(int row, int col) {
-        return row >= 0 && row < GRID && col >= 0 && col < GRID && silhouette[row].charAt(col) == '#';
+        return row >= 0 && row < GRID && col >= 0 && col < GRID && silhouette[row].charAt(col) != '.';
+    }
+
+    /** Whether cell (row, col) has a line scored in it (an eye, a wing's edge). */
+    public boolean detail(int row, int col) {
+        return row >= 0 && row < GRID && col >= 0 && col < GRID && silhouette[row].charAt(col) == 'o';
+    }
+
+    /** The scored lines as a grid mask. */
+    public long details() {
+        long m = 0;
+        for (int r = 0; r < GRID; r++) for (int c = 0; c < GRID; c++) if (detail(r, c)) m |= 1L << (r * GRID + c);
+        return m;
+    }
+
+    /** Cells of clay the design takes. */
+    public int cells() {
+        return Long.bitCount(mask());
+    }
+
+    /**
+     * The lump a sculpt starts from: as many cells as the design takes, packed round the grid's middle (nearest first,
+     * then top to bottom, left to right).
+     */
+    public long lump() {
+        Integer[] order = new Integer[GRID * GRID];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        int mid = GRID / 2;
+        java.util.Arrays.sort(order, java.util.Comparator.comparingInt((Integer i) -> {
+            int dr = i / GRID - mid, dc = i % GRID - mid;
+            return dr * dr + dc * dc;
+        }).thenComparingInt(i -> i));
+        long m = 0;
+        for (int k = 0; k < cells(); k++) m |= 1L << order[k];
+        return m;
+    }
+
+    /** Lump cells outside the silhouette: the fewest moves that can shape it. */
+    public int misplaced() {
+        return Long.bitCount(lump() & ~mask());
     }
 
     /** The silhouette as a grid mask (bit row * GRID + col). */

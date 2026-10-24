@@ -137,14 +137,26 @@ public final class ClayService {
             ClayBook after = r.after();
             if (r.change() != null && r.change().what().equals(ClayPanel.KNEAD)) after = knead(player, b, spec);
             else if (r.change() != null && r.change().what().equals(ClayPanel.MIX)) after = mix(player, b);
-            else if (action.widget().equals(ClayPanel.FIRE) && !after.equals(b)) {
-                RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.5f, 1.4f);
-            } else if (action.widget().startsWith(ClayPanel.CELL) && !after.equals(b)) {
-                RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.MUD_PLACE, SoundSource.PLAYERS, 0.35f, 1.3f);
+            else {
+                switch (r.touch()) {
+                    case PICK -> handSound(player, SoundEvents.MUD_HIT, 0.3f, 1.4f);
+                    case DROP -> handSound(player, SoundEvents.MUD_STEP, 0.25f, 1.2f);
+                    case MOVE -> handSound(player, SoundEvents.MUD_PLACE, 0.35f, 1.3f);
+                    case CRUMBLE -> handSound(player, SoundEvents.MUD_BREAK, 0.45f, 1.1f);
+                    case SCORE -> handSound(player, SoundEvents.BRUSH_GENERIC, 0.4f, 1.5f);
+                    default -> {}
+                }
+                if (r.fired()) handSound(player, SoundEvents.FIRECHARGE_USE, 0.5f, 1.4f);
+                else if (action.widget().equals(ClayPanel.DAMPEN) && !after.equals(b)) handSound(player, SoundEvents.BUCKET_EMPTY, 0.3f, 1.6f);
+                else if (action.widget().equals(ClayPanel.SQUASH) && !after.equals(b)) handSound(player, SoundEvents.SLIME_SQUISH, 0.4f, 0.9f);
             }
             if (!after.equals(b)) write(stack, after);
         }
     };
+
+    private static void handSound(ServerPlayer player, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
+    }
 
     // --- the relic's state -----------------------------------------------------------------------------------
 
@@ -217,7 +229,7 @@ public final class ClayService {
         while (out.size() >= spec.out()) burst(out.get(0));
         ClayFigure f = ClayContent.FIGURE.get().create(level);
         if (f == null) return;
-        int tint = element.isEmpty() ? CLAY_RGB : mix(CLAY_RGB, ElementBook.color(element), 0.55);
+        int tint = ClayBook.tint(element);
         f.setup(p, ctx.genome(), d, tint);
         f.blast = ctx.profile().damage() * d.share * spec.power() * ClaySpec.qualityMult(quality);
         f.radius = d.radius * (0.9 + 0.2 * quality);
@@ -665,13 +677,6 @@ public final class ClayService {
     }
 
     // --- colour --------------------------------------------------------------------------------------------------
-
-    static int mix(int a, int b, double t) {
-        int r = (int) ((a >> 16 & 255) * (1 - t) + (b >> 16 & 255) * t);
-        int g = (int) ((a >> 8 & 255) * (1 - t) + (b >> 8 & 255) * t);
-        int bl = (int) ((a & 255) * (1 - t) + (b & 255) * t);
-        return r << 16 | g << 8 | bl;
-    }
 
     private static Vector3f rgb(int c) {
         return new Vector3f((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f);

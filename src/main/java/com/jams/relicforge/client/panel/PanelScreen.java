@@ -92,6 +92,7 @@ public class PanelScreen extends Screen {
     /** Smoothed per widget: hover glow and gauge fill. */
     private final Map<String, Float> hover = new HashMap<>(), fill = new HashMap<>();
     private final Map<String, Facsimile> previews = new HashMap<>();
+    private final Map<com.jams.relicforge.core.clay.ClayDesign, com.jams.relicforge.entity.ClayFigure> clayPreviews = new java.util.EnumMap<>(com.jams.relicforge.core.clay.ClayDesign.class);
     /** The stroke being drawn on a slate (rf90), which slate, and one sent but not yet answered. */
     private final List<Hex> drawing = new ArrayList<>();
     private String drawingOn;
@@ -506,6 +507,10 @@ public class PanelScreen extends Screen {
             map(g, p, w.str("data", ""));
             return;
         }
+        if ("clay".equals(w.str("type", ""))) {
+            clay(g, p, w.str("data", ""), cx, by, mx, my);
+            return;
+        }
         if (!"body".equals(w.str("type", "")) || minecraft == null || minecraft.level == null) return;
         String data = w.str("data", "");
         Facsimile f = previews.get(data);
@@ -523,6 +528,26 @@ public class PanelScreen extends Screen {
         }
         if (f == null) return;
         float bh = Math.max(0.6f, f.getBbHeight());
+        int scale = (int) Math.max(10, Math.min(48, (p.h() - 22) / bh));
+        InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx, by - 2, scale, cx - mx, by - p.h() / 2f - my, f);
+    }
+
+    /** A Clay Art figure (cornerstone 45) turning with the mouse; data "design|rgb". */
+    private void clay(GuiGraphics g, PanelLayout.Placed p, String data, int cx, int by, int mx, int my) {
+        if (minecraft == null || minecraft.level == null) return;
+        String[] parts = data.split("\\|");
+        com.jams.relicforge.core.clay.ClayDesign d = com.jams.relicforge.core.clay.ClayDesign.byId(parts[0]);
+        if (d == null) return;
+        com.jams.relicforge.entity.ClayFigure f = clayPreviews.computeIfAbsent(d, k -> com.jams.relicforge.clay.ClayContent.FIGURE.get().create(minecraft.level));
+        if (f == null) return;
+        int tint;
+        try {
+            tint = parts.length > 1 ? Integer.parseInt(parts[1]) : com.jams.relicforge.core.clay.ClayPanel.CLAY_RGB;
+        } catch (NumberFormatException e) {
+            tint = com.jams.relicforge.core.clay.ClayPanel.CLAY_RGB;
+        }
+        f.previewAs(d, tint);
+        float bh = Math.max(0.5f, f.getBbHeight());
         int scale = (int) Math.max(10, Math.min(48, (p.h() - 22) / bh));
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx, by - 2, scale, cx - mx, by - p.h() / 2f - my, f);
     }

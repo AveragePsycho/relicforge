@@ -9928,3 +9928,13 @@ id, so the client still thought it was holding you, refused the dismount and kep
 is now server only (the client follows the server's passengers packet). Also: `Leviathan.tickHeld` lets off any
 passenger that isn't the one it holds, and `LeviathanEvents.onTravel` lets you go before a dimension change (portal,
 /tp, relic), where the guard used to refuse the dismount. Not playtested.
+
+## rf534: Clay Art shaping reworked
+
+Jams found the sculpting step too simple (click every hinted cell). Now (`core/clay/ClaySculpt`, DESIGN "Clay Art"): the
+lump comes out of the pouch, clay is moved cell by cell and must stay joined (loose bits crumble), lines are scored as a
+finish, every touch dries it (fires itself at dry), with both-hands mirroring, squash and dampen. Silhouettes gained `o`
+line cells; snake and centipede silhouettes were redrawn so they hold together. ClayBook's `sculpting`/`grid` fields
+became one `ClaySculpt sculpt` (old boards in saves are dropped; the book is kept). Panel preview type "clay" turns
+the figure (`PanelScreen.clay`, `ClayFigure.previewAs`); touch sounds in `ClayService` apply. Not playtested: the touch
+budgets (`ClaySpec.wet`) are the thing to feel out.

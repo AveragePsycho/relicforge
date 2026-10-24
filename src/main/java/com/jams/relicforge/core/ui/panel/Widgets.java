@@ -22,7 +22,8 @@ import java.util.Map;
  *   slider   [label, min, max, step, value]   value: the number
  *   input    [label, value, max]   value: the text typed (at most max characters)
  *   gauge    [text, value, max, color]    a filled bar
- *   preview  [type, data, height]  type "body": a Facsimile body (data: its genome as JSON), turning with the mouse
+ *   preview  [type, data, height]  type "body": a Facsimile body (data: its genome as JSON), turning with the mouse;
+ *                                  "clay": a clay figure (data: design id|rgb), turning likewise; "map": an Atlas map
  *   strip    [options, selected, view, height]   tiles side by side (option "w": relative width); value: a tile's value
  *   spacer   [height]
  *   slate    [block, carved, draft, height]   the rune lattice over a block face (core.rune.Slate): carved and

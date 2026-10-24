@@ -9,22 +9,26 @@ import java.util.Map;
 
 /**
  * What a Clay Art relic carries (core.rite.ClayArtRite), kept on its stack: the sculpture book (each design sculpted, at
- * the best quality it was fired at), the clay in the pouch and any shard mixed into it, the readied design, the figure on
- * the sculpting grid, and when the last self-portrait was made. Pure and immutable.
+ * the best quality it was fired at), the clay in the pouch and any shard mixed into it, the readied design, the design on
+ * the sculpting board ({@link ClaySculpt}), and when the last self-portrait was made. Pure and immutable.
  *
  * <p>The rules:
  * <ul>
- *   <li>A design is sculpted on the panel's grid: cells pressed in or smoothed out, matched against its silhouette when
- *       it's fired ({@link #fire}). Firing keeps the better of the old and new quality, and costs nothing.</li>
+ *   <li>A design is sculpted on the panel's board ({@link ClaySculpt}): its clay is taken from the pouch when the lump goes
+ *       on the board (and given back if it's put down unfired), and it's matched against the silhouette when it's
+ *       fired ({@link #fire}), by hand or when it dries. Firing keeps the better of the old and new quality. Dampening
+ *       the clay takes {@link #DAMPEN_CLAY} from the pouch for {@link #DAMPEN} more touches.</li>
  *   <li>Loosing a figure spends its clay ({@link #spend}); clay mixed with a shard lends the shard's element to the next
  *       {@link #MIX_CHARGES} figures.</li>
  *   <li>A self-portrait rests a day ({@link ClaySpec#portraitCd}).</li>
  * </ul>
  */
-public record ClayBook(Map<String, Double> designs, int clay, String element, int mixed, String readied, String sculpting, long grid,
+public record ClayBook(Map<String, Double> designs, int clay, String element, int mixed, String readied, ClaySculpt sculpt,
                        long portraitAt) {
 
-    public static final ClayBook EMPTY = new ClayBook(Map.of(), 0, "", 0, ClayDesign.SPARROW.id(), "", 0, Long.MIN_VALUE / 2);
+    public static final ClayBook EMPTY = new ClayBook(Map.of(), 0, "", 0, ClayDesign.SPARROW.id(), null, Long.MIN_VALUE / 2);
+    /** Touches a dampening buys, and the clay it takes. */
+    public static final int DAMPEN = 3, DAMPEN_CLAY = 1;
     /** Figures a shard's element lasts for. */
     public static final int MIX_CHARGES = 6;
     /** Clay a clay ball and a clay block give, kneaded in; and what a clay block (or mud, terracotta) dug out gives. */
@@ -41,17 +45,15 @@ public record ClayBook(Map<String, Double> designs, int clay, String element, in
         mixed = element.isEmpty() ? 0 : Math.max(0, mixed);
         if (mixed == 0) element = "";
         readied = ClayDesign.byId(readied) == null ? ClayDesign.SPARROW.id() : readied;
-        sculpting = sculpting == null || ClayDesign.byId(sculpting) == null ? "" : sculpting;
-        grid = sculpting.isEmpty() ? 0 : grid & ((1L << (ClayDesign.GRID * ClayDesign.GRID)) - 1);
+        if (sculpt != null && sculpt.designOf() == null) sculpt = null;
     }
 
-    /** Fitted to {@code spec}: no more clay than the pouch holds, nothing readied or on the grid its book lacks. */
+    /** Fitted to {@code spec}: no more clay than the pouch holds, nothing readied or on the board its book lacks. */
     public ClayBook fitted(ClaySpec spec) {
         ClayDesign r = ClayDesign.byId(readied);
         String keep = r != null && spec.has(r) ? readied : ClayDesign.SPARROW.id();
-        ClayDesign s = ClayDesign.byId(sculpting);
-        String grid0 = s != null && spec.has(s) ? sculpting : "";
-        return new ClayBook(designs, Math.min(clay, spec.pouch()), element, mixed, keep, grid0, grid, portraitAt);
+        ClaySculpt board = sculpt != null && spec.has(sculpt.designOf()) ? sculpt : null;
+        return new ClayBook(designs, Math.min(clay, spec.pouch()), element, mixed, keep, board, portraitAt);
     }
 
     public boolean sculpted(ClayDesign d) {
@@ -83,13 +85,13 @@ public record ClayBook(Map<String, Double> designs, int clay, String element, in
 
     /** {@code d}'s clay spent (and a mix charge), and the portrait's day begun if it was one. Its element: what was mixed, or "". */
     public ClayBook spend(ClayDesign d, ClaySpec spec, long now) {
-        return new ClayBook(designs, clay - spec.cost(d), element, Math.max(0, mixed - 1), readied, sculpting, grid,
+        return new ClayBook(designs, clay - spec.cost(d), element, Math.max(0, mixed - 1), readied, sculpt,
                 d == ClayDesign.PORTRAIT ? now : portraitAt);
     }
 
     /** {@code amount} clay kneaded or dug in, up to the pouch. */
     public ClayBook withClay(int amount, ClaySpec spec) {
-        return new ClayBook(designs, Math.min(spec.pouch(), clay + Math.max(0, amount)), element, mixed, readied, sculpting, grid, portraitAt);
+        return new ClayBook(designs, Math.min(spec.pouch(), clay + Math.max(0, amount)), element, mixed, readied, sculpt, portraitAt);
     }
 
     /** Room left in the pouch. */
@@ -99,54 +101,100 @@ public record ClayBook(Map<String, Double> designs, int clay, String element, in
 
     /** A shard of {@code e} mixed in: the next {@link #MIX_CHARGES} figures burst with it. */
     public ClayBook mixedWith(String e) {
-        return new ClayBook(designs, clay, e, MIX_CHARGES, readied, sculpting, grid, portraitAt);
+        return new ClayBook(designs, clay, e, MIX_CHARGES, readied, sculpt, portraitAt);
     }
 
     public ClayBook withReadied(ClayDesign d) {
-        return new ClayBook(designs, clay, element, mixed, d.id(), sculpting, grid, portraitAt);
+        return new ClayBook(designs, clay, element, mixed, d.id(), sculpt, portraitAt);
     }
 
-    // --- the sculpting grid ----------------------------------------------------------------------------------
+    // --- the sculpting board -------------------------------------------------------------------------------
 
-    /** A fresh lump on the grid for {@code d} (or the same one kept, if it's already there). */
-    public ClayBook sculpt(ClayDesign d) {
-        if (d.id().equals(sculpting)) return this;
-        return new ClayBook(designs, clay, element, mixed, readied, d.id(), 0, portraitAt);
+    /** The design on the board, or "". */
+    public String sculpting() {
+        return sculpt == null ? "" : sculpt.design();
     }
 
-    /** Cell (row, col) pressed in, or smoothed out if it was clay. */
-    public ClayBook press(int row, int col) {
-        if (sculpting.isEmpty() || row < 0 || col < 0 || row >= ClayDesign.GRID || col >= ClayDesign.GRID) return this;
-        return new ClayBook(designs, clay, element, mixed, readied, sculpting, grid ^ (1L << (row * ClayDesign.GRID + col)), portraitAt);
+    /** Whether a lump for {@code d} can go on the board: the pouch holds its clay (counting what's on the board now). */
+    public boolean canSculpt(ClayDesign d, ClaySpec spec) {
+        return sculpt == null || !d.id().equals(sculpt.design()) ? clay + onBoard(spec) >= spec.cost(d) : false;
     }
 
-    public boolean cell(int row, int col) {
-        return (grid & (1L << (row * ClayDesign.GRID + col))) != 0;
+    /** Clay on the board now (given back if it's put down). */
+    private int onBoard(ClaySpec spec) {
+        return sculpt == null ? 0 : spec.cost(sculpt.designOf());
     }
 
-    /** The grid smoothed flat. */
-    public ClayBook smooth() {
-        return new ClayBook(designs, clay, element, mixed, readied, sculpting, 0, portraitAt);
+    /**
+     * A fresh lump on the board for {@code d}, its clay taken from the pouch; whatever was on the board is put down first.
+     * Unchanged if {@code d} is already on it or the pouch is short.
+     */
+    public ClayBook sculpt(ClayDesign d, ClaySpec spec) {
+        if (!spec.has(d) || !canSculpt(d, spec)) return this;
+        ClayBook b = putDown(spec);
+        return new ClayBook(designs, b.clay - spec.cost(d), element, mixed, readied, ClaySculpt.start(d, spec.wet(d)), portraitAt);
     }
 
-    /** The grid put away unfired. */
-    public ClayBook putDown() {
-        return new ClayBook(designs, clay, element, mixed, readied, "", 0, portraitAt);
+    /** A touch on the board; if it dries the clay, the sculpture fires as it stands. */
+    public Worked touch(int row, int col, ClaySpec spec) {
+        if (sculpt == null) return new Worked(this, ClaySculpt.Touch.NONE, false);
+        ClaySculpt.Step step = sculpt.touch(row, col);
+        ClayBook b = withSculpt(step.after());
+        if (step.touch() != ClaySculpt.Touch.NONE && step.after().set()) return new Worked(b.fire(spec), step.touch(), true);
+        return new Worked(b, step.touch(), false);
     }
 
-    /** What firing the grid now would come to, for the relic's {@code spec}: 0 with nothing on it. */
+    /** What a touch on the board came to: the book after, what it did, and whether the clay dried and fired. */
+    public record Worked(ClayBook after, ClaySculpt.Touch touch, boolean fired) {}
+
+    public ClayBook withSculpt(ClaySculpt s) {
+        return new ClayBook(designs, clay, element, mixed, readied, s, portraitAt);
+    }
+
+    /** The board's clay squashed back into its lump. */
+    public ClayBook squash() {
+        return sculpt == null ? this : withSculpt(sculpt.squashed());
+    }
+
+    /** Whether the board's clay can be dampened: something on it, not at its fullest, and the pouch holds the clay. */
+    public boolean canDampen(ClaySpec spec) {
+        return sculpt != null && !sculpt.set() && sculpt.wet() < spec.wet(sculpt.designOf()) && clay >= DAMPEN_CLAY;
+    }
+
+    /** The board's clay dampened: {@link #DAMPEN} more touches, no more than it started with, for {@link #DAMPEN_CLAY} clay. */
+    public ClayBook dampen(ClaySpec spec) {
+        if (!canDampen(spec)) return this;
+        return new ClayBook(designs, clay - DAMPEN_CLAY, element, mixed, readied, sculpt.dampened(DAMPEN, spec.wet(sculpt.designOf())), portraitAt);
+    }
+
+    /** The board put away unfired, its clay back in the pouch (the pouch may run over until it's next fitted). */
+    public ClayBook putDown(ClaySpec spec) {
+        if (sculpt == null) return this;
+        return new ClayBook(designs, clay + onBoard(spec), element, mixed, readied, null, portraitAt);
+    }
+
+    /** What firing the board now would come to, for the relic's {@code spec}: 0 with nothing on it. */
     public double firing(ClaySpec spec) {
-        ClayDesign d = ClayDesign.byId(sculpting);
-        return d == null || grid == 0 ? 0 : spec.quality(d.match(grid));
+        return sculpt == null ? 0 : spec.quality(sculpt.match());
     }
 
-    /** The grid fired: the design enters the book at the better of its old and new quality, readied; the grid is cleared. */
+    /** The board fired: the design enters the book at the better of its old and new quality, readied; the board is cleared. */
     public ClayBook fire(ClaySpec spec) {
-        ClayDesign d = ClayDesign.byId(sculpting);
-        if (d == null || grid == 0) return this;
+        if (sculpt == null) return this;
         Map<String, Double> m = new LinkedHashMap<>(designs);
-        m.merge(d.id(), firing(spec), Math::max);
-        return new ClayBook(m, clay, element, mixed, d.id(), "", 0, portraitAt);
+        m.merge(sculpt.design(), firing(spec), Math::max);
+        return new ClayBook(m, clay, element, mixed, sculpt.design(), null, portraitAt);
+    }
+
+    /** The colour a figure's clay takes: plain, or tinted by the element mixed in. */
+    public static int tint(String element) {
+        if (element == null || element.isEmpty()) return ClayPanel.CLAY_RGB;
+        int a = ClayPanel.CLAY_RGB, b = com.jams.relicforge.core.element.ElementBook.color(element);
+        double t = 0.55;
+        int r = (int) Math.round((a >> 16 & 255) * (1 - t) + (b >> 16 & 255) * t);
+        int g = (int) Math.round((a >> 8 & 255) * (1 - t) + (b >> 8 & 255) * t);
+        int bl = (int) Math.round((a & 255) * (1 - t) + (b & 255) * t);
+        return r << 16 | g << 8 | bl;
     }
 
     // --- saving ----------------------------------------------------------------------------------------------
@@ -162,10 +210,7 @@ public record ClayBook(Map<String, Double> designs, int clay, String element, in
             m.put("mixed", (double) mixed);
         }
         m.put("readied", readied);
-        if (!sculpting.isEmpty()) {
-            m.put("sculpting", sculpting);
-            m.put("grid", String.valueOf(grid));
-        }
+        if (sculpt != null) m.put("sculpt", sculpt.toMap());
         if (portraitAt > Long.MIN_VALUE / 2) m.put("portrait_at", String.valueOf(portraitAt));
         return Json.write(m);
     }
@@ -178,8 +223,8 @@ public record ClayBook(Map<String, Double> designs, int clay, String element, in
             if (m.get("designs") instanceof Map<?, ?> dm) dm.forEach((k, v) -> {
                 if (v instanceof Number n) d.put(String.valueOf(k), n.doubleValue());
             });
-            return new ClayBook(d, num(m, "clay"), str(m, "element"), num(m, "mixed"), str(m, "readied"), str(m, "sculpting"),
-                    parseLong(m.get("grid"), 0), parseLong(m.get("portrait_at"), Long.MIN_VALUE / 2));
+            return new ClayBook(d, num(m, "clay"), str(m, "element"), num(m, "mixed"), str(m, "readied"), ClaySculpt.fromMap(m.get("sculpt")),
+                    parseLong(m.get("portrait_at"), Long.MIN_VALUE / 2));
         } catch (RuntimeException e) {
             return EMPTY;
         }

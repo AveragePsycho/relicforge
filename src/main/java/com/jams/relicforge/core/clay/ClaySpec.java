@@ -10,7 +10,7 @@ import com.jams.relicforge.core.rite.Rite;
  * @param power      multiplies every blast (alone, fine_clay)
  * @param out        figures out at once (the oldest bursts for a new one)
  * @param tier       0 Rare, 1 Fabled, 2 Mythic: which designs its book has
- * @param fine       fine clay: a clay cheaper a figure, and sculpting counts a tenth better
+ * @param fine       fine clay: a clay cheaper a figure, sculpting counts a tenth better, and it stays workable longer
  * @param portraitCd ticks between self-portraits (Mythic)
  */
 public record ClaySpec(int pouch, double power, int out, int tier, boolean fine, long portraitCd) {
@@ -35,6 +35,19 @@ public record ClaySpec(int pouch, double power, int out, int tier, boolean fine,
     public int cost(ClayDesign d) {
         return Math.max(1, d.cost - (fine ? 1 : 0));
     }
+
+    /**
+     * Touches design {@code d}'s clay takes before it sets: the fewest that can shape and line it, half as many again, and
+     * {@link #SPARE} besides (a quarter more for fine clay).
+     */
+    public int wet(ClayDesign d) {
+        int least = d.misplaced() + Long.bitCount(d.details());
+        int touches = least + (least + 1) / 2 + SPARE;
+        return fine ? (int) Math.ceil(touches * 1.25) : touches;
+    }
+
+    /** Touches every sculpt has beyond half again its fewest. */
+    public static final int SPARE = 2;
 
     /** A sculpted match turned into the quality it fires at: fine clay counts a tenth better. */
     public double quality(double match) {
