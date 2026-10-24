@@ -74,10 +74,11 @@ public final class WritDemo extends Anim {
     private void modules(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
         List<ModuleKind> kinds = new ArrayList<>(ModuleKind.ordinary());
         ModuleKind kind = kinds.get((int) (time(partial) / PER_MODULE) % kinds.size());
-        int top = y + 14;
+        int top = y + 13;
         Draw.centred(c, "rune.relicforge.name." + kind.id, x + w / 2, y + 2, Draw.TEXT);
         int[] blocks = {3, 5, 7};
-        int tile = Math.min((h - 18) / 7, (w - 16) / 15);
+        // Room under the walls for the tier names, whatever height the page is given.
+        int tile = Math.max(1, Math.min((h - 13 - 12) / 7, (w - 16) / 15));
         int total = tile * 15 + 8, cx = x + (w - total) / 2;
         for (int tier = 0; tier <= 2; tier++) {
             Writs.Spec spec = Writs.Spec.of(kind, tier, null, wb, rb);
