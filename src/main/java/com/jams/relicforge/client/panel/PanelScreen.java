@@ -20,6 +20,7 @@ import com.jams.relicforge.core.ui.panel.Widgets;
 import com.jams.relicforge.entity.Facsimile;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.PanelActionPacket;
+import com.jams.relicforge.network.PanelWatchPacket;
 import com.jams.relicforge.registry.ModEntities;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -56,7 +57,8 @@ import static com.jams.relicforge.core.ui.ForgeFrame.PLATE_HOVER;
  * Draws any relic panel (rf83): one renderer for every page a rite or other part describes, so they
  * all share the forge's look (dark walnut, brass trim, the relic's colour as the accent) and behave the
  * same. Every use of a widget goes to the server as a PanelActionPacket; the server answers with the
- * panel as it now stands, which this screen swaps in without closing (tab, scroll and typing kept).
+ * panel as it now stands, which this screen swaps in without closing (tab, scroll and typing kept). While it's on screen the
+ * server also sends it again whenever what it shows changes (live panels), so countdowns and gauges move.
  */
 public class PanelScreen extends Screen {
     private static final int W = 372, PAD = 10, HEADER = 24, TAB_H = 16;
@@ -75,6 +77,8 @@ public class PanelScreen extends Screen {
     private int bodyTop, bodyBottom, left, top, panelH;
     /** Below 1 when the window is narrower than the panel: it's drawn shrunk in a wider virtual space. */
     private float uiScale = 1;
+    /** Whether the server has been told this panel is on screen (so it keeps it current). */
+    private boolean watching;
 
     /** The input being typed in, and what's typed so far. */
     private String focus;
@@ -88,6 +92,7 @@ public class PanelScreen extends Screen {
     /** Smoothed per widget: hover glow and gauge fill. */
     private final Map<String, Float> hover = new HashMap<>(), fill = new HashMap<>();
     private final Map<String, Facsimile> previews = new HashMap<>();
+    private final Map<com.jams.relicforge.core.clay.ClayDesign, com.jams.relicforge.entity.ClayFigure> clayPreviews = new java.util.EnumMap<>(com.jams.relicforge.core.clay.ClayDesign.class);
     /** The stroke being drawn on a slate (rf90), which slate, and one sent but not yet answered. */
     private final List<Hex> drawing = new ArrayList<>();
     private String drawingOn;
@@ -131,6 +136,11 @@ public class PanelScreen extends Screen {
 
     @Override
     protected void init() {
+        // Live panels: init runs again on every resize, so the server hears it's up only once.
+        if (!watching) {
+            watching = true;
+            ModNetwork.CHANNEL.sendToServer(new PanelWatchPacket(panel.subject(), true));
+        }
         uiScale = Math.min(1f, (width - 8) / (float) W);
         if (uiScale < 1) {
             width = (int) Math.ceil(width / uiScale);
@@ -497,6 +507,10 @@ public class PanelScreen extends Screen {
             map(g, p, w.str("data", ""));
             return;
         }
+        if ("clay".equals(w.str("type", ""))) {
+            clay(g, p, w.str("data", ""), cx, by, mx, my);
+            return;
+        }
         if (!"body".equals(w.str("type", "")) || minecraft == null || minecraft.level == null) return;
         String data = w.str("data", "");
         Facsimile f = previews.get(data);
@@ -514,6 +528,26 @@ public class PanelScreen extends Screen {
         }
         if (f == null) return;
         float bh = Math.max(0.6f, f.getBbHeight());
+        int scale = (int) Math.max(10, Math.min(48, (p.h() - 22) / bh));
+        InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx, by - 2, scale, cx - mx, by - p.h() / 2f - my, f);
+    }
+
+    /** A Clay Art figure (cornerstone 45) turning with the mouse; data "design|rgb". */
+    private void clay(GuiGraphics g, PanelLayout.Placed p, String data, int cx, int by, int mx, int my) {
+        if (minecraft == null || minecraft.level == null) return;
+        String[] parts = data.split("\\|");
+        com.jams.relicforge.core.clay.ClayDesign d = com.jams.relicforge.core.clay.ClayDesign.byId(parts[0]);
+        if (d == null) return;
+        com.jams.relicforge.entity.ClayFigure f = clayPreviews.computeIfAbsent(d, k -> com.jams.relicforge.clay.ClayContent.FIGURE.get().create(minecraft.level));
+        if (f == null) return;
+        int tint;
+        try {
+            tint = parts.length > 1 ? Integer.parseInt(parts[1]) : com.jams.relicforge.core.clay.ClayPanel.CLAY_RGB;
+        } catch (NumberFormatException e) {
+            tint = com.jams.relicforge.core.clay.ClayPanel.CLAY_RGB;
+        }
+        f.previewAs(d, tint);
+        float bh = Math.max(0.5f, f.getBbHeight());
         int scale = (int) Math.max(10, Math.min(48, (p.h() - 22) / bh));
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx, by - 2, scale, cx - mx, by - p.h() / 2f - my, f);
     }
@@ -889,6 +923,13 @@ public class PanelScreen extends Screen {
     public void onClose() {
         commitInput();
         super.onClose();
+    }
+
+    @Override
+    public void removed() {
+        if (watching) ModNetwork.CHANNEL.sendToServer(new PanelWatchPacket(panel.subject(), false));
+        watching = false;
+        super.removed();
     }
 
     private void send(Widget w, String value) {

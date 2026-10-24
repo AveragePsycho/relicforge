@@ -865,9 +865,6 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             if (total <= 0 || !e.getKey().equals(top) && e.getValue() < total * SHARE) continue;
             if (sl.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p && firstLetGo(p)) firsts.add(e.getKey());
         }
-        // Mid-game F1 (Jams G12 A): a Kernel shard for each player letting it go for the first time, so the Backrooms are a
-        // second road to a Kernel (eight Heads and the Leviathan make more than one).
-        for (UUID u : firsts) if (sl.getPlayerByUUID(u) instanceof ServerPlayer p) kernelShard(p);
         // Transcendent (4A): a fresh deed of the Stacks for everyone who struck it, and their Crew there.
         com.jams.relicforge.transcend.Deeds.struck(sl, com.jams.relicforge.core.rank.EmpyreanArray.House.STACKS, damage.keySet(), position());
         // rf292: two of its material on a first kill (one for the next Requisition, one towards a Fixtures piece, three
@@ -910,12 +907,6 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
                 if (!p.getInventory().add(stack)) p.drop(stack, false);
             }
         }
-    }
-
-    /** Mid-game F1: one Kernel shard, into {@code p}'s pack (or at their feet when it's full). Also the Leviathan's. */
-    public static void kernelShard(ServerPlayer p) {
-        ItemStack shard = new ItemStack(com.jams.relicforge.registry.ModItems.HEGEMON_KERNEL_SHARD.get());
-        if (!p.getInventory().add(shard)) p.drop(shard, false);
     }
 
     /** In each player's kept data (it outlives death): the levels whose Head they've let go. */

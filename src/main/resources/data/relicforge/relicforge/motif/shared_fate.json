@@ -1,0 +1,6 @@
+{
+  "order": 567,
+  "weight": 4,
+  "requires_any": ["fate"],
+  "words": ["of Shared Fate", "of the Red Thread", "of One Fate"]
+}

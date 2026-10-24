@@ -63,6 +63,8 @@ public final class TranscendenceData extends SavedData {
 
     private final Map<String, Spire> spires = new LinkedHashMap<>();
     private final List<Transcended> transcended = new ArrayList<>();
+    /** Fallen Ladder pieces (their chunk middles) FallenLadderRetrofit has settled: found standing, built, or refused. */
+    private final java.util.Set<Long> ruins = new java.util.HashSet<>();
 
     public static TranscendenceData of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(TranscendenceData::load, TranscendenceData::new, NAME);
@@ -117,6 +119,14 @@ public final class TranscendenceData extends SavedData {
         setDirty();
     }
 
+    public boolean ruinSettled(int x, int z) {
+        return ruins.contains(BlockPos.asLong(x, 0, z));
+    }
+
+    public void settleRuin(int x, int z) {
+        if (ruins.add(BlockPos.asLong(x, 0, z))) setDirty();
+    }
+
     // --- saving ----------------------------------------------------------------------------------------------------
 
     @Override
@@ -151,6 +161,7 @@ public final class TranscendenceData extends SavedData {
             done.add(e);
         }
         tag.put("Transcended", done);
+        tag.putLongArray("Ruins", ruins.stream().mapToLong(Long::longValue).toArray());
         return tag;
     }
 
@@ -178,6 +189,7 @@ public final class TranscendenceData extends SavedData {
             d.transcended.add(new Transcended(e.getLong("Seed"), e.getString("Relic"), e.getUUID("Bearer"), e.getString("BearerName"),
                     chorus, e.getLong("Day"), e.getFloat("StarYaw"), e.getFloat("StarPitch")));
         }
+        for (long r : tag.getLongArray("Ruins")) d.ruins.add(r);
         return d;
     }
 }

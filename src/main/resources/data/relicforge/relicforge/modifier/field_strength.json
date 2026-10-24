@@ -1,5 +1,5 @@
 {
-  "order": 643,
+  "order": 652,
   "weight": 5,
   "min_rarity": "rare",
   "requires_any": ["magnetism"]

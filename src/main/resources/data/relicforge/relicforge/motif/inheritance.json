@@ -1,5 +1,5 @@
 {
-  "order": 531,
+  "order": 537,
   "weight": 6,
   "min_rarity": "fabled",
   "requires_any": ["covenant"],

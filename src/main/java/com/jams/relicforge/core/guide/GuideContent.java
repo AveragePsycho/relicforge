@@ -85,7 +85,8 @@ final class GuideContent {
 
     // rf393: the advancements that write a waiting page into the reader's book (see gen_advancements.py).
     private static final String BACKROOMS = adv("backrooms"), DEPARTMENT_HEAD = adv("department_head"), ABYSS = adv("abyss"),
-            WORKS = adv("works"), GRAND_WORKS = adv("grand_works"), HOLD = adv("hold"), KERNEL = adv("kernel_shard"), ANNEX = adv("annex"), IMPRINT = adv("key_imprint");
+            WORKS = adv("works"), GRAND_WORKS = adv("grand_works"), HOLD = adv("hold"), KERNEL = adv("kernel_shard"), ANNEX = adv("annex"), IMPRINT = adv("key_imprint"),
+            OUT_OF_TUNE = "relicforge:workshop/out_of_tune";
 
     private static String adv(String id) {
         return "relicforge:main/" + id;
@@ -179,6 +180,8 @@ final class GuideContent {
                 .page(HeatDemo::new, cap("stages", "furnace"))
                 .page(AnvilDemo::new, cap("stages", "anvil"))
                 .page(AltarDemo::new, cap("stages", "altar"))
+                // rf531: the element ring (who sings, who clashes) waits until the reader has lost or botched a seal at the altar.
+                .page(com.jams.relicforge.core.guide.visual.ElementWheel::new, cap("relics", "elements"), OUT_OF_TUNE)
                 .page(RuneDemo::new, cap("stages", "table"))
                 .page(QuenchDemo::new, cap("stages", "trough"))
                 .page(MediaCompare::new, cap("stages", "media"))

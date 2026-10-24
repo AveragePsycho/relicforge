@@ -2410,6 +2410,10 @@ fly so relics and artifacts can offer deeper choices.
 - **Pages so far:** the ossuary (necromancy) and rooms (pocket realm: name, access, unfold from the threshold or inside).
 - **Look:** walnut and brass frame, the relic's colour as accent, animated open and tab change, hover glow, confirm-twice
   danger buttons, 3D previews.
+- **Live (rf527):** a panel on screen keeps itself current. The client tells the server when it opens and closes
+  (`PanelWatchPacket`); while it's up the server rebuilds it every 5 ticks and sends it again only when it changed
+  (cooldowns counting down, a Prism's charge, rooms filling up), at most once a second for a very large panel. Every page
+  is live this way; a page needs nothing extra, just build from the world as it is.
 
 ## Runic Awling (designed rf83; Jams's answers 2026-10-07)
 
@@ -3795,6 +3799,85 @@ Code: `core.rite.SonanceRite`, `core.sonance`, `sonance.SonanceService`.
   wants sneak-cast, then cast, above the relic's secondary.
 - Bearers (creatures) never cast sonar (`RiteRuntime.PLAYER_ONLY`); a bearer's ring on hit works, without a library.
 
+## The fifth ten: Hexcraft, Fateweaver, Clay Art, Cultivation (cornerstone rites)
+
+Jams approved 42, 43, 45 and 49 from the fifth cornerstone brainstorm (2026-10-24,
+`/mnt/project-files/relic-powers/cornerstone-rites-ideas-5.md`). Same pattern as the earlier cornerstones: a rite kind,
+something collected or shaped over time on a panel page (G), supporting entries, Rare/Fabled/Mythic tiers, a lone bonus,
+presses through `CastBindings`, no chat text (refusals on the action bar, big moments as banners). Bearers never cast
+them (`RiteRuntime.PLAYER_ONLY`). Tests: `HexcraftTest`, `FateweaverTest`, `ClayArtTest`, `CultivationTest`.
+
+### Hexcraft (42): dolls and effigies
+Code: `core.rite.HexcraftRite`, `core.hex`, `hex.HexService`.
+- **Locks.** A lock of a creature goes into the pouch (4): from a hit (any relic carrying the `lock_of_hair` payload, or a
+  Hexcraft relic's own hit at 25% on non-doll relics), a tooth from a snip up close (sneak-cast, 5 blocks), heart's blood
+  from anything at 30% health or less. Grades link at 50/75/100% and give 6/9/12 charges. A full pouch trades its worst
+  lock up. Bosses give only a tooth or blood, only to a Fabled+ relic, 3 charges and 90 s; a player's effigy holds at
+  half link and 2 charges (PvP rules apply).
+- **The shelf.** The panel makes locks into effigies (3/5/7, +2 alone). Cast works the readied effigy with the readied
+  act: pin (share of a hit, slow), burn; Fabled adds soak, bind (rooted) and curse (frailty, wasting with no healing, or
+  dread). Each act spends charges; worn through, it falls apart. Effigies reach 48/160 blocks, anywhere in the dimension
+  at Mythic.
+- **Mythic: a place.** The panel shapes an effigy of the ground you stand on: acts on it befall every foe within 8 blocks.
+- **Sympathy** (motif): acts also reach up to 4 kin within 10 blocks at half strength. **Strong Link** (modifier): link
+  x1.5, charges x1.3, reach x2. Alone: link x1.25, charges x1.5.
+
+### Fateweaver (43): threads of fate
+Code: `core.rite.FateweaverRite`, `core.fate`, `fate.FateService`, `fate.FatePacket`, client `client/vfx/FateThreads`.
+- **Threads.** Cast ties a loose end to a creature (reach 16/20/24), then a second cast fastens it to another creature
+  (they share 50/60/70% of what either takes) or a block (it can't stray past 5 blocks; a deadly drop or hazard reels it
+  in). 2/4/6 threads, 20/25/30 s. Sneak-cast cuts what you look at: doomed 20/30/40 s (+15% harm taken, no healing).
+- **The loom (what you collect).** Patterns are learned from what fate does: chain (15 blows shared across threads), web
+  (one blow kills two tied creatures), noose (a creature tied to a hazard dies). From Fabled the readied pattern ties up
+  to 4/6 creatures in one cast. Mythic threads hold bosses and a cut dooms one for five minutes.
+- Only the `weave` delivery performs it. The `knot` payload (any relic) knots what it hits to your next foe hit.
+  **Shared Fate** (motif): +25% share. **Long Thread** (modifier): x1.5 time, reach and doom, +2 slack. Alone: +1 thread,
+  +10% share, x1.5 time, +1 pattern size.
+
+### Clay Art (45): explosive sculptures
+Code: `core.rite.ClayArtRite`, `core.clay`, `clay.ClayService`, `clay.ClayContent`, `entity.ClayFigure`, client
+`client/ClayFigureRenderer`.
+- **Clay.** The pouch (16/24/32, x1.5 alone) fills from your pack on the panel (a clay ball 1, a clay block 4) or by
+  sneak-casting at clay (4), mud or terracotta (2), where you may build. A relic shard with an element mixed in tints and
+  arms the next 6 figures (fire burns, ice slows, corrosive weakens, necrotic withers, psychic confuses).
+- **The sculpture book (what you shape).** Each design is sculpted once on a 7x7 board on the panel and fired (rf534,
+  `core.clay.ClaySculpt`). Sculpting takes the design's clay from the pouch as a lump packed in the middle (given back if
+  put down). Clay is moved, never added: pick a cell up and set it on an empty cell touching the rest (corners count);
+  any bit left unjoined crumbles away and is lost. Score lines (eyes, wing edges: the `o` cells of a silhouette) in the
+  clay as a finishing step. Each move or score is a touch and the clay dries: touches = the fewest that shape and line it,
+  x1.5, +2 (fine clay x1.25); at 0 it fires as it stands. Both hands mirrors a touch across the middle column for one
+  touch; squash returns it to the lump for 2 touches; dampen buys 3 touches for 1 clay. Quality = the silhouette match
+  (cells shared over cells either has) x (80% + 20% of the line match), fine clay x1.1, so unlined work tops out rough
+  of masterful; a blast hits at 70-130% by quality. Firing again keeps the best. The panel shows the figure turning.
+- **Figures.** Cast looses the readied design at what you look at (32 blocks): a sparrow flies, a spider scuttles and
+  climbs, a snake slithers and leaps (Rare); a centipede bursts in four segments, an owl you ride by looking (Fabled); a
+  self-portrait walks out, swells 3 s and wipes the area, once a day (Mythic). 3/4/5 out at once (the oldest bursts for
+  a new one, +1 alone). Sneak-cast sets every figure and clay seed off; anything striking a figure sets it off.
+- Blasts never touch the maker, allies, or players PvP spares. Medium and bigger blasts tear a bowl of ground out
+  (`Earthworks`, so claims hold) that grows back after 8 s. A figure whose maker leaves crumbles harmlessly.
+- Only the `sculpt` delivery performs it. The `clay_seed` payload (any relic) leaves clay that bursts after 4 s or with
+  the sneak-cast. **Chain Blast** (motif): a blast sets off your clay within twice its radius, each link 15% bigger.
+  **Fine Clay** (modifier): +25% blast, a clay cheaper, sculpting counts better. Alone: +20% blast.
+
+### Cultivation (49): realms and breakthroughs
+Code: `core.rite.CultivationRite`, `core.cultivate`, `cultivate.CultivationService`.
+- **Qi.** Crouching still on the ground with the relic equipped meditates: 2 qi a second, x1.25 per realm, +25% for each
+  other meditator within 6 blocks (it's built for sitting together). Kills give half the creature's health (bosses 300).
+  The `qi_strike` payload gathers 2 a hit. Qi holds at the next realm's need (100 x 1.6^realm), then a chime.
+- **Tribulation.** Sneak-cast with full qi: a dark cloud gathers 3 s, then 3+realm lightning strikes 1.5 s apart, each 18%
+  of your greatest health (x1.04 a realm, x0.7 steady heart). Allies within 3 blocks split each strike with you; anyone
+  else within 4 is struck too (mobs double). Die, or stray 12 blocks, and half the qi is lost. Survive: one realm up,
+  full health, a banner.
+- **Paths** (panel; the first free, a change costs all qi): body (health, armour, toughness, knockback resistance),
+  sword (blow damage, swing speed), spirit (speed, technique damage). Every realm gives a heart and a little of each
+  besides. Applied as transient attribute modifiers while equipped.
+- **Techniques** (cast performs the readied one): Qi Palm (1), Iron Skin / Sword Qi / Spirit Surge by path (2), Light Step
+  (3), Mountain Stomp / Sword Rain / Spirit Bind by path (5), Heavenly Palm (7).
+- **Ranks.** Rare caps at realm 3, Fabled 6, Mythic 9, then an ascension (15 strikes at 12%): an ascended cultivator
+  flies while it's equipped. Alone: x1.5 qi, x1.25 gains.
+- Only the `cultivate` delivery performs it. **Foundation** (motif): relic damage +4% per realm. **Steady Heart**
+  (modifier): strikes land 30% softer.
+
 ## Alloying (rf490)
 
 A piece can be forged from a clutch of two or three materials. The base metal (most units, three or more) sets what
@@ -3885,8 +3968,8 @@ if they come back from disk.
   Structures, the Backrooms and Holds give special inks. Entries `charted`, `cartographer`, `fine_nib`.
 - **Dreamwalker (25, `dreamwalk`)**: lull a creature asleep and walk into its dream, a pocket arena built from what it
   is (core.dream.DreamTheme), where its fears come in waves. Win a memory (its loot), a weakness or, once you know its
-  kind, its loyalty. At night a sleeping villager or ally can be visited for a buff. Fabled: drowsy bosses; Mythic: close
-  allies walk in too. A death in a dream only wakes you. Entries `drowse`, `nightmare`, `lucid`.
+  kind, its loyalty. At night a sleeping villager or ally can be visited for a buff. Fabled: drowsy bosses; Mythic: your
+  crew standing close walk in too (and are paid when it's won). A death in a dream only wakes you. Entries `drowse`, `nightmare`, `lucid`.
 - **Seals (26, `seal`)**: seal what you aim at into a talisman (a shot, a block or lava; Fabled a worn creature, a
   relic shot, a fresh lightning bolt; Mythic part of a boss's power, weakening it); sneak-cast lets the chosen one out.
   Talismans come out of the case as items (`seal_talisman`) anyone can use or trade. Entries `seal_mark`, `trap_seal`
@@ -3900,26 +3983,20 @@ if they come back from disk.
   amethyst prisms set where you look or on an ally's shoulder, each bending a beam to the nearest foe it sees,
   splitting it 3 ways or focusing it (core.prism.PrismOptics, at most 6 hops). Mythic: looking straight up with the
   relic 80% full, sneak-cast calls 30 s of noon round you. Entries `glare`, `prismatic`, `wide_lens`.
-- **Bound Beast (29, `bound_beast`)**: a fox, wolf, bear or ravager (by seed) lives in the relic. Cast draws a tail of its
-  cloak (1/5/9, +1 alone): +4% speed, +10% melee damage, +1 armour each; sneak-cast lets go. Tails are wool block props
-  riding the bearer, re-posed every other tick so they sway, and thrash harder as strain climbs. Trust (0-100 on the
-  stack, core.beast.BeastBond) lets you hold one more tail safely every 12.5; past that the beast pulls 8 a second per
-  extra tail, a heartbeat quickens past half, and at full it rampages for 4 s + 1 per extra tail: the body lunges at
-  and rakes the nearest thing that isn't a friend, a pet, a villager or named, and casting is silenced (costs 8 trust).
-  Trust from food on the panel (raw meat/fish, 5 a day, its favourite counts double), kills made cloaked (10 a day), and
-  one daily meeting in its den in the pocket world: crouch by it 10 s (+6) or fight it below a quarter health (+12,
-  losing gives +3 and only sends you back). Fabled: 4+ tails is the beast's form (grown, jump, melee sweeps 40%
-  round the target). Mythic: with 50 trust, sneak-cast with no cloak lets it out as itself for 60 s (Dominion-bound,
-  tougher with trust); if it falls it rests 120 s. Entries `beast_claw`, `rampage` (when struck), `tamed`.
 - **Flash Marks (30, `flash_marks`)**: cast throws a marked blade (an iron sword item prop stepped by the server) that
   sticks in a wall or creature (allies unhurt) as a mark: 3/5/7 marks (+2 alone) for 60/120/300 s. Sneak-cast flashes to
   the mark nearest your look (25 degree cone, 48/96/256 blocks), on a fitting spot on the near side of walls; a foe's mark
   puts you behind it and is spent on a strike. Ink the weapon in your hand on the panel (1/2/3): whoever carries it is a
-  mark. The panel picks the next flash's mark. Fabled: allies touching you come along. Mythic: a mark picked on the panel
+  mark. The panel picks the next flash's mark. Fabled: your crew and pets touching you come along. Mythic: a mark picked on the panel
   can be in another world (never into or out of the mod's own worlds). Entries `flash_mark` (flash behind what it hits,
   every 3 s), `flash_image` (an image left where you stood strikes round it; `afterimage` was taken), `many_marks`.
-- Code: `core/rite/{Atlas,Dreamwalker,Seals,Magnetism,Prism,BoundBeast,FlashMarks}Rite`, `core/{atlas,dream,seal,magnet,
-  prism,beast,flash}/*`, runtimes in `atlas/`, `dream/`, `seal/`, `magnet/`, `prism/`, `beast/`, `flash/`.
+- Code: `core/rite/{Atlas,Dreamwalker,Seals,Magnetism,Prism,FlashMarks}Rite`, `core/{atlas,dream,seal,magnet,
+  prism,flash}/*`, runtimes in `atlas/`, `dream/`, `seal/`, `magnet/`, `prism/`, `flash/`.
+- rf528 polish: Bound Beast (29) was removed (Jams: it doesn't fit the mod). Anything that moves other people with you
+  (Atlas folds, Flash Marks carry, shared dreams, prisms on a shoulder, a Magnetism charge on a player outside a fight)
+  takes only your crew, your team, your pets and your servants (`Allies.takesAlong`), never a stranger who happens to
+  stand near. Seals lets blocks and fluids out only where you may build (`Casters.mayEdit`) and won't seal villagers or
+  named creatures. Prism light no longer reaches a prism through a wall (`PrismOptics.trace` takes a `clear` test).
 
 ## Cornerstones 32-40 (rf525)
 

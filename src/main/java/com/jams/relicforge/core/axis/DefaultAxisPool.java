@@ -1270,8 +1270,12 @@ public final class DefaultAxisPool {
         com.jams.relicforge.core.seal.SealEntries.add(pool);   // 26: store anything, let it out later
         com.jams.relicforge.core.magnet.MagnetEntries.add(pool);   // 27: polarity
         com.jams.relicforge.core.prism.PrismEntries.add(pool);   // 28: prism
-        com.jams.relicforge.core.beast.BeastEntries.add(pool);   // 29: bound beast
         com.jams.relicforge.core.flash.FlashEntries.add(pool);   // 30: flash marks
+        // Cornerstones 42, 43, 45, 49 (relic-powers/cornerstone-rites-ideas-5.md). Last, so every earlier entry keeps its order.
+        com.jams.relicforge.core.hex.HexEntries.add(pool);   // cornerstone 42: Hexcraft
+        com.jams.relicforge.core.fate.FateEntries.add(pool);   // cornerstone 43: Fateweaver
+        com.jams.relicforge.core.clay.ClayEntries.add(pool);   // cornerstone 45: Clay Art
+        com.jams.relicforge.core.cultivate.CultivateEntries.add(pool);   // cornerstone 49: Cultivation
         return pool;
     }
 

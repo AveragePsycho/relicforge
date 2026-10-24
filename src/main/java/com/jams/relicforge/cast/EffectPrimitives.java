@@ -437,6 +437,19 @@ public final class EffectPrimitives {
                 }
             }
             case "nightfall" -> com.jams.relicforge.umbral.UmbralService.nightfall(ctx, point, e.num("radius", 2.5), ticks(ctx, e, 6));
+            // Cornerstones 42, 43, 45, 49.
+            case "take_lock" -> {
+                if (target != null && target != caster) com.jams.relicforge.hex.HexService.lockOfHair(caster, target);
+            }
+            case "fate_knot" -> {
+                if (target != null && target != caster) com.jams.relicforge.fate.FateService.knot(ctx, target, ticks(ctx, e, 8), e.num("share", 0.4));
+            }
+            case "clay_seed" -> {
+                if (target != null && target != caster) com.jams.relicforge.clay.ClayService.seed(ctx, target, ticks(ctx, e, 4), e.num("share", 0.5));
+            }
+            case "qi_strike" -> {
+                if (target != null && target != caster) com.jams.relicforge.cultivate.CultivationService.qiStrike(ctx, target, e.num("share", 0.25));
+            }
             // rf109: a navigation sense does nothing on its own; the survey or waymark reads it (nav.Survey).
             case "sense" -> { }
             // rf236: aim does nothing itself; cast.Presses reads it to make the relic aim then confirm.
@@ -510,10 +523,6 @@ public final class EffectPrimitives {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.prism.PrismService.glare(target, caster, ticks(ctx, e, 8));
             }
             case "prismatic" -> com.jams.relicforge.prism.PrismService.prismatic(ctx, e.num("power", 0.4));
-            case "beast_claw" -> {
-                if (target != null && target != caster && target.isAlive()) com.jams.relicforge.beast.BeastService.claw(ctx, target, ctx.profile().damage() * e.num("power", 0.5) * power);
-            }
-            case "rampage" -> com.jams.relicforge.beast.BeastService.rampage(ctx, target, ticks(ctx, e, 4));
             case "flash_mark" -> {
                 if (target != null && target != caster && target.isAlive()) com.jams.relicforge.flash.FlashService.flashMark(ctx, target, (int) e.num("every", 3));
             }

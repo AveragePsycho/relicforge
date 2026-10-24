@@ -83,24 +83,6 @@ public final class Props {
         d.load(t);
     }
 
-    /**
-     * Poses a block prop: its block centred at {@code centre} (from the prop's own position), turned and stretched along
-     * each axis, eased over {@code ticks} on every client (a Bound Beast's tail swaying as it rides its bearer).
-     */
-    public static void pose(Display.BlockDisplay d, Vector3f centre, Quaternionf turn, Vector3f scale, int ticks) {
-        CompoundTag t = d.saveWithoutId(new CompoundTag());
-        Vector3f corner = new Vector3f(-0.5f * scale.x, -0.5f * scale.y, -0.5f * scale.z).rotate(turn).add(centre);
-        CompoundTag m = new CompoundTag();
-        m.put("translation", floats(corner.x, corner.y, corner.z));
-        m.put("left_rotation", floats(turn.x, turn.y, turn.z, turn.w));
-        m.put("scale", floats(scale.x, scale.y, scale.z));
-        m.put("right_rotation", floats(0, 0, 0, 1));
-        t.put(Display.TAG_TRANSFORMATION, m);
-        t.putInt(Display.TAG_INTERPOLATION_DURATION, Math.max(0, ticks));
-        t.putInt(Display.TAG_START_INTERPOLATION, 0);
-        d.load(t);
-    }
-
     /** Moves a prop to {@code at}. */
     public static void move(Entity prop, Vec3 at) {
         prop.moveTo(at.x, at.y, at.z, prop.getYRot(), prop.getXRot());

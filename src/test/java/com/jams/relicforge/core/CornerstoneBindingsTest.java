@@ -13,7 +13,6 @@ import com.jams.relicforge.core.rite.GroveRite;
 import com.jams.relicforge.core.rite.LookingGlassRite;
 import com.jams.relicforge.core.rite.MagnetismRite;
 import com.jams.relicforge.core.rite.PrismRite;
-import com.jams.relicforge.core.rite.BoundBeastRite;
 import com.jams.relicforge.core.rite.FlashMarksRite;
 import com.jams.relicforge.core.rite.MimicryRite;
 import com.jams.relicforge.core.rite.NullspaceRite;
@@ -86,8 +85,11 @@ class CornerstoneBindingsTest {
         all.put("seals", cases(1, s -> SealsRite.actions(s[0])));
         all.put("magnetism", cases(2, s -> MagnetismRite.actions(s[0], s[1])));
         all.put("prism", cases(2, s -> PrismRite.actions(s[0], s[1])));
-        all.put("bound_beast", cases(3, s -> BoundBeastRite.actions(s[0], s[1], s[2])));
         all.put("flash_marks", cases(0, s -> FlashMarksRite.actions()));
+        all.put("hexcraft", cases(1, s -> com.jams.relicforge.core.rite.HexcraftRite.actions(s[0])));
+        all.put("fateweaver", cases(1, s -> com.jams.relicforge.core.rite.FateweaverRite.actions(s[0])));
+        all.put("clay_art", cases(2, s -> com.jams.relicforge.core.rite.ClayArtRite.actions(s[0], s[1])));
+        all.put("cultivation", cases(1, s -> com.jams.relicforge.core.rite.CultivationRite.actions(s[0])));
         return all;
     }
 

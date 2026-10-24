@@ -23,6 +23,12 @@ public final class LeviathanEvents {
         Leviathan.letGo(event.getEntity());
     }
 
+    /** Leaving the dimension from inside it (a portal, /tp, a relic): it lets them go first, or the dismount is refused. */
+    @SubscribeEvent
+    public static void onTravel(net.minecraftforge.event.entity.EntityTravelToDimensionEvent event) {
+        Leviathan.letGo(event.getEntity());
+    }
+
     @SubscribeEvent
     public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
         if (event.phase == net.minecraftforge.event.TickEvent.Phase.END && event.getServer().getTickCount() % 20 == 0) Leviathan.dropIdleBars(event.getServer());

@@ -1,5 +1,5 @@
 {
-  "order": 769,
+  "order": 781,
   "weight": 3,
   "provides": ["boon", "boon:senses"],
   "words": ["Exit Sign", "Way Out"],

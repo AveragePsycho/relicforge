@@ -84,7 +84,6 @@ public final class Rites {
         register(new com.jams.relicforge.core.rite.SealsRite());      // cornerstone 26: store anything, let it out later
         register(new com.jams.relicforge.core.rite.MagnetismRite());      // cornerstone 27: polarity
         register(new com.jams.relicforge.core.rite.PrismRite());      // cornerstone 28: prism
-        register(new com.jams.relicforge.core.rite.BoundBeastRite());      // cornerstone 29: bound beast
         register(new com.jams.relicforge.core.rite.FlashMarksRite());      // cornerstone 30: flash marks
         register(new PhoenixRite());     // cornerstone 36: rebirth, and the Ashen after it
         register(new BarrierRite());     // cornerstone 40: boxes of force
@@ -93,6 +92,10 @@ public final class Rites {
         register(new RavenousRite());    // cornerstone 34: a weapon that evolves by what it eats
         register(new RitualistRite());   // cornerstone 32: slow, prepared power
         register(new StarchartRite());   // cornerstone 37: constellations
+        register(new HexcraftRite());   // cornerstone 42: dolls and effigies
+        register(new FateweaverRite()); // cornerstone 43: threads of fate
+        register(new ClayArtRite());    // cornerstone 45: explosive sculptures
+        register(new CultivationRite()); // cornerstone 49: realms and breakthroughs
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

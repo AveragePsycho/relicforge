@@ -53,10 +53,15 @@ public final class AbyssEvents {
 
     // ---- the way in: the deep end's drain ----------------------------------------------------------------------
 
-    /** Abyss step 5: whoever the Leviathan has swallowed can't just climb out (it spits them out, or they hit their way out). */
+    /**
+     * Abyss step 5: whoever the Leviathan has swallowed can't just climb out (it spits them out, or they hit their way out).
+     * Server only: the client is told about the spit by the passengers packet, which the tracker sends before the synced
+     * HELD id, so a client-side check still saw them held, refused the dismount and left their camera riding it (rf532).
+     */
     @SubscribeEvent
     public static void onDismount(net.minecraftforge.event.entity.EntityMountEvent event) {
-        if (event.isDismounting() && event.getEntityBeingMounted() instanceof com.jams.relicforge.entity.Leviathan lv && lv.isAlive()
+        if (event.isDismounting() && !event.getLevel().isClientSide()
+                && event.getEntityBeingMounted() instanceof com.jams.relicforge.entity.Leviathan lv && lv.isAlive()
                 && !lv.isRemoved() && event.getEntityMounting().isAlive() && !lv.lets(event.getEntityMounting())) {
             event.setCanceled(true);
         }

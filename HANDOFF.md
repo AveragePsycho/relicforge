@@ -9535,9 +9535,8 @@ midgame/midgame-gap-brainstorm.md); this is D1, E1 and F1 (section 5 step 7). No
   dropped for them alone. Underbelly Holds and Annex Crucibles give none. Reading one (use) awards criterion `page_<n>`
   of `main/encroachment` and opens the guide on it (`GuideScreen.openOn`); a page already read stays a keepsake. Guide
   unlocks may now be `advancement#criterion` (`GuideUnlocks`, `/relicforge guide unlock`, GuideTest).
-- **F1 first-kill shards:** `DepartmentHead.kernelShard` gives one Hegemon Kernel Shard to each player in a Head's or
-  the Leviathan's `firsts` (first time they let it go, with a real share of the damage). Eight Heads and the Leviathan
-  give nine, enough for one Kernel.
+- **F1 first-kill shards:** removed in rf530 (Jams 2026-10-24): Department Heads and the Leviathan no longer give a
+  Kernel Shard on a first kill. Kernel Shards come only from the Blight/Annex side again.
 - Tests: `MidgameLootTest` (Regalia per Aspect, pages in order, each page writes its own loose page).
 
 ## rf510: the mid-game spine, step 5 (lingering Hives after the cure)
@@ -9789,6 +9788,20 @@ step. Build order in the doc: 1 rank layer, 2 Witness Spires + Tithes + Throne S
   ghost lines towards each quarter, keystone trophy-shaped inlays, stale-Tithe ash at the Spire (ash shows at the Engine
   on a refused Kindle instead).
 
+## rf526: Fallen Ladders in worlds made before them
+
+Not playtested. Jams asked how Transcendent fits an existing world: the Array, Spires, Climb and Trial are player-built
+and work at once; the Fallen Ladder ruins are worldgen, so only new chunks had them (and journal pages 13 to 17 were
+only in their chests).
+- `transcend/FallenLadderRetrofit`: every 5 s, for each overworld player, the pieces within 256 blocks
+  (`FallenLadders.near`) whose chunk is loaded and whole are settled once (`TranscendenceData` "Ruins", chunk middles):
+  found standing (a Ladder's cap two in from its middle, a Witness's stone-brick column top), built with
+  `FallenLadderFeature.build` (same blocks and seed as worldgen, floor at MOTION_BLOCKING_NO_LEAVES), or left out when
+  anything made is in its 13 by 13 by 38 footprint (a block entity, a relicforge block, planks, glass, doors, stairs,
+  slabs, fences, wool, beds, rails, storage blocks...). A left-out piece is never tried again.
+- `Prelude.tornPage`: once CURED, an Under-Archivist let go drops a Climb page (13 to 17), so the lore never hangs on a ruin.
+- Previews: `tools/transcend_preview/render.sh <out dir>` (ruin, old Witnesses, a built Array, a site map).
+
 ## rf524: cornerstones 24 to 30 (Atlas, Dreamwalker, Seals, Magnetism, Prism, Bound Beast, Flash Marks)
 
 Jams (2026-10-24) approved 24-30 from `relic-powers/cornerstone-rites-ideas-3.md` (not 21-23). DESIGN "The third
@@ -9838,6 +9851,93 @@ Tests: `CornerstonesFourTest`. Not playtested.
 Also: `Ascension` no longer adds a payload or motif that a kept later entry excludes (a latent rank-up incoherence the
 new entries' RNG shift surfaced). Network protocol bumped.
 
+## rf527: live relic panels
+
+Jams asked for relic panels whose values change (fold cooldown, Prism charge, ...) to update while open.
+- `panel/Panels`: sessions know whether their panel is on screen (`watching`, set by `PanelWatchPacket` from
+  `PanelScreen.init`/`removed`) and the JSON last sent. A server tick every `LIVE_EVERY` (5) ticks rebuilds each watched
+  panel and sends it only if the JSON differs; panels over 32 KB at most every `BIG_EVERY` (20) ticks. A subject that
+  resolves to null (relic gone, walked off the face) stops being watched.
+- Generic: every `PageSource`/`RiteHandler.panel` page is live with no per-page code. Pages must stay cheap and free of
+  side effects when built, since they're now built a few times a second while open.
+- The client already swaps a refreshed panel in place (tab, scroll, typing, slider drag kept). Protocol bumped to 106.
+Not playtested.
+
+## rf528: cornerstones 24 to 30 polish, Bound Beast removed
+
+Jams asked for a quality pass over the rf524 cornerstones and for Bound Beast to go (its rampaging, trust-fed beast
+didn't fit the mod). Bound Beast is gone entirely: rite, `beast/` and `core/beast/`, its entries (`beast_claw`,
+`rampage`, `tamed`), advancements, lang and `Props.pose`. Shipped data re-exported (entry orders shift down by the
+removed entries). Relics that rolled it before simply lose the rite kind.
+
+Polish (see DESIGN "The third cornerstones" rf528 note):
+- `Allies.takesAlong(caster, e)`: crew, team-allied players, your tamed pets, your Dominion/summoned servants. Used by
+  Atlas folds, Flash Marks carry, shared dreams (and Prism shoulder prisms, Magnetism charges on players outside PvP),
+  so nobody gets moved by a stranger. Co-walkers in a won dream get XP too.
+- Seals: block/fluid release goes through `Casters.mayEdit` (claims, the dome wall); villagers and named creatures
+  can't be sealed.
+- Prism: `PrismOptics.trace(..., clear)` so a beam only reaches a prism with no wall between (PrismTest covers it).
+
+Not playtested.
+
+## rf529: cornerstones 42, 43, 45, 49 (Hexcraft, Fateweaver, Clay Art, Cultivation)
+
+Jams approved these four from the fifth brainstorm (`relic-powers/cornerstone-rites-ideas-5.md`); DESIGN.md "The fifth
+ten" has the rules and numbers.
+- Hexcraft: `core/hex` (Hex, Effigy, HexAct, HexCurse, HexSpec, HexPanel, HexEntries), `core/rite/HexcraftRite`,
+  `hex/HexService`. Delivery `hex_doll`, payload `lock_of_hair` (primitive `take_lock`), motif `sympathy`, modifier
+  `strong_link`. Fits any relic (HIT lock chance off the doll).
+- Fateweaver: `core/fate` (Loom, Knot, FateSpec, LoomPanel, FateEntries), `core/rite/FateweaverRite`, `fate/FateService`,
+  `fate/FatePacket` (registered last in ModNetwork), client `client/vfx/FateThreads`. Delivery `weave`, payload `knot`
+  (`fate_knot`), motif `shared_fate`, modifier `long_thread`.
+- Clay Art: `core/clay` (ClayDesign, ClayBook, ClaySpec, ClayPanel, ClayEntries), `core/rite/ClayArtRite`,
+  `clay/ClayService`, `clay/ClayContent` (entity `relicforge:clay_figure`, own init line in RelicForge),
+  `entity/ClayFigure`, client `client/ClayFigureRenderer`. Delivery `sculpt`, payload `clay_seed`, motif `chain_blast`,
+  modifier `fine_clay`.
+- Cultivation: `core/cultivate` (Cultivation, CultivateSpec, CultivatePath, Technique, CultivationPanel,
+  CultivateEntries), `core/rite/CultivationRite`, `cultivate/CultivationService`. Delivery `cultivate`, payload
+  `qi_strike`, motif `foundation`, modifier `steady_heart`.
+- Fateweaver, Clay Art and Cultivation fit only their own delivery; their payloads work on any relic without binding the
+  rite. Shared aim helper `rite/Aim`.
+- Wiring: Rites, RiteRuntime (+PLAYER_ONLY), DefaultAxisPool (appended last), Primitives, EffectPrimitives,
+  PowerExplainer, DemoRelics (12 demos), CastingService cornerstone set, `tools/gen_advancements.py` (8 advancements),
+  lang, shipped data. Tests: HexcraftTest, FateweaverTest, ClayArtTest, CultivationTest, CornerstoneBindingsTest rows.
+- Not playtested. Worth a look in game: owl flight feel (client-driven like a horse), figure pathing on walls, clay
+  crater sizes, tribulation strike damage at high realms, the attribute gains' size.
+
+## rf531: the element ring guide page returns, after a failed altar seal
+
+Jams (2026-10-24) wanted the old "clashing elements" page back, gated on failing the Resonance Altar. The element ring
+(ElementWheel, caption guide.relicforge.page.relics.elements; cut in rf391) now sits after the altar page in the
+workshop's stages section and waits on `relicforge:workshop/out_of_tune`, a hidden advancement with no toast and no
+chat line (gen_advancements.py QUIET set). WorkshopService.result grants it on an altar collapse or a played seal
+scored under Plain; walking away (abandon) doesn't count. Not playtested.
+
+## rf532: clay spider and centipede legs reach down and walk
+
+Jams saw the clay spider's legs pointing at the sky and not moving. `ClayFigureRenderer.Body.leg` sloped them up (wrong
+sign on the hip tilt) and the walk read `getDeltaMovement`, which the client never gets for this mob; it now slopes legs
+down to the ground, fans them front to back, and steps alternate sets by distance moved since last tick (`xo`/`zo`).
+Not playtested.
+
+## rf533: escaping the Leviathan's mouth no longer leaves your camera riding it
+
+Jams saw a player's camera stay stuck to the Leviathan after getting out of its mouth. The dismount guard in
+`AbyssEvents.onDismount` ran on the client too, and the tracker sends the passengers packet before the synced `HELD`
+id, so the client still thought it was holding you, refused the dismount and kept you riding it client-side. The guard
+is now server only (the client follows the server's passengers packet). Also: `Leviathan.tickHeld` lets off any
+passenger that isn't the one it holds, and `LeviathanEvents.onTravel` lets you go before a dimension change (portal,
+/tp, relic), where the guard used to refuse the dismount. Not playtested.
+
+## rf534: Clay Art shaping reworked
+
+Jams found the sculpting step too simple (click every hinted cell). Now (`core/clay/ClaySculpt`, DESIGN "Clay Art"): the
+lump comes out of the pouch, clay is moved cell by cell and must stay joined (loose bits crumble), lines are scored as a
+finish, every touch dries it (fires itself at dry), with both-hands mirroring, squash and dampen. Silhouettes gained `o`
+line cells; snake and centipede silhouettes were redrawn so they hold together. ClayBook's `sculpting`/`grid` fields
+became one `ClaySculpt sculpt` (old boards in saves are dropped; the book is kept). Panel preview type "clay" turns
+the figure (`PanelScreen.clay`, `ClayFigure.previewAs`); touch sounds in `ClayService` apply. Not playtested: the touch
+budgets (`ClaySpec.wet`) are the thing to feel out.
 ## rf535: Starchart's real stars shine through the dome's screens
 
 Jams picked this from previews (`/mnt/project-files/indoor-sky/starchart/`). Under the overworld dome a Starchart

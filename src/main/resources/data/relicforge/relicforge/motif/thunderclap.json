@@ -1,5 +1,5 @@
 {
-  "order": 455,
+  "order": 461,
   "weight": 2,
   "requires_any": ["finisher"],
   "words": ["of the Thunderclap", "of Ringing Blows"],

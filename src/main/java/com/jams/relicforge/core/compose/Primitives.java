@@ -161,6 +161,14 @@ import java.util.Set;
  *                                               swallow it whatever its health
  *   nightfall     [radius, seconds]             a patch of night where it lands: dark enough to sink into, and creatures
  *                                               in it lose sight of anything more than a few blocks off
+ * The fifth ten cornerstones (relic-powers/cornerstone-rites-ideas-5.md; players only):
+ *   take_lock     []                            a lock of the target for the caster's Hexcraft relic (hex.HexService)
+ *   fate_knot     [seconds, share]              the target is knotted to the caster's next foe: share of what either
+ *                                               takes reaches the other (fate.FateService)
+ *   clay_seed     [seconds, share]              a lump of clay on the target bursts after seconds, or when the caster's
+ *                                               Clay Art relic sets its clay off (clay.ClayService)
+ *   qi_strike     [share]                       a burst of qi on the target, bigger with the caster's realm, gathering
+ *                                               qi (cultivate.CultivationService)
  * Arcana (rf456; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
  *   draw_card     []                            the caster's Arcana deck (a relic they carry with the arcana rite) draws a
  *                                               card into its hand, if it has room (nothing without one)
@@ -260,13 +268,13 @@ public final class Primitives {
             "polarize", "attraction",
             // cornerstone 28, Prism: glare [seconds] dazzles what it hits; prismatic [power] splits a ray of light off the cast
             "glare", "prismatic",
-            // cornerstone 29, Bound Beast: beast_claw [power] rakes what it hits and tears its armour; rampage [seconds] answers a blow with strength, speed and a lunge
-            "beast_claw", "rampage",
             // cornerstone 30, Flash Marks: flash_mark [every] flashes the caster behind what it hits; flash_image [power] strikes round where the caster stood a moment later
             "flash_mark", "flash_image",
             // cornerstones 32-40 (ideas file 4): Phoenix's cinder, Barrier's encase, Mindlink's intrude, Warband's rally,
             // the Ravenous Edge's devour, the Ritualist's anoint, Starchart's starmark
-            "cinder", "encase", "intrude", "call_to_arms", "devour", "anoint", "starmark");
+            "cinder", "encase", "intrude", "call_to_arms", "devour", "anoint", "starmark",
+            // cornerstones 42, 43, 45, 49: a lock of hair for Hexcraft, a knot of fate, a clay seed, a qi strike
+            "take_lock", "fate_knot", "clay_seed", "qi_strike");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

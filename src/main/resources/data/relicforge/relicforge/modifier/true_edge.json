@@ -1,5 +1,5 @@
 {
-  "order": 634,
+  "order": 643,
   "weight": 5,
   "requires_any": ["barrier"]
 }

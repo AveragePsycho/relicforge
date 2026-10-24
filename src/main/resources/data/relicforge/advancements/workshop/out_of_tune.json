@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:resonance_altar"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.out_of_tune.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.out_of_tune.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "parent": "relicforge:main/hearth",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

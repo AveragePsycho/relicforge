@@ -234,8 +234,11 @@ RITES = {
     'seals': ('relicforge:seal_talisman', 'Signed and Sealed', 'Seal something into a talisman.', 'Power Outage', 'Seal part of a boss\'s power.'),
     'magnetism': ('minecraft:lodestone', 'Opposites Attract', 'Charge something with a pole.', 'Pole Shift', 'Flip the poles of a whole area.'),
     'prism': ('minecraft:amethyst_shard', 'Light Show', 'Bend stored sunlight through a prism.', 'High Noon', 'Call noon down on one spot.'),
-    'bound_beast': ('minecraft:fox_spawn_egg', 'Nine Tails', 'Draw on the beast bound in you.', 'Old Friends', 'Fight beside your beast.'),
     'flash_marks': ('minecraft:iron_sword', 'Yellow Flash', 'Flash to one of your marks.', 'Anywhere', 'Flash to a mark in another world.'),
+    'hexcraft': ('minecraft:wither_rose', 'Pins and Needles', 'Work an effigy.', 'Genius Loci', 'Work an effigy of a place.'),
+    'fateweaver': ('minecraft:cobweb', 'Red String', 'Tie a thread of fate.', 'Cut the Cord', 'Cut a boss\'s thread and doom it.'),
+    'clay_art': ('minecraft:clay_ball', 'Art Is a Blast', 'Loose a clay figure.', 'Self-Portrait', 'Burst a clay likeness of yourself.'),
+    'cultivation': ('minecraft:bamboo', 'First Realm', 'Survive a heavenly tribulation.', 'Ascension', 'Ascend past the ninth realm.'),
 }
 
 
@@ -281,6 +284,9 @@ NEW = {
     'workshop/toxic': t('workshop/first_brew', 'minecraft:spider_eye', 'task', 'Side Effects', 'Fill your toxicity meter.'),
     'workshop/tonic': t('main/athanor', 'relicforge:assimilation_tonic', 'goal', 'Assimilated', 'Drink an Assimilation Tonic.'),
     'workshop/grand_work_built': t('main/grand_works', 'minecraft:beacon', 'challenge', 'Monument', 'Form one of the twelve Grand Runeworks.'),
+    # rf531: hidden and quiet (no toast, no chat); it writes the Smith's Guide's element ring into the reader's book.
+    'workshop/out_of_tune': t('main/hearth', 'relicforge:resonance_altar', 'task', 'Out of Tune',
+                              'Lose a work at the Resonance Altar, or seal one badly.', hidden=True),
     'workshop/ink_blot': t('main/root', 'minecraft:ink_sac', 'challenge', 'Stain Remover', 'Fill the binder: earn every other Relic Forge advancement.'),
     # Relics and Casting
     'relics/socket': t('main/relic', 'relicforge:relic', 'task', 'Plugged In', 'Socket a relic in your Spatial Core (K).'),
@@ -384,6 +390,8 @@ TREE.update(NEW)
 ROOTS = {'main/root': 'workshop', 'main/relic': 'relics', 'cornerstones/root': 'cornerstones', 'main/facsimile': 'field',
          'main/backrooms': 'personnel', 'main/ichor': 'ledger', 'main/the_wall': 'beyond'}
 # Shown as a redacted bar in the binder until earned (the Beyond the Wall pages and the jokes); see BinderScreen.
+# Earned without a toast or a chat line (rf531: a page's unlock the player shouldn't be told about).
+QUIET = {'workshop/out_of_tune'}
 REDACTED = {k for k in TREE if k.startswith('beyond/') or k in ('workshop/ink_blot', 'relics/no_refunds', 'personnel/nap')}
 
 
@@ -404,7 +412,7 @@ def tree():
         key = lang_key(path)
         lang[key + '.title'] = title
         lang[key + '.description'] = desc
-        ticked = list(criteria.values()) == [{'trigger': 'minecraft:tick'}]
+        ticked = list(criteria.values()) == [{'trigger': 'minecraft:tick'}] or path in QUIET
         display = {'icon': {'item': icon}, 'title': {'translate': key + '.title'},
                    'description': {'translate': key + '.description'}, 'frame': frame,
                    'show_toast': not ticked, 'announce_to_chat': not ticked and frame != 'task', 'hidden': hidden}
