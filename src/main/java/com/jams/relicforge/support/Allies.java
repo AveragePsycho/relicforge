@@ -36,6 +36,8 @@ public final class Allies {
     public static boolean of(LivingEntity caster, LivingEntity other) {
         if (other == caster) return true;
         if (!other.isAlive() || other.isSpectator()) return false;
+        // What you ride, and who rides with you, is on your side (a horse under you takes your heals).
+        if (mount(caster, other)) return true;
         if (com.jams.relicforge.party.Crews.same(caster, other)) return true;
         if (!(caster instanceof Player)) return Casters.spares(caster, other);
         if (other instanceof Player) {
@@ -48,6 +50,24 @@ public final class Allies {
         if (com.jams.relicforge.effect.Summons.serves(other, caster)) return true;
         if (com.jams.relicforge.manifest.ManifestService.serves(other, caster)) return true;
         return caster.isAlliedTo(other);
+    }
+
+    /**
+     * Whether {@code other} is the caster's mount (anything up its stack of vehicles), something riding the caster, or
+     * a fellow rider on the same mount: never caught in the caster's own powers, as vanilla arrows spare them too.
+     * Not a captor: a hostile creature holding the caster (an Engulfer's or a Leviathan's swallow) stays fair game,
+     * unless the caster steers it (their Behemoth, a possessed body). A hostile creature riding along is fair game too.
+     */
+    public static boolean mount(LivingEntity caster, net.minecraft.world.entity.Entity other) {
+        if (other == caster || caster.getRootVehicle() != other.getRootVehicle()) return false;
+        if (!(other instanceof net.minecraft.world.entity.monster.Enemy)) return true;
+        return other.hasIndirectPassenger(caster) && steers(caster, other);
+    }
+
+    private static boolean steers(LivingEntity caster, net.minecraft.world.entity.Entity mount) {
+        if (mount instanceof com.jams.relicforge.entity.MutantFacsimile beast && beast.isMount())
+            return caster.getUUID().equals(beast.mountOf());
+        return caster instanceof net.minecraft.server.level.ServerPlayer p && com.jams.relicforge.rank.Possession.possessing(p);
     }
 
     /**

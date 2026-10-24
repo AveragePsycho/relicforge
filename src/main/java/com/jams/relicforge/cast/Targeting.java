@@ -534,13 +534,15 @@ public final class Targeting {
     }
 
     /**
-     * Never the caster or its thralls, nor anyone a mob caster spares (see {@link Casters#spares}). With the enemies_only modifier, also never allies or the caster's pets;
+     * Never the caster, its mount or its thralls, nor anyone a mob caster spares (see {@link Casters#spares}). With the enemies_only modifier, also never allies or the caster's pets;
      * without it, area effects are indiscriminate, as the book's are.
      */
     public static boolean isValidTarget(CastContext ctx, LivingEntity e) {
         LivingEntity caster = ctx.caster();
         if (e == caster || !e.isAlive() || e.isSpectator()) return false;
         if (Casters.spares(caster, e)) return false;
+        // Nor the horse (or Behemoth, boat-mate, possessed body) under it: see Allies.mount.
+        if (com.jams.relicforge.support.Allies.mount(caster, e)) return false;
         // Crews (G4A): a Crew-mate, or anything a Crew-mate owns, is never caught in your powers.
         if (com.jams.relicforge.party.Crews.same(caster, e)) return false;
         // Your own thralls (rf58) are never in the way of your own powers.
