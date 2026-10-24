@@ -1,5 +1,5 @@
 {
-  "order": 542,
+  "order": 563,
   "weight": 4,
   "requires_any": ["terrain"]
 }

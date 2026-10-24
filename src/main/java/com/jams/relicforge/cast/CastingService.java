@@ -77,6 +77,13 @@ public final class CastingService {
             refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
+        // Transcendent (10A): a Transcendent relic answers only to the bearer it was raised for; anyone else gets the thunk.
+        var bound = core.seatStack(slot).getTag();
+        if (bound != null && bound.hasUUID(com.jams.relicforge.core.rank.Transcendence.BOUND_TAG)
+                && !bound.getUUID(com.jams.relicforge.core.rank.Transcendence.BOUND_TAG).equals(player.getUUID())) {
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
+            return;
+        }
         if (player.hasEffect(com.jams.relicforge.registry.ModEffects.STUNNED.get())) {
             actionBar(player, Component.translatable("message.relicforge.stunned").withStyle(ChatFormatting.GRAY));
             refuse(player, slot, JuiceRules.Refusal.OTHER);
@@ -622,7 +629,8 @@ public final class CastingService {
             // A relic whose rite is a cornerstone seated in the core.
             java.util.Set<String> cornerstones = java.util.Set.of("necromancy", "pocket_realm", "mimicry", "puppetry", "nullspace", "manifest",
                     "covenant", "patron", "exosuit", "grove", "contagion", "umbral", "fortune", "hemomancy", "release", "arcana", "swarm",
-                    "looking_glass", "transmutation", "sonance");
+                    "looking_glass", "transmutation", "sonance",
+                    "atlas", "dreamwalker", "seals", "magnetism", "prism", "bound_beast", "flash_marks");
             for (int i = 0; i < SpatialCore.SEATS; i++) {
                 var g = core.genome(i);
                 if (g != null && cornerstones.contains(g.signature().rite().kind())) {

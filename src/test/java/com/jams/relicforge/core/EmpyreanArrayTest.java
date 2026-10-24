@@ -98,4 +98,28 @@ class EmpyreanArrayTest {
         assertEquals(16, EmpyreanArray.course(0, 0, 2).size());
         assertEquals(48, EmpyreanArray.course(0, 0, 6).size());
     }
+
+    @Test
+    void theRiftTearsOpenAndShowsItsVoid() {
+        long seed = 12345;
+        double last = 0;
+        for (int age = 1; age <= 80; age++) {
+            double o = com.jams.relicforge.core.visual.RiftShape.opening(age);
+            assertTrue(o >= last && o <= 1, "opens steadily");
+            last = o;
+        }
+        assertEquals(1, last, 1e-9);
+        assertTrue(com.jams.relicforge.core.visual.RiftShape.inside(com.jams.relicforge.core.visual.RiftShape.spine(0, seed), 0, 1, seed));
+        assertFalse(com.jams.relicforge.core.visual.RiftShape.inside(5, 0, 1, seed));
+        assertFalse(com.jams.relicforge.core.visual.RiftShape.inside(0, 5, 1, seed), "nothing past its ends");
+        // Narrower as a slit than torn open, and both edges ragged differently.
+        assertTrue(com.jams.relicforge.core.visual.RiftShape.edge(0.2, 1, 0.1, seed) < com.jams.relicforge.core.visual.RiftShape.edge(0.2, 1, 1, seed));
+        assertNotEquals(com.jams.relicforge.core.visual.RiftShape.edge(0.3, 1, 1, seed), com.jams.relicforge.core.visual.RiftShape.edge(0.3, -1, 1, seed), 1e-6);
+        // Flaps peel out past the edge and off the plane.
+        for (int i = 0; i < com.jams.relicforge.core.visual.RiftShape.FLAPS; i++) {
+            double[] f = com.jams.relicforge.core.visual.RiftShape.flap(i, 1, 1, seed);
+            assertTrue(f[6] > 0.3, "flap " + i + " stands out on its own side");
+            assertTrue(f[8] > 0, "flap " + i + " curls off the plane");
+        }
+    }
 }

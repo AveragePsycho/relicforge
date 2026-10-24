@@ -1,5 +1,5 @@
 {
-  "order": 378,
+  "order": 392,
   "weight": 6,
   "requires_any": ["channel", "projectile"],
   "words": ["of Forking", "of Division"]

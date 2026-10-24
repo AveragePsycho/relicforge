@@ -68,6 +68,16 @@ final class Witnesses {
             c.level.sendParticles(ParticleTypes.SOUL, n.pos.getX() + 0.5, n.pos.getY() + 1, n.pos.getZ() + 0.5, 20, 0.6, 0.6, 0.6, 0.02);
         }
 
+        // Too near an Engine, it never wakes: its crown hums low and leans the way it wants to be moved (lore, not text).
+        BlockPos engine = nearestEngine(c, n);
+        if (engine != null && Math.hypot(engine.getX() - n.pos.getX(), engine.getZ() - n.pos.getZ()) < Transcendence.SPIRE_DISTANCE) {
+            data.setDirty();
+            mirror(c, n, s);
+            m.status = "works.relicforge.status.witness_close";
+            lean(c, n, engine);
+            return;
+        }
+
         double room = Transcendence.SPIRE_MANA - s.banked;
         if (room > 1e-6) {
             double take = Math.min(room, Math.min(n.ins.charge, EmpyreanArray.BANK_RATE * WorksRules.CYCLE_TICKS / 20.0));
@@ -106,6 +116,52 @@ final class Witnesses {
 
     static void idle(WorksRuntime.Cycle c, WorksRuntime.Node n) {
         // A broken or unpowered Spire keeps its bank: it's only forgotten when its keystone is gone (forgotten()).
+    }
+
+    /** Works setting: the nearest Apotheosis Engine's keystone (a packed position, or "" for none), and when last looked. */
+    static final String ENGINE = "wit_engine", ENGINE_AT = "wit_engine_at";
+
+    /** The nearest Apotheosis Engine keystone in its dimension within an Array's reach, looked for every 30 cycles. */
+    private static BlockPos nearestEngine(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        long at = (long) com.jams.relicforge.core.rune.works.WorksPanel.number(n.ins.settings.get(ENGINE_AT), -1);
+        long cycle = n.ins.module.cycle;
+        if (at < 0 || cycle < at || cycle - at >= 30) {
+            BlockPos best = null;
+            double bd = EmpyreanArray.SPIRE_REACH;
+            for (InscriptionData.Face f : c.data.all()) {
+                Inscription o = f.inscription();
+                if (o == null || o.worksRole() != Works.Role.MODULE || Works.module(o.compiled().program()) != ModuleKind.APOTHEOSIS) continue;
+                double d = Math.hypot(f.pos().getX() - n.pos.getX(), f.pos().getZ() - n.pos.getZ());
+                if (d < bd) {
+                    bd = d;
+                    best = f.pos();
+                }
+            }
+            n.ins.settings.put(ENGINE, best == null ? "" : Long.toString(best.asLong()));
+            n.ins.settings.put(ENGINE_AT, Long.toString(cycle));
+            c.data.setDirty();
+        }
+        String e = n.ins.settings.getOrDefault(ENGINE, "");
+        try {
+            return e.isEmpty() ? null : BlockPos.of(Long.parseLong(e));
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    /** A too-near Witness's crown: a low hum, and its light drifting out the way it should be moved, brighter the nearer right. */
+    private static void lean(WorksRuntime.Cycle c, WorksRuntime.Node n, BlockPos engine) {
+        BlockPos mid = n.pos.relative(n.dir.getOpposite());
+        double dx = mid.getX() - engine.getX(), dz = mid.getZ() - engine.getZ(), d = Math.max(1, Math.hypot(dx, dz));
+        double near = d / Transcendence.SPIRE_DISTANCE;
+        int top = n.pos.getY() + n.ins.module.shape.size();
+        int count = 1 + (int) (near * 5);
+        for (int i = 0; i < count; i++) {
+            double k = 0.5 + i * 0.6;
+            c.level.sendParticles(ParticleTypes.END_ROD, mid.getX() + 0.5 + dx / d * k, top + 0.5 + i * 0.25, mid.getZ() + 0.5 + dz / d * k,
+                    1, 0.05, 0.05, 0.05, 0.0);
+        }
+        if (n.ins.module.cycle % 5 == 0) c.level.playSound(null, n.pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 1.5f, 0.5f);
     }
 
     /** The house a trophy framed on the keystone stands for, or null. */

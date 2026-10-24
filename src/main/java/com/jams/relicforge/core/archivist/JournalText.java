@@ -19,6 +19,7 @@ public final class JournalText {
 
     /** The share of words eaten in entry {@code n}: none to entry 3, then 3% more each entry. */
     public static double eaten(int n) {
+        if (n > Journal.ENTRIES) return 0; // the cured voice's memories of the Climb (Transcendent) read clear
         return Math.max(0, n - 3) * 0.03;
     }
 

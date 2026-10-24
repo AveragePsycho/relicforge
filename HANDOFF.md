@@ -9733,6 +9733,80 @@ step. Build order in the doc: 1 rank layer, 2 Witness Spires + Tithes + Throne S
   Mana that far out. Tithe freshness (4A) is checked at Kindling against the bearer's and Crew's `Deeds` (step 4).
 - Tests: `EmpyreanArrayTest`. Not playtested.
 
+## rf522: the Transcendence rite and its Trial (Transcendent steps 3 to 5 of 6)
+
+- `rune/Transcendences`: the Apotheosis Engine's third mode, taken whenever a plain Mythic relic is framed above the
+  keystone or a rite is under way (`Apotheoses.run` hands over after rendering Essence; the crucible then holds up to
+  3,600). Gates, each a works status: Archivist CURED (`trans_lid`), the largest crucible 13x13x40 inside
+  (`trans_small`), the Halo, 3,600 Essence, the Ladder, four standing Witnesses full and tithed.
+- The Ladder: a square ring of frame blocks, half-width 2 to 6, round the crucible's middle on every course from just
+  over its mouth to build limit - 9 (`Transcendences.ladderTop`); checked every 30 cycles (10 during the Climb), kept in
+  `tr_ladder`. No Ladder rune: deviation from the design (frame only).
+- Kindle: a Works page button (`WorksPanel.TRANSCEND_KINDLE`, shown when `tr_ready`), allowed for the carver and allies
+  (`InscriptionService.works` lets it past the owner-only check). Refused with a thunk unless: they bear fewer than
+  `transcendentPerPlayer` (config, 1) Transcendent relics on record, and for each Witness's house they or a Crew-mate
+  present has a fresh `Deeds` entry. Commits the Essence, records the four Spires in `tr_witnesses`.
+- The Climb: draws `climbRate` Mana a second from the keystone; progress `EmpyreanArray.climbed(paid, secs)`; pauses
+  (no seconds counted) while a pylon or Witness is dark, a Witness is gone, the Ladder is broken or Mana is short. Every
+  Witness and the Ladder throw dimension-wide beams (`ApotheosisBeamPacket`); hostiles are drawn to the loaded Witnesses
+  and the Engine's foot (`Apotheoses.draw/steer`), pace config `transcendAssaultPace`.
+- The Trial (`rune/Reflections`): platform of calcite/quartz bricks (radius 7) laid in air at the Ladder's top, a rift
+  (`RiftPacket`, client `client/rune/TranscendRifts`, shape `core/visual/RiftShape`, offline preview
+  `tools/rift_preview.py` -> `tools/rift_preview/`) tears open over 3.5 s and the Reflection steps out: a foe
+  `Doppelganger` spirit of the bearer in white gold, their armour and main hand copied, the seed relic lent to its
+  `RelicBearer`; health 12x the bearer's (+50% per extra fighter on the platform), blinks behind its target with a
+  shimmer tell. `BossFights.REFLECTION` profile (build-aware difficulty). Lost if the bearer is off the platform 30 s,
+  off the server 60 s, or 12 minutes pass; a restart mid-Trial loses it kindly.
+- Endings come back through `Transcendences.ended` (`tr_state` won/lost) and pay out on the next cycle. Won:
+  `Transcendence.ascend`, item tag `RelicforgeBoundTo` (bearer; `CastingService.press` thunks anyone else), Spires
+  emptied and untithed, the bearer's and present Crew's deeds spent, a `TranscendenceData.Transcended` record (chorus =
+  players near). Lost: each Spire keeps 75% of its bank, Essence back, Tithes kept.
+- Not playtested.
+
+## rf523: Transcendent's payoff and lore (step 6 of 6)
+
+- Reflection call (8A): sneak + Unleash on a Transcendent relic (`transcend/ReflectionCall`, hooked first in
+  `UnleashPacket.handle`) calls an ally `Doppelganger` spirit of the bearer in white gold for 45 s, lent the relic (its
+  bound tag stripped), 2.5x the bearer's health, through a brief rift; 20-minute rest per relic in the player's
+  persisted data (`relicforge_reflection_rest`). Deviation: sneak + Unleash, not a held Unleash, so the calamity's tap
+  keeps firing on press.
+- Ledger: a TRANSCENDED tab (`LedgerView.Tab.TRANSCENDED`, `LedgerView.Transcended`, synced in `LedgerData`, filled by
+  `TranscendenceData.ledgerRows`), shown only once a relic has transcended: relic, bearer, day, everyone there.
+- Sky: one fixed white-gold star per Transcendent relic in the overworld's night sky (`TranscendStarsPacket`,
+  `transcend/TranscendSky` on login and on each new one, client `client/rune/TranscendStars`, AFTER_SKY, SKY_WASH).
+- Lore: Archivist journal entries 13-17 (`Journal.CLIMB_FIRST..LAST`, lang `archivist.relicforge.journal.13..17`), the
+  cured voice remembering the one that climbed, each hiding a rule; they read clear (`JournalText.eaten` 0), are
+  keepsake pages only (`markRead` refuses them), found in Fallen Ladder chests.
+- Fallen Ladders (`core/rank/FallenLadders` layout on a 4096 grid from the world seed, 35% of cells, inside the dome;
+  `transcend/FallenLadderFeature` per chunk via biome modifier `fallen_ladder`, registered on `DomeWallFeature.FEATURES`):
+  a burnt-out crucible, a gapped Ladder stump 18-31 tall with two calcite figures locked together on top, a chest of
+  Climb pages; and four old Witness stumps, one per quarter 788-988 out, each with a 3x3 block mural of its house's trophy.
+  No runes carved on them (deviation). Test: `FallenLaddersTest`.
+- Witnesses within 768 of an Apotheosis Engine never wake (`witness_close`): no banking, a low hum, and crown light
+  drifting the way it should move (`Witnesses.nearestEngine/lean`, looked up every 30 cycles).
+- Guide: the Engine page's margin note ("it stopped at the lid. we did not."); the Witness page is the Array's guide page.
+- Not playtested. Not built from the design: the Engine page's greyed fifth-rank silhouette (a note line only), the awl's
+  ghost lines towards each quarter, keystone trophy-shaped inlays, stale-Tithe ash at the Spire (ash shows at the Engine
+  on a refused Kindle instead).
+
+## rf524: cornerstones 24 to 30 (Atlas, Dreamwalker, Seals, Magnetism, Prism, Bound Beast, Flash Marks)
+
+Jams (2026-10-24) approved 24-30 from `relic-powers/cornerstone-rites-ideas-3.md` (not 21-23). DESIGN "The third
+cornerstones, 24 to 30" has the rules and numbers. Each is wired the usual way: `Rites` + `RiteRuntime` (PLAYER_ONLY),
+entries after `AtlasEntries` in `DefaultAxisPool`, effects in `Primitives`/`EffectPrimitives`/`PowerExplainer`, demos,
+`CastingService` rite ids, `RelicItem` deliveries, a test each plus `CornerstoneBindingsTest`; advancements
+`cornerstones/<id>` and `<id>_mythic` (tools/gen_advancements.py).
+- New shared helpers: `Props` (block/item/text display props, `turn`, `pose`, dropped when loaded back from disk) and
+  `TestLang`-checked panel texts (`PanelTexts.walk` in tests).
+- Pocket arenas: Dreamwalker dreams at X 8192+96n, Z -24576; Bound Beast dens at X 8192+64n, Z -26624. Both release
+  their forced chunks on server start.
+- New item: `seal_talisman` (a sealed thing as an item).
+- Things worth a look in play: tails riding the player (display entities as passengers, re-posed every other tick),
+  Flash Marks blades riding marked creatures, a rampage steering the player by velocity, Prism props on shoulders.
+- Motif `afterimage` already existed, so Flash Marks' motif is `flash_image`.
+- Fix found on the way (new entries moved a roll): `Ascension.rise` let a new payload provide a tag an existing motif
+  or modifier excludes (seed 397: `secondary_activation` shut out by `sneak_move`); their excludes are shut out now.
+- Not playtested.
 ## rf525: cornerstones 32, 33, 34, 36, 37, 38, 40 (Ritualist, Warband, Ravenous Edge, Phoenix, Starchart, Mindlink, Barrier Arts)
 
 Seven more cornerstone rites from `relic-powers/cornerstone-rites-ideas-4.md` (31, 35 and 39 not built). Each has a rite

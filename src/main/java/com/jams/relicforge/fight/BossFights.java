@@ -60,6 +60,8 @@ public final class BossFights {
     static final Profile GUARDIAN = new Profile("archivist guardian", 120, true, BossFight.ALL, 40);
     /** The Heart's forms are its stages, and its chamber is a set piece: it only sweeps summons. */
     static final Profile HEART = new Profile("the heart", 180, false, EnumSet.of(FightRead.Tactic.SUMMONS), 64);
+    /** The Transcendence Trial's Reflection (rune.Reflections): a double on a small platform at the top of the world. */
+    static final Profile REFLECTION = new Profile("reflection", 180, false, BossFight.ALL, 24);
     /** The Archivist's near parts (seams, wrists, eyes) live inside set pieces of their own: plating and hardening only. */
     static final Profile PART = new Profile("archivist part", 45, false, NONE, 64);
 
@@ -76,6 +78,7 @@ public final class BossFights {
         if (e instanceof com.jams.relicforge.archivist.inside.heart.TheHeart) return HEART;
         if (e instanceof com.jams.relicforge.archivist.setpieces.ArchivistPart) return PART;
         if (com.jams.relicforge.blight.BlightForms.lord(e)) return HIVE_LORD;
+        if (e instanceof com.jams.relicforge.entity.Doppelganger d && d.foe() && com.jams.relicforge.rune.Reflections.known(d.getUUID())) return REFLECTION;
         return null;
     }
 

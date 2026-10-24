@@ -33,7 +33,10 @@ public final class LedgerView {
             LIST_W = 164, SIDE_X = 186, SIDE_W = 244, BUTTON_Y = H - 26;
 
     /** rf418: JOURNAL (the Archivist's journal, as scraps) shows only once a player has had an entry. */
-    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX, RESEARCH, TITLES, JOURNAL }
+    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX, RESEARCH, TITLES, JOURNAL, TRANSCENDED }
+
+    /** Transcendent: a relic raised past Mythic, its bearer, everyone there, and the day (shows only once there is one). */
+    public record Transcended(String relic, String bearer, List<String> chorus, long day) {}
 
     /** rf398: the Titles page shows the reader's own titles, or the server's Firsts. */
     public enum TitleFilter { MINE, FIRSTS }
@@ -67,10 +70,17 @@ public final class LedgerView {
      */
     public record Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
                        List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
-                       List<Badge> badges, ResearchPage research, JournalPage journal) {
+                       List<Badge> badges, ResearchPage research, JournalPage journal, List<Transcended> transcended) {
         public Data {
             if (research == null) research = ResearchPage.EMPTY;
             if (journal == null) journal = JournalPage.EMPTY;
+            if (transcended == null) transcended = List.of();
+        }
+
+        public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
+                    List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
+                    List<Badge> badges, ResearchPage research, JournalPage journal) {
+            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, List.of());
         }
 
         public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
@@ -97,17 +107,22 @@ public final class LedgerView {
 
         /** The same book with the row of name badges (rf292). */
         public Data withBadges(List<Badge> badges) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges), research, journal);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges), research, journal, transcended);
         }
 
         /** The same book with the reader's research and titles (rf398). */
         public Data withResearch(ResearchPage r) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, r, journal);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, r, journal, transcended);
         }
 
         /** The same book with the Archivist's journal and the Kernel it wants (rf418). */
         public Data withJournal(JournalPage j) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, j);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, j, transcended);
+        }
+
+        /** The same book with the Transcended (Transcendent). */
+        public Data withTranscended(List<Transcended> t) {
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, List.copyOf(t));
         }
     }
 
@@ -217,6 +232,7 @@ public final class LedgerView {
             case RESEARCH -> data.research().findings().size();
             case TITLES -> titleFilter == TitleFilter.MINE ? data.research().titles().size() : data.research().firsts().size();
             case JOURNAL -> data.journal().scraps().size();
+            case TRANSCENDED -> data.transcended().size();
         };
     }
 
@@ -358,6 +374,7 @@ public final class LedgerView {
             case RESEARCH -> drawResearch(c, ox, oy, mx, my);
             case TITLES -> drawTitles(c, ox, oy, mx, my);
             case JOURNAL -> drawJournal(c, ox, oy, mx, my);
+            case TRANSCENDED -> drawTranscended(c, ox, oy, mx, my);
         }
     }
 
@@ -1053,6 +1070,7 @@ public final class LedgerView {
     public List<Tab> tabs() {
         List<Tab> l = new ArrayList<>(List.of(Tab.values()));
         if (!data.journal().any()) l.remove(Tab.JOURNAL);
+        if (data.transcended().isEmpty()) l.remove(Tab.TRANSCENDED);
         return l;
     }
 
@@ -1066,6 +1084,7 @@ public final class LedgerView {
         return t == Tab.CONTRACTS ? data.contracts().size() + "/" + Renown.slots(rank) : t == Tab.BOARD ? data.offers().size()
                 : t == Tab.UNMADE ? data.unmade().size() : t == Tab.RESEARCH ? data.research().findings().size()
                 : t == Tab.TITLES ? data.research().titles().size() : t == Tab.JOURNAL ? data.journal().scraps().size()
+                : t == Tab.TRANSCENDED ? data.transcended().size()
                 : legend() ? data.annex().size() : "-";
     }
 
@@ -1260,6 +1279,35 @@ public final class LedgerView {
         if (last > 1)
             c.paragraph("=" + JournalText.line(c.words("archivist.relicforge.journal." + e + ".line." + last), e, last), sx + 2, yy, sw - 4, INK_DARK, 0.75f);
         c.paragraph("archivist.relicforge.journal.intro", sx, bottom + 8, sw, MUTED);
+    }
+
+    // --- Transcendent: the Transcended ---------------------------------------------------------------------------------
+
+    /** White gold, as the rank shows. */
+    private static final int WHITE_GOLD = 0xFFFFF1C4, WHITE_GOLD_INK = 0xFF8A7440;
+
+    private void drawTranscended(Canvas c, int ox, int oy, int mx, int my) {
+        List<Transcended> all = data.transcended();
+        for (int i = scroll; i < Math.min(all.size(), scroll + visible()); i++) {
+            Transcended t = all.get(i);
+            drawRowFrame(c, ox, oy, i, mx, my);
+            int ry = oy + listY() + (i - scroll) * ROW;
+            c.fill(ox + LIST_X + 4, ry + 4, ox + LIST_X + 9, ry + 9, WHITE_GOLD);
+            fit(c, "=" + t.relic(), ox + LIST_X + 12, ry + 3, LIST_W - 16, INK);
+            fit(c, "=" + t.bearer(), ox + LIST_X + 12, ry + 10, LIST_W - 16, 0xFF5A4A36, 0.75f);
+        }
+        drawScroll(c, ox, oy);
+        Transcended t = all.get(Math.min(selected, all.size() - 1));
+        int sx = ox + SIDE_X + 2, sy = oy + LIST_Y, sw = SIDE_W - 4;
+        c.text("=" + t.relic(), sx + 2, sy + 2, WHITE_GOLD_INK);
+        int yy = sy + 14;
+        c.scaled("ledger.relicforge.transcended.bearer", sx + 2, yy, 0.75f, MUTED, t.bearer());
+        yy += 10;
+        c.scaled("ledger.relicforge.transcended.day", sx + 2, yy, 0.75f, MUTED, t.day());
+        yy += 14;
+        c.scaled("ledger.relicforge.transcended.chorus", sx + 2, yy, 0.75f, INK_DARK);
+        yy += 10;
+        c.paragraph("=" + String.join(", ", t.chorus()), sx + 2, yy, sw - 4, INK_DARK, 0.75f);
     }
 
     /** Where draw last put the first risk row (it follows the description, whose height the canvas measured). */

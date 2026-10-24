@@ -37,7 +37,7 @@ public class ArchivistPageItem extends Item {
 
     public static int entry(ItemStack st) {
         int n = st.hasTag() ? st.getTag().getInt("Entry") : 0;
-        return n >= 1 && n <= Journal.ENTRIES ? n : 1;
+        return n >= 1 && n <= Journal.LAST ? n : 1;
     }
 
     @Override

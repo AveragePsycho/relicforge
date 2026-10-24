@@ -1,5 +1,5 @@
 {
-  "order": 757,
+  "order": 785,
   "weight": 5,
   "provides": ["trigger:landing"],
   "words": ["Meteoric", "Falling", "Plummeting"]

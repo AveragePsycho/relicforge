@@ -95,10 +95,16 @@ public final class Apotheoses {
             m.status = "works.relicforge.status.apo_kilns";
             return;
         }
-        render(c, n, GrandRules.renders(kilns));
-        glow(c, n);
+        int cap = Transcendences.essenceCap(c, n);
+        render(c, n, GrandRules.renders(kilns), cap);
+        glow(c, n, cap);
 
         ItemFrame frame = seedFrame(c.level, n.pos, n.dir);
+        if (Transcendences.handles(n, frame)) {
+            // A plain Mythic framed, or a Transcendence under way: the Engine's third mode.
+            Transcendences.run(c, n, frame);
+            return;
+        }
         Seed seed = frame == null ? null : seed(frame.getItem());
         String run = n.ins.settings.getOrDefault(RUN, "");
         if (!run.isEmpty() && (seed == null || !seed.id.equals(run))) {
@@ -239,7 +245,7 @@ public final class Apotheoses {
     /** Taking the piece down mid-rising: the Essence it took goes back, the Mana paid in is gone. */
     private static void cancel(WorksRuntime.Cycle c, WorksRuntime.Node n) {
         int back = (int) WorksPanel.number(n.ins.settings.get(COMMITTED), 0);
-        put(c, n, ESSENCE, Integer.toString(Math.min(GrandRules.ESSENCE_CAP, essence(n.ins) + back)));
+        put(c, n, ESSENCE, Integer.toString(essence(n.ins) + back));
         for (String k : List.of(RUN, TO, PAID, COMMITTED, NEXT_FOE)) n.ins.settings.remove(k);
         c.level.playSound(null, n.pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.5f, 0.6f);
     }
@@ -247,7 +253,7 @@ public final class Apotheoses {
     // --- Essence -----------------------------------------------------------------------------------------
 
     /** Up to {@code most} relics out of its buffer and into Essence, remembering what they carried. */
-    private static void render(WorksRuntime.Cycle c, WorksRuntime.Node n, int most) {
+    private static void render(WorksRuntime.Cycle c, WorksRuntime.Node n, int most, int cap) {
         ModuleState m = n.ins.module;
         int essence = essence(n.ins), done = 0;
         Map<String, Integer> lean = null;
@@ -264,7 +270,7 @@ public final class Apotheoses {
                 continue;
             }
             int e = GrandRules.essence(g.rarity());
-            if (essence + e > GrandRules.ESSENCE_CAP) break;
+            if (essence + e > cap) break;
             if (lean == null) lean = GrandRules.readLean(n.ins.settings.get(LEAN));
             for (String k : Ascension.leanKeys(g, RelicContent.pool())) lean.merge(k, 1, Integer::sum);
             essence += e;
@@ -288,7 +294,7 @@ public final class Apotheoses {
         return WorksPanel.number(ins.settings.get(PAID), 0);
     }
 
-    private static void put(WorksRuntime.Cycle c, WorksRuntime.Node n, String key, String value) {
+    static void put(WorksRuntime.Cycle c, WorksRuntime.Node n, String key, String value) {
         n.ins.settings.put(key, value);
         c.data.setDirty();
     }
@@ -316,7 +322,7 @@ public final class Apotheoses {
     }
 
     /** The frame the piece to raise hangs in: on the wall block above the keystone, the same way out. */
-    private static ItemFrame seedFrame(ServerLevel level, BlockPos key, Direction face) {
+    static ItemFrame seedFrame(ServerLevel level, BlockPos key, Direction face) {
         return frameOn(level, key.above(), face);
     }
 
@@ -343,7 +349,7 @@ public final class Apotheoses {
      * {@link GrandRules#HALO_MAX_R} out: a frame block its conduit networks reach, with frame above or below it (three or
      * more tall). The top of each, or fewer than eight when an eighth has none.
      */
-    private static List<BlockPos> pylons(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+    static List<BlockPos> pylons(WorksRuntime.Cycle c, WorksRuntime.Node n) {
         BlockPos mid = middle(n.ins.module);
         BlockPos[] best = new BlockPos[GrandRules.HALO_PYLONS];
         for (Set<Cell.Face> net : c.nets.getOrDefault(n.ins, List.of())) {
@@ -368,30 +374,30 @@ public final class Apotheoses {
     }
 
     /** A pylon is dark while something hostile crowds its foot. */
-    private static boolean dark(ServerLevel level, BlockPos pylon) {
+    static boolean dark(ServerLevel level, BlockPos pylon) {
         AABB round = new AABB(pylon).inflate(GrandRules.DARK_ACROSS, GrandRules.DARK_UP, GrandRules.DARK_ACROSS);
         return !level.getEntitiesOfClass(Mob.class, round, e -> e instanceof Enemy && e.isAlive()).isEmpty();
     }
 
     /** The middle of its inside's floor. */
-    private static BlockPos middle(ModuleState m) {
+    static BlockPos middle(ModuleState m) {
         int[] b = box(m);
         return new BlockPos(Math.floorDiv(b[0] + b[1], 2), b[4], Math.floorDiv(b[2] + b[3], 2));
     }
 
     /** Its inside: x0, x1, z0, z1, floor y, top y. */
-    private static int[] box(ModuleState m) {
+    static int[] box(ModuleState m) {
         return Shapes.crucibleBox(m.shape);
     }
 
     // --- how it looks and sounds -------------------------------------------------------------------------
 
     /** Essence glowing at the bottom of the crucible, brighter the fuller it is. */
-    private static void glow(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+    private static void glow(WorksRuntime.Cycle c, WorksRuntime.Node n, int cap) {
         int e = essence(n.ins);
         if (e <= 0 || n.ins.module.cycle % 2 != 0) return;
         BlockPos mid = middle(n.ins.module);
-        int count = 2 + (int) (10.0 * e / GrandRules.ESSENCE_CAP);
+        int count = 2 + (int) (10.0 * Math.min(e, cap) / cap);
         c.level.sendParticles(ParticleTypes.ENCHANT, mid.getX() + 0.5, mid.getY() + 0.4, mid.getZ() + 0.5, count * 4, 2, 0.1, 2, 0.4);
         c.level.sendParticles(ParticleTypes.GLOW, mid.getX() + 0.5, mid.getY() + 0.2, mid.getZ() + 0.5, count, 2, 0.05, 2, 0.01);
     }
@@ -408,7 +414,7 @@ public final class Apotheoses {
     }
 
     /** Each pylon's crown: lit, or guttering while something crowds it. */
-    private static void halo(ServerLevel level, List<BlockPos> pylons, boolean lit) {
+    static void halo(ServerLevel level, List<BlockPos> pylons, boolean lit) {
         for (BlockPos p : pylons) {
             if (lit) level.sendParticles(ParticleTypes.END_ROD, p.getX() + 0.5, p.getY() + 1.2, p.getZ() + 0.5, 2, 0.15, 0.2, 0.15, 0.01);
             else if (dark(level, p)) level.sendParticles(ParticleTypes.SMOKE, p.getX() + 0.5, p.getY() + 1.2, p.getZ() + 0.5, 4, 0.2, 0.2, 0.2, 0.01);
@@ -435,7 +441,7 @@ public final class Apotheoses {
     }
 
     /** One to three hostiles come up near a pylon, blighted, while someone's near enough to stand guard. */
-    private static void draw(ServerLevel level, long id, BlockPos mid, List<BlockPos> pylons) {
+    static void draw(ServerLevel level, long id, BlockPos mid, List<BlockPos> pylons) {
         if (level.getDifficulty() == Difficulty.PEACEFUL) return;
         if (level.getNearestPlayer(mid.getX() + 0.5, mid.getY(), mid.getZ() + 0.5, GrandRules.BEACON_PLAYER, false) == null) return;
         List<Mob> loose = foes(level, id, mid);
@@ -469,7 +475,7 @@ public final class Apotheoses {
     }
 
     /** Foes the beam drew that have nobody to fight near them go for the nearest pylon. */
-    private static void steer(ServerLevel level, long id, BlockPos mid, List<BlockPos> pylons) {
+    static void steer(ServerLevel level, long id, BlockPos mid, List<BlockPos> pylons) {
         for (Mob mob : foes(level, id, mid)) {
             if (mob.getTarget() != null && mob.getTarget().isAlive() && mob.distanceToSqr(mob.getTarget()) < 10 * 10) continue;
             BlockPos near = null;
@@ -485,7 +491,7 @@ public final class Apotheoses {
         }
     }
 
-    private static List<Mob> foes(ServerLevel level, long id, BlockPos mid) {
+    static List<Mob> foes(ServerLevel level, long id, BlockPos mid) {
         return level.getEntitiesOfClass(Mob.class, new AABB(mid).inflate(FOE_REACH),
                 e -> e.isAlive() && e.getPersistentData().contains(FOE) && e.getPersistentData().getLong(FOE) == id);
     }
@@ -547,8 +553,12 @@ public final class Apotheoses {
         notes.add(Txt.of("works.relicforge.note.apo_core"));
         int[] size = Shapes.crucibleSize(m.shape);
         notes.add(Txt.of("works.relicforge.note.apo_size", (double) size[0], (double) size[1], GrandRules.crucibleSpeed(m.shape.size())));
-        notes.add(Txt.of("works.relicforge.note.apo_essence", (double) essence(ins), (double) GrandRules.ESSENCE_CAP));
         ItemFrame frame = seedFrame(level, pos, face);
+        if (frame != null && (Transcendences.seed(frame) != null || !ins.settings.getOrDefault(Transcendences.STATE, "").isEmpty())) {
+            Transcendences.notes(level, pos, ins, m, notes);
+            return;
+        }
+        notes.add(Txt.of("works.relicforge.note.apo_essence", (double) essence(ins), (double) GrandRules.ESSENCE_CAP));
         Seed seed = frame == null ? null : seed(frame.getItem());
         if (seed == null) return;
         Rarity to = seed.to;

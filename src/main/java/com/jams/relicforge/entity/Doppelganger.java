@@ -206,8 +206,10 @@ public class Doppelganger extends PathfinderMob {
         super.tick();
         if (level().isClientSide()) return;
         if (foe) {
-            // A duelling spirit answers only to its trial: once that's over (or lost to a restart) it goes back in.
-            if (--left <= 0 || !com.jams.relicforge.release.SpiritTrials.known(getUUID())) com.jams.relicforge.rank.Doppelgangers.fade(this);
+            // A duelling spirit (or a Transcendence Trial's Reflection) answers only to its trial: once that's over (or lost to a restart) it goes back in.
+            if (--left <= 0 || !com.jams.relicforge.release.SpiritTrials.known(getUUID()) && !com.jams.relicforge.rune.Reflections.known(getUUID())) {
+                com.jams.relicforge.rank.Doppelgangers.fade(this);
+            }
             return;
         }
         LivingEntity o = owner();

@@ -247,6 +247,23 @@ public final class Primitives {
             "deconstruct",
             // the damage payloads (2026-10-23): wounds
             "rupture", "impact", "barbs", "lacerate", "shrapnel", "spillover", "breach", "grievous", "aftershock", "consume_status",
+            // cornerstone 24, the Atlas: chart [seconds] puts what it hits on the caster's map; chart_echo [power] lands the
+            // cast on the Atlas's chosen mark too
+            "chart", "chart_echo",
+            // cornerstone 25, the Dreamwalker: drowse [seconds] makes what it hits drowsy (asleep if badly hurt); nightmare
+            // [power] hurts sleepers near through their dreams
+            "drowse", "nightmare",
+            // cornerstone 26, Seals: seal_mark [seconds] marks what it hits for the caster's seals; trap_seal [power] lays a
+            // talisman that springs on what comes near
+            "seal_mark", "trap_seal",
+            // cornerstone 27, Magnetism: polarize [seconds] charges what it hits; attraction [seconds] yanks it to the caster
+            "polarize", "attraction",
+            // cornerstone 28, Prism: glare [seconds] dazzles what it hits; prismatic [power] splits a ray of light off the cast
+            "glare", "prismatic",
+            // cornerstone 29, Bound Beast: beast_claw [power] rakes what it hits and tears its armour; rampage [seconds] answers a blow with strength, speed and a lunge
+            "beast_claw", "rampage",
+            // cornerstone 30, Flash Marks: flash_mark [every] flashes the caster behind what it hits; flash_image [power] strikes round where the caster stood a moment later
+            "flash_mark", "flash_image",
             // cornerstones 32-40 (ideas file 4): Phoenix's cinder, Barrier's encase, Mindlink's intrude, Warband's rally,
             // the Ravenous Edge's devour, the Ritualist's anoint, Starchart's starmark
             "cinder", "encase", "intrude", "call_to_arms", "devour", "anoint", "starmark");

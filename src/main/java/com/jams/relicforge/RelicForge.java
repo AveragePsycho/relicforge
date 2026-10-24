@@ -70,6 +70,7 @@ public class RelicForge {
         ModCreativeTabs.TABS.register(modBus);
         com.jams.relicforge.archivist.writing.WritingRegistry.register(modBus); // the Archivist finale's rewards: Ink, Vellum, trophies
         com.jams.relicforge.dimension.ModDimensions.CHUNK_GENERATORS.register(modBus);
+        java.util.Objects.requireNonNull(com.jams.relicforge.transcend.FallenLadderFeature.FALLEN_LADDER); // Transcendent's ruins, on the same register
         com.jams.relicforge.dome.DomeWallFeature.FEATURES.register(modBus); // rf333: the dome's wall
         ModNetwork.register();
         modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> com.jams.relicforge.compat.DistantHorizonsCompat.init()); // rf341

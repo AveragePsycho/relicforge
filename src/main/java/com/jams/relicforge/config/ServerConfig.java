@@ -274,6 +274,14 @@ public final class ServerConfig {
             .comment("Witness Spires: tall columns far out from an Apotheosis Engine that bank Mana and hold a great house's Tithe for the Transcendence rite.")
             .translation("relicforge.configgui.grandWorks.witnessSpires")
             .define("witnessSpires", true);
+    public static final ForgeConfigSpec.IntValue TRANSCENDENT_PER_PLAYER = BUILDER
+            .comment("Transcendent relics one player may be raised to bear (each is bound to its bearer).")
+            .translation("relicforge.configgui.grandWorks.transcendentPerPlayer")
+            .defineInRange("transcendentPerPlayer", 1, 0, 64);
+    public static final ForgeConfigSpec.DoubleValue TRANSCEND_ASSAULT_PACE = BUILDER
+            .comment("How fast hostiles come for the Witness Spires and the Ladder during a Transcendence Climb (1 normal; lower for small servers).")
+            .translation("relicforge.configgui.grandWorks.transcendAssaultPace")
+            .defineInRange("transcendAssaultPace", 1.0, 0.1, 4.0);
 
     static { BUILDER.pop(); }
 
@@ -375,6 +383,8 @@ public final class ServerConfig {
     public static boolean breachEngines() { return get(BREACH_ENGINES, true); }
     public static boolean apotheosisEngines() { return get(APOTHEOSIS_ENGINES, true); }
     public static boolean witnessSpires() { return get(WITNESS_SPIRES, true); }
+    public static int transcendentPerPlayer() { return get(TRANSCENDENT_PER_PLAYER, 1); }
+    public static double transcendAssaultPace() { return get(TRANSCEND_ASSAULT_PACE, 1.0); }
 
     public static boolean pvpBackrooms() { return get(PVP_BACKROOMS, true); }
     public static boolean pvpElsewhere() { return get(PVP_ELSEWHERE, false); }

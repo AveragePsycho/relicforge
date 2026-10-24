@@ -1,0 +1,10 @@
+{
+  "order": 387,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["damage"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "beast_claw", "power": 0.5}
+  ]
+}
