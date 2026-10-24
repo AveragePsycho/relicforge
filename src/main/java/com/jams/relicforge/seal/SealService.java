@@ -268,6 +268,7 @@ public final class SealService {
     /** A creature a seal may take: no player, no boss, nothing someone else keeps (a pet, a thrall, a summons). */
     static boolean sealable(ServerPlayer p, LivingEntity e) {
         if (e instanceof Player || EffectPrimitives.boss(e) || !e.isAlive()) return false;
+        if (e instanceof net.minecraft.world.entity.npc.AbstractVillager || e.hasCustomName()) return false; // someone's village, someone's named friend
         if (e instanceof TamableAnimal pet && pet.isTame() && !pet.isOwnedBy(p)) return false;
         return !com.jams.relicforge.effect.ItemWorks.bound(e);
     }
@@ -433,8 +434,9 @@ public final class SealService {
             case Sealed.FLUID -> {
                 ResourceLocation id = ResourceLocation.tryParse(s.what());
                 var fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(id);
-                if (fluid == Fluids.EMPTY || !level.getBlockState(place).canBeReplaced() || !level.mayInteract(p, place)) yield false;
-                yield level.setBlock(place, fluid.defaultFluidState().createLegacyBlock(), Block.UPDATE_ALL);
+                BlockState wet = fluid.defaultFluidState().createLegacyBlock();
+                if (fluid == Fluids.EMPTY || !level.getBlockState(place).canBeReplaced() || !Casters.mayEdit(level, p, place, wet)) yield false;
+                yield level.setBlock(place, wet, Block.UPDATE_ALL);
             }
             default -> {
                 BlockState state;
@@ -443,7 +445,7 @@ public final class SealService {
                 } catch (Exception e) {
                     yield false;
                 }
-                if (!level.getBlockState(place).canBeReplaced() || !level.mayInteract(p, place)
+                if (!level.getBlockState(place).canBeReplaced() || !Casters.mayEdit(level, p, place, state)
                         || !level.getEntitiesOfClass(LivingEntity.class, new AABB(place)).isEmpty()) yield false;
                 yield level.setBlock(place, state, Block.UPDATE_ALL);
             }

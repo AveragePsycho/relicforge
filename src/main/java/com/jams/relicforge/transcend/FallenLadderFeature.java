@@ -42,28 +42,17 @@ public class FallenLadderFeature extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel level = ctx.level();
         if (level.getLevel().dimension() != Level.OVERWORLD) return false;
-        int reach = reach();
-        if (reach < 0) return false;
+        if (!com.jams.relicforge.config.ServerConfig.witnessSpires()) return false;
         ChunkPos cp = new ChunkPos(ctx.origin());
+        int reach = Dome.wall() ? Dome.radius() - 160 : 30_000_000;
         FallenLadders.Piece p = FallenLadders.pieceIn(level.getSeed(), cp.x, cp.z, reach);
         if (p == null) return false;
+        RandomSource rng = RandomSource.create(level.getSeed() ^ cp.toLong() * 31L);
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, p.x(), p.z());
         if (y <= level.getMinBuildHeight() + 4) return false;
-        build(level, p, y);
-        return true;
-    }
-
-    /** Whether the Fallen Ladders may stand in this world (the config), and how far out (the dome's wall, if up). */
-    public static int reach() {
-        if (!com.jams.relicforge.config.ServerConfig.witnessSpires()) return -1;
-        return Dome.wall() ? Dome.radius() - 160 : 30_000_000;
-    }
-
-    /** Builds {@code p} with its floor at {@code y}; the same blocks whether worldgen or FallenLadderRetrofit builds it. */
-    public static void build(WorldGenLevel level, FallenLadders.Piece p, int y) {
-        RandomSource rng = RandomSource.create(level.getSeed() ^ ChunkPos.asLong(p.x() >> 4, p.z() >> 4) * 31L);
         if (p.kind() == FallenLadders.Kind.LADDER) ladder(level, new BlockPos(p.x(), y, p.z()), rng);
         else witness(level, new BlockPos(p.x(), y, p.z()), p.house(), p.quarter(), rng);
+        return true;
     }
 
     private static void set(WorldGenLevel level, BlockPos at, BlockState s) {

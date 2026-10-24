@@ -1,5 +1,5 @@
 {
-  "order": 623,
+  "order": 620,
   "weight": 5,
   "requires_any": ["element:shadow", "shadow"]
 }

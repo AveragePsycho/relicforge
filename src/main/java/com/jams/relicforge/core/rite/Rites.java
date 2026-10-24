@@ -84,7 +84,6 @@ public final class Rites {
         register(new com.jams.relicforge.core.rite.SealsRite());      // cornerstone 26: store anything, let it out later
         register(new com.jams.relicforge.core.rite.MagnetismRite());      // cornerstone 27: polarity
         register(new com.jams.relicforge.core.rite.PrismRite());      // cornerstone 28: prism
-        register(new com.jams.relicforge.core.rite.BoundBeastRite());      // cornerstone 29: bound beast
         register(new com.jams.relicforge.core.rite.FlashMarksRite());      // cornerstone 30: flash marks
         register(new PhoenixRite());     // cornerstone 36: rebirth, and the Ashen after it
         register(new BarrierRite());     // cornerstone 40: boxes of force

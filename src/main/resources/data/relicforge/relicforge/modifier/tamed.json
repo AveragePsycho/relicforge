@@ -1,6 +1,0 @@
-{
-  "order": 645,
-  "weight": 5,
-  "min_rarity": "rare",
-  "requires_any": ["bound_beast"]
-}

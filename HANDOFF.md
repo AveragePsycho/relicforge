@@ -9789,20 +9789,6 @@ step. Build order in the doc: 1 rank layer, 2 Witness Spires + Tithes + Throne S
   ghost lines towards each quarter, keystone trophy-shaped inlays, stale-Tithe ash at the Spire (ash shows at the Engine
   on a refused Kindle instead).
 
-## rf526: Fallen Ladders in worlds made before them
-
-Not playtested. Jams asked how Transcendent fits an existing world: the Array, Spires, Climb and Trial are player-built
-and work at once; the Fallen Ladder ruins are worldgen, so only new chunks had them (and journal pages 13 to 17 were
-only in their chests).
-- `transcend/FallenLadderRetrofit`: every 5 s, for each overworld player, the pieces within 256 blocks
-  (`FallenLadders.near`) whose chunk is loaded and whole are settled once (`TranscendenceData` "Ruins", chunk middles):
-  found standing (a Ladder's cap two in from its middle, a Witness's stone-brick column top), built with
-  `FallenLadderFeature.build` (same blocks and seed as worldgen, floor at MOTION_BLOCKING_NO_LEAVES), or left out when
-  anything made is in its 13 by 13 by 38 footprint (a block entity, a relicforge block, planks, glass, doors, stairs,
-  slabs, fences, wool, beds, rails, storage blocks...). A left-out piece is never tried again.
-- `Prelude.tornPage`: once CURED, an Under-Archivist let go drops a Climb page (13 to 17), so the lore never hangs on a ruin.
-- Previews: `tools/transcend_preview/render.sh <out dir>` (ruin, old Witnesses, a built Array, a site map).
-
 ## rf524: cornerstones 24 to 30 (Atlas, Dreamwalker, Seals, Magnetism, Prism, Bound Beast, Flash Marks)
 
 Jams (2026-10-24) approved 24-30 from `relic-powers/cornerstone-rites-ideas-3.md` (not 21-23). DESIGN "The third
@@ -9852,14 +9838,19 @@ Tests: `CornerstonesFourTest`. Not playtested.
 Also: `Ascension` no longer adds a payload or motif that a kept later entry excludes (a latent rank-up incoherence the
 new entries' RNG shift surfaced). Network protocol bumped.
 
-## rf527: live relic panels
+## rf526: cornerstones 24 to 30 polish, Bound Beast removed
 
-Jams asked for relic panels whose values change (fold cooldown, Prism charge, ...) to update while open.
-- `panel/Panels`: sessions know whether their panel is on screen (`watching`, set by `PanelWatchPacket` from
-  `PanelScreen.init`/`removed`) and the JSON last sent. A server tick every `LIVE_EVERY` (5) ticks rebuilds each watched
-  panel and sends it only if the JSON differs; panels over 32 KB at most every `BIG_EVERY` (20) ticks. A subject that
-  resolves to null (relic gone, walked off the face) stops being watched.
-- Generic: every `PageSource`/`RiteHandler.panel` page is live with no per-page code. Pages must stay cheap and free of
-  side effects when built, since they're now built a few times a second while open.
-- The client already swaps a refreshed panel in place (tab, scroll, typing, slider drag kept). Protocol bumped to 106.
+Jams asked for a quality pass over the rf524 cornerstones and for Bound Beast to go (its rampaging, trust-fed beast
+didn't fit the mod). Bound Beast is gone entirely: rite, `beast/` and `core/beast/`, its entries (`beast_claw`,
+`rampage`, `tamed`), advancements, lang and `Props.pose`. Shipped data re-exported (entry orders shift down by the
+removed entries). Relics that rolled it before simply lose the rite kind.
+
+Polish (see DESIGN "The third cornerstones" rf526 note):
+- `Allies.takesAlong(caster, e)`: crew, team-allied players, your tamed pets, your Dominion/summoned servants. Used by
+  Atlas folds, Flash Marks carry, shared dreams (and Prism shoulder prisms, Magnetism charges on players outside PvP),
+  so nobody gets moved by a stranger. Co-walkers in a won dream get XP too.
+- Seals: block/fluid release goes through `Casters.mayEdit` (claims, the dome wall); villagers and named creatures
+  can't be sealed.
+- Prism: `PrismOptics.trace(..., clear)` so a beam only reaches a prism with no wall between (PrismTest covers it).
+
 Not playtested.

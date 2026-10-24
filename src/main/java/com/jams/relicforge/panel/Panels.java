@@ -7,7 +7,6 @@ import com.jams.relicforge.core.ui.panel.PanelAction;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.PanelPacket;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -49,33 +48,7 @@ public final class Panels {
     /** Each player's action budget (rf389): a flood of actions is dropped rather than rebuilding the panel for each. */
     private static final Map<UUID, ActionBudget> BUDGETS = new ConcurrentHashMap<>();
 
-    /** Live panels: how often an on-screen panel is rebuilt to see if it changed, and how often a big one may be resent. */
-    static final int LIVE_EVERY = 5, BIG_EVERY = 20, BIG = 1 << 15;
-
-    /**
-     * What a player has open. {@code watching}: the client says it's on screen (PanelWatchPacket), so it's
-     * kept current; {@code last} is the panel as last sent, so only a change goes out.
-     */
-    private static final class Session {
-        final String subject;
-        final Map<Integer, Map<String, String>> views;
-        boolean watching;
-        String last;
-        int sentAt;
-
-        Session(String subject, Map<Integer, Map<String, String>> views) {
-            this.subject = subject;
-            this.views = views;
-        }
-
-        String subject() {
-            return subject;
-        }
-
-        Map<Integer, Map<String, String>> views() {
-            return views;
-        }
-    }
+    private record Session(String subject, Map<Integer, Map<String, String>> views) {}
 
     /** Subjects whose id starts {@code prefix} are resolved by {@code resolver} (null: gone). */
     public static void resolver(String prefix, BiFunction<ServerPlayer, String, Subject> resolver) {
@@ -98,7 +71,7 @@ public final class Panels {
         }
         Panel panel = subject.build(s.views()).panel();
         if (panel.pages().isEmpty()) return false;
-        send(player, s, panel, true);
+        send(player, panel, true);
         return true;
     }
 
@@ -118,7 +91,7 @@ public final class Panels {
         }
         // Always answer with the panel as it now stands, so a refused click snaps back too.
         Subject now = resolve(player, subjectId);
-        if (now != null) send(player, s, now.build(s.views()).panel(), false);
+        if (now != null) send(player, now.build(s.views()).panel(), false);
     }
 
     /** Sends the panel again to whoever has {@code subjectId} open (the world changed under it). */
@@ -127,41 +100,7 @@ public final class Panels {
             if (!e.getValue().subject().equals(subjectId)) continue;
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             Subject subject = p == null ? null : resolve(p, subjectId);
-            if (subject != null) send(p, e.getValue(), subject.build(e.getValue().views()).panel(), false);
-        }
-    }
-
-    /** The client opened or closed the panel about {@code subjectId} (only the panel it has a session for counts). */
-    public static void watch(ServerPlayer player, String subjectId, boolean open) {
-        Session s = SESSIONS.get(player.getUUID());
-        if (s != null && s.subject().equals(subjectId)) s.watching = open;
-    }
-
-    /**
-     * Live panels: every panel on screen is rebuilt a few times a second and sent again only when what it
-     * shows changed (a cooldown ticking down, a charge filling, a room filling up), so every page is live
-     * without any page doing anything. A panel whose subject is gone stops being watched.
-     */
-    @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || SESSIONS.isEmpty()) return;
-        net.minecraft.server.MinecraftServer server = event.getServer();
-        int now = server.getTickCount();
-        if (now % LIVE_EVERY != 0) return;
-        for (Map.Entry<UUID, Session> e : SESSIONS.entrySet()) {
-            Session s = e.getValue();
-            if (!s.watching) continue;
-            if (s.last != null && s.last.length() > BIG && now - s.sentAt < BIG_EVERY) continue;
-            ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
-            Subject subject = p == null ? null : resolve(p, s.subject());
-            if (subject == null) {
-                s.watching = false;
-                continue;
-            }
-            Panel panel = subject.build(s.views()).panel();
-            if (panel.pages().isEmpty()) continue;
-            String json = panel.toJson();
-            if (!json.equals(s.last)) send(p, s, json, false);
+            if (subject != null) send(p, subject.build(e.getValue().views()).panel(), false);
         }
     }
 
@@ -175,13 +114,7 @@ public final class Panels {
         forget(event.getEntity().getUUID());
     }
 
-    private static void send(ServerPlayer player, Session s, Panel panel, boolean open) {
-        send(player, s, panel.toJson(), open);
-    }
-
-    private static void send(ServerPlayer player, Session s, String json, boolean open) {
-        s.last = json;
-        s.sentAt = player.server.getTickCount();
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new PanelPacket(json, open));
+    private static void send(ServerPlayer player, Panel panel, boolean open) {
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new PanelPacket(panel.toJson(), open));
     }
 }

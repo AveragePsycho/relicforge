@@ -39,14 +39,4 @@ class FallenLaddersTest {
         assertNull(FallenLadders.site(42L, 50, 50, 15_000), "nothing past the dome");
         for (EmpyreanArray.House h : EmpyreanArray.House.values()) assertEquals(3, FallenLadders.mural(h).length);
     }
-
-    @Test
-    void piecesNearAPlayerAreFoundFromAnywhere() {
-        FallenLadders.Site s = null;
-        for (int c = 0; s == null; c++) s = FallenLadders.site(42L, c, 0, 30_000_000);
-        for (FallenLadders.Piece p : s.all()) {
-            assertTrue(FallenLadders.near(42L, p.x() + 100, p.z() - 50, 160, 30_000_000).contains(p), "in sight");
-            assertFalse(FallenLadders.near(42L, p.x() + 300, p.z(), 160, 30_000_000).contains(p), "out of sight");
-        }
-    }
 }

@@ -114,6 +114,7 @@ class PrismTest {
         var a = new PrismOptics.Prism(4, new PrismOptics.V(5, 0, 0), east, PrismOptics.BEND);
         var b = new PrismOptics.Prism(5, new PrismOptics.V(10, 0, 0), new PrismOptics.V(-1, 0, 0), PrismOptics.BEND);
         assertTrue(PrismOptics.trace(o, east, List.of(a, b), 32, 3).size() <= PrismSpec.HOPS + 1);
+        assertEquals(1, PrismOptics.trace(o, east, List.of(bend), 32, 3, (x, y) -> false).size(), "a wall between: the prism catches nothing");
         assertEquals(PrismOptics.SPLIT, PrismOptics.next(PrismOptics.BEND));
         assertEquals(PrismOptics.BEND, PrismOptics.next(PrismOptics.FOCUS));
     }

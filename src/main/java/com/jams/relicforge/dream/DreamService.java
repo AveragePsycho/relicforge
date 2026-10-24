@@ -528,7 +528,7 @@ public final class DreamService {
         if (spec.shared()) {
             for (ServerPlayer o : p.serverLevel().players()) {
                 if (walkers.size() >= DreamSpec.MAX_WALKERS) break;
-                if (o == p || o.isSpectator() || !o.isAlive() || o.distanceTo(p) > DreamSpec.PARTY_REACH || !Allies.of(p, o) || dreaming(o)
+                if (o == p || o.distanceTo(p) > DreamSpec.PARTY_REACH || !Allies.takesAlong(p, o) || dreaming(o)
                         || com.jams.relicforge.effect.DuelService.duelling(o)) continue;
                 walkers.add(o);
             }
@@ -786,6 +786,8 @@ public final class DreamService {
         }
         for (ServerPlayer w : walkers) sendHome(w, won);
         if (won && owner != null) reward(owner, d, sleeper instanceof LivingEntity s && s.isAlive() ? s : null);
+        // Those who walked in with the owner share the fight's experience (what was taken out is the owner's).
+        if (won) for (ServerPlayer w : walkers) if (!w.getUUID().equals(d.owner)) ExperienceOrb.award(w.serverLevel(), w.position(), d.boss ? 40 : 10);
         if (!won && why != null) for (ServerPlayer w : walkers) Juice.refused(w, Component.translatable("message.relicforge.dreamwalker." + why).withStyle(ChatFormatting.GRAY));
         if (sleeper instanceof LivingEntity s) rouse(s);
         if (home != null) home.getChunkSource().removeRegionTicket(SLEEPER_TICKET, d.held, 2, d.held);

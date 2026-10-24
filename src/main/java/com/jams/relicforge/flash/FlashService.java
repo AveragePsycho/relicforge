@@ -551,7 +551,7 @@ public final class FlashService {
         List<LivingEntity> carried = new ArrayList<>();
         if (spec.carry()) {
             for (LivingEntity e : from.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(FlashSpec.TOUCH),
-                    e -> e != p && e.isAlive() && !e.isSpectator() && Allies.of(p, e) && !(e instanceof Enemy) && !e.isPassenger()
+                    e -> Allies.takesAlong(p, e) && !(e instanceof Enemy)
                             && !com.jams.relicforge.cast.EffectPrimitives.boss(e) && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand))) {
                 if (e != t.on()) carried.add(e);
             }

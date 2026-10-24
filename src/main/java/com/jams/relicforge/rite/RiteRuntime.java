@@ -46,7 +46,6 @@ public final class RiteRuntime {
             com.jams.relicforge.core.rite.SealsRite.ID,
             com.jams.relicforge.core.rite.MagnetismRite.ID,
             com.jams.relicforge.core.rite.PrismRite.ID,
-            com.jams.relicforge.core.rite.BoundBeastRite.ID,
             com.jams.relicforge.core.rite.FlashMarksRite.ID,
             // Their handlers do nothing for a creature's cast (a covenant's trials, a suit to wear, luck on the stack), so a
             // bearer shouldn't pick them: the rest of the cornerstones that don't give a bearer its own version (Hemomancy's
@@ -125,7 +124,6 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.SealsRite.ID, com.jams.relicforge.seal.SealService.HANDLER); // cornerstone 26
         register(com.jams.relicforge.core.rite.MagnetismRite.ID, com.jams.relicforge.magnet.MagnetService.HANDLER); // cornerstone 27
         register(com.jams.relicforge.core.rite.PrismRite.ID, com.jams.relicforge.prism.PrismService.HANDLER); // cornerstone 28
-        register(com.jams.relicforge.core.rite.BoundBeastRite.ID, com.jams.relicforge.beast.BeastService.HANDLER); // cornerstone 29
         register(com.jams.relicforge.core.rite.FlashMarksRite.ID, com.jams.relicforge.flash.FlashService.HANDLER); // cornerstone 30
         register(com.jams.relicforge.core.rite.PhoenixRite.ID, com.jams.relicforge.phoenix.PhoenixService.HANDLER); // cornerstone 36
         register(com.jams.relicforge.core.rite.BarrierRite.ID, com.jams.relicforge.barrier.BarrierService.HANDLER); // cornerstone 40

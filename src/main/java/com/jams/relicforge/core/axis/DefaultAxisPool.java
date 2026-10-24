@@ -1270,7 +1270,6 @@ public final class DefaultAxisPool {
         com.jams.relicforge.core.seal.SealEntries.add(pool);   // 26: store anything, let it out later
         com.jams.relicforge.core.magnet.MagnetEntries.add(pool);   // 27: polarity
         com.jams.relicforge.core.prism.PrismEntries.add(pool);   // 28: prism
-        com.jams.relicforge.core.beast.BeastEntries.add(pool);   // 29: bound beast
         com.jams.relicforge.core.flash.FlashEntries.add(pool);   // 30: flash marks
         return pool;
     }

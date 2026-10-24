@@ -56,13 +56,18 @@ public final class PrismOptics {
 
     /** A beam from {@code from} along {@code dir}: every run it makes. */
     public static List<Segment> trace(V from, V dir, List<Prism> prisms, double range, int splitArms) {
+        return trace(from, dir, prisms, range, splitArms, (a, b) -> true);
+    }
+
+    /** As above, but light only reaches a prism when {@code clear} says nothing stands between (a wall stops it). */
+    public static List<Segment> trace(V from, V dir, List<Prism> prisms, double range, int splitArms, java.util.function.BiPredicate<V, V> clear) {
         List<Segment> out = new ArrayList<>();
-        run(from, dir.normal(), prisms, range, splitArms, 1, false, -1, 0, out);
+        run(from, dir.normal(), prisms, range, splitArms, 1, false, -1, 0, clear, out);
         return out;
     }
 
     private static void run(V from, V dir, List<Prism> prisms, double range, int arms, double power, boolean focused, int leaving, int hops,
-                            List<Segment> out) {
+                            java.util.function.BiPredicate<V, V> clear, List<Segment> out) {
         Prism hit = null;
         double best = range;
         for (Prism p : prisms) {
@@ -71,7 +76,7 @@ public final class PrismOptics {
             double along = to.dot(dir);
             if (along <= 0.2 || along > best) continue;
             double off = to.sub(dir.scale(along)).length();
-            if (off <= PrismSpec.CATCH) {
+            if (off <= PrismSpec.CATCH && clear.test(from, p.at())) {
                 best = along;
                 hit = p;
             }
@@ -86,11 +91,11 @@ public final class PrismOptics {
             case SPLIT -> {
                 for (int i = 0; i < arms; i++) {
                     double deg = (i - (arms - 1) / 2.0) * PrismSpec.SPLIT_ANGLE;
-                    run(hit.at(), aim.yaw(deg).normal(), prisms, range, arms, power * PrismSpec.SPLIT_SHARE, focused, hit.id(), hops + 1, out);
+                    run(hit.at(), aim.yaw(deg).normal(), prisms, range, arms, power * PrismSpec.SPLIT_SHARE, focused, hit.id(), hops + 1, clear, out);
                 }
             }
-            case FOCUS -> run(hit.at(), aim, prisms, range, arms, power * PrismSpec.FOCUS, true, hit.id(), hops + 1, out);
-            default -> run(hit.at(), aim, prisms, range, arms, power, focused, hit.id(), hops + 1, out);
+            case FOCUS -> run(hit.at(), aim, prisms, range, arms, power * PrismSpec.FOCUS, true, hit.id(), hops + 1, clear, out);
+            default -> run(hit.at(), aim, prisms, range, arms, power, focused, hit.id(), hops + 1, clear, out);
         }
     }
 

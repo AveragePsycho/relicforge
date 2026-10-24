@@ -1,5 +1,5 @@
 {
-  "order": 779,
+  "order": 775,
   "weight": 3,
   "provides": ["boon", "boon:stance"],
   "words": ["Leviathan", "Deep-Born"],

@@ -234,7 +234,6 @@ RITES = {
     'seals': ('relicforge:seal_talisman', 'Signed and Sealed', 'Seal something into a talisman.', 'Power Outage', 'Seal part of a boss\'s power.'),
     'magnetism': ('minecraft:lodestone', 'Opposites Attract', 'Charge something with a pole.', 'Pole Shift', 'Flip the poles of a whole area.'),
     'prism': ('minecraft:amethyst_shard', 'Light Show', 'Bend stored sunlight through a prism.', 'High Noon', 'Call noon down on one spot.'),
-    'bound_beast': ('minecraft:fox_spawn_egg', 'Nine Tails', 'Draw on the beast bound in you.', 'Old Friends', 'Fight beside your beast.'),
     'flash_marks': ('minecraft:iron_sword', 'Yellow Flash', 'Flash to one of your marks.', 'Anywhere', 'Flash to a mark in another world.'),
 }
 
