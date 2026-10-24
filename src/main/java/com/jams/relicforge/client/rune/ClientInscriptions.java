@@ -79,7 +79,10 @@ public final class ClientInscriptions {
     public static void receive(InscriptionSyncPacket msg) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
-        if (msg.full()) CHUNKS.remove(msg.chunk());
+        if (msg.full()) {
+            CHUNKS.remove(msg.chunk());
+            ClientWrits.unload(msg.chunk());
+        }
         Map<Long, EnumMap<Direction, Face>> chunk = CHUNKS.computeIfAbsent(msg.chunk(), k -> new HashMap<>());
         for (InscriptionSyncPacket.Entry e : msg.entries()) {
             BlockPos pos = BlockPos.of(e.pos());
@@ -91,6 +94,7 @@ public final class ClientInscriptions {
                     if (st != null) strokes.add(st);
                 }
             }
+            ClientWrits.receive(level, msg.chunk(), pos, dir, e.writ(), !msg.full());
             EnumMap<Direction, Face> faces = chunk.computeIfAbsent(e.pos(), k -> new EnumMap<>(Direction.class));
             Face old = faces.get(dir);
             int had = old == null ? 0 : old.strokes().size();
@@ -316,13 +320,16 @@ public final class ClientInscriptions {
 
     @SubscribeEvent
     public static void onChunkUnload(ChunkEvent.Unload event) {
-        if (event.getLevel().isClientSide()) CHUNKS.remove(event.getChunk().getPos().toLong());
+        if (!event.getLevel().isClientSide()) return;
+        CHUNKS.remove(event.getChunk().getPos().toLong());
+        ClientWrits.unload(event.getChunk().getPos().toLong());
     }
 
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             CHUNKS.clear();
+            ClientWrits.clear();
             JOLTS.clear();
             REVEALED.clear();
         }
@@ -388,6 +395,8 @@ public final class ClientInscriptions {
             for (EnumMap<Direction, Face> faces : c.getValue().values()) {
                 for (Face f : faces.values()) {
                     if (f.strokes().isEmpty() || f.pos().distToCenterSqr(cam) > RANGE * RANGE) continue;
+                    // A keystone under its own writ's seal shows the seal alone (ClientWrits draws it).
+                    if (f.works() == Works.Role.MODULE.code() && ClientWrits.covers(f.pos(), f.dir())) continue;
                     // A hidden array shows only to whoever cut it.
                     if (f.hidden() && (mc.player == null || mc.player.getUUID().hashCode() != f.owner())
                             && !com.jams.relicforge.client.form.ClientTruesight.sees(Vec3.atCenterOf(f.pos()))
@@ -484,7 +493,7 @@ public final class ClientInscriptions {
         quad(vc, pose, cam, f, uv, lift, c, c, c, light, sprite);
     }
 
-    private static void fillGrooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, List<double[]> segs, int light, double lift,
+    static void fillGrooves(VertexConsumer vc, PoseStack.Pose pose, Vec3 cam, Face f, List<double[]> segs, int light, double lift,
                                     double step) {
         double total = 0;
         for (double[] seg : segs) total += Math.hypot(seg[2] - seg[0], seg[3] - seg[1]);

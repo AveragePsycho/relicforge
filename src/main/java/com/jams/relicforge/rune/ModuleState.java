@@ -38,8 +38,13 @@ public final class ModuleState {
     /** A grand work's (rf401): woken by its charge (it stays awake while it's carved), and a Gatehouse left open. */
     public boolean awake, gateOpen;
 
-    /** Its shape as last looked over (null until it has been), and how many cycles since. */
+    /** Its shape as last looked over (null until it has been), and how many cycles since. A module still waiting on its writ
+     * shows the "writ" problem here, its frame's own shape kept in {@link #formed}. */
     Shapes.Shape shape;
+    /** Its frame's shape as last looked over, writ or no writ (null until it has been). */
+    Shapes.Shape formed;
+    /** Its writ as last read (null when it needs none). */
+    com.jams.relicforge.core.rune.works.Writs.Reading reading;
     int sinceShaped;
     /** What it's doing or why it isn't, a lang key under works.relicforge.status or .problem. */
     String status = "works.relicforge.status.idle";

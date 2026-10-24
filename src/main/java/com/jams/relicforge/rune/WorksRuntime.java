@@ -205,7 +205,7 @@ public final class WorksRuntime {
 
         /** Its Mana per item worked, bent by its focus and neighbours (Mana a Kiln makes is bent by its fuel bend alone). */
         double cost(double mana) {
-            return mana > 0 ? mana * bend.mana() * near.mana() : mana;
+            return mana > 0 ? mana * bend.mana() * near.mana() * WritService.blots(ins) : mana;
         }
     }
 
@@ -372,10 +372,13 @@ public final class WorksRuntime {
         ModuleState m = n.ins.module == null ? (n.ins.module = new ModuleState()) : n.ins.module;
         if (m.shape == null || ++m.sinceShaped >= WorksRules.RESHAPE_CYCLES) {
             Shapes.Shape was = m.shape;
-            m.shape = Shapes.find(n.kind(), c.terrain, n.face.cell(), n.face.side());
+            byte[] read = m.reading == null ? null : m.reading.marks();
+            // Writs: a module carved since they came in sleeps until its writ reads whole.
+            m.shape = WritService.gate(n.kind(), n.ins, c.terrain, Shapes.find(n.kind(), c.terrain, n.face.cell(), n.face.side()));
             m.sinceShaped = 0;
-            // Formed or broken: clients redraw its moving part.
-            if (was == null || was.ok() != m.shape.ok() || was.size() != m.shape.size()) InscriptionService.sync(c.level, n.pos, n.dir);
+            // Formed or broken: clients redraw its moving part (and its writ, lit as it now reads).
+            if (was == null || was.ok() != m.shape.ok() || was.size() != m.shape.size()
+                    || !java.util.Arrays.equals(read, m.reading == null ? null : m.reading.marks())) InscriptionService.sync(c.level, n.pos, n.dir);
             // rf401: forming one counts toward the Smith's Guide's Grand Works pages.
             if (m.shape.ok() && (was == null || !was.ok())) WorksBuilt.formed(c.level.getServer(), n.ins.owner, n.kind());
             if (m.shape.ok() && (was == null || !was.ok()) && n.kind().grand()) {
@@ -426,8 +429,8 @@ public final class WorksRuntime {
         for (Node n : c.modules) {
             ModuleState m = n.ins.module;
             if (!m.shape.ok()) continue;
-            var g = n.ins.focusGenome();
-            n.element = g == null || g.elements().isEmpty() ? null : g.elements().get(0);
+            // Writs: a focus is only bent in while the writ names its element.
+            n.element = WritService.stale(n.ins) ? null : WritService.element(n.ins);
             n.bend = RelicContent.focusTable().bend(n.element, n.kind());
             formed.add(n);
             shapes.add(new Neighbours.Module(m.shape.blocks(), n.element, n.kind() == ModuleKind.KILN && m.heat > 0));
@@ -1203,7 +1206,8 @@ public final class WorksRuntime {
             if (ins.module.shape == null) {
                 // Not looked over since the world loaded: do it now, so what arrives before the first cycle isn't dropped.
                 Cell.Face at = WorksTerrain.face(f.pos(), f.face());
-                ins.module.shape = Shapes.find(kind, new WorksTerrain(level), at.cell(), at.side());
+                WorksTerrain t = new WorksTerrain(level);
+                ins.module.shape = WritService.gate(kind, ins, t, Shapes.find(kind, t, at.cell(), at.side()));
                 ins.module.sinceShaped = 0;
             }
             if (!ins.module.shape.ok()) continue;
@@ -1213,7 +1217,7 @@ public final class WorksRuntime {
     }
 
     /** Faces carved in the chunks round {@code pos}'s (a module is never wider than that). */
-    private static List<InscriptionData.Face> nearby(InscriptionData data, BlockPos pos) {
+    static List<InscriptionData.Face> nearby(InscriptionData data, BlockPos pos) {
         List<InscriptionData.Face> out = new ArrayList<>();
         ChunkPos c = new ChunkPos(pos);
         for (int dx = -1; dx <= 1; dx++) {
@@ -1881,10 +1885,10 @@ public final class WorksRuntime {
             else if (ring < WorksRules.ANCHOR_RING) m.status = "works.relicforge.status.ring";
             else if (!n.on(c.level, c.now)) m.status = "works.relicforge.status.gated";
             else if (running.getOrDefault(n.ins.owner, 0) >= may) m.status = "works.relicforge.status.anchor_cap";
-            else if (n.ins.charge < cost) m.status = "works.relicforge.status.no_mana";
+            else if (n.ins.charge < cost * WritService.blots(n.ins)) m.status = "works.relicforge.status.no_mana";
             else {
                 double before = n.ins.charge;
-                n.ins.charge -= cost;
+                n.ins.charge -= cost * WritService.blots(n.ins);
                 c.data.setDirty();
                 syncCharge(c, n, before);
                 m.status = "works.relicforge.status.anchoring";
@@ -2032,13 +2036,14 @@ public final class WorksRuntime {
         var g = ins.focusGenome();
         String element = g == null || g.elements().isEmpty() ? null : g.elements().get(0);
         if (element != null) {
-            boolean bent = !RelicContent.focusTable().bend(element, kind).plain();
+            // Writs: an element its writ doesn't name isn't bent in.
+            boolean bent = !WritService.stale(ins) && !RelicContent.focusTable().bend(element, kind).plain();
             notes.add(Txt.of(bent ? "works.relicforge.note.focus" : "works.relicforge.note.focus_plain", Txt.of(ELEMENT_KEY + element)));
         }
         WorksTerrain terrain = new WorksTerrain(level);
         if (kind == ModuleKind.BORE) notes.add(Txt.of("works.relicforge.depth", (double) m.depth));
         if (kind == ModuleKind.CAULDRON || kind == ModuleKind.STILL) {
-            boolean warm = m.warm || Shapes.heated(shape, terrain) || RelicContent.focusTable().bend(element, kind).heat();
+            boolean warm = m.warm || Shapes.heated(shape, terrain) || (!WritService.stale(ins) && RelicContent.focusTable().bend(element, kind).heat());
             notes.add(Txt.of(warm ? "works.relicforge.note.warm" : "works.relicforge.note.needs_heat"));
         }
         if (kind == ModuleKind.CAULDRON) {

@@ -63,6 +63,8 @@ class DataPoolTest {
                             && !f.startsWith(root.resolve("works_focus")))
                     // Emblem purposes are checked by EmblemTest.
                     .filter(f -> !f.startsWith(root.resolve("purpose")))
+                    // Writs' words and marks are checked by WritTest.
+                    .filter(f -> !f.startsWith(root.resolve("writ")) && !f.startsWith(root.resolve("writ_mark")))
                     // rf398: title themes come from tools/gen_titles.py
                     .filter(f -> !f.startsWith(root.resolve("title")))
                     // rf402: advancement deeds too

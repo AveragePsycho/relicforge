@@ -2490,6 +2490,22 @@ turn sequence, so rotation and direction don't matter. Runes are datapack JSON.
   swirled, etched in rings of beams, mined and reaped, and a Gather's pickings fly in.
   Guide (rf356, step 6): the runes chapter ends with five example works drawn as running plans (an ore line, power,
   a brewing line, a reroll loop, a Bore and a Reaper in the field), examples to copy rather than layouts the game checks.
+  Writs (rf540, design in project files automation/inscriptions/writs-design.md; Jams 2026-10-24 "complicate the runes
+  ... into larger inscriptions", W1-W12 all A): an ordinary module carved from now on sleeps (problem "writ") until a
+  writ cut across its wall reads whole. A writ is one hex lattice laid over the whole flat wall of frame blocks the
+  module stands in or touches (tablets of frame beside it count; 6 blocks each way at most), 4 dots a block, centred
+  on the block its first line was cut on; lines cross the seams between blocks. It holds: the module's own rune (the
+  seal), a hub and a ring closed round it (Resonant adds a girdle), spokes from hub to ring (3 at Crude, 6 above), and
+  a word in each chamber read clockwise from the top: the frame tier's mark, the module's two deed runes, what it takes
+  in and gives out (Intake/Outflow, Trough for fluid modules, Not for neither) and the focus element's mark (Not with no
+  focus); at Resonant six seal beads between ring and girdle. The outermost loop must reach 5/7/9 steps out by tier.
+  Lines read by how they shade: lit (right), dull (the right kind, not right: a bent naming another element; the module
+  wakes but runs plain), dark rust (wrong), bare (not joined up, or a blot). Each blot (a stray line inside) costs +10%
+  Mana, up to five. Words: data `relicforge/writ/<module>.json` (deed, takes, gives) and marks
+  `relicforge/writ_mark/<id>.json` (tier, element and rank marks, never shared with a rune's shape). Cut from the Writ
+  page of any face of the wall (awl in hand, carver only), awl wear per line; breaking a block takes the lines over it.
+  Whole-module rubbings carry the writ, a Mana a line. Keystones carved before writs (and grand works, for now) don't
+  need one. The Smith's Guide shows a writ being cut, every module's writ at each tier, and the marks.
 
 ## Support powers (built in rf86)
 

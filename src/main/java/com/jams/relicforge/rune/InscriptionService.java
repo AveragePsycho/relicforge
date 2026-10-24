@@ -162,6 +162,25 @@ public final class InscriptionService {
                 // A works face (Runeworks) has a second page: its module's state.
                 Inscription ins = InscriptionData.get(level).get(pos, face);
                 var works = ins == null ? null : WorksRuntime.status(level, pos, face, ins);
+                // Writs: any face of a module's wall has a page for its writ, first where nothing else is carved.
+                WritService.Found writ = WritService.find(level, pos, face);
+                if (writ != null) {
+                    Page writPage = WritService.page(player, level, writ, views.getOrDefault(2, Map.of()));
+                    List<Page> pages = new ArrayList<>();
+                    Map<String, Integer> sources = new java.util.HashMap<>();
+                    if (works != null) {
+                        WorksGear.Hand hand = works.kind() == com.jams.relicforge.core.rune.works.ModuleKind.ETCHER ? WorksGear.hand(player, ins) : null;
+                        pages.add(com.jams.relicforge.core.rune.works.WorksPanel.page(works, hand == null ? null : hand.cost(),
+                                hand == null ? List.of() : hand.choices()));
+                        sources.put(com.jams.relicforge.core.rune.works.WorksPanel.PAGE, 1);
+                    }
+                    if (ins == null || ins.strokes.isEmpty()) pages.add(0, writPage);
+                    else pages.add(writPage);
+                    pages.add(page);
+                    sources.put(SlatePanel.PAGE, 0);
+                    sources.put(com.jams.relicforge.core.rune.works.WritPanel.PAGE, 2);
+                    return new Panels.Built(new Panel(id, Txt.of(state.getBlock().getDescriptionId()), 0xB08A5A, pages), sources);
+                }
                 if (works != null) {
                     // An Etcher (rf353) offers a hand etching of the gear in the player's main hand.
                     WorksGear.Hand hand = works.kind() == com.jams.relicforge.core.rune.works.ModuleKind.ETCHER ? WorksGear.hand(player, ins) : null;
@@ -178,6 +197,12 @@ public final class InscriptionService {
             public void apply(int source, PanelAction action, Map<String, String> view) {
                 if (com.jams.relicforge.core.rune.works.WorksPanel.PAGE.equals(action.page())) {
                     works(player, level, pos, face, action);
+                    return;
+                }
+                if (com.jams.relicforge.core.rune.works.WritPanel.PAGE.equals(action.page())) {
+                    WritService.Found writ = WritService.find(level, pos, face);
+                    if (writ != null) WritService.apply(player, level, pos, face, writ, action, view);
+                    Panels.refresh(player.server, InscriptionService.id(level, pos, face));
                     return;
                 }
                 SlatePanel.Change c = SlatePanel.apply(state(player, level, pos, face), RelicContent.runes(), action, view);
@@ -297,6 +322,8 @@ public final class InscriptionService {
                 }
                 if (ins == null) ins = new Inscription(player.getUUID(), held);
                 ins.awl = held;
+                // Writs: a module carved from now on sleeps until its writ is cut (those carved before keep running).
+                if (role == com.jams.relicforge.core.rune.works.Works.Role.MODULE && !wasModule && !grand(compiled.program())) ins.needsWrit = true;
                 ins.strokes.addAll(draft);
                 ins.changed();
                 data.put(pos, face, ins);
@@ -528,7 +555,7 @@ public final class InscriptionService {
     static final int TROUGH_COLOUR = 0x2FA88E;
 
     static InscriptionSyncPacket.Entry entry(ServerLevel level, BlockPos pos, Direction face, Inscription ins) {
-        if (ins == null) return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), "", 0f, 0, false, 0, false, (byte) 0, 0);
+        if (ins == null) return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), "", 0f, 0, false, 0, false, (byte) 0, 0, "");
         var role = ins.worksRole();
         float fill = (float) Math.min(1, ins.charge / (role == null ? SlatePanel.MAX_CHARGE[ins.awl.rank()] : WorksRuntime.cap(ins)));
         int colour = focusColor(ins.focus);
@@ -544,7 +571,7 @@ public final class InscriptionService {
         var r = ins.compiled();
         boolean hidden = r.program() != null && r.program().mods().hidden();
         return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), ins.encoded(), fill, colour,
-                hidden, ins.owner.hashCode(), Turrets.is(level, pos, face, ins), role == null ? 0 : role.code(), size);
+                hidden, ins.owner.hashCode(), Turrets.is(level, pos, face, ins), role == null ? 0 : role.code(), size, WritService.encoded(ins));
     }
 
     /** Tells everyone who can see it how this face now looks. */
@@ -593,5 +620,6 @@ public final class InscriptionService {
             sync(level, pos, f.face());
             ArrayRuntime.front(level, pos, f.face());
         }
+        WritService.lose(level, pos);
     }
 }

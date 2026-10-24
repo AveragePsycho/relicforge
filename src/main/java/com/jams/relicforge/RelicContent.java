@@ -64,6 +64,13 @@ public final class RelicContent {
     public static void installFocusTable(com.jams.relicforge.core.rune.works.FocusTable t) { focusTable = t; }
     public static com.jams.relicforge.core.rune.works.FocusTable focusTable() { return focusTable; }
 
+    private static volatile com.jams.relicforge.core.rune.works.WritBook writs = com.jams.relicforge.core.rune.works.WritBook.EMPTY;
+    static {
+        com.jams.relicforge.core.guide.visual.WritDemo.source(RelicContent::runes, RelicContent::writs);
+    }
+    public static void installWrits(com.jams.relicforge.core.rune.works.WritBook b) { writs = b; }
+    public static com.jams.relicforge.core.rune.works.WritBook writs() { return writs; }
+
     /** Emblems: the purposes an emblem's relics share (relicforge/purpose). */
     private static volatile com.jams.relicforge.core.emblem.PurposeTable purposes = com.jams.relicforge.core.emblem.PurposeTable.EMPTY;
     public static void installPurposes(com.jams.relicforge.core.emblem.PurposeTable t) { purposes = t; }

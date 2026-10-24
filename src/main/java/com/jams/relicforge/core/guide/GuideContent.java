@@ -237,6 +237,10 @@ final class GuideContent {
                 .page(() -> new ShapeModels(ShapeModels.FIFTH), cap("runes", "shapes_fifth"))
                 .page(() -> new ShapeModels(ShapeModels.SIXTH), cap("runes", "shapes_sixth"))
                 // rf393: Rubbings (rf354) had no page.
+                // Writs (design automation/inscriptions/writs-design.md): pictures, no labels; the writ's lit lines tell the rest.
+                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.CUTTING), cap("runes", "writ"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.MODULES), cap("runes", "writs"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.MARKS), cap("runes", "writ_marks"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("rubbing", 2), "item.relicforge.rubbing",
                         "minecraft:paper", "minecraft:charcoal", "",
                         "", "", "",

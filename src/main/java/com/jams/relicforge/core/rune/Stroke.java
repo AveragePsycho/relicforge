@@ -104,7 +104,12 @@ public record Stroke(List<Hex> points) {
 
     /** Reads {@link #encode}d text; null if it isn't one. */
     public static Stroke decode(String text) {
-        if (text == null || text.isEmpty() || text.length() > 512) return null;
+        return decode(text, 512);
+    }
+
+    /** {@link #decode} for longer lines (a writ's ring), at most {@code most} characters. */
+    public static Stroke decode(String text, int most) {
+        if (text == null || text.isEmpty() || text.length() > most) return null;
         List<Hex> pts = new ArrayList<>();
         try {
             for (String p : text.split(";")) {

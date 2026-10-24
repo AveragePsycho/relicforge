@@ -97,6 +97,7 @@ public class PanelScreen extends Screen {
     private final List<Hex> drawing = new ArrayList<>();
     private String drawingOn;
     private List<Hex> sent = List.of();
+    private String sentOn;
 
     public PanelScreen(Panel panel) {
         super(text(panel.title()));
@@ -307,6 +308,7 @@ public class PanelScreen extends Screen {
             case Widgets.PREVIEW -> preview(g, p, w, mx, my);
             case Widgets.STRIP -> strip(g, p, w, mx, my, accent);
             case Widgets.SLATE -> slate(g, p, w, mx, my, accent);
+            case Widgets.WRIT -> writ(g, p, w, mx, my, accent);
             default -> {}
         }
     }
@@ -359,7 +361,7 @@ public class PanelScreen extends Screen {
             Stroke st = Stroke.decode(String.valueOf(o));
             if (st != null) path(g, box, st.points(), 2.2f, 0xD8EDE6D6, 0);
         }
-        if (!sent.isEmpty()) path(g, box, sent, 2.2f, 0x90EDE6D6, 0);
+        if (!sent.isEmpty() && w.id().equals(sentOn)) path(g, box, sent, 2.2f, 0x90EDE6D6, 0);
         // Dots, brighter near the pointer.
         Hex under = w.enabled() ? dotUnder(box, mx, my) : null;
         for (Hex h : Slate.dots()) {
@@ -378,15 +380,108 @@ public class PanelScreen extends Screen {
         }
     }
 
-    /** Lines through the dots of a stroke; {@code lip}, if set, a lit edge just below each. */
+    // --- a writ's wall (design automation/inscriptions/writs-design.md) ---------------------------------
+
+    /** Where a writ's wall sits in its widget: its blocks, the first block's corner on screen, pixels to a block. */
+    private record WritBox(java.util.Set<com.jams.relicforge.core.rune.works.WritLattice.Spot> wall, double x0, double y0, double scale,
+                           int minA, int minB) {
+        double[] at(Hex h) {
+            double[] uv = com.jams.relicforge.core.rune.works.WritLattice.uv(h);
+            return new double[] {x0 + (uv[0] - minA) * scale, y0 + (uv[1] - minB) * scale};
+        }
+    }
+
+    private static WritBox writBox(PanelLayout.Placed p, Widget w) {
+        java.util.Set<com.jams.relicforge.core.rune.works.WritLattice.Spot> wall = new java.util.LinkedHashSet<>();
+        for (Object o : w.list("wall")) {
+            var s = com.jams.relicforge.core.rune.works.WritPanel.spot(String.valueOf(o));
+            if (s != null) wall.add(s);
+        }
+        int minA = 0, maxA = 0, minB = 0, maxB = 0;
+        for (var s : wall) {
+            minA = Math.min(minA, s.a());
+            maxA = Math.max(maxA, s.a());
+            minB = Math.min(minB, s.b());
+            maxB = Math.max(maxB, s.b());
+        }
+        int wide = maxA - minA + 1, high = maxB - minB + 1;
+        double scale = Math.min((p.w() - 4) / (double) wide, (p.h() - 4) / (double) high);
+        return new WritBox(wall, p.x() + (p.w() - wide * scale) / 2, p.y() + (p.h() - high * scale) / 2, scale, minA, minB);
+    }
+
+    private static Hex writDotUnder(WritBox box, double mx, double my) {
+        double u = (mx - box.x0()) / box.scale() + box.minA(), v = (my - box.y0()) / box.scale() + box.minB();
+        Hex h = com.jams.relicforge.core.rune.works.WritLattice.nearest(u, v);
+        if (!com.jams.relicforge.core.rune.works.WritLattice.on(box.wall(), h)) return null;
+        double[] at = box.at(h);
+        return Math.hypot(at[0] - mx, at[1] - my) <= com.jams.relicforge.core.rune.works.WritLattice.SPACING * box.scale() * 0.42 ? h : null;
+    }
+
+    private void writ(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my, int accent) {
+        WritBox box = writBox(p, w);
+        int tile = (int) Math.floor(box.scale());
+        ResourceLocation id = ResourceLocation.tryParse(w.str("block", "minecraft:stone"));
+        Block block = id == null ? null : ForgeRegistries.BLOCKS.getValue(id);
+        TextureAtlasSprite sprite = block == null || minecraft == null ? null
+                : minecraft.getBlockRenderer().getBlockModelShaper().getParticleIcon(block.defaultBlockState());
+        // The wall's blocks, each its own tile, the seams showing.
+        for (var s : box.wall()) {
+            int x = (int) Math.round(box.x0() + (s.a() - box.minA()) * box.scale()), y = (int) Math.round(box.y0() + (s.b() - box.minB()) * box.scale());
+            g.fill(x - 1, y - 1, x + tile + 1, y + tile + 1, EDGE);
+            if (sprite != null) g.blit(x, y, 0, tile, tile, sprite);
+            g.fillGradient(x, y, x + tile, y + tile, 0x30000000, 0x60000000);
+        }
+        java.util.function.Function<Hex, double[]> at = box::at;
+        float groove = (float) Math.max(1.4, box.scale() * 0.05);
+        List<Object> carved = w.list("carved"), marks = w.list("marks");
+        for (int i = 0; i < carved.size(); i++) {
+            Stroke st = Stroke.decode(String.valueOf(carved.get(i)), com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
+            if (st == null) continue;
+            int mark = i < marks.size() && marks.get(i) instanceof Number n ? n.intValue() : 0;
+            path(g, at, st.points(), groove + 0.8f, 0xE0140E08, 0x70FFF2D8);
+            int c = switch (mark) {
+                case com.jams.relicforge.core.rune.works.Writs.LIT -> 0xFF000000 | accent;
+                case com.jams.relicforge.core.rune.works.Writs.DIM -> 0xFF8A7448;
+                case com.jams.relicforge.core.rune.works.Writs.CRACKED -> 0xFF8E3A2A;
+                default -> 0;
+            };
+            if (c != 0) path(g, at, st.points(), Math.max(1f, groove * 0.5f), c, 0);
+        }
+        for (Object o : w.list("draft")) {
+            Stroke st = Stroke.decode(String.valueOf(o), com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
+            if (st != null) path(g, at, st.points(), groove, 0xD8EDE6D6, 0);
+        }
+        if (!sent.isEmpty() && w.id().equals(sentOn)) path(g, at, sent, groove, 0x90EDE6D6, 0);
+        Hex under = w.enabled() ? writDotUnder(box, mx, my) : null;
+        double sp = com.jams.relicforge.core.rune.works.WritLattice.SPACING * box.scale();
+        for (Hex h : com.jams.relicforge.core.rune.works.WritLattice.dots(box.wall())) {
+            double[] d = box.at(h);
+            double near = Math.hypot(d[0] - mx, d[1] - my) / (sp * 3);
+            int a = (int) Mth.clamp(90 + (1 - near) * 140, 70, 240);
+            int c = h.equals(under) ? accent : (a << 24) | 0xE8DCC4;
+            int r = h.equals(under) ? 2 : 1;
+            g.fill((int) d[0] - r, (int) d[1] - r, (int) d[0] + r, (int) d[1] + r, c);
+        }
+        if (w.id().equals(drawingOn) && !drawing.isEmpty()) {
+            path(g, at, drawing, groove + 0.4f, accent, 0);
+            double[] last = box.at(drawing.get(drawing.size() - 1));
+            line(g, last[0], last[1], mx, my, 1.2f, (accent & 0xFFFFFF) | 0x80000000);
+        }
+    }
+
     private void path(GuiGraphics g, int[] box, List<Hex> pts, float width, int color, int lip) {
+        path(g, h -> dotAt(box, h), pts, width, color, lip);
+    }
+
+    /** Lines through the dots of a stroke; {@code lip}, if set, a lit edge just below each. */
+    private void path(GuiGraphics g, java.util.function.Function<Hex, double[]> dotAt, List<Hex> pts, float width, int color, int lip) {
         for (int i = 0; i + 1 < pts.size(); i++) {
-            double[] a = dotAt(box, pts.get(i)), b = dotAt(box, pts.get(i + 1));
+            double[] a = dotAt.apply(pts.get(i)), b = dotAt.apply(pts.get(i + 1));
             if (lip != 0) line(g, a[0], a[1] + width * 0.55, b[0], b[1] + width * 0.55, 1f, lip);
             line(g, a[0], a[1], b[0], b[1], width, color);
         }
         for (Hex h : pts) {
-            double[] at = dotAt(box, h);
+            double[] at = dotAt.apply(h);
             int r = Math.max(1, Math.round(width / 2));
             g.fill((int) Math.round(at[0]) - r, (int) Math.round(at[1]) - r, (int) Math.round(at[0]) + r, (int) Math.round(at[1]) + r, color);
         }
@@ -408,12 +503,14 @@ public class PanelScreen extends Screen {
     private void slateDrag(double mx, double my) {
         for (PanelLayout.Placed p : placed) {
             if (!p.widget().id().equals(drawingOn)) continue;
-            Hex h = dotUnder(slateBox(p), mx, my);
+            boolean writ = Widgets.WRIT.equals(p.widget().kind());
+            Hex h = writ ? writDotUnder(writBox(p, p.widget()), mx, my) : dotUnder(slateBox(p), mx, my);
             if (h == null || drawing.isEmpty() || h.equals(drawing.get(drawing.size() - 1))) return;
             if (drawing.size() >= 2 && h.equals(drawing.get(drawing.size() - 2))) {
                 drawing.remove(drawing.size() - 1);                       // backing up undoes a step
                 play(SoundEvents.CALCITE_HIT, 0.7f);
-            } else if (drawing.get(drawing.size() - 1).dirTo(h) >= 0 && drawing.size() <= Stroke.MAX_STEPS) {
+            } else if (drawing.get(drawing.size() - 1).dirTo(h) >= 0
+                    && drawing.size() <= (writ ? com.jams.relicforge.core.rune.works.Writs.MAX_STEPS : Stroke.MAX_STEPS)) {
                 drawing.add(h);
                 play(SoundEvents.CALCITE_HIT, 0.9f + drawing.size() * 0.03f);
             }
@@ -790,8 +887,8 @@ public class PanelScreen extends Screen {
                     dragValue = sliderValue(p, w, mx);
                 }
                 case Widgets.INPUT -> clickedInput = w.id();
-                case Widgets.SLATE -> {
-                    Hex h = dotUnder(slateBox(p), mx, my);
+                case Widgets.SLATE, Widgets.WRIT -> {
+                    Hex h = Widgets.WRIT.equals(w.kind()) ? writDotUnder(writBox(p, w), mx, my) : dotUnder(slateBox(p), mx, my);
                     if (h != null) {
                         drawing.clear();
                         drawing.add(h);
@@ -864,6 +961,7 @@ public class PanelScreen extends Screen {
             Widget w = find(drawingOn);
             if (w != null && drawing.size() >= 2) {
                 sent = List.copyOf(drawing);
+                sentOn = w.id();
                 send(w, new Stroke(sent).encode());
                 play(SoundEvents.STONE_HIT, 1.2f);
             }

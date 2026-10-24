@@ -56,7 +56,7 @@ public final class PanelLayout {
             case Widgets.SLIDER, Widgets.INPUT -> LABEL + FIELD;
             case Widgets.GAUGE -> GAUGE;
             case Widgets.PREVIEW, Widgets.SPACER -> (int) w.num("height", 0);
-            case Widgets.SLATE -> (int) w.num("height", SLATE);
+            case Widgets.SLATE, Widgets.WRIT -> (int) w.num("height", SLATE);
             case Widgets.STRIP -> (int) w.num("height", STRIP);
             default -> 0;
         };

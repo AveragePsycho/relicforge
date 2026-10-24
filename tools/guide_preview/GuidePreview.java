@@ -138,6 +138,16 @@ public class GuidePreview {
         String json = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
         Matcher m = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
         while (m.find()) LANG.put(m.group(1), m.group(2).replace("\\\"", "\""));
+        // Writs' pictures read the shipped words.
+        java.util.List<com.jams.relicforge.core.data.PoolLoader.RawFile> data = new java.util.ArrayList<>();
+        for (String dir : new String[] {"rune", "writ", "writ_mark"}) {
+            try (var list = Files.list(Path.of("src/main/resources/data/relicforge/relicforge", dir))) {
+                for (Path f : list.sorted().toList()) data.add(new com.jams.relicforge.core.data.PoolLoader.RawFile("relicforge", dir + "/" + f.getFileName(), Files.readString(f)));
+            }
+        }
+        var runeBook = com.jams.relicforge.core.rune.RuneData.load(data).book();
+        var writBook = com.jams.relicforge.core.rune.works.WritBook.load(data).book();
+        com.jams.relicforge.core.guide.visual.WritDemo.source(() -> runeBook, () -> writBook);
         String chapter = a[0];
         int page = Integer.parseInt(a[1]), frames = Integer.parseInt(a[2]), step = Integer.parseInt(a[3]);
         String out = a[4];

@@ -34,7 +34,10 @@ import java.util.Set;
 /**
  * Rubbings in the world (Runeworks step 5, rf354; the copying and turning is {@link Rubbing}'s). A rubbing takes what
  * its holder can read (not someone else's hidden array, nor a focus), and lays down only on faces they may carve, with
- * the awl in their off hand: its runes, its caps on modules and live arrays, its wear, and 2 Mana a stroke.
+ * the awl in their off hand: its runes, its caps on modules and live arrays, its wear, and 2 Mana a stroke. A whole
+ * module's rubbing takes its writ too (design automation/inscriptions/writs-design.md), laid again round the keystone
+ * as it was, at a Mana a line: a wall's writ keeps its place on the wall however the module is turned; one on top
+ * keeps its lines as they lay (a hex lattice won't turn a quarter), its middle moved with the module.
  */
 public final class Rubbings {
     private Rubbings() {}
@@ -76,7 +79,9 @@ public final class Rubbings {
         List<Rubbing.Entry> entries = new ArrayList<>();
         if (whole) {
             ModuleKind kind = ins.worksRole() == Works.Role.MODULE ? Works.module(ins.compiled().program()) : null;
-            Shapes.Shape shape = kind == null ? null : ins.module != null && ins.module.shape != null ? ins.module.shape
+            // Writs: a module still waiting on its writ has formed all the same.
+            Shapes.Shape shape = kind == null ? null : ins.module != null && ins.module.formed != null ? ins.module.formed
+                    : ins.module != null && ins.module.shape != null ? ins.module.shape
                     : Shapes.find(kind, new WorksTerrain(level), WorksTerrain.cell(pos), WorksTerrain.side(face));
             if (shape == null || !shape.ok()) {
                 InscriptionService.bar(player, Component.translatable(kind == null ? "message.relicforge.rubbing.not_keystone" : "message.relicforge.rubbing.unformed"));
@@ -103,6 +108,14 @@ public final class Rubbings {
         // A blank off a stack becomes the rubbing; a full one is rubbed over.
         ItemStack out = stack.getCount() > 1 ? stack.split(1) : stack;
         write(out, copy);
+        if (whole && ins.writ != null && !ins.writ.strokes.isEmpty()) {
+            CompoundTag w = new CompoundTag();
+            BlockPos off = ins.writ.anchor.subtract(pos);
+            w.putIntArray("At", new int[] {off.getX(), off.getY(), off.getZ()});
+            w.putString("Face", WorksTerrain.side(ins.writ.side).id());
+            w.putString("Strokes", ins.writ.encoded());
+            out.getOrCreateTag().getCompound(TAG).put("Writ", w);
+        }
         if (!whole) Gatehouses.rubbed(out, level, pos, face, ins);
         if (out != stack && !player.getInventory().add(out)) player.drop(out, false);
         level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.8f);
@@ -191,6 +204,12 @@ public final class Rubbings {
             InscriptionService.bar(player, Component.translatable("message.relicforge.rune.too_many_live", awl.maxLive()));
             return;
         }
+        // Writs: the module's writ, turned as the module is, laid round the keystone if the keystone is laid.
+        Writ writ = null;
+        Plan keystone = null;
+        for (Plan p : plans) if (copy.whole() && p.pos().equals(pos) && p.face() == WorksTerrain.dir(placed.get(0).face())) keystone = p;
+        if (keystone != null && keystone.role() == Works.Role.MODULE) writ = writ(stack, copy, keystone.pos(), face, player);
+        if (writ != null) strokes += writ.strokes.size();
         double mana = strokes * Rubbing.MANA_PER_STROKE;
         SpatialCore core = SpatialCore.get(player).orElse(null);
         if (!player.getAbilities().instabuild) {
@@ -203,6 +222,10 @@ public final class Rubbings {
         for (Plan p : plans) {
             Inscription ins = new Inscription(player.getUUID(), awl);
             ins.strokes.addAll(p.strokes());
+            if (p.role() == Works.Role.MODULE && !InscriptionService.grand(ArrayCompiler.compile(p.strokes(), RelicContent.runes(), awl, null).program())) {
+                ins.needsWrit = true;
+                if (p == keystone) ins.writ = writ;
+            }
             ins.changed();
             data.put(p.pos(), p.face(), ins);
             InscriptionService.sync(level, p.pos(), p.face());
@@ -212,6 +235,25 @@ public final class Rubbings {
         level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.8f, 1.2f);
         InscriptionService.bar(player, Component.translatable(skipped > 0 ? "message.relicforge.rubbing.laid_some" : "message.relicforge.rubbing.laid",
                 plans.size(), (int) mana, skipped));
+    }
+
+    /** The writ a whole rubbing took, turned and laid round a keystone at {@code keyPos}, or null. */
+    private static Writ writ(ItemStack stack, Rubbing.Copy copy, BlockPos keyPos, Direction face, ServerPlayer player) {
+        CompoundTag w = stack.getTag() == null ? null : stack.getTag().getCompound(TAG).getCompound("Writ");
+        if (w == null || w.isEmpty()) return null;
+        int[] at = w.getIntArray("At");
+        Side s = side(w.getString("Face"));
+        if (at.length != 3 || s == null) return null;
+        var turned = Rubbing.place(new Rubbing.Copy(true, copy.key(), copy.facing(), List.of(new Rubbing.Entry(at[0], at[1], at[2], s, List.of()))),
+                WorksTerrain.side(face), WorksTerrain.side(player.getDirection()));
+        if (turned == null || turned.isEmpty()) return null;
+        Rubbing.Entry e = turned.get(0);
+        Writ writ = new Writ(keyPos.offset(e.dx(), e.dy(), e.dz()), WorksTerrain.dir(e.face()));
+        for (String line : w.getString("Strokes").split("\\|")) {
+            Stroke st = Stroke.decode(line, com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
+            if (st != null) writ.strokes.add(st);
+        }
+        return writ.strokes.isEmpty() ? null : writ;
     }
 
     // --- the item's tag --------------------------------------------------------------------------------

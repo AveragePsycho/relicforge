@@ -9961,3 +9961,22 @@ client level stops a client asking a DH server for far terrain. Server config `b
 (default false) turns it back on. LODs from chunks you've actually loaded still build and draw (the Abyss already
 hides DH rendering in its fog). The log says "distant generation off in the Backrooms" the first time it applies.
 `tools/compile_stubs` gained `CallbackInfoReturnable`. Not playtested.
+
+## rf540: Writs, large inscriptions that wake ordinary Works
+
+Jams found one keystone rune too cheap for an arcane machine; design and previews in
+`/mnt/project-files/automation/inscriptions/` (answered W1-W12 all A; this is steps 1-3, grand writs wait on a check-in).
+Core (pure, `WritTest`): `WritLattice` (wall-wide lattice, 4 dots a block, wall = coplanar open frame joined to the
+anchor and touching the module, reach 6), `WritBook` (data `writ/` + `writ_mark/`), `Writs` (the reader: seal, nested
+loops by area, spokes, chambers by centroid angle, beads, blots, marks DARK/LIT/DIM/CRACKED/BLOT), `WritExample` (the
+guide's regular writs: radii Crude 3/6 with its side corners notched so it fits a 3-wide wheel, Tempered 3/9 on a
+5-wide wall, Resonant 3/9/13 on a 7-wide one; every module x tier x focus is read back whole by the test), `WritPanel`
+(the Writ page, widget `writ`). Runtime: `Inscription.writ` + `needsWrit` (set when a non-grand module is freshly carved,
+so old keystones keep running), `ModuleState.formed`/`reading`, `WritService.gate` wraps every `Shapes.find` of a
+module in `WorksRuntime` (a stale bent drops the focus element, blots multiply `Node.cost` and Anchor Mana);
+`InscriptionService` adds the Writ page to any face of a writ's wall, `lose` drops lines over a broken block; the
+keystone's sync entry carries the writ (`InscriptionSyncPacket.Entry.writ`), drawn by `client/rune/ClientWrits` block by
+block (a keystone under its own writ's seal hides its little rune). `PanelAction.MAX_VALUE` rose to 2400 for writ lines
+only. Rubbings carry a whole module's writ. Guide: `WritDemo` (cutting, all modules, marks); `GuidePreview` loads the
+writ data. Not playtested: how fiddly a 9-step ring is to drag on the panel is the thing to feel out.
+

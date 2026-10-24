@@ -28,6 +28,9 @@ import java.util.Map;
  *   spacer   [height]
  *   slate    [block, carved, draft, height]   the rune lattice over a block face (core.rune.Slate): carved and
  *                                  draft strokes (Stroke.encode); value: one new stroke, encoded
+ *   writ     [block, wall, carved, marks, draft, height]   a module's whole wall (core.rune.works.WritLattice): its
+ *                                  blocks ("a,b" spots), lines cut with how each reads (Writs.LIT...), lines pencilled;
+ *                                  value: one new line, encoded
  * </pre>
  *
  * Any widget takes "enabled" (false: shown greyed, refuses actions). A choice or strip with "view"
@@ -39,10 +42,10 @@ public final class Widgets {
 
     public static final String COLUMN = "column", ROW = "row", HEADING = "heading", TEXT = "text", BUTTON = "button",
             CHOICE = "choice", TOGGLE = "toggle", SLIDER = "slider", INPUT = "input", GAUGE = "gauge", PREVIEW = "preview",
-            STRIP = "strip", SPACER = "spacer", SLATE = "slate";
+            STRIP = "strip", SPACER = "spacer", SLATE = "slate", WRIT = "writ";
 
     /** Kinds a player can act on. */
-    public static final List<String> ACTIVE = List.of(BUTTON, CHOICE, TOGGLE, SLIDER, INPUT, STRIP, SLATE);
+    public static final List<String> ACTIVE = List.of(BUTTON, CHOICE, TOGGLE, SLIDER, INPUT, STRIP, SLATE, WRIT);
 
     private static Widget w(String kind, String id, Object... kv) {
         Map<String, Object> p = new LinkedHashMap<>();
@@ -130,6 +133,13 @@ public final class Widgets {
     public static Widget slate(String id, String block, List<String> carved, List<String> draft, int height, boolean enabled) {
         return w(SLATE, id, "block", block, "carved", List.copyOf(carved), "draft", List.copyOf(draft), "height", (double) height,
                 "enabled", enabled);
+    }
+
+    /** A writ's wall (design automation/inscriptions/writs-design.md): its blocks, its lines cut and how they read, lines pencilled in. */
+    public static Widget writ(String id, String block, List<String> wall, List<String> carved, List<Object> marks, List<String> draft, int height,
+                              boolean enabled) {
+        return w(WRIT, id, "block", block, "wall", List.copyOf(wall), "carved", List.copyOf(carved), "marks", List.copyOf(marks),
+                "draft", List.copyOf(draft), "height", (double) height, "enabled", enabled);
     }
 
     public static Widget spacer(int height) {

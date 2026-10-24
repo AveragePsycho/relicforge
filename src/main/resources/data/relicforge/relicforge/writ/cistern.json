@@ -1,0 +1,8 @@
+{
+  "deed": [
+    "latch",
+    "stocked"
+  ],
+  "takes": "conduit",
+  "gives": "conduit"
+}

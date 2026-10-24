@@ -1,0 +1,8 @@
+{
+  "deed": [
+    "slow",
+    "harden"
+  ],
+  "takes": "trough",
+  "gives": "outflow"
+}

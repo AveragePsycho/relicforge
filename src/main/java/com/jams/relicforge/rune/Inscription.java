@@ -55,6 +55,12 @@ public final class Inscription {
     public int turn;
     /** When it was carved, as a count kept per level (rf391): ports past their module's cap idle newest first. 0 until put. */
     public long order;
+    /**
+     * Its writ (a module keystone's; null until one is cut), and whether its module needs one to wake: keystones carved
+     * before writs came in don't, so old works keep running (design automation/inscriptions/writs-design.md).
+     */
+    public Writ writ;
+    public boolean needsWrit;
     /** A port's or groove's doing this cycle, a lang key (rf391, Runeworks; not saved): moving, idle, gated or spare. */
     public String portStatus;
     private ArrayCompiler.Result compiled;
@@ -135,6 +141,8 @@ public final class Inscription {
         if (litUntil != 0) t.putLong("LitUntil", litUntil);
         if (module != null && !module.isEmpty()) t.put("Works", module.save());
         if (order != 0) t.putLong("Order", order);
+        if (writ != null) t.put("Writ", writ.save());
+        if (needsWrit) t.putBoolean("NeedsWrit", true);
         if (!settings.isEmpty()) {
             CompoundTag set = new CompoundTag();
             settings.forEach(set::putString);
@@ -158,6 +166,8 @@ public final class Inscription {
         i.litUntil = t.getLong("LitUntil");
         if (t.contains("Works")) i.module = ModuleState.load(t.getCompound("Works"));
         i.order = t.getLong("Order");
+        if (t.contains("Writ")) i.writ = Writ.load(t.getCompound("Writ"));
+        i.needsWrit = t.getBoolean("NeedsWrit");
         CompoundTag set = t.getCompound("Settings");
         for (String k : set.getAllKeys()) i.settings.put(k, set.getString(k));
         return i;

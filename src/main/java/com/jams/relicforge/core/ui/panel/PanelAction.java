@@ -8,8 +8,8 @@ import java.util.Map;
  * owns the page applies it, so a stale or forged click can never do what the panel doesn't offer.
  */
 public record PanelAction(String page, String widget, String value) {
-    /** Longest value accepted at all (inputs are capped lower by their own max). */
-    public static final int MAX_VALUE = 256;
+    /** Longest value accepted at all (inputs are capped lower by their own max; a writ's line is the longest). */
+    public static final int MAX_VALUE = 2400;
 
     /**
      * Null when {@code panel} offers this action as it stands, else why not: no such page or widget,
@@ -22,7 +22,7 @@ public record PanelAction(String page, String widget, String value) {
         if (w == null) return "no widget " + widget;
         if (!Widgets.ACTIVE.contains(w.kind())) return widget + " can't be used";
         if (!w.enabled()) return widget + " is disabled";
-        if (value == null || value.length() > MAX_VALUE) return "bad value";
+        if (value == null || value.length() > (Widgets.WRIT.equals(w.kind()) ? MAX_VALUE : 256)) return "bad value";
         return switch (w.kind()) {
             case Widgets.BUTTON -> null;
             case Widgets.TOGGLE -> value.equals("true") || value.equals("false") ? null : "not a toggle value";
@@ -47,6 +47,8 @@ public record PanelAction(String page, String widget, String value) {
             case Widgets.INPUT -> value.length() <= (int) w.num("max", 32) && value.chars().noneMatch(Character::isISOControl)
                     ? null : "too long";
             case Widgets.SLATE -> com.jams.relicforge.core.rune.Stroke.decode(value) != null ? null : "not a stroke";
+            case Widgets.WRIT -> com.jams.relicforge.core.rune.Stroke.decode(value, com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS) != null
+                    ? null : "not a stroke";
             default -> "can't be used";
         };
     }

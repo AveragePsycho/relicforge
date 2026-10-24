@@ -126,6 +126,10 @@ public final class AxisDataLoader extends SimplePreparableReloadListener<List<Po
         com.jams.relicforge.core.rune.works.FocusTable.Result focus = com.jams.relicforge.core.rune.works.FocusTable.load(files);
         for (String error : focus.errors()) RelicForge.LOGGER.error("Runeworks focus data error: {}", error);
         RelicContent.installFocusTable(focus.table());
+        // Writs: each module's words, relicforge/writ/<module>.json, and the writ's own marks, writ_mark/<id>.json.
+        com.jams.relicforge.core.rune.works.WritBook.Result writs = com.jams.relicforge.core.rune.works.WritBook.load(files);
+        for (String error : writs.errors()) RelicForge.LOGGER.error("Writ data error: {}", error);
+        RelicContent.installWrits(writs.book());
         com.jams.relicforge.rune.WorksCrafting.clear(); // recipes may have changed
         // Emblems: the purposes relics share, relicforge/purpose/<id>.json.
         com.jams.relicforge.core.emblem.PurposeTable.Result purposes = com.jams.relicforge.core.emblem.PurposeTable.load(files);
