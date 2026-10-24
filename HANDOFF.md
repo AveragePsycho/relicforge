@@ -9788,3 +9788,17 @@ step. Build order in the doc: 1 rank layer, 2 Witness Spires + Tithes + Throne S
 - Not playtested. Not built from the design: the Engine page's greyed fifth-rank silhouette (a note line only), the awl's
   ghost lines towards each quarter, keystone trophy-shaped inlays, stale-Tithe ash at the Spire (ash shows at the Engine
   on a refused Kindle instead).
+
+## rf526: Fallen Ladders in worlds made before them
+
+Not playtested. Jams asked how Transcendent fits an existing world: the Array, Spires, Climb and Trial are player-built
+and work at once; the Fallen Ladder ruins are worldgen, so only new chunks had them (and journal pages 13 to 17 were
+only in their chests).
+- `transcend/FallenLadderRetrofit`: every 5 s, for each overworld player, the pieces within 256 blocks
+  (`FallenLadders.near`) whose chunk is loaded and whole are settled once (`TranscendenceData` "Ruins", chunk middles):
+  found standing (a Ladder's cap two in from its middle, a Witness's stone-brick column top), built with
+  `FallenLadderFeature.build` (same blocks and seed as worldgen, floor at MOTION_BLOCKING_NO_LEAVES), or left out when
+  anything made is in its 13 by 13 by 38 footprint (a block entity, a relicforge block, planks, glass, doors, stairs,
+  slabs, fences, wool, beds, rails, storage blocks...). A left-out piece is never tried again.
+- `Prelude.tornPage`: once CURED, an Under-Archivist let go drops a Climb page (13 to 17), so the lore never hangs on a ruin.
+- Previews: `tools/transcend_preview/render.sh <out dir>` (ruin, old Witnesses, a built Array, a site map).

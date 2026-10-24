@@ -91,6 +91,23 @@ public final class FallenLadders {
         return null;
     }
 
+    /**
+     * Every piece whose chunk middle lies within {@code radius} blocks (across) of (x, z): what a player standing there
+     * could have in sight, for building pieces into chunks made before the ruins were (transcend.FallenLadderRetrofit).
+     */
+    public static List<Piece> near(long worldSeed, int x, int z, int radius, int reach) {
+        List<Piece> out = new ArrayList<>();
+        int r = MAX_OUT + 400 + radius;
+        for (int cx = Math.floorDiv(x - r, CELL); cx <= Math.floorDiv(x + r, CELL); cx++) {
+            for (int cz = Math.floorDiv(z - r, CELL); cz <= Math.floorDiv(z + r, CELL); cz++) {
+                Site s = site(worldSeed, cx, cz, reach);
+                if (s == null) continue;
+                for (Piece p : s.all()) if (Math.hypot(p.x - x, p.z - z) <= radius) out.add(p);
+            }
+        }
+        return out;
+    }
+
     /** The mural of a house's trophy, 3 by 3, top row first: letters name the block (see the feature). */
     public static String[] mural(House h) {
         return switch (h) {
