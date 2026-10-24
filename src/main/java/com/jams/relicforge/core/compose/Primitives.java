@@ -161,6 +161,14 @@ import java.util.Set;
  *                                               swallow it whatever its health
  *   nightfall     [radius, seconds]             a patch of night where it lands: dark enough to sink into, and creatures
  *                                               in it lose sight of anything more than a few blocks off
+ * The fifth ten cornerstones (relic-powers/cornerstone-rites-ideas-5.md; players only):
+ *   take_lock     []                            a lock of the target for the caster's Hexcraft relic (hex.HexService)
+ *   fate_knot     [seconds, share]              the target is knotted to the caster's next foe: share of what either
+ *                                               takes reaches the other (fate.FateService)
+ *   clay_seed     [seconds, share]              a lump of clay on the target bursts after seconds, or when the caster's
+ *                                               Clay Art relic sets its clay off (clay.ClayService)
+ *   qi_strike     [share]                       a burst of qi on the target, bigger with the caster's realm, gathering
+ *                                               qi (cultivate.CultivationService)
  * Arcana (rf456; rules in core.arcana.ArcanaRules, runtime in arcana.ArcanaService):
  *   draw_card     []                            the caster's Arcana deck (a relic they carry with the arcana rite) draws a
  *                                               card into its hand, if it has room (nothing without one)
@@ -246,7 +254,9 @@ public final class Primitives {
             // the Transmutation cornerstone: armour broken into what it was made of
             "deconstruct",
             // the damage payloads (2026-10-23): wounds
-            "rupture", "impact", "barbs", "lacerate", "shrapnel", "spillover", "breach", "grievous", "aftershock", "consume_status");
+            "rupture", "impact", "barbs", "lacerate", "shrapnel", "spillover", "breach", "grievous", "aftershock", "consume_status",
+            // cornerstones 42, 43, 45, 49: a lock of hair for Hexcraft, a knot of fate, a clay seed, a qi strike
+            "take_lock", "fate_knot", "clay_seed", "qi_strike");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

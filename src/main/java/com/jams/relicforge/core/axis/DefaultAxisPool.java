@@ -1257,6 +1257,11 @@ public final class DefaultAxisPool {
         // so every earlier entry keeps its order.
         pool.add(new AxisEntry(com.jams.relicforge.core.grove.GroveSpec.SLOW_GROWING, AxisType.MOTIF, 3, Rarity.RARE,
                 tags("garden", "rite:grove"), none(), none(), List.of("of Slow Growth", "of the Old Wood")));
+        // Cornerstones 42, 43, 45, 49 (relic-powers/cornerstone-rites-ideas-5.md). Last, so every earlier entry keeps its order.
+        com.jams.relicforge.core.hex.HexEntries.add(pool);   // cornerstone 42: Hexcraft
+        com.jams.relicforge.core.fate.FateEntries.add(pool);   // cornerstone 43: Fateweaver
+        com.jams.relicforge.core.clay.ClayEntries.add(pool);   // cornerstone 45: Clay Art
+        com.jams.relicforge.core.cultivate.CultivateEntries.add(pool);   // cornerstone 49: Cultivation
         return pool;
     }
 

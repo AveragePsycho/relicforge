@@ -44,7 +44,10 @@ public final class RiteRuntime {
             // bearer shouldn't pick them: the rest of the cornerstones that don't give a bearer its own version (Hemomancy's
             // plain lance, the Swarm's sortie, Transmutation's spikes).
             com.jams.relicforge.core.rite.CovenantRite.ID, com.jams.relicforge.core.rite.ExosuitRite.ID,
-            com.jams.relicforge.core.rite.FortuneRite.ID);
+            com.jams.relicforge.core.rite.FortuneRite.ID,
+            // The fifth ten: a shelf of effigies, threads, clay figures and a cultivator's realm are a player's.
+            com.jams.relicforge.core.rite.HexcraftRite.ID, com.jams.relicforge.core.rite.FateweaverRite.ID,
+            com.jams.relicforge.core.rite.ClayArtRite.ID, com.jams.relicforge.core.rite.CultivationRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
@@ -108,6 +111,10 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.SwarmRite.ID, com.jams.relicforge.swarm.SwarmService.HANDLER); // the Swarm cornerstone
         register(com.jams.relicforge.core.rite.TransmutationRite.ID, com.jams.relicforge.transmute.TransmuteService.HANDLER);
         register(com.jams.relicforge.core.rite.SonanceRite.ID, com.jams.relicforge.sonance.SonanceService.HANDLER); // Sonance cornerstone
+        register(com.jams.relicforge.core.rite.HexcraftRite.ID, com.jams.relicforge.hex.HexService.HANDLER); // cornerstone 42
+        register(com.jams.relicforge.core.rite.FateweaverRite.ID, com.jams.relicforge.fate.FateService.HANDLER); // cornerstone 43
+        register(com.jams.relicforge.core.rite.ClayArtRite.ID, com.jams.relicforge.clay.ClayService.HANDLER); // cornerstone 45
+        register(com.jams.relicforge.core.rite.CultivationRite.ID, com.jams.relicforge.cultivate.CultivationService.HANDLER); // cornerstone 49
     }
 
     public static void register(String kind, RiteHandler handler) {

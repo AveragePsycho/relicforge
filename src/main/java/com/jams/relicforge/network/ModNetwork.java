@@ -420,6 +420,9 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(TranscendStarsPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(TranscendStarsPacket::encode).decoder(TranscendStarsPacket::decode)
                 .consumerMainThread(TranscendStarsPacket::handle).add();
+        CHANNEL.messageBuilder(com.jams.relicforge.fate.FatePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT) // the Fateweaver's threads
+                .encoder(com.jams.relicforge.fate.FatePacket::encode).decoder(com.jams.relicforge.fate.FatePacket::decode)
+                .consumerMainThread(com.jams.relicforge.fate.FatePacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

@@ -74,6 +74,10 @@ class CornerstoneBindingsTest {
             }
         }
         all.put("arcana", arcana);
+        all.put("hexcraft", cases(1, s -> com.jams.relicforge.core.rite.HexcraftRite.actions(s[0])));
+        all.put("fateweaver", cases(1, s -> com.jams.relicforge.core.rite.FateweaverRite.actions(s[0])));
+        all.put("clay_art", cases(2, s -> com.jams.relicforge.core.rite.ClayArtRite.actions(s[0], s[1])));
+        all.put("cultivation", cases(1, s -> com.jams.relicforge.core.rite.CultivationRite.actions(s[0])));
         return all;
     }
 

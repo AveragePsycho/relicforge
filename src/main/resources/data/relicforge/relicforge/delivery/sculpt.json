@@ -1,0 +1,7 @@
+{
+  "order": 124,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["clay", "rite:clay_art", "rite_cast", "self_only"],
+  "words": ["Clay", "Kiln", "Sculpture"]
+}

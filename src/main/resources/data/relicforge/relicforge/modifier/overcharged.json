@@ -1,5 +1,5 @@
 {
-  "order": 545,
+  "order": 557,
   "weight": 4,
   "provides": ["twin:amplified"],
   "requires_any": ["damage"],

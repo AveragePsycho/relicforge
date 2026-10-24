@@ -3795,6 +3795,79 @@ Code: `core.rite.SonanceRite`, `core.sonance`, `sonance.SonanceService`.
   wants sneak-cast, then cast, above the relic's secondary.
 - Bearers (creatures) never cast sonar (`RiteRuntime.PLAYER_ONLY`); a bearer's ring on hit works, without a library.
 
+## The fifth ten: Hexcraft, Fateweaver, Clay Art, Cultivation (cornerstone rites)
+
+Jams approved 42, 43, 45 and 49 from the fifth cornerstone brainstorm (2026-10-24,
+`/mnt/project-files/relic-powers/cornerstone-rites-ideas-5.md`). Same pattern as the earlier cornerstones: a rite kind,
+something collected or shaped over time on a panel page (G), supporting entries, Rare/Fabled/Mythic tiers, a lone bonus,
+presses through `CastBindings`, no chat text (refusals on the action bar, big moments as banners). Bearers never cast
+them (`RiteRuntime.PLAYER_ONLY`). Tests: `HexcraftTest`, `FateweaverTest`, `ClayArtTest`, `CultivationTest`.
+
+### Hexcraft (42): dolls and effigies
+Code: `core.rite.HexcraftRite`, `core.hex`, `hex.HexService`.
+- **Locks.** A lock of a creature goes into the pouch (4): from a hit (any relic carrying the `lock_of_hair` payload, or a
+  Hexcraft relic's own hit at 25% on non-doll relics), a tooth from a snip up close (sneak-cast, 5 blocks), heart's blood
+  from anything at 30% health or less. Grades link at 50/75/100% and give 6/9/12 charges. A full pouch trades its worst
+  lock up. Bosses give only a tooth or blood, only to a Fabled+ relic, 3 charges and 90 s; a player's effigy holds at
+  half link and 2 charges (PvP rules apply).
+- **The shelf.** The panel makes locks into effigies (3/5/7, +2 alone). Cast works the readied effigy with the readied
+  act: pin (share of a hit, slow), burn; Fabled adds soak, bind (rooted) and curse (frailty, wasting with no healing, or
+  dread). Each act spends charges; worn through, it falls apart. Effigies reach 48/160 blocks, anywhere in the dimension
+  at Mythic.
+- **Mythic: a place.** The panel shapes an effigy of the ground you stand on: acts on it befall every foe within 8 blocks.
+- **Sympathy** (motif): acts also reach up to 4 kin within 10 blocks at half strength. **Strong Link** (modifier): link
+  x1.5, charges x1.3, reach x2. Alone: link x1.25, charges x1.5.
+
+### Fateweaver (43): threads of fate
+Code: `core.rite.FateweaverRite`, `core.fate`, `fate.FateService`, `fate.FatePacket`, client `client/vfx/FateThreads`.
+- **Threads.** Cast ties a loose end to a creature (reach 16/20/24), then a second cast fastens it to another creature
+  (they share 50/60/70% of what either takes) or a block (it can't stray past 5 blocks; a deadly drop or hazard reels it
+  in). 2/4/6 threads, 20/25/30 s. Sneak-cast cuts what you look at: doomed 20/30/40 s (+15% harm taken, no healing).
+- **The loom (what you collect).** Patterns are learned from what fate does: chain (15 blows shared across threads), web
+  (one blow kills two tied creatures), noose (a creature tied to a hazard dies). From Fabled the readied pattern ties up
+  to 4/6 creatures in one cast. Mythic threads hold bosses and a cut dooms one for five minutes.
+- Only the `weave` delivery performs it. The `knot` payload (any relic) knots what it hits to your next foe hit.
+  **Shared Fate** (motif): +25% share. **Long Thread** (modifier): x1.5 time, reach and doom, +2 slack. Alone: +1 thread,
+  +10% share, x1.5 time, +1 pattern size.
+
+### Clay Art (45): explosive sculptures
+Code: `core.rite.ClayArtRite`, `core.clay`, `clay.ClayService`, `clay.ClayContent`, `entity.ClayFigure`, client
+`client/ClayFigureRenderer`.
+- **Clay.** The pouch (16/24/32, x1.5 alone) fills from your pack on the panel (a clay ball 1, a clay block 4) or by
+  sneak-casting at clay (4), mud or terracotta (2), where you may build. A relic shard with an element mixed in tints and
+  arms the next 6 figures (fire burns, ice slows, corrosive weakens, necrotic withers, psychic confuses).
+- **The sculpture book (what you shape).** Each design is sculpted once on a 7x7 grid on the panel and fired; quality is
+  how closely it matches the silhouette (cells shared over cells either has, fine clay x1.1), and a blast hits at
+  70-130% by quality. Firing again keeps the best.
+- **Figures.** Cast looses the readied design at what you look at (32 blocks): a sparrow flies, a spider scuttles and
+  climbs, a snake slithers and leaps (Rare); a centipede bursts in four segments, an owl you ride by looking (Fabled); a
+  self-portrait walks out, swells 3 s and wipes the area, once a day (Mythic). 3/4/5 out at once (the oldest bursts for
+  a new one, +1 alone). Sneak-cast sets every figure and clay seed off; anything striking a figure sets it off.
+- Blasts never touch the maker, allies, or players PvP spares. Medium and bigger blasts tear a bowl of ground out
+  (`Earthworks`, so claims hold) that grows back after 8 s. A figure whose maker leaves crumbles harmlessly.
+- Only the `sculpt` delivery performs it. The `clay_seed` payload (any relic) leaves clay that bursts after 4 s or with
+  the sneak-cast. **Chain Blast** (motif): a blast sets off your clay within twice its radius, each link 15% bigger.
+  **Fine Clay** (modifier): +25% blast, a clay cheaper, sculpting counts better. Alone: +20% blast.
+
+### Cultivation (49): realms and breakthroughs
+Code: `core.rite.CultivationRite`, `core.cultivate`, `cultivate.CultivationService`.
+- **Qi.** Crouching still on the ground with the relic equipped meditates: 2 qi a second, x1.25 per realm, +25% for each
+  other meditator within 6 blocks (it's built for sitting together). Kills give half the creature's health (bosses 300).
+  The `qi_strike` payload gathers 2 a hit. Qi holds at the next realm's need (100 x 1.6^realm), then a chime.
+- **Tribulation.** Sneak-cast with full qi: a dark cloud gathers 3 s, then 3+realm lightning strikes 1.5 s apart, each 18%
+  of your greatest health (x1.04 a realm, x0.7 steady heart). Allies within 3 blocks split each strike with you; anyone
+  else within 4 is struck too (mobs double). Die, or stray 12 blocks, and half the qi is lost. Survive: one realm up,
+  full health, a banner.
+- **Paths** (panel; the first free, a change costs all qi): body (health, armour, toughness, knockback resistance),
+  sword (blow damage, swing speed), spirit (speed, technique damage). Every realm gives a heart and a little of each
+  besides. Applied as transient attribute modifiers while equipped.
+- **Techniques** (cast performs the readied one): Qi Palm (1), Iron Skin / Sword Qi / Spirit Surge by path (2), Light Step
+  (3), Mountain Stomp / Sword Rain / Spirit Bind by path (5), Heavenly Palm (7).
+- **Ranks.** Rare caps at realm 3, Fabled 6, Mythic 9, then an ascension (15 strikes at 12%): an ascended cultivator
+  flies while it's equipped. Alone: x1.5 qi, x1.25 gains.
+- Only the `cultivate` delivery performs it. **Foundation** (motif): relic damage +4% per realm. **Steady Heart**
+  (modifier): strikes land 30% softer.
+
 ## Alloying (rf490)
 
 A piece can be forged from a clutch of two or three materials. The base metal (most units, three or more) sets what

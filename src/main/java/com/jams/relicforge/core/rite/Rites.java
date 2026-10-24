@@ -79,6 +79,10 @@ public final class Rites {
         register(new LookingGlassRite()); // cornerstone: the mirror world
         register(new TransmutationRite()); // the Transmutation cornerstone
         register(new SonanceRite()); // Sonance cornerstone
+        register(new HexcraftRite());   // cornerstone 42: dolls and effigies
+        register(new FateweaverRite()); // cornerstone 43: threads of fate
+        register(new ClayArtRite());    // cornerstone 45: explosive sculptures
+        register(new CultivationRite()); // cornerstone 49: realms and breakthroughs
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

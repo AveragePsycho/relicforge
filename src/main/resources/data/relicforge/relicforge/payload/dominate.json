@@ -1,5 +1,5 @@
 {
-  "order": 157,
+  "order": 161,
   "weight": 3,
   "provides": ["control", "exotic", "rite:dominion"],
   "excludes": ["self_only"],

@@ -229,6 +229,10 @@ RITES = {
     'looking_glass': ('relicforge:trapped_reflection', 'Through the Glass', 'Step through a mirror.', 'Trophy Case', 'Trap a creature in a reflection.'),
     'transmutation': ('minecraft:gold_ingot', 'Clap', 'Transmute a circle you drew.', 'Equivalent Exchange', 'Pay a Mythic toll.'),
     'sonance': ('minecraft:note_block', 'Feedback', 'Tune a frequency.', 'Resonance Cascade', 'Sound the world\'s note.'),
+    'hexcraft': ('minecraft:wither_rose', 'Pins and Needles', 'Work an effigy.', 'Genius Loci', 'Work an effigy of a place.'),
+    'fateweaver': ('minecraft:cobweb', 'Red String', 'Tie a thread of fate.', 'Cut the Cord', 'Cut a boss\'s thread and doom it.'),
+    'clay_art': ('minecraft:clay_ball', 'Art Is a Blast', 'Loose a clay figure.', 'Self-Portrait', 'Burst a clay likeness of yourself.'),
+    'cultivation': ('minecraft:bamboo', 'First Realm', 'Survive a heavenly tribulation.', 'Ascension', 'Ascend past the ninth realm.'),
 }
 
 

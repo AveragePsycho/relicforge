@@ -1,0 +1,9 @@
+{
+  "order": 367,
+  "weight": 3,
+  "provides": ["debuff", "exotic", "hex", "rite:hexcraft"],
+  "excludes": ["self_only"],
+  "effects": [
+    {"type": "take_lock"}
+  ]
+}
