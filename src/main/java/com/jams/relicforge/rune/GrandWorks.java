@@ -48,6 +48,7 @@ final class GrandWorks {
                 case DEMESNE -> Demesnes.run(c, n);
                 case CHOIR -> Choirs.run(c, n);
                 case BREACH -> BreachEngines.run(c, n);
+                case APOTHEOSIS -> Apotheoses.run(c, n);
                 default -> {}
             }
         }
@@ -67,6 +68,7 @@ final class GrandWorks {
             case DEMESNE -> Demesnes.idle(c, n);
             case CHOIR -> Choirs.idle(c, n);
             case BREACH -> {}
+            case APOTHEOSIS -> Apotheoses.idle(c, n);
             default -> {}
         }
     }
@@ -110,6 +112,7 @@ final class GrandWorks {
             case DEMESNE -> com.jams.relicforge.config.ServerConfig.demesnes();
             case CHOIR -> com.jams.relicforge.config.ServerConfig.choirs();
             case BREACH -> com.jams.relicforge.config.ServerConfig.breachEngines();
+            case APOTHEOSIS -> com.jams.relicforge.config.ServerConfig.apotheosisEngines();
             default -> true;
         };
     }
@@ -144,5 +147,6 @@ final class GrandWorks {
         if (kind == ModuleKind.DEMESNE) Demesnes.notes(level, pos, ins, m, notes);
         if (kind == ModuleKind.CHOIR) Choirs.notes(level, pos, ins, m, notes);
         if (kind == ModuleKind.BREACH) BreachEngines.notes(level, pos, ins, m, notes);
+        if (kind == ModuleKind.APOTHEOSIS) Apotheoses.notes(level, pos, face, ins, m, notes);
     }
 }

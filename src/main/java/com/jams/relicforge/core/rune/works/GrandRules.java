@@ -25,6 +25,7 @@ public final class GrandRules {
             case DEMESNE -> 20000;
             case CHOIR -> 8000;
             case BREACH -> 30000;
+            case APOTHEOSIS -> 50000;
             default -> 0;
         };
     }
@@ -44,6 +45,7 @@ public final class GrandRules {
             case DEMESNE -> 10000;
             case CHOIR -> 5000;
             case BREACH -> 20000;
+            case APOTHEOSIS -> 40000;
             default -> 0;
         };
     }
@@ -63,6 +65,7 @@ public final class GrandRules {
             case DEMESNE -> 2;
             case CHOIR -> 1;
             case BREACH -> 2;
+            case APOTHEOSIS -> 2;
             default -> 0;
         };
     }
@@ -84,6 +87,115 @@ public final class GrandRules {
      */
     public static boolean guideOpens(int built, int ordinary) {
         return ordinary > 0 && built * 2 >= ordinary;
+    }
+
+    // --- Apotheosis Engine (fabled-mythic/apotheosis-engine; Jams 2026-10-24: 1B, 2A, 3C, 4A..9A) -----------------------
+
+    /**
+     * Essence a relic of each rank renders into (Common 1 up to Mythic 81, three times as much per rank), so the great
+     * pile of Commons and Uncommons nobody keeps is worth pouring in.
+     */
+    public static int essence(com.jams.relicforge.core.relic.Rarity r) {
+        int e = 1;
+        for (int i = 0; i < r.ordinal(); i++) e *= 3;
+        return e;
+    }
+
+    /** The rank a piece of {@code from} rises to, or null when the Engine won't take it (below Rare, or Mythic already). */
+    public static com.jams.relicforge.core.relic.Rarity ascendsTo(com.jams.relicforge.core.relic.Rarity from) {
+        return from == com.jams.relicforge.core.relic.Rarity.RARE ? com.jams.relicforge.core.relic.Rarity.FABLED
+                : from == com.jams.relicforge.core.relic.Rarity.FABLED ? com.jams.relicforge.core.relic.Rarity.MYTHIC : null;
+    }
+
+    /** Essence a rising to {@code to} takes (Jams 3C, twice the first draft's): 240 for Fabled (about 27 Rares), 800 for Mythic. */
+    public static int essenceNeed(com.jams.relicforge.core.relic.Rarity to) {
+        return to == com.jams.relicforge.core.relic.Rarity.MYTHIC ? 800 : 240;
+    }
+
+    /** Mana a rising to {@code to} draws over its run: 240,000 for Fabled, 1,200,000 for Mythic. */
+    public static double manaNeed(com.jams.relicforge.core.relic.Rarity to) {
+        return to == com.jams.relicforge.core.relic.Rarity.MYTHIC ? 1_200_000 : 240_000;
+    }
+
+    /**
+     * The most Mana a second it draws into a rising to {@code to}: 80 (Fabled, about 50 minutes) or 160 (Mythic, about two
+     * hours) at the smallest crucible, up to twice that at the largest. Size buys time, never Mana.
+     */
+    public static double drawRate(com.jams.relicforge.core.relic.Rarity to, int volume) {
+        double base = to == com.jams.relicforge.core.relic.Rarity.MYTHIC ? 160 : 80;
+        return base * crucibleSpeed(volume);
+    }
+
+    /** 1 at the smallest crucible's inside (7 by 7 by 20) up to 2 at the largest (13 by 13 by 40). */
+    public static double crucibleSpeed(int volume) {
+        double lo = (double) Shapes.MIN_CRUCIBLE * Shapes.MIN_CRUCIBLE * Shapes.MIN_CRUCIBLE_H;
+        double hi = (double) Shapes.MAX_CRUCIBLE * Shapes.MAX_CRUCIBLE * Shapes.MAX_CRUCIBLE_H;
+        return 1 + Math.max(0, Math.min(1, (volume - lo) / (hi - lo)));
+    }
+
+    /** Kilns its foot needs (formed, within {@link #KILN_REACH} of its walls), and relics each pair of them renders a second. */
+    public static final int KILNS = 4, KILN_REACH = 2;
+
+    /** Relics rendered a cycle by {@code kilns} Kilns round its foot: none under four, then one per two. */
+    public static int renders(int kilns) {
+        return kilns < KILNS ? 0 : kilns / 2;
+    }
+
+    /** Essence its crucible holds at most: enough for a Mythic rising and a Fabled one behind it. */
+    public static final int ESSENCE_CAP = 1200;
+
+    /** Its Halo: pylons a Mythic rising needs, one in each eighth of the circle, between these distances from the crucible's middle. */
+    public static final int HALO_PYLONS = 8, HALO_MIN_R = 16, HALO_MAX_R = 32, HALO_TALL = 3;
+
+    /** Which eighth of the circle round the crucible's middle an offset lies in (0 to 7, east first, turning south). */
+    public static int octant(double dx, double dz) {
+        double a = Math.atan2(dz, dx);
+        if (a < 0) a += Math.PI * 2;
+        return Math.min(7, (int) (a / (Math.PI / 4)));
+    }
+
+    /** The share of a Mythic rising past which its Halo throws its beam and draws foes to it. */
+    public static final double BEACON_FROM = 0.8;
+    /** Ticks between foes drawn to the beam, how near a player must be for them to come, and the most loose at once. */
+    public static final int BEACON_GAP = 600, BEACON_PLAYER = 64, BEACON_CAP = 8;
+    /** How near a pylon's foot a hostile darkens it (blocks across, and up or down). */
+    public static final double DARK_ACROSS = 3, DARK_UP = 4;
+
+    /** How hard fed relics lean the new slots' rolls: an entry's weight times 1 + this per fed relic that carried it. */
+    public static final int LEAN = 2, LEAN_MOST = 6, LEAN_KEEP = 64;
+
+    /** The lean an entry has from {@code carried} fed relics: 1 for none, up to 1 + LEAN x LEAN_MOST. */
+    public static int lean(int carried) {
+        return 1 + LEAN * Math.max(0, Math.min(LEAN_MOST, carried));
+    }
+
+    /**
+     * Fed relics' entries, counted ("axis:id" to how many fed relics carried it; "origin:x" for their origins), as kept on
+     * its keystone: "k=n,k=n". Only the {@link #LEAN_KEEP} most carried are kept.
+     */
+    public static java.util.Map<String, Integer> readLean(String s) {
+        java.util.Map<String, Integer> out = new java.util.TreeMap<>();
+        if (s == null || s.isEmpty()) return out;
+        for (String part : s.split(",")) {
+            int eq = part.lastIndexOf('=');
+            if (eq <= 0) continue;
+            try {
+                out.merge(part.substring(0, eq), Integer.parseInt(part.substring(eq + 1)), Integer::sum);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return out;
+    }
+
+    public static String writeLean(java.util.Map<String, Integer> lean) {
+        List<java.util.Map.Entry<String, Integer>> all = new java.util.ArrayList<>(lean.entrySet());
+        all.sort(java.util.Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(java.util.Map.Entry.comparingByKey()));
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < Math.min(LEAN_KEEP, all.size()); i++) {
+            if (b.length() > 0) b.append(',');
+            b.append(all.get(i).getKey()).append('=').append(all.get(i).getValue());
+        }
+        return b.toString();
     }
 
     // --- Breach Engine (rf415) ---------------------------------------------------------------------------

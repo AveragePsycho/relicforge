@@ -9663,3 +9663,35 @@ punishment". Not playtested.
   up over the panel. The twist's name sits in the strip under the panel; the clock meters and anvil pips mark where
   it comes (like a board space). No chat.
 - Tests: `HarderForgingTest`. Tuning (bars, deltas, ember/backdraft sizes) may want Jams's feel.
+
+## rf519: the Apotheosis Engine, a grand work that raises a relic or artifact one rank for sure
+Design: Claude Doc https://claude.ai/artifact/WV1JxmwrGc1rpRNV4JbFnZ. Jams (2026-10-24): 1B (relics and artifacts; Fabled
+artifacts need nothing extra, Mythic artifacts eat a Lattice Ingot: an exception to the rf325 rule, for this work only),
+2A, 3C (double the draft's price), 4A..9A. The Hearth stays the gamble (rf516); this is the slow, sure road. Not playtested.
+- `ModuleKind.APOTHEOSIS` (rune `apotheosis`, `qewwqe`, Mythic awl, Resonant frame, wake 40,000, cap 50,000). Shape
+  `Shapes.crucible`: a square frame floor under an open inside 7-13 across, walled all round (corners too) 20-40 rows up
+  (rows past 40 don't count); keystone carved on the outside of the lowest wall row. Space = the whole inside, size =
+  its volume. `Shapes.crucibleBox/crucibleSize`.
+- Game side `rune/Apotheoses`: key = a Department Head's name badge framed on the keystone; the piece to raise framed on
+  the wall block above it (same facing). Needs 4+ formed Kilns within 2 of its walls near its floor; they render 1 relic a
+  second per 2 Kilns from its Intake buffer into Essence (`GrandRules.essence`: C1 U3 R9 F27 M81; cap 1,200). It takes
+  only relics and up to 2 Lattice Ingots through Intakes. Each rendered relic adds its entries/origins to a lean
+  (settings `apo_lean`, `GrandRules.readLean/writeLean`, top 64 kept, halved after each rising).
+- A rising starts once Essence >= 240 (Fabled) / 800 (Mythic): the Essence is committed, then it draws up to
+  80 / 160 Mana a second (x1 to x2 by crucible volume, `GrandRules.drawRate`) until 240,000 / 1,200,000 is paid. Short
+  of Mana it waits. Taking the piece down (or swapping it) cancels: Essence back, Mana spent.
+- Mythic needs the Halo: in each eighth of the circle, 16-32 out from the crucible's middle, a frame block on one of its
+  conduit networks with frame above/below (3+ tall). From 80% the Halo sends `ApotheosisBeamPacket` to the dimension
+  (client `client/rune/ApotheosisBeams`, a wide beam drawn at any distance) and every 30 s draws 1-3 blighted (strain 40)
+  zombies/husks/skeletons/strays/spiders near a pylon while a player is within 64 (cap 8, none on Peaceful); they head
+  for the nearest pylon when nobody's near them. A hostile within 3 across / 4 up of a pylon darkens it and pauses the
+  rising until cleared.
+- Result (`core/fusion/Ascension.ascend`): the relic keeps seed, name, level, potency, delivery, form, roles, trigger,
+  boon, every entry, dormant shifts and signature; new slots are filled fresh, each pick's weight x(1 + 2 per fed relic
+  that carried it, max 6), entries giving a tag a dormant shift excludes are left out, elements only from what was fed;
+  rank traits via `RankRules.inherit`. Artifacts: `ArtifactGenerator.ascended` (keeps quality 7B, affixes, sigils, alloy;
+  adds the new rank's affix slot). A banner (`Juice.banner`, the piece's name, "Risen to Fabled/Mythic").
+- 8A: only the carver and allies (`Demesnes.ally`) can use the frames on a running Engine's keystone and seed block
+  (`Apotheoses.touched/struck`; refusal thunk). Anyone can feed it through Intakes.
+- Config `grandWorks.apotheosisEngines`. Guide page `GRAND_THIRTEENTH` (rune table + 3D crucible). ModNetwork protocol 102.
+- Tests: `ApotheosisTest`.

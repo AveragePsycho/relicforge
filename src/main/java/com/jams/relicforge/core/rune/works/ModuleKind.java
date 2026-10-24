@@ -102,7 +102,14 @@ public enum ModuleKind {
      * Hegemon's model) framed on its keystone: it draws that place's materials up to its Outflows, and now and then
      * what lives there comes up with them (rf415).
      */
-    BREACH("breach", true, false, 4);
+    BREACH("breach", true, false, 4),
+    /**
+     * An Apotheosis Engine: a tall Resonant crucible open to the sky, a Department Head's badge framed on its keystone
+     * and a relic or artifact framed above it. Relics poured in through its Intakes are rendered into Essence by the
+     * Kilns round its foot; with enough Essence and a colossal draw of Mana the framed piece rises one rank, for sure.
+     * A Mythic rising needs a Halo of pylons round it (design fabled-mythic/apotheosis-engine).
+     */
+    APOTHEOSIS("apotheosis", true, false, 4);
 
     public final String id;
     /** Takes items in and gives items out (its intakes and outflows work). */

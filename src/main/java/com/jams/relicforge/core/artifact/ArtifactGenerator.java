@@ -138,6 +138,31 @@ public final class ArtifactGenerator {
         return out;
     }
 
+    /**
+     * A piece risen one rank at the Apotheosis Engine (fabled-mythic/apotheosis-engine, Jams 1B, 7B): it keeps its quality,
+     * affixes, rolls, sigils and alloy, and gains the affix slot its new rank holds, rolled fresh from those that fit it
+     * there. Null when it can't rise (below Rare, Mythic already, or a utility piece).
+     */
+    public ArtifactGenome ascended(ArtifactGenome g, long salt) {
+        Rarity to = com.jams.relicforge.core.rune.works.GrandRules.ascendsTo(g.rarity());
+        if (to == null || g.kind().utility()) return null;
+        int slots = to.ordinal() + 1 + g.quality().bonusAffixes();
+        Set<String> carried = new HashSet<>();
+        for (ArtifactGenome.Affix a : g.affixes()) carried.add(a.id());
+        List<ArtifactAffix> open = new ArrayList<>(pool.affixes().stream()
+                .filter(a -> !a.flaw() && a.fits(g.kind(), to) && !carried.contains(a.id())).toList());
+        List<ArtifactGenome.Affix> out = new ArrayList<>(g.affixes());
+        SeededRandom r = new SeededRandom(com.jams.relicforge.core.random.Seeds.combine(g.seed(), salt)).fork("apotheosis");
+        while (out.size() < slots && !open.isEmpty()) {
+            ArtifactAffix a = r.pickWeighted(open, ArtifactAffix::weight);
+            if (a == null) break;
+            open.remove(a);
+            String e = a.elemental() ? (g.element().isEmpty() ? r.pick(com.jams.relicforge.core.element.ElementBook.all()) : g.element()) : "";
+            out.add(new ArtifactGenome.Affix(a.id(), e, rolls(r, a.stats().size())));
+        }
+        return g.withRarity(to).withAffixes(out);
+    }
+
     private List<ArtifactGenome.Affix> affixes(SeededRandom r, ArtifactKind kind, Rarity rarity, int slots, String element) {
         List<ArtifactAffix> open = new ArrayList<>(pool.affixes().stream().filter(a -> !a.flaw() && a.fits(kind, rarity)).toList());
         List<ArtifactGenome.Affix> out = new ArrayList<>();

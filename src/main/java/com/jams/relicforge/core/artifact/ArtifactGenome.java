@@ -128,6 +128,11 @@ public record ArtifactGenome(long seed, Rarity rarity, Quality quality, Artifact
         return new ArtifactGenome(seed, rarity, quality, kind, base, material, element, baseRolls, materialRolls, affixes, n, sigils, alloy);
     }
 
+    /** The same piece at another rank (the Apotheosis Engine, fabled-mythic/apotheosis-engine). */
+    public ArtifactGenome withRarity(Rarity r) {
+        return new ArtifactGenome(seed, r, quality, kind, base, material, element, baseRolls, materialRolls, affixes, name, sigils, alloy);
+    }
+
     /** The same piece as this alloy. */
     public ArtifactGenome withAlloy(Alloy a) {
         return new ArtifactGenome(seed, rarity, quality, kind, base, material, element, baseRolls, materialRolls, affixes, name, sigils, a);

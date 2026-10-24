@@ -87,6 +87,7 @@ public final class Shapes {
             case DEMESNE -> gatehouse(ModuleKind.DEMESNE, t, key, face, MIN_GATE_W, MIN_GATE_H);
             case CHOIR -> choir(t, key, face);
             case BREACH -> breach(t, key, face);
+            case APOTHEOSIS -> crucible(t, key, face);
         };
     }
 
@@ -787,6 +788,83 @@ public final class Shapes {
             return made(ModuleKind.BREACH, ring, mouth, n, t);
         }
         return Shape.broken(ModuleKind.BREACH, why);
+    }
+
+    /** An Apotheosis Engine's crucible: 7 to 13 across inside (walls 9 to 15 across), 20 to 40 tall above its floor. */
+    public static final int MIN_CRUCIBLE = 7, MAX_CRUCIBLE = 13, MIN_CRUCIBLE_H = 20, MAX_CRUCIBLE_H = 40;
+
+    /**
+     * An Apotheosis Engine (fabled-mythic/apotheosis-engine): a square crucible of frame blocks, a frame floor under an open
+     * inside 7 to 13 across, walled all round (corners too) from the floor up 20 to 40 rows; rows past 40 don't count. Its
+     * keystone is carved on the outside of the lowest wall row. Its space is its inside (so the wall faces looking in stay
+     * plain), its size the inside's volume (bigger draws its Mana faster).
+     */
+    private static Shape crucible(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_side");
+        Cell start = key.step(face.opposite());
+        if (t.kind(start) != Terrain.Kind.AIR) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_inside");
+        Set<Cell> bottom = flood(start, Side.FLAT, c -> t.kind(c) == Terrain.Kind.AIR, MAX_CRUCIBLE * MAX_CRUCIBLE);
+        if (bottom == null) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_wide");
+        int x0 = Integer.MAX_VALUE, z0 = x0, x1 = Integer.MIN_VALUE, z1 = x1;
+        for (Cell c : bottom) {
+            x0 = Math.min(x0, c.x()); z0 = Math.min(z0, c.z());
+            x1 = Math.max(x1, c.x()); z1 = Math.max(z1, c.z());
+        }
+        int n = x1 - x0 + 1;
+        if (n != z1 - z0 + 1 || n * n != bottom.size()) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_square");
+        if (n < MIN_CRUCIBLE) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_narrow");
+        Set<Cell> blocks = new LinkedHashSet<>(), inside = new LinkedHashSet<>();
+        for (Cell c : bottom) {
+            Cell under = c.step(Side.DOWN);
+            if (!t.frame(under)) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_floor");
+            blocks.add(under);
+        }
+        int h = 0;
+        for (int y = key.y(); h < MAX_CRUCIBLE_H; y++) {
+            Set<Cell> ring = new LinkedHashSet<>();
+            boolean whole = true;
+            for (int x = x0 - 1; x <= x1 + 1 && whole; x++) {
+                for (int z = z0 - 1; z <= z1 + 1; z++) {
+                    if (x >= x0 && x <= x1 && z >= z0 && z <= z1) continue;
+                    Cell c = new Cell(x, y, z);
+                    if (!t.frame(c)) {
+                        whole = false;
+                        break;
+                    }
+                    ring.add(c);
+                }
+            }
+            if (!whole) break;
+            for (int x = x0; x <= x1; x++) {
+                for (int z = z0; z <= z1; z++) {
+                    Cell in = new Cell(x, y, z);
+                    if (t.kind(in) != Terrain.Kind.AIR) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_inside");
+                    inside.add(in);
+                }
+            }
+            blocks.addAll(ring);
+            h++;
+        }
+        if (h == 0) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_walls");
+        if (h < MIN_CRUCIBLE_H) return Shape.broken(ModuleKind.APOTHEOSIS, "crucible_short");
+        return made(ModuleKind.APOTHEOSIS, blocks, inside, n * n * h, t);
+    }
+
+    /** A formed Apotheosis Engine's crucible's inside: x0, x1, z0, z1, its floor's y (the lowest open row), its top row's y. */
+    public static int[] crucibleBox(Shape s) {
+        int x0 = Integer.MAX_VALUE, z0 = x0, y0 = x0, x1 = Integer.MIN_VALUE, z1 = x1, y1 = x1;
+        for (Cell c : s.space()) {
+            x0 = Math.min(x0, c.x()); z0 = Math.min(z0, c.z()); y0 = Math.min(y0, c.y());
+            x1 = Math.max(x1, c.x()); z1 = Math.max(z1, c.z()); y1 = Math.max(y1, c.y());
+        }
+        return new int[] {x0, x1, z0, z1, y0, y1};
+    }
+
+    /** The inside's width and height of a formed Apotheosis Engine's crucible. */
+    public static int[] crucibleSize(Shape s) {
+        if (s.space().isEmpty()) return new int[] {0, 0};
+        int[] b = crucibleBox(s);
+        return new int[] {b[1] - b[0] + 1, b[5] - b[4] + 1};
     }
 
     /** A Reliquary Choir's floor: at least 5 by 11, at most 9 by 25; 2 to 8 stalls, each a pillar 3 or more tall. */

@@ -266,6 +266,10 @@ public final class ServerConfig {
             .comment("Breach Engines: shafts to the bottom of the world that draw a beaten level's materials up, and its monsters with them.")
             .translation("relicforge.configgui.grandWorks.breachEngines")
             .define("breachEngines", true);
+    public static final ForgeConfigSpec.BooleanValue APOTHEOSIS_ENGINES = BUILDER
+            .comment("Apotheosis Engines: huge crucibles that raise a framed Rare or Fabled relic or artifact one rank, for sure, for relics poured in and a colossal amount of Mana.")
+            .translation("relicforge.configgui.grandWorks.apotheosisEngines")
+            .define("apotheosisEngines", true);
 
     static { BUILDER.pop(); }
 
@@ -365,6 +369,7 @@ public final class ServerConfig {
     public static boolean demesnes() { return get(DEMESNES, true); }
     public static boolean choirs() { return get(CHOIRS, true); }
     public static boolean breachEngines() { return get(BREACH_ENGINES, true); }
+    public static boolean apotheosisEngines() { return get(APOTHEOSIS_ENGINES, true); }
 
     public static boolean pvpBackrooms() { return get(PVP_BACKROOMS, true); }
     public static boolean pvpElsewhere() { return get(PVP_ELSEWHERE, false); }
