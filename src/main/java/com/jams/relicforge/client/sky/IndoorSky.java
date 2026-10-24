@@ -80,7 +80,7 @@ public final class IndoorSky {
         return ClientConfig.indoorSky();
     }
 
-    static boolean active(ClientLevel level) {
+    public static boolean active(ClientLevel level) {
         return level != null && level.dimension() == Level.OVERWORLD && enabled();
     }
 
@@ -638,6 +638,8 @@ public final class IndoorSky {
             } finally {
                 if (swap) popProjection();
             }
+            // a Starchart bearer's real stars, shining through the screens (cornerstone 37)
+            com.jams.relicforge.client.star.ClientStars.overDome(level, partialTick, poseStack, bare(level, partialTick));
         }
 
         @Override

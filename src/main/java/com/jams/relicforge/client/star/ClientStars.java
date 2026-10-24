@@ -2,7 +2,7 @@ package com.jams.relicforge.client.star;
 
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.ClientCoreState;
-import com.jams.relicforge.client.vfx.RelicRenderTypes;
+import com.jams.relicforge.client.sky.SkyShaders;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.rite.Rite;
 import com.jams.relicforge.core.rite.StarchartRite;
@@ -11,10 +11,16 @@ import com.jams.relicforge.core.star.StarField;
 import com.jams.relicforge.core.star.StarSpec;
 import com.jams.relicforge.spatial.SpatialCore;
 import com.jams.relicforge.star.StarchartService;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -24,76 +30,136 @@ import org.joml.Matrix4f;
 
 /**
  * Starchart's stars on the client (core.star.StarField): while the local player carries a Starchart relic, the
- * chartable stars are drawn over the sky by night, faint until charted, gold once they are, with each constellation's
+ * chartable stars are drawn over the sky by night, warm square points, gold once charted, with each constellation's
  * line drawn between its stars (brighter for the one casts call). Nobody else sees them.
+ *
+ * <p>Under the overworld's dome (client.sky.IndoorSky) they are the real stars behind the sky screens: the dome draws
+ * them itself, right after its own picture ({@link #overDome}), and each burns a small square hole through its panel,
+ * fixed to the real sky while the screens' painted lattice drifts past. When the screens glitch to the bare vault they
+ * shine their brightest. Drawn with the skies' own shaders, so they go on over a shader pack's picture with the dome.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class ClientStars {
     private ClientStars() {}
 
-    static final float R = 90, STAR = 0.55f, LINE = 0.12f;
+    static final float R = 90, STAR = 0.3f, LINE = 0.12f, HOLE = 0.9f, GLINT = 1.3f;
+    /** Under the dome, stars lower than this sit behind the fog bank and the wall (about seven degrees up). */
+    static final double DOME_LOW = 0.12;
+    static final int WARM = 0xFFF4DE, GOLD = 0xFFE38A, CHOSEN = 0xFFE9A8, OTHER = 0xA9B8E8, HOLE_C = 0x010205, RIM = 0x261E16;
 
-    @SubscribeEvent
-    public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
-        Minecraft mc = Minecraft.getInstance();
-        ClientLevel level = mc.level;
-        if (level == null || mc.player == null) return;
-        Chart chart = null;
-        StarSpec spec = null;
+    /** The local bearer's chart and its numbers, or null without a Starchart relic. */
+    record Look(Chart chart, StarSpec spec) {}
+
+    static Look look() {
         for (int i = 0; i < SpatialCore.SEATS; i++) {
             RelicGenome g = ClientCoreState.genome(i);
             if (g == null) continue;
             Rite rite = g.signature().rite();
             if (!rite.kind().equals(StarchartRite.ID)) continue;
             ItemStack stack = ClientCoreState.stack(i);
-            chart = StarchartService.read(stack);
-            spec = StarSpec.of(rite);
-            break;
+            return new Look(StarchartService.read(stack), StarSpec.of(rite));
         }
-        if (chart == null) return;
+        return null;
+    }
+
+    /** Under an open vanilla sky (or the Annex's): drawn after it. Under the dome, the dome draws them. */
+    @SubscribeEvent
+    public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || Minecraft.getInstance().player == null || com.jams.relicforge.client.sky.IndoorSky.active(level)) return;
+        draw(level, event.getPartialTick(), event.getPoseStack().last().pose(), false, false);
+    }
+
+    /**
+     * Called by the dome right after it draws its sky, in the sky pass or over a shader pack's picture, with the
+     * frame's view. {@code bare}: the screens are glitched to the grey vault this frame.
+     */
+    public static void overDome(ClientLevel level, float partial, PoseStack stack, boolean bare) {
+        if (Minecraft.getInstance().player == null) return;
+        draw(level, partial, stack.last().pose(), true, bare);
+    }
+
+    private static void draw(ClientLevel level, float partial, Matrix4f pose, boolean dome, boolean bare) {
+        Look look = look();
+        if (look == null) return;
+        Chart chart = look.chart();
         float bright;
         if (StarchartService.starrySky(level)) {
             bright = 1;
         } else {
             if (!level.dimensionType().hasSkyLight() || level.dimensionType().hasCeiling()) return;
-            bright = level.getStarBrightness(event.getPartialTick()) * 2f;
-            if (!spec.clearSkies()) bright *= 1 - level.getRainLevel(event.getPartialTick());
+            bright = level.getStarBrightness(partial) * 2f;
+            if (!look.spec().clearSkies()) bright *= 1 - level.getRainLevel(partial);
             bright = Math.min(1, bright);
         }
         if (bright <= 0.02f) return;
-        float tod = level.getTimeOfDay(event.getPartialTick());
-        Matrix4f pose = event.getPoseStack().last().pose();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer vc = buffers.getBuffer(RelicRenderTypes.SKY_WASH);
-        for (int i = 0; i < StarField.COUNT; i++) {
-            double[] w = StarField.world(i, tod);
-            if (w[1] < -0.05) continue;
-            boolean charted = chart.charted(i);
-            int rgb = charted ? 0xFFE38A : 0xCFE0FF;
-            float a = bright * StarField.brightness(i) * (charted ? 1f : 0.45f);
-            star(vc, pose, w, charted ? STAR * 1.4f : STAR, rgb, a);
+        float tod = level.getTimeOfDay(partial);
+        // nothing between them and you but the bare vault's dark: they shine their brightest
+        float shine = bare ? 1.5f : 1f;
+
+        RenderSystem.depthMask(false);
+        SkyShaders.depthOff();
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(SkyShaders::color);
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        // the holes the stars burn through the screens (the bare vault has no picture to thin)
+        if (dome && !bare) {
+            for (int i = 0; i < StarField.COUNT; i++) {
+                double[] w = StarField.world(i, tod);
+                if (w[1] < DOME_LOW) continue;
+                float s = HOLE * (0.8f + 0.5f * StarField.brightness(i));
+                square(b, pose, w, s + 0.15f, RIM, 0.35f * bright);
+                square(b, pose, w, s, HOLE_C, 0.85f * bright);
+            }
         }
         for (int k = 0; k < chart.constellations().size(); k++) {
             Chart.Constellation c = chart.constellations().get(k);
             boolean chosen = k == chart.selected();
-            int rgb = chosen ? 0xFFE9A8 : 0xA9B8E8;
             float a = bright * (chosen ? 0.75f : 0.45f);
             int n = c.stars().size();
             int segs = c.closed() && n >= 3 ? n : n - 1;
             for (int s = 0; s < segs; s++) {
-                line(vc, pose, StarField.world(c.stars().get(s), tod), StarField.world(c.stars().get((s + 1) % n), tod), rgb, a);
+                line(b, pose, StarField.world(c.stars().get(s), tod), StarField.world(c.stars().get((s + 1) % n), tod), chosen ? CHOSEN : OTHER, a, LINE);
             }
         }
-        // The draft drawn on the panel, faint.
+        // the draft drawn on the panel, faint
         for (int s = 0; s + 1 < chart.draft().size(); s++) {
-            line(vc, pose, StarField.world(chart.draft().get(s), tod), StarField.world(chart.draft().get(s + 1), tod), 0xFFFFFF, bright * 0.25f);
+            line(b, pose, StarField.world(chart.draft().get(s), tod), StarField.world(chart.draft().get(s + 1), tod), 0xFFFFFF, bright * 0.25f, LINE);
         }
-        buffers.endBatch(RelicRenderTypes.SKY_WASH);
+        for (int i = 0; i < StarField.COUNT; i++) {
+            double[] w = StarField.world(i, tod);
+            if (w[1] < (dome ? DOME_LOW : -0.05)) continue;
+            boolean charted = chart.charted(i);
+            int rgb = charted ? GOLD : WARM;
+            float lum = StarField.brightness(i);
+            float a = Math.min(1, bright * lum * (charted ? 1f : 0.8f) * shine);
+            float size = STAR * (0.8f + 0.6f * lum) * (charted ? 1.3f : 1f);
+            // a soft square glow, a faint cross glint, the point
+            square(b, pose, w, size * 3.2f, rgb, a * 0.12f);
+            double[][] uv = basis(w);
+            float g = GLINT * (0.7f + 0.5f * lum);
+            line(b, pose, along(w, uv[0], -g), along(w, uv[0], g), rgb, a * 0.3f, 0.04f);
+            line(b, pose, along(w, uv[1], -g), along(w, uv[1], g), rgb, a * 0.3f, 0.04f);
+            square(b, pose, w, size, rgb, a);
+        }
+        BufferUploader.drawWithShader(b.end());
+        RenderSystem.disableBlend();
+        RenderSystem.enableCull();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
     }
 
-    /** A small square facing the viewer at direction {@code d}. */
-    private static void star(VertexConsumer vc, Matrix4f m, double[] d, float size, int rgb, float a) {
+    /** The sky direction {@code d} nudged {@code by} sky units along {@code axis}. */
+    private static double[] along(double[] d, double[] axis, float by) {
+        return norm(new double[] {d[0] * R + axis[0] * by, d[1] * R + axis[1] * by, d[2] * R + axis[2] * by});
+    }
+
+    /** A small square facing the viewer at direction {@code d}, {@code size} sky units from its middle to an edge. */
+    private static void square(VertexConsumer vc, Matrix4f m, double[] d, float size, int rgb, float a) {
         double[][] uv = basis(d);
         float cx = (float) (d[0] * R), cy = (float) (d[1] * R), cz = (float) (d[2] * R);
         double[] u = uv[0], v = uv[1];
@@ -104,11 +170,10 @@ public final class ClientStars {
     }
 
     /** A thin band between two sky directions. */
-    private static void line(VertexConsumer vc, Matrix4f m, double[] p, double[] q, int rgb, float a) {
+    private static void line(VertexConsumer vc, Matrix4f m, double[] p, double[] q, int rgb, float a, float w) {
         double[] mid = norm(new double[] {p[0] + q[0], p[1] + q[1], p[2] + q[2]});
-        double[] along = {q[0] - p[0], q[1] - p[1], q[2] - p[2]};
-        double[] side = norm(cross(along, mid));
-        float w = LINE;
+        double[] across = {q[0] - p[0], q[1] - p[1], q[2] - p[2]};
+        double[] side = norm(cross(across, mid));
         float ax = (float) (p[0] * R), ay = (float) (p[1] * R), az = (float) (p[2] * R);
         float bx = (float) (q[0] * R), by = (float) (q[1] * R), bz = (float) (q[2] * R);
         float sx = (float) side[0] * w, sy = (float) side[1] * w, sz = (float) side[2] * w;

@@ -9837,3 +9837,15 @@ Tests: `CornerstonesFourTest`. Not playtested.
 
 Also: `Ascension` no longer adds a payload or motif that a kept later entry excludes (a latent rank-up incoherence the
 new entries' RNG shift surfaced). Network protocol bumped.
+
+## rf535: Starchart's real stars shine through the dome's screens
+
+Jams picked this from previews (`/mnt/project-files/indoor-sky/starchart/`). Under the overworld dome a Starchart
+bearer's stars are the real ones behind the sky screens: each burns a small square hole through its panel (dark,
+with a faint warm rim), with a blocky warm point inside, a soft square glow and a faint cross glint, gold once charted.
+They're fixed to the real sky (StarField), so the screens' painted lattice drifts past them; above about seven
+degrees only (lower ones would sit on the fog bank). When the screens glitch to the bare vault there are no holes and
+the stars shine half again as bright. The dome draws them itself straight after its sky
+(`IndoorSky.Effects.drawSky` -> `ClientStars.overDome`) with the skies' shaders (`SkyShaders.color`/`depthOff`),
+so under a shader pack they go on over the pack's picture with the dome. Off the dome (indoor sky off, the Annex)
+they're drawn at AFTER_SKY as before. Gameplay checks (night, open sky, rain) are unchanged. Not playtested.
