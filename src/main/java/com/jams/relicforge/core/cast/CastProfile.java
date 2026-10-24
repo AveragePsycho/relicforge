@@ -47,7 +47,7 @@ public record CastProfile(
 ) {
     // The sixth column is Transcendent (core.rank.Transcendence): a Mythic one tier on.
     private static final double[] BASE_COST = {5, 10, 15, 25, 40, 60};
-    private static final double[] BASE_DAMAGE = {15, 25, 40, 70, 110, 160};
+    public static final double[] BASE_DAMAGE = {15, 25, 40, 70, 110, 160};
     /** rf124: the least a Fabled set piece (tag set_piece) waits between casts: 20 s. */
     public static final int SET_PIECE_COOLDOWN = 400;
 

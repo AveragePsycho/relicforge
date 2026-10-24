@@ -4767,6 +4767,8 @@
   "item.relicforge.blueprint.rank": "For %s work or better",
   "item.relicforge.annex_banner": "Annex Banner: tier %s",
   "item.relicforge.annex_banner.line": "First to clear it: %s, day %s",
+  "item.relicforge.throne_sliver": "Throne Sliver",
+  "item.relicforge.throne_sliver.desc": "Split off an empty Throne when the thing beneath it was unmade. It is still warm, and it still faces the way the Throne did.",
   "item.relicforge.hegemon_kernel_shard": "Kernel Shard",
   "item.relicforge.hegemon_kernel_shard.desc": "Broken off a Hegemon, or a Construct. Use it on a lens in its Crucible's wall to fire the hall's light into it, or on a cut conduit to keep it dark. Five make a Hegemon Kernel.",
   "blight.relicforge.hegemon_paid": "%s is unmade. Its Kernel and its Model lie where it fell.",

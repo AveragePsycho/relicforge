@@ -38,8 +38,24 @@ public final class Ascension {
     public static RelicGenome ascend(RelicGenome g, Map<String, Integer> lean, long salt, AxisPool pool) {
         Rarity to = GrandRules.ascendsTo(g.rarity());
         if (to == null) return null;
+        return rise(g, to, to.payloadSlots, to.motifSlots, to.modifierSlots, to.elementSlots, lean, salt, pool, false);
+    }
+
+    /**
+     * A Mythic made Transcendent (core.rank.Transcendence): the same rising, at Mythic, into Transcendent's slot counts,
+     * and its rank traits kept and marked. Null when {@code g} isn't a plain Mythic.
+     */
+    public static RelicGenome transcend(RelicGenome g, Map<String, Integer> lean, long salt, AxisPool pool) {
+        if (g.rarity() != Rarity.MYTHIC || g.rank().transcendent()) return null;
+        return rise(g, Rarity.MYTHIC, com.jams.relicforge.core.rank.Transcendence.slots(AxisType.PAYLOAD),
+                com.jams.relicforge.core.rank.Transcendence.slots(AxisType.MOTIF), com.jams.relicforge.core.rank.Transcendence.slots(AxisType.MODIFIER),
+                com.jams.relicforge.core.rank.Transcendence.slots(AxisType.ELEMENT), lean, salt, pool, true);
+    }
+
+    private static RelicGenome rise(RelicGenome g, Rarity to, int payloadSlots, int motifSlots, int modifierSlots, int elementSlots,
+                                    Map<String, Integer> lean, long salt, AxisPool pool, boolean transcend) {
         RelicComposer composer = new RelicComposer(pool);
-        SeededRandom rng = new SeededRandom(Seeds.combine(g.seed(), salt)).fork("apotheosis");
+        SeededRandom rng = new SeededRandom(Seeds.combine(g.seed(), salt)).fork(transcend ? "transcendence" : "apotheosis");
         Set<String> origins = new TreeSet<>(Provenance.originsOf(g, pool));
         for (String k : lean.keySet()) if (k.startsWith("origin:")) origins.add(k.substring("origin:".length()));
 
@@ -62,13 +78,13 @@ public final class Ascension {
                 modifiers = new ArrayList<>(g.modifiers()), elements = new ArrayList<>(g.elements());
         tags.addAll(composer.tagsOf(AxisType.PAYLOAD, payloads));
         if (Roles.needsDelivery(g.roles())) {
-            composer.fill(pool.entries(AxisType.PAYLOAD), to, tags, payloads, to.payloadSlots, rng.fork("payload"),
+            composer.fill(pool.entries(AxisType.PAYLOAD), to, tags, payloads, payloadSlots, rng.fork("payload"),
                     weight(AxisType.PAYLOAD, lean, origins, shut));
             tags.addAll(composer.tagsOf(AxisType.MOTIF, motifs));
-            composer.fill(pool.entries(AxisType.MOTIF), to, tags, motifs, to.motifSlots, rng.fork("motif"),
+            composer.fill(pool.entries(AxisType.MOTIF), to, tags, motifs, motifSlots, rng.fork("motif"),
                     weight(AxisType.MOTIF, lean, origins, shut));
             tags.addAll(composer.tagsOf(AxisType.MODIFIER, modifiers));
-            composer.fill(pool.entries(AxisType.MODIFIER), to, tags, modifiers, to.modifierSlots, rng.fork("modifier"),
+            composer.fill(pool.entries(AxisType.MODIFIER), to, tags, modifiers, modifierSlots, rng.fork("modifier"),
                     weight(AxisType.MODIFIER, lean, origins, shut));
         } else {
             // A pure passive gains only what changes its boon, as forging gives it.
@@ -77,7 +93,7 @@ public final class Ascension {
             composer.fillBoonMotifs(pool.entries(AxisType.MOTIF), to, tags, motifs, rng.fork("boon_motif"),
                     weight(AxisType.MOTIF, lean, origins, shut));
             tags.addAll(composer.tagsOf(AxisType.MODIFIER, modifiers));
-            composer.fillPassiveModifiers(pool.entries(AxisType.MODIFIER), to, tags, modifiers, to.modifierSlots, g.boon(),
+            composer.fillPassiveModifiers(pool.entries(AxisType.MODIFIER), to, tags, modifiers, modifierSlots, g.boon(),
                     rng.fork("modifier"), weight(AxisType.MODIFIER, lean, origins, shut));
         }
         tags.addAll(composer.tagsOf(AxisType.ELEMENT, elements));
@@ -86,10 +102,10 @@ public final class Ascension {
         for (String k : lean.keySet()) {
             if (k.startsWith("element:")) pool.get(AxisType.ELEMENT, k.substring("element:".length())).ifPresent(brought::add);
         }
-        composer.fill(brought, to, tags, elements, to.elementSlots, rng.fork("element"), weight(AxisType.ELEMENT, lean, origins, shut));
+        composer.fill(brought, to, tags, elements, elementSlots, rng.fork("element"), weight(AxisType.ELEMENT, lean, origins, shut));
 
-        com.jams.relicforge.core.rank.RankTraits rank =
-                com.jams.relicforge.core.rank.RankRules.inherit(List.of(g), Seeds.combine(g.seed(), salt), to, elements);
+        com.jams.relicforge.core.rank.RankTraits rank = transcend ? g.rank().transcended()
+                : com.jams.relicforge.core.rank.RankRules.inherit(List.of(g), Seeds.combine(g.seed(), salt), to, elements);
         return new RelicGenome(g.seed(), to, g.level(), g.potency(), g.delivery(), g.form(), payloads, motifs, modifiers, elements,
                 g.dormant(), g.lineage(), g.name(), g.roles(), g.trigger(), g.boon(), g.signature(), rank);
     }

@@ -45,10 +45,17 @@ public final class DropBeams {
 
     private static final class Drop {
         final Rarity rarity;
+        /** A Transcendent relic (core.rank.Transcendence): white gold, a taller beam, always sparking. */
+        final boolean transcendent;
         boolean landed;
 
-        Drop(Rarity rarity) {
+        Drop(Rarity rarity, boolean transcendent) {
             this.rarity = rarity;
+            this.transcendent = transcendent;
+        }
+
+        int rgb() {
+            return transcendent ? com.jams.relicforge.item.RelicItem.TRANSCENDENT_RGB : JuiceItems.color(rarity);
         }
     }
 
@@ -71,7 +78,7 @@ public final class DropBeams {
             seen.put(e.getId(), d);
             if (d == null) continue;
             if (d.rarity.atLeast(Rarity.RARE)) BEAMS.add(item);
-            sparks(level, item, d.rarity);
+            sparks(level, item, d);
             if (!d.landed && item.onGround()) {
                 d.landed = true;
                 String sting = JuiceRules.landSound(d.rarity);
@@ -88,17 +95,18 @@ public final class DropBeams {
 
     private static Drop read(ItemEntity item) {
         Rarity r = JuiceItems.rarity(item.getItem());
-        return r == null || r == Rarity.COMMON ? null : new Drop(r);
+        return r == null || r == Rarity.COMMON ? null : new Drop(r, JuiceItems.transcendent(item.getItem()));
     }
 
-    private static void sparks(ClientLevel level, ItemEntity item, Rarity r) {
+    private static void sparks(ClientLevel level, ItemEntity item, Drop d) {
         var rng = level.random;
+        Rarity r = d.rarity;
         if (rng.nextInt(20) >= ClientConfig.particles(JuiceRules.dropSparks(r), rng)) return;
-        int rgb = JuiceItems.color(r);
+        int rgb = d.rgb();
         Vector3f c = new Vector3f(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
         level.addParticle(new DustParticleOptions(c, 0.6f), item.getX() + (rng.nextDouble() - 0.5) * 0.4, item.getY() + 0.2 + rng.nextDouble() * 0.3,
                 item.getZ() + (rng.nextDouble() - 0.5) * 0.4, 0, 0.04, 0);
-        if (r == Rarity.MYTHIC && rng.nextInt(3) == 0) {
+        if (r == Rarity.MYTHIC && (d.transcendent || rng.nextInt(3) == 0)) {
             level.addParticle(ParticleTypes.END_ROD, item.getX(), item.getY() + 0.4, item.getZ(),
                     (rng.nextDouble() - 0.5) * 0.02, 0.05 + rng.nextDouble() * 0.04, (rng.nextDouble() - 0.5) * 0.02);
         }
@@ -119,8 +127,8 @@ public final class DropBeams {
             Drop d = DROPS.get(item.getId());
             if (d == null || item.isRemoved()) continue;
             Vec3 at = item.getPosition(pt).subtract(cam);
-            float h = JuiceRules.beamHeight(d.rarity);
-            int rgb = JuiceItems.color(d.rarity);
+            float h = JuiceRules.beamHeight(d.rarity) * (d.transcendent ? 1.6f : 1f);
+            int rgb = d.rgb();
             float r = ((rgb >> 16) & 0xFF) / 255f, g = ((rgb >> 8) & 0xFF) / 255f, b = (rgb & 0xFF) / 255f;
             // Faded close up (it shouldn't blind the one stood on it), breathing slowly.
             float near = Mth.clamp((float) (at.length() - 1.5) / 4f, 0.25f, 1f);

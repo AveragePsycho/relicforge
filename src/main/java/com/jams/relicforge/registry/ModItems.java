@@ -298,6 +298,18 @@ public final class ModItems {
                     return true;
                 }
             });
+    /**
+     * Transcendent step 2: a splinter of an empty Throne in the Underbelly, left for everyone in the Crucible when the
+     * Hegemon under it is unmade. A Witness Spire of the Annex stands on one, and takes another as its Tithe.
+     */
+    public static final RegistryObject<Item> THRONE_SLIVER = ITEMS.register("throne_sliver",
+            () -> new Item(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()) {
+                @Override
+                public void appendHoverText(net.minecraft.world.item.ItemStack stack, net.minecraft.world.level.Level level,
+                                            java.util.List<net.minecraft.network.chat.Component> tip, net.minecraft.world.item.TooltipFlag flag) {
+                    tip.add(net.minecraft.network.chat.Component.translatable("item.relicforge.throne_sliver.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            });
     /** A Kernel shard (rf263): broken off a Hegemon's core or plate; fires its hall's lenses, or seals a cut conduit. */
     public static final RegistryObject<Item> HEGEMON_KERNEL_SHARD = ITEMS.register("hegemon_kernel_shard",
             () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE).fireResistant()) {

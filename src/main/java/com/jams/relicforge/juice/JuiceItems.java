@@ -32,6 +32,11 @@ public final class JuiceItems {
     }
 
     /** The rank's colour (as names and the item bar show it), opaque RGB. */
+    /** Whether the stack is a Transcendent relic (core.rank.Transcendence). */
+    public static boolean transcendent(ItemStack stack) {
+        return stack.getItem() instanceof RelicItem && RelicNbt.fromStack(stack).map(com.jams.relicforge.core.rank.Transcendence::is).orElse(false);
+    }
+
     public static int color(Rarity rarity) {
         Integer c = RelicItem.color(rarity).getColor();
         return c == null ? 0xFFFFFF : c;

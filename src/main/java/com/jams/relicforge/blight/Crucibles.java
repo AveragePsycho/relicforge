@@ -814,6 +814,16 @@ public final class Crucibles extends SavedData {
         if (c == null || !h.getUUID().equals(c.hegemon)) return;
         Ledger.unmade(level, c, h);
         HegemonRewards.paid(level, c, h);
+        // Transcendent (4A): a fresh deed for everyone in the hall, of the Annex under an empty Throne (with a Throne
+        // Sliver each), else of the Hive.
+        List<ServerPlayer> fought = inside(level, c);
+        boolean throne = c.source == Source.UNDERBELLY;
+        com.jams.relicforge.transcend.Deeds.present(fought, throne ? com.jams.relicforge.core.rank.EmpyreanArray.House.ANNEX
+                : com.jams.relicforge.core.rank.EmpyreanArray.House.HIVE);
+        if (throne) {
+            for (ServerPlayer p : fought) com.jams.relicforge.party.CrewLoot.dropFor(p, h,
+                    new net.minecraft.world.item.ItemStack(com.jams.relicforge.registry.ModItems.THRONE_SLIVER.get()));
+        }
         // rf418: a Hegemon unmade in the Annex counts toward the Archivist finale's gate.
         if (level.dimension() == com.jams.relicforge.blight.annex.Breaches.ANNEX)
             com.jams.relicforge.archivist.ArchivistState.annexHegemonUnmade(level.getServer());

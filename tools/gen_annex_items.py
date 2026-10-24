@@ -3,7 +3,8 @@
 
 Writes:
   textures/item/annex/{chitin,rim,glow,core,steel,lattice,brass,resin,wax}.png   a small shared palette
-  models/item/{breach_key,key_imprint,recall_flare,lattice_ingot,hegemon_kernel,hegemon_kernel_shard,ward_lantern}.json
+  models/item/{breach_key,key_imprint,recall_flare,lattice_ingot,hegemon_kernel,hegemon_kernel_shard,ward_lantern,
+               throne_sliver}.json   (throne_sliver: Transcendent step 2, a Witness Spire's Annex trophy)
   models/block/ward_lantern{,_hanging}.json   the placed lantern, the same lantern as the item (was vanilla's soul lantern)
 
 The look is the Blight's (black chitin, hex cells, radial symmetry, one hive light) in the Annex's blue (Aspect.ANNEX,
@@ -369,6 +370,25 @@ def hegemon_kernel_shard():
     return model(turned(e), LONG, particle='core')
 
 
+def throne_sliver():
+    """A sliver split off an empty Throne in the Underbelly: a long splinter of its chitin back, stepped where it broke,
+    with the hall's light still running in a seam down its face and one lit cell at the break."""
+    e = [
+        # The splinter, narrowing as it goes up, each step a little off the one below.
+        box([6.6, 1.0, 7.0], [9.4, 5.0, 9.0], 'chitin'),
+        box([6.9, 5.0, 7.1], [9.1, 9.0, 8.9], 'chitin'),
+        box([7.2, 9.0, 7.2], [8.8, 12.5, 8.8], 'chitin'),
+        box([7.5, 12.5, 7.4], [8.5, 15.0, 8.6], 'rim'),
+        # The seam of light down its face, and the cell at the break.
+        box([7.7, 2.0, 6.8], [8.3, 13.5, 7.1], 'glow', lit=True, only=('north',)),
+        box([7.6, 0.2, 7.6], [8.4, 1.0, 8.4], 'core', lit=True),
+        # A band of the Throne's rim still on it, and a chip standing off the side.
+        box([6.4, 4.0, 6.8], [9.6, 4.8, 9.2], 'rim'),
+        box([9.1, 6.5, 7.5], [9.8, 8.5, 8.5], 'chitin'),
+    ]
+    return model(turned(e), LONG, particle='chitin')
+
+
 def lantern_parts(hanging):
     """The Ward Lantern, in a vanilla lantern's footprint (x, z 5 to 11, 9 tall; hanging, 1 higher with a hook):
     a hex-cell chitin cage round a lit cell, a lid with a handle ring on top."""
@@ -423,7 +443,8 @@ def main():
     texture('wax', wax, 9)
     for name, fn in (('breach_key', breach_key), ('key_imprint', key_imprint), ('recall_flare', recall_flare),
                      ('lattice_ingot', lattice_ingot), ('hegemon_kernel', hegemon_kernel),
-                     ('hegemon_kernel_shard', hegemon_kernel_shard), ('ward_lantern', ward_lantern_item)):
+                     ('hegemon_kernel_shard', hegemon_kernel_shard), ('ward_lantern', ward_lantern_item),
+                     ('throne_sliver', throne_sliver)):
         save(os.path.join(ITEMS, name + '.json'), fn())
     save(os.path.join(BLOCKS, 'ward_lantern.json'), ward_lantern_block(False))
     save(os.path.join(BLOCKS, 'ward_lantern_hanging.json'), ward_lantern_block(True))

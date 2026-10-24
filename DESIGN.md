@@ -3853,3 +3853,10 @@ artifact to raise framed above it. Relics poured in become Essence (x3 per rank)
 it keeps everything it has, and only the new slots roll, leaning towards what was poured in. A Mythic artifact also
 eats a Lattice Ingot. The last fifth of a Mythic rising throws a beam the whole dimension sees and draws the Blight to
 the Halo; a crowded pylon goes dark and pauses it. Only the carver and allies may touch its frames.
+
+## Transcendent, the rank above Mythic (rf520 onward)
+A Mythic relic can be raised once more, only by the Transcendence rite at an Apotheosis Engine wired into an Empyrean
+Array: a Ladder carved up to the build limit and four Witness Spires far out across the world, each lit by a boss trophy.
+A Transcendent relic keeps everything it had and gains a payload, a motif and an element slot (4/3/3/4), reads its numbers
+one tier past Mythic, shows in white gold, and is never forged, fed, etched, burnt or used as Essence. In the code it is a
+Mythic with a mark (`RankTraits.transcendent`), so nothing sized to the five ranks changes.

@@ -1,17 +1,11 @@
 package com.jams.relicforge.core.rank;
 
-import com.jams.relicforge.core.axis.AxisEntry;
 import com.jams.relicforge.core.axis.AxisPool;
 import com.jams.relicforge.core.axis.AxisType;
-import com.jams.relicforge.core.random.SeededRandom;
-import com.jams.relicforge.core.relic.Coherence;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Transcendent, the rank above Mythic (2026-10-24, Jams answered 1A to 13A). A relic is raised to it only by the
@@ -22,19 +16,18 @@ import java.util.Set;
  * it as its own rank; code that asks "is this the top rank" with {@code rarity() == MYTHIC} still holds.
  * <ul>
  *   <li>It keeps everything it had and gains {@link #EXTRA_PAYLOADS} payload, {@link #EXTRA_MOTIFS} motif and
- *       {@link #EXTRA_ELEMENTS} element, rolled fresh and steered by what was fed to the rite ({@link #ascend}).</li>
- *   <li>Its numbers scale one tier past Mythic ({@link #TIER}).</li>
+ *       {@link #EXTRA_ELEMENTS} element slot, rolled fresh and steered by what was fed to the rite ({@link #ascend}); as at
+ *       the Engine, a new element slot only takes an element the fed relics brought.</li>
+ *   <li>Its base damage and cost read one tier past Mythic ({@link #TIER}); its data numbers read at Mythic.</li>
  *   <li>It is never forged, fed, etched, burnt or written ({@link Use}).</li>
  * </ul>
  */
 public final class Transcendence {
     private Transcendence() {}
 
-    /** The scaling tier a Transcendent relic reads at: one past Mythic's 4. */
+    /** The tier a Transcendent relic reads its base damage and cost at, one past Mythic's 4 (data numbers stop at 4: Scaling). */
     public static final int TIER = 5;
     public static final int EXTRA_PAYLOADS = 1, EXTRA_MOTIFS = 1, EXTRA_ELEMENTS = 1;
-    /** How much likelier a fresh pick is for each fed relic that carried it (the Engine's steering). */
-    public static final int LEAN_WEIGHT = 3;
 
     // --- the price of one rite (design 5A) ---------------------------------------------------------------------------
     /** Essence poured into the Engine, at its usual weights (a Mythic counts 81). */
@@ -93,70 +86,13 @@ public final class Transcendence {
         };
     }
 
-    /** What the rite made: the relic, and the entries it gained. */
-    public record Ascent(RelicGenome relic, List<String> gained) {}
-
     /**
-     * Raises a Mythic to Transcendent: the mark, and one fresh payload, motif and element where they still fit everything
-     * it is. {@code lean} counts how many fed relics carried each entry id (any axis); those are likelier, never certain.
-     * A pure passive has no payloads or motifs, so it gains only the element. Empty when {@code g} isn't a plain Mythic.
+     * A Mythic raised to Transcendent: everything kept, the extra slots rolled fresh and leaned by what was fed (the Engine's
+     * own rising, {@link com.jams.relicforge.core.fusion.Ascension#transcend}). Null unless {@code g} is a plain Mythic.
+     *
+     * @param lean what the fed relics carried ("axis:id" to how many carried it, as the Engine counts it)
      */
-    public static java.util.Optional<Ascent> ascend(RelicGenome g, AxisPool pool, Map<String, Integer> lean, long seed) {
-        if (g.rarity() != Rarity.MYTHIC || is(g)) return java.util.Optional.empty();
-        SeededRandom rng = new SeededRandom(seed).fork("transcend");
-        List<String> gained = new ArrayList<>();
-        RelicGenome out = g;
-        if (g.hasDelivery()) {
-            for (int i = 0; i < EXTRA_PAYLOADS; i++) out = grow(out, AxisType.PAYLOAD, pool, lean, rng.fork("payload" + i), gained);
-            for (int i = 0; i < EXTRA_MOTIFS; i++) out = grow(out, AxisType.MOTIF, pool, lean, rng.fork("motif" + i), gained);
-        }
-        for (int i = 0; i < EXTRA_ELEMENTS; i++) out = grow(out, AxisType.ELEMENT, pool, lean, rng.fork("element" + i), gained);
-        return java.util.Optional.of(new Ascent(out.withRank(out.rank().transcended()), List.copyOf(gained)));
-    }
-
-    /** {@code g} with one more entry on {@code axis}, picked by weight among those that keep it coherent; {@code g} if none does. */
-    private static RelicGenome grow(RelicGenome g, AxisType axis, AxisPool pool, Map<String, Integer> lean, SeededRandom rng, List<String> gained) {
-        List<String> have = on(g, axis);
-        List<AxisEntry> open = new ArrayList<>();
-        for (AxisEntry e : pool.entries(axis)) {
-            if (have.contains(e.id()) || e.id().equals(ForgeHeart.ID)) continue;
-            if (!Rarity.MYTHIC.atLeast(e.minRarity())) continue;
-            if (!com.jams.relicforge.core.axis.Provenance.allowed(e, Set.of())) continue;
-            open.add(e);
-        }
-        // Weighted draws without replacement until one fits: likelier entries are tried first, more often.
-        while (!open.isEmpty()) {
-            AxisEntry pick = rng.pickWeighted(open, e -> 1 + LEAN_WEIGHT * lean.getOrDefault(e.id(), 0));
-            if (pick == null) break;
-            open.remove(pick);
-            List<String> next = new ArrayList<>(have);
-            next.add(pick.id());
-            RelicGenome after = with(g, axis, List.copyOf(next));
-            try {
-                if (Coherence.firstIncoherence(pool, after) == null) {
-                    gained.add(pick.id());
-                    return after;
-                }
-            } catch (RuntimeException unknownEntry) {
-                // an old relic carrying an entry this pool doesn't know: keep looking
-            }
-        }
-        return g;
-    }
-
-    private static List<String> on(RelicGenome g, AxisType axis) {
-        return switch (axis) {
-            case PAYLOAD -> g.payloads();
-            case MOTIF -> g.motifs();
-            case ELEMENT -> g.elements();
-            default -> g.modifiers();
-        };
-    }
-
-    private static RelicGenome with(RelicGenome g, AxisType axis, List<String> ids) {
-        return new RelicGenome(g.seed(), g.rarity(), g.level(), g.potency(), g.delivery(), g.form(),
-                axis == AxisType.PAYLOAD ? ids : g.payloads(), axis == AxisType.MOTIF ? ids : g.motifs(),
-                axis == AxisType.MODIFIER ? ids : g.modifiers(), axis == AxisType.ELEMENT ? ids : g.elements(),
-                g.dormant(), g.lineage(), g.name(), g.roles(), g.trigger(), g.boon(), g.signature(), g.rank());
+    public static RelicGenome ascend(RelicGenome g, Map<String, Integer> lean, long salt, AxisPool pool) {
+        return com.jams.relicforge.core.fusion.Ascension.transcend(g, lean, salt, pool);
     }
 }

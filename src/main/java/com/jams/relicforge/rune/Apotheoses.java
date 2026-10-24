@@ -258,6 +258,11 @@ public final class Apotheoses {
                 i++;
                 continue;
             }
+            if (!com.jams.relicforge.core.rank.Transcendence.allows(g, com.jams.relicforge.core.rank.Transcendence.Use.ESSENCE)) {
+                // A Transcendent relic is never Essence: it goes back out untouched.
+                ModuleState.add(m.out, m.in.remove(i));
+                continue;
+            }
             int e = GrandRules.essence(g.rarity());
             if (essence + e > GrandRules.ESSENCE_CAP) break;
             if (lean == null) lean = GrandRules.readLean(n.ins.settings.get(LEAN));

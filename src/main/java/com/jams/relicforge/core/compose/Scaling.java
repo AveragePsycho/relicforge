@@ -12,7 +12,7 @@ import java.util.Map;
  * <pre>
  * base + per_tier x tier + per_level x (level - 1), then held between min and max
  * </pre>
- * tier is the relic's rarity counted from Common (0) to Mythic (4), and 5 for a Transcendent relic (core.rank.Transcendence); level is its caster's level (a creature's comes from
+ * tier is the relic's rarity counted from Common (0) to Mythic (4); a Transcendent relic reads its data numbers at Mythic's 4 (they are checked no further), its rise past Mythic is in its base damage and cost (core.cast.CastProfile) and its extra entries; level is its caster's level (a creature's comes from
  * the world's difficulty, its distance from spawn and whether it's an elite, rf261: core.bearer.BearerRules#casterLevel). Anything left unworked out (a check before a cast, say) reads as base. Every field but base is optional,
  * and a negative per_tier or per_level shrinks a number instead (a wait, a price).
  */
@@ -26,8 +26,8 @@ public final class Scaling {
     }
 
     public static final List<String> FIELDS = List.of("base", "per_tier", "per_level", "min", "max");
-    /** The highest tier (Transcendent) and level a scaled number is checked at. */
-    public static final int MAX_TIER = 5, MAX_LEVEL = 60;
+    /** The highest tier (Mythic) and level a scaled number is checked at, and so read at. */
+    public static final int MAX_TIER = 4, MAX_LEVEL = 60;
     /** The far corners a scaled number is checked at: it must make sense at both. */
     public static final List<Scale> EXTREMES = List.of(Scale.BASE, new Scale(MAX_TIER, MAX_LEVEL), new Scale(MAX_TIER, 1), new Scale(0, MAX_LEVEL));
 
@@ -38,7 +38,7 @@ public final class Scaling {
 
     /** A scaled number at {@code s}. */
     public static double value(Map<?, ?> m, Scale s) {
-        double v = num(m, "base", 0) + num(m, "per_tier", 0) * s.tier() + num(m, "per_level", 0) * (Math.max(1, s.level()) - 1);
+        double v = num(m, "base", 0) + num(m, "per_tier", 0) * Math.min(MAX_TIER, s.tier()) + num(m, "per_level", 0) * (Math.max(1, s.level()) - 1);
         if (m.get("min") instanceof Number lo) v = Math.max(lo.doubleValue(), v);
         if (m.get("max") instanceof Number hi) v = Math.min(hi.doubleValue(), v);
         return v;

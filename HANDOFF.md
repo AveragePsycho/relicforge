@@ -9695,3 +9695,22 @@ artifacts need nothing extra, Mythic artifacts eat a Lattice Ingot: an exception
   (`Apotheoses.touched/struck`; refusal thunk). Anyone can feed it through Intakes.
 - Config `grandWorks.apotheosisEngines`. Guide page `GRAND_THIRTEENTH` (rune table + 3D crucible). ModNetwork protocol 102.
 - Tests: `ApotheosisTest`.
+## rf520: Transcendent, the rank above Mythic (step 1 of 6: the rank itself)
+Design: Claude Doc https://claude.ai/artifact/MiNXZts7WtJPjiaoCwsXrW, Jams answered 1A..13A (2026-10-24), plus two doc
+comments: the Trial opens a rift torn in the open air showing a starry void (no sky smash), and lore that teaches each
+step. Build order in the doc: 1 rank layer, 2 Witness Spires + Tithes + Throne Sliver, 3 Ladder + Engine mode, 4 the rite,
+5 the Reflection + rift, 6 payoff, Ledger, stars, lore, guide. Not playtested.
+- Stored as a mark on a Mythic, not a sixth `Rarity` (1A): `RankTraits.transcendent` (NBT `Rank.Transcendent`), kept by
+  `fitted` only on a Mythic. `core/rank/Transcendence`: `is`, `tier` (5), `slots` (4/3/3/4), the rite's numbers (3,600
+  Essence, 1.5M Mana per Spire, 2M drawn, 768 blocks, 40-minute Climb, a quarter lost on a lost Trial), `Use` + `allows`.
+- Rising: `Ascension.transcend` (the Engine's own rising, at Mythic, into Transcendent's slot counts; rank traits kept and
+  marked). `Transcendence.ascend` wraps it.
+- One tier stronger: `CastProfile` base cost/damage got a sixth column (60 / 160), read at `Transcendence.tier` (5).
+  Every `Scale` passes `Transcendence.tier` too (CastContext, CastingService, Resources, EffectProfile, PowerExplainer),
+  but `Scaling.value` reads per_tier no higher than `Scaling.MAX_TIER` (4, Mythic): data numbers are only checked that
+  far, and raising it to 5 failed shipped forms' bounds (charges up to 8 at tier 5). Other `rarity().ordinal()` uses (VFX packets, brew tables) still read Mythic's 4 on purpose.
+- Never: Hearth input (`HearthPlan.Problem.TRANSCENDENT`), altar or Reliquary fodder (`Sacrifice.fodder`), Engine Essence
+  (passed back out), Etcher gear (`WorksGear.gear`), any module's work or Kiln fuel (`WorksGear.transcendent`, spared).
+- Looks: white gold `RelicItem.TRANSCENDENT_RGB` on name, rank line (`RelicItem.style/rankKey`, lang
+  `rarity.relicforge.transcendent`) and level bar; drop beam 1.6x tall, always sparking (`DropBeams`, `JuiceItems.transcendent`).
+- Tests: `TranscendenceTest`.

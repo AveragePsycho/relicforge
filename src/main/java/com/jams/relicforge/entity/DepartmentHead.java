@@ -868,6 +868,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         // Mid-game F1 (Jams G12 A): a Kernel shard for each player letting it go for the first time, so the Backrooms are a
         // second road to a Kernel (eight Heads and the Leviathan make more than one).
         for (UUID u : firsts) if (sl.getPlayerByUUID(u) instanceof ServerPlayer p) kernelShard(p);
+        // Transcendent (4A): a fresh deed of the Stacks for everyone who struck it, and their Crew there.
+        com.jams.relicforge.transcend.Deeds.struck(sl, com.jams.relicforge.core.rank.EmpyreanArray.House.STACKS, damage.keySet(), position());
         // rf292: two of its material on a first kill (one for the next Requisition, one towards a Fixtures piece, three
         // forge one); rf473: one on a rematch, so a rematch only pays for the next.
         int materials = firsts.isEmpty() ? com.jams.relicforge.core.backrooms.Overtime.HEAD_MATERIALS_REMATCH
