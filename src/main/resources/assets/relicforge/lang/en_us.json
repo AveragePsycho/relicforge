@@ -1765,6 +1765,7 @@
   "guide.relicforge.page.stages.table": "§6Table:§r draw each rune dot to dot. Guides fade as you go, and grander works ask for runes from memory. Clean runes give more choices; blind ones over-inscribe.",
   "guide.relicforge.page.stages.trough": "§6Trough:§r hold to dip, let go to lift. Lift before the gap passes the white line, dip again once it's green. Left hanging 30 seconds, it drops in by itself.",
   "guide.relicforge.page.stages.media": "Choose the liquid before you quench. Oil is gentle but softer; essence is fastest and most potent but strains soonest.",
+  "guide.relicforge.page.relics.elements": "Every element in a ring. Some sing together and some clash: at the altar, clashing rings push each other out of line, and singing pairs held in line steady the work. Hover one.",
   "guide.relicforge.page.heat.cooling": "The work cools over two minutes, shown over your hotbar. Below 30% the anvil and trough won't take it: reheat it at the furnace, for a little purity and more fuel.",
   "guide.relicforge.page.heat.tongs": "A hot workpiece burns your hands. Hold Forge Tongs in your other hand to carry it.",
   "guide.relicforge.page.quality.grades": "Stage scores make the quality, Flawed to Perfect, and each stage ends on a card graded S to D against your best. Sneak-use a station empty-handed to practise.",
@@ -10707,5 +10708,7 @@
   "panel.relicforge.starchart.name.forge": "The Forge",
   "panel.relicforge.starchart.name.serpent": "The Serpent",
   "panel.relicforge.starchart.name.bell": "The Bell",
-  "panel.relicforge.starchart.name.key": "The Key"
+  "panel.relicforge.starchart.name.key": "The Key",
+  "advancements.relicforge.workshop.out_of_tune.title": "Out of Tune",
+  "advancements.relicforge.workshop.out_of_tune.description": "Lose a work at the Resonance Altar, or seal one badly."
 }
