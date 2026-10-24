@@ -9535,9 +9535,8 @@ midgame/midgame-gap-brainstorm.md); this is D1, E1 and F1 (section 5 step 7). No
   dropped for them alone. Underbelly Holds and Annex Crucibles give none. Reading one (use) awards criterion `page_<n>`
   of `main/encroachment` and opens the guide on it (`GuideScreen.openOn`); a page already read stays a keepsake. Guide
   unlocks may now be `advancement#criterion` (`GuideUnlocks`, `/relicforge guide unlock`, GuideTest).
-- **F1 first-kill shards:** `DepartmentHead.kernelShard` gives one Hegemon Kernel Shard to each player in a Head's or
-  the Leviathan's `firsts` (first time they let it go, with a real share of the damage). Eight Heads and the Leviathan
-  give nine, enough for one Kernel.
+- **F1 first-kill shards:** removed in rf529 (Jams 2026-10-24): Department Heads and the Leviathan no longer give a
+  Kernel Shard on a first kill. Kernel Shards come only from the Blight/Annex side again.
 - Tests: `MidgameLootTest` (Regalia per Aspect, pages in order, each page writes its own loose page).
 
 ## rf510: the mid-game spine, step 5 (lingering Hives after the cure)
