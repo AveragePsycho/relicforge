@@ -36,6 +36,8 @@ final class GrandRite {
         final boolean[] held;
         final int[] gutter;
         final long[] until;
+        /** How many of the bound writs have lit so far, in the order the bonds reach them (all of them: the words gutter). */
+        int lit;
 
         State(int writs) {
             held = new boolean[writs];
@@ -43,6 +45,14 @@ final class GrandRite {
             until = new long[writs];
             java.util.Arrays.fill(gutter, -1);
         }
+    }
+
+    /** Whether writ {@code which} stands dark while its rite lights the writ up (not reached yet along the bonds). */
+    static boolean unlit(Inscription ins, int which) {
+        ModuleState m = ins.module;
+        if (m == null || m.rite == null) return false;
+        int at = m.bound.indexOf(which);
+        return at < 0 || at >= m.rite.lit;
     }
 
     /** The stroke of writ {@code which} guttering now, or -1. */
@@ -60,6 +70,18 @@ final class GrandRite {
         if (m.rite == null || m.rite.held.length != writs) m.rite = new State(writs);
         State s = m.rite;
         long now = c.level.getGameTime();
+        // First the writ lights by itself, the crown and then folio by folio along the bonds, a cycle each.
+        if (s.lit < m.bound.size()) {
+            int w = m.bound.get(s.lit++);
+            Writ wr = WritService.writ(ins, w);
+            if (wr != null) {
+                Vec3 at = Vec3.atCenterOf(wr.anchor).relative(wr.side, 0.6);
+                c.level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, 30, 1.2, 1.2, 1.2, 0.6);
+                c.level.playSound(null, wr.anchor, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 1.0f, 0.6f + 0.15f * s.lit);
+            }
+            InscriptionService.sync(c.level, n.pos, n.dir);
+            return false;
+        }
         for (int w = 0; w < writs; w++) {
             if (s.gutter[w] >= 0 && (now > s.until[w] || guttering(ins, w) < 0)) {
                 miss(c.level, n, w);

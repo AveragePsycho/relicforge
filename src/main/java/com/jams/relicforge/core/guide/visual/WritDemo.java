@@ -33,6 +33,12 @@ public final class WritDemo extends Anim {
     private static volatile Supplier<RuneBook> runes = RuneBook::new;
     private static volatile Supplier<WritBook> writs = () -> WritBook.EMPTY;
     private static final int LINE = 7, LIGHT = 3, HOLD = 70, PER_MODULE = 80;
+    /** A 7 by 7 wall round the anchor, the grand pictures' (each writ's bond runs out to its edge). */
+    private static final java.util.Set<WritLattice.Spot> SEVEN = new java.util.LinkedHashSet<>();
+
+    static {
+        for (int a = -3; a <= 3; a++) for (int b = -3; b <= 3; b++) SEVEN.add(new WritLattice.Spot(a, b));
+    }
 
     /** Where this world's lost words lie, as rune.WritLeaves#places sends them. */
     public static void lostPlaces(String places) {
@@ -162,7 +168,7 @@ public final class WritDemo extends Anim {
         for (int k = 0; k < words.size(); k++) if (gone.contains(which + "." + k)) words.set(k, null);
         Writs.Spec shown = new Writs.Spec(full.seal(), full.tier(), words, -1, false, full.beadWords(), full.bond());
         int colour = FrameGlyphs.colour(kind);
-        for (Stroke s : WritExample.of(shown, wb, rb, 3)) line(c, s, sx, sy, blocks, tile, 1, colour, false);
+        for (Stroke s : WritExample.on(shown, wb, rb, SEVEN)) line(c, s, sx, sy, blocks, tile, 1, colour, false);
         int[] r = WritExample.radii(shown.tier());
         double[] mids = {90, 30, 330, 270, 210, 150};
         for (int k = 0; k < words.size(); k++) {
@@ -204,7 +210,7 @@ public final class WritDemo extends Anim {
         int blocks = 7, tile = Math.max(1, Math.min((h - 22) / blocks, (w - 8) / blocks));
         int sx = x + (w - tile * blocks) / 2, sy = y + 16 + (h - 20 - tile * blocks) / 2;
         int half = blocks / 2;
-        for (Stroke s : WritExample.of(shown, wb, rb, 3)) {
+        for (Stroke s : WritExample.on(shown, wb, rb, SEVEN)) {
             for (int k = 0; k + 1 < s.points().size(); k++) {
                 double[] a = WritLattice.uv(s.points().get(k)), b = WritLattice.uv(s.points().get(k + 1));
                 Draw.line(c, sx + (a[0] + half) * tile, sy + (a[1] + half) * tile, sx + (b[0] + half) * tile, sy + (b[1] + half) * tile,

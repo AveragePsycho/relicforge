@@ -32,8 +32,11 @@ import java.util.List;
 public final class WritLeaves {
     private WritLeaves() {}
 
-    /** A Leaf's chance in a treasure-tier chest, and in a Department Head's or the Leviathan's drop. */
-    public static final double CHEST_CHANCE = 0.04, BOSS_CHANCE = 0.35;
+    /**
+     * A Leaf's chance in a treasure-tier chest, in a Department Head's or the Leviathan's drop, in a Hold's vault and
+     * in an Annex site's prize (the Archivist finale gives one to everyone who took part).
+     */
+    public static final double CHEST_CHANCE = 0.04, BOSS_CHANCE = 0.35, VAULT_CHANCE = 0.25, ANNEX_CHANCE = 0.30;
 
     /** A blank Leaf (written when first carried). */
     public static ItemStack blank() {
