@@ -117,6 +117,7 @@ final class PowerCueVfx {
             case FIGHT_WARD_HIT -> FightVfx.wardHit(f, a, b, r, rgb);
             case FIGHT_WARD_BREAK -> FightVfx.wardBreak(f, a, b, r, rgb);
             case FIGHT_KNOT -> FightVfx.knot(f, a, b, theme > 0, rgb);
+            case PROP -> FloorPropVfx.play(f, a, b, r, theme);
             case CREW_COMBO -> CrewVfx.combo(f, a, b, r, theme, rgb);
             case CREW_REVIVE -> CrewVfx.revive(f, a, b, rgb);
             case WOUND_RUPTURE -> WoundVfx.rupture(f, a, r, theme);

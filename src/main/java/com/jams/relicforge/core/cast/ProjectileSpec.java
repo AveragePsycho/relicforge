@@ -94,7 +94,9 @@ public record ProjectileSpec(
         /** rf291: an index card, thin and pale, spinning flat as it flies (the Library's Card Fan). */
         CARD,
         /** rf291: a big red rubber ball, spinning, that thunks off what it meets (the School's dodgeball). */
-        BALL;
+        BALL,
+        /** P7b: a folded paper dart that glides, banking gently as it turns after what it seeks (the School's Paper Planes). */
+        PLANE;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);

@@ -5,7 +5,8 @@
   "excludes": ["channel", "self_only", "toggle"],
   "effects": [
     {"type": "confuse", "seconds": 3},
-    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 3, "amplifier": 0}
+    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 3, "amplifier": 0},
+    {"type": "prop", "prop": "sleepwalker"}
   ],
   "origin": "relicforge:floor/hotel"
 }

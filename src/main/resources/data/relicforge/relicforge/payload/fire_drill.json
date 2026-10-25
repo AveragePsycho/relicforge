@@ -12,7 +12,8 @@
         {"type": "fear", "seconds": 2}
       ]
     },
-    {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 3, "amplifier": 0, "target": "self"}
+    {"type": "mob_effect", "effect": "minecraft:speed", "seconds": 3, "amplifier": 0, "target": "self"},
+    {"type": "prop", "prop": "fire_drill"}
   ],
   "origin": "relicforge:floor/school"
 }

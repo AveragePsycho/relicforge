@@ -3,6 +3,6 @@
   "weight": 4,
   "provides": ["area", "centered"],
   "words": ["Wave Machine", "Wave Pool", "Swell"],
-  "settings": {"shape": "around", "radius": 5, "look": "nova"},
+  "settings": {"shape": "around", "radius": 5, "look": "wave"},
   "origin": "relicforge:floor/pool_rooms"
 }

@@ -4,6 +4,6 @@
   "provides": ["bulwark"],
   "requires_any": ["placeable"],
   "words": ["Roller Shutter", "Shutter", "Grille"],
-  "settings": {"like": "barricade", "sound": "relicforge:form.roller_shutter"},
+  "settings": {"like": "barricade", "sound": "relicforge:form.roller_shutter", "block": "relicforge:shop_shutter"},
   "origin": "relicforge:floor/mall"
 }

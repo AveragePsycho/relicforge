@@ -18,6 +18,8 @@ public final class BeamLook {
 
     /** Style bits sent with a held beam. */
     public static final int SEARING = 1, DETACHED = 2;
+    /** P7b: the Parkade's Sodium Lamp (orange, from a lamp over the head) and the Hotel's Peephole (a thin lens-white thread). */
+    public static final int SODIUM = 4, PEEPHOLE = 8;
     /** Held beams one cast can draw at once (its first target and the extra ones). */
     public static final int MAX_INDEX = 7;
 
@@ -92,19 +94,19 @@ public final class BeamLook {
     public static float pack(double power, int index, int style) {
         int p = (int) Math.min(MAX_POWER, Math.max(0, Math.round(power)));
         int i = Math.max(0, Math.min(MAX_INDEX, index));
-        return p * 32 + i * 4 + (style & 3);
+        return p * 128 + i * 16 + (style & 15);
     }
 
     public static int power(float packed) {
-        return (int) packed / 32;
+        return (int) packed / 128;
     }
 
     public static int index(float packed) {
-        return ((int) packed / 4) & 7;
+        return ((int) packed / 16) & 7;
     }
 
     public static int style(float packed) {
-        return (int) packed & 3;
+        return (int) packed & 15;
     }
 
     private static double clamp(double v, double lo, double hi) {

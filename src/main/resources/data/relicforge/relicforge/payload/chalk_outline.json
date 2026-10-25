@@ -6,7 +6,8 @@
   "effects": [
     {"type": "mark", "seconds": 6},
     {"type": "mob_effect", "effect": "minecraft:glowing", "seconds": 6, "amplifier": 0},
-    {"type": "vulnerable", "seconds": 3, "amplifier": 0}
+    {"type": "vulnerable", "seconds": 3, "amplifier": 0},
+    {"type": "prop", "prop": "chalk_outline"}
   ],
   "origin": "relicforge:floor/school"
 }

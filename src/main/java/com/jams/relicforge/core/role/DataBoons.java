@@ -126,7 +126,7 @@ public final class DataBoons {
      */
     public static final Set<String> NOT_FOR_MOBS = Set.of("weather", "time", "steal", "transmute", "enchant", "repair", "give",
             "shape", "tame", "reveal", "scry", "decoy", "images", "revive", "spend", "gain", "aim", "restore", "drain", "recall",
-            "teleport", "duel", "summon");
+            "teleport", "duel", "summon", "borrow");
 
     /** rf261: whether a relic-bearing creature can wear this data boon (and so may roll it): nothing in it is player-only. */
     public static boolean mobUsable(AxisEntry e) {

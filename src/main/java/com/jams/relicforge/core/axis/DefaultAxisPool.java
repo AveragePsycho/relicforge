@@ -1549,7 +1549,7 @@ public final class DefaultAxisPool {
         // A blink that steps straight through a wall to the far side; the payload goes off where you come out.
         pool.add(new AxisEntry("noclip", AxisType.DELIVERY, 4, Rarity.UNCOMMON, tags("blink", "area", "mobility"), none(), none(),
                 List.of("Noclip", "Wallwalk", "Seam"))
-                .withSettings(DeliverySpec.of("blink", "", "range", 16, "through", 4, "cooldown", 6)).withOrigin(Provenance.LOBBY));
+                .withSettings(DeliverySpec.of("blink", "seam", "range", 16, "through", 4, "cooldown", 6)).withOrigin(Provenance.LOBBY));
         // The lights go out: a few seconds of dark, a moment blind, and open to harm meanwhile.
         pool.add(new AxisEntry("lights_out", AxisType.PAYLOAD, 5, Rarity.UNCOMMON, tags("control", "debuff"), none(),
                 tags("self_only", "toggle", "channel"), List.of("Lights-Out", "Blackout"),
@@ -1895,13 +1895,15 @@ public final class DefaultAxisPool {
                         fx("mob_effect", "effect", "minecraft:dolphins_grace", "seconds", 4, "amplifier", 0, "target", "self"))),
                 "Each hit carries what it strikes off on a current (knocked back), and you swim with Dolphin's Grace for 4 s.")
                 .withOrigin(Provenance.ABYSS));
-        // The Leviathan's boon: you breathe and see in the deep a while each time you go under. On a relic whose calamity is
-        // a sea Behemoth, what rises is a small Leviathan, and it coils (rank.Behemoth).
-        pool.add(new AxisEntry("leviathan", AxisType.BOON, 3, Rarity.COMMON, Set.of("boon", "boon:stance"), Set.of(), Set.of(),
+        // The Leviathan's boon: you breathe, see and swim like it in the deep each time you go under (rf561: a senses boon,
+        // and Dolphin's Grace is its own, so it isn't Gills plus Goggles). On a relic whose calamity is a sea Behemoth, what
+        // rises is a small Leviathan, and it coils (rank.Behemoth).
+        pool.add(new AxisEntry("leviathan", AxisType.BOON, 3, Rarity.COMMON, Set.of("boon", "boon:senses"), Set.of(), Set.of(),
                 List.of("Leviathan", "Deep-Born"), List.of(),
                 List.of(MotifRule.of("interval", ordered("seconds", 4, "self", "underwater"),
                         fx("mob_effect", "effect", "minecraft:water_breathing", "seconds", 6, "amplifier", 0, "target", "self"),
-                        fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 15, "amplifier", 0, "target", "self"))),
+                        fx("mob_effect", "effect", "minecraft:night_vision", "seconds", 15, "amplifier", 0, "target", "self"),
+                        fx("mob_effect", "effect", "minecraft:dolphins_grace", "seconds", 6, "amplifier", 0, "target", "self"))),
                 "").withOrigin(Provenance.ABYSS));
     }
 

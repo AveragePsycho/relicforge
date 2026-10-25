@@ -6,7 +6,8 @@
   "effects": [
     {"type": "pull", "strength": 1},
     {"type": "shred", "seconds": 3, "amplifier": 0},
-    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 0}
+    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 0},
+    {"type": "prop", "prop": "meat_hook"}
   ],
   "origin": "relicforge:floor/boiler_rooms"
 }

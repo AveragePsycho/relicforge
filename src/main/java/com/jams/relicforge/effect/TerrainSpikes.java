@@ -161,6 +161,12 @@ public final class TerrainSpikes {
      */
     public static void conjure(CastContext ctx, BlockPos pos, BlockState state, boolean permanent, int ticks) {
         ServerLevel level = ctx.level();
+        if (!(state.getBlock() instanceof com.jams.relicforge.block.RelicSpikeBlock)) {
+            // P7b: a real block a form raises (the Roller Shutter's shutters) is only lent: it can't melt by itself, never
+            // stays (permanent or not) and drops nothing (effect.LentBlocks).
+            LentBlocks.get(level).lend(level, pos, state, level.getGameTime() + ticks + level.random.nextInt(20));
+            return;
+        }
         level.setBlock(pos, state, Block.UPDATE_ALL);
         OWNERS.computeIfAbsent(level.dimension(), k -> new HashMap<>()).put(pos.asLong(), new SpikeOwner(ctx.caster().getUUID(), ctx.genome()));
         if (!permanent) {

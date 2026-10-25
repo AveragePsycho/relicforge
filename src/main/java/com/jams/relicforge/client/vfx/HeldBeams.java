@@ -83,10 +83,15 @@ public final class HeldBeams {
         if (event.getLevel().isClientSide()) LIVE.clear();
     }
 
+    /** P7b: a low-pressure sodium lamp's colours. */
+    static final int SODIUM_PRIMARY = 0xFF8A1A, SODIUM_HIGHLIGHT = 0xFFC060, SODIUM_SECONDARY = 0xB4500C, SODIUM_CORE = 0xFFE7B8;
+
     static final class Held extends WorldFx.Shape {
         final Fx f;
         final int casterId, index;
         final boolean searing, detached, jagged;
+        /** P7b: the Parkade's orange streetlight from a lamp over the head, the Hotel's thin door-viewer thread. */
+        final boolean sodium, peephole;
         /** The power it's drawn at, eased towards the last pulse's so a stack wearing off doesn't snap it thin. */
         float power, targetPower;
         Vec3 prevFrom, from, prevTo, to;
@@ -100,6 +105,8 @@ public final class HeldBeams {
             this.index = index;
             this.searing = (style & BeamLook.SEARING) != 0;
             this.detached = (style & BeamLook.DETACHED) != 0;
+            this.sodium = (style & BeamLook.SODIUM) != 0;
+            this.peephole = (style & BeamLook.PEEPHOLE) != 0;
             this.jagged = f.is("lightning");
             this.power = this.targetPower = power;
             this.prevFrom = this.from = from;
@@ -122,11 +129,26 @@ public final class HeldBeams {
         }
 
         float width() {
-            return BeamLook.width(power);
+            return BeamLook.width(power) * (peephole ? 0.45f : sodium ? 1.15f : 1f);
         }
 
         int core() {
+            if (sodium) return SODIUM_CORE;
+            if (peephole) return 0xF4FAFF;
             return searing ? 0xFFFFFF : ColorMath.mix(f.highlight(), 0xFFFFFF, 0.55f);
+        }
+
+        /** Its colours: the element's, or a sodium lamp's own orange whatever the element (P7b). */
+        int primary() {
+            return sodium ? SODIUM_PRIMARY : peephole ? ColorMath.mix(f.primary(), 0xDDEBFF, 0.6f) : f.primary();
+        }
+
+        int highlight() {
+            return sodium ? SODIUM_HIGHLIGHT : peephole ? 0xEAF3FF : f.highlight();
+        }
+
+        int secondary() {
+            return sodium ? SODIUM_SECONDARY : f.secondary();
         }
 
         // --- where it runs ------------------------------------------------------------------
@@ -141,6 +163,12 @@ public final class HeldBeams {
             float partial = now - (float) Math.floor(now);
             Vec3 look = caster.getViewVector(partial);
             Vec3 hand = caster.getEyePosition(partial).add(0, -0.35, 0).add(look.scale(0.4));
+            // P7b: a sodium lamp shines down from a lamp hung over the caster's head onto where they aim.
+            if (sodium) {
+                Vec3 lamp = caster.getEyePosition(partial).add(0, 1.5, 0).add(look.multiply(1, 0, 1).scale(0.3));
+                Vec3 aimEnd = index == 0 ? hand.add(look.scale(a.distanceTo(b))) : b;
+                return new Vec3[]{lamp, aimEnd};
+            }
             // The first beam runs straight down the aim (as far as the server last found it reaching); extra targets'
             // beams leave the hand and bend to their creature.
             if (index == 0) return new Vec3[]{hand, hand.add(look.scale(a.distanceTo(b)))};
@@ -181,20 +209,46 @@ public final class HeldBeams {
             float uPer = 0.25f / Math.max(0.1f, w);
             // It swells out of the hand over its first block or two (straight beams; a jagged one crackles end to end).
             double taper = jagged ? 0 : Math.min(len * 0.4, ownView ? 2.5 : 1.5);
-            strand(d, beam, pts, a, dir, taper, w * 2.6f, f.secondary(), alpha * 0.4f, scroll * 0.6f, uPer * 0.5f);
-            strand(d, beam, pts, a, dir, taper, w * 1.4f, searing ? f.highlight() : f.primary(), alpha * 0.8f, scroll, uPer);
+            strand(d, beam, pts, a, dir, taper, w * 2.6f, secondary(), alpha * 0.4f, scroll * 0.6f, uPer * 0.5f);
+            strand(d, beam, pts, a, dir, taper, w * 1.4f, searing ? highlight() : primary(), alpha * 0.8f, scroll, uPer);
             strand(d, beam, pts, a, dir, taper, w * 0.5f, core(), alpha, scroll * 1.8f, uPer * 1.4f);
-            if (jagged && f.looks.size() > 1) d.ribbon(beam, pts, w * 0.7f, f.secondary(), alpha * 0.6f, scroll, uPer);
+            if (jagged && f.looks.size() > 1) d.ribbon(beam, pts, w * 0.7f, secondary(), alpha * 0.6f, scroll, uPer);
 
             frames(d, a, dir, len, w, alpha);
 
             VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
             float flicker = 0.85f + 0.15f * Mth.sin(d.time * 3.1f);
             float hand = ownView ? 0.3f : 1;
-            d.billboard(glow, a, w * 2.0f * flicker * hand, f.primary(), alpha * 0.8f * hand);
+            d.billboard(glow, a, w * 2.0f * flicker * hand, primary(), alpha * 0.8f * hand);
             d.billboard(glow, a, w * 0.9f * hand, 0xFFFFFF, alpha * 0.7f * hand);
-            d.billboard(glow, b, w * 3.0f * flicker, f.highlight(), alpha * 0.85f);
+            d.billboard(glow, b, w * 3.0f * flicker, highlight(), alpha * 0.85f);
             d.billboard(glow, b, w * 1.3f, core(), alpha);
+            if (sodium) {
+                // The lamp itself: a hooded orange glow, and a pool of its light where it lands.
+                d.billboard(glow, a, 0.9f * flicker, SODIUM_PRIMARY, alpha * 0.9f);
+                d.billboard(glow, a, 0.45f, SODIUM_CORE, alpha);
+                d.billboard(glow, b, 1.6f + w * 2, SODIUM_SECONDARY, alpha * 0.35f);
+            }
+            if (peephole) fishEye(d, a, b, dir, alpha);
+        }
+
+        /** P7b: the door viewer's lens where the Peephole looks: a bulging ring, a second inside it, and a pale glare. */
+        private void fishEye(WorldFx.Draw d, Vec3 a, Vec3 b, Vec3 dir, float alpha) {
+            Vec3[] basis = perpendiculars(dir);
+            VertexConsumer vc = d.buffer(RelicRenderTypes.WHITE);
+            float breathe = 1 + 0.06f * Mth.sin(d.time * 0.5f);
+            for (int ring = 0; ring < 2; ring++) {
+                double rad = (ring == 0 ? 0.7 : 0.42) * breathe;
+                Vec3 c = b.subtract(dir.scale(ring == 0 ? 0.25 : 0.1));
+                List<Vec3> loop = new ArrayList<>(17);
+                for (int j = 0; j <= 16; j++) {
+                    double ang = j * Math.PI * 2 / 16;
+                    loop.add(c.add(basis[0].scale(Math.cos(ang) * rad)).add(basis[1].scale(Math.sin(ang) * rad)));
+                }
+                d.ribbon(vc, loop, ring == 0 ? 0.06f : 0.035f, ring == 0 ? 0xC8B48A : 0xEAF3FF, alpha * 0.85f, 0, 0);
+            }
+            VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+            d.billboard(glow, b.subtract(dir.scale(0.2)), 0.5f, 0xEAF3FF, alpha * 0.5f);
         }
 
         /** One layer of the beam: thin at the hand, full width after {@code taper} blocks, then on to the end. */
@@ -255,7 +309,9 @@ public final class HeldBeams {
         void ignite() {
             float s = (float) BeamLook.scale(power);
             Vec3 a = from;
-            WorldFx.flash(a, 0.6f + width() * 2.5f, f.highlight(), 6);
+            WorldFx.flash(a, 0.6f + width() * 2.5f, highlight(), 6);
+            if (sodium) f.sound(() -> SoundEvents.REDSTONE_TORCH_BURNOUT, a, 0.4f, 0.6f);
+            if (peephole) f.sound(() -> SoundEvents.SPYGLASS_USE, a, 0.8f, 1.0f);
             f.castSound(a, 0.7f);
             f.sound(() -> SoundEvents.BEACON_ACTIVATE, a, 0.35f + 0.1f * Math.min(3, s), 2.0f - 0.25f * Math.min(3, s));
             if (s >= 1.5f) RelicVfx.bentAir(f, a.add(to.subtract(a).normalize().scale(1.2)), width() * 3, 0.5f, false);
@@ -294,6 +350,13 @@ public final class HeldBeams {
             for (int i = 0; i < spit; i++) {
                 Vec3 back = dir.scale(-1).add(randomDir().scale(0.9)).normalize();
                 f.debris(f.anyLook(), 0.6f, 10).setMotion(back.scale(0.1 + RANDOM.nextDouble() * 0.12)).spawn(f.level, b.x, b.y, b.z);
+            }
+            if (sodium && (now & 3) == 0) {
+                // Moths of light drifting in its glare, and the ballast's buzz.
+                Vec3 p = a.add(delta.scale(RANDOM.nextDouble())).add(randomDir().scale(0.4));
+                f.level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1f, 0.62f, 0.2f), 0.7f),
+                        p.x, p.y, p.z, 0, 0, 0);
+                f.soundFollow(() -> SoundEvents.BEE_LOOP, a, 0.25f, 0.6f, 30);
             }
             if (searing) {
                 int haze = ColorMath.mix(f.secondary(), 0xFFF2D8, 0.5f);

@@ -141,11 +141,18 @@ public final class Targeting {
         return switch (shape) {
             case PROJECTILE -> {
                 // rf201: the relic's own shot (core.cast.ProjectileSpec) decides how many fly and how they spread.
-                RelicProjectile.volley(ctx, look, ctx.intensity(), split);
+                java.util.List<RelicProjectile> shots = RelicProjectile.volley(ctx, look, ctx.intensity(), split);
+                // P7b: paper planes leave the hand with a papery whoosh.
+                if (!shots.isEmpty() && RelicProjectile.specFor(ctx).look() == com.jams.relicforge.core.cast.ProjectileSpec.Look.PLANE) {
+                    Vec3 h = ctx.hand();
+                    com.jams.relicforge.effect.RelicSounds.play(ctx.level(), h.x, h.y, h.z, com.jams.relicforge.registry.ModSounds.look("plane"),
+                            net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 1f);
+                }
                 yield Hit.none();
             }
             case HITSCAN, BEAM -> {
-                Vec3 end = blockEnd(ctx, eye, look, range);
+                // P7b: the Peephole looks through what a door viewer would: doors, trapdoors and glass.
+                Vec3 end = set.look().equals("peephole") ? throughGlass(ctx, eye, look, range) : blockEnd(ctx, eye, look, range);
                 // rf518: the ray hits as wide as it's drawn (core.visual.BeamLook); railshots and chains keep the thin line.
                 double reach = beamReach(ctx, shape, set, delivery, split ? 0.5 : 1.0);
                 List<LivingEntity> hits = alongRay(ctx, eye, end, reach);
@@ -164,7 +171,16 @@ public final class Targeting {
                             ctx.profile().hop() > 0 ? ctx.profile().hop() : com.jams.relicforge.core.cast.DeliveryRules.CHAIN_HOP);
                 }
                 int density = shape == Shape.BEAM ? 3 : 2;
-                if (set.look().equals("rail") && shape == Shape.HITSCAN) {
+                if (set.look().equals("hall") && shape == Shape.HITSCAN) {
+                    // P7b: the Endless Hall. A corridor of humming tube-light to the last it strikes (or where the aim
+                    // stops), hitting harder the further down the hall the first one stands.
+                    Vec3 to = picked.isEmpty() ? end : picked.get(picked.size() - 1).getBoundingBox().getCenter();
+                    Visuals.look(ctx, "hall", ctx.hand(), to, picked.size(), 0);
+                    for (LivingEntity t : picked) Visuals.burst(ctx, t.getBoundingBox().getCenter(), 8);
+                    if (!picked.isEmpty()) {
+                        scale *= com.jams.relicforge.core.cast.DeliveryRules.hallScale(eye.distanceTo(picked.get(0).getBoundingBox().getCenter()), range);
+                    }
+                } else if (set.look().equals("rail") && shape == Shape.HITSCAN) {
                     // rf257: a railshot is one hard straight line to where the aim stops, through all it strikes.
                     Visuals.look(ctx, "rail", ctx.hand(), end, picked.size(), 0);
                     for (LivingEntity t : picked) Visuals.burst(ctx, t.getBoundingBox().getCenter(), 8);
@@ -173,20 +189,29 @@ public final class Targeting {
                     // hits hard; rf257's searing lance is its white-hot style.
                     double power = com.jams.relicforge.core.visual.BeamLook.channelPower(ctx.profile().damage(), ctx.intensity(),
                             ctx.pulseTicks()) * scale;
-                    boolean searing = set.look().equals("searing");
-                    if (picked.isEmpty()) Visuals.heldBeam(ctx, ctx.hand(), end, power, 0, searing);
+                    int style = switch (set.look()) {
+                        case "searing" -> com.jams.relicforge.core.visual.BeamLook.SEARING;
+                        // P7b: the Parkade's streetlight and the Hotel's door viewer have their own (client.vfx.HeldBeams).
+                        case "sodium" -> com.jams.relicforge.core.visual.BeamLook.SODIUM;
+                        case "peephole" -> com.jams.relicforge.core.visual.BeamLook.PEEPHOLE;
+                        default -> 0;
+                    };
+                    if (picked.isEmpty()) Visuals.heldBeam(ctx, ctx.hand(), end, power, 0, style);
                     for (int i = 0; i < picked.size(); i++) {
                         Vec3 to = picked.get(i).getBoundingBox().getCenter();
-                        Visuals.heldBeam(ctx, ctx.hand(), to, power, i, searing);
+                        Visuals.heldBeam(ctx, ctx.hand(), to, power, i, style);
                         Visuals.burst(ctx, to, 5);
                     }
-                } else if (set.look().equals("searing") && shape == Shape.BEAM) {
-                    // rf257: a searing lance draws its own white-hot beam to each it holds.
-                    if (picked.isEmpty()) Visuals.look(ctx, "searing", ctx.hand(), end, 0, 0);
+                    if (set.look().equals("sodium")) sodiumGlare(ctx, picked);
+                } else if ((set.look().equals("searing") || set.look().equals("sodium") || set.look().equals("peephole")) && shape == Shape.BEAM) {
+                    // rf257: a searing lance draws its own white-hot beam to each it holds (P7b: a sodium lamp its orange
+                    // glare from overhead, a peephole its thread and fish-eye).
+                    if (picked.isEmpty()) Visuals.look(ctx, set.look(), ctx.hand(), end, 0, 0);
                     for (LivingEntity t : picked) {
-                        Visuals.look(ctx, "searing", ctx.hand(), t.getBoundingBox().getCenter(), 0, 1);
+                        Visuals.look(ctx, set.look(), ctx.hand(), t.getBoundingBox().getCenter(), 0, 1);
                         Visuals.burst(ctx, t.getBoundingBox().getCenter(), 8);
                     }
+                    if (set.look().equals("sodium")) sodiumGlare(ctx, picked);
                 } else {
                     // rf476: a shot carries its damage so it's drawn as heavy as it hits.
                     double power = ctx.profile().damage() * ctx.intensity() * scale;
@@ -216,9 +241,12 @@ public final class Targeting {
                 List<LivingEntity> hits = around(ctx, feet, r).stream()
                         .filter(e -> e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) > cos)
                         .toList();
-                if (set.look().equals("breath")) Visuals.look(ctx, "breath", eye, look.scale(angle), r, 0);
+                if (set.look().equals("breath") || set.look().equals("steam")) Visuals.look(ctx, set.look(), eye, look.scale(angle), r, 0);
                 else Visuals.cone(ctx, eye, look, r, angle);
-                yield new Hit(hits, feet.add(look.multiply(1, 0, 1).scale(r * 0.6)), 1.0, false);
+                Vec3 coneMid = feet.add(look.multiply(1, 0, 1).scale(r * 0.6));
+                // P7b: a burst pipe's steam hangs where it vented a moment, scalding what walks into it.
+                if (set.look().equals("steam") && !ctx.sustained()) steamCloud(ctx, coneMid);
+                yield new Hit(hits, coneMid, 1.0, false);
             }
             case AREA_AT_POINT -> {
                 Vec3 point = blockEnd(ctx, eye, look, range);
@@ -231,6 +259,16 @@ public final class Targeting {
                 if (set.has("belt")) {
                     // rf282: a conveyor runs from your feet towards the aim; the hit stamps down at its end when it stops.
                     conveyor(ctx, feet, point, radius, set.num("belt", ctx.genome().rarity().ordinal(), 6));
+                    yield Hit.none();
+                }
+                // P7b: the floor stock's areas that land over time.
+                if (set.look().equals("pages")) {
+                    pages(ctx, point, radius);
+                    yield Hit.none();
+                }
+                if (set.look().equals("wave")) yield wave(ctx, point, radius, false);
+                if (set.look().equals("tannoy")) {
+                    tannoy(ctx, point, radius, false);
                     yield Hit.none();
                 }
                 if (set.look().equals("nova") || set.look().equals("thorns")) Visuals.look(ctx, set.look(), point, point, radius, 0);
@@ -246,6 +284,15 @@ public final class Targeting {
                     // rf89: the constructs hit what they pass through themselves, tick by tick (Orbits).
                     Orbits.pulse(ctx);
                     yield new Hit(List.of(), feet, 1.0, true);
+                }
+                if (set.look().equals("wave")) yield wave(ctx, feet, radius, true);
+                if (set.look().equals("tannoy")) {
+                    tannoy(ctx, feet, radius, true);
+                    yield new Hit(List.of(), null, 1.0, true);
+                }
+                if (set.look().equals("pages")) {
+                    pages(ctx, feet, radius);
+                    yield new Hit(List.of(), null, 1.0, true);
                 }
                 if (set.look().equals("nova") || set.look().equals("thorns")) Visuals.look(ctx, set.look(), feet, feet, radius, 0);
                 else if (set.look().equals("rain")) Visuals.rain(ctx, feet, radius);
@@ -394,6 +441,121 @@ public final class Targeting {
         });
     }
 
+    // --- P7b: the Backrooms floor deliveries -------------------------------------------------------------------
+
+    /**
+     * The Wave Machine: a swell races out from {@code centre} to {@code radius} over DeliveryRules.WAVE_TICKS, and each
+     * creature takes the cast as it reaches them, thrown on outward (a boss only takes the hit). What stands at the centre
+     * is caught at once; the rest a tick or so later the further out they are.
+     */
+    private static Hit wave(CastContext ctx, Vec3 centre, double radius, boolean aroundSelf) {
+        Visuals.look(ctx, "wave", centre, centre, radius, 0);
+        int ticks = com.jams.relicforge.core.cast.DeliveryRules.WAVE_TICKS;
+        java.util.Map<Integer, List<LivingEntity>> byTick = new java.util.TreeMap<>();
+        for (LivingEntity e : inArea(ctx, centre, radius)) {
+            double d = Math.sqrt((e.getX() - centre.x) * (e.getX() - centre.x) + (e.getZ() - centre.z) * (e.getZ() - centre.z));
+            byTick.computeIfAbsent((int) Math.round(Math.min(1, d / Math.max(0.5, radius)) * ticks), k -> new ArrayList<>()).add(e);
+        }
+        List<LivingEntity> now = byTick.getOrDefault(0, List.of());
+        swept(now, centre);
+        for (var e : byTick.entrySet()) {
+            if (e.getKey() == 0) continue;
+            List<LivingEntity> caught = e.getValue();
+            com.jams.relicforge.effect.RelicScheduler.later(e.getKey(), () -> {
+                if (ctx.caster().isRemoved() || ctx.caster().level() != ctx.level()) return;
+                List<LivingEntity> still = caught.stream().filter(t -> t.isAlive() && t.level() == ctx.level()).toList();
+                if (still.isEmpty()) return;
+                EffectRunner.resolve(ctx, still, null, aroundSelf);
+                swept(still, centre);
+            });
+        }
+        return new Hit(now, centre, 1.0, aroundSelf);
+    }
+
+    /** The swell carries what it passes on out with it. */
+    private static void swept(List<LivingEntity> caught, Vec3 centre) {
+        for (LivingEntity t : caught) {
+            if (EffectPrimitives.boss(t)) continue;
+            Vec3 away = t.position().subtract(centre).multiply(1, 0, 1);
+            away = away.lengthSqr() < 1e-4 ? Vec3.ZERO : away.normalize();
+            t.push(away.x * 0.55, 0.22, away.z * 0.55);
+            t.hurtMarked = true;
+        }
+    }
+
+    /**
+     * The PA System: the chime goes out at once, and DeliveryRules.TANNOY_TICKS later the announcement: everything then in
+     * reach of the speaker (the caster, wherever they've got to; the spot it was cast at for one at a point) takes the cast.
+     */
+    private static void tannoy(CastContext ctx, Vec3 centre, double radius, boolean aroundSelf) {
+        Visuals.look(ctx, "tannoy", centre, centre, radius, 0);
+        com.jams.relicforge.effect.RelicScheduler.later(com.jams.relicforge.core.cast.DeliveryRules.TANNOY_TICKS, () -> {
+            if (ctx.caster().isRemoved() || ctx.caster().level() != ctx.level()) return;
+            Vec3 at = aroundSelf ? ctx.caster().position() : centre;
+            Visuals.look(ctx, "tannoy", at, at, radius, 1);
+            EffectRunner.resolve(ctx, inArea(ctx, at, radius), at, aroundSelf);
+        });
+    }
+
+    /**
+     * Torn Pages: pages flutter down over the spot for a second and a half and cut what stands under them twice
+     * (DeliveryRules.PAGES_TICKS), each cut DeliveryRules.PAGES_SHARE of the cast. Its ground effects land with the first.
+     */
+    private static void pages(CastContext ctx, Vec3 point, double radius) {
+        Visuals.look(ctx, "pages", point, point, radius, 0);
+        CastContext cut = ctx.withIntensity(ctx.intensity() * com.jams.relicforge.core.cast.DeliveryRules.PAGES_SHARE);
+        int[] when = com.jams.relicforge.core.cast.DeliveryRules.PAGES_TICKS;
+        for (int i = 0; i < when.length; i++) {
+            final boolean first = i == 0;
+            com.jams.relicforge.effect.RelicScheduler.later(when[i], () -> {
+                if (ctx.caster().isRemoved() || ctx.caster().level() != ctx.level()) return;
+                List<LivingEntity> under = inArea(cut, point, radius);
+                for (LivingEntity e : under) e.invulnerableTime = 0;
+                EffectRunner.resolve(cut, under, first ? point : null, false);
+            });
+        }
+    }
+
+    /** The Steam Line's cloud where it vented: twice a second it scalds (steam damage) what stands in it. */
+    private static void steamCloud(CastContext ctx, Vec3 at) {
+        com.jams.relicforge.core.compose.EffectSpec cloud = com.jams.relicforge.core.compose.EffectSpec.of("cloud",
+                "radius", com.jams.relicforge.core.cast.DeliveryRules.STEAM_RADIUS, "seconds", com.jams.relicforge.core.cast.DeliveryRules.STEAM_SECONDS,
+                "effects", List.of(com.jams.relicforge.core.compose.EffectSpec.of("damage", "share", com.jams.relicforge.core.cast.DeliveryRules.STEAM_SHARE,
+                        "type", "steam")));
+        EffectPrimitives.apply(ctx, cloud, null, at);
+    }
+
+    /** The Sodium Lamp: what it holds in its glare is lit up for everyone (Glowing a moment, renewed while it's held). */
+    private static void sodiumGlare(CastContext ctx, List<LivingEntity> held) {
+        for (LivingEntity t : held) {
+            if (!com.jams.relicforge.support.Allies.pvp(ctx.caster(), t)) continue;
+            t.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 20, 0, false, false),
+                    ctx.caster());
+        }
+    }
+
+    /**
+     * P7b: where a Peephole's aim stops. It looks straight through doors, trapdoors, glass and panes (as many as three of
+     * them), stopping at the first other solid block or full range.
+     */
+    public static Vec3 throughGlass(CastContext ctx, Vec3 eye, Vec3 look, double range) {
+        Vec3 from = eye, end = eye.add(look.scale(range));
+        for (int seen = 0; seen <= 3; seen++) {
+            BlockHitResult hit = ctx.level().clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.caster()));
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return hit.getLocation();
+            var state = ctx.level().getBlockState(hit.getBlockPos());
+            boolean viewer = state.is(net.minecraft.tags.BlockTags.DOORS) || state.is(net.minecraft.tags.BlockTags.TRAPDOORS)
+                    || state.is(net.minecraftforge.common.Tags.Blocks.GLASS) || state.is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES);
+            if (!viewer || seen == 3) return hit.getLocation();
+            // On past the door: from just beyond the block it met.
+            net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(hit.getBlockPos());
+            var out = box.clip(end, hit.getLocation());
+            from = out.map(v -> v.add(look.scale(0.02))).orElse(hit.getLocation().add(look.scale(1.0)));
+            if (from.distanceToSqr(eye) >= range * range) return end;
+        }
+        return end;
+    }
+
     public static Vec3 handPos(LivingEntity caster) {
         return Casters.hand(caster);
     }
@@ -440,11 +602,12 @@ public final class Targeting {
      */
     private static double beamReach(CastContext ctx, Shape shape, com.jams.relicforge.core.cast.DeliverySpec set, String delivery, double scale) {
         boolean chain = delivery.equals("chain") || set.shape().equals("chain");
-        if (chain || set.look().equals("rail") && shape == Shape.HITSCAN) return com.jams.relicforge.core.visual.BeamLook.HIT_PAD;
+        if (chain || (set.look().equals("rail") || set.look().equals("hall")) && shape == Shape.HITSCAN) return com.jams.relicforge.core.visual.BeamLook.HIT_PAD;
         if (shape == Shape.BEAM && ctx.sustained())
             return com.jams.relicforge.core.visual.BeamLook.heldReach(com.jams.relicforge.core.visual.BeamLook.channelPower(
                     ctx.profile().damage(), ctx.intensity(), ctx.pulseTicks()) * scale);
-        if (set.look().equals("searing") && shape == Shape.BEAM) return com.jams.relicforge.core.visual.BeamLook.HIT_PAD;
+        if ((set.look().equals("searing") || set.look().equals("sodium") || set.look().equals("peephole")) && shape == Shape.BEAM)
+            return com.jams.relicforge.core.visual.BeamLook.HIT_PAD;
         return com.jams.relicforge.core.visual.BeamLook.rayReach(ctx.profile().damage() * ctx.intensity() * scale, shape == Shape.BEAM);
     }
 

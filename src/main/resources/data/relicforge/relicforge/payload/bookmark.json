@@ -4,7 +4,8 @@
   "provides": ["mobility"],
   "excludes": ["channel", "toggle"],
   "effects": [
-    {"type": "recall", "seconds": 6, "target": "self"}
+    {"type": "recall", "seconds": 6, "target": "self"},
+    {"type": "prop", "prop": "bookmark", "target": "self"}
   ],
   "origin": "relicforge:floor/library"
 }

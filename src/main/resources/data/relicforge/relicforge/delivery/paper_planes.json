@@ -1,8 +1,19 @@
 {
   "order": 94,
   "weight": 4,
-  "provides": ["multi", "projectile"],
+  "provides": ["missile", "multi", "projectile"],
   "words": ["Paper Planes", "Darts", "Folded Notes"],
-  "settings": {"shape": "ray", "range": 20, "targets": 3},
+  "projectile": {
+    "look": "plane",
+    "speed": 0.9,
+    "gravity": 0.006,
+    "drag": 0.985,
+    "size": 0.15,
+    "life": 2.5,
+    "count": 1,
+    "spread": 12,
+    "homing": 0.12,
+    "share": 0.4
+  },
   "origin": "relicforge:floor/school"
 }

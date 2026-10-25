@@ -457,6 +457,7 @@ public final class ConjuredForms {
         }
         Visuals.strike(ctx, attacker, p.getEyePosition());
         com.jams.relicforge.effect.RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1f, riposte ? 0.6f : 1.2f);
+        ownSound(ctx, attacker.position()); // P7b: a shield written as data bashes with its own sound (the Hardback's slam)
         deliver(ctx, attacker);
     }
 
@@ -629,7 +630,16 @@ public final class ConjuredForms {
         Vec3 start = Targeting.handPos(p);
         Vec3 end = Targeting.blockEnd(ctx, p.getEyePosition(), dir, range);
         p.getCooldowns().addCooldown(stack.getItem(), ConjuredSpec.CHAKRAM_COOLDOWN);
-        com.jams.relicforge.effect.RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.7f, 1.6f);
+        // P7b: a chakram written as data (the Saw Blade, the Life Ring) flies as its own model and sounds as itself.
+        boolean drawn = !com.jams.relicforge.core.conjure.FormSpec.builtIn(ctx.genome().form());
+        int device = drawn ? com.jams.relicforge.network.FormDevicePacket.nextId() : 0;
+        if (drawn) {
+            ownSound(ctx, start);
+            com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), start, 0, 10,
+                    com.jams.relicforge.network.FormDevicePacket.FLY);
+        } else {
+            com.jams.relicforge.effect.RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 0.7f, 1.6f);
+        }
 
         final double outSpeed = 1.4, backSpeed = 1.6;
         Vec3[] pos = {start};
@@ -644,6 +654,8 @@ public final class ConjuredForms {
             // The disc only exists while its chakram does: dissolved, replaced or dropped, it's gone.
             if (p.isRemoved() || p.level() != level || !carries(p, seed)) {
                 if (!p.isRemoved()) Visuals.dissolve(level, ctx.genome(), pos[0]);
+                if (drawn) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), pos[0], 0, 0,
+                        com.jams.relicforge.network.FormDevicePacket.GONE);
                 pos[0] = null;
                 return;
             }
@@ -654,7 +666,8 @@ public final class ConjuredForms {
                 if (toEnd.length() <= outSpeed) {
                     next = end;
                     returning[0] = true;
-                    com.jams.relicforge.effect.RelicSounds.play(level, end.x, end.y, end.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.6f, 1.6f);
+                    if (drawn) ownSound(level, ctx.genome(), end, 0.8f);
+                    else com.jams.relicforge.effect.RelicSounds.play(level, end.x, end.y, end.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.6f, 1.6f);
                 } else {
                     next = here.add(toEnd.normalize().scale(outSpeed));
                 }
@@ -664,6 +677,8 @@ public final class ConjuredForms {
                 if (toHome.length() <= backSpeed || i == maxTicks - 1) {
                     pos[0] = null;
                     Visuals.chakram(level, ctx.genome(), home, toHome, i);
+                    if (drawn) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), home, 0, 0,
+                            com.jams.relicforge.network.FormDevicePacket.GONE);
                     return;
                 }
                 next = here.add(toHome.normalize().scale(backSpeed));
@@ -682,6 +697,7 @@ public final class ConjuredForms {
                 if (ricochet) ricochet(ctx, e);
             }
             Visuals.chakram(level, ctx.genome(), next, next.subtract(here), i);
+            if (drawn) com.jams.relicforge.network.FormDevicePacket.move(level, device, next, i * 36f, 10);
             pos[0] = next;
         });
     }

@@ -5,7 +5,8 @@
   "excludes": ["channel", "self_only", "toggle"],
   "effects": [
     {"type": "vulnerable", "seconds": 4, "amplifier": 1},
-    {"type": "shred", "seconds": 4, "amplifier": 0}
+    {"type": "shred", "seconds": 4, "amplifier": 0},
+    {"type": "prop", "prop": "tenderiser"}
   ],
   "origin": "relicforge:floor/boiler_rooms"
 }

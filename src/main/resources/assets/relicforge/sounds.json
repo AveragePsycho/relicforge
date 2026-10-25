@@ -828,5 +828,18 @@
   "juice.card_deal": {
     "subtitle": "subtitles.relicforge.juice.card_deal",
     "sounds": ["relicforge:juice/card_deal"]
-  }
+  },
+  "look.hall": {"subtitle": "subtitles.relicforge.look.hall", "sounds": [{"name": "minecraft:block.beacon.activate", "type": "event", "pitch": 1.9, "volume": 0.7}]},
+  "look.hall_hum": {"subtitle": "subtitles.relicforge.look.hall_hum", "sounds": [{"name": "minecraft:block.beacon.ambient", "type": "event", "pitch": 1.7, "volume": 0.6}]},
+  "look.sodium": {"subtitle": "subtitles.relicforge.look.sodium", "sounds": [{"name": "minecraft:block.redstone_torch.burnout", "type": "event", "pitch": 0.6, "volume": 0.6}]},
+  "look.steam": {"subtitle": "subtitles.relicforge.look.steam", "sounds": [{"name": "minecraft:block.fire.extinguish", "type": "event", "pitch": 0.7, "volume": 0.9}]},
+  "look.wave": {"subtitle": "subtitles.relicforge.look.wave", "sounds": [{"name": "minecraft:entity.player.splash.high_speed", "type": "event", "pitch": 0.7, "volume": 0.9}]},
+  "look.chime": {"subtitle": "subtitles.relicforge.look.chime", "sounds": [{"name": "minecraft:block.note_block.chime", "type": "event", "pitch": 1.26, "volume": 1.0}]},
+  "look.chime_low": {"sounds": [{"name": "minecraft:block.note_block.chime", "type": "event", "pitch": 1.0, "volume": 1.0}]},
+  "look.tannoy": {"subtitle": "subtitles.relicforge.look.tannoy", "sounds": [{"name": "minecraft:entity.wandering_trader.ambient", "type": "event", "pitch": 0.5, "volume": 1.0}]},
+  "look.peephole": {"subtitle": "subtitles.relicforge.look.peephole", "sounds": [{"name": "minecraft:item.spyglass.use", "type": "event", "pitch": 1.0, "volume": 0.9}]},
+  "look.pages": {"subtitle": "subtitles.relicforge.look.pages", "sounds": [{"name": "minecraft:item.book.page_turn", "type": "event", "pitch": 0.9, "volume": 1.0}]},
+  "look.plane": {"subtitle": "subtitles.relicforge.look.plane", "sounds": [{"name": "minecraft:item.book.page_turn", "type": "event", "pitch": 1.7, "volume": 0.7}]},
+  "look.seam": {"subtitle": "subtitles.relicforge.look.seam", "sounds": [{"name": "minecraft:block.beacon.deactivate", "type": "event", "pitch": 2.0, "volume": 0.6}]},
+  "look.seam_tear": {"sounds": [{"name": "minecraft:entity.sheep.shear", "type": "event", "pitch": 0.6, "volume": 0.8}]}
 }

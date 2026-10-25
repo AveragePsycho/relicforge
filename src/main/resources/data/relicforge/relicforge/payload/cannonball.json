@@ -12,7 +12,8 @@
         {"type": "knockback", "strength": 0.9},
         {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 2, "amplifier": 0}
       ]
-    }
+    },
+    {"type": "prop", "prop": "cannonball"}
   ],
   "origin": "relicforge:floor/pool_rooms"
 }

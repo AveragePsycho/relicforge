@@ -31,6 +31,10 @@ final class FloorEntries {
     private static final Set<String> ON_TARGET = Set.of("self_only", "toggle", "channel");
     /** Payloads on the caster. */
     private static final Set<String> NO_PULSE = Set.of("toggle", "channel");
+    /** P7b: the floors a lent slick may lie on (the Backrooms' and the overworld's), as the Pool Rooms Head's Wet Floor's. */
+    private static final List<String> FLOORS = List.of("#minecraft:dirt", "#minecraft:sand", "#minecraft:base_stone_overworld", "minecraft:gravel",
+            "#minecraft:planks", "#minecraft:wool", "#minecraft:terracotta", "relicforge:parkade_floor", "relicforge:pool_tile", "relicforge:mall_tile",
+            "relicforge:backrooms_carpet", "relicforge:backrooms_concrete");
 
     static void add(AxisPool pool) {
         lobby(pool, Provenance.floorOf("relicforge:lobby"));
@@ -53,18 +57,20 @@ final class FloorEntries {
         // A sodden mop swung wide.
         form(p, o, "wet_mop", 4, Set.of("wielded"), Set.of("melee", "focus"), FormSpec.of("staff", "cleave", "damage", 4, "speed", 1.3)
                 .looking("", "relicforge:form.wet_mop", ""), "Wet Mop", "Mop", "Swab");
-        // One long straight shot down the corridor.
+        // One long straight shot down the corridor: a line of humming tube-light that hits harder the further it reaches
+        // (P7b, the "hall" look; DeliveryRules.hallScale).
         p.add(new AxisEntry("endless_hall", AxisType.DELIVERY, 4, Rarity.COMMON, Set.of("projectile"), Set.of(), Set.of(),
-                List.of("Endless Hall", "Corridor", "Long Hall")).withSettings(DeliverySpec.of("ray", "rail", "range", 40, "cooldown", 3))
+                List.of("Endless Hall", "Corridor", "Long Hall")).withSettings(DeliverySpec.of("ray", "hall", "range", 40, "cooldown", 3))
                 .withOrigin(o));
         payload(p, o, "live_outlet", 4, Set.of("control", "damage"), Set.of(), ON_TARGET,
-                fx("stun", "seconds", 0.75), fx("damage", "share", 0.3));
-        payload(p, o, "falling_tile", 4, Set.of("control", "debuff"), Set.of(), ON_TARGET,
-                fx("damage", "share", 0.25), fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 0),
-                fx("confuse", "seconds", 1));
+                fx("stun", "seconds", 0.75), fx("damage", "share", 0.3), fx("prop", "prop", "outlet_spark"));
+        // P7b: a tile drops out of the ceiling onto it, landing 0.4 s on.
+        payload(p, o, "falling_tile", 4, Set.of("control", "debuff"), Set.of(), ON_TARGET, fx("prop", "prop", "ceiling_tile"),
+                fx("later", "seconds", 0.4, "effects", List.of(fx("damage", "share", 0.25),
+                        fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 0), fx("confuse", "seconds", 1))));
         payload(p, o, "almond_water", 3, Set.of("support"), Set.of(), NO_PULSE,
                 fx("heal", "share", 0.2, "target", "self"), fx("cleanse", "target", "self"),
-                fx("mob_effect", "effect", "minecraft:saturation", "seconds", 1, "amplifier", 0, "target", "self"));
+                fx("mob_effect", "effect", "minecraft:saturation", "seconds", 1, "amplifier", 0, "target", "self"), fx("prop", "prop", "almond_water", "target", "self"));
         motif(p, o, "fluorescent", 4, Set.of(), Set.of(), new String[]{"of the Fluorescents", "of the Hum"},
                 MotifRule.of("cast", ordered("light_above", 11, "world", "!open_sky"), fx("power", "multiplier", 1.25), fx("refund", "share", 0.15)));
         motif(p, o, "out_of_order", 3, Set.of(), NO_PULSE, new String[]{"Out of Order", "of the Broken Machine"},
@@ -93,15 +99,19 @@ final class FloorEntries {
         form(p, o, "tyre_iron", 4, Set.of("wielded"), Set.of("melee", "heavy"), FormSpec.of("mace", "crush", "damage", 5, "speed", 1.1)
                 .looking("", "relicforge:form.tyre_iron", ""), "Tyre Iron", "Wheel Brace", "Lug Wrench");
         p.add(new AxisEntry("sodium_lamp", AxisType.DELIVERY, 4, Rarity.COMMON, Set.of("channel"), Set.of(), Set.of(),
-                List.of("Sodium Lamp", "Streetlight", "Glare")).withSettings(DeliverySpec.of("beam", "searing", "range", 16)).withOrigin(o));
+                List.of("Sodium Lamp", "Streetlight", "Glare")).withSettings(DeliverySpec.of("beam", "sodium", "range", 16)).withOrigin(o));
         payload(p, o, "sodium_light", 4, Set.of("debuff"), Set.of(), ON_TARGET,
-                fx("mob_effect", "effect", "minecraft:glowing", "seconds", 8, "amplifier", 0), fx("vulnerable", "seconds", 4, "amplifier", 0));
+                fx("mob_effect", "effect", "minecraft:glowing", "seconds", 8, "amplifier", 0), fx("vulnerable", "seconds", 4, "amplifier", 0),
+                fx("prop", "prop", "sodium_halo"));
         payload(p, o, "fender_bender", 4, Set.of("control"), Set.of(), ON_TARGET,
                 fx("knockback", "strength", 1.4), fx("shred", "seconds", 3, "amplifier", 0),
-                fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0));
+                fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0), fx("prop", "prop", "fender_bender"));
+        // P7b: it leaves a real slick (lent oil underfoot that skids, effect.LentBlocks), and what's in it burns.
         payload(p, o, "oil_slick", 3, Set.of("control", "zone"), LANDING, NOT_LANDING,
                 fx("area", "radius", 3, "effects", List.of(fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 1),
-                        fx("ignite", "seconds", 3))));
+                        fx("ignite", "seconds", 3))),
+                fx("set_block", "block", "relicforge:oil_slick", "shape", "floor", "radius", 2, "replace", FLOORS, "seconds", 4),
+                fx("prop", "prop", "oil_splash"));
         motif(p, o, "double_parked", 4, Set.of(), NO_PULSE, new String[]{"Double-Parked", "of the Second Bay"},
                 MotifRule.of("cast", Map.of("every", 2), fx("power", "multiplier", 1.3)));
         motif(p, o, "hit_and_run", 4, Set.of("damage"), Set.of(), new String[]{"of Hit and Run", "of the Getaway"},
@@ -119,7 +129,7 @@ final class FloorEntries {
         tweaked(p, o, "compact", 4, Set.of(),
                 ProfileModifier.multiply("radius", 0.75, null), ProfileModifier.multiply("cost", 0.8, null), ProfileModifier.multiply("cooldown", 0.85, null));
         find(p, o, "cctv", Set.of("exotic"), fx("scry", "seconds", 8));
-        find(p, o, "car_keys", Set.of("exotic"), fx("tame", "chance", 1));
+        find(p, o, "car_keys", Set.of("exotic"), fx("borrow", "seconds", 60));
     }
 
     // --- The Boiler Rooms: the processing plant, its hooks, belts, steam and the quota ---------------------------
@@ -130,16 +140,16 @@ final class FloorEntries {
         form(p, o, "saw_blade", 3, Set.of("wielded"), Set.of("projectile", "returning"), FormSpec.of("chakram", "")
                 .looking("", "relicforge:form.saw_blade", ""), "Saw Blade", "Band Saw", "Disc");
         p.add(new AxisEntry("steam_line", AxisType.DELIVERY, 4, Rarity.COMMON, Set.of("area"), Set.of(), Set.of(),
-                List.of("Steam Line", "Burst Pipe", "Vent")).withSettings(DeliverySpec.of("cone", "breath", "range", 7, "angle", 60))
+                List.of("Steam Line", "Burst Pipe", "Vent")).withSettings(DeliverySpec.of("cone", "steam", "range", 7, "angle", 60))
                 .withOrigin(o));
         payload(p, o, "tenderised", 4, Set.of("debuff"), Set.of(), ON_TARGET,
-                fx("vulnerable", "seconds", 4, "amplifier", 1), fx("shred", "seconds", 4, "amplifier", 0));
+                fx("vulnerable", "seconds", 4, "amplifier", 1), fx("shred", "seconds", 4, "amplifier", 0), fx("prop", "prop", "tenderiser"));
         payload(p, o, "shrink_wrapped", 4, Set.of("control"), Set.of(), ON_TARGET,
                 fx("root", "seconds", 2), fx("mob_effect", "effect", "minecraft:weakness", "seconds", 4, "amplifier", 0),
-                fx("mob_effect", "effect", "minecraft:slowness", "seconds", 4, "amplifier", 0));
+                fx("mob_effect", "effect", "minecraft:slowness", "seconds", 4, "amplifier", 0), fx("prop", "prop", "shrink_wrap"));
         payload(p, o, "on_the_hook", 3, Set.of("control"), Set.of(), ON_TARGET,
                 fx("pull", "strength", 1.0), fx("shred", "seconds", 3, "amplifier", 0),
-                fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0));
+                fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0), fx("prop", "prop", "meat_hook"));
         motif(p, o, "piecework", 4, Set.of("damage"), Set.of(), new String[]{"of Piecework", "of the Line"},
                 MotifRule.of("kill", Map.of(), fx("crescendo", "per", 0.06, "max", 0.3, "window", 600)));
         motif(p, o, "hazard_pay", 3, Set.of(), NO_PULSE, new String[]{"of Hazard Pay", "of the Danger Money"},
@@ -167,17 +177,17 @@ final class FloorEntries {
         form(p, o, "life_ring", 3, Set.of("wielded"), Set.of("projectile", "returning"), FormSpec.of("chakram", "")
                 .looking("", "relicforge:form.life_ring", ""), "Life Ring", "Lifebuoy", "Float");
         p.add(new AxisEntry("wave_machine", AxisType.DELIVERY, 4, Rarity.COMMON, Set.of("area", "centered"), Set.of(), Set.of(),
-                List.of("Wave Machine", "Wave Pool", "Swell")).withSettings(DeliverySpec.of("around", "nova", "radius", 5)).withOrigin(o));
+                List.of("Wave Machine", "Wave Pool", "Swell")).withSettings(DeliverySpec.of("around", "wave", "radius", 5)).withOrigin(o));
         payload(p, o, "cannonball", 4, Set.of("control", "zone"), LANDING, NOT_LANDING,
                 fx("area", "radius", 3, "effects", List.of(fx("knockback", "strength", 0.9),
-                        fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0))));
+                        fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0))), fx("prop", "prop", "cannonball"));
         payload(p, o, "aquamarine", 3, Set.of("debuff", "buff"), Set.of(), ON_TARGET,
                 fx("mob_effect", "effect", "minecraft:glowing", "seconds", 6, "amplifier", 0),
                 fx("mob_effect", "effect", "minecraft:water_breathing", "seconds", 10, "amplifier", 0, "target", "self"),
-                fx("mob_effect", "effect", "minecraft:dolphins_grace", "seconds", 10, "amplifier", 0, "target", "self"));
+                fx("mob_effect", "effect", "minecraft:dolphins_grace", "seconds", 10, "amplifier", 0, "target", "self"), fx("prop", "prop", "aquamarine"));
         payload(p, o, "cold_plunge", 4, Set.of("control"), Set.of(), ON_TARGET,
                 fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 2),
-                fx("mob_effect", "effect", "minecraft:mining_fatigue", "seconds", 4, "amplifier", 0));
+                fx("mob_effect", "effect", "minecraft:mining_fatigue", "seconds", 4, "amplifier", 0), fx("prop", "prop", "cold_plunge"));
         motif(p, o, "slippery_when_wet", 4, Set.of("damage"), Set.of(), new String[]{"Slippery When Wet", "of the Wet Tile"},
                 MotifRule.of("hit", Map.of("target", List.of("wet", "in_water")), fx("hit_power", "multiplier", 1.25),
                         fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0)));
@@ -210,16 +220,18 @@ final class FloorEntries {
     private static void mall(AxisPool p, String o) {
         form(p, o, "mannequin_arm", 4, Set.of("wielded"), Set.of("melee", "heavy"), FormSpec.of("hammer", "shockwave", "damage", 5, "speed", 1.0)
                 .looking("", "relicforge:form.mannequin_arm", ""), "Mannequin Arm", "Display Arm", "Limb");
+        // P7b: it comes down as real shop shutters (the Mall Head's Closing Time's), not the element's stone.
         form(p, o, "roller_shutter", 3, Set.of("placeable"), Set.of("bulwark"), FormSpec.of("barricade", "")
-                .looking("", "relicforge:form.roller_shutter", ""), "Roller Shutter", "Shutter", "Grille");
+                .looking("", "relicforge:form.roller_shutter", "").raising("relicforge:shop_shutter"), "Roller Shutter", "Shutter", "Grille");
         p.add(new AxisEntry("pa_system", AxisType.DELIVERY, 4, Rarity.COMMON, Set.of("area", "centered"), Set.of(), Set.of(),
-                List.of("PA System", "Tannoy", "Announcement")).withSettings(DeliverySpec.of("around", "ring", "radius", 8)).withOrigin(o));
+                List.of("PA System", "Tannoy", "Announcement")).withSettings(DeliverySpec.of("around", "tannoy", "radius", 8)).withOrigin(o));
         payload(p, o, "muzak", 3, Set.of("control", "zone"), LANDING, NOT_LANDING,
-                fx("area", "radius", 4, "effects", List.of(fx("time_slow", "seconds", 2))));
+                fx("area", "radius", 4, "effects", List.of(fx("time_slow", "seconds", 2))), fx("prop", "prop", "muzak"));
+        // P7b: a bite to keep you going (mended over a while) rather than Almond Water's sip twice over.
         payload(p, o, "free_sample", 4, Set.of("support"), Set.of(), NO_PULSE,
-                fx("heal", "share", 0.25, "target", "self"),
-                fx("mob_effect", "effect", "minecraft:saturation", "seconds", 1, "amplifier", 0, "target", "self"));
-        payload(p, o, "posed", 4, Set.of("control"), Set.of(), ON_TARGET, fx("stun", "seconds", 1.2));
+                fx("mend", "share", 0.3, "seconds", 6, "target", "self"),
+                fx("mob_effect", "effect", "minecraft:saturation", "seconds", 1, "amplifier", 0, "target", "self"), fx("prop", "prop", "free_sample", "target", "self"));
+        payload(p, o, "posed", 4, Set.of("control"), Set.of(), ON_TARGET, fx("stun", "seconds", 1.2), fx("prop", "prop", "posed"));
         motif(p, o, "buy_one_get_one", 3, Set.of(), Set.of("blink", "channel", "conjured", "dash", "rite_cast", "self_only", "toggle", "touch"),
                 new String[]{"Buy One Get One", "of the Offer"},
                 MotifRule.of("cast", Map.of("chance", 0.2), fx("afterimage", "delay", 6, "power", 1.0)));
@@ -252,15 +264,15 @@ final class FloorEntries {
         form(p, o, "service_bell", 3, Set.of("placed"), Set.of("centered", "pulsing"), FormSpec.of("totem", "")
                 .looking("", "relicforge:form.service_bell", ""), "Service Bell", "Desk Bell", "Bell");
         p.add(new AxisEntry("peephole", AxisType.DELIVERY, 4, Rarity.COMMON, Set.of("channel"), Set.of(), Set.of(),
-                List.of("Peephole", "Spyhole", "Door Viewer")).withSettings(DeliverySpec.of("beam", "", "range", 24)).withOrigin(o));
+                List.of("Peephole", "Spyhole", "Door Viewer")).withSettings(DeliverySpec.of("beam", "peephole", "range", 24)).withOrigin(o));
         payload(p, o, "room_217", 3, Set.of("control", "debuff"), Set.of(), ON_TARGET,
-                fx("fear", "seconds", 3), fx("mob_effect", "effect", "minecraft:darkness", "seconds", 3, "amplifier", 0));
+                fx("fear", "seconds", 3), fx("mob_effect", "effect", "minecraft:darkness", "seconds", 3, "amplifier", 0), fx("prop", "prop", "room_217"));
         payload(p, o, "minibar", 3, Set.of("buff"), Set.of(), NO_PULSE,
                 fx("mob_effect", "effect", "minecraft:regeneration", "seconds", 4, "amplifier", 0, "target", "self"),
                 fx("mob_effect", "effect", "minecraft:strength", "seconds", 4, "amplifier", 0, "target", "self"),
-                fx("self_damage", "share", 0.1));
+                fx("self_damage", "share", 0.1), fx("prop", "prop", "minibar", "target", "self"));
         payload(p, o, "sleepwalker", 4, Set.of("control"), Set.of(), ON_TARGET,
-                fx("confuse", "seconds", 3), fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 0));
+                fx("confuse", "seconds", 3), fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 0), fx("prop", "prop", "sleepwalker"));
         motif(p, o, "complimentary", 4, Set.of(), NO_PULSE, new String[]{"Complimentary", "of the House"},
                 MotifRule.of("cast", Map.of("still_for", 60), fx("refund", "share", 1)));
         motif(p, o, "night_audit", 3, Set.of(), NO_PULSE, new String[]{"of the Night Audit", "of the Night Desk"},
@@ -285,18 +297,22 @@ final class FloorEntries {
                 .looking("", "relicforge:form.geometry_compass", ""), "Geometry Compass", "Compasses", "Divider");
         form(p, o, "metre_stick", 4, Set.of("wielded"), Set.of("melee", "finesse", "reach"), FormSpec.of("rapier", "thrust", "damage", 3, "speed", 1.8)
                 .looking("", "relicforge:form.metre_stick", ""), "Metre Stick", "Ruler", "Rule");
-        p.add(new AxisEntry("paper_planes", AxisType.DELIVERY, 4, Rarity.COMMON, Set.of("projectile", "multi"), Set.of(), Set.of(),
-                List.of("Paper Planes", "Darts", "Folded Notes")).withSettings(DeliverySpec.of("ray", "", "range", 20, "targets", 3))
+        // P7b: three folded planes (one, and the "multi" tag's two more) glide out in a fan, sinking slowly and turning
+        // gently after what they seek: dodgeable, unlike a ray.
+        p.add(new AxisEntry("paper_planes", AxisType.DELIVERY, 4, Rarity.COMMON, Set.of("projectile", "missile", "multi"), Set.of(), Set.of(),
+                List.of("Paper Planes", "Darts", "Folded Notes"))
+                .withProjectile(Tweak.sets("look", "plane", "speed", 0.9, "gravity", 0.006, "drag", 0.985, "size", 0.15, "life", 2.5,
+                        "count", 1, "spread", 12, "homing", 0.12, "share", 0.4))
                 .withOrigin(o));
         payload(p, o, "chalk_outline", 4, Set.of("debuff"), Set.of(), ON_TARGET,
                 fx("mark", "seconds", 6), fx("mob_effect", "effect", "minecraft:glowing", "seconds", 6, "amplifier", 0),
-                fx("vulnerable", "seconds", 3, "amplifier", 0));
+                fx("vulnerable", "seconds", 3, "amplifier", 0), fx("prop", "prop", "chalk_outline"));
         payload(p, o, "fire_drill", 3, Set.of("control", "zone"), LANDING, NOT_LANDING,
                 fx("area", "radius", 5, "effects", List.of(fx("fear", "seconds", 2))),
-                fx("mob_effect", "effect", "minecraft:speed", "seconds", 3, "amplifier", 0, "target", "self"));
+                fx("mob_effect", "effect", "minecraft:speed", "seconds", 3, "amplifier", 0, "target", "self"), fx("prop", "prop", "fire_drill"));
         payload(p, o, "spitball", 4, Set.of("debuff"), Set.of(), ON_TARGET,
                 fx("mob_effect", "effect", "minecraft:blindness", "seconds", 1, "amplifier", 0),
-                fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0));
+                fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0), fx("prop", "prop", "spitball"));
         motif(p, o, "gold_star", 4, Set.of("damage"), Set.of(), new String[]{"of the Gold Star", "of Top Marks"},
                 MotifRule.of("crit", Map.of(), fx("hit_power", "multiplier", 1.25), fx("refund", "share", 0.25)));
         motif(p, o, "crowded_hallway", 3, Set.of(), Set.of(), new String[]{"of the Crowded Hallway", "of Changeover"},
@@ -324,14 +340,14 @@ final class FloorEntries {
         form(p, o, "bookend", 4, Set.of("wielded"), Set.of("melee", "heavy"), FormSpec.of("hammer", "crush", "damage", 6, "speed", 0.9)
                 .looking("", "relicforge:form.bookend", ""), "Bookend", "Marble Bookend", "Paperweight");
         p.add(new AxisEntry("torn_pages", AxisType.DELIVERY, 4, Rarity.COMMON, Set.of("ground", "area"), Set.of(), Set.of(),
-                List.of("Torn Pages", "Page Storm", "Leaves")).withSettings(DeliverySpec.of("area", "rain", "range", 18, "radius", 3))
+                List.of("Torn Pages", "Page Storm", "Leaves")).withSettings(DeliverySpec.of("area", "pages", "range", 18, "radius", 3))
                 .withOrigin(o));
         payload(p, o, "paper_cut", 4, Set.of("debuff"), Set.of(), ON_TARGET,
                 fx("shred", "seconds", 4, "amplifier", 0), fx("mob_effect", "effect", "minecraft:slowness", "seconds", 2, "amplifier", 0),
-                fx("mob_effect", "effect", "minecraft:wither", "seconds", 3, "amplifier", 0));
+                fx("mob_effect", "effect", "minecraft:wither", "seconds", 3, "amplifier", 0), fx("prop", "prop", "paper_cut"));
         payload(p, o, "fine_print", 4, Set.of("debuff"), Set.of(), ON_TARGET,
-                fx("mob_effect", "effect", "minecraft:weakness", "seconds", 6, "amplifier", 0), fx("mark", "seconds", 6));
-        payload(p, o, "bookmark", 3, Set.of("mobility"), Set.of(), NO_PULSE, fx("recall", "seconds", 6, "target", "self"));
+                fx("mob_effect", "effect", "minecraft:weakness", "seconds", 6, "amplifier", 0), fx("mark", "seconds", 6), fx("prop", "prop", "fine_print"));
+        payload(p, o, "bookmark", 3, Set.of("mobility"), Set.of(), NO_PULSE, fx("recall", "seconds", 6, "target", "self"), fx("prop", "prop", "bookmark", "target", "self"));
         motif(p, o, "restricted_section", 3, Set.of("damage"), Set.of(), new String[]{"of the Restricted Section", "of the Locked Stacks"},
                 MotifRule.of("hit", Map.of("target", List.of("undead", "illager")), fx("hit_power", "multiplier", 1.3)),
                 MotifRule.of("kill", Map.of("target", List.of("undead", "illager")), fx("refund", "share", 0.3)));

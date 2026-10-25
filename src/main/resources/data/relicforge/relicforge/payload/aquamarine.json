@@ -6,7 +6,8 @@
   "effects": [
     {"type": "mob_effect", "effect": "minecraft:glowing", "seconds": 6, "amplifier": 0},
     {"type": "mob_effect", "effect": "minecraft:water_breathing", "seconds": 10, "amplifier": 0, "target": "self"},
-    {"type": "mob_effect", "effect": "minecraft:dolphins_grace", "seconds": 10, "amplifier": 0, "target": "self"}
+    {"type": "mob_effect", "effect": "minecraft:dolphins_grace", "seconds": 10, "amplifier": 0, "target": "self"},
+    {"type": "prop", "prop": "aquamarine"}
   ],
   "origin": "relicforge:floor/pool_rooms"
 }

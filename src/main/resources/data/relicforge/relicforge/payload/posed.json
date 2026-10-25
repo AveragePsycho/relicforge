@@ -4,7 +4,8 @@
   "provides": ["control"],
   "excludes": ["channel", "self_only", "toggle"],
   "effects": [
-    {"type": "stun", "seconds": 1.2}
+    {"type": "stun", "seconds": 1.2},
+    {"type": "prop", "prop": "posed"}
   ],
   "origin": "relicforge:floor/mall"
 }

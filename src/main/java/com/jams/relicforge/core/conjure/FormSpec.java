@@ -33,7 +33,9 @@ import java.util.Map;
  * resource pack ships its own under {@code models/item/conjured_form/}). {@code "sound"} is a sound event played at the
  * form's own moment: a weapon's trick going off, a throw leaving the hand, a trap springing. {@code "spin"} is how a
  * thrown one turns in the air: {@code tumble} (end over end), {@code flat} (a spinning disc) or {@code none} (point
- * first, the default). A placed form may have a trick of its own too ({@link #TRAP_TRICKS}).
+ * first, the default). A placed form may have a trick of its own too ({@link #TRAP_TRICKS}). P7b: {@code "block"} is the block a
+ * structure form (made like a pillar or barricade) raises instead of the element's stone, like the Mall's Roller Shutter
+ * coming down as real shop shutters.
  *
  * @param like    the built-in form it is made like ({@link #BUILT_IN}; "" for its own id, a built-in one)
  * @param trick   what a weapon's hits do beside landing the relic, one of {@link #TRICKS} ("" for its look's own)
@@ -42,9 +44,10 @@ import java.util.Map;
  *                structures a cast)
  * @param unknown fields this block has that aren't settings (a typo), for the load log
  */
-public record FormSpec(String like, String trick, Map<String, Object> numbers, String model, String sound, String spin, List<String> unknown) {
+public record FormSpec(String like, String trick, Map<String, Object> numbers, String model, String sound, String spin, String block,
+                       List<String> unknown) {
 
-    public static final FormSpec NONE = new FormSpec("", "", Map.of(), "", "", "", List.of());
+    public static final FormSpec NONE = new FormSpec("", "", Map.of(), "", "", "", "", List.of());
 
     /** Where a form's own model lives (rf252): {@code <namespace>:item/conjured_form/<id>}. */
     public static final String MODEL_DIR = "item/conjured_form/";
@@ -99,7 +102,9 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, S
     public static final List<String> NO_TRICK = List.of("bow", "chakram");
     public static final List<String> NUMBERS = List.of("damage", "speed", "reach", "share", "lifetime", "charges");
     public static final List<String> FIELDS = List.of("like", "trick", "damage", "speed", "reach", "share", "lifetime", "charges",
-            "model", "sound", "spin");
+            "model", "sound", "spin", "block");
+    /** P7b: the structure forms that can raise a block of their own. */
+    public static final List<String> RAISES_BLOCK = List.of("pillar", "barricade");
     public static final List<String> WEAPON_NUMBERS = List.of("damage", "speed", "reach");
 
     public FormSpec {
@@ -109,6 +114,7 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, S
         model = model == null ? "" : model;
         sound = sound == null ? "" : sound;
         spin = spin == null ? "" : spin;
+        block = block == null ? "" : block;
         unknown = List.copyOf(unknown == null ? List.of() : unknown);
     }
 
@@ -116,12 +122,17 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, S
     public static FormSpec of(String like, String trick, Object... numbers) {
         Map<String, Object> m = new LinkedHashMap<>();
         for (int i = 0; i + 1 < numbers.length; i += 2) m.put((String) numbers[i], numbers[i + 1]);
-        return new FormSpec(like, trick, m, "", "", "", List.of());
+        return new FormSpec(like, trick, m, "", "", "", "", List.of());
     }
 
     /** This form with its own look (rf252): a model ("" for the default place), a sound and a spin in flight. */
     public FormSpec looking(String model, String sound, String spin) {
-        return new FormSpec(like, trick, numbers, model, sound, spin, unknown);
+        return new FormSpec(like, trick, numbers, model, sound, spin, block, unknown);
+    }
+
+    /** P7b: this structure form raising {@code block} (a block id) instead of the element's stone. */
+    public FormSpec raising(String block) {
+        return new FormSpec(like, trick, numbers, model, sound, spin, block, unknown);
     }
 
     public boolean isEmpty() {
@@ -166,6 +177,11 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, S
     /** The sound a form plays at its own moment (rf252), or "". */
     public static String soundOf(AxisPool pool, String form) {
         return form == null || form.isEmpty() ? "" : of(pool, form).sound();
+    }
+
+    /** P7b: the block a structure form raises instead of the element's stone, or "". */
+    public static String blockOf(AxisPool pool, String form) {
+        return form == null || form.isEmpty() ? "" : of(pool, form).block();
     }
 
     /** How a thrown form turns in flight (rf252): "none", "tumble" or "flat". */
@@ -216,7 +232,8 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, S
         }
         return new FormSpec(m.get("like") instanceof String s ? s.toLowerCase(Locale.ROOT) : "",
                 m.get("trick") instanceof String t ? t.toLowerCase(Locale.ROOT) : "", numbers,
-                text(m.get("model"), "model", unknown), text(m.get("sound"), "sound", unknown), text(m.get("spin"), "spin", unknown), unknown);
+                text(m.get("model"), "model", unknown), text(m.get("sound"), "sound", unknown), text(m.get("spin"), "spin", unknown),
+                text(m.get("block"), "block", unknown), unknown);
     }
 
     /** A text field, lower-cased; one of another kind is noted as malformed. */
@@ -235,6 +252,7 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, S
         if (!model.isEmpty()) j.put("model", model);
         if (!sound.isEmpty()) j.put("sound", sound);
         if (!spin.isEmpty()) j.put("spin", spin);
+        if (!block.isEmpty()) j.put("block", block);
         return j;
     }
 
@@ -277,6 +295,10 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, S
         if (!s.spin().isEmpty()) {
             if (!SPINS.contains(s.spin())) return "\"spin\" is one of " + SPINS;
             if (!kind.equals("hurled") && !kind.equals("lobbed")) return "only a thrown form has a \"spin\"";
+        }
+        if (!s.block().isEmpty()) {
+            if (!validId(s.block())) return "\"block\" is a block's id (like \"relicforge:shop_shutter\")";
+            if (!RAISES_BLOCK.contains(look)) return "only a form made like a " + String.join(" or ", RAISES_BLOCK) + " raises a \"block\"";
         }
         if (kind.equals("orbiting") && (!s.numbers().isEmpty() || !s.trick().isEmpty())) return "a form made like an orbit takes \"like\" alone";
         for (Map.Entry<String, Object> n : s.numbers().entrySet()) {

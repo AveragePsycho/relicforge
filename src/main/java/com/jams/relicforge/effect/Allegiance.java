@@ -17,6 +17,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Saddleable;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -193,6 +194,74 @@ public final class Allegiance {
         Visuals.cue(ctx, PowerCue.TAME, target.getBoundingBox().getCenter(), target.position(), target.getBbWidth(), 0); // rf256
         RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.6f);
         p.displayClientMessage(Component.translatable("message.relicforge.mobs.tamed", target.getDisplayName()), true);
+    }
+
+    // --- borrow ------------------------------------------------------------------------------------
+
+    /**
+     * P7b: "borrow": you climb on the rideable it hits (a horse, camel, donkey, or a saddled pig or strider) and ride it for
+     * a while, then you're set down and it goes back as it was. An unbroken horse is lent tame, and a bare one a saddle,
+     * for the ride only. Someone else's tamed mount, a boss, or one with a rider already, isn't borrowed.
+     */
+    public static void borrow(CastContext ctx, EffectSpec e, @Nullable LivingEntity target) {
+        if (!(ctx.caster() instanceof ServerPlayer p) || target == null || !target.isAlive() || EffectPrimitives.boss(target)) return;
+        if (target.isVehicle() || p.isPassenger() || target == p) return;
+        boolean horse = target instanceof AbstractHorse;
+        if (horse) {
+            AbstractHorse h = (AbstractHorse) target;
+            if (h.isTamed() && h.getOwnerUUID() != null && !h.getOwnerUUID().equals(p.getUUID())) return;
+        } else if (!(target instanceof Saddleable s && s.isSaddled())) {
+            return;
+        }
+        int ticks = Math.max(20, (int) Math.round(com.jams.relicforge.core.compose.Primitives.seconds(e, 60, false) * 20));
+        boolean lentTame = false, lentSaddle = false;
+        if (target instanceof AbstractHorse h) {
+            lentTame = !h.isTamed();
+            if (lentTame) h.setTamed(true);
+            lentSaddle = !h.isSaddled() && h.isSaddleable();
+            if (lentSaddle) {
+                h.equipSaddle(null);
+                h.getPersistentData().putBoolean(LENT_SADDLE, true);
+            }
+        }
+        if (target instanceof Mob m) forget(m);
+        if (!p.startRiding(target, true)) {
+            undo(target, lentTame, lentSaddle);
+            return;
+        }
+        ServerLevel level = ctx.level();
+        RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, 0.8f, 1.2f);
+        final boolean tame = lentTame, saddle = lentSaddle;
+        UUID rider = p.getUUID();
+        RelicScheduler.later(ticks, () -> {
+            if (target.isAlive()) {
+                for (var passenger : target.getPassengers()) if (passenger.getUUID().equals(rider)) passenger.stopRiding();
+                undo(target, tame, saddle);
+                RelicSounds.play((ServerLevel) target.level(), target.getX(), target.getY(), target.getZ(),
+                        SoundEvents.HORSE_SADDLE, SoundSource.PLAYERS, 0.6f, 0.8f);
+            }
+        });
+    }
+
+    private static final String LENT_SADDLE = "relicforge_lent_saddle";
+
+    /** A lent saddle goes with the ride: a borrowed horse that dies mid-ride doesn't drop it. */
+    @SubscribeEvent
+    public static void onDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+        if (!event.getEntity().getPersistentData().getBoolean(LENT_SADDLE)) return;
+        event.getDrops().removeIf(drop -> drop.getItem().is(net.minecraft.world.item.Items.SADDLE));
+    }
+
+    private static void undo(LivingEntity target, boolean tame, boolean saddle) {
+        if (!(target instanceof AbstractHorse h)) return;
+        if (saddle) {
+            h.getSlot(400).set(net.minecraft.world.item.ItemStack.EMPTY); // 400: the horse's saddle slot
+            h.getPersistentData().remove(LENT_SADDLE);
+        }
+        if (tame) {
+            h.setTamed(false);
+            h.setOwnerUUID(null);
+        }
     }
 
     // --- behaviour ---------------------------------------------------------------------------------

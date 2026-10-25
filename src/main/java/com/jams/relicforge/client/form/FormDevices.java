@@ -49,6 +49,10 @@ public final class FormDevices {
         float yaw;
         int left;
         boolean sprung;
+        /** P7b: a thrown form in flight (a Saw Blade, a Life Ring): flat, spinning, where it is in the air. */
+        boolean flying;
+        Vec3 prevAt;
+        float prevYaw;
     }
 
     private static final Map<Integer, Device> DEVICES = new HashMap<>();
@@ -56,6 +60,16 @@ public final class FormDevices {
     public static void receive(FormDevicePacket msg) {
         if (msg.state() == FormDevicePacket.GONE) {
             DEVICES.remove(msg.id());
+            return;
+        }
+        if (msg.state() == FormDevicePacket.MOVE) {
+            Device moving = DEVICES.get(msg.id());
+            if (moving == null) return;
+            moving.prevAt = moving.at;
+            moving.prevYaw = moving.yaw;
+            moving.at = msg.at();
+            moving.yaw = msg.yaw();
+            moving.left = msg.ticks();
             return;
         }
         Device d = DEVICES.get(msg.id());
@@ -67,10 +81,13 @@ public final class FormDevices {
             d = new Device();
             d.stack = ConjuredItem.create(item, g, new UUID(0, 0), 0, Integer.MAX_VALUE / 2, 1.0, 1);
             d.form = g.form();
+            d.flying = msg.state() == FormDevicePacket.FLY;
             DEVICES.put(msg.id(), d);
         }
         d.at = msg.at();
         d.yaw = msg.yaw();
+        d.prevAt = d.at;
+        d.prevYaw = d.yaw;
         if (msg.state() == FormDevicePacket.SPRUNG) {
             d.sprung = true;
             d.left = FormModels.of(d.form, "_sprung") != null ? SPRUNG_TICKS : 0;
@@ -110,6 +127,18 @@ public final class FormDevices {
             // It settles into the ground over its last second rather than blinking out.
             float sink = d.sprung ? 0 : Math.max(0, (SINK_TICKS - (d.left - pt)) / SINK_TICKS) * 0.3f;
             int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(d.at.x, d.at.y + 0.2, d.at.z));
+            if (d.flying) {
+                // In flight: eased between its last two places, flat and whirling in its own plane like a thrown disc.
+                Vec3 at = d.prevAt.lerp(d.at, pt);
+                ps.pushPose();
+                ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+                ps.mulPose(Axis.YP.rotationDegrees(-(d.prevYaw + (d.yaw - d.prevYaw) * pt)));
+                ps.mulPose(Axis.XP.rotationDegrees(90));
+                ps.scale(0.8f, 0.8f, 0.8f);
+                mc.getItemRenderer().render(d.stack, ItemDisplayContext.NONE, false, ps, buffers, light, OverlayTexture.NO_OVERLAY, model);
+                ps.popPose();
+                continue;
+            }
             ps.pushPose();
             ps.translate(d.at.x - cam.x, d.at.y - cam.y - sink, d.at.z - cam.z);
             ps.mulPose(Axis.YP.rotationDegrees(-d.yaw));

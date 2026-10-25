@@ -222,6 +222,8 @@ public final class Primitives {
             "spend", "gain",
             // rf282: the Parkade's
             "later", "cloud",
+            // P7b: prop [prop] a floor payload's small thing in the world where it lands (core.visual.FloorProps), drawn only
+            "prop", "borrow",
             // rf289: the Hotel's (Silenced: no relic casting)
             "silence",
             // cornerstone puppetry: tie what it hits on as a puppet for a while

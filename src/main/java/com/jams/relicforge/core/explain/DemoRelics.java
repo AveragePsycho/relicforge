@@ -663,7 +663,17 @@ public final class DemoRelics {
             spec("wound_spillover", Rarity.RARE, "nova", p("spillover"), none(), none(), e("fire")),
             spec("wound_breach", Rarity.RARE, "bolt", p("breach"), none(), none(), e("metal")),
             spec("wound_grievous", Rarity.RARE, "bolt", p("grievous"), none(), none(), e("necrotic")),
-            spec("wound_aftershock", Rarity.RARE, "ground_eruption", p("aftershock"), none(), none(), e("earth"))
+            spec("wound_aftershock", Rarity.RARE, "ground_eruption", p("aftershock"), none(), none(), e("earth")),
+            // P7b: one per Backrooms floor (its delivery, one of its payloads and one of its motifs), and Noclip's seam.
+            spec("floor_lobby", Rarity.UNCOMMON, "endless_hall", p("burst_damage", "live_outlet"), mo("fluorescent"), none(), e("lightning")),
+            spec("floor_parkade", Rarity.UNCOMMON, "sodium_lamp", p("burst_damage"), mo("hit_and_run"), none(), e("fire")),
+            spec("floor_boiler_rooms", Rarity.UNCOMMON, "steam_line", p("burst_damage", "tenderised"), mo("firebox"), none(), e("fire")),
+            spec("floor_pool_rooms", Rarity.UNCOMMON, "wave_machine", p("burst_damage", "cold_plunge"), mo("splash_zone"), none(), e("water")),
+            spec("floor_mall", Rarity.UNCOMMON, "pa_system", p("burst_damage", "posed"), mo("second_helping"), none(), e("force")),
+            spec("floor_hotel", Rarity.UNCOMMON, "peephole", p("burst_damage"), mo("bed_and_breakfast"), none(), e("psychic")),
+            spec("floor_school", Rarity.UNCOMMON, "paper_planes", p("burst_damage", "spitball"), mo("gold_star"), none(), e("force")),
+            spec("floor_library", Rarity.UNCOMMON, "torn_pages", p("burst_damage", "paper_cut"), mo("paper_trail"), none(), e("void")),
+            spec("noclip", Rarity.UNCOMMON, "noclip", p("burst_damage"), none(), none(), e("void"))
     );
 
     private static Spec passive(String id, Rarity r, String boon, List<String> elements) {

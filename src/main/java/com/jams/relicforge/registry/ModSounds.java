@@ -70,6 +70,24 @@ public final class ModSounds {
         return JUICE.get(name).get();
     }
 
+    /**
+     * P7b: the Backrooms floor deliveries' own sounds (client.vfx.DeliveryLooks), {@code relicforge:look.<name>}: subtitled
+     * wrappers round vanilla sounds, every one sounds.json declares under "look.".
+     */
+    public static final Map<String, RegistryObject<SoundEvent>> LOOK = new LinkedHashMap<>();
+
+    static {
+        for (String n : com.jams.relicforge.entity.MobVoice.declared("look.")) {
+            LOOK.put(n.substring("look.".length()), SOUNDS.register(n, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(n))));
+        }
+    }
+
+    /** A delivery look's sound by name ({@code look.<name>} in sounds.json). */
+    public static SoundEvent look(String name) {
+        RegistryObject<SoundEvent> r = LOOK.get(name);
+        return r != null && r.isPresent() ? r.get() : SoundEvent.createVariableRangeEvent(RelicForge.id("look." + name));
+    }
+
     // --- polish package 10: the Department Heads' own voices, a Head's defeat, a Mutant heard from far off --------------
 
     /** Each Department Head's role (core.backrooms.boss.BossSheet.role) and the kinds of its voice; each kind has a "_layer". */

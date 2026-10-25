@@ -3,6 +3,6 @@
   "weight": 4,
   "provides": ["channel"],
   "words": ["Peephole", "Spyhole", "Door Viewer"],
-  "settings": {"shape": "beam", "range": 24},
+  "settings": {"shape": "beam", "range": 24, "look": "peephole"},
   "origin": "relicforge:floor/hotel"
 }

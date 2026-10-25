@@ -4,6 +4,6 @@
   "min_rarity": "uncommon",
   "provides": ["area", "blink", "mobility"],
   "words": ["Noclip", "Wallwalk", "Seam"],
-  "settings": {"shape": "blink", "range": 16, "cooldown": 6, "through": 4},
+  "settings": {"shape": "blink", "range": 16, "cooldown": 6, "through": 4, "look": "seam"},
   "origin": "relicforge:lobby"
 }

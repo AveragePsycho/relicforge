@@ -56,7 +56,9 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             // rf289: the Mall's
             "mannequin",
             // Abyss step 6: the Leviathan's
-            "maw");
+            "maw",
+            // P7b (audit 2026-10-25): the Backrooms floor stock's own, and the Lobby Head's Noclip
+            "hall", "sodium", "steam", "wave", "tannoy", "peephole", "pages", "seam");
     /**
      * rf257: the shapes each look can draw. ring, rain, eruption and cataclysm fit an area or all around you; swing an
      * arc; breath is a cone from the mouth; nova a bright shell bursting out round you; thorns a ring of spikes; meteor a
@@ -76,7 +78,16 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             // rf289: a shop mannequin standing as a sentinel (the Mall's Window Display).
             Map.entry("mannequin", List.of("sentinel")),
             // Abyss step 6: a ghost of the Leviathan's jaws round a dash, closing on what it catches (Swallow).
-            Map.entry("maw", List.of("dash")));
+            Map.entry("maw", List.of("dash")),
+            // P7b: the floor stock. hall: a fluorescent corridor of a line that hits harder the further it reaches (Endless
+            // Hall); sodium: an orange streetlight beam from a lamp over the head (Sodium Lamp); steam: a scalding cone
+            // that leaves a cloud (Steam Line); wave: a swell racing out that throws what it passes (Wave Machine); tannoy:
+            // a chime, then the announcement's rings a moment later (PA System); peephole: a door viewer's beam that looks
+            // through doors and glass, a fish-eye at its end (Peephole); pages: torn pages fluttering down a while, cutting
+            // twice (Torn Pages); seam: the wall peeling yellow where a blink passes through it (Noclip).
+            Map.entry("hall", List.of("ray")), Map.entry("sodium", List.of("beam")), Map.entry("steam", List.of("cone")),
+            Map.entry("wave", List.of("around", "area")), Map.entry("tannoy", List.of("around", "area")),
+            Map.entry("peephole", List.of("beam")), Map.entry("pages", List.of("area", "around")), Map.entry("seam", List.of("blink")));
     /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
     /** The shortest cooldown a delivery can set (rf246): 0 would let a relic go off every tick. */

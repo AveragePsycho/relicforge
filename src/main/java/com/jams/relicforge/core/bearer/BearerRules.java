@@ -183,7 +183,7 @@ public final class BearerRules {
      */
     public static final java.util.Set<String> PLAYER_ONLY_EFFECTS = java.util.Set.of(
             "weather", "time", "steal", "transmute", "enchant", "repair", "give", "shape", "tame", "reveal", "scry", "decoy",
-            "images", "revive",
+            "images", "revive", "borrow",
             // the Grove's: plants are a player's
             "plant_seed", "tend_grove");
 

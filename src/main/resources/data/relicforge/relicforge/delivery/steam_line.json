@@ -3,6 +3,6 @@
   "weight": 4,
   "provides": ["area"],
   "words": ["Steam Line", "Burst Pipe", "Vent"],
-  "settings": {"shape": "cone", "range": 7, "angle": 60, "look": "breath"},
+  "settings": {"shape": "cone", "range": 7, "angle": 60, "look": "steam"},
   "origin": "relicforge:floor/boiler_rooms"
 }

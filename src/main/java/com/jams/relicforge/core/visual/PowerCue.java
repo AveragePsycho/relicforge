@@ -209,7 +209,11 @@ public enum PowerCue {
     /** Its ward breaking, the last knot gone (colour): a its middle, b its feet, radius its width. */
     FIGHT_WARD_BREAK,
     /** A ward knot (colour): theme 0 its mend, once a second (a the knot, b the boss's middle); 1 its shattering (a the knot). */
-    FIGHT_KNOT;
+    FIGHT_KNOT,
+
+    // --- P7b: the Backrooms floor stock ----------------------------------------------------------------------
+    /** A floor payload's prop (core.visual.FloorProps, theme its index): a where it lands, b the caster's hand, radius its width. */
+    PROP;
 
     public static PowerCue of(int ordinal) {
         PowerCue[] all = values();

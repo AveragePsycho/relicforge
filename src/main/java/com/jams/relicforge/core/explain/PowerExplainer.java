@@ -1030,6 +1030,8 @@ public final class PowerExplainer {
         for (EffectSpec e : entry.effects()) {
             // in the damage line (2026-10-23: one that grows with the moment says how, below it)
             if (e.type().equals("damage") && e.target().equals("target") && !DamageScales.scaled(e)) continue;
+            if (e.type().equals("prop")) continue; // P7b: only drawn
+
             if (pulses && (e.type().equals("aim") || !com.jams.relicforge.core.cast.PressRules.fires(e, com.jams.relicforge.core.cast.PressRules.Press.PLAIN))) continue;
             boolean sneak = com.jams.relicforge.core.cast.PressRules.SNEAK.equals(e.params().get("input"));
             if (sneak && clash == com.jams.relicforge.core.cast.PressRules.SneakClash.ALWAYS) continue;
@@ -1483,6 +1485,7 @@ public final class PowerExplainer {
             // rf223: mob control and shapes.
             case "taunt" -> Key.of("effect.taunt", secs(Primitives.seconds(e, 6, sus) * 20));
             case "pacify" -> Key.of("effect.pacify", secs(Primitives.seconds(e, 30, sus) * 20));
+            case "borrow" -> Key.of("effect.borrow", secs(Primitives.seconds(e, 60, sus) * 20));
             case "tame" -> {
                 double chance = Math.max(0, Math.min(1, e.num("chance", 1)));
                 yield chance < 1 ? Key.of("effect.tame.chance", pct(chance)) : Key.of("effect.tame");

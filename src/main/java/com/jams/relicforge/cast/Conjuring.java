@@ -109,6 +109,18 @@ public final class Conjuring {
     }
 
     /**
+     * P7b: what a pillar or barricade form raises: the block its settings name (core.conjure.FormSpec "block", the Mall's
+     * Roller Shutter's shop shutters), else the element's masonry.
+     */
+    private static BlockState raised(CastContext ctx) {
+        String id = com.jams.relicforge.core.conjure.FormSpec.blockOf(com.jams.relicforge.RelicContent.pool(), ctx.genome().form());
+        net.minecraft.resources.ResourceLocation rl = id.isEmpty() ? null : net.minecraft.resources.ResourceLocation.tryParse(id);
+        net.minecraft.world.level.block.Block block = rl == null ? null : net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(rl);
+        if (block == null || block == net.minecraft.world.level.block.Blocks.AIR) return state(ctx, true);
+        return block.defaultBlockState();
+    }
+
+    /**
      * Raises a wall centred on {@code center} across {@code flat}, {@code 2 * half + 1} wide. Returns
      * the creatures it rose under, already thrown back away from the caster.
      */
@@ -299,7 +311,7 @@ public final class Conjuring {
         float yaw = p.getYRot();
         boolean jaws = spec.trick().equals("jaws");
         switch (spec.form()) {
-            case "totem" -> totem(ctx, point, spec);
+            case "totem" -> totem(ctx, point, spec, drawn, yaw);
             case "mine" -> {
                 double radius = ConjuredSpec.MINE_RADIUS * widen;
                 armTrap(ctx, point, radius, spec.deviceTicks(), spec.maxDevices(), DEVICES, inside -> {
@@ -383,9 +395,16 @@ public final class Conjuring {
         }
     }
 
-    /** Totems stand and pulse the relic at everything within reach (resonance: twice as often). */
-    private static void totem(CastContext ctx, Vec3 point, ConjuredSpec spec) {
+    /**
+     * Totems stand and pulse the relic at everything within reach (resonance: twice as often). P7b: one written as data
+     * (the Hotel's Service Bell) stands on the ground as its own model while it lasts and plays its own sound each time it
+     * goes off.
+     */
+    private static void totem(CastContext ctx, Vec3 point, ConjuredSpec spec, boolean drawn, float yaw) {
         ServerLevel level = ctx.level();
+        int device = drawn ? com.jams.relicforge.network.FormDevicePacket.nextId() : 0;
+        if (drawn) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), point, yaw, spec.deviceTicks(),
+                com.jams.relicforge.network.FormDevicePacket.SET);
         Armed totem = new Armed(ctx.genome().seed(), point);
         Deque<Armed> mine = mine(DEVICES, ctx.caster().getUUID());
         mine.addLast(totem);
@@ -395,26 +414,34 @@ public final class Conjuring {
         double radius = ConjuredSpec.TOTEM_RADIUS * ctx.profile().radius() / 2.5;
         Visuals.summon(level, ctx.genome(), head, true);
         com.jams.relicforge.effect.RelicSounds.play(level, point.x, point.y, point.z, SoundEvents.AMETHYST_CLUSTER_PLACE, SoundSource.PLAYERS, 1f, 0.6f);
-        totem.fire = () -> pulse(ctx, point, radius);
+        totem.fire = () -> pulse(ctx, point, radius, drawn);
         int pulses = spec.deviceTicks() / 10;
         RelicScheduler.repeat(10, pulses, 10, i -> {
-            if (totem.done) return;
-            if (ctx.caster().isRemoved() || i == pulses - 1) {
+            if (totem.gone) return;
+            if (totem.done || ctx.caster().isRemoved() || i == pulses - 1) {
+                // Run out, replaced (the oldest of too many) or its caster gone: its model goes with it, once.
                 totem.done = true;
+                totem.gone = true;
                 mine.remove(totem);
                 Visuals.summon(level, ctx.genome(), head, true);
+                if (drawn) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), point, yaw, 0,
+                        com.jams.relicforge.network.FormDevicePacket.GONE);
                 return;
             }
             Visuals.summon(level, ctx.genome(), head, false);
-            if ((i * 10) % interval == 0) pulse(ctx, point, radius);
+            if ((i * 10) % interval == 0) pulse(ctx, point, radius, drawn);
+            // Re-sent every second, so someone who comes along later sees it too.
+            if (drawn && i % 2 == 0) com.jams.relicforge.network.FormDevicePacket.send(level, device, ctx.genome(), point, yaw,
+                    (pulses - i) * 10, com.jams.relicforge.network.FormDevicePacket.SET);
         });
     }
 
-    private static void pulse(CastContext ctx, Vec3 point, double radius) {
+    private static void pulse(CastContext ctx, Vec3 point, double radius, boolean drawn) {
         List<LivingEntity> inside = Targeting.inArea(ctx, point, radius);
         Visuals.ring(ctx, point.add(0, 0.15, 0), radius);
         if (inside.isEmpty()) return;
-        com.jams.relicforge.effect.RelicSounds.play(ctx.level(), point.x, point.y, point.z, SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.6f, 1.6f);
+        if (drawn) ConjuredForms.ownSound(ctx.level(), ctx.genome(), point, 1f); // the desk bell's ding
+        else com.jams.relicforge.effect.RelicSounds.play(ctx.level(), point.x, point.y, point.z, SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.6f, 1.6f);
         for (LivingEntity e : inside) Visuals.line(ctx, point.add(0, 1.3, 0), e.getBoundingBox().getCenter(), 2);
         EffectRunner.resolve(ctx, inside, point);
     }
@@ -443,7 +470,7 @@ public final class Conjuring {
         switch (spec.form()) {
             case "pillar" -> {
                 // Rises from where you click; what stands next to it is hurled up and away.
-                BlockState state = state(ctx, true);
+                BlockState state = raised(ctx);
                 int rows = 0;
                 while (rows < ConjuredSpec.PILLAR_HEIGHT + (wider ? 1 : 0) && placeable(level, base.above(rows))
                         && Casters.mayEdit(ctx, base.above(rows), state)) rows++;
@@ -466,7 +493,7 @@ public final class Conjuring {
             case "barricade" -> {
                 Vec3 flat = new Vec3(facing.getStepX(), 0, facing.getStepZ());
                 List<BlockPos> laid = new java.util.ArrayList<>();
-                struck.addAll(wallAt(ctx, center, flat, 2 + (wider ? 1 : 0), DeliveryRules.wallHeight(g), state(ctx, true), ticks, laid));
+                struck.addAll(wallAt(ctx, center, flat, 2 + (wider ? 1 : 0), DeliveryRules.wallHeight(g), raised(ctx), ticks, laid));
                 // Anchor (for resonance) on the barricade's own block nearest the click.
                 laid.stream().min(java.util.Comparator.comparingDouble(b -> b.distSqr(base))).ifPresent(placed::add);
             }
@@ -506,6 +533,7 @@ public final class Conjuring {
         if (placed.isEmpty()) return false;
 
         Visuals.rise(ctx, center, spec.form().equals("pillar") ? ConjuredSpec.PILLAR_HEIGHT : 1.5);
+        ConjuredForms.ownSound(level, g, center, 1f); // P7b: a form written as data comes down with its own sound (a shutter's rattle)
         com.jams.relicforge.effect.RelicSounds.play(level, center.x, center.y, center.z, spec.form().equals("bridge") || spec.form().equals("dome")
                 ? SoundEvents.AMETHYST_BLOCK_PLACE : SoundEvents.DEEPSLATE_BRICKS_PLACE, SoundSource.PLAYERS, 1f, 0.8f);
         if (!struck.isEmpty()) EffectRunner.resolve(ctx, struck, center);
@@ -522,7 +550,7 @@ public final class Conjuring {
         RelicScheduler.repeat(ConjuredSpec.RESONANCE_INTERVAL, pulses, ConjuredSpec.RESONANCE_INTERVAL, i -> {
             if (ctx.caster().isRemoved()) return;
             if (!(level.getBlockState(anchor).getBlock() instanceof RelicSpikeBlock)) return;
-            pulse(hum, center, ConjuredSpec.RESONANCE_RADIUS + 1.5);
+            pulse(hum, center, ConjuredSpec.RESONANCE_RADIUS + 1.5, false);
         });
     }
 

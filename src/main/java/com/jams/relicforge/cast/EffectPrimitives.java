@@ -586,6 +586,8 @@ public final class EffectPrimitives {
             case "later" -> later(ctx, e, e.target().equals("self") ? caster : target, point);
             // rf282: a haze left lying a while that keeps putting its effects on whatever stands in it (the Parkade's Exhaust).
             case "cloud" -> cloud(ctx, e, point);
+            case "prop" -> prop(ctx, e, e.target().equals("self") ? caster : target, point);
+            case "borrow" -> com.jams.relicforge.effect.Allegiance.borrow(ctx, e, target);
             // The in_sync payload (Manifest): more of a hit on what your spirit (or, for its blow, you) struck a moment ago.
             case "in_sync" -> {
                 if (target != null && target != caster && com.jams.relicforge.manifest.ManifestService.inSync(caster, target)) {
@@ -616,6 +618,15 @@ public final class EffectPrimitives {
             case "starmark" -> { if (target != null && target != caster) com.jams.relicforge.star.StarchartService.starmark(ctx, target, e); }
             default -> {} // motif actions are handled by MotifRuntime; unknown types do nothing
         }
+    }
+
+    /** P7b: "prop": a floor payload's small thing in the world (core.visual.FloorProps) on {@code on}, else at the point. */
+    private static void prop(CastContext ctx, EffectSpec e, @Nullable LivingEntity on, Vec3 point) {
+        int index = com.jams.relicforge.core.visual.FloorProps.index(e.str("prop", ""));
+        if (index < 0) return;
+        Vec3 at = on != null ? on.getBoundingBox().getCenter() : point;
+        float width = on != null ? on.getBbWidth() : 0.6f;
+        Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.PROP, at, ctx.hand(), width, index);
     }
 
     /** rf282: "later": {@code effects} land {@code seconds} on, on {@code target} (if it's still alive and here) or at the point. */

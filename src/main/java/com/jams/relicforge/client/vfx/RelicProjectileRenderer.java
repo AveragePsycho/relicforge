@@ -65,6 +65,8 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
                 case ORB -> 1.3f;
                 case GLOBE -> 1.6f + (float) spec.size() * 0.8f;
                 case MINE -> 0.5f;
+                // P7b: a paper plane leaves only a faint wake of air.
+                case PLANE -> 0.2f;
                 default -> 1f;
             };
             d.ribbon(beam, pts, 0f, w * 1.8f, v.primary(), 0f, 0.6f, -time * 0.2f, 0.6f);
@@ -116,6 +118,11 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
                 }
                 case BALL -> {
                     ball(d, pos, heading, spec, v, time, rarity);
+                    super.render(entity, yaw, partialTick, poseStack, buffers, light);
+                    return;
+                }
+                case PLANE -> {
+                    plane(d, pos, heading, v, time, rarity, entity.getId());
                     super.render(entity, yaw, partialTick, poseStack, buffers, light);
                     return;
                 }
@@ -301,6 +308,32 @@ public class RelicProjectileRenderer extends EntityRenderer<RelicProjectile> {
         d.ribbon(beam, List.of(pos.subtract(across.scale(0.8)), pos.add(across.scale(0.8))), 0.03f, 0.03f, v.primary(), 1f, 1f, 0, 1f);
         VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
         d.billboard(glow, pos.subtract(dir.scale(0.2)), 0.22f + 0.02f * rarity, v.primary(), 0.4f);
+    }
+
+    /**
+     * P7b: a paper plane (the School's Paper Planes): a folded dart, nose first, two wings back from it and the keel's
+     * fold under them in the element's colour, banking gently from side to side as it glides.
+     */
+    private static void plane(WorldFx.Draw d, Vec3 pos, Vec3 heading, VisualProfile v, float time, int rarity, int id) {
+        Vec3 dir = heading.lengthSqr() > 1e-6 ? heading.normalize() : new Vec3(0, 0, 1);
+        Vec3 side = dir.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1e-6) side = new Vec3(1, 0, 0);
+        side = side.normalize();
+        Vec3 up = side.cross(dir).normalize();
+        double bank = 0.45 * Math.sin(time * 0.18 + id);
+        Vec3 wing = side.scale(Math.cos(bank)).add(up.scale(Math.sin(bank)));
+        Vec3 keelDir = up.scale(Math.cos(bank)).subtract(side.scale(Math.sin(bank)));
+        Vec3 nose = pos.add(dir.scale(0.32)), back = pos.subtract(dir.scale(0.3));
+        Vec3 left = back.add(wing.scale(0.24)).add(keelDir.scale(0.03)), right = back.subtract(wing.scale(0.24)).add(keelDir.scale(0.03));
+        Vec3 keel = back.subtract(keelDir.scale(0.1));
+        int paper = ColorMath.mix(v.highlight(), 0xF8F4EA, 0.85f);
+        VertexConsumer beam = d.buffer(RelicRenderTypes.BEAM);
+        d.ribbon(beam, List.of(nose, left), 0.02f, 0.2f, paper, 0.95f, 0.95f, 0, 1f);
+        d.ribbon(beam, List.of(nose, right), 0.02f, 0.2f, paper, 0.95f, 0.95f, 0, 1f);
+        d.ribbon(beam, List.of(nose, keel), 0.02f, 0.08f, v.primary(), 1f, 1f, 0, 1f);
+        d.ribbon(beam, List.of(left, right), 0.03f, 0.03f, ColorMath.mix(paper, 0x9A9488, 0.4f), 0.8f, 0.8f, 0, 1f);
+        VertexConsumer glow = d.buffer(RelicRenderTypes.GLOW);
+        d.billboard(glow, back, 0.16f + 0.02f * rarity, v.primary(), 0.35f);
     }
 
     /** rf257: a falling arrow of light: a long thin shaft, its head bright, and two fletching vanes at the tail. */

@@ -208,8 +208,12 @@ public final class Visuals {
      * cast's targets it holds; an afterimage's beam stays where it was cast from.
      */
     public static void heldBeam(CastContext ctx, Vec3 from, Vec3 to, double power, int index, boolean searing) {
-        int style = (searing ? com.jams.relicforge.core.visual.BeamLook.SEARING : 0)
-                | (ctx.fromAfar() ? com.jams.relicforge.core.visual.BeamLook.DETACHED : 0);
+        heldBeam(ctx, from, to, power, index, searing ? com.jams.relicforge.core.visual.BeamLook.SEARING : 0);
+    }
+
+    /** As above in a style of its own (core.visual.BeamLook's style bits: SEARING, P7b's SODIUM and PEEPHOLE). */
+    public static void heldBeam(CastContext ctx, Vec3 from, Vec3 to, double power, int index, int style) {
+        style |= ctx.fromAfar() ? com.jams.relicforge.core.visual.BeamLook.DETACHED : 0;
         send(ctx, Kind.HELD_BEAM, from, to, com.jams.relicforge.core.visual.BeamLook.pack(power, index, style), ctx.caster().getId());
     }
 

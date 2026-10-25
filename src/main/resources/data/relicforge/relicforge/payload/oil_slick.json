@@ -12,7 +12,16 @@
         {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 3, "amplifier": 1},
         {"type": "ignite", "seconds": 3}
       ]
-    }
+    },
+    {
+      "type": "set_block",
+      "block": "relicforge:oil_slick",
+      "shape": "floor",
+      "radius": 2,
+      "replace": ["#minecraft:dirt", "#minecraft:sand", "#minecraft:base_stone_overworld", "minecraft:gravel", "#minecraft:planks", "#minecraft:wool", "#minecraft:terracotta", "relicforge:parkade_floor", "relicforge:pool_tile", "relicforge:mall_tile", "relicforge:backrooms_carpet", "relicforge:backrooms_concrete"],
+      "seconds": 4
+    },
+    {"type": "prop", "prop": "oil_splash"}
   ],
   "origin": "relicforge:floor/parkade"
 }

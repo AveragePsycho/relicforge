@@ -303,7 +303,7 @@ public final class AxisJson {
                 String senses = com.jams.relicforge.core.compose.IllusionRules.problem(fx);
                 if (senses != null) return senses;
             }
-            case "taunt", "pacify", "tame", "shape" -> {
+            case "taunt", "pacify", "tame", "shape", "borrow" -> {
                 String mobs = com.jams.relicforge.core.compose.MobRules.problem(fx);
                 if (mobs != null) return mobs;
             }

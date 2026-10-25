@@ -462,6 +462,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> WET_TILE = BLOCKS.register("wet_tile",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(1.5f, 6f).sound(SoundType.STONE)
                     .friction(0.98f).noLootTable()));
+    /** P7b: the Parkade's Oil Slick, lent under what it hits: black, sheened and as slippery as wet tile. */
+    public static final RegistryObject<Block> OIL_SLICK = BLOCKS.register("oil_slick",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.5f, 6f).sound(SoundType.MUD)
+                    .friction(0.98f).noLootTable()));
 
     // --- Polish pass: the School's, the Library's and the Parkade's own furniture. ---
 

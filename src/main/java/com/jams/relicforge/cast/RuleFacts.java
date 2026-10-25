@@ -169,6 +169,10 @@ public final class RuleFacts {
     /** Day 0..12000, dusk to 13000, night to 23000, dawn to 24000 (Minecraft's day clock). */
     static final int DUSK = 12000, NIGHT = 13000, DAWN = 23000;
 
+    /** rf561: fixed-time dimensions that read as night for time words (the Backrooms is never day). */
+    static final TagKey<net.minecraft.world.level.dimension.DimensionType> ALWAYS_NIGHT =
+            TagKey.create(Registries.DIMENSION_TYPE, new ResourceLocation("relicforge", "always_night"));
+
     public static Conditions.World world(LivingEntity caster) {
         Level level = caster.level();
         BlockPos feet = caster.blockPosition();
@@ -176,6 +180,10 @@ public final class RuleFacts {
         return new Conditions.World() {
             public boolean is(String word) {
                 boolean clock = !level.dimensionType().hasFixedTime();
+                if (!clock && level.dimensionTypeRegistration().is(ALWAYS_NIGHT)) {
+                    if (word.equals("night")) return true;
+                    if (word.equals("day") || word.equals("dusk") || word.equals("dawn")) return false;
+                }
                 long t = Math.floorMod(level.getDayTime(), 24000L);
                 return switch (word) {
                     case "day" -> clock && t < DUSK;

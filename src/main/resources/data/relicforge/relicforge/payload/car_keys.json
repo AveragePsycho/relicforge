@@ -5,7 +5,7 @@
   "provides": ["exotic"],
   "excludes": ["channel", "self_only", "toggle"],
   "effects": [
-    {"type": "tame", "chance": 1}
+    {"type": "borrow", "seconds": 60}
   ],
   "origin": "relicforge:floor/parkade"
 }

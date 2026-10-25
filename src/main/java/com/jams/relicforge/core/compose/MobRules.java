@@ -67,6 +67,11 @@ public final class MobRules {
                 double c = e.num("chance", 1);
                 if (c <= 0 || c > 1) return "tame's chance is above 0 and at most 1";
             }
+            case "borrow" -> { // P7b: Car Keys
+                if (!t.equals("target")) return "borrow works on what the power hits (\"target\")";
+                double s = e.num("seconds", 60);
+                if (s < 1 || s > 300) return "borrow lasts 1 to 300 seconds";
+            }
             case "shape" -> {
                 if (!t.equals("self")) return "shape is for you: give it \"target\": \"self\"";
                 String id = e.str("entity", "");

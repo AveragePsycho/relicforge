@@ -29,6 +29,11 @@ import static com.jams.relicforge.client.vfx.Fx.upward;
  *   <li>door (rf289): a doorway of warm light at each end of a blink, a door shut behind and one opened ahead, a bell</li>
  *   <li>maw (Abyss step 6): a ghost of the Leviathan's jaws round the end of a dash, rings of teeth snapping shut,
  *       bubbles back along the way, and a green glint of an EXIT sign ahead</li>
+ *   <li>P7b, the Backrooms floor stock, each in its floor's own colours whatever the element: hall (a corridor of humming
+ *       strip lights, brighter and wider the further it reaches), sodium (an orange streetlight from a lamp over the head),
+ *       steam (a white scalding gout and the cloud it leaves), wave (a swell of pool water racing out), tannoy (a chime,
+ *       then the announcement's rings of sound), peephole (a door viewer's thread and fish-eye lens), pages (torn pages
+ *       fluttering down over the spot), seam (the wallpaper peeling yellow where a blink passes through a wall)</li>
  * </ul>
  */
 final class DeliveryLooks {
@@ -52,8 +57,328 @@ final class DeliveryLooks {
             case "rope" -> rope(f, a, b);
             case "door" -> door(f, a, b);
             case "maw" -> maw(f, a, b);
+            // P7b: the Backrooms floor stock's own.
+            case "hall" -> hall(f, a, b, Math.round(r));
+            case "sodium" -> sodium(f, a, b, variant == 1);
+            case "steam" -> steam(f, a, b, r);
+            case "wave" -> wave(f, a, r);
+            case "tannoy" -> {
+                if (variant == 0) chime(f, a);
+                else tannoy(f, a, r);
+            }
+            case "peephole" -> peephole(f, a, b);
+            case "pages" -> pages(f, a, r);
+            case "seam" -> seam(f, a, b);
             default -> { }
         }
+    }
+
+    // --- P7b: the Backrooms floor stock -------------------------------------------------------------------------
+
+    /** The Lobby's strip-light yellow, its tubes' white, and the damp brown of its carpet. */
+    private static final int LOBBY_TUBE = 0xFFF8DC, LOBBY_YELLOW = 0xE6CF6A, LOBBY_DAMP = 0x8A7A3C;
+
+    private static net.minecraft.core.particles.DustParticleOptions dust(int rgb, float size) {
+        return new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(((rgb >> 16) & 0xFF) / 255f,
+                ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f), size);
+    }
+
+    /**
+     * The Endless Hall: one line of strip light down the corridor, thin at the hand and thickening the further it goes
+     * (it hits harder further off), with a tube's bright fitting every few blocks along it and ceiling dust shaken down.
+     */
+    private static void hall(Fx f, Vec3 from, Vec3 to, int struck) {
+        Vec3 delta = to.subtract(from);
+        double length = delta.length();
+        if (length < 1e-3) return;
+        Vec3 dir = delta.scale(1 / length);
+        int segments = (int) Math.max(3, Math.min(16, length / 2.5));
+        for (int i = 0; i < segments; i++) {
+            double t0 = i / (double) segments, t1 = (i + 0.8) / segments;
+            float w = 0.12f + 0.3f * (float) t1 + 0.03f * f.rarity;
+            Vec3 a = from.add(delta.scale(t0)), b = from.add(delta.scale(t1));
+            // A tube and the gap after it; the tubes nearer the end burn brighter.
+            WorldFx.beam(a, b, w, LOBBY_TUBE, ColorMath.mix(LOBBY_YELLOW, f.primary(), 0.25f), 10 + (int) (t1 * 8), false);
+            if (i % 2 == 0) WorldFx.flash(b, 0.3f + 0.5f * (float) t1, LOBBY_TUBE, 6);
+        }
+        WorldFx.beam(from, to, 0.05f, LOBBY_YELLOW, LOBBY_DAMP, 14, false);
+        for (int i = 0; i < f.count(length * 0.5); i++) {
+            Vec3 p = from.add(delta.scale(RANDOM.nextDouble())).add(jitter(0.4), 0.3 + RANDOM.nextDouble() * 0.6, jitter(0.4));
+            f.level.addParticle(dust(LOBBY_YELLOW, 0.8f), p.x, p.y, p.z, 0, -0.02, 0);
+        }
+        WorldFx.flash(to, 0.8f + 0.15f * struck, LOBBY_TUBE, 8);
+        RelicVfx.strikeMark(f, to, 1.0f + 0.15f * f.rarity);
+        f.sound(() -> com.jams.relicforge.registry.ModSounds.look("hall"), from, 0.8f, 1f);
+        f.sound(() -> com.jams.relicforge.registry.ModSounds.look("hall_hum"), from.lerp(to, 0.5), 0.7f, 1f);
+        f.impactSound(to, 0.5f);
+        ScreenFx.impact(from, LOBBY_TUBE, 0.12f, 6);
+    }
+
+    /**
+     * The Sodium Lamp, as a one-off beam: a streetlight's orange glare from a lamp over the caster's head down onto where
+     * it lands, a pool of its light there (the held beam is client.vfx.HeldBeams' SODIUM style).
+     */
+    private static void sodium(Fx f, Vec3 hand, Vec3 to, boolean onTarget) {
+        Vec3 lamp = hand.add(0, 1.9, 0);
+        WorldFx.beam(lamp, to, 0.5f + 0.05f * f.rarity, HeldBeams.SODIUM_CORE, HeldBeams.SODIUM_PRIMARY, 6, false);
+        WorldFx.beam(lamp, to, 1.1f, HeldBeams.SODIUM_PRIMARY, HeldBeams.SODIUM_SECONDARY, 5, false);
+        WorldFx.flash(lamp, 0.8f, HeldBeams.SODIUM_PRIMARY, 6);
+        WorldFx.groundGlow(f.onGround(to), 1.4f, HeldBeams.SODIUM_PRIMARY, 10);
+        for (int i = 0; i < f.count(onTarget ? 4 : 2); i++) {
+            Vec3 p = lamp.lerp(to, RANDOM.nextDouble()).add(jitter(0.3), jitter(0.3), jitter(0.3));
+            f.level.addParticle(dust(HeldBeams.SODIUM_PRIMARY, 0.7f), p.x, p.y, p.z, 0, 0, 0);
+        }
+        if (!onTarget) f.sound(() -> com.jams.relicforge.registry.ModSounds.look("sodium"), lamp, 0.6f, 1f);
+    }
+
+    /** The Steam Line: a white gout of steam from a burst pipe that billows as it goes, and a hiss; it hangs a moment. */
+    private static void steam(Fx f, Vec3 mouth, Vec3 aimTimesAngle, float range) {
+        double degrees = aimTimesAngle.length();
+        if (degrees < 1e-3) return;
+        Vec3 dir = aimTimesAngle.scale(1 / degrees);
+        float half = (float) Math.toRadians(Math.max(10, degrees) / 2);
+        Vec3 origin = mouth.add(0, -0.25, 0).add(dir.scale(0.4));
+        WorldFx.fan(origin, dir, range, half, 0xE6EEF0, 10);
+        WorldFx.fan(origin, dir, range * 0.6f, half * 0.5f, 0xFFFFFF, 6);
+        Vec3[] basis = perpendiculars(dir);
+        double tan = Math.tan(Math.min(1.3, half));
+        int n = f.count(26 + range * 2);
+        for (int i = 0; i < n; i++) {
+            double t = RANDOM.nextDouble();
+            double speed = range / 12.0 * (0.5 + 0.7 * t);
+            double spread = tan * (0.2 + 0.8 * t);
+            Vec3 side = basis[0].scale(jitter(spread)).add(basis[1].scale(jitter(spread * 0.7)));
+            Vec3 motion = dir.add(side).normalize().scale(speed).add(0, 0.03 + 0.03 * t, 0);
+            f.smoke(i % 3 == 0 ? 0xFFFFFF : 0xD8E2E6, 1.4f + 1.2f * (float) t, 0.55f, 18 + RANDOM.nextInt(10)).setMotion(motion)
+                    .spawn(f.level, origin.x, origin.y, origin.z);
+        }
+        // A few hot droplets of the element in it, so it still reads as the relic's.
+        for (int i = 0; i < f.count(5); i++) {
+            f.body(f.look(i), 0.5f, 10).setMotion(dir.add(randomDir().scale(tan * 0.5)).normalize().scale(range / 9.0))
+                    .spawn(f.level, origin.x, origin.y, origin.z);
+        }
+        for (int i = 0; i < f.count(8); i++) {
+            f.level.addParticle(net.minecraft.core.particles.ParticleTypes.CLOUD, origin.x, origin.y, origin.z,
+                    dir.x * 0.25 + jitter(0.05), 0.05, dir.z * 0.25 + jitter(0.05));
+        }
+        f.sound(() -> com.jams.relicforge.registry.ModSounds.look("steam"), origin, 1.0f, 1f);
+        f.sound(() -> SoundEvents.LAVA_EXTINGUISH, origin, 0.5f, 1.4f);
+        ScreenFx.impact(origin, 0xE6EEF0, 0.1f, 6);
+    }
+
+    /** Pool water, foam and the tile's chlorine blue. */
+    private static final int POOL_WATER = 0x4FB2D8, POOL_FOAM = 0xF0FAFF, POOL_DEEP = 0x1E6E96;
+
+    /** The Wave Machine: a swell of pool water racing out to the reach in half a second, foam on its crest. */
+    private static void wave(Fx f, Vec3 c, float radius) {
+        Vec3 ground = f.onGround(c);
+        int ticks = com.jams.relicforge.core.cast.DeliveryRules.WAVE_TICKS;
+        WorldFx.addShape(new Swell(ground, radius, ticks + 4));
+        WorldFx.shockwave(ground, radius, POOL_WATER, ticks + 2);
+        WorldFx.edge(ground, radius, POOL_DEEP, ticks + 8);
+        double speed = radius / ticks;
+        int n = f.count(radius * 8);
+        for (int i = 0; i < n; i++) {
+            double ang = RANDOM.nextDouble() * Math.PI * 2;
+            Vec3 out = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+            Vec3 p = ground.add(out.scale(0.6)).add(0, 0.2 + RANDOM.nextDouble() * 0.5, 0);
+            Vec3 m = out.scale(speed * (0.9 + RANDOM.nextDouble() * 0.15));
+            f.level.addParticle(dust(i % 3 == 0 ? POOL_FOAM : POOL_WATER, 1.3f), p.x, p.y, p.z, m.x, 0.02, m.z);
+            if (i % 2 == 0) f.level.addParticle(net.minecraft.core.particles.ParticleTypes.SPLASH, p.x, p.y, p.z, m.x, 0.25, m.z);
+            if (i % 5 == 0) f.body(f.look(i), 0.6f, ticks).setMotion(m).spawn(f.level, p.x, p.y, p.z);
+        }
+        f.sound(() -> com.jams.relicforge.registry.ModSounds.look("wave"), ground, 1.0f, 1f);
+        f.sound(() -> SoundEvents.AMBIENT_UNDERWATER_EXIT, ground, 0.6f, 1.2f);
+        ScreenFx.impact(ground, POOL_WATER, 0.2f, radius + 6);
+    }
+
+    /** The swell itself: a low wall of water rising and running out to the reach, then falling back. */
+    private static final class Swell extends WorldFx.Shape {
+        final Vec3 c;
+        final float radius;
+
+        Swell(Vec3 c, float radius, int life) {
+            super(life);
+            this.c = c;
+            this.radius = radius;
+        }
+
+        @Override
+        void render(WorldFx.Draw d, float age, float t) {
+            float r = Math.max(0.3f, radius * Math.min(1, age / com.jams.relicforge.core.cast.DeliveryRules.WAVE_TICKS));
+            float h = 0.9f * (float) Math.sin(Math.PI * Math.min(1, t * 1.1));
+            float alpha = 0.55f * (1 - t * 0.6f);
+            com.mojang.blaze3d.vertex.VertexConsumer vc = d.buffer(RelicRenderTypes.BEAM);
+            int seg = Math.max(16, (int) (radius * 6));
+            for (int layer = 0; layer < 3; layer++) {
+                double y = c.y + 0.1 + h * (layer / 2.0);
+                java.util.List<Vec3> loop = new java.util.ArrayList<>(seg + 1);
+                for (int i = 0; i <= seg; i++) {
+                    double a = i * Math.PI * 2 / seg;
+                    double wob = 0.08 * Math.sin(a * 5 + d.time * 0.6);
+                    loop.add(new Vec3(c.x + Math.cos(a) * (r + wob - layer * 0.15), y, c.z + Math.sin(a) * (r + wob - layer * 0.15)));
+                }
+                d.ribbon(vc, loop, 0.35f - layer * 0.08f, layer == 2 ? POOL_FOAM : POOL_WATER, alpha * (layer == 2 ? 1f : 0.7f), 0, 0.3f);
+            }
+        }
+    }
+
+    /** The Mall's tannoy: the ceiling-speaker cream of its rings and the brass of its horn. */
+    private static final int TANNOY = 0xF4E7B0, TANNOY_BRASS = 0xC9A24A;
+
+    /** The PA System's chime: two notes ("bing-bong") over the caster and a little horn of light, before it speaks. */
+    private static void chime(Fx f, Vec3 c) {
+        Vec3 head = c.add(0, 2.4, 0);
+        WorldFx.flash(head, 0.7f, TANNOY, 8);
+        WorldFx.edge(f.onGround(c), 1.2f, TANNOY_BRASS, com.jams.relicforge.core.cast.DeliveryRules.TANNOY_TICKS);
+        for (int i = 0; i < 4; i++) {
+            f.level.addParticle(net.minecraft.core.particles.ParticleTypes.NOTE, head.x + jitter(0.6), head.y + RANDOM.nextDouble() * 0.4,
+                    head.z + jitter(0.6), RANDOM.nextDouble(), 0, 0);
+        }
+        f.sound(() -> com.jams.relicforge.registry.ModSounds.look("chime"), head, 1.0f, 1f);
+        WorldFx.addShape(new Later(5, () -> f.sound(() -> com.jams.relicforge.registry.ModSounds.look("chime_low"), head, 1.0f, 1f)));
+    }
+
+    /** The announcement: rings of sound out to the reach, one after another, and a crackle of words nobody can make out. */
+    private static void tannoy(Fx f, Vec3 c, float radius) {
+        Vec3 ground = f.onGround(c);
+        for (int ring = 0; ring < 3; ring++) {
+            WorldFx.shockwave(ground.add(0, 0.6 + ring * 0.5, 0), radius * (1 - ring * 0.12f), ring == 1 ? TANNOY_BRASS : TANNOY, 10 + ring * 4);
+        }
+        WorldFx.edge(ground, radius, TANNOY, 20);
+        for (int i = 0; i < f.count(radius * 2); i++) {
+            double a = RANDOM.nextDouble() * Math.PI * 2, d = RANDOM.nextDouble() * radius;
+            f.level.addParticle(net.minecraft.core.particles.ParticleTypes.NOTE, ground.x + Math.cos(a) * d, ground.y + 1.2 + RANDOM.nextDouble(),
+                    ground.z + Math.sin(a) * d, RANDOM.nextDouble(), 0, 0);
+        }
+        f.sound(() -> com.jams.relicforge.registry.ModSounds.look("tannoy"), ground.add(0, 2, 0), 1.2f, 1f);
+        f.impactSound(ground, 0.4f);
+        ScreenFx.impact(ground, TANNOY, 0.15f, radius + 4);
+    }
+
+    /** Runs {@code then} once, {@code ticks} after it was made: a sound or a puff timed after a look's first moment. */
+    private static final class Later extends WorldFx.Shape {
+        final int at;
+        final Runnable then;
+        boolean done;
+
+        Later(int ticks, Runnable then) {
+            super(ticks + 2);
+            this.at = ticks;
+            this.then = then;
+        }
+
+        @Override
+        void render(WorldFx.Draw d, float age, float t) {
+            if (done || age < at) return;
+            done = true;
+            then.run();
+        }
+    }
+
+    /** The Peephole, as a one-off beam: a thin lens-white thread, the viewer's fish-eye ring where it looks. */
+    private static void peephole(Fx f, Vec3 from, Vec3 to) {
+        Vec3 delta = to.subtract(from);
+        double length = delta.length();
+        if (length < 1e-3) return;
+        Vec3 dir = delta.scale(1 / length);
+        WorldFx.beam(from, to, 0.08f, 0xF4FAFF, ColorMath.mix(f.primary(), 0xDDEBFF, 0.6f), 8, false);
+        Vec3[] basis = perpendiculars(dir);
+        for (int ring = 0; ring < 2; ring++) {
+            double rad = ring == 0 ? 0.7 : 0.42;
+            Vec3 c = to.subtract(dir.scale(ring == 0 ? 0.25 : 0.1));
+            Vec3 prev = null;
+            for (int j = 0; j <= 14; j++) {
+                double a = j * Math.PI * 2 / 14;
+                Vec3 p = c.add(basis[0].scale(Math.cos(a) * rad)).add(basis[1].scale(Math.sin(a) * rad));
+                if (prev != null) WorldFx.beam(prev, p, ring == 0 ? 0.06f : 0.04f, ring == 0 ? 0xC8B48A : 0xEAF3FF, 0x8A7450, 12, false);
+                prev = p;
+            }
+        }
+        WorldFx.flash(to, 0.5f, 0xEAF3FF, 6);
+        f.sound(() -> com.jams.relicforge.registry.ModSounds.look("peephole"), from, 0.7f, 1f);
+    }
+
+    /** Torn Pages: a flurry of torn pages fluttering down over the spot for a second and a half, and their rustle. */
+    private static void pages(Fx f, Vec3 at, float radius) {
+        Vec3 ground = f.onGround(at);
+        WorldFx.edge(ground, radius, 0xE8DFC8, 34);
+        WorldFx.addShape(new Flurry(ground, radius, Math.max(10, f.count(radius * 7)), 34, f.primary(), f.seed));
+        f.sound(() -> com.jams.relicforge.registry.ModSounds.look("pages"), ground.add(0, 3, 0), 1.0f, 1f);
+        int[] cuts = com.jams.relicforge.core.cast.DeliveryRules.PAGES_TICKS;
+        for (int when : cuts) {
+            WorldFx.addShape(new Later(when, () -> {
+                f.sound(() -> com.jams.relicforge.registry.ModSounds.look("pages"), ground.add(0, 1, 0), 0.8f, 1.3f);
+                f.sound(() -> SoundEvents.PLAYER_ATTACK_SWEEP, ground, 0.4f, 1.8f);
+            }));
+        }
+    }
+
+    /** The pages themselves: paper quads falling from overhead, swaying and turning, an ink line across each. */
+    private static final class Flurry extends WorldFx.Shape {
+        final Vec3 c;
+        final float radius;
+        final double[][] page;
+        final int ink;
+
+        Flurry(Vec3 c, float radius, int count, int life, int ink, long seed) {
+            super(life);
+            this.c = c;
+            this.radius = radius;
+            this.ink = ink;
+            java.util.Random r = new java.util.Random(seed ^ count);
+            page = new double[count][];
+            for (int i = 0; i < count; i++) {
+                double a = r.nextDouble() * Math.PI * 2, d = Math.sqrt(r.nextDouble()) * radius;
+                // x, z, start height, fall speed, sway phase, sway size, spin
+                page[i] = new double[]{c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, 3.2 + r.nextDouble() * 1.6, 0.11 + r.nextDouble() * 0.06,
+                        r.nextDouble() * Math.PI * 2, 0.25 + r.nextDouble() * 0.35, 0.2 + r.nextDouble() * 0.3};
+            }
+        }
+
+        @Override
+        void render(WorldFx.Draw d, float age, float t) {
+            com.mojang.blaze3d.vertex.VertexConsumer vc = d.buffer(RelicRenderTypes.BEAM);
+            float alpha = t < 0.85f ? 0.95f : 0.95f * (1 - (t - 0.85f) / 0.15f);
+            for (double[] p : page) {
+                double y = Math.max(c.y + 0.05, c.y + p[2] - p[3] * age);
+                double sway = Math.sin(p[4] + age * 0.25) * p[5];
+                Vec3 at = new Vec3(p[0] + sway, y, p[1] + Math.cos(p[4] + age * 0.21) * p[5] * 0.7);
+                double turn = p[4] + age * p[6];
+                Vec3 across = new Vec3(Math.cos(turn), 0.35 * Math.sin(turn * 1.7), Math.sin(turn)).normalize().scale(0.16);
+                d.ribbon(vc, java.util.List.of(at.subtract(across), at.add(across)), 0.22f, 0.22f, 0xF2EAD6, alpha, alpha, 0, 1f);
+                d.ribbon(vc, java.util.List.of(at.subtract(across.scale(0.7)), at.add(across.scale(0.7))), 0.025f, 0.025f, ink, alpha, alpha, 0, 1f);
+            }
+        }
+    }
+
+    /**
+     * Noclip: the wallpaper peeling open where the blink goes in and where it comes out, a yellow seam with dark edges and
+     * flakes of it falling, and the fluorescent buzz.
+     */
+    private static void seam(Fx f, Vec3 from, Vec3 to) {
+        Vec3 delta = to.subtract(from);
+        Vec3 dir = new Vec3(delta.x, 0, delta.z);
+        if (dir.lengthSqr() < 1e-4) return;
+        dir = dir.normalize();
+        Vec3 side = new Vec3(-dir.z, 0, dir.x);
+        for (int end = 0; end < 2; end++) {
+            Vec3 at = end == 0 ? from.add(dir.scale(0.9)) : to.subtract(dir.scale(0.7));
+            Vec3 prev = at;
+            // A ragged vertical tear, two blocks tall.
+            for (int k = 1; k <= 8; k++) {
+                Vec3 p = at.add(side.scale(jitter(0.12))).add(0, k * 0.27, 0);
+                WorldFx.beam(prev, p, 0.22f, LOBBY_YELLOW, 0x3A3018, end == 0 ? 16 : 26, false);
+                prev = p;
+            }
+            for (int i = 0; i < 12; i++) {
+                Vec3 p = at.add(side.scale(jitter(0.3))).add(0, RANDOM.nextDouble() * 2.1, 0);
+                f.level.addParticle(dust(i % 3 == 0 ? LOBBY_DAMP : LOBBY_YELLOW, 1.1f), p.x, p.y, p.z, 0, -0.03, 0);
+            }
+            WorldFx.flash(at.add(0, 1.1, 0), 0.6f, LOBBY_TUBE, 6);
+        }
+        f.sound(() -> com.jams.relicforge.registry.ModSounds.look("seam"), from, 0.8f, 1f);
+        f.sound(() -> com.jams.relicforge.registry.ModSounds.look("seam_tear"), to, 0.8f, 1f);
     }
 
     /** Abyss step 6: Swallow. Its jaws round where you stop: two rings of teeth pointing in, closing; bubbles behind. */

@@ -11,7 +11,8 @@
       "effects": [
         {"type": "time_slow", "seconds": 2}
       ]
-    }
+    },
+    {"type": "prop", "prop": "muzak"}
   ],
   "origin": "relicforge:floor/mall"
 }
