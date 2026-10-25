@@ -106,7 +106,7 @@ public final class Research {
             while (data.firsts.size() > ResearchData.FIRSTS_SHOWN) data.firsts.remove(data.firsts.size() - 1);
         }
         if (o.bag() != null) give(p, ResearchSatchelItem.create(o.bag(), d.tags(), w.encode(), Seeds.combine(seed(p), now), p));
-        // The slip of paper sliding in, then words in chat for the record.
+        // The slip of paper sliding in. P4: it carries the title and the debt itself, so no chat repeats them.
         CompoundTag toast = new CompoundTag();
         toast.putString("Kind", "toast");
         toast.putString("Grade", o.grade().id());
@@ -120,25 +120,20 @@ public final class Research {
         send(p, toast);
         p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.9f, 1.2f);
         if (o.grade().atLeast(Grade.DISCOVERY)) p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6f, 1.3f);
-        if (o.owed() > 0 && o.bag() == null)
-            p.sendSystemMessage(Component.translatable("research.relicforge.owed_all").withStyle(ChatFormatting.GRAY));
         if (o.earned() != null) {
-            p.sendSystemMessage(Component.translatable(o.earned().first() ? "research.relicforge.title_first" : "research.relicforge.title_earned",
-                    Component.literal(o.earned().name()).withStyle(ChatFormatting.GOLD)));
-            if (o.earned().first())
+            // P4 (Q25 A): only a Mythic-rank first goes to the whole server; the Ledger's Firsts list keeps the rest.
+            if (o.earned().first() && o.earned().rank() == com.jams.relicforge.core.relic.Rarity.MYTHIC)
                 server.getPlayerList().broadcastSystemMessage(Component.translatable("research.relicforge.first_broadcast",
                         p.getDisplayName(), Component.literal(o.earned().name()).withStyle(ChatFormatting.GOLD)), false);
             if (o.earned().rank() == com.jams.relicforge.core.relic.Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/title_mythic");
             titlesChanged(p);
         } else if (o.grown() != null) {
-            p.sendSystemMessage(Component.translatable("research.relicforge.title_grown", Component.literal(o.grown().name()).withStyle(ChatFormatting.GOLD),
-                    Component.translatable("rarity.relicforge." + o.grown().rank().name().toLowerCase(java.util.Locale.ROOT))));
             titlesChanged(p);
             if (o.grown().rank() == com.jams.relicforge.core.relic.Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/title_mythic");
         }
         if (o.closed() != null) {
-            p.sendSystemMessage(Component.translatable("research.relicforge.inquiry_closed",
-                    Component.translatable(Inquiry.byId(o.closed()).langKey())).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            p.displayClientMessage(Component.translatable("research.relicforge.inquiry_closed",
+                    Component.translatable(Inquiry.byId(o.closed()).langKey())).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
         }
         return o;
     }
@@ -232,8 +227,8 @@ public final class Research {
             data.setDirty();
             if (g != null) {
                 give(p, ResearchSatchelItem.create(g, dz.owedTags, "", Seeds.combine(seed(p), now), p));
-                p.sendSystemMessage(Component.translatable("research.relicforge.owed_paid",
-                        Component.translatable(g.langKey()).withStyle(s -> s.withColor(g.colour & 0xFFFFFF))).withStyle(ChatFormatting.GRAY));
+                p.displayClientMessage(Component.translatable("research.relicforge.owed_paid",
+                        Component.translatable(g.langKey()).withStyle(s -> s.withColor(g.colour & 0xFFFFFF))).withStyle(ChatFormatting.GRAY), true);
                 p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.9f, 1.2f);
             }
         }

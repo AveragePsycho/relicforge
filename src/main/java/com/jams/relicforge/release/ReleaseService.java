@@ -256,7 +256,7 @@ public final class ReleaseService {
         RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ARMOR_EQUIP_NETHERITE, SoundSource.PLAYERS, 0.9f, 0.8f);
         SpiritBond b = bond(p, g.seed());
         p.displayClientMessage(Component.translatable(b.learned() > 0 ? "message.relicforge.release.drawn" : "message.relicforge.release.sealed",
-                rite.str("call", ""), b.named() ? rite.str("name", "") : "?").withStyle(ChatFormatting.AQUA), true);
+                rite.str("call", ""), b.named() ? rite.str("name", "") : "?", Component.keybind("key.relicforge.panel")).withStyle(ChatFormatting.AQUA), true);
     }
 
     /** Releases the blade to {@code stage} (from the sheath, or up from a lower stage). */

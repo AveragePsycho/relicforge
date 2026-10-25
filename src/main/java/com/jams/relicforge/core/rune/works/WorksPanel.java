@@ -63,6 +63,11 @@ public final class WorksPanel {
     /** A Deed Hall's page (rf412): how many chunks its estate grows to, its sky, and regrowing its land. */
     public static final String DEMESNE_SIZE = "demesne_size", DEMESNE_TIME = "demesne_time", DEMESNE_WEATHER = "demesne_weather",
             DEMESNE_REGROW = "demesne_regrow";
+    /**
+     * P4: setting that a first Regrow press is waiting for its second, naming the land it would regrow as (a
+     * {@code biome.relicforge.demesne_<id>} id); the button turns red and asks while it's there. Demesnes clears it.
+     */
+    public static final String DEMESNE_ARMED_TO = "regrow_to";
     /** Transcendent: an Apotheosis Engine's Kindle, shown once its Empyrean Array stands ready (rune.Transcendences). */
     public static final String TRANSCEND_KINDLE = "transcend_kindle";
 
@@ -142,7 +147,10 @@ public final class WorksPanel {
                     for (String w : GrandRules.DEMESNE_WEATHERS) weathers.add(Widgets.option(w, Txt.of("works.relicforge.demesne.weather." + w)));
                     col.add(Widgets.cycle(DEMESNE_WEATHER, Txt.of("works.relicforge.demesne.weather"), weathers,
                             GrandRules.demesneSky(s.settings().get(DEMESNE_WEATHER), GrandRules.DEMESNE_WEATHERS), true));
-                    col.add(Widgets.button(DEMESNE_REGROW, Txt.of("works.relicforge.demesne.regrow", (double) Math.round(GrandRules.DEMESNE_REGROW)), true));
+                    String armed = s.settings().get(DEMESNE_ARMED_TO);
+                    col.add(Widgets.button(DEMESNE_REGROW, armed == null
+                            ? Txt.of("works.relicforge.demesne.regrow", (double) Math.round(GrandRules.DEMESNE_REGROW))
+                            : Txt.colored(Txt.of("works.relicforge.demesne.regrow_confirm", Txt.of("biome.relicforge.demesne_" + armed)), 0xFF5A4A), true));
                 }
                 if (s.kind() == ModuleKind.WARD) {
                     col.add(Widgets.slider(WARD_RADIUS, Txt.of("works.relicforge.ward.radius"), GrandRules.WARD_MIN_R, GrandRules.WARD_MAX_R,

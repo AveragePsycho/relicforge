@@ -863,8 +863,12 @@ public class Facsimile extends Monster {
         if (level().isClientSide()) {
             tickSurface();
             tickStep();
-            tickFooting();
-            tickClearance();
+            // Audit 2026-10-25 (P3, 07 finding 9): far off, its feet, hands and clearance are worked out less often.
+            int every = footingEvery();
+            if (every == 1 || Math.floorMod(tickCount + getId(), every) == 0) {
+                tickFooting();
+                tickClearance();
+            }
             tickLean();
             if (traits().aquatic()) tickSeaClient();
         } else {
@@ -1147,7 +1151,24 @@ public class Facsimile extends Monster {
      * the feet let go and the animation takes the limbs back. Free hands feel for walls and
      * ceilings to brace on (core.facsimile.HandRig).
      */
+    /** Where it stood when its feet were last worked out (client): far off they're worked out only every few ticks. */
+    private double footX = Double.NaN, footY, footZ;
+
+    /** How many ticks apart its feet are worked out: each tick near a player, every 2nd past 32 blocks, every 4th past 64. */
+    private int footingEvery() {
+        Player near = level().getNearestPlayer(this, 64);
+        if (near == null) return 4;
+        double d2 = distanceToSqr(near);
+        return d2 < 32 * 32 ? 1 : 2;
+    }
+
     private void tickFooting() {
+        // Its movement since its feet were last worked out (one tick up close, a few far off).
+        double mx = Double.isNaN(footX) ? getX() - xo : getX() - footX, my = Double.isNaN(footX) ? getY() - yo : getY() - footY,
+                mz = Double.isNaN(footX) ? getZ() - zo : getZ() - footZ;
+        footX = getX();
+        footY = getY();
+        footZ = getZ();
         BodyAssembly.Assembled body = body();
         BodyGenome g = genome();
         if (body == null || g == null) {
@@ -1166,8 +1187,7 @@ public class Facsimile extends Monster {
         // Frozen only once it has stopped here: the server has it standing still at once, but this side
         // takes a few ticks to catch up on where it stopped, and feet held planted meanwhile would be left
         // behind the body (stretched legs). Until it's there it keeps stepping.
-        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
-        boolean frozen = holding() && dx * dx + dy * dy + dz * dz < 1.0E-4;
+        boolean frozen = holding() && mx * mx + my * my + mz * mz < 1.0E-4;
         LimbRig rig = rigging.rig();
         if (rig != null) {
             // The client's on-ground flag for mobs comes from the server's movement packets; the feet
@@ -1185,7 +1205,7 @@ public class Facsimile extends Monster {
                 rig.beat(com.jams.relicforge.core.blight.Rot.count(level().getGameTime(), hive,
                         com.jams.relicforge.core.blight.Rot.BEAT, com.jams.relicforge.core.blight.Rot.COUNTS));
             }
-            rig.tick(frame, new double[]{getX() - xo, getY() - yo, getZ() - zo}, surface == null ? null : surface.surfaceUp(),
+            rig.tick(frame, new double[]{mx, my, mz}, surface == null ? null : surface.surfaceUp(),
                     grounded, frozen, gait, terrain);
             lift = rig.fit(1f, frame).dy() * body.scale() / 16.0;
         }
@@ -1194,7 +1214,7 @@ public class Facsimile extends Monster {
             boolean busy = swinging || windingUp() || rushing() || deathTime > 0 || isInWater() || isPassenger();
             // Climbing, the hands go hand over hand up the wall (or onto its lip).
             double[] wall = on == SurfaceFrame.Mode.WALL && lastWall != null ? lastWall : null;
-            hands.tick(frame, lift, getX() - xo, getZ() - zo, busy && wall == null, frozen, terrain, wall);
+            hands.tick(frame, lift, mx, mz, busy && wall == null, frozen, terrain, wall);
         }
         Reach reach = rigging.reach();
         if (reach != null) {
@@ -2500,7 +2520,17 @@ public class Facsimile extends Monster {
         return look.dot(to.scale(1 / d)) > needed && p.hasLineOfSight(this);
     }
 
+    /** The last look round for watchers, and when (audit 2026-10-25, P3: a raycast per player every 2nd tick, not each). */
+    private boolean watchedLast;
+    private int watchedAt = -100;
+
     private boolean watchedByAnyone(double range) {
+        if (tickCount - watchedAt < 2 && tickCount >= watchedAt) return watchedLast;
+        watchedAt = tickCount;
+        return watchedLast = lookedAtByAnyone(range);
+    }
+
+    private boolean lookedAtByAnyone(double range) {
         for (Player p : level().players()) {
             if (p.isSpectator() || p.distanceToSqr(this) > range * range) continue;
             if (watchedBy(p)) return true;
@@ -2774,12 +2804,24 @@ public class Facsimile extends Monster {
             return has("stalker") && !flier() && h != null && !h.committed() && getTarget() != null && getTarget().isAlive();
         }
 
+        /** When it last laid a path, and where its prey stood then (audit 2026-10-25, P3: it doesn't repath every tick). */
+        private int pathedAt = -100;
+        private Vec3 pathedFrom = Vec3.ZERO;
+        /** What it was doing at its last path: 0 slinking, 1 closing in, 2 backing off, 3 holding. */
+        private int pathedFor = -1;
+
         @Override
         public void tick() {
             LivingEntity t = getTarget();
             if (t == null) return;
             getLookControl().setLookAt(t, 30f, 30f);
             double d = distanceTo(t);
+            int doing = slinking ? 0 : d > 16 ? 1 : d < 11 ? 2 : 3;
+            // A new path every 10 ticks at most, unless what it's doing changed, its last path ran out, or its prey moved off.
+            if (doing == pathedFor && tickCount - pathedAt < 10 && !getNavigation().isDone() && t.position().distanceToSqr(pathedFrom) < 4) return;
+            pathedFor = doing;
+            pathedAt = tickCount;
+            pathedFrom = t.position();
             if (slinking) {
                 // Held its pose too long under your eyes: it slips away sideways, out of sight, and comes back.
                 Vec3 to = t.position().subtract(position()).normalize();

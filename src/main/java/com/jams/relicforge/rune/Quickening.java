@@ -12,6 +12,7 @@ import com.jams.relicforge.core.ui.panel.Txt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.event.TickEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.GameRules;
@@ -96,14 +97,17 @@ public final class Quickening {
         areas.put(n.id, area);
         RUNNING.put(n.ins.owner, new Running(c.level.dimension(), n.id, c.level.getServer().overworld().getGameTime() + 2L * WorksRules.CYCLE_TICKS));
         m.status = "works.relicforge.status.quick_running";
-        randomTicks(c.level, area);
-        blockEntities(c.level, area);
+        // Audit 2026-10-25 (P3): the cycle's extra ticks are spread over its ticks, not run in one burst.
+        TASKS.computeIfAbsent(c.level.dimension(), k -> new HashMap<>()).put(n.id, new Task(area, randomTickCount(c.level, area),
+                blockEntities(c.level, area), WorksRules.CYCLE_TICKS));
         c.level.playSound(null, n.pos.above(m.shape.size()), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.BLOCKS, 0.6f, 0.5f + rate * 0.1f);
     }
 
     static void idle(WorksRuntime.Cycle c, WorksRuntime.Node n) {
         Map<Long, Area> areas = AREAS.get(c.level.dimension());
         if (areas != null) areas.remove(n.id);
+        Map<Long, Task> tasks = TASKS.get(c.level.dimension());
+        if (tasks != null) tasks.remove(n.id);
     }
 
     private static void down(WorksRuntime.Cycle c, WorksRuntime.Node n, String why) {
@@ -154,11 +158,56 @@ public final class Quickening {
         return a != null && a.id == area.id;
     }
 
-    /** The random ticks (rate - 1) more seconds would have given its area, spread at random through it. */
-    private static void randomTicks(ServerLevel level, Area a) {
+    /** One cycle's quickening, worked off a share each tick: random ticks left, and the furnaces and stands it found. */
+    private static final class Task {
+        final Area area;
+        int randomLeft;
+        final List<BlockEntity> found;
+        int ticksLeft;
+
+        Task(Area area, int randomLeft, List<BlockEntity> found, int ticksLeft) {
+            this.area = area;
+            this.randomLeft = randomLeft;
+            this.found = found;
+            this.ticksLeft = ticksLeft;
+        }
+    }
+
+    private static final Map<ResourceKey<Level>, Map<Long, Task>> TASKS = new HashMap<>();
+
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+        Map<Long, Task> tasks = TASKS.get(level.dimension());
+        if (tasks == null || tasks.isEmpty()) return;
+        for (var it = tasks.values().iterator(); it.hasNext(); ) {
+            Task t = it.next();
+            int share = (t.randomLeft + t.ticksLeft - 1) / t.ticksLeft;
+            randomTicks(level, t.area, share);
+            t.randomLeft -= share;
+            // Each furnace and stand ticks (rate - 1) more times this tick: rate times as fast, tick by tick.
+            for (BlockEntity be : t.found) {
+                if (!level.isPositionEntityTicking(be.getBlockPos())) continue;
+                for (int i = 1; i < t.area.rate && !be.isRemoved(); i++) {
+                    BlockState st = level.getBlockState(be.getBlockPos());
+                    if (be instanceof AbstractFurnaceBlockEntity f) AbstractFurnaceBlockEntity.serverTick(level, be.getBlockPos(), st, f);
+                    else if (be instanceof BrewingStandBlockEntity b) BrewingStandBlockEntity.serverTick(level, be.getBlockPos(), st, b);
+                }
+            }
+            if (--t.ticksLeft <= 0) it.remove();
+        }
+    }
+
+    /** The random ticks (rate - 1) more seconds would give its area. */
+    private static int randomTickCount(ServerLevel level, Area a) {
         int r = a.radius, h = r / 2;
         long volume = (long) (2 * r + 1) * (2 * r + 1) * (2 * h + 1);
-        int n = GrandRules.quickTicks(volume, a.rate, level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING));
+        return GrandRules.quickTicks(volume, a.rate, level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING));
+    }
+
+    /** {@code n} random ticks spread at random through its area. */
+    private static void randomTicks(ServerLevel level, Area a, int n) {
+        int r = a.radius, h = r / 2;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int i = 0; i < n; i++) {
             p.set(a.centre.getX() + level.random.nextInt(2 * r + 1) - r, a.centre.getY() + level.random.nextInt(2 * h + 1) - h,
@@ -170,9 +219,8 @@ public final class Quickening {
         }
     }
 
-    /** Vanilla furnaces and brewing stands in its area tick (rate - 1) more times a tick, for the last cycle's worth. */
-    private static void blockEntities(ServerLevel level, Area a) {
-        int extra = (a.rate - 1) * WorksRules.CYCLE_TICKS;
+    /** Vanilla furnaces and brewing stands in its area, to tick (rate - 1) more times a tick through the next cycle. */
+    private static List<BlockEntity> blockEntities(ServerLevel level, Area a) {
         int r = a.radius;
         List<BlockEntity> found = new ArrayList<>();
         for (int cx = (a.centre.getX() - r) >> 4; cx <= (a.centre.getX() + r) >> 4; cx++) {
@@ -189,19 +237,14 @@ public final class Quickening {
                 }
             }
         }
-        for (BlockEntity be : found) {
-            for (int i = 0; i < extra && !be.isRemoved(); i++) {
-                BlockState st = level.getBlockState(be.getBlockPos());
-                if (be instanceof AbstractFurnaceBlockEntity f) AbstractFurnaceBlockEntity.serverTick(level, be.getBlockPos(), st, f);
-                else if (be instanceof BrewingStandBlockEntity b) BrewingStandBlockEntity.serverTick(level, be.getBlockPos(), st, b);
-            }
-        }
+        return found;
     }
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
         AREAS.clear();
         RUNNING.clear();
+        TASKS.clear();
     }
 
     // --- its page ------------------------------------------------------------------------------------------

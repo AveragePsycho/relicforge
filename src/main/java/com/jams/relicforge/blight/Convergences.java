@@ -250,8 +250,8 @@ public final class Convergences extends SavedData {
                 seed, HegemonSpawn.convergenceStrain(strongest), start);
         cs.all.add(c);
         cs.setDirty();
-        Component msg = Component.translatable("blight.relicforge.convergence_begins");
-        for (ServerPlayer p : level.players()) if (near(p, c, 600)) p.displayClientMessage(msg, false);
+        // P4: the filaments across the sky tell it, with far thunder; no chat line narrating them.
+        for (ServerPlayer p : level.players()) if (near(p, c, 600)) p.playNotifySound(SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.AMBIENT, 0.5f, 0.5f);
         return c;
     }
 
@@ -446,9 +446,7 @@ public final class Convergences extends SavedData {
         Crucibles.Crucible cr = Crucibles.spawn(level.getServer(), Crucibles.Source.CONVERGENCE, Seeds.combine(c.seed, 0xC0FL), c.strain + c.shift,
                 c.aspect(), lead(c), null, level.dimension(), c.base, level.dimension(), c.base.offset(land[0], land[1], land[2]));
         if (cr != null) c.crucible = cr.id;
-        level.playSound(null, c.base, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 6f, 0.3f);
-        Component msg = Component.translatable("blight.relicforge.spire_rises");
-        for (ServerPlayer p : level.players()) if (near(p, c, 600)) p.displayClientMessage(msg, false);
+        level.playSound(null, c.base, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 6f, 0.3f); // P4: the rising Spire is the tell, no chat
     }
 
     /** A layer of the Spire a tick, from the bottom of its plinth up; then its veins and its seal. */
@@ -603,8 +601,8 @@ public final class Convergences extends SavedData {
                     }
                 }
             }
-            Component msg = Component.translatable("blight.relicforge.spire_unmade");
-            for (ServerPlayer p : level.players()) if (near(p, c, 600)) p.displayClientMessage(msg, false);
+            // P4: the darkening veins are the tell, with a low toll for those near; no chat.
+            for (ServerPlayer p : level.players()) if (near(p, c, 600)) p.playNotifySound(SoundEvents.BELL_RESONATE, SoundSource.AMBIENT, 0.8f, 0.5f);
             return;
         }
     }

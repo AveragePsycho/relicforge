@@ -232,13 +232,15 @@ public final class SpiritTrials {
             title = Component.translatable("message.relicforge.spirit.won");
             line = Component.literal(name);
         }
+        // P4: the banner says what was learned (a naming banner doesn't, so its stage goes over the hotbar), and so does a new
+        // technique; none of it goes to chat.
         if (after.learned() > before.learned() && !before.named()) {
-            p.sendSystemMessage(Component.translatable("message.relicforge.spirit.learned",
-                    Component.translatable("release.relicforge.stage." + ReleaseRules.STAGES.get(t.stage))).withStyle(ChatFormatting.GOLD));
+            p.displayClientMessage(Component.translatable("message.relicforge.spirit.learned",
+                    Component.translatable("release.relicforge.stage." + ReleaseRules.STAGES.get(t.stage))).withStyle(ChatFormatting.GOLD), true);
         }
         for (String a : after.techniques(t.stage)) {
-            if (!before.techniques(t.stage).contains(a)) p.sendSystemMessage(Component.translatable("message.relicforge.spirit.technique",
-                    Component.translatable("relicforge.delivery." + a)).withStyle(ChatFormatting.GOLD));
+            if (!before.techniques(t.stage).contains(a)) p.displayClientMessage(Component.translatable("message.relicforge.spirit.technique",
+                    Component.translatable("relicforge.delivery." + a)).withStyle(ChatFormatting.GOLD), true);
         }
         com.jams.relicforge.juice.Juice.banner(p, title, line, ReleaseService.color(t.genome), "banner");
         RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8f, 1.0f);
@@ -270,7 +272,7 @@ public final class SpiritTrials {
         int rest = ReleaseRules.duelRestTicks(t.spar, t.rite.flag("alone"));
         if (!stack.isEmpty()) ReleaseService.setBond(stack, ReleaseService.bond(stack).lost(p.level().getGameTime() + rest));
         com.jams.relicforge.spatial.SpatialCore.get(p).ifPresent(com.jams.relicforge.spatial.SpatialCore::markAllDirty);
-        p.displayClientMessage(Component.translatable(message, rest / 20).withStyle(ChatFormatting.GRAY), false);
+        p.displayClientMessage(Component.translatable(message, rest / 20).withStyle(ChatFormatting.GRAY), true); // P4: not chat
         RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.0f, 0.5f);
     }
 }

@@ -306,16 +306,31 @@ public final class CovenantService {
         return ids;
     }
 
+    /** Spirit entities loaded now, by their relic (audit 2026-10-25, P3: looked up, not found by walking every entity). */
+    private static final Map<Long, Set<Facsimile>> SPIRITS = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    public static void onJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof Facsimile f && isSpirit(f)) {
+            SPIRITS.computeIfAbsent(relicOf(f), k -> ConcurrentHashMap.newKeySet()).add(f);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLeave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Facsimile f) || !isSpirit(f)) return;
+        Set<Facsimile> set = SPIRITS.get(relicOf(f));
+        if (set != null && set.remove(f) && set.isEmpty()) SPIRITS.remove(relicOf(f));
+    }
+
+    private static long relicOf(Facsimile f) {
+        return f.getPersistentData().getCompound(SPIRIT).getLong("Relic");
+    }
+
     /** This relic's spirit entities loaded anywhere on the server (current and stale copies alike). */
     private static List<Facsimile> loaded(MinecraftServer server, long relic) {
         List<Facsimile> list = new ArrayList<>();
-        for (ServerLevel level : server.getAllLevels()) {
-            for (Entity e : level.getAllEntities()) {
-                if (e instanceof Facsimile f && f.isAlive() && isSpirit(f) && f.getPersistentData().getCompound(SPIRIT).getLong("Relic") == relic) {
-                    list.add(f);
-                }
-            }
-        }
+        for (Facsimile f : SPIRITS.getOrDefault(relic, Set.of())) if (f.isAlive() && !f.isRemoved() && isSpirit(f) && relicOf(f) == relic) list.add(f);
         return list;
     }
 
@@ -491,7 +506,7 @@ public final class CovenantService {
         if (s == null) return;
         CovenantSpec spec = CovenantSpec.of(RelicNbt.fromStack(stack).map(g -> g.signature().rite()).orElse(Rite.NONE));
         save(p, stack, c.addBond(id, bond).fall(id, spec.inheritance(), spec.heirship(), spec.maxTraits()));
-        p.displayClientMessage(Component.translatable("message.relicforge.covenant.fallen", name(s)).withStyle(ChatFormatting.DARK_AQUA), false);
+        p.displayClientMessage(Component.translatable("message.relicforge.covenant.fallen", name(s)).withStyle(ChatFormatting.DARK_AQUA), true); // P4: not chat
     }
 
     /** A spirit's blow landed: it learns, and its traits bite. */
@@ -554,7 +569,7 @@ public final class CovenantService {
         Component brief = kind.equals(Trials.PATIENCE)
                 ? Component.translatable("message.relicforge.covenant.trial." + kind, target.getName(), goal.seconds())
                 : Component.translatable("message.relicforge.covenant.trial." + kind, target.getName(), Math.round(goal.healthBelow() * 100), goal.seconds());
-        p.displayClientMessage(brief.copy().withStyle(ChatFormatting.AQUA), false);
+        p.displayClientMessage(brief.copy().withStyle(ChatFormatting.AQUA), true); // P4: the glow, the ring and the bell carry it; brief on the action bar
         RelicSounds.play(p.level(), target.getX(), target.getY(), target.getZ(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1f, 1.2f);
         if (p.level() instanceof ServerLevel sl) ring(sl, target, 1.6, 32);
     }
@@ -814,6 +829,7 @@ public final class CovenantService {
         SPURNED.clear();
         MANTLES.clear();
         MANTLE_READY.clear();
+        SPIRITS.clear();
     }
 
     // --- looks -------------------------------------------------------------------------------------

@@ -406,8 +406,7 @@ public class RadialMenuScreen extends Screen {
         int x0 = cx - (k * 4 - 1) / 2;
         for (int m = 0; m < k; m++) {
             RelicGenome gm = ClientCoreState.genome(Seats.seat(slot, m));
-            Integer rgb = gm == null ? null : RelicItem.color(gm.rarity()).getColor();
-            int c = 0xFF000000 | (rgb == null ? 0x8A7A60 : rgb);
+            int c = 0xFF000000 | RankColours.of(gm, 0x8A7A60);
             if (m != pick) c = ForgeFrame.mix(c, 0xFF000000, 0.5);
             g.fill(x0 + m * 4 - (m == pick ? 1 : 0), y - (m == pick ? 1 : 0), x0 + m * 4 + 3 + (m == pick ? 1 : 0), y + 3 + (m == pick ? 1 : 0),
                     m == pick ? 0xFFFFF4D8 : 0xFF120D09);
@@ -477,12 +476,12 @@ public class RadialMenuScreen extends Screen {
     private static RadialArt.Slot seatSlot(int seat) {
         RelicGenome genome = ClientCoreState.genome(seat);
         if (genome == null) return RadialArt.Slot.EMPTY;
-        Integer rgb = RelicItem.color(genome.rarity()).getColor();
+        int rgb = RankColours.of(genome, 0xFFFFFF);
         CastProfile profile = ClientCoreState.profile(seat);
         int cd = ClientCoreState.cooldown(seat);
         double cooldown = cd > 0 && profile != null && profile.cooldownTicks() > 0 ? Math.min(1.0, cd / (double) profile.cooldownTicks()) : 0;
         boolean active = ClientCoreState.isToggled(seat) || ClientCoreState.channeling == seat;
-        return new RadialArt.Slot(true, rgb == null ? 0xFFFFFF : rgb, seat == ClientCoreState.selected, active, ClientCoreState.isMuted(seat), cooldown);
+        return new RadialArt.Slot(true, rgb, seat == ClientCoreState.selected, active, ClientCoreState.isMuted(seat), cooldown);
     }
 
     /** A plaque under the ring naming the relic and what it does, with the key hints under a rule. */
@@ -494,9 +493,8 @@ public class RadialMenuScreen extends Screen {
         if (genome == null || profile == null) {
             lines.add(Component.translatable("screen.relicforge.empty_slot", com.jams.relicforge.core.emblem.Seats.slot(slot) + 1).withStyle(ChatFormatting.GRAY));
         } else {
-            ChatFormatting rank = RelicItem.color(genome.rarity());
-            if (rank.getColor() != null) accent = rank.getColor();
-            lines.add(Component.literal(genome.name()).withStyle(rank));
+            accent = RankColours.of(genome, accent);
+            lines.add(Component.literal(genome.name()).withStyle(RelicItem.style(genome)));
             lines.add(genome.isActive() ? describe(profile) : describeRole(genome, slot));
             if (genome.isActive() && (genome.isReactive() || genome.isPassive())) lines.add(roleState(genome, slot));
             // An emblem's member: which emblem, which member, and the resonance it shares.

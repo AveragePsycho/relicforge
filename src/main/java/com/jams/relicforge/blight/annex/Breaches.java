@@ -734,19 +734,8 @@ public final class Breaches extends SavedData {
         sting(p, r.strain());
         Pressure.arrived(p);
         p.displayClientMessage(Component.translatable("annex.relicforge.arrived", r.tier, r.strain()), true);
-        for (KeyRisk k : r.riskSet())
-            p.sendSystemMessage(Component.translatable("annex.relicforge.risk." + k.key()).withStyle(net.minecraft.ChatFormatting.RED)
-                    .append(Component.literal(": ").withStyle(net.minecraft.ChatFormatting.DARK_GRAY))
-                    .append(Component.translatable("annex.relicforge.risk." + k.key() + ".desc").withStyle(net.minecraft.ChatFormatting.GRAY)));
-        AnnexPlan.Site main = r.plan().main();
-        if (main != null) {
-            // Step 4b: where the key's main site lies, as the crow flies.
-            double dx = main.yard().x(), dz = main.yard().z();
-            String[] dirs = {"south", "southwest", "west", "northwest", "north", "northeast", "east", "southeast"};
-            int k = (int) Math.floorMod(Math.round(Math.toDegrees(Math.atan2(-dx, dz)) / 45.0), 8);
-            p.sendSystemMessage(Component.translatable("annex.relicforge.main_site", Component.translatable(main.kind().key()),
-                    Component.translatable("annex.relicforge.dir." + dirs[k]), (int) Math.hypot(dx, dz)).withStyle(net.minecraft.ChatFormatting.AQUA));
-        }
+        // P4: the key's risks and the way to its main site (step 4b) are on the Haul plaque now, which the packet below
+        // fills and which stays up for anyone who comes in late; no chat at arrival.
         com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p), Pressure.packet(r));
         return true;
     }
@@ -1040,8 +1029,9 @@ public final class Breaches extends SavedData {
         annex.playSound(null, at, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.BLOCKS, 2f, 0.6f);
         for (UUID u : r.party) {
             ServerPlayer p = annex.getServer().getPlayerList().getPlayer(u);
-            if (p != null) p.sendSystemMessage(Component.translatable(clean ? "annex.relicforge.keys_dropped_clean" : "annex.relicforge.keys_dropped", next)
-                    .withStyle(net.minecraft.ChatFormatting.GOLD));
+            // P4: a banner for the party, not chat; the glowing keys at the exit say where.
+            if (p != null) com.jams.relicforge.juice.Juice.banner(p, Component.translatable("annex.relicforge.main_cleared"),
+                    Component.translatable(clean ? "annex.relicforge.keys_dropped_clean" : "annex.relicforge.keys_dropped", next), 0xFFC860, "banner");
         }
         // The record: the party's names (as the server knows them), its tier and risks.
         List<String> names = new ArrayList<>();

@@ -466,13 +466,31 @@ public final class WarbandService {
         if (level.getBlockState(at).canBeReplaced() && banner.canSurvive(level, at) && Casters.mayEdit(ctx, at, banner)) level.setBlockAndUpdate(at, banner);
     }
 
-    /** Mythic: the banner's ground stays loaded while the company holds it. */
+    /**
+     * Mythic: the banner's ground stays loaded while the company holds it. Audit 2026-10-25 (P3): the ground is held by
+     * chunk tickets in {@link WarbandHolds}, brought up to date from the worn relics each {@link #refresh}; all that's
+     * left here is clearing the vanilla forced flag older builds set round a banner they let go of.
+     */
     static void forceAround(MinecraftServer server, Roster r, boolean force) {
+        if (force) return;
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(r.dim())));
         if (level == null) return;
         int cx = r.x() >> 4, cz = r.z() >> 4;
         for (int dx = -HOLD_CHUNKS; dx <= HOLD_CHUNKS; dx++)
-            for (int dz = -HOLD_CHUNKS; dz <= HOLD_CHUNKS; dz++) level.setChunkForced(cx + dx, cz + dz, force);
+            for (int dz = -HOLD_CHUNKS; dz <= HOLD_CHUNKS; dz++)
+                if (level.getForcedChunks().contains(net.minecraft.world.level.ChunkPos.asLong(cx + dx, cz + dz))) level.setChunkForced(cx + dx, cz + dz, false);
+    }
+
+    /** The holds {@code p}'s worn Warband relics want now (Mythic, a point set, not guarding), for {@link WarbandHolds}. */
+    static void holds(ServerPlayer p, List<Live> live) {
+        List<WarbandHolds.Want> wants = new ArrayList<>();
+        Set<Long> worn = new HashSet<>();
+        for (Live l : live) {
+            worn.add(l.seed());
+            Roster r = l.roster();
+            if (l.spec().holdsAway() && r.hasPoint() && !r.order().equals(Roster.GUARD)) wants.add(new WarbandHolds.Want(l.seed(), r.dim(), r.x(), r.z()));
+        }
+        WarbandHolds.sync(p, wants, worn);
     }
 
     // --- the company at work ---------------------------------------------------------------------------------
@@ -507,6 +525,7 @@ public final class WarbandService {
         }
         if (out.isEmpty()) LIVE.remove(p.getUUID());
         else LIVE.put(p.getUUID(), out);
+        holds(p, out);
     }
 
     /** Brings the roster up to what happened while its commander was away (deaths, experience) and re-orders. */

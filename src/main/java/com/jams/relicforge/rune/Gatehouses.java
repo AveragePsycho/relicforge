@@ -211,6 +211,11 @@ public final class Gatehouses {
             return;
         }
         if (!mine.ticket) {
+            // Audit 2026-10-25, P3: the twin's chunks count in its carver's chunk budget, with their Anchors.
+            if (!ChunkHolds.fits(mine.owner, ChunkHolds.SITE)) {
+                fail(c, n, mine, "works.relicforge.status.chunk_budget");
+                return;
+            }
             ticket(far, twin.pos(), true);
             mine.ticket = true;
         }
@@ -491,7 +496,8 @@ public final class Gatehouses {
             // Its keystone scraped or broken since the last cycle: it shuts now, not when the next cycle notices.
             ModuleState pm = o.payer.module;
             Inscription key = o.tear ? Lodestars.keystoneAt(here, o.from) : twinAt(here, o.from);
-            if (ticks % 20 == 0 && (key != o.payer || pm == null || !pm.awake || pm.shape == null || !pm.shape.ok())) {
+            if (ticks % 20 == 0 && (key != o.payer || pm == null || !pm.awake || pm.shape == null || !pm.shape.ok()
+                    || WorksOwners.asleep(server, o.owner))) {
                 dropped.add(o);
                 continue;
             }
@@ -623,6 +629,22 @@ public final class Gatehouses {
         if (!shown || o.reaching) return;
         if (here != null && o.here != null) shut(here, o, o.here);
         if (far != null && o.there != null) shut(far, o, o.there);
+    }
+
+    /** Chunks {@code owner}'s open gates and tears keep loaded at their far ends (audit 2026-10-25, P3: {@link ChunkHolds}). */
+    static int heldChunks(UUID owner) {
+        int n = 0;
+        for (Open o : OPEN.values()) {
+            if (!o.owner.equals(owner)) continue;
+            if (o.ticket) n += ChunkHolds.SITE;
+            if (o.landing != null) n += ChunkHolds.SITE;
+        }
+        return n;
+    }
+
+    /** Every gate or tear open now, for {@code /relicforge works list}: its opening end, far end and owner. */
+    static List<Open> open() {
+        return List.copyOf(OPEN.values());
     }
 
     static void ticket(ServerLevel level, BlockPos pos, boolean add) {

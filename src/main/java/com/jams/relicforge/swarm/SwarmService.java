@@ -634,7 +634,7 @@ public final class SwarmService {
         q.point = Vec3.atCenterOf(best);
         fx(level, s.genome, Vec3.atCenterOf(best), q.pos, 0.5f, SwarmLook.FX_GRAZE);
         if (s.colony.raiseWhy(s.spec) == null && jellyBefore < 1 && s.colony.jelly() >= 1) {
-            p.displayClientMessage(Component.translatable("message.relicforge.swarm.jelly"), true);
+            p.displayClientMessage(Component.translatable("message.relicforge.swarm.jelly", Component.keybind("key.relicforge.panel")), true);
         }
     }
 
@@ -655,7 +655,7 @@ public final class SwarmService {
             boolean jelly = s.colony.jelly() < 1;
             change(s, s.colony.fed(Food.FLESH, bites, s.spec));
             if (jelly && s.colony.raiseWhy(s.spec) == null) {
-                killer.displayClientMessage(Component.translatable("message.relicforge.swarm.jelly"), true);
+                killer.displayClientMessage(Component.translatable("message.relicforge.swarm.jelly", Component.keybind("key.relicforge.panel")), true);
             }
         }
     }

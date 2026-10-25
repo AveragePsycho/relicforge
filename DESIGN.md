@@ -4079,3 +4079,10 @@ counted only while the bearer plays, so it can't be waited out offline.
 - Tells over text: the unseen Facsimile's release and rush are audible, bearer wind-ups sound like their element and allow
   for ping, bodies sound like their shape (chitter, heavy, airy). A hardened mob shows one quiet word in Jade, never a number.
 - No full-health one-shots: above 90% health, one Facsimile-family blow takes at most 70%. Megalodons are the Abyss's.
+
+
+## Chunk holds (rf559)
+
+Everything that keeps chunks loaded with nobody near (Anchors, open gates and tears, Mythic Warband banners) comes out
+of one per-player budget (Jams, audit 2026-10-25 Q5 A), and a player long away lets their holds go until they return,
+so a shared server's load doesn't grow with everyone who ever played on it.

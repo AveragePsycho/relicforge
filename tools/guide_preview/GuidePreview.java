@@ -46,10 +46,23 @@ public class GuidePreview {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 8 * s));
         }
+        static final java.util.Map<String, String> KEYS = java.util.Map.ofEntries(java.util.Map.entry("key.relicforge.radial", "R"),
+                java.util.Map.entry("key.relicforge.cast", "X"), java.util.Map.entry("key.relicforge.core", "K"),
+                java.util.Map.entry("key.relicforge.character", "O"), java.util.Map.entry("key.relicforge.panel", "Y"),
+                java.util.Map.entry("key.relicforge.pocket", "I"), java.util.Map.entry("key.relicforge.unleash", "U"),
+                java.util.Map.entry("key.relicforge.ascend", "N"), java.util.Map.entry("key.relicforge.next_in_emblem", "H"),
+                java.util.Map.entry("key.relicforge.invoke_sigil", "Z"), java.util.Map.entry("key.relicforge.quiet", "M"),
+                java.util.Map.entry("key.sneak", "Shift"), java.util.Map.entry("key.use", "Right Button"));
+
         String resolve(String key, Object... args) {
             if (key.startsWith("=")) return key.substring(1);
             String v = LANG.getOrDefault(key, key);
-            v = v.replaceAll("\\{key\\.[a-z0-9_.]+\\}", "B");   // a key name, as the player has it bound (rf313)
+            // A key name, as the player has it bound (rf313): the mod's defaults here (rf558), else "B".
+            Matcher km = java.util.regex.Pattern.compile("\\{(key\\.[a-z0-9_.]+)\\}").matcher(v);
+            StringBuilder kb = new StringBuilder();
+            while (km.find()) km.appendReplacement(kb, Matcher.quoteReplacement(KEYS.getOrDefault(km.group(1), "B")));
+            km.appendTail(kb);
+            v = kb.toString();
             for (Object a : args) v = v.replaceFirst("%s", Matcher.quoteReplacement(String.valueOf(a)));
             return v.replace("%%", "%");
         }

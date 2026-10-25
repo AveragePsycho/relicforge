@@ -409,8 +409,7 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
             ItemStack m = tray.members().get(i);
             int sx = b[0] + 4, sy = b[1] + 16 + i * TRAY_CELL;
             int edge = RelicNbt.fromStack(m).map(gm -> {
-                Integer rgb = RelicItem.color(gm.rarity()).getColor();
-                return 0xFF000000 | (rgb == null ? 0xFFFFFF : rgb);
+                return 0xFF000000 | RankColours.of(gm, 0xFFFFFF);
             }).orElse(ForgeFrame.BRASS_DARK);
             boolean over = mouseX >= sx - 1 && mouseX < sx + 17 && mouseY >= sy - 1 && mouseY < sy + 17;
             slotFrame(g, sx, sy, over ? 0xFFFFFFFF : edge);
