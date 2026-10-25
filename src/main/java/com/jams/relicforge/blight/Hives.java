@@ -812,6 +812,7 @@ public final class Hives extends SavedData {
         hs.setDirty();
         Entity e = EntityType.byString(type).map(t -> t.create(level)).orElse(null);
         if (!(e instanceof Mob mob) || Blight.inert(mob)) return;
+        if (BlightCrowd.crowded(level, pos)) return; // rf546: the Hive has enough out; it keeps this one
         mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         if (!level.addFreshEntity(mob)) return;
         Blight.blight(mob, h.strain(level.getGameTime()), h.aspect, h.id);
@@ -882,8 +883,12 @@ public final class Hives extends SavedData {
             Blight.State s = Blight.get(m);
             if (s != null && s.hive() == h.id && !(m instanceof com.jams.relicforge.entity.BlightTender)) held++;
         }
-        boolean full = held >= Math.round(HELD_CAP * (1 - 0.25f * BlightLoad.tier()));
+        // rf546: and one cap for every Hive's creatures round here, so Hives close together don't each fill their own.
+        List<Mob> crowd = BlightCrowd.around(level, h.heart);
+        boolean full = held >= Math.round(HELD_CAP * (1 - 0.25f * BlightLoad.tier())) || crowd.size() >= BlightCrowd.cap();
+        BlightCrowd.thin(level, h, crowd);
         for (Mob m : near) {
+            if (!m.isAlive()) continue; // drawn back just now (rf546)
             if (m instanceof com.jams.relicforge.entity.BlightTender || m instanceof com.jams.relicforge.entity.BlightConstruct) continue;
             Blight.State s = Blight.get(m);
             boolean inside = h.holds(m.getX(), m.getY(), m.getZ());
@@ -908,7 +913,8 @@ public final class Hives extends SavedData {
                 m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
                 m.hurt(m.damageSources().magic(), 1);
             }
-            if (d > r && m.getTarget() == null) {
+            if (d > r && m.getTarget() == null && m.getNavigation().isDone() && !m.getPersistentData().contains(BlightCrowd.STUCK)) {
+                // Home, unless it is on its way already or has no way there (rf546: no path searched over and over).
                 m.getNavigation().moveTo(h.heart.getX() + 0.5, h.heart.getY(), h.heart.getZ() + 0.5, 1.0);
             } else if (d <= r * HiveGrowth.CORE_SHARE) {
                 // By the Heart it fights hardest.

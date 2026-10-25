@@ -832,6 +832,7 @@ public final class HiveWorks {
         // A taken village's bays print too (rf221): two more each.
         int cap = HivePlan.printCap(strain) + 2 * Takeovers.done(h, com.jams.relicforge.core.blight.works.Takeover.Kind.VILLAGE);
         if (mine >= Math.max(2, Math.round(cap * (1 - 0.25f * BlightLoad.tier())))) return; // fewer when strained (rf212)
+        if (BlightCrowd.crowded(level, bed)) return; // rf546: nor while the place (any Hive's) has enough
         // Now and then, someone who died here (rf219): a copy of them, if it has none walking yet.
         CompoundTag fallen = uncopied(level, h);
         if (fallen != null && level.getRandom().nextInt(3) == 0) {

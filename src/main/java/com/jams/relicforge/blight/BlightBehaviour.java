@@ -131,6 +131,8 @@ public final class BlightBehaviour {
     public static void onTick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
         if (level.getGameTime() % 10 == mob.getId() % 10 && Blight.get(mob) != null) forgive(mob);
+        // rf546: one stuck where it can't get at anyone gives up, then sinks back into its Hive.
+        if ((level.getGameTime() + mob.getId()) % BlightCrowd.CHECK == 0 && Blight.get(mob) != null && BlightCrowd.watch(level, mob, level.getGameTime())) return;
         Blight.State s = blighted(mob);
         if (s == null) return;
         if (HiveMind.tick(mob)) return;
@@ -142,7 +144,7 @@ public final class BlightBehaviour {
         if (mind.mutations.contains(Mutation.CROWN)) {
             // It knows where you are: a lost target within its senses is found again.
             if (target != null) mind.prey = target;
-            else if (mind.prey != null && mind.prey.isAlive() && mind.prey.level() == level
+            else if (mind.prey != null && mind.prey.isAlive() && mind.prey.level() == level && !BlightCrowd.lulled(mob)
                     && mind.prey.distanceTo(mob) <= Behaviour.senseRange(s.strain()) && !(mind.prey instanceof Player p && (p.isCreative() || p.isSpectator()))) {
                 mob.setTarget(mind.prey);
                 target = mob.getTarget();
@@ -400,7 +402,8 @@ public final class BlightBehaviour {
         Blight.State by = blighted(event.getSource().getDirectEntity());
         if (by != null && victim instanceof Mob prey && Blight.get(prey) == null && Blight.canTake(prey)
                 && level.getGameRules().getBoolean(Blight.SPREAD) && prey.getRandom().nextDouble() < Behaviour.INFECT_CHANCE
-                && !com.jams.relicforge.rune.Wards.sealed(level, prey.blockPosition())) { // rf408: a Ward's Seal turns it aside
+                && !com.jams.relicforge.rune.Wards.sealed(level, prey.blockPosition()) // rf408: a Ward's Seal turns it aside
+                && !BlightCrowd.crowded(level, prey.blockPosition())) { // rf546: nor where the Blight has enough
             Blight.infect(prey, Behaviour.woundStrain(by.strain()), Aspect.byId(by.aspect()), by.hive());
         }
 
@@ -429,6 +432,7 @@ public final class BlightBehaviour {
 
     /** A bud falls off: the same creature, small where it can be, at half the strain. */
     private static void bud(ServerLevel level, Mob parent, Blight.State s) {
+        if (BlightCrowd.crowded(level, parent.blockPosition())) return; // rf546
         Entity e = parent.getType().create(level);
         if (!(e instanceof Mob bud)) return;
         double a = parent.getRandom().nextDouble() * Math.PI * 2;

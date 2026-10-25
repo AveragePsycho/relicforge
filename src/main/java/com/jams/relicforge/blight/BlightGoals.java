@@ -33,7 +33,7 @@ final class BlightGoals {
         public boolean canUse() {
             if (mob.getTarget() != null || mob.getRandom().nextInt(reducedTickDelay(10)) != 0) return false;
             Blight.State s = Blight.get(mob);
-            if (s == null || HiveMind.frozen(mob)) return false;
+            if (s == null || HiveMind.frozen(mob) || BlightCrowd.lulled(mob)) return false;
             boolean crowned = BlightBehaviour.mutations(mob).contains(Mutation.CROWN);
             double range = crowned ? Math.max(Behaviour.HUNT_RANGE, Behaviour.senseRange(s.strain())) : Behaviour.HUNT_RANGE;
             // Blightward hides you until it's close; Hive Taint draws it from farther.

@@ -118,7 +118,7 @@ public final class HiveMind {
         if (now >= h.end()) {
             HOLDS.remove(m);
             LivingEntity prey = h.prey();
-            if (prey.isAlive() && prey.level() == m.level() && !prey.isSpectator()) {
+            if (prey.isAlive() && prey.level() == m.level() && !prey.isSpectator() && !BlightCrowd.lulled(m)) {
                 m.setTarget(prey);
                 BlightBehaviour.shimBrain(m, prey);
             }
