@@ -206,6 +206,15 @@ public final class RiteRuntime {
      *
      * @return whether a rite did (the death is then cancelled)
      */
+    /** Whether {@code bearer} wears a relic whose rite would answer a fatal blow now (rested), without setting it off. */
+    public static boolean fatalReady(LivingEntity bearer) {
+        for (RelicGenome g : com.jams.relicforge.effect.SignatureService.equipped(bearer)) {
+            Rite rite = g.signature().rite();
+            if (!rite.none() && rite.trigger().equals(Rite.FATAL) && ready(bearer, g, rite)) return true;
+        }
+        return false;
+    }
+
     public static boolean onFatal(LivingEntity bearer) {
         for (RelicGenome g : com.jams.relicforge.effect.SignatureService.equipped(bearer)) {
             Rite rite = g.signature().rite();

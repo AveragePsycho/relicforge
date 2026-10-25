@@ -94,7 +94,14 @@ public final class Apotheoses {
         glow(c, n, cap);
 
         ItemFrame frame = seedFrame(c.level, n.pos, n.dir);
+        // Audit 2026-10-25 (Q34 A): a Fabled awl may carve the Engine, for Fabled risings; a Mythic rising, the Halo and
+        // Transcendence still want a keystone carved with a Mythic awl.
+        boolean mythicAwl = n.ins.awl.rank() >= Rarity.MYTHIC.ordinal();
         if (Transcendences.handles(n, frame)) {
+            if (!mythicAwl) {
+                m.status = "works.relicforge.status.apo_awl";
+                return;
+            }
             // A plain Mythic framed, or a Transcendence under way: the Engine's third mode.
             Transcendences.run(c, n, frame);
             return;
@@ -111,6 +118,10 @@ public final class Apotheoses {
             return;
         }
         Rarity to = seed.to;
+        if (to == Rarity.MYTHIC && !mythicAwl) {
+            m.status = "works.relicforge.status.apo_awl";
+            return;
+        }
         List<BlockPos> pylons = to == Rarity.MYTHIC ? pylons(c, n) : List.of();
         if (to == Rarity.MYTHIC && pylons.size() < GrandRules.HALO_PYLONS) {
             m.status = "works.relicforge.status.apo_halo";

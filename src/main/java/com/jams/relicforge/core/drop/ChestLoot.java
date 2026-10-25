@@ -220,6 +220,7 @@ public final class ChestLoot {
         Rule best = null;
         int bestScore = -1;
         String reason = null;
+        boolean byTable = false;
         for (Rule r : rules) {
             for (String p : r.match()) {
                 if (!matches(p, table)) continue;
@@ -228,6 +229,7 @@ public final class ChestLoot {
                     best = r;
                     bestScore = s;
                     reason = "table " + p;
+                    byTable = true;
                 }
             }
             for (String s : r.structures()) {
@@ -239,15 +241,20 @@ public final class ChestLoot {
                     best = r;
                     bestScore = score;
                     reason = "structure " + s;
+                    byTable = false;
                 }
             }
         }
         String path = table.substring(table.indexOf(':') + 1);
+        // Audit 2026-10-25 (P1): only a chest's table counts unless a rule names it, so a modpack's loot bag or crate
+        // opened in a village (a structure rule) or anywhere else (the default tier) isn't a renewable chest.
+        boolean chest = path.startsWith("chests/") || path.contains("/chests/");
+        if (best != null && !byTable && !chest) best = null;
         Tier tier;
         if (best != null) {
             tier = tiers.get(best.tier());
         } else {
-            if (!path.startsWith("chests/")) return Optional.empty();
+            if (!chest) return Optional.empty();
             tier = tiers.get(defaultTier);
             reason = "default chest";
         }

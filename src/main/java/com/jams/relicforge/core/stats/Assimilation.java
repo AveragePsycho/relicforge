@@ -21,6 +21,10 @@ public final class Assimilation {
     // Rewards.
     public static final int FACSIMILE = 120;
     public static final int MUTANT = 2500;
+    /** Audit 2026-10-25 (P1): the Abyss's Leviathan pays as a Department Head does. */
+    public static final int LEVIATHAN = MUTANT;
+    /** The Transcendence Trial's Reflection: twice a Head. */
+    public static final int REFLECTION = MUTANT * 2;
     public static final int DISCOVERY = 15;
     public static final int PER_ALTAR_LEVEL = 15;
 

@@ -747,7 +747,9 @@ public final class Hives extends SavedData {
         hs.setDirty();
         level.playSound(null, h.heart, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 3, 0.6f);
         if (by != null) {
-            StatService.award(by, com.jams.relicforge.core.blight.BlightLoot.heartXp(strain));
+            // Audit 2026-10-25 (P1): the Heart pays whoever broke it and their Crew there, each in full.
+            com.jams.relicforge.stats.KillPay.each(com.jams.relicforge.blight.spine.Spine.present(by, net.minecraft.world.phys.Vec3.atCenterOf(h.heart)),
+                    com.jams.relicforge.core.blight.BlightLoot.heartXp(strain));
             com.jams.relicforge.advancement.CodeAdvancements.award(by, "ledger/hive_cleared");
             com.jams.relicforge.blight.spine.Reprisal.hiveCleared(by, level, h.heart); // mid-game spine: the Hive Mind takes note
             ExperienceOrb.award(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), 50 + strain);

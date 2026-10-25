@@ -1,7 +1,8 @@
 {
   "display": {
     "icon": {
-      "item": "relicforge:flask_sealed"
+      "item": "relicforge:flask",
+      "nbt": "{RelicforgeSeal:{}}"
     },
     "title": {
       "translate": "advancements.relicforge.workshop.sealed.title"
