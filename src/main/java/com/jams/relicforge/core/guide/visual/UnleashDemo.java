@@ -23,7 +23,7 @@ public final class UnleashDemo extends Anim {
         int rx = x + 10, ry = y + 10;
         c.fill(rx - 2, ry - 2, rx + 34, ry + 34, Draw.alpha(MYTHIC, p >= RUN && p < BURN ? 0.35 + 0.15 * Math.sin(t * 0.4) : 0.12));
         c.icon(Icon.relic("mythic"), rx, ry, 2);
-        Draw.key(c, "=B", rx + 9, ry + 40, p >= PRESS && p < PRESS + 6);
+        Draw.key(c, "guide.relicforge.ui.key.unleash", rx + 9, ry + 40, p >= PRESS && p < PRESS + 6);
         c.text("guide.relicforge.ui.unleash.key", rx - 4, ry + 58, Draw.MUTED);
         // The pool loses its share on the press.
         int bx = x + 64, by = y + 12, bw = w - 72;

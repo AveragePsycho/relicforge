@@ -105,7 +105,7 @@ public final class EmblemFanDemo extends Anim {
                 if (m == member) c.fill(hx + 12, py0 + 2, hx + 13, py0 + 4, Draw.WHITE);
             }
             c.text(Canvas.literal((member + 1) + "/" + MEMBERS.length), hx + 50, hy + 4, Draw.TEXT);
-            Draw.key(c, "=H", hx + 14, hy + 56, down);
+            Draw.key(c, "guide.relicforge.ui.key.next_in_emblem", hx + 14, hy + 56, down);
             c.text("guide.relicforge.ui.emblem.next", hx + 30, hy + 58, Draw.MUTED);
         }
     }

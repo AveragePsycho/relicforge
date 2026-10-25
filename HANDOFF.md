@@ -10105,3 +10105,31 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## rf558: keys named as bound everywhere, new key defaults, guide gaps, Cornerstones chapter (audit P5)
+
+Polish audit 2026-10-25 package P5 (reports 08 B/C, 02 C6; Jams answered all A). Not playtested.
+- **Key defaults (Q15 A):** the mod's own defaults no longer clash, so the pack options file isn't needed: radial R, cast
+  X, core K, sheet O, panel Y, pocket I, unleash U, ascend N, next in emblem H, invoke Z, quiet M (GUI), dash unbound.
+  Clear of G/J/B/V (Curios, JourneyMap, backpacks, voice chat). `KeyDefaultsTest` reads the `new KeyMapping(...)` lines
+  in `ModKeys`/`SetPieceClientSetup` and fails on two defaults sharing a key in overlapping contexts. Players who already
+  saved old bindings keep them. Pack file regenerated: project files `polish/relicforge-keys-options.txt`.
+- **No key letters in text:** every "(G)", "press G", "H steps", "(K)", "(I)" is a `{key.relicforge.*}` token (client
+  text) or a `Component.keybind` argument (server lines: swarm jelly, grove found line, patron see_panel, orrery away,
+  release sealed `%3$s`, transmute no_circle). Tokens now also fill in relic tooltip rite/explainer lines
+  (`RelicItem.wrap`), panels (`PanelScreen.text`) and the Archivist writing screen. Advancement descriptions write
+  `{key.*}` in `gen_advancements.py` and get `{"keybind": ...}` `with` arguments. `KeyDefaultsTest.langNamesKeysByBinding`
+  fails on `(X)`, `press X`, `X steps/opens/out there`. Guide pictures draw key caps from `guide.relicforge.ui.key.*`
+  (bound keys) instead of "=V"/"=I"/"=H"/"=B"/"=J"; the guide preview shows the defaults.
+- **One "panel":** the relic's own screen is its panel (Release/Patron "page" lines swept, Works page -> Works panel); the
+  HUD beside the hotbar is "your selected relic" (`signatures.stacks`, `ui.stacks.panel`).
+- **Guide:** `relics.cast` names radial/cast/core keys; `relics.hud` cast cost "a Common cast about 5, rarer more";
+  `relics.roles` the quiet key; `relics.ways` the panel key; `pocket.piles`, `emblems.fan` tokens; `death.split` says a
+  Metamorph's Biomass is lost (Q32 A). New pages: `death.downed` (`DownedDemo`, numbers from `CrewRules`) and
+  `ledger.satchels` (`SatchelDemo`, the orphan caption).
+- **Cornerstones chapter** (`GuideContent.CORNERSTONES`, `visual/CornerstonePage`): one page per rite, each waiting on
+  its `cornerstones/<adv>` advancement, so the tab only appears once a reader has used one (GuideTest counts a wholly
+  hidden chapter's pages as unwritten). 30 rows now. The rf525 seven (ritualist, warband, ravenous, phoenix, starchart,
+  mindlink, barrier) are written in lang and commented in the table: P10 adds their advancements, then uncomments the rows.
+- **Transcendent colour (Q33 A):** `client/RankColours` (pale gold with a slow shimmer to white) in the Core screen's
+  emblem tray, the radial wedges/pips/plaque, the HUD's emblem pips and name flash, the Pocket, and emblem item pips.
