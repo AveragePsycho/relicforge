@@ -10105,3 +10105,34 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## P8 (polish audit 2026-10-25): together in the Backrooms
+
+Audit report 05 P1 + report 10 package 3; Jams answered Q10-Q12 A. Not playtested.
+- **Arrivals (Q10 A, F1):** `core/backrooms/Arrivals.pick(salt, span, occupants)`: 10% anywhere (`null`, the old scatter);
+  else 2-6 regions from a random player already on the level, else within 6 regions of the middle (where passage doors
+  pair). `LevelPlan.arrival(salt, epochs, Area)` (2-arg = anywhere; no open spot in the area falls back to anywhere).
+  `BackroomsLevels.near(server, def, plan, arriving, salt)` gathers occupants; used by `Backrooms.drop`,
+  `BackroomsPassages.hop`, `BackroomsLevels.arrival` (log-in rescue, stranded, Abyss drains). The Abyss honours the area
+  in regions. `/relicforge` test commands still scatter.
+- **Shuffle (F2):** an item caught in a new wall with nowhere open in 8 blocks goes to an arrival within a region of it
+  (loaded chunks only; otherwise it stays and pushes itself out). `BackroomsShuffle` never `discard()`s an ItemEntity.
+- **Death (Q11 A):** `backrooms/LostBelongings` (overworld SavedData "relicforge_lost_belongings"): a player's drops on a
+  death in any Backrooms level (LivingDropsEvent LOWEST, skipped if another mod cancelled it) are kept by UUID. Any Lost
+  Property they open hands them back (action-bar line `lost_property.relicforge.yours`), and on any floor with Lost
+  Property `LostProperty.putOutOwn` (every 100 ticks) puts one of their own 12-24 blocks out of sight, a barrel shutting
+  heard only by them; nobody else can open it while they have things waiting. One per floor; a new one if they're 96+ away.
+- **Crews (F27):** the first player to open a Lost Property owes each online Crew-mate on that floor a find of their own
+  for 30 s (`LostProperty.share/takeShare`, in memory); it shows full until then, others get "Nothing left to claim".
+- **PvP (Q12 A, F28/M2/M4):** `pvp.elsewhere` is now an enum FOLLOW (default: server.properties decides) / ON / OFF;
+  an old `false` in a config resets to FOLLOW. `pvp.areaSpares` (true): in the Backrooms a player's hit on another that
+  isn't direct (`PvpZones.direct`: melee, a projectile, a pet/thrall, or a power whose caster looks right at them within
+  64 blocks) is cancelled unless the two traded a direct blow in the last 30 s (`PvpRules.spared`, `FIGHT_TICKS`).
+  `pvp.accidentGrace` (60 s): falling in by noclip/void/drag/seepage gets the longer arrival grace (`PvpZones.byAccident`).
+- **Bosses (F29, F30):** `core/fight/PartyHealth`: a lair boss (Department Head, Leviathan) gets max health
+  x(1 + 0.35 per extra player in its room, counting 4 at most) when its fight starts (`BossFight.party`, modifier
+  `PARTY`), back to 1 when a fight ends without a kill; pace in seconds unchanged. The Leviathan files a carried Formal
+  Complaint on the first blow (`Leviathan.fileComplaint`) and pays +1 baleen and an extra relic to the top share for it.
+  DepartmentHead.java untouched (P1 owns its payout).
+- Tests: `ArrivalsTest`, `BackroomsLevelsTest.arrivalNearLandsInTheArea`, `PvpRulesTest` (elsewhere, spared, grace).
+  1992/1992 core tests, compile check clean.
