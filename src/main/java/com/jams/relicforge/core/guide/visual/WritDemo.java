@@ -268,6 +268,7 @@ public final class WritDemo extends Anim {
         List<Stroke> writ = new ArrayList<>(WritExample.of(spec, wb, rb));
         int first = 1 + spec.loops() + spec.spokes();
         // A wrong word: the second chamber's word cut again in the first chamber's place, over the right one.
+        Stroke right = writ.size() > first ? writ.get(first) : null;
         if (writ.size() > first + 1) writ.set(first, moved(writ.get(first + 1), writ.get(first)));
         // An element that isn't the keystone's relic's (none is set): Fire where Not belongs reads dim.
         String fire = wb.shape(wb.mark("element", "fire"), rb);
@@ -276,6 +277,12 @@ public final class WritDemo extends Anim {
         // Two blots: a stray line in the hub, and one out past the ring.
         writ.add(new Stroke(List.of(new Hex(1, -2), new Hex(2, -2))));
         writ.add(new Stroke(List.of(new Hex(1, 10), new Hex(2, 10), new Hex(3, 10), new Hex(4, 10))));
+        // Then the fix, as a carver would make it (a cut line stays cut): the right word cut beside the cracked one, in
+        // the same chamber; the cracked one is a blot from then on.
+        if (fix == null && right != null) fix = fixFor(writ, right, spec, wb, rb);
+        float t = time(partial) % BLOT_ROUND;
+        float fixing = fix == null || t < BLOT_ROUND / 2f ? 0 : Math.min(1, (t - BLOT_ROUND / 2f) / 30f);
+        if (fixing >= 1) writ.add(fix);
         Writs.Reading r = Writs.read(writ, square(5), spec, wb, rb);
         int blocks = 5, tile = (h - 4) / blocks, span = tile * blocks, half = blocks / 2;
         int sx = x + 2, sy = y + (h - span) / 2;
@@ -296,6 +303,7 @@ public final class WritDemo extends Anim {
             double[] mid = middle(writ.get(i));
             Draw.ring(c, sx + (mid[0] + half) * tile, sy + (mid[1] + half) * tile, tile * 0.34, Draw.alpha(shade == 2 ? Draw.BAD : Draw.WARN, 0.4 + 0.6 * pulse), 1);
         }
+        if (fixing > 0 && fixing < 1) line(c, fix, sx, sy, blocks, tile, fixing, 0, true);
         dots(c, sx, sy, blocks, tile);
         int[] swatch = {0xFF000000 | colour, 0xFF000000 | DIM, 0xFF8E3A2A, 0xFF2C2A28};
         for (int k = 0; k < SHADES.length; k++) {
@@ -313,6 +321,25 @@ public final class WritDemo extends Anim {
         c.text("guide.relicforge.writ.blot_scrape", lx, by + 20, Draw.MUTED);
         c.text(r.whole() ? "guide.relicforge.writ.holds" : "guide.relicforge.writ.sleeps", lx, by + 30, r.whole() ? Draw.GOOD : Draw.WARN,
                 r.blots());
+    }
+
+    /** How long the blots page takes to show the botched writ, then the fix cut into it. */
+    private static final int BLOT_ROUND = 240;
+    /** The right word cut beside the cracked one, worked out once. */
+    private Stroke fix;
+
+    /** {@code right} moved a few steps, to where the writ reads whole once it's cut there too; null if nowhere near does. */
+    private static Stroke fixFor(List<Stroke> writ, Stroke right, Writs.Spec spec, WritBook wb, RuneBook rb) {
+        int[][] tries = {{2, 0}, {-2, 0}, {1, -1}, {-1, -1}, {2, -1}, {-2, 1}, {0, -1}, {1, 0}, {-1, 0}, {3, -1}, {-3, 0}, {3, 0}};
+        for (int[] d : tries) {
+            List<Hex> pts = new ArrayList<>();
+            for (Hex p : right.points()) pts.add(new Hex(p.q() + d[0], p.r() + d[1]));
+            Stroke cand = new Stroke(pts);
+            List<Stroke> with = new ArrayList<>(writ);
+            with.add(cand);
+            if (Writs.read(with, square(5), spec, wb, rb).whole()) return cand;
+        }
+        return null;
     }
 
     /** {@code s} moved whole, by lattice steps, so its middle sits where {@code onto}'s does. */
