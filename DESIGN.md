@@ -2248,6 +2248,18 @@ The Facsimiles' home: an endless office, Level 0, in its own dimension (`relicfo
   damp under it and soaked at the heart), fallen-out ceiling tiles, ceiling and wall vents, outlets above the
   baseboard, paper torn away in a strip down two or three blocks on one face of the wall, the torn strip hanging off
   its foot (rf371). Dark and cramped regions are the worst kept, open plan the best.
+- **Rooms** (2026-10-25, generation steps 1-2): about half the cells are shaped inside their walls (a stub of wall
+  part way across, a corner boxed in, a wall thickened with niches, a pair of pillars either side of the light, now and
+  then a sealed office in the middle of the room with a door that won't open). Things hang on the walls: clocks stopped
+  at twenty past four, posters, prints, corkboards, whiteboards, evacuation plans that aren't of this floor, fire
+  alarms, extinguishers, thermostats, light switches beside doorways. Furniture stands along one wall (filing
+  cabinets, vending machines, water coolers, copiers, waiting-room chairs, archive boxes, stacked chairs, coat stands,
+  desks) or in the middle (a pod of desks, one chair facing nowhere, a dead fern, boxes, rarely four chairs round
+  nothing). Some rooms are crooked runs of cells; now and then a corridor runs straight across a region, or a great
+  hall of pillars opens up under lights that mostly don't work; some rooms are two storeys tall, the floor above
+  reduced to a ledge round the walls (generation steps 3-4). New layouts only appear where ground is first drawn or a
+  region shuffles, so nothing changes underfoot. The School, Hotel, Boiler Rooms and Mall hang the same fittings on
+  their own walls (fire alarms, extinguishers, floor plans, posters or prints, clocks, thermostats).
 - **Inhabitants:** two Facsimiles kept within 48 blocks of each player (three in dark regions), spawned out of sight.
 - **Look and sound:** no sky, close yellow-grey fog, fluorescent panels that buzz and flicker, a constant 120 Hz
   ballast hum and, now and then, something far off (a thud, footsteps, a door).

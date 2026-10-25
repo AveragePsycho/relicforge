@@ -291,6 +291,32 @@ public final class Tile {
     public static final int PK_WHEELSTOP = 0, PK_CONE = 1, PK_PAY = 2, PK_EXTINGUISHER = 3, PK_EXIT = 4, PK_TROLLEY = 5,
             PK_MIRROR = 6, PK_BOLLARD = 7, PK_PIPE = 8, PK_FAN = 9;
 
+    // ---- the Lobby's walls (generation step 1, 2026-10-25) ---------------------------------------------------
+    public static final int
+            /** What hangs on the Lobby's walls; variant {@link #piece}: one of the {@code OFF_} parts, facing out of its wall. */
+            OFFICE_FIXTURE = 90;
+
+    /**
+     * Lobby wall fittings: a wall clock, a framed poster, a framed print, a corkboard of memos, a whiteboard, an
+     * evacuation plan, a fire alarm's pull station, an extinguisher on its bracket, a thermostat, a light switch. Every one
+     * hangs flat on the wall (the block in front of it) and is walked past.
+     */
+    public static final int OFF_CLOCK = 0, OFF_POSTER = 1, OFF_PRINT = 2, OFF_CORK = 3, OFF_WHITEBOARD = 4, OFF_PLAN = 5,
+            OFF_ALARM = 6, OFF_EXTINGUISHER = 7, OFF_THERMOSTAT = 8, OFF_SWITCH = 9;
+
+    // ---- the Lobby's rooms (generation step 2, 2026-10-25) ---------------------------------------------------
+    public static final int
+            /** The Lobby's furniture; variant {@link #piece}: one of the {@code OFU_} parts, facing out of the wall it stands against. */
+            LOBBY_FURNITURE = 91;
+
+    /**
+     * Lobby furniture: a filing cabinet, a water cooler, a vending machine (its base and its lit top), a photocopier, archive
+     * boxes piled up, chairs stacked, a coat stand, a waste bin, a dead fern in its pot. The fern and the coat stand are
+     * thin enough to walk round, not through.
+     */
+    public static final int OFU_FILING = 0, OFU_COOLER = 1, OFU_VENDING = 2, OFU_VENDING_TOP = 3, OFU_COPIER = 4, OFU_BOXES = 5,
+            OFU_STACKED = 6, OFU_COAT = 7, OFU_BIN = 8, OFU_FERN = 9;
+
     /** A chalkboard face: a blank board's lower block, set in the wall's dado band (its back matches the dado). */
     public static final int BOARD_LOW = 8;
 
@@ -542,6 +568,7 @@ public final class Tile {
                 || k == READING_LAMP || k == HOTEL_PAINTING || k == HOTEL_LAMP || k == CHAIN
                 || k == MALL_FIXTURE && piecePart(code) == FIX_PAYPHONE // it hangs flat on the wall
                 || k == ROOM_DOOR // it opens
+                || k == OFFICE_FIXTURE // flat on the wall
                 || k == HOTEL_FIXTURE && (piecePart(code) == LOBBY_KEYS || piecePart(code) == LOBBY_PALM_TOP)
                 || k == MALL_DECOR && (piecePart(code) == DECOR_PALM_TOP || piecePart(code) == DECOR_BANNER_TOP
                         || piecePart(code) == DECOR_BANNER || piecePart(code) == DECOR_WET_FLOOR)

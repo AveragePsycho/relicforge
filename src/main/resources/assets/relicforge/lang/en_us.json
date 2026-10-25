@@ -2916,6 +2916,8 @@
   "block.relicforge.mall_sign_lit": "Lit Shop Sign",
   "block.relicforge.mall_escalator": "Escalator",
   "block.relicforge.school_fixture": "School Fixture",
+  "block.relicforge.office_fixture": "Office Fixture",
+  "block.relicforge.lobby_furniture": "Lobby Furniture",
   "block.relicforge.library_fixture": "Library Furniture",
   "block.relicforge.parkade_fixture": "Parkade Fixture",
   "block.relicforge.pendant_lamp": "Pendant Lamp",

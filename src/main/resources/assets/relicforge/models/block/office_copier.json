@@ -1,0 +1,227 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/office_putty",
+    "putty": "relicforge:block/office_putty",
+    "filing": "relicforge:block/office_filing",
+    "dark": "relicforge:block/machine_dark",
+    "chrome": "relicforge:block/mall_chrome",
+    "red": "relicforge:block/office_red",
+    "vend": "relicforge:block/office_vending",
+    "vend_top": "relicforge:block/office_vending_top",
+    "copier": "relicforge:block/office_copier",
+    "white": "relicforge:block/office_white",
+    "box": "relicforge:block/office_box",
+    "card": "relicforge:block/office_card",
+    "seat": "relicforge:block/office_seat",
+    "mesh": "relicforge:block/office_mesh",
+    "water": "relicforge:block/office_water",
+    "coat": "relicforge:block/office_coat",
+    "pot": "relicforge:block/office_pot",
+    "dead": "relicforge:block/office_dead"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        3
+      ],
+      "to": [
+        15,
+        10,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#copier",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#white"
+        },
+        "east": {
+          "texture": "#white"
+        },
+        "west": {
+          "texture": "#white"
+        },
+        "up": {
+          "texture": "#white"
+        },
+        "down": {
+          "texture": "#white"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        10,
+        3
+      ],
+      "to": [
+        15,
+        11,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#dark"
+        },
+        "south": {
+          "texture": "#dark"
+        },
+        "east": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "down": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        11,
+        4
+      ],
+      "to": [
+        14,
+        11.5,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#white"
+        },
+        "south": {
+          "texture": "#white"
+        },
+        "east": {
+          "texture": "#white"
+        },
+        "west": {
+          "texture": "#white"
+        },
+        "up": {
+          "texture": "#white"
+        },
+        "down": {
+          "texture": "#white"
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        10.9,
+        2.9
+      ],
+      "to": [
+        14.1,
+        12.5,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#dark",
+          "uv": [
+            2,
+            3.5,
+            7,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#dark",
+          "uv": [
+            9,
+            3.5,
+            14,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#dark",
+          "uv": [
+            10,
+            3.5,
+            13,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#dark",
+          "uv": [
+            3,
+            3.5,
+            6,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#dark",
+          "uv": [
+            9,
+            3,
+            14,
+            6
+          ]
+        },
+        "down": {
+          "texture": "#dark",
+          "uv": [
+            9,
+            10,
+            14,
+            13
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        15,
+        6,
+        5
+      ],
+      "to": [
+        16,
+        7,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#white"
+        },
+        "south": {
+          "texture": "#white"
+        },
+        "east": {
+          "texture": "#white"
+        },
+        "west": {
+          "texture": "#white"
+        },
+        "up": {
+          "texture": "#white"
+        },
+        "down": {
+          "texture": "#white"
+        }
+      }
+    }
+  ]
+}

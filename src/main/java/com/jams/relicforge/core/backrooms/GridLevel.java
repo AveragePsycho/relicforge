@@ -394,6 +394,24 @@ public abstract class GridLevel implements LevelPlan {
         return -1;
     }
 
+    /**
+     * The Lobby's wall fittings in another level (generation step 7, rolled out 2026-10-25): {@code roll} under
+     * {@code odds} hangs one, {@code pick} chooses it from {@code parts} by {@code weights}, facing {@code face}. Returns
+     * {tile, blocks over the floor} (a clock a block higher), or null. The level checks the wall behind is plain and in
+     * its own region, and that nothing else hangs there.
+     */
+    protected static int[] wallFitting(double roll, double pick, double odds, int face, int[] parts, int[] weights) {
+        if (roll >= odds) return null;
+        int total = 0;
+        for (int w : weights) total += w;
+        int at = (int) (pick * total);
+        for (int i = 0; i < parts.length; i++) {
+            at -= weights[i];
+            if (at < 0) return new int[] {Tile.piece(Tile.OFFICE_FIXTURE, face, parts[i]), parts[i] == Tile.OFF_CLOCK ? 3 : 2};
+        }
+        return null;
+    }
+
     /** Which full wall (a Tile direction) a cell's inside column stands against, or -1; west and north first. */
     protected <R extends Mazed> int againstWall(Cache<R> cache, int f, int[] ax, int[] az) {
         int cx = ax[0], cz = az[0];

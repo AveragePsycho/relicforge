@@ -247,6 +247,10 @@ public final class SchoolLevel extends GridLevel {
             }
         } else if (!lockers && (pos == mid || pos == mid + 1) && pos >= 2 && pos <= len - 2) {
             out.set(x, b + 2, z, Tile.piece(Tile.SCHOOL_FIXTURE, face, Tile.SCH_NOTICES));
+        } else if (!lockers && pos >= 2 && pos <= len - 2) {
+            // Generation step 7: a fire alarm, an extinguisher, an evacuation plan, a poster, a light switch.
+            int[] fit = wallFitting(hash(ep, x, z, f, 151), hash(ep, x, z, f, 152), 0.1, face, FITTINGS, FITTING_WEIGHTS);
+            if (fit != null) out.set(x, b + fit[1], z, fit[0]);
         }
         if (pos == mid && hash(ep, edgeX, edgeZ, f, against, 49) < 0.12) {
             out.set(x, b + 4, z, Tile.piece(Tile.SCHOOL_FIXTURE, face, Tile.SCH_BELL));
@@ -294,6 +298,9 @@ public final class SchoolLevel extends GridLevel {
      * Whether the column next to (x, z) towards {@code side} is plain wall on floor {@code f} (not a door, a doorway, a
      * chalkboard or open floor): what a locker, a noticeboard or a lamp needs behind it.
      */
+    private static final int[] FITTINGS = {Tile.OFF_ALARM, Tile.OFF_EXTINGUISHER, Tile.OFF_PLAN, Tile.OFF_POSTER, Tile.OFF_SWITCH},
+            FITTING_WEIGHTS = {3, 3, 3, 4, 2};
+
     private boolean plainWall(Cache<Storey> cache, int f, int x, int z, int side) {
         return wallBehind(cache, f, x, z, side) == 1;
     }

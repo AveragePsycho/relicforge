@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "facing=north,variant=0": {
+      "model": "relicforge:block/office_clock"
+    },
+    "facing=north,variant=1": {
+      "model": "relicforge:block/office_poster"
+    },
+    "facing=north,variant=2": {
+      "model": "relicforge:block/office_print"
+    },
+    "facing=north,variant=3": {
+      "model": "relicforge:block/office_cork"
+    },
+    "facing=north,variant=4": {
+      "model": "relicforge:block/office_whiteboard"
+    },
+    "facing=north,variant=5": {
+      "model": "relicforge:block/office_plan"
+    },
+    "facing=north,variant=6": {
+      "model": "relicforge:block/office_alarm"
+    },
+    "facing=north,variant=7": {
+      "model": "relicforge:block/office_extinguisher"
+    },
+    "facing=north,variant=8": {
+      "model": "relicforge:block/office_thermostat"
+    },
+    "facing=north,variant=9": {
+      "model": "relicforge:block/office_switch"
+    },
+    "facing=east,variant=0": {
+      "model": "relicforge:block/office_clock",
+      "y": 90
+    },
+    "facing=east,variant=1": {
+      "model": "relicforge:block/office_poster",
+      "y": 90
+    },
+    "facing=east,variant=2": {
+      "model": "relicforge:block/office_print",
+      "y": 90
+    },
+    "facing=east,variant=3": {
+      "model": "relicforge:block/office_cork",
+      "y": 90
+    },
+    "facing=east,variant=4": {
+      "model": "relicforge:block/office_whiteboard",
+      "y": 90
+    },
+    "facing=east,variant=5": {
+      "model": "relicforge:block/office_plan",
+      "y": 90
+    },
+    "facing=east,variant=6": {
+      "model": "relicforge:block/office_alarm",
+      "y": 90
+    },
+    "facing=east,variant=7": {
+      "model": "relicforge:block/office_extinguisher",
+      "y": 90
+    },
+    "facing=east,variant=8": {
+      "model": "relicforge:block/office_thermostat",
+      "y": 90
+    },
+    "facing=east,variant=9": {
+      "model": "relicforge:block/office_switch",
+      "y": 90
+    },
+    "facing=south,variant=0": {
+      "model": "relicforge:block/office_clock",
+      "y": 180
+    },
+    "facing=south,variant=1": {
+      "model": "relicforge:block/office_poster",
+      "y": 180
+    },
+    "facing=south,variant=2": {
+      "model": "relicforge:block/office_print",
+      "y": 180
+    },
+    "facing=south,variant=3": {
+      "model": "relicforge:block/office_cork",
+      "y": 180
+    },
+    "facing=south,variant=4": {
+      "model": "relicforge:block/office_whiteboard",
+      "y": 180
+    },
+    "facing=south,variant=5": {
+      "model": "relicforge:block/office_plan",
+      "y": 180
+    },
+    "facing=south,variant=6": {
+      "model": "relicforge:block/office_alarm",
+      "y": 180
+    },
+    "facing=south,variant=7": {
+      "model": "relicforge:block/office_extinguisher",
+      "y": 180
+    },
+    "facing=south,variant=8": {
+      "model": "relicforge:block/office_thermostat",
+      "y": 180
+    },
+    "facing=south,variant=9": {
+      "model": "relicforge:block/office_switch",
+      "y": 180
+    },
+    "facing=west,variant=0": {
+      "model": "relicforge:block/office_clock",
+      "y": 270
+    },
+    "facing=west,variant=1": {
+      "model": "relicforge:block/office_poster",
+      "y": 270
+    },
+    "facing=west,variant=2": {
+      "model": "relicforge:block/office_print",
+      "y": 270
+    },
+    "facing=west,variant=3": {
+      "model": "relicforge:block/office_cork",
+      "y": 270
+    },
+    "facing=west,variant=4": {
+      "model": "relicforge:block/office_whiteboard",
+      "y": 270
+    },
+    "facing=west,variant=5": {
+      "model": "relicforge:block/office_plan",
+      "y": 270
+    },
+    "facing=west,variant=6": {
+      "model": "relicforge:block/office_alarm",
+      "y": 270
+    },
+    "facing=west,variant=7": {
+      "model": "relicforge:block/office_extinguisher",
+      "y": 270
+    },
+    "facing=west,variant=8": {
+      "model": "relicforge:block/office_thermostat",
+      "y": 270
+    },
+    "facing=west,variant=9": {
+      "model": "relicforge:block/office_switch",
+      "y": 270
+    }
+  }
+}

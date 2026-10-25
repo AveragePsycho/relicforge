@@ -1,0 +1,88 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/office_grey",
+    "grey": "relicforge:block/office_grey",
+    "dark": "relicforge:block/machine_dark",
+    "red": "relicforge:block/office_red",
+    "clock": "relicforge:block/office_clock",
+    "poster": "relicforge:block/office_poster",
+    "print": "relicforge:block/office_print",
+    "cork": "relicforge:block/office_cork",
+    "white": "relicforge:block/office_whiteboard",
+    "plan": "relicforge:block/office_plan",
+    "alarm": "relicforge:block/office_alarm",
+    "therm": "relicforge:block/office_thermostat",
+    "switch": "relicforge:block/office_switch",
+    "chrome": "relicforge:block/mall_chrome"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        3,
+        14
+      ],
+      "to": [
+        11,
+        11,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#alarm",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#red"
+        },
+        "west": {
+          "texture": "#red"
+        },
+        "up": {
+          "texture": "#red"
+        },
+        "down": {
+          "texture": "#red"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        6,
+        13
+      ],
+      "to": [
+        10,
+        7,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#chrome"
+        },
+        "south": {
+          "texture": "#chrome"
+        },
+        "east": {
+          "texture": "#chrome"
+        },
+        "west": {
+          "texture": "#chrome"
+        },
+        "up": {
+          "texture": "#chrome"
+        },
+        "down": {
+          "texture": "#chrome"
+        }
+      }
+    }
+  ]
+}

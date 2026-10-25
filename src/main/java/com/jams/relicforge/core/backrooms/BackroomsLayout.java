@@ -75,6 +75,30 @@ public final class BackroomsLayout implements LevelPlan {
         }
     }
 
+    /** A cell's shape inside its walls (generation step 1): see {@link Sampler#shape}. */
+    static final int SHAPE_NONE = 0, SHAPE_STUB = 1, SHAPE_CORNER = 2, SHAPE_NICHES = 3, SHAPE_PILLARS = 4, SHAPE_BOX = 5;
+
+    /** Which wall fitting hangs where one does ({@link Sampler#decor}): whiteboards in the open-plan offices, more prints in the halls. */
+    static int hungPart(Mood mood, double roll) {
+        int[] parts = {Tile.OFF_CLOCK, Tile.OFF_POSTER, Tile.OFF_PRINT, Tile.OFF_CORK, Tile.OFF_WHITEBOARD, Tile.OFF_PLAN, Tile.OFF_ALARM,
+                Tile.OFF_EXTINGUISHER, Tile.OFF_THERMOSTAT};
+        int[] w = mood == Mood.OPEN ? new int[] {8, 14, 10, 14, 18, 8, 6, 6, 8} : new int[] {10, 18, 16, 14, 6, 8, 7, 5, 8};
+        int total = 0;
+        for (int v : w) total += v;
+        int at = (int) (roll * total);
+        for (int i = 0; i < parts.length; i++) {
+            at -= w[i];
+            if (at < 0) return parts[i];
+        }
+        return parts[parts.length - 1];
+    }
+
+    /** How a cell is furnished (generation step 2): see {@link Sampler#furnishing}. Runs stand along a wall, islands in the middle. */
+    static final int FURN_NONE = 0, RUN_FILING = 1, RUN_VENDING = 2, RUN_COOLER = 3, RUN_COPIER = 4, RUN_WAITING = 5, RUN_STORAGE = 6,
+            RUN_COATS = 7, RUN_DESKS = 8, ISLAND_CIRCLE = 20, ISLAND_DESKS = 21, ISLAND_CHAIR = 22, ISLAND_FERN = 23, ISLAND_BOXES = 24;
+    private static final int[] WALL_RUNS = {RUN_FILING, RUN_FILING, RUN_VENDING, RUN_COOLER, RUN_COPIER, RUN_WAITING, RUN_STORAGE, RUN_STORAGE,
+            RUN_COATS, RUN_DESKS, RUN_DESKS};
+
     /** What stands in a block column between floor and ceiling. */
     public enum Solid { AIR, WALL, PILLAR }
 
@@ -330,7 +354,12 @@ public final class BackroomsLayout implements LevelPlan {
     // ---- the maze -------------------------------------------------------------------------
 
     /** The edges inside one region floor. Index {@code cx + cz * REGION} with region-local cells. */
-    record Region(Mood mood, int pattern, Edge[] west, Edge[] north, Placed piece, int epoch) {}
+    /** {@code hall}: a great hall's cell rectangle (region-local, end exclusive), or null (generation step 3). */
+    record Region(Mood mood, int pattern, Edge[] west, Edge[] north, Placed piece, int epoch, int[] hall) {
+        boolean inHall(int lx, int lz) {
+            return hall != null && lx >= hall[0] && lx < hall[2] && lz >= hall[1] && lz < hall[3];
+        }
+    }
 
     Region region(int rx, int rz, int epoch, int floor) {
         Mood mood = mood(rx, rz, epoch, floor);
@@ -396,7 +425,68 @@ public final class BackroomsLayout implements LevelPlan {
                 }
             }
         }
-        return new Region(mood, pattern(rx, rz, epoch, floor), west, north, piece, epoch);
+        int[] hall = rooms(rx, rz, epoch, floor, mood, piece, west, north);
+        return new Region(mood, pattern(rx, rz, epoch, floor), west, north, piece, epoch, hall);
+    }
+
+    /**
+     * Generation step 3 (2026-10-25): rooms that aren't rectangles, and now and then a great hall or a corridor the length
+     * of the region. All of it only opens edges (never closes one), so every floor stays connected; none of it touches a
+     * set piece. Drawn from its own seed, so the edges above are drawn exactly as before. Returns the hall, or null.
+     */
+    private int[] rooms(int rx, int rz, int epoch, int floor, Mood mood, Placed piece, Edge[] west, Edge[] north) {
+        SeededRandom r = new SeededRandom(regionSeed(rx, rz, epoch, floor, "rooms2"));
+        boolean tight = mood == Mood.MAZE || mood == Mood.CRAMPED;
+        // Odd rooms: a few cells joined in a crooked line, an L, a T, a snake.
+        int odd = tight ? r.nextInt(0, 2) : r.nextInt(1, 4);
+        for (int k = 0; k < odd; k++) {
+            int x = r.nextInt(REGION), z = r.nextInt(REGION), steps = r.nextInt(2, 6);
+            for (int s = 0; s < steps; s++) {
+                int d = r.nextInt(4);
+                int nx = x + (d == 1 ? 1 : d == 3 ? -1 : 0), nz = z + (d == 2 ? 1 : d == 0 ? -1 : 0);
+                if (nx < 0 || nz < 0 || nx >= REGION || nz >= REGION) continue;
+                if (piece != null && (piece.inRect(x, z) || piece.inRect(nx, nz))) break;
+                open(west, north, x, z, nx, nz);
+                x = nx;
+                z = nz;
+            }
+        }
+        // A corridor straight through the region along its narrowest row (or column) of cells.
+        if (!tight && r.chance(0.1)) {
+            boolean alongX = r.chance(0.5);
+            int[] cut = cuts(!alongX, alongX ? rz : rx);
+            int row = 1;
+            for (int i = 1; i < REGION - 1; i++) if (cut[i + 1] - cut[i] < cut[row + 1] - cut[row]) row = i;
+            for (int i = 1; i < REGION; i++) {
+                int x = alongX ? i : row, z = alongX ? row : i, px = alongX ? i - 1 : row, pz = alongX ? row : i - 1;
+                if (piece != null && (piece.inRect(x, z) || piece.inRect(px, pz))) continue;
+                open(west, north, px, pz, x, z);
+            }
+        }
+        // A great hall: a field of pillars under lights that mostly don't work, as far as you can see in the fog.
+        double hallOdds = mood == Mood.OPEN ? 0.25 : tight ? 0.0 : 0.1;
+        if (r.chance(hallOdds)) {
+            int w = r.nextInt(3, 6), h = r.nextInt(5, 9);
+            if (r.chance(0.5)) { int t = w; w = h; h = t; }
+            int x0 = r.nextInt(REGION - w + 1), z0 = r.nextInt(REGION - h + 1);
+            boolean clear = piece == null || x0 >= piece.cx1() + 1 || x0 + w + 1 <= piece.cx0() || z0 >= piece.cz1() + 1 || z0 + h + 1 <= piece.cz0();
+            if (clear) {
+                for (int z = z0; z < z0 + h; z++) {
+                    for (int x = x0; x < x0 + w; x++) {
+                        if (x > x0) west[x + z * REGION] = Edge.OPEN;
+                        if (z > z0) north[x + z * REGION] = Edge.OPEN;
+                    }
+                }
+                return new int[] {x0, z0, x0 + w, z0 + h};
+            }
+        }
+        return null;
+    }
+
+    /** Opens the edge between two neighbouring region-local cells. */
+    private static void open(Edge[] west, Edge[] north, int ax, int az, int bx, int bz) {
+        if (ax == bx) north[ax + Math.max(az, bz) * REGION] = Edge.OPEN;
+        else west[Math.max(ax, bx) + az * REGION] = Edge.OPEN;
     }
 
     /** The region-local cell just outside a piece's doorway. */
@@ -564,14 +654,367 @@ public final class BackroomsLayout implements LevelPlan {
                     else solid = Solid.WALL;
                 }
             }
+            // The cell's shape inside its walls (generation step 1): a stub of wall, a corner boxed in, niches, pillars.
+            if (solid == Solid.AIR && lx > 0 && lz > 0) {
+                int[] sh = shape(cx, cz, ax[2], az[2]);
+                if (shapeSolid(sh, lx, lz, ax[2], az[2])) {
+                    solid = Solid.WALL;
+                    if (sh[0] == SHAPE_BOX && lx == 3 && lz == az[2] / 2) {
+                        door = Door.FAKE; // a sealed office in the middle of the room; its door doesn't open either
+                        facing = Tile.W;
+                    }
+                }
+            }
             boolean low = hashE(ep, cx, cz, floor, 11) < mood.low;
             Light light = Light.NONE;
             int mx = ax[2] / 2, mz = az[2] / 2;
             if (solid == Solid.AIR && !lintel && (lx == mx || lx == mx + 1) && lz == mz) {
                 double roll = hashE(ep, cx, cz, floor, 13);
-                light = roll < mood.dead ? Light.DEAD : roll < mood.dead + mood.flicker ? Light.FLICKER : Light.ON;
+                double dead = mood.dead, flicker = mood.flicker;
+                if (reg.inHall(Math.floorMod(cx, REGION), Math.floorMod(cz, REGION))) { dead = Math.max(dead, 0.55); flicker = Math.max(flicker, 0.15); }
+                light = roll < dead ? Light.DEAD : roll < dead + flicker ? Light.FLICKER : Light.ON;
             }
             return new Column(solid, lintel, light, mood, door, facing, false, low, reg.pattern(), false);
+        }
+
+        // ---- cell shapes (generation step 1, 2026-10-25) ----
+
+        private final Map<Long, int[]> shapes = new HashMap<>();
+
+        /**
+         * Whether a cell's edge on one side is plain wall: a wall line with no door in it (no doorway, no office door),
+         * and inside this cell's region (a neighbour region's doors move with its epoch). {@code side} a Tile direction.
+         */
+        private boolean plainWall(int cx, int cz, int side) {
+            int ox = side == Tile.E ? 1 : 0, oz = side == Tile.S ? 1 : 0;
+            int ex = cx + ox, ez = cz + oz;
+            if (Math.floorDiv(ex, REGION) != Math.floorDiv(cx, REGION) || Math.floorDiv(ez, REGION) != Math.floorDiv(cz, REGION)) return false;
+            boolean w = side == Tile.W || side == Tile.E;
+            if ((w ? west(ex, ez) : north(ex, ez)) != Edge.WALL) return false;
+            // A set piece draws its own walls, its entrances in them: never up against one.
+            Placed p = regionAt(Math.floorDiv(cx, REGION), Math.floorDiv(cz, REGION)).piece();
+            if (p != null) {
+                int lx = Math.floorMod(cx, REGION), lz = Math.floorMod(cz, REGION);
+                int ax = side == Tile.E ? 1 : side == Tile.W ? -1 : 0, az = side == Tile.S ? 1 : side == Tile.N ? -1 : 0;
+                if (p.inRect(lx + ax, lz + az) || p.inRect(lx, lz)) return false;
+            }
+            int ep = regionAt(Math.floorDiv(ex, REGION), Math.floorDiv(ez, REGION)).epoch();
+            return hashE(ep, ex, ez, floor, w ? 5 : 6) >= 0.035;
+        }
+
+        /**
+         * A cell's shape: {kind, a, b, c}. Stub: a wall grows from side a at b blocks along, c long. Corner: corner a
+         * (0 north-west, 1 north-east, 2 south-east, 3 south-west) boxed in b by c. Niches: the wall on side a thickened
+         * a block, with niches left in it. Pillars: two either side of the light. Box: a sealed office in the middle.
+         * Each leaves every way in and out of the cell clear and the cell in one piece.
+         */
+        int[] shape(int cx, int cz, int wx, int wz) {
+            return shapes.computeIfAbsent(Seeds.combine(cx, cz), k -> drawShape(cx, cz, wx, wz));
+        }
+
+        private int[] drawShape(int cx, int cz, int wx, int wz) {
+            int[] none = {SHAPE_NONE, 0, 0, 0};
+            Region reg = regionAt(Math.floorDiv(cx, REGION), Math.floorDiv(cz, REGION));
+            int ep = reg.epoch();
+            int nx = wx - 1, nz = wz - 1; // blocks inside the walls
+            double roll = hashE(ep, cx, cz, floor, 101);
+            double odds = switch (reg.mood()) {
+                case MAZE, CRAMPED -> 0.3;
+                case OPEN -> 0.35;
+                default -> 0.5;
+            };
+            if (roll >= odds) return none;
+            double pick = hashE(ep, cx, cz, floor, 102);
+            int side = (int) (hashE(ep, cx, cz, floor, 103) * 4);
+            double size = hashE(ep, cx, cz, floor, 104);
+            if (pick < 0.1 && nx >= 7 && nz >= 7) return new int[] {SHAPE_BOX, 0, 0, 0};
+            if (pick < 0.3 && wx >= 7 && nz >= 4) return new int[] {SHAPE_PILLARS, 0, 0, 0};
+            if (pick < 0.45) {
+                // Niches: along a plain wall at least five blocks long, with room left in front.
+                for (int t = 0; t < 4; t++) {
+                    int sd = (side + t) & 3;
+                    boolean alongX = sd == Tile.N || sd == Tile.S;
+                    int len = alongX ? nx : nz, depth = alongX ? nz : nx;
+                    if (len >= 5 && depth >= 4 && plainWall(cx, cz, sd)) return new int[] {SHAPE_NICHES, sd, 0, 0};
+                }
+                return none;
+            }
+            if (pick < 0.7) {
+                for (int t = 0; t < 4; t++) {
+                    int corner = (side + t) & 3;
+                    int sa = corner == 0 || corner == 1 ? Tile.N : Tile.S, sb = corner == 0 || corner == 3 ? Tile.W : Tile.E;
+                    if (nx < 3 || nz < 3 || !plainWall(cx, cz, sa) || !plainWall(cx, cz, sb)) continue;
+                    int a = Math.min(nx - 2, size < 0.5 ? 1 : 2), b = Math.min(nz - 2, size < 0.25 || size > 0.75 ? 2 : 1);
+                    return new int[] {SHAPE_CORNER, corner, a, b};
+                }
+                return none;
+            }
+            for (int t = 0; t < 4; t++) {
+                int sd = (side + t) & 3;
+                boolean alongX = sd == Tile.N || sd == Tile.S;
+                int len = alongX ? nx : nz, depth = alongX ? nz : nx;
+                if (len < 3 || depth < 3 || !plainWall(cx, cz, sd)) continue;
+                int at = 2 + (int) (size * (len - 2)); // 2 to len - 1
+                int reach = Math.max(1, Math.min(depth - 2, (depth - 1) / 2 + (hashE(ep, cx, cz, floor, 105) < 0.3 ? 1 : 0)));
+                return new int[] {SHAPE_STUB, sd, at, reach};
+            }
+            return none;
+        }
+
+        /** Whether a shape fills cell-local column (lx, lz) (both 1 or more: inside the walls). */
+        boolean shapeSolid(int[] sh, int lx, int lz, int wx, int wz) {
+            int nx = wx - 1, nz = wz - 1;
+            switch (sh[0]) {
+                case SHAPE_STUB -> {
+                    int along = sh[1] == Tile.N || sh[1] == Tile.S ? lx : lz;
+                    int depth = switch (sh[1]) {
+                        case Tile.N -> lz;
+                        case Tile.S -> nz + 1 - lz;
+                        case Tile.W -> lx;
+                        default -> nx + 1 - lx;
+                    };
+                    return along == sh[2] && depth <= sh[3];
+                }
+                case SHAPE_CORNER -> {
+                    int dx = sh[1] == 0 || sh[1] == 3 ? lx : nx + 1 - lx, dz = sh[1] == 0 || sh[1] == 1 ? lz : nz + 1 - lz;
+                    return dx <= sh[2] && dz <= sh[3];
+                }
+                case SHAPE_NICHES -> {
+                    boolean alongX = sh[1] == Tile.N || sh[1] == Tile.S;
+                    int along = alongX ? lx : lz, len = alongX ? nx : nz;
+                    int depth = switch (sh[1]) {
+                        case Tile.N -> lz;
+                        case Tile.S -> nz + 1 - lz;
+                        case Tile.W -> lx;
+                        default -> nx + 1 - lx;
+                    };
+                    return depth == 1 && along >= 2 && along <= len - 1 && (along - 2) % 3 != 1;
+                }
+                case SHAPE_PILLARS -> {
+                    int mx = wx / 2, mz = wz / 2;
+                    return lz == mz && (lx == mx - 1 || lx == mx + 2);
+                }
+                case SHAPE_BOX -> {
+                    return lx >= 3 && lx <= wx - 3 && lz >= 3 && lz <= wz - 3;
+                }
+                default -> {
+                    return false;
+                }
+            }
+        }
+
+        // ---- furniture (generation step 2, 2026-10-25) ----
+
+        private final Map<Long, int[]> furnishings = new HashMap<>();
+
+        /**
+         * What a cell is furnished with: {kind, side, start, length, salt}. A run stands along one plain wall, a block
+         * out from it, from {@code start} for {@code length} blocks (never in the wall's end blocks, so the corners and
+         * every way in stay clear); an island stands in the middle with a block clear all round it. Only plain cells
+         * (no shape), so nothing shuts a corner off.
+         */
+        int[] furnishing(int cx, int cz, int wx, int wz) {
+            return furnishings.computeIfAbsent(Seeds.combine(cx, cz), k -> drawFurnishing(cx, cz, wx, wz));
+        }
+
+        private int[] drawFurnishing(int cx, int cz, int wx, int wz) {
+            int[] none = {FURN_NONE, 0, 0, 0, 0};
+            if (shape(cx, cz, wx, wz)[0] != SHAPE_NONE) return none;
+            Region reg = regionAt(Math.floorDiv(cx, REGION), Math.floorDiv(cz, REGION));
+            int ep = reg.epoch(), nx = wx - 1, nz = wz - 1;
+            double odds = switch (reg.mood()) {
+                case OPEN -> 0.55;
+                case DARK -> 0.3;
+                case MAZE, CRAMPED -> 0.25;
+                default -> 0.4;
+            };
+            if (hashE(ep, cx, cz, floor, 121) >= odds) return none;
+            double pick = hashE(ep, cx, cz, floor, 122);
+            int salt = (int) (hashE(ep, cx, cz, floor, 123) * 1_000_000);
+            if (pick < 0.3 && nx >= 3 && nz >= 3) {
+                double which = hashE(ep, cx, cz, floor, 124);
+                int kind = which < 0.06 && wx >= 8 && wz >= 8 ? ISLAND_CIRCLE
+                        : which < 0.4 && nx >= 4 && nz >= 4 ? ISLAND_DESKS
+                        : which < 0.6 ? ISLAND_CHAIR : which < 0.8 ? ISLAND_FERN : ISLAND_BOXES;
+                return new int[] {kind, 0, 0, 0, salt};
+            }
+            int side = (int) (hashE(ep, cx, cz, floor, 125) * 4);
+            for (int t = 0; t < 4; t++) {
+                int sd = (side + t) & 3;
+                boolean alongX = sd == Tile.N || sd == Tile.S;
+                int len = alongX ? nx : nz, depth = alongX ? nz : nx;
+                if (len < 3 || depth < 3 || !plainWall(cx, cz, sd)) continue;
+                int room = len - 2; // positions 2 to len - 1
+                int kind = WALL_RUNS[(int) (hashE(ep, cx, cz, floor, 126) * WALL_RUNS.length)];
+                int want = switch (kind) {
+                    case RUN_FILING -> 2 + (int) (hashE(ep, cx, cz, floor, 127) * 3);
+                    case RUN_VENDING -> 1 + (hashE(ep, cx, cz, floor, 127) < 0.4 ? 1 : 0);
+                    case RUN_WAITING -> 3;
+                    case RUN_DESKS -> depth >= 4 ? 1 + (hashE(ep, cx, cz, floor, 127) < 0.5 ? 1 : 0) : 0;
+                    default -> 2;
+                };
+                int length = Math.min(room, want);
+                if (length <= 0) continue;
+                int start = 2 + (int) (hashE(ep, cx, cz, floor, 128) * (room - length + 1));
+                return new int[] {kind, sd, start, length, salt};
+            }
+            return none;
+        }
+
+        /**
+         * The furniture in a cell-local column (lx, lz both 1 or more), as {tile at the carpet's height + 1, tile a block over
+         * it}, 0 for nothing; null if there's none at all.
+         */
+        int[] furniture(int[] fu, int lx, int lz, int wx, int wz) {
+            int kind = fu[0];
+            if (kind == FURN_NONE) return null;
+            int nx = wx - 1, nz = wz - 1, salt = fu[4];
+            if (kind >= ISLAND_CIRCLE) {
+                int mx = wx / 2, mz = wz / 2;
+                int du = lx - mx, dv = lz - mz;
+                return switch (kind) {
+                    case ISLAND_CHAIR -> du == 0 && dv == 0 ? new int[] {Tile.of(Tile.CHAIR, salt & 3), 0} : null;
+                    case ISLAND_FERN -> du == 0 && dv == 0 ? new int[] {Tile.piece(Tile.LOBBY_FURNITURE, salt & 3, Tile.OFU_FERN), 0} : null;
+                    case ISLAND_BOXES -> du == 0 && dv == 0 ? new int[] {Tile.piece(Tile.LOBBY_FURNITURE, salt & 3, Tile.OFU_BOXES),
+                            (salt & 4) != 0 ? Tile.piece(Tile.LOBBY_FURNITURE, (salt >> 3) & 3, Tile.OFU_BOXES) : 0} : null;
+                    case ISLAND_DESKS -> {
+                        // A pod of four desks back to back, the screens facing out (one still on).
+                        if (du < 0 || du > 1 || dv < 0 || dv > 1) yield null;
+                        int facing = dv == 0 ? Tile.N : Tile.S;
+                        boolean on = ((salt >> 2) & 3) == du * 2 + dv && (salt & 32) != 0;
+                        yield new int[] {Tile.of(Tile.DESK, facing | Tile.DESK_SINGLE * Tile.DESK_SECTION), Tile.of(Tile.MONITOR, facing | (on ? 4 : 0))};
+                    }
+                    case ISLAND_CIRCLE -> {
+                        // Four chairs round nothing, facing in.
+                        if (du == 0 && dv == -1) yield new int[] {Tile.of(Tile.CHAIR, Tile.S), 0};
+                        if (du == 1 && dv == 2) yield new int[] {Tile.of(Tile.CHAIR, Tile.N), 0};
+                        if (du == -1 && dv == 1) yield new int[] {Tile.of(Tile.CHAIR, Tile.E), 0};
+                        if (du == 2 && dv == 0) yield new int[] {Tile.of(Tile.CHAIR, Tile.W), 0};
+                        yield null;
+                    }
+                    default -> null;
+                };
+            }
+            int sd = fu[1];
+            boolean alongX = sd == Tile.N || sd == Tile.S;
+            int along = alongX ? lx : lz;
+            int depth = switch (sd) {
+                case Tile.N -> lz;
+                case Tile.S -> nz + 1 - lz;
+                case Tile.W -> lx;
+                default -> nx + 1 - lx;
+            };
+            int i = along - fu[2];
+            if (i < 0 || i >= fu[3]) return null;
+            int face = (sd + 2) & 3, roll = (salt >> (i * 3)) & 7;
+            if (kind == RUN_DESKS) {
+                // A desk against the wall, the screen on it facing the wall, the chair pushed back from it.
+                if (depth == 1) return new int[] {Tile.of(Tile.DESK, face | Tile.DESK_SINGLE * Tile.DESK_SECTION), Tile.of(Tile.MONITOR, face | (roll == 0 ? 4 : 0))};
+                if (depth == 2) return new int[] {Tile.of(Tile.CHAIR, roll < 2 ? (face + 1) & 3 : sd), 0};
+                return null;
+            }
+            if (depth != 1) return null;
+            return switch (kind) {
+                case RUN_FILING -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, Tile.OFU_FILING), roll < 2 ? Tile.piece(Tile.LOBBY_FURNITURE, face, Tile.OFU_BOXES) : 0};
+                case RUN_VENDING -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, Tile.OFU_VENDING), Tile.piece(Tile.LOBBY_FURNITURE, face, Tile.OFU_VENDING_TOP)};
+                case RUN_COOLER -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, i == 0 ? Tile.OFU_COOLER : Tile.OFU_BIN), 0};
+                case RUN_COPIER -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, i == 0 ? Tile.OFU_COPIER : Tile.OFU_BOXES), 0};
+                case RUN_WAITING -> new int[] {Tile.of(Tile.CHAIR, face), 0};
+                case RUN_STORAGE -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, roll < 4 ? Tile.OFU_BOXES : Tile.OFU_STACKED),
+                        roll < 2 ? Tile.piece(Tile.LOBBY_FURNITURE, face, Tile.OFU_BOXES) : 0};
+                case RUN_COATS -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, i == 0 ? Tile.OFU_COAT : Tile.OFU_BIN), 0};
+                default -> null;
+            };
+        }
+
+        /** The furniture at a block column, or null: {low, high} as {@link #furniture}. */
+        int[] furnitureAt(int x, int z) {
+            int[] ax = locate(true, x), az = locate(false, z);
+            if (ax[1] == 0 || az[1] == 0) return null;
+            return furniture(furnishing(ax[0], az[0], ax[2], az[2]), ax[1], az[1], ax[2], az[2]);
+        }
+
+        // ---- wall decor (generation step 1, 2026-10-25) ----
+
+        /**
+         * What hangs on a wall in front of an open column, as {tile, blocks over the carpet}, or null: a clock up high, a
+         * poster, a print, a corkboard, a whiteboard, an evacuation plan, a fire alarm, an extinguisher, a thermostat, and a
+         * light switch beside a doorway. Only on plain wall of this column's own region (nothing on a door, a doorway or a
+         * set piece), and only where the column in front is open too, so it can be seen.
+         */
+        int[] decor(int x, int z, Column c) {
+            if (c.reserved() || c.solid() != Solid.AIR || c.lintel()) return null;
+            int rx = Math.floorDiv(x, SPAN), rz = Math.floorDiv(z, SPAN);
+            Region reg = regionAt(rx, rz);
+            int ep = reg.epoch();
+            double odds = switch (reg.mood()) {
+                case DARK -> 0.02;
+                case MAZE, CRAMPED -> 0.03;
+                case OPEN -> 0.05;
+                default -> 0.045;
+            };
+            boolean hung = hashE(ep, x, z, floor, 111) < odds;
+            boolean light = !hung && hashE(ep, x, z, floor, 112) < 0.05;
+            if (!hung && !light) return null;
+            int start = (int) (hashE(ep, x, z, floor, 113) * 4);
+            for (int t = 0; t < 4; t++) {
+                int side = (start + t) & 3;
+                int dx = side == Tile.E ? 1 : side == Tile.W ? -1 : 0, dz = side == Tile.S ? 1 : side == Tile.N ? -1 : 0;
+                if (!mine(rx, rz, x + dx, z + dz) || !mine(rx, rz, x - dx, z - dz)) continue;
+                Column wall = plan(x + dx, z + dz), front = plan(x - dx, z - dz);
+                if (wall.solid() == Solid.AIR || wall.reserved() || wall.door() != Door.NONE || wall.lintel()) continue;
+                if (front.solid() != Solid.AIR || front.reserved()) continue;
+                int[] here = furnitureAt(x, z), ahead = furnitureAt(x - dx, z - dz);
+                if (here != null && here[1] != 0 || ahead != null && ahead[1] != 0) continue;
+                int face = (side + 2) & 3;
+                if (light) {
+                    // A light switch on the wall beside a doorway, at the room's side of it.
+                    for (int sgn = -1; sgn <= 1; sgn += 2) {
+                        int ux = dz != 0 ? sgn : 0, uz = dx != 0 ? sgn : 0;
+                        if (!mine(rx, rz, x + dx + ux, z + dz + uz)) continue;
+                        if (plan(x + dx + ux, z + dz + uz).lintel()) return new int[] {Tile.piece(Tile.OFFICE_FIXTURE, face, Tile.OFF_SWITCH), 2};
+                    }
+                    continue;
+                }
+                int part = hungPart(reg.mood(), hashE(ep, x, z, floor, 114));
+                return new int[] {Tile.piece(Tile.OFFICE_FIXTURE, face, part), part == Tile.OFF_CLOCK ? 3 : 2};
+            }
+            return null;
+        }
+
+        private static boolean mine(int rx, int rz, int x, int z) {
+            return Math.floorDiv(x, SPAN) == rx && Math.floorDiv(z, SPAN) == rz;
+        }
+
+        private final Map<Long, Boolean> mezzanines = new HashMap<>();
+
+        /**
+         * Whether a cell on this floor is a mezzanine over the same cell a floor down (generation step 4, 2026-10-25): a
+         * plain roomy cell (no shape, no furniture, not a set piece's) over a plain cell with a full-height ceiling that
+         * isn't a mezzanine itself. Its floor is gone but for a ledge a block wide round the walls, which joins every way
+         * in, so the floor stays connected; below, it's a room two storeys tall lit from far overhead.
+         */
+        boolean mezzanine(int cx, int cz, int wx, int wz) {
+            if (floor == 0 || wx < 5 || wz < 5) return false;
+            Boolean got = mezzanines.get(Seeds.combine(cx, cz));
+            if (got != null) return got;
+            boolean m = drawMezzanine(cx, cz, wx, wz);
+            mezzanines.put(Seeds.combine(cx, cz), m);
+            return m;
+        }
+
+        private boolean drawMezzanine(int cx, int cz, int wx, int wz) {
+            int rx = Math.floorDiv(cx, REGION), rz = Math.floorDiv(cz, REGION), lx = Math.floorMod(cx, REGION), lz = Math.floorMod(cz, REGION);
+            Region reg = regionAt(rx, rz);
+            if (hashE(reg.epoch(), cx, cz, floor, 131) >= (reg.mood() == Mood.OPEN ? 0.06 : 0.035)) return false;
+            if (reg.piece() != null && reg.piece().inRect(lx, lz)) return false;
+            if (shape(cx, cz, wx, wz)[0] != SHAPE_NONE || furnishing(cx, cz, wx, wz)[0] != FURN_NONE) return false;
+            if (below == null) below = new Sampler(floor - 1, epochs);
+            Region under = below.regionAt(rx, rz);
+            if (under.piece() != null && under.piece().inRect(lx, lz)) return false;
+            if (below.shape(cx, cz, wx, wz)[0] != SHAPE_NONE) return false;
+            if (hashE(under.epoch(), cx, cz, floor - 1, 11) < under.mood().low) return false;
+            return !below.mezzanine(cx, cz, wx, wz);
         }
 
         public Column at(int x, int z) {
@@ -580,9 +1023,17 @@ public final class BackroomsLayout implements LevelPlan {
             // A hole: two by two in the middle of a roomy cell (so there's floor all round it), over
             // open floor below with a normal ceiling.
             int[] ax = locate(true, x), az = locate(false, z);
+            // A mezzanine (generation step 4): the room's floor gone but a block round its walls, open to the room below.
+            if (mezzanine(ax[0], az[0], ax[2], az[2])) {
+                boolean ledge = ax[1] <= 1 || az[1] <= 1 || ax[1] >= ax[2] - 1 || az[1] >= az[2] - 1;
+                return ledge ? c : new Column(c.solid(), false, c.light(), c.mood(), Door.NONE, 0, true, c.low(), c.pattern(), false);
+            }
             if (ax[2] < 6 || az[2] < 6 || ax[1] < 2 || ax[1] > 3 || az[1] < 2 || az[1] > 3) return c;
+            // Not in a shaped cell (a niche or a corner by the hole would have no floor to step out onto).
+            if (shape(ax[0], az[0], ax[2], az[2])[0] != SHAPE_NONE || furnishing(ax[0], az[0], ax[2], az[2])[0] != FURN_NONE) return c;
             if (hashE(epochAt(x, z), ax[0], az[0], floor, 17) >= 0.03) return c;
             if (below == null) below = new Sampler(floor - 1, epochs);
+            if (below.mezzanine(ax[0], az[0], ax[2], az[2])) return c; // never a drop of two storeys
             int x0 = x - ax[1] + 2, z0 = z - az[1] + 2;
             for (int dz = 0; dz < 2; dz++) {
                 for (int dx = 0; dx < 2; dx++) {
@@ -676,6 +1127,15 @@ public final class BackroomsLayout implements LevelPlan {
         };
         if (c.solid() != Solid.AIR) light = c.low() ? wall : Tile.CEILING;
         out.set(x, ceiling, z, light);
+        if (c.solid() == Solid.AIR && !c.lintel() && !c.hole()) {
+            int[] fu = s.furnitureAt(x, z);
+            if (fu != null) {
+                if (fu[0] != 0) out.set(x, b + 1, z, fu[0]);
+                if (fu[1] != 0 && b + 2 < ceiling) out.set(x, b + 2, z, fu[1]);
+            }
+        }
+        int[] hung = s.decor(x, z, c);
+        if (hung != null && b + hung[1] < ceiling) out.set(x, b + hung[1], z, hung[0]);
     }
 
     // ---- wear ------------------------------------------------------------------------------
@@ -815,6 +1275,7 @@ public final class BackroomsLayout implements LevelPlan {
                 int px = x + r.nextInt(-12, 12), pz = z + r.nextInt(-12, 12);
                 Column c = s.at(px, pz);
                 if (c.reserved() || c.solid() != Solid.AIR || c.lintel() || c.hole() || c.mood() == Mood.DARK) continue;
+                if (s.furnitureAt(px, pz) != null) continue;
                 if (floor + 1 < FLOORS && sampler(floor + 1, epochs).at(px, pz).hole()) continue;
                 return new int[] {px, base(floor) + 1, pz};
             }
