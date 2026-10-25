@@ -194,6 +194,14 @@ public class GuidePreview {
             return;
         }
         Visual v = p.visual().get();
+        // -Dclick="x,y;x,y" clicks the picture (its own coordinates) before the first frame, as a reader would.
+        for (String at : System.getProperty("click", "").split(";")) {
+            if (at.isBlank()) continue;
+            String[] xy = at.split(",");
+            Img scratch = new Img(GuideBook.VISUAL_W + 8, GuideBook.VISUAL_H + 8, 1);
+            v.draw(scratch, 4, 4, GuideBook.VISUAL_W, GuideBook.VISUAL_H, 0);
+            v.click(Integer.parseInt(xy[0].trim()), Integer.parseInt(xy[1].trim()));
+        }
         int W = GuideBook.VISUAL_W + 8, H = GuideBook.VISUAL_H + 8 + 46;
         for (int f = 0; f < frames; f++) {
             Img c = new Img(W, H, S);

@@ -166,6 +166,52 @@ public class GuideTest {
         assertTrue(r.missing.isEmpty(), "Missing lang keys: " + r.missing);
     }
 
+    /**
+     * The writ pages drawn with the shipped words (the test above draws them with none): the cutting, the marks and the
+     * grand writs for their whole loop, and every module's writ on every tier, each in its box with every word named.
+     */
+    @Test
+    void writPagesStayInTheirBoxWithTheShippedWords() throws IOException {
+        List<com.jams.relicforge.core.data.PoolLoader.RawFile> data = new ArrayList<>();
+        for (String dir : List.of("rune", "writ", "writ_mark")) {
+            try (var list = Files.list(Path.of("src/main/resources/data/relicforge/relicforge", dir))) {
+                for (Path f : list.sorted().toList()) data.add(new com.jams.relicforge.core.data.PoolLoader.RawFile("relicforge", dir + "/" + f.getFileName(), Files.readString(f)));
+            }
+        }
+        var runes = com.jams.relicforge.core.rune.RuneData.load(data).book();
+        var writs = com.jams.relicforge.core.rune.works.WritBook.load(data).book();
+        com.jams.relicforge.core.guide.visual.WritDemo.source(() -> runes, () -> writs);
+        try {
+            Recorder r = new Recorder();
+            int x = 10, y = 20;
+            r.x0 = x;
+            r.y0 = y;
+            r.x1 = x + GuideBook.VISUAL_W;
+            r.y1 = y + GuideBook.VISUAL_H;
+            for (int mode : new int[] {com.jams.relicforge.core.guide.visual.WritDemo.STEPS, com.jams.relicforge.core.guide.visual.WritDemo.CUTTING,
+                    com.jams.relicforge.core.guide.visual.WritDemo.MARKS, com.jams.relicforge.core.guide.visual.WritDemo.GRAND}) {
+                r.where = "writ page " + mode;
+                Visual v = new com.jams.relicforge.core.guide.visual.WritDemo(mode);
+                for (int t = 0; t < 1200; t++) {
+                    if (t % 3 == 0) v.draw(r, x, y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, 0);
+                    v.tick();
+                }
+            }
+            for (var kind : com.jams.relicforge.core.rune.works.ModuleKind.ordinary()) {
+                for (int tier = 0; tier <= 2; tier++) {
+                    r.where = "writ of " + kind.id + " tier " + tier;
+                    new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.MODULES).showing(kind.id, tier)
+                            .draw(r, x, y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, 0);
+                }
+            }
+            assertTrue(r.outside.isEmpty(), "Drawn outside the picture's box: " + r.outside);
+            assertTrue(r.missing.isEmpty(), "Missing lang keys: " + r.missing);
+        } finally {
+            com.jams.relicforge.core.guide.visual.WritDemo.source(com.jams.relicforge.core.rune.RuneBook::new,
+                    () -> com.jams.relicforge.core.rune.works.WritBook.EMPTY);
+        }
+    }
+
     @Test
     void everyCaptionFitsUnderItsPicture() {
         List<String> tooLong = new ArrayList<>();

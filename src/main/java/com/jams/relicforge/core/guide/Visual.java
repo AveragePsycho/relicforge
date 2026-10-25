@@ -10,4 +10,9 @@ public interface Visual {
     default void tick() {}
 
     void draw(Canvas c, int x, int y, int w, int h, float partial);
+
+    /** A left click at (x, y) from the picture's top-left; returns whether the picture took it (the writ pickers). */
+    default boolean click(int x, int y) {
+        return false;
+    }
 }

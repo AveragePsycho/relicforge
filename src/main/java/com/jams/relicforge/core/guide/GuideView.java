@@ -160,6 +160,8 @@ public final class GuideView {
 
     /** A click; returns whether it turned the book (so the screen plays the page sound). */
     public boolean click(double x, double y) {
+        if (visual != null && x >= VIS_X && y >= VIS_Y && x < VIS_X + GuideBook.VISUAL_W && y < VIS_Y + GuideBook.VISUAL_H
+                && visual.click((int) Math.floor(x - VIS_X), (int) Math.floor(y - VIS_Y))) return true;
         int tab = tabAt(x, y);
         if (tab >= 0 && tab != chapter) {
             show(tab, 0);
