@@ -4055,3 +4055,14 @@ if they come back from disk.
 Ritualist, Warband, Ravenous Edge, Phoenix, Starchart, Mindlink and Barrier Arts (HANDOFF rf525). Phoenix is the only
 one with a deliberate cost: the life it saves is paid for with Ashen (no outside healing or revives) and days of sleep
 counted only while the bearer plays, so it can't be waited out offline.
+
+## Facsimiles and mobs, audit polish (rf557)
+
+- A relic never makes a mob invisible: mobs draw little or nothing under Invisibility, so they get the veil (Resistance and a
+  smoky shimmer). Players keep the real thing.
+- Every land Facsimile has at least one move it can make on land; a body whose parts give none rakes, grabs or slams with
+  its arms. Sea moves stay with bodies that swim.
+- Thralls are grave-grey and carry their owner's name, so a friend's thralls never read as a wild pack.
+- Tells over text: the unseen Facsimile's release and rush are audible, bearer wind-ups sound like their element and allow
+  for ping, bodies sound like their shape (chitter, heavy, airy). A hardened mob shows one quiet word in Jade, never a number.
+- No full-health one-shots: above 90% health, one Facsimile-family blow takes at most 70%. Megalodons are the Abyss's.

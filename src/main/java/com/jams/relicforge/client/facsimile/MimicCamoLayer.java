@@ -32,7 +32,7 @@ public class MimicCamoLayer extends RenderLayer<Facsimile, FacsimileModel> {
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, Facsimile entity, float limbSwing, float limbSwingAmount,
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (!(entity instanceof MimicFacsimile m) || m.shownDisguise()) return;
+        if (entity.isInvisible() || !(entity instanceof MimicFacsimile m) || m.shownDisguise()) return; // rf557
         float camo = m.camo(partialTick);
         if (camo <= 0.01f || ClientTruesight.sees(m)) return;
         BlockState state = m.camoBlock().orElse(null);

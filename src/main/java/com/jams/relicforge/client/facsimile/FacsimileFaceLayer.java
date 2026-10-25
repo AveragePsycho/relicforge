@@ -30,6 +30,7 @@ public class FacsimileFaceLayer extends RenderLayer<Facsimile, FacsimileModel> {
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, Facsimile entity, float limbSwing, float limbSwingAmount,
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+        if (entity.isInvisible()) return; // rf557: like the body, the borrowed face hides too
         UUID id = entity.borrowedFace().orElse(null);
         if (id == null) return;
         ResourceLocation skin = skinOf(id);

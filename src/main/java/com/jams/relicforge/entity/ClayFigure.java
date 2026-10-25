@@ -276,4 +276,15 @@ public class ClayFigure extends PathfinderMob {
     public boolean onClimbable() {
         return design() == ClayDesign.SPIDER && horizontalCollision;
     }
+
+    // rf557 (audit P11 H): it sounds like what it is made of, not a generic "Thing hurts"
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return net.minecraft.sounds.SoundEvents.PACKED_MUD_HIT;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return net.minecraft.sounds.SoundEvents.MUD_BRICKS_BREAK;
+    }
 }

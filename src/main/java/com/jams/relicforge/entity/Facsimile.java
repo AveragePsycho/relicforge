@@ -109,6 +109,8 @@ public class Facsimile extends Monster {
     private static final EntityDataAccessor<Integer> MOVE_AT = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.INT);
     /** Whose face a borrowed head wears (a player's id), if any. */
     private static final EntityDataAccessor<java.util.Optional<UUID>> FACE = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.OPTIONAL_UUID);
+    /** rf557 (audit P11 C): whose thrall it is, so every client can tell a friend's thralls from a wild pack (an ash tint). */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> THRALL = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.OPTIONAL_UUID);
     /** Its flying speed, times its walking speed (a winged one is quicker in the air than on its feet). */
     static final double FLIGHT = 2.6;
     private static final UUID RUSH_ID = UUID.fromString("5f0c3c2e-6c1d-4b0e-9a49-2b1f6c0de4a1");
@@ -284,6 +286,7 @@ public class Facsimile extends Monster {
         entityData.define(MOVE, (byte) 0);
         entityData.define(MOVE_AT, 0);
         entityData.define(FACE, java.util.Optional.empty());
+        entityData.define(THRALL, java.util.Optional.empty());
     }
 
     @Override
@@ -405,7 +408,11 @@ public class Facsimile extends Monster {
     /** Rolls a new body from a seed (a mutant rolls a boss's; the sunken and winged kinds grow their gills or wings). */
     protected BodyGenome rollBody(BodyPool pool, long seed) {
         String variant = variant();
-        if (variant.equals("aquatic")) return BodyGenerator.sea(pool, seed, seaRoom, seaForm, abyssBorn);
+        if (variant.equals("aquatic")) {
+            // rf557 (audit P11 G; Jams Q30 A): megalodons come from the Abyss; anywhere else a sea body grows no bigger than great
+            double room = abyssBorn ? seaRoom : Math.min(seaRoom, BodyGenerator.Size.MEGALODON.room - 0.5);
+            return BodyGenerator.sea(pool, seed, room, seaForm, abyssBorn);
+        }
         return variant.isEmpty() ? BodyGenerator.generate(pool, seed) : BodyGenerator.generate(pool, seed, BodyGenerator.variantGrowths(variant, seed));
     }
 
@@ -757,6 +764,7 @@ public class Facsimile extends Monster {
         CompoundTag thrall = tag.getCompound("Thrall");
         if (thrall.hasUUID("Owner")) {
             thrallOwner = thrall.getUUID("Owner");
+            entityData.set(THRALL, java.util.Optional.of(thrallOwner));
             thrallRelic = thrall.getLong("Relic");
             thrallRaisedAt = thrall.getLong("RaisedAt");
             thrallLeft = thrall.getInt("Left");
@@ -1332,6 +1340,8 @@ public class Facsimile extends Monster {
                 case STARE -> sounds().play(FacsimileSounds.Cue.STARE);
                 case LURCH -> sounds().play(FacsimileSounds.Cue.LURCH);
                 case SCREAM -> sounds().play(FacsimileSounds.Cue.SCREAM);
+                // rf557 (audit P11 D): the end of the hold is the dangerous moment, so it has a tell too
+                case RELEASE -> sounds().play(FacsimileSounds.Cue.RELEASE, 0.6f);
                 default -> {}
             }
             // A gaze freeze (unseen watched, or a stalker its prey looks at) while it was walking: the watchers stopped it.
@@ -1989,6 +1999,11 @@ public class Facsimile extends Monster {
         return thrallOwner != null;
     }
 
+    /** Whose thrall it is, on either side (synced): what the client's ash tint reads. */
+    public java.util.Optional<UUID> thrallOf() {
+        return entityData.get(THRALL);
+    }
+
     /** A puppeteer's marionette on its strings (puppet.PuppetService): a thrall that does nothing of its own accord. Server side. */
     public boolean isPuppet() {
         return thrallOwner != null && getPersistentData().contains(com.jams.relicforge.puppet.PuppetService.TAG);
@@ -2035,6 +2050,7 @@ public class Facsimile extends Monster {
                              com.jams.relicforge.core.summon.ThrallSpec spec, com.jams.relicforge.core.summon.Remains remains,
                              BodyGenome body, double health, double attack) {
         thrallOwner = owner.getUUID();
+        entityData.set(THRALL, java.util.Optional.of(thrallOwner));
         thrallRelic = relic.seed();
         thrallRaisedAt = level().getGameTime();
         thrallLeft = spec.lifetimeTicks();
@@ -2053,8 +2069,11 @@ public class Facsimile extends Monster {
             b.markRolled();
         });
         setPersistenceRequired();
-        setCustomName(net.minecraft.network.chat.Component.translatable("entity.relicforge.thrall",
-                net.minecraft.network.chat.Component.translatable(remains.name())));
+        // rf557: named for its owner ("Jams's risen zombie"), shown as any name is, when you look at it
+        net.minecraft.network.chat.Component what = net.minecraft.network.chat.Component.translatable(remains.name());
+        setCustomName(owner instanceof net.minecraft.world.entity.player.Player
+                ? net.minecraft.network.chat.Component.translatable("entity.relicforge.thrall_of", owner.getName(), what)
+                : net.minecraft.network.chat.Component.translatable("entity.relicforge.thrall", what));
         refreshDimensions();
     }
 
@@ -2510,7 +2529,9 @@ public class Facsimile extends Monster {
                 } else {
                     sound = MIMIC[next[1]];
                 }
-                level().playSound(null, getX(), getY(), getZ(), sound, SoundSource.PLAYERS, 0.9f, next[2] / 100f);
+                // rf557 (audit P11 D): on the hostile slider, without the copied sound's own subtitle ("Player hurts"
+                // read as a friend in trouble), under a line of its own
+                level().playSound(null, getX(), getY(), getZ(), MobVoice.quiet(sound), SoundSource.HOSTILE, 0.9f, next[2] / 100f);
             }
             return;
         }
@@ -2540,6 +2561,7 @@ public class Facsimile extends Monster {
             }
             default -> mimicQueue.add(new int[]{1, 8 + r.nextInt(3), pitch});
         }
+        sounds().play(FacsimileSounds.Cue.ECHO); // "Something copies you"
     }
 
     // --- goals --------------------------------------------------------------------------------------
@@ -2795,15 +2817,15 @@ public class Facsimile extends Monster {
     }
 
     protected FacsimileSounds.Cue ambientCue() {
-        return FacsimileSounds.Cue.AMBIENT;
+        return FacsimileSounds.Voice.of(this).ambient;
     }
 
     protected FacsimileSounds.Cue hurtCue() {
-        return FacsimileSounds.Cue.HURT;
+        return FacsimileSounds.Voice.of(this).hurt;
     }
 
     protected FacsimileSounds.Cue deathCue() {
-        return FacsimileSounds.Cue.DEATH;
+        return FacsimileSounds.Voice.of(this).death;
     }
 
     /** How far its voice carries (a mutant's carries much further). */
@@ -2840,7 +2862,13 @@ public class Facsimile extends Monster {
     protected void playStepSound(BlockPos pos, BlockState state) {
         BodyGenome g = genome();
         if (g != null && g.gait().equals("glide")) return; // nothing touches the ground
-        playSound(state.getSoundType(level(), pos, this).getStepSound(), 0.12f, 0.8f + getRandom().nextFloat() * 0.3f);
+        // rf557 (audit P11 D): rushing (unseen let go), its steps are loud enough to turn round to, with bone under them
+        boolean rushing = flag(2);
+        playSound(state.getSoundType(level(), pos, this).getStepSound(), rushing ? 0.42f : 0.12f, 0.8f + getRandom().nextFloat() * 0.3f);
+        if (level().isClientSide()) return;
+        if (rushing) sounds().play(FacsimileSounds.Cue.STEP_RUSH);
+        else if (g != null && g.gait().equals("scuttle")) sounds().play(FacsimileSounds.Cue.STEP_SCUTTLE);
+        else if (g != null && g.gait().equals("drag")) sounds().play(FacsimileSounds.Cue.STEP_DRAG);
     }
 
     /** Sunken: in the dark, deep in the ocean (Abyss step 3: no longer rivers or the shallows). */

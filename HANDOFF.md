@@ -10105,3 +10105,34 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## rf557: Facsimiles and mobs polished (audit 2026-10-25 P11, Jams all A)
+
+Report: project files `polish/audit-2026-10-25/07-facsimile-mobs.md` (packages A-E, G, H; F is P3's).
+- **A, no invisible attackers (Q7 A):** a relic never gives a mob vanilla Invisibility: `cast/MobVeil` gives the veil
+  instead (Resistance I and a smoky shimmer while it lasts), from `mob_effect` primitives (assassinate, of_the_wind) and the
+  `invisibility`/`phase` payloads. Players keep real invisibility. The face and camo layers obey `isInvisible` too.
+- **B, every Facsimile has a move:** `BodyStats.landKit`: sea moves (drown, ram) go from bodies that can't swim (no
+  "aquatic" part), and a body left with none gets `BodyStats.fallback` from its arms (gaunt/mantis/bone/extra-joint rake =
+  blade, many fingers = grab, swollen/shield = slam, armless = slam). `KitTest.everyLandBodyHasAMoveItCanMake` (0 of 4000).
+- **C, thralls you can tell apart (Q23 A):** synced `Facsimile.THRALL` (`thrallOf()`), drawn grave-grey and cold
+  (`FacsimileModel` ASH tint), named "Jams's risen Zombie" (`entity.relicforge.thrall_of`). P10 builds per-companion looks
+  on top (puppets, spirits).
+- **D, tells and voices:** `Cue.RELEASE` when unseen lets go, rushing steps at 0.42 with a bone layer (`STEP_RUSH`);
+  scuttle/drag gaits step layers; voice sets by body (`FacsimileSounds.Voice`: chitter for crawlers/centipedes, heavy for
+  stacked/wide, airy for winged); base layers pitched 0.6+ so each body's voice survives the 0.5 clamp. Bearer wind-ups get
+  `min(3, ping/50)` ticks against a player and an element-layered, subtitled cue (`bearer/BearerCues`). Mimic quirk weight
+  20 -> 10, plays on HOSTILE through subtitle-less wrappers under "Something copies you" (id stays `mimic` for saves).
+- **E:** Metamorph's ~30 raw sounds are `shape/ShapeCues` (layered, `say.shape.*`); Behemoth rise/coil/slam/sink cues;
+  Apex switches to third person like the Behemoth (`ClientControlFx`); a Behemoth loaded back with no running mount
+  (`Behemoth.active`) crumbles instead of re-seating its owner. Apex eye height/hitbox not changed.
+- **G (Q6 A, Q30 A):** `core/facsimile/HitCap` + `entity/FacsimileHitCap`: above 90% health a single Facsimile/Mutant/
+  Department Head blow takes at most 70% of a player's max (`HitCapTest`). Wind-up interrupts measure base health
+  (`MobLevels.baseMaxHealth`). Sea bodies outside the Abyss stop at great (room capped below the megalodon's 12).
+  `MobLevels.onTarget`: a level 10+ mob first turning on a player who would meet it at under half is measured again once
+  (lowering only, health share kept). Q29 A: Facsimile Rare drops unchanged.
+- **H:** disguised mimic leaves take the biome tint (`MimicDisguiseRender.tinted`); Clay Figures sound of mud, spirits chime
+  and go silently; Jade shows one grey word for a hardened mob ("Seasoned" 10+, "Hardened" 25+, "Dread" 45+,
+  `compat/JadeMobLevel`, server data). The Jade stubs in `src/jadeapi` grew the provider interfaces (Jade 11 API from
+  memory, not checked against the jar: registration is wrapped, so a mismatch logs and skips the line).
+Compile (--release 17) and core suite green. Not playtested.
