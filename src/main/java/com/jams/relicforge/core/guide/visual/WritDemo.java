@@ -3,6 +3,7 @@ package com.jams.relicforge.core.guide.visual;
 import com.jams.relicforge.core.guide.Anim;
 import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
+import com.jams.relicforge.core.guide.Icon;
 import com.jams.relicforge.core.rune.Hex;
 import com.jams.relicforge.core.rune.RuneBook;
 import com.jams.relicforge.core.rune.Stroke;
@@ -24,12 +25,14 @@ import java.util.function.Supplier;
  * {@link #STEPS}: the five things a module needs before it runs. {@link #CUTTING}: a Tempered Crushing Wheel's writ cut
  * part by part across a 5-wide wall, each part named beside it as it goes in and lit as the Writ page lights it.
  * {@link #MODULES}: any module's writ on any tier, picked with arrows, every chamber's word listed in reading order.
- * {@link #MARKS}: the writ's own marks, a frame's tier and the elements, each named. {@link #GRAND}: each grand work's
+ * {@link #MARKS}: the writ's own marks, a frame's tier and the elements, each named. {@link #BLOTS}: a botched writ as the
+ * reader reads it (a wrong word cracked, stray lines dark), with what each shade means. {@link #FIRST}: a Crude Crushing
+ * Wheel from bare stone to grit coming out. {@link #GRAND}: each grand work's
  * crown beside its other folios in turn, this world's lost words scratched out. Every writ drawn is one
  * {@link WritExample} makes, which WritTest and GrandWritTest read back whole. {@link #leaf} draws a Writ Leaf.
  */
 public final class WritDemo extends Anim {
-    public static final int CUTTING = 0, MODULES = 1, MARKS = 2, GRAND = 3, STEPS = 4;
+    public static final int CUTTING = 0, MODULES = 1, MARKS = 2, GRAND = 3, STEPS = 4, BLOTS = 5, FIRST = 6;
     /** Where this world's lost words lie, per grand work: "writ.chamber" (the server says when a player joins). */
     private static volatile java.util.Map<String, java.util.Set<String>> lost = java.util.Map.of();
     private static volatile Supplier<RuneBook> runes = RuneBook::new;
@@ -112,6 +115,8 @@ public final class WritDemo extends Anim {
         if (wb.marks().isEmpty()) return;
         switch (mode) {
             case CUTTING -> cutting(c, x, y, w, h, partial, rb, wb);
+            case BLOTS -> blots(c, x, y, w, h, partial, rb, wb);
+            case FIRST -> first(c, x, y, w, h, partial, rb, wb);
             case MODULES -> modules(c, x, y, w, h, rb, wb);
             case GRAND -> grand(c, x, y, w, h, partial, rb, wb);
             default -> marks(c, x, y, w, h, partial, rb, wb);
@@ -251,6 +256,169 @@ public final class WritDemo extends Anim {
             if (arg == null) c.text("guide.relicforge.writ.part." + PARTS[p] + ".how", lx + 13, ry + 11, Draw.MUTED);
             else c.text("guide.relicforge.writ.part." + PARTS[p] + ".how", lx + 13, ry + 11, Draw.MUTED, arg);
         }
+    }
+
+    // --- reading the lines: a botched writ ---------------------------------------------------------------------
+
+    /** The shades a cut line shows, as the Writ page and the wall draw them, and what each means. */
+    private static final String[] SHADES = {"lit", "dim", "cracked", "dark"};
+
+    private void blots(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        Writs.Spec spec = Writs.Spec.of(ModuleKind.CRUSH, 1, null, wb, rb);
+        List<Stroke> writ = new ArrayList<>(WritExample.of(spec, wb, rb));
+        int first = 1 + spec.loops() + spec.spokes();
+        // A wrong word: the second chamber's word cut again in the first chamber's place, over the right one.
+        if (writ.size() > first + 1) writ.set(first, moved(writ.get(first + 1), writ.get(first)));
+        // An element that isn't the keystone's relic's (none is set): Fire where Not belongs reads dim.
+        String fire = wb.shape(wb.mark("element", "fire"), rb);
+        int bent = first + spec.words().size() - 1;
+        if (fire != null && writ.size() > bent) writ.set(bent, moved(Stroke.draw(fire, new Hex(0, 0), 0), writ.get(bent)));
+        // Two blots: a stray line in the hub, and one out past the ring.
+        writ.add(new Stroke(List.of(new Hex(1, -2), new Hex(2, -2))));
+        writ.add(new Stroke(List.of(new Hex(1, 10), new Hex(2, 10), new Hex(3, 10), new Hex(4, 10))));
+        Writs.Reading r = Writs.read(writ, square(5), spec, wb, rb);
+        int blocks = 5, tile = (h - 4) / blocks, span = tile * blocks, half = blocks / 2;
+        int sx = x + 2, sy = y + (h - span) / 2;
+        int colour = FrameGlyphs.colour(ModuleKind.CRUSH);
+        wall(c, sx, sy, blocks, tile);
+        // Hovering a shade picks out its lines.
+        int lx = sx + span + 8, row = 20, hover = -1;
+        for (int k = 0; k < SHADES.length; k++) if (c.hovering(lx - 2, y + 2 + k * row, x + w - lx + 1, row)) hover = k;
+        float pulse = (float) (0.5 + 0.5 * Math.sin(time(partial) * 0.25));
+        for (int i = 0; i < writ.size(); i++) {
+            byte m = i < r.marks().length ? r.marks()[i] : Writs.DARK;
+            int lit = m == Writs.LIT ? colour : m == Writs.DIM ? DIM : m == Writs.CRACKED ? 0x8E3A2A : 0;
+            line(c, writ.get(i), sx, sy, blocks, tile, 1, lit, false);
+            int shade = m == Writs.LIT ? 0 : m == Writs.DIM ? 1 : m == Writs.CRACKED ? 2 : 3;
+            if (shade == 0 && hover != 0) continue;
+            if (hover >= 0 && hover != shade) continue;
+            // A ring round each line that isn't right, pulsing, so the eye finds it.
+            double[] mid = middle(writ.get(i));
+            Draw.ring(c, sx + (mid[0] + half) * tile, sy + (mid[1] + half) * tile, tile * 0.34, Draw.alpha(shade == 2 ? Draw.BAD : Draw.WARN, 0.4 + 0.6 * pulse), 1);
+        }
+        dots(c, sx, sy, blocks, tile);
+        int[] swatch = {0xFF000000 | colour, 0xFF000000 | DIM, 0xFF8E3A2A, 0xFF2C2A28};
+        for (int k = 0; k < SHADES.length; k++) {
+            int ry = y + 2 + k * row;
+            if (k == hover) c.fill(lx - 2, ry - 1, x + w - 1, ry + row - 1, 0x30E8C77A);
+            c.fill(lx, ry + 2, lx + 8, ry + 6, swatch[k]);
+            Draw.outline(c, lx - 1, ry + 1, 10, 6, Draw.EDGE);
+            c.text("guide.relicforge.writ.shade." + SHADES[k], lx + 12, ry, Draw.TEXT);
+            c.text("guide.relicforge.writ.shade." + SHADES[k] + ".how", lx + 12, ry + 9, Draw.MUTED);
+        }
+        // What it costs, as the Writ page says it.
+        int by = y + 2 + SHADES.length * row + 2;
+        c.text("guide.relicforge.writ.blot_cost", lx, by, Draw.BAD, Math.round(Writs.BLOT_COST * 100));
+        c.text("guide.relicforge.writ.blot_most", lx, by + 10, Draw.MUTED, Writs.MOST_BLOTS, Math.round(Writs.BLOT_COST * Writs.MOST_BLOTS * 100));
+        c.text("guide.relicforge.writ.blot_scrape", lx, by + 20, Draw.MUTED);
+        c.text(r.whole() ? "guide.relicforge.writ.holds" : "guide.relicforge.writ.sleeps", lx, by + 30, r.whole() ? Draw.GOOD : Draw.WARN,
+                r.blots());
+    }
+
+    /** {@code s} moved whole, by lattice steps, so its middle sits where {@code onto}'s does. */
+    private static Stroke moved(Stroke s, Stroke onto) {
+        double[] a = middle(s), b = middle(onto);
+        Hex d = WritLattice.nearest(0.5 + b[0] - a[0], 0.5 + b[1] - a[1]);
+        List<Hex> out = new ArrayList<>();
+        for (Hex p : s.points()) out.add(new Hex(p.q() + d.q(), p.r() + d.r()));
+        return new Stroke(out);
+    }
+
+    /** The middle of a line's dots on the wall. */
+    private static double[] middle(Stroke s) {
+        double u = 0, v = 0;
+        for (Hex h : s.points()) {
+            double[] p = WritLattice.uv(h);
+            u += p[0];
+            v += p[1];
+        }
+        return new double[] {u / s.points().size(), v / s.points().size()};
+    }
+
+    // --- a first works, from bare stone ----------------------------------------------------------------------
+
+    private static final int FIRST_STAGE = 70, FIRST_STAGES = 6;
+
+    private void first(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        float t = time(partial) % (FIRST_STAGE * FIRST_STAGES + HOLD);
+        int stage = Math.min(FIRST_STAGES - 1, (int) (t / FIRST_STAGE));
+        float in = Math.min(1, (t - stage * FIRST_STAGE) / (FIRST_STAGE * 0.75f));
+        int area = h - 4, ax = x + 2, ay = y + 2;
+        c.fill(ax, ay, ax + area, ay + area, 0xFF18120C);
+        Writs.Spec spec = Writs.Spec.of(ModuleKind.CRUSH, 0, null, wb, rb);
+        int colour = FrameGlyphs.colour(ModuleKind.CRUSH);
+        int tile = 30, span = tile * 3, sx = ax + (area - span) / 2, sy = ay + 8;
+        if (stage <= 3) {
+            // From the front: the wall built, its keystone carved, its writ cut.
+            int built = stage == 0 ? Math.min(9, (int) (in * 9) + 1) : 9;
+            for (int k = 0; k < built; k++) wallBlock(c, sx + (k % 3) * tile, sy + (k / 3) * tile, tile, k);
+            Draw.outline(c, sx - 1, sy - 1, span + 2, span + 2, Draw.FRAME);
+            if (stage == 1) glyph(c, spec.seal(), sx + tile, sy + tile, tile, in >= 1 ? colour : 0x2C2A28, false);
+            if (stage >= 2) {
+                List<Stroke> writ = WritExample.of(spec, wb, rb);
+                float drawn = stage == 2 ? in * writ.size() : writ.size();
+                for (int i = 0; i < writ.size() && i < drawn; i++) {
+                    float part = Math.min(1, drawn - i);
+                    line(c, writ.get(i), sx, sy, 3, tile, part, drawn >= writ.size() ? colour : 0, part < 1);
+                }
+                dots(c, sx, sy, 3, tile);
+            }
+            if (stage == 3) {
+                // The keystone's Mana filling as it's poured in.
+                int by = sy + span + 6;
+                Draw.box(c, sx, by, span, 6, Draw.TRACK, Draw.EDGE);
+                c.fill(sx + 1, by + 1, sx + 1 + Math.round((span - 2) * in), by + 5, Draw.MANA);
+                Draw.centred(c, "guide.relicforge.writ.first.mana", sx + span / 2, by + 9, Draw.MANA, Math.round(com.jams.relicforge.core.rune.SlatePanel.POUR_AMOUNT * Math.max(1, Math.ceil(in * 3))));
+            }
+        } else {
+            // From above: the wall a row of three, its writ's face down the page; ports on its back, a chest behind each.
+            Draw.centred(c, "guide.relicforge.writ.first.above", ax + area / 2, ay + 1, Draw.MUTED);
+            int ry = ay + 52;
+            for (int k = 0; k < 3; k++) wallBlock(c, sx + k * tile, ry, tile, k);
+            Draw.outline(c, sx - 1, ry - 1, span + 2, tile + 2, Draw.FRAME);
+            c.fill(sx, ry + tile - 2, sx + span, ry + tile, 0xFF000000 | colour);
+            Draw.centred(c, "guide.relicforge.writ.first.front", ax + area / 2, ry + tile + 4, 0xFF000000 | colour);
+            int cy = ry - tile + 4;
+            for (int k : new int[] {0, 2}) {
+                int cx = sx + k * tile + 3;
+                Draw.box(c, cx, cy, tile - 6, tile - 8, 0xFF7A5230, 0xFF3A2614);
+                c.fill(cx + (tile - 6) / 2 - 2, cy + 8, cx + (tile - 6) / 2 + 2, cy + 12, Draw.BRASS_LIGHT);
+                // The port carved on the block's back face, under the chest.
+                c.fill(sx + k * tile + 4, ry, sx + k * tile + tile - 4, ry + 3, k == 0 ? Draw.GOOD : Draw.EMBER);
+            }
+            Draw.centred(c, "guide.relicforge.writ.first.intake", sx + tile / 2, cy - 10, Draw.GOOD);
+            Draw.centred(c, "guide.relicforge.writ.first.outflow", sx + 2 * tile + tile / 2, cy - 10, Draw.EMBER);
+            if (stage == 5) {
+                // Ore in from one chest, grit out to the other.
+                float f = (time(partial) % 30) / 30f;
+                int ix = sx + tile / 2 - 6, oy = cy + 6 + Math.round(f * (ry + tile / 2 - cy - 6));
+                c.iconQuiet(Icon.of("minecraft:raw_iron"), ix, oy, 0.75f);
+                int gx = sx + 2 * tile + tile / 2 - 6, gy = ry + tile / 2 - 6 - Math.round(f * (ry + tile / 2 - cy - 6));
+                c.iconQuiet(Icon.of("grit").detail("minecraft:iron_ingot"), gx, gy, 0.75f);
+                Draw.centred(c, "works.relicforge.status.working", ax + area / 2, ry + tile + 16, Draw.GOOD);
+            }
+        }
+        // The steps, named beside the picture: the one under way bright, the ones done green.
+        int lx = ax + area + 8, row = h / FIRST_STAGES;
+        boolean all = t >= FIRST_STAGE * FIRST_STAGES;
+        for (int p = 0; p < FIRST_STAGES; p++) {
+            int ry = y + p * row;
+            boolean on = !all && p == stage, done = all || p < stage;
+            int col = on ? Draw.BRASS_LIGHT : done ? Draw.GOOD : Draw.MUTED;
+            if (on) c.fill(lx - 2, ry, x + w - 1, ry + row, 0x30E8C77A);
+            badge(c, lx + 5, ry + row / 2, p + 1, col);
+            c.text("guide.relicforge.writ.first." + (p + 1), lx + 13, ry + row / 2 - 9, on || done ? Draw.TEXT : Draw.MUTED);
+            c.text("guide.relicforge.writ.first." + (p + 1) + ".how", lx + 13, ry + row / 2 + 1, Draw.MUTED);
+        }
+    }
+
+    /** One block of stone, its own shade, seams showing. */
+    private static void wallBlock(Canvas c, int bx, int by, int tile, int k) {
+        int n = (int) ((k * 73 + 17) * 2654435761L >>> 28) & 15;
+        int g = 0x62 + n * 2;
+        c.fill(bx, by, bx + tile, by + tile, 0xFF000000 | g << 16 | g << 8 | g);
+        c.fill(bx, by, bx + tile, by + 1, 0x40000000);
+        c.fill(bx, by, bx + 1, by + tile, 0x40000000);
     }
 
     // --- any module's writ, picked ---------------------------------------------------------------------------

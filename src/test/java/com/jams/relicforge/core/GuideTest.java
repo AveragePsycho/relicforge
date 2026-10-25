@@ -189,7 +189,8 @@ public class GuideTest {
             r.x1 = x + GuideBook.VISUAL_W;
             r.y1 = y + GuideBook.VISUAL_H;
             for (int mode : new int[] {com.jams.relicforge.core.guide.visual.WritDemo.STEPS, com.jams.relicforge.core.guide.visual.WritDemo.CUTTING,
-                    com.jams.relicforge.core.guide.visual.WritDemo.MARKS, com.jams.relicforge.core.guide.visual.WritDemo.GRAND}) {
+                    com.jams.relicforge.core.guide.visual.WritDemo.MARKS, com.jams.relicforge.core.guide.visual.WritDemo.GRAND,
+                    com.jams.relicforge.core.guide.visual.WritDemo.BLOTS, com.jams.relicforge.core.guide.visual.WritDemo.FIRST}) {
                 r.where = "writ page " + mode;
                 Visual v = new com.jams.relicforge.core.guide.visual.WritDemo(mode);
                 for (int t = 0; t < 1200; t++) {

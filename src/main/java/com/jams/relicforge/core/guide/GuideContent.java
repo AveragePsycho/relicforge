@@ -234,6 +234,7 @@ final class GuideContent {
                 // Jams (2026-10-25): what a module needs before it runs, step by step; the writ pages after the shapes are drawn on
                 // the dots a writ is cut on, named part by part.
                 .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.STEPS), cap("runes", "writ_steps"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.FIRST), cap("runes", "writ_first"))
                 .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"))
                 .page(() -> new ShapeModels(ShapeModels.FIRST), cap("runes", "shapes_first"))
                 .page(() -> new ShapeModels(ShapeModels.SECOND), cap("runes", "shapes_second"))
@@ -244,6 +245,7 @@ final class GuideContent {
                 // rf393: Rubbings (rf354) had no page.
                 // Writs (design automation/inscriptions/writs-design.md).
                 .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.CUTTING), cap("runes", "writ"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.BLOTS), cap("runes", "writ_blots"))
                 .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.MODULES), cap("runes", "writs"))
                 .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.MARKS), cap("runes", "writ_marks"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("rubbing", 2), "item.relicforge.rubbing",
