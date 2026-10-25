@@ -1195,7 +1195,6 @@ def main():
 
     # ---- the Parkade ----
     variant_block("backrooms_concrete", [concrete(k) for k in range(3)])
-    tex("parkade_deck_side", concrete(0))
     variant_block("parkade_floor", [deck(m) for m in range(9)], lambda i: {
         "parent": "minecraft:block/cube_bottom_top", "textures": {
             "top": rf + "parkade_floor_%d" % i, "side": rf + "backrooms_concrete_0", "bottom": rf + "backrooms_concrete_0"}})
@@ -1909,7 +1908,7 @@ def rf161_assets():
     # ---- the Mall's fittings ----
     for name, fn in (("mall_mannequin", mannequin), ("mall_arcade_side", arcade_side), ("mall_arcade_front", arcade_front),
                      ("mall_arcade_panel", arcade_panel), ("mall_arcade_screen_on", arcade_screen(True)),
-                     ("mall_arcade_screen_off", arcade_screen(False)), ("mall_arcade_marquee", arcade_marquee),
+                     ("mall_arcade_marquee", arcade_marquee),
                      ("mall_table", fc_table), ("mall_chair", fc_chair), ("mall_counter_glass", counter_glass),
                      ("mall_jewel", jewel), ("mall_horse", carousel_horse), ("mall_saddle", carousel_saddle), ("mall_payphone", payphone),
                      ("mall_handset", handset)):
@@ -1935,7 +1934,7 @@ def rf161_assets():
                               box((7, 9, 7), (9, 10, 9), PL), box((5.5, 10, 5.5), (10.5, 15, 10.5), PL)])
     fx("mall_arcade", [box((1, 0, 2), (15, 16, 15), "side", north="front", up="side"),
                        box((1, 12, 0), (15, 14, 4), "side", up="panel", north="front")])
-    for on in ("on", "off"):
+    for on in ("on",):          # the arcade's screen is always lit (its dark variant went unused, P14a)
         X["screen"] = rf + "mall_arcade_screen_" + on
         fx("mall_arcade_top_" + on, [box((1, 0, 4), (15, 10, 15), "side", north="screen"), box((1, 10, 2), (15, 14, 15), "side", north="marquee"),
                                      box((1, 0, 2), (2, 10, 4), "side"), box((14, 0, 2), (15, 10, 4), "side")])
