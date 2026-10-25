@@ -3,7 +3,6 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "g": "relicforge:block/archivist_glass_0",
-    "gg": "relicforge:block/archivist_glass_0_glow",
     "b": "relicforge:block/archivist_brass",
     "particle": "relicforge:block/archivist_glass_0"
   },

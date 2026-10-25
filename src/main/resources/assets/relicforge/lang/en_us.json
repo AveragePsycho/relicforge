@@ -11045,5 +11045,12 @@
   "block.relicforge.blight_summons": "Summons",
   "block.relicforge.blight_heart_seed": "Heart Seed",
   "item.relicforge.heart_seed": "Heart Seed",
-  "item.relicforge.heart_seed.desc": "What's left of a Heart. It wants open ground."
+  "item.relicforge.heart_seed.desc": "What's left of a Heart. It wants open ground.",
+  "entity.relicforge.clay_figure": "Clay Figure",
+  "entity.relicforge.archivist_font_mote": "Mote of the Font",
+  "entity.relicforge.archivist_heart_slab": "Iris Plate",
+  "entity.relicforge.archivist_boarding_seat": "Boarding Hold",
+  "entity.relicforge.archivist_shoulder_seat": "Shoulder Hold",
+  "biome.relicforge.dark_between": "The Dark Between",
+  "biome.relicforge.witness": "The Witness"
 }

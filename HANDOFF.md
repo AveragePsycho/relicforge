@@ -15,20 +15,17 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 - The user cares about two things above all:
   - polish, with every power feeling visually distinct;
   - 3D models over 2D sprites.
-- The latest commit is **rf35**: about 260 main sources and 29 test classes (core suite 188 passing). The core tests for the
-  Facsimile (Hold, HeadMount, Facsimile, Kit, Strike, Reach, LimbIK, MeleeReach, Mutant) are 60 passing.
+- State (2026-10-25, P14a): master is past **rf554** (rf numbers are per thread and move fast: `git log --oneline` is the
+  truth). About 2,200 main sources and 310 test classes; the core suite is ~1,985 tests. Nothing since the IK work has
+  been playtested in game unless a note says so.
+- Latest whole-mod audit: `/mnt/project-files/polish/audit-2026-10-25/` (area reports + `thread-briefs.md`, fix packages
+  P1-P14). Older ones: `polish/state-of-the-mod-2026-10-16.md`, `polish/polish-plan.md`.
 
 ## Where the code lives
 
-**On the user's machine** (desktop app linked):
-- Mod root: `C:\Users\newor\Desktop\forge-1.20.1-47.4.23-mdk\`.
-- This copy is the source of truth. The user compiles and plays there.
-
-**In the cloud sandbox:**
-- Working copy: `/home/claude/relicforge`.
-- Scratchpad (tools, renders): `/tmp/claude-0/-home-claude/98df8b09-c094-527a-a735-12c5da6c6645/scratchpad` (`$S` below).
-- A new session won't have the sandbox copy. Stage the files you need from the device, or work on
-  the device directly.
+- GitHub `AveragePsycho/relicforge`, branch `master`, is the source of truth. Jams pulls it in IntelliJ and plays
+  from a CurseForge instance; threads work in a fresh cloud clone and push to master when done.
+- Shared project folder `/mnt/project-files/`: designs, previews, audits, and the real Forge jars in `build-jars/`.
 
 **Layout:**
 - `core/` is pure Java with no Minecraft imports. It holds everything that decides what something
@@ -50,8 +47,10 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 
 ## How verification works (no Minecraft classpath in the sandbox)
 
-1. **Core tests:** `bash $S/rt.sh` from the repo root. It compiles `core` and the tests against a
-   JUnit stub and prints any failures plus a count.
+1. **Core tests:** compile the mod and `src/test` against `/mnt/project-files/build-jars/jars/*.jar` plus
+   `junit-platform-console-standalone-1.10.2.jar` (`--release 17`), then `java -jar junit-platform-console-standalone-1.10.2.jar
+   execute -cp <classes>:src/main/resources:<jars> --scan-classpath` from the repo root (recipe in `build-jars/README.md`).
+   One Vintage `VersionFeatureTest` init error comes from a Forge jar on that classpath, not from the mod.
 2. **Minecraft-facing code:**
    - **Preferred:** `tools/compile_check.sh` compiles the whole mod against the real Forge jars in
      `/mnt/project-files/build-jars/jars/` with `--release 17`. Always pass `--release 17` to any
@@ -83,10 +82,10 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 
 ## Commit workflow (rf223)
 
-Since rf39 the GitHub repo `Reaper4032/magicmod2026` (branch `master`) is the source of truth.
-1. `git pull` master first (the user and other threads commit too).
-2. Make the change, run the core tests and the javac scan, update this file and DESIGN.md.
-3. Commit as `rf223: summary` and push straight to `master`; the user pulls in IntelliJ.
+GitHub `AveragePsycho/relicforge` (branch `master`) is the source of truth.
+1. Fetch master first and merge it in (Jams and other threads push to master all the time).
+2. Make the change, run the compile check and the core tests, append to this file and DESIGN.md.
+3. Commit as `rfNNN: summary` and push straight to `master` when done (Jams's standing rule); Jams pulls in IntelliJ.
 
 Keep `DESIGN.md` updated with every feature: it's the user's reference.
 
@@ -10105,6 +10104,21 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## P14a: data fixes from the 2026-10-25 audit
+
+- Four advancements never loaded (`workshop/splash_oil`, `workshop/sealed` and its child `workshop/dose`,
+  `relics/blighted_sigil`): their icons named item-model overrides, not items. `tools/gen_advancements.py` now takes an
+  icon as `(item, nbt)` for a model variant (the flask with a splash brew or a seal, a Blighted Tessellation stone).
+  `AdvancementIconTest`: every icon of ours has an item model and an item/block name, and every parent exists.
+- Ring-three inkwells name no glow texture below charge 2 (`tools/gen_inside_blocks_v2.py`).
+- Uncommon leather leggings were the only uncommon piece with an empty lit/glow layer: a laced fly lit from Uncommon
+  (`tools/gen_armor_model.py`).
+- Lang: `clay_figure`, the Archivist seats/mote/slab, biomes `dark_between` (The Dark Between) and `witness` (The Witness).
+- Orphans removed, and their generators no longer write them: `models/item/annex_cache`, `mall_arcade_top_off` (and its
+  `mall_arcade_screen_off`), `item/relic`, `item/artifact/model/{cloth,hide,mail}`, `block/archivist_vane`,
+  `block/parkade_deck_side`. `item/empty_{ring,charm,amulet}` stay: `menu/CoreMenu` builds their names.
+Not playtested.
 
 ## P7a (audit 2026-10-25): floor stock numbers and bugs
 
