@@ -3,6 +3,6 @@
   "weight": 4,
   "provides": ["area", "centered"],
   "words": ["PA System", "Tannoy", "Announcement"],
-  "settings": {"shape": "around", "radius": 8, "look": "ring"},
+  "settings": {"shape": "around", "radius": 5.5, "cooldown": 4.5, "look": "ring"},
   "origin": "relicforge:floor/mall"
 }
