@@ -113,6 +113,14 @@ Three dials, from coarse to fine. Nothing here needs a client change.
   `pvp.elsewhere` (false): off, no PvP anywhere else even with `pvp=true`; on, server.properties decides there.
   `pvp.lairs` (false): PvP inside a Department Head's room (or the Leviathan's) while its fight is on.
   `pvp.arrivalGrace` (15 s) and `pvp.research` (true): player kills as research deeds. `/relicforge pvp standing|test`.
+- `chunkHolds.maxHeldChunksPerPlayer` (45, 0: no cap): one per-player budget for everything that keeps chunks loaded
+  with nobody near (rf559): Anchors, an open Gatehouse's twin, a Lodestar tear's bearing and landing, a Mythic Warband's
+  banner, 9 chunks each. Anchors keep `runeworksLimits.maxAnchorsPerPlayer` on top. `chunkHolds.ownerIdleDays` (14,
+  0: never): Anchors and Warband holds of a player not online that long let go, and hold again when they're back.
+  `chunkHolds.warbandHolds` (true). `runeworksLimits.maxGrandWorksPerPlayer` now defaults to 12 (an existing
+  `relicforge-server.toml` keeps the 0 it was written with: set it by hand).
+- `/relicforge works list [player]`, `works anchors` (every chunk hold by owner, chunks used, last online) and
+  `works sleep|wake <player>` (none of their works run and their holds let go). Code: `command/WorksCommand`, `rune/WorksAdmin`.
 The Backrooms switch and chances are read by `Backrooms`/`BackroomsEvents` (rf318; the switch also shuts seepage
 doors, and never stops Slip Stream or `/relicforge backrooms`). The Annex switch is read by
 `blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
@@ -10139,6 +10147,41 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
 
+## rf560: audit P12 (pushed as "rf558: audit P12"; rf558 also went to P5), the Blight and the finale polished (06 B/C/F/H, Jams all A)
+
+Audit: project files `polish/audit-2026-10-25/06-blight-archivist.md` (findings 4-7, 9, 10, 14-18, 20-22; Q13/Q14/Q36/Q37 A).
+- **Heart (finding 9):** `HeartFight.rescale` every 100 ticks sizes the Heart (`HeartProgress.fallenHealth`) and live
+  tendrils (`bloom`) for who's in the chamber now, keeping each one's health share.
+- **Dying inside (10):** `Inside.onDeath` notes who fell while the chamber fight runs; `Inside.onRespawn` + `bringBack`
+  (next server tick) sets them down by ring three's nearest great eye (`socketNear`), where the lift into the chamber rises.
+- **Holds at the calm pace (4, Q13 A):** `BlightPace.digs`: fed 40 and a day old as before, or stirred 2 minutes ago with
+  12 food, half a day old (`STIRRED_DIG_*`). `Holds.ready` uses it at either pace.
+- **Throne ascension by choice (6):** `Holds.feedThrone`: a Heart Seed used within 8 of a built Throne's middle (Sovereign
+  standing, no Crucible, not collapsing, `Crucibles.allowed`) runs `Holds.ascend`; `HeartSeedItem.useOn` tries it first.
+- **Stale cleanup (7, 18):** `Hive.seen` (saved "Seen", set on every beat); `Hives.stale` needs 7 days since, no player or
+  respawn point within 1024 (`HomePoints`, a SavedData of every player's spawn kept while offline: set-spawn, login,
+  logout) and no Hold. `Hives.collapse(..., silent)`: the cleanup drops and says nothing. `homeNear` uses `HomePoints` too.
+- **Summons (14, Q36 A):** `Spine.Book.summonsAt` (saved "SummonsAt"); `Summons.tend` withers one left `SUMMONS_WAITS`
+  (Reprisal eased to 6); its own owner sneak-striking it dismisses it (Reprisal 0, 4 ichor). Still visible to all.
+- **Stirring (16):** `Takeovers.stirred` restarts a found village's warning the first time its Hive is wounded;
+  `Hives.stirredTell` makes a wounded Hive's Heart beat fast (sculk pops, sparks round it, a quick heartbeat).
+- **Text (17):** guide Hegemon origins caption/tips and the Ledger dethrone line rewritten for the calm pace (Heart Seed
+  into a Throne, Summons struck); Heart Seed and Summons tips on that page.
+- **Lord and Warden (21):** `LordCrown` (client, `RenderLivingEvent.Post`): 7 chitin plates with lit tips over a Lord, 5
+  over a Warden, turning and flaring on the beat. Lord moves in `BlightForms`: Vein Lash from phase 1 (`HiveLord.LASH_*`:
+  a fan of 3/5 lit veins toward you, burst after 24 ticks) and Lattice Snare from phase 2 (a ring closes on your feet,
+  30 ticks; inside, slowed hard for 2.5 s plus the aspect's own: `HiveLord.snare(Aspect)` burn/dark/weaken/choke).
+  Wardens use the snare from the start (their floor's aspect).
+- **Sovereign (22, Q37 A):** phase 1 opens with the floor splitting (`Sovereign.SPLIT_*`: 4 cracks across the hall, 50
+  tick tell, then a burst), phase 2 with the walls closing (`CLOSE_*`: a ring runs in to 45% over 140 ticks, anyone left
+  outside struck every 10 ticks and shoved in). Its own voice: `BlightVoices.SOVEREIGN_*` (say.sovereign.*), with its
+  host's ambient/hurt/death as a quiet late layer (`BlightSovereign.withHost`).
+- **The giant (5, Q14 A):** `Ascension.lastStand`: the Ascend key works in the chamber during the Heart's last stand.
+  `TheHeart.giantBlow` knocks a gathering burst out of the rooted Heart; `Ascension.shelters` spares friends within 7 of
+  a giant standing between them and the Heart. The old overworld pieces stay behind the test command.
+- **Scaling (20):** `SetPieces.online` counts players within 400 of the tear (or Ascended), not everyone online.
+Not playtested.
+
 ## P14a: data fixes from the 2026-10-25 audit
 
 - Four advancements never loaded (`workshop/splash_oil`, `workshop/sealed` and its child `workshop/dose`,
@@ -10362,6 +10405,68 @@ Polish audit 2026-10-25 package P5 (reports 08 B/C, 02 C6; Jams answered all A).
 - **Transcendent colour (Q33 A):** `client/RankColours` (pale gold with a slow shimmer to white) in the Core screen's
   emblem tray, the radial wedges/pips/plaque, the HUD's emblem pips and name flash, the Pocket, and emblem item pips.
 
+
+## Server cost, part 3 (rf559, audit 2026-10-25 P3)
+
+- **Chunk holds:** `rune/ChunkHolds` sums `WorksRuntime.anchoredChunks`, `Gatehouses.heldChunks` and
+  `warband/WarbandHolds.heldChunks` against `chunkHolds.maxHeldChunksPerPlayer`. Anchors refuse with status
+  `chunk_budget` or `owner_idle`; Gatehouses and Lodestar tears close with `chunk_budget` before their far ticket.
+  `rune/WorksOwners` (SavedData `relicforge_works_owners`) keeps each owner's last time online and the admin's sleeping
+  owners; an asleep owner's works faces are skipped in `WorksRuntime.note` and their gates shut.
+- **Warband holds:** Forge tickets by hold id (UUID from owner + relic seed), recorded in SavedData
+  `relicforge_warband_holds`, brought up to date from worn relics in `WarbandService.refresh -> holds`; a hold whose
+  relic isn't worn lets go after 30 s, idle/asleep owners every 10 s. The mod's one ticket callback
+  (`WorksRuntime.init`) hands entity tickets to `WarbandHolds.validate`. The vanilla forced flag older builds set is
+  cleared when a hold takes the ground over (or on a release in `forceAround`); one whose owner never comes back stays
+  until an admin's `/forceload remove`.
+- **Wild traps** are saved apart (`InscriptionData.Wild`, `relicforge_wild_traps`), dirtied by `InscriptionData.changed(ins)`;
+  a wild trap run dry is worn away (`ArrayRuntime.tickFace`). Faces are indexed by owner (`InscriptionData.owned`), so
+  carving caps no longer walk every face in the world.
+- **Pistons** won't move or break carved blocks (`InscriptionService.onPiston`); a works face found on air in a cycle is lost
+  with its focus and buffers spilled.
+- **Orrery** sight keeps to chunks a player has spent time in (`LevelChunk.getInhabitedTime() > 0`) and off ground the
+  scryer couldn't break as themselves (`Orreries.mayCross`, cached per chunk per scry).
+- **Quickening** spreads each cycle's random ticks over its 20 ticks and ticks found furnaces and stands rate - 1 extra
+  times each tick (`Quickening.Task`).
+- **Writ page** reuses its grand reading until the writ, folios or frame change, or 2 s pass (`WritService.grandForPage`).
+- **Live panels** rebuild every 10 ticks, staggered per player; over 8 KB every 20, over 32 KB every 40 (`Panels`).
+- **Backrooms folds:** `LevelPlan.hasFolds()` (Lobby and Abyss) gates `BackroomsEvents.carry`.
+- **Facsimiles:** client footing/hands/clearance every tick within 32 blocks of a player, every 2nd to 64, every 4th past
+  (`Facsimile.footingEvery`; the rigs get the movement since their last tick). StalkGoal repaths at most every 10 ticks
+  unless its plan changes, its path ends or its prey moves 2 blocks; Doppelganger follow every 10 ticks; the watched
+  raycasts every 2nd tick.
+- **Covenant** looks spirits up in an index kept on join/leave (`CovenantService.SPIRITS`). `DistExecutor` wraps the client
+  calls in `TitleNames`, `TitleLoadout`, `InkPacket`, `SatchelRevealPacket`. Contagion's IMMUNE prune was already in.
+Not playtested.
+
+## rf560 (audit 2026-10-25 package P4): chat to tells
+
+Audit `polish/audit-2026-10-25/08-ui-guide.md` chat table (every FLAG and DUP line), 06 G, 03 P4, 02 C5; Jams answered all A.
+Backrooms Department Head / Leviathan action-bar instructions stay (Jams's call); the other action-bar lines are untouched.
+- **New `Juice.plaque(player, title, line, rgb)`** (`JuicePacket.Kind.PLAQUE`, drawn by `JuiceOverlays`): a walnut plaque
+  under the crosshair for ~6 s, line wrapped. For things a player asked to read. Station info (Workshop and Lab stations
+  used empty-handed) uses it now via `WorkshopService.stationTitle/stationLine`.
+- **Workshop/Lab:** blockers and upgrade shortfalls go through `Juice.refused` (action bar + thunk); `say()` is gone.
+  Finish lines and meltdown/spill lines are gone (the results card and the blast say it); a banner only for a rank
+  change (rose / formed only as), a Perfect, and a twin. P13: these are P4's lines; P13 owns the rest of the two files.
+- **Relics/stats/research:** level-up, awakening and Assimilation chat gone (banners stay; the Assimilation banner names
+  the J key with `Component.keybind`); Blight touch is a banner; discoveries, inquiry closed, owed paid, brew effect
+  learned go to the action bar. Title earned/grown chat gone (the toast shows it); "first on record" broadcast only for
+  Mythic-rank titles (Q25 A).
+- **Blight/Annex:** Attention stages are the title + subtitle only; Second Mind, main site cleared, Underbelly hall,
+  Hold collapsing, Hegemon unmade are title-only banners; Convergence/Spire/Hold-ascends/push-back/Bargainer text
+  dropped (thunder, toll and trader chime as tells). **Annex risks and the main site** are on the Haul plaque:
+  `AnnexPacket` carries the main site's kind and yard; `HaulHud.keyLines` draws the site with a turning arrow and distance,
+  then the risks (with descriptions for the first 20 s of a visit).
+- **Cornerstones:** Manifest evolve and Mimicry trophy chat gone (banners stay); Covenant trial brief, fallen, Release
+  techniques/duel rest on the action bar; trial lines shortened.
+- **Demesne regrow confirm** on the panel: first press sets `WorksPanel.DEMESNE_ARMED_TO`, the button turns red and
+  asks; the keeper tick clears it after 10 s.
+- **Torn journal pages** open a parchment page screen (`client/archivist/prelude/TornPages.PageScreen`), not chat.
+- **Advancements:** `tools/gen_advancements.py` `SECRET` turns chat announcements off for `beyond/*` and `personnel/*`
+  (Q24 A); the 20 files regenerated.
+- Left in chat on purpose (records with stakes): death cache coordinates, Ledger contract/pet/grave lines, Reactor breach,
+  Forge Heart meals, writing. Not playtested.
 ## rf559: the older cornerstones brought up to standard (polish audit P10)
 
 Audit 02 C1/C3/C7/C9 (`polish/audit-2026-10-25/02-cornerstones.md` in project files; Jams answered all A). Not playtested.

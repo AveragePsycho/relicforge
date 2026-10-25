@@ -4080,6 +4080,12 @@ counted only while the bearer plays, so it can't be waited out offline.
   for ping, bodies sound like their shape (chitter, heavy, airy). A hardened mob shows one quiet word in Jade, never a number.
 - No full-health one-shots: above 90% health, one Facsimile-family blow takes at most 70%. Megalodons are the Abyss's.
 
+
+## Chunk holds (rf559)
+
+Everything that keeps chunks loaded with nobody near (Anchors, open gates and tears, Mythic Warband banners) comes out
+of one per-player budget (Jams, audit 2026-10-25 Q5 A), and a player long away lets their holds go until they return,
+so a shared server's load doesn't grow with everyone who ever played on it.
 Polish P10 (HANDOFF rf559) caught the seven up with the earlier cornerstones. Each has a first-use and a Mythic
 advancement, they count toward Card Catalogue and Polymath, seating one earns the Cornerstones root, and their presses
 are in the bindings test. The cornerstone list now lives in one place, `Rites.cornerstones()`, and the advancement data,

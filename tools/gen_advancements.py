@@ -417,6 +417,10 @@ def lang_key(path):
     return 'advancements.relicforge.' + (path[5:] if path.startswith('main/') else path.replace('/', '.'))
 
 
+# P4 (audit 2026-10-25, Q24 A): the binder redacts these until earned, so chat must not name them to the whole server.
+SECRET = ('beyond/', 'personnel/')
+
+
 def tree():
     lang = {}
     for path, (parent, icon, frame, title, desc, criteria, reqs, hidden) in TREE.items():
@@ -434,7 +438,8 @@ def tree():
         icon = {'item': icon[0], 'nbt': icon[1]} if isinstance(icon, tuple) else {'item': icon}
         display = {'icon': icon, 'title': {'translate': key + '.title'},
                    'description': description, 'frame': frame,
-                   'show_toast': not ticked, 'announce_to_chat': not ticked and frame != 'task', 'hidden': hidden}
+                   'show_toast': not ticked, 'announce_to_chat': not ticked and frame != 'task' and not path.startswith(SECRET),
+                   'hidden': hidden}
         if parent is None:
             display['background'] = f'relicforge:textures/gui/binder/bg_{ROOTS[path]}_tile.png'
         adv = {'display': display}

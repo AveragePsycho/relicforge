@@ -5,9 +5,9 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * The two ways a Hegemon comes (rf320). Left, Ascension: a Hold left alone for a week (or a Hive grown too strong)
- * swallows its Sovereign and a Crucible opens below the Throne. Right, Convergence: Hives near one another join with
- * filaments across the sky for a day, then a Spire bursts up and the Crucible waits beneath it.
+ * The two ways a Hegemon comes (rf320; audit P12 for the calm pace). Left, Ascension: a Heart Seed falls into a Throne
+ * and it swallows its Sovereign; a Crucible opens below it. Right, Convergence: Hives near one another join with
+ * filaments across the sky for a day once their Summons is struck, then a Spire bursts up and the Crucible waits beneath.
  */
 public final class HegemonOrigins extends Anim {
     private static final int PERIOD = 220;
@@ -23,13 +23,16 @@ public final class HegemonOrigins extends Anim {
         c.tip(x, y, half, 14, "guide.relicforge.ui.hegemon.ascension.tip");
         c.tip(x + half, y, half, 14, "guide.relicforge.ui.hegemon.convergence.tip");
 
-        // Ascension: days tick past over the Hold; the Throne sinks into a Crucible.
+        // Ascension: a Heart Seed falls down the shaft into the Throne; the Throne sinks into a Crucible.
         int lx = x + half / 2, ground = y + 34;
         BlightArt.ground(c, x + 6, x + half - 6, ground, ground + 3);
         BlightArt.heart(c, lx, ground, t);
-        int days = Math.min(7, (int) (p / 0.5f * 7));
-        c.text("guide.relicforge.ui.hegemon.days", x + 8, ground + 8, days >= 7 ? Draw.WARN : Draw.MUTED, days);
         int throneY = ground + 30;
+        if (p < 0.5f) {
+            int sy = ground + 6 + (int) ((throneY - ground - 8) * Math.min(1, p / 0.45f));
+            Draw.disc(c, lx + 12, sy, 2, BlightArt.ICHOR);
+            c.tip(lx + 8, sy - 4, 8, 8, "guide.relicforge.ui.hegemon.heart_seed.tip");
+        }
         c.fill(lx - 34, throneY, lx + 34, throneY + 14, BlightArt.CHITIN);
         Draw.outline(c, lx - 34, throneY, 68, 14, BlightArt.SHEEN);
         c.text("guide.relicforge.ui.hold.throne", lx - c.width("guide.relicforge.ui.hold.throne") / 2, throneY + 3, Draw.MUTED);
@@ -45,6 +48,12 @@ public final class HegemonOrigins extends Anim {
         BlightArt.ground(c, rx, rx + rw, rg, rg + 3);
         int[] hx = {rx + 14, rx + rw / 2, rx + rw - 14};
         for (int i = 0; i < 3; i++) BlightArt.heart(c, hx[i], rg, t + i * 9);
+        // The Summons the Crew struck: a core in a cage, its light running up.
+        int sux = rx + rw - 4;
+        c.fill(sux - 2, rg - 6, sux + 2, rg, BlightArt.CHITIN);
+        c.fill(sux - 1, rg - 5, sux + 1, rg - 1, p < 0.1f ? Draw.WHITE : BlightArt.TEAL);
+        if (p < 0.1f) c.fill(sux, rg - 18, sux + 1, rg - 6, Draw.alpha(BlightArt.TEAL, 0.6));
+        c.tip(sux - 3, rg - 8, 7, 8, "guide.relicforge.ui.hegemon.summons.tip");
         float link = Math.min(1, p / 0.4f);
         for (int i = 0; i < 2; i++) arc(c, hx[i], hx[i + 1], rg - 12, link, t);
         arc(c, hx[0], hx[2], rg - 12, link, t);

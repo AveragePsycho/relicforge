@@ -54,6 +54,19 @@ final class BlightVoices {
     static final Cue SHARD_INCOMING = cue("shard.incoming", l(SoundEvents.AMETHYST_BLOCK_RESONATE, 1f, 1.8f, 0),
             l(SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.5f, 0.6f, 4), l(SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.4f, 8));
 
+    // A Sovereign (Q37 A): a Throne's weight, chain and chitin under a low bellow; its host's own voice is a quiet layer
+    // added under these where it sounds (BlightSovereign.withHost).
+    static final Cue SOVEREIGN_AMBIENT = cue("sovereign.idle", l(SoundEvents.RAVAGER_AMBIENT, 0.7f, 0.5f, 0),
+            l(SoundEvents.SCULK_CATALYST_BLOOM, 0.5f, 0.5f, 3), l(SoundEvents.CHAIN_STEP, 0.5f, 0.4f, 6));
+    static final Cue SOVEREIGN_HURT = cue("sovereign.hurt", l(SoundEvents.RAVAGER_HURT, 0.8f, 0.5f, 0),
+            l(SoundEvents.NETHERITE_BLOCK_HIT, 0.6f, 0.5f, 0), l(SoundEvents.AMETHYST_BLOCK_HIT, 0.4f, 0.5f, 1));
+    static final Cue SOVEREIGN_ROAR = cue("sovereign.roar", l(SoundEvents.RAVAGER_ROAR, 1f, 0.45f, 0),
+            l(SoundEvents.WARDEN_ROAR, 0.6f, 0.6f, 3), l(SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.6f, 0.5f, 6));
+    static final Cue SOVEREIGN_DEATH = cue("sovereign.death", l(SoundEvents.RAVAGER_DEATH, 1f, 0.5f, 0),
+            l(SoundEvents.WARDEN_DEATH, 0.7f, 0.5f, 4), l(SoundEvents.CHAIN_BREAK, 0.9f, 0.4f, 8),
+            l(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8f, 0.5f, 12));
+    static final Cue SOVEREIGN_STEP = cue(null, l(SoundEvents.RAVAGER_STEP, 0.8f, 0.5f, 0), l(SoundEvents.NETHERITE_BLOCK_STEP, 0.5f, 0.4f, 0));
+
     // --- Annex Constructs: one grain (light, glass, iron), a layer in its body's own --------------------------------
 
     /** What an Annex Construct of a body says, idle, hurt and dying. */

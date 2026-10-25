@@ -1244,6 +1244,11 @@ public final class BackroomsLayout implements LevelPlan {
     }
 
     @Override
+    public boolean hasFolds() {
+        return true;
+    }
+
+    @Override
     public Piece.Fold foldAt(double x, double y, double z, Epochs epochs) {
         int rx = Math.floorDiv((int) Math.floor(x), SPAN), rz = Math.floorDiv((int) Math.floor(z), SPAN);
         Placed[] ps = placements(rx, rz, epochs.epoch(rx, rz));

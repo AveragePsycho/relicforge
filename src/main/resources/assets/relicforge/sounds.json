@@ -829,6 +829,10 @@
     "subtitle": "subtitles.relicforge.juice.card_deal",
     "sounds": ["relicforge:juice/card_deal"]
   },
+  "say.sovereign.death": {"subtitle": "subtitles.relicforge.say.sovereign.death", "sounds": [{"name": "relicforge:voice/hush"}]},
+  "say.sovereign.hurt": {"subtitle": "subtitles.relicforge.say.sovereign.hurt", "sounds": [{"name": "relicforge:voice/hush"}]},
+  "say.sovereign.idle": {"subtitle": "subtitles.relicforge.say.sovereign.idle", "sounds": [{"name": "relicforge:voice/hush"}]},
+  "say.sovereign.roar": {"subtitle": "subtitles.relicforge.say.sovereign.roar", "sounds": [{"name": "relicforge:voice/hush"}]},
   "layer.block.amethyst_block.break": {"sounds": [{"name": "minecraft:block.amethyst_block.break", "type": "event"}]},
   "layer.block.amethyst_cluster.hit": {"sounds": [{"name": "minecraft:block.amethyst_cluster.hit", "type": "event"}]},
   "layer.block.deepslate.break": {"sounds": [{"name": "minecraft:block.deepslate.break", "type": "event"}]},

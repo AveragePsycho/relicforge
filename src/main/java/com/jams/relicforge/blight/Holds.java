@@ -343,7 +343,7 @@ public final class Holds extends SavedData {
 
     /** Whether a Hive is ready to dig in. */
     static boolean ready(Hives.Hive h, long now) {
-        return h.food() >= HoldPlan.DIG_FOOD && now - h.born >= HoldPlan.DIG_AGE;
+        return com.jams.relicforge.core.blight.BlightPace.digs(h.food(), now - h.born, h.stirred, now);
     }
 
     /** {@code h} digs in: its Hold is planned and its first floor starts growing under the Heart. */
@@ -1303,9 +1303,10 @@ public final class Holds extends SavedData {
             if (f.down != null) open(fl, f.down);
             for (BlockPos d : f.doors) if (fl.getBlockState(d).is(ModBlocks.BLIGHT_SEAL.get())) fl.removeBlock(d, false);
         }
+        // P4: a title-only banner and the roar; the open doors and seals show the way out (was a chat line saying "Climb out!").
         Component msg = Component.translatable("blight.relicforge.hold_collapsing");
         for (ServerPlayer p : below(level.getServer(), hold)) {
-            p.displayClientMessage(msg, false);
+            com.jams.relicforge.juice.Juice.banner(p, msg, null, 0xFF6A3A, null);
             p.playNotifySound(SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 1.5f, 0.5f);
         }
     }
@@ -1511,11 +1512,36 @@ public final class Holds extends SavedData {
         if (throne.sovereign != null && pocket != null && pocket.getEntity(throne.sovereign) instanceof BlightSovereign sov) unmake(pocket, sov);
         ServerLevel home = server.getLevel(hold.dim);
         if (home != null) {
-            home.playSound(null, hold.heart, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4f, 0.4f);
-            Component msg = Component.translatable("blight.relicforge.hold_ascends");
-            for (ServerPlayer p : home.players()) if (p.blockPosition().closerThan(hold.heart, 256)) p.displayClientMessage(msg, false);
+            home.playSound(null, hold.heart, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4f, 0.4f); // P4: the sound alone tells it, no chat
         }
         return true;
+    }
+
+    /** How near the Throne's middle (where its Sovereign sits) a Heart Seed must be pressed. */
+    static final double FEED_NEAR = 8;
+
+    /**
+     * Audit P12 (finding 6): a player chooses the ascension. A Heart Seed pressed into a standing Throne, by its middle,
+     * feeds it: its Sovereign is unmade and its Crucible grows under it, as a Hold left
+     * alone does at the standard pace. True if {@code pos} was such a Throne and it ascended (the item is spent).
+     */
+    public static boolean feedThrone(ServerLevel level, BlockPos pos, Player player) {
+        MinecraftServer server = level.getServer();
+        for (Hold hold : of(server).holds) {
+            Floor t = hold.throne();
+            if (t == null || !t.built || t.origin == null || !level.dimension().equals(t.dim)) continue;
+            if (hold.annex >= 0 || hold.crucible >= 0 || hold.collapseAt >= 0) continue;
+            ThronePlan.Plan plan = ThronePlan.plan(t.strain);
+            BlockPos mid = t.origin.offset(plan.cx(), 0, plan.cz());
+            if (Math.abs(pos.getY() - mid.getY()) > 6 || Math.hypot(pos.getX() - mid.getX(), pos.getZ() - mid.getZ()) > FEED_NEAR) continue;
+            ServerLevel home = server.getLevel(hold.dim);
+            Hives.Hive h = home == null ? null : Hives.of(home).byId(hold.hive);
+            if (h == null || !Crucibles.allowed(home, hold.heart)) return false;
+            level.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 30, 0.6, 0.8, 0.6, 0.04);
+            level.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 2f, 0.4f);
+            return ascend(server, hold, h.strain(home.getGameTime()));
+        }
+        return false;
     }
 
     /** A Sovereign on an ascended Throne: its host flakes away upward, and it's gone. */

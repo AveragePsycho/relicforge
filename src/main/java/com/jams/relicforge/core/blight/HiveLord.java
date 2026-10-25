@@ -56,4 +56,41 @@ public final class HiveLord {
 
     /** A Lord's prize is ranked as if its strain were this much higher. */
     public static final int PRIZE_BONUS = 20;
+
+    // --- its own moves past the pulse (audit P12, finding 21) ----------------------------------------------------
+
+    /**
+     * The Vein Lash, from its second phase: veins light along the ground toward you in a fan (the tell), then burst
+     * along their length. {@code lines} veins, {@code LASH_LENGTH} long; step off a lit vein.
+     */
+    public static final int LASH_CHARGE = 24, LASH_COOLDOWN = 220, LASH_LENGTH = 12;
+    public static final double LASH_WIDTH = 1.1, LASH_FAN = 0.45;
+
+    public static int lashLines(int phase) {
+        return phase >= 2 ? 5 : 3;
+    }
+
+    public static double lashDamage(int strain) {
+        return 3 * Strain.damage(strain);
+    }
+
+    /**
+     * The Lattice Snare, from its third phase (a Warden's from the start): a ring of hive light closes on your feet (the
+     * tell); still inside when it shuts, you're held fast, and the place the Hive grew in adds its own.
+     */
+    public static final int SNARE_CHARGE = 30, SNARE_COOLDOWN = 280, SNARE_HOLD = 50;
+    public static final double SNARE_RADIUS = 2.5, SNARE_RANGE = 16;
+
+    /** What a snare adds by the Hive's aspect, past holding you. */
+    public enum Snare { NONE, BURN, DARK, WEAKEN, CHOKE }
+
+    public static Snare snare(Aspect a) {
+        return switch (a) {
+            case CINDER, FURNACE, ENGINE -> Snare.BURN;
+            case ABYSSAL, DROWNED, VOID, ECHO -> Snare.DARK;
+            case HOST, MANNEQUIN, INDEX -> Snare.WEAKEN;
+            case CHLORINE, OVERGROWN, LESSON -> Snare.CHOKE;
+            default -> Snare.NONE;
+        };
+    }
 }

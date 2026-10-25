@@ -28,7 +28,12 @@ public record JuicePacket(Kind kind, int a, int b, float x, float y, @Nullable C
         /** A banner across the screen: title and line, a its colour, b its sound (an index into ModSounds.JUICE_NAMES, -1 none). */
         BANNER,
         /** Just a juice sound at your ear: a its index into ModSounds.JUICE_NAMES, x pitch, y volume. */
-        SOUND
+        SOUND,
+        /**
+         * P4 (audit 2026-10-25): a small walnut plaque under the crosshair for a few seconds, title over line, a its accent
+         * colour. For what a player asked to read (a station used empty-handed), never for warnings.
+         */
+        PLAQUE
     }
 
     /** {@link Kind#HITS} flags. The weapon is in bits 8 and up (an ArtifactKind ordinal + 1, 0 for none). */

@@ -243,8 +243,9 @@ public final class Underbelly {
             Holds.frame(level, exit, h.aspect.ordinal());
         }
         level.playSound(null, mid, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 3f, 0.6f);
-        Component msg = Component.translatable("annex.relicforge.underbelly_hall_falls").withStyle(ChatFormatting.AQUA);
-        for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(t.origin, 160)) p.sendSystemMessage(msg);
+        // P4: the seals and the beacon tell it; those near get a title-only banner, not a chat line explaining the seals.
+        Component msg = Component.translatable("annex.relicforge.underbelly_hall_falls");
+        for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(t.origin, 160)) com.jams.relicforge.juice.Juice.banner(p, msg, null, 0x6FE0D8, "banner");
     }
 
     // --- who is down there ----------------------------------------------------------------------------------------

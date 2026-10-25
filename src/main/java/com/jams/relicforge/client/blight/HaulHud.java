@@ -35,6 +35,25 @@ public final class HaulHud {
         attention = value;
     }
 
+    /** P4: the key's risks (KeyRisk bits) and its main site (a SiteKind ordinal, -1 none, and its yard), from AnnexPacket. */
+    private static int risks, mainKind = -1, mainX, mainZ;
+    /** When the risks were first seen this visit: their descriptions show for a while, then only their names. */
+    private static long riskSeen = -1;
+    private static int seenFor = Integer.MIN_VALUE;
+    private static final long RISK_DETAIL_MS = 20_000;
+
+    public static void key(int riskBits, int kind, int x, int z) {
+        int stamp = riskBits * 31 + kind;
+        if (riskSeen < 0 || stamp != seenFor) {
+            riskSeen = net.minecraft.Util.getMillis();
+            seenFor = stamp;
+        }
+        risks = riskBits;
+        mainKind = kind;
+        mainX = x;
+        mainZ = z;
+    }
+
     @SubscribeEvent
     public static void register(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "annex_haul", HaulHud::render);
@@ -43,7 +62,10 @@ public final class HaulHud {
     private static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
         Minecraft mc = gui.getMinecraft();
         if (mc.player == null || mc.level == null || mc.options.hideGui || mc.screen != null || mc.options.renderDebug) return;
-        if (!mc.level.dimension().location().equals(ANNEX)) return;
+        if (!mc.level.dimension().location().equals(ANNEX)) {
+            riskSeen = -1; // a new visit shows the descriptions again
+            return;
+        }
         Component line = Component.translatable("annex.relicforge.haul_hud", Haul.count(mc.player.getInventory()));
         Component hint = Component.translatable("annex.relicforge.haul_hud_hint");
         int w = Math.max(mc.font.width(line), Math.round(mc.font.width(hint) * 0.75f));
@@ -65,6 +87,42 @@ public final class HaulHud {
         g.drawString(mc.font, hint, 0, 0, ForgeFrame.MUTED, true);
         g.pose().popPose();
         ring(g, mc, x + w + 22, y + 7);
+        keyLines(g, mc, x, y + 23);
+    }
+
+    /**
+     * P4: under the plaque, the key's main site with an arrow that turns as you do and its distance, then the risks in red
+     * (each with what it does for the first twenty seconds of a visit, then just their names). Was chat at arrival, which
+     * scrolled away and that a late joiner never saw.
+     */
+    private static void keyLines(GuiGraphics g, Minecraft mc, int x, int y) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(0.75f, 0.75f, 1);
+        int ly = 0;
+        com.jams.relicforge.core.blight.annex.AnnexPlan.SiteKind[] kinds = com.jams.relicforge.core.blight.annex.AnnexPlan.SiteKind.values();
+        if (mainKind >= 0 && mainKind < kinds.length && mc.player != null) {
+            double dx = mainX + 0.5 - mc.player.getX(), dz = mainZ + 0.5 - mc.player.getZ();
+            int dist = (int) Math.hypot(dx, dz);
+            // The bearing to the site against where you face: 0 straight ahead, counted clockwise in eighths.
+            double bearing = Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot();
+            int k = Math.floorMod((int) Math.round(bearing / 45.0), 8);
+            String arrow = String.valueOf("\u2191\u2197\u2192\u2198\u2193\u2199\u2190\u2196".charAt(k));
+            Component site = Component.translatable(kinds[mainKind].key()).withStyle(ChatFormatting.AQUA)
+                    .append(Component.literal(dist < 12 ? "  \u25CF" : "  " + arrow + " " + dist).withStyle(ChatFormatting.WHITE));
+            g.drawString(mc.font, site, 0, ly, ForgeFrame.INK, true);
+            ly += 11;
+        }
+        boolean detail = riskSeen >= 0 && net.minecraft.Util.getMillis() - riskSeen < RISK_DETAIL_MS;
+        for (com.jams.relicforge.core.blight.annex.KeyRisk r : com.jams.relicforge.core.blight.annex.KeyRisk.values()) {
+            if (!com.jams.relicforge.core.blight.annex.KeyRisk.has(risks, r)) continue;
+            net.minecraft.network.chat.MutableComponent line = Component.translatable("annex.relicforge.risk." + r.key()).withStyle(ChatFormatting.RED);
+            if (detail) line.append(Component.literal(": ").withStyle(ChatFormatting.DARK_GRAY))
+                    .append(Component.translatable("annex.relicforge.risk." + r.key() + ".desc").withStyle(ChatFormatting.GRAY));
+            g.drawString(mc.font, line, 0, ly, ForgeFrame.INK, true);
+            ly += 10;
+        }
+        g.pose().popPose();
     }
 
     /**

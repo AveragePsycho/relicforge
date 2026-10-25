@@ -58,4 +58,14 @@ class BlightPaceTest {
         assertTrue(BlightPace.induction(CALM) > BlightPace.induction(STANDARD));
         assertTrue(BlightPace.CROWD_CAP < 40 && BlightPace.HELD_CAP < 60);
     }
+
+    @Test
+    void aWoundedHiveDigsInSoonerThanOneLeftToFeed() {
+        assertFalse(BlightPace.digs(20, 1_000, 0, 50_000), "unwounded, it waits for 40 food and a day");
+        assertTrue(BlightPace.digs(HoldPlan.DIG_FOOD, HoldPlan.DIG_AGE, 0, 50_000));
+        assertFalse(BlightPace.digs(BlightPace.STIRRED_DIG_FOOD, HoldPlan.DIG_AGE, 49_000, 50_000), "not the moment it's struck");
+        assertTrue(BlightPace.digs(BlightPace.STIRRED_DIG_FOOD, HoldPlan.DIG_AGE / 2, 40_000, 50_000), "struck and left, it digs in");
+        assertFalse(BlightPace.digs(BlightPace.STIRRED_DIG_FOOD, 1_000, 40_000, 50_000), "a freshly sown Hive waits half a day");
+        assertFalse(BlightPace.digs(BlightPace.STIRRED_DIG_FOOD - 1, HoldPlan.DIG_AGE, 40_000, 50_000), "but it needs a little food");
+    }
 }

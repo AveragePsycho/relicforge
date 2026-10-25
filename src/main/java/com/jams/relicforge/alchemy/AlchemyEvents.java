@@ -77,8 +77,8 @@ public final class AlchemyEvents {
         for (BrewEffect e : brew.effects()) {
             if (!known.add(e.aspect())) continue;
             list.add(StringTag.valueOf(e.aspect()));
-            p.sendSystemMessage(Component.translatable("message.relicforge.alchemy.discovered", Brewing.noun(e.aspect()))
-                    .withStyle(ChatFormatting.AQUA));
+            p.displayClientMessage(Component.translatable("message.relicforge.alchemy.discovered", Brewing.noun(e.aspect()))
+                    .withStyle(ChatFormatting.AQUA), true); // P4: a record on the action bar, not chat
         }
         data.put(DISCOVERED, list);
     }

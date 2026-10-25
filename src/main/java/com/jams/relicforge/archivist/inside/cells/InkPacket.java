@@ -24,7 +24,8 @@ public record InkPacket(int struck, int pinned) {
     }
 
     public static void handle(InkPacket m, Supplier<NetworkEvent.Context> ctx) {
-        com.jams.relicforge.client.archivist.inside.cells.InkClient.accept(m.struck, m.pinned);
+        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> com.jams.relicforge.client.archivist.inside.cells.InkClient.accept(m.struck, m.pinned));
     }
 
     static void send(ServerPlayer p, int struck, int pinned) {

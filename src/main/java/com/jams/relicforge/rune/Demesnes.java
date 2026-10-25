@@ -136,6 +136,21 @@ public final class Demesnes {
         String time = GrandRules.demesneSky(n.ins.settings.get(WorksPanel.DEMESNE_TIME), GrandRules.DEMESNE_TIMES);
         String weather = GrandRules.demesneSky(n.ins.settings.get(WorksPanel.DEMESNE_WEATHER), GrandRules.DEMESNE_WEATHERS);
         String sky = time + "|" + weather;
+        // P4: a first Regrow press not followed up in time goes back to the plain button.
+        if (n.ins.settings.containsKey(WorksPanel.DEMESNE_ARMED_TO)) {
+            long armed = 0;
+            try {
+                armed = Long.parseLong(n.ins.settings.getOrDefault(ARMED, "0"));
+            } catch (NumberFormatException ex) {
+                armed = 0;
+            }
+            long now = server.overworld().getGameTime();
+            if (armed == 0 || now - armed > CONFIRM || now < armed) {
+                n.ins.settings.remove(ARMED);
+                n.ins.settings.remove(WorksPanel.DEMESNE_ARMED_TO);
+                c.data.setDirty();
+            }
+        }
         if (!sky.equals(n.ins.settings.get(SKY))) {
             n.ins.settings.put(SKY, sky);
             e.time = time;
@@ -228,13 +243,15 @@ public final class Demesnes {
         }
         Estates.Land to = Estates.Land.of(focusElements(ins));
         if (armed == 0 || now - armed > CONFIRM || now < armed) {
+            // P4: the button itself turns red and asks (WorksPanel), with a warning note; no chat line.
             ins.settings.put(ARMED, Long.toString(now));
+            ins.settings.put(WorksPanel.DEMESNE_ARMED_TO, to.id);
             InscriptionData.get(level).setDirty();
-            player.displayClientMessage(Component.translatable("message.relicforge.demesne.regrow_confirm",
-                    Component.translatable("biome.relicforge.demesne_" + to.id)).withStyle(ChatFormatting.GOLD), false);
+            com.jams.relicforge.juice.Juice.sound(player, "warn", 0.8f, 0.8f);
             return;
         }
         ins.settings.remove(ARMED);
+        ins.settings.remove(WorksPanel.DEMESNE_ARMED_TO);
         InscriptionData.get(level).setDirty();
         e.regrow = to;
         data.setDirty();

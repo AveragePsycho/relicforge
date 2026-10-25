@@ -35,8 +35,14 @@ public class HeartSeedItem extends Item {
 
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
-        if (ctx.getClickedFace() != Direction.UP) return InteractionResult.PASS;
         Level level = ctx.getLevel();
+        if (level instanceof ServerLevel server && ctx.getPlayer() instanceof ServerPlayer p
+                && com.jams.relicforge.blight.Holds.feedThrone(server, ctx.getClickedPos(), p)) {
+            // pressed into a Throne: it feeds on it and ascends (audit P12: a player's choice)
+            if (!p.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
+            return InteractionResult.CONSUME;
+        }
+        if (ctx.getClickedFace() != Direction.UP) return InteractionResult.PASS;
         BlockPos at = ctx.getClickedPos().above();
         if (!(level instanceof ServerLevel server) || !(ctx.getPlayer() instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         if (!Hives.maySow(server, at)) {
