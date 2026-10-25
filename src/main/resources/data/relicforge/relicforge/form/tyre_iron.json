@@ -4,6 +4,6 @@
   "provides": ["heavy", "melee"],
   "requires_any": ["wielded"],
   "words": ["Tyre Iron", "Wheel Brace", "Lug Wrench"],
-  "settings": {"like": "mace", "trick": "crush", "damage": 5, "speed": 1.1, "sound": "relicforge:form.tyre_iron"},
+  "settings": {"like": "mace", "trick": "crush", "damage": 6.5, "speed": 1.15, "sound": "relicforge:form.tyre_iron"},
   "origin": "relicforge:floor/parkade"
 }

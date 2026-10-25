@@ -128,4 +128,36 @@ class PvpRulesTest {
         assertEquals(PvpRules.HEAT_CAP, h, 1e-9);
         assertEquals(0.8, PvpRules.heat(0.8), 1e-9);
     }
+
+    /** Polish audit P8 (Q12 A): pvp.elsewhere follows server.properties by default. */
+    @Test
+    void elsewhereFollowsServerProperties() {
+        assertTrue(PvpRules.elsewhere(PvpRules.Elsewhere.FOLLOW, true));
+        assertFalse(PvpRules.elsewhere(PvpRules.Elsewhere.FOLLOW, false));
+        assertTrue(PvpRules.elsewhere(PvpRules.Elsewhere.ON, false));
+        assertFalse(PvpRules.elsewhere(PvpRules.Elsewhere.OFF, true));
+        // The overworld with server.properties pvp=true: allowed under FOLLOW, as vanilla.
+        assertTrue(PvpRules.allowed(false, false, true, false, false, PvpRules.Elsewhere.FOLLOW, true));
+        assertFalse(PvpRules.allowed(false, false, true, false, false, PvpRules.Elsewhere.FOLLOW, false));
+        // The Backrooms are still on either way.
+        assertTrue(PvpRules.allowed(true, true, true, false, false, PvpRules.Elsewhere.OFF, false));
+    }
+
+    /** Polish audit P8: area hits spare players you aren't fighting; direct blows always land and start a fight. */
+    @Test
+    void areaHitsSpareStrangers() {
+        long now = 100_000;
+        assertTrue(PvpRules.spared(false, Long.MIN_VALUE, now));
+        assertFalse(PvpRules.spared(true, Long.MIN_VALUE, now));
+        assertFalse(PvpRules.spared(false, now - 100, now));
+        assertTrue(PvpRules.spared(false, now - PvpRules.FIGHT_TICKS - 1, now));
+    }
+
+    /** Polish audit P8: falling in by accident gives the longer grace; walking in, the usual. */
+    @Test
+    void accidentsGetALongerGrace() {
+        assertEquals(15, PvpRules.grace(15, 60, false));
+        assertEquals(60, PvpRules.grace(15, 60, true));
+        assertEquals(30, PvpRules.grace(30, 0, true));
+    }
 }

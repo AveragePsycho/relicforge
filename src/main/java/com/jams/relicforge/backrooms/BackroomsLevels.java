@@ -146,10 +146,29 @@ public final class BackroomsLevels {
         return l == null ? null : arrival(d, l, player);
     }
 
-    /** Somewhere new to land in a level, picked for this player now. */
+    /** Somewhere new to land in a level, picked for this player now (near someone already there: {@link #near}). */
     static Vec3 arrival(Def d, LevelPlan l, ServerPlayer player) {
-        int[] a = l.arrival(player.getUUID().getLeastSignificantBits() ^ player.level().getGameTime(), epochs(d.id()));
+        long salt = player.getUUID().getLeastSignificantBits() ^ player.level().getGameTime();
+        int[] a = l.arrival(salt, epochs(d.id()), near(player.server, d, l, player, salt));
         return new Vec3(a[0] + 0.5, a[1], a[2] + 0.5);
+    }
+
+    /**
+     * Where on level {@code d} someone arriving at random should land (polish audit P8, Q10 A; core.backrooms.Arrivals):
+     * near one of the players already on it, else near its middle, now and then anywhere. Null: anywhere.
+     */
+    @Nullable
+    public static com.jams.relicforge.core.backrooms.Arrivals.Area near(MinecraftServer server, Def d, LevelPlan l,
+                                                                        @Nullable ServerPlayer arriving, long salt) {
+        net.minecraft.server.level.ServerLevel level = server.getLevel(d.key());
+        java.util.List<int[]> there = new java.util.ArrayList<>();
+        if (level != null) {
+            for (ServerPlayer p : level.players()) {
+                if (p == arriving || p.isSpectator() || !p.isAlive()) continue;
+                there.add(new int[] {p.getBlockX(), p.getBlockZ()});
+            }
+        }
+        return com.jams.relicforge.core.backrooms.Arrivals.pick(salt, l.span(), there);
     }
 
     /**

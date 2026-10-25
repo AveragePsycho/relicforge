@@ -208,7 +208,7 @@ public final class ArchivistState extends SavedData {
     /** A Hegemon Kernel was sent upstairs at the Ledger: the prelude begins. Only while {@link Stage#GATED}. */
     public static boolean sendKernel(MinecraftServer server, String by) {
         ArchivistState s = of(server);
-        if (s.stage != Stage.GATED) return false;
+        if (s.stage != Stage.GATED || !com.jams.relicforge.config.ServerConfig.archivistEnabled()) return false;
         s.kernelBy = by;
         stage(server, Stage.PRELUDE);
         return true;
@@ -353,7 +353,9 @@ public final class ArchivistState extends SavedData {
             case PRELUDE -> {
                 long since = server.overworld().getGameTime() - s.preludeAt;
                 boolean lastUp = s.surfaced(server) >= Journal.ENTRIES;
-                if (lastUp && (s.lastRead || since >= Journal.surfacesAt(Journal.ENTRIES) + Journal.LAST_GRACE))
+                // Audit 2026-10-25 (Q7 A): a server can hold the finale (archivist.enabled / autoStart) until it's ready.
+                boolean may = com.jams.relicforge.config.ServerConfig.archivistEnabled() && com.jams.relicforge.config.ServerConfig.archivistAutoStart();
+                if (may && lastUp && (s.lastRead || since >= Journal.surfacesAt(Journal.ENTRIES) + Journal.LAST_GRACE))
                     stage(server, Stage.OPENING);
                 else if (s.corruption(server) != s.sentCorruption) syncAll(server);
             }

@@ -419,6 +419,21 @@ public final class WorksRuntime {
         }
         for (Cell b : m.shape.blocks()) c.moduleAt.putIfAbsent(b, n);
         c.moduleAt.put(n.face.cell(), n);
+        if (n.kind().grand()) WorksFrames.hold(c.level, n.pos, frameBox(n, m.shape), n.ins.owner, c.now);
+    }
+
+    /** The box round a formed grand work's blocks, two out, where the frames it reads hang. */
+    private static net.minecraft.world.phys.AABB frameBox(Node n, Shapes.Shape shape) {
+        int x0 = n.pos.getX(), y0 = n.pos.getY(), z0 = n.pos.getZ(), x1 = x0, y1 = y0, z1 = z0;
+        for (Cell b : shape.blocks()) {
+            x0 = Math.min(x0, b.x());
+            y0 = Math.min(y0, b.y());
+            z0 = Math.min(z0, b.z());
+            x1 = Math.max(x1, b.x());
+            y1 = Math.max(y1, b.y());
+            z1 = Math.max(z1, b.z());
+        }
+        return new net.minecraft.world.phys.AABB(x0 - 2, y0 - 2, z0 - 2, x1 + 3, y1 + 3, z1 + 3);
     }
 
     /**

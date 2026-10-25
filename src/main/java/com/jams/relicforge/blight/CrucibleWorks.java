@@ -767,7 +767,7 @@ public final class CrucibleWorks {
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || !(p.level() instanceof ServerLevel level)) return;
         for (Crucibles.Crucible c : Crucibles.of(level.getServer()).all()) {
-            if (!c.built || c.hegemon == null || c.version < 2 || !level.dimension().equals(c.dim) || !Crucibles.in(c, p)) continue;
+            if (!c.built || c.hegemon == null || !level.dimension().equals(c.dim) || !Crucibles.in(c, p)) continue;
             FELL.put(p.getUUID(), c.id);
             return;
         }
@@ -788,7 +788,10 @@ public final class CrucibleWorks {
             Integer id = FELL.remove(p.getUUID());
             Crucibles.Crucible c = id == null ? null : Crucibles.of(server).byId(id);
             if (c == null || c.hegemon == null || !p.isAlive() || p.hasDisconnected()) continue;
-            Vec3 at = Vec3.atBottomCenterOf(c.origin().offset(CruciblePlan.RESPAWN[0], CruciblePlan.RESPAWN[1], CruciblePlan.RESPAWN[2]));
+            // Audit 2026-10-25 (Q35 A): the Crew door. A hall grown before the antechamber (version 1) takes them back
+            // in at its entry instead, sealed or not.
+            Vec3 at = c.version < 2 ? Vec3.atBottomCenterOf(c.origin().offset(2, 0, 0))
+                    : Vec3.atBottomCenterOf(c.origin().offset(CruciblePlan.RESPAWN[0], CruciblePlan.RESPAWN[1], CruciblePlan.RESPAWN[2]));
             DimensionTravel.send(p, c.dim, at, -90);
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60, 4, false, false));
             p.displayClientMessage(Component.translatable("blight.relicforge.antechamber"), true);

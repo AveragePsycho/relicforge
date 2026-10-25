@@ -794,6 +794,11 @@ public final class CovenantService {
     }
 
     /** A mantle's wearer would die: the spirit dies instead. */
+    /** Whether {@code player} wears a spirit's mantle (it takes a death for them). */
+    public static boolean mantled(UUID player) {
+        return MANTLES.containsKey(player);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onPlayerDeath(LivingDeathEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p)) return;

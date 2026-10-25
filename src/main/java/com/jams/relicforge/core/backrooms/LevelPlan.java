@@ -49,8 +49,16 @@ public interface LevelPlan {
         return false;
     }
 
-    /** Somewhere open to arrive (feet x, y, z), picked by {@code salt}. */
-    int[] arrival(long salt, Epochs epochs);
+    /** Somewhere open to arrive (feet x, y, z), picked by {@code salt}, anywhere on the level. */
+    default int[] arrival(long salt, Epochs epochs) {
+        return arrival(salt, epochs, null);
+    }
+
+    /**
+     * Somewhere open to arrive (feet x, y, z), picked by {@code salt}, inside {@code near} ({@link Arrivals#pick}; null:
+     * anywhere on the level). With nowhere open in it, anywhere.
+     */
+    int[] arrival(long salt, Epochs epochs, Arrivals.Area near);
 
     /**
      * Whether a live shift (a wall opening, a doorway closing, a light dying) may touch the block column

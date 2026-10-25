@@ -394,7 +394,7 @@ public final class WritService {
             marks = m;
         }
         return new WritPanel.State(block, f.wall(), carved, marks, InscriptionService.heldAwl(player) != null,
-                f.ins().owner.equals(player.getUUID()), r.whole(), r.blots(), ghosts(f.ins(), f.anchor(), f.side()), gutter >= 0);
+                WorksAllies.ally(player.server, f.ins().owner, player), r.whole(), r.blots(), ghosts(f.ins(), f.anchor(), f.side()), gutter >= 0);
     }
 
     static Page page(ServerPlayer player, ServerLevel level, Found f, Map<String, String> view) {
@@ -412,7 +412,8 @@ public final class WritService {
             }
             case WritPanel.RETRACE -> GrandRite.retrace(player, level, f, Stroke.decode(c.value(), WritPanel.LINE_CHARS));
             case WritPanel.CARVE -> {
-                if (!ins.owner.equals(player.getUUID()) || InscriptionService.heldAwl(player) == null
+                // The carver's Crew and allies help cut a writ (audit Q8): the carving is still the carver's.
+                if (!WorksAllies.ally(player.server, ins.owner, player) || InscriptionService.heldAwl(player) == null
                         || !InscriptionService.mayCarve(player, level, f.anchor()) || !InscriptionService.mayCarve(player, level, pos)) {
                     InscriptionService.bar(player, Component.translatable("message.relicforge.rune.not_here"));
                     return;
@@ -432,7 +433,7 @@ public final class WritService {
             }
             case WritPanel.SCRAPE -> {
                 Writ w = writ(ins, f.which());
-                if (!ins.owner.equals(player.getUUID()) || w == null || w.strokes.isEmpty()
+                if (!WorksAllies.ally(player.server, ins.owner, player) || w == null || w.strokes.isEmpty()
                         || !InscriptionService.mayCarve(player, level, pos)) return;
                 w.strokes.remove(w.strokes.size() - 1);
                 if (w.strokes.isEmpty()) drop(ins, w);

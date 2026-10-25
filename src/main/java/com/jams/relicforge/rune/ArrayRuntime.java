@@ -387,6 +387,8 @@ public final class ArrayRuntime {
             if (e instanceof Facsimile f && ins.owner.equals(f.thrallOwner())) return false;
             if (e instanceof TamableAnimal pet && ins.owner.equals(pet.getOwnerUUID())) return false;
             if (ins.wild()) return wildCounts(e);
+            // A carver's trap spares their whole side, Crew and team too, carver online or not (audit P2).
+            if (WorksAllies.ally(level.getServer(), ins.owner, e)) return false;
             boolean pvp = com.jams.relicforge.pvp.PvpZones.pvpIn(level);
             if (p.filters().isEmpty()) return !(e instanceof Player) || pvp;
             for (String f : p.filters()) {

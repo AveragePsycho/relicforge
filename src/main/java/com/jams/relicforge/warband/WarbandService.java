@@ -48,6 +48,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.SnowGolem;
 import net.minecraft.world.entity.animal.Wolf;
@@ -98,6 +99,10 @@ public final class WarbandService {
     public static final String TAG = "RelicWarband";
     /** On a soldier: whom it serves and its standing order. */
     static final String SOLDIER = "RelicforgeSoldier";
+    /** Who stood a golem up (audit P2): only its builder may recruit it. */
+    static final String BUILDER = "RelicforgeBuilder";
+    /** A soldier sent home by a command, not dismissed by its commander: struck off the roster without a fallen name. */
+    static final String HOME = "home:";
     static final UUID HEALTH_ID = UUID.fromString("7b2f41c6-0e93-4d5a-a1f4-3c8e9d2b6a17");
     static final UUID DAMAGE_ID = UUID.fromString("c4e8a0d2-5b17-4f63-9e2a-8d1b7f3c5e90");
     static final int BANNER_RGB = WarbandPanel.BANNER_RGB;
@@ -229,13 +234,85 @@ public final class WarbandService {
         return hit != null && hit.getEntity() instanceof LivingEntity le && p.hasLineOfSight(le) ? le : null;
     }
 
-    /** Whether {@code e} can join {@code p}'s company: a grown villager, a golem or a wolf not someone else's. */
+    /**
+     * Whether {@code e} can join {@code p}'s company: a grown villager who clearly likes them, a golem they built, or a
+     * wolf not someone else's (audit 2026-10-25 P2, Q21 A: nobody takes another player's villagers or golems).
+     */
     static boolean recruitable(ServerPlayer p, @Nullable LivingEntity e) {
         if (!(e instanceof Mob m) || !m.isAlive() || soldier(m)) return false;
-        if (m instanceof Villager v) return !v.isBaby();
-        if (m instanceof IronGolem || m instanceof SnowGolem) return true;
+        if (m.isLeashed() && m.getLeashHolder() != p) return false;
+        if (m instanceof Villager v) return !v.isBaby() && likes(v, p.getUUID());
+        if (m instanceof IronGolem || m instanceof SnowGolem) return p.getUUID().equals(builder(m));
         if (m instanceof Wolf w) return !w.isBaby() && (!w.isTame() || w.isOwnedBy(p)) && !w.isAngry();
         return false;
+    }
+
+    /**
+     * A villager who clearly likes {@code who}: good gossip of them (a trade or a cure) and no bad, and one no other
+     * player has traded with.
+     */
+    static boolean likes(Villager v, UUID who) {
+        var gossip = v.getGossips();
+        int good = gossip.getReputation(who, t -> t == GossipType.TRADING || t == GossipType.MAJOR_POSITIVE || t == GossipType.MINOR_POSITIVE);
+        int bad = gossip.getReputation(who, t -> t == GossipType.MAJOR_NEGATIVE || t == GossipType.MINOR_NEGATIVE);
+        if (good <= 0 || bad > 0) return false;
+        MinecraftServer server = v.getServer();
+        for (var en : gossip.getGossipEntries().entrySet()) {
+            if (en.getKey().equals(who) || en.getValue().getInt(GossipType.TRADING) <= 0) continue;
+            // Someone else traded here: a player the server knows makes it their villager too.
+            if (server == null || server.getPlayerList().getPlayer(en.getKey()) != null
+                    || server.getProfileCache() != null && server.getProfileCache().get(en.getKey()).isPresent()) return false;
+        }
+        return true;
+    }
+
+    /** Who built a golem: the nearest player when it was made, or null for village golems and older ones. */
+    @Nullable
+    public static UUID builder(Mob golem) {
+        CompoundTag d = golem.getPersistentData();
+        return d.hasUUID(BUILDER) ? d.getUUID(BUILDER) : null;
+    }
+
+    /** A golem stood up by a player is marked with its builder, the nearest player within 8 blocks. */
+    @SubscribeEvent
+    public static void built(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || event.loadedFromDisk()) return;
+        Entity e = event.getEntity();
+        boolean made = e instanceof IronGolem g && g.isPlayerCreated() || e instanceof SnowGolem;
+        if (!made || e.getPersistentData().hasUUID(BUILDER)) return;
+        Player near = event.getLevel().getNearestPlayer(e, 8);
+        if (near != null && !near.isSpectator()) e.getPersistentData().putUUID(BUILDER, near.getUUID());
+    }
+
+    /**
+     * An admin sends home every soldier of {@code owner} (audit P2): those about now at once, the rest as they load. The
+     * commander's roster strikes them off when they're next on. Returns how many were about.
+     */
+    public static int releaseAll(MinecraftServer server, UUID owner) {
+        FallenData fallen = FallenData.of(server);
+        fallen.released(owner, server.overworld().getGameTime());
+        int n = 0;
+        for (Mob m : List.copyOf(SOLDIERS.getOrDefault(owner, Set.of()))) {
+            sendHome(fallen, m, owner);
+            n++;
+        }
+        return n;
+    }
+
+    private static void sendHome(FallenData fallen, Mob m, UUID owner) {
+        CompoundTag t = data(m);
+        if (t != null) fallen.add(owner, t.getLong("relic"), HOME + m.getUUID());
+        release(m);
+    }
+
+    /** A soldier loading after its commander's company was sent home goes home too. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void homeward(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Mob m) || event.getLevel().getServer() == null) return;
+        CompoundTag t = data(m);
+        if (t == null || !t.hasUUID("owner")) return;
+        Long at = FallenData.of(event.getLevel().getServer()).releasedAt(t.getUUID("owner"));
+        if (at != null && t.getLong("since") < at) sendHome(FallenData.of(event.getLevel().getServer()), m, t.getUUID("owner"));
     }
 
     static void castBy(CastContext ctx, ServerPlayer p, Rite rite) {
@@ -247,7 +324,6 @@ public final class WarbandService {
         if (WarbandRite.RECRUIT.equals(action)) {
             LivingEntity e = lookedAt(p);
             if (!recruitable(p, e) || r.size() >= spec.squad()) return;
-            if (e instanceof Villager v && v.getPlayerReputation(p) < 0) return;
             recruit(ctx, p, stack, spec, r, (Mob) e);
             return;
         }
@@ -298,6 +374,7 @@ public final class WarbandService {
         t.putUUID("owner", p.getUUID());
         t.putLong("relic", ctx.genome().seed());
         t.putInt("xp", 0);
+        t.putLong("since", ctx.level().getGameTime());
         m.getPersistentData().put(SOLDIER, t);
         enlist(m);
         ctx.level().sendParticles(ParticleTypes.HAPPY_VILLAGER, m.getX(), m.getY() + m.getBbHeight(), m.getZ(), 12, 0.4, 0.3, 0.4, 0);
@@ -459,7 +536,9 @@ public final class WarbandService {
             if (stack.isEmpty()) continue;
             Roster r = read(stack);
             Roster after = r;
-            for (String dead : fallen.take(p.getUUID(), l.seed())) after = after.lost(dead, true);
+            for (String dead : fallen.take(p.getUUID(), l.seed())) {
+                after = dead.startsWith(HOME) ? after.lost(dead.substring(HOME.length()), false) : after.lost(dead, true);
+            }
             for (Mob m : SOLDIERS.getOrDefault(p.getUUID(), Set.of())) {
                 CompoundTag t = data(m);
                 if (t == null || t.getLong("relic") != l.seed()) continue;
@@ -627,6 +706,23 @@ public final class WarbandService {
 
         void add(UUID owner, long relic, String id) {
             dead.computeIfAbsent(key(owner, relic), k -> new ArrayList<>()).add(id);
+            setDirty();
+        }
+
+        /** When an admin last sent {@code owner}'s company home, or null. */
+        @Nullable
+        Long releasedAt(UUID owner) {
+            List<String> l = dead.get("released|" + owner);
+            if (l == null || l.isEmpty()) return null;
+            try {
+                return Long.parseLong(l.get(0));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+
+        void released(UUID owner, long at) {
+            dead.put("released|" + owner, new ArrayList<>(List.of(Long.toString(at))));
             setDirty();
         }
 
