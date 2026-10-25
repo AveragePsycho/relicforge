@@ -5,7 +5,7 @@
   "words": ["Flickering", "Buzzing", "Failing"],
   "settings": {
     "on": "interval",
-    "every": 3,
+    "every": 6,
     "if": {"light_below": 5},
     "cue": "void"
   },

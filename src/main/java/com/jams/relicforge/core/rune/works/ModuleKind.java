@@ -109,7 +109,7 @@ public enum ModuleKind {
      * Kilns round its foot; with enough Essence and a colossal draw of Mana the framed piece rises one rank, for sure.
      * A Mythic rising needs a Halo of pylons round it (design fabled-mythic/apotheosis-engine).
      */
-    APOTHEOSIS("apotheosis", true, false, 4),
+    APOTHEOSIS("apotheosis", true, false, 3),
     /**
      * A Witness Spire (Transcendent, core.rank.EmpyreanArray): a tall 3 by 3 column of frame blocks far out from an
      * Apotheosis Engine, standing for one of the four great houses by the trophy framed on its keystone. It banks Mana from

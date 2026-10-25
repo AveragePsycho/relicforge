@@ -124,7 +124,7 @@ public final class BackroomsPassages {
         LevelPlan plan = def == null ? null : BackroomsLevels.plan(def.id());
         if (plan == null || player.server.getLevel(def.key()) == null) return false;
         long salt = Seeds.combine(player.getUUID().getMostSignificantBits(), player.level().getGameTime());
-        int[] a = plan.arrival(salt, BackroomsLevels.epochs(def.id()));
+        int[] a = plan.arrival(salt, BackroomsLevels.epochs(def.id()), BackroomsLevels.near(player.server, def, plan, player, salt));
         if (!DimensionTravel.send(player, def.key(), new Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360))) return false;
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0, false, false));

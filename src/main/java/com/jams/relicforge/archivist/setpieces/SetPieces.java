@@ -219,6 +219,18 @@ public final class SetPieces {
         WritingService.reward(p);
     }
 
+    /**
+     * Audit 2026-10-25 (P1, Q4 A): {@code p}, who didn't fight the Return, did a boss deed worth a Discovery or better in
+     * the world after it: once, one Ink and one Vellum (WritingService.lateReward). Those who fought it are paid in full
+     * (above, on login if they missed the end), and never again here.
+     */
+    public static void lateDeed(ServerPlayer p) {
+        if (!ArchivistState.of(p.server).stage().atLeast(Stage.AFTERMATH)) return;
+        if (ReturnData.of(p.server).took.contains(p.getUUID())) return;
+        if (!ArchivistState.markRewarded(p.server, p.getUUID())) return;
+        WritingService.lateReward(p);
+    }
+
     // ---- who took part --------------------------------------------------------------------------------------------
 
     /** {@code p} did something for the fight (hurt a part, Ascended, was there when a set piece was won). */

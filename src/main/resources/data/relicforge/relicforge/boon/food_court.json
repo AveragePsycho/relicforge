@@ -8,7 +8,7 @@
       "when": "interval",
       "if": {"seconds": 45},
       "do": [
-        {"type": "mob_effect", "effect": "minecraft:saturation", "seconds": 1, "amplifier": 0, "target": "self"}
+        {"type": "mob_effect", "effect": "minecraft:saturation", "seconds": 0.2, "amplifier": 0, "target": "self"}
       ]
     }
   ],

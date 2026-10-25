@@ -107,8 +107,12 @@ public final class Backrooms {
         Vec3 back = safeSpot(from, player.blockPosition(), cause);
         float yaw = player.getYRot();
         long salt = Seeds.combine(player.getUUID().getMostSignificantBits(), from.getGameTime());
-        int[] a = l.arrival(salt, BackroomsLevels.epochs(to.id()));
-        if (!DimensionTravel.send(player, to.key(), new Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360))) return false;
+        int[] a = l.arrival(salt, BackroomsLevels.epochs(to.id()), BackroomsLevels.near(player.server, to, l, player, salt));
+        // Polish audit P8: falling in by accident gives a longer PvP grace than walking in.
+        com.jams.relicforge.pvp.PvpZones.byAccident(player, cause != Cause.COMMAND);
+        boolean sent = DimensionTravel.send(player, to.key(), new Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360));
+        com.jams.relicforge.pvp.PvpZones.byAccident(player, false);
+        if (!sent) return false;
         if (!inside(player.level())) return false; // another mod cancelled the trip
         // Where an exit puts you back: beside where you went through, not inside the wall (or the void).
         // (From one of our own dimensions, the way home that was already saved stands.)

@@ -301,11 +301,11 @@ public final class ServerConfig {
             .translation("relicforge.configgui.pvp.backrooms")
             .define("backrooms", true);
 
-    public static final ForgeConfigSpec.BooleanValue PVP_ELSEWHERE = BUILDER
-            .comment("Outside the Backrooms. False: no PvP anywhere else, even with pvp=true in server.properties.",
-                    "True: server.properties decides there, as it always did.")
+    public static final ForgeConfigSpec.EnumValue<com.jams.relicforge.core.pvp.PvpRules.Elsewhere> PVP_ELSEWHERE = BUILDER
+            .comment("Outside the Backrooms. FOLLOW: server.properties decides (pvp=true or false), as it always did.",
+                    "ON: PvP everywhere, even with pvp=false. OFF: no PvP anywhere else, even with pvp=true.")
             .translation("relicforge.configgui.pvp.elsewhere")
-            .define("elsewhere", false);
+            .defineEnum("elsewhere", com.jams.relicforge.core.pvp.PvpRules.Elsewhere.FOLLOW);
 
     public static final ForgeConfigSpec.BooleanValue PVP_LAIRS = BUILDER
             .comment("PvP inside a Department Head's lair while its fight is on. False: the fight stays between the boss and the players.")
@@ -317,10 +317,37 @@ public final class ServerConfig {
             .translation("relicforge.configgui.pvp.arrivalGrace")
             .defineInRange("arrivalGrace", 15, 0, 600);
 
+    public static final ForgeConfigSpec.IntValue PVP_ACCIDENT_GRACE = BUILDER
+            .comment("Seconds of that grace for someone who fell in by accident (a noclip, the void, a drag, seepage), if longer.")
+            .translation("relicforge.configgui.pvp.accidentGrace")
+            .defineInRange("accidentGrace", 60, 0, 600);
+
+    public static final ForgeConfigSpec.BooleanValue PVP_AREA_SPARES = BUILDER
+            .comment("Area hits (blasts, clouds, rings) spare players you haven't fought in the last 30 s: only a direct blow",
+                    "(melee, a shot, a power aimed at them) starts a fight.")
+            .translation("relicforge.configgui.pvp.areaSpares")
+            .define("areaSpares", true);
+
     public static final ForgeConfigSpec.BooleanValue PVP_RESEARCH = BUILDER
             .comment("Killing a player in the Backrooms is a research deed, worth more the stronger they were than you.")
             .translation("relicforge.configgui.pvp.research")
             .define("research", true);
+
+    static { BUILDER.pop(); }
+
+    // --- The Archivist finale (audit 2026-10-25, P1, Q7 A) ---
+    static { BUILDER.comment("The Archivist finale: whether it can start, and whether it starts by itself.").push("archivist"); }
+
+    public static final ForgeConfigSpec.BooleanValue ARCHIVIST_ENABLED = BUILDER
+            .comment("False: no finale on this server. A Hegemon Kernel can't be sent up, and one already under way holds still.")
+            .translation("relicforge.configgui.archivist.enabled")
+            .define("enabled", true);
+
+    public static final ForgeConfigSpec.BooleanValue ARCHIVIST_AUTO_START = BUILDER
+            .comment("False: once the prelude's journal is all out, the finale waits for an operator",
+                    "(/relicforge archivist stage opening) instead of opening by itself.")
+            .translation("relicforge.configgui.archivist.autoStart")
+            .define("autoStart", true);
 
     static { BUILDER.pop(); }
 
@@ -396,10 +423,15 @@ public final class ServerConfig {
     public static double transcendAssaultPace() { return get(TRANSCEND_ASSAULT_PACE, 1.0); }
 
     public static boolean pvpBackrooms() { return get(PVP_BACKROOMS, true); }
-    public static boolean pvpElsewhere() { return get(PVP_ELSEWHERE, false); }
+    public static com.jams.relicforge.core.pvp.PvpRules.Elsewhere pvpElsewhere() { return get(PVP_ELSEWHERE, com.jams.relicforge.core.pvp.PvpRules.Elsewhere.FOLLOW); }
+    public static int pvpAccidentGrace() { return get(PVP_ACCIDENT_GRACE, 60); }
+    public static boolean pvpAreaSpares() { return get(PVP_AREA_SPARES, true); }
     public static boolean pvpLairs() { return get(PVP_LAIRS, false); }
     public static int pvpArrivalGrace() { return get(PVP_ARRIVAL_GRACE, 15); }
     public static boolean pvpResearch() { return get(PVP_RESEARCH, true); }
+
+    public static boolean archivistEnabled() { return get(ARCHIVIST_ENABLED, true); }
+    public static boolean archivistAutoStart() { return get(ARCHIVIST_AUTO_START, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

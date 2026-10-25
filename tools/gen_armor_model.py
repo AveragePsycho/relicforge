@@ -248,6 +248,8 @@ def leather_legs(P, C):
     P.shell('body', 'hide', faces=SIDES, rows=(8, 12)); P.shell('leg', 'hide', faces=SIDES, rows=(0, 11))
     L = shell_rects('leg')
     for f in SIDES: P.hline(L[f], 10, lambda r, i, j: P.trim(r, i, j, 2))
+    N = shell_rects('body')['north']                                          # the laced fly: lit from Uncommon
+    for j in (8, 10): P.trim(N, 3, j, 1); P.trim(N, 4, j + 1, 1)
     R = rects(C['right_pouch']); row(P, R['west'], 0, -20); P.gem(R['west'], 1, 1, 3)
     R = rects(C['right_knee']); P.fill(R['north'], 'hide', 'north', stitch=True, base=160)
     P.gem(R['north'], 1, 1, 3)

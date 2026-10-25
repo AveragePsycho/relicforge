@@ -36,13 +36,17 @@ def clamp(v): return max(0, min(255, int(v)))
 
 def noise(a): return rng.uniform(-a, a)
 
+# Drawn (so the noise of the textures after them stays the same) but no longer saved: no model uses them (P14a).
+UNUSED = {'cloth', 'hide', 'mail'}
+
 def tex(name, fn):
     im = Image.new('RGBA', (16, 16))
     for y in range(16):
         for x in range(16):
             r, g, b = fn(x, y)
             im.putpixel((x, y), (clamp(r), clamp(g), clamp(b), 255))
-    im.save(f'{TEX}/{name}.png')
+    if name not in UNUSED:
+        im.save(f'{TEX}/{name}.png')
 
 def metal(x, y):
     # Brushed plate: faint horizontal streaks, a bright bevel along the top and left.

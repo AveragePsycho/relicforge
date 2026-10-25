@@ -662,13 +662,15 @@ public class BlightSovereign extends Monster {
 
     /**
      * Mid-game D1: its crown breaks, a piece of its Aspect's Regalia for each player who struck it, theirs alone to pick
-     * up (CrewLoot.dropFor). Strikers who've left, or are elsewhere, get none.
+     * up (CrewLoot.dropFor). Audit 2026-10-25 (P1): a striker who has fallen and respawned elsewhere, or logged out,
+     * is handed theirs (party.Owed: now, or on their next login).
      */
     private void regalia(ServerLevel level) {
         net.minecraft.world.item.Item piece = com.jams.relicforge.registry.ModItems.REGALIA.get(aspect).get();
         for (java.util.UUID u : strikers) {
-            if (!(level.getPlayerByUUID(u) instanceof ServerPlayer p) || p.isSpectator()) continue;
-            com.jams.relicforge.party.CrewLoot.dropFor(p, this, new net.minecraft.world.item.ItemStack(piece, com.jams.relicforge.core.blight.Regalia.PER_STRIKER));
+            net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(piece, com.jams.relicforge.core.blight.Regalia.PER_STRIKER);
+            if (level.getPlayerByUUID(u) instanceof ServerPlayer p && !p.isSpectator()) com.jams.relicforge.party.CrewLoot.dropFor(p, this, stack);
+            else com.jams.relicforge.party.Owed.give(level.getServer(), u, stack);
         }
         strikers.clear();
     }
