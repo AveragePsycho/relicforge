@@ -363,6 +363,7 @@ public class RelicItem extends Item {
 
     /** Tooltips don't wrap on their own: break long lines at word boundaries, indenting the rest. */
     public static void wrap(List<Component> tooltip, String text, String bullet, ChatFormatting colour) {
+        text = com.jams.relicforge.client.KeyText.fill(text); // rf558: rite and explainer lines name keys as bound
         String prefix = bullet;
         String indent = " ".repeat(bullet.length() * 2);
         StringBuilder line = new StringBuilder();

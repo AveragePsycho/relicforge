@@ -1065,7 +1065,7 @@ public class PanelScreen extends Screen {
         } else {
             List<Object> args = new ArrayList<>();
             if (m.get("a") instanceof List<?> as) for (Object a : as) args.add(a instanceof Map<?, ?> ? text(a) : a instanceof Number n ? Txt.number(n.doubleValue()) : String.valueOf(a));
-            c = Component.translatable(String.valueOf(m.get("k")), args.toArray());
+            c = com.jams.relicforge.client.KeyText.translatable(String.valueOf(m.get("k")), args.toArray()); // rf558: {key.*} as bound
         }
         if (m.get("c") instanceof Number n) c = c.withStyle(Style.EMPTY.withColor(TextColor.fromRgb(n.intValue())));
         return c;

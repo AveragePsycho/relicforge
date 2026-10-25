@@ -274,7 +274,7 @@ public final class Orreries {
         player.teleportTo(player.getX(), player.getY() + 1.2, player.getZ());
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.2f, 0.6f);
         level.playSound(null, pos, SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.4f, 0.8f);
-        Gatehouses.tell(player, "message.relicforge.orrery.away", (double) Math.round(s.reach));
+        Gatehouses.tell(player, "message.relicforge.orrery.away", (double) Math.round(s.reach), Component.keybind("key.relicforge.panel"));
         player.closeContainer();
     }
 

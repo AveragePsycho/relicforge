@@ -91,8 +91,7 @@ public final class Behemoth {
         // In its chest from the start (rf159): they rise out of the ground inside it, rather than climbing in at the top.
         if (p.startRiding(beast, true)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "field/behemoth");
         Visuals.send(level, VfxPacket.Kind.BEHEMOTH, ctx.genome(), p.position(), Vec3.ZERO, beast.getBbWidth(), 1);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.WARDEN_EMERGE, SoundSource.PLAYERS, 2.0f, 0.7f);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2f, 0.5f);
+        com.jams.relicforge.entity.MobVoice.playAt(level, p.getX(), p.getY(), p.getZ(), Behemoth.RISE, SoundSource.PLAYERS, 1f, 1f);
         return true;
     };
 
@@ -175,8 +174,7 @@ public final class Behemoth {
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, COIL_HOLD, 3, false, true, true));
         }
         Visuals.send(level, VfxPacket.Kind.BEHEMOTH, m.ctx.genome(), at, Vec3.ZERO, (float) COIL_RADIUS, 2);
-        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ELDER_GUARDIAN_HURT, SoundSource.PLAYERS, 1.4f, 0.5f);
-        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 1.6f, 0.5f);
+        com.jams.relicforge.entity.MobVoice.playAt(level, at.x, at.y, at.z, COIL, SoundSource.PLAYERS, 1f, 1f);
     }
 
     private static void slam(Mount m, Vec3 at, double radius, double share) {
@@ -191,7 +189,7 @@ public final class Behemoth {
             e.hurtMarked = true;
         }
         Visuals.send(level, VfxPacket.Kind.BEHEMOTH, m.ctx.genome(), at, Vec3.ZERO, (float) radius, 2);
-        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.4f, 0.6f);
+        com.jams.relicforge.entity.MobVoice.playAt(level, at.x, at.y, at.z, SLAM, SoundSource.PLAYERS, 1f, 1f);
     }
 
     @SubscribeEvent
@@ -239,6 +237,34 @@ public final class Behemoth {
                 castPart, jumpPart);
     }
 
+    // rf557 (audit P11 E): the Behemoth is a Mutant body, so it speaks as one (layered, subtitled cues), not "Explosion".
+    private static final com.jams.relicforge.entity.MobVoice.Cue RISE = com.jams.relicforge.entity.MobVoice.cue("behemoth.rise",
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.WARDEN_EMERGE, 2.0f, 0.7f, 0),
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.WARDEN_HEARTBEAT, 1.5f, 0.5f, 10),
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.RAVAGER_ROAR, 1.2f, 0.5f, 18));
+    private static final com.jams.relicforge.entity.MobVoice.Cue COIL = com.jams.relicforge.entity.MobVoice.cue("behemoth.coil",
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.ELDER_GUARDIAN_HURT, 1.4f, 0.5f, 0),
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.CHAIN_PLACE, 1.6f, 0.5f, 0),
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.HONEY_BLOCK_SLIDE, 1.0f, 0.5f, 2));
+    private static final com.jams.relicforge.entity.MobVoice.Cue SLAM = com.jams.relicforge.entity.MobVoice.cue("behemoth.slam",
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.WARDEN_ATTACK_IMPACT, 1.4f, 0.5f, 0),
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.DEEPSLATE_BREAK, 1.4f, 0.5f, 0),
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.BONE_BLOCK_BREAK, 1.0f, 0.5f, 2));
+    private static final com.jams.relicforge.entity.MobVoice.Cue SINK = com.jams.relicforge.entity.MobVoice.cue("behemoth.sink",
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.WARDEN_DIG, 1.8f, 0.6f, 0),
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.ROOTED_DIRT_BREAK, 1.5f, 0.5f, 0),
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.BONE_BLOCK_BREAK, 1.0f, 0.5f, 6));
+
+    /**
+     * rf557 (audit P11 E): whether {@code beast} is a living Behemoth with its rider's timer running. The mount lives only
+     * in memory, so after a crash a saved beast came back with no timer, no shield and nothing to end it, and re-seated
+     * its owner on a free Mutant to steer: such a beast now crumbles at once (MutantFacsimile.tickMount).
+     */
+    public static boolean active(@javax.annotation.Nullable java.util.UUID rider, net.minecraft.world.entity.Entity beast) {
+        Mount m = rider == null ? null : MOUNTS.get(rider);
+        return m != null && m.beast == beast;
+    }
+
     /** It crumbles back into the ground and its rider drops. */
     private static void crumble(Mount m) {
         if (MOUNTS.remove(m.rider.getUUID()) == null) return;
@@ -246,8 +272,7 @@ public final class Behemoth {
         if (m.rider.getVehicle() == beast) m.rider.stopRiding();
         if (beast.level() instanceof ServerLevel level && !beast.isRemoved()) {
             Visuals.send(level, VfxPacket.Kind.BEHEMOTH, m.ctx.genome(), beast.position(), new Vec3(0, beast.getBbHeight(), 0), beast.getBbWidth(), 0);
-            RelicSounds.play(level, beast.getX(), beast.getY(), beast.getZ(), SoundEvents.WARDEN_DIG, SoundSource.PLAYERS, 1.8f, 0.6f);
-            RelicSounds.play(level, beast.getX(), beast.getY(), beast.getZ(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1.5f, 0.5f);
+            com.jams.relicforge.entity.MobVoice.playAt(level, beast.getX(), beast.getY(), beast.getZ(), SINK, SoundSource.PLAYERS, 1f, 1f);
         }
         // Off one high up, they drift down; off one under water, they keep breathing long enough to come up.
         if (!beast.onGround() && !beast.isInWater()) m.rider.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, true, false, true));

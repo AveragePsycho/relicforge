@@ -7,7 +7,12 @@
       "translate": "advancements.relicforge.relic.title"
     },
     "description": {
-      "translate": "advancements.relicforge.relic.description"
+      "translate": "advancements.relicforge.relic.description",
+      "with": [
+        {
+          "keybind": "key.relicforge.core"
+        }
+      ]
     },
     "frame": "goal",
     "show_toast": true,

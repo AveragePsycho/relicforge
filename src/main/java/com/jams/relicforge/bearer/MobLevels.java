@@ -150,6 +150,38 @@ public final class MobLevels {
         d.put(TAG, t);
     }
 
+    /** At or above this level, a mob's first player target can have it measured again (rf557). */
+    static final int REMEASURE_FROM = 10;
+
+    /**
+     * rf557 (audit P11 G, 10-16 item 12's remainder): a mob keeps the level it spawned with, so one that spawned beside a
+     * veteran and then chased a new player out of a shared base kept the veteran's. The first time a scaled mob of level
+     * {@link #REMEASURE_FROM}+ turns on a player who would meet it at less than half that, it is measured again where it
+     * stands, once, and can only come down.
+     */
+    @SubscribeEvent
+    public static void onTarget(net.minecraftforge.event.entity.living.LivingChangeTargetEvent event) {
+        if (!(event.getEntity() instanceof Mob mob) || !(event.getNewTarget() instanceof ServerPlayer p)
+                || !(mob.level() instanceof ServerLevel sl)) return;
+        CompoundTag d = mob.getPersistentData();
+        if (!d.contains(TAG)) return;
+        CompoundTag t = d.getCompound(TAG);
+        int was = t.getInt("Level");
+        if (was < REMEASURE_FROM || t.getBoolean("Pending") || t.getBoolean("Remeasured")) return;
+        int theirs = MobScaling.level(MobScaling.meets(new int[]{HiveGrowth.level(StatService.xp(p))}, new double[]{Math.max(1, p.distanceTo(mob))}),
+                ServerConfig.mobLevelScaling());
+        if (theirs * 2 >= was) return;
+        t.putBoolean("Remeasured", true);
+        int now = measure(sl, mob);
+        if (now >= 0 && now < was) {
+            float share = mob.getHealth() / Math.max(1, mob.getMaxHealth());
+            t.putInt("Level", now);
+            attributes(mob, now);
+            mob.setHealth(Math.max(1, mob.getMaxHealth() * share));
+        }
+        d.put(TAG, t);
+    }
+
     private static void attributes(Mob mob, int level) {
         double health = mob instanceof com.jams.relicforge.entity.MutantFacsimile m && !m.isMount() ? MobScaling.bossHealth(level) : MobScaling.health(level);
         modifier(mob, Attributes.MAX_HEALTH, HEALTH, "Scaled to players", health - 1, AttributeModifier.Operation.MULTIPLY_TOTAL);

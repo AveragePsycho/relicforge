@@ -34,13 +34,35 @@ class KitTest {
     @Test
     void partsGiveTheirMoves() throws IOException {
         BodyPool pool = FacsimileTest.pool();
-        assertEquals(EnumSet.noneOf(Move.class), stats(pool, body("blank", "gaunt", "gaunt", List.of())).moves());
+        // rf557: a body whose parts give no move rakes with its arms (or grabs, or slams: BodyStats.fallback)
+        assertEquals(EnumSet.of(Move.BLADE), stats(pool, body("blank", "gaunt", "gaunt", List.of())).moves());
+        assertEquals(EnumSet.of(Move.GRAB), stats(pool, body("blank", "many_fingers", "gaunt", List.of())).moves());
+        assertEquals(EnumSet.of(Move.SLAM), stats(pool, body("blank", "swollen", "swollen", List.of())).moves());
+        // a sea move on a body that can't swim goes (and leaves it the fallback)
+        assertEquals(EnumSet.of(Move.DEVOUR), stats(pool, body("gulper", "gaunt", "gaunt", List.of())).moves());
         assertEquals(EnumSet.of(Move.BLADE), stats(pool, body("blank", "blade", "gaunt", List.of())).moves());
         assertEquals(EnumSet.of(Move.GRAB, Move.LUNGE), stats(pool, body("lamprey", "grasping", "grasping", List.of())).moves());
         assertEquals(EnumSet.of(Move.LUNGE), stats(pool, body("long_neck", "gaunt", "gaunt", List.of())).moves());
         BodyStats sacs = stats(pool, body("blank", "gaunt", "gaunt",
                 List.of(new BodyGenome.Growth("brood_sac", 0, "back"), new BodyGenome.Growth("spit_gland", 0, "chest"))));
         assertEquals(EnumSet.of(Move.BROOD, Move.SPIT), sacs.moves());
+    }
+
+    /** rf557 (audit P11 B): 45% of land bodies used to roll no move; now none do, and none keeps a sea move it can't swim to use. */
+    @Test
+    void everyLandBodyHasAMoveItCanMake() throws IOException {
+        BodyPool pool = FacsimileTest.pool();
+        int empty = 0, n = 4000;
+        for (long seed = 0; seed < n; seed++) {
+            BodyGenome g = BodyGenerator.generate(pool, seed);
+            BodyStats s = stats(pool, g);
+            Set<Move> land = EnumSet.copyOf(s.moves().isEmpty() ? EnumSet.noneOf(Move.class) : s.moves());
+            boolean swims = com.jams.relicforge.core.facsimile.BodyTraits.of(pool, g).aquatic();
+            if (!swims) assertTrue(java.util.Collections.disjoint(land, BodyStats.SEA_ONLY), "a sea move on a body that can't swim: " + land);
+            land.removeAll(BodyStats.SEA_ONLY);
+            if (land.isEmpty()) empty++;
+        }
+        assertTrue(empty <= n * 0.05, "at most 5% of land bodies without a land move: " + empty + "/" + n);
     }
 
     @Test

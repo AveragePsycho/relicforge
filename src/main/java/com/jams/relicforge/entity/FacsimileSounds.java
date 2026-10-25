@@ -18,12 +18,36 @@ final class FacsimileSounds {
     /** What it can sound like. */
     enum Cue {
         // Being.
-        AMBIENT("facsimile.groan", l(SoundEvents.ZOMBIE_VILLAGER_AMBIENT, 0.55f, 0.5f, 0), l(SoundEvents.WARDEN_AMBIENT, 0.35f, 0.65f, 3),
-                l(SoundEvents.SCULK_CLICKING, 0.4f, 0.6f, 9)),
-        HURT("facsimile.hurt", l(SoundEvents.PLAYER_HURT, 0.75f, 0.55f, 0), l(SoundEvents.RAVAGER_HURT, 0.45f, 0.75f, 0),
-                l(SoundEvents.BONE_BLOCK_BREAK, 0.6f, 0.5f, 1)),
-        DEATH("facsimile.death", l(SoundEvents.PLAYER_DEATH, 0.8f, 0.5f, 0), l(SoundEvents.WARDEN_DEATH, 0.55f, 0.85f, 2),
-                l(SoundEvents.HONEY_BLOCK_BREAK, 0.9f, 0.5f, 8), l(SoundEvents.BONE_BLOCK_BREAK, 0.8f, 0.5f, 14)),
+        // (rf557: written at 0.6-0.65, not 0.5, so each body's own voice isn't lost to the engine's 0.5 floor.)
+        AMBIENT("facsimile.groan", l(SoundEvents.ZOMBIE_VILLAGER_AMBIENT, 0.55f, 0.6f, 0), l(SoundEvents.WARDEN_AMBIENT, 0.35f, 0.7f, 3),
+                l(SoundEvents.SCULK_CLICKING, 0.4f, 0.65f, 9)),
+        HURT("facsimile.hurt", l(SoundEvents.PLAYER_HURT, 0.75f, 0.62f, 0), l(SoundEvents.RAVAGER_HURT, 0.45f, 0.75f, 0),
+                l(SoundEvents.BONE_BLOCK_BREAK, 0.6f, 0.6f, 1)),
+        DEATH("facsimile.death", l(SoundEvents.PLAYER_DEATH, 0.8f, 0.6f, 0), l(SoundEvents.WARDEN_DEATH, 0.55f, 0.85f, 2),
+                l(SoundEvents.HONEY_BLOCK_BREAK, 0.9f, 0.6f, 8), l(SoundEvents.BONE_BLOCK_BREAK, 0.8f, 0.6f, 14)),
+        // rf557 (audit P11 D): voices by body. Crawlers and centipedes chitter, stacked bodies are heavy, winged ones airy.
+        CHITTER_AMBIENT("facsimile.chitter", l(SoundEvents.SILVERFISH_AMBIENT, 0.55f, 0.6f, 0), l(SoundEvents.SPIDER_AMBIENT, 0.4f, 0.65f, 2),
+                l(SoundEvents.SCULK_CLICKING, 0.45f, 0.7f, 6)),
+        CHITTER_HURT("facsimile.hurt", l(SoundEvents.SPIDER_HURT, 0.6f, 0.65f, 0), l(SoundEvents.SILVERFISH_HURT, 0.55f, 0.6f, 0),
+                l(SoundEvents.BONE_BLOCK_BREAK, 0.5f, 0.65f, 1)),
+        CHITTER_DEATH("facsimile.death", l(SoundEvents.SPIDER_DEATH, 0.75f, 0.6f, 0), l(SoundEvents.SILVERFISH_DEATH, 0.6f, 0.6f, 2),
+                l(SoundEvents.HONEY_BLOCK_BREAK, 0.8f, 0.6f, 6), l(SoundEvents.BONE_BLOCK_BREAK, 0.8f, 0.6f, 11)),
+        HEAVY_AMBIENT("facsimile.groan", l(SoundEvents.RAVAGER_AMBIENT, 0.45f, 0.6f, 0), l(SoundEvents.ZOMBIE_VILLAGER_AMBIENT, 0.45f, 0.6f, 2),
+                l(SoundEvents.HOGLIN_AMBIENT, 0.3f, 0.65f, 5)),
+        HEAVY_HURT("facsimile.hurt", l(SoundEvents.RAVAGER_HURT, 0.6f, 0.7f, 0), l(SoundEvents.IRON_GOLEM_HURT, 0.45f, 0.6f, 0),
+                l(SoundEvents.BONE_BLOCK_BREAK, 0.6f, 0.6f, 1)),
+        HEAVY_DEATH("facsimile.death", l(SoundEvents.RAVAGER_DEATH, 0.7f, 0.65f, 0), l(SoundEvents.PLAYER_DEATH, 0.6f, 0.6f, 2),
+                l(SoundEvents.HONEY_BLOCK_BREAK, 0.9f, 0.6f, 8), l(SoundEvents.BONE_BLOCK_BREAK, 0.9f, 0.6f, 13)),
+        AIRY_AMBIENT("facsimile.groan", l(SoundEvents.PHANTOM_AMBIENT, 0.4f, 0.65f, 0), l(SoundEvents.ZOMBIE_VILLAGER_AMBIENT, 0.4f, 0.7f, 2),
+                l(SoundEvents.PHANTOM_FLAP, 0.3f, 0.6f, 5)),
+        AIRY_HURT("facsimile.hurt", l(SoundEvents.PHANTOM_HURT, 0.6f, 0.65f, 0), l(SoundEvents.PLAYER_HURT, 0.5f, 0.65f, 0),
+                l(SoundEvents.BONE_BLOCK_BREAK, 0.45f, 0.65f, 1)),
+        AIRY_DEATH("facsimile.death", l(SoundEvents.PHANTOM_DEATH, 0.75f, 0.6f, 0), l(SoundEvents.PLAYER_DEATH, 0.6f, 0.65f, 2),
+                l(SoundEvents.HONEY_BLOCK_BREAK, 0.8f, 0.6f, 7), l(SoundEvents.BONE_BLOCK_BREAK, 0.7f, 0.6f, 12)),
+        // Steps under the block's own (no subtitle): a chitin tick for a scuttler, a scrape for a dragger, bone under a rush.
+        STEP_SCUTTLE(null, l(SoundEvents.SPIDER_STEP, 0.18f, 0.9f, 0)),
+        STEP_DRAG(null, l(SoundEvents.HONEY_BLOCK_SLIDE, 0.22f, 0.6f, 0)),
+        STEP_RUSH(null, l(SoundEvents.BONE_BLOCK_STEP, 0.45f, 0.6f, 0), l(SoundEvents.WARDEN_STEP, 0.25f, 0.8f, 0)),
         // Its quirks.
         FREEZE("facsimile.freeze", l(SoundEvents.BONE_BLOCK_HIT, 0.5f, 0.5f, 0), l(SoundEvents.WARDEN_TENDRIL_CLICKS, 0.45f, 0.6f, 1)),
         STARE("facsimile.stare", l(SoundEvents.ENDERMAN_STARE, 0.3f, 0.5f, 0), l(SoundEvents.WARDEN_LISTENING, 0.7f, 0.7f, 2)),
@@ -31,6 +55,11 @@ final class FacsimileSounds {
                 l(SoundEvents.PLAYER_HURT, 0.35f, 0.5f, 2)),
         SCREAM("facsimile.scream", l(SoundEvents.GHAST_SCREAM, 0.55f, 0.5f, 0), l(SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.7f, 0.6f, 0),
                 l(SoundEvents.ZOGLIN_ANGRY, 0.6f, 0.5f, 3)),
+        /** rf557: unseen's hold ending, the rush beginning: a wet bone pop and a breath, enough to turn round to. */
+        RELEASE("facsimile.release", l(SoundEvents.BONE_BLOCK_BREAK, 0.55f, 0.7f, 0), l(SoundEvents.WARDEN_SNIFF, 0.45f, 0.75f, 1),
+                l(SoundEvents.HONEY_BLOCK_STEP, 0.4f, 0.6f, 2)),
+        /** rf557: the mimic quirk's own subtitle, under the sounds it copies (which play with none). */
+        ECHO("facsimile.echo", l(SoundEvents.SCULK_CLICKING, 0.3f, 1.4f, 0)),
         /** Unseen dropping its act: wounded, the statue stops pretending. */
         UNMASK("facsimile.unmask", l(SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.8f, 0.5f, 0), l(SoundEvents.WARDEN_AGITATED, 0.8f, 0.6f, 1),
                 l(SoundEvents.PLAYER_HURT, 0.5f, 0.5f, 4)),
@@ -122,6 +151,33 @@ final class FacsimileSounds {
 
         Cue(String say, Layer... layers) {
             this.cue = MobVoice.cue(say, layers);
+        }
+    }
+
+    /** rf557: a body's voice set (what it groans, hurts and dies with), by its shape. */
+    enum Voice {
+        GROAN(Cue.AMBIENT, Cue.HURT, Cue.DEATH),
+        CHITTER(Cue.CHITTER_AMBIENT, Cue.CHITTER_HURT, Cue.CHITTER_DEATH),
+        HEAVY(Cue.HEAVY_AMBIENT, Cue.HEAVY_HURT, Cue.HEAVY_DEATH),
+        AIRY(Cue.AIRY_AMBIENT, Cue.AIRY_HURT, Cue.AIRY_DEATH);
+
+        final Cue ambient, hurt, death;
+
+        Voice(Cue ambient, Cue hurt, Cue death) {
+            this.ambient = ambient;
+            this.hurt = hurt;
+            this.death = death;
+        }
+
+        static Voice of(Facsimile f) {
+            com.jams.relicforge.core.facsimile.BodyAssembly.Assembled body = f.body();
+            com.jams.relicforge.core.facsimile.BodyGenome g = f.genome();
+            if (body == null || g == null) return GROAN;
+            if (f.traits().winged()) return AIRY;
+            String family = body.family();
+            if (family.equals("crawler") || family.equals("many")) return CHITTER;
+            if (g.plan().equals("stacked") || f.getBbWidth() >= 1.6) return HEAVY;
+            return GROAN;
         }
     }
 
