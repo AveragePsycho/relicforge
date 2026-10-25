@@ -1,6 +1,7 @@
 {
   "order": 576,
   "weight": 7,
-  "provides": ["boon_modifier:radial"],
-  "requires_any": ["area", "blink", "channel", "dash", "ground", "projectile", "summon"]
+  "provides": ["boon_modifier:radial", "twin:reach"],
+  "requires_any": ["area", "blink", "channel", "dash", "ground", "projectile", "summon"],
+  "excludes": ["twin:reach"]
 }

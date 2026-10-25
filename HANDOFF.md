@@ -10105,3 +10105,24 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## P7a (audit 2026-10-25): floor stock numbers and bugs
+
+Report `/mnt/project-files/polish/audit-2026-10-25/01-relics.md` package A (Jams Q1 A: floor stock equal but flavoured).
+- **Complimentary:** a `still_for` rule that refunds now spends the stillness (`MotifRuntime`, refund case), so only the
+  next cast after standing still is free.
+- **Self harm once per cast:** Minibar and Blood Oath `self_damage` carry `"target": "self"`.
+- **Deliveries:** Endless Hall `targets 1` (the rail it draws now pierces once); Paper Planes `targets 2`, no `multi`,
+  cooldown 3 (P7b turns it into a missile); Wave Machine radius 4, cooldown 4; PA System radius 5.5, cooldown 4.5;
+  Steam Line provides `angled`.
+- **Saturation:** 1 tick on every-cast payloads (Almond Water, Free Sample), 4 ticks on Food Court (each tick is 1 food).
+- **Triggers:** Flicker every 6 s, Dust Settles every 8 s.
+- **Modifiers:** Compact needs area/zone/centered, Markdown needs a ranged shape, Long Hallway angled/area, Assembly Line
+  damage; twin tags `twin:cheaper` (Compact, Markdown), `twin:reach` (Long Hallway, Olympic Size + extended_range),
+  `twin:wider` (Suite, Large Print), `twin:quick` (Assembly Line + quick_cast).
+- **Charges:** Room Key 3 + 0.25/tier at share 0.3 (2.4 relic-hits at Mythic, a javelin's worth); Light Tube and Wheel Clamp
+  grow +1 at Rare like their built-ins.
+- **Weapons** within ~10% of the built-in: Mannequin Arm 7.5/0.95, Pool Skimmer 7/0.95, Meat Hook 6.5/1.05, Tyre Iron
+  6.5/1.15, Bookend 7.5/0.9, Wet Mop 4/1.35, Metre Stick 3.75/1.85.
+- **Finds:** Exit Sign, Goggles, Window Shopping are Uncommon (`boon(..., Rarity, ...)`).
+- `ExportShippedData` now keeps `writ/` and `writ_mark/` (it deleted them). Core tests 1983/1983. Not playtested.
