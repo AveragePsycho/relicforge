@@ -848,7 +848,10 @@ public class BlightHegemon extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide()) voice.tick();
+        if (!level().isClientSide()) {
+            voice.tick();
+            stayInHall();
+        }
         reckon();
         placeParts();
     }
@@ -1148,14 +1151,43 @@ public class BlightHegemon extends Monster {
         playSound(SoundEvents.BEACON_DEACTIVATE, 4f, 0.7f);
     }
 
-    /** The top of the ground under {@code at}, looking from a little over it down 24, or NaN for none. */
+    /**
+     * The top of the ground under {@code at}, looking from a little over it down 24, or NaN for none. In a Crucible
+     * it is never under the hall's floor (rf553): a Tessellate hole it wanders over, or a ramp down, doesn't take it
+     * into the undercroft.
+     */
     private double ground(ServerLevel level, Vec3 at) {
-        BlockPos.MutableBlockPos p = BlockPos.containing(at.x, at.y + 4, at.z).mutable();
+        double floor = hallFloor();
+        BlockPos.MutableBlockPos p = BlockPos.containing(at.x, Math.max(at.y, Double.isNaN(floor) ? at.y : floor) + 4, at.z).mutable();
         for (int i = 0; i < 28; i++, p.move(0, -1, 0)) {
             BlockState s = level.getBlockState(p);
-            if (s.blocksMotion()) return p.getY() + 1;
+            if (s.blocksMotion()) return Double.isNaN(floor) ? p.getY() + 1 : Math.max(floor, p.getY() + 1);
         }
-        return Double.NaN;
+        return floor;
+    }
+
+    /** Its Crucible hall's floor (where it rose), or NaN outside one. */
+    private double hallFloor() {
+        return crucible >= 0 && home != null ? home.getY() : Double.NaN;
+    }
+
+    /**
+     * rf553: a Crucible's Hegemon is never under its hall's floor or out of its hall. One that got there (fell into
+     * the undercroft through Tessellate's holes before rf553, or was pushed) is put back on the floor at once,
+     * in the middle if it had left the hall.
+     */
+    private void stayInHall() {
+        double floor = hallFloor();
+        if (Double.isNaN(floor)) return;
+        Vec3 c = Vec3.atBottomCenterOf(home);
+        boolean out = Math.hypot(getX() - c.x, getZ() - c.z) > radius + 6;
+        if (!out && getY() >= floor - 0.5) return;
+        double x = out ? c.x : getX(), z = out ? c.z : getZ();
+        setPos(x, Math.max(floor, getY()), z);
+        setDeltaMovement(Vec3.ZERO);
+        vel = Vec3.ZERO;
+        rollAim = null;
+        if (!feet().isEmpty()) setFeet(List.of()); // its feet plant again where it stands
     }
 
     // --- its moves -----------------------------------------------------------------------------------------------
