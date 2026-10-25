@@ -141,8 +141,13 @@ public final class BossFight {
     /** A blow on its way in (LivingHurtEvent): its hardening and plating take their share, each with its cue. */
     float take(ServerLevel sl, DamageSource source, float amount) {
         if (amount <= 0) return amount;
-        // rf491: a Department Head's fight starting files any Formal Complaint its fighters carry.
-        if (!read.started() && boss instanceof com.jams.relicforge.entity.DepartmentHead h) h.fileComplaint(sl, source);
+        if (!read.started()) {
+            // Polish audit P8 (F29): a party meets more of it.
+            party(sl);
+            // rf491: a Department Head's fight starting files any Formal Complaint its fighters carry (P8: the Leviathan's too).
+            if (boss instanceof com.jams.relicforge.entity.DepartmentHead h) h.fileComplaint(sl, source);
+            else if (boss instanceof com.jams.relicforge.entity.Leviathan l) l.fileComplaint(sl, source);
+        }
         String element = element(source);
         FightRead.Blow b = read.take(sl.getGameTime(), element, amount, boss.getMaxHealth());
         Vec3 from = source.getSourcePosition() != null ? source.getSourcePosition()
@@ -472,6 +477,32 @@ public final class BossFight {
         return read.writ();
     }
 
+    // --- a party (P8) ---------------------------------------------------------------------------------------------
+
+    /** Its party-health modifier's id. */
+    static final UUID PARTY = UUID.fromString("5f0d6c1e-8a3b-4e7c-9b51-2d7e4a0c9f18");
+
+    /** A lair boss's fight starting: its health scaled for the players in its room (core.fight.PartyHealth), its bar kept where it was. */
+    private void party(ServerLevel sl) {
+        if (!(boss instanceof com.jams.relicforge.backrooms.LairBoss lair)) return;
+        int n = 0;
+        for (ServerPlayer p : sl.players()) if (p.isAlive() && !p.isSpectator() && !p.isCreative() && lair.inRoom(p, 2)) n++;
+        scale(com.jams.relicforge.core.fight.PartyHealth.multiplier(n));
+    }
+
+    /** Its max health times {@code mult} (1: as its sheet says), keeping the share of its bar it has. */
+    private void scale(double mult) {
+        var max = boss.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (max == null) return;
+        float share = boss.getHealth() / Math.max(1f, boss.getMaxHealth());
+        boolean had = max.getModifier(PARTY) != null;
+        if (!had && mult <= 1) return;
+        max.removeModifier(PARTY);
+        if (mult > 1) max.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(PARTY, "relicforge party",
+                mult - 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.MULTIPLY_TOTAL));
+        boss.setHealth(Math.max(1f, share * boss.getMaxHealth()));
+    }
+
     // --- the end of a fight --------------------------------------------------------------------------------------
 
     /** A fight ended ("let go", "reset", "left"): its line in the server log; anything but a kill forgets the fight. */
@@ -487,6 +518,7 @@ public final class BossFight {
                 read.report(sl.getGameTime(), outcome), who.length() > 0 ? "; by player [" + who + "]" : "");
         clearKnots(sl);
         if (!"let go".equals(outcome)) {
+            scale(1);   // P8: the next party is counted afresh
             boolean writ = read.writ();
             read.reset();
             if (writ) read.file();

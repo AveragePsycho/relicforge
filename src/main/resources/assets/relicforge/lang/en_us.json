@@ -11052,5 +11052,8 @@
   "entity.relicforge.archivist_boarding_seat": "Boarding Hold",
   "entity.relicforge.archivist_shoulder_seat": "Shoulder Hold",
   "biome.relicforge.dark_between": "The Dark Between",
-  "biome.relicforge.witness": "The Witness"
+  "biome.relicforge.witness": "The Witness",
+  "lost_property.relicforge.yours": "Handed in under the name %s. Signed for.",
+  "relicforge.configgui.pvp.accidentGrace": "Arrival grace after falling in (seconds)",
+  "relicforge.configgui.pvp.areaSpares": "Area hits spare players you aren't fighting"
 }

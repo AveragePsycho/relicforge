@@ -1265,11 +1265,18 @@ public final class BackroomsLayout implements LevelPlan {
     }
 
     @Override
-    public int[] arrival(long salt, Epochs epochs) {
+    public int[] arrival(long salt, Epochs epochs, Arrivals.Area near) {
         SeededRandom r = new SeededRandom(Seeds.combine(seed, salt)).fork("arrival");
         for (int attempt = 0; attempt < 64; attempt++) {
             int floor = r.nextInt(1, FLOORS - 2);
-            int x = r.nextInt(-400 * SPAN, 400 * SPAN), z = r.nextInt(-400 * SPAN, 400 * SPAN);
+            int x, z;
+            if (near == null) {
+                x = r.nextInt(-400 * SPAN, 400 * SPAN);
+                z = r.nextInt(-400 * SPAN, 400 * SPAN);
+            } else {
+                x = near.x() + r.nextInt(-near.reach(), near.reach());
+                z = near.z() + r.nextInt(-near.reach(), near.reach());
+            }
             Sampler s = sampler(floor, epochs);
             for (int i = 0; i < 40; i++) {
                 int px = x + r.nextInt(-12, 12), pz = z + r.nextInt(-12, 12);
@@ -1280,6 +1287,7 @@ public final class BackroomsLayout implements LevelPlan {
                 return new int[] {px, base(floor) + 1, pz};
             }
         }
+        if (near != null) return arrival(salt, epochs, null);
         return new int[] {3, base(1) + 1, 3};
     }
 
