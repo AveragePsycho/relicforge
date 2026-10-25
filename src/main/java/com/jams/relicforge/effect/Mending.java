@@ -167,6 +167,13 @@ public final class Mending {
     }
 
     /** The blow that would have killed doesn't: undying is spent and its bearer stands on what it left them. */
+    /** Whether undying would hold {@code e} up against {@code source} now (party.CrewDowned asks before it downs a player). */
+    public static boolean wouldSave(LivingEntity e, net.minecraft.world.damagesource.DamageSource source) {
+        if (!e.getPersistentData().contains(UNDYING)) return false;
+        return e.getPersistentData().getCompound(UNDYING).getLong("until") > e.level().getGameTime()
+                && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !DuelService.duelling(e);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void death(LivingDeathEvent event) {
         LivingEntity e = event.getEntity();

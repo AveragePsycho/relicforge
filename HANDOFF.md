@@ -10105,3 +10105,38 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## Audit P1 (rf555): shared rewards and late joiners (audit 2026-10-25, Q3/Q4/Q5/Q7/Q31/Q34/Q35 all A)
+
+Brief: project files `polish/audit-2026-10-25/thread-briefs.md` P1 (reports 03 P1/P7, 06 D/E, 10 pkg 2).
+- **Kill XP (Q3 A):** `party/CrewLoot` now notes every player's blows (a pet's, thrall's, summon's or dominated
+  creature's for its owner, via `Crews.side`), not only Crew members'; `strikers(target, window, range)` peeks without
+  forgetting (loot asks next), and `onDrops` forgets the creature. `stats/KillPay` pays: an ordinary kill split evenly
+  among its strikers (`core/stats/KillXp.share`), a boss in full to everyone who fought it (10-minute window, 96 blocks,
+  plus their Crew-mates there), each with a catch-up (`KillXp.catchUp`: +5% per level past 5 behind the average of their
+  Crew-mates online, capped x2.5). `StatEvents.death` resolves the killer with `PvpZones.playerBehind` / kill credit;
+  Mutant/Department Head, the Leviathan (`Assimilation.LEVIATHAN` = a Head) and a Transcendence Reflection
+  (`REFLECTION` = two Heads) are bosses. Ordinary kill XP scales with the chunk's rf374 share (`KillXp.farmed`, floor 25%).
+  New `KillXpTest`.
+- **Crew loot:** each mate's extra relic/shard is charged in full (`ChunkRelicBudget.spend`, not `spendKill`).
+- **Blight bosses:** `BlightRewards` pays Sovereign/Warden/Lord XP to everyone who fought, and each gets their own prize
+  roll dropped for them alone; ordinary Blight kills split. A Heart pays its breaker and their Crew there in full.
+  Sovereign Regalia for a striker who's gone (respawned elsewhere, logged out) go through new `party/Owed` (into their
+  inventory now, or on next login).
+- **Department Heads (Q5 A):** each first-timer gets `MATERIAL_DROP` into their inventory; a rematch's material and a
+  Formal Complaint's extra go to the top share.
+- **Late Ink (Q4 A):** after the Return (stage AFTERMATH+), a player who didn't take part gets 1 Original Ink + 1 Vellum
+  once, on their first boss deed graded Discovery or better (`Research.observe` -> `SetPieces.lateDeed` ->
+  `WritingService.lateReward`; uses the same `ArchivistState.markRewarded` set).
+- **Finale (Q7 A):** takings and field stations only land beside players with `Step.HEGEMON`, `KERNEL` or `BREACH`
+  (`ArchivistFight.ready`). ServerConfig `[archivist] enabled` (false: no Kernel, a running fight holds) and `autoStart`
+  (false: the prelude waits for `/relicforge archivist stage opening`).
+- **Crucibles (Q35 A):** the fallen already came back to the antechamber (v2 halls), and the outside entries never checked
+  the seal; version-1 halls now take the fallen back in at their entry too.
+- **Apotheosis (Q34 A):** `ModuleKind.APOTHEOSIS.grandRank` 3 (Fabled awl carves it); `Apotheoses.run` refuses a Mythic
+  rising or Transcendence on a keystone carved below Mythic (status `apo_awl`).
+- **Downed (Q31 A):** `CrewDowned` steps aside when a save would fire (`Mending.wouldSave`, `RiteRuntime.fatalReady`,
+  `CovenantService.mantled`, `DreamService.dreaming`).
+- **Chest loot:** a table only counts by structure or default tier when its path is a chest's (`chests/` or `/chests/`);
+  a rule naming the table still wins. Test in `ChestLootTest`.
+Compile ok (`--release 17`), full suite 1989 green. Not playtested.

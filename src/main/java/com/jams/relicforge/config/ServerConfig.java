@@ -324,6 +324,22 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- The Archivist finale (audit 2026-10-25, P1, Q7 A) ---
+    static { BUILDER.comment("The Archivist finale: whether it can start, and whether it starts by itself.").push("archivist"); }
+
+    public static final ForgeConfigSpec.BooleanValue ARCHIVIST_ENABLED = BUILDER
+            .comment("False: no finale on this server. A Hegemon Kernel can't be sent up, and one already under way holds still.")
+            .translation("relicforge.configgui.archivist.enabled")
+            .define("enabled", true);
+
+    public static final ForgeConfigSpec.BooleanValue ARCHIVIST_AUTO_START = BUILDER
+            .comment("False: once the prelude's journal is all out, the finale waits for an operator",
+                    "(/relicforge archivist stage opening) instead of opening by itself.")
+            .translation("relicforge.configgui.archivist.autoStart")
+            .define("autoStart", true);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -400,6 +416,9 @@ public final class ServerConfig {
     public static boolean pvpLairs() { return get(PVP_LAIRS, false); }
     public static int pvpArrivalGrace() { return get(PVP_ARRIVAL_GRACE, 15); }
     public static boolean pvpResearch() { return get(PVP_RESEARCH, true); }
+
+    public static boolean archivistEnabled() { return get(ARCHIVIST_ENABLED, true); }
+    public static boolean archivistAutoStart() { return get(ARCHIVIST_AUTO_START, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {
