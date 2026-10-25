@@ -55,6 +55,27 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         body = entity.body();
         genome = entity.genome();
         if (body == null || genome == null) return;
+        try {
+            pose(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        } catch (RuntimeException e) {
+            // A pose that can't be worked out never takes the game down: the body is drawn at rest this frame.
+            if (!poseFailed) {
+                poseFailed = true;
+                com.jams.relicforge.RelicForge.LOGGER.error("Relicforge: a Facsimile's pose failed; drawing it at rest", e);
+            }
+            anim = null;
+            frames = BodyPose.fk(body, null).world();
+            heave = stepLag = sink = 0;
+            shudder = -1;
+            blightHidden = null;
+            blightExtras = java.util.List.of();
+        }
+    }
+
+    /** Whether a pose has failed yet this game (logged once). */
+    private static boolean poseFailed;
+
+    private void pose(Facsimile entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         skinMaterial = RelicContent.bodies().get(BodyPart.Slot.SKIN, genome.skin())
                 .map(p -> p.skin().material()).orElse("skin_waxy");
         boolean holding = entity.holding();
