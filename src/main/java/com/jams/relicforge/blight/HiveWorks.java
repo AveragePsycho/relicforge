@@ -1003,6 +1003,86 @@ public final class HiveWorks {
         for (Hives.Regrade r : out) hs.regrade(r);
     }
 
+    /**
+     * A dead Hold's first floor comes down (rf550): every one of {@code cells} heals over to the land round them
+     * ({@link com.jams.relicforge.core.blight.works.HoldRuin}), as {@link #regrade} heals a Hive's own ground: ground
+     * (topped like the nearest land round it) under the land's top, air over it. Air only ever takes the Blight's own
+     * blocks; ground goes only into air, plants, water or the Blight's blocks; never a block a player set or one in
+     * {@code others}. Returns the blocks queued.
+     */
+    static int ruin(ServerLevel level, Hives hs, List<BlockPos> cells, it.unimi.dsi.fastutil.longs.LongSet others) {
+        if (cells.isEmpty()) return 0;
+        java.util.Set<Long> cols = new java.util.HashSet<>();
+        int top = Integer.MIN_VALUE, bottom = Integer.MAX_VALUE;
+        for (BlockPos p : cells) {
+            cols.add(HiveRegrade.column(p.getX(), p.getZ()));
+            top = Math.max(top, p.getY());
+            bottom = Math.min(bottom, p.getY());
+        }
+        // The land round it: its ground's top and what it is made of, looked at with the Blight's blocks taken away.
+        Map<Long, Integer> edge = new HashMap<>();
+        Map<Long, BlockState[]> ground = new HashMap<>();
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
+        int from = Math.min(top + 1, level.getMaxBuildHeight() - 1), to = Math.max(level.getMinBuildHeight(), bottom - EDGE_DEEP);
+        for (long col : cols) {
+            int x = HiveRegrade.x(col), z = HiveRegrade.z(col);
+            for (long n : new long[]{HiveRegrade.column(x + 1, z), HiveRegrade.column(x - 1, z), HiveRegrade.column(x, z + 1), HiveRegrade.column(x, z - 1)}) {
+                if (cols.contains(n) || edge.containsKey(n)) continue;
+                BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos(HiveRegrade.x(n), from, HiveRegrade.z(n));
+                if (!level.isLoaded(q)) continue;
+                for (; q.getY() >= to; q.move(Direction.DOWN)) {
+                    BlockState b = level.getBlockState(q);
+                    if (b.isAir() || b.canBeReplaced() || b.is(BlockTags.LEAVES) || b.is(BlockTags.LOGS) || works(b) || Hives.leftover(b)
+                            || Hives.blightMade(b) || !b.getFluidState().isEmpty() || placed.placed(q)) continue;
+                    edge.put(n, q.getY());
+                    ground.put(n, new BlockState[]{b, level.getBlockState(q.below()), level.getBlockState(q.below(4))});
+                    break;
+                }
+            }
+        }
+        List<int[]> at = new ArrayList<>(cells.size());
+        for (BlockPos p : cells) at.add(new int[]{p.getX(), p.getY(), p.getZ()});
+        int[] depth = com.jams.relicforge.core.blight.works.HoldRuin.depths(at, edge);
+        long[] edges = edge.keySet().stream().mapToLong(Long::longValue).toArray();
+        Map<Long, BlockState[]> like = new HashMap<>(); // per column: the nearest land round it
+        int sea = level.getSeaLevel();
+        boolean wet = level.dimension() == net.minecraft.world.level.Level.OVERWORLD;
+        List<Hives.Regrade> out = new ArrayList<>();
+        for (int i = 0; i < cells.size(); i++) {
+            BlockPos pos = cells.get(i);
+            if (others.contains(pos.asLong()) || Hives.nearVoid(level, pos)) continue;
+            if (depth[i] == com.jams.relicforge.core.blight.works.HoldRuin.AIR) {
+                // Under the sea's line with water beside it, air would only fill with the sea: rock there instead.
+                boolean flood = wet && pos.getY() < sea && Direction.Plane.HORIZONTAL.stream().anyMatch(dir -> !level.getFluidState(pos.relative(dir)).isEmpty());
+                out.add(new Hives.Regrade(pos, flood ? rock(level, pos) : Blocks.AIR.defaultBlockState()));
+                continue;
+            }
+            long col = HiveRegrade.column(pos.getX(), pos.getZ());
+            BlockState[] l = like.computeIfAbsent(col, c -> {
+                long near = edges[0];
+                double best = Double.MAX_VALUE;
+                for (long n : edges) {
+                    double d = (double) (HiveRegrade.x(n) - HiveRegrade.x(c)) * (HiveRegrade.x(n) - HiveRegrade.x(c))
+                            + (double) (HiveRegrade.z(n) - HiveRegrade.z(c)) * (HiveRegrade.z(n) - HiveRegrade.z(c));
+                    if (d < best) {
+                        best = d;
+                        near = n;
+                    }
+                }
+                return ground.get(near);
+            });
+            BlockState rock = rock(level, pos);
+            int d = depth[i];
+            BlockState want = d == 0 ? l[0] : d <= 3 ? l[1] : l[2];
+            BlockState b = earth(want) ? want.getBlock().defaultBlockState() : d == 0 && earth(l[1]) ? l[1].getBlock().defaultBlockState() : rock;
+            if (d > 0 && (b.is(Blocks.GRASS_BLOCK) || b.is(Blocks.MYCELIUM) || b.is(Blocks.PODZOL))) b = Blocks.DIRT.defaultBlockState();
+            out.add(new Hives.Regrade(pos, b));
+        }
+        out.sort(java.util.Comparator.comparingInt(r -> r.pos().getY()));
+        for (Hives.Regrade r : out) hs.regrade(r);
+        return out.size();
+    }
+
     /** Ground the healed land may be made of: earth and rock, never ore or anything built. */
     private static boolean earth(BlockState s) {
         return s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(BlockTags.BASE_STONE_OVERWORLD)

@@ -156,6 +156,9 @@ public final class RelicCommand {
                                         .executes(c -> blightHive(c, IntegerArgumentType.getInteger(c, "strain")))))
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
                         .then(Commands.literal("cleanup").executes(c -> blightCleanup(c, 64))
+                                .then(Commands.literal("hold").executes(c -> blightCleanupHold(c, 48))
+                                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 128))
+                                                .executes(c -> blightCleanupHold(c, IntegerArgumentType.getInteger(c, "radius")))))
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, 192))
                                         .executes(c -> blightCleanup(c, IntegerArgumentType.getInteger(c, "radius")))))
                         .then(Commands.literal("settled").executes(RelicCommand::blightSettled))
@@ -907,6 +910,15 @@ public final class RelicCommand {
         ServerPlayer player = c.getSource().getPlayerOrException();
         int n = com.jams.relicforge.blight.Takeovers.cleanup(player.serverLevel(), player.blockPosition(), radius);
         c.getSource().sendSuccess(() -> Component.literal("Cleaned up " + n + " Blight blocks within " + radius), true);
+        return n;
+    }
+
+    /** Takes down a dead Hold left standing round you (rf550): Holds whose Hive died before they came down with it. */
+    private static int blightCleanupHold(CommandContext<CommandSourceStack> c, int radius) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        int n = com.jams.relicforge.blight.Holds.cleanupRuin(player.serverLevel(), player.blockPosition(), radius);
+        c.getSource().sendSuccess(() -> Component.literal(n == 0 ? "No dead Hold's seal or Knot within " + radius
+                : "Taking down a dead Hold: " + n + " blocks queued"), true);
         return n;
     }
 

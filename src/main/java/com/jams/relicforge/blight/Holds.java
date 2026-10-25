@@ -366,11 +366,14 @@ public final class Holds extends SavedData {
         return hold;
     }
 
-    /** The Hive died: its Hold dies with it. Its seals open; anyone still down in the pocket is brought up. */
-    static void collapse(ServerLevel level, long hive) {
+    /**
+     * The Hive died: its Hold dies with it. Its seals open; anyone still down in the pocket is brought up. Returns the
+     * Hold it was (null: it had none), whose first floor its Hive then takes down ({@link #ruin}).
+     */
+    static Hold collapse(ServerLevel level, long hive) {
         Holds hs = of(level.getServer());
         Hold hold = hs.of(hive);
-        if (hold == null) return;
+        if (hold == null) return null;
         hs.holds.remove(hold);
         hs.setDirty();
         JOBS.removeIf(j -> j.hold == hold);
@@ -388,6 +391,111 @@ public final class Holds extends SavedData {
                 for (ServerPlayer p : List.copyOf(fl.players())) {
                     if (p.blockPosition().closerThan(f.origin, CELL / 2.0)) {
                         DimensionTravel.send(p, hold.dim, hold.surface(), p.getYRot());
+                    }
+                }
+            }
+        }
+        return hold;
+    }
+
+    /**
+     * A dead Hive's Hold comes down in its world (rf550; Jams: Holds stood on after their Hive was destroyed): its first
+     * floor and the shaft down to it heal over to the land round them ({@link HiveWorks#ruin}), never a block a player
+     * set or one in {@code others} (where living Hives' Works stand). Its pocket floors are left: nothing leads to them now.
+     */
+    static void ruin(ServerLevel level, Hold hold, it.unimi.dsi.fastutil.longs.LongSet others) {
+        if (hold.pocketOnly() || hold.floors.isEmpty() || !level.dimension().equals(hold.dim)) return;
+        Floor f = hold.floors.get(0);
+        if (f.origin == null) return;
+        HiveWorks.ruin(level, Hives.of(level), firstFloorCells(hold, f), others);
+    }
+
+    /** Every cell a Hold's first floor took in its world: its rooms, walls and machinery, and its shaft. */
+    static List<BlockPos> firstFloorCells(Hold hold, Floor f) {
+        Long2ByteOpenHashMap marks = f.works ? worksMarks(f.plan(hold), f.origin, 0) : legacyMarks(f.plan(hold), f.origin);
+        shaft(marks, hold.heart, f.origin);
+        List<BlockPos> out = new ArrayList<>(marks.size());
+        for (long p : marks.keySet()) out.add(BlockPos.of(p));
+        return out;
+    }
+
+    /** How far round a dead Hold's seal {@link #cleanupRuin} looks for the rest of it. */
+    static final int RUIN_REACH = 72;
+
+    /**
+     * /relicforge blight cleanup hold (rf550): the first floor of a Hold whose Hive died before Holds came down with their
+     * Hives (nothing remembers where it was). Found by its seals and Knots within {@code r} of {@code at}: every block of
+     * the Blight's within {@link #RUIN_REACH} of them, and the hollows between them, heals over as a dead Hold's does.
+     * Leaves alone every block a player set, anything near a living Hive and every living Hold's floors. Loaded chunks
+     * only. Returns the blocks queued (0: no dead Hold there).
+     */
+    public static int cleanupRuin(ServerLevel level, BlockPos at, int r) {
+        if (level.dimension().equals(ModDimensions.POCKET) || level.dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)) return 0;
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
+        List<Hives.Hive> alive = new ArrayList<>(Hives.of(level).all());
+        java.util.function.Predicate<BlockPos> spared = q -> {
+            if (placed.placed(q) || within(level, q)) return true;
+            for (Hives.Hive h : alive) {
+                double dx = h.heart.getX() - q.getX(), dz = h.heart.getZ() - q.getZ(), keep = h.radius() + 64;
+                if (dx * dx + dz * dz <= keep * keep) return true;
+            }
+            return false;
+        };
+        // Its seals and Knots: nothing but a Hold's floor has them in the world.
+        List<BlockPos> marks = new ArrayList<>();
+        scan(level, at, r, b -> b.is(ModBlocks.BLIGHT_SEAL.get()) || b.is(ModBlocks.BLIGHT_KNOT.get()), (q, b) -> {
+            if (!spared.test(q)) marks.add(q.immutable());
+        });
+        if (marks.isEmpty()) return 0;
+        int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (BlockPos m : marks) {
+            x0 = Math.min(x0, m.getX());
+            z0 = Math.min(z0, m.getZ());
+            x1 = Math.max(x1, m.getX());
+            z1 = Math.max(z1, m.getZ());
+        }
+        BlockPos centre = new BlockPos((x0 + x1) / 2, at.getY(), (z0 + z1) / 2);
+        int reach = Math.max((x1 - x0) / 2, (z1 - z0) / 2) + RUIN_REACH;
+        // Its blocks, and per column the band they span (the hollows inside it are its rooms).
+        List<BlockPos> cells = new ArrayList<>();
+        Map<Long, int[]> band = new HashMap<>();
+        scan(level, centre, reach, Hives::blightMade, (q, b) -> {
+            if (spared.test(q)) return;
+            cells.add(q.immutable());
+            band.merge(com.jams.relicforge.core.blight.works.HiveRegrade.column(q.getX(), q.getZ()), new int[]{q.getY(), q.getY()},
+                    (a, n) -> new int[]{Math.min(a[0], n[0]), Math.max(a[1], n[1])});
+        });
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (var e : band.entrySet()) {
+            int x = com.jams.relicforge.core.blight.works.HiveRegrade.x(e.getKey()), z = com.jams.relicforge.core.blight.works.HiveRegrade.z(e.getKey());
+            for (int y = e.getValue()[0] + 1; y < e.getValue()[1]; y++) {
+                q.set(x, y, z);
+                if (level.getBlockState(q).is(Blocks.CAVE_AIR)) cells.add(q.immutable());
+            }
+        }
+        return HiveWorks.ruin(level, Hives.of(level), cells, it.unimi.dsi.fastutil.longs.LongSets.EMPTY_SET);
+    }
+
+    /** Every block in the loaded chunks within {@code r} (across) of {@code at} that {@code want} takes. */
+    private static void scan(ServerLevel level, BlockPos at, int r, java.util.function.Predicate<BlockState> want,
+                             java.util.function.BiConsumer<BlockPos, BlockState> found) {
+        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int cx = (at.getX() - r) >> 4; cx <= (at.getX() + r) >> 4; cx++) {
+            for (int cz = (at.getZ() - r) >> 4; cz <= (at.getZ() + r) >> 4; cz++) {
+                var chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                var sections = chunk.getSections();
+                for (int si = 0; si < sections.length; si++) {
+                    var section = sections[si];
+                    if (section.hasOnlyAir() || !section.getStates().maybeHas(want)) continue;
+                    int y0 = level.getSectionYFromSectionIndex(si) << 4;
+                    for (int i = 0; i < 4096; i++) {
+                        int lx = i & 15, lz = (i >> 4) & 15, ly = i >> 8;
+                        BlockState b = section.getBlockState(lx, ly, lz);
+                        if (!want.test(b)) continue;
+                        q.set((cx << 4) + lx, y0 + ly, (cz << 4) + lz);
+                        if (Math.abs(q.getX() - at.getX()) > r || Math.abs(q.getZ() - at.getZ()) > r) continue;
+                        found.accept(q, b);
                     }
                 }
             }
@@ -1305,6 +1413,7 @@ public final class Holds extends SavedData {
                 Holds hs = of(server);
                 hs.holds.remove(hold);
                 hs.setDirty();
+                if (home != null) ruin(home, hold, it.unimi.dsi.fastutil.longs.LongSets.EMPTY_SET);
             }
             return;
         }

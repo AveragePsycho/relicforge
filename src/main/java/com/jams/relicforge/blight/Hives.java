@@ -648,7 +648,7 @@ public final class Hives extends SavedData {
     public static void collapse(ServerLevel level, Hive h, ServerPlayer by) {
         Hives hs = of(level);
         if (!hs.hives.remove(h)) return;
-        Holds.collapse(level, h.id);
+        Holds.Hold hold = Holds.collapse(level, h.id);
         long now = level.getGameTime();
         int strain = h.strain(now);
         // Its creatures: the newly turned die with it, the deeper ones burn out back into what they were.
@@ -682,6 +682,7 @@ public final class Hives extends SavedData {
             }
         }
         HiveWorks.collapse(level, hs, h, others);
+        if (hold != null) Holds.ruin(level, hold, others); // rf550: and its Hold's first floor with it
         Takeovers.collapse(level, hs, h, others); // rf501: the trees it took grow back
         Tenders.collapse(level, hs, h);
         Outposts.forget(h.id);
@@ -1103,9 +1104,13 @@ public final class Hives extends SavedData {
             }
             budget--;
             took++;
-            if (placed.placed(r.pos()) || level.getBlockEntity(r.pos()) != null) continue;
+            if (placed.placed(r.pos())) continue;
             BlockState b = level.getBlockState(r.pos());
-            if (b.isAir() || b.canBeReplaced() || leftover(b)) level.setBlock(r.pos(), r.state(), 2);
+            // rf550: a dead Hold's floor heals over too, its own blocks (seals, Knots, panes and all) taken; air only
+            // ever takes the Blight's blocks, never the land.
+            boolean blight = blightMade(b);
+            if (!blight && level.getBlockEntity(r.pos()) != null) continue;
+            if (r.state().isAir() ? blight : b.isAir() || b.canBeReplaced() || leftover(b) || blight) level.setBlock(r.pos(), r.state(), 2);
         }
         // The chambers go back last: only while nothing else of the Hives' is left in loaded ground.
         for (int i = 0, n = took > 0 ? 0 : Math.min(refilling.size(), UNDO_LOOKS); i < n && budget > 0; i++) {
@@ -1120,6 +1125,12 @@ public final class Hives extends SavedData {
             if (b.is(ModBlocks.BLIGHT_CHITIN.get()) || b.is(ModBlocks.BLIGHT_COMB.get())) level.setBlock(p, rock(level, p), 2);
         }
         setDirty();
+    }
+
+    /** Any block of the Blight's own but a Heart (their ids are all "blight_..."): what a dead Hold's ground takes back (rf550). */
+    static boolean blightMade(BlockState b) {
+        ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b.getBlock());
+        return id.getNamespace().equals(RelicForge.MODID) && id.getPath().startsWith("blight_") && !b.is(ModBlocks.BLIGHT_HEART.get());
     }
 
     /** What a Hive leaves about that isn't part of its Works: veins and Tenders' resin (rf501). */
