@@ -216,6 +216,41 @@ public abstract class GridLevel implements LevelPlan {
         return new Edge[][] {west, north};
     }
 
+    /** Which region-local cells a level lets {@link #crooked} open into odd rooms. */
+    protected interface CellOk {
+        boolean ok(int lx, int lz);
+    }
+
+    /**
+     * Generation step 3 for the grid levels: opens {@code runs} crooked walks of 2-5 cells into odd rooms. It only
+     * ever turns an interior WALL edge between two cells {@code ok} allows into OPEN (never a border edge, never a
+     * door), so every way through stays and the maze's own rolls are drawn exactly as before.
+     */
+    protected void crooked(Edge[][] m, SeededRandom r, int runs, CellOk ok) {
+        Edge[] west = m[0], north = m[1];
+        for (int k = 0; k < runs; k++) {
+            int x = 1 + r.nextInt(cells - 2), z = 1 + r.nextInt(cells - 2), len = 2 + r.nextInt(4);
+            if (!ok.ok(x, z)) continue;
+            for (int step = 1; step < len; step++) {
+                int d = r.nextInt(4), nx = x + (d == 1 ? 1 : d == 3 ? -1 : 0), nz = z + (d == 2 ? 1 : d == 0 ? -1 : 0);
+                if (nx < 1 || nz < 1 || nx >= cells || nz >= cells || !ok.ok(nx, nz)) break;
+                // The edge between the two: the west edge of the eastern cell, or the north edge of the southern.
+                if (nx != x) { int i = Math.max(x, nx) + z * cells; if (west[i] == Edge.WALL) west[i] = Edge.OPEN; }
+                else { int i = x + Math.max(z, nz) * cells; if (north[i] == Edge.WALL) north[i] = Edge.OPEN; }
+                x = nx;
+                z = nz;
+            }
+        }
+    }
+
+    /** {@link #crooked} clear of a level's big rooms ({x0, z0, x1, z1} cell rectangles) and of the stairs up and down. */
+    protected void crooked(Edge[][] m, SeededRandom r, int runs, List<int[]> rooms, Flight up, Flight down) {
+        crooked(m, r, runs, (lx, lz) -> {
+            for (int[] q : rooms) if (lx >= q[0] && lx < q[2] && lz >= q[1] && lz < q[3]) return false;
+            return !(up != null && up.touches(lx, lz)) && !(down != null && down.touches(lx, lz));
+        });
+    }
+
     private static void union(int[] p, int a, int b) {
         p[find(p, a)] = find(p, b);
     }

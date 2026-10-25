@@ -80,6 +80,8 @@ public final class SchoolLevel extends GridLevel {
         if (gym != null && gym.covers(floor)) rooms.add(gym.cells());
         if (canteen != null) rooms.add(canteen.cells());
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
+        // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the big rooms and the stairs.
+        crooked(m, rand(rx, rz, epoch, floor, "crooked"), 3, rooms, up, down);
         return new Storey(m[0], m[1], mood, up, down, gym, canteen, epoch, gym != null && lair(rx, rz, epoch));
     }
 

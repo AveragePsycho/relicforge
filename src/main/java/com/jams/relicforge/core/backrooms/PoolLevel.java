@@ -219,6 +219,8 @@ public final class PoolLevel extends GridLevel {
             if (clear) lidos.add(room);
         }
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
+        // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the big rooms and the stairs.
+        crooked(m, rand(rx, rz, epoch, floor, "crooked"), 3, rooms, up, down);
         return new Storey(m[0], m[1], mood, up, down, chute, above, hall, lidos, epoch);
     }
 

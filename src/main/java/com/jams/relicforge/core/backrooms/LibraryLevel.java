@@ -74,6 +74,9 @@ public final class LibraryLevel extends GridLevel {
         if (down != null) forced.add(crossing(down));
         List<int[]> rooms = hall != null && hall.covers(floor) ? List.of(hall.cells()) : List.of();
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
+        // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the hall and the stairs.
+        crooked(m, rand(rx, rz, epoch, floor, "crooked"), 3, (lx, lz) -> !(hall != null && hall.covers(floor) && hall.in(lx, lz))
+                && !(up != null && up.touches(lx, lz)) && !(down != null && down.touches(lx, lz)));
         return new Storey(m[0], m[1], mood, up, down, hall, epoch, lair(rx, rz, epoch));
     }
 

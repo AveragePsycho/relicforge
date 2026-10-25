@@ -10068,3 +10068,12 @@ sconce, the lobby or a lounge; `HotelLevel.wallBehind` keeps to the column's reg
 and the Mall's concourse plaster (`fitOut`, between the corners, `openInFront`), each with its own short list and
 weights (salts 151-152). The other levels' room shapes (G1/G3) are next, then G5 wrongness, G6 zones, G8 set
 pieces. Not playtested.
+
+## rf549: crooked odd rooms on the grid levels (generation step 3 roll-out)
+
+`GridLevel.crooked` opens a few crooked walks of 2-5 cells into odd rooms after the maze is drawn (Library 3, School 3,
+Pool 3, Boiler 3, Hotel 2, Mall 2 per storey; seed "crooked"). It only turns interior WALL edges between two cells into
+OPEN, never border edges or doors, and stays clear of each level's big rooms (gym, canteen, ballroom, lounge, atrium,
+pool halls, boiler hall, plant) and its stair cells, so the maze's own rolls and every way through are unchanged; cell
+roles that count ways (dead-end shops, guest rooms) just see the extra opening. Parkade untouched. Decor audit clean on
+seeds 23 and 5, full suite green. Not playtested.

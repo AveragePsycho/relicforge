@@ -184,6 +184,8 @@ public final class MallLevel extends GridLevel {
         if (down != null) forced.add(crossing(down));
         List<int[]> rooms = atrium != null && atrium.covers(floor) ? List.of(atrium.cells()) : List.of();
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
+        // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the big rooms and the stairs.
+        crooked(m, rand(rx, rz, epoch, floor, "crooked"), 2, rooms, up, down);
         return new Storey(m[0], m[1], mood, up, down, atrium, epoch, lair(rx, rz, epoch));
     }
 

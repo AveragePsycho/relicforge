@@ -206,6 +206,8 @@ public final class BoilerLevel extends GridLevel {
         if (hall != null) rooms.add(new int[] {hall.cx0(), hall.cz0(), hall.cx1(), hall.cz1()});
         if (shop != null) rooms.add(new int[] {shop.cx0(), shop.cz0(), shop.cx1(), shop.cz1()});
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
+        // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the big rooms and the stairs.
+        crooked(m, rand(rx, rz, epoch, floor, "crooked"), 3, rooms, up, down);
         return new Storey(m[0], m[1], mood, up, down, hall, shop, epoch);
     }
 
