@@ -838,9 +838,15 @@ public class Facsimile extends Monster {
     @Nullable
     private BodyClearance clearance;
 
+    /**
+     * The rigging, only while it was built for the body as it is now. A new body synced between ticks
+     * (a mutation, a reshape) has other bones, and the old rigging's limbs index bones it hasn't got
+     * (rf549: a render crash): until the next tick rebuilds it, there's none and the body draws on its
+     * animation alone.
+     */
     @Nullable
     public BodyPose.Rigging rigging() {
-        return rigging;
+        return rigBody != null && rigBody == body() ? rigging : null;
     }
 
     @Override
@@ -1197,7 +1203,8 @@ public class Facsimile extends Monster {
     /** What keeps the drawn body out of the terrain, or null while it isn't its own to move (dying, stilled, riding). */
     @Nullable
     public BodyClearance clearance() {
-        return deathTime > 0 || stilled() || isPassenger() ? null : clearance;
+        // Built for the body at the last tick, as the rigging is.
+        return deathTime > 0 || stilled() || isPassenger() || rigBody == null || rigBody != body() ? null : clearance;
     }
 
     /** Degrees it tips forward onto its front, squeezed through a gap too low to stoop through (nose up is +). */

@@ -53,6 +53,29 @@ public final class BodyPose {
             return new Rigging(limbs, limbs.isEmpty() ? null : new LimbRig(limbs, body.family(), bends), flex, arms,
                     arms.isEmpty() ? null : new HandRig(arms), new Reach(limbs, arms, body.family()));
         }
+
+        /**
+         * Whether every bone its limbs, arms and bends name is one this body has. A rigging built for
+         * another body (one that changed under it since) doesn't, and posing with it would index bones
+         * past the end.
+         */
+        public boolean fits(BodyAssembly.Assembled body) {
+            int bones = body.bones().size();
+            return chains(limbs, bones) && chains(arms, bones) && chains(hands == null ? null : hands.arms(), bones)
+                    && within(flex, bones);
+        }
+
+        private static boolean chains(List<BodyLimbs.Limb> of, int bones) {
+            if (of == null) return true;
+            for (BodyLimbs.Limb l : of) if (!within(l.chain(), bones)) return false;
+            return true;
+        }
+
+        private static boolean within(int[] at, int bones) {
+            if (at == null) return true;
+            for (int i : at) if (i >= bones) return false;
+            return true;
+        }
     }
 
     /**
@@ -96,6 +119,8 @@ public final class BodyPose {
      */
     public static Mat4[] pose(BodyAssembly.Assembled body, double[][] offsets, Rigging r, BodyFrame frame, float partial,
                               double[] shift, double crawlPitch, double duck) {
+        // Rigged for another body: the animation alone this frame, never a bone past the end.
+        if (r != null && !r.fits(body)) r = null;
         Reach reach = r == null || frame == null ? null : r.reach();
         double[] aimed = reach == null ? null : reach.at(partial);
         double[] aim = aimed == null ? null : frame.toBody(aimed[0], aimed[1], aimed[2]);
