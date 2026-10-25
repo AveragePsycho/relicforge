@@ -352,8 +352,8 @@ public final class Tenders {
             taken.add(it.getUUID());
             fetches--;
         }
-        // Now and then, a chest nobody is guarding (Jams's answer 46A).
-        if (now >= st.chestAt) {
+        // Now and then, a chest nobody is guarding (Jams's answer 46A; off since the tone-down, T9A).
+        if (TAKES_FROM_PLAYERS && now >= st.chestAt) {
             st.chestAt = now + 1200;
             BlockPos chest = chest(level, h);
             if (chest != null && !taken.contains(chest.asLong())) {
@@ -362,7 +362,7 @@ public final class Tenders {
             }
         }
         // What players built here, taken apart a block at a time and carried to the Index (rf219).
-        if (now >= st.takeAt && !h.placed.isEmpty()) {
+        if (TAKES_FROM_PLAYERS && now >= st.takeAt && !h.placed.isEmpty()) {
             st.takeAt = now + TAKE_EVERY;
             int tries = 0, sent = 0;
             var it = h.placed.iterator();
@@ -832,6 +832,12 @@ public final class Tenders {
         level.playSound(null, task.pos, SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f);
         t.task.set(Type.DELIVER, h.heart);
     }
+
+    /**
+     * Whether Porters steal from chests and take players' blocks apart (rf219, Jams's answer 46A). Off since the
+     * tone-down (blight/blight-tone-down-design.md T9A): they carry only what's left lying and the Blight's own dead.
+     */
+    static final boolean TAKES_FROM_PLAYERS = false;
 
     /** How often a Hive sends Porters for player blocks, and how many at once (rf219). */
     static final int TAKE_EVERY = 160, TAKE_AT_ONCE = 2;

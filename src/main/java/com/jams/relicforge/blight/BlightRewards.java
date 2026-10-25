@@ -115,6 +115,7 @@ public final class BlightRewards {
     static void heart(ServerLevel level, Vec3 at, int strain) {
         prize(level, at, strain + BlightLoot.HEART_BONUS, level::addFreshEntity);
         level.addFreshEntity(drop(level, at, new ItemStack(ModItems.BLIGHT_ICHOR.get(), 4 + BlightLoot.ichor(strain) * 2)));
+        level.addFreshEntity(drop(level, at, new ItemStack(ModItems.HEART_SEED.get()))); // tone-down T3A: plant it to call another
     }
 
     /** A Hold's Ossuary cache: a relic and an artifact ranked as {@code strain}, and ichor. */

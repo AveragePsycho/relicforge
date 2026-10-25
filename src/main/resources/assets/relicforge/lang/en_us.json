@@ -6726,8 +6726,8 @@
   "guide.relicforge.chapter.ledger": "The Ledger",
   "guide.relicforge.chapter.annex": "The Annex",
   "guide.relicforge.page.artifacts.sigils": "Set a Sigil Stone at an anvil: artifact left, stone right. Fabled and Mythic pieces hold two. Some wait for Invoke Sigil ({key.relicforge.invoke_sigil}); sneak for what you wear.",
-  "guide.relicforge.page.blight.corruption": "A creature that lingers in a Hive's veins is taken. Blighted creatures hunt everything else, spread the Blight through wounds, and drop Hive Ichor. Every attack has a tell.",
-  "guide.relicforge.page.blight.hives": "Hives seed once a Mutant falls or someone reaches level 20, never near spawn. Break the Heart to end one, but its Hive Lord wards it while it lives. Hover each part.",
+  "guide.relicforge.page.blight.corruption": "A creature that lingers near a Hive's Heart is taken. Blighted creatures hunt everything else, spread it to monsters they wound, and drop Hive Ichor. Every attack has a tell.",
+  "guide.relicforge.page.blight.hives": "Hives grow round those who felled a Mutant or reached level 20, never near spawn or homes. Break the Heart to end one; its Hive Lord wards it while it lives. Hover each part.",
   "guide.relicforge.page.blight.works": "A grown Hive builds Works on the surface and arms them. Broken Works regrow, so go for the Heart. Hover each.",
   "guide.relicforge.page.blight.holds": "A well-fed Hive digs a Hold under its Heart. Cut each floor's Knot to darken it and open its seal, then crouch on the seal to go deeper. The Throne waits at the bottom.",
   "guide.relicforge.page.blight.kernel": "Five Kernel Shards make a Kernel. A Kernel is an artifact material, an alchemy reagent, and half of a Breach Key.",
@@ -6827,7 +6827,7 @@
   "guide.relicforge.ui.hegemon.ascension": "Ascension",
   "guide.relicforge.ui.hegemon.ascension.tip": "A Hold nobody visits for seven days, or whose Hive reaches strain 150, swallows its Sovereign",
   "guide.relicforge.ui.hegemon.convergence": "Convergence",
-  "guide.relicforge.ui.hegemon.convergence.tip": "Three to five fed Hives close together join for a day. Killing its Hegemon collapses them all",
+  "guide.relicforge.ui.hegemon.convergence.tip": "Three to five fed Hives close together join for a day, when they are called. Killing its Hegemon collapses them all",
   "guide.relicforge.ui.hegemon.days": "Day %s of 7",
   "guide.relicforge.ui.hegemon.spire": "A Convergence Spire. Breaking its lit veins weakens the Hegemon",
   "guide.relicforge.ui.crucible.valve": "A valve: the only part of a conduit you can cut",
@@ -11040,5 +11040,9 @@
   "message.relicforge.rite.cultivation.ascended": "Ascended",
   "message.relicforge.rite.cultivation.realm": "%s",
   "advancements.relicforge.workshop.out_of_tune.title": "Out of Tune",
-  "advancements.relicforge.workshop.out_of_tune.description": "Lose a work at the Resonance Altar, or seal one badly."
+  "advancements.relicforge.workshop.out_of_tune.description": "Lose a work at the Resonance Altar, or seal one badly.",
+  "block.relicforge.blight_summons": "Summons",
+  "block.relicforge.blight_heart_seed": "Heart Seed",
+  "item.relicforge.heart_seed": "Heart Seed",
+  "item.relicforge.heart_seed.desc": "What's left of a Heart. It wants open ground."
 }

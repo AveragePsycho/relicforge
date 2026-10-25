@@ -400,7 +400,9 @@ public final class BlightBehaviour {
 
         // A wound from a blighted creature can carry the Blight.
         Blight.State by = blighted(event.getSource().getDirectEntity());
-        if (by != null && victim instanceof Mob prey && Blight.get(prey) == null && Blight.canTake(prey)
+        // Tone-down T11: only hostile creatures catch it from a wound (animals and villagers only near a Heart).
+        if (by != null && victim instanceof Mob prey && prey instanceof net.minecraft.world.entity.monster.Enemy
+                && Blight.get(prey) == null && Blight.canTake(prey)
                 && level.getGameRules().getBoolean(Blight.SPREAD) && prey.getRandom().nextDouble() < Behaviour.INFECT_CHANCE
                 && !com.jams.relicforge.rune.Wards.sealed(level, prey.blockPosition()) // rf408: a Ward's Seal turns it aside
                 && !BlightCrowd.crowded(level, prey.blockPosition())) { // rf546: nor where the Blight has enough

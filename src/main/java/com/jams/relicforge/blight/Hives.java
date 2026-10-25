@@ -5,6 +5,7 @@ import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightCocoonBlockEntity;
 import com.jams.relicforge.core.blight.Amalgam;
 import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.BlightPace;
 import com.jams.relicforge.core.blight.HiveLord;
 import com.jams.relicforge.core.blight.HiveGrowth;
 import com.jams.relicforge.core.blight.Strain;
@@ -75,6 +76,18 @@ public final class Hives extends SavedData {
     /** Most Hives within 512 blocks of one another (game rule {@code relicforgeBlightMaxHives}). */
     public static final GameRules.Key<GameRules.IntegerValue> MAX = GameRules.register("relicforgeBlightMaxHives",
             GameRules.Category.MOBS, GameRules.IntegerValue.create(HiveGrowth.MAX_PER_REGION));
+    /**
+     * How hard the Blight pushes (game rule {@code relicforgeBlightPace}): 0 calm (the default since the tone-down,
+     * blight/blight-tone-down-design.md), 1 standard (the old pace). See {@link BlightPace}.
+     */
+    public static final GameRules.Key<GameRules.IntegerValue> PACE = GameRules.register("relicforgeBlightPace",
+            GameRules.Category.MOBS, GameRules.IntegerValue.create(BlightPace.CALM));
+
+    /** The pace the Blight keeps on this server. */
+    public static int pace(ServerLevel any) {
+        return any.getServer().getGameRules().getInt(PACE);
+    }
+
     /**
      * Whether Hives take over villages, mineshafts and lone trees (game rule {@code relicforgeBlightTakeovers}, on; rf304).
      * Off, places already being taken stop where they are.
@@ -156,6 +169,11 @@ public final class Hives extends SavedData {
         boolean chambered;
         /** Mid-game spine (I1): grown in a cured world for someone without a Kernel of their own: it never spreads, paler. */
         public boolean lingering;
+        /**
+         * Tone-down (T7, T10, T13): when it was last wounded (its Heart struck, its Lord killed; 0 never), when it last
+         * budded a child, and how long anyone has been near it (its age counts only while it is watched).
+         */
+        long stirred, budded, watched;
 
         Hive(long id, BlockPos heart, Aspect aspect, int start, long born, int food) {
             this.id = id;
@@ -167,7 +185,12 @@ public final class Hives extends SavedData {
         }
 
         public int strain(long now) {
-            return HiveGrowth.strain(start, now - born, food);
+            return HiveGrowth.strain(start, watched < 0 ? now - born : watched, food);
+        }
+
+        /** Whether it has been wounded and left standing (tone-down T10: only such a Hive takes villages). */
+        public boolean stirred() {
+            return stirred > 0;
         }
 
         /** Its territory's radius: by what it has eaten, and further while its Mast stands (rf216). */
@@ -232,6 +255,9 @@ public final class Hives extends SavedData {
             t.putLong("SealedUntil", sealedUntil);
             t.putBoolean("Chambered", chambered);
             if (lingering) t.putBoolean("Lingering", true);
+            t.putLong("Stirred", stirred);
+            t.putLong("Budded", budded);
+            t.putLong("Watched", watched);
             ListTag ws = new ListTag();
             for (HiveWorks.Work w : works.values()) ws.add(w.save());
             t.put("Works", ws);
@@ -272,6 +298,10 @@ public final class Hives extends SavedData {
             // Saved before rf482: no flag; only cave Hives' chitin matches a chamber, and that's checked block by block.
             h.chambered = !t.contains("Chambered") || t.getBoolean("Chambered");
             h.lingering = t.getBoolean("Lingering");
+            h.stirred = t.getLong("Stirred");
+            h.budded = t.getLong("Budded");
+            // Saved before the tone-down: its whole age counted, so it keeps the strain it had (T14: calm, not stirred).
+            h.watched = t.contains("Watched") ? t.getLong("Watched") : -1;
             for (Tag w : t.getList("Works", Tag.TAG_COMPOUND)) {
                 HiveWorks.Work work = HiveWorks.Work.load((CompoundTag) w);
                 if (work != null) h.works.put(work.kind(), work);
@@ -308,6 +338,9 @@ public final class Hives extends SavedData {
     private final Deque<BlockPos> reverting = new ArrayDeque<>();
     /** Whether the world is ready for the Blight (kept on the overworld's list). */
     private boolean unlocked;
+    /** Heart Seeds planted (tone-down T3): where, the strain their Hive starts at, and when it roots. */
+    record Sowing(BlockPos pos, int strain, long due) {}
+    private final List<Sowing> sown = new ArrayList<>();
 
     public static Hives of(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(Hives::load, Hives::new, NAME);
@@ -476,6 +509,7 @@ public final class Hives extends SavedData {
     public static void heartStruck(ServerLevel level, BlockPos pos, Player player) {
         Hive h = heartAt(level, pos);
         if (h == null || player.isCreative() || player.isSpectator()) return;
+        stir(level, h);
         double r = h.radius();
         Mob source = level.getNearestEntity(Mob.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat()
                         .ignoreLineOfSight().ignoreInvisibilityTesting().selector(e -> HiveMind.inHive(e, h.id)),
@@ -489,6 +523,12 @@ public final class Hives extends SavedData {
         }
     }
 
+    /** It was wounded (tone-down T7, T10): left standing, it may bud away and take villages. */
+    static void stir(ServerLevel level, Hive h) {
+        h.stirred = Math.max(1, level.getGameTime());
+        of(level).setDirty();
+    }
+
     // --- the Hive Lord ----------------------------------------------------------------------------------------
 
     /** Its Lord died: the Heart's ward falls, and the Hive grows another in time. */
@@ -496,6 +536,7 @@ public final class Hives extends SavedData {
         Hives hs = of(level);
         Hive h = hs.byId(hive);
         if (h == null || !who.equals(h.lord)) return;
+        stir(level, h);
         h.lord = null;
         h.lordDue = level.getGameTime() + HiveLord.REGROW;
         hs.setDirty();
@@ -695,7 +736,7 @@ public final class Hives extends SavedData {
         if (by != null) {
             StatService.award(by, com.jams.relicforge.core.blight.BlightLoot.heartXp(strain));
             com.jams.relicforge.advancement.CodeAdvancements.award(by, "ledger/hive_cleared");
-            com.jams.relicforge.blight.spine.Reprisal.hiveCleared(by); // mid-game spine: the Hive Mind takes note
+            com.jams.relicforge.blight.spine.Reprisal.hiveCleared(by, level, h.heart); // mid-game spine: the Hive Mind takes note
             ExperienceOrb.award(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), 50 + strain);
         }
         BlightRewards.heart(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), strain);
@@ -860,12 +901,67 @@ public final class Hives extends SavedData {
             }
         }
         if (now % HiveGrowth.SEED_EVERY == 0) seed(level, hs);
+        if (now % 100 == 0 && !hs.sown.isEmpty()) sprout(level, hs, now);
+    }
+
+    // --- Heart Seeds (tone-down T3) -----------------------------------------------------------------------------
+
+    /**
+     * Whether a Heart Seed may be planted at {@code pos}: where a Hive may root at all (not the pocket or the Annex, a
+     * dimension open to it, not under a Ward's Seal), clear of homes, spawn and other Hives, on firm dry ground.
+     */
+    public static boolean maySow(ServerLevel level, BlockPos pos) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL || !mayRoot(level)) return false;
+        if (level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)
+                || level.dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)) return false;
+        if (com.jams.relicforge.rune.Wards.sealedQuietly(level, pos) || homeNear(level, pos.getX(), pos.getZ())) return false;
+        if (level.dimension() == Level.OVERWORLD
+                && level.getSharedSpawnPos().distSqr(new BlockPos(pos.getX(), level.getSharedSpawnPos().getY(), pos.getZ())) < (double) HiveGrowth.SPAWN_CLEAR * HiveGrowth.SPAWN_CLEAR) return false;
+        Hives hs = of(level);
+        for (Hive o : hs.hives) if (o.heart.distSqr(pos) < (double) HiveGrowth.APART * HiveGrowth.APART) return false;
+        for (Sowing w : hs.sown) if (w.pos().distSqr(pos) < (double) HiveGrowth.APART * HiveGrowth.APART) return false;
+        if (!level.getBlockState(pos).canBeReplaced() || !level.getFluidState(pos).isEmpty()) return false;
+        return level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP) && !built(level, pos);
+    }
+
+    /** A Heart Seed is planted at {@code pos}: after a night its Hive roots there, at {@code strain}. */
+    public static void sow(ServerLevel level, BlockPos pos, int strain) {
+        Hives hs = of(level);
+        hs.sown.add(new Sowing(pos.immutable(), Math.max(0, strain), level.getGameTime() + BlightPace.SEED_ROOTS));
+        hs.setDirty();
+    }
+
+    /** Seeds whose night is over root, if their seed is still there; a seed taken up is forgotten. */
+    private static void sprout(ServerLevel level, Hives hs, long now) {
+        for (Sowing w : List.copyOf(hs.sown)) {
+            if (!level.isLoaded(w.pos())) continue;
+            if (!level.getBlockState(w.pos()).is(ModBlocks.BLIGHT_HEART_SEED.get())) {
+                hs.sown.remove(w);
+                hs.setDirty();
+                continue;
+            }
+            if (now < w.due()) continue;
+            hs.sown.remove(w);
+            hs.setDirty();
+            level.removeBlock(w.pos(), false);
+            Hive h = create(level, w.pos(), w.strain());
+            if (com.jams.relicforge.archivist.godbox.Cure.dormant(level)) h.lingering = true; // a cured dish: it stays gentle
+        }
+    }
+
+    /** Whether a Heart Seed at {@code pos} is waiting to root (its block shows it growing). */
+    public static boolean sowing(ServerLevel level, BlockPos pos) {
+        for (Sowing w : of(level).sown) if (w.pos().equals(pos)) return true;
+        return false;
     }
 
     /** The most creatures (blighted or printed; its Tenders aside) a Hive holds at once before nothing more catches it. */
-    static final int HELD_CAP = 60;
+    static final int HELD_CAP = BlightPace.HELD_CAP; // 60 until the tone-down (T11)
 
     private static void tick(ServerLevel level, Hives hs, Hive h, long now) {
+        // Its age counts while someone is near (tone-down T13): only watched Hives beat (saved before: its whole age).
+        h.watched = (h.watched < 0 ? Math.max(0, now - h.born) : h.watched) + 40;
+        int pace = pace(level);
         int strain = h.strain(now), r = h.radius();
         boolean sealed = h.sealed(now);
         if (sealed) level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, h.heart.getX() + 0.5, h.heart.getY() + 1.2,
@@ -886,7 +982,7 @@ public final class Hives extends SavedData {
         }
         // rf546: and one cap for every Hive's creatures round here, so Hives close together don't each fill their own.
         List<Mob> crowd = BlightCrowd.around(level, h.heart);
-        boolean full = held >= Math.round(HELD_CAP * (1 - 0.25f * BlightLoad.tier())) || crowd.size() >= BlightCrowd.cap();
+        boolean full = held >= Math.round(BlightPace.HELD_CAP * (1 - 0.25f * BlightLoad.tier())) || crowd.size() >= BlightCrowd.cap();
         BlightCrowd.thin(level, h, crowd);
         for (Mob m : near) {
             if (!m.isAlive()) continue; // drawn back just now (rf546)
@@ -894,12 +990,15 @@ public final class Hives extends SavedData {
             Blight.State s = Blight.get(m);
             boolean inside = h.holds(m.getX(), m.getY(), m.getZ());
             if (s == null) {
+                // Tone-down T11: only near the Heart (the inner third), and only after a minute.
+                double cx = m.getX() - h.heart.getX() - 0.5, cz = m.getZ() - h.heart.getZ() - 0.5;
+                inside &= cx * cx + cz * cz <= Math.pow(r * BlightPace.catchShare(pace), 2);
                 // Lingering in the territory: it catches the Blight.
                 if (full || sealed || !inside || !Blight.canTake(m)) continue;
                 // rf408: under an Aegis Ward's Seal it never catches it (and the Ward pays nothing for a Hive's mere presence).
                 if (com.jams.relicforge.rune.Wards.sealedQuietly(level, m.blockPosition())) continue;
                 int t = m.getPersistentData().getInt(EXPOSURE) + 40;
-                if (t >= HiveGrowth.INDUCTION) {
+                if (t >= BlightPace.induction(pace)) {
                     m.getPersistentData().remove(EXPOSURE);
                     Blight.infect(m, strain, h.aspect, h.id);
                 } else m.getPersistentData().putInt(EXPOSURE, t);
@@ -925,6 +1024,7 @@ public final class Hives extends SavedData {
         }
         if (sealed) return;
         if (level.getGameRules().getBoolean(NATURAL) && HiveGrowth.readyToSpread(h.food, now - h.born)
+                && BlightPace.spreads(pace, h.stirred, h.budded) // calm: only a Hive wounded and left buds away (T7)
                 && !Convergences.feeding(level, h.id) && !com.jams.relicforge.archivist.godbox.Cure.dormant(level)) spread(level, hs, h); // in a Convergence it feeds its Spire instead
         // Fed long enough, it digs in: a Hold under its Heart.
         if (level.getGameRules().getBoolean(NATURAL) && (now + Math.floorMod(h.id, 40)) % 200 == 0 && Holds.ready(h, now)
@@ -1159,6 +1259,7 @@ public final class Hives extends SavedData {
         BlockPos site = site(level, hs, h.heart.getX() + (int) (Math.cos(a) * d), h.heart.getZ() + (int) (Math.sin(a) * d), h.heart.getY());
         if (site == null) return;
         h.food -= HiveGrowth.SPREAD_COST;
+        h.budded = level.getGameTime();
         hs.setDirty();
         create(level, site, h.strain(level.getGameTime()) * 3 / 4);
     }
@@ -1175,22 +1276,28 @@ public final class Hives extends SavedData {
             if (!unlocked(level)) return;
         }
         if (!level.getGameRules().getBoolean(NATURAL) || level.getDifficulty() == Difficulty.PEACEFUL) return;
+        // Tone-down (T12): calm, the world grows Hives on its own only in the overworld; elsewhere threads and Heart Seeds.
+        int pace = pace(level);
+        if (!BlightPace.ambientIn(pace, level.dimension() == Level.OVERWORLD)) return;
+        int[] ring = BlightPace.seedRing(pace, level.getServer().getPlayerList().getViewDistance());
         // The Archivist is cured: the dish stays clean, but for those who never had a Kernel of their own (mid-game spine
         // I1): a lingering Hive now and then, so a late joiner still has a mid-game.
         boolean cured = com.jams.relicforge.archivist.godbox.Cure.dormant(level);
         RandomSource rng = level.getRandom();
         for (ServerPlayer p : level.players()) {
-            if (p.isCreative() || p.isSpectator() || rng.nextDouble() >= HiveGrowth.SEED_CHANCE) continue;
+            if (p.isCreative() || p.isSpectator() || rng.nextDouble() >= BlightPace.seedChance(pace)) continue;
+            // T1: only round someone the Blight is theirs for (their own Mutant or level 20), never a newcomer.
+            if (!BlightPace.seedsRound(pace, com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.AWOKEN))) continue;
             if (cured && (com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.KERNEL)
                     || rng.nextDouble() >= com.jams.relicforge.core.blight.spine.SpineRules.LINGER_RATE)) continue;
             if (Outposts.is(level) && rng.nextDouble() >= Outposts.FOUND_CHANCE) continue; // outposts found half as often
-            // 48 to 96 blocks out. A roll that wins looks round the whole ring before it
-            // gives up: one bad column (water, a slope, a bee nest) used to waste the roll.
+            // As far out as the loaded ground allows (calm; 48-96 at the old pace). A roll that wins looks round the
+            // whole ring before it gives up: one bad column (water, a slope, a bee nest) used to waste the roll.
             BlockPos site = null;
             double a0 = rng.nextDouble() * Math.PI * 2;
             for (int i = 0; i < HiveGrowth.SEED_TRIES && site == null; i++) {
                 double a = a0 + i * Math.PI * 2 / HiveGrowth.SEED_TRIES;
-                int d = HiveGrowth.SEED_MIN + rng.nextInt(HiveGrowth.SEED_MAX - HiveGrowth.SEED_MIN + 1);
+                int d = ring[0] + rng.nextInt(ring[1] - ring[0] + 1);
                 site = site(level, hs, p.getBlockX() + (int) (Math.cos(a) * d), p.getBlockZ() + (int) (Math.sin(a) * d), p.getBlockY());
             }
             if (site == null) continue;
@@ -1220,8 +1327,8 @@ public final class Hives extends SavedData {
         if (!level.isLoaded(new BlockPos(x, nearY, z))) return null;
         // rf408: never under an Aegis Ward's Seal.
         if (com.jams.relicforge.rune.Wards.sealedQuietly(level, new BlockPos(x, nearY, z))) return null;
-        // rf544: nor near a chunk players have settled.
-        if (com.jams.relicforge.realm.PlacedBlocks.get(level).settledNear(x, z, HiveGrowth.SETTLED_CLEAR)) return null;
+        // rf544: nor near a chunk players have settled; tone-down T8: 160 blocks clear of it, of beds and respawn points.
+        if (homeNear(level, x, z)) return null;
         if (level.dimension() == Level.OVERWORLD
                 && level.getSharedSpawnPos().distSqr(new BlockPos(x, level.getSharedSpawnPos().getY(), z)) < (double) HiveGrowth.SPAWN_CLEAR * HiveGrowth.SPAWN_CLEAR) return null;
         int near = 0;
@@ -1244,6 +1351,38 @@ public final class Hives extends SavedData {
             return p;
         }
         return null;
+    }
+
+    /** How far from every player and their respawn point a Hive must be to count as stale (tone-down T14). */
+    public static final int STALE_FAR = 1024;
+
+    /** Hives here with their Heart unloaded and no player, nor any player's respawn point, within {@code far} blocks. */
+    public static List<Hive> stale(ServerLevel level, int far) {
+        List<Hive> out = new ArrayList<>();
+        double f2 = (double) far * far;
+        for (Hive h : of(level).hives) {
+            if (level.isLoaded(h.heart)) continue;
+            boolean near = false;
+            for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+                if (p.level() == level && h.heart.distToCenterSqr(p.getX(), h.heart.getY(), p.getZ()) <= f2) near = true;
+                BlockPos home = p.getRespawnPosition();
+                if (home != null && p.getRespawnDimension().equals(level.dimension()) && home.distSqr(h.heart) <= f2) near = true;
+            }
+            if (!near) out.add(h);
+        }
+        return out;
+    }
+
+    /** Whether a settled chunk, or a player's bed or respawn point here, is within {@link BlightPace#BASE_CLEAR}. */
+    public static boolean homeNear(ServerLevel level, int x, int z) {
+        int r = BlightPace.BASE_CLEAR;
+        if (com.jams.relicforge.realm.PlacedBlocks.get(level).settledNear(x, z, r)) return true;
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            BlockPos home = p.getRespawnPosition();
+            if (home != null && p.getRespawnDimension().equals(level.dimension())
+                    && Math.abs(home.getX() - x) <= r && Math.abs(home.getZ() - z) <= r) return true;
+        }
+        return false;
     }
 
     /**
@@ -1289,6 +1428,15 @@ public final class Hives extends SavedData {
         tag.putLongArray("Receding", receding.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putLongArray("Refilling", refilling.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putLongArray("Reverting", reverting.stream().mapToLong(BlockPos::asLong).toArray());
+        ListTag sw = new ListTag();
+        for (Sowing w : sown) {
+            CompoundTag e = new CompoundTag();
+            e.putLong("Pos", w.pos().asLong());
+            e.putInt("Strain", w.strain());
+            e.putLong("Due", w.due());
+            sw.add(e);
+        }
+        tag.put("Sown", sw);
         ListTag rs = new ListTag();
         for (Restore r : restoring) {
             CompoundTag e = new CompoundTag();
@@ -1323,6 +1471,10 @@ public final class Hives extends SavedData {
         for (long p : tag.getLongArray("Receding")) hs.receding.add(BlockPos.of(p));
         for (long p : tag.getLongArray("Refilling")) hs.refilling.add(BlockPos.of(p));
         for (long p : tag.getLongArray("Reverting")) hs.reverting.add(BlockPos.of(p));
+        for (Tag e : tag.getList("Sown", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) e;
+            hs.sown.add(new Sowing(BlockPos.of(c.getLong("Pos")), c.getInt("Strain"), c.getLong("Due")));
+        }
         for (Tag e : tag.getList("Restoring", Tag.TAG_COMPOUND))
             hs.restoring.add(new Restore(BlockPos.of(((CompoundTag) e).getLong("Pos")), ((CompoundTag) e).getCompound("State")));
         CompoundTag rg = tag.getCompound("Regrading");

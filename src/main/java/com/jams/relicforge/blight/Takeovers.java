@@ -177,6 +177,8 @@ public final class Takeovers {
             if (p.phase == Takeover.Phase.DONE || p.spared) continue;
             // A village it has found gets a day's warning: its Incursion comes at nightfall (Hold the line, rf231).
             if (p.phase == Takeover.Phase.FOUND && p.kind == Takeover.Kind.VILLAGE && now - p.since < WARNING) continue;
+            // Tone-down T10: calm, a village is only taken by a Hive that was wounded and left standing.
+            if (p.phase == Takeover.Phase.FOUND && p.kind == Takeover.Kind.VILLAGE && !villages(level, h)) continue;
             if (p.phase == Takeover.Phase.FOUND) next(level, h, p, now);
             else if (p.phase == Takeover.Phase.TRANSMUTING) transmute(level, h, p, now);
             else if (p.phase == Takeover.Phase.TRANSMUTED && now - p.since >= Takeover.SETTLE) next(level, h, p, now);
@@ -193,6 +195,11 @@ public final class Takeovers {
         if (p.phase == Takeover.Phase.TRANSMUTING && p.kind == Takeover.Kind.VILLAGE) takeVillagers(level, h, p);
     }
 
+    /** Whether {@code h} takes villages at this pace (calm: only once it has been wounded). */
+    static boolean villages(ServerLevel level, Hives.Hive h) {
+        return com.jams.relicforge.core.blight.BlightPace.takesVillages(Hives.pace(level), h.stirred);
+    }
+
     // --- finding places -----------------------------------------------------------------------------------------
 
     /** Looks through its territory for villages, mineshafts and lone trees it hasn't taken yet. */
@@ -203,7 +210,7 @@ public final class Takeovers {
             for (int cz = (h.heart.getZ() - r) >> 4; cz <= (h.heart.getZ() + r) >> 4; cz++) {
                 if (level.getChunkSource().getChunkNow(cx, cz) == null) continue;
                 ChunkPos cp = new ChunkPos(cx, cz);
-                for (StructureStart s : level.structureManager().startsForStructure(cp, st -> is(registry, st, StructureTags.VILLAGE))) {
+                if (villages(level, h)) for (StructureStart s : level.structureManager().startsForStructure(cp, st -> is(registry, st, StructureTags.VILLAGE))) {
                     if (structure(level, h, s, Takeover.Kind.VILLAGE)) found++;
                 }
                 for (StructureStart s : level.structureManager().startsForStructure(cp, st -> is(registry, st, StructureTags.MINESHAFT))) {

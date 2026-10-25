@@ -505,6 +505,17 @@ public final class ModBlocks {
                     .strength(0.8f).sound(SoundType.WOOL).noOcclusion().lightLevel(s -> 4).pushReaction(PushReaction.DESTROY)
                     .noLootTable()));
 
+    /** A Summons (tone-down T6A): where a Crew last broke a Heart; strike it and the Hive Mind answers. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightSummonsBlock> BLIGHT_SUMMONS = BLOCKS.register("blight_summons",
+            () -> new com.jams.relicforge.blight.block.BlightSummonsBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(18f, 1200f).sound(SoundType.SCULK_SHRIEKER).lightLevel(s -> 12).pushReaction(PushReaction.BLOCK)
+                    .noOcclusion().noLootTable()));
+    /** A planted Heart Seed (tone-down T3A): a Hive roots here after a night. */
+    public static final RegistryObject<com.jams.relicforge.blight.block.BlightHeartSeedBlock> BLIGHT_HEART_SEED = BLOCKS.register("blight_heart_seed",
+            () -> new com.jams.relicforge.blight.block.BlightHeartSeedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(1.5f, 6f).sound(SoundType.SCULK_CATALYST).lightLevel(s -> 6).pushReaction(PushReaction.DESTROY)
+                    .noOcclusion()));
+
     // --- The Blight, part 2: Holds. ---
 
     /** Burning resin: a Gut's floor, and the walls you cut through. */

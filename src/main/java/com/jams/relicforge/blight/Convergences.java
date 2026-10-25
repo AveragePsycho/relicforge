@@ -211,6 +211,8 @@ public final class Convergences extends SavedData {
 
     private static void look(ServerLevel level) {
         if (com.jams.relicforge.archivist.godbox.Cure.dormant(level)) return; // no new Convergences in a cured dish
+        // Tone-down T4: calm, Hives left alone never converge; a Convergence comes only when a Crew calls it (Summons).
+        if (!com.jams.relicforge.core.blight.BlightPace.neglectConverges(Hives.pace(level))) return;
         Convergences cs = of(level.getServer());
         List<HegemonSpawn.HiveAt> group = HegemonSpawn.converge(candidates(level, cs));
         if (group.isEmpty()) return;

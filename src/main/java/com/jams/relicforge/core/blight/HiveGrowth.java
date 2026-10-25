@@ -110,7 +110,7 @@ public final class HiveGrowth {
     /** The player level from which the Blight can appear without a Mutant having died (Jams's answer 5). */
     public static final int UNLOCK_LEVEL = 20;
 
-    /** Chance, each seeding check, that the world grows a Hive somewhere near a player far enough out. */
+    /** Chance, each seeding check, that the world grows a Hive somewhere near a player far enough out (the standard pace; see {@link BlightPace}). */
     public static final double SEED_CHANCE = 1 / 40.0;
     /** Ticks between seeding checks. */
     public static final int SEED_EVERY = 1200;
@@ -120,7 +120,4 @@ public final class HiveGrowth {
     public static final int SEED_TRIES = 12;
     /** A seeded Hive's Heart is at least this many blocks under the surface (Jams's answer 2A: far out and deep). */
     public static final int SEED_DEPTH = 12;
-
-    /** How far from a chunk players have settled a Hive never takes root (rf544), in blocks: clear of its inner Works. */
-    public static final int SETTLED_CLEAR = 64;
 }

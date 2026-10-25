@@ -34,7 +34,7 @@ public final class BlightCrowd {
     private BlightCrowd() {}
 
     /** The most ordinary Blight creatures (any Hive's) within {@link #RADIUS} (and {@link #DEPTH} up or down). */
-    static final int CAP = 40;
+    static final int CAP = com.jams.relicforge.core.blight.BlightPace.CROWD_CAP; // 40 until the tone-down (T11)
     static final int RADIUS = 64, DEPTH = 40;
     /** Over the cap by this many, a Hive draws its spare creatures back, up to {@link #THIN_PER_BEAT} each beat. */
     static final int THIN_OVER = 6, THIN_PER_BEAT = 4;

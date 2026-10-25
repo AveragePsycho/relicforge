@@ -123,7 +123,8 @@ public final class ClientRegistration {
         // The Blight's blocks: their lit parts (tint 0) in the Hive's colour.
         event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.blight.block.BlightBlocks.colour(state),
                 ModBlocks.BLIGHT_HEART.get(), ModBlocks.BLIGHT_COMB.get(), ModBlocks.BLIGHT_VEIN.get(), ModBlocks.BLIGHT_COCOON.get(),
-                ModBlocks.BLIGHT_SEAL.get(), ModBlocks.BLIGHT_KNOT.get(), ModBlocks.BLIGHT_LATTICE.get(), ModBlocks.BLIGHT_CONDUIT.get());
+                ModBlocks.BLIGHT_SEAL.get(), ModBlocks.BLIGHT_KNOT.get(), ModBlocks.BLIGHT_LATTICE.get(), ModBlocks.BLIGHT_CONDUIT.get(),
+                ModBlocks.BLIGHT_SUMMONS.get(), ModBlocks.BLIGHT_HEART_SEED.get());
         event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.blight.block.BlightBlocks.colour(state),
                 ModBlocks.blightAspected().toArray(net.minecraft.world.level.block.Block[]::new));
         // The Breach Gate: the seal's look in the Annex's blue.

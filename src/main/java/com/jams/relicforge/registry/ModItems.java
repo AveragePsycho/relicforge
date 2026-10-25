@@ -310,6 +310,9 @@ public final class ModItems {
                     tip.add(net.minecraft.network.chat.Component.translatable("item.relicforge.throne_sliver.desc").withStyle(net.minecraft.ChatFormatting.GRAY));
                 }
             });
+    /** A Heart Seed (tone-down T3A): dropped by a broken Heart; planted, a Hive roots there after a night. */
+    public static final RegistryObject<Item> HEART_SEED = ITEMS.register("heart_seed",
+            () -> new com.jams.relicforge.item.HeartSeedItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE)));
     /** A Kernel shard (rf263): broken off a Hegemon's core or plate; fires its hall's lenses, or seals a cut conduit. */
     public static final RegistryObject<Item> HEGEMON_KERNEL_SHARD = ITEMS.register("hegemon_kernel_shard",
             () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE).fireResistant()) {

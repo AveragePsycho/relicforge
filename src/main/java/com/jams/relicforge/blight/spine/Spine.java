@@ -39,10 +39,15 @@ public final class Spine extends SavedData {
     private static final String NAME = RelicForge.MODID + "_spine";
 
     /** One player's book: the steps they've taken, their other firsts, and their Reprisal (step 2). */
+    /** No position kept. */
+    static final long NONE = Long.MIN_VALUE;
+
     static final class Book {
         final EnumSet<Step> steps = EnumSet.noneOf(Step.class);
         final Set<String> firsts = new HashSet<>();
         int reprisal;
+        /** Tone-down T6: the last overworld Heart they broke, and where their Summons grows ({@link #NONE}: none). */
+        long lastHeart = NONE, summons = NONE;
 
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
@@ -53,6 +58,8 @@ public final class Spine extends SavedData {
             for (String k : firsts) f.add(StringTag.valueOf(k));
             t.put("Firsts", f);
             t.putInt("Reprisal", reprisal);
+            if (lastHeart != NONE) t.putLong("LastHeart", lastHeart);
+            if (summons != NONE) t.putLong("Summons", summons);
             return t;
         }
 
@@ -64,6 +71,8 @@ public final class Spine extends SavedData {
             }
             for (Tag f : t.getList("Firsts", Tag.TAG_STRING)) b.firsts.add(f.getAsString());
             b.reprisal = t.getInt("Reprisal");
+            if (t.contains("LastHeart")) b.lastHeart = t.getLong("LastHeart");
+            if (t.contains("Summons")) b.summons = t.getLong("Summons");
             return b;
         }
     }
@@ -215,5 +224,38 @@ public final class Spine extends SavedData {
         Spine s = of(server);
         s.book(id).reprisal = Math.max(0, v);
         s.setDirty();
+    }
+
+    // --- the Summons (tone-down T6) --------------------------------------------------------------------------------
+
+    static long lastHeart(MinecraftServer server, UUID id) {
+        Book b = of(server).books.get(id);
+        return b == null ? NONE : b.lastHeart;
+    }
+
+    static void setLastHeart(MinecraftServer server, UUID id, long pos) {
+        Spine s = of(server);
+        s.book(id).lastHeart = pos;
+        s.setDirty();
+    }
+
+    static long summons(MinecraftServer server, UUID id) {
+        Book b = of(server).books.get(id);
+        return b == null ? NONE : b.summons;
+    }
+
+    static void setSummons(MinecraftServer server, UUID id, long pos) {
+        Spine s = of(server);
+        s.book(id).summons = pos;
+        s.setDirty();
+    }
+
+    /** Everyone whose Summons is at {@code pos}. */
+    static List<UUID> summoned(MinecraftServer server, long pos) {
+        List<UUID> out = new ArrayList<>();
+        of(server).books.forEach((k, v) -> {
+            if (v.summons == pos) out.add(k);
+        });
+        return out;
     }
 }

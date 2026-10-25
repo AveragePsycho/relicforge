@@ -168,6 +168,11 @@ public final class PlacedBlocks extends SavedData {
         } else {
             data.mark(event.getPos());
         }
+        // A bed is a home (tone-down T8): its chunk settles at once.
+        if (event.getPlacedBlock().getBlock() instanceof net.minecraft.world.level.block.BedBlock) {
+            long k = PlacedIndex.chunkOf(event.getPos().getX(), event.getPos().getZ());
+            data.settle(k, event.getPos());
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

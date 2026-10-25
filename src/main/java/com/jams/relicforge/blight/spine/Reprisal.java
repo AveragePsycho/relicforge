@@ -27,7 +27,8 @@ import java.util.UUID;
  * present player's Reprisal. When a Crew-mate's is full, a Convergence gathers toward them, 160-280 blocks off, at
  * their Crew's band, clear of spawn and of anyone a band below them who isn't in it. Neglect still raises Hegemons too
  * (Convergences, Holds); this is the way forward for the ones who keep clearing. Nothing is said: filaments arc across
- * the sky for a day, then the Spire rises.
+ * the sky for a day, then the Spire rises. Since the tone-down (T6A) it waits at the calm pace: a full Reprisal grows a
+ * {@link Summons} at the last Heart they broke, and only striking it calls the Convergence.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Reprisal {
@@ -37,18 +38,26 @@ public final class Reprisal {
     private static final int EVERY = 400;
 
     /** A Sovereign fell with {@code below} on its floors: each of them and their Crew-mates near take the step, and fill. */
-    public static void dethroned(List<ServerPlayer> below) {
+    public static void dethroned(List<ServerPlayer> below, ServerLevel home, BlockPos heart) {
         List<ServerPlayer> present = Spine.presentAround(below);
         Spine.reach(present, Step.SOVEREIGN);
         Spine.reach(present, Step.HIVE_CLEARED); // its Hive's Heart breaks with it
         add(present, SpineRules.REPRISAL_SOVEREIGN);
+        broke(present, home, heart);
     }
 
     /** {@code by} broke a Hive's Heart: they and their Crew-mates near take the step, and fill. */
-    public static void hiveCleared(ServerPlayer by) {
+    public static void hiveCleared(ServerPlayer by, ServerLevel level, BlockPos heart) {
         List<ServerPlayer> present = Spine.present(by, by.position());
         Spine.reach(present, Step.HIVE_CLEARED);
         add(present, SpineRules.REPRISAL_HIVE);
+        broke(present, level, heart);
+    }
+
+    /** Tone-down T6: where they last broke an overworld Heart, for their Summons to grow. */
+    private static void broke(List<ServerPlayer> present, ServerLevel level, BlockPos heart) {
+        if (level == null || heart == null || level.dimension() != Level.OVERWORLD) return;
+        for (ServerPlayer p : present) Spine.setLastHeart(p.server, p.getUUID(), heart.asLong());
     }
 
     static void add(List<ServerPlayer> present, int by) {
@@ -63,7 +72,9 @@ public final class Reprisal {
             if (p.isSpectator() || p.isCreative()) continue;
             if (Spine.reprisal(p.server, p.getUUID()) < SpineRules.REPRISAL_FULL) continue;
             if (Convergences.answering(p.server, p.getUUID())) continue;
-            answer(level, p);
+            // Tone-down T6: calm, the Hive Mind waits to be called: a Summons grows, and striking it answers.
+            if (com.jams.relicforge.core.blight.BlightPace.answersAtOnce(com.jams.relicforge.blight.Hives.pace(level))) answer(level, p);
+            else Summons.tend(level, p);
         }
     }
 

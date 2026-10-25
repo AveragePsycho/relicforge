@@ -28,6 +28,9 @@ public final class RelicItemColors {
 
     @SubscribeEvent
     public static void register(RegisterColorHandlersEvent.Item event) {
+        // A Heart Seed's seam (tone-down T3A): a Hive's light, before it knows which Hive it'll be.
+        event.register((stack, tint) -> tint == 0 ? com.jams.relicforge.core.blight.Aspect.VOID.colour : -1,
+                com.jams.relicforge.registry.ModItems.HEART_SEED.get());
         // Emblems (step 3): the rim in the metal it was cast from, the boss in its purpose's colour, each socket in its
         // member's rank colour (dark when empty), the ring studs brighter the fuller it is. A blank is all metal.
         event.register((stack, tint) -> {

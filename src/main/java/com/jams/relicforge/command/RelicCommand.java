@@ -156,6 +156,8 @@ public final class RelicCommand {
                                         .executes(c -> blightHive(c, IntegerArgumentType.getInteger(c, "strain")))))
                         .then(Commands.literal("hives").executes(RelicCommand::blightHives))
                         .then(Commands.literal("cleanup").executes(c -> blightCleanup(c, 64))
+                                .then(Commands.literal("stale").executes(c -> blightCleanupStale(c, false))
+                                        .then(Commands.literal("confirm").executes(c -> blightCleanupStale(c, true))))
                                 .then(Commands.literal("hold").executes(c -> blightCleanupHold(c, 48))
                                         .then(Commands.argument("radius", IntegerArgumentType.integer(1, 128))
                                                 .executes(c -> blightCleanupHold(c, IntegerArgumentType.getInteger(c, "radius")))))
@@ -910,6 +912,21 @@ public final class RelicCommand {
         ServerPlayer player = c.getSource().getPlayerOrException();
         int n = com.jams.relicforge.blight.Takeovers.cleanup(player.serverLevel(), player.blockPosition(), radius);
         c.getSource().sendSuccess(() -> Component.literal("Cleaned up " + n + " Blight blocks within " + radius), true);
+        return n;
+    }
+
+    /**
+     * Tone-down T14: Hives in this dimension nobody is near (no player within 1024, nor their respawn point), unloaded:
+     * counted, or with {@code confirm} brought down (their Works come down as their ground next loads).
+     */
+    private static int blightCleanupStale(CommandContext<CommandSourceStack> c, boolean confirm) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        var stale = com.jams.relicforge.blight.Hives.stale(player.serverLevel(), com.jams.relicforge.blight.Hives.STALE_FAR);
+        if (confirm) for (var h : stale) com.jams.relicforge.blight.Hives.collapse(player.serverLevel(), h, null);
+        int n = stale.size();
+        c.getSource().sendSuccess(() -> Component.literal(confirm ? "Brought down " + n + " stale Hives"
+                : n + " stale Hives here (none within " + com.jams.relicforge.blight.Hives.STALE_FAR
+                + " of a player or their respawn point); /relicforge blight cleanup stale confirm brings them down"), true);
         return n;
     }
 

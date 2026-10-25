@@ -10077,3 +10077,31 @@ OPEN, never border edges or doors, and stays clear of each level's big rooms (gy
 pool halls, boiler hall, plant) and its stair cells, so the maze's own rolls and every way through are unchanged; cell
 roles that count ways (dead-end shops, guest rooms) just see the extra opening. Parkade untouched. Decor audit clean on
 seeds 23 and 5, full suite green. Not playtested.
+
+## rf554: the Blight toned down, its escalation behind player choices (T1-T14 all A)
+
+Design: project files `blight/blight-tone-down-design.md` (Jams 2026-10-25: "too aggressive... put it behind more player
+agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `BlightPaceTest`), and game rule
+`relicforgeBlightPace` (0 calm, the default; 1 standard = the old seeding and escalation). Protections hold at either pace.
+- **Seeding (T1, T2, T12):** only round players with their own `Step.AWOKEN`; calm 1/120 a minute per player, overworld
+  only, ring as far as the server's view distance allows (`seedRing`: view*16-28, 96-320; the 160-320 in the doc would
+  never load at view distance 10). Threads (G1) still root a Hive for each Crew as before.
+- **No escalation on its own (T4, T5):** `Convergences.look` (neglect) and Hold ascension are off at the calm pace.
+- **Summons (T6):** a full Reprisal no longer calls the Hive Mind. `blight/spine/Summons` grows `blight_summons` at the
+  last overworld Heart the Crew broke (`Spine.Book.lastHeart`), or 16-32 blocks from them away from homes; striking it
+  (owner or Crew-mate with a full Reprisal) runs `Reprisal.answer`; others' blows thunk; broken, it regrows.
+- **Heart Seed (T3):** every broken Heart drops `heart_seed`; planted (`Hives.maySow`: rootable dimension, 160 from
+  homes, 512 from spawn, 80 from Hives) a `blight_heart_seed` block roots a Hive after 12000 ticks at the Crew's band
+  strain - 5 (`Hives.sow/sprout`, saved as "Sown"). Dug up, the item drops back.
+- **Stirred (T7, T10):** `Hive.stirred` (Heart struck, Lord killed) / `budded`: calm, a Hive only spreads once per wound,
+  and only a stirred Hive finds or starts villages (already-found villages wait; ones mid-take finish).
+- **Homes (T8):** `Hives.homeNear`: no Hive roots within 160 of a settled chunk or an online player's respawn point; a
+  chunk settles at 4 placed blocks (was 8) and at once when a bed is placed.
+- **No theft (T9):** `Tenders.TAKES_FROM_PLAYERS = false` (no chest stealing, no taking player blocks).
+- **Fewer mobs (T11):** creatures only catch it in the inner third of the territory after 60 s (calm), wound spread only to
+  `Enemy` mobs, caps 30 per Hive / 24 shared.
+- **Strain (T13):** `Hive.watched`: age counts only on beats (a player within 160); older saves keep their whole age.
+- **Live world (T14):** existing Hives load unstirred (calm); arcing Convergences finish; `/relicforge blight cleanup
+  stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
+Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
+for corruption/hives/convergence reworded. Not playtested.

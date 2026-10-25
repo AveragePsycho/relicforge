@@ -1286,7 +1286,7 @@ public final class Holds extends SavedData {
             // An Underbelly stretch doesn't come down: its way on and a way out open (step 6).
             Ledger.dethroned(level.getServer(), hold);
             Underbelly.dethroned(level.getServer(), hold);
-            com.jams.relicforge.blight.spine.Reprisal.dethroned(below(level.getServer(), hold));
+            com.jams.relicforge.blight.spine.Reprisal.dethroned(below(level.getServer(), hold), level.getServer().getLevel(hold.dim), hold.heart);
             return;
         }
         Floor t = hold.throne();
@@ -1294,7 +1294,7 @@ public final class Holds extends SavedData {
         hold.collapseAt = level.getGameTime() + Sovereign.COLLAPSE;
         hs.setDirty();
         Ledger.dethroned(level.getServer(), hold);
-        com.jams.relicforge.blight.spine.Reprisal.dethroned(below(level.getServer(), hold));
+        com.jams.relicforge.blight.spine.Reprisal.dethroned(below(level.getServer(), hold), level.getServer().getLevel(hold.dim), hold.heart);
         for (ServerPlayer p : below(level.getServer(), hold)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/hive_cleared"); // its Hive's Heart breaks with it
         TornPages.dethroned(hold, below(level.getServer(), hold)); // mid-game E1
         for (Floor f : hold.floors) {
@@ -1459,7 +1459,9 @@ public final class Holds extends SavedData {
             long seen = -1;
             for (Floor f : hold.floors) seen = Math.max(seen, f.lastSeen);
             int strain = h.strain(home.getGameTime());
-            if (HegemonSpawn.ascends(now, hold.dugAt, seen, strain, !below(server, hold).isEmpty()) && Crucibles.allowed(home, hold.heart)) {
+            // Tone-down T5: calm, a Hold left alone never ascends on its own.
+            if (com.jams.relicforge.core.blight.BlightPace.ascends(Hives.pace(home))
+                    && HegemonSpawn.ascends(now, hold.dugAt, seen, strain, !below(server, hold).isEmpty()) && Crucibles.allowed(home, hold.heart)) {
                 ascend(server, hold, strain);
                 return;
             }
