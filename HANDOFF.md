@@ -10147,7 +10147,7 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
 
-## rf558: audit P12, the Blight and the finale polished (06 B/C/F/H, Jams all A)
+## rf560: audit P12 (pushed as "rf558: audit P12"; rf558 also went to P5), the Blight and the finale polished (06 B/C/F/H, Jams all A)
 
 Audit: project files `polish/audit-2026-10-25/06-blight-archivist.md` (findings 4-7, 9, 10, 14-18, 20-22; Q13/Q14/Q36/Q37 A).
 - **Heart (finding 9):** `HeartFight.rescale` every 100 ticks sizes the Heart (`HeartProgress.fallenHealth`) and live
