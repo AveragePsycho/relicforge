@@ -198,7 +198,7 @@ public final class BackroomsEvents {
      * Penrose stair, a thrown item or an arrow carries on. Only near players (nothing else is ticking).
      */
     private static void carry(ServerLevel level, LevelPlan layout, Epochs epochs) {
-        if (level.players().isEmpty()) return;
+        if (!layout.hasFolds() || level.players().isEmpty()) return;
         Set<Entity> seen = new HashSet<>();
         for (ServerPlayer player : level.players()) {
             AABB near = player.getBoundingBox().inflate(48, 16, 48);

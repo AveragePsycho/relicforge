@@ -103,7 +103,23 @@ public final class WorksRuntime {
                     helper.removeAllTickets(pos);
                 }
             }
+            // Warband holds (audit 2026-10-25, P3) are tickets by hold id; the holds' own save says which still stand.
+            com.jams.relicforge.warband.WarbandHolds.validate(level, helper);
         });
+    }
+
+    /** Chunks {@code owner}'s Anchors keep loaded now, across every level (audit 2026-10-25, P3: {@link ChunkHolds}). */
+    static int anchoredChunks(java.util.UUID owner) {
+        int n = 0;
+        for (Map<Long, Held> m : ANCHORED.values()) for (Held h : m.values()) if (h.owner().equals(owner)) n += ChunkHolds.SITE;
+        return n;
+    }
+
+    /** Every Anchor holding chunks now: its level, block and owner (for {@code /relicforge works anchors}). */
+    static List<Object[]> anchored() {
+        List<Object[]> out = new ArrayList<>();
+        ANCHORED.forEach((dim, m) -> m.values().forEach(h -> out.add(new Object[] {dim, h.pos(), h.owner()})));
+        return out;
     }
 
     /** One works face this cycle. */
@@ -312,6 +328,17 @@ public final class WorksRuntime {
     private static void note(Cycle c, InscriptionData.Face f) {
         Works.Role role = f.inscription().worksRole();
         if (role == null) return;
+        // Audit 2026-10-25 (P3): its block carried off with nothing seeing (a contraption, an Enderman, a quarry) and only
+        // air left: the carving goes, its focus and buffers spilled, rather than stranded where nothing can open it.
+        if (c.level.getBlockState(f.pos()).isAir()) {
+            InscriptionService.lose(c.level, f.pos());
+            return;
+        }
+        // Put to sleep by an admin (/relicforge works sleep): none of its owner's works run, so Anchors and gates let go.
+        if (WorksOwners.asleep(c.level.getServer(), f.inscription().owner)) {
+            if (f.inscription().module != null) f.inscription().module.status = "works.relicforge.status.admin_asleep";
+            return;
+        }
         Node n = new Node(f, role);
         c.byFace.put(n.face, n);
         switch (role) {
@@ -1885,6 +1912,9 @@ public final class WorksRuntime {
             else if (ring < WorksRules.ANCHOR_RING) m.status = "works.relicforge.status.ring";
             else if (!n.on(c.level, c.now)) m.status = "works.relicforge.status.gated";
             else if (running.getOrDefault(n.ins.owner, 0) >= may) m.status = "works.relicforge.status.anchor_cap";
+            // Audit 2026-10-25, P3: an owner long gone lets their chunks go, and every hold shares one chunk budget.
+            else if (WorksOwners.idle(c.level.getServer(), n.ins.owner)) m.status = "works.relicforge.status.owner_idle";
+            else if (!held.containsKey(key) && !ChunkHolds.fits(n.ins.owner, ChunkHolds.SITE)) m.status = "works.relicforge.status.chunk_budget";
             else if (n.ins.charge < cost * WritService.blots(n.ins)) m.status = "works.relicforge.status.no_mana";
             else {
                 double before = n.ins.charge;

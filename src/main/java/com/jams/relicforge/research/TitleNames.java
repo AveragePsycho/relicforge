@@ -42,7 +42,8 @@ public final class TitleNames {
         Player p = event.getEntity();
         String title;
         if (p instanceof ServerPlayer sp) title = shown(sp);
-        else if (p.level().isClientSide) title = com.jams.relicforge.client.research.ClientResearch.nameTitle(p);
+        else if (p.level().isClientSide) title = net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> com.jams.relicforge.client.research.ClientResearch.nameTitle(p));
         else return;
         if (title != null && !title.isEmpty()) event.setDisplayname(withTitle(event.getDisplayname(), title));
     }

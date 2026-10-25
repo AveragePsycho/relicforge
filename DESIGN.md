@@ -4055,3 +4055,9 @@ if they come back from disk.
 Ritualist, Warband, Ravenous Edge, Phoenix, Starchart, Mindlink and Barrier Arts (HANDOFF rf525). Phoenix is the only
 one with a deliberate cost: the life it saves is paid for with Ashen (no outside healing or revives) and days of sleep
 counted only while the bearer plays, so it can't be waited out offline.
+
+## Chunk holds (rf557)
+
+Everything that keeps chunks loaded with nobody near (Anchors, open gates and tears, Mythic Warband banners) comes out
+of one per-player budget (Jams, audit 2026-10-25 Q5 A), and a player long away lets their holds go until they return,
+so a shared server's load doesn't grow with everyone who ever played on it.

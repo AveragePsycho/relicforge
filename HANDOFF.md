@@ -114,6 +114,14 @@ Three dials, from coarse to fine. Nothing here needs a client change.
   `pvp.elsewhere` (false): off, no PvP anywhere else even with `pvp=true`; on, server.properties decides there.
   `pvp.lairs` (false): PvP inside a Department Head's room (or the Leviathan's) while its fight is on.
   `pvp.arrivalGrace` (15 s) and `pvp.research` (true): player kills as research deeds. `/relicforge pvp standing|test`.
+- `chunkHolds.maxHeldChunksPerPlayer` (45, 0: no cap): one per-player budget for everything that keeps chunks loaded
+  with nobody near (rf557): Anchors, an open Gatehouse's twin, a Lodestar tear's bearing and landing, a Mythic Warband's
+  banner, 9 chunks each. Anchors keep `runeworksLimits.maxAnchorsPerPlayer` on top. `chunkHolds.ownerIdleDays` (14,
+  0: never): Anchors and Warband holds of a player not online that long let go, and hold again when they're back.
+  `chunkHolds.warbandHolds` (true). `runeworksLimits.maxGrandWorksPerPlayer` now defaults to 12 (an existing
+  `relicforge-server.toml` keeps the 0 it was written with: set it by hand).
+- `/relicforge works list [player]`, `works anchors` (every chunk hold by owner, chunks used, last online) and
+  `works sleep|wake <player>` (none of their works run and their holds let go). Code: `command/WorksCommand`, `rune/WorksAdmin`.
 The Backrooms switch and chances are read by `Backrooms`/`BackroomsEvents` (rf318; the switch also shuts seepage
 doors, and never stops Slip Stream or `/relicforge backrooms`). The Annex switch is read by
 `blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
@@ -10105,3 +10113,36 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## Server cost, part 3 (rf557, audit 2026-10-25 P3)
+
+- **Chunk holds:** `rune/ChunkHolds` sums `WorksRuntime.anchoredChunks`, `Gatehouses.heldChunks` and
+  `warband/WarbandHolds.heldChunks` against `chunkHolds.maxHeldChunksPerPlayer`. Anchors refuse with status
+  `chunk_budget` or `owner_idle`; Gatehouses and Lodestar tears close with `chunk_budget` before their far ticket.
+  `rune/WorksOwners` (SavedData `relicforge_works_owners`) keeps each owner's last time online and the admin's sleeping
+  owners; an asleep owner's works faces are skipped in `WorksRuntime.note` and their gates shut.
+- **Warband holds:** Forge tickets by hold id (UUID from owner + relic seed), recorded in SavedData
+  `relicforge_warband_holds`, brought up to date from worn relics in `WarbandService.refresh -> holds`; a hold whose
+  relic isn't worn lets go after 30 s, idle/asleep owners every 10 s. The mod's one ticket callback
+  (`WorksRuntime.init`) hands entity tickets to `WarbandHolds.validate`. The vanilla forced flag older builds set is
+  cleared when a hold takes the ground over (or on a release in `forceAround`); one whose owner never comes back stays
+  until an admin's `/forceload remove`.
+- **Wild traps** are saved apart (`InscriptionData.Wild`, `relicforge_wild_traps`), dirtied by `InscriptionData.changed(ins)`;
+  a wild trap run dry is worn away (`ArrayRuntime.tickFace`). Faces are indexed by owner (`InscriptionData.owned`), so
+  carving caps no longer walk every face in the world.
+- **Pistons** won't move or break carved blocks (`InscriptionService.onPiston`); a works face found on air in a cycle is lost
+  with its focus and buffers spilled.
+- **Orrery** sight keeps to chunks a player has spent time in (`LevelChunk.getInhabitedTime() > 0`) and off ground the
+  scryer couldn't break as themselves (`Orreries.mayCross`, cached per chunk per scry).
+- **Quickening** spreads each cycle's random ticks over its 20 ticks and ticks found furnaces and stands rate - 1 extra
+  times each tick (`Quickening.Task`).
+- **Writ page** reuses its grand reading until the writ, folios or frame change, or 2 s pass (`WritService.grandForPage`).
+- **Live panels** rebuild every 10 ticks, staggered per player; over 8 KB every 20, over 32 KB every 40 (`Panels`).
+- **Backrooms folds:** `LevelPlan.hasFolds()` (Lobby and Abyss) gates `BackroomsEvents.carry`.
+- **Facsimiles:** client footing/hands/clearance every tick within 32 blocks of a player, every 2nd to 64, every 4th past
+  (`Facsimile.footingEvery`; the rigs get the movement since their last tick). StalkGoal repaths at most every 10 ticks
+  unless its plan changes, its path ends or its prey moves 2 blocks; Doppelganger follow every 10 ticks; the watched
+  raycasts every 2nd tick.
+- **Covenant** looks spirits up in an index kept on join/leave (`CovenantService.SPIRITS`). `DistExecutor` wraps the client
+  calls in `TitleNames`, `TitleLoadout`, `InkPacket`, `SatchelRevealPacket`. Contagion's IMMUNE prune was already in.
+Not playtested.

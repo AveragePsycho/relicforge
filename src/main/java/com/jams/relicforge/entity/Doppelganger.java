@@ -295,7 +295,8 @@ public class Doppelganger extends PathfinderMob {
             LivingEntity o = owner();
             if (o == null) return;
             if (distanceToSqr(o) > 400) teleportTo(o.getX(), o.getY(), o.getZ());
-            else getNavigation().moveTo(o, 1.2);
+            // A new path every 10 ticks, or when the last ran out (audit 2026-10-25, P3).
+            else if (getNavigation().isDone() || tickCount % 10 == 0) getNavigation().moveTo(o, 1.2);
         }
     }
 

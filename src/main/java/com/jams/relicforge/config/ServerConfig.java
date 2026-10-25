@@ -218,7 +218,7 @@ public final class ServerConfig {
     public static final ForgeConfigSpec.IntValue MAX_GRAND = BUILDER
             .comment("Most grand works (Gatehouses and the other endgame Runeworks) one player may have carved at once, across every dimension. 0: no cap.")
             .translation("relicforge.configgui.runeworksLimits.maxGrandWorksPerPlayer")
-            .defineInRange("maxGrandWorksPerPlayer", 0, 0, 256);
+            .defineInRange("maxGrandWorksPerPlayer", 12, 0, 256);
 
     static { BUILDER.pop(); }
 
@@ -324,6 +324,29 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- Chunk holds (audit 2026-10-25, P3): everything that keeps chunks loaded with nobody near ---
+    static { BUILDER.comment("Chunk holds: Anchors, open Gatehouses and Lodestar tears, and Mythic Warband holds.").push("chunkHolds"); }
+
+    public static final ForgeConfigSpec.IntValue MAX_HELD_CHUNKS = BUILDER
+            .comment("Most chunks one player's things may keep loaded at once, across every dimension. An Anchor, an open Gatehouse's",
+                    "twin, a Lodestar tear's landing and a Mythic Warband's banner each keep 9. Anchors are also capped by",
+                    "runeworksLimits.maxAnchorsPerPlayer. 0: no cap.")
+            .translation("relicforge.configgui.chunkHolds.maxHeldChunksPerPlayer")
+            .defineInRange("maxHeldChunksPerPlayer", 45, 0, 1024);
+
+    public static final ForgeConfigSpec.IntValue OWNER_IDLE_DAYS = BUILDER
+            .comment("Anchors and Warband holds whose owner hasn't been online for this many days let their chunks go, and hold again",
+                    "once the owner is back. 0: never.")
+            .translation("relicforge.configgui.chunkHolds.ownerIdleDays")
+            .defineInRange("ownerIdleDays", 14, 0, 3650);
+
+    public static final ForgeConfigSpec.BooleanValue WARBAND_HOLDS = BUILDER
+            .comment("A Mythic Warband keeps the ground round its banner loaded while the company holds it there.")
+            .translation("relicforge.configgui.chunkHolds.warbandHolds")
+            .define("warbandHolds", true);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -376,7 +399,7 @@ public final class ServerConfig {
     public static boolean crewDowned() { return get(CREW_DOWNED, true); }
     public static int maxAnchorsPerPlayer() { return get(MAX_ANCHORS, 2); }
 
-    public static int maxGrandWorksPerPlayer() { return get(MAX_GRAND, 0); }
+    public static int maxGrandWorksPerPlayer() { return get(MAX_GRAND, 12); }
 
     public static boolean gatehouses() { return get(GATEHOUSES, true); }
     public static boolean lodestarGates() { return get(LODESTAR_GATES, true); }
@@ -400,6 +423,10 @@ public final class ServerConfig {
     public static boolean pvpLairs() { return get(PVP_LAIRS, false); }
     public static int pvpArrivalGrace() { return get(PVP_ARRIVAL_GRACE, 15); }
     public static boolean pvpResearch() { return get(PVP_RESEARCH, true); }
+
+    public static int maxHeldChunksPerPlayer() { return get(MAX_HELD_CHUNKS, 45); }
+    public static int ownerIdleDays() { return get(OWNER_IDLE_DAYS, 14); }
+    public static boolean warbandHolds() { return get(WARBAND_HOLDS, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

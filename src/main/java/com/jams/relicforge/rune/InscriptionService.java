@@ -398,7 +398,7 @@ public final class InscriptionService {
                 ins.changed();
                 if (!player.getInventory().add(back)) player.drop(back, false);
                 if (ins.empty()) data.remove(pos, face);
-                else data.setDirty();
+                else data.changed(ins);
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.BLOCKS, 1f, 1.1f);
                 sync(level, pos, face);
             }
@@ -411,7 +411,7 @@ public final class InscriptionService {
                 if (amount <= 0 || !core.pool(ResourceKind.MANA).trySpend(amount)) return;
                 core.markStateDirty();
                 ins.charge += amount;
-                data.setDirty();
+                data.changed(ins);
                 level.playSound(null, pos, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.5f, 1.4f);
                 sync(level, pos, face);
             }
@@ -602,6 +602,30 @@ public final class InscriptionService {
     public static void onExplode(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         for (BlockPos pos : event.getAffectedBlocks()) lose(level, pos);
+    }
+
+    /**
+     * Audit 2026-10-25 (P3, Runeworks finding 16): a piston won't push or break a carved block, as the shove rune
+     * won't; its carving, focus and buffers would be left on air.
+     */
+    @SubscribeEvent
+    public static void onPiston(net.minecraftforge.event.level.PistonEvent.Pre event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        InscriptionData data = InscriptionData.get(level);
+        if (data.isEmpty()) return;
+        var helper = event.getStructureHelper();
+        if (helper == null || !helper.resolve()) return;
+        for (List<BlockPos> list : List.of(helper.getToPush(), helper.getToDestroy())) {
+            for (BlockPos p : list) if (carved(data, p)) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+    }
+
+    private static boolean carved(InscriptionData data, BlockPos pos) {
+        for (Direction d : Direction.values()) if (data.get(pos, d) != null) return true;
+        return false;
     }
 
     /** A block set where a carved one was (it went some way no event saw): the old carving is gone. */

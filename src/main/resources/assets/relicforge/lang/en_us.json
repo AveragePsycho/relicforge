@@ -11044,5 +11044,11 @@
   "block.relicforge.blight_summons": "Summons",
   "block.relicforge.blight_heart_seed": "Heart Seed",
   "item.relicforge.heart_seed": "Heart Seed",
-  "item.relicforge.heart_seed.desc": "What's left of a Heart. It wants open ground."
+  "item.relicforge.heart_seed.desc": "What's left of a Heart. It wants open ground.",
+  "works.relicforge.status.chunk_budget": "Idle: its carver's things already keep as many chunks loaded as the server allows",
+  "works.relicforge.status.owner_idle": "Idle: its carver hasn't been here in a long while",
+  "works.relicforge.status.admin_asleep": "Asleep: an admin has put its carver's works to sleep",
+  "relicforge.configgui.chunkHolds.maxHeldChunksPerPlayer": "Most chunks one player's things keep loaded (0: no cap)",
+  "relicforge.configgui.chunkHolds.ownerIdleDays": "Days away before a player's chunk holds let go (0: never)",
+  "relicforge.configgui.chunkHolds.warbandHolds": "Mythic Warbands keep their banner's ground loaded"
 }

@@ -15,6 +15,8 @@ import com.jams.relicforge.registry.ModEntities;
 import com.jams.relicforge.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -82,6 +84,8 @@ public final class Orreries {
         boolean ending;
         /** Where the sight last was out in the open: it goes no further into walls than that. */
         Vec3 open;
+        /** Chunks the sight may cross, as judged so far (audit 2026-10-25, P3): ground walked before, no one's claim. */
+        final Map<Long, Boolean> mayCross = new HashMap<>();
 
         Scry(ServerPlayer player, Gatehouses.End key, Doppelganger husk, Vec3 seat, float yaw, GameType was, double reach) {
             this.player = player;
@@ -274,6 +278,25 @@ public final class Orreries {
         player.closeContainer();
     }
 
+    /**
+     * Whether the sight may be in the chunk it's in: one loaded now that a player has spent time near (a chunk only a
+     * sight or the edge of someone's view ever reached has none), on ground the scryer could break as themselves.
+     */
+    private static boolean mayCross(Scry s, ServerLevel level, ServerPlayer p) {
+        ChunkPos c = p.chunkPosition();
+        Boolean known = s.mayCross.get(c.toLong());
+        if (known != null) return known;
+        net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(c.x, c.z);
+        // Not loaded yet, or never lived in: not now (asked again when it is).
+        if (chunk == null || chunk.getInhabitedTime() <= 0) return false;
+        BlockPos ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.blockPosition()).below();
+        BlockState state = level.getBlockState(ground);
+        boolean ok = state.isAir() || InscriptionService.probe(() -> !net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new net.minecraftforge.event.level.BlockEvent.BreakEvent(level, ground, state, p)));
+        s.mayCross.put(c.toLong(), ok);
+        return ok;
+    }
+
     /** Back in their body: their game mode as it was, standing where it lay. */
     static void end(Scry s, String why) {
         end(s, why, true);
@@ -395,6 +418,9 @@ public final class Orreries {
             BlockPos eye = BlockPos.containing(p.getEyePosition());
             boolean walled = !here.getBlockState(eye).getCollisionShape(here, eye).isEmpty()
                     || !here.getBlockState(p.blockPosition()).getCollisionShape(here, p.blockPosition()).isEmpty();
+            // Audit 2026-10-25 (P3): it keeps to ground people have walked (a sight flying out mustn't make the world as it
+            // goes) and off claims its scryer couldn't build in.
+            if (!walled && !mayCross(s, here, p)) walled = true;
             // Nor does it jump (a spectator's teleport to another player): it is sent back where it was.
             if (s.open != null && p.position().distanceTo(s.open) > 24) walled = true;
             if (walled && s.open != null) {
