@@ -328,7 +328,7 @@ public final class Takeovers {
             java.util.UUID.nameUUIDFromBytes("relicforge:blight_takeover".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "[Blight]");
 
     /** Whether the world's protections let the Hive change the block here: a claim mod refusing the break refuses it. */
-    private static boolean allowed(ServerLevel level, BlockPos pos, BlockState s) {
+    static boolean allowed(ServerLevel level, BlockPos pos, BlockState s) {
         // A block lent to a power gives itself back when asked, so it's never asked.
         if (com.jams.relicforge.effect.LentBlocks.get(level).lent(pos)) return false;
         var fake = hand(level);

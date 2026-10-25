@@ -45,6 +45,10 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     private float stepLag;
     /** Whether a borrowed head has a face to wear this frame (drawn by FacsimileFaceLayer); if not, it's bare skin. */
     private boolean wearing;
+    /** rf557 (audit P11 C): a thrall this frame: its skin drawn cold and grave-grey, so no one takes it for a wild one. */
+    private boolean thrall;
+    /** The cold a thrall's skin is tinted with (the skin tint is multiplied, so this greys and cools it). */
+    private static final float ASH_R = 0.66f, ASH_G = 0.72f, ASH_B = 0.80f;
 
     public FacsimileModel() {
         super(RenderType::entityCutoutNoCull);
@@ -54,6 +58,7 @@ public class FacsimileModel extends EntityModel<Facsimile> {
     public void setupAnim(Facsimile entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         body = entity.body();
         genome = entity.genome();
+        thrall = entity.thrallOf().isPresent();
         if (body == null || genome == null) return;
         try {
             pose(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
@@ -327,6 +332,11 @@ public class FacsimileModel extends EntityModel<Facsimile> {
         Matrix3f baseNormal = pose.last().normal();
         int tint = genome.tint();
         float tr = ((tint >> 16) & 255) / 255f, tg = ((tint >> 8) & 255) / 255f, tb = (tint & 255) / 255f;
+        if (thrall) {
+            tr = ASH_R * (0.5f + 0.5f * tr);
+            tg = ASH_G * (0.5f + 0.5f * tg);
+            tb = ASH_B * (0.5f + 0.5f * tb);
+        }
         long seed = genome.seed();
         for (int i = 0; i < bones.size(); i++) {
             BodyAssembly.Placed p = bones.get(i);
