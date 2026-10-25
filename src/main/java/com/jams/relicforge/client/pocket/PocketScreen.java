@@ -1127,6 +1127,8 @@ public class PocketScreen extends AbstractContainerScreen<PocketMenu> {
     static int rarityColor(ClientPocket.Pile p) {
         int r = p.facets().rarity();
         if (r < 0) return ForgeFrame.INK;
+        // rf558: the rank above Mythic in its own pale gold (only Mythic piles are read for it).
+        if (r == Rarity.MYTHIC.ordinal()) return 0xFF000000 | com.jams.relicforge.client.RankColours.of(p.stack(), RelicItem.color(Rarity.MYTHIC).getColor());
         Integer c = RelicItem.color(Rarity.values()[r]).getColor();
         return c == null ? ForgeFrame.INK : 0xFF000000 | c;
     }

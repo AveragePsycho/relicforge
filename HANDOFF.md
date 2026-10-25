@@ -10274,8 +10274,95 @@ Audit package P2 (`polish/audit-2026-10-25/thread-briefs.md`; reports 02 C2/C8, 
 - **Reactor breach:** no chat; a shake within 40 (HeartCues.shake) and a far boom to 96. `Hives.rootNear` sites need no
   player block within 10 and the Blight hand's break allowed by claims (`Takeovers.allowed`, now package-private).
 - Tests: `GrandWritTest.aStrangerAtTheFolioCannotRetrace`; full suite green.
+## rf557: Facsimiles and mobs polished (audit 2026-10-25 P11, Jams all A)
 
-## rf558: the older cornerstones brought up to standard (polish audit P10)
+Report: project files `polish/audit-2026-10-25/07-facsimile-mobs.md` (packages A-E, G, H; F is P3's).
+- **A, no invisible attackers (Q7 A):** a relic never gives a mob vanilla Invisibility: `cast/MobVeil` gives the veil
+  instead (Resistance I and a smoky shimmer while it lasts), from `mob_effect` primitives (assassinate, of_the_wind) and the
+  `invisibility`/`phase` payloads. Players keep real invisibility. The face and camo layers obey `isInvisible` too.
+- **B, every Facsimile has a move:** `BodyStats.landKit`: sea moves (drown, ram) go from bodies that can't swim (no
+  "aquatic" part), and a body left with none gets `BodyStats.fallback` from its arms (gaunt/mantis/bone/extra-joint rake =
+  blade, many fingers = grab, swollen/shield = slam, armless = slam). `KitTest.everyLandBodyHasAMoveItCanMake` (0 of 4000).
+- **C, thralls you can tell apart (Q23 A):** synced `Facsimile.THRALL` (`thrallOf()`), drawn grave-grey and cold
+  (`FacsimileModel` ASH tint), named "Jams's risen Zombie" (`entity.relicforge.thrall_of`). P10 builds per-companion looks
+  on top (puppets, spirits).
+- **D, tells and voices:** `Cue.RELEASE` when unseen lets go, rushing steps at 0.42 with a bone layer (`STEP_RUSH`);
+  scuttle/drag gaits step layers; voice sets by body (`FacsimileSounds.Voice`: chitter for crawlers/centipedes, heavy for
+  stacked/wide, airy for winged); base layers pitched 0.6+ so each body's voice survives the 0.5 clamp. Bearer wind-ups get
+  `min(3, ping/50)` ticks against a player and an element-layered, subtitled cue (`bearer/BearerCues`). Mimic quirk weight
+  20 -> 10, plays on HOSTILE through subtitle-less wrappers under "Something copies you" (id stays `mimic` for saves).
+- **E:** Metamorph's ~30 raw sounds are `shape/ShapeCues` (layered, `say.shape.*`); Behemoth rise/coil/slam/sink cues;
+  Apex switches to third person like the Behemoth (`ClientControlFx`); a Behemoth loaded back with no running mount
+  (`Behemoth.active`) crumbles instead of re-seating its owner. Apex eye height/hitbox not changed.
+- **G (Q6 A, Q30 A):** `core/facsimile/HitCap` + `entity/FacsimileHitCap`: above 90% health a single Facsimile/Mutant/
+  Department Head blow takes at most 70% of a player's max (`HitCapTest`). Wind-up interrupts measure base health
+  (`MobLevels.baseMaxHealth`). Sea bodies outside the Abyss stop at great (room capped below the megalodon's 12).
+  `MobLevels.onTarget`: a level 10+ mob first turning on a player who would meet it at under half is measured again once
+  (lowering only, health share kept). Q29 A: Facsimile Rare drops unchanged.
+- **H:** disguised mimic leaves take the biome tint (`MimicDisguiseRender.tinted`); Clay Figures sound of mud, spirits chime
+  and go silently; Jade shows one grey word for a hardened mob ("Seasoned" 10+, "Hardened" 25+, "Dread" 45+,
+  `compat/JadeMobLevel`, server data). The Jade stubs in `src/jadeapi` grew the provider interfaces (Jade 11 API from
+  memory, not checked against the jar: registration is wrapped, so a mismatch logs and skips the line).
+Compile (--release 17) and core suite green. Not playtested.
+## P8 (polish audit 2026-10-25): together in the Backrooms
+
+Audit report 05 P1 + report 10 package 3; Jams answered Q10-Q12 A. Not playtested.
+- **Arrivals (Q10 A, F1):** `core/backrooms/Arrivals.pick(salt, span, occupants)`: 10% anywhere (`null`, the old scatter);
+  else 2-6 regions from a random player already on the level, else within 6 regions of the middle (where passage doors
+  pair). `LevelPlan.arrival(salt, epochs, Area)` (2-arg = anywhere; no open spot in the area falls back to anywhere).
+  `BackroomsLevels.near(server, def, plan, arriving, salt)` gathers occupants; used by `Backrooms.drop`,
+  `BackroomsPassages.hop`, `BackroomsLevels.arrival` (log-in rescue, stranded, Abyss drains). The Abyss honours the area
+  in regions. `/relicforge` test commands still scatter.
+- **Shuffle (F2):** an item caught in a new wall with nowhere open in 8 blocks goes to an arrival within a region of it
+  (loaded chunks only; otherwise it stays and pushes itself out). `BackroomsShuffle` never `discard()`s an ItemEntity.
+- **Death (Q11 A):** `backrooms/LostBelongings` (overworld SavedData "relicforge_lost_belongings"): a player's drops on a
+  death in any Backrooms level (LivingDropsEvent LOWEST, skipped if another mod cancelled it) are kept by UUID. Any Lost
+  Property they open hands them back (action-bar line `lost_property.relicforge.yours`), and on any floor with Lost
+  Property `LostProperty.putOutOwn` (every 100 ticks) puts one of their own 12-24 blocks out of sight, a barrel shutting
+  heard only by them; nobody else can open it while they have things waiting. One per floor; a new one if they're 96+ away.
+- **Crews (F27):** the first player to open a Lost Property owes each online Crew-mate on that floor a find of their own
+  for 30 s (`LostProperty.share/takeShare`, in memory); it shows full until then, others get "Nothing left to claim".
+- **PvP (Q12 A, F28/M2/M4):** `pvp.elsewhere` is now an enum FOLLOW (default: server.properties decides) / ON / OFF;
+  an old `false` in a config resets to FOLLOW. `pvp.areaSpares` (true): in the Backrooms a player's hit on another that
+  isn't direct (`PvpZones.direct`: melee, a projectile, a pet/thrall, or a power whose caster looks right at them within
+  64 blocks) is cancelled unless the two traded a direct blow in the last 30 s (`PvpRules.spared`, `FIGHT_TICKS`).
+  `pvp.accidentGrace` (60 s): falling in by noclip/void/drag/seepage gets the longer arrival grace (`PvpZones.byAccident`).
+- **Bosses (F29, F30):** `core/fight/PartyHealth`: a lair boss (Department Head, Leviathan) gets max health
+  x(1 + 0.35 per extra player in its room, counting 4 at most) when its fight starts (`BossFight.party`, modifier
+  `PARTY`), back to 1 when a fight ends without a kill; pace in seconds unchanged. The Leviathan files a carried Formal
+  Complaint on the first blow (`Leviathan.fileComplaint`) and pays +1 baleen and an extra relic to the top share for it.
+  DepartmentHead.java untouched (P1 owns its payout).
+- Tests: `ArrivalsTest`, `BackroomsLevelsTest.arrivalNearLandsInTheArea`, `PvpRulesTest` (elsewhere, spared, grace).
+  1992/1992 core tests, compile check clean.
+## rf558: keys named as bound everywhere, new key defaults, guide gaps, Cornerstones chapter (audit P5)
+
+Polish audit 2026-10-25 package P5 (reports 08 B/C, 02 C6; Jams answered all A). Not playtested.
+- **Key defaults (Q15 A):** the mod's own defaults no longer clash, so the pack options file isn't needed: radial R, cast
+  X, core K, sheet O, panel Y, pocket I, unleash U, ascend N, next in emblem H, invoke Z, quiet M (GUI), dash unbound.
+  Clear of G/J/B/V (Curios, JourneyMap, backpacks, voice chat). `KeyDefaultsTest` reads the `new KeyMapping(...)` lines
+  in `ModKeys`/`SetPieceClientSetup` and fails on two defaults sharing a key in overlapping contexts. Players who already
+  saved old bindings keep them. Pack file regenerated: project files `polish/relicforge-keys-options.txt`.
+- **No key letters in text:** every "(G)", "press G", "H steps", "(K)", "(I)" is a `{key.relicforge.*}` token (client
+  text) or a `Component.keybind` argument (server lines: swarm jelly, grove found line, patron see_panel, orrery away,
+  release sealed `%3$s`, transmute no_circle). Tokens now also fill in relic tooltip rite/explainer lines
+  (`RelicItem.wrap`), panels (`PanelScreen.text`) and the Archivist writing screen. Advancement descriptions write
+  `{key.*}` in `gen_advancements.py` and get `{"keybind": ...}` `with` arguments. `KeyDefaultsTest.langNamesKeysByBinding`
+  fails on `(X)`, `press X`, `X steps/opens/out there`. Guide pictures draw key caps from `guide.relicforge.ui.key.*`
+  (bound keys) instead of "=V"/"=I"/"=H"/"=B"/"=J"; the guide preview shows the defaults.
+- **One "panel":** the relic's own screen is its panel (Release/Patron "page" lines swept, Works page -> Works panel); the
+  HUD beside the hotbar is "your selected relic" (`signatures.stacks`, `ui.stacks.panel`).
+- **Guide:** `relics.cast` names radial/cast/core keys; `relics.hud` cast cost "a Common cast about 5, rarer more";
+  `relics.roles` the quiet key; `relics.ways` the panel key; `pocket.piles`, `emblems.fan` tokens; `death.split` says a
+  Metamorph's Biomass is lost (Q32 A). New pages: `death.downed` (`DownedDemo`, numbers from `CrewRules`) and
+  `ledger.satchels` (`SatchelDemo`, the orphan caption).
+- **Cornerstones chapter** (`GuideContent.CORNERSTONES`, `visual/CornerstonePage`): one page per rite, each waiting on
+  its `cornerstones/<adv>` advancement, so the tab only appears once a reader has used one (GuideTest counts a wholly
+  hidden chapter's pages as unwritten). 30 rows now. The rf525 seven (ritualist, warband, ravenous, phoenix, starchart,
+  mindlink, barrier) are written in lang and commented in the table: P10 adds their advancements, then uncomments the rows.
+- **Transcendent colour (Q33 A):** `client/RankColours` (pale gold with a slow shimmer to white) in the Core screen's
+  emblem tray, the radial wedges/pips/plaque, the HUD's emblem pips and name flash, the Pocket, and emblem item pips.
+
+## rf559: the older cornerstones brought up to standard (polish audit P10)
 
 Audit 02 C1/C3/C7/C9 (`polish/audit-2026-10-25/02-cornerstones.md` in project files; Jams answered all A). Not playtested.
 - **One cornerstone list:** `Rites.cornerstone(kind)` registers a kind as a cornerstone, and `Rites.cornerstones()` /
@@ -10310,3 +10397,5 @@ Audit 02 C1/C3/C7/C9 (`polish/audit-2026-10-25/02-cornerstones.md` in project fi
   toward the hexer and a prick.
 - Left for other packages: Warband recruit rules and chunk tickets (P2/P3), Barrier/Ritualist safety (P2), cornerstone
   sounds (P6), the Cornerstones guide chapter (P5), thrall tints (P11).
+
+- **Guide pages on:** the rf525 seven's rows are live in `GuideContent.CORNERSTONES` (P5's Cornerstones chapter), each opened by its new `cornerstones/<rite>` advancement; the Ravenous Edge page now names the gorge.

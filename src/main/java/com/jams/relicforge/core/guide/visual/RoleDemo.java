@@ -39,7 +39,7 @@ public final class RoleDemo extends Anim {
         int me = px + 14, foe = px + pw - 14;
         Draw.player(c, me, ground, 24);
         boolean pressed = k < 0.12f;
-        Draw.key(c, "=V", me - 7, ground - 48, pressed);
+        Draw.key(c, "guide.relicforge.ui.key.cast", me - 7, ground - 48, pressed);
         double fly = (k - 0.1) / 0.35;
         boolean hit = fly >= 1 && k < 0.7;
         foe(c, foe, ground, hit);

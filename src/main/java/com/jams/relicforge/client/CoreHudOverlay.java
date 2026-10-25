@@ -173,8 +173,7 @@ public final class CoreHudOverlay {
         g.fill(x - 5, top - 1, x - 1, top + k * 4, 0xC0120D09);
         for (int m = 0; m < k; m++) {
             var gm = ClientCoreState.genome(com.jams.relicforge.core.emblem.Seats.seat(slot, m));
-            Integer rgb = gm == null ? null : com.jams.relicforge.item.RelicItem.color(gm.rarity()).getColor();
-            int c = 0xFF000000 | (rgb == null ? 0x8A7A60 : rgb);
+            int c = 0xFF000000 | RankColours.of(gm, 0x8A7A60);
             if (m != picked) c = com.jams.relicforge.core.ui.ForgeFrame.mix(c, 0xFF000000, 0.55);
             g.fill(x - 4, top + m * 4, x - 2, top + m * 4 + 3, c);
             if (m == picked) g.fill(x - 5, top + m * 4, x - 4, top + m * 4 + 3, 0xFFFFF4D8);
@@ -185,8 +184,7 @@ public final class CoreHudOverlay {
         float fade = Math.min(1, (flashUntil - now) / 400f);
         int alpha = Math.max(8, (int) (255 * fade));
         net.minecraft.network.chat.Component name = net.minecraft.network.chat.Component.literal(genome.name() + "  " + (picked + 1) + "/" + k);
-        Integer rgb = com.jams.relicforge.item.RelicItem.color(genome.rarity()).getColor();
-        g.drawString(font, name, x, y - 12, alpha << 24 | (rgb == null ? 0xFFFFFF : rgb), true);
+        g.drawString(font, name, x, y - 12, alpha << 24 | RankColours.of(genome, 0xFFFFFF), true);
     }
 
     // --- data resources (rf238) -----------------------------------------------------------------------

@@ -40,7 +40,7 @@ public final class AssimilationDemo extends Anim {
         boolean fresh = t - lastUp < 45;
         if (fresh) {
             Draw.pill(c, "guide.relicforge.ui.xp.points", x + 168, y + 22, Draw.GOOD, String.valueOf(Assimilation.POINTS_PER_LEVEL));
-            Draw.key(c, "=J", x + 214, y + 18, ((int) t / 6) % 2 == 0);
+            Draw.key(c, "guide.relicforge.ui.key.character", x + 214, y + 18, ((int) t / 6) % 2 == 0);
         }
         int bx = x + 6, by = y + 38, bw = w - 12;
         Draw.bar(c, bx, by, bw, 5, fill + GAIN[lit] * Math.min(1, Math.max(0, (k - 0.5) / 0.3)), PURPLE);

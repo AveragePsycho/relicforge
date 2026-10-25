@@ -670,6 +670,10 @@ public class MutantFacsimile extends Facsimile implements com.jams.relicforge.fi
      * hauls itself slowly over land.
      */
     private void tickMount(ServerLevel sl) {
+        if (!com.jams.relicforge.rank.Behemoth.active(mountOf, this)) { // rf557: loaded back in with no running Behemoth
+            discard();
+            return;
+        }
         setTarget(null);
         getNavigation().stop();
         if (mountShown > 0 && --mountShown == 0) setMove(null, FacsimileKit.Phase.NONE);

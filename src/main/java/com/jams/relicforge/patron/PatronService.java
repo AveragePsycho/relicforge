@@ -218,7 +218,7 @@ public final class PatronService {
         String who = spec.fullName();
         switch (o.event()) {
             case OFFERED -> tell(p, Component.translatable("message.relicforge.patron.asks", who,
-                    Component.translatable("message.relicforge.patron.see_panel")), ChatFormatting.GOLD);
+                    Component.translatable("message.relicforge.patron.see_panel", Component.keybind("key.relicforge.panel"))), ChatFormatting.GOLD);
             case ACCEPTED -> {
                 tell(p, Component.translatable("message.relicforge.patron.accepted", who), ChatFormatting.GOLD);
                 com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");

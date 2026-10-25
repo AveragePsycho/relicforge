@@ -63,7 +63,8 @@ public final class ClientControlFx {
         }
         rideJumped = jump;
         // rf162: in a Behemoth's chest you see it from behind (third person) by default; your own view comes back after.
-        boolean piloting = com.jams.relicforge.entity.MutantFacsimile.piloting(player);
+        // rf557 (audit P11 E): and so in Metamorph's Apex, a 3-block monster you would otherwise see none of in first person
+        boolean piloting = com.jams.relicforge.entity.MutantFacsimile.piloting(player) || com.jams.relicforge.client.shape.ClientShapes.ownApex();
         if (piloting && beforeBehemoth == null) {
             beforeBehemoth = mc.options.getCameraType();
             mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
