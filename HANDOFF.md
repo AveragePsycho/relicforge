@@ -10140,7 +10140,7 @@ Report `/mnt/project-files/polish/audit-2026-10-25/01-relics.md` package A (Jams
   6.5/1.15, Bookend 7.5/0.9, Wet Mop 4/1.35, Metre Stick 3.75/1.85.
 - **Finds:** Exit Sign, Goggles, Window Shopping are Uncommon (`boon(..., Rarity, ...)`).
 - `ExportShippedData` now keeps `writ/` and `writ_mark/` (it deleted them). Core tests 1983/1983. Not playtested.
-## Audit P1 (rf555): shared rewards and late joiners (audit 2026-10-25, Q3/Q4/Q5/Q7/Q31/Q34/Q35 all A)
+## Audit P1 (rf556): shared rewards and late joiners (audit 2026-10-25, Q3/Q4/Q5/Q7/Q31/Q34/Q35 all A)
 
 Brief: project files `polish/audit-2026-10-25/thread-briefs.md` P1 (reports 03 P1/P7, 06 D/E, 10 pkg 2).
 - **Kill XP (Q3 A):** `party/CrewLoot` now notes every player's blows (a pet's, thrall's, summon's or dominated
