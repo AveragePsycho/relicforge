@@ -380,7 +380,7 @@ public final class HegemonSetPieces {
                     float dmg = (float) Sovereign.sweepDamage(strain);
                     for (ServerPlayer p : h.fighters(level)) {
                         double dx = p.getX() - st.centre.x, dz = p.getZ() - st.centre.z, d = Math.hypot(dx, dz);
-                        if (d > was + 0.8 || d < now2 - 0.8 || p.getY() - st.centre.y > HegemonSetPiece.HELIX_HEIGHT) continue;
+                        if (d < 1e-3 || d > was + 0.8 || d < now2 - 0.8 || p.getY() - st.centre.y > HegemonSetPiece.HELIX_HEIGHT) continue;
                         if (HegemonSetPiece.inGap(Math.atan2(dz, dx), gap, HegemonSetPiece.HELIX_GAP)) continue;
                         // Caught in the strand as it closes: struck and dragged in with it.
                         p.hurt(h.damageSources().mobAttack(h), dmg);

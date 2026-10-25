@@ -729,7 +729,7 @@ public final class Defences {
         for (ServerPlayer pl : foes) {
             if (st.pulseHit.contains(pl.getUUID())) continue;
             double dx = pl.getX() - h.heart.getX() - 0.5, dz = pl.getZ() - h.heart.getZ() - 0.5, d = Math.sqrt(dx * dx + dz * dz);
-            if (d <= a - 0.5 || d > b + 0.5) continue;
+            if (d < 1e-3 || d <= a - 0.5 || d > b + 0.5) continue; // right on its middle: no way out to throw them (rf551)
             st.pulseHit.add(pl.getUUID());
             if (!pl.onGround() || covered(level, pl, dx / d, dz / d)) continue; // jumped it, or behind cover
             pl.hurt(level.damageSources().magic(), Defence.pulseDamage(strain));
