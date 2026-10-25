@@ -4070,7 +4070,7 @@ counted only while the bearer plays, so it can't be waited out offline.
 - Department Heads and the Leviathan have 35% more health per extra player in the room when the fight starts (up to
   four players). The Leviathan takes a Formal Complaint like any Head.
 
-Polish P10 (HANDOFF rf557) caught the seven up with the earlier cornerstones. Each has a first-use and a Mythic
+Polish P10 (HANDOFF rf558) caught the seven up with the earlier cornerstones. Each has a first-use and a Mythic
 advancement, they count toward Card Catalogue and Polymath, seating one earns the Cornerstones root, and their presses
 are in the bindings test. The cornerstone list now lives in one place, `Rites.cornerstones()`, and the advancement data,
 the press test and the root award all check it, so the list can't drift again.

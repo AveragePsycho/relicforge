@@ -10275,7 +10275,7 @@ Audit package P2 (`polish/audit-2026-10-25/thread-briefs.md`; reports 02 C2/C8, 
   player block within 10 and the Blight hand's break allowed by claims (`Takeovers.allowed`, now package-private).
 - Tests: `GrandWritTest.aStrangerAtTheFolioCannotRetrace`; full suite green.
 
-## rf557: the older cornerstones brought up to standard (polish audit P10)
+## rf558: the older cornerstones brought up to standard (polish audit P10)
 
 Audit 02 C1/C3/C7/C9 (`polish/audit-2026-10-25/02-cornerstones.md` in project files; Jams answered all A). Not playtested.
 - **One cornerstone list:** `Rites.cornerstone(kind)` registers a kind as a cornerstone, and `Rites.cornerstones()` /
