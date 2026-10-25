@@ -430,10 +430,23 @@ public final class Hives extends SavedData {
         for (int i = 0; i < 24; i++) {
             double a = rng.nextDouble() * Math.PI * 2, r = 16 + rng.nextDouble() * Math.max(0, radius - 16);
             BlockPos at = site(level, hs, pos.getX() + (int) Math.round(Math.cos(a) * r), pos.getZ() + (int) Math.round(Math.sin(a) * r), pos.getY());
-            if (at != null) return create(level, at, 0);
+            if (at != null && breachClear(level, at)) return create(level, at, 0);
         }
         return null;
     }
+
+    /**
+     * Audit P2: a breach's Hive keeps off anyone's builds (no player block within {@link #BREACH_CLEAR}) and off ground a
+     * claim refuses the Blight, so a breach is never a weapon against a neighbour's base.
+     */
+    private static boolean breachClear(ServerLevel level, BlockPos at) {
+        int c = BREACH_CLEAR;
+        if (com.jams.relicforge.realm.PlacedBlocks.get(level).anyIn(at.getX() - c, at.getZ() - c, at.getX() + c, at.getZ() + c)) return false;
+        return Takeovers.allowed(level, at, level.getBlockState(at)) && Takeovers.allowed(level, at.below(), level.getBlockState(at.below()));
+    }
+
+    /** How far a breach's Hive keeps from player blocks, in blocks. */
+    static final int BREACH_CLEAR = 10;
 
     /**
      * The chamber: natural rock cut into a hex hall round the Heart (rf193, after the protomolecule): a faceted roof,

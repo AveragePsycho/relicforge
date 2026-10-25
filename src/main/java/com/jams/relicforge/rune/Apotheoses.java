@@ -76,16 +76,10 @@ public final class Apotheoses {
     private static final String FOE = "RelicforgeApotheosis";
     private static final int FOE_STRAIN = 40, FOE_REACH = 96;
 
-    /** Each running Engine's keystone and seed blocks, by dimension, to its carver: whose hands may touch its frames. */
-    private static final Map<ResourceKey<Level>, Map<BlockPos, Guard>> GUARDED = new HashMap<>();
-
-    private record Guard(UUID owner, long until) {}
-
     // --- the cycle ---------------------------------------------------------------------------------------
 
     static void run(WorksRuntime.Cycle c, WorksRuntime.Node n) {
         ModuleState m = n.ins.module;
-        guard(c, n);
         if (!cored(c.level, n.pos, n.dir)) {
             m.status = "works.relicforge.status.apo_core";
             return;
@@ -186,13 +180,6 @@ public final class Apotheoses {
             return;
         }
         rise(c, n, frame, seed);
-    }
-
-    static void idle(WorksRuntime.Cycle c, WorksRuntime.Node n) {
-        Map<BlockPos, Guard> g = GUARDED.get(c.level.dimension());
-        if (g == null) return;
-        g.remove(n.pos);
-        g.remove(n.pos.above());
     }
 
     /** The piece framed above the keystone, read: what it is, what it rises to, and whether it's an artifact. */
@@ -521,42 +508,7 @@ public final class Apotheoses {
         return null;
     }
 
-    // --- whose hands may touch its frames (Jams 8A) ---------------------------------------------------------
-
-    private static void guard(WorksRuntime.Cycle c, WorksRuntime.Node n) {
-        Map<BlockPos, Guard> g = GUARDED.computeIfAbsent(c.level.dimension(), k -> new HashMap<>());
-        Guard mine = new Guard(n.ins.owner, c.now + 3L * WorksRules.CYCLE_TICKS);
-        g.put(n.pos.immutable(), mine);
-        g.put(n.pos.above().immutable(), mine);
-        if (n.ins.module.cycle % 30 == 0) g.values().removeIf(x -> x.until < c.now);
-    }
-
-    /** Whether {@code player} is kept off the frame {@code f}: it hangs on a running Engine that isn't theirs or an ally's. */
-    private static boolean kept(Player player, ItemFrame f) {
-        if (!(player instanceof ServerPlayer sp) || !(f.level() instanceof ServerLevel level)) return false;
-        Map<BlockPos, Guard> g = GUARDED.get(level.dimension());
-        if (g == null) return false;
-        Guard guard = g.get(f.getPos().relative(f.getDirection().getOpposite()));
-        if (guard == null || guard.until < level.getGameTime()) return false;
-        if (guard.owner.equals(sp.getUUID()) || sp.isCreative()) return false;
-        return !Demesnes.ally(level.getServer(), guard.owner, sp);
-    }
-
-    @SubscribeEvent
-    public static void touched(PlayerInteractEvent.EntityInteract event) {
-        if (event.getTarget() instanceof ItemFrame f && kept(event.getEntity(), f)) {
-            event.setCanceled(true);
-            if (event.getEntity() instanceof ServerPlayer sp) Juice.sound(sp, "refuse", 1f, 1f);
-        }
-    }
-
-    @SubscribeEvent
-    public static void struck(AttackEntityEvent event) {
-        if (event.getTarget() instanceof ItemFrame f && kept(event.getEntity(), f)) {
-            event.setCanceled(true);
-            if (event.getEntity() instanceof ServerPlayer sp) Juice.sound(sp, "refuse", 1f, 1f);
-        }
-    }
+    // Whose hands may touch its frames (Jams 8A): WorksFrames guards every grand work's frames now.
 
     // --- its page ------------------------------------------------------------------------------------------
 
