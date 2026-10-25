@@ -27,7 +27,9 @@ import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -104,6 +106,7 @@ public final class BodyScales {
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
         LivingEntity e = event.getEntity();
         if (e.level().isClientSide()) return;
+        if (e instanceof Player p) dropEndless(p);
         double now = SERVER.getOrDefault(e.getId(), 1.0);
         double want = wanted(e);
         if (want == now && now == 1.0) return;
@@ -130,6 +133,31 @@ public final class BodyScales {
             }
         }
         if (next >= BodyScale.QUAKE_FROM) trample(e, next);
+    }
+
+    // --- endless sizes are for Blight bosses only ----------------------------------------------
+
+    /**
+     * rf552: a Hive Lord's and a Hold Warden's Grown never runs out (BlightForms.crown), and it could reach a player:
+     * a crowned creeper's blast leaves a cloud carrying every effect it had, endless ones too. A player's Shrunk or
+     * Grown always runs out, so an endless one is refused.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onApplicable(MobEffectEvent.Applicable event) {
+        MobEffectInstance i = event.getEffectInstance();
+        if (event.getEntity() instanceof Player && i.isInfiniteDuration() && sized(i.getEffect())) event.setResult(Event.Result.DENY);
+    }
+
+    /** And one already on a player (from before rf552) comes off, so a stuck size heals itself. */
+    private static void dropEndless(Player p) {
+        for (MobEffect fx : new MobEffect[] {ModEffects.GROWN.get(), ModEffects.SHRUNK.get()}) {
+            MobEffectInstance i = p.getEffect(fx);
+            if (i != null && i.isInfiniteDuration()) p.removeEffect(fx);
+        }
+    }
+
+    private static boolean sized(MobEffect fx) {
+        return fx == ModEffects.GROWN.get() || fx == ModEffects.SHRUNK.get();
     }
 
     /** The size {@code e} should be: its statuses, times a player's toggled resize relic. */

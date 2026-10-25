@@ -379,7 +379,7 @@ public final class MindlinkService {
             int amp = Math.max(0, fx.getAmplifier() - 1);
             MobEffectInstance have = to.getEffect(fx.getEffect());
             if (have != null && (have.getAmplifier() > amp || have.getDuration() > ticks)) continue;
-            to.addEffect(new MobEffectInstance(fx.getEffect(), Math.min(ticks, fx.getDuration()), amp, true, false, true));
+            to.addEffect(new MobEffectInstance(fx.getEffect(), fx.isInfiniteDuration() ? ticks : Math.min(ticks, fx.getDuration()), amp, true, false, true));
         }
     }
 
