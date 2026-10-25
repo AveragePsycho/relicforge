@@ -69,7 +69,7 @@ final class GrandWorks {
             case DEMESNE -> Demesnes.idle(c, n);
             case CHOIR -> Choirs.idle(c, n);
             case BREACH -> {}
-            case APOTHEOSIS -> Apotheoses.idle(c, n);
+            case APOTHEOSIS -> {}
             case WITNESS -> Witnesses.idle(c, n);
             default -> {}
         }

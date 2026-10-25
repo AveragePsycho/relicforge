@@ -90,7 +90,8 @@ final class GrandRite {
         }
         boolean changed = false;
         for (ServerPlayer p : c.level.players()) {
-            if (p.isSpectator()) continue;
+            // Only the carver's side tends the rite: a stranger walking past sets nothing off.
+            if (p.isSpectator() || !WorksAllies.ally(c.level.getServer(), ins.owner, p)) continue;
             int best = -1;
             double bestD = REACH * REACH;
             for (int w = 0; w < writs; w++) {
@@ -130,6 +131,10 @@ final class GrandRite {
         ModuleState m = ins.module;
         int w = f.which();
         if (m == null || m.rite == null || drawn == null || w >= m.rite.gutter.length || m.rite.gutter[w] < 0) return;
+        if (!WorksAllies.ally(level.getServer(), ins.owner, player)) {
+            com.jams.relicforge.juice.Juice.sound(player, "refuse", 1f, 1f);
+            return;
+        }
         int k = m.rite.gutter[w];
         Writs.Reading r = WritService.reading(ins, w);
         String want = k < r.words().size() ? r.words().get(k) : null;

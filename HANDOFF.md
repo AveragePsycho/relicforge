@@ -10105,3 +10105,37 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## P2 (audit 2026-10-25): shared-server features made grief-safe
+
+Audit package P2 (`polish/audit-2026-10-25/thread-briefs.md`; reports 02 C2/C8, 04 A; Jams answered all A). Not playtested.
+- **One ally answer for works:** `rune/WorksAllies.ally(server, owner, e)` = the carver, their pets/thralls/summons/
+  dominated creatures, Crew-mates (by UUID, carver offline or not) and their creatures, and the carver's scoreboard team
+  (through the profile cache when offline). `admits` adds operators; `mayEdit` (settings) is the carver alone.
+  `Demesnes.ally/admits` now delegate to it, so Choirs, the Apotheosis Engine, Kindle and estates count Crews; Gatehouse
+  and Lodestar passage (`Gatehouses.mayPass`) and Demesne doors use it, so a Crew passes with its leader offline.
+- **Writ page (Q8 A):** allies may cut and scrape a writ (`WritService` CARVE/SCRAPE) and retrace in the rite; settings on
+  the Works page stay the carver's. `WritPanel.State.mine` now means "on the carver's side".
+- **Waking rite:** `GrandRite.cycle` only lets allies set off gutters; `retrace` refuses anyone else with the refuse sound.
+  (Rite start/ready glow/kept folios is P14b's.)
+- **Frame guard:** `rune/WorksFrames` replaces the Engine-only guard. Every formed grand work (`WorksRuntime.shape`)
+  holds the box round its blocks (+2) for its carver for 3 cycles; inside it only allies (or creative) may use, punch or
+  break the block under a framed item; shots stop at the frame without damage, blasts skip the frames and their walls.
+- **Traps:** player-carved arrays (`ArrayRuntime.Sense.counts`) spare the carver's whole side (Crew, team).
+- **Warband (Q21 A):** `recruitable` takes only villagers who clearly like you (`likes`: trade/cure gossip, no bad gossip,
+  no other known player's trade gossip), golems you built (`RelicforgeBuilder` tag set on the nearest player within 8
+  when a player-made golem first joins the world; village golems and pre-P2 golems have none), and no mob on someone
+  else's lead. Admin: `/relicforge warband release <player>` (`command/WarbandCommand`, `WarbandService.releaseAll`)
+  sends loaded soldiers home now and later-loading ones (recruited before the release, soldier tag `since`) as they
+  load; the roster strikes them off through FallenData `home:` entries without a fallen name. Seals refuse the same
+  golems.
+- **Barrier:** boxes keep out only `Allies.foe`; spot boxes never hold out players; the Mythic erase never kills a player
+  outright (damage only).
+- **Ritualist:** Rain Call is a local cloud (`RitualService.Cloud`, STORM_CLOUD VFX, falling water, rain sound, visual-only
+  lightning when thundering; soaks farmland, fills cauldrons via `handlePrecipitation`, puts out burning creatures) and no
+  longer touches the dimension's weather. Great Rite skips (and on expiry leaves) chunks whose middle ground the performer
+  may not `Casters.mayEdit` (saved as `kept`).
+- **Seals:** block tag `relicforge:unsealable` (budding amethyst, reinforced deepslate, spawner, portals/frames, infested).
+- **Reactor breach:** no chat; a shake within 40 (HeartCues.shake) and a far boom to 96. `Hives.rootNear` sites need no
+  player block within 10 and the Blight hand's break allowed by claims (`Takeovers.allowed`, now package-private).
+- Tests: `GrandWritTest.aStrangerAtTheFolioCannotRetrace`; full suite green.

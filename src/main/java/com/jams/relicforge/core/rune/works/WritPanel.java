@@ -37,7 +37,7 @@ public final class WritPanel {
      * @param carved  lines cut, in order
      * @param marks   how each cut line reads (Writs.LIT...)
      * @param holding the player holds an awl
-     * @param mine    the player carved the module
+     * @param mine    the player carved the module or is on its carver's side (may cut and tend it)
      * @param whole   the writ says all it must
      * @param blots   lines inside it that aren't part of it
      * @param ghosts  a grand rubbing's stencil, laid faintly under the writ to trace
@@ -105,9 +105,9 @@ public final class WritPanel {
         for (WritLattice.Spot sp : s.wall()) wall.add(spot(sp));
         List<Object> marks = new ArrayList<>();
         for (byte b : s.marks()) marks.add((double) b);
-        // In the rite anyone at the folio may retrace (the work wakes for all of them), awl or no awl.
+        // In the rite the carver's side at the folio may retrace (the work wakes for all of them), awl or no awl.
         Widget writ = Widgets.writ(WRIT, s.block(), wall, s.carved().stream().map(Stroke::encode).toList(), marks,
-                draft.stream().map(Stroke::encode).toList(), s.ghosts().stream().map(Stroke::encode).toList(), 220, edit || s.retrace());
+                draft.stream().map(Stroke::encode).toList(), s.ghosts().stream().map(Stroke::encode).toList(), 220, edit || s.retrace() && s.mine());
         List<Widget> col = new ArrayList<>();
         col.add(writ);
         List<Widget> side = new ArrayList<>();
@@ -157,7 +157,7 @@ public final class WritPanel {
         return switch (action.widget()) {
             case WRIT -> {
                 Stroke st = Stroke.decode(action.value(), LINE_CHARS);
-                if (s.retrace() && st != null) yield new Change(RETRACE, st.encode());
+                if (s.retrace() && s.mine() && st != null) yield new Change(RETRACE, st.encode());
                 String why = st == null ? "unknown" : drawProblem(s, draft, st);
                 if (why != null) yield new Change("crumble", why);
                 draft.add(st);
