@@ -10025,3 +10025,19 @@ darkens the rest in sync. Leaves: `BlightRewards.cache` (Hold vaults, 25%), `Ann
 `WritingService.reward` (one each). `GrandWritTest` covers narrow writs on 3- and 5-wide walls and the bond graph.
 Not playtested; 1-wide columns (Stormspire, Aegis) still need a frame tablet beside them for any writ.
 
+
+## rf547: Backrooms decor audit: clocks, noticeboards, payphones, lamps and keys hang on real wall
+
+Jams asked (2026-10-25) for an audit of where the Backrooms put clocks, posters and the like. `core/backrooms/DecorAudit`
+fills a level chunk by chunk and checks every tile: wall-hung things (`wallFacing`) have a full wall block behind them
+and nothing solid right in front, chalkboards can be seen, ceiling-hung things have a ceiling (or a chain) over them,
+furniture stands on something. `DecorPlacementTest` keeps every walkable level clean (seeds 3-4, 3x3 regions, 2
+epochs); `tools/backrooms_audit/run.sh [seed] [regions] [epochs] [level...]` prints it for a bigger sample with spots
+to shoot, and `run.sh dump level seed x y z [epoch]` prints the tiles round one. Fixed: School lockers, noticeboards and
+fountains in front of classroom doors and clocks on doorways (`plainWall`/`wallBehind`; the canteen clock only on its
+north wall), caged lamps floating in gym doorways; Mall payphones on shutters, shop windows and facing escalator
+cladding (`openInFront`); Boiler valves on doors and decor buried in stair flights (`stairsAt`); Hotel sconces facing
+stair undersides and reception pigeonholes over open air or a dumbwaiter (`plainWallNorth`); Parkade roof lamps facing
+roof walls; chalkboard backs now match the dado band (models 0-8, `Tile.BOARD_LOW` for a blank board's lower block,
+chalkboard VARIANT 0-9). Every `wallBehind` refuses a wall line in the next region (drawn at that region's epoch;
+`shuffleStaysInItsRegion` caught it). Not playtested.

@@ -136,7 +136,8 @@ public final class Tile {
             LOCKER = 56,
             /**
              * A chalkboard set in a wall; variant: bits 0-1 the way it faces, bits 2-4 its face: 0 blank, 1 written on, 2-7
-             * (polish pass) a section of the classroom board's writing, {@code 2 + column + 3 row} (row 0 the lower block).
+             * (polish pass) a section of the classroom board's writing, {@code 2 + column + 3 row} (row 0 the lower block),
+             * {@link #BOARD_LOW} a blank board's lower block (its back is the green dado; bits 2-5 since the decor audit).
              */
             CHALKBOARD = 57,
             /** The gym's maple floor; variant: 0 plain, 1 a painted court line. */
@@ -289,6 +290,9 @@ public final class Tile {
      */
     public static final int PK_WHEELSTOP = 0, PK_CONE = 1, PK_PAY = 2, PK_EXTINGUISHER = 3, PK_EXIT = 4, PK_TROLLEY = 5,
             PK_MIRROR = 6, PK_BOLLARD = 7, PK_PIPE = 8, PK_FAN = 9;
+
+    /** A chalkboard face: a blank board's lower block, set in the wall's dado band (its back matches the dado). */
+    public static final int BOARD_LOW = 8;
 
     /** Whether a School, Library or Parkade fitting is nothing to bump into (it hangs on a wall, lies flat, or hangs overhead). */
     static boolean openFixture(int kind, int part) {

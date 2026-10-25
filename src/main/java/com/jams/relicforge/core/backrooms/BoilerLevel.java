@@ -301,16 +301,23 @@ public final class BoilerLevel extends GridLevel {
         if (part == Part.INSIDE && !(inHall && hall.floor() + 1 == f)) {
             // Along the walls: pipes at the top, a caged bulb, a valve.
             int against = against(cache, f, ax, az);
-            if (against >= 0) {
+            // Nothing on a wall a flight of stairs runs up against: it would be buried in the flight (the decor audit).
+            if (against >= 0 && !stairsAt(cache, f, x - (against == Tile.E ? 1 : against == Tile.W ? -1 : 0),
+                    z - (against == Tile.S ? 1 : against == Tile.N ? -1 : 0)) && !stairsAt(cache, f, x, z)) {
                 int faces = (against + 2) & 3;
                 if (hash(ep, cx, cz, f, against, 71) < 0.8) out.set(x, b + 4, z, Tile.of(Tile.PIPES, faces));
                 int mid = (against == Tile.N || against == Tile.S) ? ax[2] / 2 : az[2] / 2;
                 int pos = (against == Tile.N || against == Tile.S) ? ax[1] : az[1];
-                if (pos == mid && hash(ep, cx, cz, f, against, 72) < 0.75) {
+                // A bulb over plain wall or a door's head, a valve on plain wall only: never in a doorway or on a door
+                // (the decor audit).
+                int behind = wallBehind(cache, f, x, z, against);
+                if (pos == mid && behind != 1 && behind >= 0) {
+                    // nothing here
+                } else if (pos == mid && hash(ep, cx, cz, f, against, 72) < 0.75) {
                     double roll = hash(ep, cx, cz, f, against, 73);
                     int state = roll < mood.dead ? Tile.LAMP_DEAD : roll < mood.dead + mood.flicker ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
                     out.set(x, b + 3, z, Tile.of(Tile.CAGED_LAMP, faces | (state << 2)));
-                } else if (pos == mid + 1 && hash(ep, cx, cz, f, against, 74) < (inShop && shop.tall() ? LAIR_VALVES : 0.2)) {
+                } else if (pos == mid + 1 && behind == 1 && hash(ep, cx, cz, f, against, 74) < (inShop && shop.tall() ? LAIR_VALVES : 0.2)) {
                     out.set(x, b + 2, z, Tile.of(Tile.VALVE, faces));
                 }
             }
@@ -341,6 +348,22 @@ public final class BoilerLevel extends GridLevel {
         if (part == Part.INSIDE && r < mood.vents) return Tile.of(Tile.STEAM_VENT, 0);
         if (r > 0.985) return Tile.of(Tile.BOILER_FLOOR, 2);
         return Tile.of(Tile.BOILER_FLOOR, hash(ep, x, z, f, 92) < 0.25 ? 1 : 0);
+    }
+
+    /** Whether a flight of stairs (up from this storey, or up into it from below) passes through column (x, z). */
+    private boolean stairsAt(Cache<Storey> cache, int f, int x, int z) {
+        int rx = Math.floorDiv(x, span()), rz = Math.floorDiv(z, span());
+        Storey st = cache.get(rx, rz, f);
+        return st.up() != null && flightStep(st.up(), rx, rz, x, z) >= 0 || st.down() != null && flightStep(st.down(), rx, rz, x, z) >= 0;
+    }
+
+    /** The wall code ({@link #solid}) of the column next to (x, z) towards {@code side}. */
+    private int wallBehind(Cache<Storey> cache, int f, int x, int z, int side) {
+        int wx = x + (side == Tile.E ? 1 : side == Tile.W ? -1 : 0), wz = z + (side == Tile.S ? 1 : side == Tile.N ? -1 : 0);
+        // A wall line in the next region is drawn at its epoch: nothing this region hangs may depend on it.
+        if (Math.floorDiv(wx, span()) != Math.floorDiv(x, span()) || Math.floorDiv(wz, span()) != Math.floorDiv(z, span())) return 0;
+        int[] ax = locate(true, wx), az = locate(false, wz);
+        return solid(cache, cache.get(Math.floorDiv(wx, span()), Math.floorDiv(wz, span()), f), f, ax, az, part(ax, az), wx, wz);
     }
 
     /**

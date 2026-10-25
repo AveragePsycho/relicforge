@@ -454,9 +454,13 @@ public final class ParkadeLevel extends GridLevel {
             if ((Math.abs(dx) == 3 && dz == 0) || (Math.abs(dz) == 3 && dx == 0)) {
                 if (!floorOnly(out, deck, rx, rz, ep, x, z, ax, az, b)) return false;
                 int faces = dx == 3 ? Tile.E : dx == -3 ? Tile.W : dz == 3 ? Tile.S : Tile.N;
+                // The lowest lamp faces whatever stands on the roof beside the column: none if that's a wall line (it
+                // would light the back of a wall a block off, the decor audit).
+                int[] fx = locate(true, x + Integer.signum(dx)), fz = locate(false, z + Integer.signum(dz));
+                boolean walled = part(fx, fz) != Part.INSIDE;
                 for (int y = b + 4; y < HEIGHT - 4; y += 9) {
                     double r = hash(ep, postX, postZ, y, 71 + faces);
-                    if (y > b + 4 && r < 0.35) continue;
+                    if (y > b + 4 && r < 0.35 || y == b + 4 && walled) continue;
                     int state = deck.lair() || r >= 0.12 ? Tile.LAMP_ON : r < 0.06 ? Tile.LAMP_DEAD : Tile.LAMP_FLICKER;
                     out.set(x, y, z, Tile.of(Tile.CAGED_LAMP, faces | (state << 2)));
                 }
@@ -469,6 +473,9 @@ public final class ParkadeLevel extends GridLevel {
             if (Math.abs(dx) + Math.abs(dz) != 1 || rampNear(deck, postX, postZ)) return false;
             if (!floorOnly(out, deck, rx, rz, ep, x, z, ax, az, b)) return false;
             int faces = dx == 1 ? Tile.E : dx == -1 ? Tile.W : dz == 1 ? Tile.S : Tile.N;
+            // Not into a roof wall that runs up to the post (the decor audit).
+            int[] fx = locate(true, x + dx), fz = locate(false, z + dz);
+            if (part(fx, fz) != Part.INSIDE) return false;
             double r = hash(ep, postX, postZ, ROOF, 75 + faces);
             int state = deck.lair() ? Tile.LAMP_ON : r < deck.mood().dead * 0.5 ? Tile.LAMP_DEAD : r < 0.5 * deck.mood().dead + deck.mood().flicker ? Tile.LAMP_FLICKER : Tile.LAMP_ON;
             out.set(x, b + 4, z, Tile.of(Tile.CAGED_LAMP, faces | (state << 2)));

@@ -1121,16 +1121,22 @@ def rf156_assets():
         for v in range(10):
             variants["facing=%s,variant=%d" % (f, v)] = dict({"model": rf + "locker_%d" % (v % 4)}, **TURN[f])
     state("locker", {"variants": variants})
-    # The chalkboards (the polish pass): blank, written, and the six sections of the classroom board.
+    # The chalkboards (the polish pass): blank, written, and the six sections of the classroom board. A board's lower
+    # row sits in the wall's green dado band, so its back (seen from the corridor behind) is dado too: the lower
+    # sections 2-4, and variant 8, a blank board's lower block (the decor audit).
     variants = {}
     w0 = rf + "school_wall_0"
-    for i in range(8):
-        tex("chalkboard_%d" % i, chalkboard_v2(i))
+    w1 = rf + "school_wall_1"
+    for i in range(9):
+        face = min(i, 7) if i < 8 else 0
+        if i < 8:
+            tex("chalkboard_%d" % i, chalkboard_v2(i))
+        back = w1 if i in (2, 3, 4, 8) else w0
         model("chalkboard_%d" % i, {"parent": "minecraft:block/cube", "textures": {
-            "particle": w0, "north": rf + "chalkboard_%d" % i, "south": w0, "east": w0, "west": w0, "up": w0, "down": w0}})
+            "particle": back, "north": rf + "chalkboard_%d" % face, "south": back, "east": back, "west": back, "up": back, "down": back}})
     for f in FACINGS:
         for v in range(10):
-            variants["facing=%s,variant=%d" % (f, v)] = dict({"model": rf + "chalkboard_%d" % min(v, 7)}, **TURN[f])
+            variants["facing=%s,variant=%d" % (f, v)] = dict({"model": rf + "chalkboard_%d" % min(v, 8)}, **TURN[f])
     state("chalkboard", {"variants": variants})
     variant_block("gym_floor", [gym_floor(l) for l in (False, True)])
     tex("school_stair_tread", lino_tread)

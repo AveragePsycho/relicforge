@@ -210,7 +210,7 @@ public final class HotelLevel extends GridLevel {
         }
         // Nothing stands in front of a way in or out (a room's door can open onto the lobby's or the lounge's edge).
         if ((lobby || lounge) && !byDoor(cache, f, x, z)) {
-            if (lobby) lobby(st, spanLocal(ball, rx, rz, x, z), b, x, z, out);
+            if (lobby) lobby(st, spanLocal(ball, rx, rz, x, z), b, x, z, plainWallNorth(cache, f, x, z), out);
             else lounge(st, spanLocal(st.lounge(), rx, rz, x, z), b, x, z, out);
         }
         if (rl != null) {
@@ -219,9 +219,11 @@ public final class HotelLevel extends GridLevel {
             return;
         }
         if (part == Part.INSIDE && !(upper && !gal)) {
-            // A sconce in the middle of each full wall.
+            // A sconce in the middle of each full wall; none in a stairwell's cell, where it would light the flight's
+            // underside (the decor audit).
             int against = againstWall(cache, f, ax, az);
-            if (against >= 0) {
+            boolean flight = st.up() != null && st.up().touches(lxc, lzc) || st.down() != null && st.down().touches(lxc, lzc);
+            if (against >= 0 && !flight) {
                 int mid = (against == Tile.N || against == Tile.S) ? ax[2] / 2 : az[2] / 2;
                 int pos = (against == Tile.N || against == Tile.S) ? ax[1] : az[1];
                 if (pos == mid && hash(ep, ax[0], az[0], f, against, 72) < 0.85) {
@@ -235,6 +237,15 @@ public final class HotelLevel extends GridLevel {
     }
 
     /** Whether a column has a doorway, an archway or a door in the wall line beside it. */
+    /** Whether plain wall (not a door, a doorway, a dumbwaiter's hatch or open air) stands north of a column: what the pigeonholes hang on. */
+    private boolean plainWallNorth(Cache<Storey> cache, int f, int x, int z) {
+        int[] ax = locate(true, x), az = locate(false, z - 1);
+        Part part = part(ax, az);
+        if (part == Part.INSIDE || Math.floorDiv(z - 1, span()) != Math.floorDiv(z, span())) return false;
+        Storey st = cache.get(Math.floorDiv(x, span()), Math.floorDiv(z, span()), f);
+        return solid(cache, st, f, ax, az, part) == 1 && dumbwaiter(cache, st, f, ax, az, part) < 0;
+    }
+
     private boolean byDoor(Cache<Storey> cache, int f, int x, int z) {
         for (int d = 0; d < 4; d++) {
             int nx = x + (d == 1 ? 1 : d == 3 ? -1 : 0), nz = z + (d == 2 ? 1 : d == 0 ? -1 : 0);
@@ -563,14 +574,14 @@ public final class HotelLevel extends GridLevel {
      * the north side with the bell and the register in its middle, pigeonholes of keys on the wall behind it, a queue of
      * stanchions in front, a palm in the middle with settees and armchairs round it, palms in the corners, a luggage cart.
      */
-    private void lobby(Storey st, int[] l, int b, int x, int z, Out out) {
+    private void lobby(Storey st, int[] l, int b, int x, int z, boolean wallNorth, Out out) {
         int u = l[0], v = l[1], w = l[2], d = l[3];
         int cu = w / 2, cv = d / 2 + 1;
         int desk0 = cu - 3, desk1 = cu + 2;
         if (v == 2 && u >= desk0 && u <= desk1) {
             out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FIXTURE, Tile.S, u == cu ? Tile.LOBBY_DESK_BELL : Tile.LOBBY_DESK));
         } else if (v == 0 && u >= desk0 + 1 && u <= desk1 - 1) {
-            out.set(x, b + 2, z, Tile.piece(Tile.HOTEL_FIXTURE, Tile.S, Tile.LOBBY_KEYS));
+            if (wallNorth) out.set(x, b + 2, z, Tile.piece(Tile.HOTEL_FIXTURE, Tile.S, Tile.LOBBY_KEYS));
         } else if (v == 4 && u >= desk0 && u <= desk1 && cv - 2 > 5) {
             out.set(x, b + 1, z, Tile.piece(Tile.HOTEL_FIXTURE, Tile.S, Tile.LOBBY_STANCHION));
         } else if (u == cu && v == cv || (u == 0 || u == w - 1) && (v == 0 || v == d - 1)) {

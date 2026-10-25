@@ -186,7 +186,7 @@ public final class BackroomsPalette {
             case Tile.LOCKER -> ModBlocks.LOCKER.get().defaultBlockState().setValue(BackroomsFacingBlock.FACING, direction(v & 3))
                     .setValue(BackroomsFacingBlock.VARIANT, (v >> 2) & 3);
             case Tile.CHALKBOARD -> ModBlocks.CHALKBOARD.get().defaultBlockState().setValue(BackroomsFacingBlock.FACING, direction(v & 3))
-                    .setValue(BackroomsFacingBlock.VARIANT, (v >> 2) & 7);
+                    .setValue(BackroomsFacingBlock.VARIANT, (v >> 2) & 15);
             case Tile.GYM_FLOOR -> variant(ModBlocks.GYM_FLOOR.get().defaultBlockState(), v);
             case Tile.SCHOOL_STAIR -> ModBlocks.SCHOOL_STAIRS.get().defaultBlockState().setValue(StairBlock.FACING, direction(v & 3));
             case Tile.BOOKSHELF -> variant(ModBlocks.LIBRARY_BOOKSHELF.get().defaultBlockState(), v);

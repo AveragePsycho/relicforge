@@ -371,7 +371,7 @@ public class BackroomsPreview {
             case Tile.SCHOOL_WALL -> { b = "school_wall"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.GYM_FLOOR -> { b = "gym_floor"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.LOCKER -> { b = "locker"; p.put("facing", DIR[v & 3]); p.put("variant", "" + ((v >> 2) & 3)); }
-            case Tile.CHALKBOARD -> { b = "chalkboard"; p.put("facing", DIR[v & 3]); p.put("variant", "" + ((v >> 2) & 7)); }
+            case Tile.CHALKBOARD -> { b = "chalkboard"; p.put("facing", DIR[v & 3]); p.put("variant", "" + ((v >> 2) & 15)); }
             case Tile.BOOKSHELF -> { b = "library_bookshelf"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.LIBRARY_FLOOR -> { b = "library_floor"; p.put("variant", "" + Math.min(9, v)); }
             case Tile.LIBRARY_WALL -> { b = "library_wall"; p.put("variant", "" + Math.min(9, v)); }

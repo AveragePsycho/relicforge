@@ -165,7 +165,7 @@ public final class SchoolLevel extends GridLevel {
                     out.set(x, b + 2, z, Tile.of(Tile.CHALKBOARD, Tile.S | (2 + col) << 2));
                     out.set(x, b + 3, z, Tile.of(Tile.CHALKBOARD, Tile.S | (5 + col) << 2));
                 } else {
-                    out.set(x, b + 2, z, Tile.of(Tile.CHALKBOARD, Tile.S));
+                    out.set(x, b + 2, z, Tile.of(Tile.CHALKBOARD, Tile.S | Tile.BOARD_LOW << 2));
                     out.set(x, b + 3, z, Tile.of(Tile.CHALKBOARD, Tile.S));
                 }
             } else if (wall < 0) {
@@ -188,9 +188,9 @@ public final class SchoolLevel extends GridLevel {
             if (edge >= 0) out.set(x, b + 1, z, Tile.of(Tile.RAILING, edge));
         }
         if (in && !upper && st.lair()) gymFittings(cache, st, f, rx, rz, x, z, b, out);
-        else if (in && !upper) hoop(st, f, gym, rx, rz, x, z, b, out);
+        else if (in && !upper) hoop(cache, st, f, gym, rx, rz, x, z, b, out);
         if (canteen) {
-            canteen(spanLocal(st.canteen(), rx, rz, x, z), b, x, z, out);
+            canteen(spanLocal(st.canteen(), rx, rz, x, z), b, x, z, plainWall(cache, f, x, z, Tile.N), out);
         } else if (classroom) {
             classroom(cache, f, ax, az, b, x, z, out);
         } else if (!in && !flightCell && part == Part.INSIDE) {
@@ -210,9 +210,10 @@ public final class SchoolLevel extends GridLevel {
             out.set(x, b + 1, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.N, Tile.SCH_DESK));
         } else if (v == 2 && u == w - 3) {
             out.set(x, b + 1, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.S, Tile.SCH_TEACHER));
-        } else if (v == 1 && u == w / 2 && north(cache, ax[0], az[0], f) == Edge.WALL) {
+        } else if (v == 1 && u == w / 2 && north(cache, ax[0], az[0], f) == Edge.WALL && wallBehind(cache, f, x, z, Tile.N) >= 1) {
+            // Over the board (4) is fine: the clock hangs above it.
             out.set(x, b + 4, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.S, Tile.SCH_CLOCK));
-        } else if (v == d - 1 && (u == 2 || u == 3) && north(cache, ax[0], az[0] + 1, f) == Edge.WALL) {
+        } else if (v == d - 1 && (u == 2 || u == 3) && north(cache, ax[0], az[0] + 1, f) == Edge.WALL && plainWall(cache, f, x, z, Tile.S)) {
             out.set(x, b + 2, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.N, Tile.SCH_NOTICES));
         }
     }
@@ -224,7 +225,8 @@ public final class SchoolLevel extends GridLevel {
      */
     private void corridor(Cache<Storey> cache, int ep, int f, int[] ax, int[] az, int b, int x, int z, Out out) {
         int against = againstWall(cache, f, ax, az);
-        if (against < 0) return;
+        // Nothing stands or hangs in front of a door, a doorway or a chalkboard in the wall (the decor audit).
+        if (against < 0 || !plainWall(cache, f, x, z, against)) return;
         boolean alongX = against == Tile.N || against == Tile.S;
         int pos = alongX ? ax[1] : az[1], len = alongX ? ax[2] : az[2], mid = len / 2;
         int edgeX = against == Tile.E ? ax[0] + 1 : ax[0], edgeZ = against == Tile.S ? az[0] + 1 : az[0];
@@ -258,11 +260,11 @@ public final class SchoolLevel extends GridLevel {
      * end with the kitchen side behind it, the clock on the wall over it, and long tables with their benches in rows down
      * the hall, a gap every seventh block to get between them. Nothing within two blocks of the walls.
      */
-    private static void canteen(int[] l, int b, int x, int z, Out out) {
+    private static void canteen(int[] l, int b, int x, int z, boolean wallNorth, Out out) {
         int u = l[0], v = l[1], w = l[2], d = l[3];
         if (v == 2 && u >= 2 && u <= w - 3) {
             out.set(x, b + 1, z, Tile.piece(Tile.MALL_FIXTURE, Tile.S, Tile.FIX_COUNTER));
-        } else if (v == 0 && u == w / 2) {
+        } else if (v == 0 && u == w / 2 && wallNorth) { // not over a doorway (the decor audit)
             out.set(x, b + 3, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.S, Tile.SCH_CLOCK));
         } else if (v >= 5 && v <= d - 3 && (v - 5) % 3 == 0 && u >= 2 && u <= w - 3 && (u - 2) % 7 != 6) {
             out.set(x, b + 1, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.N, Tile.SCH_LUNCH));
@@ -273,10 +275,11 @@ public final class SchoolLevel extends GridLevel {
      * A gym's hoops (polish pass, not the lair's): one on the middle of each end wall, under the balcony; and caged lamps
      * round its walls under the balcony every four blocks, so the court isn't left in the dark.
      */
-    private void hoop(Storey st, int f, Span gym, int rx, int rz, int x, int z, int b, Out out) {
+    private void hoop(Cache<Storey> cache, Storey st, int f, Span gym, int rx, int rz, int x, int z, int b, Out out) {
         int[] l = spanLocal(gym, rx, rz, x, z);
         int u = l[0], v = l[1], w = l[2], d = l[3];
         int against = u == 0 ? Tile.W : u == w - 1 ? Tile.E : v == 0 ? Tile.N : v == d - 1 ? Tile.S : -1;
+        if (against >= 0 && !plainWall(cache, f, x, z, against)) return; // a doorway in the gym's wall
         int along = against == Tile.W || against == Tile.E ? v : u;
         if (against >= 0 && along % 4 == 2 && along != d / 2) {
             int state = lampState(hash(st.epoch(), x, z, f, 14), st.mood().dead * 0.6, st.mood().flicker);
@@ -285,6 +288,24 @@ public final class SchoolLevel extends GridLevel {
         if (v != d / 2) return;
         if (u == 0) out.set(x, b + 4, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.E, Tile.SCH_HOOP));
         else if (u == w - 1) out.set(x, b + 4, z, Tile.piece(Tile.SCHOOL_FIXTURE, Tile.W, Tile.SCH_HOOP));
+    }
+
+    /**
+     * Whether the column next to (x, z) towards {@code side} is plain wall on floor {@code f} (not a door, a doorway, a
+     * chalkboard or open floor): what a locker, a noticeboard or a lamp needs behind it.
+     */
+    private boolean plainWall(Cache<Storey> cache, int f, int x, int z, int side) {
+        return wallBehind(cache, f, x, z, side) == 1;
+    }
+
+    /** The wall-line code ({@link #solid}) of the column next to (x, z) towards {@code side}. */
+    private int wallBehind(Cache<Storey> cache, int f, int x, int z, int side) {
+        int wx = x + (side == Tile.E ? 1 : side == Tile.W ? -1 : 0), wz = z + (side == Tile.S ? 1 : side == Tile.N ? -1 : 0);
+        // A wall line in the next region is drawn at its epoch: nothing this region hangs may depend on it.
+        if (Math.floorDiv(wx, span()) != Math.floorDiv(x, span()) || Math.floorDiv(wz, span()) != Math.floorDiv(z, span())) return 0;
+        int[] ax = locate(true, wx), az = locate(false, wz);
+        Storey st = cache.get(Math.floorDiv(wx, span()), Math.floorDiv(wz, span()), f);
+        return solid(cache, st, f, ax, az, part(ax, az));
     }
 
     /**

@@ -276,7 +276,8 @@ public final class MallLevel extends GridLevel {
         if (against >= 0 && hash(ep, cx, cz, f, against, 132) < 0.12) {
             int mid = (against == Tile.N || against == Tile.S) ? ax[2] / 2 : az[2] / 2;
             int pos = (against == Tile.N || against == Tile.S) ? ax[1] : az[1];
-            if (pos == mid + 2) {
+            // On plaster only: not on a shop window, a grille, an open front or a door (the decor audit), and not facing into another wall.
+            if (pos == mid + 2 && wallBehind(cache, f, x, z, against) == 1 && openInFront(cache, f, x, z, against)) {
                 out.set(x, b + 2, z, Tile.piece(Tile.MALL_FIXTURE, (against + 2) & 3, Tile.FIX_PAYPHONE));
                 return true;
             }
@@ -460,6 +461,29 @@ public final class MallLevel extends GridLevel {
         int facing = alongX ? Tile.E : Tile.S;
         out.set(x, b + 5, z, Tile.piece(Tile.MALL_DECOR, facing, Tile.DECOR_BANNER_TOP));
         out.set(x, b + 4, z, Tile.piece(Tile.MALL_DECOR, facing, Tile.DECOR_BANNER));
+    }
+
+    /** The wall-line code ({@link #solid}) of the column next to (x, z) towards {@code side}. */
+    /**
+     * Whether the column in front of something hung on the wall at {@code side} is open floor: inside a cell, not on an
+     * escalator (its steel cladding would stand right in front of it).
+     */
+    private boolean openInFront(Cache<Storey> cache, int f, int x, int z, int side) {
+        int fx = x - (side == Tile.E ? 1 : side == Tile.W ? -1 : 0), fz = z - (side == Tile.S ? 1 : side == Tile.N ? -1 : 0);
+        if (part(locate(true, fx), locate(false, fz)) != Part.INSIDE) return false;
+        int rx = Math.floorDiv(fx, span()), rz = Math.floorDiv(fz, span());
+        // Only within its own region: what a region draws can't hang on a neighbour's epoch.
+        if (rx != Math.floorDiv(x, span()) || rz != Math.floorDiv(z, span())) return false;
+        Storey st = cache.get(rx, rz, f);
+        return !(st.up() != null && flightStep(st.up(), rx, rz, fx, fz) >= 0 || st.down() != null && flightStep(st.down(), rx, rz, fx, fz) >= 0);
+    }
+
+    private int wallBehind(Cache<Storey> cache, int f, int x, int z, int side) {
+        int wx = x + (side == Tile.E ? 1 : side == Tile.W ? -1 : 0), wz = z + (side == Tile.S ? 1 : side == Tile.N ? -1 : 0);
+        // A wall line in the next region is drawn at its epoch: nothing this region hangs may depend on it.
+        if (Math.floorDiv(wx, span()) != Math.floorDiv(x, span()) || Math.floorDiv(wz, span()) != Math.floorDiv(z, span())) return 0;
+        int[] ax = locate(true, wx), az = locate(false, wz);
+        return solid(cache, cache.get(Math.floorDiv(wx, span()), Math.floorDiv(wz, span()), f), f, ax, az, part(ax, az));
     }
 
     /**
