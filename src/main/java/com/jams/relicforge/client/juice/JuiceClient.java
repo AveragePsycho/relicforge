@@ -61,6 +61,7 @@ public final class JuiceClient {
             case SOUND -> {
                 if (p.a() >= 0 && p.a() < ModSounds.JUICE_NAMES.size()) play(ModSounds.JUICE_NAMES.get(p.a()), p.x(), p.y());
             }
+            case PLAQUE -> JuiceOverlays.plaque(p.title(), p.line(), p.a());
         }
     }
 

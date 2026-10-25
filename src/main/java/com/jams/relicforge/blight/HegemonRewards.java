@@ -58,8 +58,9 @@ public final class HegemonRewards {
         ItemStack sigil = com.jams.relicforge.sigil.SigilDrops.hegemon(rng.nextLong()); // rf270: a sigil stone
         if (!sigil.isEmpty()) drop(level, at, sigil);
         if (g != null) drop(level, at, HegemonModelBlock.of(g));
-        Component msg = Component.translatable("blight.relicforge.hegemon_paid", g != null ? g.name() : h.getDisplayName().getString());
-        for (ServerPlayer p : in) p.sendSystemMessage(msg);
+        // P4: a title-only banner for those who fought it; the drops lie in plain sight (was a chat line saying where).
+        Component msg = Component.translatable("blight.relicforge.hegemon_unmade", g != null ? g.name() : h.getDisplayName().getString());
+        for (ServerPlayer p : in) com.jams.relicforge.juice.Juice.banner(p, msg, null, 0xFFC860, "banner");
         TornPages.unmade(c, in, net.minecraft.world.phys.Vec3.atCenterOf(at)); // mid-game E1: a Spire's or a Throne's
         pushBack(level, c);
     }
@@ -77,9 +78,7 @@ public final class HegemonRewards {
             n++;
         }
         if (n == 0) return;
-        hs.setDirty();
-        Component msg = Component.translatable("blight.relicforge.region_pushes_back");
-        for (ServerPlayer p : home.players()) if (p.blockPosition().closerThan(c.anchor, PUSH_REACH)) p.displayClientMessage(msg, false);
+        hs.setDirty(); // P4: no chat explaining it; the Hives round about are simply weaker
     }
 
     private static void drop(ServerLevel level, BlockPos at, ItemStack s) {

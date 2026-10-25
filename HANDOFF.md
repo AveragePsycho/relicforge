@@ -10105,3 +10105,32 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## rf555 (audit 2026-10-25 package P4): chat to tells
+
+Audit `polish/audit-2026-10-25/08-ui-guide.md` chat table (every FLAG and DUP line), 06 G, 03 P4, 02 C5; Jams answered all A.
+Backrooms Department Head / Leviathan action-bar instructions stay (Jams's call); the other action-bar lines are untouched.
+- **New `Juice.plaque(player, title, line, rgb)`** (`JuicePacket.Kind.PLAQUE`, drawn by `JuiceOverlays`): a walnut plaque
+  under the crosshair for ~6 s, line wrapped. For things a player asked to read. Station info (Workshop and Lab stations
+  used empty-handed) uses it now via `WorkshopService.stationTitle/stationLine`.
+- **Workshop/Lab:** blockers and upgrade shortfalls go through `Juice.refused` (action bar + thunk); `say()` is gone.
+  Finish lines and meltdown/spill lines are gone (the results card and the blast say it); a banner only for a rank
+  change (rose / formed only as), a Perfect, and a twin. P13: these are P4's lines; P13 owns the rest of the two files.
+- **Relics/stats/research:** level-up, awakening and Assimilation chat gone (banners stay; the Assimilation banner names
+  the J key with `Component.keybind`); Blight touch is a banner; discoveries, inquiry closed, owed paid, brew effect
+  learned go to the action bar. Title earned/grown chat gone (the toast shows it); "first on record" broadcast only for
+  Mythic-rank titles (Q25 A).
+- **Blight/Annex:** Attention stages are the title + subtitle only; Second Mind, main site cleared, Underbelly hall,
+  Hold collapsing, Hegemon unmade are title-only banners; Convergence/Spire/Hold-ascends/push-back/Bargainer text
+  dropped (thunder, toll and trader chime as tells). **Annex risks and the main site** are on the Haul plaque:
+  `AnnexPacket` carries the main site's kind and yard; `HaulHud.keyLines` draws the site with a turning arrow and distance,
+  then the risks (with descriptions for the first 20 s of a visit).
+- **Cornerstones:** Manifest evolve and Mimicry trophy chat gone (banners stay); Covenant trial brief, fallen, Release
+  techniques/duel rest on the action bar; trial lines shortened.
+- **Demesne regrow confirm** on the panel: first press sets `WorksPanel.DEMESNE_ARMED_TO`, the button turns red and
+  asks; the keeper tick clears it after 10 s.
+- **Torn journal pages** open a parchment page screen (`client/archivist/prelude/TornPages.PageScreen`), not chat.
+- **Advancements:** `tools/gen_advancements.py` `SECRET` turns chat announcements off for `beyond/*` and `personnel/*`
+  (Q24 A); the 20 files regenerated.
+- Left in chat on purpose (records with stakes): death cache coordinates, Ledger contract/pet/grave lines, Reactor breach,
+  Forge Heart meals, writing. Not playtested.

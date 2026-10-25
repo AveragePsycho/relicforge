@@ -491,7 +491,7 @@ public final class CovenantService {
         if (s == null) return;
         CovenantSpec spec = CovenantSpec.of(RelicNbt.fromStack(stack).map(g -> g.signature().rite()).orElse(Rite.NONE));
         save(p, stack, c.addBond(id, bond).fall(id, spec.inheritance(), spec.heirship(), spec.maxTraits()));
-        p.displayClientMessage(Component.translatable("message.relicforge.covenant.fallen", name(s)).withStyle(ChatFormatting.DARK_AQUA), false);
+        p.displayClientMessage(Component.translatable("message.relicforge.covenant.fallen", name(s)).withStyle(ChatFormatting.DARK_AQUA), true); // P4: not chat
     }
 
     /** A spirit's blow landed: it learns, and its traits bite. */
@@ -554,7 +554,7 @@ public final class CovenantService {
         Component brief = kind.equals(Trials.PATIENCE)
                 ? Component.translatable("message.relicforge.covenant.trial." + kind, target.getName(), goal.seconds())
                 : Component.translatable("message.relicforge.covenant.trial." + kind, target.getName(), Math.round(goal.healthBelow() * 100), goal.seconds());
-        p.displayClientMessage(brief.copy().withStyle(ChatFormatting.AQUA), false);
+        p.displayClientMessage(brief.copy().withStyle(ChatFormatting.AQUA), true); // P4: the glow, the ring and the bell carry it; brief on the action bar
         RelicSounds.play(p.level(), target.getX(), target.getY(), target.getZ(), SoundEvents.BELL_RESONATE, SoundSource.PLAYERS, 1f, 1.2f);
         if (p.level() instanceof ServerLevel sl) ring(sl, target, 1.6, 32);
     }

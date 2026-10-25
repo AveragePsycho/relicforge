@@ -1303,9 +1303,10 @@ public final class Holds extends SavedData {
             if (f.down != null) open(fl, f.down);
             for (BlockPos d : f.doors) if (fl.getBlockState(d).is(ModBlocks.BLIGHT_SEAL.get())) fl.removeBlock(d, false);
         }
+        // P4: a title-only banner and the roar; the open doors and seals show the way out (was a chat line saying "Climb out!").
         Component msg = Component.translatable("blight.relicforge.hold_collapsing");
         for (ServerPlayer p : below(level.getServer(), hold)) {
-            p.displayClientMessage(msg, false);
+            com.jams.relicforge.juice.Juice.banner(p, msg, null, 0xFF6A3A, null);
             p.playNotifySound(SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 1.5f, 0.5f);
         }
     }
@@ -1511,9 +1512,7 @@ public final class Holds extends SavedData {
         if (throne.sovereign != null && pocket != null && pocket.getEntity(throne.sovereign) instanceof BlightSovereign sov) unmake(pocket, sov);
         ServerLevel home = server.getLevel(hold.dim);
         if (home != null) {
-            home.playSound(null, hold.heart, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4f, 0.4f);
-            Component msg = Component.translatable("blight.relicforge.hold_ascends");
-            for (ServerPlayer p : home.players()) if (p.blockPosition().closerThan(hold.heart, 256)) p.displayClientMessage(msg, false);
+            home.playSound(null, hold.heart, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4f, 0.4f); // P4: the sound alone tells it, no chat
         }
         return true;
     }

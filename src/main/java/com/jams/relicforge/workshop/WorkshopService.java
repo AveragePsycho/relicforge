@@ -133,7 +133,7 @@ public final class WorkshopService {
         Workshop.Scan scan = Workshop.scan(level, hearth);
         Component why = blocker(plan, scan);
         if (why != null) {
-            say(player, why, ChatFormatting.YELLOW);
+            refuse(player, why);
             return null;
         }
         WorkState w = new WorkState();
@@ -198,8 +198,8 @@ public final class WorkshopService {
                 : com.jams.relicforge.pocket.PocketSpend.UPGRADE_RESONANT, need);
         if (cover == com.jams.relicforge.pocket.PocketSpend.Cover.ASKED) return true;
         if (!player.isCreative() && count(player.getInventory(), shard) < need) {
-            say(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.need_shards"
-                    : "message.relicforge.workshop.upgrade.need_fabled"), ChatFormatting.YELLOW);
+            refuse(player, Component.translatable(diamond ? "message.relicforge.workshop.upgrade.need_shards"
+                    : "message.relicforge.workshop.upgrade.need_fabled"));
             return true;
         }
         if (!player.isCreative()) {
@@ -955,19 +955,19 @@ public final class WorkshopService {
         if (o.quality() == Quality.PERFECT) level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, c.x, c.y + 0.4, c.z, 40, 0.4, 0.4, 0.4, 0.3);
         if (relic != null) Visuals.send(level, VfxPacket.Kind.RUPTURE, relic, c, c, 1.4f, 1);
 
-        MutableComponent msg = Component.translatable("message.relicforge.workshop.finished", name,
-                Component.translatable("artifact.relicforge.quality." + o.quality().id()));
-        if (o.flaws() > 0) msg.append(" ").append(Component.translatable("message.relicforge.workshop.flaws", o.flaws()).withStyle(ChatFormatting.RED));
+        // P4: the results card already shows the grade and flaws, so only a rank change or a Perfect gets a banner, no chat.
         if (o.rarity() != w.rarity) {
-            msg.append(" ").append(Component.translatable(o.rarity().ordinal() > w.rarity.ordinal()
+            boolean rose = o.rarity().ordinal() > w.rarity.ordinal();
+            com.jams.relicforge.juice.Juice.banner(player, name, Component.translatable(rose
                     ? "message.relicforge.workshop.promoted" : "message.relicforge.workshop.partial",
-                    Component.translatable("rarity.relicforge." + o.rarity().id())));
+                    Component.translatable("rarity.relicforge." + o.rarity().id())), rose ? 0xFFC860 : 0xB8A890, "banner");
+        } else if (o.quality() == Quality.PERFECT) {
+            com.jams.relicforge.juice.Juice.banner(player, name, Component.translatable("artifact.relicforge.quality.perfect"), 0xFFC860, "banner");
         }
-        player.sendSystemMessage(msg.withStyle(ChatFormatting.GOLD));
         if (!twin.isEmpty()) {
             Component twinName = twin.getHoverName();
             give(player, twin);
-            player.sendSystemMessage(Component.translatable("message.relicforge.twin.forged", twinName).withStyle(ChatFormatting.LIGHT_PURPLE));
+            com.jams.relicforge.juice.Juice.banner(player, twinName, Component.translatable("message.relicforge.twin.forged_line"), 0xE07CFF, "banner");
             level.playSound(null, at, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1f, 0.8f);
         }
     }
@@ -998,9 +998,7 @@ public final class WorkshopService {
         level.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 2, 0.2, 0.2, 0.2, 0);
         level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 14, 0.3, 0.2, 0.3, 0.1);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 20, 0.3, 0.3, 0.3, 0.02);
-        player.hurt(level.damageSources().inFire(), 2.0f);
-        player.sendSystemMessage(Component.translatable(w.next() == Stage.HEAT ? "message.relicforge.workshop.meltdown"
-                : "message.relicforge.workshop.collapse").withStyle(ChatFormatting.RED));
+        player.hurt(level.damageSources().inFire(), 2.0f); // P4: the blast, the burn and the shards say it; no chat
     }
 
     // --- shared effects -------------------------------------------------------------------------
@@ -1088,22 +1086,30 @@ public final class WorkshopService {
         player.displayClientMessage(message.copy().withStyle(color), true);
     }
 
-    /** Anything longer goes to chat, where it wraps instead of running off the screen. */
-    private static void say(ServerPlayer player, Component message, ChatFormatting color) {
-        player.sendSystemMessage(message.copy().withStyle(color));
+    /** P4: a work that can't start or an upgrade short of shards: the reason on the action bar and the refused thunk, no chat. */
+    private static void refuse(ServerPlayer player, Component why) {
+        com.jams.relicforge.juice.Juice.refused(player, why.copy().withStyle(ChatFormatting.YELLOW));
     }
 
-    /** Using a station empty-handed: what it is, its tier, what it does and how to upgrade it, in chat. */
+    /** Using a station empty-handed: what it is, its tier, what it does and how to upgrade it, on a plaque (P4; was chat). */
     private static void info(ServerPlayer player, Station station, WorkshopTier tier) {
         StationTier st = StationTier.of(tier);
-        player.sendSystemMessage(Component.translatable("block.relicforge." + station.id()).withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(" (").withStyle(ChatFormatting.DARK_GRAY))
-                .append(Component.translatable("workshop.relicforge.tier." + tier.id()).withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
-        player.sendSystemMessage(Component.translatable("workshop.relicforge.station." + station.id() + ".info").withStyle(ChatFormatting.GRAY));
-        if (st != StationTier.RESONANT) {
-            player.sendSystemMessage(Component.translatable(st == StationTier.CRUDE ? "workshop.relicforge.station.upgrade.crude"
-                    : "workshop.relicforge.station.upgrade.tempered").withStyle(ChatFormatting.DARK_AQUA));
-        }
+        com.jams.relicforge.juice.Juice.plaque(player, stationTitle(Component.translatable("block.relicforge." + station.id()),
+                Component.translatable("workshop.relicforge.tier." + tier.id())),
+                stationLine(Component.translatable("workshop.relicforge.station." + station.id() + ".info"), st == StationTier.RESONANT ? null
+                        : Component.translatable(st == StationTier.CRUDE ? "workshop.relicforge.station.upgrade.crude"
+                        : "workshop.relicforge.station.upgrade.tempered")), 0xB08A48);
+    }
+
+    /** A station plaque's title: its name, and its tier after it in brass (the Lab's too). */
+    public static Component stationTitle(Component name, Component tier) {
+        return name.copy().withStyle(ChatFormatting.GOLD).append(Component.literal("  ").append(tier).withStyle(ChatFormatting.AQUA));
+    }
+
+    /** A station plaque's line: what it does, then how to upgrade it (null once it can't be). */
+    public static Component stationLine(Component info, @Nullable Component upgrade) {
+        MutableComponent line = info.copy();
+        if (upgrade != null) line.append(" ").append(upgrade.copy().withStyle(ChatFormatting.DARK_AQUA));
+        return line;
     }
 }

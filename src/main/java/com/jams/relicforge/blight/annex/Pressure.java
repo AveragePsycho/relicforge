@@ -94,8 +94,10 @@ public final class Pressure {
     /** What a player in the region is sent each second: its Attention, and where its Purge and Collapse are. */
     static com.jams.relicforge.network.AnnexPacket packet(Breaches.Region r) {
         int[] c = AnnexRegions.centre(r.cell);
+        com.jams.relicforge.core.blight.annex.AnnexPlan.Site main = r.plan().main();
         return new com.jams.relicforge.network.AnnexPacket((float) r.attention.value(), c[0], c[1],
-                (float) Attention.purgeAngle(r.plan().heart(), r.purgeN), r.purgeStart, r.collapseStart, (float) Cataclysm.angle(r), r.risks);
+                (float) Attention.purgeAngle(r.plan().heart(), r.purgeN), r.purgeStart, r.collapseStart, (float) Cataclysm.angle(r), r.risks,
+                main == null ? -1 : main.kind().ordinal(), main == null ? 0 : c[0] + main.yard().x(), main == null ? 0 : c[1] + main.yard().z());
     }
 
     /** A stage is crossed: everyone in the region is told, and what it brings begins. */
@@ -105,8 +107,7 @@ public final class Pressure {
             p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
             p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable(key)));
             p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable(key + ".sub")));
-            // Titles don't wrap: the short line on screen, the whole of it in chat.
-            p.sendSystemMessage(Component.translatable(key + ".info").withStyle(net.minecraft.ChatFormatting.AQUA));
+            // P4: the title and its subtitle are the whole of it (the paragraph that repeated them in chat is gone).
             // Heard by each of the party once, not once per player by everyone near.
             p.playNotifySound(s == Attention.Stage.COLLAPSE ? SoundEvents.WARDEN_EMERGE : SoundEvents.SCULK_SHRIEKER_SHRIEK,
                     SoundSource.HOSTILE, 2f, 0.5f);
@@ -215,7 +216,8 @@ public final class Pressure {
             r.mindMade = true;
             b.setDirty();
             for (ServerPlayer q : here) {
-                q.sendSystemMessage(Component.translatable("annex.relicforge.second_mind_wakes").withStyle(net.minecraft.ChatFormatting.RED));
+                // P4: a banner and the roar, not chat.
+                com.jams.relicforge.juice.Juice.banner(q, Component.translatable("annex.relicforge.second_mind"), null, 0xFF4A3A, null);
                 q.playNotifySound(SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 1f, 0.6f);
             }
             return;
