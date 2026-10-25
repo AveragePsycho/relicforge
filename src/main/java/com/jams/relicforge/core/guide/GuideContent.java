@@ -125,6 +125,8 @@ final class GuideContent {
                 .page(BargainCards::new, cap("ranks", "bargains"))
                 .page(TwinDemo::new, cap("ranks", "awakening"));
 
+        cornerstones(book.addChapter("cornerstones", Icon.relic("fabled")));
+
         book.addChapter("workshop", Icon.block("relic_forge", ""))
                 .section("guide.relicforge.section.workshop.setup")
                 .page(WorkshopMap::new, cap("workshop", "layout"))
@@ -334,6 +336,8 @@ final class GuideContent {
         book.addChapter("death", Icon.of("minecraft:totem_of_undying"))
                 .page(DeathSplit::new, cap("death", "split"))
                 .page(ReviveDemo::new, cap("death", "revive"))
+                // rf558: Crew downed and picked up (rf493) had no page; it decides whether you die.
+                .page(com.jams.relicforge.core.guide.visual.DownedDemo::new, cap("death", "downed"))
                 .page(VoidRescue::new, cap("death", "keepsakes"));
 
         // rf320: the endgame. The Blight in the overworld, the Ledger's contracts, and the Annex beyond the Breach.
@@ -364,6 +368,7 @@ final class GuideContent {
                 // rf398: research (deeds of note paid from a fund by level) and titles.
                 .page(() -> entries("guide.relicforge.ui.research", 1, 0xFF6FA3D8, "research.relicforge.grade.",
                         List.of("note", "finding", "discovery", "breakthrough", "legend")), cap("ledger", "research"))
+                .page(com.jams.relicforge.core.guide.visual.SatchelDemo::new, cap("ledger", "satchels"))
                 .page(() -> entries("guide.relicforge.ui.titles", 2, 0xFFF0B640, "guide.relicforge.ui.titles.",
                         List.of("boon", "quirk", "conduct", "grows", "first", "slots")), cap("ledger", "titles"));
 
@@ -431,6 +436,42 @@ final class GuideContent {
                                 "", "relicforge:relic_shard", "",
                                 "relicforge:relic_shard", "relicforge:hegemon_kernel_shard", "relicforge:relic_shard",
                                 "", "relicforge:relic_shard", ""))), cap("pocket", "seams"));
+    }
+
+    /**
+     * rf558: a page per cornerstone, each written in the first time the reader uses that rite (its cornerstones/
+     * advancement), so the chapter only shows once you have used one and never lists the ones you haven't met. Rite id,
+     * advancement, token, and "passive" for a rite that isn't pressed.
+     */
+    private static final String[][] CORNERSTONES = {
+            {"necromancy", "necromancy", "minecraft:bone"}, {"pocket_realm", "fold", "minecraft:paper"},
+            {"mimicry", "mimicry", "minecraft:echo_shard"}, {"puppetry", "puppetry", "minecraft:string"},
+            {"nullspace", "nullspace", "minecraft:black_concrete"}, {"manifest", "manifest", "minecraft:totem_of_undying"},
+            {"covenant", "covenant", "minecraft:lead"}, {"patron", "patron", "minecraft:gold_nugget"},
+            {"exosuit", "exosuit", "relicforge:exo_module"}, {"grove", "grove", "minecraft:oak_sapling"},
+            {"contagion", "contagion", "minecraft:fermented_spider_eye"}, {"umbral", "umbral", "minecraft:black_dye"},
+            {"fortune", "fortune", "minecraft:rabbit_foot"}, {"hemomancy", "hemomancy", "minecraft:redstone"},
+            {"release", "release", "minecraft:iron_sword"}, {"arcana", "arcana", "minecraft:paper"},
+            {"swarm", "swarm", "minecraft:honeycomb"}, {"looking_glass", "looking_glass", "relicforge:trapped_reflection"},
+            {"transmutation", "transmutation", "minecraft:gold_ingot"}, {"sonance", "sonance", "minecraft:note_block"},
+            {"atlas", "atlas", "minecraft:filled_map"}, {"dreamwalker", "dreamwalker", "minecraft:white_bed"},
+            {"seals", "seals", "relicforge:seal_talisman"}, {"magnetism", "magnetism", "minecraft:lodestone"},
+            {"prism", "prism", "minecraft:amethyst_shard"}, {"flash_marks", "flash_marks", "minecraft:iron_sword"},
+            {"hexcraft", "hexcraft", "minecraft:wither_rose"}, {"fateweaver", "fateweaver", "minecraft:cobweb"},
+            {"clay_art", "clay_art", "minecraft:clay_ball"}, {"cultivation", "cultivation", "minecraft:bamboo"}};
+    // The rf525 seven are written (lang guide.relicforge.page.cornerstones.<rite>, ui.cornerstone.<rite>[.mythic]) and wait
+    // only on their cornerstones/<rite> advancements; add these rows with them (Ravenous Edge and Phoenix aren't pressed):
+    // {"ritualist", "ritualist", "minecraft:candle"}, {"warband", "warband", "minecraft:white_banner"},
+    // {"ravenous", "ravenous", "minecraft:netherite_sword", "passive"}, {"phoenix", "phoenix", "minecraft:blaze_powder", "passive"},
+    // {"starchart", "starchart", "minecraft:spyglass"}, {"mindlink", "mindlink", "minecraft:ender_eye"}, {"barrier", "barrier", "minecraft:glass"}
+
+    private static void cornerstones(GuideChapter ch) {
+        for (String[] r : CORNERSTONES) {
+            Icon token = Icon.of(r[2]);
+            boolean cast = r.length < 4;
+            ch.page(() -> new com.jams.relicforge.core.guide.visual.CornerstonePage(r[0], token, cast), cap("cornerstones", r[0]),
+                    "relicforge:cornerstones/" + r[1]);
+        }
     }
 
     /** A grid of named things: {@code namePrefix + id}, each hinted by {@code guide.relicforge.ui.hint.<header's last part>.<id>}. */

@@ -471,6 +471,11 @@ public final class DreamService {
     private static final List<Dream> DREAMS = new ArrayList<>();
 
     @Nullable
+    /** Whether {@code walker} walks a dream now (a death there only wakes them). */
+    public static boolean dreaming(UUID walker) {
+        return dreamOf(walker) != null;
+    }
+
     private static Dream dreamOf(UUID walker) {
         for (Dream d : DREAMS) if (d.walkers.contains(walker)) return d;
         return null;

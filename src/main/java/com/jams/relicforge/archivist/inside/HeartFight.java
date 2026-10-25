@@ -105,6 +105,7 @@ public final class HeartFight {
         TheHeart heart = heart(level);
         if (s.time % 20 == 0) heart = keep(server, level, s, heart, n);
         if (heart == null) return;
+        if (s.time % 100 == 0) rescale(server, level, heart, n);
         switch (h.form) {
             case HeartProgress.ROOT -> {
                 if (h.bars < HeartPlan.BARS) {
@@ -160,6 +161,20 @@ public final class HeartFight {
             for (int i = 0; i < HeartProgress.RIBS; i++) if (!have[i] && !h.cut(i)) spawnTendril(level, i, n);
         }
         return heart;
+    }
+
+    /** The Heart and its live tendrils sized for who's in the chamber now, each keeping its share of health. */
+    static void rescale(MinecraftServer server, ServerLevel level, TheHeart heart, int n) {
+        float max = HeartProgress.fallenHealth(n, ArchivistState.ANCHORS - ArchivistState.of(server).anchorsCutCount());
+        resize(heart, max);
+        for (HeartTendril t : tendrils(level)) resize(t, HeartProgress.bloom(n));
+    }
+
+    static void resize(net.minecraft.world.entity.LivingEntity e, float max) {
+        if (!e.isAlive() || Math.abs(e.getMaxHealth() - max) < 0.5f) return;
+        float share = e.getMaxHealth() > 0 ? e.getHealth() / e.getMaxHealth() : 1;
+        e.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(max);
+        e.setHealth(Math.max(1, e.getMaxHealth() * share));
     }
 
     @Nullable

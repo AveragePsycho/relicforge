@@ -4,8 +4,8 @@
   "provides": ["support"],
   "excludes": ["channel", "toggle"],
   "effects": [
-    {"type": "mend", "share": 0.3, "seconds": 6, "target": "self"},
-    {"type": "mob_effect", "effect": "minecraft:saturation", "seconds": 1, "amplifier": 0, "target": "self"},
+    {"type": "mend", "share": 0.25, "seconds": 6, "target": "self"},
+    {"type": "mob_effect", "effect": "minecraft:saturation", "seconds": 0.05, "amplifier": 0, "target": "self"},
     {"type": "prop", "prop": "free_sample", "target": "self"}
   ],
   "origin": "relicforge:floor/mall"

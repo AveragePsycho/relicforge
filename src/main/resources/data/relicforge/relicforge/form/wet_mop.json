@@ -4,6 +4,6 @@
   "provides": ["focus", "melee"],
   "requires_any": ["wielded"],
   "words": ["Wet Mop", "Mop", "Swab"],
-  "settings": {"like": "staff", "trick": "cleave", "damage": 4, "speed": 1.3, "sound": "relicforge:form.wet_mop"},
+  "settings": {"like": "staff", "trick": "cleave", "damage": 4, "speed": 1.35, "sound": "relicforge:form.wet_mop"},
   "origin": "relicforge:floor/lobby"
 }

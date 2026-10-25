@@ -35,6 +35,7 @@ public record SatchelRevealPacket(int grade, List<ItemStack> items) {
     }
 
     public static void handle(SatchelRevealPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        com.jams.relicforge.client.juice.SatchelReveal.accept(msg);
+        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> com.jams.relicforge.client.juice.SatchelReveal.accept(msg));
     }
 }

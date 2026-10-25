@@ -219,6 +219,18 @@ public final class SetPieces {
         WritingService.reward(p);
     }
 
+    /**
+     * Audit 2026-10-25 (P1, Q4 A): {@code p}, who didn't fight the Return, did a boss deed worth a Discovery or better in
+     * the world after it: once, one Ink and one Vellum (WritingService.lateReward). Those who fought it are paid in full
+     * (above, on login if they missed the end), and never again here.
+     */
+    public static void lateDeed(ServerPlayer p) {
+        if (!ArchivistState.of(p.server).stage().atLeast(Stage.AFTERMATH)) return;
+        if (ReturnData.of(p.server).took.contains(p.getUUID())) return;
+        if (!ArchivistState.markRewarded(p.server, p.getUUID())) return;
+        WritingService.lateReward(p);
+    }
+
     // ---- who took part --------------------------------------------------------------------------------------------
 
     /** {@code p} did something for the fight (hurt a part, Ascended, was there when a set piece was won). */
@@ -296,8 +308,20 @@ public final class SetPieces {
         for (Entity e : level.getEntities(SetPieceContent.PART.get(), p -> kind < 0 || p.kind() == kind)) e.discard();
     }
 
+    /** How near the tear a player must be to count toward a piece's scaling. */
+    static final double FIGHTING_NEAR = 400;
+
+    /**
+     * Who the pieces scale by (audit P12, finding 20): players fighting, in the overworld within {@link #FIGHTING_NEAR}
+     * of the tear (or Ascended), not everyone online; AFK players elsewhere and other dimensions don't count. At least 1.
+     */
     static int online(ServerLevel level) {
-        return Math.max(1, level.getServer().getPlayerList().getPlayerCount());
+        ArchivistState s = ArchivistState.of(level.getServer());
+        int n = 0;
+        for (ServerPlayer p : here(level)) {
+            if (Ascension.ascended(p) || Math.hypot(p.getX() - s.tearX(), p.getZ() - s.tearZ()) < FIGHTING_NEAR) n++;
+        }
+        return Math.max(1, n);
     }
 
     /** Players in the overworld, not watching. */

@@ -30,6 +30,7 @@ public final class JuiceOverlays {
         event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "juice_hit_mark", JuiceOverlays::hitMark);
         event.registerAbove(VanillaGuiOverlay.TITLE_TEXT.id(), "juice_banner", JuiceOverlays::banner);
         event.registerAbove(VanillaGuiOverlay.TITLE_TEXT.id(), "satchel_reveal", SatchelReveal::render); // rf481
+        event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "juice_plaque", JuiceOverlays::plaque); // P4
     }
 
     // --- the hit mark -----------------------------------------------------------------------------------------------
@@ -111,5 +112,55 @@ public final class JuiceOverlays {
         g.drawString(font, title, -font.width(title) / 2, -4, a | bannerColour, true);
         g.pose().popPose();
         if (line != null) g.drawString(font, line, width / 2 - font.width(line) / 2, y + 22, a | 0xE8E0D0, true);
+    }
+
+    // --- plaques (P4) -----------------------------------------------------------------------------------------------
+
+    private static Component plaqueTitle, plaqueLine;
+    private static int plaqueAccent;
+    private static long plaqueAt = -1;
+    private static final long PLAQUE_IN = 120, PLAQUE_HOLD = 6000, PLAQUE_OUT = 500;
+    private static final int PLAQUE_WRAP = 220;
+
+    static void plaque(@Nullable Component title, @Nullable Component line, int rgb) {
+        if (title == null) return;
+        plaqueTitle = title;
+        plaqueLine = line;
+        plaqueAccent = rgb & 0xFFFFFF;
+        plaqueAt = Util.getMillis();
+    }
+
+    /** A walnut plaque a little under the crosshair: the title in its accent, the line wrapped under it in ink. */
+    private static void plaque(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
+        Minecraft mc = gui.getMinecraft();
+        if (plaqueAt < 0 || plaqueTitle == null || mc.options.hideGui || mc.screen != null) return;
+        long t = Util.getMillis() - plaqueAt;
+        if (t > PLAQUE_IN + PLAQUE_HOLD + PLAQUE_OUT) {
+            plaqueAt = -1;
+            plaqueTitle = plaqueLine = null;
+            return;
+        }
+        float alpha = t < PLAQUE_IN ? t / (float) PLAQUE_IN : t > PLAQUE_IN + PLAQUE_HOLD ? 1 - (t - PLAQUE_IN - PLAQUE_HOLD) / (float) PLAQUE_OUT : 1;
+        if (alpha <= 0.02f) return;
+        Font font = mc.font;
+        java.util.List<net.minecraft.util.FormattedCharSequence> lines = plaqueLine == null ? java.util.List.of()
+                : font.split(plaqueLine, PLAQUE_WRAP);
+        int w = font.width(plaqueTitle);
+        for (var l : lines) w = Math.max(w, font.width(l));
+        w += 14;
+        int h = 16 + lines.size() * 10 + (lines.isEmpty() ? 0 : 3);
+        int x = width / 2 - w / 2, y = height / 2 + 18;
+        g.pose().pushPose();
+        g.setColor(1, 1, 1, alpha);
+        com.jams.relicforge.core.ui.ForgeFrame.plaque(g::fill, x, y, w, h, plaqueAccent);
+        g.setColor(1, 1, 1, 1);
+        int a = Mth.clamp((int) (alpha * 255), 4, 255) << 24;
+        g.drawString(font, plaqueTitle, width / 2 - font.width(plaqueTitle) / 2, y + 5, a | plaqueAccent, true);
+        int ly = y + 18;
+        for (var l : lines) {
+            g.drawString(font, l, width / 2 - font.width(l) / 2, ly, a | 0xE9DFC8, false);
+            ly += 10;
+        }
+        g.pose().popPose();
     }
 }

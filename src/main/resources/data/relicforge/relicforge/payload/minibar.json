@@ -6,7 +6,7 @@
   "effects": [
     {"type": "mob_effect", "effect": "minecraft:regeneration", "seconds": 4, "amplifier": 0, "target": "self"},
     {"type": "mob_effect", "effect": "minecraft:strength", "seconds": 4, "amplifier": 0, "target": "self"},
-    {"type": "self_damage", "share": 0.1},
+    {"type": "self_damage", "share": 0.1, "target": "self"},
     {"type": "prop", "prop": "minibar", "target": "self"}
   ],
   "origin": "relicforge:floor/hotel"

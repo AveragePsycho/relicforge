@@ -91,13 +91,12 @@ public final class StatService {
     }
 
     private static void levelUp(ServerPlayer player, PlayerStats st) {
-        player.sendSystemMessage(Component.translatable("message.relicforge.assimilation_level", st.level(), st.unspent(), Component.keybind("key.relicforge.character"))
-                .withStyle(ChatFormatting.LIGHT_PURPLE));
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1f, 0.7f);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.2f);
         player.serverLevel().sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.3);
         com.jams.relicforge.juice.Juice.banner(player, Component.translatable("message.relicforge.juice.assimilation", st.level()), // rf442
-                Component.translatable("message.relicforge.juice.assimilation_line", st.unspent()), 0xD58CFF, null);
+                Component.translatable("message.relicforge.juice.assimilation_line", st.unspent(), Component.keybind("key.relicforge.character")),
+                0xD58CFF, null); // P4: the banner carries the key; the chat line that repeated it is gone
     }
 
     /** Each new axis entry in the core pays out once. */
@@ -110,9 +109,10 @@ public final class StatService {
             for (String key : entries(g)) if (st.discover(key)) found.add(key);
         }
         if (found.isEmpty()) return;
-        player.sendSystemMessage(Component.translatable("message.relicforge.discovered", found.size(),
-                found.size() * Assimilation.DISCOVERY).withStyle(ChatFormatting.AQUA));
         award(player, (long) found.size() * Assimilation.DISCOVERY);
+        // P4: action bar, not chat (after the award, whose own XP line would cover it).
+        player.displayClientMessage(Component.translatable("message.relicforge.discovered", found.size(),
+                found.size() * Assimilation.DISCOVERY).withStyle(ChatFormatting.AQUA), true);
     }
 
     static List<String> entries(RelicGenome g) {

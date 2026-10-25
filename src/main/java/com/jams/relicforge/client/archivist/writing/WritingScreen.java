@@ -292,7 +292,7 @@ public class WritingScreen extends Screen {
                 lines.add(Component.translatable("tooltip.relicforge.explain_header").withStyle(ChatFormatting.WHITE, ChatFormatting.UNDERLINE));
                 for (PowerExplainer.Line pl : PowerExplainer.explain(relic, RelicContent.pool(), 1)) {
                     Object[] args = pl.args().stream().map(RelicItem::argument).toArray();
-                    lines.add(Component.literal("• " + Component.translatable(pl.key(), args).getString()).withStyle(ChatFormatting.GRAY));
+                    lines.add(Component.literal("• " + com.jams.relicforge.client.KeyText.fill(Component.translatable(pl.key(), args).getString())).withStyle(ChatFormatting.GRAY));
                 }
                 RelicItem.explainSignature(relic, lines);
                 RelicItem.explainRank(relic, lines);

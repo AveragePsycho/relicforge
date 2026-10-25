@@ -2692,7 +2692,7 @@ part("gait", "drag", 30, mode="drag", requires_any=["family:dragger"])
 part("quirk", "unseen", 14, mode="unseen", excludes=["sea", "winged"])     # (only ground ones freeze under your eyes)
 part("quirk", "stare", 20, mode="stare")
 part("quirk", "owl", 18, mode="owl", excludes=["hand_head", "sea"])
-part("quirk", "mimic", 20, mode="mimic")
+part("quirk", "mimic", 10, mode="mimic")  # rf557: halved (audit P11 D)
 part("quirk", "stalker", 25, mode="stalker", excludes=["sea", "winged"])
 part("quirk", "mirror", 10, mode="mirror", excludes=["sea"])
 

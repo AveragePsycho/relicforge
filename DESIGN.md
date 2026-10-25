@@ -4055,3 +4055,34 @@ if they come back from disk.
 Ritualist, Warband, Ravenous Edge, Phoenix, Starchart, Mindlink and Barrier Arts (HANDOFF rf525). Phoenix is the only
 one with a deliberate cost: the life it saves is paid for with Ashen (no outside healing or revives) and days of sleep
 counted only while the bearer plays, so it can't be waited out offline.
+
+## Together in the Backrooms (polish audit 2026-10-25 P8, Q10-Q12 A)
+
+- Falling in, noclipping between levels or being rescued lands you near someone already on that level (2-6 regions
+  away, out of sight), or near the level's middle when nobody's there; one arrival in ten still lands anywhere, for the
+  lost-and-alone feel.
+- Dying in the Backrooms hands what you carried in to Lost Property. On your next trip one of your own turns up nearby
+  (you hear a drawer shut), and any Lost Property you open gives it back. A shuffle never destroys a dropped item.
+- A Lost Property opened by someone in a Crew holds a find for each Crew-mate on the floor for 30 seconds.
+- PvP stays on in the Backrooms, but blasts, clouds and other area hits spare players you aren't fighting: only a
+  direct blow (melee, a shot, a pet, a power aimed right at them) starts a fight, which lasts 30 s past the last one.
+  Falling in by accident gives 60 s of grace instead of 15. Outside the Backrooms, PvP follows server.properties.
+- Department Heads and the Leviathan have 35% more health per extra player in the room when the fight starts (up to
+  four players). The Leviathan takes a Formal Complaint like any Head.
+## Facsimiles and mobs, audit polish (rf557)
+
+- A relic never makes a mob invisible: mobs draw little or nothing under Invisibility, so they get the veil (Resistance and a
+  smoky shimmer). Players keep the real thing.
+- Every land Facsimile has at least one move it can make on land; a body whose parts give none rakes, grabs or slams with
+  its arms. Sea moves stay with bodies that swim.
+- Thralls are grave-grey and carry their owner's name, so a friend's thralls never read as a wild pack.
+- Tells over text: the unseen Facsimile's release and rush are audible, bearer wind-ups sound like their element and allow
+  for ping, bodies sound like their shape (chitter, heavy, airy). A hardened mob shows one quiet word in Jade, never a number.
+- No full-health one-shots: above 90% health, one Facsimile-family blow takes at most 70%. Megalodons are the Abyss's.
+
+
+## Chunk holds (rf559)
+
+Everything that keeps chunks loaded with nobody near (Anchors, open gates and tears, Mythic Warband banners) comes out
+of one per-player budget (Jams, audit 2026-10-25 Q5 A), and a player long away lets their holds go until they return,
+so a shared server's load doesn't grow with everyone who ever played on it.

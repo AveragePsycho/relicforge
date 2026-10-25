@@ -239,7 +239,7 @@ public final class TransmuteService {
         ItemStack stack = ThrallService.relicStack(p, genome.seed());
         if (stack.isEmpty()) return null; // not a relic in hand or core: nothing here to refuse
         Circle c = book(stack, spec).ready();
-        if (c.empty()) return Component.translatable("message.relicforge.transmute.no_circle");
+        if (c.empty()) return Component.translatable("message.relicforge.transmute.no_circle", Component.keybind("key.relicforge.panel"));
         if (!p.mayBuild()) return Component.translatable("message.relicforge.transmute.cannot");
         if (!spec.circleless() && !p.onGround() && !p.isInWater()) return Component.translatable("message.relicforge.transmute.airborne");
         if (c.kind() == Shape.PETRIFY) {
@@ -273,7 +273,7 @@ public final class TransmuteService {
         CircleBook book = book(stack, spec);
         Circle circle = book.ready();
         if (circle.empty()) {
-            if (!onHit) p.displayClientMessage(Component.translatable("message.relicforge.transmute.no_circle").withStyle(ChatFormatting.GRAY), true);
+            if (!onHit) p.displayClientMessage(Component.translatable("message.relicforge.transmute.no_circle", Component.keybind("key.relicforge.panel")).withStyle(ChatFormatting.GRAY), true);
             return;
         }
         if (!Casters.mayAlterTerrain(ctx) || !p.mayBuild()) {

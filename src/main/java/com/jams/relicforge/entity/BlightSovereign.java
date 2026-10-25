@@ -96,6 +96,13 @@ public class BlightSovereign extends Monster {
     /** Mid-game D1: everyone who struck it (a creature's blow counts for its owner), each owed a piece of its Regalia. */
     private final java.util.Set<java.util.UUID> strikers = new java.util.LinkedHashSet<>();
     private long emptySince = -1;
+    /** Its phase set piece under way (audit P12): none, the floor splitting, the walls closing; when it began, and its cracks. */
+    private static final int NO_PIECE = 0, SPLIT = 1, CLOSE = 2;
+    private int piece = NO_PIECE;
+    private long pieceAt;
+    private final List<Vec3[]> cracks = new ArrayList<>();
+    /** Its own voice (Q37 A), with its host's sounds kept quiet under it. */
+    private final MobVoice voice = new MobVoice(this, SoundSource.HOSTILE, () -> getVoicePitch() * 2);
 
     public BlightSovereign(EntityType<? extends BlightSovereign> type, Level level) {
         super(type, level);
@@ -325,6 +332,7 @@ public class BlightSovereign extends Monster {
     public void tick() {
         super.tick();
         placeParts();
+        if (!level().isClientSide()) voice.tick(); // a corpse still finishes its cue
     }
 
     private void start(int act, int ticks) {
@@ -414,6 +422,96 @@ public class BlightSovereign extends Monster {
             case QUAKE -> quake(level, now);
             case LISTEN -> {}
             default -> walk(level, target, now);
+        }
+        if (piece != NO_PIECE) piece(level, now);
+    }
+
+    // --- its phase set pieces (audit P12) ------------------------------------------------------------------------
+
+    private void showAll(ServerLevel level, BlightStrikePacket p) {
+        Vec3 c = Vec3.atBottomCenterOf(centre());
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(c.x, c.y, c.z, radius * 2 + 32, level.dimension())), p);
+    }
+
+    /** Its second phase: the Throne floor splits, cracks of light across the hall through its middle, then they burst. */
+    private void startSplit(ServerLevel level) {
+        piece = SPLIT;
+        pieceAt = level.getGameTime();
+        cracks.clear();
+        Vec3 c = Vec3.atBottomCenterOf(centre()).add(0, 0.1, 0);
+        double turn = random.nextDouble() * Math.PI;
+        for (int k = 0; k < Sovereign.SPLIT_LINES; k++) {
+            double a = turn + k * Math.PI / Sovereign.SPLIT_LINES;
+            Vec3 d = new Vec3(Math.cos(a), 0, Math.sin(a)).scale(radius - 1);
+            Vec3[] crack = {c.subtract(d), c.add(d)};
+            cracks.add(crack);
+            showAll(level, BlightStrikePacket.line(crack[0], crack[1], aspect.colour, 0.5f, Sovereign.SPLIT_TELL + 8));
+        }
+        level.playSound(null, centre(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 4f, 0.4f);
+        level.playSound(null, centre(), SoundEvents.DEEPSLATE_BREAK, SoundSource.HOSTILE, 4f, 0.4f);
+    }
+
+    /** Its third phase: the walls close in, a ring of light running in from them; whoever is left outside it is struck. */
+    private void startClose(ServerLevel level) {
+        piece = CLOSE;
+        pieceAt = level.getGameTime();
+        Vec3 c = Vec3.atBottomCenterOf(centre());
+        double speed = -(radius * (1 - Sovereign.CLOSE_TO)) / Sovereign.CLOSE_TICKS;
+        showAll(level, BlightStrikePacket.ring(c.x, c.y + 0.15, c.z, aspect.colour, radius, speed, Sovereign.CLOSE_TICKS, 0, 0.3));
+        level.playSound(null, centre(), SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 4f, 0.3f);
+        level.playSound(null, centre(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 3f, 0.4f);
+    }
+
+    private void piece(ServerLevel level, long now) {
+        long t = now - pieceAt;
+        if (piece == SPLIT) {
+            if (t < Sovereign.SPLIT_TELL) return;
+            piece = NO_PIECE;
+            float dmg = (float) Sovereign.splitDamage(strain);
+            java.util.Set<LivingEntity> hit = new java.util.HashSet<>();
+            for (Vec3[] crack : cracks) {
+                Vec3 a = crack[0], ab = crack[1].subtract(a);
+                for (int k = 0; k <= 8; k++) {
+                    Vec3 at = a.add(ab.scale(k / 8.0));
+                    send(BlightStrikePacket.SPIKE, null, at, 14, 1.6f);
+                }
+                double len2 = ab.lengthSqr();
+                for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(a, crack[1]).inflate(Sovereign.SPLIT_WIDTH + 1, 3, Sovereign.SPLIT_WIDTH + 1),
+                        v -> v != this && v.isAlive() && !com.jams.relicforge.blight.HiveMind.kin(v))) {
+                    if (v instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
+                    Vec3 av = v.position().subtract(a);
+                    double k = Math.max(0, Math.min(1, (av.x * ab.x + av.z * ab.z) / len2));
+                    double dx = av.x - ab.x * k, dz = av.z - ab.z * k;
+                    if (dx * dx + dz * dz > Sovereign.SPLIT_WIDTH * Sovereign.SPLIT_WIDTH || av.y > 2.5 || av.y < -1.5 || !hit.add(v)) continue;
+                    if (v.hurt(damageSources().mobAttack(this), dmg)) {
+                        v.setDeltaMovement(v.getDeltaMovement().add(0, 0.8, 0));
+                        v.hurtMarked = true;
+                    }
+                }
+            }
+            cracks.clear();
+            level.playSound(null, centre(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.5f);
+            level.playSound(null, centre(), SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 4f, 0.4f);
+            return;
+        }
+        if (piece == CLOSE) {
+            if (t >= Sovereign.CLOSE_TICKS) {
+                piece = NO_PIECE;
+                return;
+            }
+            if (t % Sovereign.CLOSE_EVERY != 0) return;
+            Vec3 c = Vec3.atBottomCenterOf(centre());
+            double r = Sovereign.closing(radius, t);
+            for (ServerPlayer p : arena(level)) {
+                Vec3 out = p.position().subtract(c).multiply(1, 0, 1);
+                if (out.length() <= r) continue;
+                if (p.hurt(damageSources().mobAttack(this), (float) Sovereign.closeDamage(strain))) {
+                    Vec3 in = out.normalize().scale(-0.7);
+                    p.setDeltaMovement(p.getDeltaMovement().add(in.x, 0.25, in.z));
+                    p.hurtMarked = true;
+                }
+            }
+            if (t % 40 == 0) level.playSound(null, centre(), SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 3f, 0.3f);
         }
     }
 
@@ -548,6 +646,8 @@ public class BlightSovereign extends Monster {
 
     private void reset(ServerLevel level, double top) {
         BlightSetPieces.stopListening(this);
+        piece = NO_PIECE;
+        cracks.clear();
         strikers.clear(); // a fight given up owes no Regalia
         entityData.set(ACT, WALK);
         legDamage = 0;
@@ -575,9 +675,11 @@ public class BlightSovereign extends Monster {
         BlightSetPieces.stopListening(this);
         start(ROAR, Sovereign.ROAR);
         rescale();
-        playSound(SoundEvents.WARDEN_ROAR, 4f, 0.5f);
-        playSound(SoundEvents.RAVAGER_ROAR, 4f, 0.4f);
+        voice.play(withHost(BlightVoices.SOVEREIGN_ROAR, "ambient"), 4f);
         send(BlightStrikePacket.SPIKE, null, position(), 20, getBbWidth());
+        if (piece == SPLIT) piece(level, pieceAt + Sovereign.SPLIT_TELL); // a split already shown still bursts
+        if (phase == 1) startSplit(level);
+        else if (phase >= 2) startClose(level);
         // Heart nodes in the walls.
         growNodes(level, Sovereign.nodes(phase));
         nodes(level);
@@ -655,51 +757,75 @@ public class BlightSovereign extends Monster {
         if (bar != null) com.jams.relicforge.blight.BlightBossBars.done(bar);
         BlightSetPieces.stopListening(this);
         for (BlockPos p : nodes) if (level.getBlockState(p).is(ModBlocks.BLIGHT_KNOT.get())) level.removeBlock(p, false);
-        playSound(SoundEvents.WARDEN_DEATH, 4f, 0.5f);
+        voice.play(withHost(BlightVoices.SOVEREIGN_DEATH, "death"), 3f);
         regalia(level);
         Holds.dethroned(level, hive);
     }
 
     /**
      * Mid-game D1: its crown breaks, a piece of its Aspect's Regalia for each player who struck it, theirs alone to pick
-     * up (CrewLoot.dropFor). Strikers who've left, or are elsewhere, get none.
+     * up (CrewLoot.dropFor). Audit 2026-10-25 (P1): a striker who has fallen and respawned elsewhere, or logged out,
+     * is handed theirs (party.Owed: now, or on their next login).
      */
     private void regalia(ServerLevel level) {
         net.minecraft.world.item.Item piece = com.jams.relicforge.registry.ModItems.REGALIA.get(aspect).get();
         for (java.util.UUID u : strikers) {
-            if (!(level.getPlayerByUUID(u) instanceof ServerPlayer p) || p.isSpectator()) continue;
-            com.jams.relicforge.party.CrewLoot.dropFor(p, this, new net.minecraft.world.item.ItemStack(piece, com.jams.relicforge.core.blight.Regalia.PER_STRIKER));
+            net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(piece, com.jams.relicforge.core.blight.Regalia.PER_STRIKER);
+            if (level.getPlayerByUUID(u) instanceof ServerPlayer p && !p.isSpectator()) com.jams.relicforge.party.CrewLoot.dropFor(p, this, stack);
+            else com.jams.relicforge.party.Owed.give(level.getServer(), u, stack);
         }
         strikers.clear();
     }
 
-    // --- its host's voice and drops ------------------------------------------------------------------------------
+    // --- its voice and drops ---------------------------------------------------------------------------------------
 
-    private SoundEvent hostSound(String what, SoundEvent fallback) {
+    /**
+     * Its host's own sound for {@code what} (ambient, hurt, death), or null: kept as a quiet layer under its own voice
+     * (Q37 A), so a Sovereign printed from a cow still has a low moo somewhere in it.
+     */
+    private SoundEvent hostSound(String what) {
         ResourceLocation id = ResourceLocation.tryParse(host());
-        if (id == null) return fallback;
-        SoundEvent s = BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation(id.getNamespace(), "entity." + id.getPath() + "." + what));
-        return s != null ? s : fallback;
+        if (id == null) return null;
+        return BuiltInRegistries.SOUND_EVENT.get(new ResourceLocation(id.getNamespace(), "entity." + id.getPath() + "." + what));
+    }
+
+    /** {@code cue} with its host's {@code what} under it, quietly and a beat late. */
+    private MobVoice.Cue withHost(MobVoice.Cue cue, String what) {
+        SoundEvent host = hostSound(what);
+        if (host == null) return cue;
+        MobVoice.Layer[] layers = java.util.Arrays.copyOf(cue.layers(), cue.layers().length + 1);
+        layers[layers.length - 1] = MobVoice.l(host, 0.25f, 1.6f, 3);
+        return MobVoice.cue(cue.say(), layers);
+    }
+
+    @Override
+    public void playAmbientSound() {
+        voice.play(withHost(BlightVoices.SOVEREIGN_AMBIENT, "ambient"), getSoundVolume());
+    }
+
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        voice.play(withHost(BlightVoices.SOVEREIGN_HURT, "hurt"), getSoundVolume());
     }
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return hostSound("ambient", SoundEvents.RAVAGER_AMBIENT);
+        return null;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return hostSound("hurt", SoundEvents.RAVAGER_HURT);
+        return null;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return hostSound("death", SoundEvents.RAVAGER_DEATH);
+        return null;
     }
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(SoundEvents.RAVAGER_STEP, 1.5f, 0.5f);
+        voice.play(BlightVoices.SOVEREIGN_STEP, 1.5f);
     }
 
     @Override

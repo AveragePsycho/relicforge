@@ -67,7 +67,7 @@ public final class RadialDemo extends Anim {
             int col = Draw.rank(RANKS[pick]);
             for (int k = 0; k < 6; k++) c.fill(bx - k * 4, by + (k % 2), bx - k * 4 + 3, by + 3 + (k % 2), Draw.alpha(col, 1 - k / 6.0));
             Draw.disc(c, bx + 2, by + 1, 3, col);
-            Draw.key(c, "=V", sx - 7, sy - 52, into < 36);
+            Draw.key(c, "guide.relicforge.ui.key.cast", sx - 7, sy - 52, into < 36);
         }
         c.text("guide.relicforge.ui.cast", sx + 14, y + h - 12, Draw.MUTED);
     }

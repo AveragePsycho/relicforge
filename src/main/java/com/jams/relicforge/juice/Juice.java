@@ -89,6 +89,14 @@ public final class Juice {
                 0, 0, title, line));
     }
 
+    /**
+     * P4: a small walnut plaque under their crosshair for a few seconds (title over a wrapped line, {@code rgb} its accent),
+     * for something they asked to read, such as a station used empty-handed. Replaces the old chat dumps.
+     */
+    public static void plaque(ServerPlayer player, Component title, @Nullable Component line, int rgb) {
+        send(player, new JuicePacket(JuicePacket.Kind.PLAQUE, rgb & 0xFFFFFF, 0, 0, 0, title, line));
+    }
+
     /** A juice sound at their ear only (a refusal's thunk for a sigil, a spent utility). */
     public static void sound(ServerPlayer player, String name, float pitch, float volume) {
         send(player, new JuicePacket(JuicePacket.Kind.SOUND, ModSounds.JUICE_NAMES.indexOf(name), 0, pitch, volume));

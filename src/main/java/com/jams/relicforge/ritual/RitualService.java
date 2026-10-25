@@ -138,6 +138,11 @@ public final class RitualService {
 
     record Ward(ServerLevel level, Vec3 center, double radius, long until) {}
 
+    /** A Rain Call's cloud (audit P2, Q22 A): rain over the circle's reach only, never the whole dimension's weather. */
+    record Cloud(ServerLevel level, Vec3 center, double radius, long until, boolean thunder, long seed) {}
+
+    private static final List<Cloud> CLOUDS = new CopyOnWriteArrayList<>();
+
     private static final Map<UUID, Circle> CIRCLES = new ConcurrentHashMap<>();
     private static final Map<UUID, Vigil> VIGILS = new ConcurrentHashMap<>();
     private static final List<Ward> WARDS = new CopyOnWriteArrayList<>();
@@ -319,10 +324,54 @@ public final class RitualService {
             for (Map.Entry<UUID, Vigil> en : VIGILS.entrySet()) vigil(server, en.getKey(), en.getValue());
         }
         if (now % 40 == 0) guardians(now);
+        if (!CLOUDS.isEmpty() && now % 4 == 0) {
+            CLOUDS.removeIf(o -> o.level().getGameTime() > o.until());
+            for (Cloud o : CLOUDS) rain(o, now);
+        }
         if (now % 200 == 0) {
             WARDS.removeIf(w -> w.level().getGameTime() > w.until());
             GreatRites.of(server).expire(server);
         }
+    }
+
+    /** A Rain Call cloud rains on what's under it: clouds and falling rain drawn, farmland soaked, cauldrons filled, fires put out. */
+    static void rain(Cloud o, long now) {
+        ServerLevel level = o.level();
+        BlockPos mid = BlockPos.containing(o.center());
+        if (!level.isPositionEntityTicking(mid)) return;
+        int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, mid.getX(), mid.getZ());
+        Vec3 cloud = new Vec3(o.center().x, Math.max(top, mid.getY()) + 14, o.center().z);
+        com.jams.relicforge.cast.Visuals.send(level, com.jams.relicforge.network.VfxPacket.Kind.STORM_CLOUD, o.seed(), 3, "", List.of("water"),
+                cloud, cloud, (float) o.radius() * 0.8f, 1);
+        double spread = o.radius() * 0.6;
+        level.sendParticles(ParticleTypes.FALLING_WATER, cloud.x, cloud.y - 1.5, cloud.z, (int) (o.radius() * 3), spread, 0.4, spread, 0);
+        if (now % 40 == 0) level.playSound(null, cloud.x, mid.getY() + 4, cloud.z, SoundEvents.WEATHER_RAIN, SoundSource.WEATHER, 0.6f, 1f);
+        if (o.thunder() && level.random.nextInt(150) == 0) {
+            net.minecraft.world.entity.LightningBolt bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
+            if (bolt != null) {
+                // A thunderhead's lightning shows and booms, but strikes nothing (no fires, no hurt neighbours).
+                bolt.setVisualOnly(true);
+                bolt.moveTo(cloud.x + (level.random.nextDouble() - 0.5) * spread * 2, top, cloud.z + (level.random.nextDouble() - 0.5) * spread * 2);
+                level.addFreshEntity(bolt);
+            }
+        }
+        if (now % 20 != 0) return;
+        double r2 = o.radius() * o.radius();
+        for (int i = 0; i < (int) Math.max(8, o.radius() * 2); i++) {
+            double dx = (level.random.nextDouble() * 2 - 1) * o.radius(), dz = (level.random.nextDouble() * 2 - 1) * o.radius();
+            if (dx * dx + dz * dz > r2) continue;
+            BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+                    BlockPos.containing(o.center().x + dx, 0, o.center().z + dz));
+            BlockState below = level.getBlockState(at.below());
+            if (below.getBlock() instanceof net.minecraft.world.level.block.FarmBlock && below.getValue(net.minecraft.world.level.block.FarmBlock.MOISTURE) < 7) {
+                level.setBlock(at.below(), below.setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, 7), 2);
+            }
+            BlockState here = level.getBlockState(at);
+            here.getBlock().handlePrecipitation(here, level, at, Biome.Precipitation.RAIN);
+            below.getBlock().handlePrecipitation(below, level, at.below(), Biome.Precipitation.RAIN);
+        }
+        AABB under = new AABB(o.center(), o.center()).inflate(o.radius(), 24, o.radius());
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, under, e -> e.isOnFire() && level.canSeeSky(e.blockPosition()))) e.clearFire();
     }
 
     static void vigil(MinecraftServer server, UUID owner, Vigil v) {
@@ -387,7 +436,10 @@ public final class RitualService {
             case BOUNTY -> bounty(p, c, reach, s);
             case WARDING_LIGHT -> WARDS.add(new Ward(level, c.center, reach * 1.5, level.getGameTime() + (long) (6000 * s)));
             case RAIN_CALL -> {
-                if (level.dimensionType().hasSkyLight()) level.setWeatherParameters(0, (int) (DAY * Math.min(2, s)), true, s >= 2.5);
+                if (level.dimensionType().hasSkyLight()) {
+                    CLOUDS.removeIf(o -> o.level() == level && o.center().distanceTo(c.center) < 4);
+                    CLOUDS.add(new Cloud(level, c.center, Math.max(8, reach * 1.5), level.getGameTime() + (long) (DAY * Math.min(2, s)), s >= 2.5, v.seed()));
+                }
             }
             case HEX -> {
                 AABB box = new AABB(c.center, c.center).inflate(reach * 1.5, 16, reach * 1.5);
@@ -401,7 +453,7 @@ public final class RitualService {
             case GUARDIAN -> guardian(c, s);
             case GREAT_RITE -> {
                 Grimoire g = read(ThrallService.relicStack(p, v.seed()));
-                GreatRites.of(p.server).begin(level, c.center, reach, g.biome(), level.getGameTime() + DAY);
+                GreatRites.of(p.server).begin(level, p, c.center, reach, g.biome(), level.getGameTime() + DAY);
             }
         }
     }
@@ -532,6 +584,7 @@ public final class RitualService {
         CIRCLES.clear();
         VIGILS.clear();
         WARDS.clear();
+        CLOUDS.clear();
         ANOINTED.clear();
         GUARDIANS.clear();
     }
@@ -547,10 +600,13 @@ public final class RitualService {
             return server.overworld().getDataStorage().computeIfAbsent(GreatRites::load, GreatRites::new, NAME);
         }
 
-        void begin(ServerLevel level, Vec3 center, double radius, String biome, long until) {
+        void begin(ServerLevel level, @Nullable LivingEntity by, Vec3 center, double radius, String biome, long until) {
             Holder<Biome> to = biome(level, biome);
             if (to == null) return;
+            // Claims hold (audit P2): a chunk whose ground the performer may not edit keeps its land.
+            long[] kept = refused(level, by, center.x, center.z, radius);
             CompoundTag t = new CompoundTag();
+            t.putLongArray("kept", kept);
             t.putString("dim", level.dimension().location().toString());
             t.putDouble("x", center.x);
             t.putDouble("z", center.z);
@@ -558,7 +614,22 @@ public final class RitualService {
             t.putLong("until", until);
             rites.add(t);
             setDirty();
-            change(level, center.x, center.z, radius, (x, y, z, sampler) -> to);
+            change(level, center.x, center.z, radius, (x, y, z, sampler) -> to, kept);
+        }
+
+        /** The chunks in the rite's reach whose middle ground {@code by} may not edit (claims, spawn protection). */
+        static long[] refused(ServerLevel level, @Nullable LivingEntity by, double cx, double cz, double radius) {
+            List<Long> out = new ArrayList<>();
+            int minX = (int) Math.floor(cx - radius) >> 4, maxX = (int) Math.floor(cx + radius) >> 4;
+            int minZ = (int) Math.floor(cz - radius) >> 4, maxZ = (int) Math.floor(cz + radius) >> 4;
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    BlockPos mid = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                            new BlockPos((x << 4) + 8, 0, (z << 4) + 8)).below();
+                    if (!com.jams.relicforge.cast.Casters.mayEdit(level, by, mid, null)) out.add(net.minecraft.world.level.ChunkPos.asLong(x, z));
+                }
+            }
+            return out.stream().mapToLong(Long::longValue).toArray();
         }
 
         void expire(MinecraftServer server) {
@@ -573,7 +644,7 @@ public final class RitualService {
                 if (level.getGameTime() < t.getLong("until")) continue;
                 // The land as the world made it.
                 var source = level.getChunkSource().getGenerator().getBiomeSource();
-                change(level, t.getDouble("x"), t.getDouble("z"), t.getDouble("r"), source::getNoiseBiome);
+                change(level, t.getDouble("x"), t.getDouble("z"), t.getDouble("r"), source::getNoiseBiome, t.getLongArray("kept"));
                 rites.remove(t);
                 any = true;
             }
@@ -581,7 +652,9 @@ public final class RitualService {
         }
 
         /** Every 4x4 biome cell within {@code radius} of the centre (all heights) takes the biome {@code to} gives. */
-        static void change(ServerLevel level, double cx, double cz, double radius, BiomeResolver to) {
+        static void change(ServerLevel level, double cx, double cz, double radius, BiomeResolver to, long[] kept) {
+            java.util.Set<Long> skip = new java.util.HashSet<>();
+            for (long k : kept) skip.add(k);
             var sampler = level.getChunkSource().randomState().sampler();
             List<ChunkAccess> changed = new ArrayList<>();
             int minX = (int) Math.floor(cx - radius) >> 4, maxX = (int) Math.floor(cx + radius) >> 4;
@@ -589,6 +662,7 @@ public final class RitualService {
             double r2 = radius * radius;
             for (int x = minX; x <= maxX; x++) {
                 for (int z = minZ; z <= maxZ; z++) {
+                    if (skip.contains(net.minecraft.world.level.ChunkPos.asLong(x, z))) continue;
                     ChunkAccess chunk = level.getChunk(x, z);
                     chunk.fillBiomesFromNoise((qx, qy, qz, s) -> {
                         double dx = (qx << 2) + 2 - cx, dz = (qz << 2) + 2 - cz;

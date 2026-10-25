@@ -473,6 +473,9 @@ public final class BarrierService {
                 continue;
             }
             if (!(e instanceof LivingEntity le)) continue;
+            // Only foes are kept out: the caster's side walks through, and a spot box (a shut doorway) never walls in a
+            // player, only mobs and shots (audit P2).
+            if (b.spot && le instanceof Player || !Allies.foe(b.ctx.caster(), le)) continue;
             double[] d = BoxMath.keepOut(of(le.getBoundingBox()), b.box);
             if (d[0] == 0 && d[1] == 0 && d[2] == 0) continue;
             move(le, d);
@@ -505,7 +508,8 @@ public final class BarrierService {
     static void erase(ForceBox b) {
         BoxMath.Box from = b.from == null ? b.box : b.from;
         for (LivingEntity e : captives(b)) {
-            if (!EffectPrimitives.boss(e) && e.getHealth() <= e.getMaxHealth() * ERASE_BELOW) {
+            // Players are never erased outright, only hurt (audit P2).
+            if (!EffectPrimitives.boss(e) && !(e instanceof Player) && e.getHealth() <= e.getMaxHealth() * ERASE_BELOW) {
                 AfflictionService.damage(b.ctx, e, e.getMaxHealth() * 100.0);
             } else {
                 AfflictionService.damage(b.ctx, e, b.ctx.profile().damage() * 3);

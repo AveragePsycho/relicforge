@@ -345,12 +345,38 @@ public final class WritService {
         return List.of();
     }
 
+    /** A grand writ's reading as last worked out for its page, and what it was worked out from (audit 2026-10-25, P3). */
+    private record PageReading(int key, long at, Grand grand) {}
+
+    private static final Map<Inscription, PageReading> PAGE_READINGS = new java.util.WeakHashMap<>();
+    /** How long a page's reading stands with nothing carved or scraped (lost words and the wall round it can change). */
+    private static final long PAGE_READING_TICKS = 40;
+
+    /**
+     * The grand writ's reading for its open page: worked out again only when a folio or the crown is carved or scraped,
+     * the frame changes, or every couple of seconds, not on each of the page's four rebuilds a second per viewer.
+     */
+    private static Grand grandForPage(Inscription ins, ModuleKind kind, ServerLevel level, Shapes.Shape formed) {
+        int key = java.util.Objects.hash(kind, formed.tier(), formed.size(), formed.blocks().size(), writKey(ins.writ));
+        for (Writ w : ins.folios) key = 31 * key + writKey(w);
+        long now = level.getGameTime();
+        PageReading last = PAGE_READINGS.get(ins);
+        if (last != null && last.key() == key && now - last.at() >= 0 && now - last.at() < PAGE_READING_TICKS) return last.grand();
+        Grand g = grand(ins, kind, new WorksTerrain(level), formed);
+        PAGE_READINGS.put(ins, new PageReading(key, now, g));
+        return g;
+    }
+
+    private static int writKey(Writ w) {
+        return w == null ? 0 : java.util.Objects.hash(w.anchor, w.side, w.strokes);
+    }
+
     private static WritPanel.State state(ServerPlayer player, ServerLevel level, Found f) {
         Writ w = writ(f.ins(), f.which());
         List<Stroke> carved = w == null ? List.of() : w.strokes;
         Writs.Reading r;
         if (f.kind().grand()) {
-            Grand g = grand(f.ins(), f.kind(), new WorksTerrain(level), f.formed());
+            Grand g = grandForPage(f.ins(), f.kind(), level, f.formed());
             r = f.which() == 0 ? g.crown() : f.which() - 1 < g.folios().size() ? g.folios().get(f.which() - 1) : Writs.Reading.NONE;
         } else {
             r = read(f.ins(), f.kind(), new WorksTerrain(level), f.formed());
@@ -368,7 +394,7 @@ public final class WritService {
             marks = m;
         }
         return new WritPanel.State(block, f.wall(), carved, marks, InscriptionService.heldAwl(player) != null,
-                f.ins().owner.equals(player.getUUID()), r.whole(), r.blots(), ghosts(f.ins(), f.anchor(), f.side()), gutter >= 0);
+                WorksAllies.ally(player.server, f.ins().owner, player), r.whole(), r.blots(), ghosts(f.ins(), f.anchor(), f.side()), gutter >= 0);
     }
 
     static Page page(ServerPlayer player, ServerLevel level, Found f, Map<String, String> view) {
@@ -386,7 +412,8 @@ public final class WritService {
             }
             case WritPanel.RETRACE -> GrandRite.retrace(player, level, f, Stroke.decode(c.value(), WritPanel.LINE_CHARS));
             case WritPanel.CARVE -> {
-                if (!ins.owner.equals(player.getUUID()) || InscriptionService.heldAwl(player) == null
+                // The carver's Crew and allies help cut a writ (audit Q8): the carving is still the carver's.
+                if (!WorksAllies.ally(player.server, ins.owner, player) || InscriptionService.heldAwl(player) == null
                         || !InscriptionService.mayCarve(player, level, f.anchor()) || !InscriptionService.mayCarve(player, level, pos)) {
                     InscriptionService.bar(player, Component.translatable("message.relicforge.rune.not_here"));
                     return;
@@ -406,7 +433,7 @@ public final class WritService {
             }
             case WritPanel.SCRAPE -> {
                 Writ w = writ(ins, f.which());
-                if (!ins.owner.equals(player.getUUID()) || w == null || w.strokes.isEmpty()
+                if (!WorksAllies.ally(player.server, ins.owner, player) || w == null || w.strokes.isEmpty()
                         || !InscriptionService.mayCarve(player, level, pos)) return;
                 w.strokes.remove(w.strokes.size() - 1);
                 if (w.strokes.isEmpty()) drop(ins, w);

@@ -83,7 +83,8 @@ public final class Bargainers {
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || Renown.rank(Ledger.renown(p)) < 1 || level.getRandom().nextDouble() >= CHANCE) continue;
             if (!level.getEntitiesOfClass(Bargainer.class, new AABB(p.blockPosition()).inflate(256, 128, 256)).isEmpty()) continue;
-            if (come(level, p) != null) p.sendSystemMessage(Component.translatable("ledger.relicforge.bargainer_came"));
+            // P4: a far chime, as a wandering trader's, instead of a chat line explaining how to use him.
+            if (come(level, p) != null) p.playNotifySound(net.minecraft.sounds.SoundEvents.WANDERING_TRADER_REAPPEARED, net.minecraft.sounds.SoundSource.NEUTRAL, 0.8f, 0.8f);
         }
     }
 

@@ -169,10 +169,11 @@ final class Reactors {
                 Blight.infect(mob, 0, Blight.aspectAt(mob));
             }
         }
+        // No chat (audit P2): those near feel the ground shake, those farther hear a distant boom.
+        com.jams.relicforge.archivist.inside.heart.HeartCues.shake(level, net.minecraft.world.phys.Vec3.atCenterOf(middle), 0.8f, 40);
         for (ServerPlayer p : level.players()) {
-            if (p.blockPosition().distSqr(middle) < 96 * 96) {
-                p.displayClientMessage(Component.translatable("message.relicforge.reactor.breach").withStyle(ChatFormatting.DARK_PURPLE), false);
-            }
+            double d2 = p.blockPosition().distSqr(middle);
+            if (d2 >= 40 * 40 && d2 < 96 * 96) p.playNotifySound(SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.5f, 0.4f);
         }
     }
 

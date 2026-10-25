@@ -111,7 +111,7 @@ public final class LabService {
         BrewPlan plan = Lab.plan(slots, bottles, tier);
         Component why = blocker(plan, scan);
         if (why != null) {
-            player.sendSystemMessage(why.copy().withStyle(ChatFormatting.YELLOW));
+            com.jams.relicforge.juice.Juice.refused(player, why.copy().withStyle(ChatFormatting.YELLOW)); // P4: was chat
             return null;
         }
         long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
@@ -450,8 +450,7 @@ public final class LabService {
         level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1f, 0.7f);
         level.playSound(null, at, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.8f, 1f);
         level.sendParticles(ParticleTypes.SPLASH, c.x, c.y, c.z, 30, 0.3, 0.2, 0.3, 0.2);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.3, 0.3, 0.3, 0.02);
-        player.sendSystemMessage(Component.translatable("message.relicforge.alchemy.spilled").withStyle(ChatFormatting.RED));
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.3, 0.3, 0.3, 0.02); // P4: the spill says it; no chat
     }
 
     /** Sealed: the vessel becomes its flasks. */
@@ -476,14 +475,15 @@ public final class LabService {
         level.sendParticles(ParticleTypes.EFFECT, c.x, c.y, c.z, 24, 0.3, 0.2, 0.3, 0.05);
         if (o.quality() == Quality.PERFECT) level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, c.x, c.y + 0.3, c.z, 30, 0.4, 0.4, 0.4, 0.3);
 
-        MutableComponent msg = Component.translatable("message.relicforge.alchemy.finished", flasks.getCount(), BrewText.name(brew),
-                Component.translatable("artifact.relicforge.quality." + o.quality().id()));
+        // P4: the results card shows the grade and the flasks land in hand, so only a rank change or a Perfect gets a banner.
         if (o.rarity() != s.rarity) {
-            msg.append(" ").append(Component.translatable(o.rarity().ordinal() > s.rarity.ordinal()
+            boolean rose = o.rarity().ordinal() > s.rarity.ordinal();
+            com.jams.relicforge.juice.Juice.banner(player, BrewText.name(brew), Component.translatable(rose
                     ? "message.relicforge.workshop.promoted" : "message.relicforge.workshop.partial",
-                    Component.translatable("rarity.relicforge." + o.rarity().id())));
+                    Component.translatable("rarity.relicforge." + o.rarity().id())), rose ? 0xFFC860 : 0xB8A890, "banner");
+        } else if (o.quality() == Quality.PERFECT) {
+            com.jams.relicforge.juice.Juice.banner(player, BrewText.name(brew), Component.translatable("artifact.relicforge.quality.perfect"), 0xFFC860, "banner");
         }
-        player.sendSystemMessage(msg.withStyle(ChatFormatting.GOLD));
     }
 
     public static void forget(UUID player) {
@@ -504,17 +504,13 @@ public final class LabService {
         player.displayClientMessage(message.copy().withStyle(color), true);
     }
 
-    /** Using a station empty-handed: what it is, its tier, what it does and how to upgrade it. */
+    /** Using a station empty-handed: what it is, its tier, what it does and how to upgrade it, on a plaque (P4; was chat). */
     private static void info(ServerPlayer player, LabStation station, WorkshopTier tier) {
         StationTier st = StationTier.of(tier);
-        player.sendSystemMessage(Component.translatable("block.relicforge." + station.id()).withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(" (").withStyle(ChatFormatting.DARK_GRAY))
-                .append(Component.translatable("workshop.relicforge.tier." + tier.id()).withStyle(ChatFormatting.AQUA))
-                .append(Component.literal(")").withStyle(ChatFormatting.DARK_GRAY)));
-        player.sendSystemMessage(Component.translatable("alchemy.relicforge.station." + station.id() + ".info").withStyle(ChatFormatting.GRAY));
-        if (st != StationTier.RESONANT) {
-            player.sendSystemMessage(Component.translatable(st == StationTier.CRUDE ? "workshop.relicforge.station.upgrade.crude"
-                    : "workshop.relicforge.station.upgrade.tempered").withStyle(ChatFormatting.DARK_AQUA));
-        }
+        com.jams.relicforge.juice.Juice.plaque(player, WorkshopService.stationTitle(Component.translatable("block.relicforge." + station.id()),
+                Component.translatable("workshop.relicforge.tier." + tier.id())),
+                WorkshopService.stationLine(Component.translatable("alchemy.relicforge.station." + station.id() + ".info"),
+                        st == StationTier.RESONANT ? null : Component.translatable(st == StationTier.CRUDE
+                                ? "workshop.relicforge.station.upgrade.crude" : "workshop.relicforge.station.upgrade.tempered")), 0xB08A48);
     }
 }

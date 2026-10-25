@@ -7,7 +7,12 @@
       "translate": "advancements.relicforge.workshop.pocket.title"
     },
     "description": {
-      "translate": "advancements.relicforge.workshop.pocket.description"
+      "translate": "advancements.relicforge.workshop.pocket.description",
+      "with": [
+        {
+          "keybind": "key.relicforge.pocket"
+        }
+      ]
     },
     "frame": "task",
     "show_toast": true,

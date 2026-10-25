@@ -195,6 +195,11 @@ public final class Takeovers {
         if (p.phase == Takeover.Phase.TRANSMUTING && p.kind == Takeover.Kind.VILLAGE) takeVillagers(level, h, p);
     }
 
+    /** {@code h} was wounded for the first time: a village it had found gets its full warning from now (audit P12). */
+    static void stirred(Hives.Hive h, long now) {
+        for (Place p : h.places) if (p.phase == Takeover.Phase.FOUND && p.kind == Takeover.Kind.VILLAGE) p.since = Math.max(p.since, now);
+    }
+
     /** Whether {@code h} takes villages at this pace (calm: only once it has been wounded). */
     static boolean villages(ServerLevel level, Hives.Hive h) {
         return com.jams.relicforge.core.blight.BlightPace.takesVillages(Hives.pace(level), h.stirred);
@@ -328,7 +333,7 @@ public final class Takeovers {
             java.util.UUID.nameUUIDFromBytes("relicforge:blight_takeover".getBytes(java.nio.charset.StandardCharsets.UTF_8)), "[Blight]");
 
     /** Whether the world's protections let the Hive change the block here: a claim mod refusing the break refuses it. */
-    private static boolean allowed(ServerLevel level, BlockPos pos, BlockState s) {
+    static boolean allowed(ServerLevel level, BlockPos pos, BlockState s) {
         // A block lent to a power gives itself back when asked, so it's never asked.
         if (com.jams.relicforge.effect.LentBlocks.get(level).lent(pos)) return false;
         var fake = hand(level);

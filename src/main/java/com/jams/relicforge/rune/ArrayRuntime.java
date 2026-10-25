@@ -134,7 +134,7 @@ public final class ArrayRuntime {
         if ((ins.pulseUntil != 0 && now >= ins.pulseUntil) || (ins.litUntil != 0 && now >= ins.litUntil)) {
             if (now >= ins.pulseUntil) ins.pulseUntil = 0;
             if (now >= ins.litUntil) ins.litUntil = 0;
-            data.setDirty();
+            data.changed(ins);
             Machines.front(level, f.pos(), f.face(), ins);
         }
         if (!ins.live()) return;
@@ -149,6 +149,15 @@ public final class ArrayRuntime {
             RuneTraps.forget(level, data, f.pos(), f.face());
             return;
         }
+        // Audit 2026-10-25 (P3): a wild trap run dry is worn away rather than kept in the save for good (only a player
+        // pouring Mana into a dungeon's trap would ever refill one). Looked at once a second, staggered, as above.
+        if (ins.wild() && idle && Math.floorMod(now + id, CARVED_CHECK_TICKS) == 0) {
+            Program wp = ins.compiled().program();
+            if (wp != null && wp.cost() > 0 && ins.charge < wp.cost()) {
+                RuneTraps.forget(level, data, f.pos(), f.face());
+                return;
+            }
+        }
         if (!idle) live.put(id, f);
     }
 
@@ -160,7 +169,7 @@ public final class ArrayRuntime {
             ins.heardAt = Long.MIN_VALUE;
             double before = ins.charge;
             ins.charge = Math.max(0, ins.charge - p.cost());
-            data.setDirty();
+            data.changed(ins);
             double max = com.jams.relicforge.core.rune.SlatePanel.MAX_CHARGE[ins.awl.rank()];
             if (Math.floor(before / max / SYNC_STEP) != Math.floor(ins.charge / max / SYNC_STEP) || ins.charge < p.cost()) {
                 InscriptionService.sync(level, f.pos(), f.face());
@@ -260,7 +269,7 @@ public final class ArrayRuntime {
             if (owner instanceof net.minecraft.server.level.ServerPlayer sp && !(owner instanceof net.minecraftforge.common.util.FakePlayer))
                 com.jams.relicforge.advancement.CodeAdvancements.award(sp, "workshop/dose");
             if (com.jams.relicforge.alchemy.Doses.spend(level, sense.pos, sense.face, ins)) InscriptionService.sync(level, sense.pos, sense.face);
-            data.setDirty();
+            data.changed(ins);
         }
         if (fired) {
             ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(sense.pos)),
@@ -378,6 +387,8 @@ public final class ArrayRuntime {
             if (e instanceof Facsimile f && ins.owner.equals(f.thrallOwner())) return false;
             if (e instanceof TamableAnimal pet && ins.owner.equals(pet.getOwnerUUID())) return false;
             if (ins.wild()) return wildCounts(e);
+            // A carver's trap spares their whole side, Crew and team too, carver online or not (audit P2).
+            if (WorksAllies.ally(level.getServer(), ins.owner, e)) return false;
             boolean pvp = com.jams.relicforge.pvp.PvpZones.pvpIn(level);
             if (p.filters().isEmpty()) return !(e instanceof Player) || pvp;
             for (String f : p.filters()) {

@@ -6,7 +6,7 @@
   "effects": [
     {"type": "heal", "share": 0.2, "target": "self"},
     {"type": "cleanse", "target": "self"},
-    {"type": "mob_effect", "effect": "minecraft:saturation", "seconds": 1, "amplifier": 0, "target": "self"},
+    {"type": "mob_effect", "effect": "minecraft:saturation", "seconds": 0.05, "amplifier": 0, "target": "self"},
     {"type": "prop", "prop": "almond_water", "target": "self"}
   ],
   "origin": "relicforge:floor/lobby"

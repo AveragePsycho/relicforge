@@ -67,7 +67,7 @@ def any_of(prefix, criteria):
     return named, [list(named)]
 
 
-# id: (parent, icon, frame, title, description, criteria, requirements or None, hidden)
+# id: (parent, icon (an item id, or (item id, nbt) for a model variant), frame, title, description, criteria, requirements or None, hidden)
 TREE = {
     'main/root': (None, 'relicforge:smiths_guide', 'task', 'Relic Forge',
              'Shards, relics, and the things that guard them. The Smith\'s Guide explains the rest.',
@@ -80,7 +80,7 @@ TREE = {
                'Build the Hearth, the Relic Forge itself.', {'hearth': has('relicforge:relic_forge')}, None, False),
     # rf393: the first relic usually comes off a bearer, long before a Hearth, so it hangs off the root.
     'main/relic': (None, 'relicforge:relic', 'goal', 'A Relic of Your Own',
-              'Hold a relic. Open your Spatial Core (K) and socket it to cast it.', {'relic': has('relicforge:relic')}, None, False),
+              'Hold a relic. Open your Spatial Core ({key.relicforge.core}) and socket it to cast it.', {'relic': has('relicforge:relic')}, None, False),
     'main/minimap': ('main/relic', 'minecraft:map', 'task', 'You Are Here',
                 'Hold a Minimap relic.', {'minimap': has_nbt('relicforge:relic', '{Relic:{Boon:"minimap"}}')}, None, False),
     'main/artifact': ('main/hearth', 'relicforge:artifact_blade', 'task', 'Smithing',
@@ -272,14 +272,14 @@ NEW = {
     'workshop/full_set': t('main/artifact', 'relicforge:artifact_chestplate', 'goal', 'Matching Set', 'Wear four armour artifacts of the same class.'),
     'workshop/mythic_artifact': t('workshop/every_artifact', 'relicforge:artifact_katana', 'challenge', 'Heirloom', 'Forge a Mythic artifact.'),
     'workshop/resonant_all': t('main/resonant', 'relicforge:resonance_altar', 'challenge', 'Overengineered', 'Make every workshop station Resonant.'),
-    'workshop/pocket': t('main/root', 'relicforge:pocket_seam', 'task', 'Deep Pockets', 'Open your Sub-space Pocket (I).'),
+    'workshop/pocket': t('main/root', 'relicforge:pocket_seam', 'task', 'Deep Pockets', 'Open your Sub-space Pocket ({key.relicforge.pocket}).'),
     'workshop/pocket_full': t('workshop/pocket', 'relicforge:resonant_pocket_seam', 'goal', 'Hoarder', 'Keep 1000 items in your Pocket.'),
     'workshop/lab_complete': t('main/athanor', 'relicforge:alembic', 'task', 'Fume Hood', 'Build all four lab stations to go with an Athanor.',
                                *all_of('lab', [has(s) for s in LAB_STATIONS])),
     'workshop/first_brew': t('main/athanor', 'relicforge:flask', 'task', 'House Blend', 'Brew your first flask.'),
-    'workshop/splash_oil': t('workshop/first_brew', 'relicforge:flask_splash', 'task', 'To Go', 'Brew a splash flask and an oil.',
+    'workshop/splash_oil': t('workshop/first_brew', ('relicforge:flask', '{Brew:{Form:"splash",Rarity:"common",Quality:"plain",Effects:[]}}'), 'task', 'To Go', 'Brew a splash flask and an oil.',
                              {'splash': code(), 'oil': code()}, [['splash'], ['oil']]),
-    'workshop/sealed': t('workshop/first_brew', 'relicforge:flask_sealed', 'goal', 'Signed and Sealed', 'Seal a flask with runes at the Sealing Bench.'),
+    'workshop/sealed': t('workshop/first_brew', ('relicforge:flask', '{RelicforgeSeal:{}}'), 'goal', 'Signed and Sealed', 'Seal a flask with runes at the Sealing Bench.'),
     'workshop/dose': t('workshop/sealed', 'relicforge:sealing_bench', 'task', 'Measured Dose', 'Dose a creature with a brew through an array\'s Dose rune.'),
     'workshop/toxic': t('workshop/first_brew', 'minecraft:spider_eye', 'task', 'Side Effects', 'Fill your toxicity meter.'),
     'workshop/tonic': t('main/athanor', 'relicforge:assimilation_tonic', 'goal', 'Assimilated', 'Drink an Assimilation Tonic.'),
@@ -289,7 +289,7 @@ NEW = {
                               'Lose a work at the Resonance Altar, or seal one badly.', hidden=True),
     'workshop/ink_blot': t('main/root', 'minecraft:ink_sac', 'challenge', 'Stain Remover', 'Fill the binder: earn every other Relic Forge advancement.'),
     # Relics and Casting
-    'relics/socket': t('main/relic', 'relicforge:relic', 'task', 'Plugged In', 'Socket a relic in your Spatial Core (K).'),
+    'relics/socket': t('main/relic', 'relicforge:relic', 'task', 'Plugged In', 'Socket a relic in your Spatial Core ({key.relicforge.core}).'),
     'relics/cast': t('relics/socket', 'minecraft:blaze_powder', 'task', 'Abracadabra', 'Cast a relic.'),
     'relics/radial': t('relics/cast', 'minecraft:clock', 'task', 'Wheel of Fortune', 'Pick a relic from the radial menu.'),
     'relics/full_core': t('relics/socket', 'minecraft:ender_eye', 'goal', 'Ten Fingers', 'Fill all ten slots of your Spatial Core.'),
@@ -314,7 +314,7 @@ NEW = {
     'relics/world_shaper': t('relics/waymark', 'minecraft:grass_block', 'challenge', 'Landscaping', 'Raise land with World Shaper.'),
     'relics/stack_5': t('main/relic', 'minecraft:bookshelf', 'goal', 'High Score', 'Build a stack five high.'),
     'relics/sigil': t('main/relic', 'relicforge:sigil_stone', 'task', 'Set in Stone', 'Invoke a sigil stone.'),
-    'relics/blighted_sigil': t('relics/sigil', 'relicforge:sigil_stone_blighted', 'goal', 'Bad Omen', 'Invoke a blighted sigil stone.'),
+    'relics/blighted_sigil': t('relics/sigil', ('relicforge:sigil_stone', '{Sigil:{Id:"tessellate",Rarity:"fabled"}}'), 'goal', 'Bad Omen', 'Invoke a blighted sigil stone.'),
     'relics/emblem_fan': t('relics/cast', 'relicforge:emblem', 'task', 'Shuffle', 'Pick a single relic inside an emblem.'),
     'relics/conjure_weapon': t('relics/cast', 'relicforge:conjured_blade', 'task', 'Pocket Knife', 'Conjure a weapon.'),
     'relics/conjure_all': t('relics/conjure_weapon', 'relicforge:conjured_greatsword', 'challenge', 'Arsenal', 'Conjure every kind of weapon.',
@@ -395,6 +395,9 @@ QUIET = {'workshop/out_of_tune'}
 REDACTED = {k for k in TREE if k.startswith('beyond/') or k in ('workshop/ink_blot', 'relics/no_refunds', 'personnel/nap')}
 
 
+KEY_TOKEN = re.compile(r'\{(key\.[a-z0-9_.]+)\}')
+
+
 def write(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:
@@ -406,16 +409,29 @@ def lang_key(path):
     return 'advancements.relicforge.' + (path[5:] if path.startswith('main/') else path.replace('/', '.'))
 
 
+# P4 (audit 2026-10-25, Q24 A): the binder redacts these until earned, so chat must not name them to the whole server.
+SECRET = ('beyond/', 'personnel/')
+
+
 def tree():
     lang = {}
     for path, (parent, icon, frame, title, desc, criteria, reqs, hidden) in TREE.items():
         key = lang_key(path)
         lang[key + '.title'] = title
-        lang[key + '.description'] = desc
+        # A key named in a description is written {key.relicforge.core}: it becomes a keybind argument, so it reads as
+        # the key the player has bound (rf558), never a hard-coded letter.
+        keys = KEY_TOKEN.findall(desc)
+        lang[key + '.description'] = KEY_TOKEN.sub('%s', desc)
+        description = {'translate': key + '.description'}
+        if keys:
+            description['with'] = [{'keybind': k} for k in keys]
         ticked = list(criteria.values()) == [{'trigger': 'minecraft:tick'}] or path in QUIET
-        display = {'icon': {'item': icon}, 'title': {'translate': key + '.title'},
-                   'description': {'translate': key + '.description'}, 'frame': frame,
-                   'show_toast': not ticked, 'announce_to_chat': not ticked and frame != 'task', 'hidden': hidden}
+        # An icon must be a registered item; a model variant is the item plus the nbt its override reads.
+        icon = {'item': icon[0], 'nbt': icon[1]} if isinstance(icon, tuple) else {'item': icon}
+        display = {'icon': icon, 'title': {'translate': key + '.title'},
+                   'description': description, 'frame': frame,
+                   'show_toast': not ticked, 'announce_to_chat': not ticked and frame != 'task' and not path.startswith(SECRET),
+                   'hidden': hidden}
         if parent is None:
             display['background'] = f'relicforge:textures/gui/binder/bg_{ROOTS[path]}_tile.png'
         adv = {'display': display}

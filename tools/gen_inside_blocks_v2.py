@@ -584,19 +584,6 @@ def ink_surface(lit):
     return im, mask if lit else None
 
 
-def vane():
-    """A quill's vane: white barbs angled along the rachis."""
-    im = img()
-    for y in range(16):
-        for x in range(16):
-            k = 1.0 if (x + y) % 3 else 0.84
-            c = shade((0xF4, 0xEE, 0xE0), k)
-            if x == 0:
-                c = shade(G.QUILL_HORN, 1.0)
-            im.putpixel((x, y), px(c))
-    return im
-
-
 def wax2(lit, top):
     im = img()
     mask = empty_mask()
@@ -763,7 +750,6 @@ def textures():
         if m is not None and c == 2:
             m = [[v * 0.6 for v in r] for r in m]
         add('glass_%d' % c, b, m, WARM if c >= 2 else None)
-    add('vane', vane())
     add('wax_top', wax2(0, 1)[0])
     add('wax_side', wax2(0, 0)[0])
     for lit in (0, 1):
@@ -1039,7 +1025,8 @@ def build_models():
         m('crystal_tip_%d' % c, shaft(0, 4, 6) + shaft(4, 8, 4.5) + shaft(8, 12, 3) + shaft(12, 15, 1.5))
     # ring three's inkwell: black glass, the Font glowing in it as it's charged; its top layer under a brass collar
     for c in range(4):
-        it = {'g': 'glass_%d' % c, 'gg': 'glass_%d_glow' % c, 'b': 'brass'}
+        # the Font shows from charge 2: below that the glass is dark, with no glow texture to name
+        it = {'g': 'glass_%d' % c, **({'gg': 'glass_%d_glow' % c} if c >= 2 else {}), 'b': 'brass'}
         glow = {0: {f: 'gg' for f in ('north', 'south', 'west', 'east', 'up')}} if c >= 2 else {}
         model('inkwell_glass_%d' % c, [box((0, 0, 0), (16, 16, 16), 'g')], it, glow)
         band = [box((0, 10, 16), (16, 12.5, 16.6), {'south': 'b', 'up': 'b', 'down': 'b'}, cull=False)]

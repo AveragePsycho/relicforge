@@ -296,8 +296,7 @@ public final class ShapeService {
         s.armsOut = player.getMainHandItem().isEmpty();
         ACTIVE.put(player.getUUID(), s);
         fx(player, ShapeFxPacket.at(player.getId(), ShapeFxPacket.KNIT, player.getX(), player.getY() + 1, player.getZ(), 1));
-        sound(player, SoundEvents.SLIME_BLOCK_BREAK, 0.6f, 0.9f);
-        sound(player, SoundEvents.WARDEN_HEARTBEAT, 0.8f, 1.2f);
+        ShapeCues.play(player, ShapeCues.KNIT);
         return s;
     }
 
@@ -308,7 +307,7 @@ public final class ShapeService {
         if (s.nightVision) player.removeEffect(MobEffects.NIGHT_VISION);
         for (Mod m : ALL_MODS) set(player, m, 0);
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), ShapePacket.off(player.getId(), (float) biomass(player)));
-        if (player.isAlive()) sound(player, SoundEvents.SLIME_SQUISH, 0.7f, 0.7f);
+        if (player.isAlive()) ShapeCues.play(player, ShapeCues.UNKNIT);
     }
 
     /** Attributes for what's worn now. */
@@ -370,7 +369,7 @@ public final class ShapeService {
             sync(player, s);
             boolean grew = s.worn.has(shape);
             fx(player, ShapeFxPacket.at(player.getId(), ShapeFxPacket.KNIT, player.getX(), player.getY() + 1, player.getZ(), grew ? 1 : 0));
-            sound(player, grew ? SoundEvents.SLIME_BLOCK_PLACE : SoundEvents.SLIME_SQUISH, 0.7f, grew ? 0.7f : 1.1f);
+            ShapeCues.play(player, grew ? ShapeCues.GROW : ShapeCues.SHED);
             return;
         }
         // Off: picking a shape grows just it and switches the relic on.
@@ -409,8 +408,7 @@ public final class ShapeService {
         apply(player, s);
         sync(player, s);
         fx(player, ShapeFxPacket.at(player.getId(), ShapeFxPacket.APEX, player.getX(), player.getY(), player.getZ(), 1));
-        sound(player, SoundEvents.WARDEN_EMERGE, 1.0f, 1.1f);
-        sound(player, SoundEvents.RAVAGER_ROAR, 1.0f, 0.7f);
+        ShapeCues.play(player, ShapeCues.APEX);
         player.displayClientMessage(Component.translatable("message.relicforge.shape.apex",
                 ShapeRules.APEX_TICKS / 20).withStyle(ChatFormatting.DARK_RED), true);
     }
@@ -448,8 +446,7 @@ public final class ShapeService {
         payloads(ctx, hit);
         fx(player, ShapeFxPacket.at(player.getId(), ShapeFxPacket.DEVASTATOR, player.getX(), player.getY(), player.getZ(),
                 (float) ShapeRules.DEVASTATOR_RADIUS));
-        sound(player, SoundEvents.WARDEN_SONIC_BOOM, 1.2f, 0.6f);
-        sound(player, SoundEvents.GENERIC_EXPLODE, 1.0f, 0.5f);
+        ShapeCues.play(player, ShapeCues.DEVASTATE);
     }
 
     // --- blows ----------------------------------------------------------------------------------------
@@ -465,7 +462,7 @@ public final class ShapeService {
             if (s != null) {
                 if (s.wears(Shape.BONE_SHIELD) && shielded(p, source)) {
                     event.setAmount(event.getAmount() * (float) ShapeRules.SHIELD_SHARE);
-                    sound(p, SoundEvents.SHIELD_BLOCK, 0.8f, 0.7f);
+                    ShapeCues.play(p, ShapeCues.SHIELD);
                 }
                 if (s.wears(Shape.CARAPACE) && source.getEntity() instanceof LivingEntity attacker && source.getDirectEntity() == attacker
                         && attacker != p && attacker.distanceTo(p) < 5 && !source.is(DamageTypes.THORNS)) {
@@ -494,11 +491,11 @@ public final class ShapeService {
         dir = dir.lengthSqr() < 1e-4 ? p.getLookAngle() : dir.normalize();
         fx(p, new ShapeFxPacket(p.getId(), ShapeFxPacket.IMPACT, hitAt.x, hitAt.y, hitAt.z, dir.x, dir.y, dir.z, ShapeRules.impact(arms)));
         switch (arms) {
-            case CLAWS -> sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.6f);
-            case BLADE -> sound(p, SoundEvents.TRIDENT_HIT, 0.6f, 1.3f);
-            case HAMMERFIST -> sound(p, SoundEvents.ANVIL_LAND, 0.4f, 0.7f);
-            case WHIPFIST -> sound(p, SoundEvents.PLAYER_ATTACK_CRIT, 0.6f, 1.4f);
-            default -> sound(p, SoundEvents.SLIME_ATTACK, 0.6f, 0.6f);
+            case CLAWS -> ShapeCues.play(p, ShapeCues.CLAWS);
+            case BLADE -> ShapeCues.play(p, ShapeCues.BLADE);
+            case HAMMERFIST -> ShapeCues.play(p, ShapeCues.HAMMER);
+            case WHIPFIST -> ShapeCues.play(p, ShapeCues.WHIP);
+            default -> ShapeCues.play(p, ShapeCues.STRIKE);
         }
         switch (arms) {
             case CLAWS -> bleed(target, p);
@@ -535,7 +532,7 @@ public final class ShapeService {
         Vec3 at = source.getSourcePosition() == null ? p.getEyePosition() : p.getEyePosition().add(source.getSourcePosition()
                 .subtract(p.getEyePosition()).normalize().scale(0.8));
         fx(p, ShapeFxPacket.at(p.getId(), ShapeFxPacket.PARRY, at.x, at.y, at.z, parry ? 1 : 0.5f));
-        sound(p, parry ? SoundEvents.ANVIL_PLACE : SoundEvents.SHIELD_BLOCK, 0.6f, parry ? 1.6f : 0.8f);
+        ShapeCues.play(p, parry ? ShapeCues.PARRY : ShapeCues.SHIELD, 0.75f);
         if (parry && !projectile && source.getEntity() instanceof LivingEntity attacker && attacker != p) {
             stagger(attacker, ShapeRules.STAGGER_TICKS * 2, p);
             Vec3 away = attacker.position().subtract(p.position());
@@ -557,7 +554,7 @@ public final class ShapeService {
             Vec3 ahead = Vec3.directionFromRotation(0, p.getYRot()).scale(ShapeRules.LEAP_FORWARD);
             p.setDeltaMovement(p.getDeltaMovement().add(ahead.x, ShapeRules.LEAP_UP, ahead.z));
             p.hurtMarked = true;
-            sound(p, SoundEvents.GOAT_LONG_JUMP, 0.6f, 0.8f);
+            ShapeCues.play(p, ShapeCues.LEAP);
         }
     }
 
@@ -578,7 +575,7 @@ public final class ShapeService {
                 double slam = ShapeRules.pillarSlam(event.getDistance());
                 event.setDamageMultiplier(0);
                 if (slam > 0) shockwave(p, s, slam);
-                else if (event.getDistance() > 1.5f) sound(p, SoundEvents.ANVIL_LAND, 0.35f, 0.6f);
+                else if (event.getDistance() > 1.5f) ShapeCues.play(p, ShapeCues.LAND);
             }
             case CLINGERS -> event.setDamageMultiplier((float) (event.getDamageMultiplier() * ShapeRules.CLINGER_FALL));
             default -> {}
@@ -691,7 +688,7 @@ public final class ShapeService {
         s.pounceUntil = now + 24;
         s.pounced = false;
         fx(p, new ShapeFxPacket(p.getId(), ShapeFxPacket.POUNCE, p.getX(), p.getY(), p.getZ(), v.x, v.y, v.z, 1));
-        sound(p, SoundEvents.RAVAGER_ATTACK, 0.6f, 1.6f);
+        ShapeCues.play(p, ShapeCues.POUNCE);
         return true;
     }
 
@@ -707,8 +704,7 @@ public final class ShapeService {
         }
         payloads(ctx, hit);
         fx(p, ShapeFxPacket.at(p.getId(), ShapeFxPacket.WHIRL, p.getX(), p.getY() + 1, p.getZ(), (float) ShapeRules.WHIRL_RADIUS));
-        sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
-        sound(p, SoundEvents.TRIDENT_RIPTIDE_2, 0.7f, 1.3f);
+        ShapeCues.play(p, ShapeCues.WHIRL);
         return true;
     }
 
@@ -719,7 +715,7 @@ public final class ShapeService {
             s.slamUntil = now + 80;
             p.setDeltaMovement(p.getDeltaMovement().multiply(0.3, 0, 0.3).add(0, -2.2, 0));
             p.hurtMarked = true;
-            sound(p, SoundEvents.PHANTOM_SWOOP, 0.8f, 0.6f);
+            ShapeCues.play(p, ShapeCues.SLAM_RISE);
             return true;
         }
         shockwave(p, s, 1);
@@ -742,8 +738,7 @@ public final class ShapeService {
         }
         payloads(ctx, hit);
         fx(p, ShapeFxPacket.at(p.getId(), ShapeFxPacket.SLAM, p.getX(), p.getY(), p.getZ(), (float) radius));
-        sound(p, SoundEvents.GENERIC_EXPLODE, 0.8f, 0.6f);
-        sound(p, SoundEvents.ANVIL_LAND, 0.7f, 0.5f);
+        ShapeCues.play(p, ShapeCues.SLAM, (float) Math.min(1.3, 0.8 + 0.2 * scale));
     }
 
     /** What's at the end of a lash or a grab: the creature looked at, else the block. */
@@ -773,7 +768,7 @@ public final class ShapeService {
             CastContext ctx = context(p, s, ShapeRules.arms(Shape.WHIPFIST).share());
             if (ctx != null) payloads(ctx, List.of(t));
             at = t.position().add(0, t.getBbHeight() * 0.5, 0);
-            sound(p, SoundEvents.FISHING_BOBBER_RETRIEVE, 1.0f, 0.6f);
+            ShapeCues.play(p, ShapeCues.REEL);
         } else if (hit.getType() == HitResult.Type.BLOCK) {
             // Bit into a wall: it pulls you there.
             Vec3 pull = at.subtract(p.getEyePosition());
@@ -782,9 +777,9 @@ public final class ShapeService {
             p.hurtMarked = true;
             s.pounceUntil = p.level().getGameTime() + 30; // no fall damage from the swing
             s.pounced = true;
-            sound(p, SoundEvents.TRIDENT_HIT_GROUND, 0.8f, 0.7f);
+            ShapeCues.play(p, ShapeCues.LASH_WALL);
         } else {
-            sound(p, SoundEvents.FISHING_BOBBER_THROW, 0.8f, 0.5f);
+            ShapeCues.play(p, ShapeCues.LASH);
         }
         fx(p, new ShapeFxPacket(p.getId(), ShapeFxPacket.LASH, hand.x, hand.y, hand.z, at.x, at.y, at.z, 1));
         return true;
@@ -793,12 +788,12 @@ public final class ShapeService {
     private static boolean seize(ServerPlayer p, State s, long now) {
         HitResult hit = reach(p, s, ShapeRules.SEIZE_RANGE);
         if (!(hit instanceof EntityHitResult eh) || !(eh.getEntity() instanceof LivingEntity t) || t.getType().is(Tags.EntityTypes.BOSSES)) {
-            sound(p, SoundEvents.SLIME_JUMP, 0.6f, 0.6f);
+            ShapeCues.play(p, ShapeCues.SEIZE);
             return false;
         }
         s.held = new Held(t, now + ShapeRules.SEIZE_HOLD);
         fx(p, new ShapeFxPacket(p.getId(), ShapeFxPacket.SEIZE, p.getX(), p.getY(), p.getZ(), t.getId(), 0, 0, 1));
-        sound(p, SoundEvents.SLIME_ATTACK, 1.0f, 0.5f);
+        ShapeCues.play(p, ShapeCues.SQUEEZE);
         return true;
     }
 
@@ -814,7 +809,7 @@ public final class ShapeService {
         h.target.hurtMarked = true;
         THROWN.add(new Thrown(h.target, p, p.level().getGameTime()));
         fx(p, new ShapeFxPacket(p.getId(), ShapeFxPacket.THROW, h.target.getX(), h.target.getY(), h.target.getZ(), look.x, look.y, look.z, 1));
-        sound(p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.5f);
+        ShapeCues.play(p, ShapeCues.THROW);
     }
 
     private static void tickMoves(ServerPlayer p, State s, long now) {
@@ -831,7 +826,7 @@ public final class ShapeService {
                             if (!t.isAlive() || !p.isAlive()) return;
                             deal(p, t, dmg);
                             bleed(t, p);
-                            sound(p, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.5f);
+                            ShapeCues.play(p, ShapeCues.SWEEP);
                         });
                     }
                     payloads(ctx, List.of(t));
@@ -894,7 +889,7 @@ public final class ShapeService {
                 payloads(ctx, all);
             }
             fx(th.by, ShapeFxPacket.at(th.by.getId(), ShapeFxPacket.SLAM, t.getX(), t.getY(), t.getZ(), 2.5f));
-            t.level().playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6f, 0.6f);
+            ShapeCues.play(t, ShapeCues.THROWN_LAND);
         }
     }
 
@@ -923,8 +918,7 @@ public final class ShapeService {
         sync(p, s);
         fx(p, new ShapeFxPacket(p.getId(), ShapeFxPacket.CONSUME, at.x, at.y, at.z, p.getX(), p.getY() + 1, p.getZ(),
                 Math.max(0.6f, t.getBbWidth())));
-        sound(p, SoundEvents.GENERIC_EAT, 1.0f, 0.6f);
-        sound(p, SoundEvents.SLIME_SQUISH, 1.0f, 0.5f);
+        ShapeCues.play(p, ShapeCues.CONSUME);
         p.displayClientMessage(Component.translatable("message.relicforge.shape.consumed", (int) biomass(p))
                 .withStyle(ChatFormatting.DARK_RED), true);
     }
@@ -991,10 +985,6 @@ public final class ShapeService {
 
     private static void fx(ServerPlayer p, ShapeFxPacket msg) {
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), msg);
-    }
-
-    private static void sound(Entity e, SoundEvent s, float volume, float pitch) {
-        e.level().playSound(null, e.getX(), e.getY(), e.getZ(), s, SoundSource.PLAYERS, volume, pitch);
     }
 
     // --- watchers and cleanup ----------------------------------------------------------------------------------

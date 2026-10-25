@@ -218,6 +218,11 @@ public final class BlightForms {
         long pulseAt = -1, nextPulse, nextHush;
         /** Since when nobody has been near it while it's hurt (-1: someone is, or it's whole). */
         long emptySince = -1;
+        /** Its Vein Lash and Lattice Snare (audit P12): when each lands (-1: not under way), the next, and where. */
+        long lashAt = -1, nextLash, snareAt = -1, nextSnare;
+        Vec3 lashFrom;
+        final List<Vec3> lashTo = new ArrayList<>();
+        Vec3 snareAt3;
     }
 
     private static final Map<Mob, Rule> RULES = new WeakHashMap<>();
@@ -225,7 +230,7 @@ public final class BlightForms {
     /** Whether a Lord is in the middle of its pulse (it starts nothing else meanwhile). */
     static boolean busy(Mob mob) {
         Rule r = RULES.get(mob);
-        return (r != null && r.pulseAt >= 0) || BlightSetPieces.listening(mob);
+        return (r != null && (r.pulseAt >= 0 || r.lashAt >= 0)) || BlightSetPieces.listening(mob);
     }
 
     /** Crowns {@code mob} its Hive's Lord, at {@code strain}. */
@@ -288,6 +293,8 @@ public final class BlightForms {
             }
         }
         pulse(level, mob, s, target, rule, now);
+        if (rule.phase >= 1) lash(level, mob, s, target, rule, now);
+        if (rule.phase >= 2) snare(level, mob, s, target, rule, now);
     }
 
     /** A Warden: it keeps to its Knot, pulses, and hushes the floor now and then once it has found you. */
@@ -316,6 +323,7 @@ public final class BlightForms {
             return;
         }
         pulse(level, mob, s, target, rule, now);
+        snare(level, mob, s, target, rule, now); // its floor's own move: the snare its aspect gives
     }
 
     /** Where a Lord or Warden keeps: a Lord its Hive's Heart (itself if the Hive is gone), a Warden its Knot. */
@@ -365,7 +373,7 @@ public final class BlightForms {
         rule.emptySince = -1;
         modifier(mob, PARTY, "Blight boss party", 0);
         mob.setHealth((float) (mob.getMaxHealth() * top * 0.999));
-        rule.pulseAt = -1;
+        rule.pulseAt = rule.lashAt = rule.snareAt = -1;
         BlightSetPieces.stopListening(mob);
         mob.setTarget(null);
         BlightBehaviour.forgetPrey(mob);
@@ -406,7 +414,7 @@ public final class BlightForms {
     /** Its ground pulse: the ground round it lights up (the tell), then it slams; jump or be out of reach. */
     private static void pulse(ServerLevel level, Mob mob, Blight.State s, LivingEntity target, Rule rule, long now) {
         if (rule.pulseAt < 0) {
-            if (target == null || now < rule.nextPulse || !mob.onGround() || BlightBehaviour.busy(mob)) return;
+            if (target == null || now < rule.nextPulse || !mob.onGround() || BlightBehaviour.busy(mob) || rule.lashAt >= 0 || rule.snareAt >= 0) return;
             if (mob.distanceTo(target) > HiveLord.PULSE_RADIUS * 0.8) return;
             rule.pulseAt = now + HiveLord.PULSE_CHARGE;
             rule.nextPulse = now + HiveLord.PULSE_COOLDOWN - rule.phase * 30L;
@@ -436,6 +444,115 @@ public final class BlightForms {
                 new BlightStrikePacket(BlightStrikePacket.BLAST, mob.getId(), -1, mob.getX(), mob.getY(), mob.getZ(), s.colour(), 1));
         level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.2f, 0.6f);
         level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 1.5f, 0.6f);
+    }
+
+    private static void show(ServerLevel level, Vec3 at, BlightStrikePacket p) {
+        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(at.x, at.y, at.z, 64, level.dimension())), p);
+    }
+
+    /**
+     * The Vein Lash (audit P12): veins light along the ground from it toward you in a fan, then burst along their
+     * length a moment later. Off a lit vein, you're spared.
+     */
+    private static void lash(ServerLevel level, Mob mob, Blight.State s, LivingEntity target, Rule rule, long now) {
+        if (rule.lashAt < 0) {
+            if (target == null || rule.pulseAt >= 0 || now < rule.nextLash || !mob.onGround() || BlightBehaviour.busy(mob)) return;
+            double d = mob.distanceTo(target), flat = Math.hypot(target.getX() - mob.getX(), target.getZ() - mob.getZ());
+            if (flat < 3 || d > HiveLord.LASH_LENGTH || !mob.hasLineOfSight(target)) return;
+            rule.lashAt = now + HiveLord.LASH_CHARGE;
+            rule.nextLash = now + HiveLord.LASH_COOLDOWN;
+            rule.lashFrom = mob.position().add(0, 0.1, 0);
+            rule.lashTo.clear();
+            Vec3 dir = target.position().subtract(mob.position()).multiply(1, 0, 1).normalize();
+            int n = HiveLord.lashLines(rule.phase);
+            for (int i = 0; i < n; i++) {
+                double a = (i - (n - 1) / 2.0) * HiveLord.LASH_FAN;
+                Vec3 v = new Vec3(dir.x * Math.cos(a) - dir.z * Math.sin(a), 0, dir.x * Math.sin(a) + dir.z * Math.cos(a));
+                Vec3 end = rule.lashFrom.add(v.scale(HiveLord.LASH_LENGTH));
+                rule.lashTo.add(end);
+                show(level, rule.lashFrom, BlightStrikePacket.line(rule.lashFrom, end, s.colour(), 0.35f, HiveLord.LASH_CHARGE + 6));
+            }
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 1.6f, 0.5f);
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.SCULK_CLICKING, SoundSource.HOSTILE, 1.6f, 0.6f);
+            return;
+        }
+        mob.getNavigation().stop();
+        if (now < rule.lashAt) return;
+        rule.lashAt = -1;
+        float dmg = (float) HiveLord.lashDamage(s.strain());
+        java.util.Set<LivingEntity> hit = new java.util.HashSet<>();
+        for (Vec3 end : rule.lashTo) {
+            Vec3 a = rule.lashFrom, ab = end.subtract(a);
+            for (int k = 2; k <= HiveLord.LASH_LENGTH; k += 2) {
+                Vec3 at = a.add(ab.scale(k / (double) HiveLord.LASH_LENGTH));
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState()), at.x, at.y + 0.2, at.z, 6, 0.3, 0.2, 0.3, 0.1);
+            }
+            ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> mob),
+                    new BlightStrikePacket(BlightStrikePacket.SPIKE, mob.getId(), -1, end.x, end.y, end.z, s.colour(), 12, 1.4f));
+            double len2 = ab.lengthSqr();
+            for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(a, end).inflate(HiveLord.LASH_WIDTH + 0.5, 2.5, HiveLord.LASH_WIDTH + 0.5),
+                    v -> v != mob && v.isAlive() && !HiveMind.kin(v))) {
+                if (v instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
+                Vec3 av = v.position().subtract(a);
+                double t = Math.max(0, Math.min(1, (av.x * ab.x + av.z * ab.z) / len2));
+                double dx = av.x - ab.x * t, dz = av.z - ab.z * t;
+                if (dx * dx + dz * dz > HiveLord.LASH_WIDTH * HiveLord.LASH_WIDTH || Math.abs(av.y) > 2.5 || !hit.add(v)) continue;
+                if (v.hurt(mob.damageSources().mobAttack(mob), dmg)) {
+                    v.setDeltaMovement(v.getDeltaMovement().add(0, 0.55, 0));
+                    v.hurtMarked = true;
+                }
+            }
+        }
+        level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.8f, 0.5f);
+        level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.HOSTILE, 1.4f, 0.6f);
+    }
+
+    /**
+     * The Lattice Snare (audit P12): a ring of hive light closes on your feet; still inside when it shuts, you're held
+     * fast, and the Hive's aspect adds its own (burns, darkness, weakness, a choke).
+     */
+    private static void snare(ServerLevel level, Mob mob, Blight.State s, LivingEntity target, Rule rule, long now) {
+        if (rule.snareAt < 0) {
+            if (target == null || rule.pulseAt >= 0 || rule.lashAt >= 0 || now < rule.nextSnare) return;
+            if (mob.distanceTo(target) > HiveLord.SNARE_RANGE || !mob.hasLineOfSight(target) || !target.onGround()) return;
+            if (rule.nextSnare == 0) { // not the moment it sees you
+                rule.nextSnare = now + 60;
+                return;
+            }
+            rule.snareAt = now + HiveLord.SNARE_CHARGE;
+            rule.nextSnare = now + HiveLord.SNARE_COOLDOWN;
+            rule.snareAt3 = target.position();
+            Vec3 c = rule.snareAt3;
+            show(level, c, BlightStrikePacket.ring(c.x, c.y + 0.12, c.z, s.colour(), HiveLord.SNARE_RADIUS + 3,
+                    -3.0 / HiveLord.SNARE_CHARGE, HiveLord.SNARE_CHARGE, 0, 0.14));
+            show(level, c, BlightStrikePacket.ring(c.x, c.y + 0.1, c.z, s.colour(), HiveLord.SNARE_RADIUS, 0, HiveLord.SNARE_CHARGE, 0, 0.08));
+            level.playSound(null, c.x, c.y, c.z, SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.5f, 0.5f);
+            level.playSound(null, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.SCULK_CLICKING, SoundSource.HOSTILE, 1.5f, 0.6f);
+            return;
+        }
+        if (now < rule.snareAt) return;
+        rule.snareAt = -1;
+        Vec3 c = rule.snareAt3;
+        HiveLord.Snare extra = HiveLord.snare(com.jams.relicforge.core.blight.Aspect.byId(s.aspect()));
+        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(BlockPos.containing(c)).inflate(HiveLord.SNARE_RADIUS + 0.5, 2, HiveLord.SNARE_RADIUS + 0.5),
+                v -> v != mob && v.isAlive() && !HiveMind.kin(v))) {
+            if (v instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
+            if (v.position().subtract(c).horizontalDistanceSqr() > HiveLord.SNARE_RADIUS * HiveLord.SNARE_RADIUS || Math.abs(v.getY() - c.y) > 1.5) continue;
+            v.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, HiveLord.SNARE_HOLD, 6, false, true, true), mob);
+            v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
+            v.hurtMarked = true;
+            switch (extra) {
+                case BURN -> v.setSecondsOnFire(4);
+                case DARK -> v.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DARKNESS, 120, 0, false, true, true), mob);
+                case WEAKEN -> v.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 120, 1, false, true, true), mob);
+                case CHOKE -> v.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 80, 1, false, true, true), mob);
+                default -> {}
+            }
+        }
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> mob),
+                new BlightStrikePacket(BlightStrikePacket.SPIKE, mob.getId(), -1, c.x, c.y, c.z, s.colour(), 14, (float) HiveLord.SNARE_RADIUS));
+        level.playSound(null, c.x, c.y, c.z, SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.6f, 0.4f);
+        level.playSound(null, c.x, c.y, c.z, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.2f, 0.8f);
     }
 
     @SubscribeEvent

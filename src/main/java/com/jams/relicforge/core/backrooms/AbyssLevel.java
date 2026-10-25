@@ -133,6 +133,11 @@ public final class AbyssLevel implements LevelPlan {
     }
 
     @Override
+    public boolean hasFolds() {
+        return true;
+    }
+
+    @Override
     public Piece.Fold foldAt(double x, double y, double z, Epochs epochs) {
         int dy = wrap(y);
         if (dy == 0) return null;
@@ -1485,16 +1490,20 @@ public final class AbyssLevel implements LevelPlan {
      * near the middle of the level, two strokes from air. Feet x, y, z.
      */
     @Override
-    public int[] arrival(long salt, Epochs epochs) {
+    public int[] arrival(long salt, Epochs epochs, Arrivals.Area near) {
         SeededRandom r = new SeededRandom(Seeds.combine(seed, salt));
+        // Near someone (Arrivals): the bells in the regions round there; anywhere, or the middle, as it always was.
+        int cx = near == null ? 0 : regionOf(near.x()), cz = near == null ? 0 : regionOf(near.z());
+        int reach = near == null ? ARRIVE_REACH : Math.max(1, Math.min(ARRIVE_REACH, near.reach() / SPAN));
         for (int tries = 0; tries < 64; tries++) {
-            int rx = r.nextInt(-ARRIVE_REACH, ARRIVE_REACH + 1), rz = r.nextInt(-ARRIVE_REACH, ARRIVE_REACH + 1);
+            int rx = cx + r.nextInt(-reach, reach + 1), rz = cz + r.nextInt(-reach, reach + 1);
             for (Thing t : things(rx, rz, epochs.epoch(rx, rz))) {
                 if (t.kind() != Kind.BELL) continue;
                 int y = under(t);
                 if (y >= 0) return new int[] {t.x() + 3, y, t.z() + 3};
             }
         }
+        if (near != null) return arrival(salt, epochs, null);
         return new int[] {0, HEIGHT / 2, 0}; // open water; nothing near (in practice never)
     }
 

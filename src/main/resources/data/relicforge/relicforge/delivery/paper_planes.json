@@ -13,7 +13,7 @@
     "count": 1,
     "spread": 12,
     "homing": 0.12,
-    "share": 0.4
+    "share": 0.33
   },
   "origin": "relicforge:floor/school"
 }

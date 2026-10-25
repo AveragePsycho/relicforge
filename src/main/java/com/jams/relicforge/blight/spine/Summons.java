@@ -3,6 +3,7 @@ package com.jams.relicforge.blight.spine;
 import com.jams.relicforge.blight.Hives;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.core.blight.Aspect;
+import com.jams.relicforge.core.blight.BlightPace;
 import com.jams.relicforge.core.blight.spine.SpineRules;
 import com.jams.relicforge.party.Crews;
 import com.jams.relicforge.realm.PlacedBlocks;
@@ -28,7 +29,9 @@ import java.util.UUID;
  * longer brings the Hive Mind by itself. A Summons grows where the Crew last broke a Heart (or, with none known or its
  * ground unloaded, a little way off from them, never at someone's home): a hive-colour core in a lattice cage, its
  * light running up into the sky. It waits. Struck by one of them (or a Crew-mate), the Convergence gathers as before;
- * anyone else's blow only thunks. Broken any other way, it grows again while their Reprisal is full. Nothing is said.
+ * anyone else's blow only thunks. Broken any other way, it grows again while their Reprisal is full. Left a week it
+ * withers (their Reprisal eased to a Sovereign's worth); struck by its own while stooping, it's sent away (their Reprisal
+ * emptied, a little ichor left). Nothing is said.
  */
 public final class Summons {
     private Summons() {}
@@ -42,14 +45,20 @@ public final class Summons {
         long at = Spine.summons(p.server, id);
         if (at != Spine.NONE) {
             BlockPos pos = BlockPos.of(at);
-            if (!level.isLoaded(pos) || level.getBlockState(pos).is(ModBlocks.BLIGHT_SUMMONS.get())) return;
+            if (!level.isLoaded(pos)) return;
+            if (level.getBlockState(pos).is(ModBlocks.BLIGHT_SUMMONS.get())) {
+                if (Spine.summonsAt(p.server, id) <= 0) Spine.setSummons(p.server, id, at, level.getGameTime()); // grown before it kept a time
+                // Left a week unanswered, it withers (audit P12): the Hive Mind's patience is spent, its Reprisal eased.
+                if (level.getGameTime() - Spine.summonsAt(p.server, id) >= BlightPace.SUMMONS_WAITS) wither(level, pos, SpineRules.REPRISAL_SOVEREIGN, false);
+                return;
+            }
             Spine.setSummons(p.server, id, Spine.NONE); // gone: it grows again
         }
         // A Crew-mate's already stands: it's theirs too.
         for (ServerPlayer o : Crews.mates(p)) {
             long m = Spine.summons(p.server, o.getUUID());
             if (m != Spine.NONE && level.isLoaded(BlockPos.of(m)) && level.getBlockState(BlockPos.of(m)).is(ModBlocks.BLIGHT_SUMMONS.get())) {
-                Spine.setSummons(p.server, id, m);
+                Spine.setSummons(p.server, id, m, Spine.summonsAt(p.server, o.getUUID()));
                 return;
             }
         }
@@ -90,6 +99,11 @@ public final class Summons {
             level.removeBlock(pos, false);
             return;
         }
+        if (sp.isShiftKeyDown() && owners.contains(sp.getUUID())) {
+            // Its own, stooping to it: sent away (audit P12). The Reprisal empties and it leaves a little ichor behind.
+            wither(level, pos, 0, true);
+            return;
+        }
         List<ServerPlayer> callers = new ArrayList<>();
         if (owners.contains(sp.getUUID())) callers.add(sp);
         for (ServerPlayer o : Crews.mates(sp)) if (owners.contains(o.getUUID()) && o.level() == level) callers.add(o);
@@ -108,6 +122,27 @@ public final class Summons {
         for (UUID o : owners) Spine.setSummons(level.getServer(), o, Spine.NONE);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 60, 0.3, 1.5, 0.3, 0.2);
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    /** Ichor a dismissed Summons leaves. */
+    static final int DISMISS_ICHOR = 4;
+
+    /**
+     * The Summons at {@code pos} withers away: its light runs down into the ground and its owners' Reprisal drops to
+     * {@code reprisal} (if it was higher). Sent away by its own ({@code dismissed}), it leaves a little ichor.
+     */
+    static void wither(ServerLevel level, BlockPos pos, int reprisal, boolean dismissed) {
+        for (UUID o : Spine.summoned(level.getServer(), pos.asLong())) {
+            Spine.setSummons(level.getServer(), o, Spine.NONE);
+            if (Spine.reprisal(level.getServer(), o) > reprisal) Spine.setReprisal(level.getServer(), o, reprisal);
+        }
+        level.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 24, 0.3, 0.4, 0.3, 0.02);
+        level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5, 30, 0.35, 0.2, 0.35, 0.01);
+        level.playSound(null, pos, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.5f, 0.5f);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.HOSTILE, 1.5f, 0.4f);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        if (dismissed) net.minecraft.world.level.block.Block.popResource(level, pos,
+                new net.minecraft.world.item.ItemStack(com.jams.relicforge.registry.ModItems.BLIGHT_ICHOR.get(), DISMISS_ICHOR));
     }
 
     /** The Summons at {@code pos} is gone (broken, blown up): its owners' next look grows another while their Reprisal is full. */

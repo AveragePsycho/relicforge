@@ -20,7 +20,7 @@ public final class SetPieceClientSetup {
 
     /** Ascend (and come down again) while you hold a share of the Font, in the Archivist finale's Act 3. */
     public static final KeyMapping ASCEND = new KeyMapping("key.relicforge.ascend",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, ModKeys.CATEGORY);
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, ModKeys.CATEGORY);
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent event) {

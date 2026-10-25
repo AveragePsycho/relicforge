@@ -10,7 +10,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
-/** Rebindable in Controls under "Relic Forge". */
+/**
+ * Rebindable in Controls under "Relic Forge".
+ *
+ * <p>rf558 defaults: no two Relic Forge keys share a key, and none sits on G (Curios), J or B (JourneyMap, backpacks)
+ * or V (Simple Voice Chat): radial R, cast X, core K, sheet O, panel Y, pocket I, unleash U, ascend N (Act 3), next in
+ * emblem H, invoke Z, quiet M (in inventories). Cast on X shares vanilla's creative-only "Load Hotbar Activator".
+ * {@code KeyDefaultsTest} reads these lines and fails on a clash.
+ */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ModKeys {
     private ModKeys() {}
@@ -23,7 +30,7 @@ public final class ModKeys {
 
     /** Cast the selected relic. Tap for instant casts and toggles; hold for channels. */
     public static final KeyMapping CAST = new KeyMapping("key.relicforge.cast",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
 
     /** Open the Spatial Core screen: equip relics and feed them at the altar. */
     public static final KeyMapping CORE = new KeyMapping("key.relicforge.core",
@@ -35,15 +42,15 @@ public final class ModKeys {
 
     /** Open the character sheet: Assimilation level, attributes and derived stats. */
     public static final KeyMapping CHARACTER = new KeyMapping("key.relicforge.character",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, CATEGORY);
 
     /** Open the selected relic's panel (rf83): its ossuary, its rooms, whatever it lets you set. */
     public static final KeyMapping PANEL = new KeyMapping("key.relicforge.panel",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
 
     /** Unleash the selected Mythic relic's calamity (rf124). */
     public static final KeyMapping UNLEASH = new KeyMapping("key.relicforge.unleash",
-            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
 
     /** Invoke the held artifact's sigil stones; sneaking, the worn pieces' and trinkets' (rf270). */
     public static final KeyMapping INVOKE = new KeyMapping("key.relicforge.invoke_sigil",

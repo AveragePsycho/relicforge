@@ -15,20 +15,17 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 - The user cares about two things above all:
   - polish, with every power feeling visually distinct;
   - 3D models over 2D sprites.
-- The latest commit is **rf35**: about 260 main sources and 29 test classes (core suite 188 passing). The core tests for the
-  Facsimile (Hold, HeadMount, Facsimile, Kit, Strike, Reach, LimbIK, MeleeReach, Mutant) are 60 passing.
+- State (2026-10-25, P14a): master is past **rf554** (rf numbers are per thread and move fast: `git log --oneline` is the
+  truth). About 2,200 main sources and 310 test classes; the core suite is ~1,985 tests. Nothing since the IK work has
+  been playtested in game unless a note says so.
+- Latest whole-mod audit: `/mnt/project-files/polish/audit-2026-10-25/` (area reports + `thread-briefs.md`, fix packages
+  P1-P14). Older ones: `polish/state-of-the-mod-2026-10-16.md`, `polish/polish-plan.md`.
 
 ## Where the code lives
 
-**On the user's machine** (desktop app linked):
-- Mod root: `C:\Users\newor\Desktop\forge-1.20.1-47.4.23-mdk\`.
-- This copy is the source of truth. The user compiles and plays there.
-
-**In the cloud sandbox:**
-- Working copy: `/home/claude/relicforge`.
-- Scratchpad (tools, renders): `/tmp/claude-0/-home-claude/98df8b09-c094-527a-a735-12c5da6c6645/scratchpad` (`$S` below).
-- A new session won't have the sandbox copy. Stage the files you need from the device, or work on
-  the device directly.
+- GitHub `AveragePsycho/relicforge`, branch `master`, is the source of truth. Jams pulls it in IntelliJ and plays
+  from a CurseForge instance; threads work in a fresh cloud clone and push to master when done.
+- Shared project folder `/mnt/project-files/`: designs, previews, audits, and the real Forge jars in `build-jars/`.
 
 **Layout:**
 - `core/` is pure Java with no Minecraft imports. It holds everything that decides what something
@@ -50,8 +47,10 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 
 ## How verification works (no Minecraft classpath in the sandbox)
 
-1. **Core tests:** `bash $S/rt.sh` from the repo root. It compiles `core` and the tests against a
-   JUnit stub and prints any failures plus a count.
+1. **Core tests:** compile the mod and `src/test` against `/mnt/project-files/build-jars/jars/*.jar` plus
+   `junit-platform-console-standalone-1.10.2.jar` (`--release 17`), then `java -jar junit-platform-console-standalone-1.10.2.jar
+   execute -cp <classes>:src/main/resources:<jars> --scan-classpath` from the repo root (recipe in `build-jars/README.md`).
+   One Vintage `VersionFeatureTest` init error comes from a Forge jar on that classpath, not from the mod.
 2. **Minecraft-facing code:**
    - **Preferred:** `tools/compile_check.sh` compiles the whole mod against the real Forge jars in
      `/mnt/project-files/build-jars/jars/` with `--release 17`. Always pass `--release 17` to any
@@ -83,10 +82,10 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 
 ## Commit workflow (rf223)
 
-Since rf39 the GitHub repo `Reaper4032/magicmod2026` (branch `master`) is the source of truth.
-1. `git pull` master first (the user and other threads commit too).
-2. Make the change, run the core tests and the javac scan, update this file and DESIGN.md.
-3. Commit as `rf223: summary` and push straight to `master`; the user pulls in IntelliJ.
+GitHub `AveragePsycho/relicforge` (branch `master`) is the source of truth.
+1. Fetch master first and merge it in (Jams and other threads push to master all the time).
+2. Make the change, run the compile check and the core tests, append to this file and DESIGN.md.
+3. Commit as `rfNNN: summary` and push straight to `master` when done (Jams's standing rule); Jams pulls in IntelliJ.
 
 Keep `DESIGN.md` updated with every feature: it's the user's reference.
 
@@ -114,6 +113,14 @@ Three dials, from coarse to fine. Nothing here needs a client change.
   `pvp.elsewhere` (false): off, no PvP anywhere else even with `pvp=true`; on, server.properties decides there.
   `pvp.lairs` (false): PvP inside a Department Head's room (or the Leviathan's) while its fight is on.
   `pvp.arrivalGrace` (15 s) and `pvp.research` (true): player kills as research deeds. `/relicforge pvp standing|test`.
+- `chunkHolds.maxHeldChunksPerPlayer` (45, 0: no cap): one per-player budget for everything that keeps chunks loaded
+  with nobody near (rf559): Anchors, an open Gatehouse's twin, a Lodestar tear's bearing and landing, a Mythic Warband's
+  banner, 9 chunks each. Anchors keep `runeworksLimits.maxAnchorsPerPlayer` on top. `chunkHolds.ownerIdleDays` (14,
+  0: never): Anchors and Warband holds of a player not online that long let go, and hold again when they're back.
+  `chunkHolds.warbandHolds` (true). `runeworksLimits.maxGrandWorksPerPlayer` now defaults to 12 (an existing
+  `relicforge-server.toml` keeps the 0 it was written with: set it by hand).
+- `/relicforge works list [player]`, `works anchors` (every chunk hold by owner, chunks used, last online) and
+  `works sleep|wake <player>` (none of their works run and their holds let go). Code: `command/WorksCommand`, `rune/WorksAdmin`.
 The Backrooms switch and chances are read by `Backrooms`/`BackroomsEvents` (rf318; the switch also shuts seepage
 doors, and never stops Slip Stream or `/relicforge backrooms`). The Annex switch is read by
 `blight/annex/Breaches` (rf303): off, Breach Gates won't open, reopen or let anyone in; anyone inside can still leave.
@@ -882,6 +889,7 @@ full-bright; within 7 blocks it turns to face the player, further off it slowly 
 (`client/workshop/StationGemRenderer`, `ItemRenderer.renderStatic` FIXED at half size). The gem models,
 textures and `StationGemSpots` were removed. The other four stations keep their emblems.
 The Smith's Guide "Upgrades" chapter (`guide.relicforge.text.upgrades`) describes the tier looks.
+
 ## Guide catch-up (after station tiers round 3)
 
 Aidan's standing rule from now on: every change updates the Smith's Guide in the same push. Catch-up:
@@ -1089,6 +1097,7 @@ base), live Facsimiles on the Facsimiles intro page (falls back to a drawn stand
 off-world fails), scissor clipping at GUI scales 1 to 4 and in small windows, tooltips over icons and
 cut-short tabs, the workpiece heat tint, captions and labels with the real font (the previewer's
 glyph widths are approximate), and whether items drawn under later overlays sit on top of them.
+
 ## Armoury: Better Combat archetypes and armour classes (branch claude/project-thread-gyxszm)
 
 Asked for: "parity with Better Combat, armour types like chain mail, heavy plate, cloth, leather, etc.
@@ -1702,6 +1711,7 @@ relic pool yet: datapacks and composed payloads can use `{"type": "stun", "secon
 The ice prison affliction is left as it was (not counted as a root).
 **Check in game:** put 40+ points in Might and get rooted repeatedly (some shrug, clods burst, others shorter); same for
 Resolve vs a fear relic; `/effect give @s relicforge:stunned 3` (can't move/swing/cast; with Vitality it may be shrugged).
+
 ## rf82: conjured blocks in each element's material, rising, cracking and crumbling
 
 Jams asked for better conjured blocks (thread "Conjuration and kinesis", piece 1 of 5: then the remaining weapon
@@ -2710,6 +2720,7 @@ the armour PNGs and `ArtifactArmorMesh` are regenerated. Renders: project files 
 - **Scale coat:** a brass breast mirror (round disc, a rank stone in it from Rare), the set's missing focal point.
 - **Check in game:** the mail and scale patterns tinted by each material (iron, gold, diamond, netherite), especially
   netherite where the dark notches may go black; the breast mirror's cut corners from the side.
+
 ## rf131: ability models quality pass (conjured weapons)
 
 Before/after renders: project files `ability-models/heads_before_after.png`, `conjured_all_before.png`,
@@ -2732,6 +2743,7 @@ Before/after renders: project files `ability-models/heads_before_after.png`, `co
   degrees off their heading.
 - **Check in game:** the shaded glow still reads as glowing in a dark cave; claws on the fist in third person; a
   lodged Armoury spear's depth in the ground (the model's centre is its grip area, so long weapons sink deeper).
+
 ## rf132: UI quality pass (radial menu, character sheet)
 
 - **Radial menu rebuilt:** `core/ui/RadialArt` (pure, fills only) draws a ring of ten walnut wedges around a
@@ -2786,6 +2798,7 @@ Mock GIFs: `tools/mock_element_marks.sh` (layouts come from the real core classe
 - **Tests:** `ElementMarksTest` 5.
 - **Check in game:** scorch on slabs, stairs and snow layers; a fire zone over a minute (marks should renew, not
   pile up); lightning burns under shader packs; spur and tablet lighting at night; FPS with a Mythic fire rain.
+
 ## rf134: Smith's Guide quality pass (coverage, chapters, radial page)
 
 The guide had not kept up since rf57's standing rule: nothing on what a relic is made of, roles, elements, Fabled and
@@ -3036,6 +3049,7 @@ the anchored door is.
   keys. Compiles against the real jars; not playtested.
 **Check in game first:** walking through an anchored door both ways (the doorstep side, no bounce back); company
 coming along; the rooms page layout with the doorway section on a small window.
+
 ## rf143: Facsimile claws spread wide; head overhaul mockups
 
 Jams: "Spread the claws of the facsimile claw hand out so it's more menacing." `arm/claws` (also the Metamorph CLAWS shape, which reads the same part) now fans its three talons 32 degrees apart from a wider palm, each with a skin knuckle and a longer two-step hook, and the thumb splays out sideways. Edited in `tools/gen_facsimile.py`. Core tests 570/570.
@@ -3178,6 +3192,7 @@ not a new structure.
 - **Check in game:** whether damage from the focus reaches players on a server with PvP off (the stand-in caster
   is a FakePlayer, so player damage may be refused there; snares, slows and pulls still work); trap density in
   pyramids and strongholds; hidden plates feel fair.
+
 ## rf149: armour and flesh awling (two new kinds of Runic Awling)
 
 Jams asked for armour awling and flesh awling. Arrays now go into three grounds (`core/rune/Ground`: FACE, ARMOUR,
@@ -3283,6 +3298,7 @@ like the Lobby. Previews: project files `backrooms/v5/` (`tools/backrooms_previe
 Jams: "Make the refill command reset behemoth cooldowns." `/relicforge refill` now also clears every calamity rest
 (`CalamityService.clearRests`, so a Mythic can Unleash again at once) and, while riding, a Behemoth's slam and leap
 cooldowns (`Behemoth.refill`). Relic cooldowns, including a calamity's burnout, were already reset by it.
+
 ## rf153: fresh ground where folds take the world, and Backrooms seepage
 
 - **Fresh ground** (`realm/DonorGround`, pure half `core/realm/FreshGround`): a regrowing fold no longer puts
@@ -3330,6 +3346,7 @@ Hidden rune, and a hidden array shows only to its carver, which for a wild array
 wild array's runes to whoever opens the face with an awl (so it can be read and scraped); any hidden array's grooves
 show for 5 s after it fires (client `ClientInscriptions.REVEALED`); Hidden chances in the shipped traps lowered
 (plates 0.5, others 0.35-0.4, the alarm plate 0.6 instead of always); `/relicforge trap` lists the runes it cut.
+
 ## rf156: the Mall, the Hotel, the School and the Library
 
 - Four new Backrooms levels on `GridLevel` (`core/backrooms/MallLevel`, `HotelLevel`, `SchoolLevel`, `LibraryLevel`),
@@ -3999,6 +4016,7 @@ Plans in `core/blight/HoldPlan` (`BlightHoldTest`, 2); in play in `blight/Holds`
 - Debug: `/relicforge blight hold` (digs the nearest Hive's Hold, or describes it), `hold visit <floor>` (grows it if
   needed, then takes you there), `hold cut` (cuts the first uncut Knot).
 - Not done: other aspects' room sets and hazards, Sovereigns (step 2), the visual-identity elites in rooms, Ledger quests.
+
 ## rf191: crafting minigames polished; the Inscription Table rebuilt (Jams: 1A-5A)
 
 Proposals and Jams's answers in `/mnt/project-files/minigames/minigames-proposals.md`. Logic in core, tested in
@@ -4512,6 +4530,7 @@ Package 2 of relic-powers/player-side-plan.md. Not playtested.
   LastingStatusTest checks both) and calls Statuses.show where it applies.
 - Preview: `python3 tools/preview_status_hud.py <dir>`; sheets in project files relic-powers/player-side/status-hud/.
 - In game to check: the reticle's place on slopes, the faint thread's look, a boon row on allies under sanctuary.
+
 ## rf257: shots and deliveries put to use (player-side package 7)
 
 Package 7 of relic-powers/player-side-plan.md (Jams: use every closed gap, at the mod's bar). Not playtested.
@@ -4563,6 +4582,7 @@ Package 3 of relic-powers/player-side-plan.md. Not playtested; cues not previewe
 - `RelicLook` (seed, rarity, delivery, elements; saves to NBT) keeps a lasting effect in its relic's look.
 - Deliveries: chains draw ARC_HOP between targets; new looks "swing" (cleave) and "cataclysm".
 - Left: immune-blow chime (package 2), fallen-soul marker in Revival. Tests: ProcThemeTest (6).
+
 ## rf253: names and the Smith's Guide (player-side package 4)
 
 Package 4 of relic-powers/player-side-plan.md. Not playtested.
@@ -4622,6 +4642,7 @@ Fixes from relic-powers/implementation-review.md section 3. Not playtested.
   (sustained relics' gated/aim/kit lines; sneak moves under a converting secondary or waymark), says "when its other
   sneak-cast has nothing to do" under detonate/world_shaper (PressRules.sneakClash), and aim_kept drops the let-go.
 - Left: the HUD counting hidden keys (unclear what it meant). Tests: PressRulesTest (4 new).
+
 ## rf250: data triggers, forms and shots at runtime (implementation review package 5)
 
 Fixes package 5 of relic-powers/implementation-review.md. Not playtested.
@@ -5126,6 +5147,7 @@ hive, apex, siphon, foundry, plinth = the Apex's plinth cut open round the Heart
 - **Not done yet / to watch in game:** tuning (Apex height per strain, Works distance; the design says Works sit at
   fractions of the territory radius, this uses a fixed gap), the Apex on steep ground (the apron cuts in), trees cut
   at the terrace leaving canopies, and sweep cost on a full-height Apex. Next: step 3, Tenders.
+
 ## rf210: the alchemy minigames polished (Mortar, Crucible, Alembic up to the Sealing Bench)
 
 Jams (2026-10-10): the alchemy minigames lacked polish; bring them up to the sealing station. Not playtested.
@@ -5698,6 +5720,7 @@ antechamber). Not playtested.
 - Core tests: BlightCrucibleTest (rooms closed, ramps climb, lenses and valves reachable, jobs keep the rules,
   answering, feeding and starving, accretion spiral). In game to check: Mender pathing to valves, the undercroft
   ramps, lens damage feel, bud movement and Lancet prints.
+
 ## rf264: the Annex, step 1 (dimension, Foundry Yards region, Breach Gate and key, Beachhead, exits)
 
 Blight part 5, the endgame raid dimension. Design: project files blight/blight-annex-design.md (answers 54A-60A,
@@ -5998,6 +6021,7 @@ Hegemon grammar. Not the Works' `BlightConstruct` (rf211, Lancets folded togethe
   leaves and the chitin already set). `SHAPES` is 4, so standing Works are raised again once to grow their footings.
 - Preview: `PlanDump hive <strain> <seed> <out> steep[,flat-foot]` lays a Hive on a hillside (before/after).
   Pictures: /mnt/project-files/blight/footing/. Not playtested.
+
 ## rf276: Annex playtest fixes: titles, Purge wall, recon beams, strut joins, the Collapse fog and the Cataclysm
 
 Jams's first look at the Annex: the Hunted and Purge titles ran off the screen, the Purge wall and recon tower beams
@@ -6104,6 +6128,7 @@ front of the site's exit; `AnnexSites.mouth`) and tells the party. Crouch in it 
   smelting below make haul too, and Ossuary loot below is haul; a Crucible stretch's Hegemon takes the aspect of the
   stretch above as it was built; deaths below cache at the Beachhead; a region closing also sends home anyone in its
   Underbelly Crucibles; with Sealed, no Exit opens below either (the way down still does).
+
 ## rf279: Backrooms bosses, step 1: Department Heads and the Custodian (Jams: questions 79-88, all recommended, 80C/84C)
 
 Design: project files backrooms/bosses/backrooms-bosses-design.md (answers in section 9). Not playtested.
@@ -6222,6 +6247,7 @@ The rail model's hanger post reaches one block up, which meets the ceiling in an
 but stopped three blocks short in a lair's two-storey processing hall. `BoilerLevel.hanger`: two blocks of chain over
 every rail column there, from the post's top to the ceiling. Not playtested (the offline preview draws no chains;
 checked with a tile dump).
+
 ## rf284: the Annex, step 7a and 7b: site prizes, Kernel Shards, Reclaimed relics, Lattice Ingots, trophies (Jams: "Start on 7")
 
 Design section 8. Step 7 is split: 7a and 7b here, 7c (Blight-touched relics: Grafts and Marks, section 8.1) next.
@@ -6266,6 +6292,7 @@ Design section 8. Step 7 is split: 7a and 7b here, 7c (Blight-touched relics: Gr
 - Client: LimbRig/HandRig only freeze the feet once the drawn body has actually stopped (moved < 0.01 a tick); while
   the client catches up to where the server stopped it, the feet keep stepping instead of being left behind.
 - Not playtested.
+
 ## rf286: the Annex, step 7c: Blight-touched relics (Grafts and Marks)
 
 Design section 8.1 (61C), with its defaults. Sheets in project files blight/annex-step7/.
@@ -6520,6 +6547,7 @@ Package 23 of polish/polish-plan.md. Not playtested.
   telekinesis, tame, chain-yank, dominion etc. pass them by, and the "boss" rule condition counts them.
 - Core state (`ModNetwork.sendState`) goes out on the 4-tick beat only when its contents changed (CastingService
   `stateSignature`), plus every 40 ticks regardless and at once when marked dirty.
+
 ## rf300: relic power protection checks (polish package 7)
 
 One helper for every power that changes blocks: `Casters.mayEdit(ctx, pos, into)` (or `(level, actor, pos, into)` for
@@ -6544,6 +6572,7 @@ A mob asks `ForgeEventFactory.getMobGriefingEvent`; a null actor asks the mobGri
   on death, logout and server stop; `MotifRuntime.rolledFor` is a weak reference. Banishment and Duel let go of
   forced chunks in their pocket strips on `ServerStartedEvent` (a crash used to leave them loaded forever).
 - Not playtested. Worth a check with a claim mod (FTB Chunks / Open Parties and Claims) on the server.
+
 ## rf301: worldgen and spawn compatibility for modpacks (polish package 15)
 
 - **Rune trap sites name structure tags**, not vanilla ids: `rune_trap_site/<site>.json` points at
@@ -6701,6 +6730,7 @@ Every one of our dimensions used to play the overworld's C418 tracks, the Annex 
   rerunning it can't put flat models back over the 3D ones. Kept despite the audit: the two fully transparent
   `artifact_legs_leather_{glow,lit}_uncommon` (the glow layer loads them by name; tools/armor_kit.py writes them) and
   `block/parkade_deck_side` (written by tools/gen_backrooms_levels.py, package 16's).
+
 ## rf313: key names follow the player's bindings; last English strings in code (polish package 22)
 
 - **Key hints in text** no longer hard-code letters. Client-only text (guide pages, tooltips, demo lines) writes a key
@@ -7663,6 +7693,7 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
   Backrooms/Abyss spawns call finalizeSpawn directly and so don't scale (their floors have their own ladders).
 - **Config** (server, spawning): `mobLevelScaling` 0..1 (strength), `mobArtifactArmourMultiplier` 0..5.
 - **Not verified in game:** artifact armour models on zombies/skeletons/piglins, Jade health readouts.
+
 ## rf383: Mana and Stamina grow with levels (Jams 2026-10-15: base pools and regen were much too high)
 
 - Base pools 100 -> 20; regen Mana 3 -> 0.6 /s, Stamina 8 -> 1.6 /s (`core.stats.StatRules.BASE_*`, used by `ModAttributes`).
@@ -7673,6 +7704,7 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
 - Left as is and flagged to Jams: relic costs (Rare 15, Fabled 25, Mythic 40 before complexity, so higher rarities
   need a grown pool), boon Stamina costs (dash 12, double jump 8, flight 5/s), drain payloads (damage x 0.3 empties a
   20 pool in PvP), flat max-pool gear (of_the_well +10-25, recursion sigil -15), slate pours (20, now the whole pool).
+
 ## rf384: workstations attainable before netherite (Jams 2026-10-15)
 
 - The Hearth (`relic_forge` recipe) had a lodestone in the middle, which costs a netherite ingot: now a gold block
@@ -7681,6 +7713,7 @@ Before this, only the Blight read player level (HiveGrowth); bearers scaled by d
   key `upgrade.netherite_tier` renamed `upgrade.blaze_tier`; guide step, tooltips, Athanor help, advancement (regenerated by
   tools/gen_advancements.py) and the floating item over Hearth/Altar (`StationGemRenderer`) follow. Tempered stays diamond + 2 shards.
 - The Resonant models still read as blackened metal (gen_station_tiers.py), left as a look, not a material.
+
 ## rf385: Resonant upgrade back to netherite (Jams 2026-10-15)
 
 - Jams: the top tier should still take netherite; only the initial workshop blocks must come before it. rf384's blaze-rod
@@ -8809,6 +8842,7 @@ necromancy/fold pattern: a collection shaped over time, a panel page, supporting
   then flares and jets dust when the ground answers. Demos `transmute`, `transmute_mythic`. Tests: `TransmuteTest` (11).
 - Not playtested. Known gaps: pistons can still push a shape's blocks; Petrify's shell is sized for creatures up to a
   block wide.
+
 ## rf460: Sonance, a cornerstone rite (sound and frequency, cornerstone idea 17)
 - Pitch: Jams approved idea 17 of `/mnt/project-files/relic-powers/cornerstone-rites-ideas-2.md` (2026-10-19). Built on
   the fold/necromancy pattern: a rite kind, a collection shaped on the relic (the tuning library), a panel page (G),
@@ -9380,6 +9414,7 @@ Jams (2026-10-23): Grove far too strong in boss fights; picked "A + one mendtree
 - **Wards:** a boss's projectiles go through ward oak crowns.
 - **Mendtrees:** anyone in a started boss fight (`BossFights.fighting`) is mended by one mendtree per 3 s
   (`GrovePlant.mendNow`); outside boss fights they still stack.
+
 ## rf503: damage payloads (16 new ways for a hit to land, and most striking relics now hit)
 
 Jams (2026-10-23): "burst is effectively the only damaging payload". Design and answers (all A):
@@ -9488,6 +9523,7 @@ Step 4 of /mnt/project-files/midgame/midgame-gap-brainstorm.md (H1/G7, P1b). Not
 - **Steps now taken where they happen:** HOLD on a Hold floor (beside the `hold` advancement, + Crew near); HEGEMON
   for everyone in the Crucible when it's unmade (`Ledger.unmade`, + Crew near); KERNEL on picking up or crafting a
   Hegemon Kernel (`SpineSteps`); BREACH on arriving in the Annex (+ Crew near). Each pays mentors (rf504).
+
 ## rf508: Hold windows (E2) and sky screens that feel the Blight (E3)
 
 Items E2 and E3 of /mnt/project-files/midgame/midgame-gap-brainstorm.md, built as place beats (P1a). Not playtested.
@@ -9571,6 +9607,7 @@ each stage), and Mutant Facsimiles get the same pass. Not playtested.
 - New cues `FIGHT_WARD`, `FIGHT_WARD_HIT`, `FIGHT_WARD_BREAK`, `FIGHT_KNOT` drawn in `client/vfx/FightVfx` (Lodestone
   glyph bands, dome, beams, shard bursts, beacon/amethyst sounds). `[fight]` log lines now count wards.
 - Core suite 1840/1840 green.
+
 ## rf512: Grove relics hit softer; the slow-growing motif buys it back
 
 Jams (2026-10-23), after rf502: players prebuild a grove arena before a boss fight. Not playtested.
@@ -9582,6 +9619,7 @@ Jams (2026-10-23), after rf502: players prebuild a grove arena before a boss fig
 - **Bug fix:** plants applied the rite's power and the seed's vigour twice (once into their damage at planting, again as
   they worked); now once. Saved plants from before are rescaled on load (no `PlainDamage` flag: damage / (power x
   vigour) x 0.6).
+
 ## rf513: the Leviathan's bar comes down, and its Sump never calls up a second one
 
 Jams (2026-10-23): the Leviathan's boss bar stayed on screen for good, and coming back near its Sump without killing it
@@ -9694,6 +9732,7 @@ artifacts need nothing extra, Mythic artifacts eat a Lattice Ingot: an exception
   (`Apotheoses.touched/struck`; refusal thunk). Anyone can feed it through Intakes.
 - Config `grandWorks.apotheosisEngines`. Guide page `GRAND_THIRTEENTH` (rune table + 3D crucible). ModNetwork protocol 102.
 - Tests: `ApotheosisTest`.
+
 ## rf520: Transcendent, the rank above Mythic (step 1 of 6: the rank itself)
 Design: Claude Doc https://claude.ai/artifact/MiNXZts7WtJPjiaoCwsXrW, Jams answered 1A..13A (2026-10-24), plus two doc
 comments: the Trial opens a rift torn in the open air showing a starry void (no sky smash), and lore that teaches each
@@ -9820,6 +9859,7 @@ entries after `AtlasEntries` in `DefaultAxisPool`, effects in `Primitives`/`Effe
 - Fix found on the way (new entries moved a roll): `Ascension.rise` let a new payload provide a tag an existing motif
   or modifier excludes (seed 397: `secondary_activation` shut out by `sneak_move`); their excludes are shut out now.
 - Not playtested.
+
 ## rf525: cornerstones 32, 33, 34, 36, 37, 38, 40 (Ritualist, Warband, Ravenous Edge, Phoenix, Starchart, Mindlink, Barrier Arts)
 
 Seven more cornerstone rites from `relic-powers/cornerstone-rites-ideas-4.md` (31, 35 and 39 not built). Each has a rite
@@ -9938,6 +9978,7 @@ line cells; snake and centipede silhouettes were redrawn so they hold together. 
 became one `ClaySculpt sculpt` (old boards in saves are dropped; the book is kept). Panel preview type "clay" turns
 the figure (`PanelScreen.clay`, `ClayFigure.previewAs`); touch sounds in `ClayService` apply. Not playtested: the touch
 budgets (`ClaySpec.wet`) are the thing to feel out.
+
 ## rf535: Starchart's real stars shine through the dome's screens
 
 Jams picked this from previews (`/mnt/project-files/indoor-sky/starchart/`). Under the overworld dome a Starchart
@@ -10105,3 +10146,347 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## rf560: audit P12 (pushed as "rf558: audit P12"; rf558 also went to P5), the Blight and the finale polished (06 B/C/F/H, Jams all A)
+
+Audit: project files `polish/audit-2026-10-25/06-blight-archivist.md` (findings 4-7, 9, 10, 14-18, 20-22; Q13/Q14/Q36/Q37 A).
+- **Heart (finding 9):** `HeartFight.rescale` every 100 ticks sizes the Heart (`HeartProgress.fallenHealth`) and live
+  tendrils (`bloom`) for who's in the chamber now, keeping each one's health share.
+- **Dying inside (10):** `Inside.onDeath` notes who fell while the chamber fight runs; `Inside.onRespawn` + `bringBack`
+  (next server tick) sets them down by ring three's nearest great eye (`socketNear`), where the lift into the chamber rises.
+- **Holds at the calm pace (4, Q13 A):** `BlightPace.digs`: fed 40 and a day old as before, or stirred 2 minutes ago with
+  12 food, half a day old (`STIRRED_DIG_*`). `Holds.ready` uses it at either pace.
+- **Throne ascension by choice (6):** `Holds.feedThrone`: a Heart Seed used within 8 of a built Throne's middle (Sovereign
+  standing, no Crucible, not collapsing, `Crucibles.allowed`) runs `Holds.ascend`; `HeartSeedItem.useOn` tries it first.
+- **Stale cleanup (7, 18):** `Hive.seen` (saved "Seen", set on every beat); `Hives.stale` needs 7 days since, no player or
+  respawn point within 1024 (`HomePoints`, a SavedData of every player's spawn kept while offline: set-spawn, login,
+  logout) and no Hold. `Hives.collapse(..., silent)`: the cleanup drops and says nothing. `homeNear` uses `HomePoints` too.
+- **Summons (14, Q36 A):** `Spine.Book.summonsAt` (saved "SummonsAt"); `Summons.tend` withers one left `SUMMONS_WAITS`
+  (Reprisal eased to 6); its own owner sneak-striking it dismisses it (Reprisal 0, 4 ichor). Still visible to all.
+- **Stirring (16):** `Takeovers.stirred` restarts a found village's warning the first time its Hive is wounded;
+  `Hives.stirredTell` makes a wounded Hive's Heart beat fast (sculk pops, sparks round it, a quick heartbeat).
+- **Text (17):** guide Hegemon origins caption/tips and the Ledger dethrone line rewritten for the calm pace (Heart Seed
+  into a Throne, Summons struck); Heart Seed and Summons tips on that page.
+- **Lord and Warden (21):** `LordCrown` (client, `RenderLivingEvent.Post`): 7 chitin plates with lit tips over a Lord, 5
+  over a Warden, turning and flaring on the beat. Lord moves in `BlightForms`: Vein Lash from phase 1 (`HiveLord.LASH_*`:
+  a fan of 3/5 lit veins toward you, burst after 24 ticks) and Lattice Snare from phase 2 (a ring closes on your feet,
+  30 ticks; inside, slowed hard for 2.5 s plus the aspect's own: `HiveLord.snare(Aspect)` burn/dark/weaken/choke).
+  Wardens use the snare from the start (their floor's aspect).
+- **Sovereign (22, Q37 A):** phase 1 opens with the floor splitting (`Sovereign.SPLIT_*`: 4 cracks across the hall, 50
+  tick tell, then a burst), phase 2 with the walls closing (`CLOSE_*`: a ring runs in to 45% over 140 ticks, anyone left
+  outside struck every 10 ticks and shoved in). Its own voice: `BlightVoices.SOVEREIGN_*` (say.sovereign.*), with its
+  host's ambient/hurt/death as a quiet late layer (`BlightSovereign.withHost`).
+- **The giant (5, Q14 A):** `Ascension.lastStand`: the Ascend key works in the chamber during the Heart's last stand.
+  `TheHeart.giantBlow` knocks a gathering burst out of the rooted Heart; `Ascension.shelters` spares friends within 7 of
+  a giant standing between them and the Heart. The old overworld pieces stay behind the test command.
+- **Scaling (20):** `SetPieces.online` counts players within 400 of the tear (or Ascended), not everyone online.
+Not playtested.
+
+## P14a: data fixes from the 2026-10-25 audit
+
+- Four advancements never loaded (`workshop/splash_oil`, `workshop/sealed` and its child `workshop/dose`,
+  `relics/blighted_sigil`): their icons named item-model overrides, not items. `tools/gen_advancements.py` now takes an
+  icon as `(item, nbt)` for a model variant (the flask with a splash brew or a seal, a Blighted Tessellation stone).
+  `AdvancementIconTest`: every icon of ours has an item model and an item/block name, and every parent exists.
+- Ring-three inkwells name no glow texture below charge 2 (`tools/gen_inside_blocks_v2.py`).
+- Uncommon leather leggings were the only uncommon piece with an empty lit/glow layer: a laced fly lit from Uncommon
+  (`tools/gen_armor_model.py`).
+- Lang: `clay_figure`, the Archivist seats/mote/slab, biomes `dark_between` (The Dark Between) and `witness` (The Witness).
+- Orphans removed, and their generators no longer write them: `models/item/annex_cache`, `mall_arcade_top_off` (and its
+  `mall_arcade_screen_off`), `item/relic`, `item/artifact/model/{cloth,hide,mail}`, `block/archivist_vane`,
+  `block/parkade_deck_side`. `item/empty_{ring,charm,amulet}` stay: `menu/CoreMenu` builds their names.
+Not playtested.
+
+## P7a (audit 2026-10-25): floor stock numbers and bugs
+
+Report `/mnt/project-files/polish/audit-2026-10-25/01-relics.md` package A (Jams Q1 A: floor stock equal but flavoured).
+- **Complimentary:** a `still_for` rule that refunds now spends the stillness (`MotifRuntime`, refund case), so only the
+  next cast after standing still is free.
+- **Self harm once per cast:** Minibar and Blood Oath `self_damage` carry `"target": "self"`.
+- **Deliveries:** Endless Hall `targets 1` (the rail it draws now pierces once); Paper Planes `targets 2`, no `multi`,
+  cooldown 3 (P7b turns it into a missile); Wave Machine radius 4, cooldown 4; PA System radius 5.5, cooldown 4.5;
+  Steam Line provides `angled`.
+- **Saturation:** 1 tick on every-cast payloads (Almond Water, Free Sample), 4 ticks on Food Court (each tick is 1 food).
+- **Triggers:** Flicker every 6 s, Dust Settles every 8 s.
+- **Modifiers:** Compact needs area/zone/centered, Markdown needs a ranged shape, Long Hallway angled/area, Assembly Line
+  damage; twin tags `twin:cheaper` (Compact, Markdown), `twin:reach` (Long Hallway, Olympic Size + extended_range),
+  `twin:wider` (Suite, Large Print), `twin:quick` (Assembly Line + quick_cast).
+- **Charges:** Room Key 3 + 0.25/tier at share 0.3 (2.4 relic-hits at Mythic, a javelin's worth); Light Tube and Wheel Clamp
+  grow +1 at Rare like their built-ins.
+- **Weapons** within ~10% of the built-in: Mannequin Arm 7.5/0.95, Pool Skimmer 7/0.95, Meat Hook 6.5/1.05, Tyre Iron
+  6.5/1.15, Bookend 7.5/0.9, Wet Mop 4/1.35, Metre Stick 3.75/1.85.
+- **Finds:** Exit Sign, Goggles, Window Shopping are Uncommon (`boon(..., Rarity, ...)`).
+- `ExportShippedData` now keeps `writ/` and `writ_mark/` (it deleted them). Core tests 1983/1983. Not playtested.
+
+## rf561 P7b (audit 2026-10-25): floor stock looks and mechanics
+
+Report `/mnt/project-files/polish/audit-2026-10-25/01-relics.md` findings 2, 3, 7, 8, 14, 15, 17, 18, 20, 21, 24, 28
+(Jams Q2 A: they play differently). Not playtested.
+- **Delivery looks** (`DeliverySpec.LOOKS` appended: hall, sodium, steam, wave, tannoy, peephole, pages, seam; drawn in
+  `client/vfx/DeliveryLooks`, sounds `look.*` in sounds.json via `ModSounds.look`). Endless Hall: tube-light line, hits harder
+  the further the first creature stands (`DeliveryRules.hallScale`, 0.7x-1.5x). Sodium Lamp: orange glare from a lamp over
+  your head, struck ones glow (`BeamLook.SODIUM`). Steam Line: steam jet + scalding cloud. Wave Machine: ring-by-ring swell
+  pushing outward. PA System: chime now, announcement 12 ticks later. Peephole: thin fish-eye beam that sees through up to
+  3 doors/trapdoors/glass (`Targeting.throughGlass`). Torn Pages: two page flurries. Noclip: `seam` look, no ender sound.
+- **Paper Planes** is a missile (`ProjectileSpec.Look.PLANE`): count 1 + `multi` = 3 gliding, slightly homing darts at share 0.33.
+- **Floor forms in the world:** data chakrams fly as their model (`FormDevicePacket` FLY/MOVE), conjured forms play their own
+  sound, Service Bell totem drawn as its device, `FormSpec.block` (`raising`) for pillars/barricades: Roller Shutter raises
+  `shop_shutter` (lent via `LentBlocks`, melts back).
+- **Payload props:** every floor payload has an `fx("prop", ...)` (`core/visual/FloorProps`, `client/vfx/FloorPropVfx`, cue
+  `PowerCue.PROP`); Oil Slick lays a real `relicforge:oil_slick` floor 4 s; Falling Tile lands 0.4 s later; Free Sample mends.
+- **Mob senses** (`effect/MobSenses`, `core/compose/MobSenseRules`): Blindness/Darkness shrink a mob's follow range and drop
+  targets beyond 4/8 blocks; Mining Fatigue cuts its blows 20%/level (max 60%). Bosses skip.
+- **Backrooms is night** for time words (`RuleFacts`, dimension_type tag `relicforge:always_night`).
+- **Leviathan** boon is `boon:senses` and adds Dolphin's Grace. **Car Keys** uses new `borrow`: ride what it hits (horse,
+  camel, donkey; saddled pig/strider) 60 s; untamed horses lent tame + a saddle that never drops (player-only effect).
+- **Demos:** `floor_lobby` .. `floor_library` and `noclip` in `DemoRelics`. Core tests 2006/2006.
+
+## P8 (polish audit 2026-10-25): together in the Backrooms
+
+Audit report 05 P1 + report 10 package 3; Jams answered Q10-Q12 A. Not playtested.
+- **Arrivals (Q10 A, F1):** `core/backrooms/Arrivals.pick(salt, span, occupants)`: 10% anywhere (`null`, the old scatter);
+  else 2-6 regions from a random player already on the level, else within 6 regions of the middle (where passage doors
+  pair). `LevelPlan.arrival(salt, epochs, Area)` (2-arg = anywhere; no open spot in the area falls back to anywhere).
+  `BackroomsLevels.near(server, def, plan, arriving, salt)` gathers occupants; used by `Backrooms.drop`,
+  `BackroomsPassages.hop`, `BackroomsLevels.arrival` (log-in rescue, stranded, Abyss drains). The Abyss honours the area
+  in regions. `/relicforge` test commands still scatter.
+- **Shuffle (F2):** an item caught in a new wall with nowhere open in 8 blocks goes to an arrival within a region of it
+  (loaded chunks only; otherwise it stays and pushes itself out). `BackroomsShuffle` never `discard()`s an ItemEntity.
+- **Death (Q11 A):** `backrooms/LostBelongings` (overworld SavedData "relicforge_lost_belongings"): a player's drops on a
+  death in any Backrooms level (LivingDropsEvent LOWEST, skipped if another mod cancelled it) are kept by UUID. Any Lost
+  Property they open hands them back (action-bar line `lost_property.relicforge.yours`), and on any floor with Lost
+  Property `LostProperty.putOutOwn` (every 100 ticks) puts one of their own 12-24 blocks out of sight, a barrel shutting
+  heard only by them; nobody else can open it while they have things waiting. One per floor; a new one if they're 96+ away.
+- **Crews (F27):** the first player to open a Lost Property owes each online Crew-mate on that floor a find of their own
+  for 30 s (`LostProperty.share/takeShare`, in memory); it shows full until then, others get "Nothing left to claim".
+- **PvP (Q12 A, F28/M2/M4):** `pvp.elsewhere` is now an enum FOLLOW (default: server.properties decides) / ON / OFF;
+  an old `false` in a config resets to FOLLOW. `pvp.areaSpares` (true): in the Backrooms a player's hit on another that
+  isn't direct (`PvpZones.direct`: melee, a projectile, a pet/thrall, or a power whose caster looks right at them within
+  64 blocks) is cancelled unless the two traded a direct blow in the last 30 s (`PvpRules.spared`, `FIGHT_TICKS`).
+  `pvp.accidentGrace` (60 s): falling in by noclip/void/drag/seepage gets the longer arrival grace (`PvpZones.byAccident`).
+- **Bosses (F29, F30):** `core/fight/PartyHealth`: a lair boss (Department Head, Leviathan) gets max health
+  x(1 + 0.35 per extra player in its room, counting 4 at most) when its fight starts (`BossFight.party`, modifier
+  `PARTY`), back to 1 when a fight ends without a kill; pace in seconds unchanged. The Leviathan files a carried Formal
+  Complaint on the first blow (`Leviathan.fileComplaint`) and pays +1 baleen and an extra relic to the top share for it.
+  DepartmentHead.java untouched (P1 owns its payout).
+- Tests: `ArrivalsTest`, `BackroomsLevelsTest.arrivalNearLandsInTheArea`, `PvpRulesTest` (elsewhere, spared, grace).
+  1992/1992 core tests, compile check clean.
+
+## Audit P1 (rf556): shared rewards and late joiners (audit 2026-10-25, Q3/Q4/Q5/Q7/Q31/Q34/Q35 all A)
+
+Brief: project files `polish/audit-2026-10-25/thread-briefs.md` P1 (reports 03 P1/P7, 06 D/E, 10 pkg 2).
+- **Kill XP (Q3 A):** `party/CrewLoot` now notes every player's blows (a pet's, thrall's, summon's or dominated
+  creature's for its owner, via `Crews.side`), not only Crew members'; `strikers(target, window, range)` peeks without
+  forgetting (loot asks next), and `onDrops` forgets the creature. `stats/KillPay` pays: an ordinary kill split evenly
+  among its strikers (`core/stats/KillXp.share`), a boss in full to everyone who fought it (10-minute window, 96 blocks,
+  plus their Crew-mates there), each with a catch-up (`KillXp.catchUp`: +5% per level past 5 behind the average of their
+  Crew-mates online, capped x2.5). `StatEvents.death` resolves the killer with `PvpZones.playerBehind` / kill credit;
+  Mutant/Department Head, the Leviathan (`Assimilation.LEVIATHAN` = a Head) and a Transcendence Reflection
+  (`REFLECTION` = two Heads) are bosses. Ordinary kill XP scales with the chunk's rf374 share (`KillXp.farmed`, floor 25%).
+  New `KillXpTest`.
+- **Crew loot:** each mate's extra relic/shard is charged in full (`ChunkRelicBudget.spend`, not `spendKill`).
+- **Blight bosses:** `BlightRewards` pays Sovereign/Warden/Lord XP to everyone who fought, and each gets their own prize
+  roll dropped for them alone; ordinary Blight kills split. A Heart pays its breaker and their Crew there in full.
+  Sovereign Regalia for a striker who's gone (respawned elsewhere, logged out) go through new `party/Owed` (into their
+  inventory now, or on next login).
+- **Department Heads (Q5 A):** each first-timer gets `MATERIAL_DROP` into their inventory; a rematch's material and a
+  Formal Complaint's extra go to the top share.
+- **Late Ink (Q4 A):** after the Return (stage AFTERMATH+), a player who didn't take part gets 1 Original Ink + 1 Vellum
+  once, on their first boss deed graded Discovery or better (`Research.observe` -> `SetPieces.lateDeed` ->
+  `WritingService.lateReward`; uses the same `ArchivistState.markRewarded` set).
+- **Finale (Q7 A):** takings and field stations only land beside players with `Step.HEGEMON`, `KERNEL` or `BREACH`
+  (`ArchivistFight.ready`). ServerConfig `[archivist] enabled` (false: no Kernel, a running fight holds) and `autoStart`
+  (false: the prelude waits for `/relicforge archivist stage opening`).
+- **Crucibles (Q35 A):** the fallen already came back to the antechamber (v2 halls), and the outside entries never checked
+  the seal; version-1 halls now take the fallen back in at their entry too.
+- **Apotheosis (Q34 A):** `ModuleKind.APOTHEOSIS.grandRank` 3 (Fabled awl carves it); `Apotheoses.run` refuses a Mythic
+  rising or Transcendence on a keystone carved below Mythic (status `apo_awl`).
+- **Downed (Q31 A):** `CrewDowned` steps aside when a save would fire (`Mending.wouldSave`, `RiteRuntime.fatalReady`,
+  `CovenantService.mantled`, `DreamService.dreaming`).
+- **Chest loot:** a table only counts by structure or default tier when its path is a chest's (`chests/` or `/chests/`);
+  a rule naming the table still wins. Test in `ChestLootTest`.
+Compile ok (`--release 17`), full suite 1987 green. Not playtested.
+
+## rf557 (audit P2): shared-server features made grief-safe
+
+Audit package P2 (`polish/audit-2026-10-25/thread-briefs.md`; reports 02 C2/C8, 04 A; Jams answered all A). Not playtested.
+- **One ally answer for works:** `rune/WorksAllies.ally(server, owner, e)` = the carver, their pets/thralls/summons/
+  dominated creatures, Crew-mates (by UUID, carver offline or not) and their creatures, and the carver's scoreboard team
+  (through the profile cache when offline). `admits` adds operators; `mayEdit` (settings) is the carver alone.
+  `Demesnes.ally/admits` now delegate to it, so Choirs, the Apotheosis Engine, Kindle and estates count Crews; Gatehouse
+  and Lodestar passage (`Gatehouses.mayPass`) and Demesne doors use it, so a Crew passes with its leader offline.
+- **Writ page (Q8 A):** allies may cut and scrape a writ (`WritService` CARVE/SCRAPE) and retrace in the rite; settings on
+  the Works page stay the carver's. `WritPanel.State.mine` now means "on the carver's side".
+- **Waking rite:** `GrandRite.cycle` only lets allies set off gutters; `retrace` refuses anyone else with the refuse sound.
+  (Rite start/ready glow/kept folios is P14b's.)
+- **Frame guard:** `rune/WorksFrames` replaces the Engine-only guard. Every formed grand work (`WorksRuntime.shape`)
+  holds the box round its blocks (+2) for its carver for 3 cycles; inside it only allies (or creative) may use, punch or
+  break the block under a framed item; shots stop at the frame without damage, blasts skip the frames and their walls.
+- **Traps:** player-carved arrays (`ArrayRuntime.Sense.counts`) spare the carver's whole side (Crew, team).
+- **Warband (Q21 A):** `recruitable` takes only villagers who clearly like you (`likes`: trade/cure gossip, no bad gossip,
+  no other known player's trade gossip), golems you built (`RelicforgeBuilder` tag set on the nearest player within 8
+  when a player-made golem first joins the world; village golems and pre-P2 golems have none), and no mob on someone
+  else's lead. Admin: `/relicforge warband release <player>` (`command/WarbandCommand`, `WarbandService.releaseAll`)
+  sends loaded soldiers home now and later-loading ones (recruited before the release, soldier tag `since`) as they
+  load; the roster strikes them off through FallenData `home:` entries without a fallen name. Seals refuse the same
+  golems.
+- **Barrier:** boxes keep out only `Allies.foe`; spot boxes never hold out players; the Mythic erase never kills a player
+  outright (damage only).
+- **Ritualist:** Rain Call is a local cloud (`RitualService.Cloud`, STORM_CLOUD VFX, falling water, rain sound, visual-only
+  lightning when thundering; soaks farmland, fills cauldrons via `handlePrecipitation`, puts out burning creatures) and no
+  longer touches the dimension's weather. Great Rite skips (and on expiry leaves) chunks whose middle ground the performer
+  may not `Casters.mayEdit` (saved as `kept`).
+- **Seals:** block tag `relicforge:unsealable` (budding amethyst, reinforced deepslate, spawner, portals/frames, infested).
+- **Reactor breach:** no chat; a shake within 40 (HeartCues.shake) and a far boom to 96. `Hives.rootNear` sites need no
+  player block within 10 and the Blight hand's break allowed by claims (`Takeovers.allowed`, now package-private).
+- Tests: `GrandWritTest.aStrangerAtTheFolioCannotRetrace`; full suite green.
+## rf557: Facsimiles and mobs polished (audit 2026-10-25 P11, Jams all A)
+
+Report: project files `polish/audit-2026-10-25/07-facsimile-mobs.md` (packages A-E, G, H; F is P3's).
+- **A, no invisible attackers (Q7 A):** a relic never gives a mob vanilla Invisibility: `cast/MobVeil` gives the veil
+  instead (Resistance I and a smoky shimmer while it lasts), from `mob_effect` primitives (assassinate, of_the_wind) and the
+  `invisibility`/`phase` payloads. Players keep real invisibility. The face and camo layers obey `isInvisible` too.
+- **B, every Facsimile has a move:** `BodyStats.landKit`: sea moves (drown, ram) go from bodies that can't swim (no
+  "aquatic" part), and a body left with none gets `BodyStats.fallback` from its arms (gaunt/mantis/bone/extra-joint rake =
+  blade, many fingers = grab, swollen/shield = slam, armless = slam). `KitTest.everyLandBodyHasAMoveItCanMake` (0 of 4000).
+- **C, thralls you can tell apart (Q23 A):** synced `Facsimile.THRALL` (`thrallOf()`), drawn grave-grey and cold
+  (`FacsimileModel` ASH tint), named "Jams's risen Zombie" (`entity.relicforge.thrall_of`). P10 builds per-companion looks
+  on top (puppets, spirits).
+- **D, tells and voices:** `Cue.RELEASE` when unseen lets go, rushing steps at 0.42 with a bone layer (`STEP_RUSH`);
+  scuttle/drag gaits step layers; voice sets by body (`FacsimileSounds.Voice`: chitter for crawlers/centipedes, heavy for
+  stacked/wide, airy for winged); base layers pitched 0.6+ so each body's voice survives the 0.5 clamp. Bearer wind-ups get
+  `min(3, ping/50)` ticks against a player and an element-layered, subtitled cue (`bearer/BearerCues`). Mimic quirk weight
+  20 -> 10, plays on HOSTILE through subtitle-less wrappers under "Something copies you" (id stays `mimic` for saves).
+- **E:** Metamorph's ~30 raw sounds are `shape/ShapeCues` (layered, `say.shape.*`); Behemoth rise/coil/slam/sink cues;
+  Apex switches to third person like the Behemoth (`ClientControlFx`); a Behemoth loaded back with no running mount
+  (`Behemoth.active`) crumbles instead of re-seating its owner. Apex eye height/hitbox not changed.
+- **G (Q6 A, Q30 A):** `core/facsimile/HitCap` + `entity/FacsimileHitCap`: above 90% health a single Facsimile/Mutant/
+  Department Head blow takes at most 70% of a player's max (`HitCapTest`). Wind-up interrupts measure base health
+  (`MobLevels.baseMaxHealth`). Sea bodies outside the Abyss stop at great (room capped below the megalodon's 12).
+  `MobLevels.onTarget`: a level 10+ mob first turning on a player who would meet it at under half is measured again once
+  (lowering only, health share kept). Q29 A: Facsimile Rare drops unchanged.
+- **H:** disguised mimic leaves take the biome tint (`MimicDisguiseRender.tinted`); Clay Figures sound of mud, spirits chime
+  and go silently; Jade shows one grey word for a hardened mob ("Seasoned" 10+, "Hardened" 25+, "Dread" 45+,
+  `compat/JadeMobLevel`, server data). The Jade stubs in `src/jadeapi` grew the provider interfaces (Jade 11 API from
+  memory, not checked against the jar: registration is wrapped, so a mismatch logs and skips the line).
+Compile (--release 17) and core suite green. Not playtested.
+## P8 (polish audit 2026-10-25): together in the Backrooms
+
+Audit report 05 P1 + report 10 package 3; Jams answered Q10-Q12 A. Not playtested.
+- **Arrivals (Q10 A, F1):** `core/backrooms/Arrivals.pick(salt, span, occupants)`: 10% anywhere (`null`, the old scatter);
+  else 2-6 regions from a random player already on the level, else within 6 regions of the middle (where passage doors
+  pair). `LevelPlan.arrival(salt, epochs, Area)` (2-arg = anywhere; no open spot in the area falls back to anywhere).
+  `BackroomsLevels.near(server, def, plan, arriving, salt)` gathers occupants; used by `Backrooms.drop`,
+  `BackroomsPassages.hop`, `BackroomsLevels.arrival` (log-in rescue, stranded, Abyss drains). The Abyss honours the area
+  in regions. `/relicforge` test commands still scatter.
+- **Shuffle (F2):** an item caught in a new wall with nowhere open in 8 blocks goes to an arrival within a region of it
+  (loaded chunks only; otherwise it stays and pushes itself out). `BackroomsShuffle` never `discard()`s an ItemEntity.
+- **Death (Q11 A):** `backrooms/LostBelongings` (overworld SavedData "relicforge_lost_belongings"): a player's drops on a
+  death in any Backrooms level (LivingDropsEvent LOWEST, skipped if another mod cancelled it) are kept by UUID. Any Lost
+  Property they open hands them back (action-bar line `lost_property.relicforge.yours`), and on any floor with Lost
+  Property `LostProperty.putOutOwn` (every 100 ticks) puts one of their own 12-24 blocks out of sight, a barrel shutting
+  heard only by them; nobody else can open it while they have things waiting. One per floor; a new one if they're 96+ away.
+- **Crews (F27):** the first player to open a Lost Property owes each online Crew-mate on that floor a find of their own
+  for 30 s (`LostProperty.share/takeShare`, in memory); it shows full until then, others get "Nothing left to claim".
+- **PvP (Q12 A, F28/M2/M4):** `pvp.elsewhere` is now an enum FOLLOW (default: server.properties decides) / ON / OFF;
+  an old `false` in a config resets to FOLLOW. `pvp.areaSpares` (true): in the Backrooms a player's hit on another that
+  isn't direct (`PvpZones.direct`: melee, a projectile, a pet/thrall, or a power whose caster looks right at them within
+  64 blocks) is cancelled unless the two traded a direct blow in the last 30 s (`PvpRules.spared`, `FIGHT_TICKS`).
+  `pvp.accidentGrace` (60 s): falling in by noclip/void/drag/seepage gets the longer arrival grace (`PvpZones.byAccident`).
+- **Bosses (F29, F30):** `core/fight/PartyHealth`: a lair boss (Department Head, Leviathan) gets max health
+  x(1 + 0.35 per extra player in its room, counting 4 at most) when its fight starts (`BossFight.party`, modifier
+  `PARTY`), back to 1 when a fight ends without a kill; pace in seconds unchanged. The Leviathan files a carried Formal
+  Complaint on the first blow (`Leviathan.fileComplaint`) and pays +1 baleen and an extra relic to the top share for it.
+  DepartmentHead.java untouched (P1 owns its payout).
+- Tests: `ArrivalsTest`, `BackroomsLevelsTest.arrivalNearLandsInTheArea`, `PvpRulesTest` (elsewhere, spared, grace).
+  1992/1992 core tests, compile check clean.
+## rf558: keys named as bound everywhere, new key defaults, guide gaps, Cornerstones chapter (audit P5)
+
+Polish audit 2026-10-25 package P5 (reports 08 B/C, 02 C6; Jams answered all A). Not playtested.
+- **Key defaults (Q15 A):** the mod's own defaults no longer clash, so the pack options file isn't needed: radial R, cast
+  X, core K, sheet O, panel Y, pocket I, unleash U, ascend N, next in emblem H, invoke Z, quiet M (GUI), dash unbound.
+  Clear of G/J/B/V (Curios, JourneyMap, backpacks, voice chat). `KeyDefaultsTest` reads the `new KeyMapping(...)` lines
+  in `ModKeys`/`SetPieceClientSetup` and fails on two defaults sharing a key in overlapping contexts. Players who already
+  saved old bindings keep them. Pack file regenerated: project files `polish/relicforge-keys-options.txt`.
+- **No key letters in text:** every "(G)", "press G", "H steps", "(K)", "(I)" is a `{key.relicforge.*}` token (client
+  text) or a `Component.keybind` argument (server lines: swarm jelly, grove found line, patron see_panel, orrery away,
+  release sealed `%3$s`, transmute no_circle). Tokens now also fill in relic tooltip rite/explainer lines
+  (`RelicItem.wrap`), panels (`PanelScreen.text`) and the Archivist writing screen. Advancement descriptions write
+  `{key.*}` in `gen_advancements.py` and get `{"keybind": ...}` `with` arguments. `KeyDefaultsTest.langNamesKeysByBinding`
+  fails on `(X)`, `press X`, `X steps/opens/out there`. Guide pictures draw key caps from `guide.relicforge.ui.key.*`
+  (bound keys) instead of "=V"/"=I"/"=H"/"=B"/"=J"; the guide preview shows the defaults.
+- **One "panel":** the relic's own screen is its panel (Release/Patron "page" lines swept, Works page -> Works panel); the
+  HUD beside the hotbar is "your selected relic" (`signatures.stacks`, `ui.stacks.panel`).
+- **Guide:** `relics.cast` names radial/cast/core keys; `relics.hud` cast cost "a Common cast about 5, rarer more";
+  `relics.roles` the quiet key; `relics.ways` the panel key; `pocket.piles`, `emblems.fan` tokens; `death.split` says a
+  Metamorph's Biomass is lost (Q32 A). New pages: `death.downed` (`DownedDemo`, numbers from `CrewRules`) and
+  `ledger.satchels` (`SatchelDemo`, the orphan caption).
+- **Cornerstones chapter** (`GuideContent.CORNERSTONES`, `visual/CornerstonePage`): one page per rite, each waiting on
+  its `cornerstones/<adv>` advancement, so the tab only appears once a reader has used one (GuideTest counts a wholly
+  hidden chapter's pages as unwritten). 30 rows now. The rf525 seven (ritualist, warband, ravenous, phoenix, starchart,
+  mindlink, barrier) are written in lang and commented in the table: P10 adds their advancements, then uncomments the rows.
+- **Transcendent colour (Q33 A):** `client/RankColours` (pale gold with a slow shimmer to white) in the Core screen's
+  emblem tray, the radial wedges/pips/plaque, the HUD's emblem pips and name flash, the Pocket, and emblem item pips.
+
+
+## Server cost, part 3 (rf559, audit 2026-10-25 P3)
+
+- **Chunk holds:** `rune/ChunkHolds` sums `WorksRuntime.anchoredChunks`, `Gatehouses.heldChunks` and
+  `warband/WarbandHolds.heldChunks` against `chunkHolds.maxHeldChunksPerPlayer`. Anchors refuse with status
+  `chunk_budget` or `owner_idle`; Gatehouses and Lodestar tears close with `chunk_budget` before their far ticket.
+  `rune/WorksOwners` (SavedData `relicforge_works_owners`) keeps each owner's last time online and the admin's sleeping
+  owners; an asleep owner's works faces are skipped in `WorksRuntime.note` and their gates shut.
+- **Warband holds:** Forge tickets by hold id (UUID from owner + relic seed), recorded in SavedData
+  `relicforge_warband_holds`, brought up to date from worn relics in `WarbandService.refresh -> holds`; a hold whose
+  relic isn't worn lets go after 30 s, idle/asleep owners every 10 s. The mod's one ticket callback
+  (`WorksRuntime.init`) hands entity tickets to `WarbandHolds.validate`. The vanilla forced flag older builds set is
+  cleared when a hold takes the ground over (or on a release in `forceAround`); one whose owner never comes back stays
+  until an admin's `/forceload remove`.
+- **Wild traps** are saved apart (`InscriptionData.Wild`, `relicforge_wild_traps`), dirtied by `InscriptionData.changed(ins)`;
+  a wild trap run dry is worn away (`ArrayRuntime.tickFace`). Faces are indexed by owner (`InscriptionData.owned`), so
+  carving caps no longer walk every face in the world.
+- **Pistons** won't move or break carved blocks (`InscriptionService.onPiston`); a works face found on air in a cycle is lost
+  with its focus and buffers spilled.
+- **Orrery** sight keeps to chunks a player has spent time in (`LevelChunk.getInhabitedTime() > 0`) and off ground the
+  scryer couldn't break as themselves (`Orreries.mayCross`, cached per chunk per scry).
+- **Quickening** spreads each cycle's random ticks over its 20 ticks and ticks found furnaces and stands rate - 1 extra
+  times each tick (`Quickening.Task`).
+- **Writ page** reuses its grand reading until the writ, folios or frame change, or 2 s pass (`WritService.grandForPage`).
+- **Live panels** rebuild every 10 ticks, staggered per player; over 8 KB every 20, over 32 KB every 40 (`Panels`).
+- **Backrooms folds:** `LevelPlan.hasFolds()` (Lobby and Abyss) gates `BackroomsEvents.carry`.
+- **Facsimiles:** client footing/hands/clearance every tick within 32 blocks of a player, every 2nd to 64, every 4th past
+  (`Facsimile.footingEvery`; the rigs get the movement since their last tick). StalkGoal repaths at most every 10 ticks
+  unless its plan changes, its path ends or its prey moves 2 blocks; Doppelganger follow every 10 ticks; the watched
+  raycasts every 2nd tick.
+- **Covenant** looks spirits up in an index kept on join/leave (`CovenantService.SPIRITS`). `DistExecutor` wraps the client
+  calls in `TitleNames`, `TitleLoadout`, `InkPacket`, `SatchelRevealPacket`. Contagion's IMMUNE prune was already in.
+Not playtested.
+
+## rf560 (audit 2026-10-25 package P4): chat to tells
+
+Audit `polish/audit-2026-10-25/08-ui-guide.md` chat table (every FLAG and DUP line), 06 G, 03 P4, 02 C5; Jams answered all A.
+Backrooms Department Head / Leviathan action-bar instructions stay (Jams's call); the other action-bar lines are untouched.
+- **New `Juice.plaque(player, title, line, rgb)`** (`JuicePacket.Kind.PLAQUE`, drawn by `JuiceOverlays`): a walnut plaque
+  under the crosshair for ~6 s, line wrapped. For things a player asked to read. Station info (Workshop and Lab stations
+  used empty-handed) uses it now via `WorkshopService.stationTitle/stationLine`.
+- **Workshop/Lab:** blockers and upgrade shortfalls go through `Juice.refused` (action bar + thunk); `say()` is gone.
+  Finish lines and meltdown/spill lines are gone (the results card and the blast say it); a banner only for a rank
+  change (rose / formed only as), a Perfect, and a twin. P13: these are P4's lines; P13 owns the rest of the two files.
+- **Relics/stats/research:** level-up, awakening and Assimilation chat gone (banners stay; the Assimilation banner names
+  the J key with `Component.keybind`); Blight touch is a banner; discoveries, inquiry closed, owed paid, brew effect
+  learned go to the action bar. Title earned/grown chat gone (the toast shows it); "first on record" broadcast only for
+  Mythic-rank titles (Q25 A).
+- **Blight/Annex:** Attention stages are the title + subtitle only; Second Mind, main site cleared, Underbelly hall,
+  Hold collapsing, Hegemon unmade are title-only banners; Convergence/Spire/Hold-ascends/push-back/Bargainer text
+  dropped (thunder, toll and trader chime as tells). **Annex risks and the main site** are on the Haul plaque:
+  `AnnexPacket` carries the main site's kind and yard; `HaulHud.keyLines` draws the site with a turning arrow and distance,
+  then the risks (with descriptions for the first 20 s of a visit).
+- **Cornerstones:** Manifest evolve and Mimicry trophy chat gone (banners stay); Covenant trial brief, fallen, Release
+  techniques/duel rest on the action bar; trial lines shortened.
+- **Demesne regrow confirm** on the panel: first press sets `WorksPanel.DEMESNE_ARMED_TO`, the button turns red and
+  asks; the keeper tick clears it after 10 s.
+- **Torn journal pages** open a parchment page screen (`client/archivist/prelude/TornPages.PageScreen`), not chat.
+- **Advancements:** `tools/gen_advancements.py` `SECRET` turns chat announcements off for `beyond/*` and `personnel/*`
+  (Q24 A); the 20 files regenerated.
+- Left in chat on purpose (records with stakes): death cache coordinates, Ledger contract/pet/grave lines,
+  Forge Heart meals, writing. Not playtested.

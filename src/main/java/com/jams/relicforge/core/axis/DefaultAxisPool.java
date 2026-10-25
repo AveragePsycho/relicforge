@@ -232,17 +232,18 @@ public final class DefaultAxisPool {
         modifier(pool, "touch_stat_check", 4, none(), tags("touch"));
         // rf259: a built-in modifier and the data modifier that does the same (overcharged, featherweight, broadened) share a
         // "twin:" tag that each excludes, so a relic never stacks both; the boon_modifier tags let a pure passive roll the
-        // ones that change its boon (core.role.Roles).
+        // ones that change its boon (core.role.Roles). P7a: twin:reach and twin:quick pair these with the floor stock's.
         modifier(pool, "costly_amplify", 6, tags("cost_up", "twin:amplified"), none(), tags("cost_down", "twin:amplified"));
         modifier(pool, "reduced_cost", 7, tags("cost_down", "twin:cheaper", Roles.BOON_MODIFIER), none(), tags("cost_up", "twin:cheaper"));
-        modifier(pool, "extended_range", 7, tags(Roles.RADIAL_BOON_MODIFIER), tags("projectile", "channel", "area", "dash", "blink", "ground", "summon"));
+        modifier(pool, "extended_range", 7, tags("twin:reach", Roles.RADIAL_BOON_MODIFIER),
+                tags("projectile", "channel", "area", "dash", "blink", "ground", "summon"), tags("twin:reach"));
         modifier(pool, "extended_duration", 7, tags(Roles.TIMED_BOON_MODIFIER), tags("lingering", "zone", "control", "construct", "touch", "conjured"));
         modifier(pool, "extra_target", 5, none(), tags("projectile", "touch", "channel"));
         // rf259: homing steers real shots only (missiles, a sentinel's bolts, a thrown chakram or a siege engine's), never a
         // hitscan ray or chain.
         modifier(pool, "homing", 5, none(), tags("missile", "turret", "steerable"));
         modifier(pool, "widened", 6, tags("twin:wider", Roles.RADIAL_BOON_MODIFIER), tags("area", "zone", "terrain"), tags("twin:wider"));
-        modifier(pool, "quick_cast", 7, none(), none());
+        modifier(pool, "quick_cast", 7, tags("twin:quick"), none(), tags("twin:quick"));
         modifier(pool, "lifesteal", 4, none(), tags("damage"));
         modifier(pool, "shared_conjuring", 5, none(), tags("conjured"));
         modifier(pool, "stockpiled", 6, none(), tags("throwable", "placed", "placeable"));
@@ -974,7 +975,7 @@ public final class DefaultAxisPool {
                 fx("guard", "share", 0.8, "seconds", 12, "target", "allies"),
                 fx("resist", "damage", List.of("any"), "share", 0.25, "seconds", 12, "target", "self"));
         p(pool, "blood_oath", 2, Rarity.RARE, tags("debuff", "exotic"), tags("self_only"),
-                fx("self_damage", "share", 0.08),
+                fx("self_damage", "share", 0.08, "target", "self"),
                 fx("link", "mode", "split", "share", 0.6, "seconds", 12));
 
         // The sky, as a sneak move or an aimed strike, so every other cast is still a cast: the moon called up...

@@ -232,9 +232,10 @@ public final class BearerService {
         b.windupSlot = slot;
         b.windupTicks = 0;
         b.windupTotal = BearerRules.windupTicks(g.rarity(), b.profile(slot).sustained());
+        // rf557 (audit P11 D): ping-fair, as a Facsimile's tells are since rf298: a player target's latency/50 more ticks (at most 3)
+        if (mob.getTarget() instanceof net.minecraft.server.level.ServerPlayer sp) b.windupTotal += Math.min(3, Math.max(0, sp.latency) / 50);
         mob.getNavigation().stop();
-        com.jams.relicforge.effect.RelicSounds.play(mob.level(), mob.getX(), mob.getY(), mob.getZ(), SoundEvents.EVOKER_PREPARE_ATTACK, SoundSource.HOSTILE,
-                0.9f, 0.8f + 0.1f * g.rarity().ordinal());
+        BearerCues.windup(mob, g);
     }
 
     /** A hard enough hit during the wind-up breaks it: the light gutters out and half the cooldown is spent. */
@@ -245,7 +246,7 @@ public final class BearerService {
             if (mob.level() instanceof ServerLevel level) {
                 Vec3 hand = Casters.hand(mob);
                 level.sendParticles(ParticleTypes.SMOKE, hand.x, hand.y, hand.z, 12, 0.2, 0.2, 0.2, 0.02);
-                com.jams.relicforge.effect.RelicSounds.play(level, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.8f, 1.4f);
+                BearerCues.broken(mob);
             }
             return;
         }
@@ -255,7 +256,7 @@ public final class BearerService {
         if (mob.level() instanceof ServerLevel level) {
             Vec3 hand = Casters.hand(mob);
             level.sendParticles(ParticleTypes.SMOKE, hand.x, hand.y, hand.z, 12, 0.2, 0.2, 0.2, 0.02);
-            com.jams.relicforge.effect.RelicSounds.play(level, mob.getX(), mob.getY(), mob.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.8f, 1.4f);
+            BearerCues.broken(mob);
         }
     }
 

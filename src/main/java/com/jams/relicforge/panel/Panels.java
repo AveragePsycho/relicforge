@@ -49,8 +49,11 @@ public final class Panels {
     /** Each player's action budget (rf389): a flood of actions is dropped rather than rebuilding the panel for each. */
     private static final Map<UUID, ActionBudget> BUDGETS = new ConcurrentHashMap<>();
 
-    /** Live panels: how often an on-screen panel is rebuilt to see if it changed, and how often a big one may be resent. */
-    static final int LIVE_EVERY = 5, BIG_EVERY = 20, BIG = 1 << 15;
+    /**
+     * Live panels: how often an on-screen panel is rebuilt to see if it changed (audit 2026-10-25, P3: twice a second,
+     * each player on their own tick), and how often a mid-sized or a big one may be rebuilt and resent.
+     */
+    static final int LIVE_EVERY = 10, MID_EVERY = 20, MID = 1 << 13, BIG_EVERY = 40, BIG = 1 << 15;
 
     /**
      * What a player has open. {@code watching}: the client says it's on screen (PanelWatchPacket), so it's
@@ -61,7 +64,7 @@ public final class Panels {
         final Map<Integer, Map<String, String>> views;
         boolean watching;
         String last;
-        int sentAt;
+        int sentAt, builtAt;
 
         Session(String subject, Map<Integer, Map<String, String>> views) {
             this.subject = subject;
@@ -147,11 +150,12 @@ public final class Panels {
         if (event.phase != TickEvent.Phase.END || SESSIONS.isEmpty()) return;
         net.minecraft.server.MinecraftServer server = event.getServer();
         int now = server.getTickCount();
-        if (now % LIVE_EVERY != 0) return;
         for (Map.Entry<UUID, Session> e : SESSIONS.entrySet()) {
             Session s = e.getValue();
-            if (!s.watching) continue;
-            if (s.last != null && s.last.length() > BIG && now - s.sentAt < BIG_EVERY) continue;
+            if (!s.watching || Math.floorMod(now + e.getKey().hashCode(), LIVE_EVERY) != 0) continue;
+            int size = s.last == null ? 0 : s.last.length();
+            if (now - s.builtAt < (size > BIG ? BIG_EVERY : size > MID ? MID_EVERY : 0)) continue;
+            s.builtAt = now;
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             Subject subject = p == null ? null : resolve(p, s.subject());
             if (subject == null) {

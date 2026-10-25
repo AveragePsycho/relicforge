@@ -303,6 +303,7 @@ public final class Inside {
         if (event.phase != TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
         InsideWork.tick(server);
+        bringBack(server);
         ServerLevel level = level(server);
         if (level == null) return;
         List<ServerPlayer> inside = players(server);
@@ -566,6 +567,8 @@ public final class Inside {
         Stacks.clear();
         Scriptorium.clear();
         Chamber.clear();
+        FELL.clear();
+        BACK.clear();
         InsideState.of(event.getServer()).publish();
     }
 
@@ -600,6 +603,7 @@ public final class Inside {
         MinecraftServer server = p.server;
         double have = Beyond.share(server, p.getUUID()), drop = have * InsideRules.DEATH_DROP;
         MARKED.remove(p.getUUID());
+        if (heartOn(server)) FELL.put(p.getUUID(), p.getX());
         if (drop <= 0) return;
         ArchivistState.addShare(server, p.getUUID(), (float) -drop);
         int n = Math.max(1, (int) Math.round(drop / InsideRules.MOTE));
@@ -608,6 +612,59 @@ public final class Inside {
             FontMote.share(p.serverLevel(), p.getX() + Math.cos(a) * rr, p.getY() + 1, p.getZ() + Math.sin(a) * rr, (float) (drop / n));
         }
         Beyond.sync(p);
+    }
+
+    /** Who died inside while the Heart was fought in its chamber, and where along the ring they fell (x). */
+    private static final Map<UUID, Double> FELL = new HashMap<>();
+    /** Respawned and waiting a tick to be carried back to ring three's lift. */
+    private static final Map<UUID, Double> BACK = new HashMap<>();
+
+    /** Dying in the Heart's fight doesn't send you home: you come round on ring three, by its lift into the chamber. */
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.isEndConquered()) return;
+        Double x = FELL.remove(p.getUUID());
+        if (x != null) BACK.put(p.getUUID(), x);
+    }
+
+    /** Those who fell in the Heart's fight, set back down by ring three's nearest great eye (a tick after respawning). */
+    static void bringBack(MinecraftServer server) {
+        if (BACK.isEmpty()) return;
+        boolean on = heartOn(server);
+        ServerLevel level = level(server);
+        for (Map.Entry<UUID, Double> e : new ArrayList<>(BACK.entrySet())) {
+            BACK.remove(e.getKey());
+            ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+            if (!on || level == null || p == null || !p.isAlive() || in(p.level())) continue;
+            Vec3 at = socketNear(e.getValue());
+            level.getChunk((int) Math.floor(at.x) >> 4, (int) Math.floor(at.z) >> 4);
+            if (!DimensionTravel.send(p, LEVEL, at, 0f)) continue;
+            p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, false, false, false));
+            level.playSound(null, BlockPos.containing(at), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2f, 0.4f);
+            sync(p, 40);
+        }
+    }
+
+    /** Whether the Heart's fight stands open in its chamber (the lift runs, the Heart not yet broken) in the Return. */
+    static boolean heartOn(MinecraftServer server) {
+        InsideState s = InsideState.of(server);
+        return Chamber.running(s) && s.heart.form != com.jams.relicforge.core.archivist.inside.HeartProgress.WON
+                && ArchivistState.of(server).stage() == Stage.RETURN;
+    }
+
+    /** Ring three's great eye (where its lift rises) nearest ring position {@code x}, a little over the page. */
+    static Vec3 socketNear(double x) {
+        Vec3 best = null;
+        double far = Double.MAX_VALUE;
+        for (int d = 0; d < com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.DISTRICTS; d++) {
+            Feature f = com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.feature(Kind.SOCKET, d, 0);
+            double sx = Scriptorium.nearestCopy(f.r() + 0.5, x);
+            if (Math.abs(sx - x) < far) {
+                far = Math.abs(sx - x);
+                best = new Vec3(sx, com.jams.relicforge.core.archivist.inside.ScriptoriumPlan.STAND + 0.5, Bands.THREE_Z + f.z() + 0.5);
+            }
+        }
+        return best;
     }
 
     /** The fight ended (or never began): ring one is as it was, and nobody stays inside. */

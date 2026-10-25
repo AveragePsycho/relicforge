@@ -174,6 +174,8 @@ public final class Hives extends SavedData {
          * budded a child, and how long anyone has been near it (its age counts only while it is watched).
          */
         long stirred, budded, watched;
+        /** Game time someone was last near it (audit P12: the stale cleanup counts from it; 0 unknown, saved before). */
+        long seen;
 
         Hive(long id, BlockPos heart, Aspect aspect, int start, long born, int food) {
             this.id = id;
@@ -258,6 +260,7 @@ public final class Hives extends SavedData {
             t.putLong("Stirred", stirred);
             t.putLong("Budded", budded);
             t.putLong("Watched", watched);
+            t.putLong("Seen", seen);
             ListTag ws = new ListTag();
             for (HiveWorks.Work w : works.values()) ws.add(w.save());
             t.put("Works", ws);
@@ -302,6 +305,7 @@ public final class Hives extends SavedData {
             h.budded = t.getLong("Budded");
             // Saved before the tone-down: its whole age counted, so it keeps the strain it had (T14: calm, not stirred).
             h.watched = t.contains("Watched") ? t.getLong("Watched") : -1;
+            h.seen = t.getLong("Seen");
             for (Tag w : t.getList("Works", Tag.TAG_COMPOUND)) {
                 HiveWorks.Work work = HiveWorks.Work.load((CompoundTag) w);
                 if (work != null) h.works.put(work.kind(), work);
@@ -430,10 +434,23 @@ public final class Hives extends SavedData {
         for (int i = 0; i < 24; i++) {
             double a = rng.nextDouble() * Math.PI * 2, r = 16 + rng.nextDouble() * Math.max(0, radius - 16);
             BlockPos at = site(level, hs, pos.getX() + (int) Math.round(Math.cos(a) * r), pos.getZ() + (int) Math.round(Math.sin(a) * r), pos.getY());
-            if (at != null) return create(level, at, 0);
+            if (at != null && breachClear(level, at)) return create(level, at, 0);
         }
         return null;
     }
+
+    /**
+     * Audit P2: a breach's Hive keeps off anyone's builds (no player block within {@link #BREACH_CLEAR}) and off ground a
+     * claim refuses the Blight, so a breach is never a weapon against a neighbour's base.
+     */
+    private static boolean breachClear(ServerLevel level, BlockPos at) {
+        int c = BREACH_CLEAR;
+        if (com.jams.relicforge.realm.PlacedBlocks.get(level).anyIn(at.getX() - c, at.getZ() - c, at.getX() + c, at.getZ() + c)) return false;
+        return Takeovers.allowed(level, at, level.getBlockState(at)) && Takeovers.allowed(level, at.below(), level.getBlockState(at.below()));
+    }
+
+    /** How far a breach's Hive keeps from player blocks, in blocks. */
+    static final int BREACH_CLEAR = 10;
 
     /**
      * The chamber: natural rock cut into a hex hall round the Heart (rf193, after the protomolecule): a faceted roof,
@@ -525,6 +542,7 @@ public final class Hives extends SavedData {
 
     /** It was wounded (tone-down T7, T10): left standing, it may bud away and take villages. */
     static void stir(ServerLevel level, Hive h) {
+        if (!h.stirred() && BlightPace.calm(pace(level))) Takeovers.stirred(h, level.getGameTime()); // calm: a village it held back gets its warning afresh
         h.stirred = Math.max(1, level.getGameTime());
         of(level).setDirty();
     }
@@ -687,6 +705,11 @@ public final class Hives extends SavedData {
 
     /** The Hive dies. */
     public static void collapse(ServerLevel level, Hive h, ServerPlayer by) {
+        collapse(level, h, by, false);
+    }
+
+    /** As {@link #collapse(ServerLevel, Hive, ServerPlayer)}; {@code silent} (an admin's stale cleanup): nothing drops and nothing is said. */
+    public static void collapse(ServerLevel level, Hive h, ServerPlayer by, boolean silent) {
         Hives hs = of(level);
         if (!hs.hives.remove(h)) return;
         Holds.Hold hold = Holds.collapse(level, h.id);
@@ -734,11 +757,14 @@ public final class Hives extends SavedData {
         hs.setDirty();
         level.playSound(null, h.heart, SoundEvents.WARDEN_DEATH, SoundSource.HOSTILE, 3, 0.6f);
         if (by != null) {
-            StatService.award(by, com.jams.relicforge.core.blight.BlightLoot.heartXp(strain));
+            // Audit 2026-10-25 (P1): the Heart pays whoever broke it and their Crew there, each in full.
+            com.jams.relicforge.stats.KillPay.each(com.jams.relicforge.blight.spine.Spine.present(by, net.minecraft.world.phys.Vec3.atCenterOf(h.heart)),
+                    com.jams.relicforge.core.blight.BlightLoot.heartXp(strain));
             com.jams.relicforge.advancement.CodeAdvancements.award(by, "ledger/hive_cleared");
             com.jams.relicforge.blight.spine.Reprisal.hiveCleared(by, level, h.heart); // mid-game spine: the Hive Mind takes note
             ExperienceOrb.award(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), 50 + strain);
         }
+        if (silent) return;
         BlightRewards.heart(level, net.minecraft.world.phys.Vec3.atCenterOf(h.heart), strain);
         Component msg = Component.translatable("blight.relicforge.hive_dies");
         for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(h.heart, h.radius() + 32)) p.displayClientMessage(msg, true);
@@ -955,18 +981,35 @@ public final class Hives extends SavedData {
         return false;
     }
 
+    /**
+     * A wounded Hive can be seen to be one (audit P12): its Heart beats fast, sparks of its light running out along the
+     * ground, and a low double beat carries a little way.
+     */
+    static void stirredTell(ServerLevel level, Hive h, long now) {
+        double x = h.heart.getX() + 0.5, y = h.heart.getY() + 0.6, z = h.heart.getZ() + 0.5;
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SCULK_CHARGE_POP, x, y, z, 10, 0.5, 0.5, 0.5, 0.02);
+        for (int i = 0; i < 6; i++) {
+            double a = (now / 40 % 12) * 0.52 + i * Math.PI / 3, d = 2 + (now / 40 % 4) * 1.5;
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.SCULK_SOUL, x + Math.cos(a) * d, h.heart.getY() + 0.2,
+                    z + Math.sin(a) * d, 1, 0.1, 0, 0.1, 0.01);
+        }
+        level.playSound(null, h.heart, SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1.2f, 1.3f);
+    }
+
     /** The most creatures (blighted or printed; its Tenders aside) a Hive holds at once before nothing more catches it. */
     static final int HELD_CAP = BlightPace.HELD_CAP; // 60 until the tone-down (T11)
 
     private static void tick(ServerLevel level, Hives hs, Hive h, long now) {
         // Its age counts while someone is near (tone-down T13): only watched Hives beat (saved before: its whole age).
         h.watched = (h.watched < 0 ? Math.max(0, now - h.born) : h.watched) + 40;
+        h.seen = now;
         int pace = pace(level);
         int strain = h.strain(now), r = h.radius();
         boolean sealed = h.sealed(now);
         if (sealed) level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, h.heart.getX() + 0.5, h.heart.getY() + 1.2,
                 h.heart.getZ() + 0.5, 12, 0.6, 0.6, 0.6, 0.4);
         else veins(level, hs, h, r);
+        if (h.stirred() && !sealed) stirredTell(level, h, now);
         if (!Outposts.is(level)) {
             HiveWorks.jobs(level, hs, h, now, strain);
             Tenders.tick(level, hs, h, now, strain);
@@ -1355,32 +1398,42 @@ public final class Hives extends SavedData {
 
     /** How far from every player and their respawn point a Hive must be to count as stale (tone-down T14). */
     public static final int STALE_FAR = 1024;
+    /** How long since anyone was near it before a Hive counts as stale (T14: seven days). */
+    public static final long STALE_AFTER = 7 * HiveGrowth.DAY;
 
-    /** Hives here with their Heart unloaded and no player, nor any player's respawn point, within {@code far} blocks. */
+    /**
+     * Hives here nobody has been near for {@link #STALE_AFTER} (audit P12), their Heart unloaded, with no player and no
+     * player's respawn point (online or not) within {@code far} blocks, and neither a Hold nor a Crucible of their own.
+     * A Hive saved before it kept the time starts its clock now.
+     */
     public static List<Hive> stale(ServerLevel level, int far) {
         List<Hive> out = new ArrayList<>();
         double f2 = (double) far * far;
+        long now = level.getGameTime();
+        List<BlockPos> homes = HomePoints.in(level.getServer(), level.dimension());
+        Holds holds = Holds.of(level.getServer());
         for (Hive h : of(level).hives) {
             if (level.isLoaded(h.heart)) continue;
-            boolean near = false;
-            for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
-                if (p.level() == level && h.heart.distToCenterSqr(p.getX(), h.heart.getY(), p.getZ()) <= f2) near = true;
-                BlockPos home = p.getRespawnPosition();
-                if (home != null && p.getRespawnDimension().equals(level.dimension()) && home.distSqr(h.heart) <= f2) near = true;
+            if (h.seen <= 0) {
+                h.seen = now;
+                of(level).setDirty();
+                continue;
             }
+            if (now - h.seen < STALE_AFTER || holds.of(h.id) != null || Convergences.feeding(level, h.id)) continue;
+            boolean near = false;
+            for (ServerPlayer p : level.players()) if (h.heart.distToCenterSqr(p.getX(), h.heart.getY(), p.getZ()) <= f2) near = true;
+            for (BlockPos home : homes) if (home.distSqr(h.heart) <= f2) near = true;
             if (!near) out.add(h);
         }
         return out;
     }
 
-    /** Whether a settled chunk, or a player's bed or respawn point here, is within {@link BlightPace#BASE_CLEAR}. */
+    /** Whether a settled chunk, or a player's bed or respawn point here (online or not), is within {@link BlightPace#BASE_CLEAR}. */
     public static boolean homeNear(ServerLevel level, int x, int z) {
         int r = BlightPace.BASE_CLEAR;
         if (com.jams.relicforge.realm.PlacedBlocks.get(level).settledNear(x, z, r)) return true;
-        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
-            BlockPos home = p.getRespawnPosition();
-            if (home != null && p.getRespawnDimension().equals(level.dimension())
-                    && Math.abs(home.getX() - x) <= r && Math.abs(home.getZ() - z) <= r) return true;
+        for (BlockPos home : HomePoints.in(level.getServer(), level.dimension())) {
+            if (Math.abs(home.getX() - x) <= r && Math.abs(home.getZ() - z) <= r) return true;
         }
         return false;
     }

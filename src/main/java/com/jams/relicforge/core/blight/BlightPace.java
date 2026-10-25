@@ -70,6 +70,20 @@ public final class BlightPace {
         return !calm(pace) || stirred > 0;
     }
 
+    /** Food a wounded Hive needs to dig its Hold (audit P12, Q13 A: wounding it makes it dig in), and how soon after. */
+    public static final int STIRRED_DIG_FOOD = 12;
+    public static final long STIRRED_DIG_AFTER = 2_400;
+
+    /**
+     * Whether a Hive digs its Hold now: fed {@link HoldPlan#DIG_FOOD} and a day old, as ever; or, wounded and left
+     * standing a couple of minutes, with a little food in it and half a day old (at either pace: digging in is how it
+     * answers the wound; the age keeps a freshly sown Hive from digging in at once).
+     */
+    public static boolean digs(int food, long age, long stirred, long now) {
+        if (food >= HoldPlan.DIG_FOOD && age >= HoldPlan.DIG_AGE) return true;
+        return stirred > 0 && now - stirred >= STIRRED_DIG_AFTER && food >= STIRRED_DIG_FOOD && age >= HoldPlan.DIG_AGE / 2;
+    }
+
     /** Whether a full Reprisal answers at once (standard) or waits for its Crew to strike the Summons (calm). */
     public static boolean answersAtOnce(int pace) {
         return !calm(pace);

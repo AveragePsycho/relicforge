@@ -3,6 +3,6 @@
   "weight": 4,
   "provides": ["projectile"],
   "words": ["Endless Hall", "Corridor", "Long Hall"],
-  "settings": {"shape": "ray", "range": 40, "cooldown": 3, "look": "hall"},
+  "settings": {"shape": "ray", "range": 40, "cooldown": 3, "targets": 1, "look": "hall"},
   "origin": "relicforge:floor/lobby"
 }

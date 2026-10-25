@@ -9,7 +9,7 @@
     "trick": "jaws",
     "share": 1,
     "lifetime": 90,
-    "charges": 2,
+    "charges": {"base": 2, "per_tier": 0.25},
     "sound": "relicforge:form.wheel_clamp"
   },
   "origin": "relicforge:floor/parkade"

@@ -496,22 +496,26 @@ public final class BackroomsShuffle {
             if (!near.isSpectator() && ex * ex + ez * ez <= 160 * 160) com.jams.relicforge.advancement.CodeAdvancements.award(near, "personnel/regrow");
         }
         // Anything caught inside a new wall is set down somewhere open nearby; a player too (rf318: one who logged
-        // in on ground that shuffled while they were away), or, with nowhere open near, somewhere new in the level.
+        // in on ground that shuffled while they were away), or, with nowhere open near, somewhere open in the rooms
+        // round about. Dropped things go the same way (polish audit P8): a shuffle never destroys an item.
         AABB box = new AABB(x0, 0, z0, x0 + 16, h, z0 + 16);
         for (Entity e : level.getEntities((Entity) null, box, e -> !e.isPassenger() && !e.isSpectator())) {
             if (level.noCollision(e)) continue;
             BlockPos to = openNear(level, e.blockPosition(), h);
+            if (to == null && (e instanceof ServerPlayer || e instanceof net.minecraft.world.entity.item.ItemEntity)) {
+                int[] a = plan.arrival(Seeds.combine(e.getUUID().getLeastSignificantBits(), level.getGameTime()), s.epochs,
+                        new com.jams.relicforge.core.backrooms.Arrivals.Area(e.getBlockX(), e.getBlockZ(), plan.span()));
+                to = new BlockPos(a[0], a[1], a[2]);
+            }
             if (e instanceof ServerPlayer p) {
-                if (to == null) {
-                    int[] a = plan.arrival(Seeds.combine(p.getUUID().getLeastSignificantBits(), level.getGameTime()), s.epochs);
-                    to = new BlockPos(a[0], a[1], a[2]);
-                }
                 p.fallDistance = 0;
                 p.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
                 p.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-            } else if (to != null) {
+            } else if (to != null && (level.isLoaded(to) || !(e instanceof net.minecraft.world.entity.item.ItemEntity))) {
                 e.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
                 if (e instanceof Mob m) m.getNavigation().stop();
+            } else if (e instanceof net.minecraft.world.entity.item.ItemEntity) {
+                // Nowhere loaded to put it: it stays, and works its own way out of the wall as items do.
             } else if (!(e instanceof Mob m && m.isPersistenceRequired())) {
                 e.discard();
             }

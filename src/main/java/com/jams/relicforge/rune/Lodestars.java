@@ -136,6 +136,11 @@ final class Lodestars {
             }
         }
         if (!mine.ticket) {
+            // Audit 2026-10-25, P3: the bearing's chunks and the landing's count in the carver's chunk budget.
+            if (!ChunkHolds.fits(mine.owner, 2 * ChunkHolds.SITE)) {
+                failReach(c, n, mine, "works.relicforge.status.chunk_budget");
+                return;
+            }
             Gatehouses.ticket(far, bearing.pos(), true);
             mine.ticket = true;
         }

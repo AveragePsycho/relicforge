@@ -45,7 +45,7 @@ public final class SigilDemo extends Anim {
         c.text("guide.relicforge.ui.sigil.invoke", rx, y + 6, Draw.EMBER);
         float k = (t % 80) / 80f;
         boolean down = k > 0.3f && k < 0.45f, sneak = (int) (t / 80) % 2 == 1;
-        int kw = Draw.key(c, "key.relicforge.invoke_sigil", rx, y + 22, down);
+        int kw = Draw.key(c, "guide.relicforge.ui.key.invoke", rx, y + 22, down);
         c.tip(rx, y + 22, kw, 15, "guide.relicforge.ui.sigil.invoke.tip");
         if (sneak) Draw.key(c, "guide.relicforge.ui.sneak", rx, y + 40, down || (k > 0.2f && k < 0.5f));
         Draw.player(c, rx + 20, y + h - 12, sneak ? 20 : 24);

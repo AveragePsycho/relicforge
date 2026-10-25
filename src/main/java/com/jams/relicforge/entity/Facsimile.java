@@ -109,6 +109,8 @@ public class Facsimile extends Monster {
     private static final EntityDataAccessor<Integer> MOVE_AT = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.INT);
     /** Whose face a borrowed head wears (a player's id), if any. */
     private static final EntityDataAccessor<java.util.Optional<UUID>> FACE = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.OPTIONAL_UUID);
+    /** rf557 (audit P11 C): whose thrall it is, so every client can tell a friend's thralls from a wild pack (an ash tint). */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> THRALL = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.OPTIONAL_UUID);
     /** Its flying speed, times its walking speed (a winged one is quicker in the air than on its feet). */
     static final double FLIGHT = 2.6;
     private static final UUID RUSH_ID = UUID.fromString("5f0c3c2e-6c1d-4b0e-9a49-2b1f6c0de4a1");
@@ -284,6 +286,7 @@ public class Facsimile extends Monster {
         entityData.define(MOVE, (byte) 0);
         entityData.define(MOVE_AT, 0);
         entityData.define(FACE, java.util.Optional.empty());
+        entityData.define(THRALL, java.util.Optional.empty());
     }
 
     @Override
@@ -405,7 +408,11 @@ public class Facsimile extends Monster {
     /** Rolls a new body from a seed (a mutant rolls a boss's; the sunken and winged kinds grow their gills or wings). */
     protected BodyGenome rollBody(BodyPool pool, long seed) {
         String variant = variant();
-        if (variant.equals("aquatic")) return BodyGenerator.sea(pool, seed, seaRoom, seaForm, abyssBorn);
+        if (variant.equals("aquatic")) {
+            // rf557 (audit P11 G; Jams Q30 A): megalodons come from the Abyss; anywhere else a sea body grows no bigger than great
+            double room = abyssBorn ? seaRoom : Math.min(seaRoom, BodyGenerator.Size.MEGALODON.room - 0.5);
+            return BodyGenerator.sea(pool, seed, room, seaForm, abyssBorn);
+        }
         return variant.isEmpty() ? BodyGenerator.generate(pool, seed) : BodyGenerator.generate(pool, seed, BodyGenerator.variantGrowths(variant, seed));
     }
 
@@ -757,6 +764,7 @@ public class Facsimile extends Monster {
         CompoundTag thrall = tag.getCompound("Thrall");
         if (thrall.hasUUID("Owner")) {
             thrallOwner = thrall.getUUID("Owner");
+            entityData.set(THRALL, java.util.Optional.of(thrallOwner));
             thrallRelic = thrall.getLong("Relic");
             thrallRaisedAt = thrall.getLong("RaisedAt");
             thrallLeft = thrall.getInt("Left");
@@ -855,8 +863,12 @@ public class Facsimile extends Monster {
         if (level().isClientSide()) {
             tickSurface();
             tickStep();
-            tickFooting();
-            tickClearance();
+            // Audit 2026-10-25 (P3, 07 finding 9): far off, its feet, hands and clearance are worked out less often.
+            int every = footingEvery();
+            if (every == 1 || Math.floorMod(tickCount + getId(), every) == 0) {
+                tickFooting();
+                tickClearance();
+            }
             tickLean();
             if (traits().aquatic()) tickSeaClient();
         } else {
@@ -1139,7 +1151,24 @@ public class Facsimile extends Monster {
      * the feet let go and the animation takes the limbs back. Free hands feel for walls and
      * ceilings to brace on (core.facsimile.HandRig).
      */
+    /** Where it stood when its feet were last worked out (client): far off they're worked out only every few ticks. */
+    private double footX = Double.NaN, footY, footZ;
+
+    /** How many ticks apart its feet are worked out: each tick near a player, every 2nd past 32 blocks, every 4th past 64. */
+    private int footingEvery() {
+        Player near = level().getNearestPlayer(this, 64);
+        if (near == null) return 4;
+        double d2 = distanceToSqr(near);
+        return d2 < 32 * 32 ? 1 : 2;
+    }
+
     private void tickFooting() {
+        // Its movement since its feet were last worked out (one tick up close, a few far off).
+        double mx = Double.isNaN(footX) ? getX() - xo : getX() - footX, my = Double.isNaN(footX) ? getY() - yo : getY() - footY,
+                mz = Double.isNaN(footX) ? getZ() - zo : getZ() - footZ;
+        footX = getX();
+        footY = getY();
+        footZ = getZ();
         BodyAssembly.Assembled body = body();
         BodyGenome g = genome();
         if (body == null || g == null) {
@@ -1158,8 +1187,7 @@ public class Facsimile extends Monster {
         // Frozen only once it has stopped here: the server has it standing still at once, but this side
         // takes a few ticks to catch up on where it stopped, and feet held planted meanwhile would be left
         // behind the body (stretched legs). Until it's there it keeps stepping.
-        double dx = getX() - xo, dy = getY() - yo, dz = getZ() - zo;
-        boolean frozen = holding() && dx * dx + dy * dy + dz * dz < 1.0E-4;
+        boolean frozen = holding() && mx * mx + my * my + mz * mz < 1.0E-4;
         LimbRig rig = rigging.rig();
         if (rig != null) {
             // The client's on-ground flag for mobs comes from the server's movement packets; the feet
@@ -1177,7 +1205,7 @@ public class Facsimile extends Monster {
                 rig.beat(com.jams.relicforge.core.blight.Rot.count(level().getGameTime(), hive,
                         com.jams.relicforge.core.blight.Rot.BEAT, com.jams.relicforge.core.blight.Rot.COUNTS));
             }
-            rig.tick(frame, new double[]{getX() - xo, getY() - yo, getZ() - zo}, surface == null ? null : surface.surfaceUp(),
+            rig.tick(frame, new double[]{mx, my, mz}, surface == null ? null : surface.surfaceUp(),
                     grounded, frozen, gait, terrain);
             lift = rig.fit(1f, frame).dy() * body.scale() / 16.0;
         }
@@ -1186,7 +1214,7 @@ public class Facsimile extends Monster {
             boolean busy = swinging || windingUp() || rushing() || deathTime > 0 || isInWater() || isPassenger();
             // Climbing, the hands go hand over hand up the wall (or onto its lip).
             double[] wall = on == SurfaceFrame.Mode.WALL && lastWall != null ? lastWall : null;
-            hands.tick(frame, lift, getX() - xo, getZ() - zo, busy && wall == null, frozen, terrain, wall);
+            hands.tick(frame, lift, mx, mz, busy && wall == null, frozen, terrain, wall);
         }
         Reach reach = rigging.reach();
         if (reach != null) {
@@ -1332,6 +1360,8 @@ public class Facsimile extends Monster {
                 case STARE -> sounds().play(FacsimileSounds.Cue.STARE);
                 case LURCH -> sounds().play(FacsimileSounds.Cue.LURCH);
                 case SCREAM -> sounds().play(FacsimileSounds.Cue.SCREAM);
+                // rf557 (audit P11 D): the end of the hold is the dangerous moment, so it has a tell too
+                case RELEASE -> sounds().play(FacsimileSounds.Cue.RELEASE, 0.6f);
                 default -> {}
             }
             // A gaze freeze (unseen watched, or a stalker its prey looks at) while it was walking: the watchers stopped it.
@@ -1989,6 +2019,11 @@ public class Facsimile extends Monster {
         return thrallOwner != null;
     }
 
+    /** Whose thrall it is, on either side (synced): what the client's ash tint reads. */
+    public java.util.Optional<UUID> thrallOf() {
+        return entityData.get(THRALL);
+    }
+
     /** A puppeteer's marionette on its strings (puppet.PuppetService): a thrall that does nothing of its own accord. Server side. */
     public boolean isPuppet() {
         return thrallOwner != null && getPersistentData().contains(com.jams.relicforge.puppet.PuppetService.TAG);
@@ -2035,6 +2070,7 @@ public class Facsimile extends Monster {
                              com.jams.relicforge.core.summon.ThrallSpec spec, com.jams.relicforge.core.summon.Remains remains,
                              BodyGenome body, double health, double attack) {
         thrallOwner = owner.getUUID();
+        entityData.set(THRALL, java.util.Optional.of(thrallOwner));
         thrallRelic = relic.seed();
         thrallRaisedAt = level().getGameTime();
         thrallLeft = spec.lifetimeTicks();
@@ -2053,8 +2089,11 @@ public class Facsimile extends Monster {
             b.markRolled();
         });
         setPersistenceRequired();
-        setCustomName(net.minecraft.network.chat.Component.translatable("entity.relicforge.thrall",
-                net.minecraft.network.chat.Component.translatable(remains.name())));
+        // rf557: named for its owner ("Jams's risen zombie"), shown as any name is, when you look at it
+        net.minecraft.network.chat.Component what = net.minecraft.network.chat.Component.translatable(remains.name());
+        setCustomName(owner instanceof net.minecraft.world.entity.player.Player
+                ? net.minecraft.network.chat.Component.translatable("entity.relicforge.thrall_of", owner.getName(), what)
+                : net.minecraft.network.chat.Component.translatable("entity.relicforge.thrall", what));
         refreshDimensions();
     }
 
@@ -2481,7 +2520,17 @@ public class Facsimile extends Monster {
         return look.dot(to.scale(1 / d)) > needed && p.hasLineOfSight(this);
     }
 
+    /** The last look round for watchers, and when (audit 2026-10-25, P3: a raycast per player every 2nd tick, not each). */
+    private boolean watchedLast;
+    private int watchedAt = -100;
+
     private boolean watchedByAnyone(double range) {
+        if (tickCount - watchedAt < 2 && tickCount >= watchedAt) return watchedLast;
+        watchedAt = tickCount;
+        return watchedLast = lookedAtByAnyone(range);
+    }
+
+    private boolean lookedAtByAnyone(double range) {
         for (Player p : level().players()) {
             if (p.isSpectator() || p.distanceToSqr(this) > range * range) continue;
             if (watchedBy(p)) return true;
@@ -2510,7 +2559,9 @@ public class Facsimile extends Monster {
                 } else {
                     sound = MIMIC[next[1]];
                 }
-                level().playSound(null, getX(), getY(), getZ(), sound, SoundSource.PLAYERS, 0.9f, next[2] / 100f);
+                // rf557 (audit P11 D): on the hostile slider, without the copied sound's own subtitle ("Player hurts"
+                // read as a friend in trouble), under a line of its own
+                level().playSound(null, getX(), getY(), getZ(), MobVoice.quiet(sound), SoundSource.HOSTILE, 0.9f, next[2] / 100f);
             }
             return;
         }
@@ -2540,6 +2591,7 @@ public class Facsimile extends Monster {
             }
             default -> mimicQueue.add(new int[]{1, 8 + r.nextInt(3), pitch});
         }
+        sounds().play(FacsimileSounds.Cue.ECHO); // "Something copies you"
     }
 
     // --- goals --------------------------------------------------------------------------------------
@@ -2752,12 +2804,24 @@ public class Facsimile extends Monster {
             return has("stalker") && !flier() && h != null && !h.committed() && getTarget() != null && getTarget().isAlive();
         }
 
+        /** When it last laid a path, and where its prey stood then (audit 2026-10-25, P3: it doesn't repath every tick). */
+        private int pathedAt = -100;
+        private Vec3 pathedFrom = Vec3.ZERO;
+        /** What it was doing at its last path: 0 slinking, 1 closing in, 2 backing off, 3 holding. */
+        private int pathedFor = -1;
+
         @Override
         public void tick() {
             LivingEntity t = getTarget();
             if (t == null) return;
             getLookControl().setLookAt(t, 30f, 30f);
             double d = distanceTo(t);
+            int doing = slinking ? 0 : d > 16 ? 1 : d < 11 ? 2 : 3;
+            // A new path every 10 ticks at most, unless what it's doing changed, its last path ran out, or its prey moved off.
+            if (doing == pathedFor && tickCount - pathedAt < 10 && !getNavigation().isDone() && t.position().distanceToSqr(pathedFrom) < 4) return;
+            pathedFor = doing;
+            pathedAt = tickCount;
+            pathedFrom = t.position();
             if (slinking) {
                 // Held its pose too long under your eyes: it slips away sideways, out of sight, and comes back.
                 Vec3 to = t.position().subtract(position()).normalize();
@@ -2795,15 +2859,15 @@ public class Facsimile extends Monster {
     }
 
     protected FacsimileSounds.Cue ambientCue() {
-        return FacsimileSounds.Cue.AMBIENT;
+        return FacsimileSounds.Voice.of(this).ambient;
     }
 
     protected FacsimileSounds.Cue hurtCue() {
-        return FacsimileSounds.Cue.HURT;
+        return FacsimileSounds.Voice.of(this).hurt;
     }
 
     protected FacsimileSounds.Cue deathCue() {
-        return FacsimileSounds.Cue.DEATH;
+        return FacsimileSounds.Voice.of(this).death;
     }
 
     /** How far its voice carries (a mutant's carries much further). */
@@ -2840,7 +2904,13 @@ public class Facsimile extends Monster {
     protected void playStepSound(BlockPos pos, BlockState state) {
         BodyGenome g = genome();
         if (g != null && g.gait().equals("glide")) return; // nothing touches the ground
-        playSound(state.getSoundType(level(), pos, this).getStepSound(), 0.12f, 0.8f + getRandom().nextFloat() * 0.3f);
+        // rf557 (audit P11 D): rushing (unseen let go), its steps are loud enough to turn round to, with bone under them
+        boolean rushing = flag(2);
+        playSound(state.getSoundType(level(), pos, this).getStepSound(), rushing ? 0.42f : 0.12f, 0.8f + getRandom().nextFloat() * 0.3f);
+        if (level().isClientSide()) return;
+        if (rushing) sounds().play(FacsimileSounds.Cue.STEP_RUSH);
+        else if (g != null && g.gait().equals("scuttle")) sounds().play(FacsimileSounds.Cue.STEP_SCUTTLE);
+        else if (g != null && g.gait().equals("drag")) sounds().play(FacsimileSounds.Cue.STEP_DRAG);
     }
 
     /** Sunken: in the dark, deep in the ocean (Abyss step 3: no longer rivers or the shallows). */

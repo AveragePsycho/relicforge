@@ -424,8 +424,9 @@ public final class MimicryService {
             com.jams.relicforge.juice.Juice.banner(p, Component.translatable("message.relicforge.mimicry.trophy", component(t.label())),
                     null, com.jams.relicforge.effect.Statuses.colour(com.jams.relicforge.item.RelicNbt.fromStack(stack).orElse(null)), "banner");
         }
-        p.displayClientMessage(Component.translatable(t.trophy() ? "message.relicforge.mimicry.trophy" : "message.relicforge.mimicry.learned",
-                component(t.label())).withStyle(t.trophy() ? ChatFormatting.GOLD : ChatFormatting.LIGHT_PURPLE), false);
+        // P4: an ordinary copy is a line over the hotbar; a trophy has its banner, and neither goes to chat.
+        else p.displayClientMessage(Component.translatable("message.relicforge.mimicry.learned", component(t.label()))
+                .withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
     private static boolean looking(ServerPlayer p, LivingEntity actor) {
