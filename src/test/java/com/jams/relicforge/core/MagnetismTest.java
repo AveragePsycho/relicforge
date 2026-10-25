@@ -18,6 +18,7 @@ import com.jams.relicforge.core.rite.Rites;
 import com.jams.relicforge.core.signature.Signature;
 import com.jams.relicforge.core.signature.SignatureText;
 import com.jams.relicforge.core.ui.panel.Page;
+import com.jams.relicforge.core.magnet.Armature;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -125,5 +126,39 @@ class MagnetismTest {
             }
         }
         TestLang.assertHas("panel.relicforge.magnetism");
+    }
+
+    /** Polish P10: Magnetism's collection, metal attuned into its armature on the panel. */
+    @Test
+    void theArmatureHoldsItsMetalAndArmsTheField() {
+        MagnetSpec rare = new MagnetSpec(10, 30, 8, 0.5, 0.6, false, false, false);
+        MagnetSpec mythic = new MagnetSpec(10, 30, 8, 0.5, 0.6, true, true, false);
+        assertEquals(3, Armature.slots(rare));
+        assertEquals(7, Armature.slots(mythic));
+        Armature a = Armature.EMPTY;
+        for (int i = 0; i < 5; i++) a = a.attuned(Armature.Metal.IRON, Armature.slots(rare));
+        assertEquals(3, a.metals().size(), "a Rare armature holds three");
+        assertEquals(a, Armature.decode(a.encode()));
+        assertEquals(Armature.EMPTY, Armature.decode("tin,,"));
+        MagnetSpec armed = a.arm(rare);
+        assertEquals(0.5 * 1.24, armed.force(), 1e-9, "iron pulls harder");
+        assertEquals(rare.field(), armed.field(), 1e-9);
+        Armature b = Armature.EMPTY.attuned(Armature.Metal.COPPER, 7).attuned(Armature.Metal.GOLD, 7).attuned(Armature.Metal.NETHERITE, 7);
+        MagnetSpec c = b.arm(mythic);
+        assertEquals(9, c.field(), 1e-9);
+        assertEquals(0.6 * 1.15, c.snapShare(), 1e-9);
+        assertEquals(13, c.chargeSeconds());
+        assertSame(rare, Armature.EMPTY.arm(rare));
+        // Its page has words for all of it.
+        java.util.Map<Armature.Metal, Integer> have = new java.util.EnumMap<>(Armature.Metal.class);
+        for (Armature.Metal m : Armature.Metal.values()) have.put(m, 2);
+        Page p = MagnetPanel.page(mythic, MagnetRules.NORTH, new MagnetPanel.Field(1, 2, 3), b, have);
+        String text = p.toMap().toString();
+        for (Armature.Metal m : Armature.Metal.values()) {
+            assertTrue(text.contains("panel.relicforge.magnetism.attune." + m.id()), m.id());
+            TestLang.assertHas("panel.relicforge.magnetism.attune." + m.id(), "panel.relicforge.magnetism.metal." + m.id());
+        }
+        TestLang.assertHas("panel.relicforge.magnetism.armature", "panel.relicforge.magnetism.armed");
+        assertEquals(3, TestLang.placeholders(TestLang.map().get("panel.relicforge.magnetism.armed")));
     }
 }

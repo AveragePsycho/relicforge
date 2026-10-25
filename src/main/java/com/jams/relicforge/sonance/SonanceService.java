@@ -370,7 +370,7 @@ public final class SonanceService {
         }
         shatter(ctx, lib.learned(), center, radius, WORLD_BLOCKS, rite.num("hardness", 50));
         saved(p, ctx.genome().seed(), stack, lib.withResonance(0));
-        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/sonance_mythic");
+        com.jams.relicforge.juice.Juice.mythic(p, "sonance", 0x7FD8C8);
         Visuals.send(level, VfxPacket.Kind.SHOCKWAVE, ctx.genome(), center, center, (float) radius, 1);
         WAVES.add(new Wave(level, center.add(0, 0.4, 0), radius, 18, color(ctx), true, level.getGameTime()));
         WAVES.add(new Wave(level, center.add(0, 2.0, 0), radius * 0.7, 12, color(ctx), false, level.getGameTime() + 4));

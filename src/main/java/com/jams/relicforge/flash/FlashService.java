@@ -580,7 +580,7 @@ public final class FlashService {
         }
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/flash_marks");
-        if (across) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/flash_marks_mythic");
+        if (across) com.jams.relicforge.juice.Juice.mythic(p, "flash_marks", 0xFFE040);
     }
 
     /** Moves {@code e} to {@code at} in {@code level}: within a world as casters move, across one as a waygate sends. */

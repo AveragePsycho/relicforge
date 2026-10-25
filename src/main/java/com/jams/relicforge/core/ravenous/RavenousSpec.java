@@ -13,9 +13,17 @@ import com.jams.relicforge.core.rite.Rite;
  * @param glut        the glut motif: kills in quick succession stack hunger into harder hits and a heavier step
  */
 public record RavenousSpec(int feed, int branches, boolean fusion, int finalMeals, boolean picky, boolean glut) {
-    /** Per level of a branch: how strongly it works (a share for drain, rot, bleed..., seconds for the rest). */
-    public static final double DRAIN = 0.06, EDGE = 0.15, ROT = 0.05, BLEED = 0.08, SLOW_SECONDS = 1, PULL = 0.25, BRAND_SECONDS = 1.5,
-            RIFT_CHANCE = 0.06, PLUNDER_CHANCE = 0.08, BANE = 0.15, BANE_ALL = 0.04;
+    /**
+     * Per level of a branch: how strongly it works (a share for drain, rot, bleed..., seconds for the rest). Polish P10
+     * (Jams, Q20 A) doubled the rf525 numbers, which were too small to notice.
+     */
+    public static final double DRAIN = 0.12, EDGE = 0.3, ROT = 0.1, BLEED = 0.16, SLOW_SECONDS = 2, PULL = 0.4, BRAND_SECONDS = 3,
+            RIFT_CHANCE = 0.12, PLUNDER_CHANCE = 0.12, BANE = 0.3, BANE_ALL = 0.08;
+    /**
+     * The gorge press (sneak-cast with a full enough belly): every grown branch works this many times as hard on what it
+     * bites, and the bite deals this many times the relic's damage; it reaches {@link #GORGE_REACH} blocks in front.
+     */
+    public static final double GORGE = 2.5, GORGE_DAMAGE = 1.5, GORGE_REACH = 4;
     /** A fused branch works this much harder; the final form, every branch this much harder and every hit this much. */
     public static final double FUSED = 1.5, FINAL_BRANCHES = 1.5, FINAL_HIT = 0.2;
     /** Glut: stacks at most, the hit per stack, the slow per stack, how long a stack lasts. */

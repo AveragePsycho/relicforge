@@ -90,6 +90,16 @@ public final class Juice {
     }
 
     /**
+     * A cornerstone's Mythic moment (polish P10): earns the rite's Mythic advancement and puts its name across the screen
+     * as a banner, every time it happens (the advancement only the first time).
+     */
+    public static void mythic(ServerPlayer player, String kind, int rgb) {
+        String adv = com.jams.relicforge.core.rite.Rites.advancement(kind) + "_mythic";
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, adv);
+        banner(player, Component.translatable("advancements.relicforge." + adv.replace('/', '.') + ".title"), null, rgb, "ready");
+    }
+
+    /**
      * P4: a small walnut plaque under their crosshair for a few seconds (title over a wrapped line, {@code rgb} its accent),
      * for something they asked to read, such as a station used empty-handed. Replaces the old chat dumps.
      */

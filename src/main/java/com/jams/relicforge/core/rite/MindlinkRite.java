@@ -36,6 +36,8 @@ public final class MindlinkRite implements RiteKind {
     public static final String THOUGHT = "mindlink_thought", LINK = "mindlink_link", ONE_MIND = "mindlink_one_mind";
     public static final String INTRUDE = "intrude", SHARED_PAIN = "shared_pain", WIDE_WEB = "wide_web";
     public static final double INTRUDE_SECONDS = 5;
+    /** With one mind on the relic, a mind must stay under the crosshair this long before sneak-cast links or cuts it. */
+    public static final int LINK_DWELL_TICKS = 6;
 
     static final int[] LINKS = {2, 5, 6};
     static final double[] RANGE = {32, 48, 64};
@@ -100,7 +102,8 @@ public final class MindlinkRite implements RiteKind {
 
     /**
      * What a cast of a Mindlink relic could do now (cast.PressBindings): a thought; with an ally aimed at, link (or cut)
-     * it; at Mythic otherwise, one mind.
+     * it; at Mythic otherwise, one mind. At Mythic "aimed at" means held under the crosshair for {@link #LINK_DWELL_TICKS}
+     * (MindlinkService.linkTarget), so one mind isn't lost to an ally who crossed the aim.
      */
     public static List<Action> actions(boolean aimedLinkable, boolean oneMind) {
         List<Action> out = new ArrayList<>();

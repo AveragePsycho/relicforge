@@ -1483,6 +1483,36 @@
  "overrides": [
   {
    "predicate": {
+    "relicforge:ravenous": 0.2
+   },
+   "model": "relicforge:item/relic_ravenous_1"
+  },
+  {
+   "predicate": {
+    "relicforge:ravenous": 0.4
+   },
+   "model": "relicforge:item/relic_ravenous_2"
+  },
+  {
+   "predicate": {
+    "relicforge:ravenous": 0.6
+   },
+   "model": "relicforge:item/relic_ravenous_3"
+  },
+  {
+   "predicate": {
+    "relicforge:ravenous": 0.8
+   },
+   "model": "relicforge:item/relic_ravenous_4"
+  },
+  {
+   "predicate": {
+    "relicforge:ravenous": 1.0
+   },
+   "model": "relicforge:item/relic_ravenous_5"
+  },
+  {
+   "predicate": {
     "relicforge:touched": 1
    },
    "model": "relicforge:item/relic_touched"

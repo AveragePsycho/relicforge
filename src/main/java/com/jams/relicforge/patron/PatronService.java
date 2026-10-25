@@ -329,7 +329,7 @@ public final class PatronService {
         Facsimile f = ThrallService.raise(p, genome, as, self, body, p.serverLevel(), at);
         if (f == null) return;
         setPact(p, stack, paid);
-        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/patron_mythic");
+        com.jams.relicforge.juice.Juice.mythic(p, "patron", 0xFFD98A);
         CALLED.put(p.getUUID() + "|" + genome.seed(), now + spec.callSeconds() * 20L);
         f.setCustomName(Component.literal(spec.fullName()));
         Visuals.cue(p.serverLevel(), genome, PowerCue.SUMMON_BOUND, at, p.getBoundingBox().getCenter(), f.getBbHeight(), 0);

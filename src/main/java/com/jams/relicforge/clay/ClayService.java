@@ -528,7 +528,7 @@ public final class ClayService {
         } else {
             blast(ctx, p, level, c, radius, blast, f.element, d, f.genome);
         }
-        if (d == ClayDesign.PORTRAIT) CodeAdvancements.award(p, "cornerstones/clay_art_mythic");
+        if (d == ClayDesign.PORTRAIT) com.jams.relicforge.juice.Juice.mythic(p, "clay_art", 0xD08A5A);
     }
 
     /**

@@ -458,12 +458,11 @@ final class GuideContent {
             {"seals", "seals", "relicforge:seal_talisman"}, {"magnetism", "magnetism", "minecraft:lodestone"},
             {"prism", "prism", "minecraft:amethyst_shard"}, {"flash_marks", "flash_marks", "minecraft:iron_sword"},
             {"hexcraft", "hexcraft", "minecraft:wither_rose"}, {"fateweaver", "fateweaver", "minecraft:cobweb"},
-            {"clay_art", "clay_art", "minecraft:clay_ball"}, {"cultivation", "cultivation", "minecraft:bamboo"}};
-    // The rf525 seven are written (lang guide.relicforge.page.cornerstones.<rite>, ui.cornerstone.<rite>[.mythic]) and wait
-    // only on their cornerstones/<rite> advancements; add these rows with them (Ravenous Edge and Phoenix aren't pressed):
-    // {"ritualist", "ritualist", "minecraft:candle"}, {"warband", "warband", "minecraft:white_banner"},
-    // {"ravenous", "ravenous", "minecraft:netherite_sword", "passive"}, {"phoenix", "phoenix", "minecraft:blaze_powder", "passive"},
-    // {"starchart", "starchart", "minecraft:spyglass"}, {"mindlink", "mindlink", "minecraft:ender_eye"}, {"barrier", "barrier", "minecraft:glass"}
+            {"clay_art", "clay_art", "minecraft:clay_ball"}, {"cultivation", "cultivation", "minecraft:bamboo"},
+            // rf559 (P10): the rf525 seven, now that they have their cornerstones/ advancements.
+            {"ritualist", "ritualist", "minecraft:candle"}, {"warband", "warband", "minecraft:white_banner"},
+            {"ravenous", "ravenous", "minecraft:netherite_sword", "passive"}, {"phoenix", "phoenix", "minecraft:blaze_powder", "passive"},
+            {"starchart", "starchart", "minecraft:spyglass"}, {"mindlink", "mindlink", "minecraft:ender_eye"}, {"barrier", "barrier", "minecraft:glass"}};
 
     private static void cornerstones(GuideChapter ch) {
         for (String[] r : CORNERSTONES) {

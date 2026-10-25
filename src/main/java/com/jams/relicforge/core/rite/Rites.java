@@ -39,14 +39,16 @@ public final class Rites {
     public static final double ALONE_CHANCE = 0.45;
 
     private static final Map<String, RiteKind> BUILT_IN = new LinkedHashMap<>();
+    /** Built-in cornerstone kinds ({@link #cornerstones}); declared before the registrations below fill it. */
+    private static final Set<String> CORNERSTONES = new LinkedHashSet<>();
     /** Datapack kinds; until a datapack load installs them, the ones the mod ships. */
     private static volatile Map<String, RiteKind> fromData = byId(RiteData.shipped());
     private static volatile Map<String, Set<String>> bindings;
     private static volatile Set<String> castBindings;
 
     static {
-        register(new PocketRealmRite());
-        register(new NecromancyRite());
+        cornerstone(new PocketRealmRite());
+        cornerstone(new NecromancyRite());
         register(new HourglassRite());
         register(new WaygateRite());
         register(new TempestRite());
@@ -61,41 +63,69 @@ public final class Rites {
         register(new PossessionRite()); // rf127
         register(new SiegeEngineRite());
         register(new SlipStreamRite());
-        register(new MimicryRite());    // rf443: a cornerstone
-        register(new PuppetryRite());   // cornerstone puppetry
-        register(new NullspaceRite()); // rf445: a cornerstone
-        register(new ManifestRite());   // the Manifest cornerstone
-        register(new CovenantRite());   // rf447
-        register(new PatronRite());     // cornerstone 16
-        register(new ExosuitRite());     // a cornerstone: the Exosuit (core.exo)
-        register(new GroveRite());      // cornerstone: the Grove
-        register(new ContagionRite()); // cornerstone 20
-        register(new UmbralRite());     // cornerstone: Umbral
-        register(new FortuneRite());    // rf453: cornerstone 18
-        register(new HemomancyRite()); // rf454: a cornerstone (blood instead of Mana)
-        register(new ReleaseRite());    // the Release cornerstone (2026-10-19)
-        register(new ArcanaRite());     // rf456: a deck of cards
-        register(new SwarmRite());      // the Swarm cornerstone
-        register(new LookingGlassRite()); // cornerstone: the mirror world
-        register(new TransmutationRite()); // the Transmutation cornerstone
-        register(new SonanceRite()); // Sonance cornerstone
-        register(new AtlasRite());      // cornerstone 24: a living map
-        register(new com.jams.relicforge.core.rite.DreamwalkerRite());      // cornerstone 25: into a creature's dream
-        register(new com.jams.relicforge.core.rite.SealsRite());      // cornerstone 26: store anything, let it out later
-        register(new com.jams.relicforge.core.rite.MagnetismRite());      // cornerstone 27: polarity
-        register(new com.jams.relicforge.core.rite.PrismRite());      // cornerstone 28: prism
-        register(new com.jams.relicforge.core.rite.FlashMarksRite());      // cornerstone 30: flash marks
-        register(new PhoenixRite());     // cornerstone 36: rebirth, and the Ashen after it
-        register(new BarrierRite());     // cornerstone 40: boxes of force
-        register(new MindlinkRite());    // cornerstone 38: a party mind
-        register(new WarbandRite());     // cornerstone 33: a commander
-        register(new RavenousRite());    // cornerstone 34: a weapon that evolves by what it eats
-        register(new RitualistRite());   // cornerstone 32: slow, prepared power
-        register(new StarchartRite());   // cornerstone 37: constellations
-        register(new HexcraftRite());   // cornerstone 42: dolls and effigies
-        register(new FateweaverRite()); // cornerstone 43: threads of fate
-        register(new ClayArtRite());    // cornerstone 45: explosive sculptures
-        register(new CultivationRite()); // cornerstone 49: realms and breakthroughs
+        cornerstone(new MimicryRite());    // rf443: a cornerstone
+        cornerstone(new PuppetryRite());   // cornerstone puppetry
+        cornerstone(new NullspaceRite()); // rf445: a cornerstone
+        cornerstone(new ManifestRite());   // the Manifest cornerstone
+        cornerstone(new CovenantRite());   // rf447
+        cornerstone(new PatronRite());     // cornerstone 16
+        cornerstone(new ExosuitRite());     // a cornerstone: the Exosuit (core.exo)
+        cornerstone(new GroveRite());      // cornerstone: the Grove
+        cornerstone(new ContagionRite()); // cornerstone 20
+        cornerstone(new UmbralRite());     // cornerstone: Umbral
+        cornerstone(new FortuneRite());    // rf453: cornerstone 18
+        cornerstone(new HemomancyRite()); // rf454: a cornerstone (blood instead of Mana)
+        cornerstone(new ReleaseRite());    // the Release cornerstone (2026-10-19)
+        cornerstone(new ArcanaRite());     // rf456: a deck of cards
+        cornerstone(new SwarmRite());      // the Swarm cornerstone
+        cornerstone(new LookingGlassRite()); // cornerstone: the mirror world
+        cornerstone(new TransmutationRite()); // the Transmutation cornerstone
+        cornerstone(new SonanceRite()); // Sonance cornerstone
+        cornerstone(new AtlasRite());      // cornerstone 24: a living map
+        cornerstone(new com.jams.relicforge.core.rite.DreamwalkerRite());      // cornerstone 25: into a creature's dream
+        cornerstone(new com.jams.relicforge.core.rite.SealsRite());      // cornerstone 26: store anything, let it out later
+        cornerstone(new com.jams.relicforge.core.rite.MagnetismRite());      // cornerstone 27: polarity
+        cornerstone(new com.jams.relicforge.core.rite.PrismRite());      // cornerstone 28: prism
+        cornerstone(new com.jams.relicforge.core.rite.FlashMarksRite());      // cornerstone 30: flash marks
+        cornerstone(new PhoenixRite());     // cornerstone 36: rebirth, and the Ashen after it
+        cornerstone(new BarrierRite());     // cornerstone 40: boxes of force
+        cornerstone(new MindlinkRite());    // cornerstone 38: a party mind
+        cornerstone(new WarbandRite());     // cornerstone 33: a commander
+        cornerstone(new RavenousRite());    // cornerstone 34: a weapon that evolves by what it eats
+        cornerstone(new RitualistRite());   // cornerstone 32: slow, prepared power
+        cornerstone(new StarchartRite());   // cornerstone 37: constellations
+        cornerstone(new HexcraftRite());   // cornerstone 42: dolls and effigies
+        cornerstone(new FateweaverRite()); // cornerstone 43: threads of fate
+        cornerstone(new ClayArtRite());    // cornerstone 45: explosive sculptures
+        cornerstone(new CultivationRite()); // cornerstone 49: realms and breakthroughs
+    }
+
+    /**
+     * Built-in kinds that are cornerstones (a collection shaped over time, a panel page, first-use and Mythic
+     * advancements), in registration order. The one list every check reads: seating one awards {@code cornerstones/root},
+     * the advancement data (tools/gen_advancements.py RITES) must cover each, and the bindings test walks them.
+     */
+    private static void cornerstone(RiteKind kind) {
+        register(kind);
+        CORNERSTONES.add(kind.id());
+    }
+
+    /** Whether {@code kind} is a cornerstone rite. */
+    public static boolean cornerstone(String kind) {
+        return CORNERSTONES.contains(kind);
+    }
+
+    /** Every cornerstone kind, in registration order. */
+    public static List<String> cornerstones() {
+        return List.copyOf(CORNERSTONES);
+    }
+
+    /**
+     * The advancement a cornerstone's first use earns ({@code cornerstones/<name>}; its Mythic moment adds
+     * {@code _mythic}). The fold's is named for the fold, not its kind id.
+     */
+    public static String advancement(String kind) {
+        return "cornerstones/" + (kind.equals(PocketRealmRite.ID) ? "fold" : kind);
     }
 
     /** Adds a kind (from code). A later registration under the same id replaces the earlier. */

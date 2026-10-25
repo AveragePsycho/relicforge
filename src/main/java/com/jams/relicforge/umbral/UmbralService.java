@@ -415,7 +415,7 @@ public final class UmbralService {
         RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.6f, 0.4f);
         RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.4f, 0.6f);
         bar(p, Component.translatable("message.relicforge.umbral.eclipse"));
-        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/umbral_mythic");
+        com.jams.relicforge.juice.Juice.mythic(p, "umbral", 0x6A4C9C);
     }
 
     /** The nightfall primitive: a patch of night at {@code at}. */

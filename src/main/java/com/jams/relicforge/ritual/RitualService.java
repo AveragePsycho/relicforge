@@ -407,6 +407,8 @@ public final class RitualService {
         ItemStack stack = ThrallService.relicStack(p, v.seed());
         Grimoire g = read(stack);
         save(p, stack, g.done());
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/ritualist");
+        if (r == Ritual.GREAT_RITE) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/ritualist_mythic");
         for (ServerPlayer o : performers) {
             Juice.banner(o, Component.translatable("panel.relicforge.ritual.name." + r.id()), null, CANDLE_RGB, "ready");
         }

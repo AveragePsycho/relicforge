@@ -314,6 +314,7 @@ public final class BarrierService {
             while (mine.size() >= spec.boxes()) end(mine.remove(0), true);
         }
         BOXES.add(b);
+        if (!held.isEmpty() && ctx.caster() instanceof ServerPlayer op) com.jams.relicforge.advancement.CodeAdvancements.award(op, "cornerstones/barrier");
         for (LivingEntity e : held) {
             if (e instanceof Mob m) m.getNavigation().stop();
             e.setDeltaMovement(Vec3.ZERO);
@@ -507,6 +508,7 @@ public final class BarrierService {
     /** Mythic: a box closed to nothing erases what it closed on. */
     static void erase(ForceBox b) {
         BoxMath.Box from = b.from == null ? b.box : b.from;
+        if (b.ctx.caster() instanceof ServerPlayer op && !captives(b).isEmpty()) com.jams.relicforge.juice.Juice.mythic(op, BarrierRite.ID, 0x9FD8FF);
         for (LivingEntity e : captives(b)) {
             // Players are never erased outright, only hurt (audit P2).
             if (!EffectPrimitives.boss(e) && !(e instanceof Player) && e.getHealth() <= e.getMaxHealth() * ERASE_BELOW) {

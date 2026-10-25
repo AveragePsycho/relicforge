@@ -96,7 +96,16 @@ public final class CrewDowned {
         DamageSource src = event.getSource();
         if (src.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || src.is(DamageTypes.FELL_OUT_OF_WORLD) || src.is(DamageTypes.GENERIC_KILL)) return;
         if (com.jams.relicforge.effect.DuelService.duelling(p)) return;
-        if (com.jams.relicforge.phoenix.PhoenixService.ashen(p)) return; // dying while Ashen is final (cornerstone 36)
+        if (com.jams.relicforge.phoenix.PhoenixService.ashen(p)) {
+            // Dying while Ashen is final (cornerstone 36). Polish P10: the crew-mates who'd have run to them hear the thunk and
+            // see why on their bar, so a late joiner learns it from the moment rather than from chat.
+            for (ServerPlayer o : Crews.mates(p)) {
+                if (o.level() == p.level() && o.distanceTo(p) <= CrewRules.DOWNED_RANGE * 2) {
+                    Juice.refused(o, Component.translatable("crew.relicforge.downed.ashen", p.getDisplayName()));
+                }
+            }
+            return;
+        }
         if (!mateNear(p)) return;
         if (saved(p, src)) return; // audit 2026-10-25 (Q31 A): a relic's save comes first; downed only when none would
         event.setCanceled(true);

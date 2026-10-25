@@ -178,4 +178,15 @@ def silenced(d, c, k):     # a do-not-disturb card on its door handle
     d.line(P((6.5, 14), (10, 14)), fill=k, width=int(1.2 * S))
 
 icon('silenced', (0x8C, 0xA6, 0xD2), silenced)
+
+# --- polish P10: Ashen (the Phoenix's price after a rebirth) -----------------------------------------------
+
+def ashen(d, c, k):        # a guttered flame over a heap of ash
+    d.polygon(P((3, 16.5), (5, 12.5), (9, 11), (13, 12.5), (15, 16.5)), fill=k)
+    d.polygon(P((9, 2), (12.5, 7.5), (11.5, 11), (6.5, 11), (5.5, 7.5)), fill=c)
+    d.polygon(P((9, 5.5), (10.8, 8.5), (9, 10.5), (7.2, 8.5)), fill=k)
+    for x, y in ((5.5, 14), (9, 13), (12.5, 14.5)):
+        d.ellipse(P((x - 0.8, y - 0.8), (x + 0.8, y + 0.8)), fill=c)
+
+icon('ashen', (0xB8, 0xA8, 0x98), ashen)
 print('ok')

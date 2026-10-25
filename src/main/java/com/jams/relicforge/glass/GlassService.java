@@ -455,7 +455,7 @@ public final class GlassService {
         e.hurt(ModDamageTypes.source(e.level(), ModDamageTypes.SPATIAL, p), Float.MAX_VALUE);
         if (e.isAlive()) e.kill();
         p.displayClientMessage(Component.translatable("message.relicforge.rite.looking_glass.trapped", e.getDisplayName()), true);
-        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/looking_glass_mythic");
+        com.jams.relicforge.juice.Juice.mythic(p, "looking_glass", 0xBFE6F0);
         RelicSounds.play(e.level(), e.getX(), e.getY(), e.getZ(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.2f, 0.6f);
     }
 

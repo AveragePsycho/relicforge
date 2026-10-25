@@ -527,7 +527,7 @@ def rounded(m, cx, cy, cz, rx, ry, rz, mat, steps=((0, 0.55), (0.15, 0.85), (0.3
 
 # --- items --------------------------------------------------------------------------------------
 
-def relic(touched=False):
+def relic(touched=False, maw=0):
     m = Model('item/model', tints={'gem': 0}, glow={'gem', 'lattice'})
     # Claw mount: foot, stem, cup and four prongs gripping the gem's faces.
     m.box([5, 0, 5], [11, 0.75, 11], 'brass')
@@ -558,9 +558,46 @@ def relic(touched=False):
         m.box([7.1, 12.4, 7.6], [7.7, 13.0, 8.2], 'lattice')
         m.box([8.6, 13.4, 8.1], [9.0, 13.8, 8.5], 'lattice')
         m.box([7.9, 14.4, 7.2], [8.2, 14.7, 7.5], 'lattice')
+    if maw:
+        ravenous_maw(m, maw)
     j = item_json(m, object_display(1.0, (25, -30, 0), 0.5), 'gem')
-    if not touched: j['overrides'] = [{'predicate': {'relicforge:touched': 1}, 'model': 'relicforge:item/relic_touched'}]
+    if not touched and not maw:
+        # A Ravenous Edge grows a stage per open branch (polish P10; client predicate relicforge:ravenous = branches / 5).
+        j['overrides'] = [{'predicate': {'relicforge:ravenous': round(n / 5, 2)}, 'model': f'relicforge:item/relic_ravenous_{n}'}
+                          for n in range(1, 6)]
+        j['overrides'].append({'predicate': {'relicforge:touched': 1}, 'model': 'relicforge:item/relic_touched'})
     return j
+
+def ravenous_maw(m, stage):
+    """A Ravenous Edge's growth (cornerstone 34, polish P10), one stage per open branch: blocky fangs from the cup, then a
+    crown of spines, sinew lashings over the prongs, and at five a jaw closing round the foot. Stylised, never organic:
+    the life is in the growl and the bite, not the shape."""
+    # Fangs from the cup's rim, in the gaps between the prongs: front and back first, then the sides; longer from stage 4.
+    fangs = [(8, 4.6), (8, 11.4)] + ([(4.6, 8), (11.4, 8)] if stage >= 2 else [])
+    tall = 3.2 if stage >= 4 else 2.4
+    for fx, fz in fangs:
+        m.box([fx - 0.55, 3.25, fz - 0.55], [fx + 0.55, 3.25 + tall * 0.6, fz + 0.55], 'bone')
+        m.box([fx - 0.3, 3.25 + tall * 0.6, fz - 0.3], [fx + 0.3, 3.25 + tall, fz + 0.3], 'bone')
+    if stage >= 3:
+        # A crown of short spines round the gem's shoulder.
+        for sx, sz in ((-1, 0), (1, 0), (0, -1), (0, 1), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7), (0.7, 0.7)):
+            cx, cz = 8 + sx * 2.6, 8 + sz * 2.6
+            m.box([cx - 0.25, 10.2, cz - 0.25], [cx + 0.25, 11.6 if abs(sx) + abs(sz) < 1.2 else 11.0, cz + 0.25], 'bone_dark')
+    if stage >= 4:
+        # Sinew lashed round each prong.
+        for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+            px, pz = 8 + sx * 3.1, 8 + sz * 3.1
+            m.box([px - 0.7, 5.0, pz - 0.7], [px + 0.7, 5.6, pz + 0.7], 'sinew')
+            m.box([px - 0.7, 6.6, pz - 0.7], [px + 0.7, 7.2, pz + 0.7], 'sinew')
+    if stage >= 5:
+        # The jaw: a jawbone ring round the foot, teeth up along its rim.
+        m.box([3.6, 0, 3.6], [12.4, 1.4, 4.6], 'jawbone')
+        m.box([3.6, 0, 11.4], [12.4, 1.4, 12.4], 'jawbone')
+        m.box([3.6, 0, 4.6], [4.6, 1.4, 11.4], 'jawbone')
+        m.box([11.4, 0, 4.6], [12.4, 1.4, 11.4], 'jawbone')
+        for t in (5.0, 7.0, 9.0, 11.0):
+            m.box([t - 0.3, 1.4, 3.8], [t + 0.3, 2.4, 4.4], 'bone')
+            m.box([t - 0.3, 1.4, 11.6], [t + 0.3, 2.4, 12.2], 'bone')
 
 def relic_shard():
     m = Model('item/model', tints={'crystal': 0, 'crystal_tip': 0}, glow={'crystal_tip'})
@@ -979,7 +1016,8 @@ def brew_vessel():
 
 ITEMS = {
     'brew_vessel': brew_vessel,
-    'relic': relic, 'relic_touched': lambda: relic(True), 'relic_shard': relic_shard, 'facsimile_plate': facsimile_plate,
+    'relic': relic, 'relic_touched': lambda: relic(True),
+    **{f'relic_ravenous_{_n}': (lambda n=_n: relic(maw=n)) for _n in range(1, 6)}, 'relic_shard': relic_shard, 'facsimile_plate': facsimile_plate,
     'facsimile_sinew': facsimile_sinew, 'facsimile_tooth': facsimile_tooth, 'facsimile_eye': facsimile_eye,
     'facsimile_membrane': facsimile_membrane, 'facsimile_gill': facsimile_gill, 'facsimile_fin': facsimile_fin,
     'facsimile_rib': facsimile_rib, 'facsimile_bile': facsimile_bile, 'facsimile_cord': facsimile_cord,

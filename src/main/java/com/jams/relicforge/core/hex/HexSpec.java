@@ -29,6 +29,17 @@ public record HexSpec(int shelf, double link, int range, double chargeMult, doub
         return range < 0 || distance <= range;
     }
 
+    /**
+     * Polish P10: a player's effigy reaches at most this far whatever the tier (a Mythic doll reaches a creature anywhere in
+     * the dimension, but a player on a PvP server must be able to find who's pinning them).
+     */
+    public static final int PLAYER_RANGE = 48;
+
+    /** {@link #reaches(double)}, a player's effigy never past {@link #PLAYER_RANGE}. */
+    public boolean reaches(double distance, boolean player) {
+        return reaches(distance) && (!player || distance <= PLAYER_RANGE);
+    }
+
     /** Whether this relic can do {@code act} at all. */
     public boolean can(HexAct act) {
         return !act.fabled() || fabled;

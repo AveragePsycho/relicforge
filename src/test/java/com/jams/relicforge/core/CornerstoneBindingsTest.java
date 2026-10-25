@@ -90,7 +90,33 @@ class CornerstoneBindingsTest {
         all.put("fateweaver", cases(1, s -> com.jams.relicforge.core.rite.FateweaverRite.actions(s[0])));
         all.put("clay_art", cases(2, s -> com.jams.relicforge.core.rite.ClayArtRite.actions(s[0], s[1])));
         all.put("cultivation", cases(1, s -> com.jams.relicforge.core.rite.CultivationRite.actions(s[0])));
+        // The rf525 seven (polish P10). The Phoenix has no press: a fatal blow sets it off.
+        all.put("ritualist", cases(2, s -> com.jams.relicforge.core.rite.RitualistRite.actions(s[0], s[1])));
+        all.put("warband", cases(1, s -> com.jams.relicforge.core.rite.WarbandRite.actions(s[0])));
+        all.put("ravenous", cases(1, s -> com.jams.relicforge.core.rite.RavenousRite.actions(s[0])));
+        all.put("starchart", cases(2, s -> com.jams.relicforge.core.rite.StarchartRite.actions(s[0], s[1])));
+        all.put("mindlink", cases(2, s -> com.jams.relicforge.core.rite.MindlinkRite.actions(s[0], s[1])));
+        all.put("barrier", cases(1, s -> com.jams.relicforge.core.rite.BarrierRite.actions(s[0])));
         return all;
+    }
+
+    /**
+     * Cornerstones whose presses are checked elsewhere (the fold, Release, Swarm, Manifest, Covenant, Transmutation and
+     * Hemomancy in their own tests; necromancy and the Exosuit press outside rite actions) or that have none (the Phoenix,
+     * set off by a fatal blow).
+     */
+    private static final java.util.Set<String> ELSEWHERE = java.util.Set.of("pocket_realm", "necromancy", "manifest", "covenant", "exosuit",
+            "hemomancy", "release", "swarm", "transmutation", "phoenix");
+
+    /** Polish P10: a cornerstone added to core.rite.Rites shows up here (or is named in ELSEWHERE), so none drifts again. */
+    @Test
+    void everyCornerstoneIsHere() {
+        java.util.Set<String> listed = everyCornerstone().keySet();
+        List<String> missing = new ArrayList<>();
+        for (String kind : com.jams.relicforge.core.rite.Rites.cornerstones()) {
+            if (!listed.contains(kind) && !ELSEWHERE.contains(kind)) missing.add(kind);
+        }
+        assertEquals(List.of(), missing, "cornerstones without press rows");
     }
 
     @Test

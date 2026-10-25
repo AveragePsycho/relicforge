@@ -245,6 +245,15 @@ public final class ClientRegistration {
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.RELIC.get(),
                     new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "touched"),
                     (stack, level, entity, seed) -> com.jams.relicforge.item.RelicNbt.fromStack(stack).map(g -> g.rank().hasGraft() ? 1f : 0f).orElse(0f));
+            // Polish P10: a Ravenous Edge grows a stage per open branch (models/item/relic_ravenous_N.json, tools/gen_item_models.py).
+            net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.RELIC.get(),
+                    new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "ravenous"),
+                    (stack, level, entity, seed) -> {
+                        var tag = stack.getTag();
+                        if (tag == null || !tag.contains(com.jams.relicforge.ravenous.RavenousService.TAG)) return 0f;
+                        int open = com.jams.relicforge.core.ravenous.Hunger.fromJson(tag.getString(com.jams.relicforge.ravenous.RavenousService.TAG)).open().size();
+                        return Math.min(5, open) / 5f;
+                    });
             // ... and a Blighted sigil stone has its own lattice-seamed model.
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.SIGIL_STONE.get(),
                     new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "blighted"),

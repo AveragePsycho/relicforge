@@ -218,6 +218,12 @@ public final class WarbandService {
         return data(e) != null;
     }
 
+    /** A soldier's rank, from its experience (recruit for anything else). */
+    public static Rank rankOf(Entity e) {
+        CompoundTag t = data(e);
+        return Rank.of(t == null ? 0 : t.getInt("xp"));
+    }
+
     @Nullable
     static Mob soldier(ServerPlayer p, String id) {
         for (Mob m : SOLDIERS.getOrDefault(p.getUUID(), Set.of())) if (m.getUUID().toString().equals(id)) return m;
@@ -357,6 +363,8 @@ public final class WarbandService {
             String order = r.order().equals(Roster.ADVANCE) ? Roster.ADVANCE : Roster.HOLD;
             if (spec.banners()) plantBanner(ctx, r, at);
             after = r.at(ctx.level().dimension().location().toString(), at.getX(), at.getY(), at.getZ(), p.getYRot(), order);
+            // Mythic: a company that holds its banner's ground while you're away (a routine order, so no banner).
+            if (spec.holdsAway() && !r.soldiers().isEmpty()) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/warband_mythic");
             ctx.level().sendParticles(ParticleTypes.HAPPY_VILLAGER, at.getX() + 0.5, at.getY() + 0.3, at.getZ() + 0.5, 10, 0.4, 0.2, 0.4, 0);
             p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.9f, 0.8f);
         }
@@ -380,6 +388,7 @@ public final class WarbandService {
         ctx.level().sendParticles(ParticleTypes.HAPPY_VILLAGER, m.getX(), m.getY() + m.getBbHeight(), m.getZ(), 12, 0.4, 0.3, 0.4, 0);
         p.playNotifySound(SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 1f, 1f);
         commit(p, stack, ctx.genome().seed(), spec, r, after);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/warband");
     }
 
     /** Puts the soldier's goals on it (once) and sets a villager's routines aside. */

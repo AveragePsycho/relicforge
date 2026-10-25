@@ -188,6 +188,7 @@ public final class PhoenixService {
             if (!fx.getEffect().isBeneficial()) p.removeEffect(fx.getEffect());
         }
         p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 100, 0, false, false));
+        p.addEffect(new MobEffectInstance(com.jams.relicforge.registry.ModEffects.ASHEN.get(), spec.ashenTicks(), 0, false, false, true));
         p.setHealth(p.getMaxHealth());
         p.invulnerableTime = 40;
         p.fallDistance = 0;
@@ -195,14 +196,19 @@ public final class PhoenixService {
         p.hurtMarked = true;
 
         burst(p, ctx, spec, after.embers());
+        boolean kindred = false;
         if (spec.allyHeal() > 0) {
             for (LivingEntity ally : Allies.near(p, p.position(), PhoenixRite.ALLY_RADIUS)) {
                 if (ally == p || ashen(ally)) continue;
                 VariantHealth.heal(ally, VariantHealth.max(ally) * spec.allyHeal());
                 Visuals.heal(ctx, ally);
+                kindred |= ally instanceof ServerPlayer;
             }
         }
         com.jams.relicforge.juice.Juice.banner(p, Component.translatable("message.relicforge.phoenix.reborn"), null, FLAME_RGB, null);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/phoenix");
+        // Mythic: risen with a crew-mate in the fire's healing (the rebirth's own banner already says it).
+        if (kindred) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/phoenix_mythic");
         return true;
     }
 
@@ -273,6 +279,7 @@ public final class PhoenixService {
 
     private static void endAshen(Player p) {
         p.getPersistentData().remove(ASHEN);
+        p.removeEffect(com.jams.relicforge.registry.ModEffects.ASHEN.get());
         AttributeInstance max = p.getAttribute(Attributes.MAX_HEALTH);
         if (max != null) max.removeModifier(ASHEN_HEALTH);
         NESTING.remove(p.getUUID());
@@ -336,6 +343,8 @@ public final class PhoenixService {
             return;
         }
         data.putInt(ASHEN, left);
+        // Its tell: an icon with the time left (polish P10), kept in step with the state each second (milk can't end it).
+        p.addEffect(new MobEffectInstance(com.jams.relicforge.registry.ModEffects.ASHEN.get(), left + 20, 0, false, false, true));
         ServerLevel level = p.serverLevel();
         Vec3 c = p.getBoundingBox().getCenter();
         if (p.tickCount % 60 == 0) level.sendParticles(ParticleTypes.ASH, c.x, c.y, c.z, 6, 0.3, 0.5, 0.3, 0.01);
