@@ -261,6 +261,12 @@ public class GuideTest {
         }
         int total = 0;
         for (GuideChapter ch : all.chapters()) total += ch.pages().size();
+        // A chapter with nothing written in yet drops out whole (rf558: Cornerstones until you use one): its pages wait too.
+        for (GuideChapter ch : all.chapters()) {
+            boolean dropped = none.chapters().stream().noneMatch(n -> n.id.equals(ch.id));
+            if (dropped) unwritten += ch.pages().size();
+        }
+        assertTrue(none.chapters().stream().noneMatch(n -> n.id.equals("cornerstones")), "Cornerstones shows before any is used");
         assertTrue(locked >= 10, "pages that wait on an advancement: " + locked);
         assertEquals(total - locked, shown);
         assertEquals(locked, unwritten);

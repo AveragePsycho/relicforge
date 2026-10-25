@@ -46,10 +46,7 @@ public final class RelicItemColors {
             }
             int i = tint - 2;
             if (c == null || i < 0 || i >= c.members().size()) return 0x2A2620;
-            return RelicNbt.fromStack(c.members().get(i)).map(g -> {
-                Integer rgb = RelicItem.color(g.rarity()).getColor();
-                return rgb == null ? 0xFFFFFF : rgb;
-            }).orElse(0x2A2620);
+            return RelicNbt.fromStack(c.members().get(i)).map(g -> RankColours.still(g, 0xFFFFFF)).orElse(0x2A2620);
         }, ModItems.EMBLEM.get());
         event.register((stack, tint) -> tint != 0 ? -1 : com.jams.relicforge.item.EmblemNbt.metalColour(com.jams.relicforge.item.EmblemNbt.metal(stack)),
                 ModItems.EMBLEM_BLANK.get());

@@ -306,16 +306,31 @@ public final class CovenantService {
         return ids;
     }
 
+    /** Spirit entities loaded now, by their relic (audit 2026-10-25, P3: looked up, not found by walking every entity). */
+    private static final Map<Long, Set<Facsimile>> SPIRITS = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    public static void onJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof Facsimile f && isSpirit(f)) {
+            SPIRITS.computeIfAbsent(relicOf(f), k -> ConcurrentHashMap.newKeySet()).add(f);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLeave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Facsimile f) || !isSpirit(f)) return;
+        Set<Facsimile> set = SPIRITS.get(relicOf(f));
+        if (set != null && set.remove(f) && set.isEmpty()) SPIRITS.remove(relicOf(f));
+    }
+
+    private static long relicOf(Facsimile f) {
+        return f.getPersistentData().getCompound(SPIRIT).getLong("Relic");
+    }
+
     /** This relic's spirit entities loaded anywhere on the server (current and stale copies alike). */
     private static List<Facsimile> loaded(MinecraftServer server, long relic) {
         List<Facsimile> list = new ArrayList<>();
-        for (ServerLevel level : server.getAllLevels()) {
-            for (Entity e : level.getAllEntities()) {
-                if (e instanceof Facsimile f && f.isAlive() && isSpirit(f) && f.getPersistentData().getCompound(SPIRIT).getLong("Relic") == relic) {
-                    list.add(f);
-                }
-            }
-        }
+        for (Facsimile f : SPIRITS.getOrDefault(relic, Set.of())) if (f.isAlive() && !f.isRemoved() && isSpirit(f) && relicOf(f) == relic) list.add(f);
         return list;
     }
 
@@ -814,6 +829,7 @@ public final class CovenantService {
         SPURNED.clear();
         MANTLES.clear();
         MANTLE_READY.clear();
+        SPIRITS.clear();
     }
 
     // --- looks -------------------------------------------------------------------------------------

@@ -133,6 +133,11 @@ public final class AbyssLevel implements LevelPlan {
     }
 
     @Override
+    public boolean hasFolds() {
+        return true;
+    }
+
+    @Override
     public Piece.Fold foldAt(double x, double y, double z, Epochs epochs) {
         int dy = wrap(y);
         if (dy == 0) return null;

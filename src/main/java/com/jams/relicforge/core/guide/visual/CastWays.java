@@ -40,7 +40,7 @@ public final class CastWays extends Anim {
         int me = px + 12, home = px + pw - 12;
         Draw.player(c, me, ground, 24);
         boolean tap = k > 0.05f && k < 0.12f, held = k > 0.35f && k < 0.7f;
-        Draw.key(c, "=V", me - 7, ground - 50, tap || held);
+        Draw.key(c, "guide.relicforge.ui.key.cast", me - 7, ground - 50, tap || held);
         double hold = held ? (k - 0.35) / 0.35 : k >= 0.7f && k < 0.9f ? 1 : 0;
         // The hold meter under the key.
         if (held || hold > 0) {
@@ -62,8 +62,8 @@ public final class CastWays extends Anim {
     private static void sneak(Canvas c, int px, int pw, int ground, float k) {
         int foe = px + pw / 2 + 2;
         boolean pressed = k > 0.2f && k < 0.32f;
-        int sx = Draw.key(c, "=Shift", px + 4, ground - 50, pressed || (k > 0.12f && k < 0.32f));
-        Draw.key(c, "=V", px + 6 + sx, ground - 50, pressed);
+        int sx = Draw.key(c, "guide.relicforge.ui.key.sneak", px + 4, ground - 50, pressed || (k > 0.12f && k < 0.32f));
+        Draw.key(c, "guide.relicforge.ui.key.cast", px + 6 + sx, ground - 50, pressed);
         boolean behind = k >= 0.32f && k < 0.9f;
         int me = behind ? foe + 12 : px + 10;
         if (k > 0.3f && k < 0.4f) {
@@ -84,7 +84,7 @@ public final class CastWays extends Anim {
         Draw.player(c, me, ground, 24);
         int step = k < 0.15f ? 0 : k < 0.35f ? 1 : k < 0.55f ? 2 : k < 0.85f ? 3 : 0;
         boolean pressed = (k > 0.15f && k < 0.2f) || (k > 0.35f && k < 0.4f) || (k > 0.55f && k < 0.6f);
-        Draw.key(c, "=V", me - 7, ground - 50, pressed);
+        Draw.key(c, "guide.relicforge.ui.key.cast", me - 7, ground - 50, pressed);
         // The step pips over the panel, like the HUD's.
         for (int s = 0; s < 3; s++) {
             int sx = px + pw / 2 - 10 + s * 8;
@@ -103,7 +103,7 @@ public final class CastWays extends Anim {
         int me = px + 10, spot = px + pw - 16;
         Draw.player(c, me, ground, 24);
         boolean first = k > 0.1f && k < 0.17f, second = k > 0.6f && k < 0.67f;
-        Draw.key(c, "=V", me - 7, ground - 50, first || second);
+        Draw.key(c, "guide.relicforge.ui.key.cast", me - 7, ground - 50, first || second);
         boolean marked = k >= 0.12f && k < 0.66f;
         if (marked) {
             Draw.dashedRing(c, spot, ground - 1, 9, 3, Draw.WARN, t * 0.6f);

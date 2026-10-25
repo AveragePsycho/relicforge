@@ -118,7 +118,7 @@ public final class PocketDemo extends Anim {
 
         // How to open it.
         int kx = x + 8, ky = y + h - 20;
-        int kw = Draw.key(c, "=I", kx, ky, ((int) (time(partial) / 20)) % 4 == 0);
+        int kw = Draw.key(c, "guide.relicforge.ui.key.pocket", kx, ky, ((int) (time(partial) / 20)) % 4 == 0);
         c.text("guide.relicforge.ui.pocket.open", kx + kw + 4, ky + 3, Draw.TEXT);
         c.tip(rx - 14, ry - 14, 28, 28, "guide.relicforge.ui.pocket.rift_tip");
     }

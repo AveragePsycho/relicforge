@@ -7,7 +7,12 @@
       "translate": "advancements.relicforge.relics.socket.title"
     },
     "description": {
-      "translate": "advancements.relicforge.relics.socket.description"
+      "translate": "advancements.relicforge.relics.socket.description",
+      "with": [
+        {
+          "keybind": "key.relicforge.core"
+        }
+      ]
     },
     "frame": "task",
     "show_toast": true,

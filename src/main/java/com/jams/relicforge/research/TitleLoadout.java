@@ -24,7 +24,8 @@ public final class TitleLoadout {
 
     public static List<ArtifactLoadout.Piece> pieces(Player p) {
         List<Title> worn = p instanceof ServerPlayer sp ? Research.wearing(sp)
-                : p.level().isClientSide ? com.jams.relicforge.client.research.ClientResearch.worn(p) : List.of();
+                : p.level().isClientSide ? net.minecraftforge.fml.DistExecutor.<List<Title>>unsafeCallWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                        () -> () -> com.jams.relicforge.client.research.ClientResearch.worn(p)) : List.of();
         if (worn.isEmpty()) return List.of();
         Conduct.State state = state(p);
         List<ArtifactLoadout.Piece> out = new ArrayList<>();

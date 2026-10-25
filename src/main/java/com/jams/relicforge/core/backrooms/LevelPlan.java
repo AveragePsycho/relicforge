@@ -44,6 +44,11 @@ public interface LevelPlan {
         return null;
     }
 
+    /** Whether {@link #foldAt} can ever find one (audit 2026-10-25, P3: levels without folds skip the scan for them). */
+    default boolean hasFolds() {
+        return false;
+    }
+
     /** Somewhere open to arrive (feet x, y, z), picked by {@code salt}, anywhere on the level. */
     default int[] arrival(long salt, Epochs epochs) {
         return arrival(salt, epochs, null);

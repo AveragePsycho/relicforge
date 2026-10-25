@@ -473,7 +473,7 @@ public final class GroveService {
         // One banner however many relics took it.
         RelicSounds.at(p, SoundEvents.CAVE_VINES_PICK_BERRIES, SoundSource.PLAYERS, 1f, 1.2f);
         Juice.banner(p, Component.translatable("message.relicforge.grove.found", name(Seed.wild(species))),
-                Component.translatable("message.relicforge.grove.found_line"), SEED_RGB, "pickup_uncommon");
+                Component.translatable("message.relicforge.grove.found_line", Component.keybind("key.relicforge.panel")), SEED_RGB, "pickup_uncommon");
     }
 
     /** A seeded creature fell: its keeper's Grove relic plants its picked seed there; without one, a stray bramble. */
