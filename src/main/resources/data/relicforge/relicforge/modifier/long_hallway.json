@@ -1,6 +1,9 @@
 {
   "order": 615,
   "weight": 4,
+  "provides": ["twin:reach"],
+  "requires_any": ["angled", "area"],
+  "excludes": ["twin:reach"],
   "tweaks": [
     {"stat": "range", "multiply": 1.5},
     {"stat": "radius", "multiply": 0.7},

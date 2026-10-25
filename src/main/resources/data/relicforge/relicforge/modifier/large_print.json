@@ -1,6 +1,8 @@
 {
   "order": 622,
   "weight": 4,
+  "provides": ["twin:wider"],
+  "excludes": ["twin:wider"],
   "tweaks": [
     {"stat": "radius", "multiply": 1.25},
     {"stat": "range", "multiply": 1.25},
