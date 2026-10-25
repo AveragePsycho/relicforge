@@ -139,8 +139,8 @@ public final class Underbelly {
         Holds.Floor first = h.floors.get(0);
         ServerLevel pocket = p.server.getLevel(ModDimensions.POCKET);
         if (pocket == null) return false;
-        if (!first.built) {
-            Holds.build(pocket, h, first, first.strain);
+        if (!first.built || Holds.gone(pocket, h, first)) {
+            if (!first.built) Holds.build(pocket, h, first, first.strain);
             p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
             return false;
         }

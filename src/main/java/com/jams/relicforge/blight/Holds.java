@@ -2005,7 +2005,7 @@ public final class Holds extends SavedData {
             for (Hold g : of(p.server).holds) {
                 if (g.gate == null || !g.gate.equals(seal) || !g.dim.equals(level.dimension())) continue;
                 Floor first = g.floors.get(0);
-                if (!first.built) {
+                if (!first.built || gone(level, g, first)) {
                     build(level, g, first, Math.max(1, first.strain));
                     p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
                     return;
@@ -2055,7 +2055,7 @@ public final class Holds extends SavedData {
             return;
         }
         Floor to = hold.floors.get(down ? f.index + 1 : f.index - 1);
-        if (!to.built) {
+        if (!to.built || gone(level, hold, to)) {
             build(level, hold, to, growStrain(hold, to, f.strain));
             p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
             return;
@@ -2082,6 +2082,24 @@ public final class Holds extends SavedData {
         }
         p.displayClientMessage(to.throne ? Component.translatable("blight.relicforge.throne")
                 : Component.translatable("blight.relicforge.floor", to.index + 1, hold.floors.size() - 1), true);
+    }
+
+    /**
+     * Whether pocket floor {@code f}, marked grown, isn't there (rf551; Jams: players went through a seal into a Hold
+     * that hadn't grown, and stood out in the empty pocket): its seal back up, beside where everyone arrives, isn't
+     * there. Then it grows again (from {@code any}'s server), and nobody goes until it has. A floor in its Hive's world
+     * is never checked.
+     */
+    static boolean gone(ServerLevel any, Hold hold, Floor f) {
+        if (!f.built || f.origin == null || f.dim == null || (f.index == 0 && !hold.pocketOnly())) return false;
+        ServerLevel level = any.getServer().getLevel(f.dim);
+        if (level == null) return false;
+        if (f.up != null ? level.getBlockState(f.up).is(ModBlocks.BLIGHT_SEAL.get()) : !level.getBlockState(f.origin.offset(2, -1, 0)).isAir())
+            return false;
+        f.built = false;
+        build(level, hold, f, Math.max(1, f.strain));
+        of(any.getServer()).setDirty();
+        return true;
     }
 
     /** Sends {@code p} through a seal to {@code at} on floor {@code to}, in the flash and a moment's dark. */
@@ -2171,8 +2189,8 @@ public final class Holds extends SavedData {
     public static boolean visit(ServerPlayer p, Hold hold, int index) {
         if (index < 0 || index >= hold.floors.size()) return false;
         Floor f = hold.floors.get(index);
-        if (!f.built) {
-            build(p.serverLevel(), hold, f, growStrain(hold, f, hold.floors.get(0).strain));
+        if (!f.built || gone(p.serverLevel(), hold, f)) {
+            if (!f.built) build(p.serverLevel(), hold, f, growStrain(hold, f, hold.floors.get(0).strain));
             p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
             return true;
         }
