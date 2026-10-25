@@ -870,11 +870,27 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         // Transcendent (4A): a fresh deed of the Stacks for everyone who struck it, and their Crew there.
         com.jams.relicforge.transcend.Deeds.struck(sl, com.jams.relicforge.core.rank.EmpyreanArray.House.STACKS, damage.keySet(), position());
         // rf292: two of its material on a first kill (one for the next Requisition, one towards a Fixtures piece, three
-        // forge one); rf473: one on a rematch, so a rematch only pays for the next.
-        int materials = firsts.isEmpty() ? com.jams.relicforge.core.backrooms.Overtime.HEAD_MATERIALS_REMATCH
-                : MATERIAL_DROP;
-        if (fight().writ()) materials += WRIT_MATERIALS;   // rf485 (D7A): a complaint filed pays for the trouble
-        if (material != null && material != net.minecraft.world.item.Items.AIR) spawnAtLocation(new ItemStack(material, materials));
+        // forge one); rf473: one on a rematch, so a rematch only pays for the next. Audit 2026-10-25 (P1, Q5 A): each
+        // first-timer gets their own two, into their inventory as the relics are; a rematch's one goes to the top share.
+        // rf485 (D7A): a complaint filed pays the top share for the trouble.
+        if (material != null && material != net.minecraft.world.item.Items.AIR) {
+            int extra = fight().writ() ? WRIT_MATERIALS : 0;
+            ServerPlayer topPlayer = top == null ? null : sl.getPlayerByUUID(top) instanceof ServerPlayer tp ? tp : null;
+            if (firsts.isEmpty()) {
+                int n = com.jams.relicforge.core.backrooms.Overtime.HEAD_MATERIALS_REMATCH + extra;
+                if (topPlayer != null) hand(topPlayer, new ItemStack(material, n));
+                else spawnAtLocation(new ItemStack(material, n));
+            } else {
+                for (UUID u : firsts) {
+                    if (!(sl.getPlayerByUUID(u) instanceof ServerPlayer p)) continue;
+                    hand(p, new ItemStack(material, MATERIAL_DROP + (u.equals(top) ? extra : 0)));
+                }
+                if (extra > 0 && (top == null || !firsts.contains(top))) {
+                    if (topPlayer != null) hand(topPlayer, new ItemStack(material, extra));
+                    else spawnAtLocation(new ItemStack(material, extra));
+                }
+            }
+        }
         if (total <= 0) return;
         RelicBearer b = RelicBearer.get(this).orElse(null);
         List<RelicGenome> own = new ArrayList<>();
@@ -909,6 +925,11 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
                 if (!p.getInventory().add(stack)) p.drop(stack, false);
             }
         }
+    }
+
+    /** Into {@code p}'s inventory, or at their feet if it's full. */
+    private static void hand(ServerPlayer p, ItemStack stack) {
+        if (!p.getInventory().add(stack)) p.drop(stack, false);
     }
 
     /** In each player's kept data (it outlives death): the levels whose Head they've let go. */

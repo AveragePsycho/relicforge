@@ -253,7 +253,7 @@ public final class SealService {
             }
             case Sealed.BLOCK -> {
                 BlockState s = p.level().getBlockState(t.pos());
-                if (p.level().getBlockEntity(t.pos()) != null || s.getDestroySpeed(p.level(), t.pos()) < 0
+                if (p.level().getBlockEntity(t.pos()) != null || s.getDestroySpeed(p.level(), t.pos()) < 0 || s.is(UNSEALABLE)
                         || !Casters.mayEdit(CastContext.of(p, genome, 1.0), t.pos(), Blocks.AIR.defaultBlockState()))
                     return Component.translatable("message.relicforge.seals.unsealable");
             }
@@ -265,11 +265,18 @@ public final class SealService {
         return null;
     }
 
+    /** Blocks no seal lifts into a talisman (audit P2): data tag {@code relicforge:unsealable}. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> UNSEALABLE =
+            net.minecraft.tags.BlockTags.create(new net.minecraft.resources.ResourceLocation("relicforge", "unsealable"));
+
     /** A creature a seal may take: no player, no boss, nothing someone else keeps (a pet, a thrall, a summons). */
     static boolean sealable(ServerPlayer p, LivingEntity e) {
         if (e instanceof Player || EffectPrimitives.boss(e) || !e.isAlive()) return false;
         if (e instanceof net.minecraft.world.entity.npc.AbstractVillager || e.hasCustomName()) return false; // someone's village, someone's named friend
         if (e instanceof TamableAnimal pet && pet.isTame() && !pet.isOwnedBy(p)) return false;
+        // A village's golem, or one another player built (audit P2): only golems you stood up yourself.
+        if ((e instanceof net.minecraft.world.entity.animal.IronGolem || e instanceof net.minecraft.world.entity.animal.SnowGolem)
+                && !p.getUUID().equals(com.jams.relicforge.warband.WarbandService.builder((net.minecraft.world.entity.Mob) e))) return false;
         return !com.jams.relicforge.effect.ItemWorks.bound(e);
     }
 

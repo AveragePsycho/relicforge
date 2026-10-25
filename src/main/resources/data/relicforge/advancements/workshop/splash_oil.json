@@ -1,7 +1,8 @@
 {
   "display": {
     "icon": {
-      "item": "relicforge:flask_splash"
+      "item": "relicforge:flask",
+      "nbt": "{Brew:{Form:\"splash\",Rarity:\"common\",Quality:\"plain\",Effects:[]}}"
     },
     "title": {
       "translate": "advancements.relicforge.workshop.splash_oil.title"

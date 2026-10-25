@@ -1,7 +1,9 @@
 {
   "order": 620,
   "weight": 4,
+  "provides": ["twin:wider"],
   "requires_any": ["area", "zone"],
+  "excludes": ["twin:wider"],
   "tweaks": [
     {"stat": "radius", "multiply": 1.4},
     {"stat": "cost", "multiply": 1.25}

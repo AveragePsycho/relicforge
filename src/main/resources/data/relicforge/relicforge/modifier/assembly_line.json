@@ -1,6 +1,9 @@
 {
   "order": 617,
   "weight": 4,
+  "provides": ["twin:quick"],
+  "requires_any": ["damage"],
+  "excludes": ["twin:quick"],
   "tweaks": [
     {"stat": "cooldown", "multiply": 0.75},
     {"stat": "damage", "multiply": 0.85},

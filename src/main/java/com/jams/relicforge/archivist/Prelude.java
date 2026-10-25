@@ -73,7 +73,7 @@ public final class Prelude {
     /** {@code p} sends a Hegemon Kernel upstairs from the board: the prelude begins. */
     public static void send(ServerPlayer p) {
         MinecraftServer server = p.getServer();
-        if (ArchivistState.of(server).stage() != Stage.GATED || !atBook(p)) return;
+        if (ArchivistState.of(server).stage() != Stage.GATED || !atBook(p) || !com.jams.relicforge.config.ServerConfig.archivistEnabled()) return;
         int slot = kernel(p);
         if (slot < 0) return;
         String who = p.getGameProfile().getName();

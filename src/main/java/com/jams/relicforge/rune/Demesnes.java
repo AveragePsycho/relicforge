@@ -302,17 +302,12 @@ public final class Demesnes {
      * owner away, those on the owner's team). Operators always.
      */
     public static boolean admits(MinecraftServer server, UUID owner, net.minecraft.world.entity.LivingEntity e) {
-        return ally(server, owner, e) || e instanceof ServerPlayer p && p.hasPermissions(2);
+        return WorksAllies.admits(server, owner, e);
     }
 
-    /** {@code owner} themselves, their pets and thralls, and their allies (with the owner away, those on the owner's team). */
+    /** {@code owner} themselves, their pets and thralls, their Crew and their team, owner away or not ({@link WorksAllies}). */
     public static boolean ally(MinecraftServer server, UUID owner, net.minecraft.world.entity.LivingEntity e) {
-        ServerPlayer o = server.getPlayerList().getPlayer(owner);
-        if (com.jams.relicforge.rite.WaygateService.friend(owner, o, e)) return true;
-        if (o != null || e.getTeam() == null) return false;
-        String name = server.getProfileCache() == null ? null
-                : server.getProfileCache().get(owner).map(com.mojang.authlib.GameProfile::getName).orElse(null);
-        return name != null && e.getTeam() == server.getScoreboard().getPlayersTeam(name);
+        return WorksAllies.ally(server, owner, e);
     }
 
     /** Whether {@code e} may come out of a gate at {@code pos} in {@code level}: in the demesne, only into an estate that admits them. */
@@ -372,10 +367,9 @@ public final class Demesnes {
             double hx = Math.abs(across.dx) * in.w() / 2.0 + Math.abs(in.normal().dx) * 0.5;
             double hz = Math.abs(across.dz) * in.w() / 2.0 + Math.abs(in.normal().dz) * 0.5;
             AABB box = new AABB(c[0] - hx, in.y0() - 0.5, c[2] - hz, c[0] + hx, in.y0() + in.h(), c[2] + hz);
-            ServerPlayer owner = server.getPlayerList().getPlayer(door.owner);
             for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, box, p -> p.isAlive() && !p.isSpectator())) {
                 if (RESTING.containsKey(p.getUUID()) || !in.inside(p.getX(), p.getY(), p.getZ())) continue;
-                if (!com.jams.relicforge.rite.WaygateService.friend(door.owner, owner, p)) {
+                if (!WorksAllies.ally(server, door.owner, p)) {
                     RESTING.put(p.getUUID(), ticks + REST);
                     p.displayClientMessage(Component.translatable("message.relicforge.demesne.barred"), true);
                     continue;
