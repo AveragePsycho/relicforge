@@ -1,6 +1,8 @@
 {
   "order": 618,
   "weight": 4,
+  "provides": ["twin:reach"],
+  "excludes": ["twin:reach"],
   "tweaks": [
     {"stat": "range", "multiply": 1.25},
     {"stat": "cooldown", "multiply": 0.9},

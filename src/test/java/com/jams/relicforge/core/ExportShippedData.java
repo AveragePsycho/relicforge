@@ -25,7 +25,8 @@ public final class ExportShippedData {
                 // files), and the Runeworks' processes, burns, byproducts and foci, and the emblem purposes: leave them be.
                 java.util.List<Path> kept = java.util.List.of(root.resolve("facsimile"), root.resolve("rune"), root.resolve("reagent"),
                         root.resolve("rune_trap"), root.resolve("rune_trap_site"), root.resolve("process"), root.resolve("burn"),
-                        root.resolve("byproduct"), root.resolve("works_focus"), root.resolve("purpose"), root.resolve("title"), root.resolve("deed"));
+                        root.resolve("byproduct"), root.resolve("works_focus"), root.resolve("purpose"), root.resolve("title"), root.resolve("deed"),
+                        root.resolve("writ"), root.resolve("writ_mark"));
                 for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
                     if (kept.stream().noneMatch(p::startsWith) && !p.equals(root)) Files.delete(p);
                 }

@@ -151,7 +151,11 @@ public final class MotifRuntime {
                     case "cycle_element" -> out = out.withGenome(attuned(out.genome(), t.casts));
                     case "afterimage" -> afterimage(ctx, (int) a.num("delay", 30), a.num("power", 0.6));
                     case "rewind" -> rewind(ctx, (int) a.num("delay", 60));
-                    case "refund" -> refund(ctx, t, a.num("share", 0.5));
+                    case "refund" -> {
+                        refund(ctx, t, a.num("share", 0.5));
+                        // rf555: a stand-still refund spends the stillness, so only the next cast is free, not every cast after.
+                        if (r.has("still_for")) STILL_SINCE.put(p.getUUID(), now);
+                    }
                     case "sacrifice_thrall" -> {
                         // Only with a thrall standing: the oldest crumbles into the cast.
                         if (com.jams.relicforge.summon.ThrallService.sacrifice(p)) power *= a.num("power", 1.5);

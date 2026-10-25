@@ -7,8 +7,8 @@
   "projectile": {"look": "spear", "speed": 2.4, "gravity": 0.02, "count": 2, "spread": 5},
   "settings": {
     "like": "javelin",
-    "share": 0.35,
-    "charges": {"base": 4, "per_tier": 1},
+    "share": 0.3,
+    "charges": {"base": 3, "per_tier": 0.25},
     "sound": "relicforge:form.room_key",
     "spin": "flat"
   },
