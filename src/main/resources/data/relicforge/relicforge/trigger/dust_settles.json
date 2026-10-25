@@ -6,7 +6,7 @@
   "settings": {
     "on": "interval",
     "aim": "nearest",
-    "every": 5,
+    "every": 8,
     "if": {"light_below": 9},
     "cue": "void"
   },

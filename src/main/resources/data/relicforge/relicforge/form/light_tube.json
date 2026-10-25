@@ -5,6 +5,12 @@
   "requires_any": ["hurled"],
   "words": ["Light Tube", "Fluorescent", "Tube"],
   "projectile": {"look": "spear", "speed": 2, "gravity": 0.025},
-  "settings": {"like": "javelin", "share": 0.6, "charges": 3, "sound": "relicforge:form.light_tube", "spin": "tumble"},
+  "settings": {
+    "like": "javelin",
+    "share": 0.6,
+    "charges": {"base": 3, "per_tier": 0.25},
+    "sound": "relicforge:form.light_tube",
+    "spin": "tumble"
+  },
   "origin": "relicforge:floor/lobby"
 }
