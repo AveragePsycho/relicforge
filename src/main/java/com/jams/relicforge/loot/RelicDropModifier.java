@@ -121,7 +121,9 @@ public class RelicDropModifier extends LootModifier {
                 SeededRandom mine = rng.fork("crew:" + mate.getUUID());
                 Optional<DropTable.Drop> extra = DropTable.roll(mine, s, com.jams.relicforge.bearer.MobLevels.baseMaxHealth(living), context.getLootingModifier());
                 if (extra.isEmpty()) continue;
-                ChunkRelicBudget.spendKill(entity, extra.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
+                // Audit 2026-10-25 (P1): each mate's drop is charged in full, so a Crew draws on a chunk as hard as it
+                // takes from it (one kill's own drops share a charge; several players' don't).
+                ChunkRelicBudget.spend(entity, extra.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
                 com.jams.relicforge.party.CrewLoot.dropFor(mate, living, stack(extra.get(), mine.nextLong(), affinity));
             }
         }

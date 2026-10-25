@@ -98,6 +98,7 @@ public final class CrewDowned {
         if (com.jams.relicforge.effect.DuelService.duelling(p)) return;
         if (com.jams.relicforge.phoenix.PhoenixService.ashen(p)) return; // dying while Ashen is final (cornerstone 36)
         if (!mateNear(p)) return;
+        if (saved(p, src)) return; // audit 2026-10-25 (Q31 A): a relic's save comes first; downed only when none would
         event.setCanceled(true);
         p.setHealth(1);
         p.clearFire();
@@ -111,6 +112,18 @@ public final class CrewDowned {
                 Juice.banner(o, Component.translatable("crew.relicforge.downed.mate", p.getGameProfile().getName()), null, 0xC04040, "warn");
             }
         }
+    }
+
+    /**
+     * Whether something of {@code p}'s own would keep them from dying of {@code src}: undying (Mending), a rested fatal
+     * rite (Hourglass, Phoenix, Patron...), a spirit's mantle (Covenant) or a dream's waking. Those run later than this
+     * and win.
+     */
+    private static boolean saved(ServerPlayer p, DamageSource src) {
+        return com.jams.relicforge.effect.Mending.wouldSave(p, src)
+                || com.jams.relicforge.rite.RiteRuntime.fatalReady(p)
+                || com.jams.relicforge.covenant.CovenantService.mantled(p.getUUID())
+                || com.jams.relicforge.dream.DreamService.dreaming(p.getUUID());
     }
 
     /** A Crew-mate who could pick {@code p} up: here, standing, playing, within range. */

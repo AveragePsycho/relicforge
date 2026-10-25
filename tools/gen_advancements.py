@@ -67,7 +67,7 @@ def any_of(prefix, criteria):
     return named, [list(named)]
 
 
-# id: (parent, icon, frame, title, description, criteria, requirements or None, hidden)
+# id: (parent, icon (an item id, or (item id, nbt) for a model variant), frame, title, description, criteria, requirements or None, hidden)
 TREE = {
     'main/root': (None, 'relicforge:smiths_guide', 'task', 'Relic Forge',
              'Shards, relics, and the things that guard them. The Smith\'s Guide explains the rest.',
@@ -277,9 +277,9 @@ NEW = {
     'workshop/lab_complete': t('main/athanor', 'relicforge:alembic', 'task', 'Fume Hood', 'Build all four lab stations to go with an Athanor.',
                                *all_of('lab', [has(s) for s in LAB_STATIONS])),
     'workshop/first_brew': t('main/athanor', 'relicforge:flask', 'task', 'House Blend', 'Brew your first flask.'),
-    'workshop/splash_oil': t('workshop/first_brew', 'relicforge:flask_splash', 'task', 'To Go', 'Brew a splash flask and an oil.',
+    'workshop/splash_oil': t('workshop/first_brew', ('relicforge:flask', '{Brew:{Form:"splash",Rarity:"common",Quality:"plain",Effects:[]}}'), 'task', 'To Go', 'Brew a splash flask and an oil.',
                              {'splash': code(), 'oil': code()}, [['splash'], ['oil']]),
-    'workshop/sealed': t('workshop/first_brew', 'relicforge:flask_sealed', 'goal', 'Signed and Sealed', 'Seal a flask with runes at the Sealing Bench.'),
+    'workshop/sealed': t('workshop/first_brew', ('relicforge:flask', '{RelicforgeSeal:{}}'), 'goal', 'Signed and Sealed', 'Seal a flask with runes at the Sealing Bench.'),
     'workshop/dose': t('workshop/sealed', 'relicforge:sealing_bench', 'task', 'Measured Dose', 'Dose a creature with a brew through an array\'s Dose rune.'),
     'workshop/toxic': t('workshop/first_brew', 'minecraft:spider_eye', 'task', 'Side Effects', 'Fill your toxicity meter.'),
     'workshop/tonic': t('main/athanor', 'relicforge:assimilation_tonic', 'goal', 'Assimilated', 'Drink an Assimilation Tonic.'),
@@ -314,7 +314,7 @@ NEW = {
     'relics/world_shaper': t('relics/waymark', 'minecraft:grass_block', 'challenge', 'Landscaping', 'Raise land with World Shaper.'),
     'relics/stack_5': t('main/relic', 'minecraft:bookshelf', 'goal', 'High Score', 'Build a stack five high.'),
     'relics/sigil': t('main/relic', 'relicforge:sigil_stone', 'task', 'Set in Stone', 'Invoke a sigil stone.'),
-    'relics/blighted_sigil': t('relics/sigil', 'relicforge:sigil_stone_blighted', 'goal', 'Bad Omen', 'Invoke a blighted sigil stone.'),
+    'relics/blighted_sigil': t('relics/sigil', ('relicforge:sigil_stone', '{Sigil:{Id:"tessellate",Rarity:"fabled"}}'), 'goal', 'Bad Omen', 'Invoke a blighted sigil stone.'),
     'relics/emblem_fan': t('relics/cast', 'relicforge:emblem', 'task', 'Shuffle', 'Pick a single relic inside an emblem.'),
     'relics/conjure_weapon': t('relics/cast', 'relicforge:conjured_blade', 'task', 'Pocket Knife', 'Conjure a weapon.'),
     'relics/conjure_all': t('relics/conjure_weapon', 'relicforge:conjured_greatsword', 'challenge', 'Arsenal', 'Conjure every kind of weapon.',
@@ -413,7 +413,9 @@ def tree():
         lang[key + '.title'] = title
         lang[key + '.description'] = desc
         ticked = list(criteria.values()) == [{'trigger': 'minecraft:tick'}] or path in QUIET
-        display = {'icon': {'item': icon}, 'title': {'translate': key + '.title'},
+        # An icon must be a registered item; a model variant is the item plus the nbt its override reads.
+        icon = {'item': icon[0], 'nbt': icon[1]} if isinstance(icon, tuple) else {'item': icon}
+        display = {'icon': icon, 'title': {'translate': key + '.title'},
                    'description': {'translate': key + '.description'}, 'frame': frame,
                    'show_toast': not ticked, 'announce_to_chat': not ticked and frame != 'task', 'hidden': hidden}
         if parent is None:

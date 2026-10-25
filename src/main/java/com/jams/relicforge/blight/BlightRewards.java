@@ -70,14 +70,50 @@ public final class BlightRewards {
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof Mob mob) || !(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide()) return;
+        ServerPlayer player = killer(mob, event.getSource());
+        if (player == null) return;
         Blight.State s = Blight.get(mob);
         if (s != null && s.stage() >= Strain.INFECTED && s.stage() < Strain.SALVAGED) com.jams.relicforge.advancement.CodeAdvancements.award(player, "ledger/blight_mob");
         if (s == null || s.stage() < Strain.BLIGHTED || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
-        long xp = mob instanceof com.jams.relicforge.entity.BlightSovereign ? com.jams.relicforge.core.blight.Sovereign.xp(s.strain())
-                : BlightForms.warden(mob) ? com.jams.relicforge.core.blight.Sovereign.wardenXp(s.strain())
-                : BlightForms.lord(mob) ? com.jams.relicforge.core.blight.HiveLord.xp(s.strain()) : BlightLoot.xp(s.strain());
-        StatService.award(player, xp);
+        // Audit 2026-10-25 (P1): a Sovereign, Warden or Lord pays everyone who fought it in full; the rest split as any kill.
+        if (boss(mob)) {
+            long xp = mob instanceof com.jams.relicforge.entity.BlightSovereign ? com.jams.relicforge.core.blight.Sovereign.xp(s.strain())
+                    : BlightForms.warden(mob) ? com.jams.relicforge.core.blight.Sovereign.wardenXp(s.strain())
+                    : com.jams.relicforge.core.blight.HiveLord.xp(s.strain());
+            com.jams.relicforge.stats.KillPay.each(com.jams.relicforge.stats.KillPay.fought(mob, player), xp);
+        } else {
+            com.jams.relicforge.stats.KillPay.split(com.jams.relicforge.stats.KillPay.strikers(mob, player), BlightLoot.xp(s.strain()));
+        }
+    }
+
+    /** A Sovereign, a Hold Warden or a Hive Lord. */
+    private static boolean boss(Mob mob) {
+        return mob instanceof com.jams.relicforge.entity.BlightSovereign || BlightForms.warden(mob) || BlightForms.lord(mob);
+    }
+
+    /** The player behind the killing blow (a pet's or thrall's for its owner), else whoever last hurt it. */
+    private static ServerPlayer killer(Mob mob, net.minecraft.world.damagesource.DamageSource source) {
+        ServerPlayer p = com.jams.relicforge.pvp.PvpZones.playerBehind(source.getEntity());
+        if (p == null && mob.getKillCredit() instanceof ServerPlayer credit) p = credit;
+        return p;
+    }
+
+    /** Each of those who fought a boss gets their own prize, theirs alone to pick up (audit 2026-10-25, P1). */
+    private static void prizes(ServerLevel level, Mob mob, net.minecraft.world.damagesource.DamageSource source, int ranked, int each,
+                               java.util.function.Consumer<ItemEntity> out) {
+        ServerPlayer killer = killer(mob, source);
+        java.util.List<ServerPlayer> fought = com.jams.relicforge.stats.KillPay.fought(mob, killer);
+        if (fought.isEmpty()) {
+            for (int i = 0; i < each; i++) prize(level, mob.position(), ranked, out);
+            return;
+        }
+        for (ServerPlayer p : fought) {
+            for (int i = 0; i < each; i++) prize(level, mob.position(), ranked, e -> {
+                e.setTarget(p.getUUID());
+                out.accept(e);
+            });
+        }
     }
 
     @SubscribeEvent
@@ -90,19 +126,18 @@ public final class BlightRewards {
         event.getDrops().add(drop(level, mob.position(), new ItemStack(ModItems.BLIGHT_ICHOR.get(), ichor)));
         if (mob instanceof com.jams.relicforge.entity.BlightSovereign) {
             // A Sovereign's prize: two relics and two artifacts ranked well above its strain, and a heap of ichor.
-            for (int i = 0; i < com.jams.relicforge.core.blight.Sovereign.PRIZES; i++) {
-                prize(level, mob.position(), s.strain() + com.jams.relicforge.core.blight.Sovereign.PRIZE_BONUS, event.getDrops()::add);
-            }
+            prizes(level, mob, event.getSource(), s.strain() + com.jams.relicforge.core.blight.Sovereign.PRIZE_BONUS,
+                    com.jams.relicforge.core.blight.Sovereign.PRIZES, event.getDrops()::add);
             event.getDrops().add(drop(level, mob.position(), new ItemStack(ModItems.BLIGHT_ICHOR.get(), 8 + ichor * 3)));
             return;
         }
         if (BlightForms.warden(mob)) {
-            prize(level, mob.position(), s.strain() + com.jams.relicforge.core.blight.Sovereign.WARDEN_PRIZE_BONUS, event.getDrops()::add);
+            prizes(level, mob, event.getSource(), s.strain() + com.jams.relicforge.core.blight.Sovereign.WARDEN_PRIZE_BONUS, 1, event.getDrops()::add);
             return;
         }
         if (BlightForms.lord(mob)) {
             // A Lord's prize: a relic and an artifact ranked above its strain, like a Heart's.
-            prize(level, mob.position(), s.strain() + com.jams.relicforge.core.blight.HiveLord.PRIZE_BONUS, event.getDrops()::add);
+            prizes(level, mob, event.getSource(), s.strain() + com.jams.relicforge.core.blight.HiveLord.PRIZE_BONUS, 1, event.getDrops()::add);
             return;
         }
         SeededRandom rng = new SeededRandom(mob.getRandom().nextLong());
