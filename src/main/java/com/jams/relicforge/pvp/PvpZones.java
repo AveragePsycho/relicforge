@@ -72,13 +72,15 @@ public final class PvpZones {
     public static void onStarting(ServerStartingEvent event) {
         MinecraftServer server = event.getServer();
         vanilla = server.isPvpAllowed();
-        if (ServerConfig.pvpBackrooms() && !vanilla) server.setPvpAllowed(true);
+        if ((ServerConfig.pvpBackrooms() || ServerConfig.pvpElsewhere() == PvpRules.Elsewhere.ON) && !vanilla) server.setPvpAllowed(true);
     }
 
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent event) {
         GRACE.clear();
         ARRIVED.clear();
+        FOUGHT.clear();
+        ACCIDENT.clear();
         LAIR.clear();
         DIRTY.clear();
     }
@@ -94,7 +96,7 @@ public final class PvpZones {
     public static boolean pvpIn(Level level) {
         if (level.isClientSide()) return true;
         if (ServerConfig.pvpBackrooms() && BackroomsLevels.is(level)) return true;
-        return ServerConfig.pvpElsewhere() && vanilla;
+        return PvpRules.elsewhere(ServerConfig.pvpElsewhere(), vanilla);
     }
 
     /** Whether {@code a} and {@code b} may hurt each other here (both ways: neither's arrival grace is read). */
@@ -162,12 +164,66 @@ public final class PvpZones {
             event.setCanceled(true);
             return;
         }
+        // Polish audit P8 (Q12 A): an area hit spares someone you aren't fighting; only a direct blow starts a fight.
+        long now = victim.server.overworld().getGameTime();
+        boolean direct = direct(event.getSource(), by, victim);
+        if (ServerConfig.pvpAreaSpares() && inZone(victim) && PvpRules.spared(direct, fought(by, victim), now)) {
+            event.setCanceled(true);
+            return;
+        }
         if (graced(victim)) {
             event.setCanceled(true);
             thunk(victim);
             return;
         }
+        if (direct) FOUGHT.put(pair(by.getUUID(), victim.getUUID()), now);
         if (graced(by)) endGrace(by);
+    }
+
+    // --- who's fighting whom (P8) --------------------------------------------------------------------------------
+
+    /** The last direct blow between two players (either way), by the pair's {@link #pair} key: overworld game time. */
+    private static final Map<String, Long> FOUGHT = new HashMap<>();
+
+    private static String pair(UUID a, UUID b) {
+        return a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a;
+    }
+
+    /** When {@code a} and {@code b} last traded a direct blow, or Long.MIN_VALUE. */
+    public static long fought(Player a, Player b) {
+        Long at = FOUGHT.get(pair(a.getUUID(), b.getUUID()));
+        return at == null ? Long.MIN_VALUE : at;
+    }
+
+    /** How far off the line of sight a power still counts as aimed at someone, past their own width. */
+    static final double AIM_SLACK = 1.5;
+    /** And how far away. */
+    static final double AIM_REACH = 64;
+
+    /**
+     * Whether a blow is meant for {@code victim}: a melee swing, a shot, a pet's or thrall's bite, or a power whose
+     * caster is looking right at them. Anything else (a blast's ring, a cloud, a field, a rain) is an area hit.
+     */
+    static boolean direct(net.minecraft.world.damagesource.DamageSource source, ServerPlayer by, ServerPlayer victim) {
+        Entity hand = source.getDirectEntity();
+        if (hand instanceof net.minecraft.world.entity.projectile.Projectile) return true;
+        if (hand instanceof Mob) return true;
+        if (hand == by && source.is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) return true;
+        if (by.level() != victim.level()) return false;
+        net.minecraft.world.phys.Vec3 eye = by.getEyePosition(), look = by.getLookAngle();
+        net.minecraft.world.phys.Vec3 to = victim.getBoundingBox().getCenter().subtract(eye);
+        double along = to.dot(look);
+        if (along <= 0 || along > AIM_REACH) return false;
+        double off = to.subtract(look.scale(along)).length();
+        return off <= AIM_SLACK + victim.getBbWidth() * 0.5;
+    }
+
+    /** P8: the next arrival of these players was an accident (falling in): their grace runs {@code pvp.accidentGrace}. */
+    private static final Set<UUID> ACCIDENT = new HashSet<>();
+
+    public static void byAccident(ServerPlayer p, boolean accident) {
+        if (accident) ACCIDENT.add(p.getUUID());
+        else ACCIDENT.remove(p.getUUID());
     }
 
     /** A blow on someone in their grace lands dead: the refusal's thunk where they stand, at most a few times a second. */
@@ -191,7 +247,7 @@ public final class PvpZones {
         }
         long now = p.server.overworld().getGameTime();
         ARRIVED.put(p.getUUID(), now);
-        int secs = ServerConfig.pvpArrivalGrace();
+        int secs = PvpRules.grace(ServerConfig.pvpArrivalGrace(), ServerConfig.pvpAccidentGrace(), ACCIDENT.remove(p.getUUID()));
         if (secs > 0 && inZone(p)) GRACE.put(p.getUUID(), now + secs * 20L);
         dirty(p.level());
     }
@@ -229,6 +285,7 @@ public final class PvpZones {
         ARRIVED.remove(id);
         LAIR.remove(id);
         THUNKED.remove(id);
+        ACCIDENT.remove(id);
         dirty(event.getEntity().level());
     }
 
@@ -251,6 +308,7 @@ public final class PvpZones {
         if (now % 200 == 0) {
             LAIR.clear();
             THUNKED.clear();
+            FOUGHT.values().removeIf(at -> now - at > PvpRules.FIGHT_TICKS);
         }
         if (DIRTY.isEmpty()) return;
         List<ResourceKeyHolder> todo = new ArrayList<>(DIRTY);

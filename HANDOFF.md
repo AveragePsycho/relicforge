@@ -15,20 +15,17 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 - The user cares about two things above all:
   - polish, with every power feeling visually distinct;
   - 3D models over 2D sprites.
-- The latest commit is **rf35**: about 260 main sources and 29 test classes (core suite 188 passing). The core tests for the
-  Facsimile (Hold, HeadMount, Facsimile, Kit, Strike, Reach, LimbIK, MeleeReach, Mutant) are 60 passing.
+- State (2026-10-25, P14a): master is past **rf554** (rf numbers are per thread and move fast: `git log --oneline` is the
+  truth). About 2,200 main sources and 310 test classes; the core suite is ~1,985 tests. Nothing since the IK work has
+  been playtested in game unless a note says so.
+- Latest whole-mod audit: `/mnt/project-files/polish/audit-2026-10-25/` (area reports + `thread-briefs.md`, fix packages
+  P1-P14). Older ones: `polish/state-of-the-mod-2026-10-16.md`, `polish/polish-plan.md`.
 
 ## Where the code lives
 
-**On the user's machine** (desktop app linked):
-- Mod root: `C:\Users\newor\Desktop\forge-1.20.1-47.4.23-mdk\`.
-- This copy is the source of truth. The user compiles and plays there.
-
-**In the cloud sandbox:**
-- Working copy: `/home/claude/relicforge`.
-- Scratchpad (tools, renders): `/tmp/claude-0/-home-claude/98df8b09-c094-527a-a735-12c5da6c6645/scratchpad` (`$S` below).
-- A new session won't have the sandbox copy. Stage the files you need from the device, or work on
-  the device directly.
+- GitHub `AveragePsycho/relicforge`, branch `master`, is the source of truth. Jams pulls it in IntelliJ and plays
+  from a CurseForge instance; threads work in a fresh cloud clone and push to master when done.
+- Shared project folder `/mnt/project-files/`: designs, previews, audits, and the real Forge jars in `build-jars/`.
 
 **Layout:**
 - `core/` is pure Java with no Minecraft imports. It holds everything that decides what something
@@ -50,8 +47,10 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 
 ## How verification works (no Minecraft classpath in the sandbox)
 
-1. **Core tests:** `bash $S/rt.sh` from the repo root. It compiles `core` and the tests against a
-   JUnit stub and prints any failures plus a count.
+1. **Core tests:** compile the mod and `src/test` against `/mnt/project-files/build-jars/jars/*.jar` plus
+   `junit-platform-console-standalone-1.10.2.jar` (`--release 17`), then `java -jar junit-platform-console-standalone-1.10.2.jar
+   execute -cp <classes>:src/main/resources:<jars> --scan-classpath` from the repo root (recipe in `build-jars/README.md`).
+   One Vintage `VersionFeatureTest` init error comes from a Forge jar on that classpath, not from the mod.
 2. **Minecraft-facing code:**
    - **Preferred:** `tools/compile_check.sh` compiles the whole mod against the real Forge jars in
      `/mnt/project-files/build-jars/jars/` with `--release 17`. Always pass `--release 17` to any
@@ -83,10 +82,10 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 
 ## Commit workflow (rf223)
 
-Since rf39 the GitHub repo `Reaper4032/magicmod2026` (branch `master`) is the source of truth.
-1. `git pull` master first (the user and other threads commit too).
-2. Make the change, run the core tests and the javac scan, update this file and DESIGN.md.
-3. Commit as `rf223: summary` and push straight to `master`; the user pulls in IntelliJ.
+GitHub `AveragePsycho/relicforge` (branch `master`) is the source of truth.
+1. Fetch master first and merge it in (Jams and other threads push to master all the time).
+2. Make the change, run the compile check and the core tests, append to this file and DESIGN.md.
+3. Commit as `rfNNN: summary` and push straight to `master` when done (Jams's standing rule); Jams pulls in IntelliJ.
 
 Keep `DESIGN.md` updated with every feature: it's the user's reference.
 
@@ -10106,6 +10105,75 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
 
+## P14a: data fixes from the 2026-10-25 audit
+
+- Four advancements never loaded (`workshop/splash_oil`, `workshop/sealed` and its child `workshop/dose`,
+  `relics/blighted_sigil`): their icons named item-model overrides, not items. `tools/gen_advancements.py` now takes an
+  icon as `(item, nbt)` for a model variant (the flask with a splash brew or a seal, a Blighted Tessellation stone).
+  `AdvancementIconTest`: every icon of ours has an item model and an item/block name, and every parent exists.
+- Ring-three inkwells name no glow texture below charge 2 (`tools/gen_inside_blocks_v2.py`).
+- Uncommon leather leggings were the only uncommon piece with an empty lit/glow layer: a laced fly lit from Uncommon
+  (`tools/gen_armor_model.py`).
+- Lang: `clay_figure`, the Archivist seats/mote/slab, biomes `dark_between` (The Dark Between) and `witness` (The Witness).
+- Orphans removed, and their generators no longer write them: `models/item/annex_cache`, `mall_arcade_top_off` (and its
+  `mall_arcade_screen_off`), `item/relic`, `item/artifact/model/{cloth,hide,mail}`, `block/archivist_vane`,
+  `block/parkade_deck_side`. `item/empty_{ring,charm,amulet}` stay: `menu/CoreMenu` builds their names.
+Not playtested.
+
+## P7a (audit 2026-10-25): floor stock numbers and bugs
+
+Report `/mnt/project-files/polish/audit-2026-10-25/01-relics.md` package A (Jams Q1 A: floor stock equal but flavoured).
+- **Complimentary:** a `still_for` rule that refunds now spends the stillness (`MotifRuntime`, refund case), so only the
+  next cast after standing still is free.
+- **Self harm once per cast:** Minibar and Blood Oath `self_damage` carry `"target": "self"`.
+- **Deliveries:** Endless Hall `targets 1` (the rail it draws now pierces once); Paper Planes `targets 2`, no `multi`,
+  cooldown 3 (P7b turns it into a missile); Wave Machine radius 4, cooldown 4; PA System radius 5.5, cooldown 4.5;
+  Steam Line provides `angled`.
+- **Saturation:** 1 tick on every-cast payloads (Almond Water, Free Sample), 4 ticks on Food Court (each tick is 1 food).
+- **Triggers:** Flicker every 6 s, Dust Settles every 8 s.
+- **Modifiers:** Compact needs area/zone/centered, Markdown needs a ranged shape, Long Hallway angled/area, Assembly Line
+  damage; twin tags `twin:cheaper` (Compact, Markdown), `twin:reach` (Long Hallway, Olympic Size + extended_range),
+  `twin:wider` (Suite, Large Print), `twin:quick` (Assembly Line + quick_cast).
+- **Charges:** Room Key 3 + 0.25/tier at share 0.3 (2.4 relic-hits at Mythic, a javelin's worth); Light Tube and Wheel Clamp
+  grow +1 at Rare like their built-ins.
+- **Weapons** within ~10% of the built-in: Mannequin Arm 7.5/0.95, Pool Skimmer 7/0.95, Meat Hook 6.5/1.05, Tyre Iron
+  6.5/1.15, Bookend 7.5/0.9, Wet Mop 4/1.35, Metre Stick 3.75/1.85.
+- **Finds:** Exit Sign, Goggles, Window Shopping are Uncommon (`boon(..., Rarity, ...)`).
+- `ExportShippedData` now keeps `writ/` and `writ_mark/` (it deleted them). Core tests 1983/1983. Not playtested.
+## Audit P1 (rf556): shared rewards and late joiners (audit 2026-10-25, Q3/Q4/Q5/Q7/Q31/Q34/Q35 all A)
+
+Brief: project files `polish/audit-2026-10-25/thread-briefs.md` P1 (reports 03 P1/P7, 06 D/E, 10 pkg 2).
+- **Kill XP (Q3 A):** `party/CrewLoot` now notes every player's blows (a pet's, thrall's, summon's or dominated
+  creature's for its owner, via `Crews.side`), not only Crew members'; `strikers(target, window, range)` peeks without
+  forgetting (loot asks next), and `onDrops` forgets the creature. `stats/KillPay` pays: an ordinary kill split evenly
+  among its strikers (`core/stats/KillXp.share`), a boss in full to everyone who fought it (10-minute window, 96 blocks,
+  plus their Crew-mates there), each with a catch-up (`KillXp.catchUp`: +5% per level past 5 behind the average of their
+  Crew-mates online, capped x2.5). `StatEvents.death` resolves the killer with `PvpZones.playerBehind` / kill credit;
+  Mutant/Department Head, the Leviathan (`Assimilation.LEVIATHAN` = a Head) and a Transcendence Reflection
+  (`REFLECTION` = two Heads) are bosses. Ordinary kill XP scales with the chunk's rf374 share (`KillXp.farmed`, floor 25%).
+  New `KillXpTest`.
+- **Crew loot:** each mate's extra relic/shard is charged in full (`ChunkRelicBudget.spend`, not `spendKill`).
+- **Blight bosses:** `BlightRewards` pays Sovereign/Warden/Lord XP to everyone who fought, and each gets their own prize
+  roll dropped for them alone; ordinary Blight kills split. A Heart pays its breaker and their Crew there in full.
+  Sovereign Regalia for a striker who's gone (respawned elsewhere, logged out) go through new `party/Owed` (into their
+  inventory now, or on next login).
+- **Department Heads (Q5 A):** each first-timer gets `MATERIAL_DROP` into their inventory; a rematch's material and a
+  Formal Complaint's extra go to the top share.
+- **Late Ink (Q4 A):** after the Return (stage AFTERMATH+), a player who didn't take part gets 1 Original Ink + 1 Vellum
+  once, on their first boss deed graded Discovery or better (`Research.observe` -> `SetPieces.lateDeed` ->
+  `WritingService.lateReward`; uses the same `ArchivistState.markRewarded` set).
+- **Finale (Q7 A):** takings and field stations only land beside players with `Step.HEGEMON`, `KERNEL` or `BREACH`
+  (`ArchivistFight.ready`). ServerConfig `[archivist] enabled` (false: no Kernel, a running fight holds) and `autoStart`
+  (false: the prelude waits for `/relicforge archivist stage opening`).
+- **Crucibles (Q35 A):** the fallen already came back to the antechamber (v2 halls), and the outside entries never checked
+  the seal; version-1 halls now take the fallen back in at their entry too.
+- **Apotheosis (Q34 A):** `ModuleKind.APOTHEOSIS.grandRank` 3 (Fabled awl carves it); `Apotheoses.run` refuses a Mythic
+  rising or Transcendence on a keystone carved below Mythic (status `apo_awl`).
+- **Downed (Q31 A):** `CrewDowned` steps aside when a save would fire (`Mending.wouldSave`, `RiteRuntime.fatalReady`,
+  `CovenantService.mantled`, `DreamService.dreaming`).
+- **Chest loot:** a table only counts by structure or default tier when its path is a chest's (`chests/` or `/chests/`);
+  a rule naming the table still wins. Test in `ChestLootTest`.
+Compile ok (`--release 17`), full suite 1987 green. Not playtested.
 ## rf557: Facsimiles and mobs polished (audit 2026-10-25 P11, Jams all A)
 
 Report: project files `polish/audit-2026-10-25/07-facsimile-mobs.md` (packages A-E, G, H; F is P3's).
@@ -10136,3 +10204,33 @@ Report: project files `polish/audit-2026-10-25/07-facsimile-mobs.md` (packages A
   `compat/JadeMobLevel`, server data). The Jade stubs in `src/jadeapi` grew the provider interfaces (Jade 11 API from
   memory, not checked against the jar: registration is wrapped, so a mismatch logs and skips the line).
 Compile (--release 17) and core suite green. Not playtested.
+## P8 (polish audit 2026-10-25): together in the Backrooms
+
+Audit report 05 P1 + report 10 package 3; Jams answered Q10-Q12 A. Not playtested.
+- **Arrivals (Q10 A, F1):** `core/backrooms/Arrivals.pick(salt, span, occupants)`: 10% anywhere (`null`, the old scatter);
+  else 2-6 regions from a random player already on the level, else within 6 regions of the middle (where passage doors
+  pair). `LevelPlan.arrival(salt, epochs, Area)` (2-arg = anywhere; no open spot in the area falls back to anywhere).
+  `BackroomsLevels.near(server, def, plan, arriving, salt)` gathers occupants; used by `Backrooms.drop`,
+  `BackroomsPassages.hop`, `BackroomsLevels.arrival` (log-in rescue, stranded, Abyss drains). The Abyss honours the area
+  in regions. `/relicforge` test commands still scatter.
+- **Shuffle (F2):** an item caught in a new wall with nowhere open in 8 blocks goes to an arrival within a region of it
+  (loaded chunks only; otherwise it stays and pushes itself out). `BackroomsShuffle` never `discard()`s an ItemEntity.
+- **Death (Q11 A):** `backrooms/LostBelongings` (overworld SavedData "relicforge_lost_belongings"): a player's drops on a
+  death in any Backrooms level (LivingDropsEvent LOWEST, skipped if another mod cancelled it) are kept by UUID. Any Lost
+  Property they open hands them back (action-bar line `lost_property.relicforge.yours`), and on any floor with Lost
+  Property `LostProperty.putOutOwn` (every 100 ticks) puts one of their own 12-24 blocks out of sight, a barrel shutting
+  heard only by them; nobody else can open it while they have things waiting. One per floor; a new one if they're 96+ away.
+- **Crews (F27):** the first player to open a Lost Property owes each online Crew-mate on that floor a find of their own
+  for 30 s (`LostProperty.share/takeShare`, in memory); it shows full until then, others get "Nothing left to claim".
+- **PvP (Q12 A, F28/M2/M4):** `pvp.elsewhere` is now an enum FOLLOW (default: server.properties decides) / ON / OFF;
+  an old `false` in a config resets to FOLLOW. `pvp.areaSpares` (true): in the Backrooms a player's hit on another that
+  isn't direct (`PvpZones.direct`: melee, a projectile, a pet/thrall, or a power whose caster looks right at them within
+  64 blocks) is cancelled unless the two traded a direct blow in the last 30 s (`PvpRules.spared`, `FIGHT_TICKS`).
+  `pvp.accidentGrace` (60 s): falling in by noclip/void/drag/seepage gets the longer arrival grace (`PvpZones.byAccident`).
+- **Bosses (F29, F30):** `core/fight/PartyHealth`: a lair boss (Department Head, Leviathan) gets max health
+  x(1 + 0.35 per extra player in its room, counting 4 at most) when its fight starts (`BossFight.party`, modifier
+  `PARTY`), back to 1 when a fight ends without a kill; pace in seconds unchanged. The Leviathan files a carried Formal
+  Complaint on the first blow (`Leviathan.fileComplaint`) and pays +1 baleen and an extra relic to the top share for it.
+  DepartmentHead.java untouched (P1 owns its payout).
+- Tests: `ArrivalsTest`, `BackroomsLevelsTest.arrivalNearLandsInTheArea`, `PvpRulesTest` (elsewhere, spared, grace).
+  1992/1992 core tests, compile check clean.

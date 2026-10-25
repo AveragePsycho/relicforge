@@ -1,7 +1,8 @@
 {
   "display": {
     "icon": {
-      "item": "relicforge:sigil_stone_blighted"
+      "item": "relicforge:sigil_stone",
+      "nbt": "{Sigil:{Id:\"tessellate\",Rarity:\"fabled\"}}"
     },
     "title": {
       "translate": "advancements.relicforge.relics.blighted_sigil.title"

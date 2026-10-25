@@ -1575,6 +1575,33 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);
     }
 
+    /**
+     * Polish audit P8 (F30): a Formal Complaint carried to the Sump files itself as its fight starts, as on any Department
+     * Head (DepartmentHead.fileComplaint): from whoever struck first, else anyone in its hunting ground; one form used up.
+     * It fights harder for it (the shared fight reader's writ) and pays more (dropCustomDeathLoot).
+     */
+    public void fileComplaint(ServerLevel sl, DamageSource first) {
+        var fight = com.jams.relicforge.fight.BossFights.of(this);
+        if (fight == null) return;
+        List<ServerPlayer> who = new ArrayList<>();
+        if (first.getEntity() instanceof ServerPlayer p) who.add(p);
+        for (ServerPlayer p : sl.players()) if (!who.contains(p) && p.isAlive() && !p.isSpectator() && inRoom(p, 2)) who.add(p);
+        for (ServerPlayer p : who) {
+            if (p.isCreative()) continue;
+            var inv = p.getInventory();
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                ItemStack stack = inv.getItem(i);
+                if (!stack.is(com.jams.relicforge.registry.ModItems.FORMAL_COMPLAINT.get()) || !fight.file()) continue;
+                stack.shrink(1);
+                Vec3 head = headAt();
+                com.jams.relicforge.cast.Visuals.tinted(sl, 0xDB1F1A, com.jams.relicforge.core.visual.PowerCue.FIGHT_LINE, head, head, 6f, 0);
+                sl.playSound(null, head.x, head.y, head.z, SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2.0f, 0.5f);
+                voice("hurt", 3.0f);
+                return;
+            }
+        }
+    }
+
     /** Its voice (Abyss step 6, ModSounds.headVoice "leviathan"): each cue, and its layer a moment after. */
     private void voice(String kind, float volume) {
         if (level().isClientSide() || isSilent()) return;
@@ -1777,6 +1804,9 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
         // Transcendent (4A): a fresh deed of the Deep for everyone who struck it, and their Crew there.
         com.jams.relicforge.transcend.Deeds.struck(sl, com.jams.relicforge.core.rank.EmpyreanArray.House.DEEP, damage.keySet(), at);
         int materials = firsts.isEmpty() ? com.jams.relicforge.core.backrooms.Overtime.HEAD_MATERIALS_REMATCH : MATERIAL_DROP;
+        var fight = com.jams.relicforge.fight.BossFights.of(this);
+        boolean writ = fight != null && fight.writ();
+        if (writ) materials += DepartmentHead.WRIT_MATERIALS;   // P8 (F30): a complaint filed pays for the trouble, as a Head's
         if (material != null && material != net.minecraft.world.item.Items.AIR) drop(new ItemStack(material, materials), at);
         // As a Head now and then leaves a key of its own floor, it leaves one tagged with the Abyss (StaffKey.attune).
         if (random.nextDouble() < KEY_CHANCE) {
@@ -1801,6 +1831,15 @@ public class Leviathan extends Monster implements LairBoss, IEntityAdditionalSpa
             if (e.getKey().equals(top)) {
                 ItemStack jaw = new ItemStack(com.jams.relicforge.registry.ModItems.LEVIATHAN_JAW.get());
                 if (!p.getInventory().add(jaw)) p.drop(jaw, false);
+            }
+            // P8 (F30): with a complaint filed, whoever hurt it most takes another of its rank, rematch or not (as a Head's).
+            if (writ && e.getKey().equals(top)) {
+                RelicGenome extra = RelicContent.generator().generate(BossSheet.ABYSS.relic(), rng.nextLong(), affinity, BossSheet.ABYSS.origin());
+                if (extra != null) {
+                    ItemStack more = RelicNbt.toStack(extra.withLevel(1));
+                    RelicItem.setProvenance(more, titleText());
+                    if (!p.getInventory().add(more)) p.drop(more, false);
+                }
             }
         }
     }

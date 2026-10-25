@@ -98,6 +98,8 @@ public final class Research {
         if (o == null || !o.notable()) return o;
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/finding");
         if (o.grade() == Grade.LEGEND) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/legend");
+        // Audit 2026-10-25 (P1, Q4 A): after the finale, a late joiner's first boss deed of note pays a little Ink and Vellum.
+        if (o.grade().atLeast(Grade.DISCOVERY) && d.allTags().contains("boss")) com.jams.relicforge.archivist.setpieces.SetPieces.lateDeed(p);
         if (o.earned() != null && o.earned().first()) {
             data.firstSignatures.add(o.earned().signature());
             data.firsts.add(0, new ResearchData.First(o.earned().signature(), o.earned().name(), p.getGameProfile().getName(), day));
