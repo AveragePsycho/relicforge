@@ -10159,4 +10159,4 @@ Brief: project files `polish/audit-2026-10-25/thread-briefs.md` P1 (reports 03 P
   `CovenantService.mantled`, `DreamService.dreaming`).
 - **Chest loot:** a table only counts by structure or default tier when its path is a chest's (`chests/` or `/chests/`);
   a rule naming the table still wins. Test in `ChestLootTest`.
-Compile ok (`--release 17`), full suite 1989 green. Not playtested.
+Compile ok (`--release 17`), full suite 1987 green. Not playtested.
