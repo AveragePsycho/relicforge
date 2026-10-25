@@ -1,0 +1,113 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "relicforge:block/office_putty",
+    "putty": "relicforge:block/office_putty",
+    "filing": "relicforge:block/office_filing",
+    "dark": "relicforge:block/machine_dark",
+    "chrome": "relicforge:block/mall_chrome",
+    "red": "relicforge:block/office_red",
+    "vend": "relicforge:block/office_vending",
+    "vend_top": "relicforge:block/office_vending_top",
+    "copier": "relicforge:block/office_copier",
+    "white": "relicforge:block/office_white",
+    "box": "relicforge:block/office_box",
+    "card": "relicforge:block/office_card",
+    "seat": "relicforge:block/office_seat",
+    "mesh": "relicforge:block/office_mesh",
+    "water": "relicforge:block/office_water",
+    "coat": "relicforge:block/office_coat",
+    "pot": "relicforge:block/office_pot",
+    "dead": "relicforge:block/office_dead"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        2
+      ],
+      "to": [
+        15,
+        7,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#box",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#box",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#card"
+        },
+        "west": {
+          "texture": "#card"
+        },
+        "up": {
+          "texture": "#card"
+        },
+        "down": {
+          "texture": "#card"
+        }
+      }
+    },
+    {
+      "from": [
+        2.5,
+        7,
+        3
+      ],
+      "to": [
+        13.5,
+        13,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#box",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#box",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#card"
+        },
+        "west": {
+          "texture": "#card"
+        },
+        "up": {
+          "texture": "#card"
+        },
+        "down": {
+          "texture": "#card"
+        }
+      }
+    }
+  ]
+}

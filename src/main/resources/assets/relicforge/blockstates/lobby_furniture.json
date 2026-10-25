@@ -1,0 +1,154 @@
+{
+  "variants": {
+    "facing=north,variant=0": {
+      "model": "relicforge:block/office_filing"
+    },
+    "facing=north,variant=1": {
+      "model": "relicforge:block/office_cooler"
+    },
+    "facing=north,variant=2": {
+      "model": "relicforge:block/office_vending"
+    },
+    "facing=north,variant=3": {
+      "model": "relicforge:block/office_vending_top"
+    },
+    "facing=north,variant=4": {
+      "model": "relicforge:block/office_copier"
+    },
+    "facing=north,variant=5": {
+      "model": "relicforge:block/office_boxes"
+    },
+    "facing=north,variant=6": {
+      "model": "relicforge:block/office_stacked"
+    },
+    "facing=north,variant=7": {
+      "model": "relicforge:block/office_coat"
+    },
+    "facing=north,variant=8": {
+      "model": "relicforge:block/office_bin"
+    },
+    "facing=north,variant=9": {
+      "model": "relicforge:block/office_fern"
+    },
+    "facing=east,variant=0": {
+      "model": "relicforge:block/office_filing",
+      "y": 90
+    },
+    "facing=east,variant=1": {
+      "model": "relicforge:block/office_cooler",
+      "y": 90
+    },
+    "facing=east,variant=2": {
+      "model": "relicforge:block/office_vending",
+      "y": 90
+    },
+    "facing=east,variant=3": {
+      "model": "relicforge:block/office_vending_top",
+      "y": 90
+    },
+    "facing=east,variant=4": {
+      "model": "relicforge:block/office_copier",
+      "y": 90
+    },
+    "facing=east,variant=5": {
+      "model": "relicforge:block/office_boxes",
+      "y": 90
+    },
+    "facing=east,variant=6": {
+      "model": "relicforge:block/office_stacked",
+      "y": 90
+    },
+    "facing=east,variant=7": {
+      "model": "relicforge:block/office_coat",
+      "y": 90
+    },
+    "facing=east,variant=8": {
+      "model": "relicforge:block/office_bin",
+      "y": 90
+    },
+    "facing=east,variant=9": {
+      "model": "relicforge:block/office_fern",
+      "y": 90
+    },
+    "facing=south,variant=0": {
+      "model": "relicforge:block/office_filing",
+      "y": 180
+    },
+    "facing=south,variant=1": {
+      "model": "relicforge:block/office_cooler",
+      "y": 180
+    },
+    "facing=south,variant=2": {
+      "model": "relicforge:block/office_vending",
+      "y": 180
+    },
+    "facing=south,variant=3": {
+      "model": "relicforge:block/office_vending_top",
+      "y": 180
+    },
+    "facing=south,variant=4": {
+      "model": "relicforge:block/office_copier",
+      "y": 180
+    },
+    "facing=south,variant=5": {
+      "model": "relicforge:block/office_boxes",
+      "y": 180
+    },
+    "facing=south,variant=6": {
+      "model": "relicforge:block/office_stacked",
+      "y": 180
+    },
+    "facing=south,variant=7": {
+      "model": "relicforge:block/office_coat",
+      "y": 180
+    },
+    "facing=south,variant=8": {
+      "model": "relicforge:block/office_bin",
+      "y": 180
+    },
+    "facing=south,variant=9": {
+      "model": "relicforge:block/office_fern",
+      "y": 180
+    },
+    "facing=west,variant=0": {
+      "model": "relicforge:block/office_filing",
+      "y": 270
+    },
+    "facing=west,variant=1": {
+      "model": "relicforge:block/office_cooler",
+      "y": 270
+    },
+    "facing=west,variant=2": {
+      "model": "relicforge:block/office_vending",
+      "y": 270
+    },
+    "facing=west,variant=3": {
+      "model": "relicforge:block/office_vending_top",
+      "y": 270
+    },
+    "facing=west,variant=4": {
+      "model": "relicforge:block/office_copier",
+      "y": 270
+    },
+    "facing=west,variant=5": {
+      "model": "relicforge:block/office_boxes",
+      "y": 270
+    },
+    "facing=west,variant=6": {
+      "model": "relicforge:block/office_stacked",
+      "y": 270
+    },
+    "facing=west,variant=7": {
+      "model": "relicforge:block/office_coat",
+      "y": 270
+    },
+    "facing=west,variant=8": {
+      "model": "relicforge:block/office_bin",
+      "y": 270
+    },
+    "facing=west,variant=9": {
+      "model": "relicforge:block/office_fern",
+      "y": 270
+    }
+  }
+}

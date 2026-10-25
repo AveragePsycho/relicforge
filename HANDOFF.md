@@ -10041,3 +10041,30 @@ stair undersides and reception pigeonholes over open air or a dumbwaiter (`plain
 roof walls; chalkboard backs now match the dado band (models 0-8, `Tile.BOARD_LOW` for a blank board's lower block,
 chalkboard VARIANT 0-9). Every `wallBehind` refuses a wall line in the next region (drawn at that region's epoch;
 `shuffleStaysInItsRegion` caught it). Not playtested.
+
+## rf548: Lobby generation steps 1-4: shaped rooms, wall decor, furniture, odd and great rooms, mezzanines
+
+Jams approved the generation proposal (https://claude.ai/artifact/2S4JXtCenifo3ZVct7KSuZ, all A) on 2026-10-25; this
+is G1 + G7 + G2 for the Lobby. `BackroomsLayout.Sampler.shape` gives a cell a shape inside its walls (`SHAPE_STUB`,
+`SHAPE_CORNER`, `SHAPE_NICHES`, `SHAPE_PILLARS`, `SHAPE_BOX` with a fake door), only against `plainWall` sides (a wall
+line with no doorway or office door, in the cell's own region, not against a set piece), never in a wall's end blocks,
+so every way in stays clear and the cell stays in one piece. `Sampler.furnishing` gives a plain (unshaped) cell a wall
+run (`RUN_` kinds, a block out from one plain wall, never in its end blocks) or an island (`ISLAND_` kinds, a block
+clear all round); `Sampler.decor` hangs one of the `Tile.OFF_` fittings on plain wall of the column's own region with
+an open column in front, light switches beside doorways. Holes skip shaped and furnished cells; arrivals skip
+furniture. New blocks: `office_fixture` (`OfficeFixtureBlock`, `Tile.OFFICE_FIXTURE`, wall-hung, no collision) and
+`lobby_furniture` (`LobbyFurnitureBlock`, `Tile.LOBBY_FURNITURE`, the vending machine glows); models and textures from
+`python3 tools/gen_backrooms_levels.py lobby`. All new rolls use new salts (101-128, 111-114), so the old edges, moods
+and pieces are drawn exactly as before; already generated chunks keep their old rooms until their region shuffles
+(GQ4 A). `DecorPlacementTest.lobbyWallsHaveThings` and the decor audit cover it; the Lobby connectivity tests caught
+a niche cut off by a hole. G3: `BackroomsLayout.rooms` (seed "rooms2") opens crooked runs of 2-5 cells into odd
+rooms, now and then a corridor along a region's narrowest row of cells, and a great hall (`Region.hall`, 3-5 by 5-8
+cells; its lights mostly dead or flickering); it only ever opens edges, never next to a set piece. G4:
+`Sampler.mezzanine` (about 3.5% of roomy plain cells, 6% open plan) takes a cell's floor away but a one-block ledge
+round its walls, over a plain full-height cell a floor down (never two storeys of drop); small holes skip cells over a
+mezzanine. G7 roll-out: `GridLevel.wallFitting` hangs the same
+`office_fixture` parts on the School's corridor walls (not by lockers), the Hotel's corridor walls (not by a door's
+sconce, the lobby or a lounge; `HotelLevel.wallBehind` keeps to the column's region), the Boiler Rooms' plain brick
+and the Mall's concourse plaster (`fitOut`, between the corners, `openInFront`), each with its own short list and
+weights (salts 151-152). The other levels' room shapes (G1/G3) are next, then G5 wrongness, G6 zones, G8 set
+pieces. Not playtested.

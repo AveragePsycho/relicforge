@@ -472,6 +472,13 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.ParkadeFixtureBlock> PARKADE_FIXTURE = BLOCKS.register("parkade_fixture",
             () -> new com.jams.relicforge.backrooms.ParkadeFixtureBlock(backrooms(MapColor.STONE, SoundType.METAL).noOcclusion()));
 
+    // --- Backrooms generation steps 1 and 2 (2026-10-25): what hangs on the Lobby's walls and stands in its rooms. ---
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.OfficeFixtureBlock> OFFICE_FIXTURE = BLOCKS.register("office_fixture",
+            () -> new com.jams.relicforge.backrooms.OfficeFixtureBlock(backrooms(MapColor.SAND, SoundType.WOOD).noOcclusion()));
+    public static final RegistryObject<com.jams.relicforge.backrooms.LobbyFurnitureBlock> LOBBY_FURNITURE = BLOCKS.register("lobby_furniture",
+            () -> new com.jams.relicforge.backrooms.LobbyFurnitureBlock(backrooms(MapColor.METAL, SoundType.METAL).noOcclusion()));
+
     // --- The Blight, step 4: Hives. ---
 
     /** A Hive's Heart: break it and the Hive collapses. */

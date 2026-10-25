@@ -13,6 +13,7 @@ The Mall's polish pass: terrazzo, see-through shop windows, signs, benches, bins
 wet-floor signs, escalators (mall: the Mall's whole set).
 The polish pass: the School's, the Library's and the Parkade's own furniture, the canteen's check lino and the classroom
 board's writing (polish16).
+Generation steps 1 and 2 (2026-10-25): what hangs on the Lobby's walls and stands in its rooms (lobby).
 Pure Python, no PIL, deterministic; shares gen_backrooms.py's helpers: python3 tools/gen_backrooms_levels.py"""
 import os, sys
 
@@ -3541,6 +3542,323 @@ def polish16_assets():
                                     "parkade_trolley", "parkade_mirror", "parkade_bollard", "parkade_pipe", "parkade_fan"])
 
 
+# ---- the Lobby's walls (generation step 1, 2026-10-25) -----------------------------------------------------------
+
+FULL = [0, 0, 16, 16]
+
+
+def office_clock(x, y):
+    """An office wall clock: a white dial in a grey plastic rim, the hands stopped at twenty past four."""
+    import math
+    d = math.hypot(x - 7.5, y - 7.5)
+    if d > 7.6:
+        return (0, 0, 0, 0)
+    if d > 6.4:
+        return shade((150, 150, 146), 0.9 + 0.1 * h(x, y, 1700))
+    a = math.atan2(y - 7.5, x - 7.5)
+    if d > 5.0 and abs(((a / (2 * math.pi) * 12) % 1) - 0.5) > 0.4:
+        return (60, 60, 60, 255)
+    for ang, length in ((-90 + 4.33 * 30, 3.3), (-90 + 20 * 6, 5.3)):
+        r = math.radians(ang)
+        px, py = 7.5 + math.cos(r) * min(d, length), 7.5 + math.sin(r) * min(d, length)
+        if d <= length and math.hypot(x - px, y - py) < 0.75:
+            return (24, 24, 24, 255)
+    return shade((236, 232, 218), 0.96 + 0.04 * h(x, y, 1701))
+
+
+def office_poster(x, y):
+    """A framed poster: a mountain at dusk over a blank caption band, in a thin black frame."""
+    if x in (0, 15) or y in (0, 15):
+        return (28, 28, 30, 255)
+    if y >= 12:
+        return shade((24, 24, 28), 0.95) if y != 12 else (60, 60, 64, 255)
+    ridge = 7 + abs(x - 7) * 0.7 - 2.5 * h(x // 2, 0, 1702)
+    if y > ridge:
+        return shade((38, 40, 62), 0.9 + 0.1 * h(x, y, 1703))
+    sky = [(232, 150, 92), (214, 120, 98), (160, 96, 120), (98, 80, 130)]
+    return shade(sky[min(3, (11 - y) // 3)], 0.96 + 0.04 * h(x, y, 1704))
+
+
+def office_print(x, y):
+    """A framed print: pale faded bands of colour under glass, a beech frame and a white mount."""
+    if x in (0, 15) or y in (0, 15):
+        return shade((196, 160, 112), 0.88 + 0.1 * h(x, y, 1705))
+    if x in (1, 14) or y in (1, 14):
+        return (234, 230, 220, 255)
+    bands = [(200, 170, 150), (170, 186, 180), (214, 200, 160), (160, 170, 196)]
+    c = bands[((x + y // 2) // 3) % 4]
+    return mix(c, (226, 222, 210), 0.35 + 0.1 * h(x, y, 1706))
+
+
+def office_cork(x, y):
+    """A corkboard: memos pinned up, one curled, a calendar page with its days crossed off, an aluminium frame."""
+    if x in (0, 15) or y in (0, 15):
+        return shade((168, 170, 172), 0.9 + 0.08 * h(x, y, 1707))
+    c = shade((182, 136, 86), 0.8 + 0.18 * h(x, y, 1708))
+    for (x0, y0, x1, y1, col) in ((2, 2, 7, 8, (238, 236, 226)), (9, 2, 13, 5, (240, 226, 120)), (9, 7, 13, 13, (238, 236, 226)),
+                                  (2, 10, 6, 13, (176, 210, 228))):
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            if y == y0 and x == (x0 + x1) // 2:
+                return (40, 90, 170, 255)
+            if x0 == 9 and y0 == 7 and (x + y) % 2 == 0 and y > 7 and h(x, y, 1709) > 0.4:
+                return (190, 40, 40, 255)  # the days crossed off
+            if (y - y0) % 2 == 1 and x0 < x < x1 and h(x, y, 1710) > 0.35:
+                return shade(col, 0.55)
+            return shade(col, 0.95 + 0.05 * h(x, y, 1711))
+    return c
+
+
+def office_whiteboard(x, y):
+    """A whiteboard: grey ghosts of old diagrams wiped off, one box and an arrow still in blue, an aluminium frame."""
+    if x in (0, 15) or y in (0, 15):
+        return shade((178, 180, 184), 0.9 + 0.08 * h(x, y, 1712))
+    c = shade((244, 244, 240), 0.97 + 0.03 * h(x, y, 1713))
+    if h(x // 2, y // 2, 1714) > 0.82:
+        c = mix(c, (190, 192, 196), 0.4)  # wiped, not clean
+    if (3 <= x <= 7 and y in (3, 7)) or (x in (3, 7) and 3 <= y <= 7):
+        return (50, 80, 160, 255)
+    if y == 5 and 8 <= x <= 12 or (x == 12 and 5 <= y <= 11) or (y == 11 and 9 <= x <= 12):
+        return (50, 80, 160, 255) if h(x, y, 1715) > 0.15 else c
+    return c
+
+
+def office_plan(x, y):
+    """An evacuation plan: corridors in green on white, a red dot where you are, in a clip frame. It isn't this floor."""
+    if x in (0, 15) or y in (0, 15):
+        return (200, 200, 196, 255)
+    c = (240, 240, 234, 255)
+    if y in (1, 2):
+        return (60, 150, 80, 255) if 2 <= x <= 13 else c
+    grid = (x in (3, 8, 12) and 4 <= y <= 13) or (y in (5, 9, 13) and 3 <= x <= 12)
+    if grid:
+        return (90, 160, 100, 255) if h(x, y, 1716) > 0.12 else c
+    if (x, y) in ((9, 10), (10, 10), (9, 11), (10, 11)):
+        return (210, 40, 40, 255)
+    return shade(c, 0.97 + 0.03 * h(x, y, 1717))
+
+
+def office_alarm_face(x, y):
+    """A fire alarm's pull station: red, a white handle bar, PULL as a row of white marks."""
+    c = shade((196, 34, 30), 0.9 + 0.08 * h(x, y, 1718))
+    if x in (0, 15) or y in (0, 15):
+        return shade(c, 0.8)
+    if 4 <= x <= 11 and 6 <= y <= 8:
+        return (238, 236, 230, 255)
+    if y == 11 and 4 <= x <= 11 and x % 2 == 0:
+        return (238, 236, 230, 255)
+    return c
+
+
+def office_thermostat(x, y):
+    """A thermostat: beige plastic, a small grey dial window, vents along the bottom."""
+    c = shade((220, 212, 190), 0.94 + 0.05 * h(x, y, 1719))
+    if x in (0, 15) or y in (0, 15):
+        return shade(c, 0.86)
+    if 4 <= x <= 11 and 3 <= y <= 8:
+        return (120, 128, 120, 255) if not (x == 8 and y <= 6) else (200, 60, 40, 255)
+    if y in (11, 13) and 3 <= x <= 12:
+        return shade(c, 0.78)
+    return c
+
+
+def office_switch(x, y):
+    """A light switch: an off-white plate, the rocker in the middle, a screw above and below it."""
+    c = shade((232, 226, 210), 0.95 + 0.04 * h(x, y, 1720))
+    if x in (0, 15) or y in (0, 15):
+        return shade(c, 0.88)
+    if 6 <= x <= 9 and 5 <= y <= 10:
+        return shade(c, 1.04 if y < 8 else 0.86)
+    if x in (7, 8) and y in (2, 13):
+        return (150, 150, 146, 255)
+    return c
+
+
+def lobby_assets():
+    for name, fn in (("office_clock", office_clock), ("office_poster", office_poster), ("office_print", office_print),
+                     ("office_cork", office_cork), ("office_whiteboard", office_whiteboard), ("office_plan", office_plan),
+                     ("office_alarm", office_alarm_face), ("office_thermostat", office_thermostat), ("office_switch", office_switch),
+                     ("office_red", flat((186, 32, 28), 1721)), ("office_grey", flat((150, 152, 150), 1722))):
+        tex(name, fn)
+    O = {"particle": rf + "office_grey", "grey": rf + "office_grey", "dark": rf + "machine_dark", "red": rf + "office_red",
+         "clock": rf + "office_clock", "poster": rf + "office_poster", "print": rf + "office_print", "cork": rf + "office_cork",
+         "white": rf + "office_whiteboard", "plan": rf + "office_plan", "alarm": rf + "office_alarm", "therm": rf + "office_thermostat",
+         "switch": rf + "office_switch", "chrome": rf + "mall_chrome"}
+    G, D = "grey", "dark"
+
+    def om(name, boxes, render=None):
+        data = {"parent": "minecraft:block/block", "textures": O, "elements": els(*boxes)}
+        if render:
+            data["render_type"] = "minecraft:" + render
+        model(name, data)
+    # Each hangs on the wall behind it (the block's south face, out of the block's back), its face to the north.
+    om("office_clock", [box((3, 3, 15), (13, 13, 16), G, north=("clock", FULL), skip=("south",))], render="cutout")
+    om("office_poster", [box((2, 0, 15.5), (14, 16, 16), D, north=("poster", FULL), skip=("south",))])
+    om("office_print", [box((3, 2, 15.25), (13, 14, 16), D, north=("print", FULL), skip=("south",))])
+    om("office_cork", [box((1, 1, 15.25), (15, 13, 16), G, north=("cork", FULL), skip=("south",))])
+    om("office_whiteboard", [box((0, 2, 15.25), (16, 14, 16), G, north=("white", FULL), skip=("south",)),
+                             box((1, 1.5, 13.5), (15, 2, 15.25), G), box((1, 2, 13.5), (15, 2.75, 14), G),
+                             box((4, 2, 14), (6, 2.75, 15), "red"), box((7, 2, 14), (9, 2.75, 15), D)])
+    om("office_plan", [box((3, 2, 15.5), (13, 14, 16), G, north=("plan", FULL), skip=("south",))])
+    om("office_alarm", [box((5, 3, 14), (11, 11, 16), "red", north=("alarm", FULL), skip=("south",)),
+                        box((6, 6, 13), (10, 7, 14), "chrome")])
+    om("office_extinguisher", [box((6, 12, 14), (10, 13, 16), D), box((5.5, 0, 11), (10.5, 11, 16), "red", skip=("south",)),
+                               box((6.5, 11, 12), (9.5, 12, 15), "red"), box((7, 12, 12.5), (9, 14, 14.5), D),
+                               box((9, 13, 13), (12, 14, 14), D), box((11, 5, 12.5), (12, 13, 13.5), D),
+                               box((5, 4, 10.75), (11, 5, 16), "chrome")])
+    om("office_thermostat", [box((5, 7, 15), (11, 12, 16), G, north=("therm", FULL), skip=("south",))])
+    om("office_switch", [box((6, 3, 15.25), (10, 8, 16), G, north=("switch", FULL), skip=("south",)),
+                         box((7.25, 4.5, 14.75), (8.75, 6.5, 15.25), G)])
+    piece_state("office_fixture", ["office_clock", "office_poster", "office_print", "office_cork", "office_whiteboard", "office_plan",
+                                   "office_alarm", "office_extinguisher", "office_thermostat", "office_switch"])
+
+
+# ---- the Lobby's rooms (generation step 2, 2026-10-25) ------------------------------------------------------------
+
+def office_filing(x, y):
+    """A filing cabinet's front: putty-grey steel, four drawers, a pull and a label slot on each."""
+    c = shade((176, 174, 164), 0.92 + 0.06 * h(x, y, 1730))
+    if x in (0, 15):
+        return shade(c, 0.8)
+    if y % 4 == 0:
+        return shade(c, 0.7)
+    if y % 4 == 2 and 6 <= x <= 9:
+        return (90, 90, 88, 255)
+    if y % 4 == 1 and 10 <= x <= 12:
+        return (232, 228, 214, 255)
+    return c
+
+
+def office_vending(top):
+    """A vending machine: below, the pick-up flap and coin slot in red; above, rows of snacks behind lit glass."""
+    def fn(x, y):
+        if not top:
+            c = shade((168, 32, 30), 0.9 + 0.06 * h(x, y, 1731))
+            if 2 <= x <= 11 and 9 <= y <= 13:
+                return (24, 24, 26, 255) if y > 9 else (60, 60, 64, 255)
+            if 12 <= x <= 14 and 2 <= y <= 13:
+                return (40, 40, 44, 255) if y not in (4, 5) or x != 13 else (200, 196, 120, 255)
+            if 2 <= x <= 11 and y <= 7:
+                return wares(x, y + 16)
+            return c
+        if x in (0, 15) or y in (0, 1):
+            return shade((168, 32, 30), 0.9)
+        if 12 <= x <= 14:
+            return (36, 36, 40, 255) if y % 3 else (90, 200, 120, 255)
+        if x >= 12:
+            return shade((168, 32, 30), 0.9)
+        return wares(x, y)
+    return fn
+
+
+def wares(x, y):
+    """Snacks in their coils behind the glass, a shelf every four rows, the packet colours lit from inside."""
+    if y % 4 == 3:
+        return (130, 132, 136, 255)
+    cols = [(220, 170, 40), (60, 120, 200), (200, 60, 60), (90, 170, 80), (230, 220, 200)]
+    c = cols[((x - 1) // 2 + y // 4) % 5]
+    if x % 2 == 1:
+        return shade(c, 0.75)
+    return shade(c, 1.0 + 0.05 * h(x, y, 1732))
+
+
+def office_copier(x, y):
+    """A photocopier's front: two paper trays, an output tray, the brand stripe."""
+    c = shade((214, 212, 204), 0.94 + 0.04 * h(x, y, 1733))
+    if y in (5, 10):
+        return shade(c, 0.72)
+    if y in (7, 12) and 5 <= x <= 10:
+        return (110, 112, 116, 255)
+    if y == 2 and 2 <= x <= 6:
+        return (70, 110, 170, 255)
+    return c
+
+
+def office_box(x, y):
+    """An archive box: brown card, a hand hole, a label with a scrawl on it."""
+    c = shade((176, 140, 92), 0.88 + 0.08 * h(x, y // 2, 1734))
+    if x in (0, 15) or y in (0, 15):
+        return shade(c, 0.8)
+    if 6 <= x <= 9 and 3 <= y <= 4:
+        return (60, 44, 30, 255)
+    if 4 <= x <= 11 and 8 <= y <= 12:
+        if y in (9, 11) and 5 <= x <= 10 and h(x, y, 1735) > 0.3:
+            return (60, 60, 70, 255)
+        return (236, 232, 218, 255)
+    return c
+
+
+def office_seat(x, y):
+    return shade((60, 76, 120), 0.86 + 0.12 * h(x, y, 1736))
+
+
+def office_mesh(x, y):
+    """A wire waste bin's side: grey mesh, see-through."""
+    if x % 3 == 0 or y % 3 == 0 or y == 15:
+        return shade((120, 122, 124), 0.9 + 0.08 * h(x, y, 1737))
+    return (0, 0, 0, 0)
+
+
+def office_water(x, y):
+    """A cooler's bottle: pale blue water, a lighter rib round it, mostly see-through."""
+    c = (150, 196, 230, 150)
+    if y in (4, 11):
+        c = (190, 220, 240, 170)
+    return c
+
+
+def lobby_room_assets():
+    for name, fn in (("office_filing", office_filing), ("office_vending", office_vending(False)), ("office_vending_top", office_vending(True)),
+                     ("office_copier", office_copier), ("office_box", office_box), ("office_seat", office_seat), ("office_mesh", office_mesh),
+                     ("office_water", office_water), ("office_white", flat((226, 224, 216), 1738)), ("office_putty", flat((176, 174, 164), 1739)),
+                     ("office_coat", flat((52, 50, 58), 1740, 0.12)), ("office_pot", flat((150, 82, 52), 1741, 0.1)),
+                     ("office_dead", flat((112, 92, 50), 1742, 0.2)), ("office_card", flat((176, 140, 92), 1743))):
+        tex(name, fn)
+    F = {"particle": rf + "office_putty", "putty": rf + "office_putty", "filing": rf + "office_filing", "dark": rf + "machine_dark",
+         "chrome": rf + "mall_chrome", "red": rf + "office_red", "vend": rf + "office_vending", "vend_top": rf + "office_vending_top",
+         "copier": rf + "office_copier", "white": rf + "office_white", "box": rf + "office_box", "card": rf + "office_card",
+         "seat": rf + "office_seat", "mesh": rf + "office_mesh", "water": rf + "office_water", "coat": rf + "office_coat",
+         "pot": rf + "office_pot", "dead": rf + "office_dead"}
+    P, D, C = "putty", "dark", "chrome"
+
+    def fm(name, boxes, render=None):
+        data = {"parent": "minecraft:block/block", "textures": F, "elements": els(*boxes)}
+        if render:
+            data["render_type"] = "minecraft:" + render
+        model(name, data)
+    # Each stands with its back to the wall behind it (the block's south side), its front to the north.
+    fm("office_filing", [box((2, 0, 4), (14, 16, 16), P, north=("filing", FULL))])
+    fm("office_cooler", [box((4, 0, 5), (12, 9, 13), "white"), box((4.5, 9, 5.5), (11.5, 10, 12.5), D),
+                         box((6, 6, 4), (7, 7, 5), "chrome"), box((9, 6, 4), (10, 7, 5), "red"),
+                         box((5, 10, 6), (11, 15, 12), "water"), box((7, 15, 8), (9, 16, 10), "water")], render="translucent")
+    fm("office_vending", [box((1, 0, 3), (15, 16, 16), "red", north=("vend", FULL))])
+    fm("office_vending_top", [box((1, 0, 3), (15, 16, 16), "red", north=("vend_top", FULL))])
+    fm("office_copier", [box((1, 0, 3), (15, 10, 15), "white", north=("copier", FULL)), box((1, 10, 3), (15, 11, 15), D),
+                         box((2, 11, 4), (14, 11.5, 14), "white"), box((9, 11, 3), (14, 12.5, 6), D),
+                         box((15, 6, 5), (16, 7, 13), "white")])
+    fm("office_boxes", [box((1, 0, 2), (15, 7, 14), "card", north=("box", FULL), south=("box", FULL)),
+                        box((2.5, 7, 3), (13.5, 13, 15), "card", north=("box", FULL), south=("box", FULL))])
+    st = [box((2.5, 0, 2.5), (3.5, 4, 3.5), C), box((12.5, 0, 2.5), (13.5, 4, 3.5), C), box((2.5, 0, 12.5), (3.5, 4, 13.5), C),
+          box((12.5, 0, 12.5), (13.5, 4, 13.5), C)]
+    for i in range(4):
+        y = 4 + i * 3
+        st += [box((2, y, 2), (14, y + 1, 14), "seat"), box((2, y + 1, 13), (14, y + 3, 14), "seat"),
+               box((2, y - 0.5, 2), (2.5, y, 14), C), box((13.5, y - 0.5, 2), (14, y, 14), C)]
+    fm("office_stacked", st)
+    fm("office_coat", [box((5, 0, 5), (11, 1, 11), D), box((7.5, 1, 7.5), (8.5, 16, 8.5), D),
+                       box((5, 14, 7.5), (11, 15, 8.5), D), box((7.5, 14, 5), (8.5, 15, 11), D),
+                       box((5.5, 6, 6), (10.5, 14, 7.5), "coat"), box((6, 13, 5.5), (10, 14.5, 7.5), "coat")])
+    fm("office_bin", [box((5, 0, 5), (11, 8, 11), "mesh", up=None) if False else
+                      ((5, 0, 5), (11, 8, 11), {"north": "mesh", "south": "mesh", "east": "mesh", "west": "mesh", "down": "mesh"}),
+                      ((5.5, 0.5, 5.5), (10.5, 7.5, 10.5), {"north": "mesh", "south": "mesh", "east": "mesh", "west": "mesh"})], render="cutout")
+    fern = [box((5, 0, 5), (11, 5, 11), "pot"), box((5.5, 4.5, 5.5), (10.5, 5, 10.5), D),
+            box((7.5, 5, 7.5), (8.5, 10, 8.5), "dead"), box((4, 8, 7.5), (8, 9, 8.5), "dead"), box((8, 10, 7.5), (12, 11, 8.5), "dead"),
+            box((7.5, 9, 4), (8.5, 10, 8), "dead"), box((7.5, 11, 8), (8.5, 12, 12), "dead"), box((3, 7, 7.5), (4, 8, 8.5), "dead"),
+            box((7.5, 12, 11.5), (8.5, 13, 12.5), "dead")]
+    fm("office_fern", fern)
+    piece_state("lobby_furniture", ["office_filing", "office_cooler", "office_vending", "office_vending_top", "office_copier",
+                                     "office_boxes", "office_stacked", "office_coat", "office_bin", "office_fern"])
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["rf156"]:
         rf156_assets()
@@ -3568,6 +3886,9 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["mall"]:
         rf156_assets()
         mall_polish_assets()
+    elif sys.argv[1:] == ["lobby"]:
+        lobby_assets()
+        lobby_room_assets()
     elif sys.argv[1:] == ["polish16"]:
         rf156_assets()
         polish16_assets()
@@ -3581,3 +3902,5 @@ if __name__ == "__main__":
         rf176_assets()
         mall_polish_assets()
         polish16_assets()
+        lobby_assets()
+        lobby_room_assets()

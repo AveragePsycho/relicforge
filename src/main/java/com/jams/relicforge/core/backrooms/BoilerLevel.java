@@ -319,6 +319,10 @@ public final class BoilerLevel extends GridLevel {
                     out.set(x, b + 3, z, Tile.of(Tile.CAGED_LAMP, faces | (state << 2)));
                 } else if (pos == mid + 1 && behind == 1 && hash(ep, cx, cz, f, against, 74) < (inShop && shop.tall() ? LAIR_VALVES : 0.2)) {
                     out.set(x, b + 2, z, Tile.of(Tile.VALVE, faces));
+                } else if (pos != mid && pos != mid + 1 && behind == 1) {
+                    // Generation step 7: a fire alarm, an extinguisher, the plan of the plant, a clock, a thermostat.
+                    int[] fit = wallFitting(hash(ep, x, z, f, 151), hash(ep, x, z, f, 152), 0.06, faces, FITTINGS, FITTING_WEIGHTS);
+                    if (fit != null) out.set(x, b + fit[1], z, fit[0]);
                 }
             }
         }
@@ -326,6 +330,9 @@ public final class BoilerLevel extends GridLevel {
         if (inShop && shop.tall()) return;
         ceiling(st, inHall, hall, f, x, z, b, ep, out, false);
     }
+
+    private static final int[] FITTINGS = {Tile.OFF_ALARM, Tile.OFF_EXTINGUISHER, Tile.OFF_PLAN, Tile.OFF_CLOCK, Tile.OFF_THERMOSTAT},
+            FITTING_WEIGHTS = {3, 4, 2, 1, 2};
 
     /** Whether a hall's wall-line column is on its outer edge (and so stays wall). */
     private static boolean onHallEdge(Hall h, int[] ax, int[] az, int lxc, int lzc) {

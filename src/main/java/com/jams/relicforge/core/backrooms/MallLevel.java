@@ -282,8 +282,23 @@ public final class MallLevel extends GridLevel {
                 return true;
             }
         }
+        if (against >= 0) {
+            int pos = (against == Tile.N || against == Tile.S) ? ax[1] : az[1];
+            int len = (against == Tile.N || against == Tile.S) ? ax[2] : az[2];
+            // Generation step 7: a poster, the mall plan, a fire alarm, an extinguisher, on plaster between the corners.
+            if (pos >= 2 && pos <= len - 2 && wallBehind(cache, f, x, z, against) == 1 && openInFront(cache, f, x, z, against)) {
+                int[] fit = wallFitting(hash(ep, x, z, f, 151), hash(ep, x, z, f, 152), 0.06, (against + 2) & 3, FITTINGS, FITTING_WEIGHTS);
+                if (fit != null) {
+                    out.set(x, b + fit[1], z, fit[0]);
+                    return true;
+                }
+            }
+        }
         return false;
     }
+
+    private static final int[] FITTINGS = {Tile.OFF_POSTER, Tile.OFF_PLAN, Tile.OFF_ALARM, Tile.OFF_EXTINGUISHER},
+            FITTING_WEIGHTS = {4, 3, 2, 2};
 
     /**
      * A concourse cell's furniture (the polish pass): at a big crossing now and then a directory with benches round it;

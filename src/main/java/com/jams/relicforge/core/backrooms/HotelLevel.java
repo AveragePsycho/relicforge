@@ -229,6 +229,10 @@ public final class HotelLevel extends GridLevel {
                 if (pos == mid && hash(ep, ax[0], az[0], f, against, 72) < 0.85) {
                     int state = lampState(hash(ep, ax[0], az[0], f, against, 73), mood.dead, mood.flicker);
                     out.set(x, b + 3, z, Tile.of(Tile.SCONCE, ((against + 2) & 3) | (state << 2)));
+                } else if (pos != mid && !lobby && !lounge && wallBehind(cache, f, x, z, against) == 1) {
+                    // Generation step 7: a print, the evacuation plan, a fire alarm, an extinguisher, a clock.
+                    int[] fit = wallFitting(hash(ep, x, z, f, 151), hash(ep, x, z, f, 152), 0.07, (against + 2) & 3, FITTINGS, FITTING_WEIGHTS);
+                    if (fit != null) out.set(x, b + fit[1], z, fit[0]);
                 }
             }
         }
@@ -237,6 +241,26 @@ public final class HotelLevel extends GridLevel {
     }
 
     /** Whether a column has a doorway, an archway or a door in the wall line beside it. */
+    private static final int[] FITTINGS = {Tile.OFF_PRINT, Tile.OFF_PLAN, Tile.OFF_ALARM, Tile.OFF_EXTINGUISHER, Tile.OFF_CLOCK},
+            FITTING_WEIGHTS = {5, 3, 2, 2, 1};
+
+    /**
+     * The wall-line code beside (x, z) towards {@code side} (1 plain wall), or 0 when it's open floor or a wall line in
+     * the next region (drawn at its own epoch).
+     */
+    private int wallBehind(Cache<Storey> cache, int f, int x, int z, int side) {
+        int wx = x + (side == Tile.E ? 1 : side == Tile.W ? -1 : 0), wz = z + (side == Tile.S ? 1 : side == Tile.N ? -1 : 0);
+        if (Math.floorDiv(wx, span()) != Math.floorDiv(x, span()) || Math.floorDiv(wz, span()) != Math.floorDiv(z, span())) return 0;
+        // The region's own border line is drawn from the neighbour's side too (its doors): leave it bare.
+        if (Math.floorMod(wx, span()) == 0 || Math.floorMod(wz, span()) == 0) return 0;
+        int[] ax = locate(true, wx), az = locate(false, wz);
+        Part part = part(ax, az);
+        if (part == Part.INSIDE) return 0;
+        Storey st = cache.get(Math.floorDiv(wx, span()), Math.floorDiv(wz, span()), f);
+        int wall = solid(cache, st, f, ax, az, part);
+        return wall == 1 && dumbwaiter(cache, st, f, ax, az, part) < 0 ? 1 : wall == 1 ? 2 : wall;
+    }
+
     /** Whether plain wall (not a door, a doorway, a dumbwaiter's hatch or open air) stands north of a column: what the pigeonholes hang on. */
     private boolean plainWallNorth(Cache<Storey> cache, int f, int x, int z) {
         int[] ax = locate(true, x), az = locate(false, z - 1);

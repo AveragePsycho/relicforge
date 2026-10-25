@@ -94,6 +94,8 @@ public final class DecorAudit {
             case Tile.HOTEL_FIXTURE -> "hotel." + new String[] {"dumbwaiter", "dumbwaiter_open", "desk", "desk_bell", "keys", "settee", "palm", "palm_top", "luggage", "stanchion"}[Math.min(p, 9)];
             case Tile.MALL_FIXTURE -> "mall." + new String[] {"mannequin", "mannequin_top", "arcade", "arcade_top", "table", "chair", "rack", "counter", "horse", "payphone"}[Math.min(p, 9)];
             case Tile.LIBRARY_FIXTURE -> "library." + new String[] {"table", "chair", "catalogue", "globe", "cart", "desk", "pile", "armchair", "lectern", "ladder"}[Math.min(p, 9)];
+            case Tile.OFFICE_FIXTURE -> "office." + new String[] {"clock", "poster", "print", "cork", "whiteboard", "plan", "alarm", "extinguisher", "thermostat", "switch"}[Math.min(p, 9)];
+            case Tile.LOBBY_FURNITURE -> "office." + new String[] {"filing", "cooler", "vending", "vending_top", "copier", "boxes", "stacked", "coat", "bin", "fern"}[Math.min(p, 9)];
             case Tile.HOTEL_PAINTING -> "hotel.painting";
             case Tile.SCONCE -> "sconce";
             case Tile.CAGED_LAMP -> "caged_lamp";
@@ -117,7 +119,7 @@ public final class DecorAudit {
             case Tile.PARKADE_FIXTURE -> p == Tile.PK_EXTINGUISHER || p == Tile.PK_MIRROR ? v & 3 : -1;
             case Tile.MALL_FIXTURE -> p == Tile.FIX_PAYPHONE ? v & 3 : -1;
             case Tile.HOTEL_FIXTURE -> p == Tile.LOBBY_KEYS ? v & 3 : -1;
-            case Tile.HOTEL_PAINTING, Tile.SCONCE, Tile.CAGED_LAMP, Tile.VALVE, Tile.PIPES, Tile.LOCKER -> v & 3;
+            case Tile.OFFICE_FIXTURE, Tile.HOTEL_PAINTING, Tile.SCONCE, Tile.CAGED_LAMP, Tile.VALVE, Tile.PIPES, Tile.LOCKER -> v & 3;
             default -> -1;
         };
     }
@@ -131,7 +133,7 @@ public final class DecorAudit {
     static boolean standsOnFloor(int t) {
         int k = Tile.kind(t), p = Tile.piecePart(t);
         return switch (k) {
-            case Tile.DESK, Tile.CHAIR, Tile.HOTEL_FURNITURE, Tile.LOUNGER -> true;
+            case Tile.DESK, Tile.CHAIR, Tile.HOTEL_FURNITURE, Tile.LOUNGER, Tile.LOBBY_FURNITURE -> true;
             case Tile.MACHINE -> p != Tile.MACH_PRESS_RAM && p != Tile.MACH_PRESS_HEAD && p != Tile.MACH_DRILL_HEAD; // a press's ram rides over the belt
             case Tile.SCHOOL_FIXTURE -> p == Tile.SCH_DESK || p == Tile.SCH_TEACHER || p == Tile.SCH_CASE || p == Tile.SCH_LUNCH;
             case Tile.LIBRARY_FIXTURE -> p != Tile.LIB_LADDER;
@@ -170,7 +172,10 @@ public final class DecorAudit {
             int up = at(g, n, h, x, y + 1, z);
             if (Tile.open(up) && Tile.kind(up) != Tile.CHAIN) flag(r, nm + " hangs from nothing", wx, y, wz, ep);
         }
-        if (standsOnFloor(t) && Tile.kind(at(g, n, h, x, y - 1, z)) == Tile.AIR) flag(r, name(t) + " floats over air", wx, y, wz, ep);
+        if (standsOnFloor(t)) {
+            r.placed().merge(name(t), 1, Integer::sum);
+            if (Tile.kind(at(g, n, h, x, y - 1, z)) == Tile.AIR) flag(r, name(t) + " floats over air", wx, y, wz, ep);
+        }
     }
 
     static void flag(Report r, String rule, int x, int y, int z, int ep) {

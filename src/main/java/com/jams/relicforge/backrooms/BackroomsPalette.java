@@ -214,6 +214,8 @@ public final class BackroomsPalette {
             case Tile.SCHOOL_FIXTURE -> piece(ModBlocks.SCHOOL_FIXTURE.get().defaultBlockState(), v);
             case Tile.LIBRARY_FIXTURE -> piece(ModBlocks.LIBRARY_FIXTURE.get().defaultBlockState(), v);
             case Tile.PARKADE_FIXTURE -> piece(ModBlocks.PARKADE_FIXTURE.get().defaultBlockState(), v);
+            case Tile.OFFICE_FIXTURE -> piece(ModBlocks.OFFICE_FIXTURE.get().defaultBlockState(), v); // generation step 1
+            case Tile.LOBBY_FURNITURE -> piece(ModBlocks.LOBBY_FURNITURE.get().defaultBlockState(), v); // generation step 2
             case Tile.MALL_SIGN -> piece((Tile.signLit(code) ? ModBlocks.MALL_SIGN_LIT : ModBlocks.MALL_SIGN).get().defaultBlockState(), v & 63);
             // rf165
             case Tile.ROOM_DOOR -> ModBlocks.HOTEL_ROOM_DOOR.get().defaultBlockState()
