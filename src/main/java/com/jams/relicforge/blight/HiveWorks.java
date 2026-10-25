@@ -810,7 +810,7 @@ public final class HiveWorks {
                 w.printType = "";
             } else if (w.printing == 0) {
                 Entity e = EntityType.byString(w.printType).map(t -> t.create(level)).orElse(null);
-                if (e instanceof Mob mob) {
+                if (e instanceof Mob mob && !Blight.inert(mob)) {
                     mob.moveTo(bed.getX() + 0.5, bed.getY(), bed.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
                     if (level.addFreshEntity(mob)) {
                         Blight.blight(mob, strain, h.aspect, h.id);

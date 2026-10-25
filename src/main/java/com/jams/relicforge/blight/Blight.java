@@ -113,8 +113,41 @@ public final class Blight {
 
     private static final java.util.Map<LivingEntity, Cached> STATES = new java.util.WeakHashMap<>();
 
+    /** Things that only look like creatures (armor stands, target dummies, mannequins); the pack can add more. */
+    public static final TagKey<EntityType<?>> INERT = TagKey.create(Registries.ENTITY_TYPE, RelicForge.id("blight_inert"));
+    private static final String[] INERT_NAMES = {"dummy", "armor_stand", "armorstand", "mannequin", "statue"};
+
     public static boolean canTake(LivingEntity e) {
-        return e instanceof Mob && !e.getType().is(IMMUNE) && e.canChangeDimensions();
+        return e instanceof Mob m && !e.getType().is(IMMUNE) && e.canChangeDimensions() && !inert(m)
+                && !m.isNoAi() && !m.isInvulnerable();
+    }
+
+    /**
+     * Not really a creature: a dummy, stand or prop (often from another mod) that never moves or dies. The Blight
+     * never takes one, nor crowns one Lord (rf545). Our own creatures are always real.
+     */
+    public static boolean inert(LivingEntity e) {
+        if (!(e instanceof Mob)) return true;
+        if (inertType(e.getType())) return true;
+        if (RelicForge.MODID.equals(EntityType.getKey(e.getType()).getNamespace())) return false;
+        AttributeInstance speed = e.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null || speed.getBaseValue() <= 0) return true;
+        String cls = e.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT);
+        return cls.contains("dummy") || cls.contains("armorstand") || cls.contains("mannequin");
+    }
+
+    /** {@link #inert} by type alone: the tag, or an id that names a dummy, stand, mannequin or statue. */
+    public static boolean inertType(EntityType<?> type) {
+        if (type.is(INERT)) return true;
+        net.minecraft.resources.ResourceLocation id = EntityType.getKey(type);
+        if (RelicForge.MODID.equals(id.getNamespace())) return false;
+        for (String n : INERT_NAMES) if (id.getPath().contains(n)) return true;
+        return false;
+    }
+
+    /** {@link #inertType} for a stored type id; unknown ids count as inert. */
+    public static boolean inertType(String id) {
+        return EntityType.byString(id).map(Blight::inertType).orElse(true);
     }
 
     /** The aspect of where a creature stands. */
@@ -249,6 +282,8 @@ public final class Blight {
         if (e.level().isClientSide || !(e instanceof Mob mob)) return;
         CompoundTag data = e.getPersistentData();
         if (!data.contains(TAG)) return;
+        // Dummies and stands taken before the Blight learned better are let go.
+        if (mob.tickCount % 100 == 0 && inert(mob)) { clear(mob); return; }
         // The Blight's undead don't burn in the sun (rf212). Their sun burn (re)sets 8 seconds of fire each tick in
         // their aiStep, after this event; cleared here, before the fire's damage, it never hurts or shows. Fire from a
         // fire block, lava, or a recent attacker (Fire Aspect, flame arrows) is left alone.

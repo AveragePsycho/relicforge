@@ -190,6 +190,7 @@ public final class Hives extends SavedData {
         }
 
         void ate(String type) {
+            if (Blight.inertType(type)) return;
             eaten.remove(type);
             eaten.addFirst(type);
             while (eaten.size() > Amalgam.EATEN_KEEP) eaten.removeLast();
@@ -264,7 +265,7 @@ public final class Hives extends SavedData {
             for (long p : t.getLongArray("Cocoons")) h.cocoons.add(BlockPos.of(p));
             h.raised = t.getInt("Raised");
             for (long p : t.getLongArray("RaisedBlocks")) h.raisedBlocks.add(BlockPos.of(p));
-            for (Tag e : t.getList("Eaten", Tag.TAG_STRING)) h.eaten.addLast(e.getAsString());
+            for (Tag e : t.getList("Eaten", Tag.TAG_STRING)) if (!Blight.inertType(e.getAsString())) h.eaten.addLast(e.getAsString());
             if (t.hasUUID("Lord")) h.lord = t.getUUID("Lord");
             h.lordDue = t.getLong("LordDue");
             h.sealedUntil = t.getLong("SealedUntil");
@@ -567,6 +568,14 @@ public final class Hives extends SavedData {
     /** Keeps a Hive's Lord: finds it, wards the Heart while it lives, and crowns a new one when it's due. */
     private static void lordTick(ServerLevel level, Hives hs, Hive h, int strain, long now) {
         Mob lord = h.lord == null ? null : level.getEntity(h.lord) instanceof Mob m && m.isAlive() ? m : null;
+        if (lord != null && Blight.inert(lord)) {
+            // A dummy or stand crowned before the Blight knew better: it is no Lord.
+            Blight.clear(lord);
+            lord = null;
+            h.lord = null;
+            h.lordDue = now;
+            hs.setDirty();
+        }
         if (lord != null) {
             h.lordSeen = now;
             int want = strain + HiveLord.BONUS;
@@ -593,13 +602,13 @@ public final class Hives extends SavedData {
         for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(h.heart).inflate(r, HiveGrowth.HEIGHT, r), m -> {
             Blight.State s = Blight.get(m);
             return s != null && s.hive() == h.id && s.stage() >= Strain.BLIGHTED && !(m instanceof com.jams.relicforge.entity.Facsimile)
-                    && !m.getPersistentData().getBoolean(BlightBehaviour.BUD);
+                    && !m.getPersistentData().getBoolean(BlightBehaviour.BUD) && !Blight.inert(m);
         })) {
             if (best == null || m.getMaxHealth() > best.getMaxHealth()) best = m;
         }
         if (best == null && !h.eaten.isEmpty()) {
             Entity e = EntityType.byString(h.eaten.peekFirst()).map(t -> t.create(level)).orElse(null);
-            if (e instanceof Mob m) {
+            if (e instanceof Mob m && Blight.canTake(m)) {
                 BlockPos at = h.heart.above();
                 m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
                 if (level.addFreshEntity(m)) best = m;
@@ -802,7 +811,7 @@ public final class Hives extends SavedData {
         h.cocoons.remove(pos);
         hs.setDirty();
         Entity e = EntityType.byString(type).map(t -> t.create(level)).orElse(null);
-        if (!(e instanceof Mob mob)) return;
+        if (!(e instanceof Mob mob) || Blight.inert(mob)) return;
         mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         if (!level.addFreshEntity(mob)) return;
         Blight.blight(mob, h.strain(level.getGameTime()), h.aspect, h.id);
