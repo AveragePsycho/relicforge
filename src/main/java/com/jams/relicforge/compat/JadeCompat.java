@@ -21,6 +21,8 @@ import snownee.jade.api.WailaPlugin;
  * shows nothing, as the wall it has taken on would show the wall behind it. Once it unfolds, or while its camouflage is
  * thinned by moving, it shows as itself.
  *
+ * <p>rf557: also the quiet mob-level line ({@link JadeMobLevel}).
+ *
  * <p>Jade finds this through its {@link WailaPlugin} annotation and loads it only when Jade is installed; the Jade
  * types are compile-only stand-ins (src/jadeapi/README.md).
  */
@@ -32,10 +34,24 @@ public final class JadeCompat implements IWailaPlugin {
     private IWailaClientRegistration client;
 
     @Override
+    public void register(snownee.jade.api.IWailaCommonRegistration registration) {
+        try {
+            registration.registerEntityDataProvider(JadeMobLevel.INSTANCE, net.minecraft.world.entity.Mob.class);
+        } catch (RuntimeException | LinkageError ex) {
+            com.jams.relicforge.RelicForge.LOGGER.warn("Jade: no mob level line ({})", ex.toString()); // a Jade we don't match
+        }
+    }
+
+    @Override
     public void registerClient(IWailaClientRegistration registration) {
         client = registration;
         // Late, so other plugins' swaps (another mod's picked targets) have run before this one decides.
         registration.addRayTraceCallback(1000, this::onRayTrace);
+        try {
+            registration.registerEntityComponent(JadeMobLevel.INSTANCE, net.minecraft.world.entity.Mob.class);
+        } catch (RuntimeException | LinkageError ex) {
+            com.jams.relicforge.RelicForge.LOGGER.warn("Jade: no mob level line ({})", ex.toString());
+        }
     }
 
     private Accessor<?> onRayTrace(HitResult hit, Accessor<?> accessor, Accessor<?> original) {

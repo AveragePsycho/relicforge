@@ -51,8 +51,40 @@ public record BodyStats(double health, double speed, double armor, double attack
         double height = clamp(body.heightBlocks(), 0.5, 3.4);
         double eye = clamp(body.eyeY() * body.scale() / 16.0, 0.3, height - 0.05);
         // (A small body is frail: health goes with its size squared, so a brood's spawn has a fraction of it.)
+        boolean aquatic = false; // gills, a fin or a sea plan: it swims, so its sea moves can come up
+        for (BodyPart p : parts) aquatic |= p.provides().contains("aquatic");
         return new BodyStats(clamp(health, 6, 160), clamp(speed, 0.14, 0.38), clamp(armor, 0, 16), clamp(attack, 1, 16),
-                clamp(kb, 0, 1), BASE_FOLLOW, affinity, width, height, eye, FacsimileKit.kit(attacks));
+                clamp(kb, 0, 1), BASE_FOLLOW, affinity, width, height, eye, landKit(FacsimileKit.kit(attacks), g, aquatic));
+    }
+
+    /** Moves that only work in the water (drown, ram). */
+    public static final Set<FacsimileKit.Move> SEA_ONLY = java.util.Collections.unmodifiableSet(
+            java.util.EnumSet.of(FacsimileKit.Move.DROWN, FacsimileKit.Move.RAM));
+
+    /**
+     * rf557 (audit P11 B): a land body's moves. Nearly half of them used to roll none and fought with plain blows, and a few
+     * rolled a sea move they could never make. Sea moves go unless it swims (gills, a fin, a crab's plan), and a body left
+     * with nothing gets one move from its arms: a mantis, gaunt, bone or extra-jointed arm rakes (blade), many fingers
+     * grab, swollen or shield arms come down in a slam, and a body with no arms rears and slams.
+     */
+    static Set<FacsimileKit.Move> landKit(Set<FacsimileKit.Move> kit, BodyGenome g, boolean aquatic) {
+        if (!aquatic) kit.removeAll(SEA_ONLY);
+        if (kit.isEmpty()) kit.add(fallback(g));
+        return kit;
+    }
+
+    /** The one move a body gets from its arms when its parts give it none. */
+    public static FacsimileKit.Move fallback(BodyGenome g) {
+        for (String arm : new String[]{g.armL(), g.armR()}) {
+            if (arm == null) continue;
+            switch (arm) {
+                case "many_fingers", "grasping", "extra_hand" -> { return FacsimileKit.Move.GRAB; }
+                case "swollen", "bone_shield", "hammerfist" -> { return FacsimileKit.Move.SLAM; }
+                case "mantis", "gaunt", "extra_joint", "bone_arm", "blade", "claws", "pincer" -> { return FacsimileKit.Move.BLADE; }
+                default -> {}
+            }
+        }
+        return g.armL() == null && g.armR() == null ? FacsimileKit.Move.SLAM : FacsimileKit.Move.BLADE;
     }
 
     /** Every part the genome names that the pool still has (arms and legs counted once per side, fixtures with the growths). */

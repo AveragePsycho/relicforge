@@ -217,4 +217,15 @@ public class ManifestSpirit extends PathfinderMob {
     public boolean fireImmune() {
         return true;
     }
+
+    // rf557 (audit P11 H): a spirit rings when struck, and makes no sound going (it goes back into its relic)
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        return net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME;
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return null;
+    }
 }

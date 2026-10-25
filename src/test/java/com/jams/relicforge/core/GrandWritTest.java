@@ -155,13 +155,14 @@ class GrandWritTest {
     @Test
     void aGutteringWordIsJudgedAtOnceNotPencilled() throws Exception {
         var panel = com.jams.relicforge.core.rune.works.WritPanel.class;
-        var s = new com.jams.relicforge.core.rune.works.WritPanel.State("minecraft:stone", WritTest.square(3), List.of(), new byte[0], false, false,
+        // "mine" is the carver's side (WorksAllies): the carver, their Crew, their team.
+        var s = new com.jams.relicforge.core.rune.works.WritPanel.State("minecraft:stone", WritTest.square(3), List.of(), new byte[0], false, true,
                 true, 0, List.of(WritExample.hexagon(3)), true);
         java.util.Map<String, String> view = new java.util.HashMap<>();
         String line = WritExample.hexagon(3).encode();
         var action = new com.jams.relicforge.core.ui.panel.PanelAction(com.jams.relicforge.core.rune.works.WritPanel.PAGE,
                 com.jams.relicforge.core.rune.works.WritPanel.WRIT, line);
-        // Anyone at the folio may retrace, awl or not, theirs or not: the page lets them draw.
+        // The carver's side at the folio may retrace, awl or not: the page lets them draw.
         var page = com.jams.relicforge.core.rune.works.WritPanel.page(s, view);
         assertNull(action.check(new com.jams.relicforge.core.ui.panel.Panel("x", com.jams.relicforge.core.ui.panel.Txt.lit("x"), 0, List.of(page))));
         var c = com.jams.relicforge.core.rune.works.WritPanel.apply(s, action, view);
@@ -169,5 +170,19 @@ class GrandWritTest {
         assertEquals(line, c.value());
         assertTrue(com.jams.relicforge.core.rune.works.WritPanel.draft(view).isEmpty());
         assertNotNull(panel);
+    }
+
+    @Test
+    void aStrangerAtTheFolioCannotRetrace() {
+        // Audit P2: a passer-by can't spoil someone's rite by drawing a wrong word.
+        var s = new com.jams.relicforge.core.rune.works.WritPanel.State("minecraft:stone", WritTest.square(3), List.of(), new byte[0], true, false,
+                true, 0, List.of(WritExample.hexagon(3)), true);
+        java.util.Map<String, String> view = new java.util.HashMap<>();
+        var action = new com.jams.relicforge.core.ui.panel.PanelAction(com.jams.relicforge.core.rune.works.WritPanel.PAGE,
+                com.jams.relicforge.core.rune.works.WritPanel.WRIT, WritExample.hexagon(3).encode());
+        var page = com.jams.relicforge.core.rune.works.WritPanel.page(s, view);
+        assertNotNull(action.check(new com.jams.relicforge.core.ui.panel.Panel("x", com.jams.relicforge.core.ui.panel.Txt.lit("x"), 0, List.of(page))));
+        var c = com.jams.relicforge.core.rune.works.WritPanel.apply(s, action, view);
+        assertTrue(c == null || !com.jams.relicforge.core.rune.works.WritPanel.RETRACE.equals(c.what()));
     }
 }

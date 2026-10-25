@@ -112,6 +112,25 @@ class BackroomsLevelsTest {
         }
     }
 
+    /** Polish audit P8: an arrival asked for near somewhere lands in that area, on open floor (and anywhere still works). */
+    @Test
+    void arrivalNearLandsInTheArea() {
+        for (LongFunction<LevelPlan> make : WALKABLE) {
+            LevelPlan l = make.apply(3);
+            for (long salt = 0; salt < 10; salt++) {
+                com.jams.relicforge.core.backrooms.Arrivals.Area near =
+                        new com.jams.relicforge.core.backrooms.Arrivals.Area(4000, -2500, l.span() / 2);
+                int[] a = l.arrival(salt, Epochs.NONE, near);
+                assertTrue(Tile.open(l.tile(a[0], a[1], a[2], Epochs.NONE)) && Tile.open(l.tile(a[0], a[1] + 1, a[2], Epochs.NONE))
+                        && !Tile.open(l.tile(a[0], a[1] - 1, a[2], Epochs.NONE)), l.id() + " near arrival " + java.util.Arrays.toString(a));
+                // The Lobby looks a few blocks round each spot it tries; the grid levels at the spot itself.
+                int slack = near.reach() + 13;
+                assertTrue(Math.abs(a[0] - near.x()) <= slack && Math.abs(a[2] - near.z()) <= slack,
+                        l.id() + " near arrival out of the area " + java.util.Arrays.toString(a));
+            }
+        }
+    }
+
     /** Water never sits beside air or over it (it would flow), except the open surface. */
     @Test
     void waterStaysPut() {

@@ -61,8 +61,24 @@ final class MimicDisguiseRender {
                 pose.scale(s, s, s);
             }
             pose.translate(-0.5, -0.5, -0.5);
-            blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+            BlockPos at = base.offset(b.x(), b.y(), b.z());
+            int rgb = state.is(net.minecraft.tags.BlockTags.LEAVES) ? mc.getBlockColors().getColor(state, m.level(), at, 0) : -1;
+            if (rgb != -1) tinted(blocks, state, rgb, pose, buffers, light);
+            else blocks.renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
             pose.popPose();
+        }
+    }
+
+    /**
+     * rf557 (audit P11 H): leaves drawn the colour of where the mimic stands, as the leaves round it are (renderSingleBlock
+     * has no level to ask, so every disguised young tree was the default green, a flaw nobody meant).
+     */
+    private static void tinted(BlockRenderDispatcher blocks, BlockState state, int rgb, PoseStack pose, MultiBufferSource buffers, int light) {
+        net.minecraft.client.resources.model.BakedModel model = blocks.getBlockModel(state);
+        float r = ((rgb >> 16) & 255) / 255f, g = ((rgb >> 8) & 255) / 255f, bl = (rgb & 255) / 255f;
+        for (net.minecraft.client.renderer.RenderType rt : model.getRenderTypes(state, net.minecraft.util.RandomSource.create(42), ModelData.EMPTY)) {
+            blocks.getModelRenderer().renderModel(pose.last(), buffers.getBuffer(net.minecraftforge.client.RenderTypeHelper.getEntityRenderType(rt, false)),
+                    state, model, r, g, bl, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, rt);
         }
     }
 

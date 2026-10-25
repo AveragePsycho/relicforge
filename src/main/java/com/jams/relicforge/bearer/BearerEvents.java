@@ -211,7 +211,8 @@ public final class BearerEvents {
         if (victim.level().isClientSide()) return;
         // A hard hit during the wind-up breaks the cast.
         BearerService.bearer(victim).ifPresent(b -> {
-            if ((b.windingUp() || b.pressing()) && event.getAmount() >= victim.getMaxHealth() * BearerRules.INTERRUPT_SHARE) {
+            // rf557 (audit P11 G): measured on its health before level scaling, so a strong mob is as interruptible as a weak one
+            if ((b.windingUp() || b.pressing()) && event.getAmount() >= MobLevels.baseMaxHealth(victim) * BearerRules.INTERRUPT_SHARE) {
                 BearerService.interrupt((Mob) victim, b);
             }
         });

@@ -34,7 +34,9 @@ import java.util.List;
  * A floor's Lost Property (rf281; Jams, 91A): a filing cabinet with a LOST PROPERTY label in the Lobby, a lost-ticket kiosk
  * on the Parkade, a foreman's locker in the Boiler Rooms, and so on, {@link #FLOOR} in core.backrooms.FloorStock order.
  * Opened, it hands over one relic built around one of the floor's two finds (Uncommon, sometimes Rare) and stays
- * {@link #EMPTY} until its region shuffles away. backrooms.LostProperty places them.
+ * {@link #EMPTY} until its region shuffles away. backrooms.LostProperty places them. Polish audit P8: it also hands back
+ * what you had on you when you died in here (backrooms.LostBelongings), and a Crew's first opening owes each Crew-mate on
+ * the floor a find of their own for 30 s.
  */
 public class LostPropertyBlock extends HorizontalDirectionalBlock {
     public static final IntegerProperty FLOOR = IntegerProperty.create("floor", 0, 7);
@@ -71,14 +73,35 @@ public class LostPropertyBlock extends HorizontalDirectionalBlock {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!(level instanceof ServerLevel sl)) return InteractionResult.PASS;
         FloorStock.Floor floor = floor(state);
-        if (state.getValue(EMPTY)) {
+        LostProperty data = LostProperty.get(sl);
+        // Polish audit P8: what you had on you when you died in here waits in any Lost Property you open.
+        boolean yours = player instanceof net.minecraft.server.level.ServerPlayer sp && LostBelongings.handBack(sp);
+        java.util.UUID owner = data.owner(pos);
+        if (yours) {
+            level.playSound(null, pos, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 1f, 0.9f);
+            if (owner != null) {
+                // Put out for these things alone: nothing else in it.
+                data.claimed(pos);
+                level.setBlock(pos, state.setValue(EMPTY, true), Block.UPDATE_ALL);
+                return InteractionResult.CONSUME;
+            }
+        } else if (owner != null && !owner.equals(player.getUUID()) && LostBelongings.waiting(sl.getServer(), owner)) {
+            // Someone else's things, labelled with their name: it won't open for you.
+            level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.6f, 0.9f);
+            return InteractionResult.CONSUME;
+        }
+        // Opened by someone in a Crew: their Crew-mates on the floor may each take a find of their own for a while (F27).
+        boolean share = player instanceof net.minecraft.server.level.ServerPlayer sp2 && data.takeShare(pos, sp2);
+        if (state.getValue(EMPTY) || !share && data.sharing(pos)) {
+            if (yours) return InteractionResult.CONSUME;
             player.displayClientMessage(Component.translatable("lost_property.relicforge.empty").withStyle(ChatFormatting.GRAY), true);
             level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.6f, 1.2f);
             return InteractionResult.CONSUME;
         }
         ItemStack relic = handIn(floor, sl.getRandom().nextLong());
         if (relic.isEmpty()) return InteractionResult.PASS;
-        level.setBlock(pos, state.setValue(EMPTY, true), Block.UPDATE_ALL);
+        if (!share && player instanceof net.minecraft.server.level.ServerPlayer sp3) data.share(sl, pos, sp3);
+        if (!data.sharing(pos)) level.setBlock(pos, state.setValue(EMPTY, true), Block.UPDATE_ALL);
         level.playSound(null, pos, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 1f, 1.1f);
         if (!player.getInventory().add(relic)) player.drop(relic, false);
         // Now and then a Staff Key someone left here too, tagged with this floor (StaffKey.attune).

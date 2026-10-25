@@ -159,6 +159,10 @@ public final class EffectPrimitives {
                         heldBoon(ctx, e, r);
                         continue;
                     }
+                    if (MobVeil.replaces(r, effect)) { // rf557: a relic never turns a mob invisible
+                        MobVeil.give(r, ticks, caster);
+                        continue;
+                    }
                     r.addEffect(new MobEffectInstance(effect, ticks, e.integer("amplifier", 0), false, true), caster);
                     if (support) com.jams.relicforge.support.SupportService.buff(ctx, r, effect, ticks);
                 }

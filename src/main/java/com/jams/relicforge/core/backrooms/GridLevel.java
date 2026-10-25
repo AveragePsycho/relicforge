@@ -581,11 +581,12 @@ public abstract class GridLevel implements LevelPlan {
 
     /** The default arrival: an open, plain spot on a middle storey, found by sampling the level's tiles. */
     @Override
-    public int[] arrival(long salt, Epochs epochs) {
+    public int[] arrival(long salt, Epochs epochs, Arrivals.Area near) {
         SeededRandom r = new SeededRandom(Seeds.combine(seed, salt)).fork("arrival");
         for (int attempt = 0; attempt < 200; attempt++) {
             int floor = floors > 2 ? r.nextInt(1, floors - 1) : 0;
-            int x = r.nextInt(-300 * span(), 300 * span()), z = r.nextInt(-300 * span(), 300 * span());
+            int reach = near == null ? 300 * span() : near.reach();
+            int x = (near == null ? 0 : near.x()) + r.nextInt(-reach, reach), z = (near == null ? 0 : near.z()) + r.nextInt(-reach, reach);
             int y = base(floor) + 1;
             int[] ax = locate(true, x), az = locate(false, z);
             if (ax[1] < 2 || az[1] < 2) continue;
@@ -594,6 +595,7 @@ public abstract class GridLevel implements LevelPlan {
             if (Tile.kind(tile(x, y - 1, z, epochs)) == Tile.WATER) continue;
             return new int[] {x, y, z};
         }
+        if (near != null) return arrival(salt, epochs, null);
         return new int[] {3, base(Math.min(1, floors - 1)) + 1, 3};
     }
 }

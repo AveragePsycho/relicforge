@@ -37,6 +37,7 @@ public final class ArchivistFight {
         MinecraftServer server = event.getServer();
         if (ArchivistState.of(server).stage() != Stage.OPENING) return;
         if (server.getPlayerList().getPlayerCount() == 0) return; // nobody online: the fight holds still
+        if (!com.jams.relicforge.config.ServerConfig.archivistEnabled()) return; // held by the server (Q7 A)
         ServerLevel level = server.overworld();
         FightData d = FightData.of(server);
         if (!d.begun) begin(level, d);
@@ -45,7 +46,9 @@ public final class ArchivistFight {
         Arms.tick(level, r -> act(level, d, r));
         if (d.clock >= Pace.strikeAt(d.strikes)) strike(level, d);
         Debris.tick(level, d);
+        // Audit 2026-10-25 (Q7 A): only players who've come as far as the gate's steps are ever the one it reaches for.
         List<ServerPlayer> here = here(level);
+        here.removeIf(p -> !ready(p));
         if (!here.isEmpty()) {
             ServerPlayer someone = here.get(level.getRandom().nextInt(here.size()));
             int online = here.size();
@@ -63,6 +66,16 @@ public final class ArchivistFight {
         Bleeds.tick(level, d);
         FieldStations.tick(level, d);
         if (d.clock % 100 == 0) Arms.sync(server, d);
+    }
+
+    /**
+     * Whether {@code p} has come as far as the finale's gate on their own: been at a Hegemon's unmaking, held a Kernel or
+     * gone through a Breach. A newcomer is never the one the takings and field stations land beside.
+     */
+    static boolean ready(ServerPlayer p) {
+        return com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.HEGEMON)
+                || com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.KERNEL)
+                || com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.BREACH);
     }
 
     /** Players in the overworld, not watching. */

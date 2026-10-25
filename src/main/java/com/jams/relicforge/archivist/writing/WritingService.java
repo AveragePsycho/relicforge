@@ -40,6 +40,8 @@ public final class WritingService {
     public static final String HAND = "ArchivistHand";
     /** F12 A: what each player who took part is given. */
     public static final int INK_PER_PLAYER = 3, VELLUM_PER_PLAYER = 2;
+    /** Audit 2026-10-25 (P1, Q4 A): what a player who wasn't at the fight earns once from a deed after it. */
+    public static final int LATE_INK = 1, LATE_VELLUM = 1;
 
     private static String seedKey(WritingDraft.Kind kind) {
         return "relicforge:writing_seed_" + kind.id();
@@ -180,5 +182,15 @@ public final class WritingService {
         give(player, new ItemStack(WritingRegistry.SEALED_EYE_ITEM.get()));
         // Grand writs: everyone who saw the finale through takes a Writ Leaf away.
         give(player, com.jams.relicforge.rune.WritLeaves.blank());
+    }
+
+    /**
+     * For a player who joined after the finale (or missed it): {@link #LATE_INK} Original Ink and {@link #LATE_VELLUM}
+     * Vellum, once, from a research deed in the world after it (SetPieces.lateDeed). Less than those who fought it get.
+     */
+    public static void lateReward(ServerPlayer player) {
+        give(player, new ItemStack(WritingRegistry.ORIGINAL_INK.get(), LATE_INK));
+        give(player, new ItemStack(WritingRegistry.VELLUM.get(), LATE_VELLUM));
+        com.jams.relicforge.juice.Juice.banner(player, new ItemStack(WritingRegistry.ORIGINAL_INK.get()).getHoverName().copy(), null, 0x8FD8FF, "banner");
     }
 }

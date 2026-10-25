@@ -64,6 +64,16 @@ class ChestLootTest {
     }
 
     @Test
+    void lootBagsAreNotChests() throws IOException {
+        // Audit 2026-10-25 (P1): a modpack's loot bag or crate isn't a chest, by default or by the structure it's opened in.
+        ChestLoot c = shipped();
+        assertEquals("none", tier(c, "somemod:loot_bags/common_bag"));
+        assertEquals("none", tier(c, "somemod:rewards/quest_crate", List.of("minecraft:end_city"), OVERWORLD));
+        assertEquals("treasure", tier(c, "somemod:chests/odd_name", List.of("minecraft:end_city"), OVERWORLD));
+        assertEquals("default", tier(c, "somemod:ruins/chests/loot"), "a chests/ folder deeper down is a chest");
+    }
+
+    @Test
     void structuresAndDimensionsLiftTiers() throws IOException {
         ChestLoot c = shipped();
         assertEquals("treasure", tier(c, "somemod:chests/odd_name", List.of("minecraft:end_city"), OVERWORLD));

@@ -12,4 +12,7 @@ public interface Accessor<T extends HitResult> {
     T getHitResult();
 
     boolean showDetails();
+
+    /** What the server sent for this target (rf557: Relicforge's mob level line). */
+    net.minecraft.nbt.CompoundTag getServerData();
 }

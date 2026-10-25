@@ -25,26 +25,44 @@ import java.util.List;
 public final class StatEvents {
     private StatEvents() {}
 
-    /** Relic bearers, Facsimiles and the Mutant (none spawned by another, nor anyone's thrall or summon) pay Assimilation XP to whoever kills them. */
+    /**
+     * Relic bearers, Facsimiles and the Mutant (none spawned by another, nor anyone's thrall or summon) pay Assimilation
+     * XP for a kill. Audit 2026-10-25 (P1, Q3 A): to everyone who struck it (a pet's or thrall's blow counts for its
+     * owner), split evenly with a catch-up for a player well behind their Crew (stats.KillPay); a boss (the Mutant, a
+     * Department Head, the Leviathan, a Transcendence Reflection) pays each of them in full. An ordinary kill in a farmed
+     * chunk pays as little as its loot does (rf374 share, never under a quarter).
+     */
     @SubscribeEvent
     public static void death(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide() || !(event.getSource().getEntity() instanceof ServerPlayer player) || player == victim) return;
+        if (victim.level().isClientSide() || victim instanceof net.minecraft.world.entity.player.Player) return;
+        ServerPlayer player = com.jams.relicforge.pvp.PvpZones.playerBehind(event.getSource().getEntity());
+        if (player == null && victim.getKillCredit() instanceof ServerPlayer credit) player = credit;
+        if (player == null) return;
         // rf298: nothing for a brood spawn, a boss's shed, a thrall or a power's summon: those come by the dozen (a farm).
         if (victim instanceof com.jams.relicforge.entity.Facsimile f && (f.isMinion() || f.isThrall())) return;
         if (com.jams.relicforge.effect.Summons.summoned(victim)) return;
+        long boss = 0;
+        if (victim instanceof com.jams.relicforge.entity.MutantFacsimile) boss = Assimilation.MUTANT;
+        else if (victim instanceof com.jams.relicforge.entity.Leviathan) boss = Assimilation.LEVIATHAN;
+        else if (victim instanceof com.jams.relicforge.entity.Doppelganger && com.jams.relicforge.rune.Reflections.known(victim.getUUID()))
+            boss = Assimilation.REFLECTION;
         long xp = 0;
-        if (victim instanceof com.jams.relicforge.entity.MutantFacsimile) xp += Assimilation.MUTANT;
-        else if (victim instanceof com.jams.relicforge.entity.Facsimile) xp += Assimilation.FACSIMILE;
+        if (boss == 0 && victim instanceof com.jams.relicforge.entity.Facsimile) xp += Assimilation.FACSIMILE;
         RelicBearer b = RelicBearer.get(victim).filter(RelicBearer::bears).orElse(null);
         if (b != null) {
             List<Rarity> rarities = new ArrayList<>();
             for (int i = 0; i < b.count(); i++) rarities.add(b.genome(i).rarity());
             xp += Assimilation.bearerKill(rarities, b.elite());
         }
+        if (boss == 0) xp = com.jams.relicforge.core.stats.KillXp.farmed(xp, com.jams.relicforge.loot.ChunkRelicBudget.killShare(victim));
         // rf473: the Backrooms pays less for everything killed in it (core.backrooms.Overtime).
-        if (com.jams.relicforge.backrooms.Backrooms.inside(victim.level())) xp = Math.round(xp * com.jams.relicforge.core.backrooms.Overtime.XP);
-        if (xp > 0) StatService.award(player, xp);
+        double overtime = com.jams.relicforge.backrooms.Backrooms.inside(victim.level()) ? com.jams.relicforge.core.backrooms.Overtime.XP : 1;
+        if (boss > 0) {
+            KillPay.each(KillPay.fought(victim, player), Math.round((boss + xp) * overtime));
+        } else if (xp > 0) {
+            KillPay.split(KillPay.strikers(victim, player), Math.round(xp * overtime));
+        }
     }
 
     /** Players' melee blows can crit (on top of vanilla's jump crits); elemental damage taken is resisted. */
