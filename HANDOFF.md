@@ -10465,5 +10465,5 @@ Backrooms Department Head / Leviathan action-bar instructions stay (Jams's call)
 - **Torn journal pages** open a parchment page screen (`client/archivist/prelude/TornPages.PageScreen`), not chat.
 - **Advancements:** `tools/gen_advancements.py` `SECRET` turns chat announcements off for `beyond/*` and `personnel/*`
   (Q24 A); the 20 files regenerated.
-- Left in chat on purpose (records with stakes): death cache coordinates, Ledger contract/pet/grave lines, Reactor breach,
+- Left in chat on purpose (records with stakes): death cache coordinates, Ledger contract/pet/grave lines,
   Forge Heart meals, writing. Not playtested.
