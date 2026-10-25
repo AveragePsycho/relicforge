@@ -282,6 +282,22 @@ public final class HexService {
         return null;
     }
 
+    /**
+     * Polish P10: a player worked through their effigy feels the pin, and sees which way it came from: a short trail of
+     * hex motes from them toward the hexer, for their eyes only, and a needle's prick.
+     */
+    static void pinTell(ServerPlayer victim, ServerPlayer hexer) {
+        Vec3 from = victim.getBoundingBox().getCenter();
+        Vec3 way = hexer.getBoundingBox().getCenter().subtract(from);
+        if (way.lengthSqr() < 1e-4) return;
+        way = way.normalize();
+        for (int i = 1; i <= 8; i++) {
+            Vec3 at = from.add(way.scale(0.4 * i));
+            victim.serverLevel().sendParticles(victim, ParticleTypes.WITCH, true, at.x, at.y, at.z, 1, 0.02, 0.02, 0.02, 0);
+        }
+        victim.playNotifySound(SoundEvents.ARROW_HIT_PLAYER, SoundSource.PLAYERS, 0.6f, 1.8f);
+    }
+
     /** Blocks from {@code p} to effigy {@code e}'s creature (or spot), {@link HexPanel#FAR}, or {@link HexPanel#LOST}. */
     static int reach(ServerPlayer p, Effigy e, HexSpec spec) {
         if (e.place()) {
@@ -292,7 +308,7 @@ public final class HexService {
         LivingEntity c = creature(p, e);
         if (c == null) return HexPanel.LOST;
         double d = c.distanceTo(p);
-        return spec.reaches(d) ? (int) Math.round(d) : HexPanel.FAR;
+        return spec.reaches(d, c instanceof Player) ? (int) Math.round(d) : HexPanel.FAR;
     }
 
     /** The living creature an effigy is of, in {@code p}'s dimension, or null. */
@@ -327,7 +343,9 @@ public final class HexService {
             LivingEntity target = creature(p, e);
             if (target == null) return h;
             if (target instanceof Player other && !Allies.pvp(p, other)) return h;
+            if (target instanceof Player && !spec.reaches(target.distanceTo(p), true)) return h;
             befall(ctx, target, act, link, h.curse());
+            if (target instanceof ServerPlayer victim) pinTell(victim, p);
             if (genome.activeMotifs().contains(HexcraftRite.SYMPATHY)) {
                 int kin = 0;
                 for (LivingEntity k : target.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(HexcraftRite.SYMPATHY_RADIUS),

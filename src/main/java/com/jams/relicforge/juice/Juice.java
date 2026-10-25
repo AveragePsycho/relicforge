@@ -89,6 +89,16 @@ public final class Juice {
                 0, 0, title, line));
     }
 
+    /**
+     * A cornerstone's Mythic moment (polish P10): earns the rite's Mythic advancement and puts its name across the screen
+     * as a banner, every time it happens (the advancement only the first time).
+     */
+    public static void mythic(ServerPlayer player, String kind, int rgb) {
+        String adv = com.jams.relicforge.core.rite.Rites.advancement(kind) + "_mythic";
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, adv);
+        banner(player, Component.translatable("advancements.relicforge." + adv.replace('/', '.') + ".title"), null, rgb, "ready");
+    }
+
     /** A juice sound at their ear only (a refusal's thunk for a sigil, a spent utility). */
     public static void sound(ServerPlayer player, String name, float pitch, float volume) {
         send(player, new JuicePacket(JuicePacket.Kind.SOUND, ModSounds.JUICE_NAMES.indexOf(name), 0, pitch, volume));

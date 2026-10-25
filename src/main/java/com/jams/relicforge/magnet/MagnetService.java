@@ -7,6 +7,7 @@ import com.jams.relicforge.cast.PressBindings;
 import com.jams.relicforge.cast.Targeting;
 import com.jams.relicforge.cast.Visuals;
 import com.jams.relicforge.core.cast.CastBindings.Action;
+import com.jams.relicforge.core.magnet.Armature;
 import com.jams.relicforge.core.magnet.MagnetPanel;
 import com.jams.relicforge.core.magnet.MagnetRules;
 import com.jams.relicforge.core.magnet.MagnetSpec;
@@ -90,8 +91,8 @@ public final class MagnetService {
         public Targeting.Hit cast(CastContext ctx, Rite rite) {
             if (!(ctx.caster() instanceof ServerPlayer p) || ctx.echo() || ctx.depth() > 0) return Targeting.Hit.none();
             String action = PressBindings.taken(p, ctx.genome());
-            MagnetSpec spec = MagnetSpec.of(rite);
             ItemStack stack = ThrallService.relicStack(p, ctx.genome().seed());
+            MagnetSpec spec = armature(stack).arm(MagnetSpec.of(rite));
             BEARERS.put(p.getUUID(), new Bearer(spec, ctx.genome(), pole(stack)));
             if (MagnetismRite.SELF.equals(action)) {
                 setPole(p, stack, MagnetRules.next(pole(stack)));
@@ -129,13 +130,20 @@ public final class MagnetService {
             for (Charge c : CHARGES.values()) if (c.owner.equals(player.getUUID())) creatures++;
             for (BlockCharge b : BLOCKS.values()) if (b.owner.equals(player.getUUID())) blocks++;
             int lodestones = LODESTONES.getOrDefault(player.getUUID(), List.of()).size();
-            return MagnetPanel.page(MagnetSpec.of(rite), pole(stack), new MagnetPanel.Field(creatures, blocks, lodestones));
+            Map<Armature.Metal, Integer> have = new java.util.EnumMap<>(Armature.Metal.class);
+            for (Armature.Metal m : Armature.Metal.values()) {
+                int n = carried(player, m);
+                if (n > 0) have.put(m, n);
+            }
+            return MagnetPanel.page(MagnetSpec.of(rite), pole(stack), new MagnetPanel.Field(creatures, blocks, lodestones), armature(stack), have);
         }
 
         @Override
         public void apply(ServerPlayer player, ItemStack stack, RelicGenome genome, Rite rite, PanelAction action, Map<String, String> view) {
             if (action.widget().equals(MagnetPanel.POLE)) {
                 setPole(player, stack, MagnetRules.of(action.value()));
+            } else if (action.widget().startsWith(MagnetPanel.ATTUNE)) {
+                attune(player, stack, MagnetSpec.of(rite), Armature.Metal.byId(action.widget().substring(MagnetPanel.ATTUNE.length())));
             } else if (action.widget().equals(MagnetPanel.CLEAR)) {
                 CHARGES.values().removeIf(c -> c.owner.equals(player.getUUID()));
                 BLOCKS.values().removeIf(b -> b.owner.equals(player.getUUID()));
@@ -158,6 +166,47 @@ public final class MagnetService {
         if (b != null) BEARERS.put(p.getUUID(), new Bearer(b.spec, b.genome, pole));
         if (pole != MagnetRules.NONE) ring(p.serverLevel(), p.position().add(0, 1, 0), p.getBbWidth(), pole, 10);
         RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 1f, pole > 0 ? 1.2f : pole < 0 ? 0.8f : 0.5f);
+    }
+
+    // --- the armature (polish P10) ---------------------------------------------------------------------
+
+    public static final String ARMATURE = "RelicMagnetArmature";
+
+    public static Armature armature(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null ? Armature.EMPTY : Armature.decode(tag.getString(ARMATURE));
+    }
+
+    /** Pieces of {@code m} in {@code p}'s inventory. */
+    static int carried(ServerPlayer p, Armature.Metal m) {
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(m.item));
+        int n = 0;
+        for (ItemStack s : p.getInventory().items) if (s.is(item)) n += s.getCount();
+        return n;
+    }
+
+    /** Attunes one piece of {@code m} from {@code p}'s inventory into the relic, if it has room and they carry one. */
+    static void attune(ServerPlayer p, ItemStack stack, MagnetSpec spec, @Nullable Armature.Metal m) {
+        if (m == null || stack.isEmpty()) return;
+        Armature a = armature(stack);
+        Armature after = a.attuned(m, Armature.slots(spec));
+        if (after == a) return;
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(m.item));
+        boolean paid = false;
+        for (ItemStack s : p.getInventory().items) {
+            if (s.is(item)) {
+                s.shrink(1);
+                paid = true;
+                break;
+            }
+        }
+        if (!paid) return;
+        stack.getOrCreateTag().putString(ARMATURE, after.encode());
+        com.jams.relicforge.spatial.SpatialCore.get(p).ifPresent(com.jams.relicforge.spatial.SpatialCore::markAllDirty);
+        RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.SMITHING_TABLE_USE, SoundSource.PLAYERS, 0.8f, 1.3f);
+        RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 1f, 1f);
+        ring(p.serverLevel(), p.position().add(0, 1, 0), p.getBbWidth(), MagnetRules.NORTH, 8);
+        ring(p.serverLevel(), p.position().add(0, 1, 0), p.getBbWidth(), MagnetRules.SOUTH, 8);
     }
 
     /** A bearer's relic, found once a second (or when they cast): its numbers and their own pole. */
@@ -338,7 +387,7 @@ public final class MagnetService {
         Visuals.send(level, VfxPacket.Kind.SHOCKWAVE, ctx.genome(), p.position().add(0, 0.2, 0), Vec3.ZERO, (float) MagnetSpec.FLIP_RADIUS, 1);
         RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 1.5f, 0.5f);
         RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1f, 1.6f);
-        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/magnetism_mythic");
+        com.jams.relicforge.juice.Juice.mythic(p, "magnetism", 0x6F8FE0);
     }
 
     // --- the fields ----------------------------------------------------------------------------------------
@@ -507,8 +556,9 @@ public final class MagnetService {
             LODESTONES.remove(p.getUUID());
             return;
         }
-        MagnetSpec spec = MagnetSpec.of(found.signature().rite());
-        BEARERS.put(p.getUUID(), new Bearer(spec, found, pole(ThrallService.relicStack(p, found.seed()))));
+        ItemStack held = ThrallService.relicStack(p, found.seed());
+        MagnetSpec spec = armature(held).arm(MagnetSpec.of(found.signature().rite()));
+        BEARERS.put(p.getUUID(), new Bearer(spec, found, pole(held)));
         if (!spec.blocks()) {
             LODESTONES.remove(p.getUUID());
             return;

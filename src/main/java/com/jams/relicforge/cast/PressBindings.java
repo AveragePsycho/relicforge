@@ -53,6 +53,8 @@ public final class PressBindings {
                     com.jams.relicforge.core.control.ChainRules.RELEASE_PRIORITY, Input.CAST, Input.SNEAK_CAST));
         }
         if (secondaryUseful) actions.add(Action.of(CastBindings.SECONDARY, SECONDARY_PRIORITY, Input.SNEAK_CAST));
+        // Polish P10: a Ravenous Edge with a full enough belly gorges on sneak-cast, whatever its rite's trigger.
+        actions.addAll(com.jams.relicforge.core.rite.RavenousRite.actions(com.jams.relicforge.ravenous.RavenousService.canGorge(player, genome)));
         // rf112: World Shaper: while you look at your standing model, cast raises the land there, sneak-cast lowers it.
         if (genome.delivery().equals("world_shaper") && com.jams.relicforge.nav.Shaper.aimed(player)) {
             actions.add(Action.of(com.jams.relicforge.core.nav.SurveyRules.SHAPE_RAISE, com.jams.relicforge.core.nav.SurveyRules.SHAPE_PRIORITY, Input.CAST));

@@ -4055,3 +4055,96 @@ if they come back from disk.
 Ritualist, Warband, Ravenous Edge, Phoenix, Starchart, Mindlink and Barrier Arts (HANDOFF rf525). Phoenix is the only
 one with a deliberate cost: the life it saves is paid for with Ashen (no outside healing or revives) and days of sleep
 counted only while the bearer plays, so it can't be waited out offline.
+
+Polish P10 (HANDOFF rf557) caught the seven up with the earlier cornerstones. Each has a first-use and a Mythic
+advancement, they count toward Card Catalogue and Polymath, seating one earns the Cornerstones root, and their presses
+are in the bindings test. The cornerstone list now lives in one place, `Rites.cornerstones()`, and the advancement data,
+the press test and the root award all check it, so the list can't drift again.
+
+### Ritualist (32, `inscribe`)
+
+Slow, prepared power. A cast draws a circle; candles lit inside and offerings laid in it, at the ritual's hour
+(`Ritual.Window`: dawn, day, dusk, night), and a vigil kept in it, finish a ritual no quick cast can match. Better
+offerings, more candles, kills anointed with the `anoint` payload and more players keeping the vigil make it stronger
+(`RitualMath`). Grimoire pages come with practice and can be copied to a crew-mate's grimoire. Rare has the small
+rituals (kindling, mending, bounty, warding light), Fabled the area ones (rain for a day, a hex on the monsters around,
+an iron guardian), and Mythic the great rite (the land round the circle turns into another biome for a day). `vigil`
+makes the circle a place to fight from, and `quick_rite` halves the vigil. Advancements: Candlelight (finish a ritual)
+and Lay of the Land (finish the great rite).
+
+### Warband (33, `muster`)
+
+A commander. Sneak-cast at a willing creature to recruit it (villagers who think well of you, iron and snow golems,
+wolves). Cast at a foe and the company attacks it; cast at the ground and it holds there; cast at the sky and it comes
+back to you. Formations and orders are set on the panel. Soldiers rank up by fighting (recruit, soldier, veteran,
+captain: more health and harder blows), and kit is handed over with a sneak-use. The fallen stay on the roster's roll.
+Rare leads 4, Fabled 8 and plants a banner where the company holds, and Mythic leads 12 and holds that ground while
+you're away. Since P10 a soldier wears its company's look (`client.companion.ClientCompanions`): a red tabard with a
+brass stripe per rank, and the helmet it was handed (vanilla villagers, golems and wolves draw none), or a plain cap
+from veteran up. Advancements: Fall In and Hold the Line.
+
+### Ravenous Edge (34, `devour`)
+
+A weapon that evolves by what it eats. Each kill is sorted into a diet (`core.ravenous.Diet`: undead, Facsimile, Blight,
+beast, arthropod, aquatic, Nether, Ender, illager, boss), and each diet feeds its own branch. A branch opens at 20
+meals and grows at 60 and 160 (3/4/5 branches by rank). Fabled can fuse two grown branches, and Mythic reaches a
+final form named for what it ate most. Since P10:
+- **Bigger numbers** (Jams, Q20 A): every branch works twice as hard as at rf525 (drain 12%, edges 30%, rot 10%,
+  bleed 16% per level, and so on).
+- **The gorge press**: every meal also goes into a belly (up to 30). With 10 stored, sneak-cast gorges: one bite at
+  what's in front of you (4 blocks) for 1.5x the relic's damage, with every grown branch working 2.5x as hard, up to
+  5x on a full belly. The belly is spent; the branches stay. It's free and off the cooldown, but silence stops it. It
+  sits above the relic's secondary only while the belly is full, and a growl says when it's ready.
+- **It visibly grows**: the relic's model gains a stage per open branch (`relic_ravenous_1..5`). Fangs come first,
+  then a crown of spines, then sinew over the prongs, and at five branches a jaw. The models stay blocky; the life is
+  in the growl and the bite.
+Advancements: Appetiser (a branch opens) and Full Course (its final form).
+
+### Phoenix (36, `cinder`)
+
+When the bearer falls, they burst into flame and rise where they died at full health, scorching what's near. The
+relic then sleeps for three in-game days of its bearer's online play (Fabled 2.5, Mythic 2), and nothing shortens
+that. The price is Ashen: ten minutes at half max health, no healing from others, hunger, and hurt by water. Dying
+while Ashen is final. Since P10 Ashen shows as a status icon with its time left (`ModEffects.ASHEN`, refreshed each
+second from the real state), and crew-mates near an Ashen player who dies hear the refusal thunk and read why on
+their action bar. Advancements: From the Ashes, and Kindred Flame (Mythic: rise with a crew-mate in the fire's healing).
+
+### Starchart (37, `star_call`)
+
+On clear nights, cast at a star to chart it. Lines drawn between charted stars on the panel make constellations, and
+a constellation's shape decides what calling it does (`core.star.Shape`): a blink, a falling star, a ward, a road, a
+crown, a hunt. It works at full strength by night with the constellation up, and at half by day. Fabled names the big
+constellations, and Mythic brings a star down to the ground with a sneak-cast by night. Since P10 falling stars are the
+mod's own meteor (`STAR_FALL`/`STAR_IMPACT`, as rank.Starfall uses) and land a beat after they're called. The Mythic
+starfall gets a banner. Charting needs a look at least 25 degrees up with no creature in the crosshair, so a call aimed
+at a foe never turns into a chart. Advancements: Stargazer and Shooting Star.
+
+### Mindlink (38, `mind_reach`)
+
+Link minds: allies, tamed and dominated creatures, crew-mates. Linked minds hear when one of them is hurt, share some
+of each other's blows and buffs, and from Fabled share sight. A cast speaks a thought, and linked creatures go for
+what you look at. Sneak-cast at an ally links or cuts it. Mythic adds one mind (sneak-cast at nothing linkable): for a
+few seconds the web fights as one. Since P10, with one mind on the relic, an ally must stay under your crosshair for
+6 ticks before sneak-cast links or cuts them, so a crew-mate running across your aim in a fight is never cut by
+accident. Advancements: Party Line and One Mind.
+
+### Barrier Arts (40, `box_in`)
+
+Cubes of force: box a creature in, crush the box, cross on a slab, stand on a pillar, hide behind a wall, climb a
+stair. Techniques are learned by practice and chained on the panel. The closer a box fits what it closes, the longer
+it holds. Rare holds one box, Fabled three plus the cage and nested boxes, and Mythic four, where a crushed box erases
+what it closes. The erase gets a banner. Advancements: Boxed In and Outside the Box.
+
+### Across the cornerstones (P10)
+
+- **Mythic banners**: `Juice.mythic(player, kind, rgb)` earns a rite's Mythic advancement and shows its name as a
+  banner every time the moment happens. It covers Hemomancy, Umbral, Patron, Looking-Glass, Sonance, Puppetry,
+  Nullspace, Seals, Magnetism, Flash Marks, Clay Art, Starchart and Barrier Arts.
+- **Companion looks** (`support.CompanionMarks` to `client.companion`): soldiers wear tabards and helmets, a puppet
+  wears a wood varnish shell, and a Covenant spirit a pale glow that breathes (`client.facsimile.CompanionLayer`).
+  Thralls come next (P11) through the same packet.
+- **Magnetism's armature**: its collection. Metal attuned into the relic on the panel changes its field for good:
+  iron pulls harder, copper reaches further, gold slams harder, netherite holds a charge longer, and a lodestone does a
+  little of the first two. It holds 3/5/7 pieces by rank (`core.magnet.Armature`).
+- **Hexcraft**: a player's effigy reaches at most 48 blocks whatever the tier. A player worked through one feels the
+  pin and sees a short trail pointing to the hexer.

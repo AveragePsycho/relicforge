@@ -171,6 +171,13 @@ public final class CastingService {
             com.jams.relicforge.swarm.SwarmService.act(player, genome, action);
             return;
         }
+        // Polish P10: a Ravenous Edge's gorge spends its stored meals in one bite. Free and off the cooldown (the meals are its
+        // price), but a power, so silence stops it; nothing in reach and nothing is spent.
+        if (com.jams.relicforge.core.rite.RavenousRite.GORGE.equals(action)) {
+            if (stilled(player, slot)) return;
+            if (!com.jams.relicforge.ravenous.RavenousService.gorge(player, genome)) refuse(player, slot, JuiceRules.Refusal.OTHER);
+            return;
+        }
         // Sneak + cast on the secondary: available even while the relic recharges.
         if (com.jams.relicforge.core.cast.CastBindings.SECONDARY.equals(action)) {
             secondary(player, core, slot, genome, profile, fx);
@@ -626,15 +633,10 @@ public final class CastingService {
             for (int i = 0; i < SpatialCore.SLOTS; i++) if (!core.getSlot(i).isEmpty()) filled++;
             if (filled > 0) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/socket");
             if (filled == SpatialCore.SLOTS) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/full_core");
-            // A relic whose rite is a cornerstone seated in the core.
-            java.util.Set<String> cornerstones = java.util.Set.of("necromancy", "pocket_realm", "mimicry", "puppetry", "nullspace", "manifest",
-                    "covenant", "patron", "exosuit", "grove", "contagion", "umbral", "fortune", "hemomancy", "release", "arcana", "swarm",
-                    "looking_glass", "transmutation", "sonance",
-                    "atlas", "dreamwalker", "seals", "magnetism", "prism", "flash_marks",
-                    "hexcraft", "fateweaver", "clay_art", "cultivation");
+            // A relic whose rite is a cornerstone seated in the core (Rites.cornerstones: the one list).
             for (int i = 0; i < SpatialCore.SEATS; i++) {
                 var g = core.genome(i);
-                if (g != null && cornerstones.contains(g.signature().rite().kind())) {
+                if (g != null && com.jams.relicforge.core.rite.Rites.cornerstone(g.signature().rite().kind())) {
                     com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/root");
                     break;
                 }

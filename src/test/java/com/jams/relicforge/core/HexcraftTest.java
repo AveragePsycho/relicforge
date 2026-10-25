@@ -154,4 +154,15 @@ class HexcraftTest {
             }
         }
     }
+
+    /** Polish P10: a player's effigy never reaches past 48 blocks, whatever the tier; a creature's still can. */
+    @Test
+    void aPlayersEffigyReachesOnlySoFar() {
+        HexSpec anywhere = new HexSpec(5, 1, -1, 1, 0, true, 8);
+        assertTrue(anywhere.reaches(4000, false));
+        assertFalse(anywhere.reaches(HexSpec.PLAYER_RANGE + 1, true));
+        assertTrue(anywhere.reaches(HexSpec.PLAYER_RANGE, true));
+        HexSpec near = new HexSpec(3, 1, 24, 1, 0, false, 0);
+        assertFalse(near.reaches(30, true), "the relic's own reach still holds");
+    }
 }

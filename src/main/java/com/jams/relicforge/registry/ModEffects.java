@@ -94,6 +94,13 @@ public final class ModEffects {
     public static final RegistryObject<MobEffect> SILENCED = EFFECTS.register("silenced",
             () -> new RelicEffect(MobEffectCategory.HARMFUL, 0x5A6E8C));
 
+    /**
+     * Polish P10: Ashen, the Phoenix's price after a rebirth (phoenix.PhoenixService), shown as an icon with its time left.
+     * The state itself lives in the player's data; this effect is its tell, refreshed every second, no particles.
+     */
+    public static final RegistryObject<MobEffect> ASHEN = EFFECTS.register("ashen",
+            () -> new RelicEffect(MobEffectCategory.HARMFUL, 0xB8A898));
+
     static {
         AlchemyEffects.init(); // alchemy's effects (rf108) register on the same list
     }

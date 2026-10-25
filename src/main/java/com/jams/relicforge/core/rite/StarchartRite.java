@@ -31,6 +31,8 @@ public final class StarchartRite implements RiteKind {
     public static final String ID = "starchart";
     public static final String DELIVERY = "star_call";
     /** Cast actions: chart the aimed star; call the chosen constellation; bring a star down (Mythic, by night). */
+    /** A chart needs the look at least this far up (the sine of 25 degrees above the horizon). */
+    public static final double CHART_LOOK_UP = 0.42;
     public static final String CHART = "star_chart", CALL = "star_call_constellation", STARFALL = "star_starfall";
     public static final String STARMARK = "starmark", ALIGNMENT = "alignment", CLEAR_SKIES = "cloudless";
     public static final double STARMARK_SECONDS = 10;

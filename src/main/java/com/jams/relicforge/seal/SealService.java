@@ -369,7 +369,7 @@ public final class SealService {
                 out = new Sealed(Sealed.BOSS, EntityType.getKey(e.getType()).toString(), name, Sealed.weightOf(Sealed.BOSS, 0), "", power,
                         g.seed(), g.rarity().ordinal(), g.elements());
                 Visuals.send(level, VfxPacket.Kind.SHATTER, g, from, Vec3.ZERO, e.getBbWidth(), 1);
-                com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/seals_mythic");
+                com.jams.relicforge.juice.Juice.mythic(p, "seals", 0xE05050);
             }
             case Sealed.FLUID -> {
                 FluidState fs = level.getFluidState(t.pos());

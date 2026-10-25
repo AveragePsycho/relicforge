@@ -10105,3 +10105,39 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
   stale [confirm]` brings down unloaded Hives with no player or respawn point within 1024.
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
+
+## rf557: the older cornerstones brought up to standard (polish audit P10)
+
+Audit 02 C1/C3/C7/C9 (`polish/audit-2026-10-25/02-cornerstones.md` in project files; Jams answered all A). Not playtested.
+- **One cornerstone list:** `Rites.cornerstone(kind)` registers a kind as a cornerstone, and `Rites.cornerstones()` /
+  `Rites.advancement(kind)` read it. `CastingService`'s root award uses it, not its own copy. `CornerstoneSetTest`
+  checks every cornerstone has its two advancement files and their lang, and that `tools/gen_advancements.py` RITES
+  lists the same set. `CornerstoneBindingsTest.everyCornerstoneIsHere` fails on a cornerstone with no press rows.
+- **rf525 seven:** 14 advancements (RITES + regenerated data/lang) with `award` calls at first use and Mythic moments;
+  press rows for all six with presses; the shared `CornerstonesFourTest` is split into one test per rite
+  (`PhoenixTest`, `RavenousEdgeTest`, `WarbandTest`, `MindlinkTest`, `BarrierArtsTest`, `RitualistTest`, `StarchartTest`,
+  helper `CornerstoneFixtures`); DESIGN sections per rite.
+- **Ravenous Edge (Q20 A):** per-level numbers doubled (`RavenousSpec`); a belly on `Hunger` (up to 30, older stacks read 0)
+  and the gorge press (`RavenousRite.GORGE`, sneak-cast, priority 2 over the secondary only while the belly holds 10:
+  `PressBindings`, `CastingService`, `RavenousService.gorge`); model stages `relic_ravenous_1..5` (`tools/gen_item_models.py`
+  `ravenous_maw`, client predicate `relicforge:ravenous` = open branches / 5 in `ClientRegistration`).
+- **Banners:** `Juice.mythic(player, kind, rgb)` = Mythic award + banner, now at the Mythic moments of Hemomancy, Umbral,
+  Patron, Looking-Glass, Sonance, Puppetry, Nullspace, Seals, Magnetism, Flash Marks, Clay Art, Starchart, Barrier.
+- **Starchart:** falling stars and the Mythic starfall send `STAR_FALL`/`STAR_IMPACT` (damage lands with the meteor,
+  8/14 ticks later); chart needs a look at least 25 degrees up (`StarchartRite.CHART_LOOK_UP`) and no creature on the
+  crosshair (`StarchartService.creatureInSight`).
+- **Mindlink:** at Mythic, link/cut needs the ally held under the crosshair `LINK_DWELL_TICKS` (6), tracked every other
+  tick in `MindlinkService.aims`, so one mind isn't lost to an ally crossing the aim.
+- **Phoenix:** `ModEffects.ASHEN` (icon `tools/gen_effect_icons.py` `ashen`) refreshed each second from the Ashen state;
+  `CrewDowned.onDeath` gives nearby crew-mates of a dying Ashen player a refused thunk and `crew.relicforge.downed.ashen`.
+- **Companion looks:** `support.CompanionMarks` sends each player the soldiers, puppets and Covenant spirits within 48
+  once a second (`CompanionPacket`, protocol 109); `client.companion.ClientCompanions` dresses soldiers (tabard, rank
+  stripes, handed helmet or a cap from veteran) in `RenderLivingEvent.Post`; `client.facsimile.CompanionLayer` draws a
+  puppet's wood shell and a spirit's breathing glow. P11 adds the thrall kind to the same packet.
+- **Magnetism armature:** `core.magnet.Armature` (3/5/7 pieces of iron/copper/gold/netherite scrap/lodestone, attuned
+  from the inventory on the panel; stack tag `RelicMagnetArmature`) arms the spec in `MagnetService` (cast and the
+  bearer tick).
+- **Hexcraft:** `HexSpec.PLAYER_RANGE` 48 caps a player's effigy; `HexService.pinTell` shows the victim a mote trail
+  toward the hexer and a prick.
+- Left for other packages: Warband recruit rules and chunk tickets (P2/P3), Barrier/Ritualist safety (P2), cornerstone
+  sounds (P6), the Cornerstones guide chapter (P5), thrall tints (P11).

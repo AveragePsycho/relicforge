@@ -108,6 +108,9 @@ public final class MindlinkService {
     private static final Map<UUID, Long> ONE_MIND = new ConcurrentHashMap<>();
     private static final Map<UUID, Intrusion> INTRUDED = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> WARNED = new ConcurrentHashMap<>();
+    /** Polish P10: who each Mythic bearer has held under the crosshair, and since when (for the link/cut dwell). */
+    record Aim(UUID target, long since) {}
+    private static final Map<UUID, Aim> AIM = new ConcurrentHashMap<>();
     /** While a shared blow is dealt (so it isn't shared again). */
     private static boolean sharing;
 
@@ -120,7 +123,8 @@ public final class MindlinkService {
 
         @Override
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
-            return MindlinkRite.actions(linkable(player, Allies.lookedAt(player)), MindlinkSpec.of(rite).oneMind());
+            boolean oneMind = MindlinkSpec.of(rite).oneMind();
+            return MindlinkRite.actions(linkable(player, linkTarget(player, oneMind)), oneMind);
         }
 
         @Override
@@ -203,7 +207,7 @@ public final class MindlinkService {
         MindlinkSpec spec = MindlinkSpec.of(rite);
         String action = PressBindings.taken(p, ctx.genome());
         if (MindlinkRite.LINK.equals(action)) {
-            LivingEntity e = Allies.lookedAt(p);
+            LivingEntity e = linkTarget(p, spec.oneMind());
             if (!linkable(p, e)) return;
             Web web = read(stack).fitted(spec.links());
             String id = e.getUUID().toString();
@@ -212,6 +216,7 @@ public final class MindlinkService {
             if (after == web) return;
             save(p, stack, after);
             refresh(p);
+            if (!cut) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/mindlink");
             ctx.level().sendParticles(THOUGHT_DUST, e.getX(), e.getY() + e.getBbHeight() * 0.7, e.getZ(), 14, 0.3, 0.4, 0.3, 0);
             p.playNotifySound(cut ? SoundEvents.AMETHYST_BLOCK_BREAK : SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9f, cut ? 0.7f : 1.3f);
             if (e instanceof ServerPlayer mate) mate.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.7f, cut ? 0.7f : 1.3f);
@@ -249,6 +254,7 @@ public final class MindlinkService {
         ONE_MIND.put(p.getUUID(), p.level().getGameTime() + spec.oneMindTicks());
         Component title = Component.translatable("message.relicforge.mindlink.one_mind");
         Juice.banner(p, title, null, MIND_RGB, "ready");
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/mindlink_mythic");
         for (LivingEntity e : l.near()) {
             if (e instanceof ServerPlayer mate) Juice.banner(mate, title, null, MIND_RGB, "ready");
             ((ServerLevel) e.level()).sendParticles(THOUGHT_DUST, e.getX(), e.getY() + e.getBbHeight() * 0.8, e.getZ(), 18, 0.4, 0.4, 0.4, 0);
@@ -275,6 +281,35 @@ public final class MindlinkService {
         ctx.level().sendParticles(THOUGHT_DUST, target.getX(), target.getEyeY(), target.getZ(), 10, 0.25, 0.2, 0.25, 0);
     }
 
+    /**
+     * The ally a sneak-cast would link or cut. With one mind on the relic (Mythic) that same sneak-cast is the one mind, so
+     * a mind must have stayed under the crosshair for {@link MindlinkRite#LINK_DWELL_TICKS} first: an ally crossing your
+     * aim in a group fight is never cut by accident.
+     */
+    @Nullable
+    static LivingEntity linkTarget(ServerPlayer p, boolean oneMind) {
+        LivingEntity e = Allies.lookedAt(p);
+        if (e == null || !oneMind) return e;
+        Aim a = AIM.get(p.getUUID());
+        return a != null && a.target().equals(e.getUUID()) && p.level().getGameTime() - a.since() >= MindlinkRite.LINK_DWELL_TICKS ? e : null;
+    }
+
+    /** Every other tick: what each Mythic bearer holds under the crosshair. */
+    static void aims(MinecraftServer server, long now) {
+        for (List<Live> ls : LIVE.values()) {
+            if (ls.isEmpty() || ls.stream().noneMatch(l -> l.spec().oneMind())) continue;
+            UUID owner = ls.get(0).owner();
+            ServerPlayer p = server.getPlayerList().getPlayer(owner);
+            LivingEntity e = p == null ? null : Allies.lookedAt(p);
+            if (e == null) {
+                AIM.remove(owner);
+                continue;
+            }
+            Aim a = AIM.get(owner);
+            if (a == null || !a.target().equals(e.getUUID())) AIM.put(owner, new Aim(e.getUUID(), now));
+        }
+    }
+
     // --- the web at work -------------------------------------------------------------------------------------
 
     @SubscribeEvent
@@ -283,6 +318,7 @@ public final class MindlinkService {
         MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         long now = server.overworld().getGameTime();
+        if (now % 2 == 0) aims(server, now);
         if (now % 10 == 0) intrusions(server, now);
         if (now % 10 == 5) oneMindOrders(server, now);
         if (now % 20 != 0) return;
@@ -552,6 +588,7 @@ public final class MindlinkService {
         UUID id = event.getEntity().getUUID();
         LIVE.remove(id);
         ONE_MIND.remove(id);
+        AIM.remove(id);
         INTRUDED.values().removeIf(i -> i.owner().equals(id));
     }
 
@@ -560,6 +597,7 @@ public final class MindlinkService {
         LIVE.clear();
         MEMBERS.clear();
         ONE_MIND.clear();
+        AIM.clear();
         INTRUDED.clear();
         WARNED.clear();
     }

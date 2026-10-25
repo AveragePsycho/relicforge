@@ -239,6 +239,14 @@ RITES = {
     'fateweaver': ('minecraft:cobweb', 'Red String', 'Tie a thread of fate.', 'Cut the Cord', 'Cut a boss\'s thread and doom it.'),
     'clay_art': ('minecraft:clay_ball', 'Art Is a Blast', 'Loose a clay figure.', 'Self-Portrait', 'Burst a clay likeness of yourself.'),
     'cultivation': ('minecraft:bamboo', 'First Realm', 'Survive a heavenly tribulation.', 'Ascension', 'Ascend past the ninth realm.'),
+    # The rf525 seven (polish P10): every cornerstone in core.rite.Rites.cornerstones has its pair (RitesTest checks).
+    'ritualist': ('minecraft:candle', 'Candlelight', 'Finish a ritual.', 'Lay of the Land', 'Finish the great rite.'),
+    'warband': ('minecraft:white_banner', 'Fall In', 'Recruit a soldier.', 'Hold the Line', 'Order a company to hold its banner while you\'re away.'),
+    'ravenous': ('minecraft:bone', 'Appetiser', 'Grow a branch on a Ravenous Edge.', 'Full Course', 'Feed a Ravenous Edge to its final form.'),
+    'phoenix': ('minecraft:blaze_powder', 'From the Ashes', 'Rise from a fatal blow.', 'Kindred Flame', 'Rise with a crew-mate in the fire\'s healing.'),
+    'starchart': ('minecraft:spyglass', 'Stargazer', 'Chart a star.', 'Shooting Star', 'Bring a star down to the ground.'),
+    'mindlink': ('minecraft:ender_eye', 'Party Line', 'Link a mind to yours.', 'One Mind', 'Make your web act as one mind.'),
+    'barrier': ('minecraft:glass', 'Boxed In', 'Box a creature in.', 'Outside the Box', 'Erase what a closing box holds.'),
 }
 
 

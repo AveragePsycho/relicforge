@@ -176,6 +176,13 @@ public final class RavenousService {
         }
         if (after.equals(h)) return;
         save(p, stack, ctx.genome().seed(), after);
+        if (after.open().size() > before) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/ravenous");
+        if (!after.form().isEmpty() && h.form().isEmpty()) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/ravenous_mythic");
+        // Its belly just filled enough to gorge: a hungry growl (the gorge press is ready).
+        if (after.canGorge() && !h.canGorge()) {
+            p.playNotifySound(SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 0.7f, 0.6f);
+            Juice.sound(p, "ready", 0.7f, 0.6f);
+        }
         // It grew: a gulp, louder for a new branch.
         if (after.open().size() > before) {
             p.playNotifySound(SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1f, 0.5f);
@@ -242,6 +249,11 @@ public final class RavenousService {
 
     /** After a blow of the relic that dealt {@code dealt}: every grown branch's own work. */
     public static void struck(CastContext ctx, LivingEntity target, double dealt) {
+        struck(ctx, target, dealt, 1);
+    }
+
+    /** As {@link #struck(CastContext, LivingEntity, double)}, every branch working {@code boost} times as hard (a gorge). */
+    static void struck(CastContext ctx, LivingEntity target, double dealt, double boost) {
         if (dealt <= 0) return;
         RavenousSpec spec = spec(ctx);
         if (spec == null) return;
@@ -253,7 +265,7 @@ public final class RavenousService {
             Diet d = Diet.byId(id);
             int lv = h.level(d, spec.feed());
             if (lv <= 0) continue;
-            double m = mult(h, spec, d) * lv;
+            double m = mult(h, spec, d) * lv * boost;
             switch (d) {
                 case UNDEAD -> {
                     VariantHealth.heal(caster, (float) (dealt * RavenousSpec.DRAIN * m));
@@ -322,6 +334,50 @@ public final class RavenousService {
             ctx.level().playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1f, 0.6f);
         }
         if (target.isAlive()) DEVOURED.remove(target.getUUID());
+    }
+
+    // --- the gorge press (polish P10) ----------------------------------------------------------------------------
+
+    /** Whether {@code genome} is a Ravenous Edge whose belly holds enough to gorge. */
+    public static boolean canGorge(ServerPlayer p, RelicGenome genome) {
+        if (!genome.signature().rite().kind().equals(RavenousRite.ID)) return false;
+        return read(ThrallService.relicStack(p, genome.seed())).canGorge();
+    }
+
+    /**
+     * Gorge: the Edge spends its belly in one bite at what's in front of its bearer, every grown branch working
+     * {@link Hunger#gorgePower} times as hard on each. False (and nothing spent) with nothing in reach.
+     */
+    public static boolean gorge(ServerPlayer p, RelicGenome genome) {
+        ItemStack stack = ThrallService.relicStack(p, genome.seed());
+        Hunger h = read(stack);
+        if (!h.canGorge()) return false;
+        Vec3 look = p.getLookAngle();
+        Vec3 eye = p.getEyePosition();
+        List<LivingEntity> bitten = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(RavenousSpec.GORGE_REACH),
+                e -> e != p && e.isAlive() && Allies.foe(p, e) && e.distanceTo(p) <= RavenousSpec.GORGE_REACH
+                        && e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look) > 0.35);
+        if (bitten.isEmpty()) return false;
+        CastContext ctx = CastContext.of(p, genome, 1);
+        save(p, stack, genome.seed(), h.gorged());
+        double power = Hunger.gorgePower(h.belly());
+        double dealt = ctx.profile().damage() * RavenousSpec.GORGE_DAMAGE * (power / RavenousSpec.GORGE);
+        ServerLevel level = p.serverLevel();
+        for (LivingEntity e : bitten) {
+            AfflictionService.damage(ctx, e, dealt);
+            struck(ctx, e, dealt, power);
+            level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ(), 8, 0.3, 0.3, 0.3, 0.15);
+        }
+        // The bite: jaws closing across the front, a gulp and a snarl.
+        Vec3 mouth = eye.add(look.scale(1.6));
+        for (int i = -3; i <= 3; i++) {
+            Vec3 side = new Vec3(-look.z, 0, look.x).normalize().scale(i * 0.35);
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK, mouth.x + side.x, mouth.y + 0.5, mouth.z + side.z, 1, 0, 0, 0, 0);
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK, mouth.x + side.x, mouth.y - 0.5, mouth.z + side.z, 1, 0, 0, 0, 0);
+        }
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.RAVAGER_ATTACK, SoundSource.PLAYERS, 1f, 0.8f);
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1f, 0.5f);
+        return true;
     }
 
     // --- ticks and housekeeping ------------------------------------------------------------------------------

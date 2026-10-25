@@ -223,7 +223,7 @@ public final class PuppetService {
                 com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/puppetry");
                 // Mythic: a boss's frame built into a puppet.
                 if (now.puppets().stream().anyMatch(pup -> pup.frame().boss() && t.puppet(pup.id()) == null)) {
-                    com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/puppetry_mythic");
+                    com.jams.relicforge.juice.Juice.mythic(player, "puppetry", 0xE0B070);
                 }
             }
             if (!now.equals(t)) setTroupe(player, stack, now);

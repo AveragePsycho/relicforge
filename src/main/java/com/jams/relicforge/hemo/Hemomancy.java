@@ -561,7 +561,7 @@ public final class Hemomancy {
         int ticks = (int) Math.round(spec.moon() * 20);
         Moon m = new Moon(p, genome, now + ticks, now + ticks + HemoSpec.MOON_REST * 20L);
         MOONS.put(p.getUUID(), m);
-        com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/hemomancy_mythic");
+        com.jams.relicforge.juice.Juice.mythic(p, "hemomancy", 0xB0202A);
         sky(m, ticks);
         p.closeContainer();
         p.displayClientMessage(Component.translatable("message.relicforge.hemo.moon", Math.round(spec.moon())).withStyle(ChatFormatting.DARK_RED), true);

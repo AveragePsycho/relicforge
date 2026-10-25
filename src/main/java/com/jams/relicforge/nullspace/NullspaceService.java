@@ -287,7 +287,7 @@ public final class NullspaceService {
         if (owner instanceof ServerPlayer sp) {
             com.jams.relicforge.advancement.CodeAdvancements.award(sp, "cornerstones/root");
             com.jams.relicforge.advancement.CodeAdvancements.award(sp, "cornerstones/nullspace");
-            if (other != null) com.jams.relicforge.advancement.CodeAdvancements.award(sp, "cornerstones/nullspace_mythic"); // two points fused into an erasure
+            if (other != null) com.jams.relicforge.juice.Juice.mythic(sp, "nullspace", 0x9AA0B0); // two points fused into an erasure
         }
         if (other != null) {
             close(other, false);

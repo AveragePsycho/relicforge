@@ -29,6 +29,19 @@ import java.util.Map;
 public final class RavenousRite implements RiteKind {
     public static final String ID = "ravenous";
     public static final String DEVOUR = "devour", GLUT = "glut", PICKY_EATER = "picky_eater";
+    /**
+     * Polish P10: the gorge press. With {@link com.jams.relicforge.core.ravenous.Hunger#GORGE_MEALS} meals stored, sneak-cast
+     * spends them in one bite (cast.PressBindings; above the relic's secondary, which keeps sneak-cast whenever the belly
+     * isn't full).
+     */
+    public static final String GORGE = "ravenous_gorge";
+    public static final int GORGE_PRIORITY = 2;
+
+    /** What a press of a Ravenous Edge could do now (cast.PressBindings adds it, whatever the rite's trigger): gorge. */
+    public static List<com.jams.relicforge.core.cast.CastBindings.Action> actions(boolean canGorge) {
+        return canGorge ? List.of(com.jams.relicforge.core.cast.CastBindings.Action.of(GORGE, GORGE_PRIORITY,
+                com.jams.relicforge.core.cast.CastBindings.Input.SNEAK_CAST)) : List.of();
+    }
 
     static final int[] BRANCHES = {3, 4, 5};
     static final int FEED = 20;
@@ -77,6 +90,8 @@ public final class RavenousRite implements RiteKind {
         if (s.glut()) out.add(SignatureText.Line.rite(ID + ".glut", SignatureText.percent(RavenousSpec.GLUT_HIT),
                 SignatureText.percent(RavenousSpec.GLUT_SLOW)));
         if (s.picky()) out.add(SignatureText.Line.rite(ID + ".picky"));
+        out.add(SignatureText.Line.rite(ID + ".gorge", com.jams.relicforge.core.ravenous.Hunger.GORGE_MEALS,
+                SignatureText.percent(RavenousSpec.GORGE - 1)));
         return out;
     }
 

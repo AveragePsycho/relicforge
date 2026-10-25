@@ -33,6 +33,9 @@ public final class RavenousPanel {
                 col.add(Widgets.gauge(Txt.of("panel.relicforge.ravenous.to_form", Math.max(0, spec.finalMeals() - h.total())), h.total(), spec.finalMeals(), FORM_RGB));
             }
         }
+        // Polish P10: the belly, which the gorge press (sneak-cast) spends once it holds enough.
+        col.add(Widgets.gauge(Txt.of(h.canGorge() ? "panel.relicforge.ravenous.belly_full" : "panel.relicforge.ravenous.belly", h.belly(), Hunger.GORGE_MEALS),
+                h.belly(), Hunger.BELLY_MAX, h.canGorge() ? FORM_RGB : MAW_RGB));
         col.add(Widgets.heading(Txt.of("panel.relicforge.ravenous.tree", h.total())));
         for (Diet d : Diet.values()) {
             int lv = h.level(d, spec.feed());

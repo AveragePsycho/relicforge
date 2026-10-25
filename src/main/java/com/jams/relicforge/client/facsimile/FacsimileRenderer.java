@@ -20,6 +20,7 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
         addLayer(new FacsimileFaceLayer(this));
         addLayer(new MimicCamoLayer(this));
         addLayer(new FixtureLayer(this));
+        addLayer(new CompanionLayer(this)); // polish P10: puppets and spirits wear their own look
     }
 
     @Override

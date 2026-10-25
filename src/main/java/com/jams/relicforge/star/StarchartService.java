@@ -147,11 +147,29 @@ public final class StarchartService {
         return starrySky(p.level()) || p.level().canSeeSky(BlockPos.containing(p.getEyePosition()));
     }
 
-    /** The chartable star {@code p} looks at, or -1 (none out, or none near the look). */
+    /**
+     * The chartable star {@code p} looks at, or -1 (none out, or none near the look). Polish P10: only a look well up into
+     * the sky ({@link StarchartRite#CHART_LOOK_UP}) and with no creature under the crosshair charts, so a call cast at a foe
+     * or along the ground never turns into a chart because a star happened to sit behind it.
+     */
     static int aimedStar(ServerPlayer p, StarSpec spec) {
         if (!starsOut(p.level(), spec) || !open(p, spec)) return -1;
         Vec3 look = p.getLookAngle();
+        if (look.y < StarchartRite.CHART_LOOK_UP || creatureInSight(p)) return -1;
         return StarField.aimed(look.x, look.y, look.z, p.level().getTimeOfDay(1f), StarSpec.AIM_DEGREES);
+    }
+
+    /** Whether a living creature lies along {@code p}'s look within {@link #REACH} (walls stop the look). */
+    static boolean creatureInSight(ServerPlayer p) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 end = eye.add(p.getLookAngle().scale(REACH));
+        var wall = p.level().clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+        Vec3 stop = wall.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? end : wall.getLocation();
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, stop).inflate(1), e -> e != p && e.isAlive())) {
+            if (e.getBoundingBox().inflate(0.3).clip(eye, stop).isPresent()) return true;
+        }
+        return false;
     }
 
     // --- casting ---------------------------------------------------------------------------------------------
@@ -166,6 +184,7 @@ public final class StarchartService {
             int star = aimedStar(p, spec);
             if (star < 0 || c.charted(star)) return;
             save(p, stack, c.charting(star));
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/starchart");
             p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 1.6f + 0.02f * (star % 10));
             p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.6f, 1.2f);
             return;
@@ -257,22 +276,27 @@ public final class StarchartService {
         return out.subList(0, Math.min(n, out.size()));
     }
 
-    /** A star falls on {@code at}: a streak from the sky and a burst that hurts the caster's foes. */
+    /** Ticks a called star takes to fall (the Mythic star takes rank.Starfall's own). */
+    static final int STAR_TICKS = 8, STARFALL_TICKS = 14;
+
+    /**
+     * A star falls on {@code at}: the mod's meteor (VfxPacket STAR_FALL, client.vfx.StarfallFx) crosses from the sky and
+     * bursts there (STAR_IMPACT), hurting the caster's foes as it lands.
+     */
     static void fallingStar(CastContext ctx, Vec3 at, double radius, double amount) {
         ServerLevel level = ctx.level();
         Vec3 from = at.add(5, 22, 3);
-        for (int i = 0; i <= 24; i++) {
-            Vec3 v = from.lerp(at, i / 24.0);
-            level.sendParticles(ParticleTypes.END_ROD, v.x, v.y, v.z, 1, 0.05, 0.05, 0.05, 0);
-        }
-        level.sendParticles(ParticleTypes.FIREWORK, at.x, at.y + 0.3, at.z, 20, 0.4, 0.3, 0.4, 0.15);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1f, 0.7f);
-        LivingEntity caster = ctx.caster();
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius),
-                e -> e != caster && e.isAlive() && Allies.foe(caster, e))) {
-            double a = amount * (MARKED.containsKey(e.getUUID()) ? MARK_BONUS : 1);
-            AfflictionService.damage(ctx, e, a);
-        }
+        com.jams.relicforge.cast.Visuals.send(level, com.jams.relicforge.network.VfxPacket.Kind.STAR_FALL, ctx.genome(), from, at, 1, STAR_TICKS);
+        com.jams.relicforge.effect.RelicScheduler.later(STAR_TICKS, () -> {
+            com.jams.relicforge.cast.Visuals.send(level, com.jams.relicforge.network.VfxPacket.Kind.STAR_IMPACT, ctx.genome(), at, at, 1, 0);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1f, 0.7f);
+            LivingEntity caster = ctx.caster();
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius),
+                    e -> e != caster && e.isAlive() && Allies.foe(caster, e))) {
+                double a = amount * (MARKED.containsKey(e.getUUID()) ? MARK_BONUS : 1);
+                AfflictionService.damage(ctx, e, a);
+            }
+        });
     }
 
     /** Mythic: a star brought down where you look, a burst that throws back and burns what's near. */
@@ -282,24 +306,23 @@ public final class StarchartService {
         Vec3 at = aimed != null ? aimed.position() : Targeting.blockEnd(ctx, p.getEyePosition(), p.getLookAngle(), 64);
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, BlockPos.containing(at).getX(), BlockPos.containing(at).getZ());
         Vec3 from = new Vec3(at.x + 12, Math.max(at.y, top) + 48, at.z + 6);
-        for (int i = 0; i <= 48; i++) {
-            Vec3 v = from.lerp(at, i / 48.0);
-            level.sendParticles(ParticleTypes.FLAME, v.x, v.y, v.z, 2, 0.15, 0.15, 0.15, 0);
-            level.sendParticles(ParticleTypes.END_ROD, v.x, v.y, v.z, 1, 0.1, 0.1, 0.1, 0);
-        }
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 0.5, at.z, 1, 0, 0, 0, 0);
-        level.sendParticles(ParticleTypes.FIREWORK, at.x, at.y + 0.5, at.z, 60, 1.2, 0.6, 1.2, 0.3);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2f, 0.6f);
-        double dmg = ctx.profile().damage() * 4;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(5),
-                e -> e != p && e.isAlive() && Allies.foe(p, e))) {
-            double fall = 1 - Math.min(1, e.position().distanceTo(at) / 6);
-            AfflictionService.damage(ctx, e, dmg * (0.4 + 0.6 * fall) * (MARKED.containsKey(e.getUUID()) ? MARK_BONUS : 1));
-            e.setSecondsOnFire(4);
-            Vec3 push = e.position().subtract(at).normalize().scale(0.9 * fall + 0.3);
-            e.push(push.x, 0.45, push.z);
-            e.hurtMarked = true;
-        }
+        com.jams.relicforge.cast.Visuals.send(level, com.jams.relicforge.network.VfxPacket.Kind.STAR_FALL, ctx.genome(), from, at, 3, STARFALL_TICKS);
+        level.playSound(null, at.x, at.y + 20, at.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.PLAYERS, 3f, 0.4f);
+        com.jams.relicforge.juice.Juice.mythic(p, StarchartRite.ID, 0xB8C8FF);
+        com.jams.relicforge.effect.RelicScheduler.later(STARFALL_TICKS, () -> {
+            com.jams.relicforge.cast.Visuals.send(level, com.jams.relicforge.network.VfxPacket.Kind.STAR_IMPACT, ctx.genome(), at, at, 3, 0);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2f, 0.6f);
+            double dmg = ctx.profile().damage() * 4;
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(5),
+                    e -> e != p && e.isAlive() && Allies.foe(p, e))) {
+                double fall = 1 - Math.min(1, e.position().distanceTo(at) / 6);
+                AfflictionService.damage(ctx, e, dmg * (0.4 + 0.6 * fall) * (MARKED.containsKey(e.getUUID()) ? MARK_BONUS : 1));
+                e.setSecondsOnFire(4);
+                Vec3 push = e.position().subtract(at).normalize().scale(0.9 * fall + 0.3);
+                e.push(push.x, 0.45, push.z);
+                e.hurtMarked = true;
+            }
+        });
     }
 
     /** The starmark payload: what it hits is marked for falling stars. */
