@@ -10139,6 +10139,41 @@ agency"; answered all A). One pure rule set, `core/blight/BlightPace` (+ `Blight
 Models/blockstates/loot/lang: `tools/gen_tone_down_blocks.py` (reuses the Heart, knot and lattice textures). Guide captions
 for corruption/hives/convergence reworded. Not playtested.
 
+## rf558: audit P12, the Blight and the finale polished (06 B/C/F/H, Jams all A)
+
+Audit: project files `polish/audit-2026-10-25/06-blight-archivist.md` (findings 4-7, 9, 10, 14-18, 20-22; Q13/Q14/Q36/Q37 A).
+- **Heart (finding 9):** `HeartFight.rescale` every 100 ticks sizes the Heart (`HeartProgress.fallenHealth`) and live
+  tendrils (`bloom`) for who's in the chamber now, keeping each one's health share.
+- **Dying inside (10):** `Inside.onDeath` notes who fell while the chamber fight runs; `Inside.onRespawn` + `bringBack`
+  (next server tick) sets them down by ring three's nearest great eye (`socketNear`), where the lift into the chamber rises.
+- **Holds at the calm pace (4, Q13 A):** `BlightPace.digs`: fed 40 and a day old as before, or stirred 2 minutes ago with
+  12 food, half a day old (`STIRRED_DIG_*`). `Holds.ready` uses it at either pace.
+- **Throne ascension by choice (6):** `Holds.feedThrone`: a Heart Seed used within 8 of a built Throne's middle (Sovereign
+  standing, no Crucible, not collapsing, `Crucibles.allowed`) runs `Holds.ascend`; `HeartSeedItem.useOn` tries it first.
+- **Stale cleanup (7, 18):** `Hive.seen` (saved "Seen", set on every beat); `Hives.stale` needs 7 days since, no player or
+  respawn point within 1024 (`HomePoints`, a SavedData of every player's spawn kept while offline: set-spawn, login,
+  logout) and no Hold. `Hives.collapse(..., silent)`: the cleanup drops and says nothing. `homeNear` uses `HomePoints` too.
+- **Summons (14, Q36 A):** `Spine.Book.summonsAt` (saved "SummonsAt"); `Summons.tend` withers one left `SUMMONS_WAITS`
+  (Reprisal eased to 6); its own owner sneak-striking it dismisses it (Reprisal 0, 4 ichor). Still visible to all.
+- **Stirring (16):** `Takeovers.stirred` restarts a found village's warning the first time its Hive is wounded;
+  `Hives.stirredTell` makes a wounded Hive's Heart beat fast (sculk pops, sparks round it, a quick heartbeat).
+- **Text (17):** guide Hegemon origins caption/tips and the Ledger dethrone line rewritten for the calm pace (Heart Seed
+  into a Throne, Summons struck); Heart Seed and Summons tips on that page.
+- **Lord and Warden (21):** `LordCrown` (client, `RenderLivingEvent.Post`): 7 chitin plates with lit tips over a Lord, 5
+  over a Warden, turning and flaring on the beat. Lord moves in `BlightForms`: Vein Lash from phase 1 (`HiveLord.LASH_*`:
+  a fan of 3/5 lit veins toward you, burst after 24 ticks) and Lattice Snare from phase 2 (a ring closes on your feet,
+  30 ticks; inside, slowed hard for 2.5 s plus the aspect's own: `HiveLord.snare(Aspect)` burn/dark/weaken/choke).
+  Wardens use the snare from the start (their floor's aspect).
+- **Sovereign (22, Q37 A):** phase 1 opens with the floor splitting (`Sovereign.SPLIT_*`: 4 cracks across the hall, 50
+  tick tell, then a burst), phase 2 with the walls closing (`CLOSE_*`: a ring runs in to 45% over 140 ticks, anyone left
+  outside struck every 10 ticks and shoved in). Its own voice: `BlightVoices.SOVEREIGN_*` (say.sovereign.*), with its
+  host's ambient/hurt/death as a quiet late layer (`BlightSovereign.withHost`).
+- **The giant (5, Q14 A):** `Ascension.lastStand`: the Ascend key works in the chamber during the Heart's last stand.
+  `TheHeart.giantBlow` knocks a gathering burst out of the rooted Heart; `Ascension.shelters` spares friends within 7 of
+  a giant standing between them and the Heart. The old overworld pieces stay behind the test command.
+- **Scaling (20):** `SetPieces.online` counts players within 400 of the tear (or Ascended), not everyone online.
+Not playtested.
+
 ## P14a: data fixes from the 2026-10-25 audit
 
 - Four advancements never loaded (`workshop/splash_oil`, `workshop/sealed` and its child `workshop/dose`,

@@ -1016,6 +1016,23 @@ public class TheHeart extends Monster {
         if (moveAge % 6 == 0) level.playSound(null, blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.HOSTILE, 3f, 0.4f);
     }
 
+    /**
+     * An Ascended player's blow (audit P12): rooted for its last stand, a burst it is gathering is knocked out of it and
+     * it rests again before the next. Otherwise the blow only clangs off.
+     */
+    public void giantBlow(Player by) {
+        if (!(level() instanceof ServerLevel level)) return;
+        if (form() == LAST && move() == HeartMoves.BURST_UP) {
+            setMove(HeartMoves.IDLE, 0);
+            rest = HeartMoves.BURST_REST_T;
+            HeartCues.shake(level, position(), 0.5f, 40);
+            level.playSound(null, blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 4f, 0.4f);
+            level.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 3f, 0.5f);
+            return;
+        }
+        level.playSound(null, blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 2f, 0.4f);
+    }
+
     /** The last stand's burst: its ring runs out across the hall; whoever it passes in the open is hurt and thrown. */
     private void burst(ServerLevel level) {
         double was = HeartMoves.burstR(moveAge - 1), now = HeartMoves.burstR(moveAge);
@@ -1026,7 +1043,7 @@ public class TheHeart extends Monster {
             double d = horizontal(p.position());
             if (!HeartMoves.burstPasses(was, now, d) || struck.contains(p.getUUID())) continue;
             struck.add(p.getUUID());
-            if (hidden(level, c, p)) continue;
+            if (hidden(level, c, p) || com.jams.relicforge.archivist.setpieces.Ascension.shelters(p, position())) continue;
             Vec3 away = p.position().subtract(position()).multiply(1, 0, 1);
             away = away.lengthSqr() < 1e-4 ? facing() : away.normalize();
             p.hurt(damageSources().mobAttack(this), HeartMoves.BURST_HIT);

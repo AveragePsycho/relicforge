@@ -6,6 +6,7 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.fight.FightBlocks;
+import com.jams.relicforge.archivist.inside.heart.TheHeart;
 import com.jams.relicforge.core.archivist.Stage;
 import com.jams.relicforge.core.archivist.setpieces.ReturnClient;
 import com.jams.relicforge.core.archivist.setpieces.ReturnRules;
@@ -55,6 +56,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * throws the ground it's carrying. Its right click is the rest of the giant's moves ({@link #use}): parry, wrestle,
  * throw a rider; players at their own size ride its shoulders ({@link Carry}). An Ascended player can't break or place blocks or hurt anything but the Archivist
  * and what the fight brought: no griefing, no fighting each other. They take a quarter of any damage.
+ *
+ * <p>Audit P12 (Q14 A): it also comes back for the Heart's last stand in its chamber ({@link #lastStand}). There the
+ * rooted Heart can't be hurt, but a giant's blow knocks a gathering burst out of it, and friends standing in a giant's
+ * lee are sheltered from the ring ({@link #shelters}), while the six ledges are filled.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Ascension {
@@ -80,6 +85,23 @@ public final class Ascension {
         return e.level().isClientSide ? ReturnClient.ascended(e.getId()) : IDS.contains(e.getId());
     }
 
+    /**
+     * Whether {@code p} stands in the Heart's chamber in its last stand (audit P12, Q14 A: the giant comes back there,
+     * H3A). The chamber is 240 across and 72 high; the giant flies, so the ledges keep it up.
+     */
+    public static boolean lastStand(ServerPlayer p) {
+        return com.jams.relicforge.archivist.inside.Inside.in(p.level())
+                && com.jams.relicforge.core.archivist.inside.Bands.ring(p.getZ()) == 4
+                && com.jams.relicforge.archivist.inside.HeartFight.form(p.server) == com.jams.relicforge.core.archivist.inside.HeartProgress.LAST;
+    }
+
+    /** Where the giant may stand: the overworld while the Return is fought there, or the chamber's last stand. */
+    static boolean allowedHere(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        if (ArchivistState.of(server).stage() != Stage.RETURN) return false;
+        return p.level() == server.overworld() || lastStand(p);
+    }
+
     /** The Ascend key. */
     static void toggle(ServerPlayer p) {
         if (ascended(p)) {
@@ -87,6 +109,15 @@ public final class Ascension {
             return;
         }
         MinecraftServer server = p.server;
+        if (lastStand(p) && ArchivistState.of(server).stage() == Stage.RETURN) {
+            if (Beyond.share(server, p.getUUID()) < ReturnRules.MIN_TO_ASCEND) {
+                Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
+                return;
+            }
+            if (p.isPassenger() || p.isSpectator() || !p.isAlive()) return;
+            ascend(p);
+            return;
+        }
         if (ArchivistState.of(server).stage() != Stage.RETURN || p.level() != server.overworld()) {
             Juice.refused(p, -1, JuiceRules.Refusal.OTHER);
             return;
@@ -156,6 +187,24 @@ public final class Ascension {
         syncAll(server);
     }
 
+    /** How near a giant (horizontally) a friend must stand, on its far side from the Heart, to be in its shelter. */
+    static final double SHELTER = 7;
+
+    /**
+     * Whether an Ascended friend shelters {@code p} from a burst running out from {@code from} (the last stand): a giant
+     * near them, between them and the Heart, takes the ring on its body.
+     */
+    public static boolean shelters(Player p, Vec3 from) {
+        if (IDS.isEmpty() || ascended(p)) return false;
+        double mine = Math.hypot(p.getX() - from.x, p.getZ() - from.z);
+        for (Player g : p.level().players()) {
+            if (g == p || !ascended(g) || !g.isAlive()) continue;
+            if (Math.hypot(g.getX() - p.getX(), g.getZ() - p.getZ()) > SHELTER) continue;
+            if (Math.hypot(g.getX() - from.x, g.getZ() - from.z) < mine) return true;
+        }
+        return false;
+    }
+
     // ---- the blow -------------------------------------------------------------------------------------------------
 
     /** An Ascended player's swing: throws what they carry, or lands on the first of the Archivist's parts along the look. */
@@ -176,7 +225,7 @@ public final class Ascension {
         LivingEntity best = null;
         double bestD = Double.MAX_VALUE;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(ReturnRules.BLOW_WIDTH + 8),
-                e -> e.isAlive() && e != p && (e instanceof ArchivistPart || FightBlocks.marked(e)))) {
+                e -> e.isAlive() && e != p && (e instanceof ArchivistPart || FightBlocks.marked(e) || e instanceof TheHeart))) {
             Optional<Vec3> hit = e.getBoundingBox().inflate(ReturnRules.BLOW_WIDTH).clip(eye, end);
             if (hit.isEmpty()) continue;
             double d = hit.get().distanceToSqr(eye);
@@ -191,7 +240,10 @@ public final class Ascension {
             level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 2, 0.4, 0.4, 0.4, 0.01);
         }
         level.playSound(null, to.x, to.y, to.z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 3f, 0.4f);
-        if (best != null) {
+        if (best instanceof TheHeart heart) {
+            heart.giantBlow(p); // rooted for its last stand it can't be hurt, but a giant's blow knocks a gathering burst out of it
+            level.sendParticles(ParticleTypes.EXPLOSION, to.x, to.y, to.z, 1, 0, 0, 0, 0);
+        } else if (best != null) {
             best.hurt(level.damageSources().playerAttack(p), ReturnRules.BLOW_DAMAGE);
             level.sendParticles(ParticleTypes.EXPLOSION, to.x, to.y, to.z, 1, 0, 0, 0, 0);
         }
@@ -228,7 +280,7 @@ public final class Ascension {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
         if (!ascended(p)) return;
         MinecraftServer server = p.server;
-        if (ArchivistState.of(server).stage() != Stage.RETURN || p.level() != server.overworld() || !p.isAlive() || p.isPassenger()) {
+        if (!allowedHere(p) || !p.isAlive() || p.isPassenger()) {
             descend(p, true);
             return;
         }
@@ -262,7 +314,8 @@ public final class Ascension {
     public static void onAttack(LivingAttackEvent event) {
         Entity by = event.getSource().getEntity();
         LivingEntity target = event.getEntity();
-        if (by instanceof Player p && !p.level().isClientSide && ascended(p) && !(target instanceof ArchivistPart) && !FightBlocks.marked(target)) {
+        if (by instanceof Player p && !p.level().isClientSide && ascended(p) && !(target instanceof ArchivistPart) && !FightBlocks.marked(target)
+                && !(target instanceof TheHeart) && !(target instanceof com.jams.relicforge.archivist.inside.heart.HeartTendril)) {
             event.setCanceled(true);
             return;
         }

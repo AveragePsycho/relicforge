@@ -916,17 +916,18 @@ public final class RelicCommand {
     }
 
     /**
-     * Tone-down T14: Hives in this dimension nobody is near (no player within 1024, nor their respawn point), unloaded:
-     * counted, or with {@code confirm} brought down (their Works come down as their ground next loads).
+     * Tone-down T14: Hives in this dimension nobody has been near for seven days (no player within 1024, nor anyone's
+     * respawn point, online or not), unloaded, without a Hold: counted, or with {@code confirm} brought down quietly,
+     * dropping nothing (their Works come down as their ground next loads).
      */
     private static int blightCleanupStale(CommandContext<CommandSourceStack> c, boolean confirm) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         var stale = com.jams.relicforge.blight.Hives.stale(player.serverLevel(), com.jams.relicforge.blight.Hives.STALE_FAR);
-        if (confirm) for (var h : stale) com.jams.relicforge.blight.Hives.collapse(player.serverLevel(), h, null);
+        if (confirm) for (var h : stale) com.jams.relicforge.blight.Hives.collapse(player.serverLevel(), h, null, true);
         int n = stale.size();
         c.getSource().sendSuccess(() -> Component.literal(confirm ? "Brought down " + n + " stale Hives"
-                : n + " stale Hives here (none within " + com.jams.relicforge.blight.Hives.STALE_FAR
-                + " of a player or their respawn point); /relicforge blight cleanup stale confirm brings them down"), true);
+                : n + " stale Hives here (nobody near for 7 days, none within " + com.jams.relicforge.blight.Hives.STALE_FAR
+                + " of a player or a respawn point, no Hold); /relicforge blight cleanup stale confirm brings them down"), true);
         return n;
     }
 

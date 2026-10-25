@@ -308,8 +308,20 @@ public final class SetPieces {
         for (Entity e : level.getEntities(SetPieceContent.PART.get(), p -> kind < 0 || p.kind() == kind)) e.discard();
     }
 
+    /** How near the tear a player must be to count toward a piece's scaling. */
+    static final double FIGHTING_NEAR = 400;
+
+    /**
+     * Who the pieces scale by (audit P12, finding 20): players fighting, in the overworld within {@link #FIGHTING_NEAR}
+     * of the tear (or Ascended), not everyone online; AFK players elsewhere and other dimensions don't count. At least 1.
+     */
     static int online(ServerLevel level) {
-        return Math.max(1, level.getServer().getPlayerList().getPlayerCount());
+        ArchivistState s = ArchivistState.of(level.getServer());
+        int n = 0;
+        for (ServerPlayer p : here(level)) {
+            if (Ascension.ascended(p) || Math.hypot(p.getX() - s.tearX(), p.getZ() - s.tearZ()) < FIGHTING_NEAR) n++;
+        }
+        return Math.max(1, n);
     }
 
     /** Players in the overworld, not watching. */

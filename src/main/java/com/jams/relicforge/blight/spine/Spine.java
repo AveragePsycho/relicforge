@@ -48,6 +48,8 @@ public final class Spine extends SavedData {
         int reprisal;
         /** Tone-down T6: the last overworld Heart they broke, and where their Summons grows ({@link #NONE}: none). */
         long lastHeart = NONE, summons = NONE;
+        /** When their Summons grew (game time; audit P12: it withers after {@code BlightPace.SUMMONS_WAITS}). */
+        long summonsAt;
 
         CompoundTag save() {
             CompoundTag t = new CompoundTag();
@@ -60,6 +62,7 @@ public final class Spine extends SavedData {
             t.putInt("Reprisal", reprisal);
             if (lastHeart != NONE) t.putLong("LastHeart", lastHeart);
             if (summons != NONE) t.putLong("Summons", summons);
+            if (summons != NONE) t.putLong("SummonsAt", summonsAt);
             return t;
         }
 
@@ -73,6 +76,7 @@ public final class Spine extends SavedData {
             b.reprisal = t.getInt("Reprisal");
             if (t.contains("LastHeart")) b.lastHeart = t.getLong("LastHeart");
             if (t.contains("Summons")) b.summons = t.getLong("Summons");
+            b.summonsAt = t.getLong("SummonsAt"); // saved before: 0, its clock starts at its next look
             return b;
         }
     }
@@ -245,9 +249,21 @@ public final class Spine extends SavedData {
     }
 
     static void setSummons(MinecraftServer server, UUID id, long pos) {
+        setSummons(server, id, pos, server.overworld().getGameTime());
+    }
+
+    /** Their Summons is at {@code pos} (or {@link #NONE}), grown at game time {@code at}. */
+    static void setSummons(MinecraftServer server, UUID id, long pos, long at) {
         Spine s = of(server);
-        s.book(id).summons = pos;
+        Book b = s.book(id);
+        if (b.summons != pos || b.summonsAt <= 0) b.summonsAt = pos == NONE ? 0 : at;
+        b.summons = pos;
         s.setDirty();
+    }
+
+    static long summonsAt(MinecraftServer server, UUID id) {
+        Book b = of(server).books.get(id);
+        return b == null ? 0 : b.summonsAt;
     }
 
     /** Everyone whose Summons is at {@code pos}. */

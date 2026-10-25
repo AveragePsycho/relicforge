@@ -175,4 +175,35 @@ public final class Sovereign {
     }
 
     public static final int WARDEN_PRIZE_BONUS = 10;
+
+    // --- its phase set pieces (audit P12, finding 22) ------------------------------------------------------------
+
+    /**
+     * Its second phase opens with the Throne floor splitting: cracks of hive light run across the hall through its
+     * middle ({@code SPLIT_LINES} of them, the tell, for {@code SPLIT_TELL} ticks), then burst; off a crack, you're spared.
+     */
+    public static final int SPLIT_LINES = 4, SPLIT_TELL = 50;
+    public static final double SPLIT_WIDTH = 1.4;
+
+    public static double splitDamage(int strain) {
+        return quakeDamage(strain) * 1.2;
+    }
+
+    /**
+     * Its third opens with the walls closing in: a ring of hive light runs in from the hall's walls to
+     * {@code CLOSE_TO} of its radius over {@code CLOSE_TICKS}; anyone left outside it is struck every {@code CLOSE_EVERY}
+     * ticks and shoved inward, toward it.
+     */
+    public static final int CLOSE_TICKS = 140, CLOSE_EVERY = 10;
+    public static final double CLOSE_TO = 0.45;
+
+    /** The closing ring's radius {@code t} ticks in, for a hall of {@code radius}. */
+    public static double closing(double radius, long t) {
+        double k = Math.max(0, Math.min(1, t / (double) CLOSE_TICKS));
+        return radius * (1 - (1 - CLOSE_TO) * k);
+    }
+
+    public static double closeDamage(int strain) {
+        return quakeDamage(strain) * 0.3;
+    }
 }
