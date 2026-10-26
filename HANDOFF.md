@@ -10675,3 +10675,40 @@ Not playtested.
   shows up as regions shuffle. Admin commands print flagged epochs as big numbers (16777216 + n).
 - Tests and tools draw the new generation (`Epochs.FRESH`, `placements(rx, rz, Epochs.MODERN)`); the shuffle tests mix
   old (epoch 0) and new regions; the decor audit draws epoch 0 old and the rest new.
+
+## rf571: the Interstice, step 4 of the Nether/End expansion (Strands, Seams, Stitches)
+
+Not playtested. Design: project files `nether-end/nether-end-expansion-design.md` 4.0-4.2 (Jams: all A). Previews:
+`nether-end/step4/` (web map, one wide and one close render per room; `tools/interstice_preview/render.sh <dir>`).
+- **Layout (`core.interstice`, pure, tested in `IntersticeTest`)**: `StrandWeb` lays a jittered node per 1536-block cell
+  and Strands between neighbours (east, south, two diagonals, some dropped); the Knot at 0,0 always ties 8 (the Annex
+  and the overworld among them, the Annex's lane runs on unbroken for up to 6 cells). Nothing within 250 of 0,0.
+  Bundles are 3-5 square, sag, twist in steps (`twist` 0-3) and carry bindings one block proud; knots are chamfered
+  banded cubes. `SeamPlan` hangs one end-stone island off each Strand's side (top flush with the bundle) with
+  `SeamLooks`' patch of the Strand's room and the Stitch; the Annex's Seam is a caged Breach Gate instead.
+  `IntersticeLayout.drawChunk` is the one chunk-local drawing order, used by worldgen and the retrofit.
+- **Blocks (`interstice.IntersticeRegistry`, own registers)**: `strand_bundle[axis,room,twist]`, `strand_binding[axis,room]`,
+  `stitch[facing,half,room,picked,open]` (unbreakable, tinted per room), item `strand_fibre` (bundles drop 1-2, bindings
+  1). Models, textures and blockstates come from `tools/gen_interstice_blocks.py`; sounds from
+  `tools/gen_interstice_sounds.py`.
+- **Generation**: feature `relicforge:interstice` on `#minecraft:is_end` (surface_structures). Strands only replace
+  air, end stone and the End's plants, so End cities stand. `IntersticeRetrofit` draws old End chunks near players a
+  few per 2 s, skipping chunks with player blocks (PlacedBlocks) and chunks already drawn.
+- **Stitches (`StitchService`)**: hold use; a staple pops every 10 ticks (6 of them, pop sound and particles), let go
+  for 8 ticks and they draw back one by one. The sixth takes the toll (4 strand fibre, else one Rare shard) and opens
+  the tear for 4 s; anyone walking through crosses, once per player per Seam per game day (`IntersticeData`). Refusals
+  are silent thunks. Arrivals (`IntersticeArrivals`): Backrooms levels through `Backrooms.drop(..., Cause.STITCH, salt)`
+  (the level's own scatter, everyone through one tear lands together, normal exit rules); the Abyss the same (never the
+  Sump: arrivals are the level's ledges); the overworld at the Seam's place x2 pulled inside the dome wall, spiralled
+  off claims (`Casters.mayEdit`) and water; the Plenum through `IntersticeArrivals.MAIN_FINDER` (step 1 sets it to land
+  on a Main) else a safe Nether spot. The Annex Seam is a Breach Gate and needs a Breach Key (bonus is step 6).
+- **Spine**: `Step.SEAM` on the first crossing (Crew present counts); `crewStep` skips it. Advancement `main/stitch`
+  ("Unpicked", under the Backrooms divider until step 7 adds the Interstice divider) writes the guide's Interstice
+  chapter (`StitchDemo`).
+- **Client (`client.interstice.IntersticeClient`)**: near Strands are plain still blocks (they keep no state). Motion
+  is: the far web (Strands past render distance drawn behind the world as swaying bands, pulled inside the far plane),
+  a slow camera roll standing mid-span (up to 1.5 degrees, scaled by distance from a knot or Seam; client option
+  `intersticeSway`), ripples running along bundles within 64 blocks (client dial `intersticeRipples`, default 0.3,
+  Jams to settle from play), and a thrum loop on the nearest bundle.
+- **Config**: `interstice.strands`, `interstice.retrofit`, `interstice.stitches` (server).
+- Not in this step: fibre regrowth, Splicers, traffic pulses (step 5); Annex plating and the Breach bonus (step 6).
