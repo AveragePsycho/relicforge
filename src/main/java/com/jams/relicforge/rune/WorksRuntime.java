@@ -529,18 +529,16 @@ public final class WorksRuntime {
         }
         // rf409: a Quickening Engine's area runs it faster.
         // A writ-language writ bends its focus in only where it imbues a deed (WorksQuill), so the focus doesn't speed the whole module.
-        boolean quill = m.grid != null && WorksQuill.quilled(kind);
+        boolean quill = m.grid != null && WorksQuill.quilled(kind, m.grid);
         double rate = WorksRules.rate(kind, m.shape.size(), m.shape.tier()) * (quill ? 1 : n.bend.speed()) * n.near.speed() * Quickening.factor(c.level, n.pos);
         m.progress += rate;
         double before = n.ins.charge, cap = cap(n.ins);
         Work w = new Work();
         // Fluids first (a Mould casts, a Chiller freezes, a Still distils), then items.
-        if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL) fluids(c, n, w);
-        if (kind == ModuleKind.ETCHER) etcher(c, n, w);
-        else if (kind == ModuleKind.RELIQUARY) reliquary(c, n, w);
-        else if (kind == ModuleKind.BORE) WorksField.bore(c, n, w);
-        else if (kind == ModuleKind.REAPER) WorksField.reaper(c, n, w);
-        else if (quill) WorksQuill.run(c, n, w, cap);
+        // A quilled Still distils only where its writ's Deed I says.
+        if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL && !quill) fluids(c, n, w);
+        if (quill) WorksQuill.run(c, n, w, cap);
+        else if (WorksQuill.looped(kind)) ownLoop(c, n, w);
         else if (kind.handlesItems) items(c, n, w, cap);
         if (kind == ModuleKind.CAULDRON) steep(c, n, w);
         // Time doesn't bank while it waits.
@@ -553,6 +551,21 @@ public final class WorksRuntime {
         }
         if (w.worked > 0 || w.passes > 0) c.data.setDirty();
         syncCharge(c, n, before);
+    }
+
+    /**
+     * The work of a module with a loop of its own (an Etcher etches, a Reliquary condenses and feeds, a Bore digs, a Reaper
+     * reaps, a Still distils): all of it, or, as a writ's Deed I does it, what the quill hands it.
+     */
+    static void ownLoop(Cycle c, Node n, Work w) {
+        switch (n.kind()) {
+            case ETCHER -> etcher(c, n, w);
+            case RELIQUARY -> reliquary(c, n, w);
+            case BORE -> WorksField.bore(c, n, w);
+            case REAPER -> WorksField.reaper(c, n, w);
+            case STILL -> fluids(c, n, w);
+            default -> {}
+        }
     }
 
     /** One module's cycle so far: what it worked, why it stopped, the last thing it worked (for its particles). */

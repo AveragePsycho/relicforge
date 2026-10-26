@@ -108,6 +108,7 @@ final class WorksQuill {
 
         @Override
         public String deed(Hand hand, int which, Quill.Bend bend) {
+            if (which == 0 && looped(n.kind())) return ownDeed(hand, bend);
             // A focus is only bent into a deed imbued with its element; any other deed works plain.
             boolean imbued = bend.element() != null && bend.element().equals(n.element);
             FocusTable.Bend focus = imbued ? n.bend : FocusTable.Bend.PLAIN;
@@ -157,6 +158,45 @@ final class WorksQuill {
             }
             if (any) return null;
             return why != null ? why : hand.items.isEmpty() ? null : "cant_work";
+        }
+
+        /**
+         * Deed I of a module with a loop of its own: its loop runs on the hand and on the supplies waiting beside it (an
+         * Etcher's shards, Lattice Ingots and catalysts, a Reliquary's shards, a Reaper's seeds), and what it makes is the
+         * hand. What it couldn't work goes back to wait; nothing else waiting is touched. A Bore or Reaper fills an empty hand.
+         */
+        private String ownDeed(Hand hand, Quill.Bend bend) {
+            List<ItemStack> kept = new ArrayList<>(m.out), aside = new ArrayList<>(), mine = new ArrayList<>();
+            m.out.clear();
+            for (ItemStack s : m.in) (supplies(n.kind(), s) ? mine : aside).add(s);
+            m.in.clear();
+            for (ItemStack s : hand.items) if (!s.isEmpty()) m.in.add(s);
+            m.in.addAll(mine);
+            hand.items.clear();
+            double speed = Math.max(0.01, bend.speed());
+            m.progress *= speed;
+            int before = w.worked;
+            double charge = n.ins.charge;
+            String was = w.status;
+            w.status = null;
+            for (int t = 0; t < Math.max(1, bend.times()); t++) {
+                int k = w.worked;
+                WorksRuntime.ownLoop(c, n, w);
+                if (w.worked == k) break;
+            }
+            m.progress /= speed;
+            // Haste's and Thrift's Mana on what the loop spent.
+            double spent = charge - n.ins.charge;
+            if (spent > 0) n.ins.charge = Math.max(0, n.ins.charge - spent * (bend.mana() - 1));
+            hand.items.addAll(m.out);
+            m.out.clear();
+            m.out.addAll(kept);
+            m.in.addAll(aside);
+            String why = w.status;
+            if (w.worked > before) return null;
+            w.status = was;
+            if (why == null) return hand.items.isEmpty() ? "cant_work" : null;
+            return why.substring(why.lastIndexOf('.') + 1);
         }
 
         /** Why {@code o} can't be worked now (a status word), or null. */
@@ -243,7 +283,8 @@ final class WorksQuill {
         n.ins.charge = Math.max(0, n.ins.charge - t.ink());
         if (t.error() != null && !"blocked".equals(t.error())) {
             w.status = switch (t.error()) {
-                case "no_mana", "cold", "hot", "full", "gathering", "tank_full", "pot_full" -> "works.relicforge.status." + t.error();
+                case "no_mana", "cold", "hot", "full", "gathering", "tank_full", "pot_full", "bore_done", "shards", "supplies", "too_dear", "coil",
+                        "no_fluid" -> "works.relicforge.status." + t.error();
                 default -> "works.relicforge.status.writ_error";
             };
         } else if ("blocked".equals(t.error())) {
@@ -251,9 +292,27 @@ final class WorksQuill {
         }
     }
 
-    /** Whether {@code kind} runs its writ through the quill (the item modules with no loop of their own). */
-    static boolean quilled(ModuleKind kind) {
-        return kind.handlesItems && kind != ModuleKind.ETCHER && kind != ModuleKind.RELIQUARY && kind != ModuleKind.BORE && kind != ModuleKind.REAPER
-                && RelicContent.writs() != null;
+    /**
+     * Whether a module of {@code kind} with writ {@code grid} runs it through the quill: every item module, and a Still. One
+     * with a loop of its own ({@link #looped}) whose writ is its seal alone works its loop whole, as it did before writs.
+     */
+    static boolean quilled(ModuleKind kind, com.jams.relicforge.core.rune.works.WritGrid grid) {
+        if (!(kind.handlesItems || kind == ModuleKind.STILL) || RelicContent.writs() == null) return false;
+        return !looped(kind) || grid.glyphs().size() > 1;
+    }
+
+    /** A module whose Deed I is a loop of its own rather than one working of each item. */
+    static boolean looped(ModuleKind kind) {
+        return kind == ModuleKind.ETCHER || kind == ModuleKind.RELIQUARY || kind == ModuleKind.BORE || kind == ModuleKind.REAPER || kind == ModuleKind.STILL;
+    }
+
+    /** What waits beside a hand for a looped module's Deed I to spend. */
+    static boolean supplies(ModuleKind kind, ItemStack s) {
+        return switch (kind) {
+            case ETCHER -> WorksGear.supply(s);
+            case RELIQUARY -> s.getItem() instanceof com.jams.relicforge.item.RelicShardItem;
+            case REAPER -> WorksField.plantable(s) != null;
+            default -> false;
+        };
     }
 }
