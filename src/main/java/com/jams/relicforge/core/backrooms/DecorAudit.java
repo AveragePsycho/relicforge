@@ -37,7 +37,8 @@ public final class DecorAudit {
         int h = plan.height(), size = regions * plan.span(), n = size + 2, x0 = -1, z0 = -1;
         for (int ep = 0; ep < epochs; ep++) {
             final int e = ep;
-            Epochs eps = (rx, rz) -> e;
+            // Epoch 0 drawn the old way, the later ones with the new generation (rf570).
+            Epochs eps = (rx, rz) -> e == 0 ? 0 : e | Epochs.MODERN;
             int[] grid = new int[n * n * h];
             // Chunk by chunk, as the generator draws it.
             for (int cx = Math.floorDiv(x0, 16); cx * 16 < x0 + n; cx++) {

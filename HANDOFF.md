@@ -10658,3 +10658,20 @@ Not playtested. Two rare Lobby pieces, never explained:
 The other G5 ideas: the same room met twice already exists as the Lobby's mimic copies (BackroomsMimics); furniture
 hung sideways needs wall-facing blockstates on the furniture blocks; a window into the room you're in needs a render
 trick. Not built.
+
+## rf570: Backrooms generation G6 zones, and the new generation only on new epochs
+
+Not playtested.
+- **Zones (G6)**: `BackroomsLayout.zone(rx, rz, salt)`, a static smooth field over region coordinates (`ZONE` = 5
+  regions blob to blob, the same at every epoch and floor, so region-local). A region's mood leans with its zone
+  (`lean`: a tenth as likely at 0, six times at 1): dark districts lean DARK, open-plan ones OPEN, the rest MAZE and
+  CRAMPED; a damp field moves the leak threshold in `wear` by up to 0.08 either way. Lobby only.
+- **Old rooms stay old (GQ4 A, also fixes rf566-rf569 on live worlds)**: `Epochs.MODERN` (bit 24) flags an epoch
+  drawn with the new generation. `BackroomsShuffle.State` keeps `LegacyGlobal`/`LegacyLocal`, each region's raw epoch
+  when the world first ran rf570 (a level first made with it: 0), and flags only epochs past that. Unflagged epochs
+  roll pieces from `Pieces.LEGACY` (the pre-rf566 list, same order, checked: identical picks and moods over 3 seeds x
+  3 epochs x 100 regions), no zones, no grid pillars, so the plan (pieces, folds, arrivals, Copy Room / Shaft
+  behaviour) always matches what is built. Borders still come from the epoch-0 mood: unchanged. New content therefore
+  shows up as regions shuffle. Admin commands print flagged epochs as big numbers (16777216 + n).
+- Tests and tools draw the new generation (`Epochs.FRESH`, `placements(rx, rz, Epochs.MODERN)`); the shuffle tests mix
+  old (epoch 0) and new regions; the decor audit draws epoch 0 old and the rest new.
