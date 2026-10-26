@@ -57,6 +57,40 @@ public final class ResearchData extends SavedData {
         return Set.copyOf(dossiers.keySet());
     }
 
+    /**
+     * Strikes off what a Rune Array's stand-in was paid before stand-ins stopped counting: the dossier under each
+     * known player's array caster id (so the Archivist's Recall counts only players), and Firsts in a stand-in's
+     * name, whose titles are open again to the first real player.
+     */
+    void forgetStandIns(MinecraftServer server) {
+        Set<UUID> known = new java.util.HashSet<>(dossiers.keySet());
+        java.io.File[] files = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.PLAYER_DATA_DIR).toFile().listFiles();
+        if (files != null) for (java.io.File f : files) {
+            String n = f.getName();
+            if (!n.endsWith(".dat")) continue;
+            try {
+                known.add(UUID.fromString(n.substring(0, n.length() - 4)));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        boolean changed = false;
+        for (UUID id : known) {
+            Dossier gone = dossiers.remove(com.jams.relicforge.rune.ArrayRuntime.casterId(id));
+            if (gone == null) continue;
+            for (Title t : gone.titles) if (t.first()) firstSignatures.remove(t.signature());
+            changed = true;
+        }
+        // Player names never hold brackets: "[Rune Array]" and other mods' stand-ins ("[Minecraft]", "[Create]"...).
+        for (java.util.Iterator<First> it = firsts.iterator(); it.hasNext(); ) {
+            First f = it.next();
+            if (!f.player().startsWith("[")) continue;
+            it.remove();
+            firstSignatures.remove(f.signature());
+            changed = true;
+        }
+        if (changed) setDirty();
+    }
+
     public Dossier peek(UUID id) {
         return dossiers.get(id);
     }

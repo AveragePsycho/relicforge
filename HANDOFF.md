@@ -10647,3 +10647,14 @@ corridor cells (not gym, canteen, classrooms, stair cells), Hotel 25% (not guest
 Pool Rooms 30% (standing in the pool where there is one; not the hall, lidos, chute cells, stair cells). The Mall's big
 cells already have islands and directories in the middle and the Library's stacks fill theirs; Boiler cells are too
 small. Region-local (the cell's own epoch).
+
+## rf569: Backrooms generation G5, quiet wrongness in the Lobby
+
+Not playtested. Two rare Lobby pieces, never explained:
+- **inside_out** (one floor, weight 0.25): carpet lining one block in from the walls (clear in front of doorways),
+  wallpaper underfoot, and a door in the middle of the north lining that opens onto it.
+- **oversized** (two floors tall, weight 0.2-0.4): an office desk (8x4, top 5 up, walk under it) and its chair (seat 3
+  up, back to 7) built for something four times your size out of concrete, laminate and carpet blocks.
+The other G5 ideas: the same room met twice already exists as the Lobby's mimic copies (BackroomsMimics); furniture
+hung sideways needs wall-facing blockstates on the furniture blocks; a window into the room you're in needs a render
+trick. Not built.

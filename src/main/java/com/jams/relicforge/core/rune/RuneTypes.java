@@ -41,6 +41,8 @@ import java.util.Map;
  *   emit      [share 1]       the focus relic's hit (payloads, damage, stacks) lands on each target
  *   bolt      [share 1]       the focus's projectile flies from the face at each target (a turret)
  *   spike     [share 0.8]     a spike of the focus's element bursts up under each target
+ *   sustain   [seconds 3, share 1]  the focus's channel or toggle is held on each target, pulsing as its bearer's would
+ *                             (a beam stays on); paid for every second held, and the array waits out the hold and its lockout
  *   snare     [seconds 3]     each target is rooted        slow [seconds 4]   each target is slowed
  *   pull      [strength 1]    push [strength 1]
  *   signal    []              sends a signal to the carver's nearest 4 listening arrays within 8 blocks (heard next tick)
@@ -126,6 +128,7 @@ public final class RuneTypes {
         t("emit", Clause.WHAT, true, true, 0, "share", 1.0);
         t("bolt", Clause.WHAT, true, true, 0, "share", 1.0);
         t("spike", Clause.WHAT, true, true, 0, "share", 0.8);
+        t("sustain", Clause.WHAT, true, true, 0, "seconds", 3.0, "share", 1.0);
         t("snare", Clause.WHAT, false, true, 3, "seconds", 3.0);
         t("slow", Clause.WHAT, false, true, 2, "seconds", 4.0);
         t("pull", Clause.WHAT, false, true, 2, "strength", 1.0);
