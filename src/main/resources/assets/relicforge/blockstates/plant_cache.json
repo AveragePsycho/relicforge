@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "relicforge:block/plant_cache"
+    },
+    "facing=east": {
+      "model": "relicforge:block/plant_cache",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "relicforge:block/plant_cache",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "relicforge:block/plant_cache",
+      "y": 270
+    }
+  }
+}

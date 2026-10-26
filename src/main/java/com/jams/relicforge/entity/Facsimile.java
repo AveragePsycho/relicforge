@@ -330,9 +330,51 @@ public class Facsimile extends Monster {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true) {
             @Override
             public boolean canUse() {
-                return !isThrall() && super.canUse();   // a thrall hunts what its owner fights, not players
+                // a thrall hunts what its owner fights, not players; a Stoker minds the plant until someone touches it
+                return !isThrall() && !calmStoker() && super.canUse();
             }
         });
+        goalSelector.addGoal(5, new com.jams.relicforge.plenum.Stokers.WorkGoal(this));
+    }
+
+    // --- the Plenum's staff (Nether step 2, plenum.Stokers) ----------------------------------------
+
+    private boolean stoker;
+    private long provokedUntil;
+
+    /** Whether it's one of the plant's Stokers. */
+    public boolean isStoker() {
+        return stoker;
+    }
+
+    /** Makes it a Stoker, dressed for the plant, before it's in the world. */
+    public void makeStoker(long seed) {
+        stoker = true;
+        BodyGenome g = genome();
+        if (g == null || !variant().isEmpty()) return;
+        BodyGenome dressed = com.jams.relicforge.core.plenum.StokerBodies.dress(RelicContent.bodies(), g, seed);
+        if (dressed.equals(g)) return;
+        setBody(dressed);
+        BodyStats s = stats();
+        if (s != null) {
+            applyStats(s);
+            setHealth(getMaxHealth());
+        }
+    }
+
+    /** A Stoker left alone: it doesn't go looking for players. */
+    public boolean calmStoker() {
+        return stoker && level().getGameTime() >= provokedUntil;
+    }
+
+    /** Someone touched the plant: it comes to put it right, for {@code ticks}. */
+    public void provoke(int ticks) {
+        provokedUntil = Math.max(provokedUntil, level().getGameTime() + ticks);
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return stoker || super.fireImmune();
     }
 
     // --- the body ---------------------------------------------------------------------------------
@@ -714,6 +756,10 @@ public class Facsimile extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Body", entityData.get(BODY));
+        if (stoker) {
+            tag.putBoolean("Stoker", true);
+            tag.putLong("Provoked", provokedUntil);
+        }
         if (clinging()) tag.putBoolean("Clinging", true);
         if (seaForm != SeaForm.FISH) tag.putString("SeaForm", seaForm.id());
         if (abyssBorn) tag.putBoolean("AbyssBorn", true);
@@ -750,6 +796,8 @@ public class Facsimile extends Monster {
             body();
             refreshDimensions();
         }
+        stoker = tag.getBoolean("Stoker");
+        provokedUntil = tag.getLong("Provoked");
         seaForm = SeaForm.of(tag.getString("SeaForm"));
         abyssBorn = tag.getBoolean("AbyssBorn");
         school = tag.hasUUID("School") ? tag.getUUID("School") : null;

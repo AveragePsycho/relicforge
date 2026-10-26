@@ -72,7 +72,20 @@ public final class BackroomsEvents {
                 : source.is(DamageTypes.FELL_OUT_OF_WORLD) ? Backrooms.voidChance() : 0;
         if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
         Backrooms.Cause cause = source.is(DamageTypes.IN_WALL) ? Backrooms.Cause.NOCLIP : Backrooms.Cause.VOID;
+        // Nether step 2 (NE6): stuck in the Nether's bedrock ceiling, you come through into the Boiler Rooms, the plant's
+        // front of house. Only inside the ceiling: walking on the roof is untouched.
+        if (cause == Backrooms.Cause.NOCLIP && inNetherCeiling(player)) {
+            if (Backrooms.drop(player, cause, BackroomsLevels.BOILER_ROOMS)) event.setCanceled(true);
+            return;
+        }
         if (Backrooms.drop(player, cause)) event.setCanceled(true);
+    }
+
+    /** Whether a player's head is in the Nether's bedrock ceiling. */
+    static boolean inNetherCeiling(ServerPlayer player) {
+        if (player.level().dimension() != net.minecraft.world.level.Level.NETHER || !com.jams.relicforge.config.ServerConfig.netherCeilingNoclip()) return false;
+        net.minecraft.core.BlockPos eye = net.minecraft.core.BlockPos.containing(player.getEyePosition());
+        return eye.getY() >= 118 && eye.getY() < 128 && player.level().getBlockState(eye).is(net.minecraft.world.level.block.Blocks.BEDROCK);
     }
 
     /** Killed by a Facsimile: sometimes, instead, it drags you through the wall into its home. */

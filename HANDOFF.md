@@ -10748,3 +10748,53 @@ Previews: `nether-end/step1/` (textured isometric renders of a Main, its cutaway
 - Deviations from the doc: seams are statically lit (no flicker); junction gauges are fixed at worldgen (only a
   Main's own gauges follow its pressure). Spine step `PLENUM` waits for step 3 as the build order says.
 - Not in this step: Stokers, Valve Halls, Blowdowns, Boiler Rooms doors (step 2); roots, plating, Siphons (step 3).
+
+## rf573: the plant comes to life, step 2 of the Nether/End expansion (Valve Halls, Stokers, Blowdowns, staff doors)
+
+Not playtested. Design: project files `nether-end/nether-end-expansion-design.md` 3.2-3.5, 5.6, 7 (Jams: all A).
+Previews: `nether-end/step2/` (Stoker bodies and parts, Valve Hall cutaways).
+- **Valve Halls (`core.plenum.ValveHalls`, `ValvePuzzle`, pure, `PlenumHallsTest`)**: 30% of Main stretches tall enough
+  hang a hall under the middle third (s = 36 mod 48, clear of flanges): 13 across, 3-5 rooms of 5 (lowest floor at 34+),
+  a ladder down through the Main's floor. Top down: boiler rooms (3x3 Backrooms boiler, steam vents in the floor) and
+  catwalk rooms (grate walkways over a drop), the valve room (3 or 4 `valve_wheel`s, a `hall_gauge` over each, pipes),
+  then the control room (unbreakable `hall_casing` shell, `pressure_seal` in its ceiling over the ladder,
+  `dead_console`, master wheel on the far wall with the Main's gauge over it, `plant_cache`). Caged lamps on the end
+  walls, pylons under the corners. Drawn by `MainsBuild` after the Mains (new chunks and the retrofit alike).
+- **The puzzle**: wheel i opened adds -1/0/+1 to each gauge (0-4); all at 3 opens the seal. Per seed: solvable without
+  venting, needs 2+ turns, never solved by none or one. A turn that pushes a pipe past 0-4 vents out of that gauge
+  (4 damage, shove) and snaps back. `plenum.Halls` (hooked from `BackroomsFixtureBlock.use`): turns 10 ticks apart per
+  hall, provokes Stokers. Open, the wall's wheels spin loose. The seal opens from underneath by hand (staff-door
+  arrivals). An opened hall reseals with its wheels shut after 3 days when nobody is inside (`Halls.reseal`).
+- **Master wheel**: holds the Main's pressure at 60+ for 3 days (`MainsData.hold`; `pressure` and `draw` see it), once
+  per hold. **Plant Cache**: each player once (`MainsData.Hall.opened`), rolls `relicforge:chests/plant_cache` with the
+  player as THIS_ENTITY so `ChestLootModifier` adds relic extras (rule: treasure tier, blueprint 0.2).
+- **Stokers (`plenum.Stokers`)**: ordinary Facsimiles with a saved `Stoker` flag, dressed by `core.plenum.StokerBodies`
+  in the `level:plenum` parts from `tools/gen_plenum_staff.py` (heads welder_visor / gauge_face / firebox_mouth, arms
+  tongs_arm / shovel_arm, fixtures insulation_mantle / pressure_tank / coal_scuttle, skin soot on the ashen material).
+  Fire immune. Calm (no player targeting) until provoked for 2 minutes within 24 blocks: breaking plant, turning wheels,
+  striking a Stoker. A calm one walks to plant near it and clanks at it (`Stokers.WorkGoal`). Spawned by `MainsTicker`
+  (20% a look, 5 s) near a player within 32 of a Main or 24 of a hall: cap 3 (5 in a hall) Stokers + plant mimics within
+  64, never within 32 of a placed block (`PlacedBlocks.anyIn`); on a Main roof 16-40 out or on a hall floor 8+ out.
+- **Pipework mimics**: `Disguise.Form` VALVE, GAUGE, PIPE, DRUM (against exactly one mainsteel / hall_casing / boiler
+  wall) and MAGMA (a heat seam in a plant nook; MISMATCH shows magma). `Disguise.PLANT`; `MimicFacsimile.growInPlant`
+  (saved `Plant`, fire immune). 25% of plant spawns. Never in `LAND`.
+- **Blowdowns (`plenum.Blowdowns`)**: Mains within 96 of a player are now kept (`MainsData.track`), so their pressure
+  regrows. One at 90+ for 6000 ticks (a Tap's draw restarts the count) with a player within 96 of a Junction blows
+  there (at most 2 at once, in memory only; a restart ends it with no shares). Relief wheels appear at the Junction's
+  inside corners; 6 jets in a ring fire on an 80-tick cycle, two groups half a cycle apart: 24 ticks of tell (whistle,
+  needles slam to 4) then 26 of jet (3 damage every 5 ticks, lift). Shutting the wheels on one side kills that side's
+  group. Up to 4 Stokers pour out. 3 turns shut a wheel; all shut: each turner within 64 gets 1-2 Pressure Cores and 3-5
+  plate. Shut or timed out (5 min): pressure 30, quiet 3 days. Loose plate and 2 cores at the start.
+- **Staff doors (`plenum.PlantDoors`)**: 1 in 4 Boiler Rooms exit doors (by position, client and server agree) shows an
+  orange line and a firebox crackle; through it (after Leave/Stay) you land in the Nether under your return point: the
+  nearest Valve Hall's control room within 160, else on a Main, else safe ground. Return point cleared.
+- **Nether ceiling noclip**: suffocating with your head in bedrock at y 118-127 in the Nether rolls the noclip chance into
+  the Boiler Rooms (`BackroomsEvents.inNetherCeiling`). Config `backrooms.netherCeilingNoclip`.
+- **Sounds (`tools/gen_plenum_sounds.py`)**: `plenum.drone` (client loop on the nearest mainsteel within 24, scanned
+  every 2 s: `client.plenum.PlantDrone`, client setting `plantDrone`), `plenum.burst` (heard 160 out), `plenum.whistle`,
+  `plenum.jet`.
+- **Config**: `plenum.stokers`, `plenum.blowdowns`, `backrooms.netherCeilingNoclip` (server); `plantDrone` (client).
+- **Test commands**: `/relicforge plenum hall` (to the nearest hall, says its turns), `blowdown`, `stoker`, `mimic`.
+- Left for later: Plenum Torn Pages (step 7 lore), Stokers' heat-leaning relic rolls (step 7 pools), the fortress
+  corridor door destination, Nether music giving way to the drone (the drone plays over it), seams flaring red in range
+  of a burst, Blowdown/hall advancements (step 7 binder dividers).

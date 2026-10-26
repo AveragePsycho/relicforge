@@ -1,0 +1,76 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:plenum",
+  "mantle"
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 6
+ },
+ "affinity": [
+  "shield",
+  "rampart",
+  "element:fire"
+ ],
+ "attach": [
+  "back",
+  "chest",
+  "nape"
+ ],
+ "bones": [
+  {
+   "name": "mantle",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -5.0,
+      -1.0,
+      -3.0
+     ],
+     "to": [
+      5.0,
+      3.0,
+      3.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mainsteel_plate"
+    },
+    {
+     "from": [
+      -5.4,
+      0.4,
+      -3.4
+     ],
+     "to": [
+      5.4,
+      1.4,
+      3.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mainsteel_band"
+    },
+    {
+     "from": [
+      -4.6,
+      -4.0,
+      1.6
+     ],
+     "to": [
+      4.6,
+      -1.0,
+      2.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mainsteel_plate"
+    }
+   ]
+  }
+ ]
+}
