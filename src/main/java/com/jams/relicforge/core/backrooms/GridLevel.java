@@ -568,6 +568,19 @@ public abstract class GridLevel implements LevelPlan {
         return lz == 0 ? border(rx, rz, false, floor)[lx] : c.get(rx, rz, floor).north()[lx + lz * cells];
     }
 
+    /**
+     * Generation G1 on the grid levels: now and then a plain cell big enough has a pillar standing in its middle (one
+     * column, or two by two in a big cell), drawn as the level's wall, with a clear way at least two wide all round it, so
+     * it never shuts a way through. Region-local (the cell's own epoch). {@code odds}: the share of big cells with one.
+     */
+    protected boolean pillar(int ep, int f, int[] ax, int[] az, double odds) {
+        int w = ax[2], d = az[2];
+        if (w < 7 || d < 7 || hash(ep, ax[0], az[0], f, 171) >= odds) return false;
+        int size = w >= 9 && d >= 9 && hash(ep, ax[0], az[0], f, 172) < 0.5 ? 2 : 1;
+        int u0 = (w - size + 1) / 2, v0 = (d - size + 1) / 2;
+        return ax[1] >= u0 && ax[1] < u0 + size && az[1] >= v0 && az[1] < v0 + size;
+    }
+
     /** The common shape of a column on a floor: a corner post, a wall line (its edge), or a cell's inside. */
     public enum Part { POST, WALL_X, WALL_Z, INSIDE }
 

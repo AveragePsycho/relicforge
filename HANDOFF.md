@@ -10604,3 +10604,13 @@ Not playtested. Four new pieces in `Pieces.ALL` (core/backrooms/pieces), rolled 
 - **Lift Lobby** (`lift_lobby`, two floors): two narrow dogleg lift cars in the east wall on each floor. Round the
   corner of the north car downstairs folds you up a floor, round the south car upstairs down; nothing that differs
   between the floors is in view from there (foldsAreSeamless).
+
+## rf567: Backrooms generation G1 on the grid levels, pillars
+
+Not playtested. `GridLevel.pillar(ep, f, ax, az, odds)`: a plain cell at least 7 by 7 now and then has a pillar in its
+middle (1x1, or 2x2 in a cell 9 by 9 or more), drawn as the level's wall by returning wall from the level's `solid`
+/`wallLine`/`wall` for that INSIDE column, with two clear columns all round so it never shuts a way. School 18% of big
+corridor cells (not gym, canteen, classrooms, stair cells), Hotel 25% (not guest rooms, ballroom, lounge, stair cells),
+Pool Rooms 30% (standing in the pool where there is one; not the hall, lidos, chute cells, stair cells). The Mall's big
+cells already have islands and directories in the middle and the Library's stacks fill theirs; Boiler cells are too
+small. Region-local (the cell's own epoch).
