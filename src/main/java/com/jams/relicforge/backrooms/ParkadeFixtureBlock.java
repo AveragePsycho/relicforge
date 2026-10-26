@@ -33,7 +33,7 @@ public class ParkadeFixtureBlock extends BackroomsFurnitureBlock {
                 Block.box(1, 0, 1, 15, 15, 15), // trolley
                 Block.box(3, 2, 10, 13, 12, 16), // mirror
                 Block.box(6, 0, 6, 10, 16, 10), // bollard
-                Block.box(0, 10, 6, 16, 16, 10), // sprinkler main
+                Block.box(6, 10, 0, 10, 16, 16), // sprinkler main (runs along z; laid facing east, so along x)
                 Block.box(1, 6, 3, 15, 16, 13)); // jet fan
     }
 

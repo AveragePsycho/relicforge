@@ -1755,8 +1755,76 @@ def box(a, b, key, skip=(), **over):
     return (a, b, faces)
 
 
+def disc(cx, cy, r, z0, z1, key, north=None, skip=("south",)):
+    """A round plate built from 1 px rows (stepped, blocky), facing north: rows of equal width share one box."""
+    import math
+    rows = []
+    for i in range(int(2 * r)):
+        dy = i + 0.5 - r
+        hw = round(math.sqrt(max(r * r - dy * dy, 0)) * 2) / 2
+        if rows and rows[-1][2] == hw:
+            rows[-1][1] = cy - r + i + 1
+        else:
+            rows.append([cy - r + i, cy - r + i + 1, hw])
+    # The north face takes its own patch of the texture (block-space uvs), so a dial runs on unbroken across the rows.
+    return [box((cx - hw, y0, z0), (cx + hw, y1, z1), key, skip=skip,
+                **({"north": (north, [16 - cx - hw, 16 - y1, 16 - cx + hw, 16 - y0])} if north else {})) for y0, y1, hw in rows]
+
+
+def hand(cx, cy, at, length, width, z0, z1, key, tail=1.0):
+    """A clock hand from the centre toward `at` degrees (clockwise from twelve, as seen from the north), as a box laid
+    along the nearest quarter and turned the rest of the way (Minecraft turns elements by 22.5 degree steps only)."""
+    import math
+    at = round(at / 22.5) * 22.5 % 360
+    base = round(at / 90) * 90 % 360
+    turn = (at - base + 180) % 360 - 180
+    w = width / 2
+    # Seen from the north, the clock's right is -x.
+    if base == 0:
+        a, b = (cx - w, cy - tail, z0), (cx + w, cy + length, z1)
+    elif base == 180:
+        a, b = (cx - w, cy - length, z0), (cx + w, cy + tail, z1)
+    elif base == 90:
+        a, b = (cx - length, cy - w, z0), (cx + tail, cy + w, z1)
+    else:
+        a, b = (cx - tail, cy - w, z0), (cx + length, cy + w, z1)
+    e = box(a, b, key)
+    return e if turn == 0 else (a, b, e[2], {"origin": [cx, cy, (z0 + z1) / 2], "axis": "z", "angle": turn})
+
+
+def wall_clock(r, rim, face, dark, hour, minute, second=None, red="red", cx=8, cy=8, hours=True):
+    """A round wall clock hung on the block's south side, its face north: a stepped case, a dial set a little proud of
+    it, slim raised marks at the quarters (and dots at the other hours), raised hands and a centre cap (Jams 2026-10-26:
+    the flat painted clocks looked rough). Marks and hands are thinner than a pixel, so they sit true round the dial."""
+    import math
+    out = disc(cx, cy, r, 14.5, 16, rim)
+    out += disc(cx, cy, r - 1, 14.0, 14.5, rim, north=face)
+    rr = r - 1.6
+    for k in range(12):
+        a = math.radians(k * 30)
+        x, y = cx - rr * math.sin(a), cy + rr * math.cos(a)
+        if k % 3 == 0:
+            hx, hy = (0.3, 0.6) if k % 6 == 0 else (0.6, 0.3)
+        elif hours:
+            hx = hy = 0.3
+        else:
+            continue
+        out.append(box((x - hx, y - hy, 13.85), (x + hx, y + hy, 14.0), dark))
+    out.append(hand(cx, cy, hour, r - 3, 0.75, 13.6, 13.85, dark, tail=0.5))
+    out.append(hand(cx, cy, minute, r - 1.9, 0.5, 13.35, 13.6, dark, tail=0.5))
+    if second is not None:
+        out.append(hand(cx, cy, second, r - 1.7, 0.25, 13.2, 13.35, red, tail=1.25))
+    out.append(box((cx - 0.5, cy - 0.5, 13.05), (cx + 0.5, cy + 0.5, 14.0), red if second is not None else dark))
+    return out
+
 def els(*boxes):
-    return [el(list(a), list(b), f) for a, b, f in boxes]
+    out = []
+    for bx in boxes:
+        e = el(list(bx[0]), list(bx[1]), bx[2])
+        if len(bx) > 3:
+            e["rotation"] = bx[3]
+        out.append(e)
+    return out
 
 
 def piece_state(name, models, extra=None):
@@ -3112,28 +3180,11 @@ def teacher_front(x, y):
     return c
 
 
-def clock_face(x, y):
-    """A school clock: a white dial in a black rim, the twelve ticks, the hands at ten to something."""
-    import math
-    d = math.hypot(x - 7.5, y - 7.5)
-    if d > 7.6:
-        return (0, 0, 0, 0)
-    if d > 6.3:
-        return shade((30, 30, 32), 0.9 + 0.1 * h(x, y, 1611))
-    c = (238, 236, 226, 255)
-    a = math.atan2(y - 7.5, x - 7.5)
-    if d > 4.8 and abs(((a / (2 * math.pi) * 12) % 1) - 0.5) > 0.42:
-        return (40, 40, 40, 255)  # the hour ticks
-    # The hands: the hour pointing at ten, the minutes at ten to.
-    for ang, length in ((-150, 3.4), (-120, 5.4)):
-        r = math.radians(ang)
-        px, py = 7.5 + math.cos(r) * min(d, length), 7.5 + math.sin(r) * min(d, length)
-        if d <= length and math.hypot(x - px, y - py) < 0.75:
-            return (20, 20, 20, 255)
-    if d < 1:
-        return (170, 30, 30, 255)
-    return shade(c, 0.97 + 0.03 * h(x, y, 1612))
+def dial(base, salt):
+    """A clock's dial: plain pale enamel with a faint grain (its marks and hands are boxes of their own)."""
+    return flat(base, salt, 0.03)
 
+clock_face = dial((238, 236, 226), 1611)
 
 def cork(x, y):
     """A noticeboard: cork in a pine frame, notices pinned up, one fallen crooked."""
@@ -3391,7 +3442,8 @@ def polish16_assets():
     sm("school_teacher", [box((0, 0, 1), (16, 12, 15), "oak", up="top", down="oak"), box((0, 12, 0), (16, 13, 16), "top"),
                           box((2, 13, 3), (7, 13.75, 9), "paper"), box((2.5, 13.75, 3.5), (6.5, 14.25, 8), "paper"),
                           box((11, 13, 9), (13, 15, 11), "apple"), box((11.75, 15, 9.75), (12.25, 16, 10.25), "walnut")])
-    sm("school_clock", [box((2, 2, 15), (14, 14, 16), D, north=("clock", [0, 0, 16, 16]), skip=("south",))], render="cutout")
+    # A black-cased school clock at ten past ten, its red second hand stuck between ticks.
+    sm("school_clock", wall_clock(6, D, "clock", D, 292.5, 67.5, second=202.5, red="apple"))
     sm("school_notices", [box((1, 2, 15.25), (15, 14, 16), "notices", skip=("south",))])
     # A drinking fountain: a steel basin on a bracket, its spout, the push button on the front.
     sm("school_fountain", [box((3, 9, 7), (13, 12, 16), "chrome", up="chrome"), box((4, 11.5, 8), (12, 12.01, 15), D),
@@ -3524,7 +3576,16 @@ def polish16_assets():
                        box((3, 0, 4.5), (13, 1, 5), "dark")])
     km("parkade_extinguisher", [box((4, 2, 12.5), (12, 14, 16), "red", north="ext", skip=("south",))])
     km("parkade_exit", [box((7.5, 13, 7.5), (8.5, 16, 8.5), "dark"), box((0, 4, 7), (16, 13, 9), G, north="exit", south="exit")])
-    km("parkade_trolley", [box((2, 4, 1), (14, 13, 15), "mesh", up="mesh", down="mesh"), box((1.5, 12.5, 14.5), (14.5, 14, 15.5), "red"),
+    # A wire basket open at the top (Jams 2026-10-26: it had a solid lid, and its sides vanished seen from inside): four
+    # thin mesh walls each with a face out and a face in, a mesh floor, a chrome rim round the top.
+    km("parkade_trolley", [((2, 4, 1), (14, 13, 1.5), {"north": "mesh", "south": "mesh"}),
+                           ((2, 4, 14.5), (14, 13, 15), {"north": "mesh", "south": "mesh"}),
+                           ((2, 4, 1.5), (2.5, 13, 14.5), {"east": "mesh", "west": "mesh"}),
+                           ((13.5, 4, 1.5), (14, 13, 14.5), {"east": "mesh", "west": "mesh"}),
+                           ((2.5, 4, 1.5), (13.5, 4.5, 14.5), {"up": "mesh", "down": "mesh"}),
+                           box((1.75, 12.5, 0.75), (14.25, 13, 1.5), "chrome"), box((1.75, 12.5, 14.5), (14.25, 13, 15.25), "chrome"),
+                           box((1.75, 12.5, 1.5), (2.5, 13, 14.5), "chrome"), box((13.5, 12.5, 1.5), (14.25, 13, 14.5), "chrome"),
+                           box((1.5, 13, 14.5), (14.5, 14, 15.5), "red"),
                            box((2, 2, 2), (14, 3, 14), "chrome"), box((2.5, 0, 2), (3.5, 2, 3), "dark"), box((12.5, 0, 2), (13.5, 2, 3), "dark"),
                            box((2.5, 0, 13), (3.5, 2, 14), "dark"), box((12.5, 0, 13), (13.5, 2, 14), "dark")], render="cutout")
     km("parkade_mirror", [box((7, 6, 14), (9, 8, 16), G), box((7.25, 6.5, 12), (8.75, 7.5, 14), G),
@@ -3532,7 +3593,9 @@ def polish16_assets():
                           box((3.5, 2.5, 10.5), (12.5, 11.5, 11), "mirror", north="mirror", skip=("up", "down", "east", "west", "south"))],
        render="cutout")
     km("parkade_bollard", [box((6, 0, 6), (10, 15, 10), "bollard", up="dark"), box((6.5, 15, 6.5), (9.5, 16, 9.5), "dark")])
-    km("parkade_pipe", [box((0, 11, 6.5), (16, 14, 9.5), "pipe", east="pipe", west="pipe"), box((7.5, 14, 7.5), (8.5, 16, 8.5), "dark"),
+    # The main runs north-south in the model: the deck lays it with facing east (turned a quarter), so it runs along x
+    # with the bay's row and joins its neighbours (Jams 2026-10-26: it was drawn across the run, in loose stubs).
+    km("parkade_pipe", [box((6.5, 11, 0), (9.5, 14, 16), "pipe", north="pipe", south="pipe"), box((7.5, 14, 7.5), (8.5, 16, 8.5), "dark"),
                         box((7.5, 9.5, 7.5), (8.5, 11, 8.5), "brass"), box((6.5, 9, 6.5), (9.5, 9.5, 9.5), "brass")])
     km("parkade_fan", [box((3, 14, 6), (4, 16, 10), "dark"), box((12, 14, 6), (13, 16, 10), "dark"),
                        box((1, 7, 3), (15, 14, 13), "fan", north="grille", south="grille"),
@@ -3546,24 +3609,7 @@ def polish16_assets():
 FULL = [0, 0, 16, 16]
 
 
-def office_clock(x, y):
-    """An office wall clock: a white dial in a grey plastic rim, the hands stopped at twenty past four."""
-    import math
-    d = math.hypot(x - 7.5, y - 7.5)
-    if d > 7.6:
-        return (0, 0, 0, 0)
-    if d > 6.4:
-        return shade((150, 150, 146), 0.9 + 0.1 * h(x, y, 1700))
-    a = math.atan2(y - 7.5, x - 7.5)
-    if d > 5.0 and abs(((a / (2 * math.pi) * 12) % 1) - 0.5) > 0.4:
-        return (60, 60, 60, 255)
-    for ang, length in ((-90 + 4.33 * 30, 3.3), (-90 + 20 * 6, 5.3)):
-        r = math.radians(ang)
-        px, py = 7.5 + math.cos(r) * min(d, length), 7.5 + math.sin(r) * min(d, length)
-        if d <= length and math.hypot(x - px, y - py) < 0.75:
-            return (24, 24, 24, 255)
-    return shade((236, 232, 218), 0.96 + 0.04 * h(x, y, 1701))
-
+office_clock = dial((236, 232, 218), 1700)
 
 def office_poster(x, y):
     """A framed poster: a mountain at dusk over a blank caption band, in a thin black frame."""
@@ -3690,7 +3736,8 @@ def lobby_assets():
             data["render_type"] = "minecraft:" + render
         model(name, data)
     # Each hangs on the wall behind it (the block's south face, out of the block's back), its face to the north.
-    om("office_clock", [box((3, 3, 15), (13, 13, 16), G, north=("clock", FULL), skip=("south",))], render="cutout")
+    # A grey plastic wall clock, stopped at twenty past eight.
+    om("office_clock", wall_clock(5, G, "clock", D, 247.5, 112.5, hours=False))
     om("office_poster", [box((2, 0, 15.5), (14, 16, 16), D, north=("poster", FULL), skip=("south",))])
     om("office_print", [box((3, 2, 15.25), (13, 14, 16), D, north=("print", FULL), skip=("south",))])
     om("office_cork", [box((1, 1, 15.25), (15, 13, 16), G, north=("cork", FULL), skip=("south",))])

@@ -25,7 +25,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class OfficeFixtureBlock extends BackroomsFurnitureBlock {
     public OfficeFixtureBlock(Properties properties) {
         super(properties, null,
-                Block.box(3, 3, 15, 13, 13, 16), // clock
+                Block.box(3, 3, 14, 13, 13, 16), // clock
                 Block.box(2, 0, 15.5, 14, 16, 16), // poster
                 Block.box(3, 2, 15.25, 13, 14, 16), // print
                 Block.box(1, 1, 15.25, 15, 13, 16), // corkboard

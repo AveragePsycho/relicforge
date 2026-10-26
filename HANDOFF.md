@@ -10853,3 +10853,12 @@ chairs are rough; the Lobby is too cluttered and still lacks warped multi-storey
   get a filing cabinet. Part 6 stays a retired slot (`Tile.OFU_RETIRED`) whose blockstate shows archive boxes, so any
   chairs already placed in a world turn into boxes rather than a missing model.
 - rf576's commit had missed the regenerated office_boxes/office_coat JSONs (the box stacking fix and the coat); they are in now.
+
+## rf578: clocks rebuilt, Parkade pipes joined, open trolleys (Jams 2026-10-26)
+- Wall clocks (office_clock, school_clock) are models now, not a painted circle: a stepped round case, a dial proud of
+  it, sub-pixel raised quarter marks (hour dots on the school clock), raised hour/minute hands turned by 22.5 degree
+  steps, a centre cap; the school clock keeps a red second hand. Helpers `disc`, `hand`, `wall_clock` in
+  gen_backrooms_levels.py; `els` now passes a 4th tuple item through as an element rotation. Hitboxes match.
+- Parkade sprinkler mains: the deck lays them facing east along x-runs, but the model ran along x too, so the quarter
+  turn drew every block as a crossways stub. The model now runs along z (so it joins up, also in already-built decks).
+- Parkade trolleys: open wire basket (four thin mesh walls with faces both ways, mesh floor, chrome rim), no lid.

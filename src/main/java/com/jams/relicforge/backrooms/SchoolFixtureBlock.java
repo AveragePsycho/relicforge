@@ -28,7 +28,7 @@ public class SchoolFixtureBlock extends BackroomsFurnitureBlock {
         super(properties, null,
                 Block.box(1, 0, 1, 15, 13, 15), // pupil's desk
                 Block.box(0, 0, 1, 16, 13, 15), // teacher's desk
-                Block.box(3, 7, 14.5, 13, 16, 16), // clock
+                Block.box(2, 2, 14, 14, 14, 16), // clock
                 Block.box(1, 2, 15, 15, 14, 16), // noticeboard
                 Block.box(3, 0, 7, 13, 14, 16), // fountain
                 Block.box(0, 0, 4, 16, 16, 16), // trophy case
