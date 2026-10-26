@@ -38,7 +38,7 @@ import java.util.Set;
  * glyphs (seal, deeds, Take, Give), picked with arrows. {@link #GRAND}: a crown calling its folio and coming back.
  */
 public final class QuillDemo extends Anim {
-    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4;
+    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4, JOINS = 5;
     private static final int CUT = 18, BEAT = 14, HOLD = 60, PER_GLYPH = 50;
     /** The wall's stone, and the cartouche colours of a glyph the frame can't read and of a scratch. */
     private static final int DOT_LIT = 0xFFFFF6E0, DULL = 0xFF8E3A2A, SCRATCH = 0xFF8A8070;
@@ -82,6 +82,7 @@ public final class QuillDemo extends Anim {
             case GLYPHS -> glyphs(c, x, y, w, h, partial, wb);
             case RUN -> run(c, x, y, w, h, partial, rb, wb);
             case MODULES -> modules(c, x, y, w, h, rb, wb);
+            case JOINS -> joins(c, x, y, w, h, partial, rb, wb);
             default -> grand(c, x, y, w, h, partial, rb, wb);
         }
     }
@@ -232,6 +233,43 @@ public final class QuillDemo extends Anim {
             c.text("panel.relicforge.writ.ended." + trace.ended(), lx, y + 72, Draw.GOOD);
             c.text("guide.relicforge.quill.cycle", lx, y + 82, Draw.MUTED, trace.steps().size(), String.format("%.2f", trace.ink()));
         }
+    }
+
+    // --- ligatures and great glyphs ---------------------------------------------------------------------------
+
+    /**
+     * Left: a Crusher's Take run on into its Deed I, drawn as one stroke over the cell edge (a ligature, one beat). Right:
+     * Deed I drawn across a whole block face (a great glyph). Each is drawn stroke by stroke, then held.
+     */
+    private void joins(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        int colour = 0xFF000000 | FrameGlyphs.colour(ModuleKind.CRUSH);
+        String take = own("take", ModuleKind.CRUSH, rb, wb), deed = own("deed0", ModuleKind.CRUSH, rb, wb);
+        if (take == null || deed == null) return;
+        float t = time(partial) % (CUT * 4 + HOLD * 2);
+        float first = Math.min(1, t / (CUT * 1.4f)), second = Math.max(0, Math.min(1, (t - CUT * 1.4f) / (CUT * 1.4f)));
+        float big = Math.max(0, Math.min(1, (t - CUT * 2.8f) / (CUT * 1.2f)));
+        int cs = 30, lx = x + 4, ly = y + 6;
+        Draw.box(c, lx - 2, ly - 2, cs * 2 + 4, cs + 4, Draw.STAGE, Draw.EDGE);
+        int[] tip = cartouche(c, centred(take), 'v', lx, ly, cs, colour, first);
+        if (second > 0) {
+            Stroke b = centred(deed);
+            int[] from = cartouche(c, b, 'v', lx + cs, ly, cs, colour, second);
+            double[] fit = WritPage.fit(b, 0.27), start = at(b.points().get(0), fit, lx + cs, ly, cs);
+            // The awl never lifts: the groove runs on over the edge, one cartouche round both.
+            if (tip != null && from != null) Draw.line(c, tip[0], tip[1], start[0], start[1], colour, 2);
+            int edge = (colour & 0xFFFFFF) | 0x70000000, x0 = lx + 1, y0 = ly + 1, x1 = lx + cs * 2 - 1, y1 = ly + cs - 1;
+            Draw.line(c, x0, y0, x1, y0, edge, 1);
+            Draw.line(c, x1, y0, x1, y1, edge, 1);
+            Draw.line(c, x1, y1, x0, y1, edge, 1);
+            Draw.line(c, x0, y1, x0, y0, edge, 1);
+        }
+        c.text("guide.relicforge.quill.ligature", lx, ly + cs + 6, first >= 1 && second >= 1 ? Draw.TEXT : Draw.MUTED);
+        c.text("guide.relicforge.quill.one_beat", lx, ly + cs + 16, Draw.MUTED);
+        int gx = x + w / 2 + 8, gy = y + 6;
+        Draw.box(c, gx - 2, gy - 2, cs * 2 + 4, cs * 2 + 4, Draw.STAGE, Draw.EDGE);
+        if (big > 0) cartouche(c, centred(deed), 'v', gx, gy, cs * 2, colour, big);
+        c.text("guide.relicforge.quill.great", gx, gy + cs * 2 + 6, big >= 1 ? Draw.TEXT : Draw.MUTED);
+        c.text("guide.relicforge.quill.whole_hand", gx, gy + cs * 2 + 16, Draw.MUTED);
     }
 
     // --- a module's own glyphs --------------------------------------------------------------------------------

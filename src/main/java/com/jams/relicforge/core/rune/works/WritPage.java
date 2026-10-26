@@ -22,9 +22,10 @@ import java.util.Set;
 public final class WritPage {
     private WritPage() {}
 
-    public static final String GRID = "writ_grid", CELL = "writ_cell", SCRAPE = "writ_scrape_cell", BACK = "writ_back", NEXT = "writ_next";
-    /** View keys: the picked cell ("c,r") and the trace step shown. */
-    public static final String PICKED = "writ_picked", STEP = "writ_step";
+    public static final String GRID = "writ_grid", CELL = "writ_cell", SCRAPE = "writ_scrape_cell", BACK = "writ_back", NEXT = "writ_next",
+            GREAT = "writ_great";
+    /** View keys: the picked cell ("c,r"), the trace step shown, and whether the slate is the picked cell's whole block face. */
+    public static final String PICKED = "writ_picked", STEP = "writ_step", WHOLE_FACE = "writ_whole_face";
     private static final int MUTED = 0x8A8070, BAD = 0xFF6B5E, LIT = 0xE8C46A;
 
     /**
@@ -42,13 +43,20 @@ public final class WritPage {
      * @param trace    last cycle as read (Quill.Trace.NONE before the first)
      * @param gutter   the cell whose glyph gutters in a grand work's waking rite (gone from the page, to be drawn again), or null
      * @param verdict  a grand writ's state as a line (whole, or what it lacks), or null
+     * @param great    the top-left cells of the faces a great glyph is drawn across (its stroke is in {@code cut} there)
      */
     public record State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
-                        boolean holding, boolean mine, Quill.Trace trace, Long gutter, Map<String, Object> verdict) {
+                        boolean holding, boolean mine, Quill.Trace trace, Long gutter, Map<String, Object> verdict, Set<Long> great) {
         public State {
             wall = Set.copyOf(wall);
             cut = Map.copyOf(cut);
             glyphs = Map.copyOf(glyphs);
+            great = Set.copyOf(great);
+        }
+
+        public State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
+                     boolean holding, boolean mine, Quill.Trace trace, Long gutter, Map<String, Object> verdict) {
+            this(block, wall, cut, glyphs, seal, tier, beats, holding, mine, trace, gutter, verdict, Set.of());
         }
 
         public State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
@@ -131,6 +139,26 @@ public final class WritPage {
         return k != null && WritGrid.cells(s.wall()).contains(k) ? k : null;
     }
 
+    /** The cell holding what's cut at {@code k}: the face's top-left cell under a great glyph, else {@code k}. */
+    static Long holder(State s, Long k) {
+        if (k == null) return null;
+        long face = WritJoins.face(k);
+        return s.great().contains(face) ? face : k;
+    }
+
+    /**
+     * Whether a great glyph can be drawn across {@code k}'s block face: the whole face is on the wall and bare, and it isn't
+     * the keystone's (the seal's) face.
+     */
+    static boolean faceFree(State s, Long k) {
+        if (k == null) return false;
+        long face = WritJoins.face(k);
+        if (WritGrid.spot(face).equals(new WritLattice.Spot(0, 0)) && s.seal() != null && WritGrid.spot(s.seal()).equals(WritGrid.spot(face))) return false;
+        Set<Long> cells = WritGrid.cells(s.wall());
+        for (long c : WritJoins.cellsOf(face)) if (!cells.contains(c) || s.shown().containsKey(c)) return false;
+        return true;
+    }
+
     /** The trace step shown: the one asked for, else where it went wrong, else the last. */
     static int step(State s, Map<String, String> view) {
         int n = s.trace().steps().size();
@@ -149,7 +177,11 @@ public final class WritPage {
         List<Quill.Step> steps = s.trace().steps();
         List<String> wall = new ArrayList<>(), cells = new ArrayList<>(), path = new ArrayList<>();
         for (WritLattice.Spot sp : s.wall()) wall.add(sp.a() + "," + sp.b());
-        s.shown().forEach((k, st) -> cells.add(cell(k) + "," + look(s.glyphs().get(k), s.tier()) + "," + st.encode()));
+        // A great glyph's cartouche letter is upper case: it's drawn across its whole face.
+        s.shown().forEach((k, st) -> {
+            char l = look(s.glyphs().get(k), s.tier());
+            cells.add(cell(k) + "," + (s.great().contains(k) ? Character.toUpperCase(l) : l) + "," + st.encode());
+        });
         int quill = at >= 0 ? steps.get(at).quill() : 0;
         for (int i = 0; i <= at; i++) if (steps.get(i).quill() == quill) path.add(steps.get(i).col() + "," + steps.get(i).row());
         String error = s.trace().errorStep() >= 0 ? steps.get(s.trace().errorStep()).col() + "," + steps.get(s.trace().errorStep()).row() : "";
@@ -159,13 +191,17 @@ public final class WritPage {
         col.add(grid);
         // Left: the slate for the picked cell. Right: what the quill did there.
         List<Widget> left = new ArrayList<>();
-        Stroke there = picked == null ? null : s.shown().get(picked);
-        left.add(Widgets.slate(CELL, s.block(), there == null ? List.of() : List.of(there.encode()), List.of(), 104,
+        Long holder = holder(s, picked);
+        Stroke there = holder == null ? null : s.shown().get(holder);
+        boolean whole = there == null && "1".equals(view.get(WHOLE_FACE)) && faceFree(s, picked);
+        left.add(Widgets.slate(CELL, s.block(), there == null ? List.of() : List.of(there.encode()), List.of(), whole || holder != null && s.great().contains(holder) ? 120 : 104,
                 edit && picked != null && there == null));
         left.add(Widgets.row(
                 Widgets.button(BACK, Txt.of("panel.relicforge.writ.back"), at > 0),
                 Widgets.button(NEXT, Txt.of("panel.relicforge.writ.next"), at >= 0 && at < steps.size() - 1),
                 Widgets.button(SCRAPE, Txt.of("panel.relicforge.writ.scrape_cell"), edit && there != null).with("style", "danger")));
+        if (edit && there == null && faceFree(s, picked))
+            left.add(Widgets.button(GREAT, Txt.of(whole ? "panel.relicforge.writ.one_cell" : "panel.relicforge.writ.whole_face"), true));
         List<Widget> right = new ArrayList<>();
         if (s.verdict() != null) right.add(Widgets.text(s.verdict()));
         if (s.gutter() != null) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.guttering"), 0xFFB060)));
@@ -178,7 +214,7 @@ public final class WritPage {
             if (st.note() != null) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note." + st.note()), at == s.trace().errorStep() ? BAD : MUTED)));
         }
         if (picked != null) {
-            Glyph g = s.glyphs().get(picked);
+            Glyph g = holder == null ? null : s.glyphs().get(holder);
             Map<String, Object> what = there == null ? Txt.of("panel.relicforge.writ.cell_empty")
                     : g == null ? Txt.of("panel.relicforge.writ.cell_scratch") : Txt.of(name(g.op(), g.word()));
             right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.cell", what), g != null && g.tier() > s.tier() ? BAD : MUTED)));
@@ -229,16 +265,23 @@ public final class WritPage {
                 view.put(STEP, Integer.toString(Math.max(0, Math.min(s.trace().steps().size() - 1, at + (action.widget().equals(BACK) ? -1 : 1)))));
                 return null;
             }
+            case GREAT -> {
+                view.put(WHOLE_FACE, "1".equals(view.get(WHOLE_FACE)) ? "0" : "1");
+                return null;
+            }
             case CELL -> {
                 boolean retrace = picked != null && picked.equals(s.gutter());
-                if (!edit || picked == null || s.shown().containsKey(picked)) return null;
+                Long holder = holder(s, picked);
+                if (!edit || picked == null || s.shown().containsKey(holder)) return null;
                 Stroke st = Stroke.decode(action.value(), WritPanel.LINE_CHARS);
                 if (!retrace && (st == null || st.problem() != null)) return new Change("crumble", st == null ? "unknown" : st.problem());
                 if (st == null || !Slate.fits(st)) return retrace ? new Change("retrace", picked + "|") : new Change("crumble", "off_slate");
+                if (!retrace && "1".equals(view.get(WHOLE_FACE)) && faceFree(s, picked)) return new Change("great", WritJoins.face(picked) + "|" + st.encode());
                 return new Change(retrace ? "retrace" : "cut", picked + "|" + st.encode());
             }
             case SCRAPE -> {
-                return edit && picked != null && s.shown().containsKey(picked) ? new Change("scrape", Long.toString(picked)) : null;
+                Long holder = holder(s, picked);
+                return edit && holder != null && s.shown().containsKey(holder) ? new Change("scrape", Long.toString(holder)) : null;
             }
             default -> {
                 return null;

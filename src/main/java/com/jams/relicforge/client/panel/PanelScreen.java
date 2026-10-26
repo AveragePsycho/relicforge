@@ -566,20 +566,29 @@ public class PanelScreen extends Screen {
             line(g, pa[0], pa[1], pb[0], pb[1], thread, (accent & 0xFFFFFF) | 0x90000000);
         }
         float groove = (float) Math.max(1.2, cell * 0.05);
+        // Each glyph's first and last dot on the page, and its colour, to join ligatures after.
+        Map<Long, Stroke> strokes = new java.util.LinkedHashMap<>();
+        Map<Long, double[]> ends = new java.util.HashMap<>();
+        Map<Long, Integer> colours = new java.util.HashMap<>();
+        java.util.Set<Long> joinable = new java.util.HashSet<>(), great = new java.util.HashSet<>();
         for (Object o : w.list("cells")) {
             String[] parts = String.valueOf(o).split(",", 4);
             if (parts.length < 4) continue;
             int[] at = cellOf(parts[0] + "," + parts[1]);
             Stroke st = Stroke.decode(parts[3], com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
             if (at == null || st == null) continue;
-            char look = parts[2].isEmpty() ? 'x' : parts[2].charAt(0);
-            double[] c0 = box.corner(at[0], at[1]), mid = box.centre(at[0], at[1]);
+            char raw = parts[2].isEmpty() ? 'x' : parts[2].charAt(0);
+            // Upper case: a great glyph, drawn across its whole block face.
+            boolean big = Character.isUpperCase(raw);
+            char look = Character.toLowerCase(raw);
+            double span = big ? cell * 2 : cell;
+            double[] c0 = box.corner(at[0], at[1]), mid = big ? new double[] {c0[0] + cell, c0[1] + cell} : box.centre(at[0], at[1]);
             int lit = switch (look) {
                 case 'x' -> 0xFF8A8070;
                 case 'd' -> 0xFF8E3A2A;
                 default -> 0xFF000000 | accent;
             };
-            double rad = cell * 0.42;
+            double rad = span * 0.42;
             switch (look) {
                 case 's' -> {
                     ring(g, mid[0], mid[1], rad, 20, 0, groove, lit);
@@ -594,11 +603,31 @@ public class PanelScreen extends Screen {
             double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, 0.27);
             java.util.function.Function<Hex, double[]> dot = h -> {
                 double[] uv = com.jams.relicforge.core.rune.Slate.uv(h);
-                return new double[] {c0[0] + (fit[0] + uv[0] * fit[2]) * cell, c0[1] + (fit[1] + uv[1] * fit[2]) * cell};
+                return new double[] {c0[0] + (fit[0] + uv[0] * fit[2]) * span, c0[1] + (fit[1] + uv[1] * fit[2]) * span};
             };
             path(g, dot, st.points(), groove + 0.6f, 0xE0140E08, 0);
             path(g, dot, st.points(), Math.max(1f, groove * 0.55f), lit, 0);
+            long key = com.jams.relicforge.core.rune.works.WritGrid.key(at[0], at[1]);
+            double[] a0 = dot.apply(st.points().get(0)), a1 = dot.apply(st.points().get(st.points().size() - 1));
+            strokes.put(key, st);
+            ends.put(key, new double[] {a0[0], a0[1], a1[0], a1[1]});
+            colours.put(key, lit);
+            if (look != 'x' && look != 'd') joinable.add(key);
+            if (big) great.add(key);
         }
+        // Ligatures: the groove runs on from one glyph into the next, one cartouche round both.
+        com.jams.relicforge.core.rune.works.WritJoins.ligatures(strokes, joinable, com.jams.relicforge.core.rune.works.WritJoins.covered(great), java.util.Set.of())
+                .forEach((from, to) -> {
+                    double[] x = ends.get(from), y = ends.get(to);
+                    line(g, x[2], x[3], y[0], y[1], groove + 0.6f, 0xE0140E08);
+                    line(g, x[2], x[3], y[0], y[1], Math.max(1f, groove * 0.55f), colours.get(from));
+                    int c1 = com.jams.relicforge.core.rune.works.WritGrid.col(from), r1 = com.jams.relicforge.core.rune.works.WritGrid.row(from);
+                    int c2 = com.jams.relicforge.core.rune.works.WritGrid.col(to), r2 = com.jams.relicforge.core.rune.works.WritGrid.row(to);
+                    double[] lo = box.corner(Math.min(c1, c2), Math.min(r1, r2));
+                    int wcells = Math.abs(c1 - c2) + 1, hcells = Math.abs(r1 - r2) + 1;
+                    g.renderOutline((int) lo[0] + 1, (int) lo[1] + 1, (int) Math.round(cell * wcells) - 2, (int) Math.round(cell * hcells) - 2,
+                            (colours.get(from) & 0xFFFFFF) | 0x70000000);
+                });
         // Where the quill stands at the step shown, where it went wrong, and the picked cell.
         if (!path.isEmpty()) {
             int[] at = cellOf(String.valueOf(path.get(path.size() - 1)));

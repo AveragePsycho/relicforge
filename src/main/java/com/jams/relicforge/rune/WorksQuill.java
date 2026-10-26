@@ -129,7 +129,8 @@ final class WorksQuill {
                             break;
                         }
                         String stuck = stuck(o, left, bend, imbued);
-                        if (stuck == null && m.progress < 1 / Math.max(0.01, bend.speed())) stuck = "slow";
+                        // A great glyph works the whole hand in its one beat.
+                        if (stuck == null && !bend.great() && m.progress < 1 / Math.max(0.01, bend.speed())) stuck = "slow";
                         if (stuck != null) {
                             // What it can't work now goes back to wait.
                             if (!"slow".equals(stuck)) why = stuck;
@@ -144,7 +145,8 @@ final class WorksQuill {
                         m.charges = Math.max(0, m.charges + o.charges());
                         if (!o.fluid().isEmpty()) m.made = WorksRuntime.fill(m.made, o.fluid());
                         for (ItemStack out : o.out()) ModuleState.add(next, out);
-                        m.progress -= 1 / Math.max(0.01, bend.speed());
+                        if (bend.great()) byproducts(one);
+                        else m.progress -= 1 / Math.max(0.01, bend.speed());
                         w.worked++;
                         w.last = one;
                         workedOne = true;
@@ -173,7 +175,8 @@ final class WorksQuill {
             for (ItemStack s : hand.items) if (!s.isEmpty()) m.in.add(s);
             m.in.addAll(mine);
             hand.items.clear();
-            double speed = Math.max(0.01, bend.speed());
+            // A great glyph runs the loop as if it had four times the time.
+            double speed = Math.max(0.01, bend.speed()) * (bend.great() ? 4 : 1);
             m.progress *= speed;
             int before = w.worked;
             double charge = n.ins.charge;
@@ -197,6 +200,15 @@ final class WorksQuill {
             w.status = was;
             if (why == null) return hand.items.isEmpty() ? "cant_work" : null;
             return why.substring(why.lastIndexOf('.') + 1);
+        }
+
+        /** A great deed's byproducts of working {@code one}, waiting for the Outflow numbered IV (lost when too many already wait). */
+        private void byproducts(ItemStack one) {
+            List<ItemStack> into = m.outFor(WorksRules.GREAT_PORT);
+            for (ItemStack b : WorksOps.greatByproduct(c.level, n.kind(), one)) {
+                if (ModuleState.count(into) + b.getCount() > WorksRules.GREAT_HOLD) return;
+                ModuleState.add(into, b);
+            }
         }
 
         /** Why {@code o} can't be worked now (a status word), or null. */
@@ -384,7 +396,7 @@ final class WorksQuill {
         for (long k : n.ins.module.grid.cells()) if (stone.apply(k) == com.jams.relicforge.core.rune.works.WritStone.NETHERITE) netherite = true;
         if (netherite) bonus += 16;
         bonus += Math.min(beats, n.ins.module.writCarry);
-        return new Quill.Lang(stone, n.element, bonus);
+        return new Quill.Lang(stone, n.element, bonus, k -> com.jams.relicforge.core.rune.works.WritStone.chiseledForm(id.apply(k)));
     }
 
     /** A writ with crying obsidian in its wall carries the beats it left unused into the next cycle. */
@@ -420,7 +432,10 @@ final class WorksQuill {
                 k -> m.grid.glyphs().containsKey(k));
         m.writHeat = now;
         boolean changed = grew;
-        for (long k : now.cracks()) {
+        for (long cell : now.cracks()) {
+            // A cell under a great glyph cracks the whole glyph.
+            long face = com.jams.relicforge.core.rune.works.WritJoins.face(cell);
+            long k = w.great.contains(face) ? face : cell;
             w.cracked.add(k);
             net.minecraft.core.BlockPos p = at.apply(k);
             c.level.playSound(null, p, net.minecraft.sounds.SoundEvents.DEEPSLATE_TILES_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 1.4f);
@@ -431,8 +446,9 @@ final class WorksQuill {
         if (changed) {
             var glyphs = new java.util.LinkedHashMap<>(m.grid.glyphs());
             glyphs.keySet().removeAll(now.cracks());
+            for (long k : w.cracked) if (w.great.contains(k)) glyphs.keySet().removeAll(com.jams.relicforge.core.rune.works.WritJoins.cellsOf(k));
             Long seal = m.grid.seal() != null && now.cracks().contains(m.grid.seal()) ? null : m.grid.seal();
-            m.grid = new com.jams.relicforge.core.rune.works.WritGrid(m.grid.cells(), glyphs, seal);
+            m.grid = new com.jams.relicforge.core.rune.works.WritGrid(m.grid.cells(), glyphs, seal).joined(m.grid.fused(), m.grid.great());
             c.data.setDirty();
         }
         for (long k : m.grid.glyphs().keySet()) if (was.glows(k) != now.glows(k)) changed = true;

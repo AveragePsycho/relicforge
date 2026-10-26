@@ -140,6 +140,7 @@ public final class Rubbings {
             cs.add(c);
         });
         w.put("Cells", cs);
+        if (!writ.great.isEmpty()) w.putLongArray("Great", writ.great.stream().mapToLong(Long::longValue).toArray());
         return w;
     }
 
@@ -313,6 +314,7 @@ public final class Rubbings {
                 Stroke st = Stroke.decode(ct.getString("S"), com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
                 if (st != null) writ.cells.put(ct.getLong("K"), st);
             }
+            for (long k : w.getLongArray("Great")) if (writ.cells.containsKey(k)) writ.great.add(k);
             return writ.empty() ? null : writ;
         }
         int[] at = w.getIntArray("At");

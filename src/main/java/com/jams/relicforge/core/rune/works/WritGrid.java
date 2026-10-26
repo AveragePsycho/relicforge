@@ -14,11 +14,31 @@ import java.util.Set;
  * @param cells  every cell of the wall
  * @param glyphs what each cell holds that reads as a glyph (scratches and empty cells aren't here)
  * @param seal   the cell the quill starts from, or null when there's no seal on the keystone's face
+ * @param fused  ligatures (WritJoins): each cell whose glyph runs on into the next, to that next cell
+ * @param great  each cell under a great glyph, to its face's top-left cell (the great deed is in {@code glyphs} at all four)
  */
-public record WritGrid(Set<Long> cells, Map<Long, Glyph> glyphs, Long seal) {
+public record WritGrid(Set<Long> cells, Map<Long, Glyph> glyphs, Long seal, Map<Long, Long> fused, Map<Long, Long> great) {
     public WritGrid {
         cells = Collections.unmodifiableSet(new LinkedHashSet<>(cells));
         glyphs = Collections.unmodifiableMap(new LinkedHashMap<>(glyphs));
+        fused = Map.copyOf(fused);
+        great = Map.copyOf(great);
+    }
+
+    public WritGrid(Set<Long> cells, Map<Long, Glyph> glyphs, Long seal) {
+        this(cells, glyphs, seal, Map.of(), Map.of());
+    }
+
+    /** This grid with ligatures {@code fused} and great glyphs over {@code great} (only those still on its cells). */
+    public WritGrid joined(Map<Long, Long> fused, Map<Long, Long> great) {
+        Map<Long, Long> f = new LinkedHashMap<>(), g = new LinkedHashMap<>();
+        fused.forEach((a, b) -> {
+            if (glyphs.containsKey(a) && glyphs.containsKey(b)) f.put(a, b);
+        });
+        great.forEach((k, a) -> {
+            if (glyphs.containsKey(k)) g.put(k, a);
+        });
+        return new WritGrid(cells, glyphs, seal, f, g);
     }
 
     /** Cells to a block face, each way. */

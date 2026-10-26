@@ -17,6 +17,7 @@ import com.jams.relicforge.core.rune.works.WorksRules;
 import com.jams.relicforge.core.rune.works.WritBook;
 import com.jams.relicforge.core.rune.works.Quill;
 import com.jams.relicforge.core.rune.works.WritGrid;
+import com.jams.relicforge.core.rune.works.WritJoins;
 import com.jams.relicforge.core.rune.works.WritStone;
 import com.jams.relicforge.core.rune.works.WritLattice;
 import com.jams.relicforge.core.rune.works.WritPage;
@@ -125,7 +126,8 @@ public final class WritService {
         Map<Integer, WritGrid> out = new java.util.TreeMap<>();
         for (int i = 0; i < ins.folios.size(); i++) {
             Writ w = ins.folios.get(i);
-            WritGrid g = GrandLang.folio(wall(w.cell(), w.side, t, formed), glyphs(w, kind));
+            Map<Long, Glyph> glyphs = glyphs(w, kind);
+            WritGrid g = joined(w, glyphs, GrandLang.folio(wall(w.cell(), w.side, t, formed), glyphs));
             int n = GrandLang.numeral(g);
             if (n <= 0 || out.containsKey(n)) continue;
             out.put(n, g);
@@ -191,14 +193,24 @@ public final class WritService {
         w.cells.forEach((k, st) -> {
             if (w.cracked.contains(k)) return; // cracked by heat: it reads as nothing till recut
             Glyph g = book.glyph(st, kind, runes);
-            if (g != null) out.put(k, g);
+            if (g == null) return;
+            if (!w.great.contains(k)) out.put(k, g);
+            else if (g.op() == Glyph.Op.DEED) for (long c : WritJoins.cellsOf(k)) out.put(c, g); // a great deed fills its face
         });
         return out;
     }
 
     /** A writ-language writ as its grid, on {@code wall} (its keystone at spot 0, 0). */
     static WritGrid grid(Writ w, ModuleKind kind, Set<WritLattice.Spot> wall) {
-        return WritGrid.of(wall, glyphs(w, kind), KEYSTONE);
+        Map<Long, Glyph> glyphs = glyphs(w, kind);
+        return joined(w, glyphs, WritGrid.of(wall, glyphs, KEYSTONE));
+    }
+
+    /** {@code grid} with its writ's ligatures and great glyphs. */
+    static WritGrid joined(Writ w, Map<Long, Glyph> glyphs, WritGrid grid) {
+        if (w == null) return grid;
+        Map<Long, Long> covered = WritJoins.covered(w.great);
+        return grid.joined(WritJoins.ligatures(w.cells, glyphs.keySet(), covered, Set.of()), covered);
     }
 
     static final WritLattice.Spot KEYSTONE = new WritLattice.Spot(0, 0);
@@ -437,9 +449,17 @@ public final class WritService {
         List<String> cells = new ArrayList<>();
         w.cells.forEach((k, st) -> {
             Glyph g = glyphs.get(k);
-            byte mark = w.cracked.contains(k) ? Writs.CRACKED : dark || g == null ? Writs.DARK : k.equals(gutter) ? Writs.GUTTER
-                    : g.tier() > tier || k.equals(bad) ? Writs.CRACKED
-                    : which == 0 && m != null && m.writHeat.glows(k) ? Writs.HOT : went.contains(k) ? Writs.LIT : Writs.DIM;
+            // A great glyph is all four of its face's cells: lit, hot or wrong where any of them is.
+            List<Long> under = w.great.contains(k) ? WritJoins.cellsOf(k) : List.of(k);
+            boolean hot = false, lit = false, wrong = false;
+            for (long u : under) {
+                hot |= which == 0 && m != null && m.writHeat.glows(u);
+                lit |= went.contains(u);
+                wrong |= Long.valueOf(u).equals(bad);
+            }
+            int mark = w.cracked.contains(k) ? Writs.CRACKED : dark || g == null ? Writs.DARK : k.equals(gutter) ? Writs.GUTTER
+                    : g.tier() > tier || wrong ? Writs.CRACKED : hot ? Writs.HOT : lit ? Writs.LIT : Writs.DIM;
+            if (w.great.contains(k)) mark |= Writs.GREAT;
             cells.add(WritGrid.col(k) + ":" + WritGrid.row(k) + ":" + mark + ":" + st.encode());
         });
         return "L#" + w.anchor.asLong() + "#" + w.side.get3DDataValue() + "#" + colour + "#" + String.join("|", cells) + "#" + String.join(";", path);
@@ -601,7 +621,7 @@ public final class WritService {
     private static WritPage.State langState(ServerPlayer player, ServerLevel level, Found f) {
         Writ w = writ(f.ins(), f.which());
         Map<Long, Glyph> glyphs = glyphs(w, f.kind());
-        WritGrid grid = f.which() == 0 ? WritGrid.of(f.wall(), glyphs, KEYSTONE) : GrandLang.folio(f.wall(), glyphs);
+        WritGrid grid = joined(w, glyphs, f.which() == 0 ? WritGrid.of(f.wall(), glyphs, KEYSTONE) : GrandLang.folio(f.wall(), glyphs));
         String block = String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(f.anchor()).getBlock()));
         ModuleState m = f.ins().module;
         boolean grand = f.kind().grand();
@@ -609,7 +629,7 @@ public final class WritService {
         Quill.Trace trace = m == null ? Quill.Trace.NONE : stepsOn(m.trace, m.langWhich, f.which());
         return new WritPage.State(block, f.wall(), w == null ? Map.of() : w.cells, glyphs, grid.seal(), tier, grand ? GrandLang.BEATS : beats(tier),
                 InscriptionService.heldAwl(player) != null, WorksAllies.ally(player.server, f.ins().owner, player), trace,
-                GrandRite.gutterCell(f.ins(), f.which()), grand && m != null ? verdictLine(m.verdict) : null);
+                GrandRite.gutterCell(f.ins(), f.which()), grand && m != null ? verdictLine(m.verdict) : null, w == null ? Set.of() : w.great);
     }
 
     static Page page(ServerPlayer player, ServerLevel level, Found f, Map<String, String> view) {
@@ -631,7 +651,7 @@ public final class WritService {
                 int bar = c.value().indexOf('|');
                 GrandRite.retraceLang(player, level, f, Long.parseLong(c.value().substring(0, bar)), Stroke.decode(c.value().substring(bar + 1), WritPanel.LINE_CHARS));
             }
-            case "cut" -> {
+            case "cut", "great" -> {
                 int bar = c.value().indexOf('|');
                 long key = Long.parseLong(c.value().substring(0, bar));
                 Stroke st = Stroke.decode(c.value().substring(bar + 1), WritPanel.LINE_CHARS);
@@ -646,6 +666,21 @@ public final class WritService {
                 }
                 if (fresh && f.which() == 0) ins.writ = w;
                 else if (fresh) ins.folios.add(w);
+                if (!c.what().equals("great") && w.great.contains(WritJoins.face(key))) return; // under a great glyph
+                if (c.what().equals("great")) {
+                    // A great glyph covers its whole face: every cell of it must be bare and carvable.
+                    for (long k : WritJoins.cellsOf(key))
+                        if (w.cells.containsKey(k) || !InscriptionService.mayCarve(player, level, w.pos(WritGrid.spot(k)))) return;
+                    if (fresh && f.which() == 0) ins.writ = w;
+                    else if (fresh) ins.folios.add(w);
+                    w.cells.put(key, st);
+                    w.great.add(key);
+                    w.cracked.removeAll(WritJoins.cellsOf(key));
+                    player.getMainHandItem().hurtAndBreak(2, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+                    level.playSound(null, on, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
+                    changed(level, f);
+                    return;
+                }
                 // Recutting a cracked glyph on mud costs the awl nothing.
                 boolean mud = w.cracked.contains(key) && WritStone.of(String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(on).getBlock()))) == WritStone.MUD;
                 w.cells.put(key, st);
@@ -660,6 +695,7 @@ public final class WritService {
                 if (w == null || !WorksAllies.ally(player.server, ins.owner, player) || !InscriptionService.mayCarve(player, level, w.pos(WritGrid.spot(key)))) return;
                 w.cells.remove(key);
                 w.cracked.remove(key);
+                w.great.remove(key);
                 if (w.empty()) drop(ins, w);
                 level.playSound(null, w.pos(WritGrid.spot(key)), SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 1f, 0.6f);
                 changed(level, f);

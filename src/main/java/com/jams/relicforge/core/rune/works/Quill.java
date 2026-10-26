@@ -34,10 +34,15 @@ public final class Quill {
 
     /**
      * What a deed is done with: how many times over (1 plain, more after Again), the element it's bent with (null: none),
-     * how fast it goes and what its Mana is multiplied by (Haste, Thrift).
+     * how fast it goes and what its Mana is multiplied by (Haste, Thrift), and whether it's a great glyph (the whole hand
+     * at once, turning up byproducts).
      */
-    public record Bend(int times, String element, double speed, double mana) {
+    public record Bend(int times, String element, double speed, double mana, boolean great) {
         public static final Bend PLAIN = new Bend(1, null, 1, 1);
+
+        public Bend(int times, String element, double speed, double mana) {
+            this(times, element, speed, mana, false);
+        }
     }
 
     /** What the quill works on: the module's buffers, seen through hands of type {@code H}. */
@@ -82,8 +87,12 @@ public final class Quill {
      * each crown cell is cut on, the keystone relic's element as the writ's dialect (null: none), and beats added to the
      * cycle (a relic's rank, netherite in the wall, beats a crying obsidian wall carried over).
      */
-    public record Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats) {
+    public record Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats, java.util.function.Predicate<Long> chiseled) {
         public static final Lang PLAIN = new Lang(k -> WritStone.PLAIN, null, 0);
+
+        public Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats) {
+            this(stone, dialect, bonusBeats, k -> false);
+        }
     }
 
     /**
@@ -132,6 +141,12 @@ public final class Quill {
         int imbued;
         double speed = 1, mana = 1;
         boolean done;
+        /** The cell the quill reads next for no beat (the second glyph of a ligature), or none. */
+        long free = Long.MIN_VALUE;
+        /** The great glyph's face it's crossing, worked as it came onto it (the rest of the face is passed over free). */
+        Long face;
+        /** The deed it's on is a great glyph. */
+        boolean great;
         /** The grid it's on (0 the crown), and where each Call it's inside of left off: writ, column, row, heading. */
         int writ;
         final Deque<int[]> calls = new ArrayDeque<>();
@@ -321,9 +336,13 @@ public final class Quill {
 
         /** Steps onto the cell ahead to read the {@code g} there: false when the beats ran out. */
         boolean onto(Q<H> q, Glyph g, String note) {
+            Long fused = grids.get(q.writ).fused().get(WritGrid.key(q.c, q.r));
             q.c += DC[q.dir];
             q.r += DR[q.dir];
-            if (!beat(q)) return false;
+            // A ligature (Again into its numeral, Is into its mark) reads both in one beat.
+            if (fused != null && fused == WritGrid.key(q.c, q.r)) {
+                if (q.writ == 0) heat.merge(fused, 1, Integer::sum);
+            } else if (!beat(q)) return false;
             ink += inkFor(q, g);
             note(q, g, note);
             return true;
@@ -336,6 +355,9 @@ public final class Quill {
             return onto(q, n, "read") ? n.arg() : -1;
         }
 
+        /** Great-glyph cells passed over for free this walk (a guard against wrapping round one forever). */
+        int passed;
+
         /** Walks one quill until it stops; says why. */
         String walk(Q<H> q, Deque<Q<H>> todo) {
             while (true) {
@@ -347,9 +369,23 @@ public final class Quill {
                     return "edge";
                 }
                 WritStone st = stone(q);
+                long here = WritGrid.key(q.c, q.r);
                 Glyph g = grid.at(q.c, q.r);
-                // Blank prismarine, or any blank cell in a Water writ, costs no beat.
-                boolean free = g == null && (st == WritStone.PRISMARINE || st == WritStone.DARK_PRISMARINE || "water".equals(dialect));
+                boolean fusedHere = q.free == here;
+                q.free = Long.MIN_VALUE;
+                Long face = grid.great().get(here);
+                if (face != null && face.equals(q.face)) {
+                    // The rest of a great glyph the quill already worked: passed over, for no beat or ink.
+                    if (++passed > 4 * Math.max(1, grid.cells().size())) return "beats";
+                    note(q, null, null);
+                    q.c += DC[q.dir];
+                    q.r += DR[q.dir];
+                    continue;
+                }
+                q.face = face;
+                q.great = face != null && g != null && g.op() == Glyph.Op.DEED;
+                // Blank prismarine, or any blank cell in a Water writ, costs no beat; nor does a ligature's second glyph.
+                boolean free = fusedHere || g == null && (st == WritStone.PRISMARINE || st == WritStone.DARK_PRISMARINE || "water".equals(dialect));
                 if (free) {
                     if (q.writ == 0) heat.merge(WritGrid.key(q.c, q.r), 1, Integer::sum);
                 } else if (!beat(q)) return "beats";
@@ -373,13 +409,18 @@ public final class Quill {
                     note(q, g, "tier");
                     fail("tier");
                 } else {
-                    ink += inkFor(q, g);
+                    // Chiseled stone: great glyphs there cost half ink.
+                    ink += inkFor(q, g) * (q.great && lang.chiseled().test(here) ? 0.5 : 1);
                     String stop = act(q, g, todo);
                     if ("end".equals(stop) && back(q)) continue;
                     if (stop != null) return stop;
                 }
+                q.great = false;
                 // Lightning: the quill leaps two cells a beat, and the cell it skips is never read.
                 int step = ("lightning".equals(dialect) ? 2 : 1) + slide;
+                // A ligature: the glyph it ran into is read in the same beat.
+                Long next = grids.get(q.writ).fused().get(WritGrid.key(q.c, q.r));
+                if (step == 1 && next != null && next == WritGrid.key(q.c + DC[q.dir], q.r + DR[q.dir])) q.free = next;
                 q.c += DC[q.dir] * step;
                 q.r += DR[q.dir] * step;
             }
@@ -495,7 +536,7 @@ public final class Quill {
                         WritStone st = stone(q);
                         double speed = q.speed * (st == WritStone.NETHER_BRICKS ? 1.25 : st == WritStone.MAGMA ? 2 : 1) * ("fire".equals(dialect) ? 1.25 : 1);
                         double mana = q.mana * (st == WritStone.GRANITE ? 0.9 : 1);
-                        String bad = m.deed(q.hand, g.arg(), new Bend(1 + q.again, q.element, speed, mana));
+                        String bad = m.deed(q.hand, g.arg(), new Bend(1 + q.again, q.element, speed, mana, q.great));
                         note(q, g, bad == null ? "worked" : bad);
                         if (bad != null) fail(bad);
                     }

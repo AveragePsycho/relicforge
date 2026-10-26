@@ -28,6 +28,8 @@ public final class Writ {
     public final java.util.Map<Long, Stroke> cells = new java.util.LinkedHashMap<>();
     /** The writ language's cells whose glyph heat has cracked (kept, to be recut along the carver's own stroke). */
     public final java.util.Set<Long> cracked = new java.util.LinkedHashSet<>();
+    /** The writ language's great glyphs (deeds drawn across a whole block face): each face's top-left cell, which holds the stroke. */
+    public final java.util.Set<Long> great = new java.util.LinkedHashSet<>();
     /** Written in the writ language (a ring-and-spoke writ when false). */
     public boolean lang;
 
@@ -100,6 +102,7 @@ public final class Writ {
             });
             t.put("Cells", cs);
             if (!cracked.isEmpty()) t.putLongArray("Cracked", cracked.stream().mapToLong(Long::longValue).toArray());
+            if (!great.isEmpty()) t.putLongArray("Great", great.stream().mapToLong(Long::longValue).toArray());
         }
         return t;
     }
@@ -117,6 +120,7 @@ public final class Writ {
             if (st != null) w.cells.put(ct.getLong("K"), st);
         }
         for (long k : t.getLongArray("Cracked")) if (w.cells.containsKey(k)) w.cracked.add(k);
+        for (long k : t.getLongArray("Great")) if (w.cells.containsKey(k)) w.great.add(k);
         return w;
     }
 }

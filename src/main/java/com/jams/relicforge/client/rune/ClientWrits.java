@@ -139,6 +139,11 @@ public final class ClientWrits {
         var face = WorksTerrain.side(side);
         double per = com.jams.relicforge.core.rune.works.WritGrid.PER_BLOCK;
         Map<BlockPos, List<double[]>> pieces = new LinkedHashMap<>();
+        // Each cell's stroke and where its first and last dots land on the wall (wall u, v), to join ligatures after.
+        Map<Long, Stroke> strokes = new LinkedHashMap<>();
+        Map<Long, double[]> ends = new HashMap<>();
+        Map<Long, Integer> marks = new HashMap<>();
+        java.util.Set<Long> great = new java.util.HashSet<>();
         if (!p[4].isEmpty()) for (String one : p[4].split("\\|")) {
             String[] q = one.split(":", 4);
             if (q.length < 4) continue;
@@ -152,17 +157,37 @@ public final class ClientWrits {
             }
             Stroke st = Stroke.decode(q[3], WritPanel.LINE_CHARS);
             if (st == null) continue;
+            // A great glyph is drawn across its whole block face (its cell is the face's top-left).
+            boolean big = (mark & Writs.GREAT) != 0;
+            mark &= Writs.GREAT - 1;
             int a = Math.floorDiv(c, (int) per), b = Math.floorDiv(r, (int) per);
             BlockPos pos = WorksTerrain.pos(WritLattice.cell(cell, face, new WritLattice.Spot(a, b)));
-            double u0 = (c - a * per) / per, v0 = (r - b * per) / per;
-            double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, CELL_INSET);
+            double span = big ? 1 : per, u0 = big ? 0 : (c - a * per) / per, v0 = big ? 0 : (r - b * per) / per;
+            double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, big ? CELL_INSET / 2 : CELL_INSET);
             List<double[]> segs = pieces.computeIfAbsent(pos, x -> new ArrayList<>());
             for (int i = 0; i + 1 < st.points().size(); i++) {
                 double[] x = com.jams.relicforge.core.rune.Slate.uv(st.points().get(i)), y = com.jams.relicforge.core.rune.Slate.uv(st.points().get(i + 1));
-                segs.add(new double[] {u0 + (fit[0] + x[0] * fit[2]) / per, v0 + (fit[1] + x[1] * fit[2]) / per,
-                        u0 + (fit[0] + y[0] * fit[2]) / per, v0 + (fit[1] + y[1] * fit[2]) / per, mark});
+                segs.add(new double[] {u0 + (fit[0] + x[0] * fit[2]) / span, v0 + (fit[1] + x[1] * fit[2]) / span,
+                        u0 + (fit[0] + y[0] * fit[2]) / span, v0 + (fit[1] + y[1] * fit[2]) / span, mark});
             }
+            long key = com.jams.relicforge.core.rune.works.WritGrid.key(c, r);
+            double[] first = com.jams.relicforge.core.rune.Slate.uv(st.points().get(0)), lastDot = com.jams.relicforge.core.rune.Slate.uv(st.points().get(st.points().size() - 1));
+            strokes.put(key, st);
+            marks.put(key, mark);
+            if (big) great.add(key);
+            ends.put(key, new double[] {a + u0 + (fit[0] + first[0] * fit[2]) / span, b + v0 + (fit[1] + first[1] * fit[2]) / span,
+                    a + u0 + (fit[0] + lastDot[0] * fit[2]) / span, b + v0 + (fit[1] + lastDot[1] * fit[2]) / span});
         }
+        // Ligatures: a groove runs from one glyph's last dot on into the next glyph's first.
+        java.util.Set<Long> joinable = new java.util.HashSet<>();
+        marks.forEach((k, m) -> {
+            if (m != Writs.DARK && m != Writs.CRACKED) joinable.add(k);
+        });
+        com.jams.relicforge.core.rune.works.WritJoins.ligatures(strokes, joinable, com.jams.relicforge.core.rune.works.WritJoins.covered(great), java.util.Set.of())
+                .forEach((from, to) -> {
+                    double[] x = ends.get(from), y = ends.get(to);
+                    join(cell, face, x[2], x[3], y[0], y[1], marks.get(from), pieces);
+                });
         List<double[]> path = new ArrayList<>();
         if (!p[5].isEmpty()) for (String one : p[5].split(";")) {
             String[] q = one.split(":");
@@ -173,6 +198,27 @@ public final class ClientWrits {
             }
         }
         return new Shown(chunk, anchor, side, colour, pieces, List.copyOf(path));
+    }
+
+    /** A straight groove from wall point (u0, v0) to (u1, v1), split at the seam between blocks if it crosses one. */
+    private static void join(com.jams.relicforge.core.rune.works.Cell cell, com.jams.relicforge.core.rune.works.Side face, double u0, double v0, double u1, double v1, int mark, Map<BlockPos, List<double[]>> out) {
+        List<Double> ts = new ArrayList<>(List.of(0.0, 1.0));
+        double[] a = {u0, v0}, b = {u1, v1};
+        for (int axis = 0; axis < 2; axis++) {
+            double lo = Math.min(a[axis], b[axis]), hi = Math.max(a[axis], b[axis]);
+            for (double k = Math.floor(lo) + 1; k < hi; k++) ts.add((k - a[axis]) / (b[axis] - a[axis]));
+        }
+        ts.sort(null);
+        for (int k = 0; k + 1 < ts.size(); k++) {
+            double t0 = ts.get(k), t1 = ts.get(k + 1);
+            if (t1 - t0 < 1e-6) continue;
+            double tm = (t0 + t1) / 2;
+            var spot = WritLattice.spot(a[0] + (b[0] - a[0]) * tm, a[1] + (b[1] - a[1]) * tm);
+            BlockPos pos = WorksTerrain.pos(WritLattice.cell(cell, face, spot));
+            out.computeIfAbsent(pos, x -> new ArrayList<>()).add(new double[] {
+                    a[0] + (b[0] - a[0]) * t0 - spot.a(), a[1] + (b[1] - a[1]) * t0 - spot.b(),
+                    a[0] + (b[0] - a[0]) * t1 - spot.a(), a[1] + (b[1] - a[1]) * t1 - spot.b(), mark});
+        }
     }
 
     /** {@code s} split at the seams between blocks, each piece in its block's own face coordinates. */
