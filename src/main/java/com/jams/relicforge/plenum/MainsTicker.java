@@ -1,0 +1,144 @@
+package com.jams.relicforge.plenum;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.config.ServerConfig;
+import com.jams.relicforge.core.plenum.Mains;
+import com.jams.relicforge.core.plenum.Pressure;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The Mains near players, every few seconds: their gauges turned to their pressure (design 3.2), and Mains built into
+ * Nether chunks made before them (design 6b, the retrofit). A chunk is settled once: found with its Mains, built, or
+ * left out because a fortress, a bastion, something a player made or a claim the player can't build in is in the way.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class MainsTicker {
+    private MainsTicker() {}
+
+    /** Ticks between looks round the players. */
+    static final int EVERY = 100;
+    /** How near a player gauges are turned. */
+    static final int GAUGE_RADIUS = 96;
+    /** How near a player (in chunks) older chunks are retrofitted: about where they load, mostly before they're in sight. */
+    static final int RETROFIT_CHUNKS = 6;
+    /** Most chunks built into a look, across the server. */
+    static final int RETROFIT_BUDGET = 4;
+
+    /** Blocks that mean a player built here: a Main is left out rather than cut through them. */
+    private static final List<TagKey<Block>> MADE = List.of(BlockTags.PLANKS, BlockTags.WOOL, BlockTags.BEDS, BlockTags.DOORS,
+            BlockTags.STAIRS, BlockTags.SLABS, BlockTags.WALLS, BlockTags.FENCES, BlockTags.FENCE_GATES, BlockTags.TRAPDOORS,
+            BlockTags.RAILS, BlockTags.CANDLES, BlockTags.BANNERS, BlockTags.ALL_SIGNS, BlockTags.WOOL_CARPETS,
+            Tags.Blocks.GLASS, Tags.Blocks.GLASS_PANES, Tags.Blocks.STORAGE_BLOCKS);
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.dimension() != net.minecraft.world.level.Level.NETHER) return;
+        if (level.getGameTime() % EVERY != 0 || !ServerConfig.plenumMains() || level.players().isEmpty()) return;
+        MainsData data = MainsData.of(level);
+        long seed = level.getSeed(), now = level.getGameTime();
+        int budget = RETROFIT_BUDGET;
+        for (ServerPlayer p : level.players()) {
+            gauges(level, data, seed, now, p);
+            onMain(level, p);
+            if (ServerConfig.plenumRetrofit() && budget > 0) budget -= retrofit(level, data, seed, p, budget);
+        }
+    }
+
+    /** Turns the gauges of the Mains near {@code p} to their pressure. */
+    private static void gauges(ServerLevel level, MainsData data, long seed, long now, ServerPlayer p) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (Mains.Edge e : Mains.edgesNear(seed, p.getBlockX(), p.getBlockZ(), GAUGE_RADIUS)) {
+            int band = Pressure.band(data.pressure(seed, e.id(), now));
+            for (int[] g : Mains.gauges(seed, e)) {
+                if (Math.abs(g[0] - p.getBlockX()) > GAUGE_RADIUS || Math.abs(g[2] - p.getBlockZ()) > GAUGE_RADIUS) continue;
+                if (level.getChunkSource().getChunkNow(g[0] >> 4, g[2] >> 4) == null) continue;
+                at.set(g[0], g[1], g[2]);
+                BlockState s = level.getBlockState(at);
+                if (s.getBlock() instanceof MainGaugeBlock && s.getValue(MainGaugeBlock.LEVEL) != band) {
+                    level.setBlock(at, s.setValue(MainGaugeBlock.LEVEL, band), Block.UPDATE_ALL);
+                }
+            }
+        }
+    }
+
+    /** A player standing on a Main has found the Plenum (the guide writes the Plenum Tap in). */
+    private static void onMain(ServerLevel level, ServerPlayer p) {
+        if (!p.onGround()) return;
+        BlockState under = level.getBlockState(p.blockPosition().below());
+        if (under.is(PlenumRegistry.PLATE.get()) || under.is(PlenumRegistry.BAND.get()) || under.is(PlenumRegistry.HATCH.get())) {
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "main/mains");
+        }
+    }
+
+    /** Settles the unsettled loaded chunks round {@code p}, building at most {@code budget}; returns how many it built. */
+    private static int retrofit(ServerLevel level, MainsData data, long seed, ServerPlayer p, int budget) {
+        int built = 0;
+        ChunkPos centre = p.chunkPosition();
+        for (int dx = -RETROFIT_CHUNKS; dx <= RETROFIT_CHUNKS && built < budget; dx++) {
+            for (int dz = -RETROFIT_CHUNKS; dz <= RETROFIT_CHUNKS && built < budget; dz++) {
+                int cx = centre.x + dx, cz = centre.z + dz;
+                long key = ChunkPos.asLong(cx, cz);
+                if (data.settled(key)) continue;
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                data.settle(key);
+                if (settle(level, chunk, seed, cx, cz, p)) built++;
+            }
+        }
+        return built;
+    }
+
+    /** Builds chunk (cx, cz)'s slice of the Mains if it's missing and nothing is in the way; returns whether it built. */
+    private static boolean settle(ServerLevel level, LevelChunk chunk, long seed, int cx, int cz, ServerPlayer p) {
+        if (MainsBuild.guarded(level, chunk)) return false;
+        List<BlockPos> shell = new ArrayList<>();
+        Mains.slice(seed, cx, cz, (x, y, z, part, f) -> {
+            if (part != Mains.Part.AIR) shell.add(new BlockPos(x, y, z));
+        });
+        if (shell.isEmpty()) return false;
+        boolean standing = false;
+        for (BlockPos b : shell) {
+            BlockState s = chunk.getBlockState(b);
+            if (s.is(PlenumRegistry.PLATE.get()) || s.is(PlenumRegistry.BAND.get())) {
+                standing = true;
+                break;
+            }
+        }
+        if (standing) return false;
+        for (BlockPos b : shell) {
+            BlockState s = chunk.getBlockState(b);
+            if (!s.isAir() && (s.hasBlockEntity() || made(s))) {
+                RelicForge.LOGGER.debug("Plenum: Main at chunk {} {} left out, something built is in the way", cx, cz);
+                return false;
+            }
+        }
+        // Claims: the player near it must be able to build where it goes.
+        BlockPos mid = shell.get(shell.size() / 2);
+        if (!com.jams.relicforge.cast.Casters.mayEdit(level, p, mid, PlenumRegistry.PLATE.get().defaultBlockState())) return false;
+        MainsBuild.build(seed, cx, cz, level, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS));
+        RelicForge.LOGGER.debug("Plenum: Main built into an older chunk at {} {}", cx, cz);
+        return true;
+    }
+
+    private static boolean made(BlockState s) {
+        if (RelicForge.MODID.equals(BuiltInRegistries.BLOCK.getKey(s.getBlock()).getNamespace())) return true;
+        for (TagKey<Block> t : MADE) if (s.is(t)) return true;
+        return false;
+    }
+}

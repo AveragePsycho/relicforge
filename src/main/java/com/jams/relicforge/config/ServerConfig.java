@@ -374,6 +374,22 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- The Plenum (Nether expansion, step 1): the Mains ---
+    static { BUILDER.comment("The Plenum: the Nether's Mains, the great pipes that carry its pressure.").push("plenum"); }
+
+    public static final ForgeConfigSpec.BooleanValue PLENUM_MAINS = BUILDER
+            .comment("Mains generate in new Nether chunks, Plenum Taps draw on them, and conduits carry Mana eight times as far in the Nether.")
+            .translation("relicforge.configgui.plenum.mains")
+            .define("mains", true);
+
+    public static final ForgeConfigSpec.BooleanValue PLENUM_RETROFIT = BUILDER
+            .comment("Mains are also built into Nether chunks made before them, near players, skipping fortresses, bastions,",
+                    "anything a player built and claims they can't build in. Off: only new chunks get them (regenerate the Nether instead).")
+            .translation("relicforge.configgui.plenum.retrofit")
+            .define("retrofit", true);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -442,6 +458,8 @@ public final class ServerConfig {
     public static boolean breachEngines() { return get(BREACH_ENGINES, true); }
     public static boolean apotheosisEngines() { return get(APOTHEOSIS_ENGINES, true); }
     public static boolean witnessSpires() { return get(WITNESS_SPIRES, true); }
+    public static boolean plenumMains() { return get(PLENUM_MAINS, true); }
+    public static boolean plenumRetrofit() { return get(PLENUM_RETROFIT, true); }
     public static int transcendentPerPlayer() { return get(TRANSCENDENT_PER_PLAYER, 1); }
     public static double transcendAssaultPace() { return get(TRANSCEND_ASSAULT_PACE, 1.0); }
 

@@ -111,6 +111,15 @@ class PlenumMainsTest {
     }
 
     @Test
+    void edgesNearFindTheMainYouStandOn() {
+        int[] roof = Mains.nearestRoof(SEED, 0, 0, 400);
+        Mains.Edge on = Mains.edgeAt(SEED, roof[0], roof[1] - 1, roof[2]);
+        assertNotNull(on, "the roof's top block is the shell");
+        assertTrue(Mains.edgesNear(SEED, roof[0], roof[2], 16).contains(on));
+        assertTrue(Mains.edgesNear(SEED, roof[0], roof[2], 16).size() <= 4);
+    }
+
+    @Test
     void pressureSettlesWithTaps() {
         // One Tap: the Main settles where it regrows what the Tap draws, near 60.
         double p = 100;

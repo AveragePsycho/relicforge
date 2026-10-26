@@ -361,6 +361,30 @@ public final class Mains {
         return best;
     }
 
+    /** Every edge whose Main passes within {@code radius} of (x, z), level ground distance: the Mains near a player. */
+    public static java.util.List<Edge> edgesNear(long seed, int x, int z, int radius) {
+        java.util.List<Edge> out = new java.util.ArrayList<>();
+        for (int j = Math.floorDiv(z - radius - JITTER, CELL); j <= Math.floorDiv(z + radius + JITTER, CELL) + 1; j++) {
+            Line r = row(seed, j);
+            if (Math.abs(r.at() - z) > radius) continue;
+            for (int i = Math.floorDiv(x - radius - JITTER, CELL) - 1; i <= Math.floorDiv(x + radius + JITTER, CELL) + 1; i++) {
+                Edge e = new Edge(0, i, j);
+                if (!present(seed, e)) continue;
+                if (pointX(seed, i) - radius <= x && x <= pointX(seed, i + 1) + radius) out.add(e);
+            }
+        }
+        for (int i = Math.floorDiv(x - radius - JITTER, CELL); i <= Math.floorDiv(x + radius + JITTER, CELL) + 1; i++) {
+            Line c = column(seed, i);
+            if (Math.abs(c.at() - x) > radius) continue;
+            for (int j = Math.floorDiv(z - radius - JITTER, CELL) - 1; j <= Math.floorDiv(z + radius + JITTER, CELL) + 1; j++) {
+                Edge e = new Edge(1, i, j);
+                if (!present(seed, e)) continue;
+                if (pointZ(seed, j) - radius <= z && z <= pointZ(seed, j + 1) + radius) out.add(e);
+            }
+        }
+        return out;
+    }
+
     /** Each gauge on an edge's Main, as {x, y, z} triples: the blocks the pressure readout turns. */
     public static java.util.List<int[]> gauges(long seed, Edge e) {
         java.util.List<int[]> out = new java.util.ArrayList<>();
