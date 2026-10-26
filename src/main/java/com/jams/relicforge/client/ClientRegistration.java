@@ -130,6 +130,11 @@ public final class ClientRegistration {
         // The Breach Gate: the seal's look in the Annex's blue.
         event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.core.blight.Aspect.ANNEX.colour,
                 ModBlocks.BREACH_GATE.get());
+        // The Interstice's Stitch: the tear (tint 0) in its room's light, the staples (tint 1) in its fibre.
+        event.register((state, level, pos, tintIndex) -> {
+                    var room = state.getValue(com.jams.relicforge.interstice.RoomKind.PROPERTY).room();
+                    return tintIndex == 0 ? room.glow : tintIndex == 1 ? room.fibre : -1;
+                }, com.jams.relicforge.interstice.IntersticeRegistry.STITCH.get());
     }
 
     /** rf122: a metamorph relic's grafts ride every player model. */

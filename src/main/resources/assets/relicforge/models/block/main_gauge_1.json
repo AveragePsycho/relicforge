@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "relicforge:block/main_gauge_1",
+    "side": "relicforge:block/mainsteel_plate",
+    "top": "relicforge:block/mainsteel_plate"
+  }
+}

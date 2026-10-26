@@ -39,6 +39,12 @@ public final class ServerConfig {
             .translation("relicforge.configgui.backrooms.dragOnKillChance")
             .defineInRange("dragOnKillChance", 0.25, 0.0, 1.0);
 
+    public static final ForgeConfigSpec.BooleanValue NETHER_CEILING_NOCLIP = BUILDER
+            .comment("Suffocating inside the Nether's bedrock ceiling rolls the noclip chance into the Boiler Rooms (only that:",
+                    "walking on the roof is untouched). Needs entry on.")
+            .translation("relicforge.configgui.backrooms.netherCeilingNoclip")
+            .define("netherCeilingNoclip", true);
+
     public static final ForgeConfigSpec.DoubleValue DRAG_ON_GRAB_CHANCE = BUILDER
             .comment("Chance per squeeze that a Facsimile holding a player drags them into the Backrooms.")
             .translation("relicforge.configgui.backrooms.dragOnGrabChance")
@@ -374,6 +380,63 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // --- The Plenum (Nether expansion, step 1): the Mains ---
+    static { BUILDER.comment("The Plenum: the Nether's Mains, the great pipes that carry its pressure.").push("plenum"); }
+
+    public static final ForgeConfigSpec.BooleanValue PLENUM_MAINS = BUILDER
+            .comment("Mains generate in new Nether chunks, Plenum Taps draw on them, and conduits carry Mana eight times as far in the Nether.")
+            .translation("relicforge.configgui.plenum.mains")
+            .define("mains", true);
+
+    public static final ForgeConfigSpec.BooleanValue PLENUM_RETROFIT = BUILDER
+            .comment("Mains are also built into Nether chunks made before them, near players, skipping fortresses, bastions,",
+                    "anything a player built and claims they can't build in. Off: only new chunks get them (regenerate the Nether instead).")
+            .translation("relicforge.configgui.plenum.retrofit")
+            .define("retrofit", true);
+
+    public static final ForgeConfigSpec.BooleanValue PLENUM_STOKERS = BUILDER
+            .comment("Stokers (the plant's Facsimile staff) and pipework mimics turn up near Mains and in Valve Halls, under their own",
+                    "count (not the monster cap) and never within 32 blocks of anything a player placed.")
+            .translation("relicforge.configgui.plenum.stokers")
+            .define("stokers", true);
+
+    public static final ForgeConfigSpec.BooleanValue PLENUM_BLOWDOWNS = BUILDER
+            .comment("A Main left near bursting for a long while, with a player near, blows at a Junction: a few minutes of steam,",
+                    "Stokers and loose Pressure Cores until its valve wheels are turned shut.")
+            .translation("relicforge.configgui.plenum.blowdowns")
+            .define("blowdowns", true);
+    public static final ForgeConfigSpec.BooleanValue PLENUM_ROOTS = BUILDER
+            .comment("The Blight's roots: a Nether Hive under an overworld Hive (by the 8:1) feeds it, and cutting it weakens the",
+                    "Hive above; a wounded overworld Hive may send a root down; Nether Hives plate Mains and drill the lava sea.")
+            .translation("relicforge.configgui.plenum.roots")
+            .define("roots", true);
+
+    static { BUILDER.pop(); }
+
+    // ---- The Interstice (Nether/End expansion step 4: the End's Strands and Seams) ----
+    static { BUILDER.comment("The Interstice: the End as the glue between the building's rooms. Strands (huge room-coloured cables) run",
+            "between its islands, each with Seams where its room bleeds into the end stone and a Stitch you can unpick to cross.").push("interstice"); }
+
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_STRANDS = BUILDER
+            .comment("Generate Strands, their knots and Seams in new End chunks (never within 250 blocks of 0, 0: the main island is",
+                    "left alone).")
+            .translation("relicforge.configgui.interstice.strands")
+            .define("strands", true);
+
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_RETROFIT = BUILDER
+            .comment("Build Strands and Seams into End chunks generated before this update, once, as players come near. A chunk with",
+                    "anything players built in it is left as it is. Off: new chunks only (regenerating the End lays them out whole).")
+            .translation("relicforge.configgui.interstice.retrofit")
+            .define("retrofit", true);
+
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_STITCHES = BUILDER
+            .comment("Stitches can be unpicked to cross into a Seam's room (a toll of strand fibre or a Rare shard, once per player",
+                    "per Seam per day). Off: they hold fast.")
+            .translation("relicforge.configgui.interstice.stitches")
+            .define("stitches", true);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -442,6 +505,12 @@ public final class ServerConfig {
     public static boolean breachEngines() { return get(BREACH_ENGINES, true); }
     public static boolean apotheosisEngines() { return get(APOTHEOSIS_ENGINES, true); }
     public static boolean witnessSpires() { return get(WITNESS_SPIRES, true); }
+    public static boolean plenumMains() { return get(PLENUM_MAINS, true); }
+    public static boolean plenumRetrofit() { return get(PLENUM_RETROFIT, true); }
+    public static boolean plenumStokers() { return get(PLENUM_STOKERS, true); }
+    public static boolean plenumBlowdowns() { return get(PLENUM_BLOWDOWNS, true); }
+    public static boolean plenumRoots() { return get(PLENUM_ROOTS, true); }
+    public static boolean netherCeilingNoclip() { return get(NETHER_CEILING_NOCLIP, true); }
     public static int transcendentPerPlayer() { return get(TRANSCENDENT_PER_PLAYER, 1); }
     public static double transcendAssaultPace() { return get(TRANSCEND_ASSAULT_PACE, 1.0); }
 
@@ -458,6 +527,10 @@ public final class ServerConfig {
     public static int maxHeldChunksPerPlayer() { return get(MAX_HELD_CHUNKS, 45); }
     public static int ownerIdleDays() { return get(OWNER_IDLE_DAYS, 14); }
     public static boolean warbandHolds() { return get(WARBAND_HOLDS, true); }
+
+    public static boolean intersticeStrands() { return get(INTERSTICE_STRANDS, true); }
+    public static boolean intersticeRetrofit() { return get(INTERSTICE_RETROFIT, true); }
+    public static boolean intersticeStitches() { return get(INTERSTICE_STITCHES, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

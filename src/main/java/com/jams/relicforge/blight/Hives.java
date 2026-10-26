@@ -750,6 +750,7 @@ public final class Hives extends SavedData {
         Takeovers.collapse(level, hs, h, others); // rf501: the trees it took grow back
         Tenders.collapse(level, hs, h);
         Outposts.forget(h.id);
+        Roots.collapsed(level, h, by); // Nether expansion step 3: a root cut, or a Hive's own root ties let go
         // The Hives round it weaken: the front gets weaker where you fight it.
         for (Hive o : hs.hives) {
             if (o.heart.distSqr(h.heart) <= (double) HiveGrowth.REGION * HiveGrowth.REGION) o.start = Math.max(0, o.start - 5);
@@ -1002,6 +1003,7 @@ public final class Hives extends SavedData {
     private static void tick(ServerLevel level, Hives hs, Hive h, long now) {
         // Its age counts while someone is near (tone-down T13): only watched Hives beat (saved before: its whole age).
         h.watched = (h.watched < 0 ? Math.max(0, now - h.born) : h.watched) + 40;
+        h.watched += Roots.beat(level, h, now, 40); // Nether expansion step 3: a rooted Hive ages faster
         h.seen = now;
         int pace = pace(level);
         int strain = h.strain(now), r = h.radius();
@@ -1035,7 +1037,8 @@ public final class Hives extends SavedData {
             if (s == null) {
                 // Tone-down T11: only near the Heart (the inner third), and only after a minute.
                 double cx = m.getX() - h.heart.getX() - 0.5, cz = m.getZ() - h.heart.getZ() - 0.5;
-                inside &= cx * cx + cz * cz <= Math.pow(r * BlightPace.catchShare(pace), 2);
+                // A Nether Hive eats the Nether's own anywhere in its territory (expansion step 3).
+                if (!Roots.feeds(level, m)) inside &= cx * cx + cz * cz <= Math.pow(r * BlightPace.catchShare(pace), 2);
                 // Lingering in the territory: it catches the Blight.
                 if (full || sealed || !inside || !Blight.canTake(m)) continue;
                 // rf408: under an Aegis Ward's Seal it never catches it (and the Ward pays nothing for a Hive's mere presence).

@@ -146,7 +146,7 @@ public final class StaffKey {
         @Nullable
         Vec3 front(ServerLevel level) {
             BlockState s = level.getBlockState(lower);
-            if (!s.is(ModBlocks.OFFICE_DOOR.get())) return null;
+            if (!office(s)) return null;
             return Vec3.atBottomCenterOf(lower.relative(s.getValue(OfficeDoorBlock.FACING)));
         }
     }
@@ -171,6 +171,11 @@ public final class StaffKey {
         Record.of(level.getServer()).save(OPEN);
     }
 
+    /** Any Backrooms office door: the Lobby's, or a deeper floor's own (the School's, the Pool Rooms'...). */
+    private static boolean office(BlockState state) {
+        return state.getBlock() instanceof OfficeDoorBlock;
+    }
+
     /**
      * Whether the key turns in this door rather than the door doing what it does: a wooden door out in the world, a
      * locked office door inside. The key has to get there before the door's own use (a wooden door swings open, a locked
@@ -178,7 +183,7 @@ public final class StaffKey {
      */
     public static boolean turnsIn(Level level, BlockState state) {
         if (Backrooms.inside(level)) {
-            return state.is(ModBlocks.OFFICE_DOOR.get()) && !state.getValue(OfficeDoorBlock.EXIT) && !state.getValue(OfficeDoorBlock.PASSAGE);
+            return office(state) && !state.getValue(OfficeDoorBlock.EXIT) && !state.getValue(OfficeDoorBlock.PASSAGE);
         }
         return state.is(BlockTags.WOODEN_DOORS) && state.getBlock() instanceof DoorBlock;
     }
@@ -189,13 +194,13 @@ public final class StaffKey {
         boolean inside = Backrooms.inside(level);
         if (OPEN.stream().anyMatch(o -> o.covers(level, pos))) return InteractionResult.FAIL;
         if (inside) {
-            if (!state.is(ModBlocks.OFFICE_DOOR.get()) || state.getValue(OfficeDoorBlock.EXIT) || state.getValue(OfficeDoorBlock.PASSAGE)) {
+            if (!office(state) || state.getValue(OfficeDoorBlock.EXIT) || state.getValue(OfficeDoorBlock.PASSAGE)) {
                 player.displayClientMessage(Component.translatable("message.relicforge.staff_key.locked_inside"), true);
                 return InteractionResult.FAIL;
             }
             BlockPos lower = state.getValue(OfficeDoorBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
             BlockState lo = level.getBlockState(lower), up = level.getBlockState(lower.above());
-            if (!lo.is(ModBlocks.OFFICE_DOOR.get()) || !up.is(ModBlocks.OFFICE_DOOR.get())) return InteractionResult.FAIL;
+            if (!office(lo) || !office(up)) return InteractionResult.FAIL;
             BackroomsLevels.Def here = BackroomsLevels.of(level);
             if (tagged != null && tagged != here) {
                 // A key from another floor: this door opens onto that floor (it looks as locked as before; try it).
@@ -331,7 +336,8 @@ public final class StaffKey {
             BlockState lo = there.getBlockState(lower), up = there.getBlockState(lower.above());
             BlockState from = l.from().getBlockState(door.lower);
             BlockState stood = office.setValue(OfficeDoorBlock.FACING, land.doorFacing()).setValue(OfficeDoorBlock.PASSAGE, true);
-            if (from.is(ModBlocks.OFFICE_DOOR.get())) stood = stood.setValue(OfficeDoorBlock.PATTERN, from.getValue(OfficeDoorBlock.PATTERN));
+            // The floor's own door (the School's, the Pool Rooms'...), as the one you went out through.
+            if (office(from)) stood = from.getBlock().withPropertiesOf(stood).setValue(OfficeDoorBlock.PATTERN, from.getValue(OfficeDoorBlock.PATTERN));
             there.setBlock(lower, stood.setValue(OfficeDoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             there.setBlock(lower.above(), stood.setValue(OfficeDoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             Opened made = new Opened(there.dimension(), lower, lo, up, until, door.holder, Kind.BACK);
@@ -469,7 +475,7 @@ public final class StaffKey {
         ChunkPos cp = new ChunkPos(o.lower);
         level.getChunkSource().removeRegionTicket(DOOR_TICKET, cp, 1, cp);
         BlockState lo = level.getBlockState(o.lower), up = level.getBlockState(o.lower.above());
-        if (!lo.is(ModBlocks.OFFICE_DOOR.get()) || !up.is(ModBlocks.OFFICE_DOOR.get())) return false;
+        if (!office(lo) || !office(up)) return false;
         if (o.kind != Kind.OUT) { // an inward door, out here or on another floor, goes back to just what it was
             level.setBlock(o.lower, o.wasLower, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             level.setBlock(o.lower.above(), o.wasUpper, Block.UPDATE_ALL);

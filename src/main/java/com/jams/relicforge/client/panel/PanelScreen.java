@@ -77,6 +77,10 @@ public class PanelScreen extends Screen {
     private int bodyTop, bodyBottom, left, top, panelH;
     /** Below 1 when the window is narrower than the panel: it's drawn shrunk in a wider virtual space. */
     private float uiScale = 1;
+    /** How far each writ wall is panned (page units), by widget id, and the middle-button drag under way (rf writ pan). */
+    private final Map<String, double[]> pans = new HashMap<>();
+    private String panning;
+    private double panFromX, panFromY;
     /** Whether the server has been told this panel is on screen (so it keeps it current). */
     private boolean watching;
 
@@ -153,8 +157,9 @@ public class PanelScreen extends Screen {
     private void relayout() {
         Page p = page();
         int bodyW = W - PAD * 2;
-        int contentH = p == null ? 0 : PanelLayout.height(p.body(), bodyW, this::textHeight);
         int tabs = panel.pages().size() > 1 ? TAB_H + 4 : 0;
+        Widget body = p == null ? null : filled(p.body(), bodyW, this.height - 16 - (HEADER + tabs + PAD * 2));
+        int contentH = body == null ? 0 : PanelLayout.height(body, bodyW, this::textHeight);
         panelH = Math.min(this.height - 16, HEADER + tabs + contentH + PAD * 2);
         panelH = Math.max(panelH, HEADER + tabs + 40);
         left = (width - W) / 2;
@@ -162,8 +167,16 @@ public class PanelScreen extends Screen {
         bodyTop = top + HEADER + tabs + PAD / 2;
         bodyBottom = top + panelH - PAD;
         scroll = Mth.clamp(scroll, 0, Math.max(0, contentH - (bodyBottom - bodyTop)));
-        placed = p == null ? List.of() : PanelLayout.layout(p.body(), left + PAD, bodyTop - scroll, bodyW, this::textHeight);
+        placed = body == null ? List.of() : PanelLayout.layout(body, left + PAD, bodyTop - scroll, bodyW, this::textHeight);
         if (focus != null && find(focus) == null) focus = null;
+    }
+
+    /**
+     * {@code body} with a widget marked "fill" (a writ's wall) grown to take whatever height the screen has left over, so
+     * the page fits without scrolling; its own height is the least it takes.
+     */
+    private Widget filled(Widget body, int bodyW, int room) {
+        return PanelLayout.filled(body, bodyW, room, this::textHeight);
     }
 
     private int textHeight(Object t, int w) {
@@ -478,7 +491,7 @@ public class PanelScreen extends Screen {
     // --- a writ-language writ's cells (design automation/writ-language) --------------------------------
 
     /** Where a writ's cells sit in their widget: the wall's blocks, the first cell's corner on screen, pixels to a cell. */
-    private record GridBox(java.util.Set<Long> cells, double x0, double y0, double cell, int minC, int minR) {
+    private record GridBox(java.util.Set<Long> cells, double x0, double y0, double cell, int minC, int minR, boolean pans) {
         double[] corner(int c, int r) {
             return new double[] {x0 + (c - minC) * cell, y0 + (r - minR) * cell};
         }
@@ -488,7 +501,7 @@ public class PanelScreen extends Screen {
         }
     }
 
-    private static GridBox gridBox(PanelLayout.Placed p, Widget w) {
+    private GridBox gridBox(PanelLayout.Placed p, Widget w) {
         java.util.Set<com.jams.relicforge.core.rune.works.WritLattice.Spot> wall = new java.util.LinkedHashSet<>();
         for (Object o : w.list("wall")) {
             var s = com.jams.relicforge.core.rune.works.WritPanel.spot(String.valueOf(o));
@@ -505,11 +518,15 @@ public class PanelScreen extends Screen {
         }
         if (cells.isEmpty()) minC = maxC = minR = maxR = 0;
         int wide = maxC - minC + 1, high = maxR - minR + 1;
-        double cell = Math.min((p.w() - 4) / (double) wide, (p.h() - 4) / (double) high);
-        return new GridBox(cells, p.x() + (p.w() - wide * cell) / 2, p.y() + (p.h() - high * cell) / 2, cell, minC, minR);
+        int[] seal = cellOf(w.str("seal", ""));
+        double[] pan = pans.computeIfAbsent(w.id(), k -> new double[] {Double.NaN, Double.NaN});
+        var v = com.jams.relicforge.core.rune.works.WritView.box(p.x(), p.y(), p.w(), p.h(), wide, high,
+                seal == null ? -1 : seal[0] - minC, seal == null ? -1 : seal[1] - minR, pan);
+        return new GridBox(cells, v.x0(), v.y0(), v.cell(), minC, minR, v.pans());
     }
 
-    private static Long cellUnder(GridBox b, double mx, double my) {
+    private static Long cellUnder(GridBox b, PanelLayout.Placed p, double mx, double my) {
+        if (mx < p.x() || my < p.y() || mx >= p.x() + p.w() || my >= p.y() + p.h()) return null;
         int c = (int) Math.floor((mx - b.x0()) / b.cell()) + b.minC(), r = (int) Math.floor((my - b.y0()) / b.cell()) + b.minR();
         long k = com.jams.relicforge.core.rune.works.WritGrid.key(c, r);
         return b.cells().contains(k) ? k : null;
@@ -532,6 +549,24 @@ public class PanelScreen extends Screen {
     }
 
     private void writGrid(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my, int accent) {
+        // Its own frame, and nothing drawn past it when it's panned.
+        g.fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), 0x40000000);
+        g.renderOutline(p.x(), p.y(), p.w(), p.h(), BRASS_DARK);
+        g.enableScissor((int) ((p.x() + 1) * uiScale), (int) ((p.y() + 1) * uiScale), (int) Math.ceil((p.x() + p.w() - 1) * uiScale),
+                (int) Math.ceil((p.y() + p.h() - 1) * uiScale));
+        writGridInside(g, p, w, mx, my, accent);
+        g.disableScissor();
+        GridBox box = gridBox(p, w);
+        if (box.pans()) {
+            // A hint that there's more: the grip mark in its corner.
+            Component hint = Component.translatable("panel.relicforge.writ.pan");
+            int hx = p.x() + p.w() - font.width(hint) - 4, hy = p.y() + p.h() - 11;
+            g.fill(hx - 3, hy - 2, p.x() + p.w() - 1, p.y() + p.h() - 1, 0xA0140E08);
+            g.drawString(font, hint, hx, hy, 0xA0E8DCC4, false);
+        }
+    }
+
+    private void writGridInside(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my, int accent) {
         GridBox box = gridBox(p, w);
         double cell = box.cell();
         ResourceLocation id = ResourceLocation.tryParse(w.str("block", "minecraft:stone"));
@@ -551,7 +586,7 @@ public class PanelScreen extends Screen {
             g.fill(x + tile / 2, y + 2, x + tile / 2 + 1, y + tile - 2, 0x22E8DCC4);
             g.fill(x + 2, y + tile / 2, x + tile - 2, y + tile / 2 + 1, 0x22E8DCC4);
         }
-        Long hover = w.enabled() ? cellUnder(box, mx, my) : null;
+        Long hover = w.enabled() ? cellUnder(box, p, mx, my) : null;
         if (hover != null) {
             double[] at = box.corner(com.jams.relicforge.core.rune.works.WritGrid.col(hover), com.jams.relicforge.core.rune.works.WritGrid.row(hover));
             g.fill((int) at[0] + 1, (int) at[1] + 1, (int) (at[0] + cell) - 1, (int) (at[1] + cell) - 1, 0x18FFF2D8);
@@ -563,42 +598,60 @@ public class PanelScreen extends Screen {
             int[] a = cellOf(String.valueOf(path.get(i))), b = cellOf(String.valueOf(path.get(i + 1)));
             if (a == null || b == null || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) != 1) continue; // a Gate's hop isn't drawn
             double[] pa = box.centre(a[0], a[1]), pb = box.centre(b[0], b[1]);
-            line(g, pa[0], pa[1], pb[0], pb[1], thread, (accent & 0xFFFFFF) | 0x90000000);
+            art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], thread, (accent & 0xFFFFFF) | 0x90000000)));
         }
         float groove = (float) Math.max(1.2, cell * 0.05);
+        // Each glyph's first and last dot on the page, and its colour, to join ligatures after.
+        Map<Long, Stroke> strokes = new java.util.LinkedHashMap<>();
+        Map<Long, double[]> ends = new java.util.HashMap<>();
+        Map<Long, Integer> colours = new java.util.HashMap<>();
+        java.util.Set<Long> joinable = new java.util.HashSet<>(), great = new java.util.HashSet<>();
         for (Object o : w.list("cells")) {
             String[] parts = String.valueOf(o).split(",", 4);
             if (parts.length < 4) continue;
             int[] at = cellOf(parts[0] + "," + parts[1]);
             Stroke st = Stroke.decode(parts[3], com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
             if (at == null || st == null) continue;
-            char look = parts[2].isEmpty() ? 'x' : parts[2].charAt(0);
-            double[] c0 = box.corner(at[0], at[1]), mid = box.centre(at[0], at[1]);
+            char raw = parts[2].isEmpty() ? 'x' : parts[2].charAt(0);
+            // Upper case: a great glyph, drawn across its whole block face.
+            boolean big = Character.isUpperCase(raw);
+            char look = Character.toLowerCase(raw);
+            double span = big ? cell * 2 : cell;
+            double[] c0 = box.corner(at[0], at[1]), mid = big ? new double[] {c0[0] + cell, c0[1] + cell} : box.centre(at[0], at[1]);
             int lit = switch (look) {
                 case 'x' -> 0xFF8A8070;
                 case 'd' -> 0xFF8E3A2A;
                 default -> 0xFF000000 | accent;
             };
-            double rad = cell * 0.42;
-            switch (look) {
-                case 's' -> {
-                    ring(g, mid[0], mid[1], rad, 20, 0, groove, lit);
-                    ring(g, mid[0], mid[1], rad * 0.84, 20, 0, groove * 0.7f, lit);
-                }
-                case 'v', 'd' -> ring(g, mid[0], mid[1], rad, 20, 0, groove, lit);
-                case 'm' -> ring(g, mid[0], mid[1], rad, 6, Math.PI / 6, groove, lit);
-                case 'n' -> ring(g, mid[0], mid[1], rad * 1.2, 4, Math.PI / 4, groove, lit);
-                default -> {}
-            }
-            // The glyph as drawn on its slate, grown to fill its cell.
-            double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, 0.27);
+            // Its cartouche and the glyph as drawn on its slate (core.rune.works.GlyphArt, as the previews draw it).
+            art(g, com.jams.relicforge.core.rune.works.GlyphArt.cartouche(look, st, c0[0], c0[1], span, accent & 0xFFFFFF));
+            double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, com.jams.relicforge.core.rune.works.GlyphArt.INSET_FIT);
             java.util.function.Function<Hex, double[]> dot = h -> {
                 double[] uv = com.jams.relicforge.core.rune.Slate.uv(h);
-                return new double[] {c0[0] + (fit[0] + uv[0] * fit[2]) * cell, c0[1] + (fit[1] + uv[1] * fit[2]) * cell};
+                return new double[] {c0[0] + (fit[0] + uv[0] * fit[2]) * span, c0[1] + (fit[1] + uv[1] * fit[2]) * span};
             };
-            path(g, dot, st.points(), groove + 0.6f, 0xE0140E08, 0);
-            path(g, dot, st.points(), Math.max(1f, groove * 0.55f), lit, 0);
+            long key = com.jams.relicforge.core.rune.works.WritGrid.key(at[0], at[1]);
+            double[] a0 = dot.apply(st.points().get(0)), a1 = dot.apply(st.points().get(st.points().size() - 1));
+            strokes.put(key, st);
+            ends.put(key, new double[] {a0[0], a0[1], a1[0], a1[1]});
+            colours.put(key, lit);
+            if (look != 'x' && look != 'd') joinable.add(key);
+            if (big) great.add(key);
         }
+        // Ligatures: the groove runs on from one glyph into the next, one cartouche round both.
+        com.jams.relicforge.core.rune.works.WritJoins.ligatures(strokes, joinable, com.jams.relicforge.core.rune.works.WritJoins.covered(great), java.util.Set.of())
+                .forEach((from, to) -> {
+                    double[] x = ends.get(from), y = ends.get(to);
+                    int lc = colours.get(from);
+                    art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(x[2], x[3], y[0], y[1], Math.max(0.7, cell * 0.1), (lc & 0xFFFFFF) | 0x38000000),
+                            new com.jams.relicforge.core.rune.works.GlyphArt.Line(x[2], x[3], y[0], y[1], Math.max(0.7, cell * 0.034), lc)));
+                    int c1 = com.jams.relicforge.core.rune.works.WritGrid.col(from), r1 = com.jams.relicforge.core.rune.works.WritGrid.row(from);
+                    int c2 = com.jams.relicforge.core.rune.works.WritGrid.col(to), r2 = com.jams.relicforge.core.rune.works.WritGrid.row(to);
+                    double[] lo = box.corner(Math.min(c1, c2), Math.min(r1, r2));
+                    int wcells = Math.abs(c1 - c2) + 1, hcells = Math.abs(r1 - r2) + 1;
+                    g.renderOutline((int) lo[0] + 1, (int) lo[1] + 1, (int) Math.round(cell * wcells) - 2, (int) Math.round(cell * hcells) - 2,
+                            (colours.get(from) & 0xFFFFFF) | 0x70000000);
+                });
         // Where the quill stands at the step shown, where it went wrong, and the picked cell.
         if (!path.isEmpty()) {
             int[] at = cellOf(String.valueOf(path.get(path.size() - 1)));
@@ -632,6 +685,15 @@ public class PanelScreen extends Screen {
             int r = Math.max(1, Math.round(width / 2));
             g.fill((int) Math.round(at[0]) - r, (int) Math.round(at[1]) - r, (int) Math.round(at[0]) + r, (int) Math.round(at[1]) + r, color);
         }
+    }
+
+    /**
+     * Shapes drawn smooth (core.rune.works.GlyphArt): each edge fades out over one screen pixel, so thin lines and rings
+     * don't stair-step the way filled rectangles do.
+     */
+    /** Shapes drawn smooth (client.SmoothShapes), at the panel's own scale. */
+    private void art(GuiGraphics g, List<com.jams.relicforge.core.rune.works.GlyphArt.Prim> prims) {
+        com.jams.relicforge.client.SmoothShapes.draw(g, prims, uiScale);
     }
 
     private static void line(GuiGraphics g, double x0, double y0, double x1, double y1, float width, int color) {
@@ -739,6 +801,10 @@ public class PanelScreen extends Screen {
     }
 
     private void preview(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my) {
+        if (com.jams.relicforge.core.rune.works.WorksPanel.SCORES.equals(w.str("type", ""))) {
+            scores(g, p, w.str("data", ""));
+            return;
+        }
         g.fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), 0x50000000);
         g.renderOutline(p.x(), p.y(), p.w(), p.h(), BRASS_DARK);
         // A soft pool of the accent under the figure.
@@ -774,6 +840,33 @@ public class PanelScreen extends Screen {
         float bh = Math.max(0.6f, f.getBbHeight());
         int scale = (int) Math.max(10, Math.min(48, (p.h() - 22) / bh));
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx, by - 2, scale, cx - mx, by - p.h() / 2f - my, f);
+    }
+
+    /**
+     * A writ's three score charts (design automation/writ-language, "Three scores"): for ink per item, items a minute and
+     * cells used, a bar for each spread of the crew's writs, this writ's bar lit, its number under it.
+     */
+    private void scores(GuiGraphics g, PanelLayout.Placed p, String data) {
+        var charts = com.jams.relicforge.core.rune.works.WritScore.decode(data);
+        if (charts.isEmpty()) return;
+        int gap = 6, cw = (p.w() - gap * (charts.size() - 1)) / charts.size();
+        for (int i = 0; i < charts.size(); i++) {
+            var c = charts.get(i);
+            int x0 = p.x() + i * (cw + gap), top = p.y() + 2, base = p.y() + p.h() - 22;
+            g.fill(x0, top, x0 + cw, base + 1, 0x50000000);
+            int most = 1;
+            for (int b : c.bars()) most = Math.max(most, b);
+            int bw = Math.max(2, (cw - 4) / c.bars().length);
+            for (int b = 0; b < c.bars().length; b++) {
+                int bx = x0 + 2 + b * bw, bh = c.bars()[b] == 0 ? 0 : Math.max(2, (base - top - 4) * c.bars()[b] / most);
+                if (bh > 0) g.fill(bx, base - bh, bx + bw - 1, base, b == c.mine() ? 0xFFF2C14E : BRASS_DARK);
+            }
+            g.fill(x0, base, x0 + cw, base + 1, BRASS_DARK);
+            Component label = Component.translatable("works.relicforge.score." + c.metric());
+            g.drawString(font, label, x0 + (cw - font.width(label)) / 2, base + 3, MUTED, false);
+            String v = com.jams.relicforge.core.rune.works.WritScore.shown(c.metric(), c.value());
+            g.drawString(font, v, x0 + (cw - font.width(v)) / 2, base + 12, c.mine() >= 0 ? 0xFFF2C14E : MUTED, false);
+        }
     }
 
     /** A Clay Art figure (cornerstone 45) turning with the mouse; data "design|rgb". */
@@ -875,6 +968,14 @@ public class PanelScreen extends Screen {
             boolean over = mx >= x0 && mx < x1 && my >= p.y() && my < p.y() + p.h();
             g.fill(x0, p.y(), x1, p.y() + p.h(), picked ? (accent & 0xFFFFFF) | 0x60000000 : over ? 0x30FFFFFF : 0x40000000);
             g.renderOutline(x0, p.y(), x1 - x0, p.h(), picked ? BRASS_LIGHT : BRASS_DARK);
+            // A Writ Stencil's palette: each tile a glyph's stroke, grown to fill it.
+            if (tiles.get(i).get("stroke") instanceof String enc) {
+                Stroke st = Stroke.decode(enc, com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
+                if (st == null) continue;
+                int side = Math.min(x1 - x0, p.h()), sx = (x0 + x1 - side) / 2, sy0 = p.y() + (p.h() - side) / 2;
+                art(g, com.jams.relicforge.core.rune.works.GlyphArt.cartouche('v', st, sx, sy0, side, over ? 0xFFF6E0 : accent & 0xFFFFFF));
+                continue;
+            }
             // A seam of stitches between joined rooms.
             if (i > 0) for (int sy = p.y() + 3; sy < p.y() + p.h() - 3; sy += 4) g.fill(x0 - 2, sy, x0, sy + 2, BRASS);
             Component t = text(tiles.get(i).get("text"));
@@ -970,6 +1071,16 @@ public class PanelScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         mx /= uiScale;
         my /= uiScale;
+        // The middle button drags a writ's wall about.
+        if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            for (PanelLayout.Placed p : placed) {
+                if (!Widgets.WRIT_GRID.equals(p.widget().kind()) || mx < p.x() || my < p.y() || mx >= p.x() + p.w() || my >= p.y() + p.h()) continue;
+                panning = p.widget().id();
+                panFromX = mx;
+                panFromY = my;
+                return true;
+            }
+        }
         if (button != 0) return super.mouseClicked(mx, my, button);
         // Tabs.
         if (panel.pages().size() > 1) {
@@ -1035,7 +1146,7 @@ public class PanelScreen extends Screen {
                 }
                 case Widgets.INPUT -> clickedInput = w.id();
                 case Widgets.WRIT_GRID -> {
-                    Long k = cellUnder(gridBox(p, w), mx, my);
+                    Long k = cellUnder(gridBox(p, w), p, mx, my);
                     if (k != null) {
                         send(w, com.jams.relicforge.core.rune.works.WritGrid.col(k) + "," + com.jams.relicforge.core.rune.works.WritGrid.row(k));
                         play(SoundEvents.UI_BUTTON_CLICK.value(), 1.4f);
@@ -1096,6 +1207,16 @@ public class PanelScreen extends Screen {
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
         mx /= uiScale;
         my /= uiScale;
+        if (panning != null && button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            double[] pan = pans.get(panning);
+            if (pan != null) {
+                pan[0] -= mx - panFromX;
+                pan[1] -= my - panFromY;
+            }
+            panFromX = mx;
+            panFromY = my;
+            return true;
+        }
         if (drawingOn != null) {
             slateDrag(mx, my);
             return true;
@@ -1111,6 +1232,10 @@ public class PanelScreen extends Screen {
     public boolean mouseReleased(double mx, double my, int button) {
         mx /= uiScale;
         my /= uiScale;
+        if (panning != null && button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            panning = null;
+            return true;
+        }
         if (drawingOn != null) {
             Widget w = find(drawingOn);
             if (w != null && drawing.size() >= 2) {

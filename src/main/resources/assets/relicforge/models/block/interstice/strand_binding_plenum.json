@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/interstice/binding_plenum",
+    "north": "relicforge:block/interstice/binding_plenum",
+    "south": "relicforge:block/interstice/binding_plenum",
+    "up": "relicforge:block/interstice/binding_plenum",
+    "down": "relicforge:block/interstice/binding_plenum",
+    "east": "relicforge:block/interstice/binding_plenum_end",
+    "west": "relicforge:block/interstice/binding_plenum_end"
+  }
+}

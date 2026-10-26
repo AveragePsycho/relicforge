@@ -10676,7 +10676,163 @@ Not playtested.
 - Tests and tools draw the new generation (`Epochs.FRESH`, `placements(rx, rz, Epochs.MODERN)`); the shuffle tests mix
   old (epoch 0) and new regions; the decor audit draws epoch 0 old and the rest new.
 
-## rf571: Lobby model fixes, barer Lobby, more warped space (Jams 2026-10-26)
+## rf571: the Interstice, step 4 of the Nether/End expansion (Strands, Seams, Stitches)
+
+Not playtested. Design: project files `nether-end/nether-end-expansion-design.md` 4.0-4.2 (Jams: all A). Previews:
+`nether-end/step4/` (web map, one wide and one close render per room; `tools/interstice_preview/render.sh <dir>`).
+- **Layout (`core.interstice`, pure, tested in `IntersticeTest`)**: `StrandWeb` lays a jittered node per 1536-block cell
+  and Strands between neighbours (east, south, two diagonals, some dropped); the Knot at 0,0 always ties 8 (the Annex
+  and the overworld among them, the Annex's lane runs on unbroken for up to 6 cells). Nothing within 250 of 0,0.
+  Bundles are 3-5 square, sag, twist in steps (`twist` 0-3) and carry bindings one block proud; knots are chamfered
+  banded cubes. `SeamPlan` hangs one end-stone island off each Strand's side (top flush with the bundle) with
+  `SeamLooks`' patch of the Strand's room and the Stitch; the Annex's Seam is a caged Breach Gate instead.
+  `IntersticeLayout.drawChunk` is the one chunk-local drawing order, used by worldgen and the retrofit.
+- **Blocks (`interstice.IntersticeRegistry`, own registers)**: `strand_bundle[axis,room,twist]`, `strand_binding[axis,room]`,
+  `stitch[facing,half,room,picked,open]` (unbreakable, tinted per room), item `strand_fibre` (bundles drop 1-2, bindings
+  1). Models, textures and blockstates come from `tools/gen_interstice_blocks.py`; sounds from
+  `tools/gen_interstice_sounds.py`.
+- **Generation**: feature `relicforge:interstice` on `#minecraft:is_end` (surface_structures). Strands only replace
+  air, end stone and the End's plants, so End cities stand. `IntersticeRetrofit` draws old End chunks near players a
+  few per 2 s, skipping chunks with player blocks (PlacedBlocks) and chunks already drawn.
+- **Stitches (`StitchService`)**: hold use; a staple pops every 10 ticks (6 of them, pop sound and particles), let go
+  for 8 ticks and they draw back one by one. The sixth takes the toll (4 strand fibre, else one Rare shard) and opens
+  the tear for 4 s; anyone walking through crosses, once per player per Seam per game day (`IntersticeData`). Refusals
+  are silent thunks. Arrivals (`IntersticeArrivals`): Backrooms levels through `Backrooms.drop(..., Cause.STITCH, salt)`
+  (the level's own scatter, everyone through one tear lands together, normal exit rules); the Abyss the same (its
+  arrival is a diving bell's moon pool, never the Sump); the overworld at the Seam's place x2 pulled inside the dome wall, spiralled
+  off claims (`Casters.mayEdit`) and water; the Plenum through `IntersticeArrivals.MAIN_FINDER` (step 1 sets it to land
+  on a Main) else a safe Nether spot. The Annex Seam is a Breach Gate and needs a Breach Key (bonus is step 6).
+- **Spine**: `Step.SEAM` on the first crossing (Crew present counts); `crewStep` skips it. Advancement `main/stitch`
+  ("Unpicked", under the Backrooms divider until step 7 adds the Interstice divider) writes the guide's Interstice
+  chapter (`StitchDemo`).
+- **Client (`client.interstice.IntersticeClient`)**: near Strands are plain still blocks (they keep no state). Motion
+  is: the far web (Strands past render distance drawn behind the world as swaying bands, pulled inside the far plane),
+  a slow camera roll standing mid-span (up to 1.5 degrees, scaled by distance from a knot or Seam; client option
+  `intersticeSway`), ripples running along bundles within 64 blocks (client dial `intersticeRipples`, default 0.3,
+  Jams to settle from play), and a thrum loop on the nearest bundle.
+- **Config**: `interstice.strands`, `interstice.retrofit`, `interstice.stitches` (server).
+- Not in this step: fibre regrowth, Splicers, traffic pulses (step 5); Annex plating and the Breach bonus (step 6).
+
+## rf572: the Plenum's Mains, step 1 of the Nether/End expansion (Mains, pressure, Plenum Tap)
+
+Not playtested. Design: project files `nether-end/nether-end-expansion-design.md` 3.1-3.2, 6b, 7 (Jams: all A).
+Previews: `nether-end/step1/` (textured isometric renders of a Main, its cutaway and a Tap).
+- **Layout (`core.plenum`, pure, tested in `PlenumMainsTest`)**: `Mains` is a jittered 320-block grid over the Nether;
+  62% of the stretches between grid points carry a Main (rows along x, columns along z), height 44-64, a chamfered
+  octagon 9-15 across, hollow. Grid points get a boxed junction with mouths cut through for each Main that meets it,
+  ladders up under the mouths. Brass bands every 8, roof hatches every 32, side gauges every 24, flanges and pylons
+  every 48 (pylons run down through air and lava to the bed), handrails on some roof runs. `slice` is chunk-local.
+  `Pressure`: 0-100 per Main, 40-80 untouched, regrows empty to full in 3 days; a Tap draws 5 Mana/s at full pressure
+  times pressure/100, so one Tap holds a Main near 60 and several share about the same total.
+- **Blocks (`plenum.PlenumRegistry`, own registers)**: `mainsteel_plate`, `mainsteel_band`, `heat_seam` (light 11),
+  `main_hatch` (a trapdoor a hand opens; steams when open), `main_gauge[facing,level 0-4]` (needle; hisses steam at 3-4;
+  comparator reads it). Flanges/pylons/rails are vanilla polished blackstone/basalt/blackstone wall, ladders vanilla.
+  Assets from `tools/gen_plenum_blocks.py`. Drop themselves, no explosion loss.
+- **Generation**: feature `relicforge:mains` on `#minecraft:is_nether`, step `top_layer_modification`. Skips whole
+  chunks a fortress or bastion (any structure id containing those words) reaches into, and never cuts bedrock or block
+  entities. `MainsTicker` (every 100 ticks in the Nether): turns gauges within 96 of players to their Main's band, and
+  retrofits loaded chunks within 6 of players (2 a pass), settled once each (`MainsData`), skipping chunks where the
+  Main already stands, chunks with player blocks (the Fallen Ladder MADE list, block entities, our blocks) and claims
+  the near player can't build in (`Casters.mayEdit`).
+- **Plenum Tap (`ModuleKind.TAP`, rune "tap", shape qdwdq)**: 8 frame blocks flat round a `main_hatch`, keystone
+  carved on top (`Shapes.tap`, `Terrain.hatch`). `rune.PlenumTaps.run` draws off the Main's shared pressure
+  (`MainsData.draw`) into the keystone; it's a MAKER on its conduit network. Statuses tap_drawing / tap_slack /
+  tap_full / tap_no_main.
+- **Mana road**: in the Nether a conduit network's losses count its faces /8 (`PlenumTaps.conduits`). A Ley
+  Wellspring within 20 of a Main is on a line at twice the ley's strength (`PlenumTaps.nether` in `Wellsprings.spot`).
+- **Interstice hook**: `MainsBuild.arrival` is `IntersticeArrivals.MAIN_FINDER`: Plenum Stitches land on the nearest
+  Main's roof within 400, or in its hollow when the roof is buried.
+- **Guide/advancement**: `main/mains` ("Under Pressure", standing on a Main, granted in `MainsTicker`) writes the
+  guide's "The Plenum" section (Tap rune + shape).
+- **Config**: `plenum.mains`, `plenum.retrofit` (server). Jams's server will regenerate the Nether instead (doc 6b).
+- Deviations from the doc: seams are statically lit (no flicker); junction gauges are fixed at worldgen (only a
+  Main's own gauges follow its pressure). Spine step `PLENUM` waits for step 3 as the build order says.
+- Not in this step: Stokers, Valve Halls, Blowdowns, Boiler Rooms doors (step 2); roots, plating, Siphons (step 3).
+
+## rf573: the plant comes to life, step 2 of the Nether/End expansion (Valve Halls, Stokers, Blowdowns, staff doors)
+
+Not playtested. Design: project files `nether-end/nether-end-expansion-design.md` 3.2-3.5, 5.6, 7 (Jams: all A).
+Previews: `nether-end/step2/` (Stoker bodies and parts, Valve Hall cutaways).
+- **Valve Halls (`core.plenum.ValveHalls`, `ValvePuzzle`, pure, `PlenumHallsTest`)**: 30% of Main stretches tall enough
+  hang a hall under the middle third (s = 36 mod 48, clear of flanges): 13 across, 3-5 rooms of 5 (lowest floor at 34+),
+  a ladder down through the Main's floor. Top down: boiler rooms (3x3 Backrooms boiler, steam vents in the floor) and
+  catwalk rooms (grate walkways over a drop), the valve room (3 or 4 `valve_wheel`s, a `hall_gauge` over each, pipes),
+  then the control room (unbreakable `hall_casing` shell, `pressure_seal` in its ceiling over the ladder,
+  `dead_console`, master wheel on the far wall with the Main's gauge over it, `plant_cache`). Caged lamps on the end
+  walls, pylons under the corners. Drawn by `MainsBuild` after the Mains (new chunks and the retrofit alike).
+- **The puzzle**: wheel i opened adds -1/0/+1 to each gauge (0-4); all at 3 opens the seal. Per seed: solvable without
+  venting, needs 2+ turns, never solved by none or one. A turn that pushes a pipe past 0-4 vents out of that gauge
+  (4 damage, shove) and snaps back. `plenum.Halls` (hooked from `BackroomsFixtureBlock.use`): turns 10 ticks apart per
+  hall, provokes Stokers. Open, the wall's wheels spin loose. The seal opens from underneath by hand (staff-door
+  arrivals). An opened hall reseals with its wheels shut after 3 days when nobody is inside (`Halls.reseal`).
+- **Master wheel**: holds the Main's pressure at 60+ for 3 days (`MainsData.hold`; `pressure` and `draw` see it), once
+  per hold. **Plant Cache**: each player once (`MainsData.Hall.opened`), rolls `relicforge:chests/plant_cache` with the
+  player as THIS_ENTITY so `ChestLootModifier` adds relic extras (rule: treasure tier, blueprint 0.2).
+- **Stokers (`plenum.Stokers`)**: ordinary Facsimiles with a saved `Stoker` flag, dressed by `core.plenum.StokerBodies`
+  in the `level:plenum` parts from `tools/gen_plenum_staff.py` (heads welder_visor / gauge_face / firebox_mouth, arms
+  tongs_arm / shovel_arm, fixtures insulation_mantle / pressure_tank / coal_scuttle, skin soot on the ashen material).
+  Fire immune. Calm (no player targeting) until provoked for 2 minutes within 24 blocks: breaking plant, turning wheels,
+  striking a Stoker. A calm one walks to plant near it and clanks at it (`Stokers.WorkGoal`). Spawned by `MainsTicker`
+  (20% a look, 5 s) near a player within 32 of a Main or 24 of a hall: cap 3 (5 in a hall) Stokers + plant mimics within
+  64, never within 32 of a placed block (`PlacedBlocks.anyIn`); on a Main roof 16-40 out or on a hall floor 8+ out.
+- **Pipework mimics**: `Disguise.Form` VALVE, GAUGE, PIPE, DRUM (against exactly one mainsteel / hall_casing / boiler
+  wall) and MAGMA (a heat seam in a plant nook; MISMATCH shows magma). `Disguise.PLANT`; `MimicFacsimile.growInPlant`
+  (saved `Plant`, fire immune). 25% of plant spawns. Never in `LAND`.
+- **Blowdowns (`plenum.Blowdowns`)**: Mains within 96 of a player are now kept (`MainsData.track`), so their pressure
+  regrows. One at 90+ for 6000 ticks (a Tap's draw restarts the count) with a player within 96 of a Junction blows
+  there (at most 2 at once, in memory only; a restart ends it with no shares). Relief wheels appear at the Junction's
+  inside corners; 6 jets in a ring fire on an 80-tick cycle, two groups half a cycle apart: 24 ticks of tell (whistle,
+  needles slam to 4) then 26 of jet (3 damage every 5 ticks, lift). Shutting the wheels on one side kills that side's
+  group. Up to 4 Stokers pour out. 3 turns shut a wheel; all shut: each turner within 64 gets 1-2 Pressure Cores and 3-5
+  plate. Shut or timed out (5 min): pressure 30, quiet 3 days. Loose plate and 2 cores at the start.
+- **Staff doors (`plenum.PlantDoors`)**: 1 in 4 Boiler Rooms exit doors (by position, client and server agree) shows an
+  orange line and a firebox crackle; through it (after Leave/Stay) you land in the Nether under your return point: the
+  nearest Valve Hall's control room within 160, else on a Main, else safe ground. Return point cleared.
+- **Nether ceiling noclip**: suffocating with your head in bedrock at y 118-127 in the Nether rolls the noclip chance into
+  the Boiler Rooms (`BackroomsEvents.inNetherCeiling`). Config `backrooms.netherCeilingNoclip`.
+- **Sounds (`tools/gen_plenum_sounds.py`)**: `plenum.drone` (client loop on the nearest mainsteel within 24, scanned
+  every 2 s: `client.plenum.PlantDrone`, client setting `plantDrone`), `plenum.burst` (heard 160 out), `plenum.whistle`,
+  `plenum.jet`.
+- **Config**: `plenum.stokers`, `plenum.blowdowns`, `backrooms.netherCeilingNoclip` (server); `plantDrone` (client).
+- **Test commands**: `/relicforge plenum hall` (to the nearest hall, says its turns), `blowdown`, `stoker`, `mimic`.
+- Left for later: Plenum Torn Pages (step 7 lore), Stokers' heat-leaning relic rolls (step 7 pools), the fortress
+  corridor door destination, Nether music giving way to the drone (the drone plays over it), seams flaring red in range
+  of a burst, Blowdown/hall advancements (step 7 binder dividers).
+
+## rf575: the Blight's roots, step 3 of the Nether/End expansion
+
+Design: `/mnt/project-files/nether-end/nether-end-expansion-design.md` 3.6. Not playtested. Rules in
+`core.plenum.Roots` (tested by `PlenumRootsTest`), the world side in `blight.Roots` (SavedData `relicforge_blight_roots`
+on the overworld).
+- **Linking**: a Nether Hive is the root of every overworld Hive whose Heart is within 128 of its point times 8
+  (`Roots.rootOf` / `above`, computed live, so natural Nether Hives count too).
+- **The Hive above** (`Roots.beat`, from `Hives.tick` every beat): ages 1.5x while watched (extra watched ticks); its
+  Warden reserve fills 1 per half day up to 2; `Holds.wake` crowns one more Warden from the reserve when a Knot room
+  wakes; the comb thread grows one block a beat, from 4 under the Heart down 40, through stone/dirt/gravel/air (others
+  skipped), reverted when cut or dead.
+- **Seeding**: an unrooted overworld Hive rolls once (`BlightPace` calm: only once stirred) at a day watched, 50%: a
+  `Pending` at its point / 8, strain 75%. Founded (`Roots.found`, Nether tick every 100) once that ground is loaded: in
+  solid rock (5x5x5) nearest y 64, within the link, clear of the spawn ring (64), portals (16, POI), homes, Ward seals,
+  other Hives (80) and placed blocks (16). Otherwise dropped. `Hives.create` cuts its chamber.
+- **Cutting** (`Hives.collapse` -> `Roots.collapsed`): each Hive above drops to the top of the band below
+  (`cutTo`, half in band 0), taken from its start then its watched age; reserve emptied; thread reverted; heartbeat and
+  shriek at its Heart. With a breaker: spine `ROOT` for those present, Ledger `ROOT_CUT` credit.
+- **Nether works** (every 100 ticks per watched Nether Hive): `Roots.feeds` lets piglins, brutes and hoglins catch
+  anywhere in its territory; plating (Cinder `blight_plating`) starts on the Main roof nearest it (within radius + 24)
+  and spreads over the shell, 2 a look, up to 64, regrowing gaps; each plated Main is in `MainsData.plated` and capped at
+  25 pressure (`Roots.plated`). Unplated (back to mainsteel) when the Hive dies. One drill per Hive into open lava sea
+  within 40 (3x3 plating round a comb core, y 26-37), +1 food per Siphon period, reverted to lava/air when it dies.
+- **Spine**: steps `PLENUM` (by a Tap while it draws, within 32: `PlenumTaps.firstDraw`) and `ROOT`; both side doors
+  (`Step.side()`, skipped by `crewStep` like `SEAM`).
+- **Ledger errands** (daily, "Nether"): `GAUGES` (stand within 4 of gauges on 3 different Mains; edges kept in
+  persistent data `relicforge_gauges_read`), `SALVAGE` (break 6-10 Blight plating blocks off Mains), `ROOT_CUT`.
+- **Config** `plenum.roots`. **Test command** `/relicforge plenum root` (overworld: send the nearest Hive's root down
+  now; Nether: what the nearest Hive is the root of).
+- Also rf574: Mains running into a chunk left out (fortress/bastion, or the retrofit skipped it) end in a plate
+  bulkhead (`MainsBuild.cap`; retrofit records `leftOut` and seals neighbours once loaded, mending older worlds).
+- Left for later: the overworld thread in the sky pointing down a portal (rf504 thread), root advancements (step 7).
+
+## rf576: Lobby model fixes, barer Lobby, more warped space (Jams 2026-10-26)
 
 Not playtested. Jams: boxes don't stack right, coolers should be two tall, bins miss sides looking in, the stacked
 chairs are rough; the Lobby is too cluttered and still lacks warped multi-storey and stretched spaces.

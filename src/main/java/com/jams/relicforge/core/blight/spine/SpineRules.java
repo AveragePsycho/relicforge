@@ -25,6 +25,7 @@ public final class SpineRules {
     public static Step crewStep(Collection<Set<Step>> members) {
         if (members.isEmpty()) return null;
         for (Step s : Step.values()) {
+            if (s.side()) continue; // a side door, not a step the Crew is on
             int lacking = 0;
             for (Set<Step> done : members) if (!done.contains(s)) lacking++;
             if (lacking * 2 >= members.size()) return s;
@@ -197,6 +198,8 @@ public final class SpineRules {
             case SOVEREIGN, COURIER -> 6;
             case HEGEMON, KERNEL -> 10;
             case BREACH -> 8;
+            case SEAM, PLENUM -> 4;
+            case ROOT -> 8;
         };
     }
 
@@ -212,6 +215,9 @@ public final class SpineRules {
             case HEGEMON -> "a newcomer's first Hegemon";
             case KERNEL -> "a newcomer to their first Kernel";
             case BREACH -> "a newcomer through their first Breach";
+            case SEAM -> "a newcomer across their first Stitch";
+            case PLENUM -> "a newcomer drawing on their first Main";
+            case ROOT -> "a newcomer cutting their first root";
         };
     }
 

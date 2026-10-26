@@ -139,7 +139,7 @@ final class WorksOps {
             case KILN -> kiln(c, one);
             case CAULDRON -> cauldron(c, one, cost);
             // An Etcher and a Reliquary work gear in their own loops (WorksRuntime.etcher, reliquary).
-            case CISTERN, ANCHOR, MOULD, STILL, ETCHER, RELIQUARY, BORE, REAPER, CONCORD, GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR, SPIRE, WARD, QUICKENING, GARDEN, DEMESNE, CHOIR, BREACH, APOTHEOSIS, WITNESS -> null;
+            case CISTERN, ANCHOR, MOULD, STILL, ETCHER, RELIQUARY, BORE, REAPER, CONCORD, TAP, TENDER, GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR, SPIRE, WARD, QUICKENING, GARDEN, DEMESNE, CHOIR, BREACH, APOTHEOSIS, WITNESS -> null;
         };
     }
 
@@ -283,5 +283,35 @@ final class WorksOps {
             out.add(new ItemStack(item, Math.min(64, o.count() * (doubled ? 2 : 1))));
         }
         return out;
+    }
+
+    /** What a great deed turns up besides working {@code one} (WorksRules.GREAT_*): often nothing. */
+    static List<ItemStack> greatByproduct(ServerLevel level, ModuleKind kind, ItemStack one) {
+        ProcessBook book = RelicContent.processes();
+        String source = one.getItem() instanceof GritItem ? GritItem.source(one) : null;
+        switch (kind) {
+            case CRUSH -> {
+                String metal = oreMetal(level, one);
+                if (metal != null && RNG.nextDouble() < WorksRules.GREAT_CRUSH) return outputs(book.byproducts(metal), false, 1);
+            }
+            case PRESS -> {
+                if ((one.is(Tags.Items.SAND) || one.is(Tags.Items.GRAVEL)) && RNG.nextDouble() < WorksRules.GREAT_PRESS)
+                    return List.of(new ItemStack(net.minecraft.world.item.Items.FLINT));
+            }
+            case WASH -> {
+                if (source != null && one.is(ModItems.GRIT.get()) && RNG.nextDouble() < WorksRules.GREAT_WASH)
+                    return List.of(GritItem.of(ModItems.SLURRY.get(), source, 1));
+            }
+            case MILL -> {
+                if (source != null && one.is(ModItems.WASHED_GRIT.get()) && RNG.nextDouble() < WorksRules.GREAT_MILL)
+                    return List.of(GritItem.of(ModItems.DUST.get(), source, 1));
+            }
+            case SIFT -> {
+                if (source != null && one.is(ModItems.SLURRY.get())) return outputs(book.byproducts(source), false, WorksRules.GREAT_SIFT);
+            }
+            default -> {
+            }
+        }
+        return List.of();
     }
 }

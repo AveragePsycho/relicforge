@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=false": {
+      "model": "relicforge:block/pressure_seal"
+    },
+    "open=true": {
+      "model": "relicforge:block/pressure_seal_open"
+    }
+  }
+}

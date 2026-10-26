@@ -62,6 +62,34 @@ public final class PanelLayout {
         };
     }
 
+    /**
+     * {@code body} with a widget marked "fill" (a writ's wall) grown to take whatever of {@code room} is left over, so the
+     * page fits without scrolling; its own height is the least it takes.
+     */
+    public static Widget filled(Widget body, int width, int room, Sizer sizer) {
+        Widget fill = null;
+        for (Widget w : body.flatten()) if (w.bool("fill", false)) fill = w;
+        if (fill == null) return body;
+        // Twice: what fills may sit beside something taller, which a first grow only catches up with.
+        double h = fill.num("height", 0);
+        Widget out = body;
+        for (int pass = 0; pass < 2; pass++) {
+            int extra = room - height(out, width, sizer);
+            if (extra <= 0) break;
+            h += extra;
+            out = grown(body, fill, h);
+        }
+        return out;
+    }
+
+    private static Widget grown(Widget w, Widget target, double height) {
+        if (w == target) return w.with("height", height);
+        if (w.children().isEmpty()) return w;
+        List<Widget> kids = new java.util.ArrayList<>();
+        for (Widget c : w.children()) kids.add(grown(c, target, height));
+        return new Widget(w.kind(), w.id(), w.props(), kids);
+    }
+
     /** A row's children widths: the width less the gaps, split by weight. */
     public static int[] widths(Widget row, int width) {
         int n = row.children().size();

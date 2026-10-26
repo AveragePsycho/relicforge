@@ -63,6 +63,87 @@ final class WorksQuill {
         }
     }
 
+    /** {@code own}, or on a compound wall a machine that hands deeds on partner cells to the partner (WorksRuntime.compounds). */
+    private static Quill.Machine<Hand> compound(WorksRuntime.Cycle c, WorksRuntime.Node n, Machine own, WorksRuntime.Work w) {
+        java.util.Map<Long, WorksRuntime.Node> under = c.partners.get(n);
+        if (under == null || under.isEmpty()) return own;
+        java.util.Map<WorksRuntime.Node, Machine> machines = new java.util.HashMap<>();
+        java.util.Map<Long, Machine> at = new java.util.HashMap<>();
+        // What a partner can't work goes back to wait in its host's buffer.
+        under.forEach((k, b) -> at.put(k, machines.computeIfAbsent(b, x -> new Machine(c, x, w, WorksRuntime.cap(x.ins), own.m.in))));
+        return new Compound(own, at);
+    }
+
+    /** A host's machine, but a deed on a partner's cell is that partner's. */
+    static final class Compound implements Quill.Machine<Hand> {
+        final Machine own;
+        final java.util.Map<Long, Machine> partners;
+        Machine here;
+
+        Compound(Machine own, java.util.Map<Long, Machine> partners) {
+            this.own = own;
+            this.partners = partners;
+            this.here = own;
+        }
+
+        @Override
+        public void at(int writ, long cell) {
+            here = writ == 0 ? partners.getOrDefault(cell, own) : own;
+        }
+
+        @Override
+        public String deed(Hand hand, int which, Quill.Bend bend) {
+            Machine m = here;
+            here = own;
+            return m.deed(hand, which, bend);
+        }
+
+        @Override
+        public int waiting() {
+            return own.waiting();
+        }
+
+        @Override
+        public Hand take(int port) {
+            return own.take(port);
+        }
+
+        @Override
+        public boolean give(Hand hand, int port) {
+            return own.give(hand, port);
+        }
+
+        @Override
+        public boolean is(Hand hand, String kind) {
+            return own.is(hand, kind);
+        }
+
+        @Override
+        public Hand split(Hand hand) {
+            return own.split(hand);
+        }
+
+        @Override
+        public void putBack(Hand hand) {
+            own.putBack(hand);
+        }
+
+        @Override
+        public String name(Hand hand) {
+            return own.name(hand);
+        }
+
+        @Override
+        public boolean peekIs(String kind) {
+            return own.peekIs(kind);
+        }
+
+        @Override
+        public Hand join(Hand a, Hand b) {
+            return own.join(a, b);
+        }
+    }
+
     /** The module's buffers as the quill sees them. */
     static final class Machine implements Quill.Machine<Hand> {
         final WorksRuntime.Cycle c;
@@ -70,13 +151,20 @@ final class WorksQuill {
         final WorksRuntime.Work w;
         final ModuleState m;
         final double cap;
+        /** Where what a deed can't work now goes back to wait: its own buffer, or a compound wall's host's. */
+        final List<ItemStack> back;
 
         Machine(WorksRuntime.Cycle c, WorksRuntime.Node n, WorksRuntime.Work w, double cap) {
+            this(c, n, w, cap, n.ins.module.in);
+        }
+
+        Machine(WorksRuntime.Cycle c, WorksRuntime.Node n, WorksRuntime.Work w, double cap, List<ItemStack> back) {
             this.c = c;
             this.n = n;
             this.w = w;
             this.m = n.ins.module;
             this.cap = cap;
+            this.back = back;
         }
 
         @Override
@@ -108,6 +196,7 @@ final class WorksQuill {
 
         @Override
         public String deed(Hand hand, int which, Quill.Bend bend) {
+            if (which == 0 && looped(n.kind())) return ownDeed(hand, bend);
             // A focus is only bent into a deed imbued with its element; any other deed works plain.
             boolean imbued = bend.element() != null && bend.element().equals(n.element);
             FocusTable.Bend focus = imbued ? n.bend : FocusTable.Bend.PLAIN;
@@ -128,7 +217,8 @@ final class WorksQuill {
                             break;
                         }
                         String stuck = stuck(o, left, bend, imbued);
-                        if (stuck == null && m.progress < 1 / Math.max(0.01, bend.speed())) stuck = "slow";
+                        // A great glyph works the whole hand in its one beat.
+                        if (stuck == null && !bend.great() && m.progress < 1 / Math.max(0.01, bend.speed())) stuck = "slow";
                         if (stuck != null) {
                             // What it can't work now goes back to wait.
                             if (!"slow".equals(stuck)) why = stuck;
@@ -143,13 +233,14 @@ final class WorksQuill {
                         m.charges = Math.max(0, m.charges + o.charges());
                         if (!o.fluid().isEmpty()) m.made = WorksRuntime.fill(m.made, o.fluid());
                         for (ItemStack out : o.out()) ModuleState.add(next, out);
-                        m.progress -= 1 / Math.max(0.01, bend.speed());
+                        if (bend.great()) byproducts(one);
+                        else m.progress -= 1 / Math.max(0.01, bend.speed());
                         w.worked++;
                         w.last = one;
                         workedOne = true;
                     }
                 }
-                for (int i = back.size() - 1; i >= 0; i--) m.in.add(0, back.get(i));
+                for (int i = back.size() - 1; i >= 0; i--) this.back.add(0, back.get(i));
                 hand.items.clear();
                 hand.items.addAll(next);
                 any |= workedOne;
@@ -157,6 +248,55 @@ final class WorksQuill {
             }
             if (any) return null;
             return why != null ? why : hand.items.isEmpty() ? null : "cant_work";
+        }
+
+        /**
+         * Deed I of a module with a loop of its own: its loop runs on the hand and on the supplies waiting beside it (an
+         * Etcher's shards, Lattice Ingots and catalysts, a Reliquary's shards, a Reaper's seeds), and what it makes is the
+         * hand. What it couldn't work goes back to wait; nothing else waiting is touched. A Bore or Reaper fills an empty hand.
+         */
+        private String ownDeed(Hand hand, Quill.Bend bend) {
+            List<ItemStack> kept = new ArrayList<>(m.out), aside = new ArrayList<>(), mine = new ArrayList<>();
+            m.out.clear();
+            for (ItemStack s : m.in) (supplies(n.kind(), s) ? mine : aside).add(s);
+            m.in.clear();
+            for (ItemStack s : hand.items) if (!s.isEmpty()) m.in.add(s);
+            m.in.addAll(mine);
+            hand.items.clear();
+            // A great glyph runs the loop as if it had four times the time.
+            double speed = Math.max(0.01, bend.speed()) * (bend.great() ? 4 : 1);
+            m.progress *= speed;
+            int before = w.worked;
+            double charge = n.ins.charge;
+            String was = w.status;
+            w.status = null;
+            for (int t = 0; t < Math.max(1, bend.times()); t++) {
+                int k = w.worked;
+                WorksRuntime.ownLoop(c, n, w);
+                if (w.worked == k) break;
+            }
+            m.progress /= speed;
+            // Haste's and Thrift's Mana on what the loop spent.
+            double spent = charge - n.ins.charge;
+            if (spent > 0) n.ins.charge = Math.max(0, n.ins.charge - spent * (bend.mana() - 1));
+            hand.items.addAll(m.out);
+            m.out.clear();
+            m.out.addAll(kept);
+            m.in.addAll(aside);
+            String why = w.status;
+            if (w.worked > before) return null;
+            w.status = was;
+            if (why == null) return hand.items.isEmpty() ? "cant_work" : null;
+            return why.substring(why.lastIndexOf('.') + 1);
+        }
+
+        /** A great deed's byproducts of working {@code one}, waiting for the Outflow numbered IV (lost when too many already wait). */
+        private void byproducts(ItemStack one) {
+            List<ItemStack> into = m.outFor(WorksRules.GREAT_PORT);
+            for (ItemStack b : WorksOps.greatByproduct(c.level, n.kind(), one)) {
+                if (ModuleState.count(into) + b.getCount() > WorksRules.GREAT_HOLD) return;
+                ModuleState.add(into, b);
+            }
         }
 
         /** Why {@code o} can't be worked now (a status word), or null. */
@@ -230,20 +370,34 @@ final class WorksQuill {
     static void run(WorksRuntime.Cycle c, WorksRuntime.Node n, WorksRuntime.Work w, double cap) {
         ModuleState m = n.ins.module;
         if (m.grid == null) return;
-        if (n.ins.charge < Quill.INK) {
+        // A Blood writ can be paid in its carver's health when the keystone runs dry.
+        net.minecraft.server.level.ServerPlayer bleeder = "blood".equals(n.element) && n.ins.writ != null && n.ins.writ.lang ? bleeder(c, n) : null;
+        if (n.ins.charge < Quill.INK && bleeder == null) {
             w.status = "works.relicforge.status.no_mana";
             return;
         }
         int tier = m.shape.tier();
-        Quill.Trace t = Quill.run(m.grid, new Machine(c, n, w, cap), tier, WritService.beats(tier), n.element);
+        int beats = WritService.beats(tier);
+        Quill.Lang lang = lang(c, n, beats);
+        // A Tender's hand is a fault on a writ in range (WorksTender), any other module's a stack.
+        Quill.Machine<?> machine = n.kind() == ModuleKind.TENDER ? new WorksTender.Machine(c, n, w) : compound(c, n, new Machine(c, n, w, cap), w);
+        Quill.Trace t = Quill.run(m.grid, java.util.Map.of(), machine, tier, beats, n.element, lang);
+        m.writCarry = carries(c, n) ? Math.min(beats, Math.max(0, beats + lang.bonusBeats() - t.beats())) : 0;
         // Clients redraw its writ, lit along the quill's way, when the way changes.
         boolean moved = !WritService.path(t).equals(WritService.path(m.trace));
         m.trace = t;
+        moved |= heat(c, n, t);
         if (moved) InscriptionService.sync(c.level, n.pos, n.dir);
+        double owed = t.ink() - n.ins.charge;
+        if (owed > 0 && bleeder != null) bleed(c, bleeder, owed);
         n.ins.charge = Math.max(0, n.ins.charge - t.ink());
+        m.inked[m.cycle % m.inked.length] = t.ink();
+        score(c, n);
+        pulse(c, n, t);
         if (t.error() != null && !"blocked".equals(t.error())) {
             w.status = switch (t.error()) {
-                case "no_mana", "cold", "hot", "full", "gathering", "tank_full", "pot_full" -> "works.relicforge.status." + t.error();
+                case "no_mana", "cold", "hot", "full", "gathering", "tank_full", "pot_full", "bore_done", "shards", "supplies", "too_dear", "coil",
+                        "no_fluid" -> "works.relicforge.status." + t.error();
                 default -> "works.relicforge.status.writ_error";
             };
         } else if ("blocked".equals(t.error())) {
@@ -251,9 +405,226 @@ final class WorksQuill {
         }
     }
 
-    /** Whether {@code kind} runs its writ through the quill (the item modules with no loop of their own). */
-    static boolean quilled(ModuleKind kind) {
-        return kind.handlesItems && kind != ModuleKind.ETCHER && kind != ModuleKind.RELIQUARY && kind != ModuleKind.BORE && kind != ModuleKind.REAPER
-                && RelicContent.writs() != null;
+    /** Which writ {@code w} is, for its scores. */
+    static long writHash(Writ w) {
+        java.util.Map<Long, String> cells = new java.util.HashMap<>();
+        w.cells.forEach((k, s) -> cells.put(k, s.encode()));
+        return com.jams.relicforge.core.rune.works.WritScore.hash(cells, w.great, w.stamped);
+    }
+
+    /**
+     * Scores the writ once it has run a minute unchanged (core.rune.works.WritScore): its ink per item and items a minute
+     * over that minute, and the cells it uses (a great glyph's four). A Tender's isn't scored: it works no items.
+     */
+    private static void score(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        ModuleState m = n.ins.module;
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang || n.kind() == ModuleKind.TENDER) return;
+        long h = writHash(w);
+        if (h != m.scoreWrit) {
+            m.scoreWrit = h;
+            m.scoreFrom = m.cycle;
+            return;
+        }
+        if (m.cycle - m.scoreFrom < com.jams.relicforge.core.rune.works.WritScore.SETTLE || m.cycle % 20 != 0) return;
+        int items = m.perMinute();
+        if (items <= 0) return;
+        double ink = 0;
+        for (double d : m.inked) ink += d;
+        WritScores.record(c.level.getServer(), n.kind(),
+                new com.jams.relicforge.core.rune.works.WritScore.Score(h, n.ins.owner, ink / items, items, w.cells.size() + 3 * w.great.size()));
+    }
+
+    /** The Works page's score charts for a {@code kind}'s writ: its carver's and their Crew's writs, this one marked. */
+    static String scores(net.minecraft.server.MinecraftServer server, ModuleKind kind, Inscription ins) {
+        var mine = WritScores.of(server, kind, ins.owner, writHash(ins.writ));
+        var crew = WritScores.crew(server, kind, ins.owner);
+        if (crew.isEmpty() && mine == null) return null;
+        return com.jams.relicforge.core.rune.works.WritScore.encode(com.jams.relicforge.core.rune.works.WritScore.charts(crew, mine));
+    }
+
+    /** Health paid for each Mana a Blood writ owes. */
+    static final double BLOOD = 2;
+    /** Ticks a cracked glyph on mossy stone takes to regrow. */
+    static final long REGROW = 1200;
+
+    /** The writ's carver, near its keystone and with health to spare, or null. */
+    private static net.minecraft.server.level.ServerPlayer bleeder(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        var p = c.level.getServer().getPlayerList().getPlayer(n.ins.owner);
+        if (p == null || p.level() != c.level || p.isCreative() || p.isSpectator() || p.distanceToSqr(n.pos.getCenter()) > 16 * 16) return null;
+        return p.getHealth() > 2 ? p : null;
+    }
+
+    private static void bleed(WorksRuntime.Cycle c, net.minecraft.server.level.ServerPlayer p, double owed) {
+        float hurt = (float) Math.min(p.getHealth() - 1, Math.max(0.5, owed * BLOOD));
+        if (hurt <= 0) return;
+        p.hurt(c.level.damageSources().magic(), hurt);
+        c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR, p.getX(), p.getY() + 1, p.getZ(), 3, 0.2, 0.3, 0.2, 0.05);
+    }
+
+    /** Each sculk glyph the quill stepped on this cycle sends a vibration from its block, which sculk sensors hear. */
+    private static void pulse(WorksRuntime.Cycle c, WorksRuntime.Node n, Quill.Trace t) {
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang || n.ins.module.grid == null) return;
+        var id = ids(c, w);
+        java.util.Set<Long> done = new java.util.HashSet<>();
+        for (Quill.Step s : t.steps()) {
+            if (s.writ() != 0 || s.op() == null) continue;
+            long k = com.jams.relicforge.core.rune.works.WritGrid.key(s.col(), s.row());
+            if (!done.add(k) || com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)) != com.jams.relicforge.core.rune.works.WritStone.SCULK) continue;
+            net.minecraft.core.BlockPos p = w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
+            c.level.gameEvent(null, net.minecraft.world.level.gameevent.GameEvent.BLOCK_ACTIVATE, p);
+        }
+    }
+
+    /** Cracked glyphs on mossy stone regrow a minute after they cracked. Whether any did. */
+    private static boolean regrow(WorksRuntime.Cycle c, Writ w, ModuleState m, java.util.function.Function<Long, String> id) {
+        if (w.cracked.isEmpty()) {
+            m.mossCracked.clear();
+            return false;
+        }
+        long now = c.level.getGameTime();
+        m.mossCracked.keySet().retainAll(w.cracked);
+        boolean grew = false;
+        for (long k : java.util.List.copyOf(w.cracked)) {
+            if (com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)) != com.jams.relicforge.core.rune.works.WritStone.MOSSY) continue;
+            long at = m.mossCracked.computeIfAbsent(k, x -> now);
+            if (now - at < REGROW) continue;
+            w.cracked.remove(k);
+            m.mossCracked.remove(k);
+            net.minecraft.core.BlockPos p = w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
+            var mid = ArrayRuntime.faceCentre(p, w.side);
+            c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, mid.x, mid.y, mid.z, 4, 0.2, 0.2, 0.2, 0);
+            grew = true;
+        }
+        if (grew) c.data.setDirty();
+        return grew;
+    }
+
+    /** Each cell's block id on a writ-language wall, read once a cycle. */
+    private static java.util.function.Function<Long, String> ids(WorksRuntime.Cycle c, Writ w) {
+        java.util.Map<net.minecraft.core.BlockPos, String> ids = new java.util.HashMap<>();
+        return k -> ids.computeIfAbsent(w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k)),
+                p -> net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(c.level.getBlockState(p).getBlock()).toString());
+    }
+
+    /**
+     * What the wall and the focus make of a writ-language writ (core.rune.works.Quill.Lang): each cell's stone, the focus's
+     * element as its dialect, and beats over the tier's: 4 for each rank of the focus past Common, 16 with netherite in
+     * the wall, and those a crying obsidian wall carried over.
+     */
+    private static Quill.Lang lang(WorksRuntime.Cycle c, WorksRuntime.Node n, int beats) {
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang) return Quill.Lang.PLAIN;
+        var id = ids(c, w);
+        java.util.Map<Long, com.jams.relicforge.core.rune.works.WritStone> stones = new java.util.HashMap<>();
+        java.util.function.Function<Long, com.jams.relicforge.core.rune.works.WritStone> stone =
+                k -> stones.computeIfAbsent(k, x -> com.jams.relicforge.core.rune.works.WritStone.of(id.apply(x)));
+        var g = n.ins.focusGenome();
+        int bonus = g == null ? 0 : 4 * g.rarity().ordinal();
+        boolean netherite = false;
+        for (long k : n.ins.module.grid.cells()) if (stone.apply(k) == com.jams.relicforge.core.rune.works.WritStone.NETHERITE) netherite = true;
+        if (netherite) bonus += 16;
+        bonus += Math.min(beats, n.ins.module.writCarry);
+        return new Quill.Lang(stone, n.element, bonus, k -> com.jams.relicforge.core.rune.works.WritStone.chiseledForm(id.apply(k)), w.stamped::contains,
+                temper(n.ins, n.pos));
+    }
+
+    /** The temperament the module at keystone {@code pos} rolled, from its keystone relic and the place. */
+    static com.jams.relicforge.core.rune.works.WritTemper temper(Inscription ins, net.minecraft.core.BlockPos pos) {
+        var g = ins.focusGenome();
+        return com.jams.relicforge.core.rune.works.WritTemper.roll(g == null ? 0 : g.seed(), pos.asLong());
+    }
+
+    /** A writ with crying obsidian in its wall carries the beats it left unused into the next cycle. */
+    private static boolean carries(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang || n.ins.module.grid == null) return false;
+        var id = ids(c, w);
+        for (long k : n.ins.module.grid.cells())
+            if (com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)) == com.jams.relicforge.core.rune.works.WritStone.CRYING_OBSIDIAN) return true;
+        return false;
+    }
+
+    /**
+     * The cycle's heat on the writ's wall (core.rune.works.WritHeat): glyphs stepped on too often crack and read as nothing
+     * till recut. Whether what clients see changed (a crack, or a cell starting or stopping to glow).
+     */
+    private static boolean heat(WorksRuntime.Cycle c, WorksRuntime.Node n, Quill.Trace t) {
+        ModuleState m = n.ins.module;
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang || m.grid == null) {
+            m.writHeat = com.jams.relicforge.core.rune.works.WritHeat.Result.NONE;
+            return false;
+        }
+        java.util.Map<net.minecraft.core.BlockPos, Boolean> cool = new java.util.HashMap<>();
+        java.util.function.Function<Long, net.minecraft.core.BlockPos> at = k -> w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
+        var id = ids(c, w);
+        boolean grew = regrow(c, w, m, id);
+        // A Tender's Cool wears off.
+        m.tended.replaceAll((k, v) -> v - 1);
+        m.tended.values().removeIf(v -> v < 0);
+        var was = m.writHeat;
+        var now = com.jams.relicforge.core.rune.works.WritHeat.cycle(t.heat(), was.carry(),
+                k -> com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)),
+                k -> com.jams.relicforge.core.rune.works.WritStone.crackedForm(id.apply(k)),
+                k -> m.tended.containsKey(k) || cool.computeIfAbsent(at.apply(k), p -> cooled(c.level, p)),
+                k -> m.grid.glyphs().containsKey(k));
+        m.writHeat = now;
+        boolean changed = grew;
+        for (long cell : now.cracks()) {
+            // A cell under a great glyph cracks the whole glyph.
+            long face = com.jams.relicforge.core.rune.works.WritJoins.face(cell);
+            long k = w.great.contains(face) ? face : cell;
+            w.cracked.add(k);
+            net.minecraft.core.BlockPos p = at.apply(k);
+            c.level.playSound(null, p, net.minecraft.sounds.SoundEvents.DEEPSLATE_TILES_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 1.4f);
+            var mid = ArrayRuntime.faceCentre(p, w.side);
+            c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, mid.x, mid.y, mid.z, 6, 0.2, 0.2, 0.2, 0.01);
+            changed = true;
+        }
+        if (changed) {
+            var glyphs = new java.util.LinkedHashMap<>(m.grid.glyphs());
+            glyphs.keySet().removeAll(now.cracks());
+            for (long k : w.cracked) if (w.great.contains(k)) glyphs.keySet().removeAll(com.jams.relicforge.core.rune.works.WritJoins.cellsOf(k));
+            Long seal = m.grid.seal() != null && now.cracks().contains(m.grid.seal()) ? null : m.grid.seal();
+            m.grid = new com.jams.relicforge.core.rune.works.WritGrid(m.grid.cells(), glyphs, seal).joined(m.grid.fused(), m.grid.great());
+            c.data.setDirty();
+        }
+        for (long k : m.grid.glyphs().keySet()) if (was.glows(k) != now.glows(k)) changed = true;
+        return changed;
+    }
+
+    /** Water or ice beside a writ's block cools its glyphs. */
+    private static boolean cooled(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos p) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            var s = level.getBlockState(p.relative(d));
+            if (s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) || s.is(net.minecraft.tags.BlockTags.ICE)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether a module of {@code kind} with writ {@code grid} runs it through the quill: every item module, and a Still. One
+     * with a loop of its own ({@link #looped}) whose writ is its seal alone works its loop whole, as it did before writs.
+     */
+    static boolean quilled(ModuleKind kind, com.jams.relicforge.core.rune.works.WritGrid grid) {
+        if (!(kind.handlesItems || kind == ModuleKind.STILL) || RelicContent.writs() == null) return false;
+        return !looped(kind) || grid.glyphs().size() > 1;
+    }
+
+    /** A module whose Deed I is a loop of its own rather than one working of each item. */
+    static boolean looped(ModuleKind kind) {
+        return kind == ModuleKind.ETCHER || kind == ModuleKind.RELIQUARY || kind == ModuleKind.BORE || kind == ModuleKind.REAPER || kind == ModuleKind.STILL;
+    }
+
+    /** What waits beside a hand for a looped module's Deed I to spend. */
+    static boolean supplies(ModuleKind kind, ItemStack s) {
+        return switch (kind) {
+            case ETCHER -> WorksGear.supply(s);
+            case RELIQUARY -> s.getItem() instanceof com.jams.relicforge.item.RelicShardItem;
+            case REAPER -> WorksField.plantable(s) != null;
+            default -> false;
+        };
     }
 }

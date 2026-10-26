@@ -1,0 +1,76 @@
+{
+ "weight": 6,
+ "provides": [
+  "level:plenum",
+  "scuttle"
+ ],
+ "stats": {
+  "health": 4
+ },
+ "affinity": [
+  "lobbed_flask",
+  "lingering_residue",
+  "element:fire"
+ ],
+ "attach": [
+  "belly",
+  "chest",
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "scuttle",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.0,
+      0,
+      -2.4
+     ],
+     "to": [
+      3.0,
+      3.6,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mainsteel_plate"
+    },
+    {
+     "from": [
+      -2.6,
+      3.0,
+      -2.0
+     ],
+     "to": [
+      2.6,
+      3.8,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/heat_seam",
+     "glow": true
+    },
+    {
+     "from": [
+      -3.3,
+      1.2,
+      -2.7
+     ],
+     "to": [
+      3.3,
+      1.8,
+      2.7
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mainsteel_band"
+    }
+   ]
+  }
+ ]
+}

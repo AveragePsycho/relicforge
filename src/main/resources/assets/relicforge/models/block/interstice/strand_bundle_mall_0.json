@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/interstice/strand_mall_0",
+    "north": "relicforge:block/interstice/strand_mall_0",
+    "south": "relicforge:block/interstice/strand_mall_0",
+    "up": "relicforge:block/interstice/strand_mall_0",
+    "down": "relicforge:block/interstice/strand_mall_0",
+    "east": "relicforge:block/interstice/strand_mall_end",
+    "west": "relicforge:block/interstice/strand_mall_end"
+  }
+}

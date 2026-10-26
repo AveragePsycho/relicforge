@@ -237,6 +237,8 @@ public final class WorksRuntime {
         final Set<Cell.Face> channels = new HashSet<>(), conduits = new LinkedHashSet<>(), troughs = new HashSet<>();
         /** Every block of each formed module, to its keystone. */
         final Map<Cell, Node> moduleAt = new HashMap<>();
+        /** Compound walls this cycle: each host's partner module under each of its writ's cells on a partner's frame. */
+        final Map<Node, Map<Long, Node>> partners = new HashMap<>();
         /** rf403: formed Cisterns on each grand keystone's conduit network (a Lodestar Gate needs two). */
         final Map<Inscription, Integer> cisterns = new HashMap<>();
         /** rf405: each Ley Wellspring's conduit networks (its loop is the one that closes round it); rf407 a Stormspire's (its stakes). */
@@ -303,6 +305,7 @@ public final class WorksRuntime {
             for (InscriptionData.Face f : c.data.inChunk(chunk)) note(c, f);
         }
         for (Node n : c.modules) shape(c, n);
+        compounds(c);
         capPorts(c);
         bends(c);
         for (Node n : c.intakes) {
@@ -424,6 +427,67 @@ public final class WorksRuntime {
         if (n.kind().grand()) WorksFrames.hold(c.level, n.pos, frameBox(n, m.shape), n.ins.owner, c.now);
     }
 
+    /**
+     * Compound walls (design automation/writ-language): a module formed but with no writ of its own whose frame a
+     * neighbour's writ-language writ runs onto becomes that writ's partner. The host's cells on the partner's frame read
+     * as the partner's glyphs, and their deeds are worked by the partner (its recipes, heat and Mana) on the host's hand,
+     * with no ports or buffer between. A partner left without a host waits on a writ again.
+     */
+    private static void compounds(Cycle c) {
+        java.util.Set<Node> taken = new java.util.HashSet<>();
+        for (Node a : c.modules) {
+            ModuleState m = a.ins.module;
+            Writ w = a.ins.writ;
+            if (m == null || m.shape == null || !m.shape.ok() || m.partner || taken.contains(a) || !compoundable(a.kind()) || m.grid == null || m.grid.seal() == null
+                    || w == null || !w.lang) continue;
+            Map<Long, Node> under = new HashMap<>();
+            Map<Long, ModuleKind> kinds = new HashMap<>();
+            for (Node b : c.modules) {
+                ModuleState bm = b.ins.module;
+                if (b == a || taken.contains(b) || bm == null || bm.formed == null || !bm.formed.ok() || !compoundable(b.kind())) continue;
+                if (bm.grid != null && bm.grid.seal() != null || !b.ins.needsWrit || !WritService.lang(b.ins, b.kind())) continue;
+                if (!a.ins.owner.equals(b.ins.owner) && !com.jams.relicforge.party.Crews.of(c.level.getServer()).same(a.ins.owner, b.ins.owner)) continue;
+                boolean any = false;
+                for (long k : m.grid.cells()) {
+                    if (!bm.formed.blocks().contains(WorksTerrain.cell(w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k))))) continue;
+                    under.put(k, b);
+                    kinds.put(k, b.kind());
+                    any = true;
+                }
+                if (any) taken.add(b);
+            }
+            if (!kinds.equals(m.compoundKinds)) {
+                m.compoundKinds = Map.copyOf(kinds);
+                // Its partners' cells read as their glyphs.
+                var glyphs = WritService.glyphs(w, a.kind(), m.compoundKinds);
+                glyphs.keySet().retainAll(m.grid.cells());
+                m.grid = new com.jams.relicforge.core.rune.works.WritGrid(m.grid.cells(), glyphs, m.grid.seal()).joined(m.grid.fused(), m.grid.great());
+                InscriptionService.sync(c.level, a.pos, a.dir);
+            }
+            if (!under.isEmpty()) c.partners.put(a, under);
+        }
+        for (Node b : c.modules) {
+            ModuleState bm = b.ins.module;
+            if (bm == null) continue;
+            boolean now = taken.contains(b);
+            if (now) {
+                bm.shape = bm.formed;
+                for (Cell blk : bm.shape.blocks()) c.moduleAt.putIfAbsent(blk, b);
+                c.moduleAt.put(b.face.cell(), b);
+            } else if (bm.partner) {
+                bm.shape = new Shapes.Shape(b.kind(), WritService.PROBLEM, java.util.Set.of(), java.util.Set.of(), 0, 0);
+                bm.status = "works.relicforge.problem." + WritService.PROBLEM;
+            }
+            if (bm.partner != now) InscriptionService.sync(c.level, b.pos, b.dir);
+            bm.partner = now;
+        }
+    }
+
+    /** Whether a module of {@code kind} can share a compound wall: an item module working stack by stack, with no loop of its own. */
+    private static boolean compoundable(ModuleKind kind) {
+        return kind.handlesItems && !kind.grand() && kind != ModuleKind.TENDER && !WorksQuill.looped(kind);
+    }
+
     /** The box round a formed grand work's blocks, two out, where the frames it reads hang. */
     private static net.minecraft.world.phys.AABB frameBox(Node n, Shapes.Shape shape) {
         int x0 = n.pos.getX(), y0 = n.pos.getY(), z0 = n.pos.getZ(), x1 = x0, y1 = y0, z1 = z0;
@@ -517,9 +581,15 @@ public final class WorksRuntime {
         ModuleState m = n.ins.module;
         m.cycle++;
         m.worked[m.cycle % m.worked.length] = 0;
+        m.inked[m.cycle % m.inked.length] = 0;
         ModuleKind kind = n.kind();
         // Emblems step 3: a Concord works only when a player attunes it; each cycle it says whether it could.
         if (kind == ModuleKind.CONCORD && !n.cracked && m.shape.ok()) Concords.cycle(c.level, n.pos, n.ins);
+        // Nether step 1: a Plenum Tap draws off the Main under its hatch.
+        if (kind == ModuleKind.TAP) {
+            if (!n.cracked && m.shape.ok()) PlenumTaps.run(c, n);
+            return;
+        }
         // Grand works (rf401) do their own work (rune.GrandWorks), after Mana has moved.
         if (kind.grand()) return;
         if (n.cracked || !m.shape.ok() || !(kind.handlesItems || kind == ModuleKind.STILL)) return;
@@ -529,18 +599,27 @@ public final class WorksRuntime {
         }
         // rf409: a Quickening Engine's area runs it faster.
         // A writ-language writ bends its focus in only where it imbues a deed (WorksQuill), so the focus doesn't speed the whole module.
-        boolean quill = m.grid != null && WorksQuill.quilled(kind);
+        boolean quill = m.grid != null && WorksQuill.quilled(kind, m.grid);
         double rate = WorksRules.rate(kind, m.shape.size(), m.shape.tier()) * (quill ? 1 : n.bend.speed()) * n.near.speed() * Quickening.factor(c.level, n.pos);
         m.progress += rate;
+        // A compound wall's partner: its host's writ works its deeds, so it only keeps time.
+        if (m.partner) {
+            m.progress = Math.min(m.progress, Math.max(1, rate));
+            m.status = "works.relicforge.status.partner";
+            return;
+        }
         double before = n.ins.charge, cap = cap(n.ins);
         Work w = new Work();
         // Fluids first (a Mould casts, a Chiller freezes, a Still distils), then items.
-        if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL) fluids(c, n, w);
-        if (kind == ModuleKind.ETCHER) etcher(c, n, w);
-        else if (kind == ModuleKind.RELIQUARY) reliquary(c, n, w);
-        else if (kind == ModuleKind.BORE) WorksField.bore(c, n, w);
-        else if (kind == ModuleKind.REAPER) WorksField.reaper(c, n, w);
-        else if (quill) WorksQuill.run(c, n, w, cap);
+        // A quilled Still distils only where its writ's Deed I says.
+        if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL && !quill) fluids(c, n, w);
+        // A Tender without a writ does nothing (it has no craft of its own to fall back on).
+        if (kind == ModuleKind.TENDER && !quill) {
+            m.status = "works.relicforge.status.idle";
+            return;
+        }
+        if (quill) WorksQuill.run(c, n, w, cap);
+        else if (WorksQuill.looped(kind)) ownLoop(c, n, w);
         else if (kind.handlesItems) items(c, n, w, cap);
         if (kind == ModuleKind.CAULDRON) steep(c, n, w);
         // Time doesn't bank while it waits.
@@ -553,6 +632,21 @@ public final class WorksRuntime {
         }
         if (w.worked > 0 || w.passes > 0) c.data.setDirty();
         syncCharge(c, n, before);
+    }
+
+    /**
+     * The work of a module with a loop of its own (an Etcher etches, a Reliquary condenses and feeds, a Bore digs, a Reaper
+     * reaps, a Still distils): all of it, or, as a writ's Deed I does it, what the quill hands it.
+     */
+    static void ownLoop(Cycle c, Node n, Work w) {
+        switch (n.kind()) {
+            case ETCHER -> etcher(c, n, w);
+            case RELIQUARY -> reliquary(c, n, w);
+            case BORE -> WorksField.bore(c, n, w);
+            case REAPER -> WorksField.reaper(c, n, w);
+            case STILL -> fluids(c, n, w);
+            default -> {}
+        }
     }
 
     /** One module's cycle so far: what it worked, why it stopped, the last thing it worked (for its particles). */
@@ -1877,7 +1971,7 @@ public final class WorksRuntime {
                 Node m = c.moduleAt.get(cell);
                 if (m != null && !members.containsKey(m.ins)) {
                     ManaFlow.Kind kind = switch (m.kind()) {
-                        case KILN -> ManaFlow.Kind.MAKER;
+                        case KILN, TAP -> ManaFlow.Kind.MAKER;
                         case CISTERN -> ManaFlow.Kind.STORE;
                         // rf401: the far end of an open gate hands on the Mana that came through, as a Cistern would
                         // (not back onto the network of the gate that opened it).
@@ -1907,7 +2001,7 @@ public final class WorksRuntime {
                 }
             }
             if (members.size() < 2) continue;
-            ManaFlow.balance(List.copyOf(members.values()), WorksRules.efficiency(net.size()));
+            ManaFlow.balance(List.copyOf(members.values()), WorksRules.efficiency(PlenumTaps.conduits(c.level, net.size())));
             members.forEach((ins, m) -> {
                 if (Math.abs(m.charge - ins.charge) < 1e-6) return;
                 double before = ins.charge;
@@ -2074,11 +2168,14 @@ public final class WorksRuntime {
             }
             notes(level, pos, face, ins, kind, shape, m, notes);
         }
+        String scores = kind != null && ok && m != null && kind.handlesItems && kind != ModuleKind.TENDER && ins.writ != null && ins.writ.lang
+                ? WorksQuill.scores(level.getServer(), kind, ins) : null;
         return new com.jams.relicforge.core.rune.works.WorksPanel.Status(role, kind, status, ok ? shape.size() : 0, ok ? shape.tier() : -1,
                 ins.charge, cap(ins), m == null ? 0 : ModuleState.count(m.in), m == null ? 0 : ModuleState.count(m.out), m == null ? 0 : m.heat,
                 m == null ? 0 : m.perMinute(), ok ? Works.PORTS_BY_TIER[shape.tier()] : 0, tanks, notes, Map.copyOf(ins.settings),
                 role.port() && Works.appraised(ins.compiled().program()), role == Works.Role.OUTFLOW && Works.split(ins.compiled().program()),
-                kind == ModuleKind.GATEHOUSE ? Gatehouses.linkLabels(level, pos, ins) : kind == ModuleKind.LODESTAR ? Lodestars.labels(level, pos, ins) : List.of());
+                kind == ModuleKind.GATEHOUSE ? Gatehouses.linkLabels(level, pos, ins) : kind == ModuleKind.LODESTAR ? Lodestars.labels(level, pos, ins) : List.of(),
+                scores);
     }
 
     private static com.jams.relicforge.core.rune.works.WorksPanel.Tank tank(FluidStack f, int cap) {
@@ -2104,6 +2201,8 @@ public final class WorksRuntime {
             boolean bent = !WritService.stale(ins) && !RelicContent.focusTable().bend(element, kind).plain();
             notes.add(Txt.of(bent ? "works.relicforge.note.focus" : "works.relicforge.note.focus_plain", Txt.of(ELEMENT_KEY + element)));
         }
+        // Its temperament, one word, for a module its quill reads in the writ language.
+        if (ins.writ != null && ins.writ.lang) notes.add(Txt.of("works.relicforge.note.temper", Txt.of("works.relicforge.temper." + WorksQuill.temper(ins, pos).id)));
         WorksTerrain terrain = new WorksTerrain(level);
         if (kind == ModuleKind.BORE) notes.add(Txt.of("works.relicforge.depth", (double) m.depth));
         if (kind == ModuleKind.CAULDRON || kind == ModuleKind.STILL) {

@@ -1,0 +1,88 @@
+{
+  "variants": {
+    "axis=x,room=overworld": {
+      "model": "relicforge:block/interstice/strand_binding_overworld"
+    },
+    "axis=z,room=overworld": {
+      "model": "relicforge:block/interstice/strand_binding_overworld",
+      "y": 90
+    },
+    "axis=x,room=plenum": {
+      "model": "relicforge:block/interstice/strand_binding_plenum"
+    },
+    "axis=z,room=plenum": {
+      "model": "relicforge:block/interstice/strand_binding_plenum",
+      "y": 90
+    },
+    "axis=x,room=lobby": {
+      "model": "relicforge:block/interstice/strand_binding_lobby"
+    },
+    "axis=z,room=lobby": {
+      "model": "relicforge:block/interstice/strand_binding_lobby",
+      "y": 90
+    },
+    "axis=x,room=parkade": {
+      "model": "relicforge:block/interstice/strand_binding_parkade"
+    },
+    "axis=z,room=parkade": {
+      "model": "relicforge:block/interstice/strand_binding_parkade",
+      "y": 90
+    },
+    "axis=x,room=boiler_rooms": {
+      "model": "relicforge:block/interstice/strand_binding_boiler_rooms"
+    },
+    "axis=z,room=boiler_rooms": {
+      "model": "relicforge:block/interstice/strand_binding_boiler_rooms",
+      "y": 90
+    },
+    "axis=x,room=pool_rooms": {
+      "model": "relicforge:block/interstice/strand_binding_pool_rooms"
+    },
+    "axis=z,room=pool_rooms": {
+      "model": "relicforge:block/interstice/strand_binding_pool_rooms",
+      "y": 90
+    },
+    "axis=x,room=mall": {
+      "model": "relicforge:block/interstice/strand_binding_mall"
+    },
+    "axis=z,room=mall": {
+      "model": "relicforge:block/interstice/strand_binding_mall",
+      "y": 90
+    },
+    "axis=x,room=hotel": {
+      "model": "relicforge:block/interstice/strand_binding_hotel"
+    },
+    "axis=z,room=hotel": {
+      "model": "relicforge:block/interstice/strand_binding_hotel",
+      "y": 90
+    },
+    "axis=x,room=school": {
+      "model": "relicforge:block/interstice/strand_binding_school"
+    },
+    "axis=z,room=school": {
+      "model": "relicforge:block/interstice/strand_binding_school",
+      "y": 90
+    },
+    "axis=x,room=library": {
+      "model": "relicforge:block/interstice/strand_binding_library"
+    },
+    "axis=z,room=library": {
+      "model": "relicforge:block/interstice/strand_binding_library",
+      "y": 90
+    },
+    "axis=x,room=abyss": {
+      "model": "relicforge:block/interstice/strand_binding_abyss"
+    },
+    "axis=z,room=abyss": {
+      "model": "relicforge:block/interstice/strand_binding_abyss",
+      "y": 90
+    },
+    "axis=x,room=annex": {
+      "model": "relicforge:block/interstice/strand_binding_annex"
+    },
+    "axis=z,room=annex": {
+      "model": "relicforge:block/interstice/strand_binding_annex",
+      "y": 90
+    }
+  }
+}

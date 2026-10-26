@@ -53,6 +53,7 @@ public class RelicForge {
         ModEntities.ENTITIES.register(modBus);
         com.jams.relicforge.archivist.fight.FightRegistry.register(modBus); // the Archivist finale: Act 1 and the Godbox
         com.jams.relicforge.exo.ExoRegistry.register(modBus); // the Exosuit cornerstone: modules and schematics
+        com.jams.relicforge.interstice.IntersticeRegistry.register(modBus); // the End as the Interstice: Strands, Seams, Stitches
         com.jams.relicforge.grove.GroveContent.register(modBus); // cornerstone: the Grove's plants
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         com.jams.relicforge.registry.ModVillagers.POI_TYPES.register(modBus); // rf228: the Ledger board's Warden
@@ -72,6 +73,7 @@ public class RelicForge {
         com.jams.relicforge.dimension.ModDimensions.CHUNK_GENERATORS.register(modBus);
         java.util.Objects.requireNonNull(com.jams.relicforge.transcend.FallenLadderFeature.FALLEN_LADDER); // Transcendent's ruins, on the same register
         com.jams.relicforge.dome.DomeWallFeature.FEATURES.register(modBus); // rf333: the dome's wall
+        com.jams.relicforge.plenum.PlenumRegistry.register(modBus); // Nether expansion step 1: the Plenum's Mains
         ModNetwork.register();
         modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> com.jams.relicforge.compat.DistantHorizonsCompat.init()); // rf341
         com.jams.relicforge.rank.SingularMythics.init(); // rf124: the singular-Mythics game rule

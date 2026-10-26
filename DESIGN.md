@@ -4178,3 +4178,47 @@ what it closes. The erase gets a banner. Advancements: Boxed In and Outside the 
   little of the first two. It holds 3/5/7 pieces by rank (`core.magnet.Armature`).
 - **Hexcraft**: a player's effigy reaches at most 48 blocks whatever the tier. A player worked through one feels the
   pin and sees a short trail pointing to the hexer.
+
+## The Interstice: Strands and Seams (rf571, Nether/End expansion step 4)
+
+The End's dark between islands is crossed by Strands: square fibre bundles, three to five blocks across, tied in
+knots and gathered at the Knot over the main island. Each Strand belongs to one room of the building (the overworld,
+the Plenum, the eight Backrooms floors, the Abyss, the Annex) and wears its colours. Partway along each, its room
+bleeds into an island hung off its side: a Seam, with a Stitch holding a tear shut. Unpicking a Stitch (held, staple
+by staple, for fibre or a Rare shard) opens a one-way door into that room, once a day per person. The Annex's Seam is a
+Breach Gate. Strands stand still up close; the far web sways, ripples run along them and they thrum.
+
+## The Plenum: Mains and pressure (rf572, Nether/End expansion step 1)
+
+The Nether is the building's plant room. Great pipes, the Mains, run across it on a rough grid over the lava sea,
+dark riveted steel with brass bands, a hot seam down the floor, hatches in the roof and gauges on the side, meeting in
+boxed junctions. Each Main holds pressure, shared by everyone on the server: it builds up over days and its gauges
+show it, hissing near the red. A Plenum Tap, a ring of frame round a roof hatch, draws Mana off that pressure; one Tap
+keeps a Main high, several share it. In the Nether, conduits carry Mana eight times as far, and a Ley Wellspring by a
+Main draws twice as hard.
+
+## The Plenum's staff and halls (rf573, Nether/End expansion step 2)
+
+The plant is staffed. Stokers, Facsimiles in welder's visors, gauge faces and firebox mouths, with tongs and shovels for
+hands, mind the Mains and leave you alone until you touch the plant; then they come to fix it, you included. Some of the
+pipework isn't pipework. Under some Mains hang Valve Halls: boiler rooms and catwalks down to a wall of valve wheels.
+Their gauges show the pressure in each pipe, the wheels move it about, and when every needle stands at the mark the
+sealed door in the floor grinds open onto the control room. Its master wheel holds the Main's pressure up for days for
+everyone drawing on it; its Plant Cache has something for each player once. A Main nobody draws on climbs back to
+bursting and blows at a Junction: you hear it from far off, steam jets fire on a rhythm the gauges and whistles give
+away, Stokers pour out, and whoever turns the relief valves shut gets a share of the Pressure Cores. Some exit doors in
+the Boiler Rooms open onto the plant instead of home, and getting stuck in the Nether's bedrock ceiling can drop you
+into the Boiler Rooms.
+
+## The Blight's roots (rf575, Nether/End expansion step 3)
+
+The Blight reaches down through the 8:1. A Nether Hive under an overworld Hive is its root: the Hive above ages faster,
+its Hold sends spare Wardens up with its Knots' own, and a thread of lit comb grows down from under its Heart, found only
+by caving or digging under it. Break the root's Heart and the Hive above shudders and drops a strain band, its spare
+Wardens gone: for a Crew stuck on a Hold that's too strong, the way round is underneath. A wounded overworld Hive may
+send its own root down (at the calm pace only once someone has wounded it); the root takes hold in solid rock once
+someone loads the Nether ground under it, never near spawn's point, a portal or anyone's home. Nether Hives eat
+piglins and hoglins anywhere in their territory, grow their plating over the Mains near them (a plated Main never climbs
+past a quarter: the Blight is drinking it, and cutting the Hive gives it back) and sink a lit drill into the lava sea
+that feeds them. Drawing on a Main and cutting a root are firsts on the mid-game spine; the Ledger posts errands to
+read three Mains' gauges, break plating off the Mains and cut a root.

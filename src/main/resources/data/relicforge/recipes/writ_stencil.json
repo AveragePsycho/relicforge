@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:charcoal"
+    },
+    {
+      "item": "relicforge:relic_shard"
+    }
+  ],
+  "result": {
+    "item": "relicforge:writ_stencil"
+  }
+}

@@ -109,6 +109,9 @@ TREE = {
     # rf401: half the kinds of ordinary module formed (rune.WorksBuilt): writes the Grand Works pages into the guide.
     'main/grand_works': ('main/rubbing', 'minecraft:lodestone', 'goal', 'Master of Works',
                     'Build half of the kinds of Runeworks module. The Smith\'s Guide learns of the grand works.', {'built': code()}, None, False),
+    # Nether expansion step 1: standing on one of the Plenum's Mains (plenum.MainsTicker) writes the Plenum Tap into the guide.
+    'main/mains': ('main/runeworks', 'relicforge:main_gauge', 'task', 'Under Pressure',
+              'Stand on a Main in the Nether.', {'main': code()}, None, False),
     'main/athanor': ('main/hearth', 'relicforge:athanor', 'task', 'Bitter Science',
                 'Build the Athanor, the heart of an alchemy lab.', {'athanor': has('relicforge:athanor')}, None, False),
     # Facsimiles.
@@ -138,6 +141,10 @@ TREE = {
                      {'loop': {'trigger': 'minecraft:impossible'}}, None, False),
     'main/leviathan': ('main/abyss', 'relicforge:leviathan_jaw', 'challenge', 'Intake',
                   'Defeat the Leviathan in its Sump.', {'leviathan': kill('relicforge:leviathan')}, None, False),
+    # The Interstice (Nether/End expansion 4.2; StitchService): writes the Stitch page into the guide. Moves to the
+    # Interstice's own divider with step 7.
+    'main/stitch': ('main/backrooms', 'relicforge:strand_fibre', 'goal', 'Unpicked',
+               'Unpick a Stitch in the Interstice and step through.', {'stitch': code()}, None, False),
     # The wall at the edge of the sky (rf393; hidden until found).
     'main/the_wall': (None, 'minecraft:gray_concrete', 'goal', 'Edge of the World',
                  'Reach the wall at the edge of the sky.', {'wall': code()}, None, True),

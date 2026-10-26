@@ -43,7 +43,7 @@ class QuillTest {
     }
 
     /** A Crusher in miniature: Deed I crushes ore to twice as much grit, Deed II grinds stone to sand. */
-    static final class Mill implements Quill.Machine<Hand> {
+    static class Mill implements Quill.Machine<Hand> {
         final Deque<Hand> waiting = new ArrayDeque<>();
         final Map<Integer, List<String>> out = new HashMap<>();
         final List<Quill.Bend> bends = new ArrayList<>();
@@ -322,7 +322,7 @@ class QuillTest {
         WritBook.Result loaded = WritBook.load(data);
         assertTrue(loaded.errors().isEmpty(), loaded.errors().toString());
         WritBook book = loaded.book();
-        assertEquals(26, book.glyphs().size());
+        assertEquals(29, book.glyphs().size());
         Set<String> seen = new HashSet<>();
         for (WritBook.GlyphDef d : book.glyphs().values()) {
             Stroke s = Stroke.draw(d.shape(), new Hex(0, 0), 0);

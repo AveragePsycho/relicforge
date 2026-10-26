@@ -34,10 +34,15 @@ public final class Quill {
 
     /**
      * What a deed is done with: how many times over (1 plain, more after Again), the element it's bent with (null: none),
-     * how fast it goes and what its Mana is multiplied by (Haste, Thrift).
+     * how fast it goes and what its Mana is multiplied by (Haste, Thrift), and whether it's a great glyph (the whole hand
+     * at once, turning up byproducts).
      */
-    public record Bend(int times, String element, double speed, double mana) {
+    public record Bend(int times, String element, double speed, double mana, boolean great) {
         public static final Bend PLAIN = new Bend(1, null, 1, 1);
+
+        public Bend(int times, String element, double speed, double mana) {
+            this(times, element, speed, mana, false);
+        }
     }
 
     /** What the quill works on: the module's buffers, seen through hands of type {@code H}. */
@@ -65,6 +70,44 @@ public final class Quill {
 
         /** The hand's name, for the trace ("Raw Iron x8"). */
         String name(H hand);
+
+        /** Whether the next stack waiting is of kind {@code kind}, without taking it (a Psychic writ's peek). */
+        default boolean peekIs(String kind) {
+            return false;
+        }
+
+        /** The quill stands on cell {@code cell} of writ {@code writ} (0 the crown) to work a deed there (a compound wall's partner deeds). */
+        default void at(int writ, long cell) {}
+
+        /** {@code b} added to hand {@code a} (an Ice writ's two-stack hand); null when hands can't be joined. */
+        default H join(H a, H b) {
+            return null;
+        }
+    }
+
+    /**
+     * What the wall and the keystone bend (design automation/writ-language, "Block types and relic elements"): the stone
+     * each crown cell is cut on, the keystone relic's element as the writ's dialect (null: none), and beats added to the
+     * cycle (a relic's rank, netherite in the wall, beats a crying obsidian wall carried over), which cells are on a
+     * chiseled block (great glyphs there cost half ink), which were stamped from a Stencil (they cost more), and the
+     * module's temperament (null: none).
+     */
+    public record Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats, java.util.function.Predicate<Long> chiseled,
+                       java.util.function.Predicate<Long> stamped, WritTemper temper) {
+        public static final Lang PLAIN = new Lang(k -> WritStone.PLAIN, null, 0);
+
+        public Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats, java.util.function.Predicate<Long> chiseled,
+                    java.util.function.Predicate<Long> stamped) {
+            this(stone, dialect, bonusBeats, chiseled, stamped, null);
+        }
+
+        public Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats) {
+            this(stone, dialect, bonusBeats, k -> false, k -> false);
+        }
+
+        public Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats, java.util.function.Predicate<Long> chiseled) {
+            this(stone, dialect, bonusBeats, chiseled, k -> false);
+        }
     }
 
     /**
@@ -109,8 +152,16 @@ public final class Quill {
         H hand;
         int again;
         String element;
+        /** Deeds left that {@link #element} bends. */
+        int imbued;
         double speed = 1, mana = 1;
         boolean done;
+        /** The cell the quill reads next for no beat (the second glyph of a ligature), or none. */
+        long free = Long.MIN_VALUE;
+        /** The great glyph's face it's crossing, worked as it came onto it (the rest of the face is passed over free). */
+        Long face;
+        /** The deed it's on is a great glyph. */
+        boolean great;
         /** The grid it's on (0 the crown), and where each Call it's inside of left off: writ, column, row, heading. */
         int writ;
         final Deque<int[]> calls = new ArrayDeque<>();
@@ -144,8 +195,14 @@ public final class Quill {
      * when the folio ends (an End or its wall's edge) the quill comes back to the cell after the Call.
      */
     public static <H> Trace run(WritGrid grid, Map<Integer, WritGrid> folios, Machine<H> m, int tier, int beats, String element) {
+        return run(grid, folios, m, tier, beats, element, Lang.PLAIN);
+    }
+
+    /** {@link #run} on stone and with a dialect ({@link Lang}). */
+    public static <H> Trace run(WritGrid grid, Map<Integer, WritGrid> folios, Machine<H> m, int tier, int beats, String element, Lang lang) {
         if (grid.seal() == null) return Trace.NONE;
-        Run<H> run = new Run<>(grid, folios, m, tier, beats, element);
+        int more = Math.max(0, lang.bonusBeats()) + (lang.temper() == WritTemper.PATIENT ? WritTemper.PATIENT_BEATS : 0);
+        Run<H> run = new Run<>(grid, folios, m, tier, beats + more, element, lang);
         return run.go();
     }
 
@@ -156,9 +213,15 @@ public final class Quill {
         final Machine<H> m;
         final int tier, limit;
         final String element;
+        final Lang lang;
+        final String dialect;
+        /** The crown's blank end stone cells, in reading order (where a blinking quill lands). */
+        final List<Long> blinks = new ArrayList<>();
         final List<Step> steps = new ArrayList<>();
         final Map<Long, Integer> heat = new LinkedHashMap<>();
         final List<Map<Long, Long>> gates = new ArrayList<>();
+        /** Each wall's Gate left without a partner, or null. */
+        final List<Long> lone = new ArrayList<>();
         double ink;
         int beats, quills = 1;
         String error;
@@ -166,8 +229,11 @@ public final class Quill {
         String ended, holding;
         boolean hushed;
 
-        Run(WritGrid grid, Map<Integer, WritGrid> folios, Machine<H> m, int tier, int limit, String element) {
+        Run(WritGrid grid, Map<Integer, WritGrid> folios, Machine<H> m, int tier, int limit, String element, Lang lang) {
+            this.lang = lang;
+            this.dialect = lang.dialect();
             grids.add(grid);
+            for (long k : WritGrid.order(grid.cells())) if (grid.glyphs().get(k) == null && lang.stone().apply(k) == WritStone.END_STONE) blinks.add(k);
             for (int n : new java.util.TreeSet<>(folios.keySet())) {
                 if (folios.get(n).seal() == null) continue;
                 folioAt.put(n, grids.size());
@@ -187,6 +253,7 @@ public final class Quill {
                     pairs.put(gs.get(i + 1), gs.get(i));
                 }
                 gates.add(pairs);
+                lone.add(gs.size() % 2 == 1 ? gs.get(gs.size() - 1) : null);
             }
         }
 
@@ -208,7 +275,19 @@ public final class Quill {
                 }
                 if (q.id == 0) ended = why;
             }
-            return new Trace(Collections.unmodifiableList(steps), hushed ? 0 : ink, error, errorStep, ended, holding,
+            // Crying obsidian weeps: its glyphs cost ink even when the quill never reached them. Necrotic: each dead glyph
+            // on the wall lowers the living ones' ink by 2%, up to 20%.
+            int dead = 0;
+            for (long k : grids.get(0).glyphs().keySet()) {
+                if (heat.containsKey(k)) continue;
+                dead++;
+                if (lang.stone().apply(k) == WritStone.CRYING_OBSIDIAN) ink += INK;
+            }
+            if ("necrotic".equals(dialect)) ink *= 1 - Math.min(0.2, 0.02 * dead);
+            if (lang.temper() == WritTemper.ORDERLY && WritTemper.mirrored(grids.get(0).glyphs(), grids.get(0).seal())) ink *= 1 - WritTemper.ORDERLY_SAVES;
+            // A restless module pays for a Hush all the same.
+            boolean free = hushed && lang.temper() != WritTemper.RESTLESS;
+            return new Trace(Collections.unmodifiableList(steps), free ? 0 : ink, error, errorStep, ended, holding,
                     Collections.unmodifiableMap(heat), beats);
         }
 
@@ -231,6 +310,42 @@ public final class Quill {
             return true;
         }
 
+        /** A beat more on the same cell (dense stone, a turn on tuff), which warms nothing. */
+        boolean extraBeat() {
+            if (beats >= limit) return false;
+            beats++;
+            return true;
+        }
+
+        /** The stone under the quill (folios are read as plain stone). */
+        WritStone stone(Q<H> q) {
+            return q.writ == 0 ? lang.stone().apply(WritGrid.key(q.c, q.r)) : WritStone.PLAIN;
+        }
+
+        /** The ink glyph {@code g} costs where the quill stands. */
+        double inkFor(Q<H> q, Glyph g) {
+            WritStone st = stone(q);
+            double f = switch (st) {
+                case NETHERRACK -> 0;
+                case DEEPSLATE, COPPER, NETHERITE -> 0.5;
+                case WEATHERED_COPPER -> 1.5;
+                default -> 1;
+            };
+            Glyph.Op op = g == null ? null : g.op();
+            if (st == WritStone.DIORITE && op == Glyph.Op.IS) f = 0;
+            if (st == WritStone.TUFF && (op == Glyph.Op.LEFT || op == Glyph.Op.RIGHT)) f = 0;
+            if (st == WritStone.BASALT && (q.dir == UP || q.dir == DOWN)) f = 0;
+            if ("fire".equals(dialect)) f *= 2;
+            if ("earth".equals(dialect) && st.stoneFamily()) f = 0;
+            // A glyph stamped from a Stencil runs on more ink than one cut by hand.
+            if (q.writ == 0 && lang.stamped().test(WritGrid.key(q.c, q.r))) f *= WritStencil.STAMP;
+            WritTemper t = lang.temper();
+            if (t == WritTemper.HASTY) f *= 1 + WritTemper.HASTY_INK;
+            if (t == WritTemper.FRUGAL && op == Glyph.Op.IS) f = 0;
+            if (t == WritTemper.FRUGAL && op == Glyph.Op.TAKE) f *= 2;
+            return INK * f;
+        }
+
         void note(Q<H> q, Glyph g, String note) {
             steps.add(new Step(q.id, q.c, q.r, g == null ? null : g.op(), g == null ? null : g.word(), q.hand == null ? null : m.name(q.hand), ink, note, q.writ));
         }
@@ -246,10 +361,14 @@ public final class Quill {
 
         /** Steps onto the cell ahead to read the {@code g} there: false when the beats ran out. */
         boolean onto(Q<H> q, Glyph g, String note) {
+            Long fused = grids.get(q.writ).fused().get(WritGrid.key(q.c, q.r));
             q.c += DC[q.dir];
             q.r += DR[q.dir];
-            if (!beat(q)) return false;
-            ink += INK;
+            // A ligature (Again into its numeral, Is into its mark) reads both in one beat.
+            if (fused != null && fused == WritGrid.key(q.c, q.r)) {
+                if (q.writ == 0) heat.merge(fused, 1, Integer::sum);
+            } else if (!beat(q)) return false;
+            ink += inkFor(q, g);
             note(q, g, note);
             return true;
         }
@@ -261,30 +380,88 @@ public final class Quill {
             return onto(q, n, "read") ? n.arg() : -1;
         }
 
+        /** Great-glyph cells passed over for free this walk (a guard against wrapping round one forever). */
+        int passed;
+
         /** Walks one quill until it stops; says why. */
         String walk(Q<H> q, Deque<Q<H>> todo) {
             while (true) {
                 WritGrid grid = grids.get(q.writ);
                 if (!grid.has(q.c, q.r)) {
+                    // Spatial: running off one edge comes in at the opposite one.
+                    if ("spatial".equals(dialect) && wrap(q, grid)) continue;
                     if (back(q)) continue;
                     return "edge";
                 }
-                if (!beat(q)) return "beats";
+                WritStone st = stone(q);
+                long here = WritGrid.key(q.c, q.r);
                 Glyph g = grid.at(q.c, q.r);
+                boolean fusedHere = q.free == here;
+                q.free = Long.MIN_VALUE;
+                Long face = grid.great().get(here);
+                if (face != null && face.equals(q.face)) {
+                    // The rest of a great glyph the quill already worked: passed over, for no beat or ink.
+                    if (++passed > 4 * Math.max(1, grid.cells().size())) return "beats";
+                    note(q, null, null);
+                    q.c += DC[q.dir];
+                    q.r += DR[q.dir];
+                    continue;
+                }
+                q.face = face;
+                q.great = face != null && g != null && g.op() == Glyph.Op.DEED;
+                // Blank prismarine, or any blank cell in a Water writ, costs no beat; nor does a ligature's second glyph.
+                boolean free = fusedHere || g == null && (st == WritStone.PRISMARINE || st == WritStone.DARK_PRISMARINE || "water".equals(dialect));
+                if (free) {
+                    if (q.writ == 0) heat.merge(WritGrid.key(q.c, q.r), 1, Integer::sum);
+                } else if (!beat(q)) return "beats";
+                if (g != null && st == WritStone.DEEPSLATE && usable(g) && !extraBeat()) return "beats";
+                int slide = 0;
                 if (g == null) {
                     note(q, null, null);
+                    if (st == WritStone.END_STONE && q.writ == 0) {
+                        // Blinks: thrown to the next blank end stone cell in reading order.
+                        int i = blinks.indexOf(WritGrid.key(q.c, q.r));
+                        if (i >= 0 && blinks.size() > 1) {
+                            long to = blinks.get((i + 1) % blinks.size());
+                            q.c = WritGrid.col(to);
+                            q.r = WritGrid.row(to);
+                            retag(q, "blinked");
+                        }
+                    }
+                    // Drift: the quill slides on past blank prismarine.
+                    slide = st == WritStone.PRISMARINE ? 1 : st == WritStone.DARK_PRISMARINE ? 2 : 0;
                 } else if (!usable(g)) {
                     note(q, g, "tier");
                     fail("tier");
                 } else {
-                    ink += INK;
+                    // Chiseled stone: great glyphs there cost half ink.
+                    ink += inkFor(q, g) * (q.great && lang.chiseled().test(here) ? 0.5 : 1);
                     String stop = act(q, g, todo);
                     if ("end".equals(stop) && back(q)) continue;
                     if (stop != null) return stop;
                 }
-                q.c += DC[q.dir];
-                q.r += DR[q.dir];
+                q.great = false;
+                // Lightning: the quill leaps two cells a beat, and the cell it skips is never read.
+                int step = ("lightning".equals(dialect) ? 2 : 1) + slide;
+                // A ligature: the glyph it ran into is read in the same beat.
+                Long next = grids.get(q.writ).fused().get(WritGrid.key(q.c, q.r));
+                if (step == 1 && next != null && next == WritGrid.key(q.c + DC[q.dir], q.r + DR[q.dir])) q.free = next;
+                q.c += DC[q.dir] * step;
+                q.r += DR[q.dir] * step;
             }
+        }
+
+        /** Brings a quill that ran off {@code grid} back in at the opposite edge of its row or column: false if it can't. */
+        boolean wrap(Q<H> q, WritGrid grid) {
+            int c = q.c - DC[q.dir], r = q.r - DR[q.dir];
+            if (!grid.has(c, r)) return false;
+            while (grid.has(c - DC[q.dir], r - DR[q.dir])) {
+                c -= DC[q.dir];
+                r -= DR[q.dir];
+            }
+            q.c = c;
+            q.r = r;
+            return true;
         }
 
         /** A folio has ended: the quill goes back to the cell after its Call (false when it's on the crown). */
@@ -325,16 +502,24 @@ public final class Quill {
                     q.c = WritGrid.col(f.seal());
                     q.r = WritGrid.row(f.seal()) + 1;
                 }
-                case LEFT -> {
-                    q.dir = (q.dir + 3) % 4;
+                case LEFT, RIGHT -> {
+                    WritStone st = stone(q);
+                    if (st == WritStone.BASALT || st == WritStone.GILDED) {
+                        // Columnar basalt and gilded blackstone can't hold a turn.
+                        note(q, g, "unturned");
+                        break;
+                    }
+                    // Blackstone is nether-turned: Left and Right swap.
+                    boolean left = (g.op() == Glyph.Op.LEFT) != (st == WritStone.BLACKSTONE);
+                    q.dir = (q.dir + (left ? 3 : 1)) % 4;
                     note(q, g, "turned");
-                }
-                case RIGHT -> {
-                    q.dir = (q.dir + 1) % 4;
-                    note(q, g, "turned");
+                    if (st == WritStone.TUFF && !extraBeat()) return "beats";
+                    if (left && lang.temper() == WritTemper.STIFF && !extraBeat()) return "beats";
                 }
                 case END -> {
                     note(q, g, "ended");
+                    // Calcite: an End there pays back 1% of the ink per beat left unused.
+                    if (stone(q) == WritStone.CALCITE && q.calls.isEmpty()) ink = Math.max(0, ink * (1 - 0.01 * (limit - beats)));
                     return "end";
                 }
                 case TAKE -> {
@@ -346,6 +531,15 @@ public final class Quill {
                     else {
                         q.hand = m.take(port);
                         what = q.hand == null ? "nothing_waiting" : "took";
+                        // Ice: the hand holds two stacks.
+                        if (q.hand != null && "ice".equals(dialect)) {
+                            H more = m.take(port);
+                            if (more != null) {
+                                H both = m.join(q.hand, more);
+                                if (both != null) q.hand = both;
+                                else m.putBack(more);
+                            }
+                        }
                     }
                     retag(q, what);
                 }
@@ -365,31 +559,52 @@ public final class Quill {
                     if (q.hand == null) {
                         note(q, g, "empty_hand");
                     } else {
-                        String bad = m.deed(q.hand, g.arg(), new Bend(1 + q.again, q.element, q.speed, q.mana));
+                        WritStone st = stone(q);
+                        double speed = q.speed * (st == WritStone.NETHER_BRICKS ? 1.25 : st == WritStone.MAGMA ? 2 : 1) * ("fire".equals(dialect) ? 1.25 : 1)
+                                * (lang.temper() == WritTemper.HASTY ? 1 + WritTemper.HASTY_SPEED : lang.temper() == WritTemper.PATIENT ? 1 - WritTemper.PATIENT_SLOW : 1);
+                        double mana = q.mana * (st == WritStone.GRANITE ? 0.9 : 1);
+                        m.at(q.writ, WritGrid.key(q.c, q.r));
+                        String bad = m.deed(q.hand, g.arg(), new Bend(1 + q.again, q.element, speed, mana, q.great));
                         note(q, g, bad == null ? "worked" : bad);
                         if (bad != null) fail(bad);
                     }
+                    // Purpur floats: after a deed there, the quill turns to face up.
+                    if (stone(q) == WritStone.PURPUR) q.dir = UP;
                     q.again = 0;
-                    q.element = null;
+                    if (--q.imbued <= 0) q.element = null;
                     q.speed = 1;
                     q.mana = 1;
                 }
                 case IS -> {
                     note(q, g, null);
+                    WritStone st = stone(q);
                     Glyph mark = ahead(q, Glyph.Op.MARK);
                     if (mark == null || mark.element()) {
                         fail("no_mark", retag(q, "no_mark"));
                         break;
                     }
-                    boolean yes = q.hand != null && m.is(q.hand, mark.of());
-                    if (!onto(q, mark, yes ? "matched" : "unmatched")) return "beats";
-                    if (yes) q.dir = (q.dir + 1) % 4;
+                    boolean yes = test(q, mark.of());
+                    // Gilded blackstone reads the next two marks: either one counts.
+                    if (st == WritStone.GILDED) {
+                        if (!onto(q, mark, yes ? "matched" : "unmatched")) return "beats";
+                        Glyph second = ahead(q, Glyph.Op.MARK);
+                        if (second != null && !second.element()) {
+                            yes |= test(q, second.of());
+                            if (!onto(q, second, yes ? "matched" : "unmatched")) return "beats";
+                        }
+                    } else if (!onto(q, mark, yes ? "matched" : "unmatched")) return "beats";
+                    // Obsidian is inert: an Is there never branches.
+                    if (yes && st != WritStone.OBSIDIAN) q.dir = (q.dir + 1) % 4;
                 }
                 case AGAIN -> {
                     note(q, g, null);
+                    WritStone st = stone(q);
                     int n = numeral(q);
                     if (n < 0) return "beats";
-                    q.again = Math.max(1, n);
+                    // Blackstone and dripstone count one higher (up to V); a Force writ's Again goes up to VI.
+                    boolean higher = st == WritStone.BLACKSTONE || st == WritStone.DRIPSTONE;
+                    int most = "force".equals(dialect) ? 6 : higher ? 5 : 4;
+                    q.again = Math.min(most, Math.max(1, n) + (higher ? 1 : 0));
                 }
                 case HUSH -> {
                     if (q.hand == null && m.waiting() == 0) {
@@ -421,9 +636,17 @@ public final class Quill {
                         fail("no_mark", retag(q, "no_mark"));
                         break;
                     }
-                    boolean ours = mark.of().equals(element);
+                    WritStone st = stone(q);
+                    // Red nether bricks: Imbue Fire costs no ink there, and Water or Ice won't take.
+                    boolean quenched = st == WritStone.RED_NETHER_BRICKS && ("water".equals(mark.of()) || "ice".equals(mark.of()));
+                    if (st == WritStone.RED_NETHER_BRICKS && "fire".equals(mark.of())) ink -= inkFor(q, g);
+                    boolean ours = mark.of().equals(element) && !quenched;
                     if (!onto(q, mark, ours ? "imbued" : "imbue_dim")) return "beats";
-                    if (ours) q.element = mark.of();
+                    if (ours) {
+                        q.element = mark.of();
+                        // Amethyst: an Imbue there bends the next two deeds.
+                        q.imbued = st == WritStone.AMETHYST ? 2 : 1;
+                    }
                 }
                 case HASTE -> {
                     q.speed = 2;
@@ -436,16 +659,60 @@ public final class Quill {
                     note(q, g, null);
                 }
                 case GATE -> {
-                    Long to = gates.get(q.writ).get(WritGrid.key(q.c, q.r));
+                    WritStone st = stone(q);
+                    long here = WritGrid.key(q.c, q.r);
+                    Long to = gates.get(q.writ).get(here);
+                    if (to == null && Long.valueOf(here).equals(lone.get(q.writ))) to = loneGate(q, here, st);
                     note(q, g, to == null ? "unpaired" : "gate");
                     if (to != null) {
                         q.c = WritGrid.col(to);
                         q.r = WritGrid.row(to);
-                        if (!beat(q)) return "beats";
-                        ink += INK;
-                        note(q, grids.get(q.writ).glyphs().get(to), "gate");
+                        // Purpur: stepping through a Gate there costs no beat.
+                        if (st != WritStone.PURPUR && !beat(q)) return "beats";
+                        Glyph there = grids.get(q.writ).glyphs().get(to);
+                        ink += inkFor(q, there);
+                        note(q, there, "gate");
                     }
                 }
+            }
+            return null;
+        }
+
+        /** Whether the hand is of {@code kind}; a Psychic writ's empty hand peeks at the next stack waiting. */
+        boolean test(Q<H> q, String kind) {
+            if (q.hand != null) return m.is(q.hand, kind);
+            return "psychic".equals(dialect) && m.peekIs(kind);
+        }
+
+        /**
+         * Where a Gate with no partner sends the quill: on end stone, to the nearest other Gate on the wall; in a Void writ,
+         * to the mirror cell across the wall. Null: nowhere.
+         */
+        Long loneGate(Q<H> q, long here, WritStone st) {
+            WritGrid grid = grids.get(q.writ);
+            if (st == WritStone.END_STONE) {
+                Long best = null;
+                int bestD = Integer.MAX_VALUE;
+                for (Map.Entry<Long, Glyph> e : grid.glyphs().entrySet()) {
+                    if (e.getKey() == here || e.getValue().op() != Glyph.Op.GATE) continue;
+                    int d = Math.abs(WritGrid.col(e.getKey()) - q.c) + Math.abs(WritGrid.row(e.getKey()) - q.r);
+                    if (d < bestD) {
+                        bestD = d;
+                        best = e.getKey();
+                    }
+                }
+                if (best != null) return best;
+            }
+            if ("void".equals(dialect)) {
+                int lc = Integer.MAX_VALUE, hc = Integer.MIN_VALUE, lr = Integer.MAX_VALUE, hr = Integer.MIN_VALUE;
+                for (long k : grid.cells()) {
+                    lc = Math.min(lc, WritGrid.col(k));
+                    hc = Math.max(hc, WritGrid.col(k));
+                    lr = Math.min(lr, WritGrid.row(k));
+                    hr = Math.max(hr, WritGrid.row(k));
+                }
+                long mirror = WritGrid.key(lc + hc - q.c, lr + hr - q.r);
+                if (mirror != here && grid.cells().contains(mirror)) return mirror;
             }
             return null;
         }

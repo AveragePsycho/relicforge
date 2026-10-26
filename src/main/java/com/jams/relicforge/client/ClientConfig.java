@@ -106,6 +106,22 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.backroomsHum")
             .defineInRange("backroomsHum", 1.0, 0.0, 1.0);
 
+    public static final ForgeConfigSpec.DoubleValue PLANT_DRONE = BUILDER
+            .comment("Accessibility: volume of the low plant drone near the Nether's Mains (1 = as designed, 0 = silent).")
+            .translation("relicforge.configgui.client.plantDrone")
+            .defineInRange("plantDrone", 1.0, 0.0, 1.0);
+
+    public static final ForgeConfigSpec.DoubleValue INTERSTICE_RIPPLES = BUILDER
+            .comment("The Interstice: how strongly ripples run along the Strands near you (0 = none, 1 = full). Faint by default.")
+            .translation("relicforge.configgui.client.intersticeRipples")
+            .defineInRange("intersticeRipples", 0.3, 0.0, 1.0);
+
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_SWAY = BUILDER
+            .comment("The Interstice: the view sways a little while you stand on a Strand far from an island (accessibility: off",
+                    "keeps the camera still). The far Strands sway either way.")
+            .translation("relicforge.configgui.client.intersticeSway")
+            .define("intersticeSway", true);
+
     public static final ForgeConfigSpec.IntValue MINIMAP_SIZE = BUILDER
             .comment("Side of the Minimap relic's map on screen, in GUI pixels.")
             .translation("relicforge.configgui.client.minimapSize")
@@ -274,6 +290,32 @@ public final class ClientConfig {
             return MINIMAP_RIGHT.get();
         } catch (IllegalStateException notLoadedYet) {
             return false;
+        }
+    }
+
+    /** The Interstice's ripple dial (0 to 1). */
+    public static float intersticeRipples() {
+        try {
+            return INTERSTICE_RIPPLES.get().floatValue();
+        } catch (IllegalStateException notLoadedYet) {
+            return 0.3f;
+        }
+    }
+
+    public static boolean intersticeSway() {
+        try {
+            return INTERSTICE_SWAY.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return true;
+        }
+    }
+
+    /** Multiplier on the plant drone near Mains (Nether step 2). */
+    public static float plantDrone() {
+        try {
+            return PLANT_DRONE.get().floatValue();
+        } catch (IllegalStateException notLoadedYet) {
+            return 1.0f;
         }
     }
 

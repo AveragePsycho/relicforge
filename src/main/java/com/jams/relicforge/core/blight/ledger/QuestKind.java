@@ -56,7 +56,13 @@ public enum QuestKind {
     /** Kill elite relic bearers. */
     BOUNTY(8, 3, 1, 0, true),
     /** Brew a draught of a rarity or better (or of a kind). */
-    BREW(5, 2, 0, 0, true);
+    BREW(5, 2, 0, 0, true),
+    /** Read the gauges on three different Mains in the Plenum (Nether expansion step 3). */
+    GAUGES(6, 3, 0, 0, true),
+    /** Break the Blight's plating off the Plenum's Mains. */
+    SALVAGE(8, 3, 0, 1, true),
+    /** Cut a root: break the Heart of a Nether Hive an overworld Hive draws on. */
+    ROOT_CUT(16, 6, 1, 2, true);
 
     /** Base Renown, Assimilation XP in hundreds, relics, ichor. */
     public final int renown, xp, relics, ichor;

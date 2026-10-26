@@ -187,6 +187,12 @@ public class WritPagePreview {
         Quill.Trace trace = Quill.run(grid, mill, Glyph.TEMPERED, 32, null);
         WritPage.State s = new WritPage.State("minecraft:polished_andesite", wall, cut, glyphs, grid.seal(), Glyph.TEMPERED, 32, true, true, trace);
         render(WritPage.page(s, new HashMap<>(Map.of(WritPage.PICKED, "1,-4"))), new File(out, "page_bare_cell.png"), -1);
+        // With a Writ Stencil in the off hand: the palette of glyphs this carver has cut by hand.
+        List<String> known = List.of("crush", "struck", "pressure", "intake", "outflow", "left", "right", "end", "is", "ore", "stone", "again", "num_1", "num_2", "hush");
+        WritPage.Stencil stencil = new WritPage.Stencil(11, com.jams.relicforge.core.rune.works.WritStencil.palette(known, ModuleKind.CRUSH, Glyph.TEMPERED, book, runes), true);
+        WritPage.State ss = new WritPage.State("minecraft:polished_andesite", wall, cut, glyphs, grid.seal(), Glyph.TEMPERED, 32, true, true, trace,
+                null, null, Set.of(), stencil);
+        render(WritPage.page(ss, new HashMap<>(Map.of(WritPage.PICKED, "1,-4"))), new File(out, "page_stencil.png"), -1);
         grand(book, runes, out);
         System.out.println("wrote " + (n + 1) + " pages to " + out);
     }
@@ -317,6 +323,9 @@ public class WritPagePreview {
         return out;
     }
 
+    /** The body's room on the screen the preview stands for (rf writ pan: -Droom=). */
+    static final int ROOM = Integer.getInteger("room", 360 - 16 - (24 + 16 + 4 + 20));
+
     static void render(Page page, File file, int step) throws Exception {
         int SW = 420;
         BufferedImage probe = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
@@ -324,7 +333,9 @@ public class WritPagePreview {
         font = new Font(Font.SANS_SERIF, Font.PLAIN, 8);
         PanelLayout.Sizer sizer = (t, w) -> Math.max(1, wrap(text(t), Math.max(10, w)).size()) * 10;
         int bodyW = W - PAD * 2;
-        int contentH = PanelLayout.height(page.body(), bodyW, sizer);
+        // As the game fills it on a 1080p screen at GUI scale 3 (360 high), less the panel's frame and tabs.
+        Widget body = PanelLayout.filled(page.body(), bodyW, ROOM, sizer);
+        int contentH = PanelLayout.height(body, bodyW, sizer);
         int panelH = HEADER + TAB_H + 4 + contentH + PAD * 2;
         int SH = panelH + 20;
         BufferedImage img = new BufferedImage(SW * S, SH * S, BufferedImage.TYPE_INT_ARGB);
@@ -352,7 +363,7 @@ public class WritPagePreview {
             tx += tw + 3;
         }
         int bodyTop = top + HEADER + TAB_H + 4 + PAD / 2;
-        for (PanelLayout.Placed p : PanelLayout.layout(page.body(), left + PAD, bodyTop, bodyW, sizer)) draw(p, sizer);
+        for (PanelLayout.Placed p : PanelLayout.layout(body, left + PAD, bodyTop, bodyW, sizer)) draw(p, sizer);
         ImageIO.write(img, "png", file);
     }
 
@@ -374,8 +385,25 @@ public class WritPagePreview {
             }
             case Widgets.SLATE -> slate(p, w);
             case Widgets.WRIT_GRID -> grid(p, w);
+            case Widgets.STRIP -> strip(p, w);
             default -> {
             }
+        }
+    }
+
+    /** A Writ Stencil's palette row: each tile a glyph's stroke. */
+    static void strip(PanelLayout.Placed p, Widget w) {
+        List<Map<String, Object>> tiles = w.options();
+        int n = tiles.size();
+        for (int i = 0; i < n; i++) {
+            int x0 = p.x() + i * p.w() / n, x1 = p.x() + (i + 1) * p.w() / n - 2;
+            fill(x0, p.y(), x1, p.y() + p.h(), 0x40000000);
+            outline(x0, p.y(), x1 - x0, p.h(), BRASS_DARK);
+            if (!(tiles.get(i).get("stroke") instanceof String enc)) continue;
+            Stroke st = Stroke.decode(enc, WritPanel.LINE_CHARS);
+            if (st == null) continue;
+            int side = Math.min(x1 - x0, p.h()), sx = (x0 + x1 - side) / 2, sy = p.y() + (p.h() - side) / 2;
+            art(com.jams.relicforge.core.rune.works.GlyphArt.cartouche('v', st, sx, sy, side, ACCENT & 0xFFFFFF));
         }
     }
 
@@ -416,8 +444,14 @@ public class WritPagePreview {
             maxR = Math.max(maxR, WritGrid.row(k));
         }
         int wide = maxC - minC + 1, high = maxR - minR + 1;
-        double cell = Math.min((p.w() - 4) / (double) wide, (p.h() - 4) / (double) high);
-        double x0 = p.x() + (p.w() - wide * cell) / 2, y0 = p.y() + (p.h() - high * cell) / 2;
+        int[] seal = cellOf(w.str("seal", ""));
+        var v = com.jams.relicforge.core.rune.works.WritView.box(p.x(), p.y(), p.w(), p.h(), wide, high,
+                seal == null ? -1 : seal[0] - minC, seal == null ? -1 : seal[1] - minR, new double[] {Double.NaN, Double.NaN});
+        double cell = v.cell(), x0 = v.x0(), y0 = v.y0();
+        fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), 0x40000000);
+        outline(p.x(), p.y(), p.w(), p.h(), BRASS_DARK);
+        java.awt.Shape clipWas = g.getClip();
+        g.clip(new java.awt.geom.Rectangle2D.Double(p.x() + 1, p.y() + 1, p.w() - 2, p.h() - 2));
         final int mc = minC, mr = minR;
         java.util.function.BiFunction<Integer, Integer, double[]> corner = (c, r) -> new double[] {x0 + (c - mc) * cell, y0 + (r - mr) * cell};
         double tile = cell * 2;
@@ -447,26 +481,7 @@ public class WritPagePreview {
             if (at == null || st == null) continue;
             char look = parts[2].isEmpty() ? 'x' : parts[2].charAt(0);
             double[] c0 = corner.apply(at[0], at[1]);
-            double mx = c0[0] + cell / 2, my = c0[1] + cell / 2, rad = cell * 0.42;
-            int lit = look == 'x' ? 0xFF8A8070 : look == 'd' ? 0xFF8E3A2A : 0xFF000000 | ACCENT;
-            switch (look) {
-                case 's' -> {
-                    ring(mx, my, rad, 20, 0, groove, lit);
-                    ring(mx, my, rad * 0.84, 20, 0, groove * 0.7f, lit);
-                }
-                case 'v', 'd' -> ring(mx, my, rad, 20, 0, groove, lit);
-                case 'm' -> ring(mx, my, rad, 6, Math.PI / 6, groove, lit);
-                case 'n' -> ring(mx, my, rad * 1.2, 4, Math.PI / 4, groove, lit);
-                default -> {
-                }
-            }
-            double[] fit = WritPage.fit(st, 0.27);
-            java.util.function.Function<Hex, double[]> dot = h -> {
-                double[] uv = Slate.uv(h);
-                return new double[] {c0[0] + (fit[0] + uv[0] * fit[2]) * cell, c0[1] + (fit[1] + uv[1] * fit[2]) * cell};
-            };
-            path(dot, st.points(), groove + 0.6f, 0xE0140E08);
-            path(dot, st.points(), Math.max(1f, groove * 0.55f), lit);
+            art(com.jams.relicforge.core.rune.works.GlyphArt.cartouche(look, st, c0[0], c0[1], cell, ACCENT & 0xFFFFFF));
         }
         if (!path.isEmpty()) {
             int[] at = cellOf(String.valueOf(path.get(path.size() - 1)));
@@ -484,6 +499,11 @@ public class WritPagePreview {
             g.setStroke(new BasicStroke(1f));
             g.draw(new java.awt.geom.Rectangle2D.Double(c[0] + 0.5, c[1] + 0.5, cell - 1, cell - 1));
         }
+        g.setClip(clipWas);
+        if (v.pans()) {
+            String hint = LANG.getOrDefault("panel.relicforge.writ.pan", "pan");
+            string(hint, p.x() + p.w() - g.getFontMetrics().stringWidth(hint) - 4, p.y() + p.h() - 11, 0xA0E8DCC4);
+        }
     }
 
     static int[] cellOf(String s) {
@@ -492,6 +512,22 @@ public class WritPagePreview {
             return new int[] {Integer.parseInt(p[0]), Integer.parseInt(p[1])};
         } catch (RuntimeException e) {
             return null;
+        }
+    }
+
+    /** The game panel's shapes (core.rune.works.GlyphArt), drawn smooth as it draws them. */
+    static void art(List<com.jams.relicforge.core.rune.works.GlyphArt.Prim> prims) {
+        for (var p : prims) {
+            if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Line l) line(l.x0(), l.y0(), l.x1(), l.y1(), (float) l.width(), l.argb());
+            else if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Disc d) {
+                g.setColor(new Color(d.argb(), true));
+                g.fill(new Ellipse2D.Double(d.cx() - d.r(), d.cy() - d.r(), d.r() * 2, d.r() * 2));
+            } else if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Annulus a) {
+                java.awt.geom.Area ring = new java.awt.geom.Area(new Ellipse2D.Double(a.cx() - a.r1(), a.cy() - a.r1(), a.r1() * 2, a.r1() * 2));
+                ring.subtract(new java.awt.geom.Area(new Ellipse2D.Double(a.cx() - a.r0(), a.cy() - a.r0(), a.r0() * 2, a.r0() * 2)));
+                g.setColor(new Color(a.argb(), true));
+                g.fill(ring);
+            }
         }
     }
 

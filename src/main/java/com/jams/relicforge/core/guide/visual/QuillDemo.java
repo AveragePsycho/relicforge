@@ -1,0 +1,713 @@
+package com.jams.relicforge.core.guide.visual;
+
+import com.jams.relicforge.core.guide.Anim;
+import com.jams.relicforge.core.guide.Canvas;
+import com.jams.relicforge.core.guide.Draw;
+import com.jams.relicforge.core.guide.Icon;
+import com.jams.relicforge.core.rune.Hex;
+import com.jams.relicforge.core.rune.RuneBook;
+import com.jams.relicforge.core.rune.RuneDef;
+import com.jams.relicforge.core.rune.Slate;
+import com.jams.relicforge.core.rune.Stroke;
+import com.jams.relicforge.core.rune.works.FrameGlyphs;
+import com.jams.relicforge.core.rune.works.Glyph;
+import com.jams.relicforge.core.rune.works.GlyphArt;
+import com.jams.relicforge.core.rune.works.GrandLang;
+import com.jams.relicforge.core.rune.works.ModuleKind;
+import com.jams.relicforge.core.rune.works.Quill;
+import com.jams.relicforge.core.rune.works.WritBook;
+import com.jams.relicforge.core.rune.works.WritGrid;
+import com.jams.relicforge.core.rune.works.WritLattice;
+import com.jams.relicforge.core.rune.works.WritPage;
+import com.jams.relicforge.core.rune.works.Writs;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Writs in the writ language (design automation/writ-language), as the Smith's Guide shows them. Every writ drawn is a grid
+ * of cells, two to a block face, each glyph in its cartouche as the Writ page draws it, read from the shipped glyphs and
+ * run by the real {@link Quill}. {@link #FIRST}: a Crude Crusher's writ cut glyph by glyph, then run beat by beat.
+ * {@link #GLYPHS}: every glyph an ordinary frame can read, by tier, the one under the pointer named and told. {@link #RUN}:
+ * a Tempered sorter, ore and stone in turn, the quill's beat, note and hand beside it. {@link #MODULES}: any module's own
+ * glyphs (seal, deeds, Take, Give), picked with arrows. {@link #GRAND}: a crown calling its folio and coming back.
+ */
+public final class QuillDemo extends Anim {
+    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4, JOINS = 5, COMPOUND = 6;
+    private static final int CUT = 18, BEAT = 14, HOLD = 60, PER_GLYPH = 50;
+    /** The wall's stone, and the cartouche colours of a glyph the frame can't read and of a scratch. */
+    private static final int DOT_LIT = 0xFFFFF6E0, DULL = 0xFF8E3A2A, SCRATCH = 0xFF8A8070;
+
+    private final int mode;
+    private int kindAt;
+    private int originX, originY;
+    private final List<int[]> buttons = new ArrayList<>();
+
+    public QuillDemo(int mode) {
+        this.mode = mode;
+    }
+
+    /** Picks the module the {@link #MODULES} page shows (the preview's way in; a reader clicks the arrows). */
+    public QuillDemo showing(String kind) {
+        List<ModuleKind> kinds = ModuleKind.ordinary();
+        for (int i = 0; i < kinds.size(); i++) if (kinds.get(i).id.equals(kind)) kindAt = i;
+        return this;
+    }
+
+    @Override
+    public boolean click(int x, int y) {
+        for (int[] b : buttons) {
+            if (x < b[0] || y < b[1] || x >= b[0] + b[2] || y >= b[1] + b[3]) continue;
+            kindAt = Math.floorMod(kindAt + (b[4] == 0 ? -1 : 1), ModuleKind.ordinary().size());
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void draw(Canvas c, int x, int y, int w, int h, float partial) {
+        buttons.clear();
+        originX = x;
+        originY = y;
+        RuneBook rb = WritDemo.runes();
+        WritBook wb = WritDemo.writs();
+        if (wb.glyphs().isEmpty()) return;
+        switch (mode) {
+            case FIRST -> first(c, x, y, w, h, partial, rb, wb);
+            case GLYPHS -> glyphs(c, x, y, w, h, partial, wb);
+            case RUN -> run(c, x, y, w, h, partial, rb, wb);
+            case MODULES -> modules(c, x, y, w, h, rb, wb);
+            case JOINS -> joins(c, x, y, w, h, partial, rb, wb);
+            case COMPOUND -> compound(c, x, y, w, h, partial, rb, wb);
+            default -> grand(c, x, y, w, h, partial, rb, wb);
+        }
+    }
+
+    // --- a first writ, cut then run ---------------------------------------------------------------------------
+
+    /** The Crude Crusher's writ: up from the seal, Take, Deed I, a Right turn, Give, End. Columns and rows from the seal. */
+    private static final String[][] FIRST_WRIT = {{"seal", "0", "1"}, {"take", "0", "0"}, {"deed0", "0", "-1"}, {"right", "0", "-2"},
+            {"give", "1", "-2"}, {"end", "2", "-2"}};
+
+    private void first(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        Writ writ = new Writ(ModuleKind.CRUSH, square(3), new WritLattice.Spot(0, 0));
+        for (String[] g : FIRST_WRIT) writ.cut(Integer.parseInt(g[1]), Integer.parseInt(g[2]), own(g[0], ModuleKind.CRUSH, rb, wb), rb, wb);
+        writ.read(rb, wb);
+        Mill mill = new Mill();
+        mill.feed("raw_iron", "ore", 8);
+        Quill.Trace trace = Quill.run(writ.grid, mill, Glyph.CRUDE, Quill.BEATS[0], null);
+        int cutting = FIRST_WRIT.length * CUT, running = trace.steps().size() * BEAT;
+        float t = time(partial) % (cutting + running + HOLD);
+        int cut = Math.min(FIRST_WRIT.length, (int) (t / CUT));
+        float stroke = t < cutting ? (t % CUT) / (CUT * 0.7f) : 1;
+        int step = t < cutting ? -1 : Math.min(trace.steps().size() - 1, (int) ((t - cutting) / BEAT));
+        int cs = 20, gx = x + 2, gy = y + 2;
+        writ.wall(c, gx, gy, cs);
+        int colour = FrameGlyphs.colour(ModuleKind.CRUSH);
+        if (step >= 0) writ.path(c, gx, gy, cs, trace, step, 0, colour);
+        for (int i = 0; i < FIRST_WRIT.length; i++) {
+            if (i > cut) break;
+            long k = WritGrid.key(Integer.parseInt(FIRST_WRIT[i][1]), Integer.parseInt(FIRST_WRIT[i][2]));
+            writ.glyph(c, gx, gy, cs, k, Glyph.CRUDE, colour, i == cut ? Math.min(1, stroke) : 1, i == cut && t < cutting);
+        }
+        if (step >= 0) writ.quill(c, gx, gy, cs, trace.steps().get(step), time(partial));
+        // Beside it: the glyphs in the order cut, the one going in or stepped on bright.
+        int lx = gx + cs * 6 + 8, row = (h - 16) / FIRST_WRIT.length;
+        Quill.Step at = step >= 0 ? trace.steps().get(step) : null;
+        for (int i = 0; i < FIRST_WRIT.length; i++) {
+            int ry = y + i * row;
+            int col = Integer.parseInt(FIRST_WRIT[i][1]), r = Integer.parseInt(FIRST_WRIT[i][2]);
+            boolean on = at != null ? at.col() == col && at.row() == r : i == cut, done = at != null || i < cut;
+            if (on) c.fill(lx - 2, ry, x + w - 1, ry + row, 0x30E8C77A);
+            c.text("guide.relicforge.quill.first." + (i + 1), lx, ry + 1, on || done ? Draw.TEXT : Draw.MUTED);
+            c.text("guide.relicforge.quill.first." + (i + 1) + ".how", lx + 4, ry + 10, Draw.MUTED);
+        }
+        hand(c, lx, y + h - 13, at, trace, colour);
+    }
+
+    /** The hand at a step, and what the step did (the ink spent so far is on the {@link #RUN} page). */
+    private static void hand(Canvas c, int x, int y, Quill.Step at, Quill.Trace trace, int colour) {
+        if (at == null) return;
+        Icon held = Mill.icon(at.hand());
+        int tx = x;
+        if (held != null) {
+            c.iconQuiet(held, x, y, 0.75f);
+            tx += 14;
+        }
+        if (at.note() != null) c.text("panel.relicforge.writ.note." + at.note(), tx, y + 3, 0xFF000000 | colour);
+    }
+
+    // --- every glyph, by tier ---------------------------------------------------------------------------------
+
+    private void glyphs(Canvas c, int x, int y, int w, int h, float partial, WritBook wb) {
+        List<List<WritBook.GlyphDef>> tiers = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        for (WritBook.GlyphDef g : wb.glyphs().values()) if (g.tier() < Glyph.GRAND) tiers.get(g.tier()).add(g);
+        List<WritBook.GlyphDef> resonant = tiers.get(Glyph.RESONANT);
+        for (WritBook.Mark m : wb.marks().values()) {
+            if (m.mark().equals("element")) resonant.add(new WritBook.GlyphDef(m.id(), m.shape(), Glyph.Op.MARK, 0, m.of(), Glyph.RESONANT));
+        }
+        for (List<WritBook.GlyphDef> l : tiers) l.sort(java.util.Comparator.comparing((WritBook.GlyphDef g) -> g.op().ordinal()).thenComparing(WritBook.GlyphDef::arg).thenComparing(WritBook.GlyphDef::id));
+        int cs = 15, per = 9, lx = x + 2;
+        List<WritBook.GlyphDef> all = new ArrayList<>();
+        List<int[]> spots = new ArrayList<>();
+        int ry = y + 1;
+        for (int t = 0; t < 3; t++) {
+            c.text("guide.relicforge.quill.tier." + t, lx, ry, Draw.tier(t));
+            ry += 9;
+            List<WritBook.GlyphDef> l = tiers.get(t);
+            for (int i = 0; i < l.size(); i++) {
+                all.add(l.get(i));
+                spots.add(new int[] {lx + (i % per) * cs, ry + (i / per) * cs});
+            }
+            ry += ((l.size() + per - 1) / per) * cs + 2;
+        }
+        // The one under the pointer, else each in turn.
+        int shown = all.isEmpty() ? -1 : (int) (time(partial) / PER_GLYPH) % all.size();
+        for (int i = 0; i < all.size(); i++) if (c.hovering(spots.get(i)[0], spots.get(i)[1], cs, cs)) shown = i;
+        for (int i = 0; i < all.size(); i++) {
+            WritBook.GlyphDef g = all.get(i);
+            int[] s = spots.get(i);
+            if (i == shown) c.fill(s[0], s[1], s[0] + cs, s[1] + cs, 0x40E8C77A);
+            cartouche(c, centred(g.shape()), look(g.op()), s[0], s[1], cs, 0xFF000000 | 0xE8C77A);
+        }
+        if (shown < 0) return;
+        WritBook.GlyphDef g = all.get(shown);
+        int px = lx + per * cs + 8, pw = x + w - px - 2;
+        Draw.box(c, px, y + 1, 40, 40, Draw.STAGE, Draw.EDGE);
+        cartouche(c, centred(g.shape()), look(g.op()), px + 2, y + 3, 36, 0xFF000000 | 0xE8C77A);
+        c.text(WritPage.name(g.op(), g.id()), px + 44, y + 4, Draw.TEXT);
+        c.text("guide.relicforge.quill.tier." + g.tier(), px + 44, y + 14, Draw.tier(g.tier()));
+        c.paragraph("guide.relicforge.quill.op." + g.op().name().toLowerCase(java.util.Locale.ROOT), px, y + 46, pw, Draw.MUTED);
+    }
+
+    // --- the sorter, run --------------------------------------------------------------------------------------
+
+    /** The doc's Tempered sorter: ore turns right at Is to Deed I, out through Outflow I; stone runs on to Deed II, out II. */
+    private static final String[] SORTER = {
+            ".  .  E  .  .  .  .  .",
+            ".  .  II .  .  .  .  .",
+            ".  .  G  .  .  .  .  .",
+            ".  .  2  .  .  .  .  .",
+            ".  .  o  1  G  I  E  .",
+            ".  .  ?  .  .  .  .  .",
+            ".  .  T  .  .  .  .  .",
+            ".  .  S  .  .  .  .  ."};
+    private static final Map<String, String> SORTER_WORDS = Map.of("T", "take", "G", "give", "1", "deed0", "2", "deed1", "?", "is", "o", "ore",
+            "I", "num_1", "II", "num_2", "E", "end", "S", "seal");
+
+    private void run(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        Writ writ = rows(ModuleKind.CRUSH, SORTER, SORTER_WORDS, 2, 6, rb, wb);
+        Quill.Trace[] traces = new Quill.Trace[2];
+        String[][] feeds = {{"raw_iron", "ore", "8"}, {"cobblestone", "stone", "4"}};
+        for (int i = 0; i < 2; i++) {
+            Mill mill = new Mill();
+            mill.feed(feeds[i][0], feeds[i][1], Integer.parseInt(feeds[i][2]));
+            traces[i] = Quill.run(writ.grid, mill, Glyph.TEMPERED, Quill.BEATS[1], null);
+        }
+        int[] lengths = {traces[0].steps().size() * BEAT + HOLD, traces[1].steps().size() * BEAT + HOLD};
+        float t = time(partial) % (lengths[0] + lengths[1]);
+        int which = t < lengths[0] ? 0 : 1;
+        float in = which == 0 ? t : t - lengths[0];
+        Quill.Trace trace = traces[which];
+        int step = Math.min(trace.steps().size() - 1, (int) (in / BEAT));
+        int cs = 15, gx = x + 2, gy = y + 2;
+        int colour = FrameGlyphs.colour(ModuleKind.CRUSH);
+        writ.wall(c, gx, gy, cs);
+        writ.path(c, gx, gy, cs, trace, step, 0, colour);
+        for (long k : writ.cut.keySet()) writ.glyph(c, gx, gy, cs, k, Glyph.TEMPERED, colour, 1, false);
+        Quill.Step at = trace.steps().get(step);
+        writ.quill(c, gx, gy, cs, at, time(partial));
+        // Beside it: what came in, the beat, the glyph stepped on and what it did.
+        int lx = gx + cs * 8 + 8;
+        c.text("guide.relicforge.quill.feed", lx, y + 4, Draw.MUTED);
+        c.iconQuiet(Mill.icon(feeds[which][0] + "|" + feeds[which][2]), lx + c.width("guide.relicforge.quill.feed") + 3, y + 1, 0.75f);
+        c.text("guide.relicforge.quill.beat", lx, y + 18, Draw.BRASS_LIGHT, step + 1, Quill.BEATS[1]);
+        c.text(at.op() == null ? "glyph.relicforge.blank" : WritPage.name(at.op(), at.word()), lx, y + 30, Draw.TEXT);
+        c.text("guide.relicforge.quill.ink", lx, y + 44, Draw.MUTED, String.format("%.2f", at.ink()));
+        hand(c, lx, y + 54, at, trace, colour);
+        if (in >= trace.steps().size() * BEAT) {
+            c.text("panel.relicforge.writ.ended." + trace.ended(), lx, y + 72, Draw.GOOD);
+            c.text("guide.relicforge.quill.cycle", lx, y + 82, Draw.MUTED, trace.steps().size(), String.format("%.2f", trace.ink()));
+        }
+    }
+
+    // --- ligatures and great glyphs ---------------------------------------------------------------------------
+
+    /**
+     * Left: a Crusher's Take run on into its Deed I, drawn as one stroke over the cell edge (a ligature, one beat). Right:
+     * Deed I drawn across a whole block face (a great glyph). Each is drawn stroke by stroke, then held.
+     */
+    private void joins(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        int colour = 0xFF000000 | FrameGlyphs.colour(ModuleKind.CRUSH);
+        String take = own("take", ModuleKind.CRUSH, rb, wb), deed = own("deed0", ModuleKind.CRUSH, rb, wb);
+        if (take == null || deed == null) return;
+        float t = time(partial) % (CUT * 4 + HOLD * 2);
+        float first = Math.min(1, t / (CUT * 1.4f)), second = Math.max(0, Math.min(1, (t - CUT * 1.4f) / (CUT * 1.4f)));
+        float big = Math.max(0, Math.min(1, (t - CUT * 2.8f) / (CUT * 1.2f)));
+        int cs = 30, lx = x + 4, ly = y + 6;
+        Draw.box(c, lx - 2, ly - 2, cs * 2 + 4, cs + 4, Draw.STAGE, Draw.EDGE);
+        int[] tip = cartouche(c, centred(take), 'v', lx, ly, cs, colour, first);
+        if (second > 0) {
+            Stroke b = centred(deed);
+            int[] from = cartouche(c, b, 'v', lx + cs, ly, cs, colour, second);
+            double[] fit = WritPage.fit(b, GlyphArt.INSET_FIT), start = at(b.points().get(0), fit, lx + cs, ly, cs);
+            // The awl never lifts: the groove runs on over the edge, one cartouche round both.
+            List<GlyphArt.Prim> run = new ArrayList<>();
+            double gw = Math.max(0.8, cs * 0.042);
+            if (tip != null && from != null) {
+                run.add(new GlyphArt.Line(tip[0], tip[1], start[0], start[1], gw * 3, (colour & 0xFFFFFF) | 0x38000000));
+                run.add(new GlyphArt.Line(tip[0], tip[1], start[0], start[1], gw, colour));
+            }
+            // One rounded frame round the pair.
+            int edge = (colour & 0xFFFFFF) | 0x70000000;
+            double x0 = lx + 2.5, y0 = ly + 2.5, x1 = lx + cs * 2 - 2.5, y1 = ly + cs - 2.5;
+            run.add(new GlyphArt.Line(x0, y0, x1, y0, 1, edge));
+            run.add(new GlyphArt.Line(x1, y0, x1, y1, 1, edge));
+            run.add(new GlyphArt.Line(x1, y1, x0, y1, 1, edge));
+            run.add(new GlyphArt.Line(x0, y1, x0, y0, 1, edge));
+            c.shapes(run);
+        }
+        c.text("guide.relicforge.quill.ligature", lx, ly + cs + 6, first >= 1 && second >= 1 ? Draw.TEXT : Draw.MUTED);
+        c.text("guide.relicforge.quill.one_beat", lx, ly + cs + 16, Draw.MUTED);
+        int gx = x + w / 2 + 8, gy = y + 6;
+        Draw.box(c, gx - 2, gy - 2, cs * 2 + 4, cs * 2 + 4, Draw.STAGE, Draw.EDGE);
+        if (big > 0) cartouche(c, centred(deed), 'v', gx, gy, cs * 2, colour, big);
+        c.text("guide.relicforge.quill.great", gx, gy + cs * 2 + 6, big >= 1 ? Draw.TEXT : Draw.MUTED);
+        c.text("guide.relicforge.quill.whole_hand", gx, gy + cs * 2 + 16, Draw.MUTED);
+    }
+
+    // --- a compound wall --------------------------------------------------------------------------------------
+
+    /** A Crusher and a Kiln side by side, one writ across both: Take, a Right turn, Struck, the Kiln's own deed, Give. */
+    private static final String[][] COMPOUND_WRIT = {{"seal", "crush", "0", "2"}, {"take", "crush", "0", "1"}, {"right", "crush", "0", "0"},
+            {"deed0", "crush", "1", "0"}, {"deed0", "kiln", "2", "0"}, {"give", "crush", "3", "0"}};
+
+    private void compound(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        int cs = 26, gx = x + (w - cs * 4) / 2 + 20, gy = y + 4;
+        ModuleKind[] kinds = {ModuleKind.CRUSH, ModuleKind.KILN};
+        for (int b = 0; b < 2; b++) {
+            int bx = gx + b * cs * 2;
+            Draw.box(c, bx, gy, cs * 2, cs * 3, Draw.STAGE, 0xFF000000 | FrameGlyphs.colour(kinds[b]));
+            // Each frame named beside it.
+            String name = "works.relicforge.module." + kinds[b].id;
+            c.text(name, b == 0 ? bx - 6 - c.width(name) : bx + cs * 2 + 6, gy + cs, 0xFF000000 | FrameGlyphs.colour(kinds[b]));
+        }
+        int at = (int) (time(partial) / BEAT) % (COMPOUND_WRIT.length + 3);
+        for (int i = 0; i < COMPOUND_WRIT.length; i++) {
+            String[] g = COMPOUND_WRIT[i];
+            ModuleKind kind = ModuleKind.byId(g[1]);
+            String shape = own(g[0], kind, rb, wb);
+            if (shape == null) continue;
+            int cx = gx + Integer.parseInt(g[2]) * cs, cy = gy + Integer.parseInt(g[3]) * cs;
+            if (i == at) c.shapes(List.of(new GlyphArt.Disc(cx + cs / 2.0, cy + cs / 2.0, cs * 0.56, 0x30F2C14E)));
+            int colour = 0xFF000000 | FrameGlyphs.colour(kind);
+            cartouche(c, centred(shape), i == 0 ? 's' : 'v', cx, cy, cs, i == at ? DOT_LIT : colour);
+        }
+        Draw.centred(c, "guide.relicforge.quill.compound", x + w / 2, gy + cs * 3 + 6, Draw.MUTED);
+    }
+
+    // --- a module's own glyphs --------------------------------------------------------------------------------
+
+    private void modules(Canvas c, int x, int y, int w, int h, RuneBook rb, WritBook wb) {
+        List<ModuleKind> kinds = ModuleKind.ordinary();
+        ModuleKind kind = kinds.get(Math.floorMod(kindAt, kinds.size()));
+        int colour = 0xFF000000 | FrameGlyphs.colour(kind);
+        int pw = 120;
+        picker(c, x + 2, y + 1, pw, "works.relicforge.module." + kind.id);
+        // Its seal large, under the picker.
+        String seal = own("seal", kind, rb, wb);
+        Draw.box(c, x + 2 + (pw - 64) / 2, y + 18, 64, 64, Draw.STAGE, Draw.EDGE);
+        if (seal != null) cartouche(c, centred(seal), 's', x + 4 + (pw - 64) / 2, y + 20, 60, colour);
+        Draw.centred(c, "guide.relicforge.quill.role.seal", x + 2 + pw / 2, y + 86, Draw.MUTED);
+        // Beside it: its deeds, Take and Give, each named.
+        String[] roles = {"deed0", "deed1", "take", "give"};
+        int lx = x + pw + 10, row = 26;
+        for (int i = 0; i < roles.length; i++) {
+            int ry = y + 2 + i * row;
+            String shape = own(roles[i], kind, rb, wb);
+            Draw.box(c, lx, ry, 22, 22, Draw.STAGE, Draw.EDGE);
+            if (shape != null) cartouche(c, centred(shape), 'v', lx + 1, ry + 1, 20, colour);
+            c.text("guide.relicforge.quill.role." + roles[i], lx + 26, ry + 2, Draw.TEXT);
+            c.text(shape == null ? "guide.relicforge.quill.role.none" : "rune.relicforge.name." + word(roles[i], kind, wb), lx + 26, ry + 12, shape == null ? Draw.MUTED : colour);
+        }
+    }
+
+    private void picker(Canvas c, int x, int y, int w, String key) {
+        int bw = 11;
+        arrow(c, x + 1, y + 1, bw, "=<", 0);
+        arrow(c, x + w - bw - 1, y + 1, bw, "=>", 1);
+        Draw.centred(c, key, x + w / 2, y + 3, Draw.TEXT);
+    }
+
+    private void arrow(Canvas c, int x, int y, int bw, String label, int what) {
+        boolean over = c.hovering(x, y, bw, 11);
+        Draw.box(c, x, y, bw, 11, over ? Draw.INSET : Draw.CARD, over ? Draw.BRASS_LIGHT : Draw.EDGE);
+        Draw.centred(c, label, x + bw / 2 + 1, y + 2, over ? Draw.BRASS_LIGHT : Draw.BRASS);
+        buttons.add(new int[] {x - originX, y - originY, bw, 11, what});
+    }
+
+    // --- a grand writ: the crown calls its folio --------------------------------------------------------------
+
+    private void grand(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        ModuleKind kind = ModuleKind.GATEHOUSE;
+        WritBook.Grand g = wb.grand(kind);
+        if (g == null || g.folios().isEmpty()) return;
+        List<String> sign = new ArrayList<>();
+        for (String m : List.of("el_fire", "rank_rare")) if (wb.shape(m, rb) != null) sign.add(m);
+        List<String> crownWords = g.crown().stream().filter(s -> wb.shape(s, rb) != null).limit(2).toList();
+        List<String> folioWords = g.folios().get(0).stream().filter(s -> wb.shape(s, rb) != null).limit(3).toList();
+        // The crown: a column up from the seal, its countersign, its words, a Call to folio I, End.
+        List<String> crownCol = new ArrayList<>(List.of("seal"));
+        crownCol.addAll(sign);
+        crownCol.addAll(crownWords);
+        crownCol.addAll(List.of("call", "num_1", "end"));
+        Writ crown = new Writ(kind, wallOf(2, (crownCol.size() + 1) / 2), new WritLattice.Spot(0, 0));
+        for (int i = 0; i < crownCol.size(); i++) crown.cut(0, 1 - i, own(crownCol.get(i), kind, rb, wb), rb, wb);
+        crown.read(rb, wb);
+        // Folio I: its numeral over its Folio glyph, then its words up the column, round a Right turn and off the edge.
+        Writ folio = new Writ(kind, wallOf(2, 3), null);
+        folio.cut(0, 1, own("folio", kind, rb, wb), rb, wb);
+        folio.cut(0, 0, own("num_1", kind, rb, wb), rb, wb);
+        int[][] fspots = {{0, -1}, {0, -2}, {1, -3}};
+        for (int i = 0; i < folioWords.size(); i++) folio.cut(fspots[i][0], fspots[i][1], own(folioWords.get(i), kind, rb, wb), rb, wb);
+        folio.cut(0, -3, own("right", kind, rb, wb), rb, wb);
+        folio.readFolio(rb, wb);
+        Map<Integer, WritGrid> folios = Map.of(1, folio.grid);
+        Quill.Trace trace = Quill.run(crown.grid, folios, GrandLang.DRY, Glyph.GRAND, GrandLang.BEATS, null);
+        float t = time(partial) % (trace.steps().size() * BEAT + HOLD * 2);
+        int step = Math.min(trace.steps().size() - 1, (int) (t / BEAT));
+        Quill.Step at = trace.steps().get(step);
+        int cs = 12, colour = FrameGlyphs.colour(kind);
+        int cx = x + 4, cy = y + 10;
+        int fx = cx + crown.width() * cs + 18, fy = cy + (crown.height() - folio.height()) * cs;
+        Draw.centred(c, "guide.relicforge.writ.crown", cx + crown.width() * cs / 2, y, at.writ() == 0 ? Draw.BRASS_LIGHT : Draw.MUTED);
+        Draw.centred(c, "guide.relicforge.quill.folio", fx + folio.width() * cs / 2, fy - 10, at.writ() == 1 ? Draw.BRASS_LIGHT : Draw.MUTED, "I");
+        crown.wall(c, cx, cy, cs);
+        folio.wall(c, fx, fy, cs);
+        crown.path(c, cx, cy, cs, trace, step, 0, colour);
+        folio.path(c, fx, fy, cs, trace, step, 1, colour);
+        for (long k : crown.cut.keySet()) crown.glyph(c, cx, cy, cs, k, Glyph.GRAND, colour, 1, false);
+        for (long k : folio.cut.keySet()) folio.glyph(c, fx, fy, cs, k, Glyph.GRAND, colour, 1, false);
+        if (at.writ() == 0) crown.quill(c, cx, cy, cs, at, time(partial));
+        else folio.quill(c, fx, fy, cs, at, time(partial));
+        // Beside them: the beat, the glyph, what it did, then the verdict once the run is done.
+        int lx = fx + folio.width() * cs + 10;
+        c.text("guide.relicforge.quill.beat", lx, y + 2, Draw.BRASS_LIGHT, step + 1, GrandLang.BEATS);
+        c.text(at.op() == null ? "glyph.relicforge.blank" : WritPage.name(at.op(), at.word()), lx, y + 14, Draw.TEXT);
+        if (at.note() != null) c.text("panel.relicforge.writ.note." + at.note(), lx, y + 24, 0xFF000000 | colour);
+        if (t >= trace.steps().size() * BEAT) {
+            List<List<String>> wanted = List.of(crownWords, folioWords);
+            GrandLang.Verdict v = GrandLang.check(trace, folios, sign, wanted, Set.of());
+            c.paragraph(v.whole() ? "panel.relicforge.writ.grand.whole" : "guide.relicforge.quill.grand_short", lx, y + 44, x + w - lx - 2, v.whole() ? Draw.GOOD : Draw.BAD);
+        }
+        c.text("guide.relicforge.quill.countersign", lx, y + h - 20, Draw.MUTED);
+        int sx = lx;
+        for (String s : sign) {
+            cartouche(c, centred(wb.shape(s, rb)), 'm', sx, y + h - 11, 10, 0xFF000000 | colour);
+            sx += 12;
+        }
+    }
+
+    // --- a writ on a wall --------------------------------------------------------------------------------------
+
+    /** A wall, the strokes cut on its cells, and the grid they read as. */
+    private static final class Writ {
+        final ModuleKind kind;
+        final Set<WritLattice.Spot> wall;
+        final WritLattice.Spot keystone;
+        final Map<Long, Stroke> cut = new LinkedHashMap<>();
+        final Map<Long, Glyph> glyphs = new LinkedHashMap<>();
+        final int c0, r0, c1, r1;
+        WritGrid grid;
+
+        Writ(ModuleKind kind, Set<WritLattice.Spot> wall, WritLattice.Spot keystone) {
+            this.kind = kind;
+            this.wall = wall;
+            this.keystone = keystone;
+            int lc = Integer.MAX_VALUE, lr = Integer.MAX_VALUE, hc = Integer.MIN_VALUE, hr = Integer.MIN_VALUE;
+            for (long k : WritGrid.cells(wall)) {
+                lc = Math.min(lc, WritGrid.col(k));
+                lr = Math.min(lr, WritGrid.row(k));
+                hc = Math.max(hc, WritGrid.col(k));
+                hr = Math.max(hr, WritGrid.row(k));
+            }
+            c0 = lc;
+            r0 = lr;
+            c1 = hc;
+            r1 = hr;
+        }
+
+        int width() {
+            return c1 - c0 + 1;
+        }
+
+        int height() {
+            return r1 - r0 + 1;
+        }
+
+        void cut(int col, int row, String shape, RuneBook rb, WritBook wb) {
+            if (shape != null) cut.put(WritGrid.key(col, row), centred(shape));
+        }
+
+        void read(RuneBook rb, WritBook wb) {
+            cut.forEach((k, st) -> {
+                Glyph g = wb.glyph(st, kind, rb);
+                if (g != null) glyphs.put(k, g);
+            });
+            grid = WritGrid.of(wall, glyphs, keystone);
+        }
+
+        void readFolio(RuneBook rb, WritBook wb) {
+            cut.forEach((k, st) -> {
+                Glyph g = wb.glyph(st, kind, rb);
+                if (g != null) glyphs.put(k, g);
+            });
+            grid = GrandLang.folio(wall, glyphs);
+        }
+
+        /** The wall's blocks, each its own patch of stone, the cells showing faintly. */
+        void wall(Canvas c, int x, int y, int cs) {
+            for (WritLattice.Spot s : wall) {
+                int bx = x + (s.a() * 2 - c0) * cs, by = y + (s.b() * 2 - r0) * cs, tile = cs * 2;
+                int n = (int) ((s.a() * 73 + s.b() * 151 + 17) * 2654435761L >>> 28) & 15;
+                int g = 0x50 + n * 2;
+                c.fill(bx, by, bx + tile, by + tile, 0xFF000000 | g << 16 | (g - 2) << 8 | (g - 5));
+                // Grain: flecks of lighter and darker stone, the same on every frame.
+                long seed = (s.a() * 341873128712L + s.b() * 132897987541L) ^ 0x5DEECE66DL;
+                for (int f = 0; f < tile / 3; f++) {
+                    seed = seed * 6364136223846793005L + 1442695040888963407L;
+                    int fx = (int) ((seed >>> 33) % (tile - 2)), fy = (int) ((seed >>> 17) % (tile - 2));
+                    int sz = 1 + (int) ((seed >>> 50) & 1);
+                    c.fill(bx + 1 + fx, by + 1 + fy, bx + 1 + fx + sz, by + 1 + fy + sz, (seed & 1) == 0 ? 0x18FFF4E0 : 0x22000000);
+                }
+                // A chiselled edge: lit above and left, shadowed below and right.
+                c.fill(bx, by, bx + tile, by + 1, 0x30FFF4E0);
+                c.fill(bx, by + 1, bx + 1, by + tile, 0x20FFF4E0);
+                c.fill(bx, by + tile - 1, bx + tile, by + tile, 0x60000000);
+                c.fill(bx + tile - 1, by, bx + tile, by + tile - 1, 0x50000000);
+                c.fill(bx + cs, by + 2, bx + cs + 1, by + tile - 2, 0x22E8DCC4);
+                c.fill(bx + 2, by + cs, bx + tile - 2, by + cs + 1, 0x22E8DCC4);
+            }
+            Draw.outline(c, x - 1, y - 1, width() * cs + 2, height() * cs + 2, Draw.FRAME);
+        }
+
+        /** The quill's thread on this grid ({@code writ}) up to step {@code upto}. */
+        void path(Canvas c, int x, int y, int cs, Quill.Trace t, int upto, int writ, int colour) {
+            List<GlyphArt.Prim> thread = new ArrayList<>();
+            Quill.Step last = null;
+            for (int i = 0; i <= upto && i < t.steps().size(); i++) {
+                Quill.Step s = t.steps().get(i);
+                if (s.writ() != writ) {
+                    last = null;
+                    continue;
+                }
+                if (last != null && last.quill() == s.quill() && Math.abs(last.col() - s.col()) + Math.abs(last.row() - s.row()) == 1) {
+                    double ax = x + (last.col() - c0) * cs + cs / 2.0, ay = y + (last.row() - r0) * cs + cs / 2.0;
+                    double bx = x + (s.col() - c0) * cs + cs / 2.0, by = y + (s.row() - r0) * cs + cs / 2.0;
+                    thread.add(new GlyphArt.Line(ax, ay, bx, by, 4, 0x30000000 | colour));
+                    thread.add(new GlyphArt.Line(ax, ay, bx, by, 1.5, 0xB0000000 | colour));
+                }
+                last = s;
+            }
+            c.shapes(thread);
+        }
+
+        /** The cell's glyph in its cartouche; {@code part} of its stroke drawn, an awl at its tip while it's going in. */
+        void glyph(Canvas c, int x, int y, int cs, long k, int tier, int colour, float part, boolean awl) {
+            Stroke st = cut.get(k);
+            if (st == null) return;
+            Glyph g = glyphs.get(k);
+            int lit = g == null ? SCRATCH : g.tier() > tier ? DULL : part < 1 ? Draw.MUTED : 0xFF000000 | colour;
+            int px = x + (WritGrid.col(k) - c0) * cs, py = y + (WritGrid.row(k) - r0) * cs;
+            char look = g == null ? 'x' : g.tier() > tier ? 'v' : look(g.op());
+            int[] tip = QuillDemo.cartouche(c, st, part < 1 ? 'x' : look, px, py, cs, lit, part);
+            if (awl && tip != null) Draw.cursor(c, tip[0], tip[1], true);
+        }
+
+        /** Where the quill stands. */
+        void quill(Canvas c, int x, int y, int cs, Quill.Step s, float time) {
+            double cx = x + (s.col() - c0) * cs + cs / 2.0, cy = y + (s.row() - r0) * cs + cs / 2.0;
+            double pulse = 1.5 + Math.sin(time / 3.0) * 0.8;
+            c.shapes(List.of(new GlyphArt.Disc(cx, cy, pulse + 2, 0x40FFF6E0), new GlyphArt.Disc(cx, cy, pulse + 1, 0x60FFF6E0),
+                    new GlyphArt.Disc(cx, cy, pulse, DOT_LIT)));
+        }
+    }
+
+    /** A writ from rows of symbols ({@code words} maps each to a role or glyph id), the seal's cell at {@code sc, sr}. */
+    private static Writ rows(ModuleKind kind, String[] rows, Map<String, String> words, int sc, int sr, RuneBook rb, WritBook wb) {
+        Set<WritLattice.Spot> wall = new LinkedHashSet<>();
+        for (int r = 0; r < rows.length; r++) {
+            int cols = rows[r].trim().split("\\s+").length;
+            for (int c = 0; c < cols; c++) wall.add(new WritLattice.Spot(Math.floorDiv(c - sc, 2), Math.floorDiv(r - sr, 2)));
+        }
+        Writ writ = new Writ(kind, wall, new WritLattice.Spot(0, 0));
+        for (int r = 0; r < rows.length; r++) {
+            String[] t = rows[r].trim().split("\\s+");
+            for (int c = 0; c < t.length; c++) {
+                String word = words.get(t[c]);
+                if (word != null) writ.cut(c - sc, r - sr, own(word, kind, rb, wb), rb, wb);
+            }
+        }
+        writ.read(rb, wb);
+        return writ;
+    }
+
+    /**
+     * A glyph's shape: a module's own ("seal", "take", "give", "deed0", "deed1": its rune, its Intake's and Outflow's, its
+     * deed words; null where it has none), else a language glyph's or a word's.
+     */
+    private static String own(String role, ModuleKind kind, RuneBook rb, WritBook wb) {
+        if (role.equals("seal")) {
+            RuneDef r = Writs.seal(kind, rb);
+            return r == null ? null : r.shape();
+        }
+        String w = word(role, kind, wb);
+        if (w == null && role.startsWith("deed")) return null;
+        if (w != null && !w.equals(WritBook.NONE) && rb.get(w) != null) return rb.get(w).shape();
+        return switch (role) {
+            case "take", "give", "deed0", "deed1" -> null;
+            default -> wb.shape(role, rb);
+        };
+    }
+
+    /** The word behind a module's own role, or null. */
+    private static String word(String role, ModuleKind kind, WritBook wb) {
+        WritBook.Entry e = wb.entry(kind);
+        return switch (role) {
+            case "take" -> e.takes();
+            case "give" -> e.gives();
+            case "deed0" -> e.deed().isEmpty() ? null : e.deed().get(0);
+            case "deed1" -> e.deed().size() < 2 ? null : e.deed().get(1);
+            default -> null;
+        };
+    }
+
+    // --- drawing ----------------------------------------------------------------------------------------------
+
+    /** How a glyph's cartouche is drawn, as the Writ page draws it: v a verb (round), m a mark (hexagon), n a numeral (square). */
+    private static char look(Glyph.Op op) {
+        return switch (op) {
+            case SEAL -> 's';
+            case MARK, WORD -> 'm';
+            case NUM -> 'n';
+            default -> 'v';
+        };
+    }
+
+    private static int[] cartouche(Canvas c, Stroke st, char look, int x, int y, int cs, int colour) {
+        return cartouche(c, st, look, x, y, cs, colour, 1);
+    }
+
+    /** A cell's glyph in its cartouche, {@code part} of its stroke drawn; where the stroke's drawn end is. */
+    private static int[] cartouche(Canvas c, Stroke st, char look, int x, int y, int cs, int colour, float part) {
+        // As the Writ page draws it (core.rune.works.GlyphArt), so the book and the page look alike.
+        c.shapes(GlyphArt.cartouche(look, st, x, y, cs, colour & 0xFFFFFF, part));
+        if (part <= 0) return null;
+        double[] t = GlyphArt.tip(st, x, y, cs, part);
+        return new int[] {(int) Math.round(t[0]), (int) Math.round(t[1])};
+    }
+
+    private static double[] at(Hex h, double[] fit, int x, int y, int cs) {
+        double[] uv = Slate.uv(h);
+        return new double[] {x + (fit[0] + uv[0] * fit[2]) * cs, y + (fit[1] + uv[1] * fit[2]) * cs};
+    }
+
+
+    /** A shape drawn about the slate's middle. */
+    static Stroke centred(String shape) {
+        Stroke s = Stroke.draw(shape, new Hex(0, 0), 0);
+        double su = 0, sv = 0;
+        for (Hex h : s.points()) {
+            double[] uv = Slate.uv(h);
+            su += uv[0];
+            sv += uv[1];
+        }
+        su = su / s.points().size() - 0.5;
+        sv = sv / s.points().size() - 0.5;
+        return Stroke.draw(shape, Hex.nearest(-su, -sv, Slate.SPACING), 0);
+    }
+
+    /** Every spot of a wall {@code blocks} square round its middle block. */
+    private static Set<WritLattice.Spot> square(int blocks) {
+        Set<WritLattice.Spot> out = new LinkedHashSet<>();
+        int half = blocks / 2;
+        for (int a = -half; a <= half; a++) for (int b = -half; b <= half; b++) out.add(new WritLattice.Spot(a, b));
+        return out;
+    }
+
+    /** A wall {@code wide} blocks across and {@code high} up, its bottom-left block the anchor (0, 0). */
+    private static Set<WritLattice.Spot> wallOf(int wide, int high) {
+        Set<WritLattice.Spot> out = new LinkedHashSet<>();
+        for (int b = -high + 1; b <= 0; b++) for (int a = 0; a < wide; a++) out.add(new WritLattice.Spot(a, b));
+        return out;
+    }
+
+    /** A Crusher in miniature: Deed I grinds ore to twice as much grit, Deed II stone to sand. */
+    private static final class Mill implements Quill.Machine<String[]> {
+        final Deque<String[]> waiting = new ArrayDeque<>();
+
+        void feed(String item, String kind, int n) {
+            waiting.add(new String[] {item, kind, Integer.toString(n)});
+        }
+
+        /** The icon for a hand's name ("item|count"), or null. */
+        static Icon icon(String name) {
+            if (name == null) return null;
+            String[] p = name.split("\\|");
+            int n = p.length > 1 ? Integer.parseInt(p[1]) : 1;
+            return switch (p[0]) {
+                case "grit" -> Icon.of("grit", n).detail("minecraft:iron_ingot");
+                default -> Icon.of("minecraft:" + p[0], n);
+            };
+        }
+
+        public int waiting() {
+            return waiting.size();
+        }
+
+        public String[] take(int port) {
+            return waiting.poll();
+        }
+
+        public String deed(String[] h, int which, Quill.Bend bend) {
+            if (which == 0 && h[1].equals("ore")) {
+                h[0] = "grit";
+                h[1] = "grit";
+                h[2] = Integer.toString(Integer.parseInt(h[2]) * 2);
+                return null;
+            }
+            if (which == 1 && h[1].equals("stone")) {
+                h[0] = "sand";
+                h[1] = "sand";
+                return null;
+            }
+            return "cant_work";
+        }
+
+        public boolean give(String[] h, int port) {
+            return true;
+        }
+
+        public boolean is(String[] h, String kind) {
+            return h[1].equals(kind);
+        }
+
+        public String[] split(String[] h) {
+            return null;
+        }
+
+        public void putBack(String[] h) {
+            waiting.addFirst(h);
+        }
+
+        public String name(String[] h) {
+            return h[0] + "|" + h[2];
+        }
+    }
+}

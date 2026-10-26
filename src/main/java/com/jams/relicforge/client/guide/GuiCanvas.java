@@ -52,6 +52,11 @@ public final class GuiCanvas implements Canvas {
     }
 
     @Override
+    public void shapes(List<com.jams.relicforge.core.rune.works.GlyphArt.Prim> prims) {
+        com.jams.relicforge.client.SmoothShapes.draw(g, prims, scale);
+    }
+
+    @Override
     public int text(String key, int x, int y, int argb, Object... args) {
         Component c = component(key, args);
         g.drawString(font, c, x, y, argb, false);

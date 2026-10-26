@@ -1,0 +1,424 @@
+{
+  "variants": {
+    "facing=north,half=lower,open=false,picked=0": {
+      "model": "relicforge:block/interstice/stitch_lower_3"
+    },
+    "facing=north,half=lower,open=true,picked=0": {
+      "model": "relicforge:block/interstice/stitch_lower_open"
+    },
+    "facing=north,half=lower,open=false,picked=1": {
+      "model": "relicforge:block/interstice/stitch_lower_3"
+    },
+    "facing=north,half=lower,open=true,picked=1": {
+      "model": "relicforge:block/interstice/stitch_lower_open"
+    },
+    "facing=north,half=lower,open=false,picked=2": {
+      "model": "relicforge:block/interstice/stitch_lower_3"
+    },
+    "facing=north,half=lower,open=true,picked=2": {
+      "model": "relicforge:block/interstice/stitch_lower_open"
+    },
+    "facing=north,half=lower,open=false,picked=3": {
+      "model": "relicforge:block/interstice/stitch_lower_3"
+    },
+    "facing=north,half=lower,open=true,picked=3": {
+      "model": "relicforge:block/interstice/stitch_lower_open"
+    },
+    "facing=north,half=lower,open=false,picked=4": {
+      "model": "relicforge:block/interstice/stitch_lower_2"
+    },
+    "facing=north,half=lower,open=true,picked=4": {
+      "model": "relicforge:block/interstice/stitch_lower_open"
+    },
+    "facing=north,half=lower,open=false,picked=5": {
+      "model": "relicforge:block/interstice/stitch_lower_1"
+    },
+    "facing=north,half=lower,open=true,picked=5": {
+      "model": "relicforge:block/interstice/stitch_lower_open"
+    },
+    "facing=north,half=lower,open=false,picked=6": {
+      "model": "relicforge:block/interstice/stitch_lower_0"
+    },
+    "facing=north,half=lower,open=true,picked=6": {
+      "model": "relicforge:block/interstice/stitch_lower_open"
+    },
+    "facing=north,half=upper,open=false,picked=0": {
+      "model": "relicforge:block/interstice/stitch_upper_3"
+    },
+    "facing=north,half=upper,open=true,picked=0": {
+      "model": "relicforge:block/interstice/stitch_upper_open"
+    },
+    "facing=north,half=upper,open=false,picked=1": {
+      "model": "relicforge:block/interstice/stitch_upper_2"
+    },
+    "facing=north,half=upper,open=true,picked=1": {
+      "model": "relicforge:block/interstice/stitch_upper_open"
+    },
+    "facing=north,half=upper,open=false,picked=2": {
+      "model": "relicforge:block/interstice/stitch_upper_1"
+    },
+    "facing=north,half=upper,open=true,picked=2": {
+      "model": "relicforge:block/interstice/stitch_upper_open"
+    },
+    "facing=north,half=upper,open=false,picked=3": {
+      "model": "relicforge:block/interstice/stitch_upper_0"
+    },
+    "facing=north,half=upper,open=true,picked=3": {
+      "model": "relicforge:block/interstice/stitch_upper_open"
+    },
+    "facing=north,half=upper,open=false,picked=4": {
+      "model": "relicforge:block/interstice/stitch_upper_0"
+    },
+    "facing=north,half=upper,open=true,picked=4": {
+      "model": "relicforge:block/interstice/stitch_upper_open"
+    },
+    "facing=north,half=upper,open=false,picked=5": {
+      "model": "relicforge:block/interstice/stitch_upper_0"
+    },
+    "facing=north,half=upper,open=true,picked=5": {
+      "model": "relicforge:block/interstice/stitch_upper_open"
+    },
+    "facing=north,half=upper,open=false,picked=6": {
+      "model": "relicforge:block/interstice/stitch_upper_0"
+    },
+    "facing=north,half=upper,open=true,picked=6": {
+      "model": "relicforge:block/interstice/stitch_upper_open"
+    },
+    "facing=east,half=lower,open=false,picked=0": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 90
+    },
+    "facing=east,half=lower,open=true,picked=0": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 90
+    },
+    "facing=east,half=lower,open=false,picked=1": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 90
+    },
+    "facing=east,half=lower,open=true,picked=1": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 90
+    },
+    "facing=east,half=lower,open=false,picked=2": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 90
+    },
+    "facing=east,half=lower,open=true,picked=2": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 90
+    },
+    "facing=east,half=lower,open=false,picked=3": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 90
+    },
+    "facing=east,half=lower,open=true,picked=3": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 90
+    },
+    "facing=east,half=lower,open=false,picked=4": {
+      "model": "relicforge:block/interstice/stitch_lower_2",
+      "y": 90
+    },
+    "facing=east,half=lower,open=true,picked=4": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 90
+    },
+    "facing=east,half=lower,open=false,picked=5": {
+      "model": "relicforge:block/interstice/stitch_lower_1",
+      "y": 90
+    },
+    "facing=east,half=lower,open=true,picked=5": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 90
+    },
+    "facing=east,half=lower,open=false,picked=6": {
+      "model": "relicforge:block/interstice/stitch_lower_0",
+      "y": 90
+    },
+    "facing=east,half=lower,open=true,picked=6": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 90
+    },
+    "facing=east,half=upper,open=false,picked=0": {
+      "model": "relicforge:block/interstice/stitch_upper_3",
+      "y": 90
+    },
+    "facing=east,half=upper,open=true,picked=0": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 90
+    },
+    "facing=east,half=upper,open=false,picked=1": {
+      "model": "relicforge:block/interstice/stitch_upper_2",
+      "y": 90
+    },
+    "facing=east,half=upper,open=true,picked=1": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 90
+    },
+    "facing=east,half=upper,open=false,picked=2": {
+      "model": "relicforge:block/interstice/stitch_upper_1",
+      "y": 90
+    },
+    "facing=east,half=upper,open=true,picked=2": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 90
+    },
+    "facing=east,half=upper,open=false,picked=3": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 90
+    },
+    "facing=east,half=upper,open=true,picked=3": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 90
+    },
+    "facing=east,half=upper,open=false,picked=4": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 90
+    },
+    "facing=east,half=upper,open=true,picked=4": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 90
+    },
+    "facing=east,half=upper,open=false,picked=5": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 90
+    },
+    "facing=east,half=upper,open=true,picked=5": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 90
+    },
+    "facing=east,half=upper,open=false,picked=6": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 90
+    },
+    "facing=east,half=upper,open=true,picked=6": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 90
+    },
+    "facing=south,half=lower,open=false,picked=0": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 180
+    },
+    "facing=south,half=lower,open=true,picked=0": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 180
+    },
+    "facing=south,half=lower,open=false,picked=1": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 180
+    },
+    "facing=south,half=lower,open=true,picked=1": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 180
+    },
+    "facing=south,half=lower,open=false,picked=2": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 180
+    },
+    "facing=south,half=lower,open=true,picked=2": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 180
+    },
+    "facing=south,half=lower,open=false,picked=3": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 180
+    },
+    "facing=south,half=lower,open=true,picked=3": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 180
+    },
+    "facing=south,half=lower,open=false,picked=4": {
+      "model": "relicforge:block/interstice/stitch_lower_2",
+      "y": 180
+    },
+    "facing=south,half=lower,open=true,picked=4": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 180
+    },
+    "facing=south,half=lower,open=false,picked=5": {
+      "model": "relicforge:block/interstice/stitch_lower_1",
+      "y": 180
+    },
+    "facing=south,half=lower,open=true,picked=5": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 180
+    },
+    "facing=south,half=lower,open=false,picked=6": {
+      "model": "relicforge:block/interstice/stitch_lower_0",
+      "y": 180
+    },
+    "facing=south,half=lower,open=true,picked=6": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 180
+    },
+    "facing=south,half=upper,open=false,picked=0": {
+      "model": "relicforge:block/interstice/stitch_upper_3",
+      "y": 180
+    },
+    "facing=south,half=upper,open=true,picked=0": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 180
+    },
+    "facing=south,half=upper,open=false,picked=1": {
+      "model": "relicforge:block/interstice/stitch_upper_2",
+      "y": 180
+    },
+    "facing=south,half=upper,open=true,picked=1": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 180
+    },
+    "facing=south,half=upper,open=false,picked=2": {
+      "model": "relicforge:block/interstice/stitch_upper_1",
+      "y": 180
+    },
+    "facing=south,half=upper,open=true,picked=2": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 180
+    },
+    "facing=south,half=upper,open=false,picked=3": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 180
+    },
+    "facing=south,half=upper,open=true,picked=3": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 180
+    },
+    "facing=south,half=upper,open=false,picked=4": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 180
+    },
+    "facing=south,half=upper,open=true,picked=4": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 180
+    },
+    "facing=south,half=upper,open=false,picked=5": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 180
+    },
+    "facing=south,half=upper,open=true,picked=5": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 180
+    },
+    "facing=south,half=upper,open=false,picked=6": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 180
+    },
+    "facing=south,half=upper,open=true,picked=6": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 180
+    },
+    "facing=west,half=lower,open=false,picked=0": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 270
+    },
+    "facing=west,half=lower,open=true,picked=0": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 270
+    },
+    "facing=west,half=lower,open=false,picked=1": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 270
+    },
+    "facing=west,half=lower,open=true,picked=1": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 270
+    },
+    "facing=west,half=lower,open=false,picked=2": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 270
+    },
+    "facing=west,half=lower,open=true,picked=2": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 270
+    },
+    "facing=west,half=lower,open=false,picked=3": {
+      "model": "relicforge:block/interstice/stitch_lower_3",
+      "y": 270
+    },
+    "facing=west,half=lower,open=true,picked=3": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 270
+    },
+    "facing=west,half=lower,open=false,picked=4": {
+      "model": "relicforge:block/interstice/stitch_lower_2",
+      "y": 270
+    },
+    "facing=west,half=lower,open=true,picked=4": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 270
+    },
+    "facing=west,half=lower,open=false,picked=5": {
+      "model": "relicforge:block/interstice/stitch_lower_1",
+      "y": 270
+    },
+    "facing=west,half=lower,open=true,picked=5": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 270
+    },
+    "facing=west,half=lower,open=false,picked=6": {
+      "model": "relicforge:block/interstice/stitch_lower_0",
+      "y": 270
+    },
+    "facing=west,half=lower,open=true,picked=6": {
+      "model": "relicforge:block/interstice/stitch_lower_open",
+      "y": 270
+    },
+    "facing=west,half=upper,open=false,picked=0": {
+      "model": "relicforge:block/interstice/stitch_upper_3",
+      "y": 270
+    },
+    "facing=west,half=upper,open=true,picked=0": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 270
+    },
+    "facing=west,half=upper,open=false,picked=1": {
+      "model": "relicforge:block/interstice/stitch_upper_2",
+      "y": 270
+    },
+    "facing=west,half=upper,open=true,picked=1": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 270
+    },
+    "facing=west,half=upper,open=false,picked=2": {
+      "model": "relicforge:block/interstice/stitch_upper_1",
+      "y": 270
+    },
+    "facing=west,half=upper,open=true,picked=2": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 270
+    },
+    "facing=west,half=upper,open=false,picked=3": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 270
+    },
+    "facing=west,half=upper,open=true,picked=3": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 270
+    },
+    "facing=west,half=upper,open=false,picked=4": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 270
+    },
+    "facing=west,half=upper,open=true,picked=4": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 270
+    },
+    "facing=west,half=upper,open=false,picked=5": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 270
+    },
+    "facing=west,half=upper,open=true,picked=5": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 270
+    },
+    "facing=west,half=upper,open=false,picked=6": {
+      "model": "relicforge:block/interstice/stitch_upper_0",
+      "y": 270
+    },
+    "facing=west,half=upper,open=true,picked=6": {
+      "model": "relicforge:block/interstice/stitch_upper_open",
+      "y": 270
+    }
+  }
+}

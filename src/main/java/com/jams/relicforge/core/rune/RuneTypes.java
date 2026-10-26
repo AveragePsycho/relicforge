@@ -148,7 +148,7 @@ public final class RuneTypes {
         t("surge", Clause.WHAT, false, false, 2, "seconds", 3.0);
         // Runeworks (core.rune.works): modules' keystones, ports and grooves.
         for (String w : List.of("crush", "wash", "sift", "kiln", "cistern", "anchor", "mill", "press", "mould", "chill", "still", "cauldron",
-                "etcher", "reliquary", "bore", "reaper", "concord",
+                "etcher", "reliquary", "bore", "reaper", "concord", "tap", "tender",
                 "intake", "outflow", "gather", "channel", "conduit", "trough")) {
             t(w, Clause.WHAT, false, false, 0);
         }

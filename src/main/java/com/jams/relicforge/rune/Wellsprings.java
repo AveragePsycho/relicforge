@@ -121,7 +121,7 @@ final class Wellsprings {
 
     /** The ley at (x, z) in {@code level}. */
     static Ley.Spot spot(ServerLevel level, double x, double z) {
-        return Ley.at(level.getSeed(), level.dimension().location().toString().hashCode(), x, z);
+        return PlenumTaps.nether(level, x, z, Ley.at(level.getSeed(), level.dimension().location().toString().hashCode(), x, z));
     }
 
     /** How many draw on this line near here, this one too (1 when it's alone). */

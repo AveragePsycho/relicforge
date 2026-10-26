@@ -56,7 +56,7 @@ public final class WorksRules {
             case BORE -> size;
             // Per cell of field: a 9 by 9 field reaps four plots a second.
             case REAPER -> 0.05 * Math.min(Shapes.MAX_FIELD, size);
-            case CISTERN, ANCHOR, CONCORD -> 0;
+            case CISTERN, ANCHOR, CONCORD, TAP, TENDER -> 0;
             // Grand works don't work items through a queue (a Gatehouse passes them on at once).
             case GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR, SPIRE, WARD, QUICKENING, GARDEN, DEMESNE, CHOIR, BREACH, APOTHEOSIS, WITNESS -> 0;
         };
@@ -73,7 +73,7 @@ public final class WorksRules {
             case REAPER -> 0.5;
             case CAULDRON -> 1.5;
             // An etching's Mana is its own (core.rune.works.Etching.cost); a Reliquary's by what it does.
-            case KILN, CISTERN, ANCHOR, ETCHER, RELIQUARY, CONCORD -> 0;
+            case KILN, CISTERN, ANCHOR, ETCHER, RELIQUARY, CONCORD, TAP, TENDER -> 0;
             case GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR, SPIRE, WARD, QUICKENING, GARDEN, DEMESNE, CHOIR, BREACH, APOTHEOSIS, WITNESS -> 0;
         };
     }
@@ -154,6 +154,21 @@ public final class WorksRules {
     public static final double WASH_YIELD = 2.0 / CRUSH_YIELD;
     /** Chance each grit washed leaves a slurry, which a Sifter sorts into byproducts. */
     public static final double SLURRY_CHANCE = 0.25;
+    /**
+     * Great glyphs (design automation/writ-language, "Great glyphs need room"): the chance each item a great deed works
+     * turns up a byproduct the plain deed doesn't. A Crusher's shakes a second metal out of ore, a Press's leaves flint in
+     * sand or gravel, a Washer's more slurry, a Mill's a little more dust, a Sifter's sifts its slurry's byproducts again
+     * at this times their chance.
+     */
+    public static final double GREAT_CRUSH = 0.15, GREAT_PRESS = 0.2, GREAT_WASH = SLURRY_CHANCE, GREAT_MILL = 0.1, GREAT_SIFT = 0.5;
+    /**
+     * The Tender (design automation/writ-language): how far it tends (Resonant further), Mana each fix costs, fixes a relic
+     * shard buys, and the cycles a cooled glyph stays cooled.
+     */
+    public static final int TENDER_REACH = 8, TENDER_REACH_RESONANT = 16, TENDER_SHARD_FIXES = 8, TENDER_COOL_CYCLES = 5;
+    public static final double TENDER_MANA = 1;
+    /** Byproducts leave by the Outflow numbered IV; a module holds this many waiting before more are lost. */
+    public static final int GREAT_PORT = 4, GREAT_HOLD = 16;
 
     /** Dust from one washed grit at a Millstone, by tier: a Resonant one comes to 2.25 per raw ore. */
     public static final double[] MILL_YIELD = {1, 1.0625, 1.125};

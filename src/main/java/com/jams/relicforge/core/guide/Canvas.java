@@ -54,6 +54,20 @@ public interface Canvas {
         return false;
     }
 
+    /**
+     * Smooth shapes (a writ glyph's cartouche, core.rune.works.GlyphArt). The game draws them with soft edges; here they
+     * fall back to filled pixels.
+     */
+    default void shapes(java.util.List<com.jams.relicforge.core.rune.works.GlyphArt.Prim> prims) {
+        for (var p : prims) {
+            if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Line l)
+                Draw.line(this, l.x0(), l.y0(), l.x1(), l.y1(), l.argb(), Math.max(1, (int) Math.round(l.width())));
+            else if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Disc d) Draw.disc(this, d.cx(), d.cy(), d.r(), d.argb());
+            else if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Annulus a)
+                Draw.ring(this, a.cx(), a.cy(), (a.r0() + a.r1()) / 2, a.argb(), Math.max(1, (int) Math.round(a.r1() - a.r0())));
+        }
+    }
+
     /** Until {@link #unclip}, nothing shows outside this box. */
     default void clip(int x, int y, int w, int h) {}
 

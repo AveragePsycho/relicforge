@@ -1,0 +1,340 @@
+{
+  "variants": {
+    "axis=x,room=overworld,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_overworld_0"
+    },
+    "axis=z,room=overworld,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_overworld_0",
+      "y": 90
+    },
+    "axis=x,room=overworld,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_overworld_1"
+    },
+    "axis=z,room=overworld,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_overworld_1",
+      "y": 90
+    },
+    "axis=x,room=overworld,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_overworld_2"
+    },
+    "axis=z,room=overworld,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_overworld_2",
+      "y": 90
+    },
+    "axis=x,room=overworld,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_overworld_3"
+    },
+    "axis=z,room=overworld,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_overworld_3",
+      "y": 90
+    },
+    "axis=x,room=plenum,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_plenum_0"
+    },
+    "axis=z,room=plenum,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_plenum_0",
+      "y": 90
+    },
+    "axis=x,room=plenum,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_plenum_1"
+    },
+    "axis=z,room=plenum,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_plenum_1",
+      "y": 90
+    },
+    "axis=x,room=plenum,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_plenum_2"
+    },
+    "axis=z,room=plenum,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_plenum_2",
+      "y": 90
+    },
+    "axis=x,room=plenum,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_plenum_3"
+    },
+    "axis=z,room=plenum,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_plenum_3",
+      "y": 90
+    },
+    "axis=x,room=lobby,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_lobby_0"
+    },
+    "axis=z,room=lobby,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_lobby_0",
+      "y": 90
+    },
+    "axis=x,room=lobby,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_lobby_1"
+    },
+    "axis=z,room=lobby,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_lobby_1",
+      "y": 90
+    },
+    "axis=x,room=lobby,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_lobby_2"
+    },
+    "axis=z,room=lobby,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_lobby_2",
+      "y": 90
+    },
+    "axis=x,room=lobby,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_lobby_3"
+    },
+    "axis=z,room=lobby,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_lobby_3",
+      "y": 90
+    },
+    "axis=x,room=parkade,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_parkade_0"
+    },
+    "axis=z,room=parkade,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_parkade_0",
+      "y": 90
+    },
+    "axis=x,room=parkade,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_parkade_1"
+    },
+    "axis=z,room=parkade,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_parkade_1",
+      "y": 90
+    },
+    "axis=x,room=parkade,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_parkade_2"
+    },
+    "axis=z,room=parkade,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_parkade_2",
+      "y": 90
+    },
+    "axis=x,room=parkade,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_parkade_3"
+    },
+    "axis=z,room=parkade,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_parkade_3",
+      "y": 90
+    },
+    "axis=x,room=boiler_rooms,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_boiler_rooms_0"
+    },
+    "axis=z,room=boiler_rooms,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_boiler_rooms_0",
+      "y": 90
+    },
+    "axis=x,room=boiler_rooms,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_boiler_rooms_1"
+    },
+    "axis=z,room=boiler_rooms,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_boiler_rooms_1",
+      "y": 90
+    },
+    "axis=x,room=boiler_rooms,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_boiler_rooms_2"
+    },
+    "axis=z,room=boiler_rooms,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_boiler_rooms_2",
+      "y": 90
+    },
+    "axis=x,room=boiler_rooms,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_boiler_rooms_3"
+    },
+    "axis=z,room=boiler_rooms,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_boiler_rooms_3",
+      "y": 90
+    },
+    "axis=x,room=pool_rooms,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_pool_rooms_0"
+    },
+    "axis=z,room=pool_rooms,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_pool_rooms_0",
+      "y": 90
+    },
+    "axis=x,room=pool_rooms,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_pool_rooms_1"
+    },
+    "axis=z,room=pool_rooms,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_pool_rooms_1",
+      "y": 90
+    },
+    "axis=x,room=pool_rooms,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_pool_rooms_2"
+    },
+    "axis=z,room=pool_rooms,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_pool_rooms_2",
+      "y": 90
+    },
+    "axis=x,room=pool_rooms,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_pool_rooms_3"
+    },
+    "axis=z,room=pool_rooms,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_pool_rooms_3",
+      "y": 90
+    },
+    "axis=x,room=mall,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_mall_0"
+    },
+    "axis=z,room=mall,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_mall_0",
+      "y": 90
+    },
+    "axis=x,room=mall,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_mall_1"
+    },
+    "axis=z,room=mall,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_mall_1",
+      "y": 90
+    },
+    "axis=x,room=mall,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_mall_2"
+    },
+    "axis=z,room=mall,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_mall_2",
+      "y": 90
+    },
+    "axis=x,room=mall,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_mall_3"
+    },
+    "axis=z,room=mall,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_mall_3",
+      "y": 90
+    },
+    "axis=x,room=hotel,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_hotel_0"
+    },
+    "axis=z,room=hotel,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_hotel_0",
+      "y": 90
+    },
+    "axis=x,room=hotel,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_hotel_1"
+    },
+    "axis=z,room=hotel,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_hotel_1",
+      "y": 90
+    },
+    "axis=x,room=hotel,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_hotel_2"
+    },
+    "axis=z,room=hotel,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_hotel_2",
+      "y": 90
+    },
+    "axis=x,room=hotel,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_hotel_3"
+    },
+    "axis=z,room=hotel,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_hotel_3",
+      "y": 90
+    },
+    "axis=x,room=school,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_school_0"
+    },
+    "axis=z,room=school,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_school_0",
+      "y": 90
+    },
+    "axis=x,room=school,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_school_1"
+    },
+    "axis=z,room=school,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_school_1",
+      "y": 90
+    },
+    "axis=x,room=school,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_school_2"
+    },
+    "axis=z,room=school,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_school_2",
+      "y": 90
+    },
+    "axis=x,room=school,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_school_3"
+    },
+    "axis=z,room=school,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_school_3",
+      "y": 90
+    },
+    "axis=x,room=library,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_library_0"
+    },
+    "axis=z,room=library,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_library_0",
+      "y": 90
+    },
+    "axis=x,room=library,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_library_1"
+    },
+    "axis=z,room=library,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_library_1",
+      "y": 90
+    },
+    "axis=x,room=library,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_library_2"
+    },
+    "axis=z,room=library,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_library_2",
+      "y": 90
+    },
+    "axis=x,room=library,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_library_3"
+    },
+    "axis=z,room=library,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_library_3",
+      "y": 90
+    },
+    "axis=x,room=abyss,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_abyss_0"
+    },
+    "axis=z,room=abyss,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_abyss_0",
+      "y": 90
+    },
+    "axis=x,room=abyss,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_abyss_1"
+    },
+    "axis=z,room=abyss,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_abyss_1",
+      "y": 90
+    },
+    "axis=x,room=abyss,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_abyss_2"
+    },
+    "axis=z,room=abyss,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_abyss_2",
+      "y": 90
+    },
+    "axis=x,room=abyss,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_abyss_3"
+    },
+    "axis=z,room=abyss,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_abyss_3",
+      "y": 90
+    },
+    "axis=x,room=annex,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_annex_0"
+    },
+    "axis=z,room=annex,twist=0": {
+      "model": "relicforge:block/interstice/strand_bundle_annex_0",
+      "y": 90
+    },
+    "axis=x,room=annex,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_annex_1"
+    },
+    "axis=z,room=annex,twist=1": {
+      "model": "relicforge:block/interstice/strand_bundle_annex_1",
+      "y": 90
+    },
+    "axis=x,room=annex,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_annex_2"
+    },
+    "axis=z,room=annex,twist=2": {
+      "model": "relicforge:block/interstice/strand_bundle_annex_2",
+      "y": 90
+    },
+    "axis=x,room=annex,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_annex_3"
+    },
+    "axis=z,room=annex,twist=3": {
+      "model": "relicforge:block/interstice/strand_bundle_annex_3",
+      "y": 90
+    }
+  }
+}
