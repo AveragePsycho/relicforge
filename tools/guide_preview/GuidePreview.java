@@ -66,6 +66,29 @@ public class GuidePreview {
             for (Object a : args) v = v.replaceFirst("%s", Matcher.quoteReplacement(String.valueOf(a)));
             return v.replace("%%", "%");
         }
+        /** The game's soft-edged shapes, drawn anti-aliased. */
+        @Override
+        public void shapes(java.util.List<com.jams.relicforge.core.rune.works.GlyphArt.Prim> prims) {
+            Object was = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            for (var p : prims) {
+                g.setColor(new Color(p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Line l ? l.argb()
+                        : p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Disc d ? d.argb()
+                        : ((com.jams.relicforge.core.rune.works.GlyphArt.Annulus) p).argb(), true));
+                if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Line l) {
+                    g.setStroke(new java.awt.BasicStroke((float) (l.width() * S), java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+                    g.draw(new java.awt.geom.Line2D.Double(l.x0() * S, l.y0() * S, l.x1() * S, l.y1() * S));
+                } else if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Disc d) {
+                    g.fill(new java.awt.geom.Ellipse2D.Double((d.cx() - d.r()) * S, (d.cy() - d.r()) * S, d.r() * 2 * S, d.r() * 2 * S));
+                } else if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Annulus a) {
+                    java.awt.geom.Area ring = new java.awt.geom.Area(new java.awt.geom.Ellipse2D.Double((a.cx() - a.r1()) * S, (a.cy() - a.r1()) * S, a.r1() * 2 * S, a.r1() * 2 * S));
+                    ring.subtract(new java.awt.geom.Area(new java.awt.geom.Ellipse2D.Double((a.cx() - a.r0()) * S, (a.cy() - a.r0()) * S, a.r0() * 2 * S, a.r0() * 2 * S)));
+                    g.fill(ring);
+                }
+            }
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, was);
+        }
+
         public void fill(int a, int b, int c, int d, int argb) {
             g.setColor(new Color(argb, true));
             g.fillRect(Math.min(a, c) * S, Math.min(b, d) * S, Math.abs(c - a) * S, Math.abs(d - b) * S);

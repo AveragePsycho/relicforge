@@ -11,6 +11,7 @@ import com.jams.relicforge.core.rune.Slate;
 import com.jams.relicforge.core.rune.Stroke;
 import com.jams.relicforge.core.rune.works.FrameGlyphs;
 import com.jams.relicforge.core.rune.works.Glyph;
+import com.jams.relicforge.core.rune.works.GlyphArt;
 import com.jams.relicforge.core.rune.works.GrandLang;
 import com.jams.relicforge.core.rune.works.ModuleKind;
 import com.jams.relicforge.core.rune.works.Quill;
@@ -255,14 +256,22 @@ public final class QuillDemo extends Anim {
         if (second > 0) {
             Stroke b = centred(deed);
             int[] from = cartouche(c, b, 'v', lx + cs, ly, cs, colour, second);
-            double[] fit = WritPage.fit(b, 0.27), start = at(b.points().get(0), fit, lx + cs, ly, cs);
+            double[] fit = WritPage.fit(b, GlyphArt.INSET_FIT), start = at(b.points().get(0), fit, lx + cs, ly, cs);
             // The awl never lifts: the groove runs on over the edge, one cartouche round both.
-            if (tip != null && from != null) Draw.line(c, tip[0], tip[1], start[0], start[1], colour, 2);
-            int edge = (colour & 0xFFFFFF) | 0x70000000, x0 = lx + 1, y0 = ly + 1, x1 = lx + cs * 2 - 1, y1 = ly + cs - 1;
-            Draw.line(c, x0, y0, x1, y0, edge, 1);
-            Draw.line(c, x1, y0, x1, y1, edge, 1);
-            Draw.line(c, x1, y1, x0, y1, edge, 1);
-            Draw.line(c, x0, y1, x0, y0, edge, 1);
+            List<GlyphArt.Prim> run = new ArrayList<>();
+            double gw = Math.max(0.8, cs * 0.042);
+            if (tip != null && from != null) {
+                run.add(new GlyphArt.Line(tip[0], tip[1], start[0], start[1], gw * 3, (colour & 0xFFFFFF) | 0x38000000));
+                run.add(new GlyphArt.Line(tip[0], tip[1], start[0], start[1], gw, colour));
+            }
+            // One rounded frame round the pair.
+            int edge = (colour & 0xFFFFFF) | 0x70000000;
+            double x0 = lx + 2.5, y0 = ly + 2.5, x1 = lx + cs * 2 - 2.5, y1 = ly + cs - 2.5;
+            run.add(new GlyphArt.Line(x0, y0, x1, y0, 1, edge));
+            run.add(new GlyphArt.Line(x1, y0, x1, y1, 1, edge));
+            run.add(new GlyphArt.Line(x1, y1, x0, y1, 1, edge));
+            run.add(new GlyphArt.Line(x0, y1, x0, y0, 1, edge));
+            c.shapes(run);
         }
         c.text("guide.relicforge.quill.ligature", lx, ly + cs + 6, first >= 1 && second >= 1 ? Draw.TEXT : Draw.MUTED);
         c.text("guide.relicforge.quill.one_beat", lx, ly + cs + 16, Draw.MUTED);
@@ -296,7 +305,7 @@ public final class QuillDemo extends Anim {
             String shape = own(g[0], kind, rb, wb);
             if (shape == null) continue;
             int cx = gx + Integer.parseInt(g[2]) * cs, cy = gy + Integer.parseInt(g[3]) * cs;
-            if (i == at) c.fill(cx + 1, cy + 1, cx + cs - 1, cy + cs - 1, 0x40F2C14E);
+            if (i == at) c.shapes(List.of(new GlyphArt.Disc(cx + cs / 2.0, cy + cs / 2.0, cs * 0.56, 0x30F2C14E)));
             int colour = 0xFF000000 | FrameGlyphs.colour(kind);
             cartouche(c, centred(shape), i == 0 ? 's' : 'v', cx, cy, cs, i == at ? DOT_LIT : colour);
         }
@@ -468,9 +477,20 @@ public final class QuillDemo extends Anim {
                 int bx = x + (s.a() * 2 - c0) * cs, by = y + (s.b() * 2 - r0) * cs, tile = cs * 2;
                 int n = (int) ((s.a() * 73 + s.b() * 151 + 17) * 2654435761L >>> 28) & 15;
                 int g = 0x50 + n * 2;
-                c.fill(bx, by, bx + tile, by + tile, 0xFF000000 | g << 16 | g << 8 | g);
-                c.fill(bx, by, bx + tile, by + 1, 0x50000000);
-                c.fill(bx, by, bx + 1, by + tile, 0x50000000);
+                c.fill(bx, by, bx + tile, by + tile, 0xFF000000 | g << 16 | (g - 2) << 8 | (g - 5));
+                // Grain: flecks of lighter and darker stone, the same on every frame.
+                long seed = (s.a() * 341873128712L + s.b() * 132897987541L) ^ 0x5DEECE66DL;
+                for (int f = 0; f < tile / 3; f++) {
+                    seed = seed * 6364136223846793005L + 1442695040888963407L;
+                    int fx = (int) ((seed >>> 33) % (tile - 2)), fy = (int) ((seed >>> 17) % (tile - 2));
+                    int sz = 1 + (int) ((seed >>> 50) & 1);
+                    c.fill(bx + 1 + fx, by + 1 + fy, bx + 1 + fx + sz, by + 1 + fy + sz, (seed & 1) == 0 ? 0x18FFF4E0 : 0x22000000);
+                }
+                // A chiselled edge: lit above and left, shadowed below and right.
+                c.fill(bx, by, bx + tile, by + 1, 0x30FFF4E0);
+                c.fill(bx, by + 1, bx + 1, by + tile, 0x20FFF4E0);
+                c.fill(bx, by + tile - 1, bx + tile, by + tile, 0x60000000);
+                c.fill(bx + tile - 1, by, bx + tile, by + tile - 1, 0x50000000);
                 c.fill(bx + cs, by + 2, bx + cs + 1, by + tile - 2, 0x22E8DCC4);
                 c.fill(bx + 2, by + cs, bx + tile - 2, by + cs + 1, 0x22E8DCC4);
             }
@@ -479,6 +499,7 @@ public final class QuillDemo extends Anim {
 
         /** The quill's thread on this grid ({@code writ}) up to step {@code upto}. */
         void path(Canvas c, int x, int y, int cs, Quill.Trace t, int upto, int writ, int colour) {
+            List<GlyphArt.Prim> thread = new ArrayList<>();
             Quill.Step last = null;
             for (int i = 0; i <= upto && i < t.steps().size(); i++) {
                 Quill.Step s = t.steps().get(i);
@@ -487,11 +508,14 @@ public final class QuillDemo extends Anim {
                     continue;
                 }
                 if (last != null && last.quill() == s.quill() && Math.abs(last.col() - s.col()) + Math.abs(last.row() - s.row()) == 1) {
-                    Draw.line(c, x + (last.col() - c0) * cs + cs / 2.0, y + (last.row() - r0) * cs + cs / 2.0,
-                            x + (s.col() - c0) * cs + cs / 2.0, y + (s.row() - r0) * cs + cs / 2.0, 0x90000000 | colour, 2);
+                    double ax = x + (last.col() - c0) * cs + cs / 2.0, ay = y + (last.row() - r0) * cs + cs / 2.0;
+                    double bx = x + (s.col() - c0) * cs + cs / 2.0, by = y + (s.row() - r0) * cs + cs / 2.0;
+                    thread.add(new GlyphArt.Line(ax, ay, bx, by, 4, 0x30000000 | colour));
+                    thread.add(new GlyphArt.Line(ax, ay, bx, by, 1.5, 0xB0000000 | colour));
                 }
                 last = s;
             }
+            c.shapes(thread);
         }
 
         /** The cell's glyph in its cartouche; {@code part} of its stroke drawn, an awl at its tip while it's going in. */
@@ -510,8 +534,8 @@ public final class QuillDemo extends Anim {
         void quill(Canvas c, int x, int y, int cs, Quill.Step s, float time) {
             double cx = x + (s.col() - c0) * cs + cs / 2.0, cy = y + (s.row() - r0) * cs + cs / 2.0;
             double pulse = 1.5 + Math.sin(time / 3.0) * 0.8;
-            Draw.disc(c, cx, cy, pulse + 1, 0x60FFF6E0);
-            Draw.disc(c, cx, cy, pulse, DOT_LIT);
+            c.shapes(List.of(new GlyphArt.Disc(cx, cy, pulse + 2, 0x40FFF6E0), new GlyphArt.Disc(cx, cy, pulse + 1, 0x60FFF6E0),
+                    new GlyphArt.Disc(cx, cy, pulse, DOT_LIT)));
         }
     }
 
@@ -582,32 +606,11 @@ public final class QuillDemo extends Anim {
 
     /** A cell's glyph in its cartouche, {@code part} of its stroke drawn; where the stroke's drawn end is. */
     private static int[] cartouche(Canvas c, Stroke st, char look, int x, int y, int cs, int colour, float part) {
-        double mx = x + cs / 2.0, my = y + cs / 2.0, rad = cs * 0.42;
-        int thick = cs >= 30 ? 2 : 1;
-        switch (look) {
-            case 's' -> {
-                Draw.ring(c, mx, my, rad, colour, thick);
-                Draw.ring(c, mx, my, rad * 0.82, colour, 1);
-            }
-            case 'v' -> Draw.ring(c, mx, my, rad, colour, thick);
-            case 'm' -> polygon(c, mx, my, rad, 6, Math.PI / 6, colour, thick);
-            case 'n' -> polygon(c, mx, my, rad * 1.2, 4, Math.PI / 4, colour, thick);
-            default -> {}
-        }
-        double[] fit = WritPage.fit(st, 0.27);
-        List<Hex> pts = st.points();
-        int segs = pts.size() - 1;
-        double upto = part * segs;
-        int[] tip = null;
-        for (int k = 0; k < segs && k < upto; k++) {
-            double[] a = at(pts.get(k), fit, x, y, cs), b = at(pts.get(k + 1), fit, x, y, cs);
-            double f = Math.min(1, upto - k);
-            double bx = a[0] + (b[0] - a[0]) * f, by = a[1] + (b[1] - a[1]) * f;
-            if (cs >= 20) Draw.line(c, a[0], a[1] + 1, bx, by + 1, 0xC0140E08, thick + 1);
-            Draw.line(c, a[0], a[1], bx, by, colour, thick);
-            tip = new int[] {(int) bx, (int) by};
-        }
-        return tip;
+        // As the Writ page draws it (core.rune.works.GlyphArt), so the book and the page look alike.
+        c.shapes(GlyphArt.cartouche(look, st, x, y, cs, colour & 0xFFFFFF, part));
+        if (part <= 0) return null;
+        double[] t = GlyphArt.tip(st, x, y, cs, part);
+        return new int[] {(int) Math.round(t[0]), (int) Math.round(t[1])};
     }
 
     private static double[] at(Hex h, double[] fit, int x, int y, int cs) {
@@ -615,12 +618,6 @@ public final class QuillDemo extends Anim {
         return new double[] {x + (fit[0] + uv[0] * fit[2]) * cs, y + (fit[1] + uv[1] * fit[2]) * cs};
     }
 
-    private static void polygon(Canvas c, double cx, double cy, double r, int sides, double turn, int colour, int thick) {
-        for (int i = 0; i < sides; i++) {
-            double a = turn + i * 2 * Math.PI / sides, b = turn + (i + 1) * 2 * Math.PI / sides;
-            Draw.line(c, cx + Math.cos(a) * r, cy + Math.sin(a) * r, cx + Math.cos(b) * r, cy + Math.sin(b) * r, colour, thick);
-        }
-    }
 
     /** A shape drawn about the slate's middle. */
     static Stroke centred(String shape) {

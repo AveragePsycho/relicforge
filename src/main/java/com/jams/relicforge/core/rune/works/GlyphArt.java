@@ -38,6 +38,11 @@ public final class GlyphArt {
      * seal, v a verb, m a mark, n a numeral, d cracked, x one the frame can't read; {@code colour} the module's.
      */
     public static List<Prim> cartouche(char look, Stroke st, double x, double y, double span, int colour) {
+        return cartouche(look, st, x, y, span, colour, 1);
+    }
+
+    /** {@link #cartouche} with only {@code part} (0 to 1) of the glyph's stroke drawn yet, as while it's being cut. */
+    public static List<Prim> cartouche(char look, Stroke st, double x, double y, double span, int colour, double part) {
         List<Prim> out = new ArrayList<>();
         double cx = x + span / 2, cy = y + span / 2;
         boolean live = look != 'x' && look != 'd';
@@ -77,7 +82,7 @@ public final class GlyphArt {
                 }
             }
         }
-        out.addAll(glyph(st, x, y, span, INSET_FIT, live ? colour : ring & 0xFFFFFF, live));
+        out.addAll(glyph(st, x, y, span, INSET_FIT, live ? colour : ring & 0xFFFFFF, live, part));
         return out;
     }
 
@@ -86,6 +91,11 @@ public final class GlyphArt {
      * glow (when {@code glow}), the thread, and a bead where it starts.
      */
     public static List<Prim> glyph(Stroke st, double x, double y, double span, double inset, int colour, boolean glow) {
+        return glyph(st, x, y, span, inset, colour, glow, 1);
+    }
+
+    /** {@link #glyph} with only {@code part} of its stroke drawn. */
+    public static List<Prim> glyph(Stroke st, double x, double y, double span, double inset, int colour, boolean glow, double part) {
         List<Prim> out = new ArrayList<>();
         if (st == null || st.points().isEmpty()) return out;
         double[] fit = WritPage.fit(st, inset);
@@ -94,6 +104,7 @@ public final class GlyphArt {
             double[] uv = Slate.uv(h);
             pts.add(new double[] {x + (fit[0] + uv[0] * fit[2]) * span, y + (fit[1] + uv[1] * fit[2]) * span});
         }
+        pts = upTo(pts, part);
         int core = 0xFF000000 | lighten(colour, 0.2);
         double w = Math.max(0.8, span * 0.042);
         if (glow) for (int i = 0; i + 1 < pts.size(); i++) out.add(line(pts.get(i), pts.get(i + 1), w * 3, alpha(colour, 0x38)));
@@ -101,6 +112,32 @@ public final class GlyphArt {
         double[] first = pts.get(0);
         out.add(new Disc(first[0], first[1], w * 1.5, glow ? 0xFFFFF2D8 : core));
         return out;
+    }
+
+    /** The polyline {@code pts} cut short to {@code part} of its segments. */
+    static List<double[]> upTo(List<double[]> pts, double part) {
+        if (part >= 1 || pts.size() < 2) return pts;
+        double upto = Math.max(0, part) * (pts.size() - 1);
+        List<double[]> out = new ArrayList<>();
+        out.add(pts.get(0));
+        for (int k = 0; k + 1 < pts.size() && k < upto; k++) {
+            double f = Math.min(1, upto - k);
+            double[] a = pts.get(k), b = pts.get(k + 1);
+            out.add(new double[] {a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f});
+        }
+        return out;
+    }
+
+    /** Where {@link #upTo} ends: the tip of a stroke being cut (the awl's point). */
+    public static double[] tip(Stroke st, double x, double y, double span, double part) {
+        double[] fit = WritPage.fit(st, INSET_FIT);
+        List<double[]> pts = new ArrayList<>();
+        for (Hex h : st.points()) {
+            double[] uv = Slate.uv(h);
+            pts.add(new double[] {x + (fit[0] + uv[0] * fit[2]) * span, y + (fit[1] + uv[1] * fit[2]) * span});
+        }
+        List<double[]> cut = upTo(pts, part);
+        return cut.get(cut.size() - 1);
     }
 
     private static Line line(double[] a, double[] b, double w, int argb) {
