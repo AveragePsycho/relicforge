@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SpineRulesTest {
     @Test
     void aCrewIsOnTheFirstStepHalfOfItHasntTaken() {
-        Set<Step> vet = EnumSet.range(Step.AWOKEN, Step.BREACH);
+        Set<Step> vet = EnumSet.allOf(Step.class);
         Set<Step> mid = EnumSet.of(Step.AWOKEN, Step.HIVE, Step.HIVE_CLEARED, Step.HOLD);
         Set<Step> fresh = EnumSet.noneOf(Step.class);
         assertEquals(Step.AWOKEN, SpineRules.crewStep(List.of(fresh)));

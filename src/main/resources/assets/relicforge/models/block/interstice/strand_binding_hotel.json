@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/interstice/binding_hotel",
+    "north": "relicforge:block/interstice/binding_hotel",
+    "south": "relicforge:block/interstice/binding_hotel",
+    "up": "relicforge:block/interstice/binding_hotel",
+    "down": "relicforge:block/interstice/binding_hotel",
+    "east": "relicforge:block/interstice/binding_hotel_end",
+    "west": "relicforge:block/interstice/binding_hotel_end"
+  }
+}

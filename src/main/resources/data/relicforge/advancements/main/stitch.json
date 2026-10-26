@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:strand_fibre"
+    },
+    "title": {
+      "translate": "advancements.relicforge.stitch.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.stitch.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/backrooms",
+  "criteria": {
+    "stitch": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

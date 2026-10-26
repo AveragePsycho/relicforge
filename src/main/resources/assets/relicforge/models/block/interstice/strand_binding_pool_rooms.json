@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/interstice/binding_pool_rooms",
+    "north": "relicforge:block/interstice/binding_pool_rooms",
+    "south": "relicforge:block/interstice/binding_pool_rooms",
+    "up": "relicforge:block/interstice/binding_pool_rooms",
+    "down": "relicforge:block/interstice/binding_pool_rooms",
+    "east": "relicforge:block/interstice/binding_pool_rooms_end",
+    "west": "relicforge:block/interstice/binding_pool_rooms_end"
+  }
+}

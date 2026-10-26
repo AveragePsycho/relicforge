@@ -437,6 +437,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(CompanionPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(CompanionPacket::encode).decoder(CompanionPacket::decode)
                 .consumerMainThread(CompanionPacket::handle).add();
+        // The Interstice (Nether/End step 4): the web's seed, for the far web, ripples and sway.
+        CHANNEL.messageBuilder(com.jams.relicforge.interstice.IntersticePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(com.jams.relicforge.interstice.IntersticePacket::encode).decoder(com.jams.relicforge.interstice.IntersticePacket::decode)
+                .consumerMainThread(com.jams.relicforge.interstice.IntersticePacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

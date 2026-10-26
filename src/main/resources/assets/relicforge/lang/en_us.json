@@ -11700,5 +11700,21 @@
   "item.relicforge.packed_lunch.desc": "No name on it.",
   "item.relicforge.throat_lozenge.desc": "Honey. For the cough you didn't know you had.",
   "advancements.relicforge.personnel.staff_memos.title": "Internal Correspondence",
-  "advancements.relicforge.personnel.staff_memos.description": "Read every staff memo left in the Backrooms."
+  "advancements.relicforge.personnel.staff_memos.description": "Read every staff memo left in the Backrooms.",
+  "advancements.relicforge.stitch.title": "Unpicked",
+  "advancements.relicforge.stitch.description": "Unpick a Stitch in the Interstice and step through.",
+  "block.relicforge.strand_bundle": "Strand Bundle",
+  "block.relicforge.strand_binding": "Strand Binding",
+  "block.relicforge.stitch": "Stitch",
+  "item.relicforge.strand_fibre": "Strand Fibre",
+  "relicforge.configgui.interstice.strands": "Strands in the End",
+  "relicforge.configgui.interstice.retrofit": "Strands through old End chunks",
+  "relicforge.configgui.interstice.stitches": "Stitches can be unpicked",
+  "relicforge.configgui.client.intersticeRipples": "Interstice ripples",
+  "relicforge.configgui.client.intersticeSway": "Sway on the Strands",
+  "subtitles.relicforge.interstice.stitch_pop": "Stitch pulled free",
+  "subtitles.relicforge.interstice.stitch_open": "Tear opens",
+  "subtitles.relicforge.interstice.stitch_close": "Tear draws shut",
+  "guide.relicforge.chapter.interstice": "The Interstice",
+  "guide.relicforge.page.interstice.stitch": "Where a Strand meets its room, a Stitch holds a tear shut. Held, its staples come out one by one. The last costs strand fibre or a Rare shard. Once a day each, one way."
 }

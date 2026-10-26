@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/interstice/binding_overworld",
+    "north": "relicforge:block/interstice/binding_overworld",
+    "south": "relicforge:block/interstice/binding_overworld",
+    "up": "relicforge:block/interstice/binding_overworld",
+    "down": "relicforge:block/interstice/binding_overworld",
+    "east": "relicforge:block/interstice/binding_overworld_end",
+    "west": "relicforge:block/interstice/binding_overworld_end"
+  }
+}

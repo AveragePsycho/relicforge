@@ -406,6 +406,10 @@ final class GuideContent {
                         List.of("no_healing", "one_life", "hunted", "lightless", "swift", "sealed", "choir", "second_mind")),
                         cap("annex", "risks"), IMPRINT);
 
+        // The Interstice (Nether/End expansion 4.2): the Stitch page, written in once you've unpicked one.
+        book.addChapter("interstice", Icon.of("strand_fibre"))
+                .page(com.jams.relicforge.core.guide.visual.StitchDemo::new, cap("interstice", "stitch"), adv("stitch"));
+
         // Pages someone tore out and tucked back in (rf134b: no chapter says where Facsimiles come from). The first is
         // always here, with nothing on it saying where it's from; the rest turn up once you've been where they were written.
         book.addChapter("loose", Icon.of("minecraft:paper"))

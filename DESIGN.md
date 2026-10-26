@@ -4178,3 +4178,12 @@ what it closes. The erase gets a banner. Advancements: Boxed In and Outside the 
   little of the first two. It holds 3/5/7 pieces by rank (`core.magnet.Armature`).
 - **Hexcraft**: a player's effigy reaches at most 48 blocks whatever the tier. A player worked through one feels the
   pin and sees a short trail pointing to the hexer.
+
+## The Interstice: Strands and Seams (rf571, Nether/End expansion step 4)
+
+The End's dark between islands is crossed by Strands: square fibre bundles, three to five blocks across, tied in
+knots and gathered at the Knot over the main island. Each Strand belongs to one room of the building (the overworld,
+the Plenum, the eight Backrooms floors, the Abyss, the Annex) and wears its colours. Partway along each, its room
+bleeds into an island hung off its side: a Seam, with a Stitch holding a tear shut. Unpicking a Stitch (held, staple
+by staple, for fibre or a Rare shard) opens a one-way door into that room, once a day per person. The Annex's Seam is a
+Breach Gate. Strands stand still up close; the far web sways, ripples run along them and they thrum.
