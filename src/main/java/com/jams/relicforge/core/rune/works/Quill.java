@@ -85,13 +85,19 @@ public final class Quill {
     /**
      * What the wall and the keystone bend (design automation/writ-language, "Block types and relic elements"): the stone
      * each crown cell is cut on, the keystone relic's element as the writ's dialect (null: none), and beats added to the
-     * cycle (a relic's rank, netherite in the wall, beats a crying obsidian wall carried over).
+     * cycle (a relic's rank, netherite in the wall, beats a crying obsidian wall carried over), which cells are on a
+     * chiseled block (great glyphs there cost half ink) and which were stamped from a Stencil (they cost more).
      */
-    public record Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats, java.util.function.Predicate<Long> chiseled) {
+    public record Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats, java.util.function.Predicate<Long> chiseled,
+                       java.util.function.Predicate<Long> stamped) {
         public static final Lang PLAIN = new Lang(k -> WritStone.PLAIN, null, 0);
 
         public Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats) {
-            this(stone, dialect, bonusBeats, k -> false);
+            this(stone, dialect, bonusBeats, k -> false, k -> false);
+        }
+
+        public Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats, java.util.function.Predicate<Long> chiseled) {
+            this(stone, dialect, bonusBeats, chiseled, k -> false);
         }
     }
 
@@ -318,6 +324,8 @@ public final class Quill {
             if (st == WritStone.BASALT && (q.dir == UP || q.dir == DOWN)) f = 0;
             if ("fire".equals(dialect)) f *= 2;
             if ("earth".equals(dialect) && st.stoneFamily()) f = 0;
+            // A glyph stamped from a Stencil runs on more ink than one cut by hand.
+            if (q.writ == 0 && lang.stamped().test(WritGrid.key(q.c, q.r))) f *= WritStencil.STAMP;
             return INK * f;
         }
 

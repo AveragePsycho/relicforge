@@ -254,6 +254,10 @@ final class GuideContent {
                         "minecraft:paper", "minecraft:charcoal", "",
                         "", "", "",
                         "", "", ""))), cap("runes", "rubbings"))
+                .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("writ_stencil"), "item.relicforge.writ_stencil",
+                        "minecraft:paper", "minecraft:charcoal", "relicforge:relic_shard",
+                        "", "", "",
+                        "", "", ""))), cap("runes", "writ_stencil"))
                 .section("guide.relicforge.section.runes.plans")
                 .page(() -> new WorksPlans(WorksPlans.Plan.POWER), cap("runes", "plan_power"))
                 .page(() -> new WorksPlans(WorksPlans.Plan.ORE), cap("runes", "plan_ore"))

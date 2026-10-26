@@ -398,7 +398,7 @@ final class WorksQuill {
         for (long k : n.ins.module.grid.cells()) if (stone.apply(k) == com.jams.relicforge.core.rune.works.WritStone.NETHERITE) netherite = true;
         if (netherite) bonus += 16;
         bonus += Math.min(beats, n.ins.module.writCarry);
-        return new Quill.Lang(stone, n.element, bonus, k -> com.jams.relicforge.core.rune.works.WritStone.chiseledForm(id.apply(k)));
+        return new Quill.Lang(stone, n.element, bonus, k -> com.jams.relicforge.core.rune.works.WritStone.chiseledForm(id.apply(k)), w.stamped::contains);
     }
 
     /** A writ with crying obsidian in its wall carries the beats it left unused into the next cycle. */

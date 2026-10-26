@@ -904,6 +904,19 @@ public class PanelScreen extends Screen {
             boolean over = mx >= x0 && mx < x1 && my >= p.y() && my < p.y() + p.h();
             g.fill(x0, p.y(), x1, p.y() + p.h(), picked ? (accent & 0xFFFFFF) | 0x60000000 : over ? 0x30FFFFFF : 0x40000000);
             g.renderOutline(x0, p.y(), x1 - x0, p.h(), picked ? BRASS_LIGHT : BRASS_DARK);
+            // A Writ Stencil's palette: each tile a glyph's stroke, grown to fill it.
+            if (tiles.get(i).get("stroke") instanceof String enc) {
+                Stroke st = Stroke.decode(enc, com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
+                if (st == null) continue;
+                int side = Math.min(x1 - x0, p.h()), sx = (x0 + x1 - side) / 2, sy0 = p.y() + (p.h() - side) / 2;
+                double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, 0.18);
+                java.util.function.Function<Hex, double[]> dot = h -> {
+                    double[] uv = Slate.uv(h);
+                    return new double[] {sx + (fit[0] + uv[0] * fit[2]) * side, sy0 + (fit[1] + uv[1] * fit[2]) * side};
+                };
+                path(g, dot, st.points(), 1.2f, over ? 0xFFFFFFFF : 0xFF000000 | accent, 0);
+                continue;
+            }
             // A seam of stitches between joined rooms.
             if (i > 0) for (int sy = p.y() + 3; sy < p.y() + p.h() - 3; sy += 4) g.fill(x0 - 2, sy, x0, sy + 2, BRASS);
             Component t = text(tiles.get(i).get("text"));
