@@ -187,7 +187,87 @@ public class WritPagePreview {
         Quill.Trace trace = Quill.run(grid, mill, Glyph.TEMPERED, 32, null);
         WritPage.State s = new WritPage.State("minecraft:polished_andesite", wall, cut, glyphs, grid.seal(), Glyph.TEMPERED, 32, true, true, trace);
         render(WritPage.page(s, new HashMap<>(Map.of(WritPage.PICKED, "1,-4"))), new File(out, "page_bare_cell.png"), -1);
+        grand(book, runes, out);
         System.out.println("wrote " + (n + 1) + " pages to " + out);
+    }
+
+    /**
+     * A Gatehouse's crown: the countersign, then its words up the middle, a Call to folio I, its End. Folio I speaks four
+     * of its six words, so the crown's page says which it never speaks.
+     */
+    static void grand(WritBook book, RuneBook runes, File out) throws Exception {
+        String[] crownRows = {
+                ".  E      .  .",
+                ".  I      .  .",
+                ".  C      .  .",
+                ".  extend .  .",
+                ".  pull   .  .",
+                ".  push   .  .",
+                ".  latch  .  .",
+                ".  ferry  .  .",
+                ".  matter_tempered . .",
+                ".  casting .  .",
+                ".  rank_rare . .",
+                ".  el_fire .  .",
+                ".  S      .  .",
+                ".  .      .  ."};
+        String[] folioRows = {
+                ".  and    .",
+                ".  lead   .",
+                ".  far_ward .",
+                ".  signal .",
+                ".  I      .",
+                ".  F      ."};
+        Map<Long, Stroke> crownCut = cut(book, runes, crownRows, 1, 12);
+        Map<Long, Stroke> folioCut = cut(book, runes, folioRows, 1, 5);
+        Set<WritLattice.Spot> crownWall = wall(crownRows, 1, 12), folioWall = wall(folioRows, 1, 5);
+        Map<Long, Glyph> cg = read(book, runes, crownCut), fg = read(book, runes, folioCut);
+        WritGrid crown = WritGrid.of(crownWall, cg, new WritLattice.Spot(0, 0));
+        WritGrid folio = com.jams.relicforge.core.rune.works.GrandLang.folio(folioWall, fg);
+        Map<Integer, WritGrid> folios = Map.of(1, folio);
+        Quill.Trace t = Quill.run(crown, folios, com.jams.relicforge.core.rune.works.GrandLang.DRY, Glyph.GRAND, 256, "fire");
+        var wanted = List.of(List.of("matter_tempered", "ferry", "latch", "push", "pull", "extend"), List.of("signal", "far_ward", "lead", "ferry", "widen", "and"));
+        var v = com.jams.relicforge.core.rune.works.GrandLang.check(t, folios, List.of("el_fire", "rank_rare", "casting"), wanted, Set.of());
+        System.out.println("grand verdict: " + v);
+        Map<String, Object> line = com.jams.relicforge.core.ui.panel.Txt.colored(com.jams.relicforge.core.ui.panel.Txt.lit(
+                v.whole() ? "The grand writ holds." : "Folio I never speaks " + v.word().substring(0, 1).toUpperCase() + v.word().substring(1) + "."), 0xFF6B5E);
+        WritPage.State s = new WritPage.State("minecraft:deepslate_bricks", crownWall, crownCut, cg, crown.seal(), Glyph.GRAND, 256, true, true, t, null, line);
+        render(WritPage.page(s, new HashMap<>(Map.of(WritPage.PICKED, "0,-2"))), new File(out, "grand_crown.png"), -1);
+    }
+
+    static Map<Long, Stroke> cut(WritBook book, RuneBook runes, String[] rows, int sc, int sr) {
+        Map<Long, Stroke> cut = new LinkedHashMap<>();
+        Map<String, String> sym = Map.of("S", "gatehouse", "E", "end", "I", "num_1", "C", "call", "F", "folio", ">", "right", "<", "left", "^", "left");
+        for (int r = 0; r < rows.length; r++) {
+            String[] t = rows[r].trim().split("\\s+");
+            for (int c = 0; c < t.length; c++) {
+                if (t[c].equals(".")) continue;
+                String word = sym.getOrDefault(t[c], t[c]);
+                String shape = book.shape(word, runes);
+                if (shape == null && runes.get(word) != null) shape = runes.get(word).shape();
+                if (shape == null) throw new IllegalStateException("no shape for " + word);
+                cut.put(WritGrid.key(c - sc, r - sr), centred(shape));
+            }
+        }
+        return cut;
+    }
+
+    static Set<WritLattice.Spot> wall(String[] rows, int sc, int sr) {
+        Set<WritLattice.Spot> wall = new LinkedHashSet<>();
+        for (int r = 0; r < rows.length; r++) {
+            int cols = rows[r].trim().split("\\s+").length;
+            for (int c = 0; c < Math.max(cols, 4); c++) wall.add(new WritLattice.Spot(Math.floorDiv(c - sc, 2), Math.floorDiv(r - sr, 2)));
+        }
+        return wall;
+    }
+
+    static Map<Long, Glyph> read(WritBook book, RuneBook runes, Map<Long, Stroke> cut) {
+        Map<Long, Glyph> out = new LinkedHashMap<>();
+        cut.forEach((k, st) -> {
+            Glyph g = book.glyph(st, ModuleKind.GATEHOUSE, runes);
+            if (g != null) out.put(k, g);
+        });
+        return out;
     }
 
     /** A shape drawn about the slate's middle. */

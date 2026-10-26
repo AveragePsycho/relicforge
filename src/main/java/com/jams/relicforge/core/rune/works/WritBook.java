@@ -89,7 +89,7 @@ public final class WritBook {
                 if (glyph) {
                     String shape = Stroke.canonical(String.valueOf(m.get("shape")));
                     Glyph.Op op = Glyph.Op.valueOf(String.valueOf(m.get("op")).toUpperCase(java.util.Locale.ROOT));
-                    if (op == Glyph.Op.SEAL || op == Glyph.Op.TAKE || op == Glyph.Op.GIVE || op == Glyph.Op.DEED) {
+                    if (op == Glyph.Op.SEAL || op == Glyph.Op.TAKE || op == Glyph.Op.GIVE || op == Glyph.Op.DEED || op == Glyph.Op.WORD) {
                         throw new IllegalArgumentException(op + " is a module's own rune, not a glyph");
                     }
                     int tier = TIERS.indexOf(String.valueOf(m.getOrDefault("tier", "crude")));
@@ -97,7 +97,7 @@ public final class WritBook {
                     int arg = m.get("arg") instanceof Number n ? n.intValue() : 0;
                     String of = m.get("of") == null ? null : String.valueOf(m.get("of"));
                     if (op == Glyph.Op.MARK && !Glyph.KINDS.contains(of)) throw new IllegalArgumentException("a glyph mark names a kind of item");
-                    if (op == Glyph.Op.NUM && (arg < 1 || arg > 4)) throw new IllegalArgumentException("a numeral is 1 to 4");
+                    if (op == Glyph.Op.NUM && (arg < 1 || arg > 6)) throw new IllegalArgumentException("a numeral is 1 to 6");
                     GlyphDef old = b.glyphByShape.get(shape);
                     if (old != null && !old.id().equals(name)) throw new IllegalArgumentException("shape taken by " + old.id());
                     GlyphDef g = new GlyphDef(name, shape, op, arg, of, tier);
@@ -200,6 +200,11 @@ public final class WritBook {
         }
         GlyphDef g = glyphByShape.get(shape);
         if (g != null) return new Glyph(g.op(), g.arg(), g.of(), g.tier(), g.id());
+        if (kind.grand()) {
+            // A grand work's writ speaks words: its own, its matter, its countersign (any rune or mark, read by being stepped on).
+            String w = word(s, runes);
+            if (w != null) return new Glyph(Glyph.Op.WORD, 0, null, Glyph.CRUDE, w);
+        }
         Mark m = byShape.get(shape);
         if (m != null && m.mark().equals("element")) return new Glyph(Glyph.Op.MARK, 0, m.of(), Glyph.RESONANT, m.id());
         return null;

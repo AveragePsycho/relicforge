@@ -44,8 +44,12 @@ public record Glyph(Op op, int arg, String of, int tier, String word) {
         THRIFT,
         /** Steps out of the other Gate of its pair, same heading. */
         GATE,
-        /** Runs a folio of a grand work (later). */
-        CALL
+        /** Runs the folio with the numeral after it (grand works), then comes back to the cell after the numeral. */
+        CALL,
+        /** Where a grand work's folio starts, its numeral the cell above it. */
+        FOLIO,
+        /** One of a grand work's own words (a writ mark: its words, its countersign), read by being stepped on. */
+        WORD
     }
 
     public static final int CRUDE = 0, TEMPERED = 1, RESONANT = 2, GRAND = 3;
