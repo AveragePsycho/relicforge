@@ -99,18 +99,44 @@ public final class MainsTicker {
             for (int dz = -RETROFIT_CHUNKS; dz <= RETROFIT_CHUNKS && built < budget; dz++) {
                 int cx = centre.x + dx, cz = centre.z + dz;
                 long key = ChunkPos.asLong(cx, cz);
-                if (data.settled(key)) continue;
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
                 if (chunk == null) continue;
-                data.settle(key);
-                if (settle(level, chunk, seed, cx, cz, p)) built++;
+                if (!data.settled(key)) {
+                    data.settle(key);
+                    if (settle(level, data, chunk, seed, cx, cz, p)) built++;
+                }
+                if (!data.capped(key)) sealAround(level, data, chunk, seed, cx, cz);
             }
         }
         return built;
     }
 
+    /** Whether chunk (cx, cz) gets no Mains: a fortress or a bastion reaches in, or the retrofit left it out. */
+    private static boolean shut(ServerLevel level, MainsData data, int cx, int cz) {
+        if (data.leftOut(ChunkPos.asLong(cx, cz))) return true;
+        LevelChunk n = level.getChunkSource().getChunkNow(cx, cz);
+        return n != null && MainsBuild.guarded(level, n);
+    }
+
+    /**
+     * Once a chunk and its four neighbours are loaded: if it has no Mains, the Mains in its neighbours that run into it
+     * are sealed at the edge, so none stands cut open. Catches older worlds' cut ends too (before rf574 nothing sealed them).
+     */
+    private static void sealAround(ServerLevel level, MainsData data, LevelChunk chunk, long seed, int cx, int cz) {
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            if (level.getChunkSource().getChunkNow(cx + side.getStepX(), cz + side.getStepZ()) == null) return;
+        }
+        data.cap(ChunkPos.asLong(cx, cz));
+        if (!shut(level, data, cx, cz)) return;
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            int nx = cx + side.getStepX(), nz = cz + side.getStepZ();
+            if (shut(level, data, nx, nz)) continue;
+            MainsBuild.cap(seed, nx, nz, side.getOpposite(), level, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS));
+        }
+    }
+
     /** Builds chunk (cx, cz)'s slice of the Mains if it's missing and nothing is in the way; returns whether it built. */
-    private static boolean settle(ServerLevel level, LevelChunk chunk, long seed, int cx, int cz, ServerPlayer p) {
+    private static boolean settle(ServerLevel level, MainsData data, LevelChunk chunk, long seed, int cx, int cz, ServerPlayer p) {
         if (MainsBuild.guarded(level, chunk)) return false;
         List<BlockPos> shell = new ArrayList<>();
         Mains.slice(seed, cx, cz, (x, y, z, part, f) -> {
@@ -133,13 +159,17 @@ public final class MainsTicker {
             BlockState s = chunk.getBlockState(b);
             if (!s.isAir() && (s.hasBlockEntity() || made(s))) {
                 RelicForge.LOGGER.debug("Plenum: Main at chunk {} {} left out, something built is in the way", cx, cz);
+                data.leaveOut(ChunkPos.asLong(cx, cz));
                 return false;
             }
         }
         // Claims: the player near it must be able to build where it goes.
         BlockPos mid = shell.get(shell.size() / 2);
-        if (!com.jams.relicforge.cast.Casters.mayEdit(level, p, mid, PlenumRegistry.PLATE.get().defaultBlockState())) return false;
-        MainsBuild.build(seed, cx, cz, level, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS));
+        if (!com.jams.relicforge.cast.Casters.mayEdit(level, p, mid, PlenumRegistry.PLATE.get().defaultBlockState())) {
+            data.leaveOut(ChunkPos.asLong(cx, cz));
+            return false;
+        }
+        MainsBuild.build(seed, cx, cz, level, (pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS), (nx, nz) -> shut(level, data, nx, nz));
         RelicForge.LOGGER.debug("Plenum: Main built into an older chunk at {} {}", cx, cz);
         return true;
     }

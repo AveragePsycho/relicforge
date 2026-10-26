@@ -5,6 +5,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -25,6 +26,10 @@ public class MainsFeature extends Feature<NoneFeatureConfiguration> {
         ChunkPos cp = new ChunkPos(ctx.origin());
         ChunkAccess chunk = level.getChunk(cp.x, cp.z);
         if (MainsBuild.guarded(level, chunk)) return false;
-        return MainsBuild.build(level.getSeed(), cp.x, cp.z, chunk, (pos, state) -> chunk.setBlockState(pos, state, false));
+        // A neighbour a fortress or a bastion reaches into gets no Mains: the ones running into it end here, sealed.
+        return MainsBuild.build(level.getSeed(), cp.x, cp.z, chunk, (pos, state) -> chunk.setBlockState(pos, state, false), (nx, nz) -> {
+            ChunkAccess n = level.getChunk(nx, nz, ChunkStatus.STRUCTURE_REFERENCES, false);
+            return n != null && MainsBuild.guarded(level, n);
+        });
     }
 }
