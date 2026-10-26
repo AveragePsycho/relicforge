@@ -23,7 +23,7 @@ public final class RuneTable implements Visual {
                     {"not", "q"}, {"wounded", "dqdq"}, {"casting", "wqqw"}, {"burning", "eqwqe"}, {"blow", "dwe"}},
             {{"enemies", "dad"}, {"monsters", "dwd"}, {"players", "qqa"}, {"animals", "awe"}, {"undead", "dqd"}, {"items", "wwew"},
                     {"nearest", "w"}, {"weakest", "ea"}, {"strongest", "qd"}, {"all", "aqa"}},
-            {{"emit", "qwq"}, {"bolt", "wwqww"}, {"spike", "adaa"}, {"snare", "eqe"}, {"slow", "qeeq"}, {"pull", "waa"}, {"push", "wdd"},
+            {{"emit", "qwq"}, {"bolt", "wwqww"}, {"spike", "adaa"}, {"sustain", "wwqqqww"}, {"snare", "eqe"}, {"slow", "qeeq"}, {"pull", "waa"}, {"push", "wdd"},
                     {"signal", "awaw"}, {"pulse_out", "wwe"}, {"latch", "wwaw"}, {"shove", "awwa"}, {"ferry", "qwwwq"},
                     {"harvest", "aeaea"}, {"sow", "eaeqe"}, {"craft", "adada"}, {"kindle", "qqqq"}, {"dose", "qeqe"}, {"mend", "wqwq"},
                     {"harden", "deed"}, {"surge", "wewe"}},

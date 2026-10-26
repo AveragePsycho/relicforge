@@ -624,8 +624,7 @@ public final class CastingService {
                 continue;
             }
             core.tickHeld(slot);
-            int interval = profile.mode() == CastMode.CHANNEL ? CHANNEL_PULSE
-                    : genome.delivery().equals("orbiting_constructs") ? ORBIT_PULSE : TOGGLE_PULSE;
+            int interval = pulseTicks(profile.mode(), genome.delivery());
             if (player.tickCount % interval == 0) {
                 EffectRunner.fire(CastContext.of(player, genome, profile, interval / 20.0, true, interval));
             }
@@ -658,6 +657,11 @@ public final class CastingService {
                 ModNetwork.sendState(player, core);
             }
         }
+    }
+
+    /** Ticks between the pulses of a held cast of {@code mode} (a Sustain rune's array pulses alike, rune.ArrayRuntime). */
+    public static int pulseTicks(CastMode mode, String delivery) {
+        return mode == CastMode.CHANNEL ? CHANNEL_PULSE : delivery.equals("orbiting_constructs") ? ORBIT_PULSE : TOGGLE_PULSE;
     }
 
     /** What each player's bars last showed (weak: a respawned or departed player's entry goes with it). */

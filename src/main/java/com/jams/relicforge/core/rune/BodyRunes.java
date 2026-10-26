@@ -40,7 +40,7 @@ public final class BodyRunes {
     /** Machine actions, which need a block. */
     public static final List<String> BLOCK_WHAT = List.of("signal", "pulse_out", "latch", "shove", "ferry", "harvest", "sow", "craft", "kindle",
             "crush", "wash", "sift", "kiln", "cistern", "anchor", "mill", "press", "mould", "chill", "still", "cauldron", "intake", "outflow",
-            "channel", "conduit", "trough");
+            "channel", "conduit", "trough", "sustain");
 
     /** Whether {@code awl} can carve into flesh at all. */
     public static boolean cutsFlesh(Awl awl) {
