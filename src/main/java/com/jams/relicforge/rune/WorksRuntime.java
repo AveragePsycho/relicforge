@@ -400,12 +400,14 @@ public final class WorksRuntime {
         if (m.shape == null || ++m.sinceShaped >= WorksRules.RESHAPE_CYCLES) {
             Shapes.Shape was = m.shape;
             byte[] read = m.reading == null ? null : m.reading.marks();
+            String ran = m.trace == null ? "" : WritService.path(m.trace);
             // Writs: a module carved since they came in sleeps until its writ reads whole.
             m.shape = WritService.gate(n.kind(), n.ins, c.terrain, Shapes.find(n.kind(), c.terrain, n.face.cell(), n.face.side()));
             m.sinceShaped = 0;
             // Formed or broken: clients redraw its moving part (and its writ, lit as it now reads).
             if (was == null || was.ok() != m.shape.ok() || was.size() != m.shape.size()
-                    || !java.util.Arrays.equals(read, m.reading == null ? null : m.reading.marks())) InscriptionService.sync(c.level, n.pos, n.dir);
+                    || !java.util.Arrays.equals(read, m.reading == null ? null : m.reading.marks())
+                    || !ran.equals(m.trace == null ? "" : WritService.path(m.trace))) InscriptionService.sync(c.level, n.pos, n.dir);
             // rf401: forming one counts toward the Smith's Guide's Grand Works pages.
             if (m.shape.ok() && (was == null || !was.ok())) WorksBuilt.formed(c.level.getServer(), n.ins.owner, n.kind());
             if (m.shape.ok() && (was == null || !was.ok()) && n.kind().grand()) {

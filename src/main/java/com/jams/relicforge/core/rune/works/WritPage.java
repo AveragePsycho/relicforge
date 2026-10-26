@@ -40,17 +40,32 @@ public final class WritPage {
      * @param holding  the player holds an awl
      * @param mine     the player may cut and tend it
      * @param trace    last cycle as read (Quill.Trace.NONE before the first)
+     * @param gutter   the cell whose glyph gutters in a grand work's waking rite (gone from the page, to be drawn again), or null
+     * @param verdict  a grand writ's state as a line (whole, or what it lacks), or null
      */
     public record State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
-                        boolean holding, boolean mine, Quill.Trace trace) {
+                        boolean holding, boolean mine, Quill.Trace trace, Long gutter, Map<String, Object> verdict) {
         public State {
             wall = Set.copyOf(wall);
             cut = Map.copyOf(cut);
             glyphs = Map.copyOf(glyphs);
         }
+
+        public State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
+                     boolean holding, boolean mine, Quill.Trace trace) {
+            this(block, wall, cut, glyphs, seal, tier, beats, holding, mine, trace, null, null);
+        }
+
+        /** What the page shows cut: everything but a guttering glyph. */
+        Map<Long, Stroke> shown() {
+            if (gutter == null || !cut.containsKey(gutter)) return cut;
+            Map<Long, Stroke> out = new java.util.LinkedHashMap<>(cut);
+            out.remove(gutter);
+            return out;
+        }
     }
 
-    /** What an action asks of the world: cut (value: "key|stroke"), scrape (value: key), crumble (value: why). */
+    /** What an action asks of the world: cut or retrace (value: "key|stroke"), scrape (value: key), crumble (value: why). */
     public record Change(String what, String value) {}
 
     public static String cell(long key) {
@@ -105,6 +120,8 @@ public final class WritPage {
         return switch (op) {
             case SEAL, DEED, TAKE, GIVE -> "rune.relicforge.name." + word;
             case MARK -> word.startsWith("el_") ? "writ.relicforge.mark." + word : "glyph.relicforge." + word;
+            case WORD -> word.startsWith("el_") || word.startsWith("rank_") || word.startsWith("matter_")
+                    ? "writ.relicforge.mark." + word : "rune.relicforge.name." + word;
             default -> "glyph.relicforge." + word;
         };
     }
@@ -132,7 +149,7 @@ public final class WritPage {
         List<Quill.Step> steps = s.trace().steps();
         List<String> wall = new ArrayList<>(), cells = new ArrayList<>(), path = new ArrayList<>();
         for (WritLattice.Spot sp : s.wall()) wall.add(sp.a() + "," + sp.b());
-        s.cut().forEach((k, st) -> cells.add(cell(k) + "," + look(s.glyphs().get(k), s.tier()) + "," + st.encode()));
+        s.shown().forEach((k, st) -> cells.add(cell(k) + "," + look(s.glyphs().get(k), s.tier()) + "," + st.encode()));
         int quill = at >= 0 ? steps.get(at).quill() : 0;
         for (int i = 0; i <= at; i++) if (steps.get(i).quill() == quill) path.add(steps.get(i).col() + "," + steps.get(i).row());
         String error = s.trace().errorStep() >= 0 ? steps.get(s.trace().errorStep()).col() + "," + steps.get(s.trace().errorStep()).row() : "";
@@ -142,7 +159,7 @@ public final class WritPage {
         col.add(grid);
         // Left: the slate for the picked cell. Right: what the quill did there.
         List<Widget> left = new ArrayList<>();
-        Stroke there = picked == null ? null : s.cut().get(picked);
+        Stroke there = picked == null ? null : s.shown().get(picked);
         left.add(Widgets.slate(CELL, s.block(), there == null ? List.of() : List.of(there.encode()), List.of(), 104,
                 edit && picked != null && there == null));
         left.add(Widgets.row(
@@ -150,6 +167,8 @@ public final class WritPage {
                 Widgets.button(NEXT, Txt.of("panel.relicforge.writ.next"), at >= 0 && at < steps.size() - 1),
                 Widgets.button(SCRAPE, Txt.of("panel.relicforge.writ.scrape_cell"), edit && there != null).with("style", "danger")));
         List<Widget> right = new ArrayList<>();
+        if (s.verdict() != null) right.add(Widgets.text(s.verdict()));
+        if (s.gutter() != null) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.guttering"), 0xFFB060)));
         right.addAll(status(s));
         if (at >= 0) {
             Quill.Step st = steps.get(at);
@@ -211,14 +230,15 @@ public final class WritPage {
                 return null;
             }
             case CELL -> {
-                if (!edit || picked == null || s.cut().containsKey(picked)) return null;
+                boolean retrace = picked != null && picked.equals(s.gutter());
+                if (!edit || picked == null || s.shown().containsKey(picked)) return null;
                 Stroke st = Stroke.decode(action.value(), WritPanel.LINE_CHARS);
-                if (st == null || st.problem() != null) return new Change("crumble", st == null ? "unknown" : st.problem());
-                if (!Slate.fits(st)) return new Change("crumble", "off_slate");
-                return new Change("cut", picked + "|" + st.encode());
+                if (!retrace && (st == null || st.problem() != null)) return new Change("crumble", st == null ? "unknown" : st.problem());
+                if (st == null || !Slate.fits(st)) return retrace ? new Change("retrace", picked + "|") : new Change("crumble", "off_slate");
+                return new Change(retrace ? "retrace" : "cut", picked + "|" + st.encode());
             }
             case SCRAPE -> {
-                return edit && picked != null && s.cut().containsKey(picked) ? new Change("scrape", Long.toString(picked)) : null;
+                return edit && picked != null && s.shown().containsKey(picked) ? new Change("scrape", Long.toString(picked)) : null;
             }
             default -> {
                 return null;
