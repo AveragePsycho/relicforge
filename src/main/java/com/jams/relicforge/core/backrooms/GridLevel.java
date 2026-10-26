@@ -575,7 +575,7 @@ public abstract class GridLevel implements LevelPlan {
      */
     protected boolean pillar(int ep, int f, int[] ax, int[] az, double odds) {
         int w = ax[2], d = az[2];
-        if (w < 7 || d < 7 || hash(ep, ax[0], az[0], f, 171) >= odds) return false;
+        if (!Epochs.modern(ep) || w < 7 || d < 7 || hash(ep, ax[0], az[0], f, 171) >= odds) return false;
         int size = w >= 9 && d >= 9 && hash(ep, ax[0], az[0], f, 172) < 0.5 ? 2 : 1;
         int u0 = (w - size + 1) / 2, v0 = (d - size + 1) / 2;
         return ax[1] >= u0 && ax[1] < u0 + size && az[1] >= v0 && az[1] < v0 + size;

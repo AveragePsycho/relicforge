@@ -2,6 +2,7 @@ package com.jams.relicforge.core;
 
 import com.jams.relicforge.core.LevelWalk.World;
 import com.jams.relicforge.core.backrooms.BackroomsLayout;
+import com.jams.relicforge.core.backrooms.Epochs;
 import com.jams.relicforge.core.backrooms.BackroomsLayout.Mood;
 import com.jams.relicforge.core.backrooms.BackroomsLayout.Placed;
 import com.jams.relicforge.core.backrooms.Piece;
@@ -37,13 +38,13 @@ class BackroomsTest {
         for (long seed = 1; seed <= 12; seed++) {
             BackroomsLayout layout = new BackroomsLayout(seed);
             Map<Placed, Boolean> done = new IdentityHashMap<>();
-            for (int rz = -1; rz < 2; rz++) for (int rx = -1; rx < 2; rx++) for (Placed p : layout.placements(rx, rz)) {
+            for (int rz = -1; rz < 2; rz++) for (int rx = -1; rx < 2; rx++) for (Placed p : layout.placements(rx, rz, Epochs.MODERN)) {
                 if (p == null || done.put(p, true) != null) continue;
                 for (Piece.Fold f : p.folds()) {
                     for (double y = f.y0(); y < f.y1(); y += 0.5) {
                         for (double z = f.z0() + 0.01; z < f.z1(); z += 0.245) {
                             for (double x = f.x0() + 0.01; x < f.x1(); x += 0.245) {
-                                Piece.Fold g = layout.foldAt(x + f.dx(), y + f.dy(), z + f.dz());
+                                Piece.Fold g = layout.foldAt(x + f.dx(), y + f.dy(), z + f.dz(), Epochs.FRESH);
                                 assertTrue(g == null, "seed " + seed + " " + p.piece().id() + ": a fold at " + x + "," + y + "," + z
                                         + " lands in another fold");
                                 checked++;
@@ -65,7 +66,7 @@ class BackroomsTest {
             World w = null;
             BitSet reachable = null;
             Map<Placed, Boolean> done = new IdentityHashMap<>();
-            for (int rz = -1; rz < 2; rz++) for (int rx = -1; rx < 2; rx++) for (Placed p : layout.placements(rx, rz)) {
+            for (int rz = -1; rz < 2; rz++) for (int rx = -1; rx < 2; rx++) for (Placed p : layout.placements(rx, rz, Epochs.MODERN)) {
                 if (p == null || done.put(p, true) != null || p.folds().isEmpty()) continue;
                 if (w == null) {
                     w = world(seed);
@@ -81,7 +82,7 @@ class BackroomsTest {
                             for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
                                 for (int dy = -1; dy <= 1; dy++) {
                                     int ex = x + d[0], ey = y + dy, ez = z + d[1];
-                                    if (layout.foldAt(ex + 0.5, ey, ez + 0.5) == null && w.inside(ex, ey, ez) && reachable.get(w.idx(ex, ey, ez))) entry = true;
+                                    if (layout.foldAt(ex + 0.5, ey, ez + 0.5, Epochs.FRESH) == null && w.inside(ex, ey, ez) && reachable.get(w.idx(ex, ey, ez))) entry = true;
                                 }
                             }
                             if (!entry) continue;
@@ -143,7 +144,7 @@ class BackroomsTest {
             for (int rx = -8; rx < 8; rx++) {
                 for (int f = 0; f < BackroomsLayout.FLOORS; f++) moods.add(layout.mood(rx, rz, f));
                 Placed last = null;
-                for (Placed p : layout.placements(rx, rz)) {
+                for (Placed p : layout.placements(rx, rz, Epochs.MODERN)) {
                     if (p != null && p != last) pieces.merge(p.piece().id(), 1, Integer::sum);
                     last = p;
                 }
@@ -158,11 +159,11 @@ class BackroomsTest {
     void showcaseSpotsAreStandable() {
         BackroomsLayout layout = new BackroomsLayout(11);
         Set<String> seen = new java.util.TreeSet<>();
-        for (int rz = -6; rz < 6; rz++) for (int rx = -6; rx < 6; rx++) for (Placed p : layout.placements(rx, rz)) {
+        for (int rz = -6; rz < 6; rz++) for (int rx = -6; rx < 6; rx++) for (Placed p : layout.placements(rx, rz, Epochs.MODERN)) {
             if (p == null) continue;
             int[] a = p.piece().showcase(p.ctx());
-            assertTrue(Tile.open(layout.tile(a[0], a[1], a[2])) && Tile.open(layout.tile(a[0], a[1] + 1, a[2]))
-                    && !Tile.open(layout.tile(a[0], a[1] - 1, a[2])), p.piece().id() + " showcase " + java.util.Arrays.toString(a));
+            assertTrue(Tile.open(layout.tile(a[0], a[1], a[2], Epochs.FRESH)) && Tile.open(layout.tile(a[0], a[1] + 1, a[2], Epochs.FRESH))
+                    && !Tile.open(layout.tile(a[0], a[1] - 1, a[2], Epochs.FRESH)), p.piece().id() + " showcase " + java.util.Arrays.toString(a));
             seen.add(p.piece().id());
         }
         assertEquals(Pieces.ALL.size(), seen.size());

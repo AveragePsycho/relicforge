@@ -18,6 +18,7 @@ import com.jams.relicforge.core.backrooms.pieces.UnfinishedRoom;
 import com.jams.relicforge.core.backrooms.pieces.UpsideDownRoom;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /** Every set piece the layout can place. Add new ones here. */
 public final class Pieces {
@@ -40,6 +41,14 @@ public final class Pieces {
             new InsideOutRoom(),
             new OversizedRoom(),
             new UnfinishedRoom()); // never rolled: BackroomsLayout.lair places it
+
+    /** The pieces drawn before rf566, in their old order: what an epoch from before this generation still rolls from. */
+    public static final List<Piece> LEGACY = Stream.concat(ALL.subList(0, 9).stream(), Stream.of(ALL.get(ALL.size() - 1))).toList();
+
+    /** The pieces an epoch rolls from. */
+    public static List<Piece> rolled(int epoch) {
+        return Epochs.modern(epoch) ? ALL : LEGACY;
+    }
 
     public static Piece byId(String id) {
         for (Piece p : ALL) if (p.id().equals(id)) return p;
