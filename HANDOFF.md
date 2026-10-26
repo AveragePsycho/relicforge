@@ -10698,8 +10698,8 @@ Not playtested. Design: project files `nether-end/nether-end-expansion-design.md
   for 8 ticks and they draw back one by one. The sixth takes the toll (4 strand fibre, else one Rare shard) and opens
   the tear for 4 s; anyone walking through crosses, once per player per Seam per game day (`IntersticeData`). Refusals
   are silent thunks. Arrivals (`IntersticeArrivals`): Backrooms levels through `Backrooms.drop(..., Cause.STITCH, salt)`
-  (the level's own scatter, everyone through one tear lands together, normal exit rules); the Abyss the same (never the
-  Sump: arrivals are the level's ledges); the overworld at the Seam's place x2 pulled inside the dome wall, spiralled
+  (the level's own scatter, everyone through one tear lands together, normal exit rules); the Abyss the same (its
+  arrival is a diving bell's moon pool, never the Sump); the overworld at the Seam's place x2 pulled inside the dome wall, spiralled
   off claims (`Casters.mayEdit`) and water; the Plenum through `IntersticeArrivals.MAIN_FINDER` (step 1 sets it to land
   on a Main) else a safe Nether spot. The Annex Seam is a Breach Gate and needs a Breach Key (bonus is step 6).
 - **Spine**: `Step.SEAM` on the first crossing (Crew present counts); `crewStep` skips it. Advancement `main/stitch`
