@@ -109,7 +109,10 @@ public final class Rubbings {
         ItemStack out = stack.getCount() > 1 ? stack.split(1) : stack;
         write(out, copy);
         ModuleKind taken = whole && ins.worksRole() == Works.Role.MODULE ? Works.module(ins.compiled().program()) : null;
-        if (whole && ins.writ != null && !ins.writ.strokes.isEmpty()) {
+        if (whole && ins.writ != null && ins.writ.lang && !ins.writ.empty() && (taken == null || !taken.grand())) {
+            // The writ language: each cell's glyph, kept by its place on the keystone's wall (a grand writ is written by hand).
+            out.getOrCreateTag().getCompound(TAG).put("Writ", langTag(ins.writ));
+        } else if (whole && ins.writ != null && !ins.writ.lang && !ins.writ.strokes.isEmpty()) {
             // A grand crown's countersign is the core's own: a rubbing never takes it.
             List<Stroke> lines = taken != null && taken.grand() ? withoutCountersign(ins, taken) : ins.writ.strokes;
             out.getOrCreateTag().getCompound(TAG).put("Writ", writTag(ins.writ, pos, lines));
@@ -124,6 +127,20 @@ public final class Rubbings {
         level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.8f);
         InscriptionService.bar(player, Component.translatable(whole ? "message.relicforge.rubbing.took_module" : "message.relicforge.rubbing.took_face",
                 entries.size()));
+    }
+
+    private static CompoundTag langTag(Writ writ) {
+        CompoundTag w = new CompoundTag();
+        w.putBoolean("Lang", true);
+        net.minecraft.nbt.ListTag cs = new net.minecraft.nbt.ListTag();
+        writ.cells.forEach((k, st) -> {
+            CompoundTag c = new CompoundTag();
+            c.putLong("K", k);
+            c.putString("S", st.encode());
+            cs.add(c);
+        });
+        w.put("Cells", cs);
+        return w;
     }
 
     private static CompoundTag writTag(Writ writ, BlockPos pos, List<Stroke> lines) {
@@ -239,7 +256,10 @@ public final class Rubbings {
         boolean grandKey = keystone != null && keystone.role() == Works.Role.MODULE
                 && InscriptionService.grand(ArrayCompiler.compile(keystone.strokes(), RelicContent.runes(), awl, null).program());
         CompoundTag tag = stack.getTag() == null ? new CompoundTag() : stack.getTag().getCompound(TAG);
-        if (keystone != null && keystone.role() == Works.Role.MODULE) writ = writ(tag.getCompound("Writ"), copy, keystone.pos(), face, player);
+        if (keystone != null && keystone.role() == Works.Role.MODULE) {
+            CompoundTag wt = tag.getCompound("Writ");
+            writ = writ(wt, copy, keystone.pos(), wt.getBoolean("Lang") ? keystone.face() : face, player);
+        }
         // A grand rubbing lays no writ: a stencil of it, to trace over on each wall's Writ page.
         List<Writ> stencil = null;
         if (grandKey) {
@@ -251,7 +271,7 @@ public final class Rubbings {
             }
             writ = null;
         }
-        if (writ != null) strokes += writ.strokes.size();
+        if (writ != null) strokes += writ.lang ? writ.cells.size() : writ.strokes.size();
         double mana = strokes * Rubbing.MANA_PER_STROKE;
         SpatialCore core = SpatialCore.get(player).orElse(null);
         if (!player.getAbilities().instabuild) {
@@ -285,6 +305,16 @@ public final class Rubbings {
     /** A writ a whole rubbing took ({@code w}), turned and laid round a keystone at {@code keyPos}, or null. */
     private static Writ writ(CompoundTag w, Rubbing.Copy copy, BlockPos keyPos, Direction face, ServerPlayer player) {
         if (w == null || w.isEmpty()) return null;
+        if (w.getBoolean("Lang")) {
+            // A writ-language writ goes on the keystone's face as it was, each glyph in its cell.
+            Writ writ = Writ.lang(keyPos, face);
+            for (net.minecraft.nbt.Tag c : w.getList("Cells", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag ct = (CompoundTag) c;
+                Stroke st = Stroke.decode(ct.getString("S"), com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
+                if (st != null) writ.cells.put(ct.getLong("K"), st);
+            }
+            return writ.empty() ? null : writ;
+        }
         int[] at = w.getIntArray("At");
         Side s = side(w.getString("Face"));
         if (at.length != 3 || s == null) return null;
