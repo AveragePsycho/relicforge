@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/interstice/binding_boiler_rooms",
+    "north": "relicforge:block/interstice/binding_boiler_rooms",
+    "south": "relicforge:block/interstice/binding_boiler_rooms",
+    "up": "relicforge:block/interstice/binding_boiler_rooms",
+    "down": "relicforge:block/interstice/binding_boiler_rooms",
+    "east": "relicforge:block/interstice/binding_boiler_rooms_end",
+    "west": "relicforge:block/interstice/binding_boiler_rooms_end"
+  }
+}

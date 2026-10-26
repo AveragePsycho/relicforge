@@ -39,6 +39,8 @@
     "relicforge:breach_gate",
     "relicforge:anchor_knot",
     "relicforge:blight_summons",
-    "relicforge:blight_heart_seed"
+    "relicforge:blight_heart_seed",
+    "relicforge:strand_bundle",
+    "relicforge:strand_binding"
   ]
 }

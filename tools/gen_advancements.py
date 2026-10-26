@@ -138,6 +138,10 @@ TREE = {
                      {'loop': {'trigger': 'minecraft:impossible'}}, None, False),
     'main/leviathan': ('main/abyss', 'relicforge:leviathan_jaw', 'challenge', 'Intake',
                   'Defeat the Leviathan in its Sump.', {'leviathan': kill('relicforge:leviathan')}, None, False),
+    # The Interstice (Nether/End expansion 4.2; StitchService): writes the Stitch page into the guide. Moves to the
+    # Interstice's own divider with step 7.
+    'main/stitch': ('main/backrooms', 'relicforge:strand_fibre', 'goal', 'Unpicked',
+               'Unpick a Stitch in the Interstice and step through.', {'stitch': code()}, None, False),
     # The wall at the edge of the sky (rf393; hidden until found).
     'main/the_wall': (None, 'minecraft:gray_concrete', 'goal', 'Edge of the World',
                  'Reach the wall at the edge of the sky.', {'wall': code()}, None, True),

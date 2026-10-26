@@ -63,7 +63,7 @@ public final class Backrooms {
     /** Whether the accidental ways in (noclip, void, a Facsimile's drag, seepage doors) are on (server config, rf318). */
     public static boolean accidents() { return ServerConfig.backroomsEntry(); }
 
-    public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND, SEEPAGE }
+    public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND, SEEPAGE, STITCH }
 
     /** Registers the generator and every level's keeper (class loading does it; this touches the classes). */
     public static void init() {
@@ -97,6 +97,15 @@ public final class Backrooms {
 
     /** {@link #drop(ServerPlayer, Cause)}, but into level {@code to} (rf335: the dome wall's doorways and leaks). */
     public static boolean drop(ServerPlayer player, Cause cause, BackroomsLevels.Def to) {
+        return drop(player, cause, to, null);
+    }
+
+    /**
+     * {@link #drop(ServerPlayer, Cause, BackroomsLevels.Def)} with the arrival picked by {@code salt} (null: the player's
+     * own). Through a Stitch (Nether/End expansion 4.2) everyone through one tear shares its salt, so they land
+     * together, and lands in a random cold region of the level (its own scatter, not near whoever is already there).
+     */
+    public static boolean drop(ServerPlayer player, Cause cause, BackroomsLevels.Def to, @Nullable Long arrivalSalt) {
         if (inside(player.level()) || player.isSpectator()) return false;
         if (cause != Cause.COMMAND && DimensionTravel.ours(player.level().dimension())) return false;
         if (cause == Cause.SEEPAGE && !accidents()) return false;
@@ -106,8 +115,9 @@ public final class Backrooms {
         ServerLevel from = player.serverLevel();
         Vec3 back = safeSpot(from, player.blockPosition(), cause);
         float yaw = player.getYRot();
-        long salt = Seeds.combine(player.getUUID().getMostSignificantBits(), from.getGameTime());
-        int[] a = l.arrival(salt, BackroomsLevels.epochs(to.id()), BackroomsLevels.near(player.server, to, l, player, salt));
+        long salt = arrivalSalt != null ? arrivalSalt : Seeds.combine(player.getUUID().getMostSignificantBits(), from.getGameTime());
+        int[] a = l.arrival(salt, BackroomsLevels.epochs(to.id()),
+                cause == Cause.STITCH ? null : BackroomsLevels.near(player.server, to, l, player, salt));
         // Polish audit P8: falling in by accident gives a longer PvP grace than walking in.
         com.jams.relicforge.pvp.PvpZones.byAccident(player, cause != Cause.COMMAND);
         boolean sent = DimensionTravel.send(player, to.key(), new Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360));
