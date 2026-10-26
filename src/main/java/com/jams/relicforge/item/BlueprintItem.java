@@ -63,6 +63,9 @@ public class BlueprintItem extends Item {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack s = inv.getItem(i);
             if (!base.isEmpty() && base.equals(base(s))) {
+                // New Leaf, Smith-Born: half the time the Blueprint survives the forging.
+                if (com.jams.relicforge.leaf.LeafPaths.walks(player, com.jams.relicforge.core.leaf.Path.SMITH_BORN)
+                        && player.getRandom().nextDouble() < com.jams.relicforge.core.leaf.PathRules.SMITH_BLUEPRINT_KEPT) return true;
                 s.shrink(1);
                 inv.setChanged();
                 return true;

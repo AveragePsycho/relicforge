@@ -137,7 +137,9 @@ public class CharacterScreen extends Screen {
         for (StatSheet.Line l : StatSheet.of(attrs, StatValues.derived(player))) {
             lines.add(new CharacterSheetArt.Line(l, statName(l.stat()).getString(), actual(player, l.stat())));
         }
-        var sheet = new CharacterSheetArt.Sheet(level, into, need, Assimilation.progress(xp), ClientStats.unspent(), rows, lines);
+        com.jams.relicforge.core.leaf.Path path = com.jams.relicforge.core.leaf.Path.byId(ClientStats.path);
+        var sheet = new CharacterSheetArt.Sheet(level, into, need, Assimilation.progress(xp), ClientStats.unspent(), rows, lines,
+                ClientStats.leaves, path == null ? 0 : path.ink);
         GuiCanvas canvas = new GuiCanvas(g, mouseX, mouseY, uiScale);
         CharacterSheetArt.Hover hover = CharacterSheetArt.draw(canvas, sheet, left(), top(), seed, scroll, hasShiftDown(), Util.getMillis());
         scroll = Math.min(scroll, hover.maxScroll());

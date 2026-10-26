@@ -1,12 +1,16 @@
 package com.jams.relicforge.core.backrooms;
 
 import com.jams.relicforge.core.backrooms.pieces.Atrium;
+import com.jams.relicforge.core.backrooms.pieces.Breakroom;
 import com.jams.relicforge.core.backrooms.pieces.Closet;
+import com.jams.relicforge.core.backrooms.pieces.CopyRoom;
 import com.jams.relicforge.core.backrooms.pieces.Cubicles;
 import com.jams.relicforge.core.backrooms.pieces.DoorGallery;
 import com.jams.relicforge.core.backrooms.pieces.EndlessHall;
 import com.jams.relicforge.core.backrooms.pieces.FloodedRoom;
+import com.jams.relicforge.core.backrooms.pieces.LiftLobby;
 import com.jams.relicforge.core.backrooms.pieces.PenroseStair;
+import com.jams.relicforge.core.backrooms.pieces.Shaft;
 import com.jams.relicforge.core.backrooms.pieces.StairsToNowhere;
 import com.jams.relicforge.core.backrooms.pieces.UnfinishedRoom;
 import com.jams.relicforge.core.backrooms.pieces.UpsideDownRoom;
@@ -27,6 +31,10 @@ public final class Pieces {
             new FloodedRoom(),
             new DoorGallery(),
             new StairsToNowhere(),
+            new CopyRoom(),
+            new Shaft(),
+            new Breakroom(),
+            new LiftLobby(),
             new UnfinishedRoom()); // never rolled: BackroomsLayout.lair places it
 
     public static Piece byId(String id) {

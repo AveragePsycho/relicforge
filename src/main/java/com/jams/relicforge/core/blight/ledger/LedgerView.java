@@ -33,7 +33,10 @@ public final class LedgerView {
             LIST_W = 164, SIDE_X = 186, SIDE_W = 244, BUTTON_Y = H - 26;
 
     /** rf418: JOURNAL (the Archivist's journal, as scraps) shows only once a player has had an entry. */
-    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX, RESEARCH, TITLES, JOURNAL, TRANSCENDED }
+    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX, RESEARCH, TITLES, JOURNAL, TRANSCENDED, PAGES }
+
+    /** New Leaf: the Pages tab shows a fresh page to turn, or the pages turned over. */
+    public enum LeafFilter { TURN, PAGES }
 
     /** Transcendent: a relic raised past Mythic, its bearer, everyone there, and the day (shows only once there is one). */
     public record Transcended(String relic, String bearer, List<String> chorus, long day) {}
@@ -70,11 +73,19 @@ public final class LedgerView {
      */
     public record Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
                        List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
-                       List<Badge> badges, ResearchPage research, JournalPage journal, List<Transcended> transcended) {
+                       List<Badge> badges, ResearchPage research, JournalPage journal, List<Transcended> transcended,
+                       com.jams.relicforge.core.leaf.LeafPage leaves) {
         public Data {
             if (research == null) research = ResearchPage.EMPTY;
             if (journal == null) journal = JournalPage.EMPTY;
             if (transcended == null) transcended = List.of();
+            if (leaves == null) leaves = com.jams.relicforge.core.leaf.LeafPage.EMPTY;
+        }
+
+        public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
+                    List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
+                    List<Badge> badges, ResearchPage research, JournalPage journal, List<Transcended> transcended) {
+            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, transcended, null);
         }
 
         public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
@@ -107,22 +118,27 @@ public final class LedgerView {
 
         /** The same book with the row of name badges (rf292). */
         public Data withBadges(List<Badge> badges) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges), research, journal, transcended);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges), research, journal, transcended, leaves);
         }
 
         /** The same book with the reader's research and titles (rf398). */
         public Data withResearch(ResearchPage r) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, r, journal, transcended);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, r, journal, transcended, leaves);
         }
 
         /** The same book with the Archivist's journal and the Kernel it wants (rf418). */
         public Data withJournal(JournalPage j) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, j, transcended);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, j, transcended, leaves);
         }
 
         /** The same book with the Transcended (Transcendent). */
         public Data withTranscended(List<Transcended> t) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, List.copyOf(t));
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, List.copyOf(t), leaves);
+        }
+
+        /** The same book with the reader's New Leaf pages. */
+        public Data withLeaves(com.jams.relicforge.core.leaf.LeafPage l) {
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, transcended, l);
         }
     }
 
@@ -130,9 +146,10 @@ public final class LedgerView {
     public record Action(Kind kind, String key, int mods) {
         /**
          * WEAR (rf398): put title {@code key} ("" to take one off) in slot {@code mods}. READ (rf418): journal entry
-         * {@code key} was read and put down; SEND: the Kernel goes upstairs.
+         * {@code key} was read and put down; SEND: the Kernel goes upstairs. TURN (New Leaf): turn a fresh page,
+         * {@code key} "path|echo".
          */
-        public enum Kind { ACCEPT, ABANDON, TRACK, WEAR, READ, SEND }
+        public enum Kind { ACCEPT, ABANDON, TRACK, WEAR, READ, SEND, TURN }
     }
 
     private Data data;
@@ -186,7 +203,7 @@ public final class LedgerView {
 
     /** Where the list starts: lower on the board, under its filter row. */
     private int listY() {
-        return tab == Tab.BOARD || tab == Tab.TITLES ? LIST_Y + FILTER_H + 2 : LIST_Y;
+        return tab == Tab.BOARD || tab == Tab.TITLES || tab == Tab.PAGES ? LIST_Y + FILTER_H + 2 : LIST_Y;
     }
 
     public void titleFilter(TitleFilter f) {
@@ -233,6 +250,7 @@ public final class LedgerView {
             case TITLES -> titleFilter == TitleFilter.MINE ? data.research().titles().size() : data.research().firsts().size();
             case JOURNAL -> data.journal().scraps().size();
             case TRANSCENDED -> data.transcended().size();
+            case PAGES -> leafFilter == LeafFilter.TURN ? com.jams.relicforge.core.leaf.Path.values().length : data.leaves().pages().size();
         };
     }
 
@@ -375,6 +393,7 @@ public final class LedgerView {
             case TITLES -> drawTitles(c, ox, oy, mx, my);
             case JOURNAL -> drawJournal(c, ox, oy, mx, my);
             case TRANSCENDED -> drawTranscended(c, ox, oy, mx, my);
+            case PAGES -> drawPages(c, ox, oy, mx, my);
         }
     }
 
@@ -885,8 +904,9 @@ public final class LedgerView {
     /** The title slots along the top: what each holds, and the ranks that open the rest. */
     private void drawSlots(Canvas c, ResearchPage r, int x, int y, int w) {
         heading(c, "ledger.relicforge.titles.slots", x, y, w, BRASS);
-        int sw = (w - 8) / Dossier.MAX_WORN;
-        for (int i = 0; i < Dossier.MAX_WORN; i++) {
+        int n = Math.max(Dossier.MAX_WORN, r.slots()); // New Leaf, Many Names: a fourth when it is open
+        int sw = (w - 4 * (n - 1)) / n;
+        for (int i = 0; i < n; i++) {
             int bx = x + i * (sw + 4), by = y + 12;
             boolean open = i < r.slots();
             c.fill(bx, by, bx + sw, by + 18, open ? ForgeFrame.PLATE : 0xFF241A12);
@@ -1002,6 +1022,14 @@ public final class LedgerView {
             for (TitleFilter f : TitleFilter.values()) if (in(x, y, LIST_X + f.ordinal() * (FILTER_W + 4), FILTER_Y, FILTER_W, FILTER_H)) titleFilter(f);
             return null;
         }
+        if (tab == Tab.PAGES && y >= FILTER_Y && y < FILTER_Y + FILTER_H) {
+            for (LeafFilter f : LeafFilter.values()) if (in(x, y, LIST_X + f.ordinal() * (FILTER_W + 4), FILTER_Y, FILTER_W, FILTER_H)) leafFilter(f);
+            return null;
+        }
+        if (tab == Tab.PAGES && leafFilter == LeafFilter.TURN) {
+            Action a = pressTurn(x, y);
+            if (a != null || in(x, y, SIDE_X, LIST_Y, SIDE_W, H - LIST_Y)) return a;
+        }
         if (tab == Tab.BOARD && y >= FILTER_Y && y < FILTER_Y + FILTER_H) {
             for (Filter f : Filter.values()) if (in(x, y, LIST_X + f.ordinal() * (FILTER_W + 4), FILTER_Y, FILTER_W, FILTER_H)) filter(f);
             return null;
@@ -1009,6 +1037,7 @@ public final class LedgerView {
         if (in(x, y, LIST_X, listY(), LIST_W, visible() * ROW)) {
             int i = scroll + (y - listY()) / ROW;
             if (i < rows()) selected = i;
+            leafArmed = false;
             return null;
         }
         int sx = SIDE_X + 2, sw = SIDE_W - 4, by = BUTTON_Y;
@@ -1071,6 +1100,7 @@ public final class LedgerView {
         List<Tab> l = new ArrayList<>(List.of(Tab.values()));
         if (!data.journal().any()) l.remove(Tab.JOURNAL);
         if (data.transcended().isEmpty()) l.remove(Tab.TRANSCENDED);
+        if (!data.leaves().any()) l.remove(Tab.PAGES);
         return l;
     }
 
@@ -1085,6 +1115,7 @@ public final class LedgerView {
                 : t == Tab.UNMADE ? data.unmade().size() : t == Tab.RESEARCH ? data.research().findings().size()
                 : t == Tab.TITLES ? data.research().titles().size() : t == Tab.JOURNAL ? data.journal().scraps().size()
                 : t == Tab.TRANSCENDED ? data.transcended().size()
+                : t == Tab.PAGES ? data.leaves().leaves() + "/" + com.jams.relicforge.core.leaf.Leaves.MAX
                 : legend() ? data.annex().size() : "-";
     }
 
@@ -1308,6 +1339,145 @@ public final class LedgerView {
         c.scaled("ledger.relicforge.transcended.chorus", sx + 2, yy, 0.75f, INK_DARK);
         yy += 10;
         c.paragraph("=" + String.join(", ", t.chorus()), sx + 2, yy, sw - 4, INK_DARK, 0.75f);
+    }
+
+    // --- New Leaf: the Pages ----------------------------------------------------------------------------------------
+
+    private LeafFilter leafFilter = LeafFilter.TURN;
+    /** The Echo picked from the fresh page's offer (-1: none yet), and whether the turn button has been pressed once. */
+    private int leafEcho = -1;
+    private boolean leafArmed;
+    /** Where draw last put the offered Echoes' rows. */
+    private int lastEchoTop;
+
+    public void leafFilter(LeafFilter f) {
+        leafFilter = f;
+        selected = 0;
+        scroll = 0;
+        leafArmed = false;
+    }
+
+    private void drawPages(Canvas c, int ox, int oy, int mx, int my) {
+        com.jams.relicforge.core.leaf.LeafPage l = data.leaves();
+        for (LeafFilter f : LeafFilter.values()) {
+            int fx = LIST_X + f.ordinal() * (FILTER_W + 4);
+            boolean on = f == leafFilter, hover = !on && in(mx, my, fx, FILTER_Y, FILTER_W, FILTER_H);
+            plate(c, ox + fx, oy + FILTER_Y, FILTER_W, FILTER_H, on, hover);
+            String key = "leaf.relicforge.filter." + f.name().toLowerCase(java.util.Locale.ROOT);
+            c.scaled(key, ox + fx + FILTER_W / 2f - c.width(key) * 0.375f, oy + FILTER_Y + 2, 0.75f, on ? BRASS : hover ? INK : MUTED);
+        }
+        int sx = ox + SIDE_X + 2, sy = oy + LIST_Y, sw = SIDE_W - 4;
+        // Where the reader stands: pages turned, what XP costs now, the Path walked.
+        c.scaled("leaf.relicforge.status", sx, sy, 0.75f, VALUE, l.leaves(), com.jams.relicforge.core.leaf.Leaves.MAX,
+                com.jams.relicforge.core.leaf.Leaves.penaltyPercent(l.leaves()));
+        if (!l.path().isEmpty()) {
+            com.jams.relicforge.core.leaf.Path now = com.jams.relicforge.core.leaf.Path.byId(l.path());
+            c.scaled("leaf.relicforge.walking", sx, sy + 9, 0.75f, now == null ? MUTED : now.ink, c.words("leaf.relicforge.path." + l.path()));
+        }
+        int y = sy + 22;
+        if (leafFilter == LeafFilter.PAGES) {
+            drawTurnedPages(c, ox, oy, mx, my, sx, y, sw);
+            return;
+        }
+        com.jams.relicforge.core.leaf.Path[] paths = com.jams.relicforge.core.leaf.Path.values();
+        java.util.Set<com.jams.relicforge.core.leaf.Path> walked = java.util.EnumSet.noneOf(com.jams.relicforge.core.leaf.Path.class);
+        for (com.jams.relicforge.core.leaf.LeafBook.Page pg : l.pages()) walked.add(pg.path());
+        for (int i = scroll; i < Math.min(paths.length, scroll + visible()); i++) {
+            com.jams.relicforge.core.leaf.Path p = paths[i];
+            drawRowFrame(c, ox, oy, i, mx, my);
+            int ry = oy + listY() + (i - scroll) * ROW;
+            mark(c, ox + LIST_X + 4, ry + 3, p.ink);
+            fit(c, "leaf.relicforge.path." + p.id(), ox + LIST_X + 12, ry + 1, LIST_W - 16, INK, 0.75f);
+            if (walked.contains(p)) c.scaled("leaf.relicforge.walked", ox + LIST_X + 12, ry + 10, 0.75f, MUTED);
+        }
+        drawScroll(c, ox, oy);
+        com.jams.relicforge.core.leaf.Path p = paths[Math.min(selected, paths.length - 1)];
+        heading(c, "leaf.relicforge.path." + p.id(), sx, y, sw, p.ink);
+        y += 12;
+        y += c.paragraph("leaf.relicforge.path." + p.id() + ".shift", sx, y, sw, ROW_TEXT, 0.75f) + 2;
+        y += c.paragraph("leaf.relicforge.path." + p.id() + ".cost", sx, y, sw, QUIRK, 0.75f) + 6;
+        if (!l.canTurn()) {
+            String why = l.leaves() >= com.jams.relicforge.core.leaf.Leaves.MAX ? "leaf.relicforge.cant.max"
+                    : l.level() < com.jams.relicforge.core.leaf.Leaves.LEVEL ? "leaf.relicforge.cant.level" : "leaf.relicforge.cant.board";
+            c.paragraph(why, sx, y, sw, MUTED, 0.75f);
+            lastEchoTop = -1;
+            return;
+        }
+        List<String> offers = l.offers();
+        if (!offers.isEmpty()) {
+            c.scaled("leaf.relicforge.echo_heading", sx, y, 0.75f, BRASS);
+            y += 10;
+        }
+        lastEchoTop = y - oy;
+        for (int i = 0; i < offers.size(); i++) {
+            boolean on = i == leafEcho, hover = !on && in(mx, my, SIDE_X + 2, y - oy, sw, 10);
+            if (on || hover) c.fill(sx - 1, y - 1, sx + sw, y + 9, ForgeFrame.PLATE_HOVER);
+            c.fill(sx + 1, y + 2, sx + 5, y + 6, on ? GOOD : MUTED);
+            fit(c, "leaf.relicforge.echo." + offers.get(i), sx + 8, y, sw - 10, on ? GOOD : INK, 0.75f);
+            y += 10;
+        }
+        if (leafEcho >= 0 && leafEcho < offers.size() && y < oy + BUTTON_Y - 12)
+            c.paragraph("leaf.relicforge.echo." + offers.get(leafEcho) + ".desc", sx, y + 2, sw, MUTED, 0.75f);
+        boolean ready = offers.isEmpty() || (leafEcho >= 0 && leafEcho < offers.size());
+        boolean hover = ready && in(mx, my, SIDE_X + 2, BUTTON_Y, sw, 14);
+        if (leafArmed && ready) button(c, sx, oy + BUTTON_Y, sw, "leaf.relicforge.turn_confirm", true, hover, BAD, l.level(), l.points());
+        else button(c, sx, oy + BUTTON_Y, sw, ready ? "leaf.relicforge.turn" : "leaf.relicforge.pick_echo", ready, hover, BRASS);
+    }
+
+    private void drawTurnedPages(Canvas c, int ox, int oy, int mx, int my, int sx, int y, int sw) {
+        List<com.jams.relicforge.core.leaf.LeafBook.Page> pages = data.leaves().pages();
+        if (pages.isEmpty()) {
+            c.paragraph("leaf.relicforge.no_pages", ox + LIST_X + 2, oy + listY() + 2, LIST_W - 4, MUTED);
+            return;
+        }
+        for (int i = scroll; i < Math.min(pages.size(), scroll + visible()); i++) {
+            com.jams.relicforge.core.leaf.LeafBook.Page pg = pages.get(i);
+            drawRowFrame(c, ox, oy, i, mx, my);
+            int ry = oy + listY() + (i - scroll) * ROW;
+            mark(c, ox + LIST_X + 4, ry + 3, pg.path().ink);
+            fit(c, "=" + c.words("leaf.relicforge.page_row").formatted(com.jams.relicforge.core.leaf.Leaves.roman(pg.number()),
+                    c.words("leaf.relicforge.path." + pg.path().id())), ox + LIST_X + 12, ry + 1, LIST_W - 16, INK, 0.75f);
+            c.scaled("ledger.relicforge.titles.day", ox + LIST_X + 12, ry + 10, 0.75f, MUTED, pg.day());
+        }
+        drawScroll(c, ox, oy);
+        com.jams.relicforge.core.leaf.LeafBook.Page pg = pages.get(Math.min(selected, pages.size() - 1));
+        heading(c, "=" + c.words("leaf.relicforge.page_row").formatted(com.jams.relicforge.core.leaf.Leaves.roman(pg.number()),
+                c.words("leaf.relicforge.path." + pg.path().id())), sx, y, sw, pg.path().ink);
+        y += 12;
+        if (pg.echo() != null) {
+            c.scaled("leaf.relicforge.page_echo", sx, y, 0.75f, GOOD, c.words("leaf.relicforge.echo." + pg.echo().id()));
+            y += 9;
+            y += c.paragraph("leaf.relicforge.echo." + pg.echo().id() + ".desc", sx, y, sw, MUTED, 0.75f) + 4;
+        }
+        c.scaled("leaf.relicforge.page_paragon", sx, y, 0.75f, MUTED, pg.paragon());
+        y += 9;
+        c.scaled("ledger.relicforge.titles.day", sx, y, 0.75f, MUTED, pg.day());
+    }
+
+    /** A press on the fresh page's side: an Echo picked, or the turn button (twice: the first press only arms it). */
+    private Action pressTurn(int x, int y) {
+        com.jams.relicforge.core.leaf.LeafPage l = data.leaves();
+        if (!l.canTurn() || x < SIDE_X) return null;
+        int sw = SIDE_W - 4;
+        List<String> offers = l.offers();
+        if (lastEchoTop >= 0 && y >= lastEchoTop && y < lastEchoTop + offers.size() * 10) {
+            int i = (y - lastEchoTop) / 10;
+            if (i != leafEcho) leafArmed = false;
+            leafEcho = i;
+            return null;
+        }
+        boolean ready = offers.isEmpty() || (leafEcho >= 0 && leafEcho < offers.size());
+        if (!ready || !in(x, y, SIDE_X + 2, BUTTON_Y, sw, 14)) return null;
+        if (!leafArmed) {
+            leafArmed = true;
+            return null;
+        }
+        leafArmed = false;
+        com.jams.relicforge.core.leaf.Path[] paths = com.jams.relicforge.core.leaf.Path.values();
+        String path = paths[Math.min(selected, paths.length - 1)].id();
+        String echo = offers.isEmpty() ? "" : offers.get(leafEcho);
+        leafEcho = -1;
+        return new Action(Action.Kind.TURN, path + "|" + echo, 0);
     }
 
     /** Where draw last put the first risk row (it follows the description, whose height the canvas measured). */

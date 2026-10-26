@@ -54,7 +54,8 @@ public final class TitleMarks {
         if (c != null && now - c.at() < 20) return c.marks();
         List<TitleMark.Worn> out = new ArrayList<>();
         Conduct.State state = null;
-        for (Title t : Research.wearing(p)) {
+        // New Leaf, Hollow: marks go with the boons, so none.
+        for (Title t : TitleLoadout.hollow(p) ? List.<Title>of() : Research.wearing(p)) {
             TitleTheme theme = RelicContent.titles().get(t.theme());
             if (theme == null || theme.marks().isEmpty()) continue;
             if (state == null) state = TitleLoadout.state(p);

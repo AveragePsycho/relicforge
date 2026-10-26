@@ -211,6 +211,8 @@ public final class ShapeService {
      * Returns what is left for the relic's resource to pay.
      */
     public static double upkeep(ServerPlayer player, double drain) {
+        // New Leaf, Feral: the shapes are the walker's own body, kept for nothing.
+        if (com.jams.relicforge.leaf.NewLeaf.walks(player, com.jams.relicforge.core.leaf.Path.FERAL)) return 0;
         State s = ACTIVE.get(player.getUUID());
         drain *= ShapeRules.upkeepScale(s == null ? 1 : s.worn.count());
         double b = biomass(player);

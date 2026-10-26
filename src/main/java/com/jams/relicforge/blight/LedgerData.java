@@ -133,7 +133,59 @@ public final class LedgerData {
             tr.add(e);
         }
         t.put("Transcended", tr);
+        t.put("Leaves", leaves(d.leaves()));
         return t;
+    }
+
+    /** New Leaf: the Pages tab. */
+    private static CompoundTag leaves(com.jams.relicforge.core.leaf.LeafPage l) {
+        CompoundTag t = new CompoundTag();
+        t.putInt("Level", l.level());
+        t.putInt("Peak", l.peak());
+        t.putInt("Leaves", l.leaves());
+        t.putBoolean("Can", l.canTurn());
+        t.putInt("Points", l.points());
+        t.putInt("Paragon", l.paragon());
+        t.putString("Path", l.path());
+        t.put("Echoes", strings(l.echoes()));
+        t.put("Offers", strings(l.offers()));
+        ListTag ps = new ListTag();
+        for (com.jams.relicforge.core.leaf.LeafBook.Page p : l.pages()) {
+            CompoundTag e = new CompoundTag();
+            e.putInt("N", p.number());
+            e.putString("Path", p.path().id());
+            if (p.echo() != null) e.putString("Echo", p.echo().id());
+            e.putInt("Paragon", p.paragon());
+            e.putLong("Day", p.day());
+            ps.add(e);
+        }
+        t.put("Pages", ps);
+        return t;
+    }
+
+    private static ListTag strings(List<String> l) {
+        ListTag out = new ListTag();
+        for (String x : l) out.add(net.minecraft.nbt.StringTag.valueOf(x));
+        return out;
+    }
+
+    private static List<String> strings(ListTag l) {
+        List<String> out = new ArrayList<>();
+        for (Tag x : l) out.add(x.getAsString());
+        return out;
+    }
+
+    private static com.jams.relicforge.core.leaf.LeafPage leaves(CompoundTag t) {
+        List<com.jams.relicforge.core.leaf.LeafBook.Page> pages = new ArrayList<>();
+        for (Tag x : t.getList("Pages", Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) x;
+            com.jams.relicforge.core.leaf.Path path = com.jams.relicforge.core.leaf.Path.byId(e.getString("Path"));
+            pages.add(new com.jams.relicforge.core.leaf.LeafBook.Page(e.getInt("N"), path == null ? com.jams.relicforge.core.leaf.Path.UNBOUND : path,
+                    com.jams.relicforge.core.leaf.Echo.byId(e.getString("Echo")), e.getInt("Paragon"), e.getLong("Day")));
+        }
+        return new com.jams.relicforge.core.leaf.LeafPage(t.getInt("Level"), t.getInt("Peak"), t.getInt("Leaves"), t.getBoolean("Can"),
+                t.getInt("Points"), t.getInt("Paragon"), t.getString("Path"), strings(t.getList("Echoes", Tag.TAG_STRING)),
+                strings(t.getList("Offers", Tag.TAG_STRING)), pages);
     }
 
     /** rf398: the Research and Titles pages (without their words: the client adds those). */
@@ -235,7 +287,8 @@ public final class LedgerData {
                 t.getString("Dim"), t.getDouble("X"), t.getDouble("Z"), t.getString("Source"), as,
                 t.contains("Deepest") ? new LedgerView.AnnexRecord(t.getCompound("Deepest").getInt("Tier"), 0,
                         t.getCompound("Deepest").getString("Party"), t.getCompound("Deepest").getLong("Day")) : null, bs,
-                research(t.getCompound("Research"))).withJournal(journal(t.getCompound("Journal"))).withTranscended(transcended(t));
+                research(t.getCompound("Research"))).withJournal(journal(t.getCompound("Journal"))).withTranscended(transcended(t))
+                .withLeaves(leaves(t.getCompound("Leaves")));
     }
 
     private static List<LedgerView.Transcended> transcended(CompoundTag t) {

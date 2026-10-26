@@ -13,9 +13,27 @@ public final class ClientStats {
     public static long xp;
     private static final int[] SPENT = new int[Attribute.values().length];
 
+    /** New Leaf: pages turned, and the Path walked ("" before the first page). */
+    public static int leaves;
+    public static String path = "";
+
+    /** New Leaf: the Echoes carried, one bit per Echo ordinal. */
+    public static int echoes;
+
+    public static boolean has(com.jams.relicforge.core.leaf.Echo e) {
+        return (echoes & (1 << e.ordinal())) != 0;
+    }
+
     public static void apply(long xp, int[] spent) {
+        apply(xp, spent, leaves, path, echoes);
+    }
+
+    public static void apply(long xp, int[] spent, int leaves, String path, int echoes) {
+        ClientStats.echoes = echoes;
         ClientStats.xp = xp;
         System.arraycopy(spent, 0, SPENT, 0, Math.min(spent.length, SPENT.length));
+        ClientStats.leaves = leaves;
+        ClientStats.path = path == null ? "" : path;
     }
 
     public static int level() {

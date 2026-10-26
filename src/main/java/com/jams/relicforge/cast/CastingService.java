@@ -65,6 +65,11 @@ public final class CastingService {
             refuse(player, slot, JuiceRules.Refusal.OTHER);
             return;
         }
+        // New Leaf, Few Relics: a seat past the first three slots sits dark.
+        if (core.leafDark(slot)) {
+            refuse(player, slot, JuiceRules.Refusal.OTHER);
+            return;
+        }
         if (!genome.isActive()) {
             // Reactive and passive relics work by themselves while they sit in the core (core.role.Roles).
             actionBar(player, Component.translatable("message.relicforge.not_cast").withStyle(ChatFormatting.GRAY));

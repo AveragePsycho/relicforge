@@ -53,8 +53,12 @@ public final class Research {
 
     private static final Map<UUID, Long> CHEATED = new HashMap<>();
 
+    /**
+     * The level research reads: the highest a player has ever reached (New Leaf), so a page turned back to level 1
+     * keeps its fund and is never paid as an under-levelled newcomer (nor stood in PvP as one).
+     */
     public static int level(ServerPlayer p) {
-        return Assimilation.levelFor(StatService.xp(p));
+        return com.jams.relicforge.spatial.SpatialCore.get(p).map(c -> c.stats().peak()).orElseGet(() -> Assimilation.levelFor(StatService.xp(p)));
     }
 
     /** The player's own seed: their lines of inquiry and their titles' rolls come from it. */
@@ -87,8 +91,13 @@ public final class Research {
         if (!test && (!counts(p) || !com.jams.relicforge.config.ServerConfig.research())) return null;
         MinecraftServer server = p.server;
         d = com.jams.relicforge.archivist.Cured.deed(p, d);
+        // New Leaf, Lost: deeds in the Backrooms pay double.
+        if (com.jams.relicforge.leaf.NewLeaf.walks(p, com.jams.relicforge.core.leaf.Path.LOST) && com.jams.relicforge.backrooms.Backrooms.inside(p.level()))
+            d = new Deed(d.verb(), d.subject(), d.subjectName(), d.base() * 2, d.targetLevel(), d.playerLevel(), d.qualifiers(), d.tags(), d.party(),
+                    d.legitimacy(), d.gap());
         ResearchData data = ResearchData.of(server);
         Dossier dz = data.dossier(p.getUUID());
+        dz.fundScale = com.jams.relicforge.leaf.LeafEchoes.inkwell(p); // New Leaf, Deep Inkwell
         long now = server.overworld().getGameTime(), day = day(server);
         String place = p.level().dimension().location().toString();
         Writeup w = Writeup.of(d);
@@ -97,6 +106,7 @@ public final class Research {
         data.setDirty();
         if (o == null || !o.notable()) return o;
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/finding");
+        com.jams.relicforge.leaf.NewLeaf.lean(p, com.jams.relicforge.core.leaf.Echo.Family.LORE, com.jams.relicforge.core.leaf.Leaves.LEAN_FINDING); // New Leaf: what this run leans on
         if (o.grade() == Grade.LEGEND) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/legend");
         // Audit 2026-10-25 (P1, Q4 A): after the finale, a late joiner's first boss deed of note pays a little Ink and Vellum.
         if (o.grade().atLeast(Grade.DISCOVERY) && d.allTags().contains("boss")) com.jams.relicforge.archivist.setpieces.SetPieces.lateDeed(p);
@@ -162,7 +172,7 @@ public final class Research {
         CompoundTag t = new CompoundTag();
         t.putString("Kind", "self");
         net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
-        if (dz != null) for (Title x : dz.wearing(renownRank(p))) l.add(ResearchData.title(x));
+        if (dz != null) for (Title x : dz.wearing(renownRank(p), extraSlots(p))) l.add(ResearchData.title(x));
         t.put("Worn", l);
         send(p, t);
     }
@@ -170,18 +180,38 @@ public final class Research {
     /** The titles worn by the player now, within their Renown's slots (empty if none). */
     public static List<Title> wearing(ServerPlayer p) {
         Dossier dz = ResearchData.of(p.server).peek(p.getUUID());
-        return dz == null ? List.of() : dz.wearing(renownRank(p));
+        return dz == null ? List.of() : dz.wearing(renownRank(p), extraSlots(p));
+    }
+
+    /** New Leaf, Many Names: the slots past the Renown ones (1 with the Echo). */
+    public static int extraSlots(ServerPlayer p) {
+        return com.jams.relicforge.leaf.NewLeaf.has(p, com.jams.relicforge.core.leaf.Echo.MANY_NAMES) ? 1 : 0;
+    }
+
+    /** New Leaf, Many Names: the key of the title in the Echo's slot (the last open one), whose boon runs at half; "" if none. */
+    public static String faintKey(ServerPlayer p) {
+        if (extraSlots(p) == 0) return "";
+        Dossier dz = ResearchData.of(p.server).peek(p.getUUID());
+        int i = Dossier.slots(renownRank(p));
+        return dz == null || i >= dz.worn.size() ? "" : dz.worn.get(i);
+    }
+
+    /** Every title the player holds, worn or not (New Leaf, Hollow: all their quirks show). */
+    public static List<Title> held(ServerPlayer p) {
+        Dossier dz = ResearchData.of(p.server).peek(p.getUUID());
+        return dz == null ? List.of() : List.copyOf(dz.titles);
     }
 
     /** What the Ledger's Research and Titles pages show {@code p} (the client puts the words in). */
     public static com.jams.relicforge.core.research.ResearchPage page(ServerPlayer p) {
         ResearchData data = ResearchData.of(p.server);
         Dossier dz = data.dossier(p.getUUID());
+        dz.fundScale = com.jams.relicforge.leaf.LeafEchoes.inkwell(p); // New Leaf, Deep Inkwell
         long now = p.server.overworld().getGameTime();
         int lvl = level(p), rank = renownRank(p);
         dz.start(seed(p), lvl, now);
         dz.refill(now, lvl);
-        int slots = Dossier.slots(rank);
+        int slots = Dossier.slots(rank, extraSlots(p));
         List<Long> ready = new java.util.ArrayList<>();
         for (int i = 0; i < slots; i++)
             ready.add(dz.canSwap(i, now) ? 0L : Dossier.SWAP_COOLDOWN - (now - dz.swappedAt.get(i)));
@@ -194,7 +224,7 @@ public final class Research {
         // Backrooms PvP: Notice and Grievances are margin notes among the lines of inquiry.
         List<String> margin = new java.util.ArrayList<>(dz.inquiries);
         margin.addAll(com.jams.relicforge.pvp.PvpKills.notes(p));
-        return new com.jams.relicforge.core.research.ResearchPage(dz.fund, com.jams.relicforge.core.research.Fund.capacity(lvl), dz.owed,
+        return new com.jams.relicforge.core.research.ResearchPage(dz.fund, com.jams.relicforge.core.research.Fund.capacity(lvl, dz.fundScale), dz.owed,
                 margin, dz.findings, dz.titles, dz.worn, slots, ready, awake, firsts, java.util.Map.of(), java.util.Map.of());
     }
 
@@ -203,7 +233,7 @@ public final class Research {
         ResearchData data = ResearchData.of(p.server);
         Dossier dz = data.dossier(p.getUUID());
         long now = p.server.overworld().getGameTime();
-        if (dz.wear(slot, key, renownRank(p), now)) {
+        if (dz.wear(slot, key, renownRank(p), extraSlots(p), now)) {
             data.setDirty();
             titlesChanged(p);
             p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.9f);
@@ -221,6 +251,7 @@ public final class Research {
         ResearchData data = ResearchData.of(p.server);
         Dossier dz = data.peek(p.getUUID());
         if (dz == null) return;
+        dz.fundScale = com.jams.relicforge.leaf.LeafEchoes.inkwell(p);
         long now = p.server.overworld().getGameTime();
         if (dz.owed > 0) {
             Grade g = dz.payOwed(now, level(p));
@@ -238,6 +269,7 @@ public final class Research {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         ResearchData data = ResearchData.of(p.server);
+        data.dossier(p.getUUID()).fundScale = com.jams.relicforge.leaf.LeafEchoes.inkwell(p);
         data.dossier(p.getUUID()).start(seed(p), level(p), p.server.overworld().getGameTime());
         data.setDirty();
         sendSelf(p);
