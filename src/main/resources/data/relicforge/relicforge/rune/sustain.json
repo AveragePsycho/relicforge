@@ -1,0 +1,10 @@
+{
+  "clause": "what",
+  "type": "sustain",
+  "shape": "wwqqqww",
+  "tier": 1,
+  "requires_any": [
+    "channel",
+    "toggle"
+  ]
+}

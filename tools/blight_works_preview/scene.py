@@ -274,6 +274,7 @@ def faces_of(scene, pos, name, props, hive):
                 tint = None
                 if "tintindex" in spec:
                     tint = hive if not name.startswith("minecraft:") else GRASS
+                    tint = props.get("_tint%d" % spec["tintindex"], tint)  # a block's own tints (the Interstice's Stitch)
                 shade = 1.0 if el.get("shade", True) is False else SHADE[world_face]
                 out.append((world_face, pts, uv, resolve(tex, spec["texture"]), tint, shade, el.get("shade", True) is False))
     return out

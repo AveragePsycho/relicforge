@@ -177,7 +177,35 @@ public final class BackroomsLayout implements LevelPlan {
     }
 
     public Mood mood(int rx, int rz, int epoch, int floor) {
-        return new SeededRandom(regionSeed(rx, rz, epoch, floor, "mood")).pickWeighted(Arrays.asList(Mood.values()), m -> m.weight);
+        if (!Epochs.modern(epoch))
+            return new SeededRandom(regionSeed(rx, rz, epoch, floor, "mood")).pickWeighted(Arrays.asList(Mood.values()), m -> m.weight);
+        // Generation G6: the zone a region sits in leans its mood (dark districts, open-plan ones, tight warrens).
+        double dark = zone(rx, rz, 61), open = zone(rx, rz, 62);
+        return new SeededRandom(regionSeed(rx, rz, epoch, floor, "mood")).pickWeighted(Arrays.asList(Mood.values()), m -> {
+            double lean = switch (m) {
+                case DARK -> lean(dark);
+                case OPEN -> lean(open);
+                case MAZE, CRAMPED -> lean(1 - open);
+                default -> 1;
+            };
+            return (int) Math.round(m.weight * lean * 10);
+        });
+    }
+
+    /**
+     * Generation G6: zones across the Lobby. A slow field over region coordinates (about {@link #ZONE} regions from one
+     * zone to the next), 0 to 1, the same at every epoch and on every floor, so a district keeps its character as its
+     * regions shuffle and walking a long way takes you somewhere different. Static, so region-local.
+     */
+    double zone(int rx, int rz, int salt) {
+        return smooth(0, rx, rz, -1, ZONE, salt);
+    }
+
+    public static final int ZONE = 5;
+
+    /** How hard a zone at {@code z} (0 to 1) leans its kind of mood: a tenth as likely at 0, six times at 1. */
+    private static double lean(double z) {
+        return 0.1 + 6 * z * z * z;
     }
 
     /** Wallpaper pattern (0 to 2) for a region floor. */
@@ -270,7 +298,7 @@ public final class BackroomsLayout implements LevelPlan {
         }
         // One tall piece at most, then a chance of a one-floor piece on each floor left.
         if (r.chance(0.5) && !mimic && !lair) {
-            List<Piece> tall = Pieces.ALL.stream().filter(pc -> pc.span() > 1).toList();
+            List<Piece> tall = Pieces.rolled(epoch).stream().filter(pc -> pc.span() > 1).toList();
             int f0 = r.nextInt(FLOORS);
             Piece pc = r.pickWeighted(tall, x -> (int) Math.round(100 * x.weight(mood(rx, rz, epoch, f0))));
             if (pc != null && pc.span() <= FLOORS) {
@@ -279,7 +307,7 @@ public final class BackroomsLayout implements LevelPlan {
                 if (pl != null) for (int f = floor; f < floor + pc.span(); f++) out[f] = pl;
             }
         }
-        List<Piece> single = Pieces.ALL.stream().filter(pc -> pc.span() == 1).toList();
+        List<Piece> single = Pieces.rolled(epoch).stream().filter(pc -> pc.span() == 1).toList();
         for (int f = 0; f < FLOORS; f++) {
             if (out[f] != null) continue;
             SeededRandom rf = r.fork("floor" + f);
@@ -1210,7 +1238,8 @@ public final class BackroomsLayout implements LevelPlan {
         double n = neglect(c.mood());
         // Leaks: the wettest blobs of a slow noise field. Two octaves so they don't come out round.
         double wet = 0.7 * smooth(ep, x, z, floor, 9, 21) + 0.3 * smooth(ep, x, z, floor, 4, 22);
-        double leak = 0.66 - n;
+        // Generation G6: damp districts, where the leaks run further.
+        double leak = 0.66 - n - (Epochs.modern(ep) ? 0.16 * (zone(Math.floorDiv(x, SPAN), Math.floorDiv(z, SPAN), 63) - 0.5) : 0);
         int carpet = wet > leak + 0.07 ? Tile.MOLD : wet > leak ? Tile.DAMP : 0;
         int ceiling = 0;
         if (wet > leak + 0.03 && hashE(ep, x, z, floor, 31) < 0.55) ceiling = Tile.STAINED;

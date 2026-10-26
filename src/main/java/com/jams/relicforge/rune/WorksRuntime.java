@@ -400,12 +400,14 @@ public final class WorksRuntime {
         if (m.shape == null || ++m.sinceShaped >= WorksRules.RESHAPE_CYCLES) {
             Shapes.Shape was = m.shape;
             byte[] read = m.reading == null ? null : m.reading.marks();
+            String ran = m.trace == null ? "" : WritService.path(m.trace);
             // Writs: a module carved since they came in sleeps until its writ reads whole.
             m.shape = WritService.gate(n.kind(), n.ins, c.terrain, Shapes.find(n.kind(), c.terrain, n.face.cell(), n.face.side()));
             m.sinceShaped = 0;
             // Formed or broken: clients redraw its moving part (and its writ, lit as it now reads).
             if (was == null || was.ok() != m.shape.ok() || was.size() != m.shape.size()
-                    || !java.util.Arrays.equals(read, m.reading == null ? null : m.reading.marks())) InscriptionService.sync(c.level, n.pos, n.dir);
+                    || !java.util.Arrays.equals(read, m.reading == null ? null : m.reading.marks())
+                    || !ran.equals(m.trace == null ? "" : WritService.path(m.trace))) InscriptionService.sync(c.level, n.pos, n.dir);
             // rf401: forming one counts toward the Smith's Guide's Grand Works pages.
             if (m.shape.ok() && (was == null || !was.ok())) WorksBuilt.formed(c.level.getServer(), n.ins.owner, n.kind());
             if (m.shape.ok() && (was == null || !was.ok()) && n.kind().grand()) {
@@ -532,18 +534,16 @@ public final class WorksRuntime {
         }
         // rf409: a Quickening Engine's area runs it faster.
         // A writ-language writ bends its focus in only where it imbues a deed (WorksQuill), so the focus doesn't speed the whole module.
-        boolean quill = m.grid != null && WorksQuill.quilled(kind);
+        boolean quill = m.grid != null && WorksQuill.quilled(kind, m.grid);
         double rate = WorksRules.rate(kind, m.shape.size(), m.shape.tier()) * (quill ? 1 : n.bend.speed()) * n.near.speed() * Quickening.factor(c.level, n.pos);
         m.progress += rate;
         double before = n.ins.charge, cap = cap(n.ins);
         Work w = new Work();
         // Fluids first (a Mould casts, a Chiller freezes, a Still distils), then items.
-        if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL) fluids(c, n, w);
-        if (kind == ModuleKind.ETCHER) etcher(c, n, w);
-        else if (kind == ModuleKind.RELIQUARY) reliquary(c, n, w);
-        else if (kind == ModuleKind.BORE) WorksField.bore(c, n, w);
-        else if (kind == ModuleKind.REAPER) WorksField.reaper(c, n, w);
-        else if (quill) WorksQuill.run(c, n, w, cap);
+        // A quilled Still distils only where its writ's Deed I says.
+        if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL && !quill) fluids(c, n, w);
+        if (quill) WorksQuill.run(c, n, w, cap);
+        else if (WorksQuill.looped(kind)) ownLoop(c, n, w);
         else if (kind.handlesItems) items(c, n, w, cap);
         if (kind == ModuleKind.CAULDRON) steep(c, n, w);
         // Time doesn't bank while it waits.
@@ -556,6 +556,21 @@ public final class WorksRuntime {
         }
         if (w.worked > 0 || w.passes > 0) c.data.setDirty();
         syncCharge(c, n, before);
+    }
+
+    /**
+     * The work of a module with a loop of its own (an Etcher etches, a Reliquary condenses and feeds, a Bore digs, a Reaper
+     * reaps, a Still distils): all of it, or, as a writ's Deed I does it, what the quill hands it.
+     */
+    static void ownLoop(Cycle c, Node n, Work w) {
+        switch (n.kind()) {
+            case ETCHER -> etcher(c, n, w);
+            case RELIQUARY -> reliquary(c, n, w);
+            case BORE -> WorksField.bore(c, n, w);
+            case REAPER -> WorksField.reaper(c, n, w);
+            case STILL -> fluids(c, n, w);
+            default -> {}
+        }
     }
 
     /** One module's cycle so far: what it worked, why it stopped, the last thing it worked (for its particles). */
@@ -1184,7 +1199,7 @@ public final class WorksRuntime {
             }
             if (take <= 0) continue;
             ItemStack got = from.extractItem(slot, take, false);
-            if (module != null) ModuleState.add(module.ins.module.in, got);
+            if (module != null) ModuleState.add(arrivals(module.ins.module, n.ins), got);
             else {
                 ItemStack back = ItemHandlerHelper.insertItemStacked(own, got, false);
                 if (!back.isEmpty()) back = ItemHandlerHelper.insertItemStacked(from, back, false);
@@ -1236,12 +1251,22 @@ public final class WorksRuntime {
         Inscription module = moduleOf(level, data, pos);
         if (module != null) {
             // Room was kept for it when it set off; if two intakes filled the same module meanwhile, it still goes in.
-            ModuleState.add(module.module.in, stack);
+            ModuleState.add(arrivals(module.module, ins), stack);
             data.setDirty();
             return ItemStack.EMPTY;
         }
         IItemHandler own = Machines.items(level, pos, dir);
         return own == null ? stack : ItemHandlerHelper.insertItemStacked(own, stack, false);
+    }
+
+    /** A port's numeral (design automation/writ-language): 1 to 4, 0 for none. */
+    static int numeral(Inscription port) {
+        return com.jams.relicforge.core.rune.works.WorksPanel.numeral(port.settings.get(com.jams.relicforge.core.rune.works.WorksPanel.NUMERAL));
+    }
+
+    /** Where items coming in through Intake {@code intake} wait: a writ-language module keeps a numbered Intake's apart. */
+    private static List<ItemStack> arrivals(ModuleState m, Inscription intake) {
+        return m.grid != null ? m.inFor(numeral(intake)) : m.in;
     }
 
     /** The formed module keystone whose shape includes {@code pos}, looked up from the last cycle's shapes. */
@@ -1503,16 +1528,20 @@ public final class WorksRuntime {
     /** Up to {@code max} of the first item a port may pass, off its module's output or out of its container. */
     private static ItemStack take(Cycle c, Node n, Node module, IItemHandler own, int max, boolean simulate) {
         if (module != null) {
-            List<ItemStack> out = module.ins.module.out;
-            for (int i = 0; i < out.size(); i++) {
-                ItemStack s = out.get(i);
-                if (s.isEmpty() || !n.passes(c.level, s)) continue;
-                int k = Math.min(max, s.getCount());
-                if (simulate) return s.copyWithCount(k);
-                ItemStack got = s.split(k);
-                if (s.isEmpty()) out.remove(i);
-                c.data.setDirty();
-                return got;
+            // An Outflow carved with a numeral sends what a Give with its numeral sent first.
+            ModuleState m = module.ins.module;
+            int num = n.role == Works.Role.OUTFLOW ? numeral(n.ins) : 0;
+            for (List<ItemStack> out : num > 0 && m.outPort.containsKey(num) ? List.of(m.outPort.get(num), m.out) : List.of(m.out)) {
+                for (int i = 0; i < out.size(); i++) {
+                    ItemStack s = out.get(i);
+                    if (s.isEmpty() || !n.passes(c.level, s)) continue;
+                    int k = Math.min(max, s.getCount());
+                    if (simulate) return s.copyWithCount(k);
+                    ItemStack got = s.split(k);
+                    if (s.isEmpty()) out.remove(i);
+                    c.data.setDirty();
+                    return got;
+                }
             }
             return ItemStack.EMPTY;
         }

@@ -69,6 +69,29 @@ public final class MainsBuild {
         return any[0];
     }
 
+    /** How far from a Plenum Stitch's point a Main is looked for. */
+    static final int ARRIVAL_REACH = 400;
+
+    /**
+     * Where a Plenum Stitch lets out near {@code near} (the Interstice's hook): on the nearest Main's roof if it's open
+     * to the air, else on the floor of its hollow; null when there's none near or it isn't standing there.
+     */
+    @org.jetbrains.annotations.Nullable
+    static BlockPos arrival(net.minecraft.server.level.ServerLevel nether, BlockPos near) {
+        if (!com.jams.relicforge.config.ServerConfig.plenumMains()) return null;
+        int[] roof = Mains.nearestRoof(nether.getSeed(), near.getX(), near.getZ(), ARRIVAL_REACH);
+        if (roof == null) return null;
+        BlockPos top = new BlockPos(roof[0], roof[1], roof[2]);
+        BlockState shell = nether.getBlockState(top.below());
+        if (!shell.is(PlenumRegistry.PLATE.get()) && !shell.is(PlenumRegistry.BAND.get()) && !shell.is(PlenumRegistry.HATCH.get())) return null;
+        if (nether.getBlockState(top).isAir() && nether.getBlockState(top.above()).isAir()) return top;
+        // Buried in the rock: down through the roof to the hollow's floor.
+        for (BlockPos at = top.below(2); at.getY() > top.getY() - 20; at = at.below()) {
+            if (nether.getBlockState(at).isAir() && nether.getBlockState(at.above()).isAir() && !nether.getBlockState(at.below()).isAir()) return at;
+        }
+        return null;
+    }
+
     /** The block for a part of a Main. */
     static BlockState state(long seed, int x, int y, int z, Mains.Part part, Mains.Facing facing) {
         return switch (part) {

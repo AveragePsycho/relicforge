@@ -390,6 +390,30 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // ---- The Interstice (Nether/End expansion step 4: the End's Strands and Seams) ----
+    static { BUILDER.comment("The Interstice: the End as the glue between the building's rooms. Strands (huge room-coloured cables) run",
+            "between its islands, each with Seams where its room bleeds into the end stone and a Stitch you can unpick to cross.").push("interstice"); }
+
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_STRANDS = BUILDER
+            .comment("Generate Strands, their knots and Seams in new End chunks (never within 250 blocks of 0, 0: the main island is",
+                    "left alone).")
+            .translation("relicforge.configgui.interstice.strands")
+            .define("strands", true);
+
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_RETROFIT = BUILDER
+            .comment("Build Strands and Seams into End chunks generated before this update, once, as players come near. A chunk with",
+                    "anything players built in it is left as it is. Off: new chunks only (regenerating the End lays them out whole).")
+            .translation("relicforge.configgui.interstice.retrofit")
+            .define("retrofit", true);
+
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_STITCHES = BUILDER
+            .comment("Stitches can be unpicked to cross into a Seam's room (a toll of strand fibre or a Rare shard, once per player",
+                    "per Seam per day). Off: they hold fast.")
+            .translation("relicforge.configgui.interstice.stitches")
+            .define("stitches", true);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -476,6 +500,10 @@ public final class ServerConfig {
     public static int maxHeldChunksPerPlayer() { return get(MAX_HELD_CHUNKS, 45); }
     public static int ownerIdleDays() { return get(OWNER_IDLE_DAYS, 14); }
     public static boolean warbandHolds() { return get(WARBAND_HOLDS, true); }
+
+    public static boolean intersticeStrands() { return get(INTERSTICE_STRANDS, true); }
+    public static boolean intersticeRetrofit() { return get(INTERSTICE_RETROFIT, true); }
+    public static boolean intersticeStitches() { return get(INTERSTICE_STITCHES, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

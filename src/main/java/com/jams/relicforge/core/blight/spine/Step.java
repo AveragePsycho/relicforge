@@ -25,7 +25,9 @@ public enum Step {
     /** Held a Hegemon Kernel of their own (from a Hegemon or five shards). */
     KERNEL,
     /** Went through a Breach. */
-    BREACH;
+    BREACH,
+    /** Crossed a Stitch in the Interstice (Nether/End expansion 4.2). Gates nothing. */
+    SEAM;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

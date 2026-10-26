@@ -34,6 +34,20 @@ public final class TitleProfile {
     private static final ArtifactMaterial TITLE_MATERIAL = new ArtifactMaterial(MATERIAL, 0, Rarity.COMMON, Map.of(), List.of(),
             EnumSet.of(ArtifactCategory.TRINKET), Set.of(), List.of(), "", "", 0xD8B26A, List.of());
 
+    /** New Leaf, Many Names: the piece with every stat it grants at half (its modifiers and rules as they are). */
+    public static ArtifactProfile halved(ArtifactProfile p) {
+        Map<String, Double> stats = new LinkedHashMap<>();
+        p.stats().forEach((k, v) -> stats.put(k, v * 0.5));
+        List<ArtifactProfile.Rolled> affixes = new ArrayList<>();
+        for (ArtifactProfile.Rolled r : p.affixes()) {
+            List<ArtifactProfile.Line> lines = new ArrayList<>();
+            for (ArtifactProfile.Line l : r.stats()) lines.add(new ArtifactProfile.Line(l.stat(), l.value() * 0.5));
+            affixes.add(new ArtifactProfile.Rolled(r.affix(), r.element(), lines, r.modifiers(), r.rules()));
+        }
+        return new ArtifactProfile(p.genome(), p.base(), p.material(), p.numbers(), stats, p.implicits(), affixes, p.relicBook(),
+                p.gearRules(), p.setKey(), p.sigils(), p.trait(), p.alloy());
+    }
+
     /** Null when its theme is gone (a datapack removed it). */
     public static ArtifactProfile of(Title t, TitleTheme theme, boolean boonAwake) {
         if (theme == null) return null;

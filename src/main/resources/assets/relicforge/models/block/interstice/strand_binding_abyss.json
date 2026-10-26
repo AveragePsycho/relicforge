@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/interstice/binding_abyss",
+    "north": "relicforge:block/interstice/binding_abyss",
+    "south": "relicforge:block/interstice/binding_abyss",
+    "up": "relicforge:block/interstice/binding_abyss",
+    "down": "relicforge:block/interstice/binding_abyss",
+    "east": "relicforge:block/interstice/binding_abyss_end",
+    "west": "relicforge:block/interstice/binding_abyss_end"
+  }
+}

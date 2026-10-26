@@ -22,6 +22,8 @@ public final class ArrayCompiler {
     public static final int MIN_REST = 5, BASE_REST = 10;
     /** A focus action costs this share of the focus's own cast: an array is charged ahead, so it's cheaper. */
     public static final double FOCUS_COST_SHARE = 0.6;
+    /** The longest a Sustain rune holds its focus on, in seconds, however extended. */
+    public static final double MAX_HOLD_SECONDS = 10;
 
     /** What's wrong: the stroke it's about (-1: the whole array), a key under rune.relicforge.error, its arguments. */
     public record Problem(int stroke, String key, List<Object> args) {
@@ -179,19 +181,32 @@ public final class ArrayCompiler {
             }
         }
         if (repeats * forks > MAX_COPIES) problems.add(new Problem(-1, "too_much", List.of((double) MAX_COPIES)));
+        // A held cast is already held: repeating it would only start it over.
+        if (repeats > 1) {
+            for (int i = 0; i < runes.size(); i++) {
+                if (runes.get(i) != null && runes.get(i).clause() == Clause.WHAT && runes.get(i).type().equals("sustain")) {
+                    problems.add(new Problem(i, "sustain_repeat", List.of()));
+                }
+            }
+        }
 
         if (!problems.isEmpty()) return new Result(runes, null, problems);
 
         triggers = scale(triggers, widen, extend, quicken, true);
         actions = scale(actions, widen, extend, quicken, false);
         double cost = 0;
+        int hold = 0;
         for (int i = 0; i < actions.size(); i++) {
             RuneTypes.Type t = actionRunes.get(i).kind();
-            cost += t.cost() + (t.focus() && focus != null ? focus.castCost() * actions.get(i).num("share", 1) * FOCUS_COST_SHARE : 0);
+            // A sustained focus's cast cost is one second of it: a Sustain pays for every second it holds.
+            double seconds = actions.get(i).type().equals("sustain") ? holdTicks(actions.get(i)) / 20.0 : 1;
+            if (actions.get(i).type().equals("sustain")) hold = Math.max(hold, holdTicks(actions.get(i)));
+            cost += t.cost() + (t.focus() && focus != null ? focus.castCost() * actions.get(i).num("share", 1) * FOCUS_COST_SHARE * seconds : 0);
         }
         cost = Math.max(0.5, Math.round(cost * costMul * repeats * 10) / 10.0);
         if (ground == Ground.FLESH) power *= BodyRunes.FLESH_POWER;
         int rest = Math.max(MIN_REST, (int) Math.round(BASE_REST * quicken * (ground == Ground.FLESH ? BodyRunes.FLESH_REST : 1)));
+        if (hold > 0 && focus != null) rest = sustainRest(rest, hold, focus);
         Program.Mods mods = new Program.Mods(power, repeats, delay, forks, lead, hidden, every);
         Program p = new Program(triggers, all, filters, pick, max, actions, mods, cost, rest, strokes.size(), List.of());
         return new Result(runes, new Program(triggers, all, filters, pick, max, actions, mods, cost, rest, strokes.size(), lines(p, ground)),
@@ -284,6 +299,23 @@ public final class ArrayCompiler {
         lines.add(Txt.of(role == com.jams.relicforge.core.rune.works.Works.Role.MODULE ? "rune.relicforge.line.module" : "rune.relicforge.line.works"));
         return new Result(runes, new Program(triggers, all, filters, "nearest", 1, actions, Program.Mods.NONE, 0, BASE_REST, strokes.size(), lines),
                 List.of());
+    }
+
+    /** How long a Sustain step holds its focus on, in ticks. */
+    public static int holdTicks(Program.Step sustain) {
+        return (int) Math.round(Math.max(0.25, Math.min(MAX_HOLD_SECONDS, sustain.num("seconds", 3))) * 20);
+    }
+
+    /**
+     * An array that holds its focus on rests as long as a player holding it would be locked out (core.cast.CooldownRules):
+     * the hold itself, then the relic's own lockout (a sustained focus's cast cost is half its base cost a second), then
+     * the share of the hold a held cast waits. Quicken shortens only the array's own rest, never the relic's.
+     */
+    static int sustainRest(int rest, int holdTicks, Focus focus) {
+        com.jams.relicforge.core.cast.CastMode mode = focus.tags().contains("toggle")
+                ? com.jams.relicforge.core.cast.CastMode.TOGGLE : com.jams.relicforge.core.cast.CastMode.CHANNEL;
+        int lockout = com.jams.relicforge.core.cast.CooldownRules.base(mode, focus.castCost() * 2);
+        return holdTicks + Math.max(rest, lockout) + com.jams.relicforge.core.cast.CooldownRules.held(mode, holdTicks);
     }
 
     /** Why rune {@code r} can't go into {@code ground} (a problem key), or null when it can. */

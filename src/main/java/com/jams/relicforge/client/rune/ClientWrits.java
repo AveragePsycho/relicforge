@@ -59,7 +59,7 @@ public final class ClientWrits {
     private static final RenderType BLOCKS = RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS);
     private static final RenderType FILL = RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE);
     private static final Random RANDOM = new Random();
-    private static final int DIM = 0x8A7448, CRACKED = 0x6E2A1E, GUTTER = 0xFFB060;
+    private static final int DIM = 0x8A7448, CRACKED = 0x6E2A1E, GUTTER = 0xFFB060, HOT = 0xFFF4E2;
 
     static long key(BlockPos pos, Direction dir) {
         return pos.asLong() * 6 + dir.ordinal();
@@ -276,14 +276,15 @@ public final class ClientWrits {
             @SuppressWarnings("unchecked") List<double[]> segs = (List<double[]>) o[1];
             int colour = (int) o[2], light = (int) o[3];
             double dist = (double) o[4];
-            for (int mark : new int[] {Writs.LIT, Writs.DIM, Writs.CRACKED, Writs.GUTTER}) {
+            for (int mark : new int[] {Writs.LIT, Writs.DIM, Writs.CRACKED, Writs.GUTTER, Writs.HOT}) {
                 if (mark == Writs.GUTTER && !flame) continue;
                 List<double[]> these = new ArrayList<>();
                 for (double[] s : segs) if ((int) s[4] == mark) these.add(s);
                 if (these.isEmpty()) continue;
-                int c = mark == Writs.LIT ? colour : mark == Writs.DIM ? DIM : mark == Writs.GUTTER ? GUTTER : CRACKED;
+                int c = mark == Writs.LIT ? colour : mark == Writs.DIM ? DIM : mark == Writs.GUTTER ? GUTTER : mark == Writs.HOT ? HOT : CRACKED;
                 ClientInscriptions.Face filled = new ClientInscriptions.Face(f.pos(), f.dir(), List.of(), 1, c, false, 0, false, (byte) 0, 0);
-                ClientInscriptions.fillGrooves(fill, last, cam, filled, these, light,
+                // Heat glows white in the dark as in daylight.
+                ClientInscriptions.fillGrooves(fill, last, cam, filled, these, mark == Writs.HOT ? LightTexture.FULL_BRIGHT : light,
                         ClientInscriptions.lift(dist) + 3 * ClientInscriptions.step(dist), ClientInscriptions.step(dist));
             }
         }

@@ -56,6 +56,7 @@ public final class PlenumRegistry {
         ITEMS.register(modBus);
         FEATURES.register(modBus);
         modBus.addListener(PlenumRegistry::tabs);
+        com.jams.relicforge.interstice.IntersticeArrivals.MAIN_FINDER = MainsBuild::arrival;
     }
 
     private static void tabs(net.minecraftforge.event.BuildCreativeModeTabContentsEvent event) {

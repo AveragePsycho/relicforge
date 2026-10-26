@@ -197,6 +197,29 @@ class RuneTest {
     }
 
     @Test
+    void sustainHoldsAChannelAndPaysForEverySecondOfIt() throws Exception {
+        RuneBook book = shipped();
+        Focus beam = new Focus(Set.of("relic", "beam", "channel", "element:fire"), 7.5); // a Rare beam: 15 base, 7.5 a second
+        Focus aura = new Focus(Set.of("relic", "aura", "toggle"), 7.5);
+        assertEquals(Set.of("focus_lacks"), problemKeys(compile(book, MYTHIC, FIRE_BOLT, "sight", "sustain")));
+        Program p = compile(book, MYTHIC, beam, "sight", "sustain").program();
+        assertNotNull(p);
+        assertEquals(3, p.actions().get(0).num("seconds", 0), 1e-9);
+        assertEquals(7.5 * 3 * ArrayCompiler.FOCUS_COST_SHARE, p.cost(), 0.051);
+        // The hold, then a Rare channel's lockout (1.5 + 15 x 0.1 s), then half the hold.
+        assertEquals(60 + 60 + 30, p.restTicks());
+        assertTrue(p.restTicks() > compile(book, MYTHIC, beam, "sight", "emit").program().restTicks());
+        Program longer = compile(book, MYTHIC, beam, "sight", "sustain", "extend", "quicken").program();
+        assertEquals(4.5, longer.actions().get(0).num("seconds", 0), 1e-9);
+        assertEquals(p.cost() * 1.5, longer.cost(), 0.051);
+        assertEquals(90 + 60 + 45, longer.restTicks(), "quicken can't shorten a relic's lockout");
+        // A toggle waits its own (longer) lockout but a smaller share of the hold.
+        assertEquals(60 + 70 + 15, compile(book, MYTHIC, aura, "sight", "sustain").program().restTicks());
+        assertEquals(Set.of("sustain_repeat"), problemKeys(compile(book, MYTHIC, beam, "sight", "sustain", "repeat")));
+        assertEquals(200, ArrayCompiler.holdTicks(new Program.Step("sustain", false, Map.of("seconds", 60.0))));
+    }
+
+    @Test
     void theSchedulerReachesEveryArrayAndKeepsToItsBudget() {
         Scheduler s = new Scheduler();
         List<Long> wanting = new ArrayList<>();

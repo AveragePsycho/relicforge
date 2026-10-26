@@ -39,7 +39,11 @@ class BackroomsLevelsTest {
 
     /** A shuffle of the 3 by 3 regions round (0, 0): some at new epochs. */
     static Epochs shuffled(long seed) {
-        return (rx, rz) -> (int) Math.floorMod(rx * 31 + rz * 17 + seed * 5, 4);
+        // Epoch 0 is the old generation, the others the new one (rf570), so old and new regions meet too.
+        return (rx, rz) -> {
+            int e = (int) Math.floorMod(rx * 31 + rz * 17 + seed * 5, 4);
+            return e == 0 ? 0 : e | Epochs.MODERN;
+        };
     }
 
     @Test
@@ -73,7 +77,7 @@ class BackroomsLevelsTest {
             for (int seed = 1; seed <= 2; seed++) {
                 LevelPlan l = make.apply(seed);
                 int span = l.span(), epoch = seed;
-                World a = LevelWalk.plain3(l, seed), b = new World(l, -1, 3, (rx, rz) -> rx == 0 && rz == 0 ? epoch : 0);
+                World a = new World(l, -1, 3, Epochs.NONE), b = new World(l, -1, 3, (rx, rz) -> rx == 0 && rz == 0 ? epoch | Epochs.MODERN : 0);
                 int inside = 0, changed = 0;
                 for (int y = 0; y < a.h; y++) for (int z = a.z0; z < a.z0 + a.n; z++) for (int x = a.x0; x < a.x0 + a.n; x++) {
                     boolean mine = x >= 0 && x <= span && z >= 0 && z <= span;
@@ -93,10 +97,10 @@ class BackroomsLevelsTest {
         for (LongFunction<LevelPlan> make : WALKABLE) {
             LevelPlan l = make.apply(9);
             Map<Long, Integer> filled = new HashMap<>();
-            l.fill(-40, 70, 16, 16, Epochs.NONE, (x, y, z, t) -> filled.put(((long) x << 40) ^ ((long) z << 20) ^ y, t));
+            l.fill(-40, 70, 16, 16, Epochs.FRESH, (x, y, z, t) -> filled.put(((long) x << 40) ^ ((long) z << 20) ^ y, t));
             LevelPlan fresh = make.apply(9);
             for (int y = 0; y < l.height(); y += 2) for (int z = 70; z < 86; z += 3) for (int x = -40; x < -24; x += 5)
-                assertEquals(filled.get(((long) x << 40) ^ ((long) z << 20) ^ y), Integer.valueOf(fresh.tile(x, y, z, Epochs.NONE)), l.id() + " at " + x + "," + y + "," + z);
+                assertEquals(filled.get(((long) x << 40) ^ ((long) z << 20) ^ y), Integer.valueOf(fresh.tile(x, y, z, Epochs.FRESH)), l.id() + " at " + x + "," + y + "," + z);
         }
     }
 
@@ -105,9 +109,9 @@ class BackroomsLevelsTest {
         for (LongFunction<LevelPlan> make : WALKABLE) {
             LevelPlan l = make.apply(3);
             for (long salt = 0; salt < 20; salt++) {
-                int[] a = l.arrival(salt, Epochs.NONE);
-                assertTrue(Tile.open(l.tile(a[0], a[1], a[2], Epochs.NONE)) && Tile.open(l.tile(a[0], a[1] + 1, a[2], Epochs.NONE))
-                        && !Tile.open(l.tile(a[0], a[1] - 1, a[2], Epochs.NONE)), l.id() + " arrival " + java.util.Arrays.toString(a));
+                int[] a = l.arrival(salt, Epochs.FRESH);
+                assertTrue(Tile.open(l.tile(a[0], a[1], a[2], Epochs.FRESH)) && Tile.open(l.tile(a[0], a[1] + 1, a[2], Epochs.FRESH))
+                        && !Tile.open(l.tile(a[0], a[1] - 1, a[2], Epochs.FRESH)), l.id() + " arrival " + java.util.Arrays.toString(a));
             }
         }
     }
@@ -120,9 +124,9 @@ class BackroomsLevelsTest {
             for (long salt = 0; salt < 10; salt++) {
                 com.jams.relicforge.core.backrooms.Arrivals.Area near =
                         new com.jams.relicforge.core.backrooms.Arrivals.Area(4000, -2500, l.span() / 2);
-                int[] a = l.arrival(salt, Epochs.NONE, near);
-                assertTrue(Tile.open(l.tile(a[0], a[1], a[2], Epochs.NONE)) && Tile.open(l.tile(a[0], a[1] + 1, a[2], Epochs.NONE))
-                        && !Tile.open(l.tile(a[0], a[1] - 1, a[2], Epochs.NONE)), l.id() + " near arrival " + java.util.Arrays.toString(a));
+                int[] a = l.arrival(salt, Epochs.FRESH, near);
+                assertTrue(Tile.open(l.tile(a[0], a[1], a[2], Epochs.FRESH)) && Tile.open(l.tile(a[0], a[1] + 1, a[2], Epochs.FRESH))
+                        && !Tile.open(l.tile(a[0], a[1] - 1, a[2], Epochs.FRESH)), l.id() + " near arrival " + java.util.Arrays.toString(a));
                 // The Lobby looks a few blocks round each spot it tries; the grid levels at the spot itself.
                 int slack = near.reach() + 13;
                 assertTrue(Math.abs(a[0] - near.x()) <= slack && Math.abs(a[2] - near.z()) <= slack,
@@ -156,7 +160,7 @@ class BackroomsLevelsTest {
     @Test
     void everythingShowsUp() {
         for (LongFunction<GridLevel> make : GRID) {
-            World w = new World(make.apply(2), -2, 4, Epochs.NONE);
+            World w = new World(make.apply(2), -2, 4, Epochs.FRESH);
             Map<Integer, Integer> kinds = new HashMap<>();
             int passages = 0, exits = 0;
             for (int t : w.tiles) {
@@ -185,7 +189,7 @@ class BackroomsLevelsTest {
         Map<Integer, LongFunction<GridLevel>> levels = Map.of(Tile.SCHOOL_FIXTURE, SchoolLevel::new, Tile.LIBRARY_FIXTURE, LibraryLevel::new,
                 Tile.PARKADE_FIXTURE, ParkadeLevel::new);
         for (Map.Entry<Integer, LongFunction<GridLevel>> e : levels.entrySet()) {
-            World w = new World(e.getValue().apply(2), -3, 6, Epochs.NONE);
+            World w = new World(e.getValue().apply(2), -3, 6, Epochs.FRESH);
             int[] parts = new int[16];
             for (int t : w.tiles) if (Tile.kind(t) == e.getKey()) parts[Tile.piecePart(t)]++;
             System.out.println("  " + w.level.id() + ": furniture parts " + java.util.Arrays.toString(java.util.Arrays.copyOf(parts, 10)));
@@ -198,12 +202,12 @@ class BackroomsLevelsTest {
     void mallSignsComeInPairs() {
         MallLevel l = new MallLevel(7);
         java.util.Map<Long, Integer> signs = new java.util.HashMap<>();
-        l.fill(-64, -64, 128, 128, Epochs.NONE, (x, y, z, t) -> {
+        l.fill(-64, -64, 128, 128, Epochs.FRESH, (x, y, z, t) -> {
             if (Tile.kind(t) == Tile.MALL_SIGN) signs.put(((long) x << 40) ^ ((long) y << 20) ^ (z & 0xFFFFF), t);
         });
         assertTrue(signs.size() > 20, "too few signs: " + signs.size());
         int[] checked = {0};
-        l.fill(-64, -64, 128, 128, Epochs.NONE, (x, y, z, t) -> {
+        l.fill(-64, -64, 128, 128, Epochs.FRESH, (x, y, z, t) -> {
             if (Tile.kind(t) != Tile.MALL_SIGN || Tile.piecePart(t) % 2 != 0) return;
             boolean alongZ = (Tile.variant(t) & 3) == Tile.E;
             int nx = alongZ ? x : x + 1, nz = alongZ ? z + 1 : z;

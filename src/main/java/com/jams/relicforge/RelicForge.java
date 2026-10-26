@@ -53,6 +53,7 @@ public class RelicForge {
         ModEntities.ENTITIES.register(modBus);
         com.jams.relicforge.archivist.fight.FightRegistry.register(modBus); // the Archivist finale: Act 1 and the Godbox
         com.jams.relicforge.exo.ExoRegistry.register(modBus); // the Exosuit cornerstone: modules and schematics
+        com.jams.relicforge.interstice.IntersticeRegistry.register(modBus); // the End as the Interstice: Strands, Seams, Stitches
         com.jams.relicforge.grove.GroveContent.register(modBus); // cornerstone: the Grove's plants
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         com.jams.relicforge.registry.ModVillagers.POI_TYPES.register(modBus); // rf228: the Ledger board's Warden

@@ -250,6 +250,8 @@ public final class InscriptionService {
             if (value == null) return;
             ins.settings.put(w, value);
             data.setDirty();
+            // A port's numeral is carved on its face.
+            if (com.jams.relicforge.core.rune.works.WorksPanel.NUMERAL.equals(w)) sync(level, pos, face);
         }
         Panels.refresh(player.server, id(level, pos, face));
     }
@@ -567,6 +569,8 @@ public final class InscriptionService {
             colour = role == com.jams.relicforge.core.rune.works.Works.Role.MODULE || role == com.jams.relicforge.core.rune.works.Works.Role.CONDUIT
                     ? MANA_COLOUR : role == com.jams.relicforge.core.rune.works.Works.Role.TROUGH ? TROUGH_COLOUR : 0;
             if (ins.module != null && ins.module.shape != null && ins.module.shape.ok()) size = ins.module.shape.size();
+            // A port's size is its numeral (writ language), carved beside its rune.
+            if (role.port()) size = WorksRuntime.numeral(ins);
         }
         var r = ins.compiled();
         boolean hidden = r.program() != null && r.program().mods().hidden();

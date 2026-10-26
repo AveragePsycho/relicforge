@@ -44,6 +44,8 @@
     "relicforge:mainsteel_band",
     "relicforge:heat_seam",
     "relicforge:main_hatch",
-    "relicforge:main_gauge"
+    "relicforge:main_gauge",
+    "relicforge:strand_bundle",
+    "relicforge:strand_binding"
   ]
 }

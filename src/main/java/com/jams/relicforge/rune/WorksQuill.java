@@ -83,20 +83,32 @@ final class WorksQuill {
         public int waiting() {
             int k = 0;
             for (ItemStack s : m.in) if (!s.isEmpty()) k++;
+            for (List<ItemStack> l : m.inPort.values()) for (ItemStack s : l) if (!s.isEmpty()) k++;
             return k;
         }
 
+        /** A Take with no numeral takes from anywhere, the shared buffer first; one with a numeral only what that Intake brought. */
         @Override
         public Hand take(int port) {
-            while (!m.in.isEmpty() && m.in.get(0).isEmpty()) m.in.remove(0);
-            if (m.in.isEmpty()) return null;
-            Hand h = new Hand();
-            h.items.add(m.in.remove(0));
-            return h;
+            List<List<ItemStack>> from = new ArrayList<>();
+            if (port > 0) from.add(m.inFor(port));
+            else {
+                from.add(m.in);
+                from.addAll(m.inPort.values());
+            }
+            for (List<ItemStack> l : from) {
+                while (!l.isEmpty() && l.get(0).isEmpty()) l.remove(0);
+                if (l.isEmpty()) continue;
+                Hand h = new Hand();
+                h.items.add(l.remove(0));
+                return h;
+            }
+            return null;
         }
 
         @Override
         public String deed(Hand hand, int which, Quill.Bend bend) {
+            if (which == 0 && looped(n.kind())) return ownDeed(hand, bend);
             // A focus is only bent into a deed imbued with its element; any other deed works plain.
             boolean imbued = bend.element() != null && bend.element().equals(n.element);
             FocusTable.Bend focus = imbued ? n.bend : FocusTable.Bend.PLAIN;
@@ -148,6 +160,45 @@ final class WorksQuill {
             return why != null ? why : hand.items.isEmpty() ? null : "cant_work";
         }
 
+        /**
+         * Deed I of a module with a loop of its own: its loop runs on the hand and on the supplies waiting beside it (an
+         * Etcher's shards, Lattice Ingots and catalysts, a Reliquary's shards, a Reaper's seeds), and what it makes is the
+         * hand. What it couldn't work goes back to wait; nothing else waiting is touched. A Bore or Reaper fills an empty hand.
+         */
+        private String ownDeed(Hand hand, Quill.Bend bend) {
+            List<ItemStack> kept = new ArrayList<>(m.out), aside = new ArrayList<>(), mine = new ArrayList<>();
+            m.out.clear();
+            for (ItemStack s : m.in) (supplies(n.kind(), s) ? mine : aside).add(s);
+            m.in.clear();
+            for (ItemStack s : hand.items) if (!s.isEmpty()) m.in.add(s);
+            m.in.addAll(mine);
+            hand.items.clear();
+            double speed = Math.max(0.01, bend.speed());
+            m.progress *= speed;
+            int before = w.worked;
+            double charge = n.ins.charge;
+            String was = w.status;
+            w.status = null;
+            for (int t = 0; t < Math.max(1, bend.times()); t++) {
+                int k = w.worked;
+                WorksRuntime.ownLoop(c, n, w);
+                if (w.worked == k) break;
+            }
+            m.progress /= speed;
+            // Haste's and Thrift's Mana on what the loop spent.
+            double spent = charge - n.ins.charge;
+            if (spent > 0) n.ins.charge = Math.max(0, n.ins.charge - spent * (bend.mana() - 1));
+            hand.items.addAll(m.out);
+            m.out.clear();
+            m.out.addAll(kept);
+            m.in.addAll(aside);
+            String why = w.status;
+            if (w.worked > before) return null;
+            w.status = was;
+            if (why == null) return hand.items.isEmpty() ? "cant_work" : null;
+            return why.substring(why.lastIndexOf('.') + 1);
+        }
+
         /** Why {@code o} can't be worked now (a status word), or null. */
         private String stuck(WorksOps.Outcome o, ItemStack stack, Quill.Bend bend, boolean imbued) {
             if (o == WorksOps.Outcome.COLD) return "cold";
@@ -173,7 +224,7 @@ final class WorksQuill {
         public boolean give(Hand hand, int port) {
             int k = hand.count();
             if (k > m.roomOut()) return false;
-            for (ItemStack s : hand.items) ModuleState.add(m.out, s);
+            for (ItemStack s : hand.items) ModuleState.add(m.outFor(port), s);
             hand.items.clear();
             return true;
         }
@@ -228,11 +279,13 @@ final class WorksQuill {
         // Clients redraw its writ, lit along the quill's way, when the way changes.
         boolean moved = !WritService.path(t).equals(WritService.path(m.trace));
         m.trace = t;
+        moved |= heat(c, n, t);
         if (moved) InscriptionService.sync(c.level, n.pos, n.dir);
         n.ins.charge = Math.max(0, n.ins.charge - t.ink());
         if (t.error() != null && !"blocked".equals(t.error())) {
             w.status = switch (t.error()) {
-                case "no_mana", "cold", "hot", "full", "gathering", "tank_full", "pot_full" -> "works.relicforge.status." + t.error();
+                case "no_mana", "cold", "hot", "full", "gathering", "tank_full", "pot_full", "bore_done", "shards", "supplies", "too_dear", "coil",
+                        "no_fluid" -> "works.relicforge.status." + t.error();
                 default -> "works.relicforge.status.writ_error";
             };
         } else if ("blocked".equals(t.error())) {
@@ -240,9 +293,79 @@ final class WorksQuill {
         }
     }
 
-    /** Whether {@code kind} runs its writ through the quill (the item modules with no loop of their own). */
-    static boolean quilled(ModuleKind kind) {
-        return kind.handlesItems && kind != ModuleKind.ETCHER && kind != ModuleKind.RELIQUARY && kind != ModuleKind.BORE && kind != ModuleKind.REAPER
-                && RelicContent.writs() != null;
+    /**
+     * The cycle's heat on the writ's wall (core.rune.works.WritHeat): glyphs stepped on too often crack and read as nothing
+     * till recut. Whether what clients see changed (a crack, or a cell starting or stopping to glow).
+     */
+    private static boolean heat(WorksRuntime.Cycle c, WorksRuntime.Node n, Quill.Trace t) {
+        ModuleState m = n.ins.module;
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang || m.grid == null) {
+            m.writHeat = com.jams.relicforge.core.rune.works.WritHeat.Result.NONE;
+            return false;
+        }
+        java.util.Map<net.minecraft.core.BlockPos, String> ids = new java.util.HashMap<>();
+        java.util.Map<net.minecraft.core.BlockPos, Boolean> cool = new java.util.HashMap<>();
+        java.util.function.Function<Long, net.minecraft.core.BlockPos> at = k -> w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
+        java.util.function.Function<Long, String> id = k -> ids.computeIfAbsent(at.apply(k),
+                p -> net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(c.level.getBlockState(p).getBlock()).toString());
+        var was = m.writHeat;
+        var now = com.jams.relicforge.core.rune.works.WritHeat.cycle(t.heat(), was.carry(),
+                k -> com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)),
+                k -> com.jams.relicforge.core.rune.works.WritStone.crackedForm(id.apply(k)),
+                k -> cool.computeIfAbsent(at.apply(k), p -> cooled(c.level, p)),
+                k -> m.grid.glyphs().containsKey(k));
+        m.writHeat = now;
+        boolean changed = false;
+        for (long k : now.cracks()) {
+            w.cracked.add(k);
+            net.minecraft.core.BlockPos p = at.apply(k);
+            c.level.playSound(null, p, net.minecraft.sounds.SoundEvents.DEEPSLATE_TILES_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 1.4f);
+            var mid = ArrayRuntime.faceCentre(p, w.side);
+            c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, mid.x, mid.y, mid.z, 6, 0.2, 0.2, 0.2, 0.01);
+            changed = true;
+        }
+        if (changed) {
+            var glyphs = new java.util.LinkedHashMap<>(m.grid.glyphs());
+            glyphs.keySet().removeAll(now.cracks());
+            Long seal = m.grid.seal() != null && now.cracks().contains(m.grid.seal()) ? null : m.grid.seal();
+            m.grid = new com.jams.relicforge.core.rune.works.WritGrid(m.grid.cells(), glyphs, seal);
+            c.data.setDirty();
+        }
+        for (long k : m.grid.glyphs().keySet()) if (was.glows(k) != now.glows(k)) changed = true;
+        return changed;
+    }
+
+    /** Water or ice beside a writ's block cools its glyphs. */
+    private static boolean cooled(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos p) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            var s = level.getBlockState(p.relative(d));
+            if (s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) || s.is(net.minecraft.tags.BlockTags.ICE)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether a module of {@code kind} with writ {@code grid} runs it through the quill: every item module, and a Still. One
+     * with a loop of its own ({@link #looped}) whose writ is its seal alone works its loop whole, as it did before writs.
+     */
+    static boolean quilled(ModuleKind kind, com.jams.relicforge.core.rune.works.WritGrid grid) {
+        if (!(kind.handlesItems || kind == ModuleKind.STILL) || RelicContent.writs() == null) return false;
+        return !looped(kind) || grid.glyphs().size() > 1;
+    }
+
+    /** A module whose Deed I is a loop of its own rather than one working of each item. */
+    static boolean looped(ModuleKind kind) {
+        return kind == ModuleKind.ETCHER || kind == ModuleKind.RELIQUARY || kind == ModuleKind.BORE || kind == ModuleKind.REAPER || kind == ModuleKind.STILL;
+    }
+
+    /** What waits beside a hand for a looped module's Deed I to spend. */
+    static boolean supplies(ModuleKind kind, ItemStack s) {
+        return switch (kind) {
+            case ETCHER -> WorksGear.supply(s);
+            case RELIQUARY -> s.getItem() instanceof com.jams.relicforge.item.RelicShardItem;
+            case REAPER -> WorksField.plantable(s) != null;
+            default -> false;
+        };
     }
 }

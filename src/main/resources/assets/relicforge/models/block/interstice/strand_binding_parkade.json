@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "relicforge:block/interstice/binding_parkade",
+    "north": "relicforge:block/interstice/binding_parkade",
+    "south": "relicforge:block/interstice/binding_parkade",
+    "up": "relicforge:block/interstice/binding_parkade",
+    "down": "relicforge:block/interstice/binding_parkade",
+    "east": "relicforge:block/interstice/binding_parkade_end",
+    "west": "relicforge:block/interstice/binding_parkade_end"
+  }
+}

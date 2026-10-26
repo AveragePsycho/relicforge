@@ -317,6 +317,17 @@ public final class SchoolLevel extends GridLevel {
         return solid(cache, st, f, ax, az, part(ax, az));
     }
 
+    /** Generation G1: a pillar in a plain corridor cell (not the gym, the canteen, a classroom or by the stairs). */
+    private boolean pillar(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az) {
+        if (!pillar(st.epoch(), f, ax, az, PILLARS)) return false;
+        int lxc = Math.floorMod(ax[0], CELLS), lzc = Math.floorMod(az[0], CELLS);
+        if (inSpan(st.gym(), f, ax, az, lxc, lzc) || inSpan(st.canteen(), f, ax, az, lxc, lzc)) return false;
+        if ((st.up() != null && st.up().touches(lxc, lzc)) || (st.down() != null && st.down().touches(lxc, lzc))) return false;
+        return !classroom(cache, f, ax, az);
+    }
+
+    static final double PILLARS = 0.18;
+
     /**
      * A wall-line column: 0 open, 1 wall, 3 a doorway, 4 a chalkboard, or negative for a door
      * ({@code -1 - (kind | facing << 2)}).
@@ -332,7 +343,7 @@ public final class SchoolLevel extends GridLevel {
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.5 ? 1 : 0;
         }
-        if (part == Part.INSIDE) return 0;
+        if (part == Part.INSIDE) return pillar(cache, st, f, ax, az) ? 1 : 0;
         boolean alongZ = part == Part.WALL_Z;
         Edge e = alongZ ? west(cache, cx, cz, f) : north(cache, cx, cz, f);
         int pos = alongZ ? az[1] : ax[1], len = (alongZ ? az[2] : ax[2]) - 1;

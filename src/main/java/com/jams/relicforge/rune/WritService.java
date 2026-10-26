@@ -5,6 +5,7 @@ import com.jams.relicforge.core.rune.Stroke;
 import com.jams.relicforge.core.rune.RuneBook;
 import com.jams.relicforge.core.rune.works.Cell;
 import com.jams.relicforge.core.rune.works.Glyph;
+import com.jams.relicforge.core.rune.works.GrandLang;
 import com.jams.relicforge.core.rune.works.GrandRules;
 import com.jams.relicforge.core.rune.works.GrandWrits;
 import com.jams.relicforge.core.rune.works.ModuleKind;
@@ -22,6 +23,7 @@ import com.jams.relicforge.core.rune.works.WritPanel;
 import com.jams.relicforge.core.rune.works.Writs;
 import com.jams.relicforge.core.ui.panel.Page;
 import com.jams.relicforge.core.ui.panel.PanelAction;
+import com.jams.relicforge.core.ui.panel.Txt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -34,6 +36,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -68,6 +71,19 @@ public final class WritService {
             m.bound = List.of();
             return formed;
         }
+        if (lang(ins, kind) && kind.grand()) {
+            // A grand writ in the writ language: run once, it holds when it speaks all it must.
+            m.reading = null;
+            m.folioReadings = List.of();
+            m.folioOf = new int[0];
+            m.grid = null;
+            LangGrand g = langGrand(ins, kind, t, formed);
+            m.trace = g.trace();
+            m.verdict = g.verdict();
+            m.langWhich = g.which();
+            m.bound = g.bound();
+            return g.verdict().whole() ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
+        }
         if (lang(ins, kind)) {
             // The writ language: it works once a seal is cut on its keystone; what it then does is the quill's business.
             m.reading = null;
@@ -90,9 +106,79 @@ public final class WritService {
         return m.reading.whole() ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
     }
 
-    /** Whether its writ is (or will be) in the writ language: every module but a grand work, unless a ring writ is already cut. */
+    /** Whether its writ is (or will be) in the writ language: every module's, unless a ring writ (or a grand work's ring folio) is already cut. */
     static boolean lang(Inscription ins, ModuleKind kind) {
-        return !kind.grand() && (ins.writ == null || ins.writ.lang);
+        if (ins.writ != null && !ins.writ.lang) return false;
+        for (Writ f : ins.folios) if (!f.lang) return false;
+        return true;
+    }
+
+    /**
+     * A grand writ in the writ language as last run: its trace, how it reads, which writ (0 the crown, 1 + a folio's
+     * index) each grid of the run is, and the order its writs were reached in (0 the crown, then 1 + folio index).
+     */
+    record LangGrand(Quill.Trace trace, GrandLang.Verdict verdict, int[] which, List<Integer> bound) {}
+
+    /** Each folio's grid by its numeral (the first folio with a numeral keeps it), with which folio each is (1 + its index). */
+    static Map<Integer, WritGrid> folioGrids(Inscription ins, ModuleKind kind, Terrain t, Shapes.Shape formed, Map<Integer, Integer> whichOf) {
+        Map<Integer, WritGrid> out = new java.util.TreeMap<>();
+        for (int i = 0; i < ins.folios.size(); i++) {
+            Writ w = ins.folios.get(i);
+            WritGrid g = GrandLang.folio(wall(w.cell(), w.side, t, formed), glyphs(w, kind));
+            int n = GrandLang.numeral(g);
+            if (n <= 0 || out.containsKey(n)) continue;
+            out.put(n, g);
+            whichOf.put(n, i + 1);
+        }
+        return out;
+    }
+
+    static LangGrand langGrand(Inscription ins, ModuleKind kind, Terrain t, Shapes.Shape formed) {
+        if (ins.writ == null) return new LangGrand(Quill.Trace.NONE, GrandLang.Verdict.NO_SEAL, new int[] {0}, List.of(0));
+        WritBook book = RelicContent.writs();
+        WritGrid crown = grid(ins.writ, kind, wall(ins.writ.cell(), ins.writ.side, t, formed));
+        Map<Integer, Integer> whichOf = new HashMap<>();
+        Map<Integer, WritGrid> folios = folioGrids(ins, kind, t, formed, whichOf);
+        Quill.Trace tr = Quill.run(crown, folios, GrandLang.DRY, Glyph.GRAND, GrandLang.BEATS, element(ins));
+        List<GrandWrits.Lost> lost = lost(kind, t);
+        List<List<String>> wanted = new ArrayList<>();
+        for (int k = 0; k < GrandWrits.count(kind, book); k++) wanted.add(GrandWrits.words(kind, k, formed.tier(), lost, book));
+        Set<String> secret = new HashSet<>();
+        for (GrandWrits.Lost l : lost) secret.add(l.word());
+        GrandLang.Verdict v = GrandLang.check(tr, folios, countersign(ins, kind), wanted, secret);
+        List<Integer> nums = GrandLang.numerals(folios);
+        int[] which = new int[1 + nums.size()];
+        for (int i = 0; i < nums.size(); i++) which[i + 1] = whichOf.get(nums.get(i));
+        List<Integer> bound = new ArrayList<>();
+        for (int n : GrandLang.reached(tr, folios)) bound.add(n == 0 ? 0 : whichOf.get(n));
+        if (bound.isEmpty()) bound.add(0);
+        return new LangGrand(tr, v, which, List.copyOf(bound));
+    }
+
+    /** Writ {@code which}'s own steps of a run (a grand writ's trace keeps every wall's), numbered afresh. */
+    static Quill.Trace stepsOn(Quill.Trace t, int[] gridWhich, int which) {
+        if (t == null) return Quill.Trace.NONE;
+        if (gridWhich.length <= 1 && which == 0) return t;
+        List<Quill.Step> own = new ArrayList<>();
+        int err = -1;
+        for (int i = 0; i < t.steps().size(); i++) {
+            Quill.Step st = t.steps().get(i);
+            int w = st.writ() < gridWhich.length ? gridWhich[st.writ()] : -1;
+            if (w != which) continue;
+            if (i == t.errorStep()) err = own.size();
+            own.add(st);
+        }
+        return new Quill.Trace(own, t.ink(), err >= 0 ? t.error() : null, err, t.ended(), t.holding(), Map.of(), own.size());
+    }
+
+    /** A grand writ's verdict as a line for its pages. */
+    static Map<String, Object> verdictLine(GrandLang.Verdict v) {
+        if (v == null) return null;
+        if (v.whole()) return Txt.colored(Txt.of("panel.relicforge.writ.grand.whole"), 0x8FD98F);
+        Object word = v.word() == null ? "" : "error".equals(v.problem()) ? Txt.of("panel.relicforge.writ.note." + v.word())
+                : Txt.of(WritPage.name(Glyph.Op.WORD, v.word()));
+        Object where = v.writ() == 0 ? Txt.of("panel.relicforge.writ.grand.crown") : Txt.of("panel.relicforge.writ.grand.folio", Txt.of("glyph.relicforge.num_" + v.writ()));
+        return Txt.colored(Txt.of("panel.relicforge.writ.grand." + v.problem(), word, where), 0xFF6B5E);
     }
 
     /** What each cell of {@code w} reads as. */
@@ -102,6 +188,7 @@ public final class WritService {
         WritBook book = RelicContent.writs();
         RuneBook runes = RelicContent.runes();
         w.cells.forEach((k, st) -> {
+            if (w.cracked.contains(k)) return; // cracked by heat: it reads as nothing till recut
             Glyph g = book.glyph(st, kind, runes);
             if (g != null) out.put(k, g);
         });
@@ -311,8 +398,11 @@ public final class WritService {
         ModuleKind kind = ins.live() ? Works.module(ins.compiled().program()) : null;
         int colour = kind == null ? 0xE8C46A : com.jams.relicforge.core.rune.works.FrameGlyphs.colour(kind);
         List<String> out = new ArrayList<>();
-        if (ins.writ != null && ins.writ.lang) {
-            if (!ins.writ.empty()) out.add(encodedLang(ins, kind, colour));
+        if (ins.writ != null ? ins.writ.lang : !ins.folios.isEmpty() && ins.folios.get(0).lang) {
+            for (int which = 0; which <= ins.folios.size(); which++) {
+                Writ w = writ(ins, which);
+                if (w != null && !w.empty()) out.add(encodedLang(ins, kind, colour, which));
+            }
             return String.join("~", out);
         }
         for (int which = 0; which <= ins.folios.size(); which++) {
@@ -328,11 +418,13 @@ public final class WritService {
      * ("|" between; lit where the quill went last cycle, dim where it didn't, cracked where it went wrong or the frame
      * can't read it, bare for a scratch), then the quill's last path as "c:r" (";" between), "#" between all.
      */
-    static String encodedLang(Inscription ins, ModuleKind kind, int colour) {
-        Writ w = ins.writ;
+    static String encodedLang(Inscription ins, ModuleKind kind, int colour, int which) {
+        Writ w = writ(ins, which);
         ModuleState m = ins.module;
-        Quill.Trace t = m == null || m.trace == null ? Quill.Trace.NONE : m.trace;
-        int tier = m != null && m.formed != null ? m.formed.tier() : 0;
+        Quill.Trace t = m == null ? Quill.Trace.NONE : stepsOn(m.trace, m.langWhich, which);
+        int tier = kind != null && kind.grand() ? Glyph.GRAND : m != null && m.formed != null ? m.formed.tier() : 0;
+        Long gutter = GrandRite.gutterCell(ins, which);
+        boolean dark = GrandRite.unlit(ins, which);
         Map<Long, Glyph> glyphs = kind == null ? Map.of() : glyphs(w, kind);
         Set<Long> went = new HashSet<>();
         List<String> path = new ArrayList<>();
@@ -344,7 +436,9 @@ public final class WritService {
         List<String> cells = new ArrayList<>();
         w.cells.forEach((k, st) -> {
             Glyph g = glyphs.get(k);
-            byte mark = g == null ? Writs.DARK : g.tier() > tier || k.equals(bad) ? Writs.CRACKED : went.contains(k) ? Writs.LIT : Writs.DIM;
+            byte mark = w.cracked.contains(k) ? Writs.CRACKED : dark || g == null ? Writs.DARK : k.equals(gutter) ? Writs.GUTTER
+                    : g.tier() > tier || k.equals(bad) ? Writs.CRACKED
+                    : which == 0 && m != null && m.writHeat.glows(k) ? Writs.HOT : went.contains(k) ? Writs.LIT : Writs.DIM;
             cells.add(WritGrid.col(k) + ":" + WritGrid.row(k) + ":" + mark + ":" + st.encode());
         });
         return "L#" + w.anchor.asLong() + "#" + w.side.get3DDataValue() + "#" + colour + "#" + String.join("|", cells) + "#" + String.join(";", path);
@@ -382,10 +476,24 @@ public final class WritService {
             if (!formed.ok()) continue;
             if (lang(ins, kind)) {
                 // A writ-language writ lies on the keystone's own face, across the wall of the frame round it.
-                if (face != f.face()) continue;
-                Set<WritLattice.Spot> wall = wall(WorksTerrain.cell(f.pos()), face, t, formed);
-                WritLattice.Spot at = WritLattice.spot(WorksTerrain.cell(f.pos()), WorksTerrain.side(face), WorksTerrain.cell(pos));
-                if (at != null && wall.contains(at)) return new Found(f.pos(), f.face(), ins, kind, formed, f.pos(), face, wall, 0);
+                if (face == f.face()) {
+                    Set<WritLattice.Spot> wall = wall(WorksTerrain.cell(f.pos()), face, t, formed);
+                    WritLattice.Spot at = WritLattice.spot(WorksTerrain.cell(f.pos()), WorksTerrain.side(face), WorksTerrain.cell(pos));
+                    if (at != null && wall.contains(at)) return new Found(f.pos(), f.face(), ins, kind, formed, f.pos(), face, wall, 0);
+                }
+                if (!kind.grand()) continue;
+                // A grand work's other walls each take a folio, anchored on the face it's first cut from.
+                for (int i = 0; i < ins.folios.size(); i++) {
+                    Writ w = ins.folios.get(i);
+                    if (w.side != face) continue;
+                    Set<WritLattice.Spot> wall = wall(w.cell(), w.side, t, formed);
+                    WritLattice.Spot at = w.spot(pos);
+                    if (at != null && wall.contains(at)) return new Found(f.pos(), f.face(), ins, kind, formed, w.anchor, w.side, wall, i + 1);
+                }
+                if (loose == null && ins.folios.size() < GrandWrits.count(kind, RelicContent.writs())) {
+                    Set<WritLattice.Spot> wall = wall(WorksTerrain.cell(pos), face, t, formed);
+                    if (!wall.isEmpty()) loose = new Found(f.pos(), f.face(), ins, kind, formed, pos, face, wall, ins.folios.size() + 1);
+                }
                 continue;
             }
             int writs = kind.grand() ? 1 + ins.folios.size() : 1;
@@ -490,15 +598,17 @@ public final class WritService {
     }
 
     private static WritPage.State langState(ServerPlayer player, ServerLevel level, Found f) {
-        Writ w = f.ins().writ;
+        Writ w = writ(f.ins(), f.which());
         Map<Long, Glyph> glyphs = glyphs(w, f.kind());
-        WritGrid grid = WritGrid.of(f.wall(), glyphs, KEYSTONE);
-        String block = String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(f.keyPos()).getBlock()));
+        WritGrid grid = f.which() == 0 ? WritGrid.of(f.wall(), glyphs, KEYSTONE) : GrandLang.folio(f.wall(), glyphs);
+        String block = String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(f.anchor()).getBlock()));
         ModuleState m = f.ins().module;
-        int tier = f.formed().tier();
-        return new WritPage.State(block, f.wall(), w == null ? Map.of() : w.cells, glyphs, grid.seal(), tier, beats(tier),
-                InscriptionService.heldAwl(player) != null, WorksAllies.ally(player.server, f.ins().owner, player),
-                m == null || m.trace == null ? Quill.Trace.NONE : m.trace);
+        boolean grand = f.kind().grand();
+        int tier = grand ? Glyph.GRAND : f.formed().tier();
+        Quill.Trace trace = m == null ? Quill.Trace.NONE : stepsOn(m.trace, m.langWhich, f.which());
+        return new WritPage.State(block, f.wall(), w == null ? Map.of() : w.cells, glyphs, grid.seal(), tier, grand ? GrandLang.BEATS : beats(tier),
+                InscriptionService.heldAwl(player) != null, WorksAllies.ally(player.server, f.ins().owner, player), trace,
+                GrandRite.gutterCell(f.ins(), f.which()), grand && m != null ? verdictLine(m.verdict) : null);
     }
 
     static Page page(ServerPlayer player, ServerLevel level, Found f, Map<String, String> view) {
@@ -516,29 +626,38 @@ public final class WritService {
                 InscriptionService.bar(player, Component.translatable("message.relicforge.rune.crumble." + c.value()));
                 level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.4f, 1.6f);
             }
+            case "retrace" -> {
+                int bar = c.value().indexOf('|');
+                GrandRite.retraceLang(player, level, f, Long.parseLong(c.value().substring(0, bar)), Stroke.decode(c.value().substring(bar + 1), WritPanel.LINE_CHARS));
+            }
             case "cut" -> {
                 int bar = c.value().indexOf('|');
                 long key = Long.parseLong(c.value().substring(0, bar));
                 Stroke st = Stroke.decode(c.value().substring(bar + 1), WritPanel.LINE_CHARS);
-                Writ w = ins.writ == null ? Writ.lang(f.keyPos(), f.keyFace()) : ins.writ;
+                Writ w = writ(ins, f.which());
+                boolean fresh = w == null;
+                if (fresh) w = f.which() == 0 ? Writ.lang(f.keyPos(), f.keyFace()) : Writ.lang(f.anchor(), f.side());
                 BlockPos on = w.pos(WritGrid.spot(key));
                 if (st == null || !WorksAllies.ally(player.server, ins.owner, player) || InscriptionService.heldAwl(player) == null
                         || !InscriptionService.mayCarve(player, level, f.keyPos()) || !InscriptionService.mayCarve(player, level, on)) {
                     InscriptionService.bar(player, Component.translatable("message.relicforge.rune.not_here"));
                     return;
                 }
-                ins.writ = w;
+                if (fresh && f.which() == 0) ins.writ = w;
+                else if (fresh) ins.folios.add(w);
                 w.cells.put(key, st);
+                w.cracked.remove(key);
                 player.getMainHandItem().hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                 level.playSound(null, on, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1f, 0.7f);
                 changed(level, f);
             }
             case "scrape" -> {
-                Writ w = ins.writ;
+                Writ w = writ(ins, f.which());
                 long key = Long.parseLong(c.value());
                 if (w == null || !WorksAllies.ally(player.server, ins.owner, player) || !InscriptionService.mayCarve(player, level, w.pos(WritGrid.spot(key)))) return;
                 w.cells.remove(key);
-                if (w.empty()) ins.writ = null;
+                w.cracked.remove(key);
+                if (w.empty()) drop(ins, w);
                 level.playSound(null, w.pos(WritGrid.spot(key)), SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 1f, 0.6f);
                 changed(level, f);
             }

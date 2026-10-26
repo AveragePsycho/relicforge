@@ -678,7 +678,10 @@ public final class WorkshopService {
         // rf531: a collapse or a poor seal (played, not walked away from) writes the element ring into the Smith's Guide.
         if (msg.stage() == Stage.RESONANCE && !msg.skip() && (msg.disaster() || clamp(msg.score()) < Grading.PLAIN))
             com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/out_of_tune");
-        record(player, hand, stack, w, msg, plausible(clamp(msg.score()), took, honest), quench, p.heat, p.window);
+        // New Leaf: Smith-Born (and the Steady Hand Echo) lift every played stage toward perfect.
+        double played = plausible(clamp(msg.score()), took, honest);
+        if (!msg.skip() && !msg.disaster()) played = com.jams.relicforge.leaf.LeafEchoes.forging(player, played);
+        record(player, hand, stack, w, msg, played, quench, p.heat, p.window);
     }
 
     /**
@@ -931,6 +934,8 @@ public final class WorkshopService {
                 name = result.getHoverName();
                 if (a.rarity() == Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/mythic_artifact");
                 com.jams.relicforge.artifact.AlloyBook.made(player, a.alloy().named()); // rf490: its guide page
+                if (w.clutch.size() > 1) com.jams.relicforge.leaf.LeafEchoes.glimpse(player, w.clutch.keySet(), w.seed); // New Leaf, Smith's Eye
+                com.jams.relicforge.leaf.NewLeaf.lean(player, com.jams.relicforge.core.leaf.Echo.Family.CRAFT, com.jams.relicforge.core.leaf.Leaves.LEAN_FORGE);
             }
         }
         if (result.isEmpty()) {

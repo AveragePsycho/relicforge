@@ -234,7 +234,7 @@ final class GuideContent {
                 // Jams (2026-10-25): what a module needs before it runs, step by step; the writ pages after the shapes are drawn on
                 // the dots a writ is cut on, named part by part.
                 .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.STEPS), cap("runes", "writ_steps"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.FIRST), cap("runes", "writ_first"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.FIRST), cap("runes", "quill_first"))
                 .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"))
                 .page(() -> new ShapeModels(ShapeModels.FIRST), cap("runes", "shapes_first"))
                 .page(() -> new ShapeModels(ShapeModels.SECOND), cap("runes", "shapes_second"))
@@ -243,11 +243,10 @@ final class GuideContent {
                 .page(() -> new ShapeModels(ShapeModels.FIFTH), cap("runes", "shapes_fifth"))
                 .page(() -> new ShapeModels(ShapeModels.SIXTH), cap("runes", "shapes_sixth"))
                 // rf393: Rubbings (rf354) had no page.
-                // Writs (design automation/inscriptions/writs-design.md).
-                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.CUTTING), cap("runes", "writ"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.BLOTS), cap("runes", "writ_blots"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.MODULES), cap("runes", "writs"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.MARKS), cap("runes", "writ_marks"))
+                // Writs in the writ language (design automation/writ-language): the glyphs, a run read beat by beat, each module's own.
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.GLYPHS), cap("runes", "quill_glyphs"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.RUN), cap("runes", "quill_run"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.MODULES), cap("runes", "quill_modules"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("rubbing", 2), "item.relicforge.rubbing",
                         "minecraft:paper", "minecraft:charcoal", "",
                         "", "", "",
@@ -262,8 +261,8 @@ final class GuideContent {
                 // rf401 (Jams): the grand works are written in only once the reader has built half the ordinary modules.
                 .section("guide.relicforge.section.runes.grand")
                 .page(() -> new RuneTable(RuneTable.GRAND), cap("runes", "grand_runes"), GRAND_WORKS)
-                // Grand writs: each work's crown beside its folios, this world's lost words scratched out.
-                .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.GRAND), cap("runes", "writ_grand"), GRAND_WORKS)
+                // Grand writs: a crown calls its folios and comes back; the words it must speak, and the guttering.
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.GRAND), cap("runes", "quill_grand"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_FIRST), cap("runes", "grand_gatehouse"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_SECOND), cap("runes", "grand_lodestar"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_THIRD), cap("runes", "grand_orrery"), GRAND_WORKS)
@@ -379,7 +378,10 @@ final class GuideContent {
                         List.of("note", "finding", "discovery", "breakthrough", "legend")), cap("ledger", "research"))
                 .page(com.jams.relicforge.core.guide.visual.SatchelDemo::new, cap("ledger", "satchels"))
                 .page(() -> entries("guide.relicforge.ui.titles", 2, 0xFFF0B640, "guide.relicforge.ui.titles.",
-                        List.of("boon", "quirk", "conduct", "grows", "first", "slots")), cap("ledger", "titles"));
+                        List.of("boon", "quirk", "conduct", "grows", "first", "slots")), cap("ledger", "titles"))
+                // New Leaf: at level 60, at a board, a fresh page. Hover each Path for the rule it changes.
+                .page(() -> entries("guide.relicforge.ui.leaf", 2, 0xFFB57BEA, "leaf.relicforge.path.",
+                        List.of("unbound", "bloodcaster", "bare_soul", "few_relics", "iron_hands", "feral", "warden_of_beasts", "smith_born", "alchemist", "hunted", "lost", "blightborn", "afterimage", "tidebound", "duelist", "hollow")), cap("ledger", "new_leaf"));
 
         book.addChapter("annex", Icon.of("breach_key"))
                 .page(() -> new CraftGrid(List.of(
@@ -407,6 +409,10 @@ final class GuideContent {
                 .page(() -> entries("guide.relicforge.ui.annex.risks", 2, Draw.BAD, "annex.relicforge.risk.",
                         List.of("no_healing", "one_life", "hunted", "lightless", "swift", "sealed", "choir", "second_mind")),
                         cap("annex", "risks"), IMPRINT);
+
+        // The Interstice (Nether/End expansion 4.2): the Stitch page, written in once you've unpicked one.
+        book.addChapter("interstice", Icon.of("strand_fibre"))
+                .page(com.jams.relicforge.core.guide.visual.StitchDemo::new, cap("interstice", "stitch"), adv("stitch"));
 
         // Pages someone tore out and tucked back in (rf134b: no chapter says where Facsimiles come from). The first is
         // always here, with nothing on it saying where it's from; the rest turn up once you've been where they were written.

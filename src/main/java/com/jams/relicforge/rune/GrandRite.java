@@ -36,6 +36,8 @@ final class GrandRite {
         final boolean[] held;
         final int[] gutter;
         final long[] until;
+        /** A writ-language writ's: the cell whose glyph gutters, per writ (where {@link #gutter} is set). */
+        final long[] cell;
         /** How many of the bound writs have lit so far, in the order the bonds reach them (all of them: the words gutter). */
         int lit;
 
@@ -43,6 +45,7 @@ final class GrandRite {
             held = new boolean[writs];
             gutter = new int[writs];
             until = new long[writs];
+            cell = new long[writs];
             java.util.Arrays.fill(gutter, -1);
         }
     }
@@ -55,10 +58,31 @@ final class GrandRite {
         return at < 0 || at >= m.rite.lit;
     }
 
+    /** Whether its writ is in the writ language (its glyphs gutter by cell, not by ring chamber). */
+    static boolean lang(Inscription ins) {
+        var kind = ins.live() ? com.jams.relicforge.core.rune.works.Works.module(ins.compiled().program()) : null;
+        return kind != null && WritService.lang(ins, kind);
+    }
+
+    /** A writ-language writ's cell guttering now in writ {@code which}, or null. */
+    static Long gutterCell(Inscription ins, int which) {
+        ModuleState m = ins.module;
+        if (m == null || m.rite == null || which < 0 || which >= m.rite.gutter.length || m.rite.gutter[which] < 0 || !lang(ins)) return null;
+        return m.rite.cell[which];
+    }
+
+    /** Whether writ {@code w}'s guttering glyph is still there to retrace (scraped, it's as good as missed). */
+    private static boolean stillGutters(Inscription ins, int w) {
+        if (!lang(ins)) return guttering(ins, w) >= 0;
+        Long k = gutterCell(ins, w);
+        Writ wr = WritService.writ(ins, w);
+        return k != null && wr != null && wr.cells.containsKey(k);
+    }
+
     /** The stroke of writ {@code which} guttering now, or -1. */
     static int guttering(Inscription ins, int which) {
         ModuleState m = ins.module;
-        if (m == null || m.rite == null || which < 0 || which >= m.rite.gutter.length || m.rite.gutter[which] < 0) return -1;
+        if (m == null || m.rite == null || which < 0 || which >= m.rite.gutter.length || m.rite.gutter[which] < 0 || lang(ins)) return -1;
         return WritService.reading(ins, which).chamber(m.rite.gutter[which]);
     }
 
@@ -83,7 +107,7 @@ final class GrandRite {
             return false;
         }
         for (int w = 0; w < writs; w++) {
-            if (s.gutter[w] >= 0 && (now > s.until[w] || guttering(ins, w) < 0)) {
+            if (s.gutter[w] >= 0 && (now > s.until[w] || !stillGutters(ins, w))) {
                 miss(c.level, n, w);
                 return false;
             }
@@ -113,11 +137,24 @@ final class GrandRite {
     /** A word of writ {@code w} starts to gutter: a chamber with a word cut in it, at random. */
     private static boolean gutter(ServerLevel level, Inscription ins, int w, long now) {
         State s = ins.module.rite;
-        Writs.Reading r = WritService.reading(ins, w);
-        java.util.List<Integer> chambers = new java.util.ArrayList<>();
-        for (int k = 0; k < r.words().size(); k++) if (r.chamber(k) >= 0) chambers.add(k);
-        if (chambers.isEmpty()) return false;
-        s.gutter[w] = chambers.get(level.random.nextInt(chambers.size()));
+        if (lang(ins)) {
+            // A writ-language writ: one of the words cut on that wall gutters.
+            Writ wr = WritService.writ(ins, w);
+            var kind = com.jams.relicforge.core.rune.works.Works.module(ins.compiled().program());
+            java.util.List<Long> words = new java.util.ArrayList<>();
+            WritService.glyphs(wr, kind).forEach((k, g) -> {
+                if (g.op() == com.jams.relicforge.core.rune.works.Glyph.Op.WORD) words.add(k);
+            });
+            if (words.isEmpty()) return false;
+            s.gutter[w] = 0;
+            s.cell[w] = words.get(level.random.nextInt(words.size()));
+        } else {
+            Writs.Reading r = WritService.reading(ins, w);
+            java.util.List<Integer> chambers = new java.util.ArrayList<>();
+            for (int k = 0; k < r.words().size(); k++) if (r.chamber(k) >= 0) chambers.add(k);
+            if (chambers.isEmpty()) return false;
+            s.gutter[w] = chambers.get(level.random.nextInt(chambers.size()));
+        }
         s.until[w] = now + GUTTER_TICKS;
         BlockPos at = WritService.writ(ins, w).anchor;
         level.playSound(null, at, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.4f, 0.6f);
@@ -143,6 +180,39 @@ final class GrandRite {
             miss(level, null, w, ins, f.keyPos(), f.keyFace());
             return;
         }
+        held(level, f);
+    }
+
+    /**
+     * A glyph drawn again in a writ-language writ's guttering cell ({@code key}): the same word holds the wall, any other
+     * (or none) loses it.
+     */
+    static void retraceLang(ServerPlayer player, ServerLevel level, WritService.Found f, long key, Stroke drawn) {
+        Inscription ins = f.ins();
+        ModuleState m = ins.module;
+        int w = f.which();
+        Long at = gutterCell(ins, w);
+        Writ wr = WritService.writ(ins, w);
+        if (at == null || at != key || wr == null) return;
+        if (!WorksAllies.ally(level.getServer(), ins.owner, player) || InscriptionService.heldAwl(player) == null) {
+            com.jams.relicforge.juice.Juice.sound(player, "refuse", 1f, 1f);
+            return;
+        }
+        var book = RelicContent.writs();
+        var want = wr.cells.get(key) == null ? null : book.glyph(wr.cells.get(key), f.kind(), RelicContent.runes());
+        var said = drawn == null || drawn.problem() != null || !com.jams.relicforge.core.rune.Slate.fits(drawn) ? null : book.glyph(drawn, f.kind(), RelicContent.runes());
+        if (want == null || said == null || !want.word().equals(said.word())) {
+            miss(level, null, w, ins, f.keyPos(), f.keyFace());
+            return;
+        }
+        held(level, f);
+    }
+
+    /** Writ {@code f.which()}'s guttering word came back right: that wall holds. */
+    private static void held(ServerLevel level, WritService.Found f) {
+        Inscription ins = f.ins();
+        ModuleState m = ins.module;
+        int w = f.which();
         m.rite.held[w] = true;
         m.rite.gutter[w] = -1;
         BlockPos at = f.anchor();
@@ -160,10 +230,13 @@ final class GrandRite {
     /** Writ {@code w}'s guttering word is lost from the stone, a quarter of the wake charge leaks, the rite starts again. */
     private static void miss(ServerLevel level, WorksRuntime.Node n, int w, Inscription ins, BlockPos keyPos, net.minecraft.core.Direction keyFace) {
         int stroke = guttering(ins, w);
+        Long cell = gutterCell(ins, w);
         Writ wr = WritService.writ(ins, w);
-        if (wr != null && stroke >= 0 && stroke < wr.strokes.size()) {
-            wr.strokes.remove(stroke);
-            if (wr.strokes.isEmpty()) WritService.drop(ins, wr);
+        boolean lost = false;
+        if (wr != null && cell != null) lost = wr.cells.remove(cell) != null;
+        else if (wr != null && stroke >= 0 && stroke < wr.strokes.size()) lost = wr.strokes.remove(stroke) != null;
+        if (lost) {
+            if (wr.empty()) WritService.drop(ins, wr);
             BlockPos at = wr.anchor;
             level.playSound(null, at, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.2f, 0.5f);
             level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 0.7f);

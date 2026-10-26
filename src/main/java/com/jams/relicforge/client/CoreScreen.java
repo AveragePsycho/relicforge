@@ -111,7 +111,8 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
     }
 
     private Optional<Sacrifice.Plan> plan() {
-        return Sacrifice.preview(menu.altarStack(), menu.offerings());
+        return Sacrifice.preview(menu.altarStack(), menu.offerings(), com.jams.relicforge.client.ClientStats.has(com.jams.relicforge.core.leaf.Echo.HUNGRY_CORE)
+                ? com.jams.relicforge.core.leaf.EchoRules.HUNGRY_SACRIFICE : 1);
     }
 
     private boolean canSacrifice() {

@@ -100,9 +100,9 @@ public final class LevelWalk {
         return w;
     }
 
-    /** The unshuffled 3 by 3 regions round region (0, 0) of a level, cached. */
+    /** The unshuffled 3 by 3 regions round region (0, 0) of a level, cached: drawn with the new generation (rf570). */
     static World plain3(LevelPlan level, long seed) {
-        return world(level.id() + "/" + seed, () -> new World(level, -1, 3, Epochs.NONE));
+        return world(level.id() + "/" + seed, () -> new World(level, -1, 3, Epochs.FRESH));
     }
 
     /** Standing spots (ids), the plain ones (on a floor's own floor, in its halls) and the moves out of each. */

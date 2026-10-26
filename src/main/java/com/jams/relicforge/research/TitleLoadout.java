@@ -26,16 +26,29 @@ public final class TitleLoadout {
         List<Title> worn = p instanceof ServerPlayer sp ? Research.wearing(sp)
                 : p.level().isClientSide ? net.minecraftforge.fml.DistExecutor.<List<Title>>unsafeCallWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
                         () -> () -> com.jams.relicforge.client.research.ClientResearch.worn(p)) : List.of();
+        // New Leaf, Hollow: every title held goes in, quirks only, the boons silent.
+        boolean hollow = hollow(p);
+        if (hollow && p instanceof ServerPlayer sp) worn = Research.held(sp);
         if (worn.isEmpty()) return List.of();
         Conduct.State state = state(p);
+        String faint = p instanceof ServerPlayer sp ? Research.faintKey(sp) : "";
         List<ArtifactLoadout.Piece> out = new ArrayList<>();
         for (int i = 0; i < worn.size(); i++) {
             Title t = worn.get(i);
             TitleTheme theme = RelicContent.titles().get(t.theme());
-            ArtifactProfile profile = TitleProfile.of(t, theme, awake(theme, state));
+            ArtifactProfile profile = TitleProfile.of(t, theme, !hollow && awake(theme, state));
+            // New Leaf, Many Names: the Echo's slot runs at half.
+            if (profile != null && !faint.isEmpty() && faint.equals(t.key())) profile = TitleProfile.halved(profile);
             if (profile != null) out.add(new ArtifactLoadout.Piece(profile, "title" + i));
         }
         return out;
+    }
+
+    /** New Leaf: whether {@code p} walks the Hollow Path (client side, from what the server last sent). */
+    public static boolean hollow(Player p) {
+        if (p instanceof ServerPlayer sp) return com.jams.relicforge.leaf.NewLeaf.walks(sp, com.jams.relicforge.core.leaf.Path.HOLLOW);
+        return p.level().isClientSide && net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> com.jams.relicforge.core.leaf.Path.HOLLOW.id().equals(com.jams.relicforge.client.ClientStats.path)) == Boolean.TRUE;
     }
 
     /** Whether a theme's boon is awake for someone in this state (always, for a theme with no conduct). */

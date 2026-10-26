@@ -62,7 +62,8 @@ import java.util.UUID;
  * bolt and spikes go out as the focus relic cast by the array itself (a stand-in caster at the face,
  * never its carver, so a carver's own arrays can't hurt them, and their stats don't follow them home).
  * Machine runes (signals, redstone, movers, ferrying, farming, crafting) are {@link Machines} (rf102): they
- * run once per firing, not once per target.
+ * run once per firing, not once per target. A Sustain rune holds a channel or toggle focus on what it picked
+ * ({@link Hold}), pulsing as its bearer's would, so a beam stays on.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class ArrayRuntime {
@@ -85,6 +86,7 @@ public final class ArrayRuntime {
         Map<Long, Long> struck = STRUCK.get(level.dimension());
         if (struck != null && now % 100 == 0) struck.values().removeIf(t -> now - t > STRUCK_TICKS);
         InscriptionData data = InscriptionData.get(level);
+        tickHolds(level, data, now);
         if (data.isEmpty()) return;
         Machines.slides(level, now);
         Map<Long, InscriptionData.Face> live = new HashMap<>();
@@ -205,6 +207,8 @@ public final class ArrayRuntime {
         double fresh = dosing == null ? 0 : dosing.freshness(com.jams.relicforge.alchemy.BrewNbt.daysOld(ins.focus, level.getGameTime()));
         LivingEntity owner = level.getPlayerByUUID(ins.owner);
         int colour = InscriptionService.focusColor(ins.focus);
+        Program.Step sustain = null;
+        List<LivingEntity> held = new ArrayList<>();
         for (Program.Step a : p.actions()) {
             RuneTypes.Type type = RuneTypes.get(Clause.WHAT, a.type());
             if (type != null && !type.targets()) {
@@ -241,6 +245,11 @@ public final class ArrayRuntime {
                             t.hurtMarked = true;
                         }
                     }
+                    case "sustain" -> {
+                        if (caster == null) continue;
+                        sustain = a;
+                        held.add(t);
+                    }
                     case "dose" -> {
                         if (dosing == null) continue;
                         com.jams.relicforge.alchemy.AlchemyService.dose(t, dosing,
@@ -265,6 +274,7 @@ public final class ArrayRuntime {
                 if (t instanceof Mob m && caster != null && m.getTarget() == caster) m.setTarget(null);
             }
         }
+        if (sustain != null && g != null) hold(level, sense, g, sustain, held, p.mods().power());
         if (dosed) {
             if (owner instanceof net.minecraft.server.level.ServerPlayer sp && !(owner instanceof net.minecraftforge.common.util.FakePlayer))
                 com.jams.relicforge.advancement.CodeAdvancements.award(sp, "workshop/dose");
@@ -278,6 +288,107 @@ public final class ArrayRuntime {
                 Visuals.trap(level, g, sense.at, 1.2, true);
             }
         }
+    }
+
+    // --- held casts (Sustain) -------------------------------------------------------------------------
+
+    /**
+     * A Sustain rune's held cast: its focus relic's channel or toggle, pulsing at what the array picked every
+     * {@link CastingService#pulseTicks} as a player's would (so a beam is drawn held on), until {@code until}. A target
+     * that dies, leaves or stops counting is let go; with none left the array takes the nearest it would pick, or the
+     * hold ends early. The charge was paid for the whole hold when it fired, and the array rests until the hold and the
+     * relic's lockout are over (ArrayCompiler.sustainRest). Not saved: a hold cut short by a restart is simply over.
+     */
+    private static final class Hold {
+        final BlockPos pos;
+        final Direction face;
+        final long seed, start, until;
+        final double intensity;
+        final int pulse, count;
+        List<LivingEntity> targets;
+
+        Hold(BlockPos pos, Direction face, long seed, long start, long until, double intensity, int pulse, List<LivingEntity> targets) {
+            this.pos = pos;
+            this.face = face;
+            this.seed = seed;
+            this.start = start;
+            this.until = until;
+            this.intensity = intensity;
+            this.pulse = pulse;
+            this.count = targets.size();
+            this.targets = targets;
+        }
+    }
+
+    private static final Map<ResourceKey<Level>, Map<Long, Hold>> HOLDS = new HashMap<>();
+
+    private static void hold(ServerLevel level, Sense sense, RelicGenome g, Program.Step a, List<LivingEntity> targets, double power) {
+        if (targets.isEmpty()) return;
+        com.jams.relicforge.core.cast.CastProfile profile = com.jams.relicforge.core.cast.CastProfile.of(g, com.jams.relicforge.RelicContent.pool());
+        if (!profile.sustained()) return;
+        int pulse = com.jams.relicforge.cast.CastingService.pulseTicks(profile.mode(), g.delivery());
+        long now = sense.now;
+        Hold h = new Hold(sense.pos, sense.face, g.seed(), now, now + com.jams.relicforge.core.rune.ArrayCompiler.holdTicks(a),
+                a.num("share", 1) * power, pulse, new ArrayList<>(targets));
+        HOLDS.computeIfAbsent(level.dimension(), k -> new HashMap<>()).put(id(sense.pos, sense.face), h);
+        pulse(level, sense, h, g);
+    }
+
+    private static void tickHolds(ServerLevel level, InscriptionData data, long now) {
+        Map<Long, Hold> holds = HOLDS.get(level.dimension());
+        if (holds == null || holds.isEmpty()) return;
+        for (var it = holds.values().iterator(); it.hasNext(); ) {
+            Hold h = it.next();
+            Inscription ins = data.get(h.pos, h.face);
+            RelicGenome g = ins == null ? null : ins.focusGenome();
+            // Scraped, emptied, a new focus set, or its chunk gone still: the hold is over.
+            if (now >= h.until || g == null || g.seed() != h.seed || !ins.live() || !level.isPositionEntityTicking(h.pos)) {
+                it.remove();
+                continue;
+            }
+            if ((now - h.start) % h.pulse != 0) continue;
+            Program p = ins.compiled().program();
+            if (p == null || !pulse(level, new Sense(level, h.pos, h.face, p, ins, now), h, g)) it.remove();
+        }
+    }
+
+    /** One pulse of a hold; false when it has nothing left to hold on. */
+    private static boolean pulse(ServerLevel level, Sense sense, Hold h, RelicGenome g) {
+        double reach = sense.reach() + 2;
+        h.targets.removeIf(t -> !sense.counts(t) || t.level() != level || t.distanceToSqr(sense.at) > reach * reach);
+        if (h.targets.isEmpty()) {
+            h.targets = new ArrayList<>(ArrayClock.pick(sense.near().stream()
+                    .map(e -> new ArrayClock.Candidate<LivingEntity>(e, Math.sqrt(e.distanceToSqr(sense.at)), e.getHealth())).toList(),
+                    sense.p.pick(), h.count));
+        }
+        if (h.targets.isEmpty()) return false;
+        FakePlayer caster = caster(level, sense.ins.owner, sense);
+        if (com.jams.relicforge.effect.NullZones.nullified(caster)) return false;
+        boolean beam = com.jams.relicforge.cast.Targeting.shapeOf(g.delivery()) == com.jams.relicforge.cast.Targeting.Shape.BEAM;
+        int style = switch (com.jams.relicforge.cast.Targeting.settings(g.delivery()).look()) {
+            case "searing" -> com.jams.relicforge.core.visual.BeamLook.SEARING;
+            case "sodium" -> com.jams.relicforge.core.visual.BeamLook.SODIUM;
+            case "peephole" -> com.jams.relicforge.core.visual.BeamLook.PEEPHOLE;
+            default -> 0;
+        };
+        for (int i = 0; i < h.targets.size(); i++) {
+            LivingEntity t = h.targets.get(i);
+            Vec3 aim = aim(sense.at, t, sense.p.mods().lead());
+            CastContext ctx = context(caster, g, sense, aim, h.intensity).pulse(h.intensity * h.pulse / 20.0, h.pulse);
+            Vec3 to = t.getBoundingBox().getCenter();
+            if (beam) {
+                Visuals.heldBeam(ctx, sense.at, to, com.jams.relicforge.core.visual.BeamLook.channelPower(ctx.profile().damage(),
+                        ctx.intensity(), h.pulse), i, style);
+                Visuals.burst(ctx, to, 5);
+            } else {
+                Visuals.strike(ctx, t, sense.at);
+            }
+            // Only what the array picked is held on (never its carver, their side, or players where PvP is off), and no
+            // point effects: the stand-in never ticks, so pulse-paced extras (spikes every few seconds) would come every pulse.
+            com.jams.relicforge.cast.EffectRunner.resolve(ctx, List.of(t), null);
+            if (t instanceof Mob m && m.getTarget() == caster) m.setTarget(null);
+        }
+        return true;
     }
 
     private static int ticks(Program.Step a, String key, double fallback) {
@@ -300,10 +411,14 @@ public final class ArrayRuntime {
 
     /** The stand-in that casts an array's focus: one per carver per level, standing at the face. */
     private static FakePlayer caster(ServerLevel level, UUID owner, Sense sense) {
-        UUID id = UUID.nameUUIDFromBytes(("relicforge:array:" + owner).getBytes(StandardCharsets.UTF_8));
-        FakePlayer fake = FakePlayerFactory.get(level, new GameProfile(id, "[Rune Array]"));
+        FakePlayer fake = FakePlayerFactory.get(level, new GameProfile(casterId(owner), "[Rune Array]"));
         fake.setPos(sense.at.x, sense.at.y - fake.getEyeHeight(), sense.at.z);
         return fake;
+    }
+
+    /** The id of the stand-in that casts {@code owner}'s arrays (research forgets any dossier it was given). */
+    public static UUID casterId(UUID owner) {
+        return UUID.nameUUIDFromBytes(("relicforge:array:" + owner).getBytes(StandardCharsets.UTF_8));
     }
 
     /** An array's id among its level's: its block and face. */
@@ -533,6 +648,7 @@ public final class ArrayRuntime {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         SCHEDULERS.clear();
+        HOLDS.clear();
         STRUCK.clear();
         Machines.clear();
     }

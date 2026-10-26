@@ -118,7 +118,7 @@ public class BackroomsPreview {
         sunk = new boolean[n * n * h];
         java.util.Arrays.fill(tiles, Tile.FILLER);
         for (int z = 0; z < n; z += 16) for (int x = 0; x < n; x += 16) {
-            layout.fill(x0 + x, z0 + z, 16, 16, Epochs.NONE, (bx, by, bz, t) -> {
+            layout.fill(x0 + x, z0 + z, 16, 16, Epochs.FRESH, (bx, by, bz, t) -> {
                 if (by >= 0 && by < h) { tiles[idx(bx, by, bz)] = Tile.dry(t); sunk[idx(bx, by, bz)] = Tile.isSunk(t); }
             });
         }
@@ -920,7 +920,7 @@ public class BackroomsPreview {
                 int r = a.length > 2 ? Integer.parseInt(a[2]) : 3;
                 for (int rz = -r; rz <= r; rz++) for (int rx = -r; rx <= r; rx++) {
                     BackroomsLayout.Placed last = null;
-                    for (BackroomsLayout.Placed p : l.placements(rx, rz)) {
+                    for (BackroomsLayout.Placed p : l.placements(rx, rz, Epochs.MODERN)) {
                         if (p == null || p == last) continue;
                         last = p;
                         int[] s = p.piece().showcase(p.ctx());
@@ -933,12 +933,12 @@ public class BackroomsPreview {
                 LevelPlan l = plan(seed);
                 int kind = Integer.parseInt(a[2]), cx = Integer.parseInt(a[3]), cz = Integer.parseInt(a[4]);
                 List<int[]> hits = new ArrayList<>();
-                l.fill(cx - 48, cz - 48, 96, 96, Epochs.NONE, (x, y, z, t) -> { if (Tile.kind(t) == kind) hits.add(new int[] {x, y, z, t}); });
+                l.fill(cx - 48, cz - 48, 96, 96, Epochs.FRESH, (x, y, z, t) -> { if (Tile.kind(t) == kind) hits.add(new int[] {x, y, z, t}); });
                 hits.sort(java.util.Comparator.comparingInt(q -> Math.abs(q[0] - cx) + Math.abs(q[2] - cz)));
                 for (int[] q : hits.subList(0, Math.min(6, hits.size()))) System.out.println(q[0] + " " + q[1] + " " + q[2] + " variant " + Tile.variant(q[3]));
             }
             case "arrive" -> {
-                int[] at = plan(seed).arrival(Long.parseLong(a[2]), Epochs.NONE);
+                int[] at = plan(seed).arrival(Long.parseLong(a[2]), Epochs.FRESH);
                 System.out.println(at[0] + " " + at[1] + " " + at[2]);
             }
             case "shot" -> {
@@ -953,7 +953,7 @@ public class BackroomsPreview {
                 for (int r = 0; r < 12; r++) for (int rz = -r; rz <= r; rz++) for (int rx = -r; rx <= r; rx++) {
                     if (Math.max(Math.abs(rx), Math.abs(rz)) != r) continue;
                     BackroomsLayout.Placed last = null;
-                    for (BackroomsLayout.Placed p : l.placements(rx, rz)) {
+                    for (BackroomsLayout.Placed p : l.placements(rx, rz, Epochs.MODERN)) {
                         if (p == null || p == last || !p.piece().id().equals(id)) continue;
                         last = p;
                         if (nth-- > 0) continue;

@@ -47,6 +47,8 @@ public final class Writs {
      * guttering, a word a grand work's waking rite has put out (the world draws it flickering, the Writ page not at all).
      */
     public static final byte DARK = 0, LIT = 1, DIM = 2, CRACKED = 3, BLOT = 4, GUTTER = 5;
+    /** A writ-language glyph glowing white with heat (stepped on past {@link WritStone#GLOW} times a cycle). */
+    public static final byte HOT = 6;
 
     /**
      * What a module's writ must say.
