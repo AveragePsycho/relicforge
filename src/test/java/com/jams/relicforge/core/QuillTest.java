@@ -322,7 +322,7 @@ class QuillTest {
         WritBook.Result loaded = WritBook.load(data);
         assertTrue(loaded.errors().isEmpty(), loaded.errors().toString());
         WritBook book = loaded.book();
-        assertEquals(26, book.glyphs().size());
+        assertEquals(29, book.glyphs().size());
         Set<String> seen = new HashSet<>();
         for (WritBook.GlyphDef d : book.glyphs().values()) {
             Stroke s = Stroke.draw(d.shape(), new Hex(0, 0), 0);

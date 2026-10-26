@@ -32,6 +32,8 @@ public final class ShapeModels extends Anim {
             SIXTH = List.of(ModuleKind.BORE, ModuleKind.REAPER),
             // The Plenum Tap, on its own page once the reader has stood on a Main.
             PLENUM = List.of(ModuleKind.TAP),
+            // The Tender, beside the writ language's pages.
+            TENDER = List.of(ModuleKind.TENDER),
             // rf401: the grand works, on pages that wait until half the ordinary modules have been built.
             GRAND_FIRST = List.of(ModuleKind.GATEHOUSE),
             GRAND_SECOND = List.of(ModuleKind.LODESTAR),
@@ -171,6 +173,7 @@ public final class ShapeModels extends Anim {
                     {"mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm"}, {".....", ".###.", ".#h#.", ".#K#.", "....."}});
             case REAPER -> new Layout(kind, Side.SOUTH, 0, new String[][] {
                     {"#####", "#ddd#", "#ddd#", "#ddd#", "##K##"}, {".....", ".ccc.", ".ccc.", ".ccc.", "....."}});
+            case TENDER -> new Layout(kind, Side.EAST, 1, new String[][] {{"K"}, {"#"}, {"#"}});
             case GATEHOUSE -> new Layout(kind, Side.SOUTH, 1, new String[][] {
                     {"#####"}, {"#...#"}, {"#...#"}, {"#...#"}, {"#...#"}, {"##K##"}});
             case LODESTAR -> new Layout(kind, Side.SOUTH, 2, lodestarLayers());

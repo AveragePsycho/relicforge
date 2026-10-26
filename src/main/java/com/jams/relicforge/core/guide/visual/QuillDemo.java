@@ -151,7 +151,7 @@ public final class QuillDemo extends Anim {
             if (m.mark().equals("element")) resonant.add(new WritBook.GlyphDef(m.id(), m.shape(), Glyph.Op.MARK, 0, m.of(), Glyph.RESONANT));
         }
         for (List<WritBook.GlyphDef> l : tiers) l.sort(java.util.Comparator.comparing((WritBook.GlyphDef g) -> g.op().ordinal()).thenComparing(WritBook.GlyphDef::arg).thenComparing(WritBook.GlyphDef::id));
-        int cs = 16, per = 9, lx = x + 2;
+        int cs = 15, per = 9, lx = x + 2;
         List<WritBook.GlyphDef> all = new ArrayList<>();
         List<int[]> spots = new ArrayList<>();
         int ry = y + 1;

@@ -74,6 +74,7 @@ public final class Shapes {
             case RELIQUARY -> reliquary(t, key, face);
             case BORE -> bore(t, key, face);
             case TAP -> tap(t, key, face);
+            case TENDER -> tender(t, key, face);
             case REAPER -> reaper(t, key, face);
             case CONCORD -> concord(t, key, face);
             case GATEHOUSE -> gatehouse(ModuleKind.GATEHOUSE, t, key, face, MIN_GATE_W, MIN_GATE_H);
@@ -155,6 +156,29 @@ public final class Shapes {
             }
         }
         return made(ModuleKind.WASH, blocks, water, water.size(), t);
+    }
+
+    // --- Tender --------------------------------------------------------------------------------------
+
+    /** A Tender's column: at least this tall, and no taller counts. */
+    public static final int MIN_TENDER = 2, MAX_TENDER = 4;
+
+    /**
+     * A Tender (design automation/writ-language): a column of 2 to 4 frame blocks, open above, carved on a side of its
+     * lowest block. It must be Tempered or better. Its size is its height; its space the open block above it.
+     */
+    private static Shape tender(Terrain t, Cell key, Side face) {
+        if (face.vertical()) return Shape.broken(ModuleKind.TENDER, "tender_side");
+        if (t.frame(key.step(Side.DOWN))) return Shape.broken(ModuleKind.TENDER, "tender_foot");
+        Set<Cell> blocks = new LinkedHashSet<>();
+        int h = 0;
+        while (h < MAX_TENDER && t.frame(key.step(Side.UP, h))) blocks.add(key.step(Side.UP, h++));
+        if (h < MIN_TENDER) return Shape.broken(ModuleKind.TENDER, "tender_short");
+        Cell above = key.step(Side.UP, h);
+        if (t.frame(above)) return Shape.broken(ModuleKind.TENDER, "tender_tall");
+        if (t.kind(above) != Terrain.Kind.AIR) return Shape.broken(ModuleKind.TENDER, "tender_open");
+        Shape made = made(ModuleKind.TENDER, blocks, Set.of(above), h, t);
+        return made.tier() < Glyph.TEMPERED ? Shape.broken(ModuleKind.TENDER, "tender_tier") : made;
     }
 
     // --- Sifter --------------------------------------------------------------------------------------

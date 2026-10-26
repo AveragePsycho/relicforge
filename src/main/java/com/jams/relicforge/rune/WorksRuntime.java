@@ -542,6 +542,11 @@ public final class WorksRuntime {
         // Fluids first (a Mould casts, a Chiller freezes, a Still distils), then items.
         // A quilled Still distils only where its writ's Deed I says.
         if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL && !quill) fluids(c, n, w);
+        // A Tender without a writ does nothing (it has no craft of its own to fall back on).
+        if (kind == ModuleKind.TENDER && !quill) {
+            m.status = "works.relicforge.status.idle";
+            return;
+        }
         if (quill) WorksQuill.run(c, n, w, cap);
         else if (WorksQuill.looped(kind)) ownLoop(c, n, w);
         else if (kind.handlesItems) items(c, n, w, cap);

@@ -291,7 +291,9 @@ final class WorksQuill {
         int tier = m.shape.tier();
         int beats = WritService.beats(tier);
         Quill.Lang lang = lang(c, n, beats);
-        Quill.Trace t = Quill.run(m.grid, java.util.Map.of(), new Machine(c, n, w, cap), tier, beats, n.element, lang);
+        // A Tender's hand is a fault on a writ in range (WorksTender), any other module's a stack.
+        Quill.Machine<?> machine = n.kind() == ModuleKind.TENDER ? new WorksTender.Machine(c, n, w) : new Machine(c, n, w, cap);
+        Quill.Trace t = Quill.run(m.grid, java.util.Map.of(), machine, tier, beats, n.element, lang);
         m.writCarry = carries(c, n) ? Math.min(beats, Math.max(0, beats + lang.bonusBeats() - t.beats())) : 0;
         // Clients redraw its writ, lit along the quill's way, when the way changes.
         boolean moved = !WritService.path(t).equals(WritService.path(m.trace));
@@ -424,11 +426,14 @@ final class WorksQuill {
         java.util.function.Function<Long, net.minecraft.core.BlockPos> at = k -> w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
         var id = ids(c, w);
         boolean grew = regrow(c, w, m, id);
+        // A Tender's Cool wears off.
+        m.tended.replaceAll((k, v) -> v - 1);
+        m.tended.values().removeIf(v -> v < 0);
         var was = m.writHeat;
         var now = com.jams.relicforge.core.rune.works.WritHeat.cycle(t.heat(), was.carry(),
                 k -> com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)),
                 k -> com.jams.relicforge.core.rune.works.WritStone.crackedForm(id.apply(k)),
-                k -> cool.computeIfAbsent(at.apply(k), p -> cooled(c.level, p)),
+                k -> m.tended.containsKey(k) || cool.computeIfAbsent(at.apply(k), p -> cooled(c.level, p)),
                 k -> m.grid.glyphs().containsKey(k));
         m.writHeat = now;
         boolean changed = grew;
