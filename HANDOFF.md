@@ -10567,3 +10567,24 @@ Not playtested.
   Parkade: pinned while block light at its eyes is 9+; it stalks the dark.
   School: a bell (heard from 12 blocks off) every 45 s; between bells everything is pinned, for the 8 s it rings it moves.
 - `Facsimile.pin(ticks)` holds it (flag 0) on top of its own Hold; released cleanly when there's no Hold.
+
+## rf565: Backrooms audit D, scavenging (BR6 A, BR7 A)
+
+Not playtested.
+- **Searching** (`backrooms/Scavenge`, RightClickBlock HIGH, empty main hand, not sneaking): Lobby office desks, filing
+  cabinets and vending machines; Parkade cars (glovebox); Boiler Rooms line goods; Pool Rooms lifeguard stands; Mall
+  counters (tills); Hotel wardrobes, nightstands and writing desks; School lockers and lunch trays; Library catalogues
+  and the issue desk. Each once per region epoch (`Scavenge` SavedData "relicforge_scavenged", pos -> epoch, so a
+  shuffle refills it); searched already, the block does what it always did. A search sound, then
+  `Scavenging.roll`: 55% the floor's provision, 8% the floor's next unread staff memo (else a provision), 3% a floor
+  Staff Key (`UtilityLootModifier.floorKey`), else nothing. Flat whatever the shift (O8A).
+- **Provisions** (`core/backrooms/Scavenging.provisions`, `item/ProvisionItem`, `ModItems.PROVISIONS`): almond water
+  (Lobby, -3 min), glovebox mints (-1.5), unlabelled tin (-1, the most food), lifeguard's ice lolly (-2), food court
+  fries (-1), minibar miniature (-2.5), packed lunch (-1), throat lozenge (-2, also cuts the Library noise meter to a
+  quarter). Eaten inside, `OvertimeClock.set(ticks - windBack)`. Tooltips are flavour only. Icons and models:
+  `python3 tools/gen_backrooms_provisions.py`.
+- **Staff memos** (`item/StaffMemoItem`, NBT "Memo" = `<floor>_<n>`, two per floor): read (use) awards criterion
+  `memo_<id>` of the secret `personnel/staff_memos` advancement ("Internal Correspondence", tools/gen_advancements.py
+  `BACKROOM_FLOORS`), which files its page in the new guide chapter "Staff Memos" (`TornPage.memo`, pencil lines
+  `guide.relicforge.ui.torn.memo_<id>_1..5`, caption says where it was found). Lore in each floor's voice, never
+  instructions. `ScavengingTest` checks lang, art, the advancement and the odds.

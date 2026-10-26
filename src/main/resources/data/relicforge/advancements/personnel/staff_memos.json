@@ -1,0 +1,118 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:staff_memo"
+    },
+    "title": {
+      "translate": "advancements.relicforge.personnel.staff_memos.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.personnel.staff_memos.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:main/backrooms",
+  "criteria": {
+    "memo_lobby_1": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_lobby_2": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_parkade_1": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_parkade_2": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_boiler_rooms_1": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_boiler_rooms_2": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_pool_rooms_1": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_pool_rooms_2": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_mall_1": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_mall_2": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_hotel_1": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_hotel_2": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_school_1": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_school_2": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_library_1": {
+      "trigger": "minecraft:impossible"
+    },
+    "memo_library_2": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "memo_lobby_1"
+    ],
+    [
+      "memo_lobby_2"
+    ],
+    [
+      "memo_parkade_1"
+    ],
+    [
+      "memo_parkade_2"
+    ],
+    [
+      "memo_boiler_rooms_1"
+    ],
+    [
+      "memo_boiler_rooms_2"
+    ],
+    [
+      "memo_pool_rooms_1"
+    ],
+    [
+      "memo_pool_rooms_2"
+    ],
+    [
+      "memo_mall_1"
+    ],
+    [
+      "memo_mall_2"
+    ],
+    [
+      "memo_hotel_1"
+    ],
+    [
+      "memo_hotel_2"
+    ],
+    [
+      "memo_school_1"
+    ],
+    [
+      "memo_school_2"
+    ],
+    [
+      "memo_library_1"
+    ],
+    [
+      "memo_library_2"
+    ]
+  ]
+}
