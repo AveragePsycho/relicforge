@@ -479,9 +479,14 @@ public final class BackroomsLayout implements LevelPlan {
                 z = nz;
             }
         }
-        // A corridor straight through the region along its narrowest row (or column) of cells.
-        if (!tight && r.chance(0.1)) {
-            boolean alongX = r.chance(0.5);
+        // A corridor straight through the region along its narrowest row (or column) of cells. Jams 2026-10-26 (the new
+        // generation): far more of them, and in a stretched district (a zone) they run the same way region after region
+        // (the narrowest row is shared along a row of regions, so they line up), corridors that go on and on.
+        boolean modern = Epochs.modern(epoch);
+        double stretch = modern ? zone(rx, rz, 64) : 0;
+        double corridorOdds = !modern ? (tight ? 0 : 0.1) : 0.15 + 0.7 * stretch * stretch;
+        if (r.chance(corridorOdds)) {
+            boolean alongX = modern && stretch > 0.45 ? zone(rx, rz, 65) < 0.5 : r.chance(0.5);
             int[] cut = cuts(!alongX, alongX ? rz : rx);
             int row = 1;
             for (int i = 1; i < REGION - 1; i++) if (cut[i + 1] - cut[i] < cut[row + 1] - cut[row]) row = i;
@@ -492,7 +497,7 @@ public final class BackroomsLayout implements LevelPlan {
             }
         }
         // A great hall: a field of pillars under lights that mostly don't work, as far as you can see in the fog.
-        double hallOdds = mood == Mood.OPEN ? 0.25 : tight ? 0.0 : 0.1;
+        double hallOdds = Epochs.modern(epoch) ? (mood == Mood.OPEN ? 0.4 : tight ? 0.05 : 0.2) : mood == Mood.OPEN ? 0.25 : tight ? 0.0 : 0.1;
         if (r.chance(hallOdds)) {
             int w = r.nextInt(3, 6), h = r.nextInt(5, 9);
             if (r.chance(0.5)) { int t = w; w = h; h = t; }
@@ -856,6 +861,8 @@ public final class BackroomsLayout implements LevelPlan {
                 case MAZE, CRAMPED -> 0.25;
                 default -> 0.4;
             };
+            // Jams 2026-10-26: the new generation is barer (it read cluttered); the space itself does the work.
+            if (Epochs.modern(ep)) odds *= 0.4;
             if (hashE(ep, cx, cz, floor, 121) >= odds) return none;
             double pick = hashE(ep, cx, cz, floor, 122);
             int salt = (int) (hashE(ep, cx, cz, floor, 123) * 1_000_000);
@@ -904,7 +911,7 @@ public final class BackroomsLayout implements LevelPlan {
                     case ISLAND_CHAIR -> du == 0 && dv == 0 ? new int[] {Tile.of(Tile.CHAIR, salt & 3), 0} : null;
                     case ISLAND_FERN -> du == 0 && dv == 0 ? new int[] {Tile.piece(Tile.LOBBY_FURNITURE, salt & 3, Tile.OFU_FERN), 0} : null;
                     case ISLAND_BOXES -> du == 0 && dv == 0 ? new int[] {Tile.piece(Tile.LOBBY_FURNITURE, salt & 3, Tile.OFU_BOXES),
-                            (salt & 4) != 0 ? Tile.piece(Tile.LOBBY_FURNITURE, (salt >> 3) & 3, Tile.OFU_BOXES) : 0} : null;
+                            (salt & 4) != 0 ? Tile.piece(Tile.LOBBY_FURNITURE, salt & 3, Tile.OFU_BOXES) : 0} : null;
                     case ISLAND_DESKS -> {
                         // A pod of four desks back to back, the screens facing out (one still on).
                         if (du < 0 || du > 1 || dv < 0 || dv > 1) yield null;
@@ -981,6 +988,7 @@ public final class BackroomsLayout implements LevelPlan {
                 case OPEN -> 0.05;
                 default -> 0.045;
             };
+            if (Epochs.modern(ep)) odds *= 0.5;   // barer (Jams 2026-10-26)
             boolean hung = hashE(ep, x, z, floor, 111) < odds;
             boolean light = !hung && hashE(ep, x, z, floor, 112) < 0.05;
             if (!hung && !light) return null;
@@ -1034,7 +1042,16 @@ public final class BackroomsLayout implements LevelPlan {
         private boolean drawMezzanine(int cx, int cz, int wx, int wz) {
             int rx = Math.floorDiv(cx, REGION), rz = Math.floorDiv(cz, REGION), lx = Math.floorMod(cx, REGION), lz = Math.floorMod(cz, REGION);
             Region reg = regionAt(rx, rz);
-            if (hashE(reg.epoch(), cx, cz, floor, 131) >= (reg.mood() == Mood.OPEN ? 0.06 : 0.035)) return false;
+            // Jams 2026-10-26 (the new generation): a great hall a floor down is open to this one, every cell of it, so
+            // the floor here is a grid of catwalks over a hall two storeys tall; and plain mezzanines come more often.
+            boolean overHall = false;
+            if (Epochs.modern(reg.epoch())) {
+                if (below == null) below = new Sampler(floor - 1, epochs);
+                int[] h = below.regionAt(rx, rz).hall();
+                overHall = h != null && lx >= h[0] && lx < h[2] && lz >= h[1] && lz < h[3] && hashE(reg.epoch(), rx, rz, floor, 132) < 0.6;
+            }
+            double odds = !Epochs.modern(reg.epoch()) ? (reg.mood() == Mood.OPEN ? 0.06 : 0.035) : reg.mood() == Mood.OPEN ? 0.1 : 0.06;
+            if (!overHall && hashE(reg.epoch(), cx, cz, floor, 131) >= odds) return false;
             if (reg.piece() != null && reg.piece().inRect(lx, lz)) return false;
             if (shape(cx, cz, wx, wz)[0] != SHAPE_NONE || furnishing(cx, cz, wx, wz)[0] != FURN_NONE) return false;
             if (below == null) below = new Sampler(floor - 1, epochs);

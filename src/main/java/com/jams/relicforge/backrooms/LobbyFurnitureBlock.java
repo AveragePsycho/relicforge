@@ -22,11 +22,11 @@ public class LobbyFurnitureBlock extends BackroomsFurnitureBlock {
     public LobbyFurnitureBlock(Properties properties) {
         super(properties, new int[] {0, 0, 4, 7, 0, 0, 0, 0, 0, 0},
                 Block.box(2, 0, 4, 14, 16, 16), // filing cabinet
-                Block.box(4, 0, 5, 12, 16, 13), // water cooler
+                Block.box(3.5, 0, 4.5, 12.5, 16, 13.5), // water cooler (its bottle stands on into the block over it)
                 Block.box(1, 0, 3, 15, 16, 16), // vending machine
                 Block.box(1, 0, 3, 15, 16, 16), // its top
                 Block.box(1, 0, 3, 16, 12, 15), // photocopier
-                Block.box(1, 0, 2, 15, 13, 15), // archive boxes
+                Block.box(2, 0, 3.5, 14, 16, 15.5), // archive boxes
                 Block.box(2, 0, 2, 14, 16, 14), // stacked chairs
                 Block.box(5, 0, 5, 11, 16, 11), // coat stand
                 Block.box(5, 0, 5, 11, 8, 11), // bin

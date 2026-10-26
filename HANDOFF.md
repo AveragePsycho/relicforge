@@ -10675,3 +10675,19 @@ Not playtested.
   shows up as regions shuffle. Admin commands print flagged epochs as big numbers (16777216 + n).
 - Tests and tools draw the new generation (`Epochs.FRESH`, `placements(rx, rz, Epochs.MODERN)`); the shuffle tests mix
   old (epoch 0) and new regions; the decor audit draws epoch 0 old and the rest new.
+
+## rf571: Lobby model fixes, barer Lobby, more warped space (Jams 2026-10-26)
+
+Not playtested. Jams: boxes don't stack right, coolers should be two tall, bins miss sides looking in, the stacked
+chairs are rough; the Lobby is too cluttered and still lacks warped multi-storey and stretched spaces.
+- Models (`python3 tools/gen_backrooms_levels.py lobby`): `office_boxes` two 8-tall boxes filling the block, back to
+  the wall (z 3.5-15.5) like the filing cabinet, so stacks sit flush (island tops now share the bottom's facing);
+  `office_cooler` a cabinet to y 18 with the bottle up to y 30 (two blocks; the block over it is always clear);
+  `office_bin` four thin mesh walls with faces both ways, a rim and a floor; `office_stacked` four nested stacking
+  chairs (seat on a chrome frame, side rails down to the one below, layered backs); `office_coat` shoulders, body and
+  sleeves. Collision shapes for cooler and boxes updated.
+- New generation only (`Epochs.modern`, so built rooms keep their plan): furniture odds x0.4, wall decor x0.5;
+  straight-through corridors 0.15-0.85 by a static "stretch" zone, and in a stretched district they run the same way
+  region after region; great halls more often (OPEN 0.4, else 0.2, tight 0.05); mezzanines more often (0.1 / 0.06)
+  and 60% of great halls are open to the floor above, every cell, leaving a grid of catwalks over a two-storey hall.
+  Over 400x400 blocks: furniture 15.6k -> 6.5k tiles, open drops 1.9k -> 4.6k.
