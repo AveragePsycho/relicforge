@@ -72,7 +72,14 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         /** A squat pressure drum. */
         DRUM,
         /** A heat seam glowing in a nook of the wall. */
-        MAGMA;
+        MAGMA,
+        // The Interstice's (End step 5): on a Strand, or on the end stone round it.
+        /** A binding stood proud on a Strand's top, in the Strand's own colours. */
+        BINDING,
+        /** A chorus plant growing out of the end stone. */
+        CHORUS,
+        /** An end rod stood on the floor. */
+        END_ROD;
 
         private final boolean water;
 
@@ -93,7 +100,8 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
     /** The forms a mimic takes on land, and in the water. */
     public static final Set<Form> LAND = EnumSet.of(Form.PILLAR, Form.WALL, Form.DOOR, Form.ORE_VEIN, Form.CHAIR, Form.STORAGE, Form.TREE),
             WATER = EnumSet.of(Form.BUOY, Form.LIFEBOAT, Form.LAMP, Form.HANGING_CHAIR, Form.AIR_POCKET),
-            PLANT = EnumSet.of(Form.VALVE, Form.GAUGE, Form.PIPE, Form.DRUM, Form.MAGMA);
+            PLANT = EnumSet.of(Form.VALVE, Form.GAUGE, Form.PIPE, Form.DRUM, Form.MAGMA),
+            STRAND = EnumSet.of(Form.BINDING, Form.CHORUS, Form.END_ROD);
 
     /** A shown cell that isn't a block: the air of an air pocket (drawn as the water's surface over it; really water). */
     public static final String POCKET = "relicforge:air_pocket";
@@ -270,6 +278,9 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
             case LAMP, HANGING_CHAIR -> hung(f, w, x, y, z, r);
             case VALVE, GAUGE, PIPE, DRUM -> plant(f, w, x, y, z, r);
             case MAGMA -> seam(w, x, y, z, r);
+            case BINDING -> binding(w, x, y, z, r);
+            case CHORUS -> chorus(w, x, y, z, r);
+            case END_ROD -> rod(w, x, y, z, r);
         };
     }
 
@@ -339,6 +350,63 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.MISMATCH);
         String block = flaw == Flaw.MISMATCH ? "minecraft:magma_block" : "relicforge:heat_seam";
         return new Disguise(Form.MAGMA, x, y, z, List.of(new Shown(0, 0, 0, block)), facing, flaw, 2.5);
+    }
+
+    // ---------------------------------------------------------------- the Interstice's
+
+    /** On a Strand's top (its bundle under it), headroom over it: a binding in the bundle's own room and lay. */
+    private static Disguise binding(Surroundings w, int x, int y, int z, SeededRandom r) {
+        String under = w.state(x, y - 1, z);
+        if (!under.startsWith("relicforge:strand_bundle") || air(w, x, y, z, 2) < 2) return null;
+        String room = prop(under, "room"), axis = prop(under, "axis");
+        if (room == null || axis == null) return null;
+        Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.MISMATCH, Flaw.TURNS);
+        // Wrong: a binding of another room's colours, or one wrapped across the Strand instead of round it.
+        if (flaw == Flaw.MISMATCH) room = room.equals("annex") ? "lobby" : "annex";
+        if (flaw == Flaw.TURNS) axis = axis.equals("x") ? "z" : "x";
+        String shown = "relicforge:strand_binding[axis=" + axis + ",room=" + room + "]";
+        return new Disguise(Form.BINDING, x, y, z, List.of(new Shown(0, 0, 0, shown)), axis.equals("x") ? "east" : "south", flaw, 2.5);
+    }
+
+    /** On bare end stone, open over it: a chorus plant two or three tall with its flower on top. */
+    private static Disguise chorus(Surroundings w, int x, int y, int z, SeededRandom r) {
+        if (!w.block(x, y - 1, z).equals("minecraft:end_stone") || air(w, x, y, z, 4) < 4) return null;
+        int tall = 2 + r.nextInt(2);
+        Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.FLIPPED);
+        List<Shown> b = new ArrayList<>();
+        for (int i = 0; i < tall; i++) {
+            boolean flower = flaw == Flaw.FLIPPED ? i == 0 : i == tall - 1;
+            b.add(new Shown(0, i, 0, flower ? "minecraft:chorus_flower[age=5]" : "minecraft:chorus_plant[down=" + (i > 0) + ",up=" + (i < tall - 1) + "]"));
+        }
+        return new Disguise(Form.CHORUS, x, y, z, b, "north", flaw, 1.5 + 0.2 * near(w, x, y, z, "minecraft:chorus_plant"));
+    }
+
+    /** On a floor of end stone or purpur: an end rod stood upright (or, wrong, hanging the wrong way up). */
+    private static Disguise rod(Surroundings w, int x, int y, int z, SeededRandom r) {
+        String floor = w.block(x, y - 1, z);
+        if (!(floor.equals("minecraft:end_stone") || floor.startsWith("minecraft:purpur") || floor.equals("minecraft:end_stone_bricks"))
+                || air(w, x, y, z, 2) < 2) return null;
+        Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.FLIPPED);
+        return new Disguise(Form.END_ROD, x, y, z, List.of(new Shown(0, 0, 0, "minecraft:end_rod[facing=" + (flaw == Flaw.FLIPPED ? "down" : "up") + "]")),
+                "north", flaw, 1.2);
+    }
+
+    /** How many of {@code id} stand within two blocks round (x, y, z). */
+    private static int near(Surroundings w, int x, int y, int z, String id) {
+        int n = 0;
+        for (int dy = -1; dy <= 2; dy++) for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) if (w.block(x + dx, y + dy, z + dz).equals(id)) n++;
+        return Math.min(n, 5);
+    }
+
+    /** A property's value in a block state's text ({@code id[a=b,...]}), or null. */
+    static String prop(String state, String key) {
+        int i = state.indexOf('[');
+        if (i < 0) return null;
+        for (String kv : state.substring(i + 1, state.length() - 1).split(",")) {
+            int e = kv.indexOf('=');
+            if (e > 0 && kv.substring(0, e).equals(key)) return kv.substring(e + 1);
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- the Abyss's

@@ -10862,3 +10862,42 @@ chairs are rough; the Lobby is too cluttered and still lacks warped multi-storey
 - Parkade sprinkler mains: the deck lays them facing east along x-runs, but the model ran along x too, so the quarter
   turn drew every block as a crossways stub. The model now runs along z (so it joins up, also in already-built decks).
 - Parkade trolleys: open wire basket (four thin mesh walls with faces both ways, mesh floor, chrome rim), no lid.
+
+## rf579: traffic and life, step 5 of the Nether/End expansion
+
+Design: `/mnt/project-files/nether-end/nether-end-expansion-design.md` 4.2-4.6, NE14. Not playtested. Previews in
+`/mnt/project-files/nether-end/step5/` (Splicer sheet, pulses at three ripple settings, locker door).
+- **Traffic** (`interstice.Traffic`, look only, nothing saved): every `PlayerChangedDimensionEvent` into or out of a
+  room (overworld, Nether = Plenum, a Backrooms level, the Annex) sends `Traffic.Pulse(room, dark, salt)` to everyone in
+  the End. `Backrooms.drop` marks a `DRAGGED` trip first, so a Facsimile's drag runs dark. The client
+  (`IntersticeClient.pulse`) picks one of that room's Strands within 3 cells and runs a lump of the room's glow (or
+  near black) along it in 5-16 s: rings round the real bundle near you (`pulsesNear`), a lit piece riding the swaying
+  far band past render distance. Same-dimension trips (Gatehouse/Lodestar inside one dimension) don't pulse yet.
+- **Ripple dial**: settled at the existing client setting `intersticeRipples` 0.3 (faint, doesn't compete with pulses,
+  which ignore the dial).
+- **Fibre regrowth** (`Splicers.onBreak`): any Strand block broken in the End is logged in `IntersticeData.cuts` and
+  grows back in 3-5 min (`regrow`, only into air/replaceable). A calm Splicer near a cut walks over and mends it early.
+- **Splicers** (`interstice.Splicers`, config `interstice.splicers`): Facsimiles dressed by
+  `StokerBodies.dress(pool, g, seed, "level:interstice")` (now also swaps legs for two-legged bodies) in 8 new parts
+  from `tools/gen_interstice_staff.py` (lamp face, bundle gauge, hook and awl arms, climbing legs, fibre spool, splice
+  harness, grout skin). Every 100 ticks per End player, 20%: one turns up on a Strand top 16-40 along from them (at
+  most 3 Splicers + Strand mimics within 64, never within 32 of placed blocks). Calm like Stokers (`calmStoker()`)
+  until a Strand is cut within 32 or one is hit; then they go for whoever did it for 2 min. `SpliceGoal`: walk to the
+  nearest cut within 16 and mend it, else pick at a bundle.
+- **Strand mimics** (25% of turn-ups): `MimicFacsimile.growOnStrand()` limits the pick to `Disguise.STRAND`: a binding
+  on the Strand's top (tells: the wrong room's colours, wrapped across), a chorus plant on end stone (flower at the
+  bottom), an end rod (upside down). `Surroundings.state()` gives the full blockstate for the binding's room/axis.
+- **Splice Lockers** (`interstice.Lockers`, block `splice_locker`, unbreakable): an End tick every 200 looks at loaded
+  chunks within 4 of each player for `end_city` starts; once the whole city is loaded it is marked stocked (by its start
+  chunk) and gets one locker on a purpur/end stone brick floor against a wall, and a purple shulker box (loot
+  `minecraft:chests/end_city_treasure`) elsewhere in it. Cities with player blocks are skipped. The locker opens once per
+  player (`IntersticeData.open`), loot `relicforge:chests/splice_locker` (blueprint chance 0.25 in the chest loot table).
+- **The bite** (`Lockers.onUse`): the first time anyone opens a shulker box nobody placed inside an End city, it bites
+  (6 damage, 1.5 s levitation); it still opens. Once per box.
+- **Lost between rooms** (`interstice.Lost`, config `interstice.accidents`, needs `backrooms.entry`): 25% of the
+  overworld/Nether void falls that would drop you into the Backrooms; 20% of falling out of a Backrooms level (or a
+  fold); 15% of a Staff Key slipstream exit or a Slip Stream relic surfacing whose walk ran past the world's edge
+  (`Slipstream.pastEdge`). Lands on a Strand of the room you left (else any) within 3 cells of the web's middle,
+  slow falling; a return point from our dimensions is cleared.
+- **Test commands** `/relicforge interstice splicer|mimic|lost|pulse`.
+- Tests: `IntersticeLifeTest` (Splicer bodies, parts never on ordinary bodies or Stokers, Strand mimic forms).

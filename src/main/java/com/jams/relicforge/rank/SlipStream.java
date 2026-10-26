@@ -131,6 +131,7 @@ public final class SlipStream {
         RelicSounds.play(here, feet.x, feet.y, feet.z, SoundEvents.SCULK_BLOCK_SPREAD, SoundSource.PLAYERS, 1.4f, 0.4f);
         RelicScheduler.later(sink * 2, () -> {
             if (!p.isAlive() || p.level() != here) return;
+            if (com.jams.relicforge.interstice.Lost.slip(p)) return; // past the world's edge (NE14)
             ServerLevel to = home.map(h -> p.server.getLevel(h.dimension())).orElse(null);
             Vec3 at = null;
             if (to != null && !DimensionTravel.ours(to.dimension())) {

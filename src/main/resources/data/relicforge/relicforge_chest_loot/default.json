@@ -353,6 +353,13 @@
         "relicforge:chests/plant_cache"
       ],
       "blueprint_chance": 0.2
+    },
+    {
+      "tier": "treasure",
+      "match": [
+        "relicforge:chests/splice_locker"
+      ],
+      "blueprint_chance": 0.25
     }
   ],
   "keywords": [

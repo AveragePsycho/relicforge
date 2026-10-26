@@ -1,0 +1,104 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "front": "relicforge:block/interstice/splice_locker",
+    "top": "relicforge:block/interstice/splicer_shell",
+    "side": "relicforge:block/interstice/splicer_plate",
+    "particle": "relicforge:block/interstice/splicer_plate",
+    "fibre": "relicforge:block/interstice/strand_parkade_0",
+    "rod": "relicforge:block/interstice/splicer_rod"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        16,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#top",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        16,
+        5
+      ],
+      "to": [
+        12,
+        17.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fibre"
+        },
+        "south": {
+          "texture": "#fibre"
+        },
+        "east": {
+          "texture": "#fibre"
+        },
+        "west": {
+          "texture": "#fibre"
+        },
+        "up": {
+          "texture": "#fibre"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        6,
+        1.5
+      ],
+      "to": [
+        11,
+        10,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rod"
+        },
+        "east": {
+          "texture": "#rod"
+        },
+        "west": {
+          "texture": "#rod"
+        },
+        "up": {
+          "texture": "#rod"
+        },
+        "down": {
+          "texture": "#rod"
+        }
+      }
+    }
+  ]
+}

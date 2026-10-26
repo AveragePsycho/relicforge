@@ -335,6 +335,7 @@ public class Facsimile extends Monster {
             }
         });
         goalSelector.addGoal(5, new com.jams.relicforge.plenum.Stokers.WorkGoal(this));
+        goalSelector.addGoal(5, new com.jams.relicforge.interstice.Splicers.SpliceGoal(this));
     }
 
     // --- the Plenum's staff (Nether step 2, plenum.Stokers) ----------------------------------------
@@ -350,9 +351,28 @@ public class Facsimile extends Monster {
     /** Makes it a Stoker, dressed for the plant, before it's in the world. */
     public void makeStoker(long seed) {
         stoker = true;
+        dressFor(com.jams.relicforge.core.plenum.StokerBodies.TAG, seed);
+    }
+
+    // --- the Interstice's staff (End step 5, interstice.Splicers): the same calm until touched -------
+
+    private boolean splicer;
+
+    /** Whether it's one of the glue's Splicers. */
+    public boolean isSplicer() {
+        return splicer;
+    }
+
+    /** Makes it a Splicer, dressed for the Strands, before it's in the world. */
+    public void makeSplicer(long seed) {
+        splicer = true;
+        dressFor(com.jams.relicforge.interstice.Splicers.TAG, seed);
+    }
+
+    private void dressFor(String tag, long seed) {
         BodyGenome g = genome();
         if (g == null || !variant().isEmpty()) return;
-        BodyGenome dressed = com.jams.relicforge.core.plenum.StokerBodies.dress(RelicContent.bodies(), g, seed);
+        BodyGenome dressed = com.jams.relicforge.core.plenum.StokerBodies.dress(RelicContent.bodies(), g, seed, tag);
         if (dressed.equals(g)) return;
         setBody(dressed);
         BodyStats s = stats();
@@ -362,9 +382,9 @@ public class Facsimile extends Monster {
         }
     }
 
-    /** A Stoker left alone: it doesn't go looking for players. */
+    /** Staff (a Stoker or a Splicer) left alone: it doesn't go looking for players. */
     public boolean calmStoker() {
-        return stoker && level().getGameTime() >= provokedUntil;
+        return (stoker || splicer) && level().getGameTime() >= provokedUntil;
     }
 
     /** Someone touched the plant: it comes to put it right, for {@code ticks}. */
@@ -756,8 +776,9 @@ public class Facsimile extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Body", entityData.get(BODY));
-        if (stoker) {
-            tag.putBoolean("Stoker", true);
+        if (stoker || splicer) {
+            if (stoker) tag.putBoolean("Stoker", true);
+            if (splicer) tag.putBoolean("Splicer", true);
             tag.putLong("Provoked", provokedUntil);
         }
         if (clinging()) tag.putBoolean("Clinging", true);
@@ -797,6 +818,7 @@ public class Facsimile extends Monster {
             refreshDimensions();
         }
         stoker = tag.getBoolean("Stoker");
+        splicer = tag.getBoolean("Splicer");
         provokedUntil = tag.getLong("Provoked");
         seaForm = SeaForm.of(tag.getString("SeaForm"));
         abyssBorn = tag.getBoolean("AbyssBorn");

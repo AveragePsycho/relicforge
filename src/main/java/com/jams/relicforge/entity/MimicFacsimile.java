@@ -159,6 +159,18 @@ public class MimicFacsimile extends Facsimile {
         return plant || super.fireImmune();
     }
 
+    /** One of the Interstice's mimics (End step 5): it hides as a binding on a Strand, a chorus plant or an end rod. */
+    private boolean strand;
+
+    /** Makes it an Interstice mimic, before it's spawned. */
+    public void growOnStrand() {
+        strand = true;
+    }
+
+    public boolean onStrand() {
+        return strand;
+    }
+
     @Override
     public String variant() {
         return sea ? "aquatic" : super.variant();
@@ -543,6 +555,7 @@ public class MimicFacsimile extends Facsimile {
         super.addAdditionalSaveData(tag);
         if (sea) tag.putBoolean("Sea", true);
         if (plant) tag.putBoolean("Plant", true);
+        if (strand) tag.putBoolean("Strand", true);
         // (Saved part way out, it comes back out.)
         if (disguised() && home != null) {
             tag.putString("Disguise", entityData.get(DISGUISE));
@@ -554,6 +567,7 @@ public class MimicFacsimile extends Facsimile {
     public void readAdditionalSaveData(CompoundTag tag) {
         sea = tag.getBoolean("Sea");
         plant = tag.getBoolean("Plant");
+        strand = tag.getBoolean("Strand");
         super.readAdditionalSaveData(tag);
         if (tag.contains("Disguise") && tag.contains("Home")) {
             home = BlockPos.of(tag.getLong("Home"));
@@ -612,7 +626,7 @@ public class MimicFacsimile extends Facsimile {
         // A nook is one block: it hides in one only if it can squeeze its torso out of it again.
         com.jams.relicforge.core.facsimile.Squeeze q = squeeze();
         boolean nooks = q != null && q.fits(0.98, 0.98);
-        return Disguise.pick(new LevelSurroundings(level, at), seed, sea ? Disguise.WATER : plant ? Disguise.PLANT : FORMS,
+        return Disguise.pick(new LevelSurroundings(level, at), seed, sea ? Disguise.WATER : plant ? Disguise.PLANT : strand ? Disguise.STRAND : FORMS,
                 d -> (nooks || d.form() != Disguise.Form.ORE_VEIN && d.form() != Disguise.Form.MAGMA)
                         && d.blocks().stream().allMatch(b -> b.state().equals(Disguise.POCKET) || state(b.state()).isPresent()));
     }
@@ -653,6 +667,11 @@ public class MimicFacsimile extends Facsimile {
         @Override
         public String block(int x, int y, int z) {
             return BuiltInRegistries.BLOCK.getKey(get(x, y, z).getBlock()).toString();
+        }
+
+        @Override
+        public String state(int x, int y, int z) {
+            return net.minecraft.commands.arguments.blocks.BlockStateParser.serialize(get(x, y, z));
         }
 
         @Override

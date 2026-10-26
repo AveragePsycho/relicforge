@@ -174,6 +174,11 @@ public final class StrandWeb {
             return (u - u0) / (u1 - u0);
         }
 
+        /** The long-axis coordinate at {@code s} (0 to 1, from the low-u knot): {@link #along}'s inverse. */
+        public double u(double s) {
+            return u0 + (u1 - u0) * s;
+        }
+
         /** The bundle's middle at {@code s} (0 to 1, from the low-u knot), as {x, y, z}. */
         public double[] point(double s) {
             double u = u0 + (u1 - u0) * s, v = v0 + (v1 - v0) * s;

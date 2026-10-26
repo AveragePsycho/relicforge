@@ -1,0 +1,101 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:interstice",
+  "spool"
+ ],
+ "stats": {
+  "health": 6
+ },
+ "affinity": [
+  "pull",
+  "grab",
+  "element:void"
+ ],
+ "attach": [
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "spool",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      0.6,
+      -2.6
+     ],
+     "to": [
+      3.6,
+      6.6,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/interstice/strand_parkade_0"
+    },
+    {
+     "from": [
+      -4.2,
+      0,
+      -3.2
+     ],
+     "to": [
+      -3.6,
+      7.2,
+      3.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/interstice/splicer_plate"
+    },
+    {
+     "from": [
+      3.6,
+      0,
+      -3.2
+     ],
+     "to": [
+      4.2,
+      7.2,
+      3.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/interstice/splicer_plate"
+    },
+    {
+     "from": [
+      -5.0,
+      3.1,
+      -0.5
+     ],
+     "to": [
+      5.0,
+      4.1,
+      0.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/interstice/splicer_rod"
+    },
+    {
+     "from": [
+      -3.5,
+      2.9,
+      -2.9
+     ],
+     "to": [
+      3.5,
+      4.3,
+      2.9
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/interstice/binding_parkade"
+    }
+   ]
+  }
+ ]
+}

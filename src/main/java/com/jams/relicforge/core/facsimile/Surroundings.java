@@ -10,6 +10,11 @@ public interface Surroundings {
     /** The block there as an id, such as {@code minecraft:stone}; air is {@code minecraft:air}. */
     String block(int x, int y, int z);
 
+    /** The block there as its whole state ({@code id[prop=value,...]}); by default only its id. */
+    default String state(int x, int y, int z) {
+        return block(x, y, z);
+    }
+
     /** Whether it's a full block you can't walk through. */
     boolean solid(int x, int y, int z);
 

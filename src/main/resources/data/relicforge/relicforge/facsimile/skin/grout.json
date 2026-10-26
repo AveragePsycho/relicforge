@@ -1,0 +1,23 @@
+{
+ "weight": 1,
+ "provides": [
+  "level:interstice"
+ ],
+ "requires_any": [
+  "level:interstice"
+ ],
+ "excludes": [
+  "sea"
+ ],
+ "affinity": [
+  "element:void"
+ ],
+ "skin": {
+  "material": "skin_ashen",
+  "tints": [
+   "#a8a29a",
+   "#9a9488",
+   "#b4ac9e"
+  ]
+ }
+}

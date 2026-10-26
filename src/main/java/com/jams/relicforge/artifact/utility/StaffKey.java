@@ -309,6 +309,7 @@ public final class StaffKey {
             arrive(p, there, at, there.getBlockState(pair.lower).getValue(OfficeDoorBlock.FACING).toYRot());
             return;
         }
+        if (com.jams.relicforge.interstice.Lost.slip(p)) return; // past the world's edge: now and then, lost between rooms (NE14)
         Slipstream.Aim aim = Slipstream.aim(p);
         if (aim == null) {
             home(p);

@@ -4222,3 +4222,15 @@ piglins and hoglins anywhere in their territory, grow their plating over the Mai
 past a quarter: the Blight is drinking it, and cutting the Hive gives it back) and sink a lit drill into the lava sea
 that feeds them. Drawing on a Main and cutting a root are firsts on the mid-game spine; the Ledger posts errands to
 read three Mains' gauges, break plating off the Mains and cut a root.
+
+## Traffic and the Strands' keepers (rf579, Nether/End expansion step 5)
+
+The glue is busy. Every trip anyone makes between the rooms runs along one of that room's Strands as a lump of light,
+so standing in the Interstice you see the server's comings and goings; a Facsimile dragging someone through runs dark.
+Strands can be cut for fibre but grow back in a few minutes, and cutting one brings the Splicers: Facsimiles in end
+stone and purpur with lamp faces, hooks and awls, climbing legs and spools of fibre, who ignore you until you cut, then
+come for you, and otherwise go about mending the cuts. Some of what sits on a Strand is a mimic: a binding in the wrong
+room's colours, a chorus plant growing flower-first, an end rod upside down. The End cities were their quarters: each
+has a Splice Locker every player opens once, and a shulker box of real treasure that bites the first hand to lift its
+lid. And the mod's accidents (the void, falling out of a Backrooms level, a slipstream walk past the world's edge) now
+and then leave you on a Strand instead, lost between rooms, with only the Seams for a way on.

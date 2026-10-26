@@ -434,6 +434,17 @@ public final class ServerConfig {
                     "per Seam per day). Off: they hold fast.")
             .translation("relicforge.configgui.interstice.stitches")
             .define("stitches", true);
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_ACCIDENTS = BUILDER
+            .comment("Now and then an accident (the void, falling out of a Backrooms level, a slipstream walk past the world's edge)",
+                    "lands you on a Strand in the End instead. Needs backrooms.entry.")
+            .translation("relicforge.configgui.interstice.accidents")
+            .define("accidents", true);
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_SPLICERS = BUILDER
+            .comment("Splicers (Facsimiles that keep the Strands) and the Interstice's mimics turn up near Strands, and come for",
+                    "anyone cutting one; End cities get a Splice Locker and a biting shulker box. Off: none of it (cut fibre still",
+                    "grows back).")
+            .translation("relicforge.configgui.interstice.splicers")
+            .define("splicers", true);
 
     static { BUILDER.pop(); }
 
@@ -531,6 +542,8 @@ public final class ServerConfig {
     public static boolean intersticeStrands() { return get(INTERSTICE_STRANDS, true); }
     public static boolean intersticeRetrofit() { return get(INTERSTICE_RETROFIT, true); }
     public static boolean intersticeStitches() { return get(INTERSTICE_STITCHES, true); }
+    public static boolean intersticeSplicers() { return get(INTERSTICE_SPLICERS, true); }
+    public static boolean intersticeAccidents() { return get(INTERSTICE_ACCIDENTS, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

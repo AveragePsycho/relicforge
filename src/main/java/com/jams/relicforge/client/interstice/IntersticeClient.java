@@ -39,7 +39,9 @@ import java.util.List;
  *       the dark, so the web reads all the way out;</li>
  *   <li>the sway: standing out on a Strand, far from a knot or its Seam, the view rolls slowly with it;</li>
  *   <li>ripples: faint bands of the room's light running along nearby bundles (a client dial, faint by default);</li>
- *   <li>the thrum: a low loop from the nearest bundle.</li>
+ *   <li>the thrum: a low loop from the nearest bundle;</li>
+ *   <li>traffic (step 5): each trip anyone makes between the rooms runs as a pulse along one of that room's Strands,
+ *       bright for a trip taken, dark for a Facsimile's drag. The server says only the room; the Strand is picked here.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
@@ -59,8 +61,63 @@ public final class IntersticeClient {
     /** The thrum's reach. */
     static final double THRUM_REACH = 40;
 
+    /** Traffic: how fast a pulse runs (blocks/s), the shortest and longest it takes, its length, and the most at once. */
+    static final double PULSE_SPEED = 110, PULSE_MIN = 5, PULSE_MAX = 16, PULSE_LEN = 4;
+    static final int PULSES = 24;
+
     public static void receive(long webSeed, boolean on) {
         web = on ? StrandWeb.ofWebSeed(webSeed) : null;
+        PULSES_NOW.clear();
+    }
+
+    // ---- traffic -------------------------------------------------------------------------------------------------
+
+    /** A pulse running along {@code strand} from one knot to the other, from {@code start} (seconds) for {@code span}. */
+    private record Pulse(StrandWeb.Strand strand, double start, double span, boolean back, boolean dark) {
+        /** How far along (0..1 from the low-u knot), or a value outside it once it's done. */
+        double at(double t) {
+            double f = (t - start) / span;
+            return back ? 1 - f : f;
+        }
+
+        boolean done(double t) {
+            return t - start > span;
+        }
+
+        int rgb() {
+            return dark ? 0x050308 : strand.room.glow;
+        }
+    }
+
+    private static final List<Pulse> PULSES_NOW = new ArrayList<>();
+
+    /** A trip into or out of {@code room}: a pulse on one of its Strands round you, if it has one in sight. */
+    public static void pulse(Room room, boolean dark, long salt) {
+        StrandWeb w = here();
+        if (w == null) return;
+        Vec3 c = Minecraft.getInstance().player.position();
+        List<StrandWeb.Strand> mine = new ArrayList<>();
+        for (StrandWeb.Strand s : w.strandsAround(StrandWeb.cellOf((int) c.x), StrandWeb.cellOf((int) c.z), FAR_CELLS)) {
+            if (s.room == room) mine.add(s);
+        }
+        if (mine.isEmpty()) return;
+        RandomSource rng = RandomSource.create(salt);
+        StrandWeb.Strand s = mine.get(rng.nextInt(mine.size()));
+        double span = Math.max(PULSE_MIN, Math.min(PULSE_MAX, s.length() / PULSE_SPEED));
+        if (PULSES_NOW.size() >= PULSES) PULSES_NOW.remove(0);
+        PULSES_NOW.add(new Pulse(s, seconds(0), span, rng.nextBoolean(), dark));
+    }
+
+    /** A point {@code f} of the way along {@code s}, swayed as the far web sways it. */
+    private static double[] swayed(StrandWeb.Strand s, double f, double t) {
+        double[] p = s.point(f);
+        // The sway: nothing at the knots, most at the middle; slow, each Strand out of step with the next.
+        double amp = FAR_SWAY * Math.sin(Math.PI * f), ph = t * 0.35 + (s.id & 1023) * 0.37 + f * 2.2;
+        double side = amp * Math.sin(ph), up = amp * 0.6 * Math.sin(ph * 0.71 + 1.3);
+        if (s.alongZ) p[0] += side;
+        else p[2] += side;
+        p[1] += up;
+        return p;
     }
 
     private static StrandWeb here() {
@@ -100,13 +157,7 @@ public final class IntersticeClient {
             double[] prev = null;
             for (int k = 0; k <= n; k++) {
                 double f = k / (double) n;
-                double[] p = s.point(f);
-                // The sway: nothing at the knots, most at the middle; slow, each Strand out of step with the next.
-                double amp = FAR_SWAY * Math.sin(Math.PI * f), ph = t * 0.35 + (s.id & 1023) * 0.37 + f * 2.2;
-                double side = amp * Math.sin(ph), up = amp * 0.6 * Math.sin(ph * 0.71 + 1.3);
-                if (s.alongZ) p[0] += side;
-                else p[2] += side;
-                p[1] += up;
+                double[] p = swayed(s, f, t);
                 if (prev != null) {
                     double mx = (prev[0] + p[0]) / 2 - c.x, my = (prev[1] + p[1]) / 2 - c.y, mz = (prev[2] + p[2]) / 2 - c.z;
                     double d = Math.sqrt(mx * mx + my * my + mz * mz);
@@ -125,6 +176,16 @@ public final class IntersticeClient {
                 if (d > near) pieces.add(new Piece(node.x(), node.y(), node.z(), node.x(), node.y(), node.z(), StrandWeb.knotRadius(5) + 0.5, tied.get(0).room.binding, d));
             }
         }
+        // Pulses out past the real blocks: a short lit (or dark) piece riding the far band, drawn over it.
+        PULSES_NOW.removeIf(p -> p.done(t));
+        for (Pulse p : PULSES_NOW) {
+            double f = p.at(t), df = PULSE_LEN * 6 / p.strand.length();
+            if (f < 0 || f > 1) continue;
+            double[] a = swayed(p.strand, Math.max(0, f - df), t), b = swayed(p.strand, Math.min(1, f + df), t);
+            double mx = (a[0] + b[0]) / 2 - c.x, my = (a[1] + b[1]) / 2 - c.y, mz = (a[2] + b[2]) / 2 - c.z;
+            double d = Math.sqrt(mx * mx + my * my + mz * mz);
+            if (d > near) pieces.add(new Piece(a[0], a[1], a[2], b[0], b[1], b[2], p.strand.width * 0.7, p.rgb() | PULSE_BIT, d - 2));
+        }
         if (pieces.isEmpty()) return;
         pieces.sort((a, b) -> Double.compare(b.dist, a.dist));
         MultiBufferSource.BufferSource buffers = ShaderPacks.levelBuffers();
@@ -134,13 +195,17 @@ public final class IntersticeClient {
         for (Piece p : pieces) {
             double fade = Math.max(0, 1 - (p.dist - near) / FAR_FADE);
             if (fade <= 0.02) continue;
-            float a = (float) (0.85 * fade);
-            int rgb = darken(p.rgb, 0.35 + 0.4 * fade);
+            boolean pulse = (p.rgb & PULSE_BIT) != 0;
+            float a = (float) ((pulse ? 0.95 : 0.85) * (pulse ? Math.sqrt(fade) : fade));
+            int rgb = pulse ? p.rgb & 0xFFFFFF : darken(p.rgb, 0.35 + 0.4 * fade);
             if (p.ax == p.bx && p.ay == p.by && p.az == p.bz) knot(vc, pose, c, p, far, rgb, a);
             else band(vc, pose, c, p, far, rgb, a);
         }
         buffers.endBatch(type);
     }
+
+    /** Marks a far piece as a pulse's (drawn at full colour, not dimmed with the distance). */
+    private static final int PULSE_BIT = 1 << 24;
 
     /** A band facing the camera from a to b, its half width {@code half}. */
     private static void band(VertexConsumer vc, Matrix4f pose, Vec3 c, Piece p, double far, int rgb, float a) {
@@ -194,8 +259,10 @@ public final class IntersticeClient {
 
     private static void ripples(RenderLevelStageEvent event) {
         StrandWeb w = here();
+        if (w == null) return;
+        pulsesNear(event);
         double dial = ClientConfig.intersticeRipples();
-        if (w == null || dial <= 0) return;
+        if (dial <= 0) return;
         Vec3 c = event.getCamera().getPosition();
         int px = (int) Math.floor(c.x), pz = (int) Math.floor(c.z);
         List<StrandWeb.Strand> near = w.strandsIn(px - RIPPLE_REACH, pz - RIPPLE_REACH, px + RIPPLE_REACH, pz + RIPPLE_REACH, 0);
@@ -218,16 +285,47 @@ public final class IntersticeClient {
                 double du = Math.abs(u - pu);
                 float a = (float) (dial * 0.45 * Math.max(0, 1 - du / RIPPLE_REACH));
                 if (a <= 0.01) continue;
-                ring(vc, pose, c, s.alongZ, u, u + RIPPLE_LEN, v0, v1, y0, y1, s.room, a);
+                ring(vc, pose, c, s.alongZ, u, u + RIPPLE_LEN, v0, v1, y0, y1, s.room.glow, a);
             }
         }
         buffers.endBatch(type);
     }
 
+    /** Pulses within your render distance: a ring round the real bundle, sliding along it. */
+    private static void pulsesNear(RenderLevelStageEvent event) {
+        if (PULSES_NOW.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 c = event.getCamera().getPosition();
+        double t = seconds(event.getPartialTick()), reach = mc.options.getEffectiveRenderDistance() * 16;
+        MultiBufferSource.BufferSource buffers = ShaderPacks.levelBuffers();
+        RenderType type = RelicRenderTypes.HOLD_WINDOW;
+        VertexConsumer vc = null;
+        Matrix4f pose = event.getPoseStack().last().pose();
+        for (Pulse p : PULSES_NOW) {
+            double f = p.at(t);
+            if (f < 0 || f > 1) continue;
+            StrandWeb.Strand s = p.strand;
+            double u = s.u(f);
+            if (u < s.uFrom() || u > s.uTo()) continue;
+            int[] cr = s.corner((int) Math.floor(u));
+            double mid = cr[0] + s.width / 2.0, y = cr[1] + s.width / 2.0;
+            double dx = (s.alongZ ? mid : u) - c.x, dy = y - c.y, dz = (s.alongZ ? u : mid) - c.z;
+            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (d > reach) continue;
+            if (vc == null) vc = buffers.getBuffer(type);
+            double v0 = cr[0] - 0.12, v1 = cr[0] + s.width + 0.12, y0 = cr[1] - 0.12, y1 = cr[1] + s.width + 0.12;
+            // A bright core and a fainter fore and aft, so it reads as a lump running down the line.
+            float a = p.dark ? 0.9f : 0.8f;
+            ring(vc, pose, c, s.alongZ, u - PULSE_LEN / 2, u + PULSE_LEN / 2, v0, v1, y0, y1, p.rgb(), a);
+            ring(vc, pose, c, s.alongZ, u - PULSE_LEN * 1.5, u - PULSE_LEN / 2, v0 + 0.06, v1 - 0.06, y0 + 0.06, y1 - 0.06, p.rgb(), a * 0.4f);
+            ring(vc, pose, c, s.alongZ, u + PULSE_LEN / 2, u + PULSE_LEN * 1.5, v0 + 0.06, v1 - 0.06, y0 + 0.06, y1 - 0.06, p.rgb(), a * 0.4f);
+        }
+        if (vc != null) buffers.endBatch(type);
+    }
+
     /** The four sides of a band round the bundle, from u0 to u1 along it. */
     private static void ring(VertexConsumer vc, Matrix4f pose, Vec3 c, boolean alongZ, double u0, double u1, double v0, double v1,
-                             double y0, double y1, Room room, float a) {
-        int rgb = room.glow;
+                             double y0, double y1, int rgb, float a) {
         float r = (rgb >> 16 & 255) / 255f, g = (rgb >> 8 & 255) / 255f, b = (rgb & 255) / 255f;
         double[][] sides = {{v0, y0, v1, y0}, {v1, y0, v1, y1}, {v1, y1, v0, y1}, {v0, y1, v0, y0}};
         for (double[] sd : sides) {

@@ -21,9 +21,20 @@ public final class StokerBodies {
 
     /** {@code g} dressed as a Stoker; unchanged where the pool has none of the plant's parts. */
     public static BodyGenome dress(BodyPool pool, BodyGenome g, long seed) {
+        return dress(pool, g, seed, TAG);
+    }
+
+    /**
+     * {@code g} dressed in the staff parts gated to {@code tag} (a level tag: the plant's, the Interstice's Splicers'):
+     * a head, a tool in each hand, its legs where the pool has some (two-legged bodies only), its skin, and a piece or two
+     * of kit. Unchanged where the pool has none.
+     */
+    public static BodyGenome dress(BodyPool pool, BodyGenome g, long seed, String tag) {
         SeededRandom r = new SeededRandom(seed);
-        List<String> heads = ids(pool, BodyPart.Slot.HEAD), arms = ids(pool, BodyPart.Slot.ARM), skins = ids(pool, BodyPart.Slot.SKIN);
+        List<String> heads = ids(pool, BodyPart.Slot.HEAD, tag), arms = ids(pool, BodyPart.Slot.ARM, tag), skins = ids(pool, BodyPart.Slot.SKIN, tag),
+                legs = ids(pool, BodyPart.Slot.LEG, tag);
         BodyGenome out = g;
+        if (!legs.isEmpty() && out.legL() != null && out.legR() != null) out = out.withLegs(legs.get(r.nextInt(legs.size())), out.gait());
         if (!heads.isEmpty()) out = out.withHead(heads.get(r.nextInt(heads.size())));
         if (!arms.isEmpty() && out.armL() != null && out.armR() != null) {
             // One tool in each hand, the same or a pair.
@@ -35,7 +46,7 @@ public final class StokerBodies {
             out = new BodyGenome(out.seed(), out.plan(), out.torso(), out.segments(), out.head(), out.armL(), out.armR(), out.legL(),
                     out.legR(), out.growths(), skin, out.gait(), out.quirks(), out.scale(), out.tint(), out.fixtures());
         }
-        List<BodyPart> kit = BodyGenerator.fixtures(pool, TAG);
+        List<BodyPart> kit = BodyGenerator.fixtures(pool, tag);
         int pieces = kit.isEmpty() ? 0 : r.chance(0.35) ? 2 : 1;
         for (int i = 0; i < pieces; i++) {
             BodyGenome worn = BodyGenerator.withFixture(pool, out, kit.get(r.nextInt(kit.size())).id(), r.fork("kit" + i));
@@ -45,9 +56,9 @@ public final class StokerBodies {
     }
 
     /** The plant's own parts in a slot, in id order. */
-    static List<String> ids(BodyPool pool, BodyPart.Slot slot) {
+    static List<String> ids(BodyPool pool, BodyPart.Slot slot, String tag) {
         List<String> out = new ArrayList<>();
-        for (BodyPart p : pool.parts(slot)) if (p.requiresAny().contains(TAG)) out.add(p.id());
+        for (BodyPart p : pool.parts(slot)) if (p.requiresAny().contains(tag)) out.add(p.id());
         out.sort(null);
         return out;
     }

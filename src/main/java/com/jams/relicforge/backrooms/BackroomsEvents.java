@@ -53,6 +53,11 @@ public final class BackroomsEvents {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
         var source = event.getSource();
         if (Backrooms.inside(player.level())) {
+            // Falling out of the bottom of a level (or a fold): now and then you come to on a Strand instead (NE14).
+            if (source.is(DamageTypes.FELL_OUT_OF_WORLD) && com.jams.relicforge.interstice.Lost.roll(player, com.jams.relicforge.interstice.Lost.BACKROOMS_FALL)) {
+                event.setCanceled(true);
+                return;
+            }
             // In here, a wall you're stuck in can let you through into the next level instead (rf150).
             if (source.is(DamageTypes.IN_WALL) && player.getRandom().nextDouble() < Backrooms.noclip()
                     && BackroomsPassages.noclip(player)) event.setCanceled(true);
@@ -72,6 +77,12 @@ public final class BackroomsEvents {
                 : source.is(DamageTypes.FELL_OUT_OF_WORLD) ? Backrooms.voidChance() : 0;
         if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
         Backrooms.Cause cause = source.is(DamageTypes.IN_WALL) ? Backrooms.Cause.NOCLIP : Backrooms.Cause.VOID;
+        // The void: a share of those falls land on a Strand in the Interstice instead (NE14). Not from the End's own void.
+        if (cause == Backrooms.Cause.VOID && player.level().dimension() != net.minecraft.world.level.Level.END
+                && com.jams.relicforge.interstice.Lost.roll(player, com.jams.relicforge.interstice.Lost.VOID_SHARE)) {
+            event.setCanceled(true);
+            return;
+        }
         // Nether step 2 (NE6): stuck in the Nether's bedrock ceiling, you come through into the Boiler Rooms, the plant's
         // front of house. Only inside the ceiling: walking on the roof is untouched.
         if (cause == Backrooms.Cause.NOCLIP && inNetherCeiling(player)) {

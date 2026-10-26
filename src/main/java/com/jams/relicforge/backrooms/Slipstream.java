@@ -141,6 +141,17 @@ public final class Slipstream {
         return new Aim(level, centre, yaw, (int) from.pos().y);
     }
 
+    /** Whether a walk of {@code drift} from {@code from} would carry them past the world's edge (the dome's wall, or the border). */
+    public static boolean pastEdge(ServerLevel level, DimensionTravel.Point from, double[] drift) {
+        double x = from.pos().x + drift[0] * SCALE, z = from.pos().z + drift[1] * SCALE;
+        if (level.dimension().equals(Level.OVERWORLD) && Dome.wall()) {
+            double reach = Math.max(0, Dome.radius() - WALL_MARGIN);
+            return x * x + z * z > reach * reach;
+        }
+        var border = level.getWorldBorder();
+        return x < border.getMinX() + 16 || x > border.getMaxX() - 16 || z < border.getMinZ() + 16 || z > border.getMaxZ() - 16;
+    }
+
     /**
      * Where a walk of {@code drift} comes out in {@code level}, from the way in {@code from}: {@link #SCALE} times it
      * out from there, looped back inside the dome's wall (a walk that would carry them past it comes in from the far

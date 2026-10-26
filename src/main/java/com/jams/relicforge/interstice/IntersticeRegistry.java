@@ -44,10 +44,17 @@ public final class IntersticeRegistry {
             .pushReaction(PushReaction.BLOCK).isValidSpawn((s, l, p, t) -> false)
             .lightLevel(s -> s.getValue(StitchBlock.OPEN) ? 13 : 6)));
 
+    /** An End city's Splice Locker (step 5): each player's own share, once. */
+    public static final RegistryObject<SpliceLockerBlock> SPLICE_LOCKER = BLOCKS.register("splice_locker", () -> new SpliceLockerBlock(
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(-1f, 3_600_000f).noLootTable().noOcclusion()
+                    .sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)));
+
     /** Strand fibre: cut from a Strand's bundle; a Stitch's toll (a tier-4 material, used more from step 7). */
     public static final RegistryObject<Item> STRAND_FIBRE = ITEMS.register("strand_fibre", () -> new Item(new Item.Properties()));
     public static final RegistryObject<BlockItem> STRAND_BUNDLE_ITEM = ITEMS.register("strand_bundle", () -> new BlockItem(STRAND_BUNDLE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> STRAND_BINDING_ITEM = ITEMS.register("strand_binding", () -> new BlockItem(STRAND_BINDING.get(), new Item.Properties()));
+
+    public static final RegistryObject<BlockItem> SPLICE_LOCKER_ITEM = ITEMS.register("splice_locker", () -> new BlockItem(SPLICE_LOCKER.get(), new Item.Properties()));
 
     public static final RegistryObject<IntersticeFeature> FEATURE = FEATURES.register("interstice", IntersticeFeature::new);
 
@@ -73,6 +80,7 @@ public final class IntersticeRegistry {
         if (event.getTabKey() == com.jams.relicforge.registry.ModCreativeTabs.DEMO.getKey() && event.hasPermissions()) {
             event.accept(STRAND_BUNDLE_ITEM.get());
             event.accept(STRAND_BINDING_ITEM.get());
+            event.accept(SPLICE_LOCKER_ITEM.get());
         }
     }
 }

@@ -120,6 +120,7 @@ public final class Backrooms {
                 cause == Cause.STITCH ? null : BackroomsLevels.near(player.server, to, l, player, salt));
         // Polish audit P8: falling in by accident gives a longer PvP grace than walking in.
         com.jams.relicforge.pvp.PvpZones.byAccident(player, cause != Cause.COMMAND);
+        if (cause == Cause.DRAGGED) com.jams.relicforge.interstice.Traffic.dragged(player);
         boolean sent = DimensionTravel.send(player, to.key(), new Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360));
         com.jams.relicforge.pvp.PvpZones.byAccident(player, false);
         if (!sent) return false;

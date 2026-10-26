@@ -441,6 +441,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(com.jams.relicforge.interstice.IntersticePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(com.jams.relicforge.interstice.IntersticePacket::encode).decoder(com.jams.relicforge.interstice.IntersticePacket::decode)
                 .consumerMainThread(com.jams.relicforge.interstice.IntersticePacket::handle).add();
+        // Step 5: traffic, a pulse along a room's Strand for each trip.
+        CHANNEL.messageBuilder(com.jams.relicforge.interstice.Traffic.Pulse.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(com.jams.relicforge.interstice.Traffic.Pulse::encode).decoder(com.jams.relicforge.interstice.Traffic.Pulse::decode)
+                .consumerMainThread(com.jams.relicforge.interstice.Traffic.Pulse::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {
