@@ -111,6 +111,13 @@ public final class TornPage extends Anim {
         return new TornPage(lines, ENCROACH_INDENT[i], ENCROACH_DROP[i], ENCROACH_CROSSED[i]);
     }
 
+    /** A staff memo from a Backrooms floor (audit D, core.backrooms.Scavenging): its heading, then four lines. */
+    public static TornPage memo(String id) {
+        String[] lines = new String[5];
+        for (int l = 0; l < 5; l++) lines[l] = "memo_" + id + "_" + (l + 1);
+        return new TornPage(lines, new int[] {4, 8, 8, 8, 8}, new int[5], -1);
+    }
+
     @Override
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
         float t = time(partial);

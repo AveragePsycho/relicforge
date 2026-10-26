@@ -125,7 +125,6 @@ public final class Backrooms {
         // Only the one who fell through hears it (rf318: its own sting, not a cave noise).
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(com.jams.relicforge.registry.ModSounds.BACKROOMS_ARRIVAL.getHolder().orElseThrow(),
                 SoundSource.AMBIENT, player.getX(), player.getY(), player.getZ(), 1.0f, 1.0f, player.getRandom().nextLong()));
-        player.displayClientMessage(Component.translatable("message.relicforge.backrooms." + cause.name().toLowerCase()), true);
         return true;
     }
 

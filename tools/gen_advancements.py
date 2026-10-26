@@ -29,6 +29,7 @@ ARTIFACTS = [f'relicforge:artifact_{k.lower()}' for k in KINDS]
 STATIONS = ['relicforge:' + s for s in ('relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inscription_table',
                                         'quench_trough', 'athanor', 'mortar', 'crucible', 'alembic', 'sealing_bench')]
 BACKROOMS = ['relicforge:' + d for d in ('backrooms', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library', 'abyss')]
+BACKROOM_FLOORS = ('lobby', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library')  # Backrooms audit D (core.backrooms.Scavenging order)
 FACSIMILES = ['relicforge:' + f for f in ('facsimile', 'sunken_facsimile', 'winged_facsimile', 'mimic_facsimile')]
 REQUISITIONS = ['relicforge:requisition_' + l for l in ('lobby', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library', 'abyss')]
 
@@ -357,6 +358,11 @@ NEW = {
     'personnel/regrow': t('main/backrooms', 'minecraft:yellow_wool', 'task', 'Wet Paint', 'Come back to find the rooms have moved.'),
     'personnel/staff_slipstream': t('main/staff_key', 'minecraft:oak_door', 'goal', 'Shortcut', 'Ride the slipstream out of a staff door.'),
     'personnel/nap': t('main/backrooms', 'minecraft:yellow_bed', 'task', 'Overtime', 'Try to sleep in the Backrooms.'),
+    # Backrooms audit D: the staff memos, one criterion each (each files its own page in the guide's Staff Memos).
+    'personnel/staff_memos': t('main/backrooms', 'relicforge:staff_memo', 'goal', 'Internal Correspondence',
+                               'Read every staff memo left in the Backrooms.',
+                               {f'memo_{f}_{n}': code() for f in BACKROOM_FLOORS for n in (1, 2)},
+                               [[f'memo_{f}_{n}'] for f in BACKROOM_FLOORS for n in (1, 2)]),
     # The Ledger
     'ledger/contract': t('main/ledger', 'minecraft:writable_book', 'task', 'Signed', 'Finish a Ledger contract.'),
     'ledger/risky_contract': t('ledger/contract', 'minecraft:tnt', 'goal', 'Small Print', 'Finish a contract that carried a risk.'),
