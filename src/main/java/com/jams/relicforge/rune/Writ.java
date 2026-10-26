@@ -17,15 +17,33 @@ import java.util.List;
 /**
  * A module's writ (design automation/inscriptions/writs-design.md): the lines cut across its wall, on one lattice
  * centred on the anchor block's face (the face its first line was cut from). Kept on the module's keystone inscription.
+ * <p>A writ in the writ language ({@link #lang}, design automation/writ-language) is a glyph cut in each of its wall's
+ * cells instead ({@link #cells}, each on its own slate lattice); its anchor is the keystone, on the keystone's face.
  */
 public final class Writ {
     public final BlockPos anchor;
     public final Direction side;
     public final List<Stroke> strokes = new ArrayList<>();
+    /** The writ language's: each cell's stroke (core.rune.works.WritGrid keys), as drawn on its slate. */
+    public final java.util.Map<Long, Stroke> cells = new java.util.LinkedHashMap<>();
+    /** Written in the writ language (a ring-and-spoke writ when false). */
+    public boolean lang;
 
     public Writ(BlockPos anchor, Direction side) {
         this.anchor = anchor.immutable();
         this.side = side;
+    }
+
+    /** A writ-language writ, anchored on a keystone's face. */
+    public static Writ lang(BlockPos keystone, Direction face) {
+        Writ w = new Writ(keystone, face);
+        w.lang = true;
+        return w;
+    }
+
+    /** Nothing cut in it. */
+    public boolean empty() {
+        return lang ? cells.isEmpty() : strokes.isEmpty();
     }
 
     public Cell cell() {
@@ -69,6 +87,17 @@ public final class Writ {
         ListTag list = new ListTag();
         for (Stroke s : strokes) list.add(StringTag.valueOf(s.encode()));
         t.put("Strokes", list);
+        if (lang) {
+            t.putBoolean("Lang", true);
+            ListTag cs = new ListTag();
+            cells.forEach((k, st) -> {
+                CompoundTag c = new CompoundTag();
+                c.putLong("K", k);
+                c.putString("S", st.encode());
+                cs.add(c);
+            });
+            t.put("Cells", cs);
+        }
         return t;
     }
 
@@ -77,6 +106,12 @@ public final class Writ {
         for (Tag s : t.getList("Strokes", Tag.TAG_STRING)) {
             Stroke st = Stroke.decode(s.getAsString(), WritPanel.LINE_CHARS);
             if (st != null) w.strokes.add(st);
+        }
+        w.lang = t.getBoolean("Lang");
+        for (Tag c : t.getList("Cells", Tag.TAG_COMPOUND)) {
+            CompoundTag ct = (CompoundTag) c;
+            Stroke st = Stroke.decode(ct.getString("S"), WritPanel.LINE_CHARS);
+            if (st != null) w.cells.put(ct.getLong("K"), st);
         }
         return w;
     }

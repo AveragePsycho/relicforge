@@ -23,11 +23,19 @@ import java.util.Map;
  * (Intake and Outflow for items, Trough for fluids alone, Not for neither). Marks are the writ's own runes, never cut
  * in an array: one per frame tier ({@code matter}), per element ({@code element}) and per rank ({@code rank}). A word
  * is read by its shape, against the runes first and the marks after, so no mark may share a rune's shape.
+ * <p>The writ language's own glyphs (design automation/writ-language) are data too:
+ * <pre>
+ * relicforge/glyph/&lt;id&gt;.json         { "shape": "wqq", "op": "left", "tier": "crude" }
+ *                                     { "shape": "edwd", "op": "mark", "of": "ore", "tier": "tempered" }
+ *                                     { "shape": "wwa", "op": "num", "arg": 2, "tier": "tempered" }
+ * </pre>
+ * A glyph's shape may not be a rune's or a mark's. The rest of the language is runes a module already has: its own
+ * rune is the seal, its two deed words its deeds, Intake and Outflow are Take and Give, the element marks are marks.
  * <p>A grand work's writ ({@link GrandWrits}) is a crown folio (its matter mark, then five words) and one more folio of
  * six words per other wall; a work whose core is no relic has its countersign (three beads in the crown's girdle) here.
  */
 public final class WritBook {
-    public static final String FOLDER = "writ/", MARKS = "writ_mark/";
+    public static final String FOLDER = "writ/", MARKS = "writ_mark/", GLYPHS = "glyph/";
     /** The tiers' names, as matter marks name them. */
     public static final List<String> TIERS = List.of("crude", "tempered", "resonant");
     /** What a chamber cuts when there's nothing for it (no focus, nothing taken in). */
@@ -54,10 +62,15 @@ public final class WritBook {
     /** A mark: its shape, what kind (matter, element, rank), and what of. */
     public record Mark(String id, String shape, String mark, String of) {}
 
+    /** One of the writ language's own glyphs, as the data gives it. */
+    public record GlyphDef(String id, String shape, Glyph.Op op, int arg, String of, int tier) {}
+
     private final Map<String, Entry> entries = new LinkedHashMap<>();
     private final Map<String, Grand> grands = new LinkedHashMap<>();
     private final Map<String, Mark> marks = new LinkedHashMap<>();
     private final Map<String, Mark> byShape = new LinkedHashMap<>();
+    private final Map<String, GlyphDef> glyphs = new LinkedHashMap<>();
+    private final Map<String, GlyphDef> glyphByShape = new LinkedHashMap<>();
 
     public static final WritBook EMPTY = new WritBook();
 
@@ -67,12 +80,31 @@ public final class WritBook {
         WritBook b = new WritBook();
         List<String> errors = new ArrayList<>();
         for (PoolLoader.RawFile f : files) {
-            boolean entry = f.path().startsWith(FOLDER), mark = f.path().startsWith(MARKS);
-            if (!(entry || mark) || !f.path().endsWith(".json")) continue;
-            String name = f.path().substring((entry ? FOLDER : MARKS).length(), f.path().length() - 5);
+            boolean entry = f.path().startsWith(FOLDER), mark = f.path().startsWith(MARKS), glyph = f.path().startsWith(GLYPHS);
+            if (!(entry || mark || glyph) || !f.path().endsWith(".json")) continue;
+            String name = f.path().substring((entry ? FOLDER : mark ? MARKS : GLYPHS).length(), f.path().length() - 5);
             if (name.contains("/")) continue;
             try {
                 Map<String, Object> m = Json.parseObject(f.text());
+                if (glyph) {
+                    String shape = Stroke.canonical(String.valueOf(m.get("shape")));
+                    Glyph.Op op = Glyph.Op.valueOf(String.valueOf(m.get("op")).toUpperCase(java.util.Locale.ROOT));
+                    if (op == Glyph.Op.SEAL || op == Glyph.Op.TAKE || op == Glyph.Op.GIVE || op == Glyph.Op.DEED) {
+                        throw new IllegalArgumentException(op + " is a module's own rune, not a glyph");
+                    }
+                    int tier = TIERS.indexOf(String.valueOf(m.getOrDefault("tier", "crude")));
+                    if (tier < 0) tier = "grand".equals(m.get("tier")) ? Glyph.GRAND : 0;
+                    int arg = m.get("arg") instanceof Number n ? n.intValue() : 0;
+                    String of = m.get("of") == null ? null : String.valueOf(m.get("of"));
+                    if (op == Glyph.Op.MARK && !Glyph.KINDS.contains(of)) throw new IllegalArgumentException("a glyph mark names a kind of item");
+                    if (op == Glyph.Op.NUM && (arg < 1 || arg > 4)) throw new IllegalArgumentException("a numeral is 1 to 4");
+                    GlyphDef old = b.glyphByShape.get(shape);
+                    if (old != null && !old.id().equals(name)) throw new IllegalArgumentException("shape taken by " + old.id());
+                    GlyphDef g = new GlyphDef(name, shape, op, arg, of, tier);
+                    b.glyphs.put(name, g);
+                    b.glyphByShape.put(shape, g);
+                    continue;
+                }
                 if (entry) {
                     ModuleKind kind = ModuleKind.byId(name);
                     if (kind == null) throw new IllegalArgumentException("no module " + name);
@@ -104,6 +136,9 @@ public final class WritBook {
             } catch (RuntimeException e) {
                 errors.add(f.namespace() + ":" + f.path() + ": " + e.getMessage());
             }
+        }
+        for (GlyphDef g : b.glyphs.values()) {
+            if (b.byShape.containsKey(g.shape())) errors.add("glyph " + g.id() + ": shape taken by mark " + b.byShape.get(g.shape()).id());
         }
         return new Result(b, errors);
     }
@@ -144,10 +179,43 @@ public final class WritBook {
         return m == null ? null : m.id();
     }
 
+    /**
+     * What a cell's stroke says in {@code kind}'s writ, or null when it's no glyph (a scratch): the module's own rune is its
+     * seal, its deed words its deeds, what it takes and gives are Take and Give, then the language's glyphs, then the
+     * element marks.
+     */
+    public Glyph glyph(Stroke s, ModuleKind kind, RuneBook runes) {
+        if (s == null || s.problem() != null) return null;
+        String shape = s.canonical();
+        RuneDef seal = Writs.seal(kind, runes);
+        if (seal != null && Stroke.canonical(seal.shape()).equals(shape)) return new Glyph(Glyph.Op.SEAL, 0, null, Glyph.CRUDE, seal.id());
+        Entry e = entry(kind);
+        for (int i = 0; i < e.deed().size(); i++) {
+            RuneDef d = runes.get(e.deed().get(i));
+            if (d != null && Stroke.canonical(d.shape()).equals(shape)) return new Glyph(Glyph.Op.DEED, i, null, Glyph.CRUDE, d.id());
+        }
+        for (String[] io : new String[][] {{e.takes(), "TAKE"}, {e.gives(), "GIVE"}}) {
+            RuneDef d = io[0] == null ? null : runes.get(io[0]);
+            if (d != null && Stroke.canonical(d.shape()).equals(shape)) return new Glyph(Glyph.Op.valueOf(io[1]), 0, null, Glyph.CRUDE, d.id());
+        }
+        GlyphDef g = glyphByShape.get(shape);
+        if (g != null) return new Glyph(g.op(), g.arg(), g.of(), g.tier(), g.id());
+        Mark m = byShape.get(shape);
+        if (m != null && m.mark().equals("element")) return new Glyph(Glyph.Op.MARK, 0, m.of(), Glyph.RESONANT, m.id());
+        return null;
+    }
+
+    /** The language's own glyphs, by id. */
+    public Map<String, GlyphDef> glyphs() {
+        return Collections.unmodifiableMap(glyphs);
+    }
+
     /** A word's shape (to draw it), or null. */
     public String shape(String word, RuneBook runes) {
         Mark m = marks.get(word);
         if (m != null) return m.shape();
+        GlyphDef g = glyphs.get(word);
+        if (g != null) return g.shape();
         RuneDef r = runes.get(word);
         return r == null ? null : r.shape();
     }
@@ -181,6 +249,6 @@ public final class WritBook {
     }
 
     public int size() {
-        return entries.size() + grands.size() + marks.size();
+        return entries.size() + grands.size() + marks.size() + glyphs.size();
     }
 }

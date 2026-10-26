@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -46,7 +47,11 @@ public final class ClientWrits {
     private ClientWrits() {}
 
     /** One writ: its keystone's chunk, the faces it lies on, and each block's piece of it as (u0, v0, u1, v1, mark). */
-    record Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces) {}
+    record Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces, List<double[]> path) {
+        Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces) {
+            this(chunk, anchor, side, colour, pieces, List.of());
+        }
+    }
 
     /** Writs by their keystone (pos * 6 + face): a module's one, or a grand work's crown and folios. */
     private static final Map<Long, List<Shown>> WRITS = new HashMap<>();
@@ -81,6 +86,7 @@ public final class ClientWrits {
     }
 
     private static Shown parse(long chunk, String encoded) {
+        if (encoded.startsWith("L#")) return parseLang(chunk, encoded);
         String[] p = encoded.split("#", 5);
         if (p.length < 4) return null;
         BlockPos anchor;
@@ -107,6 +113,66 @@ public final class ClientWrits {
             cut(anchor, side, strokes.get(i), mark, pieces);
         }
         return new Shown(chunk, anchor, side, colour, pieces);
+    }
+
+    /** How far in from a cell's edge its glyph is cut (of the cell's width). */
+    private static final double CELL_INSET = 0.2;
+
+    /**
+     * A writ-language writ (WritService.encodedLang): each cell's glyph scaled into its quarter of its block's face, and
+     * the quill's last path as wall points, cell centres in order.
+     */
+    private static Shown parseLang(long chunk, String encoded) {
+        String[] p = encoded.split("#", -1);
+        if (p.length < 6) return null;
+        BlockPos anchor;
+        Direction side;
+        int colour;
+        try {
+            anchor = BlockPos.of(Long.parseLong(p[1]));
+            side = Direction.from3DDataValue(Integer.parseInt(p[2]));
+            colour = Integer.parseInt(p[3]);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        var cell = WorksTerrain.cell(anchor);
+        var face = WorksTerrain.side(side);
+        double per = com.jams.relicforge.core.rune.works.WritGrid.PER_BLOCK;
+        Map<BlockPos, List<double[]>> pieces = new LinkedHashMap<>();
+        if (!p[4].isEmpty()) for (String one : p[4].split("\\|")) {
+            String[] q = one.split(":", 4);
+            if (q.length < 4) continue;
+            int c, r, mark;
+            try {
+                c = Integer.parseInt(q[0]);
+                r = Integer.parseInt(q[1]);
+                mark = Integer.parseInt(q[2]);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            Stroke st = Stroke.decode(q[3], WritPanel.LINE_CHARS);
+            if (st == null) continue;
+            int a = Math.floorDiv(c, (int) per), b = Math.floorDiv(r, (int) per);
+            BlockPos pos = WorksTerrain.pos(WritLattice.cell(cell, face, new WritLattice.Spot(a, b)));
+            double u0 = (c - a * per) / per, v0 = (r - b * per) / per;
+            double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, CELL_INSET);
+            List<double[]> segs = pieces.computeIfAbsent(pos, x -> new ArrayList<>());
+            for (int i = 0; i + 1 < st.points().size(); i++) {
+                double[] x = com.jams.relicforge.core.rune.Slate.uv(st.points().get(i)), y = com.jams.relicforge.core.rune.Slate.uv(st.points().get(i + 1));
+                segs.add(new double[] {u0 + (fit[0] + x[0] * fit[2]) / per, v0 + (fit[1] + x[1] * fit[2]) / per,
+                        u0 + (fit[0] + y[0] * fit[2]) / per, v0 + (fit[1] + y[1] * fit[2]) / per, mark});
+            }
+        }
+        List<double[]> path = new ArrayList<>();
+        if (!p[5].isEmpty()) for (String one : p[5].split(";")) {
+            String[] q = one.split(":");
+            if (q.length != 2) continue;
+            try {
+                path.add(new double[] {(Integer.parseInt(q[0]) + 0.5) / per, (Integer.parseInt(q[1]) + 0.5) / per});
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return new Shown(chunk, anchor, side, colour, pieces, List.copyOf(path));
     }
 
     /** {@code s} split at the seams between blocks, each piece in its block's own face coordinates. */
@@ -221,6 +287,44 @@ public final class ClientWrits {
                         ClientInscriptions.lift(dist) + 3 * ClientInscriptions.step(dist), ClientInscriptions.step(dist));
             }
         }
+        sparks(fill, last, cam, level, event.getPartialTick());
         buffers.endBatch(FILL);
+    }
+
+    /** Beats a second the spark runs the quill's last path at. */
+    private static final double SPARK_BEATS = 6;
+
+    /** A spark running each writ-language writ's last path, beat by beat, the way its quill went. */
+    private static void sparks(VertexConsumer fill, PoseStack.Pose last, Vec3 cam, ClientLevel level, float partial) {
+        double time = (level.getGameTime() + partial) / 20.0 * SPARK_BEATS;
+        for (List<Shown> ws : WRITS.values()) for (Shown w : ws) {
+            List<double[]> path = w.path();
+            if (path.size() < 2 || w.anchor().distToCenterSqr(cam) > RANGE * RANGE) continue;
+            // A beat's rest at the end before it runs again.
+            double at = time % (path.size() + 2);
+            if (at >= path.size() - 1) continue;
+            int i = (int) at;
+            double f = at - i;
+            double[] a = path.get(i), b = path.get(i + 1);
+            double u = a[0] + (b[0] - a[0]) * f, v = a[1] + (b[1] - a[1]) * f;
+            double du = b[0] - a[0], dv = b[1] - a[1], len = Math.hypot(du, dv);
+            if (len < 1e-6) continue;
+            du /= len;
+            dv /= len;
+            var spot = WritLattice.spot(u, v);
+            BlockPos pos = WorksTerrain.pos(WritLattice.cell(WorksTerrain.cell(w.anchor()), WorksTerrain.side(w.side()), spot));
+            if (level.getBlockState(pos).isAir()) continue;
+            double lu = u - spot.a(), lv = v - spot.b(), tail = 0.16;
+            List<double[]> seg = List.of(new double[] {lu - du * tail, lv - dv * tail, lu, lv, Writs.LIT});
+            Vec3 n = new Vec3(w.side().getStepX(), w.side().getStepY(), w.side().getStepZ());
+            ClientInscriptions.Face f0 = face(pos, w.side());
+            Vec3 toCam = cam.subtract(ClientInscriptions.at(f0, 0.5, 0.5, 0));
+            if (toCam.dot(n) <= 0) continue;
+            double dist = Math.sqrt(toCam.lengthSqr());
+            int bright = 0xFFF4D0;
+            ClientInscriptions.Face lit = new ClientInscriptions.Face(pos, w.side(), List.of(), 1, bright, false, 0, false, (byte) 0, 0);
+            ClientInscriptions.fillGrooves(fill, last, cam, lit, seg, LightTexture.FULL_BRIGHT,
+                    ClientInscriptions.lift(dist) + 5 * ClientInscriptions.step(dist), ClientInscriptions.step(dist));
+        }
     }
 }

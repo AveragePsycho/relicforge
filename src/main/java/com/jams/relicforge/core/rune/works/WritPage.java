@@ -1,0 +1,228 @@
+package com.jams.relicforge.core.rune.works;
+
+import com.jams.relicforge.core.rune.Slate;
+import com.jams.relicforge.core.rune.Stroke;
+import com.jams.relicforge.core.ui.panel.Page;
+import com.jams.relicforge.core.ui.panel.PanelAction;
+import com.jams.relicforge.core.ui.panel.Txt;
+import com.jams.relicforge.core.ui.panel.Widget;
+import com.jams.relicforge.core.ui.panel.Widgets;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The Writ page of a writ-language writ (design automation/writ-language): the wall's cells with the glyph cut in each,
+ * the path the quill took last cycle, and a slate for the picked cell. A glyph is cut by drawing it on the slate: the
+ * stroke is cut as soon as it's drawn, and if its shape is no glyph it stays a scratch. Scrape takes one cell's glyph
+ * back. Step walks last cycle's trace a beat at a time, with the hand and the ink at each. Pure.
+ */
+public final class WritPage {
+    private WritPage() {}
+
+    public static final String GRID = "writ_grid", CELL = "writ_cell", SCRAPE = "writ_scrape_cell", BACK = "writ_back", NEXT = "writ_next";
+    /** View keys: the picked cell ("c,r") and the trace step shown. */
+    public static final String PICKED = "writ_picked", STEP = "writ_step";
+    private static final int MUTED = 0x8A8070, BAD = 0xFF6B5E, LIT = 0xE8C46A;
+
+    /**
+     * Everything the page shows.
+     *
+     * @param block    the keystone block's registry id (the wall's texture)
+     * @param wall     the wall's blocks, as spots from the keystone
+     * @param cut      each cell's stroke
+     * @param glyphs   what each cell's stroke reads as (scratches are missing)
+     * @param seal     the quill's starting cell, or null
+     * @param tier     the frame's tier
+     * @param beats    beats a cycle
+     * @param holding  the player holds an awl
+     * @param mine     the player may cut and tend it
+     * @param trace    last cycle as read (Quill.Trace.NONE before the first)
+     */
+    public record State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
+                        boolean holding, boolean mine, Quill.Trace trace) {
+        public State {
+            wall = Set.copyOf(wall);
+            cut = Map.copyOf(cut);
+            glyphs = Map.copyOf(glyphs);
+        }
+    }
+
+    /** What an action asks of the world: cut (value: "key|stroke"), scrape (value: key), crumble (value: why). */
+    public record Change(String what, String value) {}
+
+    public static String cell(long key) {
+        return WritGrid.col(key) + "," + WritGrid.row(key);
+    }
+
+    public static Long cell(String s) {
+        if (s == null) return null;
+        String[] p = s.split(",");
+        if (p.length != 2) return null;
+        try {
+            return WritGrid.key(Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim()));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Where a cell's glyph is drawn in its cell: {u0, v0, scale}, so a point at slate (u, v) sits at (u0 + u * scale,
+     * v0 + v * scale) of the cell (0 to 1 each way). Drawn small on its slate, a glyph is grown to fill the cell's middle,
+     * {@code margin} clear of its edges, so a wall reads from across the room.
+     */
+    public static double[] fit(Stroke st, double margin) {
+        double lu = Double.MAX_VALUE, hu = -Double.MAX_VALUE, lv = Double.MAX_VALUE, hv = -Double.MAX_VALUE;
+        for (com.jams.relicforge.core.rune.Hex h : st.points()) {
+            double[] uv = Slate.uv(h);
+            lu = Math.min(lu, uv[0]);
+            hu = Math.max(hu, uv[0]);
+            lv = Math.min(lv, uv[1]);
+            hv = Math.max(hv, uv[1]);
+        }
+        if (lu > hu) return new double[] {0, 0, 1};
+        double size = Math.max(Math.max(hu - lu, hv - lv), 0.2), scale = (1 - 2 * margin) / size;
+        return new double[] {0.5 - (lu + hu) / 2 * scale, 0.5 - (lv + hv) / 2 * scale, scale};
+    }
+
+    /** How a cell's cartouche is drawn: s seal, v a verb, m a mark, n a numeral, x a scratch, d a glyph the frame can't read. */
+    static char look(Glyph g, int tier) {
+        if (g == null) return 'x';
+        if (g.tier() > tier) return 'd';
+        return switch (g.op()) {
+            case SEAL -> 's';
+            case MARK -> 'm';
+            case NUM -> 'n';
+            default -> 'v';
+        };
+    }
+
+    /** A glyph's name, as a lang key. */
+    public static String name(Glyph.Op op, String word) {
+        if (op == null || word == null) return "glyph.relicforge.blank";
+        return switch (op) {
+            case SEAL, DEED, TAKE, GIVE -> "rune.relicforge.name." + word;
+            case MARK -> word.startsWith("el_") ? "writ.relicforge.mark." + word : "glyph.relicforge." + word;
+            default -> "glyph.relicforge." + word;
+        };
+    }
+
+    static Long picked(State s, Map<String, String> view) {
+        Long k = cell(view.get(PICKED));
+        return k != null && WritGrid.cells(s.wall()).contains(k) ? k : null;
+    }
+
+    /** The trace step shown: the one asked for, else where it went wrong, else the last. */
+    static int step(State s, Map<String, String> view) {
+        int n = s.trace().steps().size();
+        if (n == 0) return -1;
+        try {
+            if (view.containsKey(STEP)) return Math.max(0, Math.min(n - 1, Integer.parseInt(view.get(STEP))));
+        } catch (NumberFormatException ignored) {
+        }
+        return s.trace().errorStep() >= 0 ? s.trace().errorStep() : n - 1;
+    }
+
+    public static Page page(State s, Map<String, String> view) {
+        boolean edit = s.holding() && s.mine();
+        Long picked = picked(s, view);
+        int at = step(s, view);
+        List<Quill.Step> steps = s.trace().steps();
+        List<String> wall = new ArrayList<>(), cells = new ArrayList<>(), path = new ArrayList<>();
+        for (WritLattice.Spot sp : s.wall()) wall.add(sp.a() + "," + sp.b());
+        s.cut().forEach((k, st) -> cells.add(cell(k) + "," + look(s.glyphs().get(k), s.tier()) + "," + st.encode()));
+        int quill = at >= 0 ? steps.get(at).quill() : 0;
+        for (int i = 0; i <= at; i++) if (steps.get(i).quill() == quill) path.add(steps.get(i).col() + "," + steps.get(i).row());
+        String error = s.trace().errorStep() >= 0 ? steps.get(s.trace().errorStep()).col() + "," + steps.get(s.trace().errorStep()).row() : "";
+        Widget grid = Widgets.writGrid(GRID, s.block(), wall, cells, path, picked == null ? "" : cell(picked), error,
+                s.seal() == null ? "" : cell(s.seal()), 170, true);
+        List<Widget> col = new ArrayList<>();
+        col.add(grid);
+        // Left: the slate for the picked cell. Right: what the quill did there.
+        List<Widget> left = new ArrayList<>();
+        Stroke there = picked == null ? null : s.cut().get(picked);
+        left.add(Widgets.slate(CELL, s.block(), there == null ? List.of() : List.of(there.encode()), List.of(), 104,
+                edit && picked != null && there == null));
+        left.add(Widgets.row(
+                Widgets.button(BACK, Txt.of("panel.relicforge.writ.back"), at > 0),
+                Widgets.button(NEXT, Txt.of("panel.relicforge.writ.next"), at >= 0 && at < steps.size() - 1),
+                Widgets.button(SCRAPE, Txt.of("panel.relicforge.writ.scrape_cell"), edit && there != null).with("style", "danger")));
+        List<Widget> right = new ArrayList<>();
+        right.addAll(status(s));
+        if (at >= 0) {
+            Quill.Step st = steps.get(at);
+            right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.beat", at + 1, steps.size(), Txt.of(name(st.op(), st.word()))), LIT)));
+            right.add(Widgets.text(Txt.of("panel.relicforge.writ.hand", st.hand() == null ? Txt.of("panel.relicforge.writ.hand_empty") : Txt.lit(st.hand()))));
+            right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.ink", String.format(java.util.Locale.ROOT, "%.2f", st.ink())), MUTED)));
+            if (st.note() != null) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note." + st.note()), at == s.trace().errorStep() ? BAD : MUTED)));
+        }
+        if (picked != null) {
+            Glyph g = s.glyphs().get(picked);
+            Map<String, Object> what = there == null ? Txt.of("panel.relicforge.writ.cell_empty")
+                    : g == null ? Txt.of("panel.relicforge.writ.cell_scratch") : Txt.of(name(g.op(), g.word()));
+            right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.cell", what), g != null && g.tier() > s.tier() ? BAD : MUTED)));
+            if (g != null && g.tier() > s.tier()) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note.tier"), BAD)));
+        }
+        if (!s.mine()) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.not_yours"), MUTED)));
+        else if (!s.holding()) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.need_awl"), MUTED)));
+        col.add(Widgets.row(Widgets.column(left), Widgets.column(right)));
+        return new Page(WritPanel.PAGE, Txt.of("panel.relicforge.writ"), Widgets.column(col));
+    }
+
+    /** The writ's state in a line or two: no seal, the first error, or how it ended. */
+    static List<Widget> status(State s) {
+        List<Widget> out = new ArrayList<>();
+        Quill.Trace t = s.trace();
+        if (s.seal() == null) {
+            out.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.no_seal"), MUTED)));
+            return out;
+        }
+        if (t.steps().isEmpty()) {
+            out.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.not_run"), MUTED)));
+            return out;
+        }
+        if (t.error() != null) {
+            Quill.Step st = t.steps().get(t.errorStep());
+            out.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.error", t.errorStep() + 1, Txt.of(name(st.op(), st.word())),
+                    Txt.of("panel.relicforge.writ.note." + t.error())), BAD)));
+        }
+        Map<String, Object> ended = t.holding() != null ? Txt.of("panel.relicforge.writ.ended_holding", Txt.lit(t.holding()))
+                : Txt.of("panel.relicforge.writ.ended." + t.ended());
+        out.add(Widgets.text(Txt.colored(ended, MUTED)));
+        return out;
+    }
+
+    /** What {@code action} does; picking a cell and stepping the trace happen here, in the view. */
+    public static Change apply(State s, PanelAction action, Map<String, String> view) {
+        boolean edit = s.holding() && s.mine();
+        Long picked = picked(s, view);
+        switch (action.widget()) {
+            case GRID -> {
+                Long k = cell(action.value());
+                if (k != null && WritGrid.cells(s.wall()).contains(k)) view.put(PICKED, cell(k));
+                return null;
+            }
+            case BACK, NEXT -> {
+                int at = step(s, view);
+                if (at < 0) return null;
+                view.put(STEP, Integer.toString(Math.max(0, Math.min(s.trace().steps().size() - 1, at + (action.widget().equals(BACK) ? -1 : 1)))));
+                return null;
+            }
+            case CELL -> {
+                if (!edit || picked == null || s.cut().containsKey(picked)) return null;
+                Stroke st = Stroke.decode(action.value(), WritPanel.LINE_CHARS);
+                if (st == null || st.problem() != null) return new Change("crumble", st == null ? "unknown" : st.problem());
+                if (!Slate.fits(st)) return new Change("crumble", "off_slate");
+                return new Change("cut", picked + "|" + st.encode());
+            }
+            case SCRAPE -> {
+                return edit && picked != null && s.cut().containsKey(picked) ? new Change("scrape", Long.toString(picked)) : null;
+            }
+            default -> {
+                return null;
+            }
+        }
+    }
+}

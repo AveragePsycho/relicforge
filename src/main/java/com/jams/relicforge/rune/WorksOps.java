@@ -46,7 +46,22 @@ final class WorksOps {
     static final TagKey<Item> PURIFIERS = TagKey.create(Registries.ITEM, new ResourceLocation("relicforge", "works/purifiers"));
 
     /** What a module brings to working one item: its kind and tier, its focus's bend, whether it's warm, and its state. */
-    record Ctx(ServerLevel level, ModuleKind kind, int tier, FocusTable.Bend bend, boolean heated, ModuleState m) {}
+    record Ctx(ServerLevel level, ModuleKind kind, int tier, FocusTable.Bend bend, boolean heated, ModuleState m, int deed) {
+        /** Both deeds at once (a module with no writ-language writ): its own craft, else the data's recipes. */
+        Ctx(ServerLevel level, ModuleKind kind, int tier, FocusTable.Bend bend, boolean heated, ModuleState m) {
+            this(level, kind, tier, bend, heated, m, -1);
+        }
+    }
+
+    /** Kinds with a craft of their own besides the data's recipes: their Deed I is that craft, their Deed II the recipes. */
+    private static final java.util.Set<ModuleKind> OWN_CRAFT = java.util.EnumSet.of(ModuleKind.CRUSH, ModuleKind.WASH, ModuleKind.SIFT,
+            ModuleKind.MILL, ModuleKind.PRESS);
+
+    /** The data's recipe for {@code one}, unless the deed being done is the module's own craft. */
+    private static ProcessBook.Recipe find(Ctx c, ProcessBook book, String process, ItemStack one) {
+        if (c.deed() == 0 && OWN_CRAFT.contains(c.kind())) return null;
+        return book.find(process, in -> matches(in, one));
+    }
 
     /**
      * What working one item comes to: what comes out, Mana spent (negative: made, a Kiln burning a shard), and heat
@@ -71,9 +86,15 @@ final class WorksOps {
         ProcessBook book = RelicContent.processes();
         ModuleKind kind = c.kind();
         double cost = WorksRules.manaPerItem(kind);
+        // Deed II is the data's recipes alone.
+        if (c.deed() == 1 && !OWN_CRAFT.contains(kind) && kind != ModuleKind.CHILL) return null;
+        if (c.deed() == 1) {
+            ProcessBook.Recipe r = book.find(kind.id, in -> matches(in, one));
+            return r == null ? null : new Outcome(outputs(r.outputs(), c.bend().doubled(), 1), cost, 0, r.count(), FluidStack.EMPTY, 0, false);
+        }
         return switch (kind) {
             case CRUSH -> {
-                ProcessBook.Recipe r = book.find("crush", in -> matches(in, one));
+                ProcessBook.Recipe r = find(c, book, "crush", one);
                 if (r != null) yield Outcome.of(outputs(r.outputs(), c.bend().doubled(), 1), cost);
                 String metal = oreMetal(c.level(), one);
                 if (metal == null) yield null;
@@ -92,13 +113,13 @@ final class WorksOps {
                     if (RNG.nextDouble() < WorksRules.SLURRY_CHANCE * c.bend().byproduct()) out.add(GritItem.of(ModItems.SLURRY.get(), source, 1));
                     yield Outcome.of(out, cost);
                 }
-                ProcessBook.Recipe r = book.find("wash", in -> matches(in, one));
+                ProcessBook.Recipe r = find(c, book, "wash", one);
                 yield r == null ? null : Outcome.of(outputs(r.outputs(), c.bend().doubled(), 1), cost);
             }
             case SIFT -> {
                 String source = one.is(ModItems.SLURRY.get()) ? GritItem.source(one) : null;
                 if (source != null) yield Outcome.of(outputs(book.byproducts(source), false, c.bend().byproduct()), cost);
-                ProcessBook.Recipe r = book.find("sift", in -> matches(in, one));
+                ProcessBook.Recipe r = find(c, book, "sift", one);
                 yield r == null ? null : Outcome.of(outputs(r.outputs(), c.bend().doubled(), c.bend().byproduct()), cost);
             }
             case MILL -> {
@@ -107,12 +128,12 @@ final class WorksOps {
                     double yield = WorksRules.MILL_YIELD[Math.max(0, Math.min(2, c.tier()))] + c.bend().yield();
                     yield Outcome.of(List.of(GritItem.of(ModItems.DUST.get(), source, WorksRules.roll(yield, RNG))), cost);
                 }
-                ProcessBook.Recipe r = book.find("mill", in -> matches(in, one));
+                ProcessBook.Recipe r = find(c, book, "mill", one);
                 yield r == null ? null : Outcome.of(outputs(r.outputs(), c.bend().doubled(), 1), cost);
             }
             case PRESS -> press(c, one, book, cost);
             case CHILL -> {
-                ProcessBook.Recipe r = book.find("chill", in -> matches(in, one));
+                ProcessBook.Recipe r = find(c, book, "chill", one);
                 yield r == null ? null : new Outcome(outputs(r.outputs(), c.bend().doubled(), 1), cost, 0, r.count(), FluidStack.EMPTY, 0, false);
             }
             case KILN -> kiln(c, one);
@@ -124,7 +145,7 @@ final class WorksOps {
 
     /** A Press's: a data recipe first, else whatever nine (or four) of the item craft to. */
     private static Outcome press(Ctx c, ItemStack one, ProcessBook book, double cost) {
-        ProcessBook.Recipe r = book.find("press", in -> matches(in, one));
+        ProcessBook.Recipe r = find(c, book, "press", one);
         if (r != null) return new Outcome(outputs(r.outputs(), c.bend().doubled(), 1), cost, 0, r.count(), FluidStack.EMPTY, 0, false);
         if (one.hasTag()) return null;
         for (int side : new int[] {3, 2}) {

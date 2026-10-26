@@ -309,6 +309,7 @@ public class PanelScreen extends Screen {
             case Widgets.STRIP -> strip(g, p, w, mx, my, accent);
             case Widgets.SLATE -> slate(g, p, w, mx, my, accent);
             case Widgets.WRIT -> writ(g, p, w, mx, my, accent);
+            case Widgets.WRIT_GRID -> writGrid(g, p, w, mx, my, accent);
             default -> {}
         }
     }
@@ -471,6 +472,147 @@ public class PanelScreen extends Screen {
             path(g, at, drawing, groove + 0.4f, accent, 0);
             double[] last = box.at(drawing.get(drawing.size() - 1));
             line(g, last[0], last[1], mx, my, 1.2f, (accent & 0xFFFFFF) | 0x80000000);
+        }
+    }
+
+    // --- a writ-language writ's cells (design automation/writ-language) --------------------------------
+
+    /** Where a writ's cells sit in their widget: the wall's blocks, the first cell's corner on screen, pixels to a cell. */
+    private record GridBox(java.util.Set<Long> cells, double x0, double y0, double cell, int minC, int minR) {
+        double[] corner(int c, int r) {
+            return new double[] {x0 + (c - minC) * cell, y0 + (r - minR) * cell};
+        }
+
+        double[] centre(int c, int r) {
+            return new double[] {x0 + (c - minC + 0.5) * cell, y0 + (r - minR + 0.5) * cell};
+        }
+    }
+
+    private static GridBox gridBox(PanelLayout.Placed p, Widget w) {
+        java.util.Set<com.jams.relicforge.core.rune.works.WritLattice.Spot> wall = new java.util.LinkedHashSet<>();
+        for (Object o : w.list("wall")) {
+            var s = com.jams.relicforge.core.rune.works.WritPanel.spot(String.valueOf(o));
+            if (s != null) wall.add(s);
+        }
+        java.util.Set<Long> cells = com.jams.relicforge.core.rune.works.WritGrid.cells(wall);
+        int minC = Integer.MAX_VALUE, maxC = Integer.MIN_VALUE, minR = Integer.MAX_VALUE, maxR = Integer.MIN_VALUE;
+        for (long k : cells) {
+            int c = com.jams.relicforge.core.rune.works.WritGrid.col(k), r = com.jams.relicforge.core.rune.works.WritGrid.row(k);
+            minC = Math.min(minC, c);
+            maxC = Math.max(maxC, c);
+            minR = Math.min(minR, r);
+            maxR = Math.max(maxR, r);
+        }
+        if (cells.isEmpty()) minC = maxC = minR = maxR = 0;
+        int wide = maxC - minC + 1, high = maxR - minR + 1;
+        double cell = Math.min((p.w() - 4) / (double) wide, (p.h() - 4) / (double) high);
+        return new GridBox(cells, p.x() + (p.w() - wide * cell) / 2, p.y() + (p.h() - high * cell) / 2, cell, minC, minR);
+    }
+
+    private static Long cellUnder(GridBox b, double mx, double my) {
+        int c = (int) Math.floor((mx - b.x0()) / b.cell()) + b.minC(), r = (int) Math.floor((my - b.y0()) / b.cell()) + b.minR();
+        long k = com.jams.relicforge.core.rune.works.WritGrid.key(c, r);
+        return b.cells().contains(k) ? k : null;
+    }
+
+    private static int[] cellOf(String s) {
+        String[] p = s.split(",");
+        try {
+            return new int[] {Integer.parseInt(p[0]), Integer.parseInt(p[1])};
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private void ring(GuiGraphics g, double cx, double cy, double rad, int sides, double turn, float width, int color) {
+        for (int i = 0; i < sides; i++) {
+            double a0 = turn + i * Math.PI * 2 / sides, a1 = turn + (i + 1) * Math.PI * 2 / sides;
+            line(g, cx + Math.cos(a0) * rad, cy + Math.sin(a0) * rad, cx + Math.cos(a1) * rad, cy + Math.sin(a1) * rad, width, color);
+        }
+    }
+
+    private void writGrid(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my, int accent) {
+        GridBox box = gridBox(p, w);
+        double cell = box.cell();
+        ResourceLocation id = ResourceLocation.tryParse(w.str("block", "minecraft:stone"));
+        Block block = id == null ? null : ForgeRegistries.BLOCKS.getValue(id);
+        TextureAtlasSprite sprite = block == null || minecraft == null ? null
+                : minecraft.getBlockRenderer().getBlockModelShaper().getParticleIcon(block.defaultBlockState());
+        int tile = (int) Math.floor(cell * 2);
+        for (long k : box.cells()) {
+            int c = com.jams.relicforge.core.rune.works.WritGrid.col(k), r = com.jams.relicforge.core.rune.works.WritGrid.row(k);
+            if (Math.floorMod(c, 2) != 0 || Math.floorMod(r, 2) != 0) continue;
+            double[] at = box.corner(c, r);
+            int x = (int) Math.round(at[0]), y = (int) Math.round(at[1]);
+            g.fill(x - 1, y - 1, x + tile + 1, y + tile + 1, EDGE);
+            if (sprite != null) g.blit(x, y, 0, tile, tile, sprite);
+            g.fillGradient(x, y, x + tile, y + tile, 0x50000000, 0x78000000);
+            // The cells show faintly: the page is the carver's plan, the stone itself shows no grid.
+            g.fill(x + tile / 2, y + 2, x + tile / 2 + 1, y + tile - 2, 0x22E8DCC4);
+            g.fill(x + 2, y + tile / 2, x + tile - 2, y + tile / 2 + 1, 0x22E8DCC4);
+        }
+        Long hover = w.enabled() ? cellUnder(box, mx, my) : null;
+        if (hover != null) {
+            double[] at = box.corner(com.jams.relicforge.core.rune.works.WritGrid.col(hover), com.jams.relicforge.core.rune.works.WritGrid.row(hover));
+            g.fill((int) at[0] + 1, (int) at[1] + 1, (int) (at[0] + cell) - 1, (int) (at[1] + cell) - 1, 0x18FFF2D8);
+        }
+        // The quill's path last cycle, up to the step shown, under the glyphs.
+        List<Object> path = w.list("path");
+        float thread = (float) Math.max(1.2, cell * 0.06);
+        for (int i = 0; i + 1 < path.size(); i++) {
+            int[] a = cellOf(String.valueOf(path.get(i))), b = cellOf(String.valueOf(path.get(i + 1)));
+            if (a == null || b == null || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) != 1) continue; // a Gate's hop isn't drawn
+            double[] pa = box.centre(a[0], a[1]), pb = box.centre(b[0], b[1]);
+            line(g, pa[0], pa[1], pb[0], pb[1], thread, (accent & 0xFFFFFF) | 0x90000000);
+        }
+        float groove = (float) Math.max(1.2, cell * 0.05);
+        for (Object o : w.list("cells")) {
+            String[] parts = String.valueOf(o).split(",", 4);
+            if (parts.length < 4) continue;
+            int[] at = cellOf(parts[0] + "," + parts[1]);
+            Stroke st = Stroke.decode(parts[3], com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
+            if (at == null || st == null) continue;
+            char look = parts[2].isEmpty() ? 'x' : parts[2].charAt(0);
+            double[] c0 = box.corner(at[0], at[1]), mid = box.centre(at[0], at[1]);
+            int lit = switch (look) {
+                case 'x' -> 0xFF8A8070;
+                case 'd' -> 0xFF8E3A2A;
+                default -> 0xFF000000 | accent;
+            };
+            double rad = cell * 0.42;
+            switch (look) {
+                case 's' -> {
+                    ring(g, mid[0], mid[1], rad, 20, 0, groove, lit);
+                    ring(g, mid[0], mid[1], rad * 0.84, 20, 0, groove * 0.7f, lit);
+                }
+                case 'v', 'd' -> ring(g, mid[0], mid[1], rad, 20, 0, groove, lit);
+                case 'm' -> ring(g, mid[0], mid[1], rad, 6, Math.PI / 6, groove, lit);
+                case 'n' -> ring(g, mid[0], mid[1], rad * 1.2, 4, Math.PI / 4, groove, lit);
+                default -> {}
+            }
+            // The glyph as drawn on its slate, grown to fill its cell.
+            double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, 0.27);
+            java.util.function.Function<Hex, double[]> dot = h -> {
+                double[] uv = com.jams.relicforge.core.rune.Slate.uv(h);
+                return new double[] {c0[0] + (fit[0] + uv[0] * fit[2]) * cell, c0[1] + (fit[1] + uv[1] * fit[2]) * cell};
+            };
+            path(g, dot, st.points(), groove + 0.6f, 0xE0140E08, 0);
+            path(g, dot, st.points(), Math.max(1f, groove * 0.55f), lit, 0);
+        }
+        // Where the quill stands at the step shown, where it went wrong, and the picked cell.
+        if (!path.isEmpty()) {
+            int[] at = cellOf(String.valueOf(path.get(path.size() - 1)));
+            if (at != null) {
+                double[] c = box.centre(at[0], at[1]);
+                double pulse = 1.5 + Math.sin(System.currentTimeMillis() / 160.0);
+                g.fill((int) (c[0] - pulse), (int) (c[1] - pulse), (int) (c[0] + pulse + 1), (int) (c[1] + pulse + 1), 0xFFFFF6E0);
+            }
+        }
+        for (String[] mark : new String[][] {{w.str("error", ""), "E"}, {w.str("picked", ""), "P"}}) {
+            int[] at = mark[0].isEmpty() ? null : cellOf(mark[0]);
+            if (at == null) continue;
+            double[] c = box.corner(at[0], at[1]);
+            g.renderOutline((int) c[0], (int) c[1], (int) Math.round(cell), (int) Math.round(cell), mark[1].equals("E") ? 0xFFFF6B5E : 0xFFE8C46A);
         }
     }
 
@@ -892,6 +1034,13 @@ public class PanelScreen extends Screen {
                     dragValue = sliderValue(p, w, mx);
                 }
                 case Widgets.INPUT -> clickedInput = w.id();
+                case Widgets.WRIT_GRID -> {
+                    Long k = cellUnder(gridBox(p, w), mx, my);
+                    if (k != null) {
+                        send(w, com.jams.relicforge.core.rune.works.WritGrid.col(k) + "," + com.jams.relicforge.core.rune.works.WritGrid.row(k));
+                        play(SoundEvents.UI_BUTTON_CLICK.value(), 1.4f);
+                    }
+                }
                 case Widgets.SLATE, Widgets.WRIT -> {
                     Hex h = Widgets.WRIT.equals(w.kind()) ? writDotUnder(writBox(p, w), mx, my) : dotUnder(slateBox(p), mx, my);
                     if (h != null) {
