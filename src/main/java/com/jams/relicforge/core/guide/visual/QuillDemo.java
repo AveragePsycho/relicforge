@@ -38,7 +38,7 @@ import java.util.Set;
  * glyphs (seal, deeds, Take, Give), picked with arrows. {@link #GRAND}: a crown calling its folio and coming back.
  */
 public final class QuillDemo extends Anim {
-    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4, JOINS = 5;
+    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4, JOINS = 5, COMPOUND = 6;
     private static final int CUT = 18, BEAT = 14, HOLD = 60, PER_GLYPH = 50;
     /** The wall's stone, and the cartouche colours of a glyph the frame can't read and of a scratch. */
     private static final int DOT_LIT = 0xFFFFF6E0, DULL = 0xFF8E3A2A, SCRATCH = 0xFF8A8070;
@@ -83,6 +83,7 @@ public final class QuillDemo extends Anim {
             case RUN -> run(c, x, y, w, h, partial, rb, wb);
             case MODULES -> modules(c, x, y, w, h, rb, wb);
             case JOINS -> joins(c, x, y, w, h, partial, rb, wb);
+            case COMPOUND -> compound(c, x, y, w, h, partial, rb, wb);
             default -> grand(c, x, y, w, h, partial, rb, wb);
         }
     }
@@ -151,7 +152,7 @@ public final class QuillDemo extends Anim {
             if (m.mark().equals("element")) resonant.add(new WritBook.GlyphDef(m.id(), m.shape(), Glyph.Op.MARK, 0, m.of(), Glyph.RESONANT));
         }
         for (List<WritBook.GlyphDef> l : tiers) l.sort(java.util.Comparator.comparing((WritBook.GlyphDef g) -> g.op().ordinal()).thenComparing(WritBook.GlyphDef::arg).thenComparing(WritBook.GlyphDef::id));
-        int cs = 16, per = 9, lx = x + 2;
+        int cs = 15, per = 9, lx = x + 2;
         List<WritBook.GlyphDef> all = new ArrayList<>();
         List<int[]> spots = new ArrayList<>();
         int ry = y + 1;
@@ -270,6 +271,36 @@ public final class QuillDemo extends Anim {
         if (big > 0) cartouche(c, centred(deed), 'v', gx, gy, cs * 2, colour, big);
         c.text("guide.relicforge.quill.great", gx, gy + cs * 2 + 6, big >= 1 ? Draw.TEXT : Draw.MUTED);
         c.text("guide.relicforge.quill.whole_hand", gx, gy + cs * 2 + 16, Draw.MUTED);
+    }
+
+    // --- a compound wall --------------------------------------------------------------------------------------
+
+    /** A Crusher and a Kiln side by side, one writ across both: Take, a Right turn, Struck, the Kiln's own deed, Give. */
+    private static final String[][] COMPOUND_WRIT = {{"seal", "crush", "0", "2"}, {"take", "crush", "0", "1"}, {"right", "crush", "0", "0"},
+            {"deed0", "crush", "1", "0"}, {"deed0", "kiln", "2", "0"}, {"give", "crush", "3", "0"}};
+
+    private void compound(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        int cs = 26, gx = x + (w - cs * 4) / 2 + 20, gy = y + 4;
+        ModuleKind[] kinds = {ModuleKind.CRUSH, ModuleKind.KILN};
+        for (int b = 0; b < 2; b++) {
+            int bx = gx + b * cs * 2;
+            Draw.box(c, bx, gy, cs * 2, cs * 3, Draw.STAGE, 0xFF000000 | FrameGlyphs.colour(kinds[b]));
+            // Each frame named beside it.
+            String name = "works.relicforge.module." + kinds[b].id;
+            c.text(name, b == 0 ? bx - 6 - c.width(name) : bx + cs * 2 + 6, gy + cs, 0xFF000000 | FrameGlyphs.colour(kinds[b]));
+        }
+        int at = (int) (time(partial) / BEAT) % (COMPOUND_WRIT.length + 3);
+        for (int i = 0; i < COMPOUND_WRIT.length; i++) {
+            String[] g = COMPOUND_WRIT[i];
+            ModuleKind kind = ModuleKind.byId(g[1]);
+            String shape = own(g[0], kind, rb, wb);
+            if (shape == null) continue;
+            int cx = gx + Integer.parseInt(g[2]) * cs, cy = gy + Integer.parseInt(g[3]) * cs;
+            if (i == at) c.fill(cx + 1, cy + 1, cx + cs - 1, cy + cs - 1, 0x40F2C14E);
+            int colour = 0xFF000000 | FrameGlyphs.colour(kind);
+            cartouche(c, centred(shape), i == 0 ? 's' : 'v', cx, cy, cs, i == at ? DOT_LIT : colour);
+        }
+        Draw.centred(c, "guide.relicforge.quill.compound", x + w / 2, gy + cs * 3 + 6, Draw.MUTED);
     }
 
     // --- a module's own glyphs --------------------------------------------------------------------------------

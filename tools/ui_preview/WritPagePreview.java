@@ -187,6 +187,12 @@ public class WritPagePreview {
         Quill.Trace trace = Quill.run(grid, mill, Glyph.TEMPERED, 32, null);
         WritPage.State s = new WritPage.State("minecraft:polished_andesite", wall, cut, glyphs, grid.seal(), Glyph.TEMPERED, 32, true, true, trace);
         render(WritPage.page(s, new HashMap<>(Map.of(WritPage.PICKED, "1,-4"))), new File(out, "page_bare_cell.png"), -1);
+        // With a Writ Stencil in the off hand: the palette of glyphs this carver has cut by hand.
+        List<String> known = List.of("crush", "struck", "pressure", "intake", "outflow", "left", "right", "end", "is", "ore", "stone", "again", "num_1", "num_2", "hush");
+        WritPage.Stencil stencil = new WritPage.Stencil(11, com.jams.relicforge.core.rune.works.WritStencil.palette(known, ModuleKind.CRUSH, Glyph.TEMPERED, book, runes), true);
+        WritPage.State ss = new WritPage.State("minecraft:polished_andesite", wall, cut, glyphs, grid.seal(), Glyph.TEMPERED, 32, true, true, trace,
+                null, null, Set.of(), stencil);
+        render(WritPage.page(ss, new HashMap<>(Map.of(WritPage.PICKED, "1,-4"))), new File(out, "page_stencil.png"), -1);
         grand(book, runes, out);
         System.out.println("wrote " + (n + 1) + " pages to " + out);
     }
@@ -374,8 +380,29 @@ public class WritPagePreview {
             }
             case Widgets.SLATE -> slate(p, w);
             case Widgets.WRIT_GRID -> grid(p, w);
+            case Widgets.STRIP -> strip(p, w);
             default -> {
             }
+        }
+    }
+
+    /** A Writ Stencil's palette row: each tile a glyph's stroke. */
+    static void strip(PanelLayout.Placed p, Widget w) {
+        List<Map<String, Object>> tiles = w.options();
+        int n = tiles.size();
+        for (int i = 0; i < n; i++) {
+            int x0 = p.x() + i * p.w() / n, x1 = p.x() + (i + 1) * p.w() / n - 2;
+            fill(x0, p.y(), x1, p.y() + p.h(), 0x40000000);
+            outline(x0, p.y(), x1 - x0, p.h(), BRASS_DARK);
+            if (!(tiles.get(i).get("stroke") instanceof String enc)) continue;
+            Stroke st = Stroke.decode(enc, WritPanel.LINE_CHARS);
+            if (st == null) continue;
+            int side = Math.min(x1 - x0, p.h()), sx = (x0 + x1 - side) / 2, sy = p.y() + (p.h() - side) / 2;
+            double[] fit = WritPage.fit(st, 0.18);
+            path(h -> {
+                double[] uv = Slate.uv(h);
+                return new double[] {sx + (fit[0] + uv[0] * fit[2]) * side, sy + (fit[1] + uv[1] * fit[2]) * side};
+            }, st.points(), 1.2f, 0xFF000000 | ACCENT);
         }
     }
 

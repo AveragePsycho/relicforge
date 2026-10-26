@@ -45,6 +45,12 @@ public enum ModuleKind {
      * draws Mana from the Main's pressure, which every Tap on that Main shares.
      */
     TAP("tap", false, false),
+    /**
+     * A Tender (design automation/writ-language, "The Tender"): a column of two to four Tempered frame blocks open above,
+     * carved low on a side. It takes no work in, only relic shards for its upkeep: its writ's quill picks up faults on the
+     * writs in range (cracked or hot glyphs, weathering copper) and mends, cools or waxes them, for Mana and a shard's worth.
+     */
+    TENDER("tender", true, false),
 
     // --- Grand works (rf401, design automation/grand-runeworks-design.md): endgame works carved at Fabled awl rank and
     // up, woken by a big charge of Mana, with a core relic or item set in the keystone (core.rune.works.GrandRules).
@@ -148,11 +154,12 @@ public enum ModuleKind {
 
     /**
      * The ordinary modules: the ones whose building opens the Grand Works pages of the Smith's Guide (half of them).
-     * The Plenum Tap isn't one: it can only be built on a Main, so it doesn't move the Grand Works bar or the writs.
+     * The Plenum Tap isn't one: it can only be built on a Main, so it doesn't move the Grand Works bar or the writs. Nor
+     * is the Tender, which only tends other modules' writs.
      */
     public static java.util.List<ModuleKind> ordinary() {
         java.util.List<ModuleKind> out = new java.util.ArrayList<>();
-        for (ModuleKind k : values()) if (!k.grand() && k != TAP) out.add(k);
+        for (ModuleKind k : values()) if (!k.grand() && k != TAP && k != TENDER) out.add(k);
         return out;
     }
 

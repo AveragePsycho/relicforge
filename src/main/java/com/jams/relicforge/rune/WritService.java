@@ -27,6 +27,7 @@ import com.jams.relicforge.core.ui.panel.Page;
 import com.jams.relicforge.core.ui.panel.PanelAction;
 import com.jams.relicforge.core.ui.panel.Txt;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -92,7 +93,7 @@ public final class WritService {
             m.folioReadings = List.of();
             m.folioOf = new int[0];
             m.bound = List.of();
-            m.grid = ins.writ == null ? null : grid(ins.writ, kind, wall(ins.writ.cell(), ins.writ.side, t, formed));
+            m.grid = ins.writ == null ? null : grid(ins.writ, kind, wall(ins.writ.cell(), ins.writ.side, t, formed), m.compoundKinds);
             return m.grid != null && m.grid.seal() != null ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
         }
         m.grid = null;
@@ -186,13 +187,18 @@ public final class WritService {
 
     /** What each cell of {@code w} reads as. */
     static Map<Long, Glyph> glyphs(Writ w, ModuleKind kind) {
+        return glyphs(w, kind, Map.of());
+    }
+
+    /** What each cell of {@code w} reads as, a cell on a compound wall's partner as that partner's glyph ({@code partners}). */
+    static Map<Long, Glyph> glyphs(Writ w, ModuleKind own, Map<Long, ModuleKind> partners) {
         Map<Long, Glyph> out = new java.util.LinkedHashMap<>();
         if (w == null) return out;
         WritBook book = RelicContent.writs();
         RuneBook runes = RelicContent.runes();
         w.cells.forEach((k, st) -> {
             if (w.cracked.contains(k)) return; // cracked by heat: it reads as nothing till recut
-            Glyph g = book.glyph(st, kind, runes);
+            Glyph g = book.glyph(st, partners.getOrDefault(k, own), runes);
             if (g == null) return;
             if (!w.great.contains(k)) out.put(k, g);
             else if (g.op() == Glyph.Op.DEED) for (long c : WritJoins.cellsOf(k)) out.put(c, g); // a great deed fills its face
@@ -202,7 +208,12 @@ public final class WritService {
 
     /** A writ-language writ as its grid, on {@code wall} (its keystone at spot 0, 0). */
     static WritGrid grid(Writ w, ModuleKind kind, Set<WritLattice.Spot> wall) {
-        Map<Long, Glyph> glyphs = glyphs(w, kind);
+        return grid(w, kind, wall, Map.of());
+    }
+
+    /** {@link #grid}, its cells on a compound wall's partners read as theirs. */
+    static WritGrid grid(Writ w, ModuleKind kind, Set<WritLattice.Spot> wall, Map<Long, ModuleKind> partners) {
+        Map<Long, Glyph> glyphs = glyphs(w, kind, partners);
         return joined(w, glyphs, WritGrid.of(wall, glyphs, KEYSTONE));
     }
 
@@ -210,7 +221,7 @@ public final class WritService {
     static WritGrid joined(Writ w, Map<Long, Glyph> glyphs, WritGrid grid) {
         if (w == null) return grid;
         Map<Long, Long> covered = WritJoins.covered(w.great);
-        return grid.joined(WritJoins.ligatures(w.cells, glyphs.keySet(), covered, Set.of()), covered);
+        return grid.joined(WritJoins.ligatures(w.cells, glyphs.keySet(), covered, w.stamped), covered);
     }
 
     static final WritLattice.Spot KEYSTONE = new WritLattice.Spot(0, 0);
@@ -620,7 +631,7 @@ public final class WritService {
 
     private static WritPage.State langState(ServerPlayer player, ServerLevel level, Found f) {
         Writ w = writ(f.ins(), f.which());
-        Map<Long, Glyph> glyphs = glyphs(w, f.kind());
+        Map<Long, Glyph> glyphs = glyphs(w, f.kind(), f.which() == 0 && f.ins().module != null ? f.ins().module.compoundKinds : Map.of());
         WritGrid grid = joined(w, glyphs, f.which() == 0 ? WritGrid.of(f.wall(), glyphs, KEYSTONE) : GrandLang.folio(f.wall(), glyphs));
         String block = String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(f.anchor()).getBlock()));
         ModuleState m = f.ins().module;
@@ -629,7 +640,44 @@ public final class WritService {
         Quill.Trace trace = m == null ? Quill.Trace.NONE : stepsOn(m.trace, m.langWhich, f.which());
         return new WritPage.State(block, f.wall(), w == null ? Map.of() : w.cells, glyphs, grid.seal(), tier, grand ? GrandLang.BEATS : beats(tier),
                 InscriptionService.heldAwl(player) != null, WorksAllies.ally(player.server, f.ins().owner, player), trace,
-                GrandRite.gutterCell(f.ins(), f.which()), grand && m != null ? verdictLine(m.verdict) : null, w == null ? Set.of() : w.great);
+                GrandRite.gutterCell(f.ins(), f.which()), grand && m != null ? verdictLine(m.verdict) : null, w == null ? Set.of() : w.great,
+                stencil(player, f.kind(), tier));
+    }
+
+    // --- the Writ Stencil (design automation/writ-language) --------------------------------------------
+
+    /** Under Player.PERSISTED_NBT_TAG (kept over death): every glyph word the player has cut by hand. */
+    private static final String KNOWN = "RelicforgeGlyphsCut";
+
+    private static CompoundTag persisted(ServerPlayer p) {
+        CompoundTag data = p.getPersistentData();
+        if (!data.contains(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG)) data.put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, new CompoundTag());
+        return data.getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+    }
+
+    /** The glyph words {@code p} has cut by hand, in the order first cut. */
+    static List<String> known(ServerPlayer p) {
+        List<String> out = new ArrayList<>();
+        for (net.minecraft.nbt.Tag t : persisted(p).getList(KNOWN, net.minecraft.nbt.Tag.TAG_STRING)) out.add(t.getAsString());
+        return out;
+    }
+
+    /** {@code p} has cut a stroke that reads as glyph {@code g}: their Stencil can stamp it from now on. */
+    static void learn(ServerPlayer p, Glyph g) {
+        if (g == null || g.word() == null) return;
+        net.minecraft.nbt.ListTag list = persisted(p).getList(KNOWN, net.minecraft.nbt.Tag.TAG_STRING);
+        for (net.minecraft.nbt.Tag t : list) if (t.getAsString().equals(g.word())) return;
+        list.add(net.minecraft.nbt.StringTag.valueOf(g.word()));
+        persisted(p).put(KNOWN, list);
+    }
+
+    /** The Stencil in {@code p}'s off hand as the page shows it, or null. */
+    private static WritPage.Stencil stencil(ServerPlayer p, ModuleKind kind, int tier) {
+        net.minecraft.world.item.ItemStack held = com.jams.relicforge.item.WritStencilItem.held(p);
+        if (held.isEmpty()) return null;
+        boolean refill = com.jams.relicforge.item.RelicShardItem.count(p.getInventory(), com.jams.relicforge.core.relic.Rarity.COMMON) > 0;
+        return new WritPage.Stencil(com.jams.relicforge.item.WritStencilItem.ink(held),
+                com.jams.relicforge.core.rune.works.WritStencil.palette(known(p), kind, tier, RelicContent.writs(), RelicContent.runes()), refill);
     }
 
     static Page page(ServerPlayer player, ServerLevel level, Found f, Map<String, String> view) {
@@ -647,11 +695,28 @@ public final class WritService {
                 InscriptionService.bar(player, Component.translatable("message.relicforge.rune.crumble." + c.value()));
                 level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.4f, 1.6f);
             }
+            case "refill" -> {
+                // A Common shard fills a dry Stencil.
+                var held = com.jams.relicforge.item.WritStencilItem.held(player);
+                if (held.isEmpty()) return;
+                var inv = player.getInventory();
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    var st = inv.getItem(i);
+                    if (com.jams.relicforge.item.RelicShardItem.rarity(st).filter(r -> r == com.jams.relicforge.core.relic.Rarity.COMMON).isEmpty()) continue;
+                    st.shrink(1);
+                    com.jams.relicforge.item.WritStencilItem.fill(held);
+                    level.playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.8f);
+                    return;
+                }
+            }
             case "retrace" -> {
                 int bar = c.value().indexOf('|');
+                // With a Stencil's ghost to trace by, the retrace spends a charge.
+                var stencil = com.jams.relicforge.item.WritStencilItem.held(player);
+                if (!stencil.isEmpty()) com.jams.relicforge.item.WritStencilItem.spend(stencil);
                 GrandRite.retraceLang(player, level, f, Long.parseLong(c.value().substring(0, bar)), Stroke.decode(c.value().substring(bar + 1), WritPanel.LINE_CHARS));
             }
-            case "cut", "great" -> {
+            case "cut", "great", "stamp" -> {
                 int bar = c.value().indexOf('|');
                 long key = Long.parseLong(c.value().substring(0, bar));
                 Stroke st = Stroke.decode(c.value().substring(bar + 1), WritPanel.LINE_CHARS);
@@ -664,9 +729,11 @@ public final class WritService {
                     InscriptionService.bar(player, Component.translatable("message.relicforge.rune.not_here"));
                     return;
                 }
-                if (fresh && f.which() == 0) ins.writ = w;
-                else if (fresh) ins.folios.add(w);
                 if (!c.what().equals("great") && w.great.contains(WritJoins.face(key))) return; // under a great glyph
+                if (c.what().equals("stamp") && (w.cells.containsKey(key) || !com.jams.relicforge.item.WritStencilItem.spend(com.jams.relicforge.item.WritStencilItem.held(player)))) {
+                    InscriptionService.bar(player, Component.translatable("message.relicforge.writ.stencil_dry"));
+                    return;
+                }
                 if (c.what().equals("great")) {
                     // A great glyph covers its whole face: every cell of it must be bare and carvable.
                     for (long k : WritJoins.cellsOf(key))
@@ -675,6 +742,8 @@ public final class WritService {
                     else if (fresh) ins.folios.add(w);
                     w.cells.put(key, st);
                     w.great.add(key);
+                    w.stamped.removeAll(WritJoins.cellsOf(key));
+                    learn(player, RelicContent.writs().glyph(st, f.kind(), RelicContent.runes()));
                     w.cracked.removeAll(WritJoins.cellsOf(key));
                     player.getMainHandItem().hurtAndBreak(2, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                     level.playSound(null, on, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
@@ -683,8 +752,16 @@ public final class WritService {
                 }
                 // Recutting a cracked glyph on mud costs the awl nothing.
                 boolean mud = w.cracked.contains(key) && WritStone.of(String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(on).getBlock()))) == WritStone.MUD;
+                if (fresh && f.which() == 0) ins.writ = w;
+                else if (fresh) ins.folios.add(w);
                 w.cells.put(key, st);
                 w.cracked.remove(key);
+                // Cut by hand, the player learns the glyph for their Stencil; stamped, it's marked as such.
+                if (c.what().equals("stamp")) w.stamped.add(key);
+                else {
+                    w.stamped.remove(key);
+                    learn(player, RelicContent.writs().glyph(st, f.kind(), RelicContent.runes()));
+                }
                 if (!mud) player.getMainHandItem().hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                 level.playSound(null, on, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1f, 0.7f);
                 changed(level, f);
@@ -696,6 +773,7 @@ public final class WritService {
                 w.cells.remove(key);
                 w.cracked.remove(key);
                 w.great.remove(key);
+                w.stamped.remove(key);
                 if (w.empty()) drop(ins, w);
                 level.playSound(null, w.pos(WritGrid.spot(key)), SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 1f, 0.6f);
                 changed(level, f);

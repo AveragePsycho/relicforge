@@ -451,6 +451,8 @@ public final class ModItems {
     public static final RegistryObject<Item> PURE_DUST = ITEMS.register("pure_dust", () -> new com.jams.relicforge.item.GritItem(new Item.Properties()));
     /** Runeworks step 5: paper and charcoal, to copy carved faces (a whole module's) and carve them again elsewhere. */
     public static final RegistryObject<Item> RUBBING = ITEMS.register("rubbing", () -> new com.jams.relicforge.item.RubbingItem(new Item.Properties()));
+    /** A Writ Stencil (design automation/writ-language): stamps glyphs its holder has cut once, for ink. */
+    public static final RegistryObject<Item> WRIT_STENCIL = ITEMS.register("writ_stencil", () -> new com.jams.relicforge.item.WritStencilItem(new Item.Properties()));
     /** A Writ Leaf (item.WritLeafItem): one of this world's lost words of a grand work's writ, from endgame loot. */
     public static final RegistryObject<Item> WRIT_LEAF = ITEMS.register("writ_leaf",
             () -> new com.jams.relicforge.item.WritLeafItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));

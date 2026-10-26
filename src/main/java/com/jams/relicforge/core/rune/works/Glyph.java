@@ -54,8 +54,11 @@ public record Glyph(Op op, int arg, String of, int tier, String word) {
 
     public static final int CRUDE = 0, TEMPERED = 1, RESONANT = 2, GRAND = 3;
 
-    /** The kinds of item a mark can name (any other mark names an element). */
-    public static final java.util.List<String> KINDS = java.util.List.of("ore", "stone", "metal", "crop", "gear", "relic", "fluid");
+    /**
+     * The kinds a mark can name (any other mark names an element): kinds of item, and the faults a Tender's hand can be
+     * (hot, cracked, copper).
+     */
+    public static final java.util.List<String> KINDS = java.util.List.of("ore", "stone", "metal", "crop", "gear", "relic", "fluid", "hot", "cracked", "copper");
 
     /** A mark naming an element (it reads at Resonant, as Imbue's). */
     public boolean element() {

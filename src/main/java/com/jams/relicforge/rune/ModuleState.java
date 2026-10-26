@@ -25,6 +25,8 @@ public final class ModuleState {
     public int writCarry;
     /** When each cracked cell on mossy stone cracked (game time), so it regrows a minute later. Not saved: after a restart the minute starts again. */
     public final java.util.Map<Long, Long> mossCracked = new java.util.HashMap<>();
+    /** Cells a Tender has cooled, to the cycles they stay cooled (as if water stood beside them). Not saved. */
+    public final java.util.Map<Long, Integer> tended = new java.util.HashMap<>();
     /**
      * A writ-language module's (design automation/writ-language): what came in through each Intake carved with a
      * numeral, waiting for a Take with that numeral, and what a Give with a numeral sent, waiting for that Outflow.
@@ -74,6 +76,18 @@ public final class ModuleState {
     String status = "works.relicforge.status.idle";
     /** Items worked in the last minute, a cycle apart (for the panel's rate). */
     final int[] worked = new int[60];
+    /** Mana its writ-language writ spent each of those cycles (for its ink per item score; not saved). */
+    final double[] inked = new double[60];
+    /** The writ being scored (core.rune.works.WritScore.hash) and the cycle it started running unchanged (not saved). */
+    long scoreWrit;
+    /**
+     * A compound wall (design automation/writ-language): the kind of the partner module under each of its writ's cells that
+     * lie on a partner's frame (so they read as that module's glyphs), and whether this module is itself a partner, its
+     * deeds worked by its host's writ. Not saved: worked out each cycle.
+     */
+    java.util.Map<Long, com.jams.relicforge.core.rune.works.ModuleKind> compoundKinds = java.util.Map.of();
+    boolean partner;
+    int scoreFrom;
     int cycle;
     /** What its Mana costs are multiplied by now, from its focus and neighbours (rf353, for hand etching; not saved). */
     double manaScale = 1;

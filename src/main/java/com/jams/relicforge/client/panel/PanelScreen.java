@@ -768,6 +768,10 @@ public class PanelScreen extends Screen {
     }
 
     private void preview(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my) {
+        if (com.jams.relicforge.core.rune.works.WorksPanel.SCORES.equals(w.str("type", ""))) {
+            scores(g, p, w.str("data", ""));
+            return;
+        }
         g.fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), 0x50000000);
         g.renderOutline(p.x(), p.y(), p.w(), p.h(), BRASS_DARK);
         // A soft pool of the accent under the figure.
@@ -803,6 +807,33 @@ public class PanelScreen extends Screen {
         float bh = Math.max(0.6f, f.getBbHeight());
         int scale = (int) Math.max(10, Math.min(48, (p.h() - 22) / bh));
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx, by - 2, scale, cx - mx, by - p.h() / 2f - my, f);
+    }
+
+    /**
+     * A writ's three score charts (design automation/writ-language, "Three scores"): for ink per item, items a minute and
+     * cells used, a bar for each spread of the crew's writs, this writ's bar lit, its number under it.
+     */
+    private void scores(GuiGraphics g, PanelLayout.Placed p, String data) {
+        var charts = com.jams.relicforge.core.rune.works.WritScore.decode(data);
+        if (charts.isEmpty()) return;
+        int gap = 6, cw = (p.w() - gap * (charts.size() - 1)) / charts.size();
+        for (int i = 0; i < charts.size(); i++) {
+            var c = charts.get(i);
+            int x0 = p.x() + i * (cw + gap), top = p.y() + 2, base = p.y() + p.h() - 22;
+            g.fill(x0, top, x0 + cw, base + 1, 0x50000000);
+            int most = 1;
+            for (int b : c.bars()) most = Math.max(most, b);
+            int bw = Math.max(2, (cw - 4) / c.bars().length);
+            for (int b = 0; b < c.bars().length; b++) {
+                int bx = x0 + 2 + b * bw, bh = c.bars()[b] == 0 ? 0 : Math.max(2, (base - top - 4) * c.bars()[b] / most);
+                if (bh > 0) g.fill(bx, base - bh, bx + bw - 1, base, b == c.mine() ? 0xFFF2C14E : BRASS_DARK);
+            }
+            g.fill(x0, base, x0 + cw, base + 1, BRASS_DARK);
+            Component label = Component.translatable("works.relicforge.score." + c.metric());
+            g.drawString(font, label, x0 + (cw - font.width(label)) / 2, base + 3, MUTED, false);
+            String v = com.jams.relicforge.core.rune.works.WritScore.shown(c.metric(), c.value());
+            g.drawString(font, v, x0 + (cw - font.width(v)) / 2, base + 12, c.mine() >= 0 ? 0xFFF2C14E : MUTED, false);
+        }
     }
 
     /** A Clay Art figure (cornerstone 45) turning with the mouse; data "design|rgb". */
@@ -904,6 +935,19 @@ public class PanelScreen extends Screen {
             boolean over = mx >= x0 && mx < x1 && my >= p.y() && my < p.y() + p.h();
             g.fill(x0, p.y(), x1, p.y() + p.h(), picked ? (accent & 0xFFFFFF) | 0x60000000 : over ? 0x30FFFFFF : 0x40000000);
             g.renderOutline(x0, p.y(), x1 - x0, p.h(), picked ? BRASS_LIGHT : BRASS_DARK);
+            // A Writ Stencil's palette: each tile a glyph's stroke, grown to fill it.
+            if (tiles.get(i).get("stroke") instanceof String enc) {
+                Stroke st = Stroke.decode(enc, com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
+                if (st == null) continue;
+                int side = Math.min(x1 - x0, p.h()), sx = (x0 + x1 - side) / 2, sy0 = p.y() + (p.h() - side) / 2;
+                double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, 0.18);
+                java.util.function.Function<Hex, double[]> dot = h -> {
+                    double[] uv = Slate.uv(h);
+                    return new double[] {sx + (fit[0] + uv[0] * fit[2]) * side, sy0 + (fit[1] + uv[1] * fit[2]) * side};
+                };
+                path(g, dot, st.points(), 1.2f, over ? 0xFFFFFFFF : 0xFF000000 | accent, 0);
+                continue;
+            }
             // A seam of stitches between joined rooms.
             if (i > 0) for (int sy = p.y() + 3; sy < p.y() + p.h() - 3; sy += 4) g.fill(x0 - 2, sy, x0, sy + 2, BRASS);
             Component t = text(tiles.get(i).get("text"));

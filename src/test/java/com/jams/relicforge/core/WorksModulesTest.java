@@ -74,6 +74,23 @@ class WorksModulesTest {
     }
 
     @Test
+    void aTenderIsAShortTemperedColumnOpenAbove() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(0, 1, 0, 0, 3, 0, 1);
+        Shapes.Shape s = Shapes.find(ModuleKind.TENDER, w, new Cell(0, 1, 0), Side.NORTH);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(3, s.size());
+        assertEquals("tender_side", Shapes.find(ModuleKind.TENDER, w, new Cell(0, 1, 0), Side.UP).problem());
+        assertEquals("tender_foot", Shapes.find(ModuleKind.TENDER, w, new Cell(0, 2, 0), Side.NORTH).problem());
+        WorksTest.World crude = new WorksTest.World();
+        crude.box(0, 1, 0, 0, 2, 0, 0);
+        assertEquals("tender_tier", Shapes.find(ModuleKind.TENDER, crude, new Cell(0, 1, 0), Side.NORTH).problem());
+        WorksTest.World tall = new WorksTest.World();
+        tall.box(0, 1, 0, 0, 5, 0, 1);
+        assertEquals("tender_tall", Shapes.find(ModuleKind.TENDER, tall, new Cell(0, 1, 0), Side.NORTH).problem());
+    }
+
+    @Test
     void aStillIsAColumnAndACauldronABowlBothWantingHeat() {
         WorksTest.World w = new WorksTest.World();
         w.box(0, 1, 0, 0, 4, 0, 0);
