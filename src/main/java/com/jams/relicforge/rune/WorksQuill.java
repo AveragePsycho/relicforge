@@ -83,16 +83,27 @@ final class WorksQuill {
         public int waiting() {
             int k = 0;
             for (ItemStack s : m.in) if (!s.isEmpty()) k++;
+            for (List<ItemStack> l : m.inPort.values()) for (ItemStack s : l) if (!s.isEmpty()) k++;
             return k;
         }
 
+        /** A Take with no numeral takes from anywhere, the shared buffer first; one with a numeral only what that Intake brought. */
         @Override
         public Hand take(int port) {
-            while (!m.in.isEmpty() && m.in.get(0).isEmpty()) m.in.remove(0);
-            if (m.in.isEmpty()) return null;
-            Hand h = new Hand();
-            h.items.add(m.in.remove(0));
-            return h;
+            List<List<ItemStack>> from = new ArrayList<>();
+            if (port > 0) from.add(m.inFor(port));
+            else {
+                from.add(m.in);
+                from.addAll(m.inPort.values());
+            }
+            for (List<ItemStack> l : from) {
+                while (!l.isEmpty() && l.get(0).isEmpty()) l.remove(0);
+                if (l.isEmpty()) continue;
+                Hand h = new Hand();
+                h.items.add(l.remove(0));
+                return h;
+            }
+            return null;
         }
 
         @Override
@@ -173,7 +184,7 @@ final class WorksQuill {
         public boolean give(Hand hand, int port) {
             int k = hand.count();
             if (k > m.roomOut()) return false;
-            for (ItemStack s : hand.items) ModuleState.add(m.out, s);
+            for (ItemStack s : hand.items) ModuleState.add(m.outFor(port), s);
             hand.items.clear();
             return true;
         }

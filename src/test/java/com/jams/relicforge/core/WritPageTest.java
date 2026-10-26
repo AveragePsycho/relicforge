@@ -96,4 +96,12 @@ class WritPageTest {
         }
         return null;
     }
+
+    @Test
+    void aPortsNumeralIsOneToFourOrNone() {
+        assertEquals(2, com.jams.relicforge.core.rune.works.WorksPanel.numeral("2"));
+        assertEquals(0, com.jams.relicforge.core.rune.works.WorksPanel.numeral("7"));
+        assertEquals(0, com.jams.relicforge.core.rune.works.WorksPanel.numeral(null));
+        assertEquals("3", com.jams.relicforge.core.rune.works.WorksPanel.setting(com.jams.relicforge.core.rune.works.WorksPanel.NUMERAL, "3"));
+    }
 }

@@ -10589,6 +10589,22 @@ Not playtested.
   `guide.relicforge.ui.torn.memo_<id>_1..5`, caption says where it was found). Lore in each floor's voice, never
   instructions. `ScavengingTest` checks lang, art, the advancement and the odds.
 
+## rf566: Backrooms audit F, Lobby set pieces (BR10 A)
+
+Not playtested. Four new pieces in `Pieces.ALL` (core/backrooms/pieces), rolled like the rest by mood:
+- **Copy Room** (`copy_room`, one floor): rows of photocopiers back to back with paper boxes at the row ends, flickering
+  lamps. `backrooms/LobbyPieces`: the first time a player walks into one (per piece epoch), 45% of the time (not
+  peaceful, not creative) a copier out of their way starts up 3-10 s later (hum, carriage, page, ash) and a Facsimile
+  wearing their face climbs out in front of it, made for their shift. No line.
+- **Shaft** (`shaft`, six floors): a square well through all six with a carpet landing round it and a door on each
+  floor. Over the well players get hidden Slow Falling (renewed every 10 ticks, so no fall damage and they can steer),
+  a 2x2 corner ledge on each middle floor, and a fold under the bottom floor puts them back at the top, still falling.
+- **Breakroom** (`breakroom`, one floor): vending pairs, cooler and bin on the north wall (searchable, audit D), tables
+  with chairs, a fern, linoleum.
+- **Lift Lobby** (`lift_lobby`, two floors): two narrow dogleg lift cars in the east wall on each floor. Round the
+  corner of the north car downstairs folds you up a floor, round the south car upstairs down; nothing that differs
+  between the floors is in view from there (foldsAreSeamless).
+
 ## rf567: New Leaf prestige (Jams answered all A, 2026-10-26; Lunar swapped for Afterimage)
 
 Not playtested. Design: the Claude Doc linked in memory `prestige-reforging`. Pure rules in `core/leaf` (`Leaves`,

@@ -50,6 +50,14 @@ public final class WorksPanel {
 
     /** Widgets on the page that change something: an Etcher's operation, a port's bar, a hand etching's candidates ("hand:N"). */
     public static final String OP = "op", BAR = "bar", HAND = "hand:", RATIO = "ratio";
+    /** An Intake's or Outflow's numeral (design automation/writ-language): a writ's Take or Give with it uses only this port. */
+    public static final String NUMERAL = "numeral";
+
+    /** A numeral setting as 1 to 4, or 0 for none. */
+    public static int numeral(String value) {
+        int n = (int) Math.round(number(value, 0));
+        return n < 1 || n > 4 ? 0 : n;
+    }
     /** A Gatehouse's picked pairing (rf401), and the button that unpairs it. */
     public static final String GATE = "gate", UNLINK = "gate_unlink";
     /** A Scrying Orrery's buttons (rf404): scry (or come back), fix a bearing, sense. */
@@ -175,6 +183,12 @@ public final class WorksPanel {
             boolean ok = s.status().endsWith(".port_moving");
             if (s.role().port()) col.add(Widgets.text(Txt.colored(Txt.of(s.status()), problem || s.status().endsWith(".port_spare") ? BAD : ok ? GOOD : MUTED)));
             col.add(Widgets.text(Txt.colored(Txt.of("works.relicforge.how." + s.role().name().toLowerCase(java.util.Locale.ROOT)), MUTED)));
+            if (s.role() == Works.Role.INTAKE || s.role() == Works.Role.OUTFLOW) {
+                List<Map<String, Object>> nums = new ArrayList<>();
+                nums.add(Widgets.option("0", Txt.of("works.relicforge.port.numeral.none")));
+                for (int k = 1; k <= 4; k++) nums.add(Widgets.option(String.valueOf(k), Txt.of("glyph.relicforge.num_" + k)));
+                col.add(Widgets.cycle(NUMERAL, Txt.of("works.relicforge.port.numeral"), nums, String.valueOf(numeral(s.settings().get(NUMERAL))), true));
+            }
             if (s.split()) {
                 List<Map<String, Object>> ratios = new ArrayList<>();
                 for (int k = 1; k <= MAX_RATIO; k++) ratios.add(Widgets.option(String.valueOf(k), Txt.of("works.relicforge.split.ratio." + k)));
@@ -246,6 +260,7 @@ public final class WorksPanel {
     public static String setting(String widget, String value) {
         if (OP.equals(widget)) return Etching.Op.byId(value).id();
         if (RATIO.equals(widget)) return String.valueOf(ratio(value));
+        if (NUMERAL.equals(widget)) return String.valueOf(numeral(value));
         if (QUICK_RADIUS.equals(widget)) return String.valueOf(GrandRules.quickRadius(number(value, GrandRules.QUICK_MIN_R)));
         if (QUICK_RATE.equals(widget)) return String.valueOf(GrandRules.quickRate(number(value, GrandRules.QUICK_MIN_RATE)));
         if (DEMESNE_SIZE.equals(widget)) return String.valueOf(demesneSize(value));
