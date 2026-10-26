@@ -10731,7 +10731,7 @@ Previews: `nether-end/step1/` (textured isometric renders of a Main, its cutaway
 - **Generation**: feature `relicforge:mains` on `#minecraft:is_nether`, step `top_layer_modification`. Skips whole
   chunks a fortress or bastion (any structure id containing those words) reaches into, and never cuts bedrock or block
   entities. `MainsTicker` (every 100 ticks in the Nether): turns gauges within 96 of players to their Main's band, and
-  retrofits loaded chunks within 6 of players (4 a pass), settled once each (`MainsData`), skipping chunks where the
+  retrofits loaded chunks within 6 of players (2 a pass), settled once each (`MainsData`), skipping chunks where the
   Main already stands, chunks with player blocks (the Fallen Ladder MADE list, block entities, our blocks) and claims
   the near player can't build in (`Casters.mayEdit`).
 - **Plenum Tap (`ModuleKind.TAP`, rune "tap", shape qdwdq)**: 8 frame blocks flat round a `main_hatch`, keystone

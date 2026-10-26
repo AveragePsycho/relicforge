@@ -53,6 +53,7 @@ public final class MainsBuild {
             BlockState here = reader.getBlockState(at);
             if (here.is(Blocks.BEDROCK) || here.hasBlockEntity()) return;
             BlockState s = state(seed, x, y, z, part, facing);
+            if (s.isAir() && here.isAir()) return;
             w.set(at.immutable(), s);
             any[0] = true;
             // A pylon carries down through air and lava to the first thing solid.

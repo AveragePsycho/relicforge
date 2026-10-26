@@ -38,7 +38,7 @@ public final class MainsTicker {
     /** How near a player (in chunks) older chunks are retrofitted: about where they load, mostly before they're in sight. */
     static final int RETROFIT_CHUNKS = 6;
     /** Most chunks built into a look, across the server. */
-    static final int RETROFIT_BUDGET = 4;
+    static final int RETROFIT_BUDGET = 2;
 
     /** Blocks that mean a player built here: a Main is left out rather than cut through them. */
     private static final List<TagKey<Block>> MADE = List.of(BlockTags.PLANKS, BlockTags.WOOL, BlockTags.BEDS, BlockTags.DOORS,
