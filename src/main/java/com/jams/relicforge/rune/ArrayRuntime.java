@@ -300,10 +300,14 @@ public final class ArrayRuntime {
 
     /** The stand-in that casts an array's focus: one per carver per level, standing at the face. */
     private static FakePlayer caster(ServerLevel level, UUID owner, Sense sense) {
-        UUID id = UUID.nameUUIDFromBytes(("relicforge:array:" + owner).getBytes(StandardCharsets.UTF_8));
-        FakePlayer fake = FakePlayerFactory.get(level, new GameProfile(id, "[Rune Array]"));
+        FakePlayer fake = FakePlayerFactory.get(level, new GameProfile(casterId(owner), "[Rune Array]"));
         fake.setPos(sense.at.x, sense.at.y - fake.getEyeHeight(), sense.at.z);
         return fake;
+    }
+
+    /** The id of the stand-in that casts {@code owner}'s arrays (research forgets any dossier it was given). */
+    public static UUID casterId(UUID owner) {
+        return UUID.nameUUIDFromBytes(("relicforge:array:" + owner).getBytes(StandardCharsets.UTF_8));
     }
 
     /** An array's id among its level's: its block and face. */
