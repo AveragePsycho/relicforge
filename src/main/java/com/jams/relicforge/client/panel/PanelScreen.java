@@ -563,7 +563,7 @@ public class PanelScreen extends Screen {
             int[] a = cellOf(String.valueOf(path.get(i))), b = cellOf(String.valueOf(path.get(i + 1)));
             if (a == null || b == null || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) != 1) continue; // a Gate's hop isn't drawn
             double[] pa = box.centre(a[0], a[1]), pb = box.centre(b[0], b[1]);
-            line(g, pa[0], pa[1], pb[0], pb[1], thread, (accent & 0xFFFFFF) | 0x90000000);
+            art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], thread, (accent & 0xFFFFFF) | 0x90000000)));
         }
         float groove = (float) Math.max(1.2, cell * 0.05);
         // Each glyph's first and last dot on the page, and its colour, to join ligatures after.
@@ -588,25 +588,13 @@ public class PanelScreen extends Screen {
                 case 'd' -> 0xFF8E3A2A;
                 default -> 0xFF000000 | accent;
             };
-            double rad = span * 0.42;
-            switch (look) {
-                case 's' -> {
-                    ring(g, mid[0], mid[1], rad, 20, 0, groove, lit);
-                    ring(g, mid[0], mid[1], rad * 0.84, 20, 0, groove * 0.7f, lit);
-                }
-                case 'v', 'd' -> ring(g, mid[0], mid[1], rad, 20, 0, groove, lit);
-                case 'm' -> ring(g, mid[0], mid[1], rad, 6, Math.PI / 6, groove, lit);
-                case 'n' -> ring(g, mid[0], mid[1], rad * 1.2, 4, Math.PI / 4, groove, lit);
-                default -> {}
-            }
-            // The glyph as drawn on its slate, grown to fill its cell.
-            double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, 0.27);
+            // Its cartouche and the glyph as drawn on its slate (core.rune.works.GlyphArt, as the previews draw it).
+            art(g, com.jams.relicforge.core.rune.works.GlyphArt.cartouche(look, st, c0[0], c0[1], span, accent & 0xFFFFFF));
+            double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, com.jams.relicforge.core.rune.works.GlyphArt.INSET_FIT);
             java.util.function.Function<Hex, double[]> dot = h -> {
                 double[] uv = com.jams.relicforge.core.rune.Slate.uv(h);
                 return new double[] {c0[0] + (fit[0] + uv[0] * fit[2]) * span, c0[1] + (fit[1] + uv[1] * fit[2]) * span};
             };
-            path(g, dot, st.points(), groove + 0.6f, 0xE0140E08, 0);
-            path(g, dot, st.points(), Math.max(1f, groove * 0.55f), lit, 0);
             long key = com.jams.relicforge.core.rune.works.WritGrid.key(at[0], at[1]);
             double[] a0 = dot.apply(st.points().get(0)), a1 = dot.apply(st.points().get(st.points().size() - 1));
             strokes.put(key, st);
@@ -619,8 +607,9 @@ public class PanelScreen extends Screen {
         com.jams.relicforge.core.rune.works.WritJoins.ligatures(strokes, joinable, com.jams.relicforge.core.rune.works.WritJoins.covered(great), java.util.Set.of())
                 .forEach((from, to) -> {
                     double[] x = ends.get(from), y = ends.get(to);
-                    line(g, x[2], x[3], y[0], y[1], groove + 0.6f, 0xE0140E08);
-                    line(g, x[2], x[3], y[0], y[1], Math.max(1f, groove * 0.55f), colours.get(from));
+                    int lc = colours.get(from);
+                    art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(x[2], x[3], y[0], y[1], Math.max(0.7, cell * 0.1), (lc & 0xFFFFFF) | 0x38000000),
+                            new com.jams.relicforge.core.rune.works.GlyphArt.Line(x[2], x[3], y[0], y[1], Math.max(0.7, cell * 0.034), lc)));
                     int c1 = com.jams.relicforge.core.rune.works.WritGrid.col(from), r1 = com.jams.relicforge.core.rune.works.WritGrid.row(from);
                     int c2 = com.jams.relicforge.core.rune.works.WritGrid.col(to), r2 = com.jams.relicforge.core.rune.works.WritGrid.row(to);
                     double[] lo = box.corner(Math.min(c1, c2), Math.min(r1, r2));
@@ -660,6 +649,86 @@ public class PanelScreen extends Screen {
             double[] at = dotAt.apply(h);
             int r = Math.max(1, Math.round(width / 2));
             g.fill((int) Math.round(at[0]) - r, (int) Math.round(at[1]) - r, (int) Math.round(at[0]) + r, (int) Math.round(at[1]) + r, color);
+        }
+    }
+
+    /**
+     * Shapes drawn smooth (core.rune.works.GlyphArt): each edge fades out over one screen pixel, so thin lines and rings
+     * don't stair-step the way filled rectangles do.
+     */
+    private static void art(GuiGraphics g, List<com.jams.relicforge.core.rune.works.GlyphArt.Prim> prims) {
+        if (prims.isEmpty()) return;
+        double px = 1 / Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+        com.mojang.blaze3d.vertex.VertexConsumer vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        org.joml.Matrix4f m = g.pose().last().pose();
+        for (var p : prims) {
+            if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Line l) smoothLine(vc, m, l.x0(), l.y0(), l.x1(), l.y1(), l.width(), l.argb(), px);
+            else if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Disc d) smoothRing(vc, m, d.cx(), d.cy(), 0, d.r(), d.argb(), px);
+            else if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Annulus a) smoothRing(vc, m, a.cx(), a.cy(), a.r0(), a.r1(), a.argb(), px);
+        }
+        g.flush();
+    }
+
+    private static void smoothLine(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m, double x0, double y0, double x1, double y1,
+                                   double width, int argb, double px) {
+        double len = Math.hypot(x1 - x0, y1 - y0);
+        if (len < 1e-4) return;
+        double dx = (x1 - x0) / len, dy = (y1 - y0) / len, nx = -dy, ny = dx;
+        double half = Math.max(width, px) / 2, in = Math.max(0, half - px / 2), out = half + px / 2;
+        boolean solid = (argb >>> 24) == 0xFF;
+        // Solid lines get round ends; a translucent one runs on a little so its joints don't show a notch.
+        double ext = solid ? 0 : in * 0.6;
+        double ax = x0 - dx * ext, ay = y0 - dy * ext, bx = x1 + dx * ext, by = y1 + dy * ext;
+        int a = argb >>> 24;
+        quad(vc, m, ax + nx * in, ay + ny * in, bx + nx * in, by + ny * in, bx - nx * in, by - ny * in, ax - nx * in, ay - ny * in, argb, a, a, a, a);
+        for (int side = -1; side <= 1; side += 2) {
+            quad(vc, m, ax + nx * in * side, ay + ny * in * side, bx + nx * in * side, by + ny * in * side,
+                    bx + nx * out * side, by + ny * out * side, ax + nx * out * side, ay + ny * out * side, argb, a, a, 0, 0);
+        }
+        if (solid) {
+            smoothRing(vc, m, x0, y0, 0, half, argb, px);
+            smoothRing(vc, m, x1, y1, 0, half, argb, px);
+        }
+    }
+
+    /** A ring from {@code r0} to {@code r1} (a disc when {@code r0} is 0), its edges fading over a pixel. */
+    private static void smoothRing(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m, double cx, double cy, double r0, double r1,
+                                   int argb, double px) {
+        int a = argb >>> 24;
+        int n = (int) Mth.clamp(r1 * 6 / Math.max(px, 0.1), 12, 64);
+        double inner = r0 <= 0 ? 0 : r0 + px / 2, outer = r1 - px / 2;
+        if (outer < inner) inner = outer = (r0 + r1) / 2;
+        for (int i = 0; i < n; i++) {
+            double t0 = i * Math.PI * 2 / n, t1 = (i + 1) * Math.PI * 2 / n;
+            double c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+            // The solid band, then the soft edges.
+            quad(vc, m, cx + c0 * inner, cy + s0 * inner, cx + c0 * outer, cy + s0 * outer, cx + c1 * outer, cy + s1 * outer, cx + c1 * inner, cy + s1 * inner,
+                    argb, a, a, a, a);
+            double fo = r1 + px / 2;
+            quad(vc, m, cx + c0 * outer, cy + s0 * outer, cx + c0 * fo, cy + s0 * fo, cx + c1 * fo, cy + s1 * fo, cx + c1 * outer, cy + s1 * outer,
+                    argb, a, 0, 0, a);
+            if (r0 > 0) {
+                double fi = Math.max(0, r0 - px / 2);
+                quad(vc, m, cx + c0 * fi, cy + s0 * fi, cx + c0 * inner, cy + s0 * inner, cx + c1 * inner, cy + s1 * inner, cx + c1 * fi, cy + s1 * fi,
+                        argb, 0, a, a, 0);
+            }
+        }
+    }
+
+    private static void quad(com.mojang.blaze3d.vertex.VertexConsumer vc, org.joml.Matrix4f m, double x0, double y0, double x1, double y1, double x2, double y2,
+                             double x3, double y3, int rgb, int a0, int a1, int a2, int a3) {
+        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+        // Counter-clockwise on screen either way round, so neither winding is culled.
+        if ((x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) > 0) {
+            vc.vertex(m, (float) x0, (float) y0, 0).color(r, g, b, a0).endVertex();
+            vc.vertex(m, (float) x3, (float) y3, 0).color(r, g, b, a3).endVertex();
+            vc.vertex(m, (float) x2, (float) y2, 0).color(r, g, b, a2).endVertex();
+            vc.vertex(m, (float) x1, (float) y1, 0).color(r, g, b, a1).endVertex();
+        } else {
+            vc.vertex(m, (float) x0, (float) y0, 0).color(r, g, b, a0).endVertex();
+            vc.vertex(m, (float) x1, (float) y1, 0).color(r, g, b, a1).endVertex();
+            vc.vertex(m, (float) x2, (float) y2, 0).color(r, g, b, a2).endVertex();
+            vc.vertex(m, (float) x3, (float) y3, 0).color(r, g, b, a3).endVertex();
         }
     }
 
@@ -940,12 +1009,7 @@ public class PanelScreen extends Screen {
                 Stroke st = Stroke.decode(enc, com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS);
                 if (st == null) continue;
                 int side = Math.min(x1 - x0, p.h()), sx = (x0 + x1 - side) / 2, sy0 = p.y() + (p.h() - side) / 2;
-                double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, 0.18);
-                java.util.function.Function<Hex, double[]> dot = h -> {
-                    double[] uv = Slate.uv(h);
-                    return new double[] {sx + (fit[0] + uv[0] * fit[2]) * side, sy0 + (fit[1] + uv[1] * fit[2]) * side};
-                };
-                path(g, dot, st.points(), 1.2f, over ? 0xFFFFFFFF : 0xFF000000 | accent, 0);
+                art(g, com.jams.relicforge.core.rune.works.GlyphArt.cartouche('v', st, sx, sy0, side, over ? 0xFFF6E0 : accent & 0xFFFFFF));
                 continue;
             }
             // A seam of stitches between joined rooms.

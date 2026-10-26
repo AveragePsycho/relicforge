@@ -398,11 +398,7 @@ public class WritPagePreview {
             Stroke st = Stroke.decode(enc, WritPanel.LINE_CHARS);
             if (st == null) continue;
             int side = Math.min(x1 - x0, p.h()), sx = (x0 + x1 - side) / 2, sy = p.y() + (p.h() - side) / 2;
-            double[] fit = WritPage.fit(st, 0.18);
-            path(h -> {
-                double[] uv = Slate.uv(h);
-                return new double[] {sx + (fit[0] + uv[0] * fit[2]) * side, sy + (fit[1] + uv[1] * fit[2]) * side};
-            }, st.points(), 1.2f, 0xFF000000 | ACCENT);
+            art(com.jams.relicforge.core.rune.works.GlyphArt.cartouche('v', st, sx, sy, side, ACCENT & 0xFFFFFF));
         }
     }
 
@@ -474,26 +470,7 @@ public class WritPagePreview {
             if (at == null || st == null) continue;
             char look = parts[2].isEmpty() ? 'x' : parts[2].charAt(0);
             double[] c0 = corner.apply(at[0], at[1]);
-            double mx = c0[0] + cell / 2, my = c0[1] + cell / 2, rad = cell * 0.42;
-            int lit = look == 'x' ? 0xFF8A8070 : look == 'd' ? 0xFF8E3A2A : 0xFF000000 | ACCENT;
-            switch (look) {
-                case 's' -> {
-                    ring(mx, my, rad, 20, 0, groove, lit);
-                    ring(mx, my, rad * 0.84, 20, 0, groove * 0.7f, lit);
-                }
-                case 'v', 'd' -> ring(mx, my, rad, 20, 0, groove, lit);
-                case 'm' -> ring(mx, my, rad, 6, Math.PI / 6, groove, lit);
-                case 'n' -> ring(mx, my, rad * 1.2, 4, Math.PI / 4, groove, lit);
-                default -> {
-                }
-            }
-            double[] fit = WritPage.fit(st, 0.27);
-            java.util.function.Function<Hex, double[]> dot = h -> {
-                double[] uv = Slate.uv(h);
-                return new double[] {c0[0] + (fit[0] + uv[0] * fit[2]) * cell, c0[1] + (fit[1] + uv[1] * fit[2]) * cell};
-            };
-            path(dot, st.points(), groove + 0.6f, 0xE0140E08);
-            path(dot, st.points(), Math.max(1f, groove * 0.55f), lit);
+            art(com.jams.relicforge.core.rune.works.GlyphArt.cartouche(look, st, c0[0], c0[1], cell, ACCENT & 0xFFFFFF));
         }
         if (!path.isEmpty()) {
             int[] at = cellOf(String.valueOf(path.get(path.size() - 1)));
@@ -519,6 +496,22 @@ public class WritPagePreview {
             return new int[] {Integer.parseInt(p[0]), Integer.parseInt(p[1])};
         } catch (RuntimeException e) {
             return null;
+        }
+    }
+
+    /** The game panel's shapes (core.rune.works.GlyphArt), drawn smooth as it draws them. */
+    static void art(List<com.jams.relicforge.core.rune.works.GlyphArt.Prim> prims) {
+        for (var p : prims) {
+            if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Line l) line(l.x0(), l.y0(), l.x1(), l.y1(), (float) l.width(), l.argb());
+            else if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Disc d) {
+                g.setColor(new Color(d.argb(), true));
+                g.fill(new Ellipse2D.Double(d.cx() - d.r(), d.cy() - d.r(), d.r() * 2, d.r() * 2));
+            } else if (p instanceof com.jams.relicforge.core.rune.works.GlyphArt.Annulus a) {
+                java.awt.geom.Area ring = new java.awt.geom.Area(new Ellipse2D.Double(a.cx() - a.r1(), a.cy() - a.r1(), a.r1() * 2, a.r1() * 2));
+                ring.subtract(new java.awt.geom.Area(new Ellipse2D.Double(a.cx() - a.r0(), a.cy() - a.r0(), a.r0() * 2, a.r0() * 2)));
+                g.setColor(new Color(a.argb(), true));
+                g.fill(ring);
+            }
         }
     }
 
