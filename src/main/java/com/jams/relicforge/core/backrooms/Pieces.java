@@ -8,7 +8,9 @@ import com.jams.relicforge.core.backrooms.pieces.Cubicles;
 import com.jams.relicforge.core.backrooms.pieces.DoorGallery;
 import com.jams.relicforge.core.backrooms.pieces.EndlessHall;
 import com.jams.relicforge.core.backrooms.pieces.FloodedRoom;
+import com.jams.relicforge.core.backrooms.pieces.InsideOutRoom;
 import com.jams.relicforge.core.backrooms.pieces.LiftLobby;
+import com.jams.relicforge.core.backrooms.pieces.OversizedRoom;
 import com.jams.relicforge.core.backrooms.pieces.PenroseStair;
 import com.jams.relicforge.core.backrooms.pieces.Shaft;
 import com.jams.relicforge.core.backrooms.pieces.StairsToNowhere;
@@ -35,6 +37,8 @@ public final class Pieces {
             new Shaft(),
             new Breakroom(),
             new LiftLobby(),
+            new InsideOutRoom(),
+            new OversizedRoom(),
             new UnfinishedRoom()); // never rolled: BackroomsLayout.lair places it
 
     public static Piece byId(String id) {
