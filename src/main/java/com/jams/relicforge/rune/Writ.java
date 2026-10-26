@@ -26,6 +26,8 @@ public final class Writ {
     public final List<Stroke> strokes = new ArrayList<>();
     /** The writ language's: each cell's stroke (core.rune.works.WritGrid keys), as drawn on its slate. */
     public final java.util.Map<Long, Stroke> cells = new java.util.LinkedHashMap<>();
+    /** The writ language's cells whose glyph heat has cracked (kept, to be recut along the carver's own stroke). */
+    public final java.util.Set<Long> cracked = new java.util.LinkedHashSet<>();
     /** Written in the writ language (a ring-and-spoke writ when false). */
     public boolean lang;
 
@@ -97,6 +99,7 @@ public final class Writ {
                 cs.add(c);
             });
             t.put("Cells", cs);
+            if (!cracked.isEmpty()) t.putLongArray("Cracked", cracked.stream().mapToLong(Long::longValue).toArray());
         }
         return t;
     }
@@ -113,6 +116,7 @@ public final class Writ {
             Stroke st = Stroke.decode(ct.getString("S"), WritPanel.LINE_CHARS);
             if (st != null) w.cells.put(ct.getLong("K"), st);
         }
+        for (long k : t.getLongArray("Cracked")) if (w.cells.containsKey(k)) w.cracked.add(k);
         return w;
     }
 }

@@ -279,6 +279,7 @@ final class WorksQuill {
         // Clients redraw its writ, lit along the quill's way, when the way changes.
         boolean moved = !WritService.path(t).equals(WritService.path(m.trace));
         m.trace = t;
+        moved |= heat(c, n, t);
         if (moved) InscriptionService.sync(c.level, n.pos, n.dir);
         n.ins.charge = Math.max(0, n.ins.charge - t.ink());
         if (t.error() != null && !"blocked".equals(t.error())) {
@@ -290,6 +291,58 @@ final class WorksQuill {
         } else if ("blocked".equals(t.error())) {
             w.status = "works.relicforge.status.blocked";
         }
+    }
+
+    /**
+     * The cycle's heat on the writ's wall (core.rune.works.WritHeat): glyphs stepped on too often crack and read as nothing
+     * till recut. Whether what clients see changed (a crack, or a cell starting or stopping to glow).
+     */
+    private static boolean heat(WorksRuntime.Cycle c, WorksRuntime.Node n, Quill.Trace t) {
+        ModuleState m = n.ins.module;
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang || m.grid == null) {
+            m.writHeat = com.jams.relicforge.core.rune.works.WritHeat.Result.NONE;
+            return false;
+        }
+        java.util.Map<net.minecraft.core.BlockPos, String> ids = new java.util.HashMap<>();
+        java.util.Map<net.minecraft.core.BlockPos, Boolean> cool = new java.util.HashMap<>();
+        java.util.function.Function<Long, net.minecraft.core.BlockPos> at = k -> w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
+        java.util.function.Function<Long, String> id = k -> ids.computeIfAbsent(at.apply(k),
+                p -> net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(c.level.getBlockState(p).getBlock()).toString());
+        var was = m.writHeat;
+        var now = com.jams.relicforge.core.rune.works.WritHeat.cycle(t.heat(), was.carry(),
+                k -> com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)),
+                k -> com.jams.relicforge.core.rune.works.WritStone.crackedForm(id.apply(k)),
+                k -> cool.computeIfAbsent(at.apply(k), p -> cooled(c.level, p)),
+                k -> m.grid.glyphs().containsKey(k));
+        m.writHeat = now;
+        boolean changed = false;
+        for (long k : now.cracks()) {
+            w.cracked.add(k);
+            net.minecraft.core.BlockPos p = at.apply(k);
+            c.level.playSound(null, p, net.minecraft.sounds.SoundEvents.DEEPSLATE_TILES_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 1.4f);
+            var mid = ArrayRuntime.faceCentre(p, w.side);
+            c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, mid.x, mid.y, mid.z, 6, 0.2, 0.2, 0.2, 0.01);
+            changed = true;
+        }
+        if (changed) {
+            var glyphs = new java.util.LinkedHashMap<>(m.grid.glyphs());
+            glyphs.keySet().removeAll(now.cracks());
+            Long seal = m.grid.seal() != null && now.cracks().contains(m.grid.seal()) ? null : m.grid.seal();
+            m.grid = new com.jams.relicforge.core.rune.works.WritGrid(m.grid.cells(), glyphs, seal);
+            c.data.setDirty();
+        }
+        for (long k : m.grid.glyphs().keySet()) if (was.glows(k) != now.glows(k)) changed = true;
+        return changed;
+    }
+
+    /** Water or ice beside a writ's block cools its glyphs. */
+    private static boolean cooled(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos p) {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            var s = level.getBlockState(p.relative(d));
+            if (s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) || s.is(net.minecraft.tags.BlockTags.ICE)) return true;
+        }
+        return false;
     }
 
     /**

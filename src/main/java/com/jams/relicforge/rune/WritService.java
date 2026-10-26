@@ -188,6 +188,7 @@ public final class WritService {
         WritBook book = RelicContent.writs();
         RuneBook runes = RelicContent.runes();
         w.cells.forEach((k, st) -> {
+            if (w.cracked.contains(k)) return; // cracked by heat: it reads as nothing till recut
             Glyph g = book.glyph(st, kind, runes);
             if (g != null) out.put(k, g);
         });
@@ -435,8 +436,9 @@ public final class WritService {
         List<String> cells = new ArrayList<>();
         w.cells.forEach((k, st) -> {
             Glyph g = glyphs.get(k);
-            byte mark = dark || g == null ? Writs.DARK : k.equals(gutter) ? Writs.GUTTER
-                    : g.tier() > tier || k.equals(bad) ? Writs.CRACKED : went.contains(k) ? Writs.LIT : Writs.DIM;
+            byte mark = w.cracked.contains(k) ? Writs.CRACKED : dark || g == null ? Writs.DARK : k.equals(gutter) ? Writs.GUTTER
+                    : g.tier() > tier || k.equals(bad) ? Writs.CRACKED
+                    : which == 0 && m != null && m.writHeat.glows(k) ? Writs.HOT : went.contains(k) ? Writs.LIT : Writs.DIM;
             cells.add(WritGrid.col(k) + ":" + WritGrid.row(k) + ":" + mark + ":" + st.encode());
         });
         return "L#" + w.anchor.asLong() + "#" + w.side.get3DDataValue() + "#" + colour + "#" + String.join("|", cells) + "#" + String.join(";", path);
@@ -644,6 +646,7 @@ public final class WritService {
                 if (fresh && f.which() == 0) ins.writ = w;
                 else if (fresh) ins.folios.add(w);
                 w.cells.put(key, st);
+                w.cracked.remove(key);
                 player.getMainHandItem().hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                 level.playSound(null, on, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1f, 0.7f);
                 changed(level, f);
@@ -653,6 +656,7 @@ public final class WritService {
                 long key = Long.parseLong(c.value());
                 if (w == null || !WorksAllies.ally(player.server, ins.owner, player) || !InscriptionService.mayCarve(player, level, w.pos(WritGrid.spot(key)))) return;
                 w.cells.remove(key);
+                w.cracked.remove(key);
                 if (w.empty()) drop(ins, w);
                 level.playSound(null, w.pos(WritGrid.spot(key)), SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 1f, 0.6f);
                 changed(level, f);
