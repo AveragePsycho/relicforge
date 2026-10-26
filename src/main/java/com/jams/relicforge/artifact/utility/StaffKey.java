@@ -171,6 +171,18 @@ public final class StaffKey {
         Record.of(level.getServer()).save(OPEN);
     }
 
+    /**
+     * Whether the key turns in this door rather than the door doing what it does: a wooden door out in the world, a
+     * locked office door inside. The key has to get there before the door's own use (a wooden door swings open, a locked
+     * office door just rattles), so the item checks this first, on both sides ({@code ArtifactUtilityItem.onItemUseFirst}).
+     */
+    public static boolean turnsIn(Level level, BlockState state) {
+        if (Backrooms.inside(level)) {
+            return state.is(ModBlocks.OFFICE_DOOR.get()) && !state.getValue(OfficeDoorBlock.EXIT) && !state.getValue(OfficeDoorBlock.PASSAGE);
+        }
+        return state.is(BlockTags.WOODEN_DOORS) && state.getBlock() instanceof DoorBlock;
+    }
+
     /** Turns the key in the door at {@code pos}: true (and a charge spent by the caller) if it opened. */
     public static InteractionResult use(ServerPlayer player, ServerLevel level, BlockPos pos, int seconds, @Nullable BackroomsLevels.Def tagged) {
         BlockState state = level.getBlockState(pos);
