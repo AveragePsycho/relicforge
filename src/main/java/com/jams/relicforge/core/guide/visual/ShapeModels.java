@@ -30,6 +30,8 @@ public final class ShapeModels extends Anim {
             FOURTH = List.of(ModuleKind.CHILL, ModuleKind.STILL, ModuleKind.CAULDRON),
             FIFTH = List.of(ModuleKind.ETCHER, ModuleKind.RELIQUARY, ModuleKind.CONCORD),
             SIXTH = List.of(ModuleKind.BORE, ModuleKind.REAPER),
+            // The Plenum Tap, on its own page once the reader has stood on a Main.
+            PLENUM = List.of(ModuleKind.TAP),
             // rf401: the grand works, on pages that wait until half the ordinary modules have been built.
             GRAND_FIRST = List.of(ModuleKind.GATEHOUSE),
             GRAND_SECOND = List.of(ModuleKind.LODESTAR),
@@ -52,7 +54,7 @@ public final class ShapeModels extends Anim {
     private static final int STONE = 0xFF8A867E, STONE_EDGE = 0xFF4E4A46, WATER = 0x9A3F76E4, GRATE = 0xFF6B4A2A, ICE = 0xFFA8D8F0,
             FIRE = 0xFFE8742C, GLOW = 0x40E8742C, COIL = 0xFF5FB8C8, TABLE = 0xFF8A5A30, ALTAR = 0xFF4A3E5A,
             ROCK = 0xFF5E5A56, SOIL = 0xFF6A4628, CROP = 0xFF7FB23A,
-            GLASS = 0x50C8E4F0;
+            GLASS = 0x50C8E4F0, MAIN = 0xFF3A383C, HATCH = 0xFF60544A;
 
     private final List<Model> models = new ArrayList<>();
 
@@ -165,6 +167,8 @@ public final class ShapeModels extends Anim {
                     {".....", ".....", "#....", ".....", "..#.."}, {".....", ".....", "#....", ".....", "....."}});
             case BORE -> new Layout(kind, Side.UP, 0, new String[][] {
                     {".....", ".sss.", ".sss.", ".sss.", "....."}, {"#####", "#...#", "#...#", "#...#", "##K##"}});
+            case TAP -> new Layout(kind, Side.UP, 0, new String[][] {
+                    {"mmmmm", "mmmmm", "mmmmm", "mmmmm", "mmmmm"}, {".....", ".###.", ".#h#.", ".#K#.", "....."}});
             case REAPER -> new Layout(kind, Side.SOUTH, 0, new String[][] {
                     {"#####", "#ddd#", "#ddd#", "#ddd#", "##K##"}, {".....", ".ccc.", ".ccc.", ".ccc.", "....."}});
             case GATEHOUSE -> new Layout(kind, Side.SOUTH, 1, new String[][] {
@@ -379,8 +383,8 @@ public final class ShapeModels extends Anim {
                 return switch (ch) {
                     case '#', 'K' -> Kind.FRAME;
                     case '~' -> Kind.WATER;
-                    case 'g' -> Kind.GRATE;
-                    case 'i', 'f', 't', 'a', 's', 'd', 'o' -> Kind.SOLID;
+                    case 'g', 'h' -> Kind.GRATE;
+                    case 'i', 'f', 't', 'a', 's', 'd', 'o', 'm' -> Kind.SOLID;
                     default -> Kind.AIR;
                 };
             }
@@ -394,6 +398,12 @@ public final class ShapeModels extends Anim {
             public boolean table(Cell c) {
                 Character ch = cells.get(c);
                 return ch != null && ch == 't';
+            }
+
+            @Override
+            public boolean hatch(Cell c) {
+                Character ch = cells.get(c);
+                return ch != null && ch == 'h';
             }
 
             @Override
@@ -509,6 +519,11 @@ public final class ShapeModels extends Anim {
                     }
 
                     @Override
+                    public boolean hatch(Cell c) {
+                        return plain.hatch(back(c));
+                    }
+
+                    @Override
                     public boolean heat(Cell c) {
                         return plain.heat(back(c));
                     }
@@ -575,6 +590,8 @@ public final class ShapeModels extends Anim {
                 case 't' -> new Voxel(c.x(), c.y(), c.z(), TABLE, 0.85, 0, false, null, false);
                 case 'a' -> new Voxel(c.x(), c.y(), c.z(), ALTAR, 1, 0, false, null, false);
                 case 's' -> new Voxel(c.x(), c.y(), c.z(), ROCK, 1, 0, false, null, false);
+                case 'm' -> new Voxel(c.x(), c.y(), c.z(), MAIN, 1, 0, false, null, false);
+                case 'h' -> new Voxel(c.x(), c.y(), c.z(), HATCH, 0.9, 0, false, null, false);
                 case 'd' -> new Voxel(c.x(), c.y(), c.z(), SOIL, 0.94, 0, false, null, false);
                 case 'c' -> new Voxel(c.x(), c.y(), c.z(), CROP, 0.6, 0, false, null, false);
                 case 'o' -> new Voxel(c.x(), c.y(), c.z(), GLASS, 1, 0, false, null, false);
