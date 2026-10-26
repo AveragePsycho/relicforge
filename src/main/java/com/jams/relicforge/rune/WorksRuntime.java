@@ -1179,7 +1179,7 @@ public final class WorksRuntime {
             }
             if (take <= 0) continue;
             ItemStack got = from.extractItem(slot, take, false);
-            if (module != null) ModuleState.add(module.ins.module.in, got);
+            if (module != null) ModuleState.add(arrivals(module.ins.module, n.ins), got);
             else {
                 ItemStack back = ItemHandlerHelper.insertItemStacked(own, got, false);
                 if (!back.isEmpty()) back = ItemHandlerHelper.insertItemStacked(from, back, false);
@@ -1231,12 +1231,22 @@ public final class WorksRuntime {
         Inscription module = moduleOf(level, data, pos);
         if (module != null) {
             // Room was kept for it when it set off; if two intakes filled the same module meanwhile, it still goes in.
-            ModuleState.add(module.module.in, stack);
+            ModuleState.add(arrivals(module.module, ins), stack);
             data.setDirty();
             return ItemStack.EMPTY;
         }
         IItemHandler own = Machines.items(level, pos, dir);
         return own == null ? stack : ItemHandlerHelper.insertItemStacked(own, stack, false);
+    }
+
+    /** A port's numeral (design automation/writ-language): 1 to 4, 0 for none. */
+    static int numeral(Inscription port) {
+        return com.jams.relicforge.core.rune.works.WorksPanel.numeral(port.settings.get(com.jams.relicforge.core.rune.works.WorksPanel.NUMERAL));
+    }
+
+    /** Where items coming in through Intake {@code intake} wait: a writ-language module keeps a numbered Intake's apart. */
+    private static List<ItemStack> arrivals(ModuleState m, Inscription intake) {
+        return m.grid != null ? m.inFor(numeral(intake)) : m.in;
     }
 
     /** The formed module keystone whose shape includes {@code pos}, looked up from the last cycle's shapes. */
@@ -1498,16 +1508,20 @@ public final class WorksRuntime {
     /** Up to {@code max} of the first item a port may pass, off its module's output or out of its container. */
     private static ItemStack take(Cycle c, Node n, Node module, IItemHandler own, int max, boolean simulate) {
         if (module != null) {
-            List<ItemStack> out = module.ins.module.out;
-            for (int i = 0; i < out.size(); i++) {
-                ItemStack s = out.get(i);
-                if (s.isEmpty() || !n.passes(c.level, s)) continue;
-                int k = Math.min(max, s.getCount());
-                if (simulate) return s.copyWithCount(k);
-                ItemStack got = s.split(k);
-                if (s.isEmpty()) out.remove(i);
-                c.data.setDirty();
-                return got;
+            // An Outflow carved with a numeral sends what a Give with its numeral sent first.
+            ModuleState m = module.ins.module;
+            int num = n.role == Works.Role.OUTFLOW ? numeral(n.ins) : 0;
+            for (List<ItemStack> out : num > 0 && m.outPort.containsKey(num) ? List.of(m.outPort.get(num), m.out) : List.of(m.out)) {
+                for (int i = 0; i < out.size(); i++) {
+                    ItemStack s = out.get(i);
+                    if (s.isEmpty() || !n.passes(c.level, s)) continue;
+                    int k = Math.min(max, s.getCount());
+                    if (simulate) return s.copyWithCount(k);
+                    ItemStack got = s.split(k);
+                    if (s.isEmpty()) out.remove(i);
+                    c.data.setDirty();
+                    return got;
+                }
             }
             return ItemStack.EMPTY;
         }

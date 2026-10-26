@@ -5081,6 +5081,8 @@
   "works.relicforge.overlay.line": "%s a minute, %s%% Mana",
   "works.relicforge.status.blocked": "Stalled: its output is full (add an Outflow, or clear the way)",
   "works.relicforge.status.writ_error": "Its writ went wrong last cycle (see the Writ page)",
+  "works.relicforge.port.numeral": "Numeral",
+  "works.relicforge.port.numeral.none": "None",
   "works.relicforge.status.no_mana": "Stalled: out of Mana (pour some in, or run a Conduit from a Kiln or Cistern)",
   "works.relicforge.status.full": "Stalled: its Mana is full (run a Conduit to something that spends it)",
   "works.relicforge.status.hot": "Stalled: it has all the heat it can bank",

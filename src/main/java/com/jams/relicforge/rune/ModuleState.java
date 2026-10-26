@@ -19,6 +19,11 @@ import java.util.List;
  */
 public final class ModuleState {
     public final List<ItemStack> in = new ArrayList<>(), out = new ArrayList<>();
+    /**
+     * A writ-language module's (design automation/writ-language): what came in through each Intake carved with a
+     * numeral, waiting for a Take with that numeral, and what a Give with a numeral sent, waiting for that Outflow.
+     */
+    public final java.util.TreeMap<Integer, List<ItemStack>> inPort = new java.util.TreeMap<>(), outPort = new java.util.TreeMap<>();
     public int heat;
     public double progress;
     /** Step 3: the fluid that came in (a Cistern's store), and the fluid it made, waiting to go out. */
@@ -75,11 +80,30 @@ public final class ModuleState {
     }
 
     public int roomIn() {
-        return Math.max(0, WorksRules.BUFFER - count(in));
+        int n = count(in);
+        for (List<ItemStack> l : inPort.values()) n += count(l);
+        return Math.max(0, WorksRules.BUFFER - n);
     }
 
     public int roomOut() {
-        return Math.max(0, WorksRules.BUFFER - count(out));
+        int n = count(out);
+        for (List<ItemStack> l : outPort.values()) n += count(l);
+        return Math.max(0, WorksRules.BUFFER - n);
+    }
+
+    /** What waits for port {@code port}'s Take (0: the shared buffer). */
+    public List<ItemStack> inFor(int port) {
+        return port <= 0 ? in : inPort.computeIfAbsent(port, k -> new ArrayList<>());
+    }
+
+    /** What waits for Outflow {@code port} (0: the shared buffer, for any Outflow). */
+    public List<ItemStack> outFor(int port) {
+        return port <= 0 ? out : outPort.computeIfAbsent(port, k -> new ArrayList<>());
+    }
+
+    private static boolean none(java.util.Map<Integer, List<ItemStack>> ported) {
+        for (List<ItemStack> l : ported.values()) if (!l.isEmpty()) return false;
+        return true;
     }
 
     /** {@code stack} added to {@code into}, merged where it stacks; the buffer limit is the caller's to keep. */
@@ -128,7 +152,7 @@ public final class ModuleState {
     }
 
     public boolean isEmpty() {
-        return in.isEmpty() && out.isEmpty() && pot.isEmpty() && heat == 0 && tank.isEmpty() && made.isEmpty() && charges == 0 && wear == 0 && depth == 0
+        return in.isEmpty() && out.isEmpty() && none(inPort) && none(outPort) && pot.isEmpty() && heat == 0 && tank.isEmpty() && made.isEmpty() && charges == 0 && wear == 0 && depth == 0
                 && !awake && !gateOpen;
     }
 
@@ -137,6 +161,10 @@ public final class ModuleState {
         List<ItemStack> all = new ArrayList<>(in);
         all.addAll(out);
         all.addAll(pot);
+        for (List<ItemStack> l : inPort.values()) all.addAll(l);
+        for (List<ItemStack> l : outPort.values()) all.addAll(l);
+        inPort.clear();
+        outPort.clear();
         in.clear();
         out.clear();
         pot.clear();
@@ -164,6 +192,8 @@ public final class ModuleState {
         if (!made.isEmpty()) t.put("Made", made.writeToNBT(new CompoundTag()));
         if (charges != 0) t.putInt("Charges", charges);
         if (!pot.isEmpty()) t.put("Pot", list(pot));
+        if (!none(inPort)) t.put("InPorts", ports(inPort));
+        if (!none(outPort)) t.put("OutPorts", ports(outPort));
         if (wear != 0) t.putInt("Wear", wear);
         if (depth != 0) {
             t.putInt("Depth", depth);
@@ -184,12 +214,35 @@ public final class ModuleState {
         m.made = t.contains("Made") ? FluidStack.loadFluidStackFromNBT(t.getCompound("Made")) : FluidStack.EMPTY;
         m.charges = t.getInt("Charges");
         read(t.getList("Pot", Tag.TAG_COMPOUND), m.pot);
+        readPorts(t.getList("InPorts", Tag.TAG_COMPOUND), m.inPort);
+        readPorts(t.getList("OutPorts", Tag.TAG_COMPOUND), m.outPort);
         m.wear = t.getInt("Wear");
         m.depth = t.getInt("Depth");
         m.boreAt = t.getLong("BoreAt");
         m.awake = t.getBoolean("Awake");
         m.gateOpen = t.getBoolean("GateOpen");
         return m;
+    }
+
+    private static ListTag ports(java.util.Map<Integer, List<ItemStack>> ported) {
+        ListTag l = new ListTag();
+        ported.forEach((p, stacks) -> {
+            if (stacks.isEmpty()) return;
+            CompoundTag e = new CompoundTag();
+            e.putInt("P", p);
+            e.put("Items", list(stacks));
+            l.add(e);
+        });
+        return l;
+    }
+
+    private static void readPorts(ListTag l, java.util.Map<Integer, List<ItemStack>> into) {
+        for (Tag e : l) {
+            CompoundTag c = (CompoundTag) e;
+            List<ItemStack> stacks = new ArrayList<>();
+            read(c.getList("Items", Tag.TAG_COMPOUND), stacks);
+            if (!stacks.isEmpty()) into.put(c.getInt("P"), stacks);
+        }
     }
 
     private static ListTag list(List<ItemStack> stacks) {
