@@ -1813,6 +1813,17 @@ public final class Holds extends SavedData {
             if (c.type() == HoldPlan.Room.KNOT && i == 0) {
                 // The Knot's Warden: grown, much harder, keeping to its Knot.
                 BlightForms.crownWarden(level, mob, strain + Sovereign.WARDEN_BONUS, hold.aspect, hold.hive, f.knot != null ? f.knot : cc);
+                // Nether expansion step 3: a rooted Hive's Hold sends one of its reserve up with it.
+                if (Roots.takeWarden(level.getServer(), hold.hive)) {
+                    Entity e2 = EntityType.byString(kinds.get(rng.nextInt(kinds.size()))).map(t -> t.create(level)).orElse(null);
+                    if (e2 instanceof Mob second && Blight.canTake(second)) {
+                        second.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rng.nextFloat() * 360, 0);
+                        second.setPersistenceRequired();
+                        second.getPersistentData().putBoolean(HELD, true);
+                        if (level.addFreshEntity(second))
+                            BlightForms.crownWarden(level, second, strain + Sovereign.WARDEN_BONUS, hold.aspect, hold.hive, f.knot != null ? f.knot : cc);
+                    }
+                }
                 continue;
             }
             Blight.blight(mob, c.type() == HoldPlan.Room.KNOT ? strain + 15 : strain, hold.aspect, hold.hive);

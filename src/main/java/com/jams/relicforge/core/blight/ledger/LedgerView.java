@@ -302,6 +302,9 @@ public final class LedgerView {
             case DELVE -> 0xFFA0C878;
             case BOUNTY -> 0xFFD06A6A;
             case BREW -> 0xFFB48CE6;
+            case GAUGES -> 0xFFD0B070;
+            case SALVAGE -> 0xFFFF9628;
+            case ROOT_CUT -> 0xFFE06A3C;
         };
     }
 
@@ -313,7 +316,7 @@ public final class LedgerView {
     /** "312 blocks NE", or "elsewhere" in another dimension. */
     public static String where(Board.Offer o, String dim, double x, double z) {
         if (o.anywhere()) return "=" + (o.kind() == QuestKind.CHART || o.kind() == QuestKind.DESCEND || o.kind() == QuestKind.CULL
-                || o.kind() == QuestKind.WAY_OUT ? "Backrooms" : "anywhere");
+                || o.kind() == QuestKind.WAY_OUT ? "Backrooms" : Errands.nether(o.kind()) ? "Nether" : "anywhere");
         if (!o.dim().equals(dim)) return "=" + "…";
         return "=" + (int) Math.round(o.distance(dim, x, z)) + " " + compass(o.x() - x, o.z() - z);
     }

@@ -27,7 +27,16 @@ public enum Step {
     /** Went through a Breach. */
     BREACH,
     /** Crossed a Stitch in the Interstice (Nether/End expansion 4.2). Gates nothing. */
-    SEAM;
+    SEAM,
+    /** Drew on a Main in the Plenum (Nether/End expansion 3.1, step 3). Gates nothing. */
+    PLENUM,
+    /** Cut a root: killed a Nether Hive an overworld Hive drew on (expansion 3.6). Gates nothing. */
+    ROOT;
+
+    /** A side door: a first worth paying mentors for, but not a step a Crew is on. */
+    public boolean side() {
+        return this == SEAM || this == PLENUM || this == ROOT;
+    }
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

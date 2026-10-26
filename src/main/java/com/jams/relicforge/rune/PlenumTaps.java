@@ -45,9 +45,23 @@ final class PlenumTaps {
         if (got > 0) {
             n.ins.charge = before + got;
             WorksRuntime.syncCharge(c, n, before);
+            firstDraw(c.level, at);
         }
         m.status = got > 0.01 ? "works.relicforge.status.tap_drawing"
                 : room <= 0.01 ? "works.relicforge.status.tap_full" : "works.relicforge.status.tap_slack";
+    }
+
+    /** How near a drawing Tap someone counts as drawing on the Main, for the mid-game spine's PLENUM step. */
+    static final int DRAWS_NEAR = 32;
+
+    /** A Tap draws: whoever is by it (and hasn't yet) has drawn on a Main (spine step PLENUM; step 3). */
+    private static void firstDraw(ServerLevel level, BlockPos at) {
+        for (net.minecraft.server.level.ServerPlayer p : level.players()) {
+            if (p.isSpectator() || !p.blockPosition().closerThan(at, DRAWS_NEAR)
+                    || com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.PLENUM)) continue;
+            com.jams.relicforge.blight.spine.Spine.reach(com.jams.relicforge.blight.spine.Spine.present(p, p.position()),
+                    com.jams.relicforge.core.blight.spine.Step.PLENUM);
+        }
     }
 
     /** The faces a network of {@code size} counts as, for its losses: fewer on the Mana road. */

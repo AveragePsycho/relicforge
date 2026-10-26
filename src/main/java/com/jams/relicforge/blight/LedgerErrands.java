@@ -196,6 +196,29 @@ public final class LedgerErrands {
         credit(p, QuestKind.WAY_OUT, c -> true, 1);
     }
 
+    /** In persistent data: the Mains whose gauges a player has read for a Gauges errand (newest last). */
+    static final String GAUGES_READ = "relicforge_gauges_read";
+
+    /** {@code p} stood by a gauge on Main {@code edge}: a reading, if it's a Main they haven't read lately. */
+    public static void gaugeRead(ServerPlayer p, long edge) {
+        long[] had = p.getPersistentData().getLongArray(GAUGES_READ);
+        for (long e : had) if (e == edge) return;
+        if (!credit(p, QuestKind.GAUGES, c -> true, 1)) return;
+        long[] now = java.util.Arrays.copyOfRange(had, Math.max(0, had.length - (Errands.NETHER_GAUGES * 2 - 1)), had.length + 1);
+        now[now.length - 1] = edge;
+        p.getPersistentData().putLongArray(GAUGES_READ, now);
+    }
+
+    /** {@code p} broke a piece of the Blight's plating off a Main. */
+    public static void salvaged(ServerPlayer p) {
+        credit(p, QuestKind.SALVAGE, c -> true, 1);
+    }
+
+    /** {@code p} cut a root. */
+    public static void rootCut(ServerPlayer p) {
+        credit(p, QuestKind.ROOT_CUT, c -> true, 1);
+    }
+
     /** A wild rune trap's focus taken out. */
     public static void disarmed(ServerPlayer p, ServerLevel level, BlockPos pos) {
         long id = Errands.trapId(dim(level.dimension()), pos.getX(), pos.getY(), pos.getZ());

@@ -94,6 +94,55 @@ public final class MainsBuild {
         return any[0];
     }
 
+    /** Whether chunk (cx, cz) will have no Mains drawn in it (a fortress or a bastion, or something in the way). */
+    public interface Shut {
+        boolean shut(int cx, int cz);
+    }
+
+    /** {@link #build}, then the ends it cuts sealed where a Main runs on into a chunk that is {@code shut}. */
+    public static boolean build(long seed, int cx, int cz, BlockGetter reader, Writer w, Shut shut) {
+        boolean any = build(seed, cx, cz, reader, w);
+        if (!any) return false;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if (shut.shut(cx + side.getStepX(), cz + side.getStepZ())) cap(seed, cx, cz, side, reader, w);
+        }
+        return true;
+    }
+
+    /**
+     * Seals chunk (cx, cz)'s Mains where they meet its {@code side} edge: the hollow's last column there turned to plate,
+     * so a Main that stops at a chunk left out ends in a bulkhead rather than a cut open to the lava. Only sets plate where
+     * it's still open (air or fluid), so nothing anyone has put there since is touched. Returns whether it set any.
+     */
+    public static boolean cap(long seed, int cx, int cz, Direction side, BlockGetter reader, Writer w) {
+        int x0 = cx << 4, z0 = cz << 4;
+        int edgeX = side == Direction.WEST ? x0 : side == Direction.EAST ? x0 + 15 : Integer.MIN_VALUE;
+        int edgeZ = side == Direction.NORTH ? z0 : side == Direction.SOUTH ? z0 + 15 : Integer.MIN_VALUE;
+        BlockState plate = PlenumRegistry.PLATE.get().defaultBlockState();
+        boolean[] any = {false};
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        Mains.slice(seed, cx, cz, (x, y, z, part, facing) -> {
+            if (part != Mains.Part.AIR || (x != edgeX && z != edgeZ)) return;
+            if (seal(reader, at.set(x, y, z))) {
+                w.set(at.immutable(), plate);
+                any[0] = true;
+            }
+        });
+        ValveHalls.slice(seed, cx, cz, (x, y, z, part, facing, extra) -> {
+            if (part != ValveHalls.Part.AIR || (x != edgeX && z != edgeZ)) return;
+            if (seal(reader, at.set(x, y, z))) {
+                w.set(at.immutable(), plate);
+                any[0] = true;
+            }
+        });
+        return any[0];
+    }
+
+    private static boolean seal(BlockGetter reader, BlockPos at) {
+        BlockState s = reader.getBlockState(at);
+        return s.isAir() || s.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock;
+    }
+
     /** The block for a part of a Valve Hall. */
     static BlockState hall(long seed, int x, int y, int z, ValveHalls.Part part, Mains.Facing facing, int extra) {
         Direction d = dir(facing);

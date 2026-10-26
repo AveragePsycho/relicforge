@@ -76,6 +76,34 @@ public final class PlenumCommands {
         return 1;
     }
 
+    /**
+     * In the overworld: sends the nearest Hive's root down now (founded once the Nether ground under it loads). In the
+     * Nether: says which overworld Hives the nearest Hive is the root of.
+     */
+    public static int root(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        ServerLevel level = p.serverLevel();
+        var h = com.jams.relicforge.blight.Hives.of(level).nearest(p.blockPosition());
+        if (h == null) {
+            c.getSource().sendFailure(Component.literal("No Hive here"));
+            return 0;
+        }
+        if (level.dimension() == Level.OVERWORLD) {
+            var root = com.jams.relicforge.blight.Roots.rootOf(level.getServer(), h);
+            if (root != null) {
+                c.getSource().sendSuccess(() -> Component.literal("Its root stands at " + root.heart.toShortString() + " in the Nether"), false);
+                return 1;
+            }
+            com.jams.relicforge.blight.Roots.sendDown(level, h);
+            c.getSource().sendSuccess(() -> Component.literal("Its root goes down under " + (h.heart.getX() >> 3) + " " + (h.heart.getZ() >> 3)
+                    + " in the Nether (it roots once that ground loads)"), false);
+            return 1;
+        }
+        var above = com.jams.relicforge.blight.Roots.above(level.getServer(), h);
+        c.getSource().sendSuccess(() -> Component.literal("Hive at " + h.heart.toShortString() + " is the root of " + above.size() + " overworld Hive(s)"), false);
+        return 1;
+    }
+
     /** A pipework mimic hidden near you (it needs plant walls to hide against). */
     public static int mimic(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();

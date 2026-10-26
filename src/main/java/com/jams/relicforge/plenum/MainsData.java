@@ -30,6 +30,8 @@ public final class MainsData extends SavedData {
 
     private final Map<Long, Main> mains = new HashMap<>();
     private final LongSet settled = new LongOpenHashSet();
+    /** Chunks a Main should cross but was left out of (something in the way); and chunks whose neighbours' cut ends are sealed. */
+    private final LongSet leftOut = new LongOpenHashSet(), capped = new LongOpenHashSet();
 
     /** Step 2: a Main's pressure held up (a Valve Hall's master wheel): until when, by Main. */
     private final Map<Long, Long> floors = new HashMap<>();
@@ -69,7 +71,24 @@ public final class MainsData extends SavedData {
     }
 
     private double held(long edge, long now, double p) {
-        return now < floorUntil(edge) ? Math.max(p, HELD) : p;
+        p = now < floorUntil(edge) ? Math.max(p, HELD) : p;
+        return com.jams.relicforge.core.plenum.Roots.plated(p, plated.containsKey(edge));
+    }
+
+    /** Step 3: Mains a Nether Hive has plated (the Blight drinks their pressure), by the Hive that plated them. */
+    private final Map<Long, Long> plated = new HashMap<>();
+
+    public boolean plated(long edge) {
+        return plated.containsKey(edge);
+    }
+
+    public void plate(long edge, long hive) {
+        if (!Long.valueOf(hive).equals(plated.put(edge, hive))) setDirty();
+    }
+
+    /** A Hive's plating comes away: its Mains climb again from where the Blight held them. */
+    public void unplate(long hive) {
+        if (plated.values().removeIf(h -> h == hive)) setDirty();
     }
 
     /** Step 2: a Main that has blown keeps quiet (no Blowdown) until when, by Main. */
@@ -159,6 +178,22 @@ public final class MainsData extends SavedData {
         if (settled.add(chunk)) setDirty();
     }
 
+    public boolean leftOut(long chunk) {
+        return leftOut.contains(chunk);
+    }
+
+    public void leaveOut(long chunk) {
+        if (leftOut.add(chunk)) setDirty();
+    }
+
+    public boolean capped(long chunk) {
+        return capped.contains(chunk);
+    }
+
+    public void cap(long chunk) {
+        if (capped.add(chunk)) setDirty();
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
         ListTag list = new ListTag();
@@ -171,6 +206,11 @@ public final class MainsData extends SavedData {
         });
         tag.put("mains", list);
         tag.put("settled", new LongArrayTag(settled.toLongArray()));
+        CompoundTag pl = new CompoundTag();
+        plated.forEach((edge, hive) -> pl.putLong(Long.toString(edge), hive));
+        tag.put("plated", pl);
+        tag.put("leftOut", new LongArrayTag(leftOut.toLongArray()));
+        tag.put("capped", new LongArrayTag(capped.toLongArray()));
         CompoundTag fl = new CompoundTag();
         floors.forEach((edge, until) -> fl.putLong(Long.toString(edge), until));
         tag.put("floors", fl);
@@ -202,6 +242,15 @@ public final class MainsData extends SavedData {
             d.mains.put(c.getLong("edge"), m);
         }
         for (long l : tag.getLongArray("settled")) d.settled.add(l);
+        CompoundTag pl = tag.getCompound("plated");
+        for (String k : pl.getAllKeys()) {
+            try {
+                d.plated.put(Long.parseLong(k), pl.getLong(k));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        for (long l : tag.getLongArray("leftOut")) d.leftOut.add(l);
+        for (long l : tag.getLongArray("capped")) d.capped.add(l);
         CompoundTag fl = tag.getCompound("floors");
         for (String k : fl.getAllKeys()) {
             try {

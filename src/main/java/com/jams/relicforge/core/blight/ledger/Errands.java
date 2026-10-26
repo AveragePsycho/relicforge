@@ -22,6 +22,13 @@ public final class Errands {
 
     /** How long a taken errand stands: three days. */
     public static final long LIFE = 3 * 24000L;
+    /** Whether an errand's work is in the Nether. */
+    public static boolean nether(QuestKind k) {
+        return k == QuestKind.GAUGES || k == QuestKind.SALVAGE || k == QuestKind.ROOT_CUT;
+    }
+
+    /** A Gauges errand asks for this many different Mains' gauges. */
+    public static final int NETHER_GAUGES = 3;
 
     /** The Backrooms levels, shallowest first, and how hard each is to reach and walk. */
     public static final List<String> LEVELS = List.of("lobby", "parkade", "boiler_rooms", "pool_rooms", "mall", "hotel", "school", "library");
@@ -212,7 +219,11 @@ public final class Errands {
         Rarity br = new Rarity[]{Rarity.UNCOMMON, Rarity.RARE, Rarity.RARE, Rarity.FABLED}[(int) pick(h, n++, 4)];
         String aspect = new String[]{"", "blessing", "elixir", "cleanse"}[(int) pick(h, n++, 4)];
         Spec bs = aspect.isEmpty() ? Spec.of("rarity", br.id()) : Spec.of("rarity", br.id(), "aspect", aspect);
-        out.add(errand(QuestKind.BREW, day, n, difficulty(br) + (aspect.isEmpty() ? 0 : 5), 1, bs));
+        out.add(errand(QuestKind.BREW, day, n++, difficulty(br) + (aspect.isEmpty() ? 0 : 5), 1, bs));
+        // The Plenum (Nether expansion step 3): read its gauges, strip the Blight's plating, cut a root.
+        out.add(errand(QuestKind.GAUGES, day, n++, 30, NETHER_GAUGES, Spec.of()));
+        out.add(errand(QuestKind.SALVAGE, day, n++, 40, 6 + (int) pick(h, n, 5), Spec.of()));
+        out.add(errand(QuestKind.ROOT_CUT, day, n, 60, 1, Spec.of()));
         return out;
     }
 
@@ -257,6 +268,9 @@ public final class Errands {
             case DISARM -> "A wild rune trap";
             case DELVE -> article(words(s.get("structure").replaceFirst("^[a-z_]+:", "").replace("_remnant", "")));
             case BOUNTY -> "Elite relic bearers";
+            case GAUGES -> "Gauges on three Mains";
+            case SALVAGE -> "Blight plating on the Mains";
+            case ROOT_CUT -> "A root under a Hive";
             case BREW -> article(cap(s.get("rarity")) + " or better " + (s.get("aspect").isEmpty() ? "draught" : s.get("aspect") + " draught"));
             default -> "";
         };

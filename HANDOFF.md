@@ -10798,3 +10798,36 @@ Previews: `nether-end/step2/` (Stoker bodies and parts, Valve Hall cutaways).
 - Left for later: Plenum Torn Pages (step 7 lore), Stokers' heat-leaning relic rolls (step 7 pools), the fortress
   corridor door destination, Nether music giving way to the drone (the drone plays over it), seams flaring red in range
   of a burst, Blowdown/hall advancements (step 7 binder dividers).
+
+## rf575: the Blight's roots, step 3 of the Nether/End expansion
+
+Design: `/mnt/project-files/nether-end/nether-end-expansion-design.md` 3.6. Not playtested. Rules in
+`core.plenum.Roots` (tested by `PlenumRootsTest`), the world side in `blight.Roots` (SavedData `relicforge_blight_roots`
+on the overworld).
+- **Linking**: a Nether Hive is the root of every overworld Hive whose Heart is within 128 of its point times 8
+  (`Roots.rootOf` / `above`, computed live, so natural Nether Hives count too).
+- **The Hive above** (`Roots.beat`, from `Hives.tick` every beat): ages 1.5x while watched (extra watched ticks); its
+  Warden reserve fills 1 per half day up to 2; `Holds.wake` crowns one more Warden from the reserve when a Knot room
+  wakes; the comb thread grows one block a beat, from 4 under the Heart down 40, through stone/dirt/gravel/air (others
+  skipped), reverted when cut or dead.
+- **Seeding**: an unrooted overworld Hive rolls once (`BlightPace` calm: only once stirred) at a day watched, 50%: a
+  `Pending` at its point / 8, strain 75%. Founded (`Roots.found`, Nether tick every 100) once that ground is loaded: in
+  solid rock (5x5x5) nearest y 64, within the link, clear of the spawn ring (64), portals (16, POI), homes, Ward seals,
+  other Hives (80) and placed blocks (16). Otherwise dropped. `Hives.create` cuts its chamber.
+- **Cutting** (`Hives.collapse` -> `Roots.collapsed`): each Hive above drops to the top of the band below
+  (`cutTo`, half in band 0), taken from its start then its watched age; reserve emptied; thread reverted; heartbeat and
+  shriek at its Heart. With a breaker: spine `ROOT` for those present, Ledger `ROOT_CUT` credit.
+- **Nether works** (every 100 ticks per watched Nether Hive): `Roots.feeds` lets piglins, brutes and hoglins catch
+  anywhere in its territory; plating (Cinder `blight_plating`) starts on the Main roof nearest it (within radius + 24)
+  and spreads over the shell, 2 a look, up to 64, regrowing gaps; each plated Main is in `MainsData.plated` and capped at
+  25 pressure (`Roots.plated`). Unplated (back to mainsteel) when the Hive dies. One drill per Hive into open lava sea
+  within 40 (3x3 plating round a comb core, y 26-37), +1 food per Siphon period, reverted to lava/air when it dies.
+- **Spine**: steps `PLENUM` (by a Tap while it draws, within 32: `PlenumTaps.firstDraw`) and `ROOT`; both side doors
+  (`Step.side()`, skipped by `crewStep` like `SEAM`).
+- **Ledger errands** (daily, "Nether"): `GAUGES` (stand within 4 of gauges on 3 different Mains; edges kept in
+  persistent data `relicforge_gauges_read`), `SALVAGE` (break 6-10 Blight plating blocks off Mains), `ROOT_CUT`.
+- **Config** `plenum.roots`. **Test command** `/relicforge plenum root` (overworld: send the nearest Hive's root down
+  now; Nether: what the nearest Hive is the root of).
+- Also rf574: Mains running into a chunk left out (fortress/bastion, or the retrofit skipped it) end in a plate
+  bulkhead (`MainsBuild.cap`; retrofit records `leftOut` and seals neighbours once loaded, mending older worlds).
+- Left for later: the overworld thread in the sky pointing down a portal (rf504 thread), root advancements (step 7).
