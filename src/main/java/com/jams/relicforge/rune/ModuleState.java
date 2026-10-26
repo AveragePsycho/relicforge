@@ -45,6 +45,9 @@ public final class ModuleState {
     Shapes.Shape formed;
     /** Its writ as last read (null when it needs none). */
     com.jams.relicforge.core.rune.works.Writs.Reading reading;
+    /** Its writ-language writ as last read (null when it has none), and its last cycle as the quill read it (not saved). */
+    com.jams.relicforge.core.rune.works.WritGrid grid;
+    com.jams.relicforge.core.rune.works.Quill.Trace trace = com.jams.relicforge.core.rune.works.Quill.Trace.NONE;
     /** A grand work's: each of its other folios as last read, in its folios' order, and which folio of its data each is. */
     java.util.List<com.jams.relicforge.core.rune.works.Writs.Reading> folioReadings = java.util.List.of();
     int[] folioOf = new int[0];

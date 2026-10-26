@@ -31,6 +31,9 @@ import java.util.Map;
  *   writ     [block, wall, carved, marks, draft, height]   a module's whole wall (core.rune.works.WritLattice): its
  *                                  blocks ("a,b" spots), lines cut with how each reads (Writs.LIT...), lines pencilled;
  *                                  value: one new line, encoded
+ *   writgrid [block, wall, cells, path, picked, error, seal, height]   a writ-language writ's wall
+ *                                  (core.rune.works.WritPage): blocks ("a,b"), cells cut ("c,r,look,stroke"), the quill's
+ *                                  path ("c,r" in order), the picked, failing and seal cells; value: a cell, "c,r"
  * </pre>
  *
  * Any widget takes "enabled" (false: shown greyed, refuses actions). A choice or strip with "view"
@@ -42,10 +45,10 @@ public final class Widgets {
 
     public static final String COLUMN = "column", ROW = "row", HEADING = "heading", TEXT = "text", BUTTON = "button",
             CHOICE = "choice", TOGGLE = "toggle", SLIDER = "slider", INPUT = "input", GAUGE = "gauge", PREVIEW = "preview",
-            STRIP = "strip", SPACER = "spacer", SLATE = "slate", WRIT = "writ";
+            STRIP = "strip", SPACER = "spacer", SLATE = "slate", WRIT = "writ", WRIT_GRID = "writgrid";
 
     /** Kinds a player can act on. */
-    public static final List<String> ACTIVE = List.of(BUTTON, CHOICE, TOGGLE, SLIDER, INPUT, STRIP, SLATE, WRIT);
+    public static final List<String> ACTIVE = List.of(BUTTON, CHOICE, TOGGLE, SLIDER, INPUT, STRIP, SLATE, WRIT, WRIT_GRID);
 
     private static Widget w(String kind, String id, Object... kv) {
         Map<String, Object> p = new LinkedHashMap<>();
@@ -146,6 +149,13 @@ public final class Widgets {
                               List<String> ghost, int height, boolean enabled) {
         return w(WRIT, id, "block", block, "wall", List.copyOf(wall), "carved", List.copyOf(carved), "marks", List.copyOf(marks),
                 "draft", List.copyOf(draft), "ghost", List.copyOf(ghost), "height", (double) height, "enabled", enabled);
+    }
+
+    /** A writ-language writ's wall: its cells and their glyphs, the quill's path, the picked cell. */
+    public static Widget writGrid(String id, String block, List<String> wall, List<String> cells, List<String> path, String picked, String error,
+                                  String seal, int height, boolean enabled) {
+        return w(WRIT_GRID, id, "block", block, "wall", List.copyOf(wall), "cells", List.copyOf(cells), "path", List.copyOf(path),
+                "picked", picked, "error", error, "seal", seal, "height", (double) height, "enabled", enabled);
     }
 
     public static Widget spacer(int height) {

@@ -49,6 +49,7 @@ public record PanelAction(String page, String widget, String value) {
             case Widgets.SLATE -> com.jams.relicforge.core.rune.Stroke.decode(value) != null ? null : "not a stroke";
             case Widgets.WRIT -> com.jams.relicforge.core.rune.Stroke.decode(value, com.jams.relicforge.core.rune.works.WritPanel.LINE_CHARS) != null
                     ? null : "not a stroke";
+            case Widgets.WRIT_GRID -> value.matches("-?\\d{1,3},-?\\d{1,3}") ? null : "not a cell";
             default -> "can't be used";
         };
     }

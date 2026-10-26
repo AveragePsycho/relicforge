@@ -526,7 +526,9 @@ public final class WorksRuntime {
             return;
         }
         // rf409: a Quickening Engine's area runs it faster.
-        double rate = WorksRules.rate(kind, m.shape.size(), m.shape.tier()) * n.bend.speed() * n.near.speed() * Quickening.factor(c.level, n.pos);
+        // A writ-language writ bends its focus in only where it imbues a deed (WorksQuill), so the focus doesn't speed the whole module.
+        boolean quill = m.grid != null && WorksQuill.quilled(kind);
+        double rate = WorksRules.rate(kind, m.shape.size(), m.shape.tier()) * (quill ? 1 : n.bend.speed()) * n.near.speed() * Quickening.factor(c.level, n.pos);
         m.progress += rate;
         double before = n.ins.charge, cap = cap(n.ins);
         Work w = new Work();
@@ -536,6 +538,7 @@ public final class WorksRuntime {
         else if (kind == ModuleKind.RELIQUARY) reliquary(c, n, w);
         else if (kind == ModuleKind.BORE) WorksField.bore(c, n, w);
         else if (kind == ModuleKind.REAPER) WorksField.reaper(c, n, w);
+        else if (quill) WorksQuill.run(c, n, w, cap);
         else if (kind.handlesItems) items(c, n, w, cap);
         if (kind == ModuleKind.CAULDRON) steep(c, n, w);
         // Time doesn't bank while it waits.

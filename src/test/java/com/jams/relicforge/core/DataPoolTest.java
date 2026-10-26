@@ -65,6 +65,8 @@ class DataPoolTest {
                     .filter(f -> !f.startsWith(root.resolve("purpose")))
                     // Writs' words and marks are checked by WritTest.
                     .filter(f -> !f.startsWith(root.resolve("writ")) && !f.startsWith(root.resolve("writ_mark")))
+                    // The writ language's glyphs are checked by QuillTest.
+                    .filter(f -> !f.startsWith(root.resolve("glyph")))
                     // rf398: title themes come from tools/gen_titles.py
                     .filter(f -> !f.startsWith(root.resolve("title")))
                     // rf402: advancement deeds too

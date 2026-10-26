@@ -1,0 +1,99 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.rune.Hex;
+import com.jams.relicforge.core.rune.Stroke;
+import com.jams.relicforge.core.rune.works.Glyph;
+import com.jams.relicforge.core.rune.works.Quill;
+import com.jams.relicforge.core.rune.works.WritGrid;
+import com.jams.relicforge.core.rune.works.WritLattice;
+import com.jams.relicforge.core.rune.works.WritPage;
+import com.jams.relicforge.core.rune.works.WritPanel;
+import com.jams.relicforge.core.ui.panel.PanelAction;
+import com.jams.relicforge.core.ui.panel.Widget;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The writ language's Writ page: picking a cell, cutting a glyph in it, scraping it, and stepping the last cycle's trace. */
+class WritPageTest {
+    private static final Set<WritLattice.Spot> WALL = Set.of(new WritLattice.Spot(0, 0), new WritLattice.Spot(0, -1));
+    private static final long SEAL = WritGrid.key(0, 1), TAKE = WritGrid.key(0, 0);
+    private static final Stroke A = Stroke.draw("qq", new Hex(0, 0), 0), B = Stroke.draw("ee", new Hex(0, 0), 0);
+
+    private static WritPage.State state(boolean holding, boolean mine, Quill.Trace trace) {
+        Map<Long, Stroke> cut = Map.of(SEAL, A, TAKE, B);
+        Map<Long, Glyph> glyphs = Map.of(SEAL, new Glyph(Glyph.Op.SEAL, 0, null, 0, "crush"), TAKE, new Glyph(Glyph.Op.TAKE, 0, null, 0, "intake"));
+        return new WritPage.State("minecraft:stone", WALL, cut, glyphs, SEAL, 0, 16, holding, mine, trace);
+    }
+
+    private static Quill.Trace trace() {
+        List<Quill.Step> steps = List.of(
+                new Quill.Step(0, 0, 1, Glyph.Op.SEAL, "crush", null, 0.05, null),
+                new Quill.Step(0, 0, 0, Glyph.Op.TAKE, "intake", null, 0.10, "nothing_waiting"),
+                new Quill.Step(0, 0, -1, null, null, null, 0.10, null));
+        return new Quill.Trace(steps, 0.10, null, -1, "edge", null, Map.of(), 3);
+    }
+
+    private static PanelAction act(String widget, String value) {
+        return new PanelAction(WritPanel.PAGE, widget, value);
+    }
+
+    @Test
+    void pickingACellThenDrawingCutsItAndScrapingTakesItBack() {
+        Map<String, String> view = new HashMap<>();
+        WritPage.State s = state(true, true, Quill.Trace.NONE);
+        assertNull(WritPage.apply(s, act(WritPage.GRID, "1,-2"), view));
+        assertEquals("1,-2", view.get(WritPage.PICKED));
+        WritPage.Change c = WritPage.apply(s, act(WritPage.CELL, Stroke.draw("wqq", new Hex(0, 0), 0).encode()), view);
+        assertEquals("cut", c.what());
+        assertTrue(c.value().startsWith(WritGrid.key(1, -2) + "|"));
+        // A cell off the wall can't be picked.
+        assertNull(WritPage.apply(s, act(WritPage.GRID, "5,5"), view));
+        assertEquals("1,-2", view.get(WritPage.PICKED));
+        // A cut cell is drawn over no more: it's scraped first.
+        view.put(WritPage.PICKED, "0,0");
+        assertNull(WritPage.apply(s, act(WritPage.CELL, A.encode()), view));
+        assertEquals(new WritPage.Change("scrape", Long.toString(TAKE)), WritPage.apply(s, act(WritPage.SCRAPE, ""), view));
+    }
+
+    @Test
+    void aLineOffTheCellCrumblesAndOnlyTheCarverWithAnAwlCuts() {
+        Map<String, String> view = new HashMap<>(Map.of(WritPage.PICKED, "1,1"));
+        Stroke off = Stroke.draw("wwwwwwwwwwww", new Hex(0, 0), 0);
+        assertEquals("crumble", WritPage.apply(state(true, true, Quill.Trace.NONE), act(WritPage.CELL, off.encode()), view).what());
+        assertNull(WritPage.apply(state(false, true, Quill.Trace.NONE), act(WritPage.CELL, A.encode()), view));
+        assertNull(WritPage.apply(state(true, false, Quill.Trace.NONE), act(WritPage.CELL, A.encode()), view));
+    }
+
+    @Test
+    void stepsWalkTheTraceAndThePageShowsTheGrid() {
+        Map<String, String> view = new HashMap<>();
+        WritPage.State s = state(true, true, trace());
+        WritPage.apply(s, act(WritPage.BACK, ""), view);
+        assertEquals("1", view.get(WritPage.STEP));
+        WritPage.apply(s, act(WritPage.BACK, ""), view);
+        WritPage.apply(s, act(WritPage.BACK, ""), view);
+        assertEquals("0", view.get(WritPage.STEP));
+        WritPage.apply(s, act(WritPage.NEXT, ""), view);
+        assertEquals("1", view.get(WritPage.STEP));
+        var page = WritPage.page(s, view);
+        Widget grid = find(page.body(), WritPage.GRID);
+        assertNotNull(grid);
+        assertEquals("0,1", grid.props().get("seal"));
+        assertEquals(List.of("0,1", "0,0"), grid.props().get("path"));
+    }
+
+    private static Widget find(Widget w, String id) {
+        if (id.equals(w.id())) return w;
+        for (Widget c : w.children()) {
+            Widget f = find(c, id);
+            if (f != null) return f;
+        }
+        return null;
+    }
+}
