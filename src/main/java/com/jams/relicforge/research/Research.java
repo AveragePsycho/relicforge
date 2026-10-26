@@ -74,9 +74,12 @@ public final class Research {
         return server.overworld().getDayTime() / 24000 + 1;
     }
 
-    /** Whether deeds count for this player now (not in creative, not just after a cheat). */
+    /**
+     * Whether deeds count for this player now (not in creative, not just after a cheat). Never for a stand-in (a Rune
+     * Array's caster, another mod's machine): only a player's own doing earns research and titles.
+     */
     public static boolean counts(ServerPlayer p) {
-        if (p.isCreative() || p.isSpectator()) return false;
+        if (p instanceof net.minecraftforge.common.util.FakePlayer || p.isCreative() || p.isSpectator()) return false;
         Long at = CHEATED.get(p.getUUID());
         return at == null || p.server.overworld().getGameTime() - at > CHEAT_GRACE;
     }
@@ -88,6 +91,7 @@ public final class Research {
 
     /** {@code test}: from /relicforge research deed, counted even in creative or with research off. */
     static Dossier.Outcome observe(ServerPlayer p, Deed d, boolean test) {
+        if (p instanceof net.minecraftforge.common.util.FakePlayer) return null;
         if (!test && (!counts(p) || !com.jams.relicforge.config.ServerConfig.research())) return null;
         MinecraftServer server = p.server;
         d = com.jams.relicforge.archivist.Cured.deed(p, d);
@@ -263,6 +267,12 @@ public final class Research {
                 p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.9f, 1.2f);
             }
         }
+    }
+
+    /** Before rf568 a Rune Array's stand-in could be paid research: its dossier and Firsts are struck off. */
+    @SubscribeEvent
+    public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
+        ResearchData.of(event.getServer()).forgetStandIns(event.getServer());
     }
 
     @SubscribeEvent
