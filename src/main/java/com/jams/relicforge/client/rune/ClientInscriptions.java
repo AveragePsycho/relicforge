@@ -171,6 +171,7 @@ public final class ClientInscriptions {
         Works.Role role = Works.Role.byCode(f.works());
         if (role == null || role == Works.Role.MODULE || role.port()) strokes(f, out);
         if (role == null || role == Works.Role.MODULE) return out;
+        if (role.port() && f.size() > 0) numeral(f.size(), out);
         boolean conduit = role == Works.Role.CONDUIT;
         // Troughs join troughs and ports, as channels do; a port joins both kinds of groove.
         Works.Role groove = role == Works.Role.TROUGH ? Works.Role.TROUGH : Works.Role.CHANNEL;
@@ -198,6 +199,17 @@ public final class ClientInscriptions {
         // the run (a cross-bar on every block of a wall channel). A groove on its own still shows its rune.
         if (!role.port() && joined == 0) strokes(f, out);
         return out;
+    }
+
+    /** A port's numeral (writ language), cut in the face's lower corner: a square cartouche round 1 to 4 strokes. */
+    private static void numeral(int n, List<double[]> out) {
+        double u0 = 0.72, v0 = 0.72, u1 = 0.92, v1 = 0.92;
+        out.add(new double[] {u0, v0, u1, v0});
+        out.add(new double[] {u1, v0, u1, v1});
+        out.add(new double[] {u1, v1, u0, v1});
+        out.add(new double[] {u0, v1, u0, v0});
+        double step = (u1 - u0) / (n + 1);
+        for (int i = 1; i <= n; i++) out.add(new double[] {u0 + i * step, v0 + 0.04, u0 + i * step, v1 - 0.04});
     }
 
     private static void strokes(Face f, List<double[]> out) {
