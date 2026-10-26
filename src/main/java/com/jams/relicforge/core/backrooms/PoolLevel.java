@@ -580,6 +580,22 @@ public final class PoolLevel extends GridLevel {
     /**
      * 0 open, 1 wall, 2 an arch column. Posts are solid where any wall meets them, else a pillar half the time.
      */
+    /**
+     * Generation G1: a tiled pillar in a cell, standing in its pool if it has one; not in the hall, a lido, a chute's cell
+     * or by the stairs.
+     */
+    private boolean pillar(Storey st, int f, int[] ax, int[] az) {
+        if (!pillar(st.epoch(), f, ax, az, PILLARS)) return false;
+        int lxc = Math.floorMod(ax[0], CELLS), lzc = Math.floorMod(az[0], CELLS);
+        if (inSpan(st.hall(), f, ax, az, lxc, lzc)) return false;
+        for (Span s : st.lidos()) if (inSpan(s, f, ax, az, lxc, lzc)) return false;
+        if ((st.up() != null && st.up().touches(lxc, lzc)) || (st.down() != null && st.down().touches(lxc, lzc))) return false;
+        for (Chute c : new Chute[] {st.chute(), st.chuteAbove()}) if (c != null && c.cx() == lxc && c.cz() == lzc) return false;
+        return true;
+    }
+
+    static final double PILLARS = 0.3;
+
     private int wall(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az, Part part) {
         int cx = ax[0], cz = az[0], ep = st.epoch();
         if (part == Part.POST) {
@@ -589,7 +605,7 @@ public final class PoolLevel extends GridLevel {
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.5 ? 1 : 0;
         }
-        if (part == Part.INSIDE) return 0;
+        if (part == Part.INSIDE) return pillar(st, f, ax, az) ? 1 : 0;
         boolean alongZ = part == Part.WALL_Z;
         Edge e = alongZ ? west(cache, cx, cz, f) : north(cache, cx, cz, f);
         if (e == Edge.OPEN) return 0;

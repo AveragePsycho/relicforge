@@ -10588,3 +10588,90 @@ Not playtested.
   `BACKROOM_FLOORS`), which files its page in the new guide chapter "Staff Memos" (`TornPage.memo`, pencil lines
   `guide.relicforge.ui.torn.memo_<id>_1..5`, caption says where it was found). Lore in each floor's voice, never
   instructions. `ScavengingTest` checks lang, art, the advancement and the odds.
+
+## rf566: Backrooms audit F, Lobby set pieces (BR10 A)
+
+Not playtested. Four new pieces in `Pieces.ALL` (core/backrooms/pieces), rolled like the rest by mood:
+- **Copy Room** (`copy_room`, one floor): rows of photocopiers back to back with paper boxes at the row ends, flickering
+  lamps. `backrooms/LobbyPieces`: the first time a player walks into one (per piece epoch), 45% of the time (not
+  peaceful, not creative) a copier out of their way starts up 3-10 s later (hum, carriage, page, ash) and a Facsimile
+  wearing their face climbs out in front of it, made for their shift. No line.
+- **Shaft** (`shaft`, six floors): a square well through all six with a carpet landing round it and a door on each
+  floor. Over the well players get hidden Slow Falling (renewed every 10 ticks, so no fall damage and they can steer),
+  a 2x2 corner ledge on each middle floor, and a fold under the bottom floor puts them back at the top, still falling.
+- **Breakroom** (`breakroom`, one floor): vending pairs, cooler and bin on the north wall (searchable, audit D), tables
+  with chairs, a fern, linoleum.
+- **Lift Lobby** (`lift_lobby`, two floors): two narrow dogleg lift cars in the east wall on each floor. Round the
+  corner of the north car downstairs folds you up a floor, round the south car upstairs down; nothing that differs
+  between the floors is in view from there (foldsAreSeamless).
+
+## rf567: New Leaf prestige (Jams answered all A, 2026-10-26; Lunar swapped for Afterimage)
+
+Not playtested. Design: the Claude Doc linked in memory `prestige-reforging`. Pure rules in `core/leaf` (`Leaves`,
+`LeafBook`, `Path`, `Echo`, `PathRules`, `EchoRules`, `LeafPage`), game side in `leaf/`. `NewLeafTest` covers the rules.
+- **Turning a page** (`NewLeaf.turn`, Ledger tab "Pages", `LedgerView.drawPages/pressTurn`, two-press confirm): level 60,
+  book opened from a Ledger board within 12 blocks (server checks the block). XP to 0, every point back; gear, relics,
+  titles, Renown, research kept. +30% XP per page, linear, cap 5 (`StatService.award` divides earned XP by 1+0.3n).
+  `PlayerStats` saves "Peak" (highest level, read by `Research.level`: fund, under-levelled deeds, PvP Standing) and
+  "Leaf" (pages, Path, Echoes, tally). Paragon = levels past 60 (banked XP); every 3 adds an Echo offer (3..6).
+  Blight awakening never un-wakes (persistent Spine step). `/relicforge leaf [ready [paragon] | turn <path> [echo] |
+  lean <family> <n> | reset]` for testing.
+- **Paths** (one per page, run-long; walked ones marked): Unbound; Bloodcaster (Mana pool mirrors health in
+  `LeafPaths.blood`, heals x2); Bare Soul (armour slips, absorption ward from Resolve+Vitality); Few Relics (three seats,
+  `SpatialCore.leafMask`, +15 caster levels); Iron Hands (Mana folds into Stamina, reach >4.5 costs x2, art blows carry
+  2x relic share up to full, `Martial.Swing.hit`); Feral (weapons/tools slip, fists +0.15 dmg/level to 9, bare hands dig
+  like iron pickaxe, client climbing in `client/leaf/ClientLeaf`, Metamorph upkeep free); Warden of Beasts (own damage
+  x0.5, owned/conjured allies within 48 grow +2.5%/level, their blows lay one stack of your relics' afflictions in turn);
+  Smith-Born (played forging stages lift 25% toward perfect, Blueprint kept 50%, relic drops become 4 shards); Alchemist
+  (regen x0.5, doses refill 35% and empower casts 10 s); Hunted (`LeafHunter`: a foe Doppelganger in your armour, lent
+  your relics, comes 20 min in, then after a fight starts; beaten it drops a research satchel and learns your most-cast
+  relic, up to 5 lessons, +health/+power each); Lost (die into the Lobby, Backrooms deeds x2 research, Lost keys never
+  spend); Blightborn (awake day one, Blight ignores you until struck, villagers refuse); Afterimage (every cast leaves
+  the existing afterimage motif 40 ticks later at 75%, costs x1.4, `MotifRuntime.onCast`); Tidebound; Duelist; Hollow
+  (every title held runs, quirks only; boons and marks off; `TitleLoadout.hollow`).
+- **Echoes** (one per page, kept): Steady Hand, Alembic Blood, Smith's Eye (`LeafEchoes.glimpse` writes a related named
+  alloy into the guide), Deep Inkwell (`Dossier.fundScale` x1.3, not saved), Second Sight, Many Names (one more title
+  slot after the Renown ones at half stats, `TitleProfile.halved`, `Dossier.slots(rank, extra)`), Hungry Core, Light Step,
+  Wayworn (Staff Key pair x1.5), Pressure-Born (Abyss breath), Mentor, Warden's Oath, Hearthkeeper. Offers weighted by the
+  run's family tally (`Leaves.LEAN_*`: casts, kills, Crew kills, doses, Findings, travel, forging).
+- **Tells, no chat**: tab-list page numeral and ink motes off the hand in the Path's ink (`LeafMarks`), page line on the
+  character sheet, Smith's Guide page "ledger/new_leaf" (Paths hoverable, Echoes left to find). PROTOCOL 110.
+- Open: Hunted's spawn spot only checks a sturdy floor and two clear blocks; Warden scans mobs within 72 blocks a second.
+
+## rf568: Backrooms generation G1 on the grid levels, pillars
+
+Not playtested. `GridLevel.pillar(ep, f, ax, az, odds)`: a plain cell at least 7 by 7 now and then has a pillar in its
+middle (1x1, or 2x2 in a cell 9 by 9 or more), drawn as the level's wall by returning wall from the level's `solid`
+/`wallLine`/`wall` for that INSIDE column, with two clear columns all round so it never shuts a way. School 18% of big
+corridor cells (not gym, canteen, classrooms, stair cells), Hotel 25% (not guest rooms, ballroom, lounge, stair cells),
+Pool Rooms 30% (standing in the pool where there is one; not the hall, lidos, chute cells, stair cells). The Mall's big
+cells already have islands and directories in the middle and the Library's stacks fill theirs; Boiler cells are too
+small. Region-local (the cell's own epoch).
+
+## rf569: Backrooms generation G5, quiet wrongness in the Lobby
+
+Not playtested. Two rare Lobby pieces, never explained:
+- **inside_out** (one floor, weight 0.25): carpet lining one block in from the walls (clear in front of doorways),
+  wallpaper underfoot, and a door in the middle of the north lining that opens onto it.
+- **oversized** (two floors tall, weight 0.2-0.4): an office desk (8x4, top 5 up, walk under it) and its chair (seat 3
+  up, back to 7) built for something four times your size out of concrete, laminate and carpet blocks.
+The other G5 ideas: the same room met twice already exists as the Lobby's mimic copies (BackroomsMimics); furniture
+hung sideways needs wall-facing blockstates on the furniture blocks; a window into the room you're in needs a render
+trick. Not built.
+
+## rf570: Backrooms generation G6 zones, and the new generation only on new epochs
+
+Not playtested.
+- **Zones (G6)**: `BackroomsLayout.zone(rx, rz, salt)`, a static smooth field over region coordinates (`ZONE` = 5
+  regions blob to blob, the same at every epoch and floor, so region-local). A region's mood leans with its zone
+  (`lean`: a tenth as likely at 0, six times at 1): dark districts lean DARK, open-plan ones OPEN, the rest MAZE and
+  CRAMPED; a damp field moves the leak threshold in `wear` by up to 0.08 either way. Lobby only.
+- **Old rooms stay old (GQ4 A, also fixes rf566-rf569 on live worlds)**: `Epochs.MODERN` (bit 24) flags an epoch
+  drawn with the new generation. `BackroomsShuffle.State` keeps `LegacyGlobal`/`LegacyLocal`, each region's raw epoch
+  when the world first ran rf570 (a level first made with it: 0), and flags only epochs past that. Unflagged epochs
+  roll pieces from `Pieces.LEGACY` (the pre-rf566 list, same order, checked: identical picks and moods over 3 seeds x
+  3 epochs x 100 regions), no zones, no grid pillars, so the plan (pieces, folds, arrivals, Copy Room / Shaft
+  behaviour) always matches what is built. Borders still come from the epoch-0 mood: unchanged. New content therefore
+  shows up as regions shuffle. Admin commands print flagged epochs as big numbers (16777216 + n).
+- Tests and tools draw the new generation (`Epochs.FRESH`, `placements(rx, rz, Epochs.MODERN)`); the shuffle tests mix
+  old (epoch 0) and new regions; the decor audit draws epoch 0 old and the rest new.

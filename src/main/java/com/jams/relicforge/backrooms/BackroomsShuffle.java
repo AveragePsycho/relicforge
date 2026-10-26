@@ -104,7 +104,21 @@ public final class BackroomsShuffle {
         /** rf318: where each player who logged out in this level stands; the regions round them hold still till they're back. */
         final Map<java.util.UUID, Long> away = new HashMap<>();
 
-        final Epochs epochs = (rx, rz) -> global + local.getOrDefault(key(rx, rz), 0);
+        /**
+         * rf570: each region's epoch when the world first ran this generation ({@code legacyGlobal} plus its local
+         * offset then); an epoch past it is drawn with the new generation ({@link Epochs#MODERN}), one at or before it
+         * the old way, matching the rooms already built. 0 for a level first made with it (its state may not have been
+         * saved before chunks were drawn, so epoch 0 stays the old generation everywhere and a region gets the new one at
+         * its first shuffle, GQ4 A).
+         */
+        int legacyGlobal = 0;
+        final Map<Long, Integer> legacyLocal = new ConcurrentHashMap<>();
+
+        final Epochs epochs = (rx, rz) -> {
+            long k = key(rx, rz);
+            int raw = global + local.getOrDefault(k, 0);
+            return raw > legacyGlobal + legacyLocal.getOrDefault(k, 0) ? raw | Epochs.MODERN : raw;
+        };
 
         @Override
         public CompoundTag save(CompoundTag tag) {
@@ -121,6 +135,11 @@ public final class BackroomsShuffle {
             CompoundTag a = new CompoundTag();
             for (Map.Entry<java.util.UUID, Long> e : away.entrySet()) a.putLong(e.getKey().toString(), e.getValue());
             tag.put("Away", a);
+            tag.putInt("LegacyGlobal", legacyGlobal);
+            long[] g = new long[legacyLocal.size() * 2];
+            i = 0;
+            for (Map.Entry<Long, Integer> e : legacyLocal.entrySet()) { g[i++] = e.getKey(); g[i++] = e.getValue(); }
+            tag.put("LegacyLocal", new LongArrayTag(g));
             return tag;
         }
 
@@ -137,6 +156,16 @@ public final class BackroomsShuffle {
                 try {
                     s.away.put(java.util.UUID.fromString(k), a.getLong(k));
                 } catch (IllegalArgumentException ignored) {}
+            }
+            if (tag.contains("LegacyGlobal")) {
+                s.legacyGlobal = tag.getInt("LegacyGlobal");
+                long[] g = tag.getLongArray("LegacyLocal");
+                for (int i = 0; i + 1 < g.length; i += 2) s.legacyLocal.put(g[i], (int) g[i + 1]);
+            } else {
+                // A level from before rf570: everything as it stands now is the old generation.
+                s.legacyGlobal = s.global;
+                s.legacyLocal.putAll(s.local);
+                s.setDirty();
             }
             return s;
         }

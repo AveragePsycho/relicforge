@@ -7,6 +7,7 @@ import com.jams.relicforge.core.guide.GuidePage;
 import com.jams.relicforge.core.guide.GuideView;
 import com.jams.relicforge.core.guide.Icon;
 import com.jams.relicforge.core.guide.Visual;
+import com.jams.relicforge.core.guide.visual.QuillDemo;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -173,7 +174,7 @@ public class GuideTest {
     @Test
     void writPagesStayInTheirBoxWithTheShippedWords() throws IOException {
         List<com.jams.relicforge.core.data.PoolLoader.RawFile> data = new ArrayList<>();
-        for (String dir : List.of("rune", "writ", "writ_mark")) {
+        for (String dir : List.of("rune", "writ", "writ_mark", "glyph")) {
             try (var list = Files.list(Path.of("src/main/resources/data/relicforge/relicforge", dir))) {
                 for (Path f : list.sorted().toList()) data.add(new com.jams.relicforge.core.data.PoolLoader.RawFile("relicforge", dir + "/" + f.getFileName(), Files.readString(f)));
             }
@@ -204,6 +205,19 @@ public class GuideTest {
                     new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.MODULES).showing(kind.id, tier)
                             .draw(r, x, y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, 0);
                 }
+            }
+            // The writ language's pages (design automation/writ-language), each for its whole loop, every module's own glyphs.
+            for (int mode : new int[] {QuillDemo.FIRST, QuillDemo.GLYPHS, QuillDemo.RUN, QuillDemo.GRAND}) {
+                r.where = "quill page " + mode;
+                Visual v = new QuillDemo(mode);
+                for (int t = 0; t < 1600; t++) {
+                    if (t % 3 == 0) v.draw(r, x, y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, 0);
+                    v.tick();
+                }
+            }
+            for (var kind : com.jams.relicforge.core.rune.works.ModuleKind.ordinary()) {
+                r.where = "own glyphs of " + kind.id;
+                new QuillDemo(QuillDemo.MODULES).showing(kind.id).draw(r, x, y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, 0);
             }
             assertTrue(r.outside.isEmpty(), "Drawn outside the picture's box: " + r.outside);
             assertTrue(r.missing.isEmpty(), "Missing lang keys: " + r.missing);

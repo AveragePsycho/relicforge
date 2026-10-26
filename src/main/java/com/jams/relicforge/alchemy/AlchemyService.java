@@ -103,7 +103,10 @@ public final class AlchemyService {
         if (!(drinker.level() instanceof ServerLevel level)) return;
         boolean wasPoisoned = poisoned(drinker);
         apply(drinker, brew, Form.DRAUGHT, strength, drinker, wasPoisoned);
-        addToxicity(drinker, brew.toxicity() * toxic);
+        // New Leaf: the Alembic Blood Echo takes the edge off; an Alchemist's dose fills their pools.
+        addToxicity(drinker, brew.toxicity() * toxic * com.jams.relicforge.leaf.LeafEchoes.toxicity(drinker));
+        com.jams.relicforge.leaf.LeafPaths.dosed(drinker);
+        if (drinker instanceof ServerPlayer leaning) com.jams.relicforge.leaf.NewLeaf.lean(leaning, com.jams.relicforge.core.leaf.Echo.Family.CRAFT, com.jams.relicforge.core.leaf.Leaves.LEAN_DOSE);
         burst(level, drinker.position().add(0, drinker.getBbHeight() * 0.6, 0), brew, 10, 0.3);
         RelicSounds.play(level, drinker.getX(), drinker.getY(), drinker.getZ(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.7f, 1.1f);
     }

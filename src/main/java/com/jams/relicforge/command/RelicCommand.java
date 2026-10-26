@@ -71,6 +71,7 @@ public final class RelicCommand {
         d.register(Commands.literal("relicguide").executes(RelicCommand::guide));
         d.register(Commands.literal("relicforge").requires(s -> s.hasPermission(2))
                 .then(com.jams.relicforge.research.ResearchCommands.node())
+                .then(com.jams.relicforge.leaf.LeafCommands.node()) // New Leaf: pages without a board
                 .then(com.jams.relicforge.pvp.PvpCommands.node()) // Backrooms PvP: Standings and pretend kills
                 .then(com.jams.relicforge.blight.spine.SpineCommands.node()) // the mid-game spine
                 .then(com.jams.relicforge.archivist.ArchivistCommands.node())

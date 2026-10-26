@@ -164,7 +164,7 @@ public final class SpatialCore {
             int seat = Seats.seat(i, m);
             profiles[seat] = genomes[seat] == null ? null : CastProfile.of(genomes[seat], RelicContent.pool(), book());
         }
-        loadout = RoleLoadout.of(genomes, RelicContent.pool(), mutedMask, book());
+        loadout = RoleLoadout.of(genomes, RelicContent.pool(), mutedMask | leafMask(), book());
         refreshResources();
         rolesDirty = true;
         contentsDirty = true;
@@ -179,7 +179,14 @@ public final class SpatialCore {
 
     @Nullable
     public CastProfile profile(int seat) {
-        return profiles[seat];
+        return com.jams.relicforge.core.leaf.PathRules.cast(profiles[seat], stats.leaf().path(), leafWet);
+    }
+
+    /** New Leaf, Tidebound: whether the bearer is in water now (set each tick, not saved). */
+    private boolean leafWet;
+
+    public void leafWet(boolean wet) {
+        leafWet = wet;
     }
 
     /** The relic stack in {@code seat} (an emblem member's is a copy: it's time-locked, so never write to it). */
@@ -385,7 +392,7 @@ public final class SpatialCore {
     public void refreshLoadout() {
         refreshEmblemBook();
         for (int i = 0; i < SEATS; i++) profiles[i] = genomes[i] == null ? null : CastProfile.of(genomes[i], RelicContent.pool(), book());
-        loadout = RoleLoadout.of(genomes, RelicContent.pool(), mutedMask, book());
+        loadout = RoleLoadout.of(genomes, RelicContent.pool(), mutedMask | leafMask(), book());
         refreshResources();
         rolesDirty = true;
     }
@@ -479,7 +486,23 @@ public final class SpatialCore {
 
     public long mutedMask() { return mutedMask; }
 
-    public boolean isMuted(int seat) { return (mutedMask & Seats.bit(seat)) != 0; }
+    public boolean isMuted(int seat) { return ((mutedMask | leafMask()) & Seats.bit(seat)) != 0; }
+
+    /** New Leaf, Few Relics: only the first three slots hold relics; the rest sit dark. */
+    public static final int FEW_SLOTS = 3;
+
+    /** The seats a New Leaf Path keeps dark (Few Relics: every seat past the first three slots). */
+    public long leafMask() {
+        if (!stats.leaf().walks(com.jams.relicforge.core.leaf.Path.FEW_RELICS)) return 0;
+        long m = 0;
+        for (int s = FEW_SLOTS; s < SLOTS; s++) m |= Seats.slotMask(s);
+        return m;
+    }
+
+    /** Whether the seat sits dark under the Path walked (no cast, no boon, no reactive). */
+    public boolean leafDark(int seat) {
+        return (leafMask() & Seats.bit(seat)) != 0;
+    }
 
     public long silentMask() { return silentMask; }
 

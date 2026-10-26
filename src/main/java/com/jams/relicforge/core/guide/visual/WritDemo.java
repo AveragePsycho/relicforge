@@ -59,6 +59,15 @@ public final class WritDemo extends Anim {
         lost = java.util.Map.copyOf(m);
     }
 
+    /** The runes and writ words the pages draw with. */
+    public static RuneBook runes() {
+        return runes.get();
+    }
+
+    public static WritBook writs() {
+        return writs.get();
+    }
+
     /** Where the shipped words come from (RelicContent in game, the shipped files in a preview). */
     public static void source(Supplier<RuneBook> r, Supplier<WritBook> w) {
         runes = r;
@@ -144,12 +153,10 @@ public final class WritDemo extends Anim {
                     if (spec != null && !spec.seal().isEmpty()) glyph(c, spec.seal(), px + 2, py + 2, 16, FrameGlyphs.colour(ModuleKind.CRUSH), false);
                 }
                 case 2 -> {
-                    // A whole writ across the wall.
+                    // A writ on the wall: a glyph to a cell, up from the seal and round a turn.
                     wall(c, px + 1, py + 1, 3, 6);
-                    if (!wb.marks().isEmpty()) {
-                        Writs.Spec spec = Writs.Spec.of(ModuleKind.CRUSH, 0, null, wb, rb);
-                        for (Stroke s : WritExample.of(spec, wb, rb)) thin(c, s, px + 1, py + 1, 3, 6, 0xFF000000 | FrameGlyphs.colour(ModuleKind.CRUSH));
-                    }
+                    int lit = 0xFF000000 | FrameGlyphs.colour(ModuleKind.CRUSH);
+                    for (int[] cell : new int[][] {{2, 3}, {2, 2}, {2, 1}, {2, 0}, {3, 0}, {4, 0}}) Draw.ring(c, px + 2.5 + cell[0] * 3, py + 2.5 + cell[1] * 3, 1.2, lit, 1);
                 }
                 case 3 -> {
                     // Mana along a conduit from a Cistern.

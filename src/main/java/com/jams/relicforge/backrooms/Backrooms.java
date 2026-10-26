@@ -63,7 +63,7 @@ public final class Backrooms {
     /** Whether the accidental ways in (noclip, void, a Facsimile's drag, seepage doors) are on (server config, rf318). */
     public static boolean accidents() { return ServerConfig.backroomsEntry(); }
 
-    public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND, SEEPAGE, STITCH }
+    public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND, SEEPAGE, LOST, STITCH }
 
     /** Registers the generator and every level's keeper (class loading does it; this touches the classes). */
     public static void init() {

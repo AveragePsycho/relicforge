@@ -19,6 +19,10 @@ public final class PlayerStats {
     private long xp;
     private final int[] spent = new int[Attribute.values().length];
     private final Set<String> discovered = new HashSet<>();
+    /** The highest level ever reached (New Leaf: what research and Standing read once a page is turned). */
+    private int peak = 1;
+    /** New Leaf pages turned, the Path walked, Echoes carried. */
+    private final com.jams.relicforge.core.leaf.LeafBook leaf = new com.jams.relicforge.core.leaf.LeafBook();
     private boolean dirty = true;
     /** Game time the player was last hurt (health regeneration waits a few seconds after). Not saved. */
     private long lastHurt = Long.MIN_VALUE / 2;
@@ -30,6 +34,11 @@ public final class PlayerStats {
     public long xp() { return xp; }
 
     public int level() { return Assimilation.levelFor(xp); }
+
+    /** The highest level ever reached, through every page turned. */
+    public int peak() { return Math.max(peak, level()); }
+
+    public com.jams.relicforge.core.leaf.LeafBook leaf() { return leaf; }
 
     public int spent(Attribute a) { return spent[a.ordinal()]; }
 
@@ -48,6 +57,7 @@ public final class PlayerStats {
         if (amount <= 0) return 0;
         int before = level();
         xp = Math.min(Long.MAX_VALUE / 4, xp + amount);
+        peak = Math.max(peak, level());
         dirty = true;
         return level() - before;
     }
@@ -66,6 +76,19 @@ public final class PlayerStats {
         java.util.Arrays.fill(spent, 0);
         dirty = true;
         return n;
+    }
+
+    /**
+     * New Leaf: turns a fresh page. Assimilation back to level 1 and every point with it (discoveries stay: they pay
+     * once per player, not per page); the page goes in the book.
+     */
+    public com.jams.relicforge.core.leaf.LeafBook.Page newLeaf(com.jams.relicforge.core.leaf.Path path,
+                                                              com.jams.relicforge.core.leaf.Echo echo, int paragon, long day) {
+        peak = peak();
+        xp = 0;
+        java.util.Arrays.fill(spent, 0);
+        dirty = true;
+        return leaf.turn(path, echo, paragon, day);
     }
 
     /** Records a discovery; true the first time. */
@@ -94,6 +117,8 @@ public final class PlayerStats {
         ListTag list = new ListTag();
         for (String d : discovered) list.add(StringTag.valueOf(d));
         tag.put("Discovered", list);
+        tag.putInt("Peak", peak());
+        tag.put("Leaf", saveLeaf());
         return tag;
     }
 
@@ -105,6 +130,8 @@ public final class PlayerStats {
         discovered.clear();
         ListTag list = tag.getList("Discovered", Tag.TAG_STRING);
         for (int i = 0; i < list.size(); i++) discovered.add(list.getString(i));
+        peak = Math.max(level(), tag.getInt("Peak"));
+        loadLeaf(tag.getCompound("Leaf"));
         // A pack that changed the curve can leave points overspent: give them back rather than going negative.
         if (totalSpent() > Assimilation.pointsAt(level())) java.util.Arrays.fill(spent, 0);
         dirty = true;
@@ -115,6 +142,45 @@ public final class PlayerStats {
         System.arraycopy(other.spent, 0, spent, 0, spent.length);
         discovered.clear();
         discovered.addAll(other.discovered);
+        peak = other.peak;
+        leaf.copyFrom(other.leaf);
         dirty = true;
+    }
+
+    private CompoundTag saveLeaf() {
+        CompoundTag t = new CompoundTag();
+        ListTag pages = new ListTag();
+        for (com.jams.relicforge.core.leaf.LeafBook.Page p : leaf.pages()) {
+            CompoundTag e = new CompoundTag();
+            e.putString("Path", p.path().id());
+            if (p.echo() != null) e.putString("Echo", p.echo().id());
+            e.putInt("Paragon", p.paragon());
+            e.putLong("Day", p.day());
+            pages.add(e);
+        }
+        t.put("Pages", pages);
+        ListTag echoes = new ListTag();
+        for (com.jams.relicforge.core.leaf.Echo e : leaf.echoes()) echoes.add(StringTag.valueOf(e.id()));
+        t.put("Echoes", echoes);
+        t.putIntArray("Tally", leaf.tally());
+        return t;
+    }
+
+    private void loadLeaf(CompoundTag t) {
+        java.util.List<com.jams.relicforge.core.leaf.LeafBook.Page> pages = new java.util.ArrayList<>();
+        ListTag pl = t.getList("Pages", Tag.TAG_COMPOUND);
+        for (int i = 0; i < pl.size(); i++) {
+            CompoundTag e = pl.getCompound(i);
+            com.jams.relicforge.core.leaf.Path path = com.jams.relicforge.core.leaf.Path.byId(e.getString("Path"));
+            pages.add(new com.jams.relicforge.core.leaf.LeafBook.Page(i + 1, path == null ? com.jams.relicforge.core.leaf.Path.UNBOUND : path,
+                    com.jams.relicforge.core.leaf.Echo.byId(e.getString("Echo")), e.getInt("Paragon"), e.getLong("Day")));
+        }
+        java.util.List<com.jams.relicforge.core.leaf.Echo> held = new java.util.ArrayList<>();
+        ListTag el = t.getList("Echoes", Tag.TAG_STRING);
+        for (int i = 0; i < el.size(); i++) {
+            com.jams.relicforge.core.leaf.Echo e = com.jams.relicforge.core.leaf.Echo.byId(el.getString(i));
+            if (e != null) held.add(e);
+        }
+        leaf.restore(pages, held, t.getIntArray("Tally"));
     }
 }

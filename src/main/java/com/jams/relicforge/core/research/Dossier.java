@@ -40,10 +40,17 @@ public final class Dossier {
     /** Title keys worn, slot by slot ("" for an empty slot); the first is shown after the name. */
     public final List<String> worn = new ArrayList<>();
     public final List<Long> swappedAt = new ArrayList<>();
+    /** New Leaf, Deep Inkwell: the fund's size, times (set by the game side before each use; not saved). */
+    public double fundScale = 1;
 
     /** How many titles a Renown rank may wear (R6A): one at unknown, two from trusted, three from storied. */
     public static int slots(int renownRank) {
         return renownRank >= SLOT_RANKS[2] ? 3 : renownRank >= SLOT_RANKS[1] ? 2 : 1;
+    }
+
+    /** New Leaf, Many Names: slots with {@code extra} more (the Echo's slot comes after the Renown ones). */
+    public static int slots(int renownRank, int extra) {
+        return slots(renownRank) + Math.max(0, extra);
     }
 
     /** The Renown rank each slot opens at (unknown, trusted, storied). */
@@ -61,16 +68,16 @@ public final class Dossier {
     public void start(long playerSeed, int level, long now) {
         if (inquiries.isEmpty()) inquiries.addAll(Inquiry.first(playerSeed));
         if (fund < 0) {
-            fund = Fund.capacity(level);
+            fund = Fund.capacity(level, fundScale);
             fundAt = now;
         }
     }
 
     public void refill(long now, int level) {
         if (fund < 0) {
-            fund = Fund.capacity(level);
+            fund = Fund.capacity(level, fundScale);
         } else {
-            fund = Fund.refilled(fund, now - fundAt, level);
+            fund = Fund.refilled(fund, now - fundAt, level, fundScale);
         }
         fundAt = now;
     }
@@ -109,7 +116,7 @@ public final class Dossier {
         Grade g = s.grade();
         if (g == null) return new Outcome(s, null, null, 0, null, null, null, null, null);
 
-        Fund.Payment pay = Fund.pay(fund, s.total(), d.playerLevel());
+        Fund.Payment pay = Fund.pay(fund, s.total(), d.playerLevel(), fundScale);
         fund -= pay.paid();
         if (pay.owed() > 0) {
             owed += pay.owed();
@@ -167,7 +174,7 @@ public final class Dossier {
             owed = 0;
             return null;
         }
-        double chunk = Fund.owedNow(fund, owed, level);
+        double chunk = Fund.owedNow(fund, owed, level, fundScale);
         if (chunk <= 0) return null;
         fund -= chunk;
         owed -= chunk;
@@ -211,7 +218,12 @@ public final class Dossier {
      * slot isn't open to this rank, is cooling down, or the title isn't theirs.
      */
     public boolean wear(int i, String key, int renownRank, long now) {
-        if (i < 0 || i >= slots(renownRank) || !canSwap(i, now)) return false;
+        return wear(i, key, renownRank, 0, now);
+    }
+
+    /** {@link #wear(int, String, int, long)} with {@code extra} slots past the rank's (New Leaf, Many Names). */
+    public boolean wear(int i, String key, int renownRank, int extra, long now) {
+        if (i < 0 || i >= slots(renownRank, extra) || !canSwap(i, now)) return false;
         if (!key.isEmpty() && title(key) == null) return false;
         while (worn.size() <= i) {
             worn.add("");
@@ -227,8 +239,13 @@ public final class Dossier {
 
     /** The titles worn now, in slot order, within what the rank allows. */
     public List<Title> wearing(int renownRank) {
+        return wearing(renownRank, 0);
+    }
+
+    /** The titles worn now, with {@code extra} slots past the rank's (New Leaf, Many Names); an empty slot is skipped. */
+    public List<Title> wearing(int renownRank, int extra) {
         List<Title> out = new ArrayList<>();
-        for (int i = 0; i < Math.min(worn.size(), slots(renownRank)); i++) {
+        for (int i = 0; i < Math.min(worn.size(), slots(renownRank, extra)); i++) {
             Title t = worn.get(i).isEmpty() ? null : title(worn.get(i));
             if (t != null) out.add(t);
         }

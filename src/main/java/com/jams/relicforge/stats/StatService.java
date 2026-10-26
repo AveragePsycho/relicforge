@@ -81,8 +81,12 @@ public final class StatService {
         if (xp <= 0) return;
         SpatialCore.get(player).ifPresent(core -> {
             PlayerStats st = core.stats();
-            int gained = st.addXp(xp);
-            player.displayClientMessage(Component.translatable("message.relicforge.assimilation_xp", xp).withStyle(ChatFormatting.DARK_AQUA), true);
+            // New Leaf: every page turned makes the same deed worth less (+30% to earn a level, per page).
+            // The Mentor Echo: an ally who stood higher, close by, makes it go further.
+            long mentored = Math.round(xp * com.jams.relicforge.leaf.LeafEchoes.mentored(player, st.level()));
+            long earned = com.jams.relicforge.core.leaf.Leaves.afterPenalty(mentored, st.leaf().leaves());
+            int gained = st.addXp(earned);
+            player.displayClientMessage(Component.translatable("message.relicforge.assimilation_xp", earned).withStyle(ChatFormatting.DARK_AQUA), true);
             if (gained > 0) levelUp(player, st);
             if (gained > 0 && st.level() >= 10) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/level_10");
             if (gained > 0 && st.level() >= 30) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/level_30");
@@ -109,10 +113,11 @@ public final class StatService {
             for (String key : entries(g)) if (st.discover(key)) found.add(key);
         }
         if (found.isEmpty()) return;
-        award(player, (long) found.size() * Assimilation.DISCOVERY);
+        // New Leaf, Second Sight: first finds pay more.
+        long xp = Math.round(found.size() * Assimilation.DISCOVERY * com.jams.relicforge.leaf.LeafEchoes.firstFind(player));
+        award(player, xp);
         // P4: action bar, not chat (after the award, whose own XP line would cover it).
-        player.displayClientMessage(Component.translatable("message.relicforge.discovered", found.size(),
-                found.size() * Assimilation.DISCOVERY).withStyle(ChatFormatting.AQUA), true);
+        player.displayClientMessage(Component.translatable("message.relicforge.discovered", found.size(), xp).withStyle(ChatFormatting.AQUA), true);
     }
 
     static List<String> entries(RelicGenome g) {
@@ -131,7 +136,15 @@ public final class StatService {
 
     public static void sync(ServerPlayer player, SpatialCore core) {
         PlayerStats st = core.stats();
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StatsPacket(st.xp(), st.spentArray()));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StatsPacket(st.xp(), st.spentArray(), st.leaf().leaves(),
+                st.leaf().path() == null ? "" : st.leaf().path().id(), echoBits(st)));
+    }
+
+    /** New Leaf: the Echoes carried, one bit per Echo (for the client's previews). */
+    private static int echoBits(PlayerStats st) {
+        int bits = 0;
+        for (com.jams.relicforge.core.leaf.Echo e : st.leaf().echoes()) bits |= 1 << e.ordinal();
+        return bits;
     }
 
     static UUID uuid(String name) {

@@ -298,6 +298,17 @@ public final class HotelLevel extends GridLevel {
         return ring >= 0 ? RING_DOOR | ring << 3 : wall;
     }
 
+    /** Generation G1: a pillar in a plain corridor cell (not a guest room, the ballroom, the lounge or by the stairs). */
+    private boolean pillar(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az) {
+        if (!pillar(st.epoch(), f, ax, az, PILLARS)) return false;
+        int lxc = Math.floorMod(ax[0], CELLS), lzc = Math.floorMod(az[0], CELLS);
+        if (inSpan(st.ballroom(), f, ax, az, lxc, lzc) || inSpan(st.lounge(), f, ax, az, lxc, lzc)) return false;
+        if ((st.up() != null && st.up().touches(lxc, lzc)) || (st.down() != null && st.down().touches(lxc, lzc))) return false;
+        return room(cache, f, ax[0], az[0]) < 0;
+    }
+
+    static final double PILLARS = 0.25;
+
     private int wallLine(Cache<Storey> cache, Storey st, int f, int[] ax, int[] az, Part part) {
         int cx = ax[0], cz = az[0], ep = st.epoch();
         if (part == Part.POST) {
@@ -309,7 +320,7 @@ public final class HotelLevel extends GridLevel {
                     || north(cache, cx, cz, f) != Edge.OPEN || north(cache, cx - 1, cz, f) != Edge.OPEN;
             return any || hash(ep, cx, cz, 77) < 0.5 ? 1 : 0;
         }
-        if (part == Part.INSIDE) return 0;
+        if (part == Part.INSIDE) return pillar(cache, st, f, ax, az) ? 1 : 0;
         boolean alongZ = part == Part.WALL_Z;
         Edge e = alongZ ? west(cache, cx, cz, f) : north(cache, cx, cz, f);
         int pos = alongZ ? az[1] : ax[1], len = (alongZ ? az[2] : ax[2]) - 1;

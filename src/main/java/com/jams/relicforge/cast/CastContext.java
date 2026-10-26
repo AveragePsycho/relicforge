@@ -54,7 +54,9 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
      */
     public static int level(LivingEntity caster) {
         if (caster instanceof net.minecraft.world.entity.player.Player p) {
-            return com.jams.relicforge.spatial.SpatialCore.get(p).map(c -> c.stats().level()).orElse(1);
+            // New Leaf, Few Relics: each relic casts as if its bearer stood higher.
+            return com.jams.relicforge.spatial.SpatialCore.get(p).map(c -> c.stats().level()
+                    + com.jams.relicforge.core.leaf.PathRules.levelBonus(c.stats().leaf().path())).orElse(1);
         }
         net.minecraft.core.BlockPos spawn = caster.level().getSharedSpawnPos();
         double distance = Math.sqrt(Math.pow(caster.getX() - spawn.getX(), 2) + Math.pow(caster.getZ() - spawn.getZ(), 2));
