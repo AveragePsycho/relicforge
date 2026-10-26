@@ -80,6 +80,13 @@ public final class ModuleState {
     final double[] inked = new double[60];
     /** The writ being scored (core.rune.works.WritScore.hash) and the cycle it started running unchanged (not saved). */
     long scoreWrit;
+    /**
+     * A compound wall (design automation/writ-language): the kind of the partner module under each of its writ's cells that
+     * lie on a partner's frame (so they read as that module's glyphs), and whether this module is itself a partner, its
+     * deeds worked by its host's writ. Not saved: worked out each cycle.
+     */
+    java.util.Map<Long, com.jams.relicforge.core.rune.works.ModuleKind> compoundKinds = java.util.Map.of();
+    boolean partner;
     int scoreFrom;
     int cycle;
     /** What its Mana costs are multiplied by now, from its focus and neighbours (rf353, for hand etching; not saved). */

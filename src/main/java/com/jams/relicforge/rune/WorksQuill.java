@@ -63,6 +63,87 @@ final class WorksQuill {
         }
     }
 
+    /** {@code own}, or on a compound wall a machine that hands deeds on partner cells to the partner (WorksRuntime.compounds). */
+    private static Quill.Machine<Hand> compound(WorksRuntime.Cycle c, WorksRuntime.Node n, Machine own, WorksRuntime.Work w) {
+        java.util.Map<Long, WorksRuntime.Node> under = c.partners.get(n);
+        if (under == null || under.isEmpty()) return own;
+        java.util.Map<WorksRuntime.Node, Machine> machines = new java.util.HashMap<>();
+        java.util.Map<Long, Machine> at = new java.util.HashMap<>();
+        // What a partner can't work goes back to wait in its host's buffer.
+        under.forEach((k, b) -> at.put(k, machines.computeIfAbsent(b, x -> new Machine(c, x, w, WorksRuntime.cap(x.ins), own.m.in))));
+        return new Compound(own, at);
+    }
+
+    /** A host's machine, but a deed on a partner's cell is that partner's. */
+    static final class Compound implements Quill.Machine<Hand> {
+        final Machine own;
+        final java.util.Map<Long, Machine> partners;
+        Machine here;
+
+        Compound(Machine own, java.util.Map<Long, Machine> partners) {
+            this.own = own;
+            this.partners = partners;
+            this.here = own;
+        }
+
+        @Override
+        public void at(int writ, long cell) {
+            here = writ == 0 ? partners.getOrDefault(cell, own) : own;
+        }
+
+        @Override
+        public String deed(Hand hand, int which, Quill.Bend bend) {
+            Machine m = here;
+            here = own;
+            return m.deed(hand, which, bend);
+        }
+
+        @Override
+        public int waiting() {
+            return own.waiting();
+        }
+
+        @Override
+        public Hand take(int port) {
+            return own.take(port);
+        }
+
+        @Override
+        public boolean give(Hand hand, int port) {
+            return own.give(hand, port);
+        }
+
+        @Override
+        public boolean is(Hand hand, String kind) {
+            return own.is(hand, kind);
+        }
+
+        @Override
+        public Hand split(Hand hand) {
+            return own.split(hand);
+        }
+
+        @Override
+        public void putBack(Hand hand) {
+            own.putBack(hand);
+        }
+
+        @Override
+        public String name(Hand hand) {
+            return own.name(hand);
+        }
+
+        @Override
+        public boolean peekIs(String kind) {
+            return own.peekIs(kind);
+        }
+
+        @Override
+        public Hand join(Hand a, Hand b) {
+            return own.join(a, b);
+        }
+    }
+
     /** The module's buffers as the quill sees them. */
     static final class Machine implements Quill.Machine<Hand> {
         final WorksRuntime.Cycle c;
@@ -70,13 +151,20 @@ final class WorksQuill {
         final WorksRuntime.Work w;
         final ModuleState m;
         final double cap;
+        /** Where what a deed can't work now goes back to wait: its own buffer, or a compound wall's host's. */
+        final List<ItemStack> back;
 
         Machine(WorksRuntime.Cycle c, WorksRuntime.Node n, WorksRuntime.Work w, double cap) {
+            this(c, n, w, cap, n.ins.module.in);
+        }
+
+        Machine(WorksRuntime.Cycle c, WorksRuntime.Node n, WorksRuntime.Work w, double cap, List<ItemStack> back) {
             this.c = c;
             this.n = n;
             this.w = w;
             this.m = n.ins.module;
             this.cap = cap;
+            this.back = back;
         }
 
         @Override
@@ -152,7 +240,7 @@ final class WorksQuill {
                         workedOne = true;
                     }
                 }
-                for (int i = back.size() - 1; i >= 0; i--) m.in.add(0, back.get(i));
+                for (int i = back.size() - 1; i >= 0; i--) this.back.add(0, back.get(i));
                 hand.items.clear();
                 hand.items.addAll(next);
                 any |= workedOne;
@@ -292,7 +380,7 @@ final class WorksQuill {
         int beats = WritService.beats(tier);
         Quill.Lang lang = lang(c, n, beats);
         // A Tender's hand is a fault on a writ in range (WorksTender), any other module's a stack.
-        Quill.Machine<?> machine = n.kind() == ModuleKind.TENDER ? new WorksTender.Machine(c, n, w) : new Machine(c, n, w, cap);
+        Quill.Machine<?> machine = n.kind() == ModuleKind.TENDER ? new WorksTender.Machine(c, n, w) : compound(c, n, new Machine(c, n, w, cap), w);
         Quill.Trace t = Quill.run(m.grid, java.util.Map.of(), machine, tier, beats, n.element, lang);
         m.writCarry = carries(c, n) ? Math.min(beats, Math.max(0, beats + lang.bonusBeats() - t.beats())) : 0;
         // Clients redraw its writ, lit along the quill's way, when the way changes.

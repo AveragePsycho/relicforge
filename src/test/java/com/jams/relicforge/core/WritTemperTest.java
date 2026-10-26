@@ -109,6 +109,24 @@ class WritTemperTest {
     }
 
     @Test
+    void theQuillSaysWhichCellEachDeedIsWorkedOn() {
+        WritGrid w = QuillTest.grid(
+                ". . . . . .",
+                ". . > 1 2 G",
+                ". . T . . .",
+                ". . S . . .");
+        List<Long> at = new java.util.ArrayList<>();
+        QuillTest.Mill m = new QuillTest.Mill() {
+            @Override
+            public void at(int writ, long cell) {
+                at.add(cell);
+            }
+        }.feed("raw_iron", "ore", 8);
+        Quill.run(w, Map.of(), m, Glyph.RESONANT, 32, null, Quill.Lang.PLAIN);
+        assertEquals(List.of(WritGrid.key(3, 1), WritGrid.key(4, 1)), at, "a compound wall hands each deed to the frame it's cut on");
+    }
+
+    @Test
     void scoresChartACrewsWritsWithThisOneMarked() {
         UUID a = new UUID(0, 1);
         List<WritScore.Score> crew = List.of(new WritScore.Score(1, a, 0.3, 20, 10), new WritScore.Score(2, a, 0.6, 50, 7),

@@ -43,7 +43,7 @@ class QuillTest {
     }
 
     /** A Crusher in miniature: Deed I crushes ore to twice as much grit, Deed II grinds stone to sand. */
-    static final class Mill implements Quill.Machine<Hand> {
+    static class Mill implements Quill.Machine<Hand> {
         final Deque<Hand> waiting = new ArrayDeque<>();
         final Map<Integer, List<String>> out = new HashMap<>();
         final List<Quill.Bend> bends = new ArrayList<>();

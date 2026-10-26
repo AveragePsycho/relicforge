@@ -76,6 +76,9 @@ public final class Quill {
             return false;
         }
 
+        /** The quill stands on cell {@code cell} of writ {@code writ} (0 the crown) to work a deed there (a compound wall's partner deeds). */
+        default void at(int writ, long cell) {}
+
         /** {@code b} added to hand {@code a} (an Ice writ's two-stack hand); null when hands can't be joined. */
         default H join(H a, H b) {
             return null;
@@ -560,6 +563,7 @@ public final class Quill {
                         double speed = q.speed * (st == WritStone.NETHER_BRICKS ? 1.25 : st == WritStone.MAGMA ? 2 : 1) * ("fire".equals(dialect) ? 1.25 : 1)
                                 * (lang.temper() == WritTemper.HASTY ? 1 + WritTemper.HASTY_SPEED : lang.temper() == WritTemper.PATIENT ? 1 - WritTemper.PATIENT_SLOW : 1);
                         double mana = q.mana * (st == WritStone.GRANITE ? 0.9 : 1);
+                        m.at(q.writ, WritGrid.key(q.c, q.r));
                         String bad = m.deed(q.hand, g.arg(), new Bend(1 + q.again, q.element, speed, mana, q.great));
                         note(q, g, bad == null ? "worked" : bad);
                         if (bad != null) fail(bad);

@@ -93,7 +93,7 @@ public final class WritService {
             m.folioReadings = List.of();
             m.folioOf = new int[0];
             m.bound = List.of();
-            m.grid = ins.writ == null ? null : grid(ins.writ, kind, wall(ins.writ.cell(), ins.writ.side, t, formed));
+            m.grid = ins.writ == null ? null : grid(ins.writ, kind, wall(ins.writ.cell(), ins.writ.side, t, formed), m.compoundKinds);
             return m.grid != null && m.grid.seal() != null ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
         }
         m.grid = null;
@@ -187,13 +187,18 @@ public final class WritService {
 
     /** What each cell of {@code w} reads as. */
     static Map<Long, Glyph> glyphs(Writ w, ModuleKind kind) {
+        return glyphs(w, kind, Map.of());
+    }
+
+    /** What each cell of {@code w} reads as, a cell on a compound wall's partner as that partner's glyph ({@code partners}). */
+    static Map<Long, Glyph> glyphs(Writ w, ModuleKind own, Map<Long, ModuleKind> partners) {
         Map<Long, Glyph> out = new java.util.LinkedHashMap<>();
         if (w == null) return out;
         WritBook book = RelicContent.writs();
         RuneBook runes = RelicContent.runes();
         w.cells.forEach((k, st) -> {
             if (w.cracked.contains(k)) return; // cracked by heat: it reads as nothing till recut
-            Glyph g = book.glyph(st, kind, runes);
+            Glyph g = book.glyph(st, partners.getOrDefault(k, own), runes);
             if (g == null) return;
             if (!w.great.contains(k)) out.put(k, g);
             else if (g.op() == Glyph.Op.DEED) for (long c : WritJoins.cellsOf(k)) out.put(c, g); // a great deed fills its face
@@ -203,7 +208,12 @@ public final class WritService {
 
     /** A writ-language writ as its grid, on {@code wall} (its keystone at spot 0, 0). */
     static WritGrid grid(Writ w, ModuleKind kind, Set<WritLattice.Spot> wall) {
-        Map<Long, Glyph> glyphs = glyphs(w, kind);
+        return grid(w, kind, wall, Map.of());
+    }
+
+    /** {@link #grid}, its cells on a compound wall's partners read as theirs. */
+    static WritGrid grid(Writ w, ModuleKind kind, Set<WritLattice.Spot> wall, Map<Long, ModuleKind> partners) {
+        Map<Long, Glyph> glyphs = glyphs(w, kind, partners);
         return joined(w, glyphs, WritGrid.of(wall, glyphs, KEYSTONE));
     }
 
@@ -621,7 +631,7 @@ public final class WritService {
 
     private static WritPage.State langState(ServerPlayer player, ServerLevel level, Found f) {
         Writ w = writ(f.ins(), f.which());
-        Map<Long, Glyph> glyphs = glyphs(w, f.kind());
+        Map<Long, Glyph> glyphs = glyphs(w, f.kind(), f.which() == 0 && f.ins().module != null ? f.ins().module.compoundKinds : Map.of());
         WritGrid grid = joined(w, glyphs, f.which() == 0 ? WritGrid.of(f.wall(), glyphs, KEYSTONE) : GrandLang.folio(f.wall(), glyphs));
         String block = String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(f.anchor()).getBlock()));
         ModuleState m = f.ins().module;
