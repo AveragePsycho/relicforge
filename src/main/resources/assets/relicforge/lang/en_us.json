@@ -3547,6 +3547,8 @@
   "panel.relicforge.writ.note.too_dear": "too dear to etch here",
   "panel.relicforge.writ.note.coil": "its coil is short of conduits",
   "panel.relicforge.writ.note.no_fluid": "not enough fluid",
+  "panel.relicforge.writ.note.unturned": "the stone wouldn't hold the turn",
+  "panel.relicforge.writ.note.blinked": "blinked across the end stone",
   "panel.relicforge.writ.note.spoke": "spoke",
   "panel.relicforge.writ.note.called": "called its folio",
   "panel.relicforge.writ.note.no_folio": "no folio carries that numeral",

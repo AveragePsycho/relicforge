@@ -101,6 +101,14 @@ public enum WritStone {
         return this == COPPER || this == WEATHERED_COPPER;
     }
 
+    /** Stone-family blocks, whose glyphs an Earth writ cuts for no ink. */
+    public boolean stoneFamily() {
+        return switch (this) {
+            case PLAIN, MOSSY, ANDESITE, GRANITE, DIORITE, DEEPSLATE, TUFF, CALCITE, SANDSTONE, BASALT, BLACKSTONE, DRIPSTONE -> true;
+            default -> false;
+        };
+    }
+
     /** Never cracks or gutters, and only the work's crew can scrape it. */
     public boolean everlasting() {
         return this == OBSIDIAN || this == CRYING_OBSIDIAN;

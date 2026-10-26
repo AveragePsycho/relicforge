@@ -17,6 +17,7 @@ import com.jams.relicforge.core.rune.works.WorksRules;
 import com.jams.relicforge.core.rune.works.WritBook;
 import com.jams.relicforge.core.rune.works.Quill;
 import com.jams.relicforge.core.rune.works.WritGrid;
+import com.jams.relicforge.core.rune.works.WritStone;
 import com.jams.relicforge.core.rune.works.WritLattice;
 import com.jams.relicforge.core.rune.works.WritPage;
 import com.jams.relicforge.core.rune.works.WritPanel;
@@ -645,9 +646,11 @@ public final class WritService {
                 }
                 if (fresh && f.which() == 0) ins.writ = w;
                 else if (fresh) ins.folios.add(w);
+                // Recutting a cracked glyph on mud costs the awl nothing.
+                boolean mud = w.cracked.contains(key) && WritStone.of(String.valueOf(ForgeRegistries.BLOCKS.getKey(level.getBlockState(on).getBlock()))) == WritStone.MUD;
                 w.cells.put(key, st);
                 w.cracked.remove(key);
-                player.getMainHandItem().hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+                if (!mud) player.getMainHandItem().hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                 level.playSound(null, on, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1f, 0.7f);
                 changed(level, f);
             }

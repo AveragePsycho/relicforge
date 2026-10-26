@@ -21,6 +21,10 @@ public final class ModuleState {
     public final List<ItemStack> in = new ArrayList<>(), out = new ArrayList<>();
     /** A writ-language writ's heat last cycle (core.rune.works.WritHeat), and what it carries into the next. */
     public com.jams.relicforge.core.rune.works.WritHeat.Result writHeat = com.jams.relicforge.core.rune.works.WritHeat.Result.NONE;
+    /** Beats a writ cut on crying obsidian left unused last cycle, carried into the next. */
+    public int writCarry;
+    /** When each cracked cell on mossy stone cracked (game time), so it regrows a minute later. Not saved: after a restart the minute starts again. */
+    public final java.util.Map<Long, Long> mossCracked = new java.util.HashMap<>();
     /**
      * A writ-language module's (design automation/writ-language): what came in through each Intake carved with a
      * numeral, waiting for a Take with that numeral, and what a Give with a numeral sent, waiting for that Outflow.

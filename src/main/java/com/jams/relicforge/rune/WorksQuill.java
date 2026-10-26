@@ -270,18 +270,26 @@ final class WorksQuill {
     static void run(WorksRuntime.Cycle c, WorksRuntime.Node n, WorksRuntime.Work w, double cap) {
         ModuleState m = n.ins.module;
         if (m.grid == null) return;
-        if (n.ins.charge < Quill.INK) {
+        // A Blood writ can be paid in its carver's health when the keystone runs dry.
+        net.minecraft.server.level.ServerPlayer bleeder = "blood".equals(n.element) && n.ins.writ != null && n.ins.writ.lang ? bleeder(c, n) : null;
+        if (n.ins.charge < Quill.INK && bleeder == null) {
             w.status = "works.relicforge.status.no_mana";
             return;
         }
         int tier = m.shape.tier();
-        Quill.Trace t = Quill.run(m.grid, new Machine(c, n, w, cap), tier, WritService.beats(tier), n.element);
+        int beats = WritService.beats(tier);
+        Quill.Lang lang = lang(c, n, beats);
+        Quill.Trace t = Quill.run(m.grid, java.util.Map.of(), new Machine(c, n, w, cap), tier, beats, n.element, lang);
+        m.writCarry = carries(c, n) ? Math.min(beats, Math.max(0, beats + lang.bonusBeats() - t.beats())) : 0;
         // Clients redraw its writ, lit along the quill's way, when the way changes.
         boolean moved = !WritService.path(t).equals(WritService.path(m.trace));
         m.trace = t;
         moved |= heat(c, n, t);
         if (moved) InscriptionService.sync(c.level, n.pos, n.dir);
+        double owed = t.ink() - n.ins.charge;
+        if (owed > 0 && bleeder != null) bleed(c, bleeder, owed);
         n.ins.charge = Math.max(0, n.ins.charge - t.ink());
+        pulse(c, n, t);
         if (t.error() != null && !"blocked".equals(t.error())) {
             w.status = switch (t.error()) {
                 case "no_mana", "cold", "hot", "full", "gathering", "tank_full", "pot_full", "bore_done", "shards", "supplies", "too_dear", "coil",
@@ -291,6 +299,102 @@ final class WorksQuill {
         } else if ("blocked".equals(t.error())) {
             w.status = "works.relicforge.status.blocked";
         }
+    }
+
+    /** Health paid for each Mana a Blood writ owes. */
+    static final double BLOOD = 2;
+    /** Ticks a cracked glyph on mossy stone takes to regrow. */
+    static final long REGROW = 1200;
+
+    /** The writ's carver, near its keystone and with health to spare, or null. */
+    private static net.minecraft.server.level.ServerPlayer bleeder(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        var p = c.level.getServer().getPlayerList().getPlayer(n.ins.owner);
+        if (p == null || p.level() != c.level || p.isCreative() || p.isSpectator() || p.distanceToSqr(n.pos.getCenter()) > 16 * 16) return null;
+        return p.getHealth() > 2 ? p : null;
+    }
+
+    private static void bleed(WorksRuntime.Cycle c, net.minecraft.server.level.ServerPlayer p, double owed) {
+        float hurt = (float) Math.min(p.getHealth() - 1, Math.max(0.5, owed * BLOOD));
+        if (hurt <= 0) return;
+        p.hurt(c.level.damageSources().magic(), hurt);
+        c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.DAMAGE_INDICATOR, p.getX(), p.getY() + 1, p.getZ(), 3, 0.2, 0.3, 0.2, 0.05);
+    }
+
+    /** Each sculk glyph the quill stepped on this cycle sends a vibration from its block, which sculk sensors hear. */
+    private static void pulse(WorksRuntime.Cycle c, WorksRuntime.Node n, Quill.Trace t) {
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang || n.ins.module.grid == null) return;
+        var id = ids(c, w);
+        java.util.Set<Long> done = new java.util.HashSet<>();
+        for (Quill.Step s : t.steps()) {
+            if (s.writ() != 0 || s.op() == null) continue;
+            long k = com.jams.relicforge.core.rune.works.WritGrid.key(s.col(), s.row());
+            if (!done.add(k) || com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)) != com.jams.relicforge.core.rune.works.WritStone.SCULK) continue;
+            net.minecraft.core.BlockPos p = w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
+            c.level.gameEvent(null, net.minecraft.world.level.gameevent.GameEvent.BLOCK_ACTIVATE, p);
+        }
+    }
+
+    /** Cracked glyphs on mossy stone regrow a minute after they cracked. Whether any did. */
+    private static boolean regrow(WorksRuntime.Cycle c, Writ w, ModuleState m, java.util.function.Function<Long, String> id) {
+        if (w.cracked.isEmpty()) {
+            m.mossCracked.clear();
+            return false;
+        }
+        long now = c.level.getGameTime();
+        m.mossCracked.keySet().retainAll(w.cracked);
+        boolean grew = false;
+        for (long k : java.util.List.copyOf(w.cracked)) {
+            if (com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)) != com.jams.relicforge.core.rune.works.WritStone.MOSSY) continue;
+            long at = m.mossCracked.computeIfAbsent(k, x -> now);
+            if (now - at < REGROW) continue;
+            w.cracked.remove(k);
+            m.mossCracked.remove(k);
+            net.minecraft.core.BlockPos p = w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
+            var mid = ArrayRuntime.faceCentre(p, w.side);
+            c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, mid.x, mid.y, mid.z, 4, 0.2, 0.2, 0.2, 0);
+            grew = true;
+        }
+        if (grew) c.data.setDirty();
+        return grew;
+    }
+
+    /** Each cell's block id on a writ-language wall, read once a cycle. */
+    private static java.util.function.Function<Long, String> ids(WorksRuntime.Cycle c, Writ w) {
+        java.util.Map<net.minecraft.core.BlockPos, String> ids = new java.util.HashMap<>();
+        return k -> ids.computeIfAbsent(w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k)),
+                p -> net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(c.level.getBlockState(p).getBlock()).toString());
+    }
+
+    /**
+     * What the wall and the focus make of a writ-language writ (core.rune.works.Quill.Lang): each cell's stone, the focus's
+     * element as its dialect, and beats over the tier's: 4 for each rank of the focus past Common, 16 with netherite in
+     * the wall, and those a crying obsidian wall carried over.
+     */
+    private static Quill.Lang lang(WorksRuntime.Cycle c, WorksRuntime.Node n, int beats) {
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang) return Quill.Lang.PLAIN;
+        var id = ids(c, w);
+        java.util.Map<Long, com.jams.relicforge.core.rune.works.WritStone> stones = new java.util.HashMap<>();
+        java.util.function.Function<Long, com.jams.relicforge.core.rune.works.WritStone> stone =
+                k -> stones.computeIfAbsent(k, x -> com.jams.relicforge.core.rune.works.WritStone.of(id.apply(x)));
+        var g = n.ins.focusGenome();
+        int bonus = g == null ? 0 : 4 * g.rarity().ordinal();
+        boolean netherite = false;
+        for (long k : n.ins.module.grid.cells()) if (stone.apply(k) == com.jams.relicforge.core.rune.works.WritStone.NETHERITE) netherite = true;
+        if (netherite) bonus += 16;
+        bonus += Math.min(beats, n.ins.module.writCarry);
+        return new Quill.Lang(stone, n.element, bonus);
+    }
+
+    /** A writ with crying obsidian in its wall carries the beats it left unused into the next cycle. */
+    private static boolean carries(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang || n.ins.module.grid == null) return false;
+        var id = ids(c, w);
+        for (long k : n.ins.module.grid.cells())
+            if (com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)) == com.jams.relicforge.core.rune.works.WritStone.CRYING_OBSIDIAN) return true;
+        return false;
     }
 
     /**
@@ -304,11 +408,10 @@ final class WorksQuill {
             m.writHeat = com.jams.relicforge.core.rune.works.WritHeat.Result.NONE;
             return false;
         }
-        java.util.Map<net.minecraft.core.BlockPos, String> ids = new java.util.HashMap<>();
         java.util.Map<net.minecraft.core.BlockPos, Boolean> cool = new java.util.HashMap<>();
         java.util.function.Function<Long, net.minecraft.core.BlockPos> at = k -> w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
-        java.util.function.Function<Long, String> id = k -> ids.computeIfAbsent(at.apply(k),
-                p -> net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(c.level.getBlockState(p).getBlock()).toString());
+        var id = ids(c, w);
+        boolean grew = regrow(c, w, m, id);
         var was = m.writHeat;
         var now = com.jams.relicforge.core.rune.works.WritHeat.cycle(t.heat(), was.carry(),
                 k -> com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)),
@@ -316,7 +419,7 @@ final class WorksQuill {
                 k -> cool.computeIfAbsent(at.apply(k), p -> cooled(c.level, p)),
                 k -> m.grid.glyphs().containsKey(k));
         m.writHeat = now;
-        boolean changed = false;
+        boolean changed = grew;
         for (long k : now.cracks()) {
             w.cracked.add(k);
             net.minecraft.core.BlockPos p = at.apply(k);
