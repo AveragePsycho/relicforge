@@ -60,7 +60,12 @@ public class OfficeDoorBlock extends Block {
         int rgb;
         net.minecraft.sounds.SoundEvent whisper;
         float pitch;
-        if (state.getValue(EXIT)) {
+        if (state.getValue(EXIT) && com.jams.relicforge.plenum.PlantDoors.plantDoor(level, pos)) {
+            // Nether step 2: a staff door onto the plant: a firebox's glow under it, and its crackle.
+            rgb = 0xFF7A2A;
+            whisper = SoundEvents.BLASTFURNACE_FIRE_CRACKLE;
+            pitch = 0.6f;
+        } else if (state.getValue(EXIT)) {
             rgb = 0xFFF4D6;
             whisper = SoundEvents.PARROT_AMBIENT;
             pitch = 1.8f;
@@ -111,6 +116,8 @@ public class OfficeDoorBlock extends Block {
                 if (!level.getBlockState(pos).is(this) || !level.getBlockState(pos).getValue(EXIT)) return;
                 level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.8f);
                 com.jams.relicforge.blight.LedgerErrands.escaped(sp); // rf234
+                BlockPos lower = level.getBlockState(pos).getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+                if (com.jams.relicforge.plenum.PlantDoors.plantDoor(level, lower) && com.jams.relicforge.plenum.PlantDoors.through(sp)) return;
                 DimensionTravel.returnHome(sp);
             });
         } else if (state.getValue(PASSAGE) && level instanceof net.minecraft.server.level.ServerLevel sl) {

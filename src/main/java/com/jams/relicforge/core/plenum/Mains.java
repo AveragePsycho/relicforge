@@ -401,7 +401,7 @@ public final class Mains {
         return out;
     }
 
-    static long mix(long seed, long a, long b) {
+    public static long mix(long seed, long a, long b) {
         long h = seed ^ (a * 0x9E3779B97F4A7C15L) ^ (b * 0xC2B2AE3D27D4EB4FL);
         h = (h ^ (h >>> 33)) * 0xFF51AFD7ED558CCDL;
         h = (h ^ (h >>> 33)) * 0xC4CEB9FE1A85EC53L;

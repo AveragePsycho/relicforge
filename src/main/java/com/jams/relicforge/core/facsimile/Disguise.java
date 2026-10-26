@@ -61,7 +61,18 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         /** An office chair hanging on a cable, turning slowly. */
         HANGING_CHAIR(true),
         /** The worst one: a hull with a pocket of air under it. Put your head in it: it's water. Its bubbles don't rise. */
-        AIR_POCKET(true);
+        AIR_POCKET(true),
+        // The Plenum's (Nether step 2): plant against a Main's or a Valve Hall's wall. "Something in the pipework isn't a valve."
+        /** A valve wheel on a stub of pipe. */
+        VALVE,
+        /** A pressure gauge stood against the wall. */
+        GAUGE,
+        /** A run of small pipe up the wall. */
+        PIPE,
+        /** A squat pressure drum. */
+        DRUM,
+        /** A heat seam glowing in a nook of the wall. */
+        MAGMA;
 
         private final boolean water;
 
@@ -81,7 +92,8 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
 
     /** The forms a mimic takes on land, and in the water. */
     public static final Set<Form> LAND = EnumSet.of(Form.PILLAR, Form.WALL, Form.DOOR, Form.ORE_VEIN, Form.CHAIR, Form.STORAGE, Form.TREE),
-            WATER = EnumSet.of(Form.BUOY, Form.LIFEBOAT, Form.LAMP, Form.HANGING_CHAIR, Form.AIR_POCKET);
+            WATER = EnumSet.of(Form.BUOY, Form.LIFEBOAT, Form.LAMP, Form.HANGING_CHAIR, Form.AIR_POCKET),
+            PLANT = EnumSet.of(Form.VALVE, Form.GAUGE, Form.PIPE, Form.DRUM, Form.MAGMA);
 
     /** A shown cell that isn't a block: the air of an air pocket (drawn as the water's surface over it; really water). */
     public static final String POCKET = "relicforge:air_pocket";
@@ -256,7 +268,77 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
             case LIFEBOAT -> boat(Form.LIFEBOAT, w, x, y, z, r);
             case AIR_POCKET -> boat(Form.AIR_POCKET, w, x, y, z, r);
             case LAMP, HANGING_CHAIR -> hung(f, w, x, y, z, r);
+            case VALVE, GAUGE, PIPE, DRUM -> plant(f, w, x, y, z, r);
+            case MAGMA -> seam(w, x, y, z, r);
         };
+    }
+
+    /** Whether a block is the plant's own (a Main's steel, a Valve Hall's casing, a boiler). */
+    static boolean plantWall(Surroundings w, int x, int y, int z) {
+        String id = w.block(x, y, z);
+        return w.solid(x, y, z) && (id.startsWith("relicforge:mainsteel_") || id.equals("relicforge:hall_casing") || id.equals("relicforge:boiler"));
+    }
+
+    /** Against one plant wall, open on the other three sides, with headroom: a valve, a gauge, a pipe run or a drum. */
+    private static Disguise plant(Form f, Surroundings w, int x, int y, int z, SeededRandom r) {
+        int tall = f == Form.GAUGE ? 1 : 2;
+        if (air(w, x, y, z, tall + 1) < tall + 1) return null;
+        int back = -1;
+        for (int d = 0; d < 4; d++) {
+            if (!w.solid(x + DX[d], y, z + DZ[d])) continue;
+            if (back >= 0) return null;
+            back = d;
+        }
+        if (back < 0 || !plantWall(w, x + DX[back], y, z + DZ[back])) return null;
+        String out = DIR[(back + 2) % 4], in = DIR[back];
+        List<Shown> b = new ArrayList<>();
+        Flaw flaw;
+        switch (f) {
+            case VALVE -> {
+                flaw = flaw(r, Flaw.BREATHES, Flaw.FLIPPED);
+                boolean flip = flaw == Flaw.FLIPPED;
+                b.add(new Shown(0, flip ? 1 : 0, 0, "relicforge:wall_pipes[facing=" + out + "]"));
+                b.add(new Shown(0, flip ? 0 : 1, 0, "relicforge:valve_wheel[facing=" + out + "]"));
+            }
+            case GAUGE -> {
+                flaw = flaw(r, Flaw.BREATHES, Flaw.TURNS);
+                b.add(new Shown(0, 0, 0, "relicforge:main_gauge[facing=" + out + ",level=" + r.nextInt(5) + "]"));
+            }
+            case PIPE -> {
+                flaw = flaw(r, Flaw.BREATHES, Flaw.FLIPPED);
+                String face = flaw == Flaw.FLIPPED ? in : out;
+                b.add(new Shown(0, 0, 0, "relicforge:wall_pipes[facing=" + face + "]"));
+                b.add(new Shown(0, 1, 0, "relicforge:wall_pipes[facing=" + face + "]"));
+            }
+            default -> {
+                flaw = flaw(r, Flaw.BREATHES, Flaw.FLIPPED);
+                boolean flip = flaw == Flaw.FLIPPED;
+                b.add(new Shown(0, 0, 0, "relicforge:boiler[facing=" + out + ",part=" + (flip ? 1 : 0) + "]"));
+                b.add(new Shown(0, 1, 0, "relicforge:boiler[facing=" + out + ",part=" + (flip ? 0 : 1) + "]"));
+            }
+        }
+        return new Disguise(f, x, y, z, b, out, flaw, 2.0);
+    }
+
+    /** A nook in a plant wall, closed in on three sides and over: a heat seam glowing there (or, wrong, a magma block). */
+    private static Disguise seam(Surroundings w, int x, int y, int z, SeededRandom r) {
+        int solid = 0, plant = 0;
+        String facing = null;
+        for (int d = 0; d < 4; d++) {
+            int nx = x + DX[d], nz = z + DZ[d];
+            if (w.solid(nx, y, nz)) {
+                solid++;
+                if (plantWall(w, nx, y, nz)) plant++;
+            } else facing = DIR[d];
+        }
+        if (w.solid(x, y + 1, z)) {
+            solid++;
+            if (plantWall(w, x, y + 1, z)) plant++;
+        }
+        if (solid < 4 || plant < 3 || facing == null) return null;
+        Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.MISMATCH);
+        String block = flaw == Flaw.MISMATCH ? "minecraft:magma_block" : "relicforge:heat_seam";
+        return new Disguise(Form.MAGMA, x, y, z, List.of(new Shown(0, 0, 0, block)), facing, flaw, 2.5);
     }
 
     // ---------------------------------------------------------------- the Abyss's

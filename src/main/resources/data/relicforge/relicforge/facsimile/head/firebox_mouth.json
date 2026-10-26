@@ -1,0 +1,147 @@
+{
+ "weight": 1,
+ "provides": [
+  "level:plenum",
+  "boiler",
+  "maw"
+ ],
+ "requires_any": [
+  "level:plenum"
+ ],
+ "excludes": [
+  "sea"
+ ],
+ "affinity": [
+  "cone",
+  "burst_damage",
+  "element:fire"
+ ],
+ "bones": [
+  {
+   "name": "neck",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.3
+   ],
+   "role": "neck",
+   "cubes": [
+    {
+     "from": [
+      -1,
+      0,
+      -1
+     ],
+     "to": [
+      1,
+      2,
+      1
+     ],
+     "mat": "skin"
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [
+    0,
+    2,
+    0
+   ],
+   "role": "head",
+   "cubes": [
+    {
+     "from": [
+      -4.0,
+      0,
+      -4.0
+     ],
+     "to": [
+      4.0,
+      6.0,
+      3.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/boiler_shell"
+    },
+    {
+     "from": [
+      -2.6,
+      0.8,
+      -4.35
+     ],
+     "to": [
+      2.6,
+      3.6,
+      -4.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/boiler_firebox",
+     "glow": true
+    },
+    {
+     "from": [
+      -4.3,
+      4.2,
+      -4.3
+     ],
+     "to": [
+      4.3,
+      5.0,
+      3.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/boiler_band"
+    },
+    {
+     "from": [
+      -1.0,
+      6.0,
+      0.4
+     ],
+     "to": [
+      1.0,
+      9.5,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/pipe_metal"
+    },
+    {
+     "from": [
+      -1.4,
+      9.5,
+      0.0
+     ],
+     "to": [
+      1.4,
+      10.1,
+      2.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/mainsteel_band"
+    }
+   ]
+  }
+ ],
+ "sockets": {
+  "crown": {
+   "bone": "head",
+   "pos": [
+    0,
+    6.0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

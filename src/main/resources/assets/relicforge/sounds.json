@@ -921,5 +921,9 @@
   "interstice.thrum": {"sounds": [{"name": "relicforge:interstice/thrum", "volume": 0.7}]},
   "interstice.stitch_pop": {"subtitle": "subtitles.relicforge.interstice.stitch_pop", "sounds": ["relicforge:interstice/stitch_pop"]},
   "interstice.stitch_open": {"subtitle": "subtitles.relicforge.interstice.stitch_open", "sounds": ["relicforge:interstice/stitch_open"]},
-  "interstice.stitch_close": {"subtitle": "subtitles.relicforge.interstice.stitch_close", "sounds": ["relicforge:interstice/stitch_close"]}
+  "interstice.stitch_close": {"subtitle": "subtitles.relicforge.interstice.stitch_close", "sounds": ["relicforge:interstice/stitch_close"]},
+  "plenum.drone": {"sounds": [{"name": "relicforge:plenum/drone", "volume": 0.6, "stream": true}]},
+  "plenum.burst": {"subtitle": "subtitles.relicforge.plenum.burst", "sounds": [{"name": "relicforge:plenum/burst", "attenuation_distance": 160}]},
+  "plenum.whistle": {"subtitle": "subtitles.relicforge.plenum.whistle", "sounds": [{"name": "relicforge:plenum/whistle", "volume": 0.8}]},
+  "plenum.jet": {"subtitle": "subtitles.relicforge.plenum.jet", "sounds": [{"name": "relicforge:plenum/jet", "volume": 0.9}]}
 }

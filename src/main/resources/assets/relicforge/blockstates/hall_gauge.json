@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,level=0": {
+      "model": "relicforge:block/main_gauge_0"
+    },
+    "facing=east,level=0": {
+      "model": "relicforge:block/main_gauge_0",
+      "y": 90
+    },
+    "facing=south,level=0": {
+      "model": "relicforge:block/main_gauge_0",
+      "y": 180
+    },
+    "facing=west,level=0": {
+      "model": "relicforge:block/main_gauge_0",
+      "y": 270
+    },
+    "facing=north,level=1": {
+      "model": "relicforge:block/main_gauge_1"
+    },
+    "facing=east,level=1": {
+      "model": "relicforge:block/main_gauge_1",
+      "y": 90
+    },
+    "facing=south,level=1": {
+      "model": "relicforge:block/main_gauge_1",
+      "y": 180
+    },
+    "facing=west,level=1": {
+      "model": "relicforge:block/main_gauge_1",
+      "y": 270
+    },
+    "facing=north,level=2": {
+      "model": "relicforge:block/main_gauge_2"
+    },
+    "facing=east,level=2": {
+      "model": "relicforge:block/main_gauge_2",
+      "y": 90
+    },
+    "facing=south,level=2": {
+      "model": "relicforge:block/main_gauge_2",
+      "y": 180
+    },
+    "facing=west,level=2": {
+      "model": "relicforge:block/main_gauge_2",
+      "y": 270
+    },
+    "facing=north,level=3": {
+      "model": "relicforge:block/main_gauge_3"
+    },
+    "facing=east,level=3": {
+      "model": "relicforge:block/main_gauge_3",
+      "y": 90
+    },
+    "facing=south,level=3": {
+      "model": "relicforge:block/main_gauge_3",
+      "y": 180
+    },
+    "facing=west,level=3": {
+      "model": "relicforge:block/main_gauge_3",
+      "y": 270
+    },
+    "facing=north,level=4": {
+      "model": "relicforge:block/main_gauge_4"
+    },
+    "facing=east,level=4": {
+      "model": "relicforge:block/main_gauge_4",
+      "y": 90
+    },
+    "facing=south,level=4": {
+      "model": "relicforge:block/main_gauge_4",
+      "y": 180
+    },
+    "facing=west,level=4": {
+      "model": "relicforge:block/main_gauge_4",
+      "y": 270
+    }
+  }
+}

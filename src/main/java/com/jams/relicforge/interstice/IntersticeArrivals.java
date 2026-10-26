@@ -97,9 +97,9 @@ public final class IntersticeArrivals {
         return Vec3.atBottomCenterOf(feet);
     }
 
-    /** Safe ground in the Nether at column (x, z): two blocks of air over something solid, no lava beside or under. */
+    /** Safe ground in the Nether at column (x, z): two blocks of air over something solid, no lava beside or under (also plenum.PlantDoors). */
     @Nullable
-    private static Vec3 netherSpot(ServerLevel level, ServerPlayer p, int x, int z) {
+    public static Vec3 netherSpot(ServerLevel level, ServerPlayer p, int x, int z) {
         level.getChunk(x >> 4, z >> 4);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int y = 100; y >= 32; y--) {

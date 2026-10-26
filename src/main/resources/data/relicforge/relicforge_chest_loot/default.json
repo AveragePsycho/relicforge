@@ -346,6 +346,13 @@
         "bosses_of_mass_destruction:*"
       ],
       "priority": 5
+    },
+    {
+      "tier": "treasure",
+      "match": [
+        "relicforge:chests/plant_cache"
+      ],
+      "blueprint_chance": 0.2
     }
   ],
   "keywords": [

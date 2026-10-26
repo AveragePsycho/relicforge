@@ -31,6 +31,81 @@ public final class MainsData extends SavedData {
     private final Map<Long, Main> mains = new HashMap<>();
     private final LongSet settled = new LongOpenHashSet();
 
+    /** Step 2: a Main's pressure held up (a Valve Hall's master wheel): until when, by Main. */
+    private final Map<Long, Long> floors = new HashMap<>();
+    /** Step 2: each Valve Hall someone has touched, by its Main's id. */
+    private final Map<Long, Hall> halls = new HashMap<>();
+
+    /** A Valve Hall's state: its valve wheels, when it was opened, and who has opened their Plant Cache. */
+    public static final class Hall {
+        /** Bit i: wheel i open. */
+        public int open;
+        /** When the seal opened (game time), or -1 shut. */
+        public long solvedAt = -1;
+        /** The last turn of any wheel in it (game time). */
+        public long lastTurn = Long.MIN_VALUE / 2;
+        public final java.util.Set<java.util.UUID> opened = new java.util.HashSet<>();
+    }
+
+    /** A Valve Hall's state (made on first touch); call {@link #setDirty} after changing it. */
+    public Hall hall(long id) {
+        return halls.computeIfAbsent(id, k -> new Hall());
+    }
+
+    /** The halls anyone has touched (the ticker reseals them). */
+    public Map<Long, Hall> halls() {
+        return halls;
+    }
+
+    /** Until when a Main's pressure is held up (0: it isn't). */
+    public long floorUntil(long edge) {
+        return floors.getOrDefault(edge, 0L);
+    }
+
+    /** Holds a Main's pressure at {@link #HELD} or more until {@code until}. */
+    public void hold(long edge, long until) {
+        floors.put(edge, until);
+        setDirty();
+    }
+
+    private double held(long edge, long now, double p) {
+        return now < floorUntil(edge) ? Math.max(p, HELD) : p;
+    }
+
+    /** Step 2: a Main that has blown keeps quiet (no Blowdown) until when, by Main. */
+    private final Map<Long, Long> quiet = new HashMap<>();
+
+    public long quietUntil(long edge) {
+        return quiet.getOrDefault(edge, 0L);
+    }
+
+    public void quiet(long edge, long until) {
+        quiet.put(edge, until);
+        setDirty();
+    }
+
+    /**
+     * Starts keeping a Main a player has come near (until then it sits at its starting pressure; from now it regrows,
+     * and an untapped Main climbs towards bursting).
+     */
+    public void track(long seed, long edge, long now) {
+        if (mains.containsKey(edge)) return;
+        main(seed, edge, now);
+        setDirty();
+    }
+
+    /** Since when a Main's pressure has stood at {@code at} or more (game time), or -1 if it's below. */
+    public long aboveSince(long seed, long edge, long now, double at) {
+        Main m = mains.get(edge);
+        if (m == null) return -1;
+        double p = Pressure.regrown(m.pressure, Math.max(0, now - m.at));
+        if (p < at) return -1;
+        return m.pressure >= at ? m.at : m.at + (long) Math.ceil((at - m.pressure) / Pressure.REGROW_PER_TICK);
+    }
+
+    /** What a master wheel holds a Main's pressure at. */
+    public static final double HELD = 60;
+
     public static MainsData of(ServerLevel nether) {
         return nether.getDataStorage().computeIfAbsent(MainsData::load, MainsData::new, NAME);
     }
@@ -46,14 +121,22 @@ public final class MainsData extends SavedData {
             m.pressure = Pressure.regrown(m.pressure, now - m.at);
             m.at = now;
         }
+        m.pressure = held(edge, now, m.pressure);
         return m;
     }
 
     /** A Main's pressure now. */
     public double pressure(long seed, long edge, long now) {
         Main m = mains.get(edge);
-        if (m == null) return Pressure.initial(seed, edge);
-        return Pressure.regrown(m.pressure, Math.max(0, now - m.at));
+        if (m == null) return held(edge, now, Pressure.initial(seed, edge));
+        return held(edge, now, Pressure.regrown(m.pressure, Math.max(0, now - m.at)));
+    }
+
+    /** Sets a Main's pressure now (a Blowdown let it all out). */
+    public void set(long seed, long edge, long now, double pressure) {
+        Main m = main(seed, edge, now);
+        m.pressure = Math.max(0, Math.min(Pressure.FULL, pressure));
+        setDirty();
     }
 
     /** Draws up to {@code want} Mana off a Main; returns what came. */
@@ -88,6 +171,24 @@ public final class MainsData extends SavedData {
         });
         tag.put("mains", list);
         tag.put("settled", new LongArrayTag(settled.toLongArray()));
+        CompoundTag fl = new CompoundTag();
+        floors.forEach((edge, until) -> fl.putLong(Long.toString(edge), until));
+        tag.put("floors", fl);
+        CompoundTag qu = new CompoundTag();
+        quiet.forEach((edge, until) -> qu.putLong(Long.toString(edge), until));
+        tag.put("quiet", qu);
+        ListTag hl = new ListTag();
+        halls.forEach((id, h) -> {
+            CompoundTag t = new CompoundTag();
+            t.putLong("id", id);
+            t.putInt("open", h.open);
+            t.putLong("solvedAt", h.solvedAt);
+            ListTag who = new ListTag();
+            for (java.util.UUID u : h.opened) who.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            t.put("opened", who);
+            hl.add(t);
+        });
+        tag.put("halls", hl);
         return tag;
     }
 
@@ -101,6 +202,28 @@ public final class MainsData extends SavedData {
             d.mains.put(c.getLong("edge"), m);
         }
         for (long l : tag.getLongArray("settled")) d.settled.add(l);
+        CompoundTag fl = tag.getCompound("floors");
+        for (String k : fl.getAllKeys()) {
+            try {
+                d.floors.put(Long.parseLong(k), fl.getLong(k));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        CompoundTag qu = tag.getCompound("quiet");
+        for (String k : qu.getAllKeys()) {
+            try {
+                d.quiet.put(Long.parseLong(k), qu.getLong(k));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        for (Tag t : tag.getList("halls", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            Hall h = new Hall();
+            h.open = c.getInt("open");
+            h.solvedAt = c.getLong("solvedAt");
+            for (Tag u : c.getList("opened", Tag.TAG_INT_ARRAY)) h.opened.add(net.minecraft.nbt.NbtUtils.loadUUID(u));
+            d.halls.put(c.getLong("id"), h);
+        }
         return d;
     }
 }

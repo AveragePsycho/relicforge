@@ -56,14 +56,19 @@ public final class MainsTicker {
         for (ServerPlayer p : level.players()) {
             gauges(level, data, seed, now, p);
             onMain(level, p);
+            Stokers.tick(level, seed, p);
+            Halls.reseal(level, seed, now, p);
             if (ServerConfig.plenumRetrofit() && budget > 0) budget -= retrofit(level, data, seed, p, budget);
         }
     }
 
-    /** Turns the gauges of the Mains near {@code p} to their pressure. */
+    /** Turns the gauges of the Mains near {@code p} to their pressure (and keeps those Mains, step 2: they may blow). */
     private static void gauges(ServerLevel level, MainsData data, long seed, long now, ServerPlayer p) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (Mains.Edge e : Mains.edgesNear(seed, p.getBlockX(), p.getBlockZ(), GAUGE_RADIUS)) {
+            // Step 2: a Main a player has been near is kept from now on, its pressure climbing back (a Blowdown, untapped).
+            data.track(seed, e.id(), now);
+            Blowdowns.consider(level, data, seed, now, e, p);
             int band = Pressure.band(data.pressure(seed, e.id(), now));
             for (int[] g : Mains.gauges(seed, e)) {
                 if (Math.abs(g[0] - p.getBlockX()) > GAUGE_RADIUS || Math.abs(g[2] - p.getBlockZ()) > GAUGE_RADIUS) continue;
@@ -110,6 +115,9 @@ public final class MainsTicker {
         List<BlockPos> shell = new ArrayList<>();
         Mains.slice(seed, cx, cz, (x, y, z, part, f) -> {
             if (part != Mains.Part.AIR) shell.add(new BlockPos(x, y, z));
+        });
+        com.jams.relicforge.core.plenum.ValveHalls.slice(seed, cx, cz, (x, y, z, part, f, extra) -> {
+            if (part != com.jams.relicforge.core.plenum.ValveHalls.Part.AIR) shell.add(new BlockPos(x, y, z));
         });
         if (shell.isEmpty()) return false;
         boolean standing = false;

@@ -2,6 +2,12 @@ package com.jams.relicforge.plenum;
 
 import com.jams.relicforge.core.plenum.Mains;
 import com.jams.relicforge.core.plenum.Pressure;
+import com.jams.relicforge.core.plenum.ValveHalls;
+import com.jams.relicforge.core.plenum.ValvePuzzle;
+import com.jams.relicforge.backrooms.BackroomsFixtureBlock;
+import com.jams.relicforge.backrooms.BoilerBlock;
+import com.jams.relicforge.backrooms.FluorescentPanelBlock;
+import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -67,7 +73,58 @@ public final class MainsBuild {
                 }
             }
         });
+        // The Valve Halls hung under them (step 2), drawn over the Main's floor where their ladders come down.
+        ValveHalls.slice(seed, cx, cz, (x, y, z, part, facing, extra) -> {
+            at.set(x, y, z);
+            BlockState here = reader.getBlockState(at);
+            if (here.is(Blocks.BEDROCK) || here.hasBlockEntity()) return;
+            BlockState s = hall(seed, x, y, z, part, facing, extra);
+            if (s.isAir() && here.isAir()) return;
+            w.set(at.immutable(), s);
+            any[0] = true;
+            if (part == ValveHalls.Part.PYLON) {
+                for (int dy = y - 1; dy > reader.getMinBuildHeight() + 1; dy--) {
+                    at.set(x, dy, z);
+                    BlockState below = reader.getBlockState(at);
+                    if (!below.isAir() && below.getFluidState().isEmpty()) break;
+                    w.set(at.immutable(), s);
+                }
+            }
+        });
         return any[0];
+    }
+
+    /** The block for a part of a Valve Hall. */
+    static BlockState hall(long seed, int x, int y, int z, ValveHalls.Part part, Mains.Facing facing, int extra) {
+        Direction d = dir(facing);
+        return switch (part) {
+            case PLATE -> PlenumRegistry.PLATE.get().defaultBlockState();
+            case BAND -> PlenumRegistry.BAND.get().defaultBlockState();
+            case CASING -> PlenumRegistry.CASING.get().defaultBlockState();
+            case AIR -> Blocks.AIR.defaultBlockState();
+            case GRATE -> ModBlocks.CATWALK_GRATE.get().defaultBlockState();
+            case LADDER -> Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, d);
+            case BOILER -> ModBlocks.BOILER.get().defaultBlockState().setValue(BoilerBlock.FACING, d).setValue(BoilerBlock.PART, Math.max(0, Math.min(3, extra)));
+            case VENT -> ModBlocks.STEAM_VENT.get().defaultBlockState();
+            case PIPES -> ModBlocks.WALL_PIPES.get().defaultBlockState().setValue(BackroomsFixtureBlock.FACING, d);
+            case VALVE -> ModBlocks.VALVE_WHEEL.get().defaultBlockState().setValue(BackroomsFixtureBlock.FACING, d);
+            case GAUGE -> {
+                int level;
+                if (extra == ValveHalls.MASTER) {
+                    ValveHalls.Hall h = ValveHalls.at(seed, x, y, z);
+                    level = h == null ? 2 : Pressure.band(Pressure.initial(seed, h.id()));
+                } else {
+                    ValveHalls.Hall h = ValveHalls.at(seed, x, y, z);
+                    level = h == null ? 0 : Math.max(0, Math.min(ValvePuzzle.MAX, h.puzzle(seed).level(0, extra)));
+                }
+                yield PlenumRegistry.HALL_GAUGE.get().defaultBlockState().setValue(MainGaugeBlock.FACING, d).setValue(MainGaugeBlock.LEVEL, level);
+            }
+            case LAMP -> ModBlocks.CAGED_LAMP.get().defaultBlockState().setValue(FluorescentPanelBlock.FACING, d);
+            case SEAL -> PlenumRegistry.PRESSURE_SEAL.get().defaultBlockState();
+            case CACHE -> PlenumRegistry.PLANT_CACHE.get().defaultBlockState().setValue(PlantCacheBlock.FACING, d);
+            case CONSOLE -> PlenumRegistry.DEAD_CONSOLE.get().defaultBlockState().setValue(DeadConsoleBlock.FACING, d);
+            case PYLON -> Blocks.POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+        };
     }
 
     /** How far from a Plenum Stitch's point a Main is looked for. */

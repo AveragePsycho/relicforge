@@ -4196,3 +4196,16 @@ boxed junctions. Each Main holds pressure, shared by everyone on the server: it 
 show it, hissing near the red. A Plenum Tap, a ring of frame round a roof hatch, draws Mana off that pressure; one Tap
 keeps a Main high, several share it. In the Nether, conduits carry Mana eight times as far, and a Ley Wellspring by a
 Main draws twice as hard.
+
+## The Plenum's staff and halls (rf573, Nether/End expansion step 2)
+
+The plant is staffed. Stokers, Facsimiles in welder's visors, gauge faces and firebox mouths, with tongs and shovels for
+hands, mind the Mains and leave you alone until you touch the plant; then they come to fix it, you included. Some of the
+pipework isn't pipework. Under some Mains hang Valve Halls: boiler rooms and catwalks down to a wall of valve wheels.
+Their gauges show the pressure in each pipe, the wheels move it about, and when every needle stands at the mark the
+sealed door in the floor grinds open onto the control room. Its master wheel holds the Main's pressure up for days for
+everyone drawing on it; its Plant Cache has something for each player once. A Main nobody draws on climbs back to
+bursting and blows at a Junction: you hear it from far off, steam jets fire on a rhythm the gauges and whistles give
+away, Stokers pour out, and whoever turns the relief valves shut gets a share of the Pressure Cores. Some exit doors in
+the Boiler Rooms open onto the plant instead of home, and getting stuck in the Nether's bedrock ceiling can drop you
+into the Boiler Rooms.
