@@ -10712,3 +10712,39 @@ Not playtested. Design: project files `nether-end/nether-end-expansion-design.md
   Jams to settle from play), and a thrum loop on the nearest bundle.
 - **Config**: `interstice.strands`, `interstice.retrofit`, `interstice.stitches` (server).
 - Not in this step: fibre regrowth, Splicers, traffic pulses (step 5); Annex plating and the Breach bonus (step 6).
+
+## rf572: the Plenum's Mains, step 1 of the Nether/End expansion (Mains, pressure, Plenum Tap)
+
+Not playtested. Design: project files `nether-end/nether-end-expansion-design.md` 3.1-3.2, 6b, 7 (Jams: all A).
+Previews: `nether-end/step1/` (textured isometric renders of a Main, its cutaway and a Tap).
+- **Layout (`core.plenum`, pure, tested in `PlenumMainsTest`)**: `Mains` is a jittered 320-block grid over the Nether;
+  62% of the stretches between grid points carry a Main (rows along x, columns along z), height 44-64, a chamfered
+  octagon 9-15 across, hollow. Grid points get a boxed junction with mouths cut through for each Main that meets it,
+  ladders up under the mouths. Brass bands every 8, roof hatches every 32, side gauges every 24, flanges and pylons
+  every 48 (pylons run down through air and lava to the bed), handrails on some roof runs. `slice` is chunk-local.
+  `Pressure`: 0-100 per Main, 40-80 untouched, regrows empty to full in 3 days; a Tap draws 5 Mana/s at full pressure
+  times pressure/100, so one Tap holds a Main near 60 and several share about the same total.
+- **Blocks (`plenum.PlenumRegistry`, own registers)**: `mainsteel_plate`, `mainsteel_band`, `heat_seam` (light 11),
+  `main_hatch` (a trapdoor a hand opens; steams when open), `main_gauge[facing,level 0-4]` (needle; hisses steam at 3-4;
+  comparator reads it). Flanges/pylons/rails are vanilla polished blackstone/basalt/blackstone wall, ladders vanilla.
+  Assets from `tools/gen_plenum_blocks.py`. Drop themselves, no explosion loss.
+- **Generation**: feature `relicforge:mains` on `#minecraft:is_nether`, step `top_layer_modification`. Skips whole
+  chunks a fortress or bastion (any structure id containing those words) reaches into, and never cuts bedrock or block
+  entities. `MainsTicker` (every 100 ticks in the Nether): turns gauges within 96 of players to their Main's band, and
+  retrofits loaded chunks within 6 of players (2 a pass), settled once each (`MainsData`), skipping chunks where the
+  Main already stands, chunks with player blocks (the Fallen Ladder MADE list, block entities, our blocks) and claims
+  the near player can't build in (`Casters.mayEdit`).
+- **Plenum Tap (`ModuleKind.TAP`, rune "tap", shape qdwdq)**: 8 frame blocks flat round a `main_hatch`, keystone
+  carved on top (`Shapes.tap`, `Terrain.hatch`). `rune.PlenumTaps.run` draws off the Main's shared pressure
+  (`MainsData.draw`) into the keystone; it's a MAKER on its conduit network. Statuses tap_drawing / tap_slack /
+  tap_full / tap_no_main.
+- **Mana road**: in the Nether a conduit network's losses count its faces /8 (`PlenumTaps.conduits`). A Ley
+  Wellspring within 20 of a Main is on a line at twice the ley's strength (`PlenumTaps.nether` in `Wellsprings.spot`).
+- **Interstice hook**: `MainsBuild.arrival` is `IntersticeArrivals.MAIN_FINDER`: Plenum Stitches land on the nearest
+  Main's roof within 400, or in its hollow when the roof is buried.
+- **Guide/advancement**: `main/mains` ("Under Pressure", standing on a Main, granted in `MainsTicker`) writes the
+  guide's "The Plenum" section (Tap rune + shape).
+- **Config**: `plenum.mains`, `plenum.retrofit` (server). Jams's server will regenerate the Nether instead (doc 6b).
+- Deviations from the doc: seams are statically lit (no flicker); junction gauges are fixed at worldgen (only a
+  Main's own gauges follow its pressure). Spine step `PLENUM` waits for step 3 as the build order says.
+- Not in this step: Stokers, Valve Halls, Blowdowns, Boiler Rooms doors (step 2); roots, plating, Siphons (step 3).

@@ -86,7 +86,7 @@ final class GuideContent {
     // rf393: the advancements that write a waiting page into the reader's book (see gen_advancements.py).
     private static final String BACKROOMS = adv("backrooms"), DEPARTMENT_HEAD = adv("department_head"), ABYSS = adv("abyss"),
             WORKS = adv("works"), GRAND_WORKS = adv("grand_works"), HOLD = adv("hold"), KERNEL = adv("kernel_shard"), ANNEX = adv("annex"), IMPRINT = adv("key_imprint"),
-            OUT_OF_TUNE = "relicforge:workshop/out_of_tune";
+            MAINS = adv("mains"), OUT_OF_TUNE = "relicforge:workshop/out_of_tune";
 
     private static String adv(String id) {
         return "relicforge:main/" + id;
@@ -254,6 +254,10 @@ final class GuideContent {
                 .section("guide.relicforge.section.runes.plans")
                 .page(() -> new WorksPlans(WorksPlans.Plan.POWER), cap("runes", "plan_power"))
                 .page(() -> new WorksPlans(WorksPlans.Plan.ORE), cap("runes", "plan_ore"))
+                // Nether expansion step 1: the Plenum Tap, written in once the reader has stood on a Main.
+                .section("guide.relicforge.section.runes.plenum")
+                .page(() -> new RuneTable(RuneTable.TAP), cap("runes", "tap_rune"), MAINS)
+                .page(() -> new ShapeModels(ShapeModels.PLENUM), cap("runes", "tap"), MAINS)
                 // rf401 (Jams): the grand works are written in only once the reader has built half the ordinary modules.
                 .section("guide.relicforge.section.runes.grand")
                 .page(() -> new RuneTable(RuneTable.GRAND), cap("runes", "grand_runes"), GRAND_WORKS)

@@ -1,0 +1,130 @@
+package com.jams.relicforge.plenum;
+
+import com.jams.relicforge.core.plenum.Mains;
+import com.jams.relicforge.core.plenum.Pressure;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.WallSide;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.structure.Structure;
+
+/**
+ * Turns the Mains' layout (core.plenum.Mains) into blocks, for MainsFeature (new chunks) and MainsTicker's retrofit
+ * (older ones) alike. Never cuts bedrock or anything with a block entity; chunks a fortress or a bastion reaches into are
+ * left out whole, so the Mains never run through one.
+ */
+public final class MainsBuild {
+    private MainsBuild() {}
+
+    /** Where the blocks go. */
+    public interface Writer {
+        void set(BlockPos pos, BlockState state);
+    }
+
+    /** Whether a fortress or a bastion (or a mod's take on one) reaches into this chunk. */
+    public static boolean guarded(LevelReader level, ChunkAccess chunk) {
+        var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        for (Structure s : chunk.getAllReferences().keySet()) {
+            ResourceLocation id = structures.getKey(s);
+            if (id == null) continue;
+            String path = id.getPath();
+            if (path.contains("fortress") || path.contains("bastion")) return true;
+        }
+        return false;
+    }
+
+    /** Draws chunk (cx, cz)'s slice of the Mains; {@code reader} sees the chunk as it is. Returns whether anything was set. */
+    public static boolean build(long seed, int cx, int cz, BlockGetter reader, Writer w) {
+        boolean[] any = {false};
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        Mains.slice(seed, cx, cz, (x, y, z, part, facing) -> {
+            at.set(x, y, z);
+            BlockState here = reader.getBlockState(at);
+            if (here.is(Blocks.BEDROCK) || here.hasBlockEntity()) return;
+            BlockState s = state(seed, x, y, z, part, facing);
+            if (s.isAir() && here.isAir()) return;
+            w.set(at.immutable(), s);
+            any[0] = true;
+            // A pylon carries down through air and lava to the first thing solid.
+            if (part == Mains.Part.PYLON) {
+                BlockState pylon = Blocks.POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+                for (int dy = y - 1; dy > reader.getMinBuildHeight() + 1; dy--) {
+                    at.set(x, dy, z);
+                    BlockState below = reader.getBlockState(at);
+                    if (!below.isAir() && below.getFluidState().isEmpty()) break;
+                    w.set(at.immutable(), pylon);
+                }
+            }
+        });
+        return any[0];
+    }
+
+    /** How far from a Plenum Stitch's point a Main is looked for. */
+    static final int ARRIVAL_REACH = 400;
+
+    /**
+     * Where a Plenum Stitch lets out near {@code near} (the Interstice's hook): on the nearest Main's roof if it's open
+     * to the air, else on the floor of its hollow; null when there's none near or it isn't standing there.
+     */
+    @org.jetbrains.annotations.Nullable
+    static BlockPos arrival(net.minecraft.server.level.ServerLevel nether, BlockPos near) {
+        if (!com.jams.relicforge.config.ServerConfig.plenumMains()) return null;
+        int[] roof = Mains.nearestRoof(nether.getSeed(), near.getX(), near.getZ(), ARRIVAL_REACH);
+        if (roof == null) return null;
+        BlockPos top = new BlockPos(roof[0], roof[1], roof[2]);
+        BlockState shell = nether.getBlockState(top.below());
+        if (!shell.is(PlenumRegistry.PLATE.get()) && !shell.is(PlenumRegistry.BAND.get()) && !shell.is(PlenumRegistry.HATCH.get())) return null;
+        if (nether.getBlockState(top).isAir() && nether.getBlockState(top.above()).isAir()) return top;
+        // Buried in the rock: down through the roof to the hollow's floor.
+        for (BlockPos at = top.below(2); at.getY() > top.getY() - 20; at = at.below()) {
+            if (nether.getBlockState(at).isAir() && nether.getBlockState(at.above()).isAir() && !nether.getBlockState(at.below()).isAir()) return at;
+        }
+        return null;
+    }
+
+    /** The block for a part of a Main. */
+    static BlockState state(long seed, int x, int y, int z, Mains.Part part, Mains.Facing facing) {
+        return switch (part) {
+            case AIR -> Blocks.AIR.defaultBlockState();
+            case PLATE -> PlenumRegistry.PLATE.get().defaultBlockState();
+            case BAND -> PlenumRegistry.BAND.get().defaultBlockState();
+            case SEAM -> PlenumRegistry.SEAM.get().defaultBlockState();
+            case HATCH -> PlenumRegistry.HATCH.get().defaultBlockState().setValue(TrapDoorBlock.HALF, Half.TOP);
+            case GAUGE -> {
+                Mains.Edge e = Mains.edgeAt(seed, x, y, z);
+                int band = e == null ? 2 : Pressure.band(Pressure.initial(seed, e.id()));
+                yield PlenumRegistry.GAUGE.get().defaultBlockState().setValue(MainGaugeBlock.FACING, dir(facing)).setValue(MainGaugeBlock.LEVEL, band);
+            }
+            case FLANGE -> Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+            case PYLON -> Blocks.POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+            case RAIL -> {
+                boolean east = facing == Mains.Facing.EAST;
+                yield Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState().setValue(WallBlock.UP, false)
+                        .setValue(WallBlock.EAST_WALL, east ? WallSide.LOW : WallSide.NONE).setValue(WallBlock.WEST_WALL, east ? WallSide.LOW : WallSide.NONE)
+                        .setValue(WallBlock.NORTH_WALL, east ? WallSide.NONE : WallSide.LOW).setValue(WallBlock.SOUTH_WALL, east ? WallSide.NONE : WallSide.LOW);
+            }
+            case LADDER -> Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, dir(facing));
+        };
+    }
+
+    static Direction dir(Mains.Facing f) {
+        return switch (f == null ? Mains.Facing.NORTH : f) {
+            case NORTH -> Direction.NORTH;
+            case SOUTH -> Direction.SOUTH;
+            case WEST -> Direction.WEST;
+            case EAST -> Direction.EAST;
+            case UP -> Direction.UP;
+        };
+    }
+}

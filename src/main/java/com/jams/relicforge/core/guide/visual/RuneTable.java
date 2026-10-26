@@ -41,6 +41,8 @@ public final class RuneTable implements Visual {
                     {"etcher", "dqwqd"}, {"reliquary", "awqwa"}, {"bore", "dwdwwd"}, {"reaper", "eqwqeq"}, {"concord", "aqwwqa"},
                     {"intake", "wwaa"}, {"outflow", "wwdd"}, {"gather", "wwee"}, {"channel", "www"}, {"trough", "wwwww"}, {"conduit", "wwww"}},
             {{"split", "wdaw"}, {"overflow", "qwqe"}}};
+    /** The Plenum Tap's rune, on a page written in once the reader has stood on a Main. */
+    public static final String[][][] TAP = {{}, {}, {{"tap", "qdwdq"}}, {}};
     /** The grand works' runes (rf401), on a page that waits until the reader has built half the ordinary modules. */
     public static final String[][][] GRAND = {{}, {}, {{"gatehouse", "wqwwqw"}, {"lodestar", "eqwweq"}, {"orrery", "qeqqeq"}, {"wellspring", "wqeeqw"}, {"reactor", "eqeqwe"}, {"spire", "wewqww"}, {"aegis", "qwqqwq"}, {"quickening", "wqqwee"}, {"garden", "eweqww"}, {"demesne", "qwewqe"}, {"choir", "ewqqwe"}, {"breach", "wqewqe"}, {"apotheosis", "qewwqe"}, {"witness", "eqqweq"}}, {}};
     private final String[][][] table;

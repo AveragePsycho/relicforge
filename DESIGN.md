@@ -4187,3 +4187,12 @@ the Plenum, the eight Backrooms floors, the Abyss, the Annex) and wears its colo
 bleeds into an island hung off its side: a Seam, with a Stitch holding a tear shut. Unpicking a Stitch (held, staple
 by staple, for fibre or a Rare shard) opens a one-way door into that room, once a day per person. The Annex's Seam is a
 Breach Gate. Strands stand still up close; the far web sways, ripples run along them and they thrum.
+
+## The Plenum: Mains and pressure (rf572, Nether/End expansion step 1)
+
+The Nether is the building's plant room. Great pipes, the Mains, run across it on a rough grid over the lava sea,
+dark riveted steel with brass bands, a hot seam down the floor, hatches in the roof and gauges on the side, meeting in
+boxed junctions. Each Main holds pressure, shared by everyone on the server: it builds up over days and its gauges
+show it, hissing near the red. A Plenum Tap, a ring of frame round a roof hatch, draws Mana off that pressure; one Tap
+keeps a Main high, several share it. In the Nether, conduits carry Mana eight times as far, and a Ley Wellspring by a
+Main draws twice as hard.

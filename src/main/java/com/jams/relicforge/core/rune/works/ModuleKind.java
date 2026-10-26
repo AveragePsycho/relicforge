@@ -40,6 +40,11 @@ public enum ModuleKind {
     REAPER("reaper", true, false),
     /** A plinth ringed by 3 to 6 frame pillars, a relic framed on each: binds them into an Emblem (the Attunement minigame). */
     CONCORD("concord", false, false),
+    /**
+     * A Plenum Tap (Nether/End expansion step 1): a flat frame ring round a hatch in a Main's roof, carved on top. It
+     * draws Mana from the Main's pressure, which every Tap on that Main shares.
+     */
+    TAP("tap", false, false),
 
     // --- Grand works (rf401, design automation/grand-runeworks-design.md): endgame works carved at Fabled awl rank and
     // up, woken by a big charge of Mana, with a core relic or item set in the keystone (core.rune.works.GrandRules).
@@ -141,10 +146,13 @@ public enum ModuleKind {
         return grandRank >= 0;
     }
 
-    /** The ordinary modules: the ones whose building opens the Grand Works pages of the Smith's Guide (half of them). */
+    /**
+     * The ordinary modules: the ones whose building opens the Grand Works pages of the Smith's Guide (half of them).
+     * The Plenum Tap isn't one: it can only be built on a Main, so it doesn't move the Grand Works bar or the writs.
+     */
     public static java.util.List<ModuleKind> ordinary() {
         java.util.List<ModuleKind> out = new java.util.ArrayList<>();
-        for (ModuleKind k : values()) if (!k.grand()) out.add(k);
+        for (ModuleKind k : values()) if (!k.grand() && k != TAP) out.add(k);
         return out;
     }
 

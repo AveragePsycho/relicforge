@@ -520,6 +520,11 @@ public final class WorksRuntime {
         ModuleKind kind = n.kind();
         // Emblems step 3: a Concord works only when a player attunes it; each cycle it says whether it could.
         if (kind == ModuleKind.CONCORD && !n.cracked && m.shape.ok()) Concords.cycle(c.level, n.pos, n.ins);
+        // Nether step 1: a Plenum Tap draws off the Main under its hatch.
+        if (kind == ModuleKind.TAP) {
+            if (!n.cracked && m.shape.ok()) PlenumTaps.run(c, n);
+            return;
+        }
         // Grand works (rf401) do their own work (rune.GrandWorks), after Mana has moved.
         if (kind.grand()) return;
         if (n.cracked || !m.shape.ok() || !(kind.handlesItems || kind == ModuleKind.STILL)) return;
@@ -1890,7 +1895,7 @@ public final class WorksRuntime {
                 Node m = c.moduleAt.get(cell);
                 if (m != null && !members.containsKey(m.ins)) {
                     ManaFlow.Kind kind = switch (m.kind()) {
-                        case KILN -> ManaFlow.Kind.MAKER;
+                        case KILN, TAP -> ManaFlow.Kind.MAKER;
                         case CISTERN -> ManaFlow.Kind.STORE;
                         // rf401: the far end of an open gate hands on the Mana that came through, as a Cistern would
                         // (not back onto the network of the gate that opened it).
@@ -1920,7 +1925,7 @@ public final class WorksRuntime {
                 }
             }
             if (members.size() < 2) continue;
-            ManaFlow.balance(List.copyOf(members.values()), WorksRules.efficiency(net.size()));
+            ManaFlow.balance(List.copyOf(members.values()), WorksRules.efficiency(PlenumTaps.conduits(c.level, net.size())));
             members.forEach((ins, m) -> {
                 if (Math.abs(m.charge - ins.charge) < 1e-6) return;
                 double before = ins.charge;

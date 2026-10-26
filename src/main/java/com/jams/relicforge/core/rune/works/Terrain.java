@@ -36,6 +36,11 @@ public interface Terrain {
         return 0;
     }
 
+    /** A hatch in a Plenum Main's roof: what a Plenum Tap rings. */
+    default boolean hatch(Cell c) {
+        return false;
+    }
+
     /** An Inscription Table: what an Etcher stands round. */
     default boolean table(Cell c) {
         return false;

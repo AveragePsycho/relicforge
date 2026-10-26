@@ -40,6 +40,11 @@
     "relicforge:anchor_knot",
     "relicforge:blight_summons",
     "relicforge:blight_heart_seed",
+    "relicforge:mainsteel_plate",
+    "relicforge:mainsteel_band",
+    "relicforge:heat_seam",
+    "relicforge:main_hatch",
+    "relicforge:main_gauge",
     "relicforge:strand_bundle",
     "relicforge:strand_binding"
   ]
