@@ -34,14 +34,21 @@ public final class WorksPanel {
      * @param appraise it's an Appraise or Cull port (its bar is set here)
      * @param split    it's a Split Outflow (its ratio is set here, rf391)
      * @param links    a Gatehouse's pairings (rf401), one line each, picked by its setting {@link #GATE}
+     * @param scores   a writ-language writ's score charts ({@link WritScore#encode}), null when there are none yet
      */
     public record Status(Works.Role role, ModuleKind kind, String status, int size, int tier, double charge, double cap, int in, int out,
                          int heat, int perMinute, int ports, List<Tank> tanks, List<Map<String, Object>> notes, Map<String, String> settings,
-                         boolean appraise, boolean split, List<Map<String, Object>> links) {
+                         boolean appraise, boolean split, List<Map<String, Object>> links, String scores) {
         public Status(Works.Role role, ModuleKind kind, String status, int size, int tier, double charge, double cap, int in, int out,
                       int heat, int perMinute, int ports, List<Tank> tanks, List<Map<String, Object>> notes, Map<String, String> settings,
                       boolean appraise, boolean split) {
-            this(role, kind, status, size, tier, charge, cap, in, out, heat, perMinute, ports, tanks, notes, settings, appraise, split, List.of());
+            this(role, kind, status, size, tier, charge, cap, in, out, heat, perMinute, ports, tanks, notes, settings, appraise, split, List.of(), null);
+        }
+
+        public Status(Works.Role role, ModuleKind kind, String status, int size, int tier, double charge, double cap, int in, int out,
+                      int heat, int perMinute, int ports, List<Tank> tanks, List<Map<String, Object>> notes, Map<String, String> settings,
+                      boolean appraise, boolean split, List<Map<String, Object>> links) {
+            this(role, kind, status, size, tier, charge, cap, in, out, heat, perMinute, ports, tanks, notes, settings, appraise, split, links, null);
         }
     }
 
@@ -52,6 +59,9 @@ public final class WorksPanel {
     public static final String OP = "op", BAR = "bar", HAND = "hand:", RATIO = "ratio";
     /** An Intake's or Outflow's numeral (design automation/writ-language): a writ's Take or Give with it uses only this port. */
     public static final String NUMERAL = "numeral";
+    /** The preview type of a writ's score charts, and how tall they stand. */
+    public static final String SCORES = "scores";
+    public static final int SCORES_HEIGHT = 58;
 
     /** A numeral setting as 1 to 4, or 0 for none. */
     public static int numeral(String value) {
@@ -130,6 +140,7 @@ public final class WorksPanel {
                     col.add(Widgets.gauge(label, t.amount(), Math.max(1, t.cap()), t.fluid() == null ? MUTED : t.colour()));
                 }
                 for (Map<String, Object> note : s.notes()) col.add(Widgets.text(Txt.colored(note, MUTED)));
+                if (s.scores() != null) col.add(Widgets.preview(SCORES, s.scores(), SCORES_HEIGHT));
                 if (s.kind() == ModuleKind.ETCHER) etcher(col, s, cost, hand);
                 if (s.kind().grand() && !s.links().isEmpty()) gate(col, s);
                 if (s.kind() == ModuleKind.ORRERY) {

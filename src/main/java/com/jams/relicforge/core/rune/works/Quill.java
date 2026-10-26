@@ -86,11 +86,17 @@ public final class Quill {
      * What the wall and the keystone bend (design automation/writ-language, "Block types and relic elements"): the stone
      * each crown cell is cut on, the keystone relic's element as the writ's dialect (null: none), and beats added to the
      * cycle (a relic's rank, netherite in the wall, beats a crying obsidian wall carried over), which cells are on a
-     * chiseled block (great glyphs there cost half ink) and which were stamped from a Stencil (they cost more).
+     * chiseled block (great glyphs there cost half ink), which were stamped from a Stencil (they cost more), and the
+     * module's temperament (null: none).
      */
     public record Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats, java.util.function.Predicate<Long> chiseled,
-                       java.util.function.Predicate<Long> stamped) {
+                       java.util.function.Predicate<Long> stamped, WritTemper temper) {
         public static final Lang PLAIN = new Lang(k -> WritStone.PLAIN, null, 0);
+
+        public Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats, java.util.function.Predicate<Long> chiseled,
+                    java.util.function.Predicate<Long> stamped) {
+            this(stone, dialect, bonusBeats, chiseled, stamped, null);
+        }
 
         public Lang(java.util.function.Function<Long, WritStone> stone, String dialect, int bonusBeats) {
             this(stone, dialect, bonusBeats, k -> false, k -> false);
@@ -192,7 +198,8 @@ public final class Quill {
     /** {@link #run} on stone and with a dialect ({@link Lang}). */
     public static <H> Trace run(WritGrid grid, Map<Integer, WritGrid> folios, Machine<H> m, int tier, int beats, String element, Lang lang) {
         if (grid.seal() == null) return Trace.NONE;
-        Run<H> run = new Run<>(grid, folios, m, tier, beats + Math.max(0, lang.bonusBeats()), element, lang);
+        int more = Math.max(0, lang.bonusBeats()) + (lang.temper() == WritTemper.PATIENT ? WritTemper.PATIENT_BEATS : 0);
+        Run<H> run = new Run<>(grid, folios, m, tier, beats + more, element, lang);
         return run.go();
     }
 
@@ -274,7 +281,10 @@ public final class Quill {
                 if (lang.stone().apply(k) == WritStone.CRYING_OBSIDIAN) ink += INK;
             }
             if ("necrotic".equals(dialect)) ink *= 1 - Math.min(0.2, 0.02 * dead);
-            return new Trace(Collections.unmodifiableList(steps), hushed ? 0 : ink, error, errorStep, ended, holding,
+            if (lang.temper() == WritTemper.ORDERLY && WritTemper.mirrored(grids.get(0).glyphs(), grids.get(0).seal())) ink *= 1 - WritTemper.ORDERLY_SAVES;
+            // A restless module pays for a Hush all the same.
+            boolean free = hushed && lang.temper() != WritTemper.RESTLESS;
+            return new Trace(Collections.unmodifiableList(steps), free ? 0 : ink, error, errorStep, ended, holding,
                     Collections.unmodifiableMap(heat), beats);
         }
 
@@ -326,6 +336,10 @@ public final class Quill {
             if ("earth".equals(dialect) && st.stoneFamily()) f = 0;
             // A glyph stamped from a Stencil runs on more ink than one cut by hand.
             if (q.writ == 0 && lang.stamped().test(WritGrid.key(q.c, q.r))) f *= WritStencil.STAMP;
+            WritTemper t = lang.temper();
+            if (t == WritTemper.HASTY) f *= 1 + WritTemper.HASTY_INK;
+            if (t == WritTemper.FRUGAL && op == Glyph.Op.IS) f = 0;
+            if (t == WritTemper.FRUGAL && op == Glyph.Op.TAKE) f *= 2;
             return INK * f;
         }
 
@@ -497,6 +511,7 @@ public final class Quill {
                     q.dir = (q.dir + (left ? 3 : 1)) % 4;
                     note(q, g, "turned");
                     if (st == WritStone.TUFF && !extraBeat()) return "beats";
+                    if (left && lang.temper() == WritTemper.STIFF && !extraBeat()) return "beats";
                 }
                 case END -> {
                     note(q, g, "ended");
@@ -542,7 +557,8 @@ public final class Quill {
                         note(q, g, "empty_hand");
                     } else {
                         WritStone st = stone(q);
-                        double speed = q.speed * (st == WritStone.NETHER_BRICKS ? 1.25 : st == WritStone.MAGMA ? 2 : 1) * ("fire".equals(dialect) ? 1.25 : 1);
+                        double speed = q.speed * (st == WritStone.NETHER_BRICKS ? 1.25 : st == WritStone.MAGMA ? 2 : 1) * ("fire".equals(dialect) ? 1.25 : 1)
+                                * (lang.temper() == WritTemper.HASTY ? 1 + WritTemper.HASTY_SPEED : lang.temper() == WritTemper.PATIENT ? 1 - WritTemper.PATIENT_SLOW : 1);
                         double mana = q.mana * (st == WritStone.GRANITE ? 0.9 : 1);
                         String bad = m.deed(q.hand, g.arg(), new Bend(1 + q.again, q.element, speed, mana, q.great));
                         note(q, g, bad == null ? "worked" : bad);

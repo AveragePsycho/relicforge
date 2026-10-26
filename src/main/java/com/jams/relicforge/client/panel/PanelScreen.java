@@ -768,6 +768,10 @@ public class PanelScreen extends Screen {
     }
 
     private void preview(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my) {
+        if (com.jams.relicforge.core.rune.works.WorksPanel.SCORES.equals(w.str("type", ""))) {
+            scores(g, p, w.str("data", ""));
+            return;
+        }
         g.fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), 0x50000000);
         g.renderOutline(p.x(), p.y(), p.w(), p.h(), BRASS_DARK);
         // A soft pool of the accent under the figure.
@@ -803,6 +807,33 @@ public class PanelScreen extends Screen {
         float bh = Math.max(0.6f, f.getBbHeight());
         int scale = (int) Math.max(10, Math.min(48, (p.h() - 22) / bh));
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, cx, by - 2, scale, cx - mx, by - p.h() / 2f - my, f);
+    }
+
+    /**
+     * A writ's three score charts (design automation/writ-language, "Three scores"): for ink per item, items a minute and
+     * cells used, a bar for each spread of the crew's writs, this writ's bar lit, its number under it.
+     */
+    private void scores(GuiGraphics g, PanelLayout.Placed p, String data) {
+        var charts = com.jams.relicforge.core.rune.works.WritScore.decode(data);
+        if (charts.isEmpty()) return;
+        int gap = 6, cw = (p.w() - gap * (charts.size() - 1)) / charts.size();
+        for (int i = 0; i < charts.size(); i++) {
+            var c = charts.get(i);
+            int x0 = p.x() + i * (cw + gap), top = p.y() + 2, base = p.y() + p.h() - 22;
+            g.fill(x0, top, x0 + cw, base + 1, 0x50000000);
+            int most = 1;
+            for (int b : c.bars()) most = Math.max(most, b);
+            int bw = Math.max(2, (cw - 4) / c.bars().length);
+            for (int b = 0; b < c.bars().length; b++) {
+                int bx = x0 + 2 + b * bw, bh = c.bars()[b] == 0 ? 0 : Math.max(2, (base - top - 4) * c.bars()[b] / most);
+                if (bh > 0) g.fill(bx, base - bh, bx + bw - 1, base, b == c.mine() ? 0xFFF2C14E : BRASS_DARK);
+            }
+            g.fill(x0, base, x0 + cw, base + 1, BRASS_DARK);
+            Component label = Component.translatable("works.relicforge.score." + c.metric());
+            g.drawString(font, label, x0 + (cw - font.width(label)) / 2, base + 3, MUTED, false);
+            String v = com.jams.relicforge.core.rune.works.WritScore.shown(c.metric(), c.value());
+            g.drawString(font, v, x0 + (cw - font.width(v)) / 2, base + 12, c.mine() >= 0 ? 0xFFF2C14E : MUTED, false);
+        }
     }
 
     /** A Clay Art figure (cornerstone 45) turning with the mouse; data "design|rgb". */

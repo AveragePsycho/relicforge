@@ -303,6 +303,8 @@ final class WorksQuill {
         double owed = t.ink() - n.ins.charge;
         if (owed > 0 && bleeder != null) bleed(c, bleeder, owed);
         n.ins.charge = Math.max(0, n.ins.charge - t.ink());
+        m.inked[m.cycle % m.inked.length] = t.ink();
+        score(c, n);
         pulse(c, n, t);
         if (t.error() != null && !"blocked".equals(t.error())) {
             w.status = switch (t.error()) {
@@ -313,6 +315,44 @@ final class WorksQuill {
         } else if ("blocked".equals(t.error())) {
             w.status = "works.relicforge.status.blocked";
         }
+    }
+
+    /** Which writ {@code w} is, for its scores. */
+    static long writHash(Writ w) {
+        java.util.Map<Long, String> cells = new java.util.HashMap<>();
+        w.cells.forEach((k, s) -> cells.put(k, s.encode()));
+        return com.jams.relicforge.core.rune.works.WritScore.hash(cells, w.great, w.stamped);
+    }
+
+    /**
+     * Scores the writ once it has run a minute unchanged (core.rune.works.WritScore): its ink per item and items a minute
+     * over that minute, and the cells it uses (a great glyph's four). A Tender's isn't scored: it works no items.
+     */
+    private static void score(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        ModuleState m = n.ins.module;
+        Writ w = n.ins.writ;
+        if (w == null || !w.lang || n.kind() == ModuleKind.TENDER) return;
+        long h = writHash(w);
+        if (h != m.scoreWrit) {
+            m.scoreWrit = h;
+            m.scoreFrom = m.cycle;
+            return;
+        }
+        if (m.cycle - m.scoreFrom < com.jams.relicforge.core.rune.works.WritScore.SETTLE || m.cycle % 20 != 0) return;
+        int items = m.perMinute();
+        if (items <= 0) return;
+        double ink = 0;
+        for (double d : m.inked) ink += d;
+        WritScores.record(c.level.getServer(), n.kind(),
+                new com.jams.relicforge.core.rune.works.WritScore.Score(h, n.ins.owner, ink / items, items, w.cells.size() + 3 * w.great.size()));
+    }
+
+    /** The Works page's score charts for a {@code kind}'s writ: its carver's and their Crew's writs, this one marked. */
+    static String scores(net.minecraft.server.MinecraftServer server, ModuleKind kind, Inscription ins) {
+        var mine = WritScores.of(server, kind, ins.owner, writHash(ins.writ));
+        var crew = WritScores.crew(server, kind, ins.owner);
+        if (crew.isEmpty() && mine == null) return null;
+        return com.jams.relicforge.core.rune.works.WritScore.encode(com.jams.relicforge.core.rune.works.WritScore.charts(crew, mine));
     }
 
     /** Health paid for each Mana a Blood writ owes. */
@@ -398,7 +438,14 @@ final class WorksQuill {
         for (long k : n.ins.module.grid.cells()) if (stone.apply(k) == com.jams.relicforge.core.rune.works.WritStone.NETHERITE) netherite = true;
         if (netherite) bonus += 16;
         bonus += Math.min(beats, n.ins.module.writCarry);
-        return new Quill.Lang(stone, n.element, bonus, k -> com.jams.relicforge.core.rune.works.WritStone.chiseledForm(id.apply(k)), w.stamped::contains);
+        return new Quill.Lang(stone, n.element, bonus, k -> com.jams.relicforge.core.rune.works.WritStone.chiseledForm(id.apply(k)), w.stamped::contains,
+                temper(n.ins, n.pos));
+    }
+
+    /** The temperament the module at keystone {@code pos} rolled, from its keystone relic and the place. */
+    static com.jams.relicforge.core.rune.works.WritTemper temper(Inscription ins, net.minecraft.core.BlockPos pos) {
+        var g = ins.focusGenome();
+        return com.jams.relicforge.core.rune.works.WritTemper.roll(g == null ? 0 : g.seed(), pos.asLong());
     }
 
     /** A writ with crying obsidian in its wall carries the beats it left unused into the next cycle. */

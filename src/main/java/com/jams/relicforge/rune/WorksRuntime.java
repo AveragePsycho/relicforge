@@ -517,6 +517,7 @@ public final class WorksRuntime {
         ModuleState m = n.ins.module;
         m.cycle++;
         m.worked[m.cycle % m.worked.length] = 0;
+        m.inked[m.cycle % m.inked.length] = 0;
         ModuleKind kind = n.kind();
         // Emblems step 3: a Concord works only when a player attunes it; each cycle it says whether it could.
         if (kind == ModuleKind.CONCORD && !n.cracked && m.shape.ok()) Concords.cycle(c.level, n.pos, n.ins);
@@ -2097,11 +2098,14 @@ public final class WorksRuntime {
             }
             notes(level, pos, face, ins, kind, shape, m, notes);
         }
+        String scores = kind != null && ok && m != null && kind.handlesItems && kind != ModuleKind.TENDER && ins.writ != null && ins.writ.lang
+                ? WorksQuill.scores(level.getServer(), kind, ins) : null;
         return new com.jams.relicforge.core.rune.works.WorksPanel.Status(role, kind, status, ok ? shape.size() : 0, ok ? shape.tier() : -1,
                 ins.charge, cap(ins), m == null ? 0 : ModuleState.count(m.in), m == null ? 0 : ModuleState.count(m.out), m == null ? 0 : m.heat,
                 m == null ? 0 : m.perMinute(), ok ? Works.PORTS_BY_TIER[shape.tier()] : 0, tanks, notes, Map.copyOf(ins.settings),
                 role.port() && Works.appraised(ins.compiled().program()), role == Works.Role.OUTFLOW && Works.split(ins.compiled().program()),
-                kind == ModuleKind.GATEHOUSE ? Gatehouses.linkLabels(level, pos, ins) : kind == ModuleKind.LODESTAR ? Lodestars.labels(level, pos, ins) : List.of());
+                kind == ModuleKind.GATEHOUSE ? Gatehouses.linkLabels(level, pos, ins) : kind == ModuleKind.LODESTAR ? Lodestars.labels(level, pos, ins) : List.of(),
+                scores);
     }
 
     private static com.jams.relicforge.core.rune.works.WorksPanel.Tank tank(FluidStack f, int cap) {
@@ -2127,6 +2131,8 @@ public final class WorksRuntime {
             boolean bent = !WritService.stale(ins) && !RelicContent.focusTable().bend(element, kind).plain();
             notes.add(Txt.of(bent ? "works.relicforge.note.focus" : "works.relicforge.note.focus_plain", Txt.of(ELEMENT_KEY + element)));
         }
+        // Its temperament, one word, for a module its quill reads in the writ language.
+        if (ins.writ != null && ins.writ.lang) notes.add(Txt.of("works.relicforge.note.temper", Txt.of("works.relicforge.temper." + WorksQuill.temper(ins, pos).id)));
         WorksTerrain terrain = new WorksTerrain(level);
         if (kind == ModuleKind.BORE) notes.add(Txt.of("works.relicforge.depth", (double) m.depth));
         if (kind == ModuleKind.CAULDRON || kind == ModuleKind.STILL) {

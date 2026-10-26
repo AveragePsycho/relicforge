@@ -76,6 +76,11 @@ public final class ModuleState {
     String status = "works.relicforge.status.idle";
     /** Items worked in the last minute, a cycle apart (for the panel's rate). */
     final int[] worked = new int[60];
+    /** Mana its writ-language writ spent each of those cycles (for its ink per item score; not saved). */
+    final double[] inked = new double[60];
+    /** The writ being scored (core.rune.works.WritScore.hash) and the cycle it started running unchanged (not saved). */
+    long scoreWrit;
+    int scoreFrom;
     int cycle;
     /** What its Mana costs are multiplied by now, from its focus and neighbours (rf353, for hand etching; not saved). */
     double manaScale = 1;

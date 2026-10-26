@@ -248,6 +248,9 @@ final class GuideContent {
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.RUN), cap("runes", "quill_run"))
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.MODULES), cap("runes", "quill_modules"))
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.JOINS), cap("runes", "quill_joins"))
+                .page(() -> new ThreatList(java.util.Arrays.stream(com.jams.relicforge.core.rune.works.WritTemper.values()).map(t -> "temper_" + t.id).toList()),
+                        cap("runes", "temperament"))
+                .page(com.jams.relicforge.core.guide.visual.ScoreCharts::new, cap("runes", "scores"))
                 .page(() -> new RuneTable(RuneTable.TENDER), cap("runes", "tender_rune"))
                 .page(() -> new ShapeModels(ShapeModels.TENDER), cap("runes", "tender"))
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("rubbing", 2), "item.relicforge.rubbing",
