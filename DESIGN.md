@@ -4209,3 +4209,16 @@ bursting and blows at a Junction: you hear it from far off, steam jets fire on a
 away, Stokers pour out, and whoever turns the relief valves shut gets a share of the Pressure Cores. Some exit doors in
 the Boiler Rooms open onto the plant instead of home, and getting stuck in the Nether's bedrock ceiling can drop you
 into the Boiler Rooms.
+
+## The Blight's roots (rf575, Nether/End expansion step 3)
+
+The Blight reaches down through the 8:1. A Nether Hive under an overworld Hive is its root: the Hive above ages faster,
+its Hold sends spare Wardens up with its Knots' own, and a thread of lit comb grows down from under its Heart, found only
+by caving or digging under it. Break the root's Heart and the Hive above shudders and drops a strain band, its spare
+Wardens gone: for a Crew stuck on a Hold that's too strong, the way round is underneath. A wounded overworld Hive may
+send its own root down (at the calm pace only once someone has wounded it); the root takes hold in solid rock once
+someone loads the Nether ground under it, never near spawn's point, a portal or anyone's home. Nether Hives eat
+piglins and hoglins anywhere in their territory, grow their plating over the Mains near them (a plated Main never climbs
+past a quarter: the Blight is drinking it, and cutting the Hive gives it back) and sink a lit drill into the lava sea
+that feeds them. Drawing on a Main and cutting a root are firsts on the mid-game spine; the Ledger posts errands to
+read three Mains' gauges, break plating off the Mains and cut a root.

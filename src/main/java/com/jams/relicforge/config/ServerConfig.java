@@ -405,6 +405,11 @@ public final class ServerConfig {
                     "Stokers and loose Pressure Cores until its valve wheels are turned shut.")
             .translation("relicforge.configgui.plenum.blowdowns")
             .define("blowdowns", true);
+    public static final ForgeConfigSpec.BooleanValue PLENUM_ROOTS = BUILDER
+            .comment("The Blight's roots: a Nether Hive under an overworld Hive (by the 8:1) feeds it, and cutting it weakens the",
+                    "Hive above; a wounded overworld Hive may send a root down; Nether Hives plate Mains and drill the lava sea.")
+            .translation("relicforge.configgui.plenum.roots")
+            .define("roots", true);
 
     static { BUILDER.pop(); }
 
@@ -504,6 +509,7 @@ public final class ServerConfig {
     public static boolean plenumRetrofit() { return get(PLENUM_RETROFIT, true); }
     public static boolean plenumStokers() { return get(PLENUM_STOKERS, true); }
     public static boolean plenumBlowdowns() { return get(PLENUM_BLOWDOWNS, true); }
+    public static boolean plenumRoots() { return get(PLENUM_ROOTS, true); }
     public static boolean netherCeilingNoclip() { return get(NETHER_CEILING_NOCLIP, true); }
     public static int transcendentPerPlayer() { return get(TRANSCENDENT_PER_PLAYER, 1); }
     public static double transcendAssaultPace() { return get(TRANSCEND_ASSAULT_PACE, 1.0); }

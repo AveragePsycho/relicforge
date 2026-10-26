@@ -74,6 +74,8 @@ public final class MainsTicker {
                 if (Math.abs(g[0] - p.getBlockX()) > GAUGE_RADIUS || Math.abs(g[2] - p.getBlockZ()) > GAUGE_RADIUS) continue;
                 if (level.getChunkSource().getChunkNow(g[0] >> 4, g[2] >> 4) == null) continue;
                 at.set(g[0], g[1], g[2]);
+                // Step 3: stood at, it's a reading for a Gauges errand.
+                if (p.blockPosition().distSqr(at) <= 16) com.jams.relicforge.blight.LedgerErrands.gaugeRead(p, e.id());
                 BlockState s = level.getBlockState(at);
                 if (s.getBlock() instanceof MainGaugeBlock && s.getValue(MainGaugeBlock.LEVEL) != band) {
                     level.setBlock(at, s.setValue(MainGaugeBlock.LEVEL, band), Block.UPDATE_ALL);
