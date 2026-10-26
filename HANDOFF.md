@@ -10589,7 +10589,7 @@ Not playtested.
   `guide.relicforge.ui.torn.memo_<id>_1..5`, caption says where it was found). Lore in each floor's voice, never
   instructions. `ScavengingTest` checks lang, art, the advancement and the odds.
 
-## rf566: New Leaf prestige (Jams answered all A, 2026-10-26; Lunar swapped for Afterimage)
+## rf567: New Leaf prestige (Jams answered all A, 2026-10-26; Lunar swapped for Afterimage)
 
 Not playtested. Design: the Claude Doc linked in memory `prestige-reforging`. Pure rules in `core/leaf` (`Leaves`,
 `LeafBook`, `Path`, `Echo`, `PathRules`, `EchoRules`, `LeafPage`), game side in `leaf/`. `NewLeafTest` covers the rules.
