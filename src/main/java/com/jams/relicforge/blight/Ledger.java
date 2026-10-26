@@ -341,8 +341,13 @@ public final class Ledger extends SavedData {
         return new LedgerView.Data(b.renown, near, List.copyOf(b.contracts), b.tracked, nm, u, dim(p.level().dimension()), at.getX(), at.getZ(), source,
                 com.jams.relicforge.blight.annex.Breaches.of(p.server).records(), com.jams.relicforge.blight.annex.Breaches.of(p.server).deepest(), bs,
                 com.jams.relicforge.research.Research.page(p)).withJournal(com.jams.relicforge.archivist.Prelude.page(p))
-                .withTranscended(com.jams.relicforge.transcend.TranscendenceData.of(p.server).ledgerRows());
+                .withTranscended(com.jams.relicforge.transcend.TranscendenceData.of(p.server).ledgerRows())
+                .withLeaves(com.jams.relicforge.leaf.NewLeaf.page(p, BOARD.equals(source) && p.blockPosition().closerThan(at, 12)
+                        && p.level().getBlockState(at).getBlock() instanceof com.jams.relicforge.blight.block.LedgerBoardBlock));
     }
+
+    /** Where the book was opened from a board (New Leaf: a page is turned only there). */
+    private static final String BOARD = "ledger.relicforge.source.board";
 
     /** What the client asked from the book: take a contract, track one, or give one up. */
     public static void act(ServerPlayer p, LedgerView.Action.Kind kind, String key, int mods, BlockPos at, String source) {
@@ -374,6 +379,14 @@ public final class Ledger extends SavedData {
                     com.jams.relicforge.nav.Survey.setWaymark(p, new BlockPos(c.offer().x(), c.offer().y(), c.offer().z()));
             }
             case WEAR -> com.jams.relicforge.research.Research.wear(p, mods, key);
+            case TURN -> {
+                // New Leaf: "path|echo", at the board the book was opened at.
+                if (!BOARD.equals(source) || !p.blockPosition().closerThan(at, 12)
+                        || !(p.level().getBlockState(at).getBlock() instanceof com.jams.relicforge.blight.block.LedgerBoardBlock)) break;
+                String[] pe = key.split("\\|", -1);
+                com.jams.relicforge.leaf.NewLeaf.turn(p, com.jams.relicforge.core.leaf.Path.byId(pe[0]),
+                        pe.length > 1 ? com.jams.relicforge.core.leaf.Echo.byId(pe[1]) : null);
+            }
             case READ -> com.jams.relicforge.archivist.Prelude.read(p, key);
             case SEND -> com.jams.relicforge.archivist.Prelude.send(p); // checks where the book really was opened
             case ABANDON -> {

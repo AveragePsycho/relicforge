@@ -10605,7 +10605,40 @@ Not playtested. Four new pieces in `Pieces.ALL` (core/backrooms/pieces), rolled 
   corner of the north car downstairs folds you up a floor, round the south car upstairs down; nothing that differs
   between the floors is in view from there (foldsAreSeamless).
 
-## rf567: Backrooms generation G1 on the grid levels, pillars
+## rf567: New Leaf prestige (Jams answered all A, 2026-10-26; Lunar swapped for Afterimage)
+
+Not playtested. Design: the Claude Doc linked in memory `prestige-reforging`. Pure rules in `core/leaf` (`Leaves`,
+`LeafBook`, `Path`, `Echo`, `PathRules`, `EchoRules`, `LeafPage`), game side in `leaf/`. `NewLeafTest` covers the rules.
+- **Turning a page** (`NewLeaf.turn`, Ledger tab "Pages", `LedgerView.drawPages/pressTurn`, two-press confirm): level 60,
+  book opened from a Ledger board within 12 blocks (server checks the block). XP to 0, every point back; gear, relics,
+  titles, Renown, research kept. +30% XP per page, linear, cap 5 (`StatService.award` divides earned XP by 1+0.3n).
+  `PlayerStats` saves "Peak" (highest level, read by `Research.level`: fund, under-levelled deeds, PvP Standing) and
+  "Leaf" (pages, Path, Echoes, tally). Paragon = levels past 60 (banked XP); every 3 adds an Echo offer (3..6).
+  Blight awakening never un-wakes (persistent Spine step). `/relicforge leaf [ready [paragon] | turn <path> [echo] |
+  lean <family> <n> | reset]` for testing.
+- **Paths** (one per page, run-long; walked ones marked): Unbound; Bloodcaster (Mana pool mirrors health in
+  `LeafPaths.blood`, heals x2); Bare Soul (armour slips, absorption ward from Resolve+Vitality); Few Relics (three seats,
+  `SpatialCore.leafMask`, +15 caster levels); Iron Hands (Mana folds into Stamina, reach >4.5 costs x2, art blows carry
+  2x relic share up to full, `Martial.Swing.hit`); Feral (weapons/tools slip, fists +0.15 dmg/level to 9, bare hands dig
+  like iron pickaxe, client climbing in `client/leaf/ClientLeaf`, Metamorph upkeep free); Warden of Beasts (own damage
+  x0.5, owned/conjured allies within 48 grow +2.5%/level, their blows lay one stack of your relics' afflictions in turn);
+  Smith-Born (played forging stages lift 25% toward perfect, Blueprint kept 50%, relic drops become 4 shards); Alchemist
+  (regen x0.5, doses refill 35% and empower casts 10 s); Hunted (`LeafHunter`: a foe Doppelganger in your armour, lent
+  your relics, comes 20 min in, then after a fight starts; beaten it drops a research satchel and learns your most-cast
+  relic, up to 5 lessons, +health/+power each); Lost (die into the Lobby, Backrooms deeds x2 research, Lost keys never
+  spend); Blightborn (awake day one, Blight ignores you until struck, villagers refuse); Afterimage (every cast leaves
+  the existing afterimage motif 40 ticks later at 75%, costs x1.4, `MotifRuntime.onCast`); Tidebound; Duelist; Hollow
+  (every title held runs, quirks only; boons and marks off; `TitleLoadout.hollow`).
+- **Echoes** (one per page, kept): Steady Hand, Alembic Blood, Smith's Eye (`LeafEchoes.glimpse` writes a related named
+  alloy into the guide), Deep Inkwell (`Dossier.fundScale` x1.3, not saved), Second Sight, Many Names (one more title
+  slot after the Renown ones at half stats, `TitleProfile.halved`, `Dossier.slots(rank, extra)`), Hungry Core, Light Step,
+  Wayworn (Staff Key pair x1.5), Pressure-Born (Abyss breath), Mentor, Warden's Oath, Hearthkeeper. Offers weighted by the
+  run's family tally (`Leaves.LEAN_*`: casts, kills, Crew kills, doses, Findings, travel, forging).
+- **Tells, no chat**: tab-list page numeral and ink motes off the hand in the Path's ink (`LeafMarks`), page line on the
+  character sheet, Smith's Guide page "ledger/new_leaf" (Paths hoverable, Echoes left to find). PROTOCOL 110.
+- Open: Hunted's spawn spot only checks a sturdy floor and two clear blocks; Warden scans mobs within 72 blocks a second.
+
+## rf568: Backrooms generation G1 on the grid levels, pillars
 
 Not playtested. `GridLevel.pillar(ep, f, ax, az, odds)`: a plain cell at least 7 by 7 now and then has a pillar in its
 middle (1x1, or 2x2 in a cell 9 by 9 or more), drawn as the level's wall by returning wall from the level's `solid`

@@ -1,0 +1,125 @@
+package com.jams.relicforge.core.leaf;
+
+import com.jams.relicforge.core.cast.CastProfile;
+import com.jams.relicforge.core.cast.ResourceKind;
+
+/**
+ * New Leaf: the numbers each {@link Path} plays by (pure; the game side reads them). A Path trades power for style, net
+ * zero or a little under, so a renewed veteran is different from their friends, not ahead of them.
+ */
+public final class PathRules {
+    private PathRules() {}
+
+    /** Few Relics: each relic casts as if its bearer were this many levels higher. */
+    public static final int FEW_RELICS_LEVELS = 15;
+    /** Iron Hands: a relic reaching past this (blocks) is "at range" and costs double. */
+    public static final double IRON_REACH = 4.5;
+    public static final double IRON_RANGED_COST = 2.0;
+    /** Afterimage: every relic costs this much more; its echo fires after this many ticks. */
+    public static final double AFTERIMAGE_COST = 1.4;
+    public static final int AFTERIMAGE_DELAY = 40;
+    /** Afterimage: the echo's power, of the cast's. */
+    public static final double AFTERIMAGE_POWER = 0.75;
+    /** Iron Hands: an art blow's share of its relic is multiplied by this (never past a full hit). */
+    public static final double IRON_ART_SHARE = 2.0;
+    /** Feral: bare-handed damage per level (capped), and bare hands dig like a pickaxe of this tier (2: iron) at this speed. */
+    public static final double FERAL_FIST_PER_LEVEL = 0.15, FERAL_FIST_MAX = 9, FERAL_DIG_SPEED = 6;
+    public static final int FERAL_DIG_TIER = 2;
+    /** Warden of Beasts: allies within this range grow; their blows lay one stack of your relics' afflictions. */
+    public static final double WARDEN_RANGE = 48;
+    /** Hunted: first stalking this long after the page is turned; again after a win, a loss; how long it stays (ticks). */
+    public static final int HUNT_FIRST = 20 * 60 * 20, HUNT_AFTER_WIN = 20 * 60 * 35, HUNT_AFTER_LOSS = 20 * 60 * 12,
+            HUNT_STAY = 20 * 60 * 3, HUNT_EAGER = 20 * 60 * 5;
+    /** Hunted: its health (of yours) and cast power, and what each lesson learned adds; it keeps this many lessons. */
+    public static final double HUNT_HEALTH = 1.5, HUNT_HEALTH_PER_LESSON = 0.25, HUNT_POWER = 0.5, HUNT_POWER_PER_LESSON = 0.1;
+    public static final int HUNT_LESSONS = 5;
+    /** Tidebound: relics cost this much in water; on land you move this much slower; in water you swim this much faster. */
+    public static final double TIDE_WET_COST = 0.75, TIDE_LAND_SPEED = -0.15, TIDE_SWIM_SPEED = 1.0;
+    /** Bloodcaster: Mana is health at this rate (Mana per point of health), and heals land twice. */
+    public static final double BLOOD_MANA_PER_HEALTH = 3.0, BLOOD_HEAL = 2.0;
+    /** Alchemist: pools regenerate at this rate; a dose gives back this share of each pool and strengthens the next casts. */
+    public static final double ALCHEMIST_REGEN = 0.5, ALCHEMIST_DOSE_REFILL = 0.35;
+    public static final int ALCHEMIST_EMPOWER_TICKS = 200;
+    public static final double ALCHEMIST_EMPOWER = 0.2;
+    /** Warden of Beasts: your own damage, and what your allies gain per level of yours (health and damage). */
+    public static final double WARDEN_DIRECT = 0.5, WARDEN_ALLY_PER_LEVEL = 0.025;
+    /** Duelist: against the last thing you struck; crowded (this many foes this close), softer and more fragile. */
+    public static final double DUEL_MARKED = 1.25, DUEL_CROWD_DEALT = 0.85, DUEL_CROWD_TAKEN = 1.15;
+    public static final int DUEL_CROWD = 3;
+    public static final double DUEL_CROWD_RANGE = 8;
+    /** Bare Soul: the ward's size (health) from Resolve and Vitality points, and how fast it regrows out of combat. */
+    public static final double WARD_BASE = 4, WARD_PER_POINT = 0.5, WARD_MAX = 40, WARD_REGROW_PER_SECOND = 1;
+    /** Smith-Born: a played forging stage closes this share of its gap to perfect; a Blueprint survives forging this often. */
+    public static final double SMITH_LIFT = 0.25, SMITH_BLUEPRINT_KEPT = 0.5;
+    /** Smith-Born: the shards a relic drop becomes (ten fuse into a relic). */
+    public static final int SMITH_SHARDS_PER_RELIC = 4;
+
+    /** Feral: what bare hands add to damage at {@code level}. */
+    public static double feralFist(int level) {
+        return Math.min(FERAL_FIST_MAX, FERAL_FIST_PER_LEVEL * Math.max(0, level));
+    }
+
+    /** Hunted: the stalker's share of its quarry's health, and its cast power, after {@code lessons} lessons. */
+    public static double huntHealth(int lessons) {
+        return HUNT_HEALTH + HUNT_HEALTH_PER_LESSON * Math.max(0, Math.min(HUNT_LESSONS, lessons));
+    }
+
+    public static double huntPower(int lessons) {
+        return Math.min(1.0, HUNT_POWER + HUNT_POWER_PER_LESSON * Math.max(0, Math.min(HUNT_LESSONS, lessons)));
+    }
+
+    /** Iron Hands: an art blow's relic share. */
+    public static double ironArt(double share) {
+        return share <= 0 ? share : Math.min(1.0, Math.max(share, share * IRON_ART_SHARE));
+    }
+
+    /** The caster levels a Path adds to its walker's relics. */
+    public static int levelBonus(Path path) {
+        return path == Path.FEW_RELICS ? FEW_RELICS_LEVELS : 0;
+    }
+
+    /** A relic's cast profile as the Path walked bends it ({@code wet}: its bearer is in water). Null stays null. */
+    public static CastProfile cast(CastProfile p, Path path, boolean wet) {
+        if (p == null || path == null) return p;
+        return switch (path) {
+            case IRON_HANDS -> {
+                double m = p.range() > IRON_REACH ? IRON_RANGED_COST : 1;
+                yield with(p, ResourceKind.STAMINA, m);
+            }
+            case AFTERIMAGE -> with(p, p.resource(), AFTERIMAGE_COST);
+            case TIDEBOUND -> wet ? with(p, p.resource(), TIDE_WET_COST) : p;
+            default -> p;
+        };
+    }
+
+    private static CastProfile with(CastProfile p, ResourceKind resource, double costBy) {
+        if (resource == p.resource() && costBy == 1) return p;
+        return new CastProfile(p.mode(), resource, p.cost() * costBy, p.costPerSecond() * costBy, p.cooldownTicks(), p.damage(), p.range(),
+                p.radius(), p.extraTargets(), p.enemiesOnly(), p.lifestealFraction(), p.angle(), p.hop());
+    }
+
+    /** Bare Soul: the ward a walker with these Resolve and Vitality points carries (health). */
+    public static double ward(int resolve, int vitality) {
+        return Math.min(WARD_MAX, WARD_BASE + WARD_PER_POINT * Math.max(0, resolve + vitality));
+    }
+
+    /** Duelist: what the walker's damage is multiplied by ({@code marked}: on the last thing they struck; {@code foes} close by). */
+    public static double duelDealt(boolean marked, int foes) {
+        return (marked ? DUEL_MARKED : 1) * (foes >= DUEL_CROWD ? DUEL_CROWD_DEALT : 1);
+    }
+
+    /** Duelist: what the damage the walker takes is multiplied by. */
+    public static double duelTaken(int foes) {
+        return foes >= DUEL_CROWD ? DUEL_CROWD_TAKEN : 1;
+    }
+
+    /** A forging stage's score lifted {@code lift} of the way to perfect. */
+    public static double lift(double score, double lift) {
+        return Math.min(1, score + (1 - score) * Math.max(0, lift));
+    }
+
+    /** Warden of Beasts: the multiplier on an ally's health and damage for a walker at {@code level}. */
+    public static double allyScale(int level) {
+        return 1 + WARDEN_ALLY_PER_LEVEL * Math.max(0, level - 1);
+    }
+}

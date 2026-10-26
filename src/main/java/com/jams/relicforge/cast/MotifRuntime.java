@@ -81,7 +81,17 @@ public final class MotifRuntime {
      * rule that holds. Returns the firing as it should go out (harder, attuned...).
      */
     public static CastContext onCast(CastContext ctx) {
-        return atHome(rules(ctx));
+        CastContext out = atHome(rules(ctx));
+        if (!ctx.echo() && ctx.depth() == 0 && ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            com.jams.relicforge.core.leaf.Path path = com.jams.relicforge.leaf.NewLeaf.path(sp);
+            // New Leaf, Afterimage: every cast leaves one where you stood, facing the way you faced.
+            if (path == com.jams.relicforge.core.leaf.Path.AFTERIMAGE && !ctx.sustained())
+                afterimage(out, com.jams.relicforge.core.leaf.PathRules.AFTERIMAGE_DELAY, com.jams.relicforge.core.leaf.PathRules.AFTERIMAGE_POWER);
+            com.jams.relicforge.leaf.NewLeaf.lean(sp, com.jams.relicforge.core.leaf.Echo.Family.RELIC, com.jams.relicforge.core.leaf.Leaves.LEAN_CAST);
+            // New Leaf, Hunted: the stalker watches what you lean on.
+            if (path == com.jams.relicforge.core.leaf.Path.HUNTED) com.jams.relicforge.leaf.LeafHunter.watched(sp, ctx.genome().seed());
+        }
+        return out;
     }
 
     /**

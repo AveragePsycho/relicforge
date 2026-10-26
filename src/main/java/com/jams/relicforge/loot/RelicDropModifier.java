@@ -124,16 +124,23 @@ public class RelicDropModifier extends LootModifier {
                 // Audit 2026-10-25 (P1): each mate's drop is charged in full, so a Crew draws on a chunk as hard as it
                 // takes from it (one kill's own drops share a charge; several players' don't).
                 ChunkRelicBudget.spend(entity, extra.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
-                com.jams.relicforge.party.CrewLoot.dropFor(mate, living, stack(extra.get(), mine.nextLong(), affinity));
+                com.jams.relicforge.party.CrewLoot.dropFor(mate, living, stack(extra.get(), mine.nextLong(), affinity, smith(mate)));
             }
         }
         if (drop.isEmpty()) return loot;
         ChunkRelicBudget.spendKill(entity, drop.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
-        loot.add(stack(drop.get(), rng.nextLong(), affinity));
+        loot.add(stack(drop.get(), rng.nextLong(), affinity, smith(killer)));
         return loot;
     }
 
-    private static ItemStack stack(DropTable.Drop d, long seed, Set<String> affinity) {
+    /** New Leaf, Smith-Born: creatures never drop relics for the walker, only shards. */
+    private static boolean smith(Player p) {
+        return com.jams.relicforge.leaf.LeafPaths.walks(p, com.jams.relicforge.core.leaf.Path.SMITH_BORN);
+    }
+
+    private static ItemStack stack(DropTable.Drop d, long seed, Set<String> affinity, boolean smith) {
+        if (smith && d.kind() == DropTable.Kind.RELIC)
+            return RelicShardItem.create(d.rarity(), affinity, com.jams.relicforge.core.leaf.PathRules.SMITH_SHARDS_PER_RELIC);
         return switch (d.kind()) {
             case RELIC -> RelicNbt.toStack(RelicContent.generator().generate(d.rarity(), seed, affinity));
             case SHARD -> RelicShardItem.create(d.rarity(), affinity, d.count());
