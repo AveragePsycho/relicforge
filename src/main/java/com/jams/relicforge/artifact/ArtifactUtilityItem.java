@@ -62,7 +62,8 @@ public class ArtifactUtilityItem extends Item implements ArtifactItem {
         if (prof == null || !ready(p, stack)) return InteractionResult.FAIL;
         InteractionResult r = StaffKey.use(p, level, ctx.getClickedPos(), (int) Math.max(1, Math.round(prof.number("duration"))),
                 StaffKey.floor(stack));
-        if (r == InteractionResult.SUCCESS) spend(p, stack);
+        // New Leaf, Lost: a walker's Staff Keys never run out.
+        if (r == InteractionResult.SUCCESS && !com.jams.relicforge.leaf.NewLeaf.walks(p, com.jams.relicforge.core.leaf.Path.LOST)) spend(p, stack);
         return r == InteractionResult.SUCCESS ? InteractionResult.CONSUME : r;
     }
 

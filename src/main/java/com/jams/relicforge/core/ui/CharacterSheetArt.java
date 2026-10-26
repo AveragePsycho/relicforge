@@ -40,7 +40,12 @@ public final class CharacterSheetArt {
      *
      * @param xpInto XP into this level; {@code xpNeed} what the level takes (0 when fully assimilated)
      */
-    public record Sheet(int level, long xpInto, long xpNeed, double progress, int unspent, List<Attr> attrs, List<Line> lines) {}
+    /** {@code leaves}: New Leaf pages turned, shown by the level in their Path's {@code ink} with the XP they cost. */
+    public record Sheet(int level, long xpInto, long xpNeed, double progress, int unspent, List<Attr> attrs, List<Line> lines, int leaves, int ink) {
+        public Sheet(int level, long xpInto, long xpNeed, double progress, int unspent, List<Attr> attrs, List<Line> lines) {
+            this(level, xpInto, xpNeed, progress, unspent, attrs, lines, 0, 0);
+        }
+    }
 
     /** What the mouse is over after a draw. */
     public record Hover(Attribute attr, Attribute plus, StatSheet.Line line, boolean core, int maxScroll, boolean crew) {}
@@ -116,7 +121,7 @@ public final class CharacterSheetArt {
     public static Hover draw(Canvas c, Sheet s, int x, int y, long seed, int scroll, boolean shift, long millis, Other other) {
         ForgeFrame.window(c::fill, x, y, W, H, seed);
         boolean own = other == null;
-        if (!own) s = new Sheet(s.level(), s.xpInto(), s.xpNeed(), s.progress(), 0, s.attrs(), s.lines());
+        if (!own) s = new Sheet(s.level(), s.xpInto(), s.xpNeed(), s.progress(), 0, s.attrs(), s.lines(), s.leaves(), s.ink());
         // Title between two rules, and the line between the columns.
         String title = own ? "screen.relicforge.character" : Canvas.literal(other.title());
         int tw = c.width(title);
@@ -129,6 +134,12 @@ public final class CharacterSheetArt {
         // Level, the XP bar, and the XP numbers under it.
         int lx = x + LEFT;
         shadowed(c, "screen.relicforge.character.level", lx, y + LEVEL_Y, XP_TOP, s.level());
+        if (s.leaves() > 0) {
+            // New Leaf: the page this run is on, and what every level costs for it.
+            String page = Canvas.literal(com.jams.relicforge.core.leaf.Leaves.roman(s.leaves()) + "  +"
+                    + com.jams.relicforge.core.leaf.Leaves.penaltyPercent(s.leaves()) + "% XP");
+            small(c, page, lx + LEFT_W - smallWidth(c, page), y + LEVEL_Y + 1, s.ink() == 0 ? ForgeFrame.MUTED : s.ink());
+        }
         ForgeFrame.bar(c::fill, lx + 1, y + BAR_Y, LEFT_W - 2, 5, s.progress(), XP_TOP, XP_BOTTOM);
         if (s.xpNeed() <= 0) {
             small(c, "screen.relicforge.character.max", lx + 1, y + XP_Y, ForgeFrame.MUTED);

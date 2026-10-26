@@ -151,6 +151,12 @@ public final class SpineThreads {
     }
 
     /** {@code present} take the first step at {@code at}; if it was new for any of them, their thread goes up (overworld). */
+    /** New Leaf, Blightborn: {@code p} wakes to the Blight now, whatever their level (no-op once awake). */
+    public static void awakenNow(ServerPlayer p) {
+        if (Spine.has(p, com.jams.relicforge.core.blight.spine.Step.AWOKEN) || !(p.level() instanceof ServerLevel level)) return;
+        awaken(Spine.present(p, p.position()), p.position().add(0, 1, 0), level);
+    }
+
     static void awaken(List<ServerPlayer> present, Vec3 at, ServerLevel level) {
         List<ServerPlayer> fresh = Spine.reach(present, Step.AWOKEN);
         if (fresh.isEmpty()) return;

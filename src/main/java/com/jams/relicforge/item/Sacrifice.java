@@ -47,6 +47,11 @@ public final class Sacrifice {
     }
 
     public static Optional<Plan> preview(ItemStack target, List<ItemStack> fodder) {
+        return preview(target, fodder, 1);
+    }
+
+    /** {@link #preview(ItemStack, List)}, each relic fed worth {@code worth} times as much (New Leaf, Hungry Core). */
+    public static Optional<Plan> preview(ItemStack target, List<ItemStack> fodder, double worth) {
         Optional<RelicGenome> genome = RelicNbt.fromStack(target);
         if (genome.isEmpty()) return Optional.empty();
         Leveling.Progress before = RelicNbt.progress(target, genome.get());
@@ -56,7 +61,7 @@ public final class Sacrifice {
             if (p.maxed()) break;
             Optional<RelicGenome> fg = RelicNbt.fromStack(f);
             if (fg.isEmpty() || !fodder(fg.get())) continue;
-            p = Leveling.sacrifice(p, Leveling.accepted(p, value(f, fg.get())));
+            p = Leveling.sacrifice(p, Leveling.accepted(p, (int) Math.ceil(value(f, fg.get()) * Math.max(1, worth) - 1e-9)));
             used++;
         }
         return Optional.of(new Plan(before, p, used));
@@ -73,7 +78,7 @@ public final class Sacrifice {
         boolean touched = ingot >= 0 && touch(player, target);
         if (touched) clearFodder.accept(ingot);
         Optional<RelicGenome> genome = RelicNbt.fromStack(target);
-        Optional<Plan> plan = preview(target, fodder);
+        Optional<Plan> plan = preview(target, fodder, com.jams.relicforge.leaf.LeafEchoes.sacrifice(player));
         if (genome.isEmpty() || plan.isEmpty() || plan.get().used() == 0) return touched ? plan : Optional.empty();
         int cleared = 0;
         List<RelicGenome> eaten = new java.util.ArrayList<>();

@@ -252,10 +252,16 @@ public final class BearerEvents {
             boolean backrooms = com.jams.relicforge.backrooms.Backrooms.inside(level);
             double first = backrooms ? com.jams.relicforge.core.backrooms.Overtime.FIRST_DROP : s.dropChance();
             double extra = backrooms ? com.jams.relicforge.core.backrooms.Overtime.EXTRA_DROP : s.extraDropChance();
+            // New Leaf, Smith-Born: a walker's kill frees shards, never the relic itself.
+            boolean smith = com.jams.relicforge.leaf.LeafPaths.walks(event.getSource().getEntity(), com.jams.relicforge.core.leaf.Path.SMITH_BORN);
             for (int i = 0; i < b.count(); i++) {
                 double chance = (i == 0 ? first : extra) * share;
                 if (mob.getRandom().nextDouble() >= chance) continue;
-                ItemEntity drop = new ItemEntity(level, mob.getX(), mob.getY() + 0.5, mob.getZ(), b.relic(i).copy());
+                net.minecraft.world.item.ItemStack freed = b.relic(i).copy();
+                if (smith) freed = com.jams.relicforge.item.RelicShardItem.create(com.jams.relicforge.item.RelicNbt.fromStack(freed)
+                        .map(com.jams.relicforge.core.relic.RelicGenome::rarity).orElse(com.jams.relicforge.core.relic.Rarity.COMMON),
+                        java.util.Set.of(), com.jams.relicforge.core.leaf.PathRules.SMITH_SHARDS_PER_RELIC);
+                ItemEntity drop = new ItemEntity(level, mob.getX(), mob.getY() + 0.5, mob.getZ(), freed);
                 drop.setDefaultPickUpDelay();
                 event.getDrops().add(drop);
             }

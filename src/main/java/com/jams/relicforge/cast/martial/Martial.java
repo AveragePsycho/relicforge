@@ -143,6 +143,9 @@ public final class Martial {
                     if (!held.isEmpty()) held.hurtEnemy(target, p);
                 }
             }
+            // New Leaf, Iron Hands: arts carry more of their relic.
+            if (relic > 0 && com.jams.relicforge.leaf.LeafPaths.walks(caster, com.jams.relicforge.core.leaf.Path.IRON_HANDS))
+                relic = com.jams.relicforge.core.leaf.PathRules.ironArt(relic);
             if (relic > 0 && target.isAlive()) {
                 EffectRunner.resolve(ctx.withIntensity(ctx.intensity() * relic * k), List.of(target), point);
             }

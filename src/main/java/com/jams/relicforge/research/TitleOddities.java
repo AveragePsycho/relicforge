@@ -69,7 +69,8 @@ public final class TitleOddities {
         Cached c = CACHE.get(p.getUUID());
         if (c != null && now - c.at() < 40) return c.oddities();
         List<Oddity> out = new ArrayList<>();
-        for (Title t : Research.wearing(p)) {
+        // New Leaf, Hollow: every quirk of every title held.
+        for (Title t : TitleLoadout.hollow(p) ? Research.held(p) : Research.wearing(p)) {
             TitleTheme theme = RelicContent.titles().get(t.theme());
             if (theme == null) continue;
             for (int q : t.quirks()) {

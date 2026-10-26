@@ -326,7 +326,7 @@ public final class StaffKey {
             return;
         }
         ServerLevel there = land.level();
-        long until = l.from().getGameTime() + PAIR_SECONDS * 20L;
+        long until = l.from().getGameTime() + Math.round(PAIR_SECONDS * 20L * com.jams.relicforge.leaf.LeafEchoes.wayworn(p)); // New Leaf, Wayworn
         door.until = Math.max(door.until, until);
         if (land.door() != null && OPEN.contains(door)) {
             BlockPos lower = land.door();
