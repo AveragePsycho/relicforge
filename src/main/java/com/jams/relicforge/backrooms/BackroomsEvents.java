@@ -226,7 +226,9 @@ public final class BackroomsEvents {
             int z = player.getBlockZ() + (int) Math.round(Math.sin(angle) * dist);
             if (!level.isLoaded(new BlockPos(x, player.getBlockY(), z))) continue;
             BlockPos pos = BackroomsShifts.feet(level, x, player.getBlockY(), z);
-            if (pos == null || !level.getBlockState(pos).getFluidState().isEmpty()) continue;
+            // Audit C: the Pool Rooms' lie on the bottom of still water (FloorHunts.LURK); nobody else spawns in it.
+            boolean wet = pos != null && !level.getBlockState(pos).getFluidState().isEmpty();
+            if (pos == null || wet && !pool(level)) continue;
             int y = pos.getY();
             // Out of sight.
             Vec3 at = new Vec3(x + 0.5, y + 1.2, z + 0.5);
@@ -234,6 +236,7 @@ public final class BackroomsEvents {
                     == HitResult.Type.MISS) continue;
             Facsimile f = one(level, player, shift, x + 0.5, y, z + 0.5, pos);
             if (f == null) continue;
+            if (wet) f.addTag(FloorHunts.LURK);
             // Night shift on: they hunt in pairs (O1A); Lights out: now and then it's a Mutant come for them instead (O6A).
             if (random.nextDouble() < Overtime.pairChance(shift)) one(level, player, shift, x + 0.5 + random.nextDouble() - 0.5, y,
                     z + 0.5 + random.nextDouble() - 0.5, pos);
@@ -259,15 +262,33 @@ public final class BackroomsEvents {
         return false;
     }
 
+    /** The chance a Facsimile made on a floor wears one of its fixtures (audit C). */
+    static final double FLOOR_FIXTURE = 0.7;
+    /** Audit C: the share of the Lobby's that come as mimics, and of the Hotel's and Boiler Rooms' that wait. */
+    static final double LOBBY_MIMIC = 0.3, WAITS = 0.5;
+
+    private static boolean pool(ServerLevel level) {
+        BackroomsLevels.Def d = BackroomsLevels.of(level);
+        return d != null && "pool_rooms".equals(d.id());
+    }
+
     /** One Facsimile made for {@code player}'s shift at a spot; null (and gone) if it doesn't fit there. */
     @javax.annotation.Nullable
     private static Facsimile one(ServerLevel level, ServerPlayer player, int shift, double x, double y, double z, BlockPos pos) {
-        Facsimile f = ModEntities.FACSIMILE.get().create(level);
+        BackroomsLevels.Def def = BackroomsLevels.of(level);
+        String floor = def == null ? "" : def.id();
+        // Audit C: in the Lobby some come as mimics, sat as a door, a stretch of wall, a pillar or a chair.
+        boolean mimic = "lobby".equals(floor) && level.getRandom().nextDouble() < LOBBY_MIMIC;
+        Facsimile f = (mimic ? ModEntities.MIMIC_FACSIMILE.get() : ModEntities.FACSIMILE.get()).create(level);
         if (f == null) return null;
         f.moveTo(x, y, z, level.getRandom().nextFloat() * 360, 0);
         OvertimeClock.prepare(f, player, shift);
         f.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.NATURAL, null, null);
         if (level.getRandom().nextDouble() < Overtime.faceChance(shift)) f.wearFace(player);
+        // Audit C: most wear a piece of their floor, and each floor's hunt its own way (FloorHunts).
+        if (!mimic && level.getRandom().nextDouble() < FLOOR_FIXTURE) f.wearFloorFixture(floor, level.getRandom().nextLong());
+        if ("mall".equals(floor)) f.addQuirk("unseen");
+        if (("hotel".equals(floor) || "boiler_rooms".equals(floor)) && level.getRandom().nextDouble() < WAITS) f.addTag(FloorHunts.WAIT);
         if (!level.noCollision(f)) {
             f.discard();
             return null;

@@ -10548,3 +10548,22 @@ Jams said. Not playtested.
   then a far bird; under a PASSAGE door dust in the colour of the level it opens onto (`FloorStock.colour` of
   `BackroomsPassages.destination`) and a faint sound of it (boiler crackle, water, mall chime, lift chime, school bell,
   page turn, car park, hum). Locked doors show nothing. Client only, unexplained anywhere.
+
+## rf564: Backrooms audit C, floor denizens (BR5 A)
+
+Not playtested.
+- **Floor fixtures:** `Facsimile.wearFloorFixture(level, seed)`: 70% of the Facsimiles Overtime spawns on a floor
+  (`BackroomsEvents.one`, `FLOOR_FIXTURE`) wear one of its `level:<id>` fixtures in the slot the Heads use
+  (`BossBodies.wear`, up to 4 tries for one that fits the body).
+- **A hunting rule per floor** (`backrooms/FloorHunts`, every 10 ticks over Facsimiles within 64 of a player; never
+  thralls, minions, Mutants/Heads or mimics), nothing explained anywhere:
+  Lobby: 30% of spawns are `MimicFacsimile`s, sat as a door, wall, pillar or chair (`LOBBY_MIMIC`).
+  Library: one with no target takes the loudest player within 64 at `LibraryNoise.meter` >= 0.5.
+  Hotel / Boiler Rooms: half are tagged `FloorHunts.WAIT` and pinned till a player comes within 6 (or it's hurt); in the
+  Hotel the nearest shut guest door within 4 swings open as it comes.
+  Pool Rooms: a spawn spot in water is allowed there, tagged `LURK`: it lies still on the bottom till a player is within
+  5, then lunges (splash).
+  Mall: every spawn gets the `unseen` quirk (`Facsimile.addQuirk`): moves only unwatched.
+  Parkade: pinned while block light at its eyes is 9+; it stalks the dark.
+  School: a bell (heard from 12 blocks off) every 45 s; between bells everything is pinned, for the 8 s it rings it moves.
+- `Facsimile.pin(ticks)` holds it (flag 0) on top of its own Hold; released cleanly when there's no Hold.
