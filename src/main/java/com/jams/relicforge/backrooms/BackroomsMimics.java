@@ -233,9 +233,7 @@ public final class BackroomsMimics {
             long key = Promise.key(rx, rz, epochs.epoch(rx, rz));
             if (!VISITED.computeIfAbsent(key, k -> new HashSet<>()).add(player.getUUID())) continue;
             Mimic m = room.mimic();
-            boolean own = m.owner.equals(player.getUUID().toString());
-            player.displayClientMessage(Component.translatable(own ? "message.relicforge.backrooms.mimic.own"
-                    : "message.relicforge.backrooms.mimic.other"), true);
+            // No line (audit BR4 A): the room itself is the tell.
             if (level.getDifficulty() != Difficulty.PEACEFUL && level.getRandom().nextDouble() < LURE) lure(level, pl, room, player);
         }
     }

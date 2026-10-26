@@ -42,6 +42,17 @@ public class ArtifactUtilityItem extends Item implements ArtifactItem {
         return kind;
     }
 
+    /**
+     * The key turns in a door before the door gets its own click: a locked office door consumes every click (it rattles,
+     * "locked") and a wooden door swings, so {@link #useOn} alone only ever heard a sneaking player.
+     */
+    @Override
+    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext ctx) {
+        if (kind != ArtifactKind.KEY || ctx.getPlayer() == null
+                || !StaffKey.turnsIn(ctx.getLevel(), ctx.getLevel().getBlockState(ctx.getClickedPos()))) return InteractionResult.PASS;
+        return useOn(ctx);
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
         if (kind != ArtifactKind.KEY || ctx.getPlayer() == null) return InteractionResult.PASS;

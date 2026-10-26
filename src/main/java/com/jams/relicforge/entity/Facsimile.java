@@ -825,6 +825,18 @@ public class Facsimile extends Monster {
         return flag(CLINGING);
     }
 
+    /**
+     * Server: one that can climb, standing right under a ceiling, takes hold of it and waits there (a Night-shift ambush,
+     * audit B). False if it can't.
+     */
+    public boolean hangFromCeiling() {
+        if (level().isClientSide() || !canClimb() || isInWater() || isPassenger()) return false;
+        net.minecraft.world.phys.AABB box = getBoundingBox();
+        if (level().noCollision(this, new net.minecraft.world.phys.AABB(box.minX, box.maxY, box.minZ, box.maxX, box.maxY + 0.3, box.maxZ).deflate(0.05, 0, 0.05))) return false;
+        climber().ambush();
+        return true;
+    }
+
     /** Held still by something other than a quirk: mutating or emerging. */
     public boolean stilled() {
         return mutating() || emerging();
@@ -1376,6 +1388,15 @@ public class Facsimile extends Monster {
                 }
             }
         }
+        // Backrooms audit C: its floor holds it still (FloorHunts.pin).
+        if (pinned > 0) {
+            pinned--;
+            flag(0, true);
+            pinHeld = true;
+        } else if (pinHeld) {
+            pinHeld = false;
+            if (h == null) flag(0, false);
+        }
     }
 
     // --- squeezing through gaps -------------------------------------------------------------------------
@@ -1893,6 +1914,54 @@ public class Facsimile extends Monster {
             }
         }
         entityData.set(FACE, java.util.Optional.of(p.getUUID()));
+    }
+
+    /**
+     * Backrooms audit C: a quirk added to its body (the Mall's all move only unseen). Before it's in the world; unchanged
+     * if it has it already.
+     */
+    public void addQuirk(String quirk) {
+        BodyGenome g = genome();
+        if (g == null || g.quirks().contains(quirk)) return;
+        List<String> quirks = new java.util.ArrayList<>(g.quirks());
+        quirks.add(quirk);
+        setBody(new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                g.growths(), g.skin(), g.gait(), List.copyOf(quirks), g.scale(), g.tint(), g.fixtures()));
+        hold = null;
+    }
+
+    /** Backrooms audit C: held still for {@code ticks} more by its floor's way of hunting (the School's wait for the bell). */
+    public void pin(int ticks) {
+        pinned = Math.max(pinned, ticks);
+    }
+
+    private int pinned;
+    private boolean pinHeld;
+
+    /**
+     * Backrooms audit C (BR5 A): one made on a Backrooms floor wears a piece of that floor's furniture, the slot the
+     * Department Heads use (a lampshade, goggles, a cone, a satchel, price tags...). Before it's in the world; unchanged
+     * if none of the floor's fixtures fits its body.
+     */
+    public void wearFloorFixture(String level, long seed) {
+        BodyGenome g = genome();
+        BodyPool pool = RelicContent.bodies();
+        if (g == null || !variant().isEmpty() || !pool.complete()) return;
+        List<com.jams.relicforge.core.facsimile.BodyPart> fixtures = com.jams.relicforge.core.facsimile.BodyGenerator.fixtures(pool, "level:" + level);
+        if (fixtures.isEmpty()) return;
+        com.jams.relicforge.core.random.SeededRandom r = new com.jams.relicforge.core.random.SeededRandom(seed);
+        for (int tries = 0; tries < 4; tries++) {
+            String id = fixtures.get(r.nextInt(fixtures.size())).id();
+            BodyGenome out = com.jams.relicforge.core.backrooms.boss.BossBodies.wear(pool, g, id, r.nextLong());
+            if (out == null) continue;
+            setBody(out);
+            BodyStats s = stats();
+            if (s != null) {
+                applyStats(s);
+                setHealth(getMaxHealth());
+            }
+            return;
+        }
     }
 
     /** rf473: something much worse takes its place next tick (if there's room and no other Mutant near), as a deep spawn's can. */

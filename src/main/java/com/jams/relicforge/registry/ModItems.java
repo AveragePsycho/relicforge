@@ -336,6 +336,20 @@ public final class ModItems {
     /** Mid-game E1: a torn page about the Blight's coming (blight.TornPages), read into the Smith's Guide. */
     public static final RegistryObject<com.jams.relicforge.item.TornPageItem> TORN_PAGE = ITEMS.register("torn_page",
             () -> new com.jams.relicforge.item.TornPageItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    /** Backrooms audit D: a staff memo found searching a floor's fixtures, read into the Smith's Guide's Staff Memos. */
+    public static final RegistryObject<com.jams.relicforge.item.StaffMemoItem> STAFF_MEMO = ITEMS.register("staff_memo",
+            () -> new com.jams.relicforge.item.StaffMemoItem(new Item.Properties().stacksTo(1)));
+    /** Backrooms audit D: each floor's provision (core.backrooms.Scavenging), by item id, Lobby first. */
+    public static final java.util.Map<String, RegistryObject<com.jams.relicforge.item.ProvisionItem>> PROVISIONS = provisions();
+
+    private static java.util.Map<String, RegistryObject<com.jams.relicforge.item.ProvisionItem>> provisions() {
+        java.util.Map<String, RegistryObject<com.jams.relicforge.item.ProvisionItem>> out = new java.util.LinkedHashMap<>();
+        for (var pr : com.jams.relicforge.core.backrooms.Scavenging.provisions()) {
+            out.put(pr.item(), ITEMS.register(pr.item(), () -> new com.jams.relicforge.item.ProvisionItem(pr, new Item.Properties().stacksTo(16))));
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
     /** A sigil stone (rf270, sigil.SigilStoneItem): set into an artifact at an anvil, single use. */
     public static final RegistryObject<com.jams.relicforge.sigil.SigilStoneItem> SIGIL_STONE = ITEMS.register("sigil_stone",
             () -> new com.jams.relicforge.sigil.SigilStoneItem(new Item.Properties().stacksTo(1).fireResistant()));

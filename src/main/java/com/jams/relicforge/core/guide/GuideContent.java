@@ -428,6 +428,11 @@ final class GuideContent {
                 .page(() -> TornPage.encroachment(4), cap("facsimiles", "torn_encroach_4"), com.jams.relicforge.core.blight.TornPageSet.unlock(4))
                 .page(() -> TornPage.encroachment(5), cap("facsimiles", "torn_encroach_5"), com.jams.relicforge.core.blight.TornPageSet.unlock(5));
 
+        // Backrooms audit D: staff memos found searching the floors' fixtures, each filed here once it's read.
+        var memos = book.addChapter("memos", Icon.of("staff_memo"));
+        for (String m : com.jams.relicforge.core.backrooms.Scavenging.memos())
+            memos.page(() -> TornPage.memo(m), cap("memos", m), com.jams.relicforge.core.backrooms.Scavenging.unlock(m));
+
         // The Sub-space Pocket: why it is there, the search, and the two seams that widen it.
         book.addChapter("pocket", Icon.of("pocket_seam"), "workshop")
                 .page(com.jams.relicforge.core.guide.visual.PocketDemo::new, cap("pocket", "piles"))

@@ -10527,3 +10527,64 @@ Audit 02 C1/C3/C7/C9 (`polish/audit-2026-10-25/02-cornerstones.md` in project fi
   sounds (P6), the Cornerstones guide chapter (P5), thrall tints (P11).
 
 - **Guide pages on:** the rf525 seven's rows are live in `GuideContent.CORNERSTONES` (P5's Cornerstones chapter), each opened by its new `cornerstones/<rite>` advancement; the Ravenous Edge page now names the gorge.
+
+## rf563: Backrooms audit packages B and E (Jams answered BR1-BR11 all A, 2026-10-26)
+
+Audit doc: https://claude.ai/artifact/PSqKFwNRnvprzDYpjfn57A . Package A (meeting up, deaths handed in) was already built
+by the other audit's P8 (see "P8 (polish audit 2026-10-25): together in the Backrooms"); BR3 (boss instructions) stays as
+Jams said. Not playtested.
+- **Narration cut (BR4 A):** no action-bar line on arrival (`Backrooms.drop`), through a passage (`BackroomsPassages`,
+  `AbyssEvents`, tagged Staff Keys), out of an exit (`OfficeDoorBlock`, `StaffKey.home`), at a locked door (the trapdoor
+  thunk says it; Staff Key refusals play it too) or in a mimic room. The lang keys are gone. Head wake lines and "closed
+  for refurbishment" stay.
+- **Lost Property per player (BR6/B):** `LostProperty.opened` (saved as "Opened") notes who has taken their find; each
+  player takes one from every container, which never shows empty to the rest (own-things containers still do). The P8
+  Crew share is gone (it's covered). Its find line is on the action bar now, not chat.
+- **Night-shift ceiling ambushes:** `Overtime.ceilingChance` (Night shift 0.3, Lights out 0.45): a spawn that can climb
+  (`Facsimile.canClimb`) is put under the ceiling (`BackroomsEvents.underCeiling`, 2-8 blocks up) and hangs there
+  (`Facsimile.hangFromCeiling` -> `FacsimileClimbing.ambush`, lurks 45-75 s) till its prey walks under, then drops (LURCH).
+- **Leviathan reads the fight:** already true since rf489 (`BossFights.LEVIATHAN`); nothing to do.
+- **Door tells (E, BR8 A):** `OfficeDoorBlock.animateTick`: under an EXIT door a thin warm-white dust line and now and
+  then a far bird; under a PASSAGE door dust in the colour of the level it opens onto (`FloorStock.colour` of
+  `BackroomsPassages.destination`) and a faint sound of it (boiler crackle, water, mall chime, lift chime, school bell,
+  page turn, car park, hum). Locked doors show nothing. Client only, unexplained anywhere.
+
+## rf564: Backrooms audit C, floor denizens (BR5 A)
+
+Not playtested.
+- **Floor fixtures:** `Facsimile.wearFloorFixture(level, seed)`: 70% of the Facsimiles Overtime spawns on a floor
+  (`BackroomsEvents.one`, `FLOOR_FIXTURE`) wear one of its `level:<id>` fixtures in the slot the Heads use
+  (`BossBodies.wear`, up to 4 tries for one that fits the body).
+- **A hunting rule per floor** (`backrooms/FloorHunts`, every 10 ticks over Facsimiles within 64 of a player; never
+  thralls, minions, Mutants/Heads or mimics), nothing explained anywhere:
+  Lobby: 30% of spawns are `MimicFacsimile`s, sat as a door, wall, pillar or chair (`LOBBY_MIMIC`).
+  Library: one with no target takes the loudest player within 64 at `LibraryNoise.meter` >= 0.5.
+  Hotel / Boiler Rooms: half are tagged `FloorHunts.WAIT` and pinned till a player comes within 6 (or it's hurt); in the
+  Hotel the nearest shut guest door within 4 swings open as it comes.
+  Pool Rooms: a spawn spot in water is allowed there, tagged `LURK`: it lies still on the bottom till a player is within
+  5, then lunges (splash).
+  Mall: every spawn gets the `unseen` quirk (`Facsimile.addQuirk`): moves only unwatched.
+  Parkade: pinned while block light at its eyes is 9+; it stalks the dark.
+  School: a bell (heard from 12 blocks off) every 45 s; between bells everything is pinned, for the 8 s it rings it moves.
+- `Facsimile.pin(ticks)` holds it (flag 0) on top of its own Hold; released cleanly when there's no Hold.
+
+## rf565: Backrooms audit D, scavenging (BR6 A, BR7 A)
+
+Not playtested.
+- **Searching** (`backrooms/Scavenge`, RightClickBlock HIGH, empty main hand, not sneaking): Lobby office desks, filing
+  cabinets and vending machines; Parkade cars (glovebox); Boiler Rooms line goods; Pool Rooms lifeguard stands; Mall
+  counters (tills); Hotel wardrobes, nightstands and writing desks; School lockers and lunch trays; Library catalogues
+  and the issue desk. Each once per region epoch (`Scavenge` SavedData "relicforge_scavenged", pos -> epoch, so a
+  shuffle refills it); searched already, the block does what it always did. A search sound, then
+  `Scavenging.roll`: 55% the floor's provision, 8% the floor's next unread staff memo (else a provision), 3% a floor
+  Staff Key (`UtilityLootModifier.floorKey`), else nothing. Flat whatever the shift (O8A).
+- **Provisions** (`core/backrooms/Scavenging.provisions`, `item/ProvisionItem`, `ModItems.PROVISIONS`): almond water
+  (Lobby, -3 min), glovebox mints (-1.5), unlabelled tin (-1, the most food), lifeguard's ice lolly (-2), food court
+  fries (-1), minibar miniature (-2.5), packed lunch (-1), throat lozenge (-2, also cuts the Library noise meter to a
+  quarter). Eaten inside, `OvertimeClock.set(ticks - windBack)`. Tooltips are flavour only. Icons and models:
+  `python3 tools/gen_backrooms_provisions.py`.
+- **Staff memos** (`item/StaffMemoItem`, NBT "Memo" = `<floor>_<n>`, two per floor): read (use) awards criterion
+  `memo_<id>` of the secret `personnel/staff_memos` advancement ("Internal Correspondence", tools/gen_advancements.py
+  `BACKROOM_FLOORS`), which files its page in the new guide chapter "Staff Memos" (`TornPage.memo`, pencil lines
+  `guide.relicforge.ui.torn.memo_<id>_1..5`, caption says where it was found). Lore in each floor's voice, never
+  instructions. `ScavengingTest` checks lang, art, the advancement and the odds.
