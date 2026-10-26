@@ -15,7 +15,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * The Lobby's furniture (generation step 2), the {@code OFU_} parts of {@link Tile}: filing cabinets, water coolers,
- * vending machines, photocopiers, archive boxes, stacked chairs, coat stands, bins, dead ferns. The vending machines hum
+ * vending machines, photocopiers, archive boxes, coat stands, bins, dead ferns. The vending machines hum
  * and glow; press one and something drops inside it that never comes out. The cooler glugs; a drawer slams.
  */
 public class LobbyFurnitureBlock extends BackroomsFurnitureBlock {
@@ -27,7 +27,7 @@ public class LobbyFurnitureBlock extends BackroomsFurnitureBlock {
                 Block.box(1, 0, 3, 15, 16, 16), // its top
                 Block.box(1, 0, 3, 16, 12, 15), // photocopier
                 Block.box(2, 0, 3.5, 14, 16, 15.5), // archive boxes
-                Block.box(2, 0, 2, 14, 16, 14), // stacked chairs
+                Block.box(2, 0, 3.5, 14, 16, 15.5), // retired (was stacked chairs): archive boxes
                 Block.box(5, 0, 5, 11, 16, 11), // coat stand
                 Block.box(5, 0, 5, 11, 8, 11), // bin
                 Block.box(4, 0, 4, 12, 13, 12)); // fern

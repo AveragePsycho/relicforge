@@ -955,7 +955,7 @@ public final class BackroomsLayout implements LevelPlan {
                 case RUN_COOLER -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, i == 0 ? Tile.OFU_COOLER : Tile.OFU_BIN), 0};
                 case RUN_COPIER -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, i == 0 ? Tile.OFU_COPIER : Tile.OFU_BOXES), 0};
                 case RUN_WAITING -> new int[] {Tile.of(Tile.CHAIR, face), 0};
-                case RUN_STORAGE -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, roll < 4 ? Tile.OFU_BOXES : Tile.OFU_STACKED),
+                case RUN_STORAGE -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, roll < 4 ? Tile.OFU_BOXES : Tile.OFU_FILING),
                         roll < 2 ? Tile.piece(Tile.LOBBY_FURNITURE, face, Tile.OFU_BOXES) : 0};
                 case RUN_COATS -> new int[] {Tile.piece(Tile.LOBBY_FURNITURE, face, i == 0 ? Tile.OFU_COAT : Tile.OFU_BIN), 0};
                 default -> null;

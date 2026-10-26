@@ -3841,26 +3841,6 @@ def lobby_room_assets():
     # them, so the next block's boxes sit right on these (Jams 2026-10-26: they floated and stood offset).
     fm("office_boxes", [box((2, 0, 3.5), (14, 8, 15.5), "card", north=("box", FULL), south=("box", FULL)),
                         box((2.25, 8, 3.75), (13.75, 16, 15.25), "card", north=("box", FULL), south=("box", FULL))])
-    # Four stacking chairs nested one on another (Jams 2026-10-26: the old stack was rough): the bottom one's four
-    # chrome legs; each chair a padded seat on a chrome frame, its back a padded panel on two chrome uprights, and its
-    # side rails running down to the seat below it, the way stacking chairs sit.
-    st = []
-    for x0 in (3, 12.25):
-        for z0 in (3, 12.25):
-            st.append(box((x0, 0, z0), (x0 + 0.75, 5, z0 + 0.75), C))
-    for i in range(4):
-        y = 5 + i * 2
-        st += [box((3, y, 3), (13, y + 1, 12), "seat"),
-               box((2.75, y - 0.5, 3), (3.25, y, 12.5), C), box((12.75, y - 0.5, 3), (13.25, y, 12.5), C),
-               box((3, y - 0.5, 2.75), (13, y, 3.25), C)]
-        if i > 0:
-            st += [box((2.75, y - 2, 4), (3.25, y - 0.5, 4.5), C), box((12.75, y - 2, 4), (13.25, y - 0.5, 4.5), C)]
-    for i in range(4):
-        z = 12.5 + i * 0.75
-        top = min(16, 12 + i * 2)
-        st += [box((3.5, 6 + i * 2, z), (12.5, top, z + 0.5), "seat"),
-               box((3, 5 + i * 2, z), (3.5, top, z + 0.5), C), box((12.5, 5 + i * 2, z), (13, top, z + 0.5), C)]
-    fm("office_stacked", st)
     fm("office_coat", [box((5, 0, 5), (11, 1, 11), D), box((7.5, 1, 7.5), (8.5, 16, 8.5), D),
                        box((5, 14, 7.5), (11, 15, 8.5), D), box((7.5, 14, 5), (8.5, 15, 11), D),
                        # A coat hung on it: shoulders on the hook, the body falling from them, a sleeve each side.
@@ -3881,8 +3861,9 @@ def lobby_room_assets():
             box((7.5, 9, 4), (8.5, 10, 8), "dead"), box((7.5, 11, 8), (8.5, 12, 12), "dead"), box((3, 7, 7.5), (4, 8, 8.5), "dead"),
             box((7.5, 12, 11.5), (8.5, 13, 12.5), "dead")]
     fm("office_fern", fern)
+    # Part 6 was a stack of chairs, scrapped (Jams 2026-10-26); any already placed show as archive boxes.
     piece_state("lobby_furniture", ["office_filing", "office_cooler", "office_vending", "office_vending_top", "office_copier",
-                                     "office_boxes", "office_stacked", "office_coat", "office_bin", "office_fern"])
+                                     "office_boxes", "office_boxes", "office_coat", "office_bin", "office_fern"])
 
 
 if __name__ == "__main__":

@@ -311,11 +311,11 @@ public final class Tile {
 
     /**
      * Lobby furniture: a filing cabinet, a water cooler, a vending machine (its base and its lit top), a photocopier, archive
-     * boxes piled up, chairs stacked, a coat stand, a waste bin, a dead fern in its pot. The fern and the coat stand are
+     * boxes piled up (part 6, once stacked chairs, is retired), a coat stand, a waste bin, a dead fern in its pot. The fern and the coat stand are
      * thin enough to walk round, not through.
      */
     public static final int OFU_FILING = 0, OFU_COOLER = 1, OFU_VENDING = 2, OFU_VENDING_TOP = 3, OFU_COPIER = 4, OFU_BOXES = 5,
-            OFU_STACKED = 6, OFU_COAT = 7, OFU_BIN = 8, OFU_FERN = 9;
+            OFU_RETIRED = 6, OFU_COAT = 7, OFU_BIN = 8, OFU_FERN = 9;
 
     /** A chalkboard face: a blank board's lower block, set in the wall's dado band (its back matches the dado). */
     public static final int BOARD_LOW = 8;

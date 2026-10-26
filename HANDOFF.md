@@ -10847,3 +10847,9 @@ chairs are rough; the Lobby is too cluttered and still lacks warped multi-storey
   region after region; great halls more often (OPEN 0.4, else 0.2, tight 0.05); mezzanines more often (0.1 / 0.06)
   and 60% of great halls are open to the floor above, every cell, leaving a grid of catwalks over a two-storey hall.
   Over 400x400 blocks: furniture 15.6k -> 6.5k tiles, open drops 1.9k -> 4.6k.
+
+## rf577: stacked chairs scrapped (Jams 2026-10-26)
+- The Lobby's stacked-chairs model (lobby_furniture part 6) is gone: Jams still didn't like it. Storage runs that rolled it now
+  get a filing cabinet. Part 6 stays a retired slot (`Tile.OFU_RETIRED`) whose blockstate shows archive boxes, so any
+  chairs already placed in a world turn into boxes rather than a missing model.
+- rf576's commit had missed the regenerated office_boxes/office_coat JSONs (the box stacking fix and the coat); they are in now.

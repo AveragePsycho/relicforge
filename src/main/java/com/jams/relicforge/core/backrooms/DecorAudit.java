@@ -96,7 +96,7 @@ public final class DecorAudit {
             case Tile.MALL_FIXTURE -> "mall." + new String[] {"mannequin", "mannequin_top", "arcade", "arcade_top", "table", "chair", "rack", "counter", "horse", "payphone"}[Math.min(p, 9)];
             case Tile.LIBRARY_FIXTURE -> "library." + new String[] {"table", "chair", "catalogue", "globe", "cart", "desk", "pile", "armchair", "lectern", "ladder"}[Math.min(p, 9)];
             case Tile.OFFICE_FIXTURE -> "office." + new String[] {"clock", "poster", "print", "cork", "whiteboard", "plan", "alarm", "extinguisher", "thermostat", "switch"}[Math.min(p, 9)];
-            case Tile.LOBBY_FURNITURE -> "office." + new String[] {"filing", "cooler", "vending", "vending_top", "copier", "boxes", "stacked", "coat", "bin", "fern"}[Math.min(p, 9)];
+            case Tile.LOBBY_FURNITURE -> "office." + new String[] {"filing", "cooler", "vending", "vending_top", "copier", "boxes", "boxes", "coat", "bin", "fern"}[Math.min(p, 9)];
             case Tile.HOTEL_PAINTING -> "hotel.painting";
             case Tile.SCONCE -> "sconce";
             case Tile.CAGED_LAMP -> "caged_lamp";
