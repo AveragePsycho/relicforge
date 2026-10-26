@@ -96,7 +96,6 @@ public final class AbyssEvents {
         Vec3 to = BackroomsLevels.arrival(BackroomsLevels.ABYSS, plan, player);
         if (!DimensionTravel.send(player, BackroomsLevels.ABYSS.key(), to, player.getYRot())) return;
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
-        player.displayClientMessage(Component.translatable("message.relicforge.backrooms.passage.abyss"), true);
         player.level().playSound(null, player.blockPosition(), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 1.0f, 0.6f);
     }
 
@@ -265,7 +264,6 @@ public final class AbyssEvents {
         Vec3 to = BackroomsLevels.arrival(BackroomsLevels.POOL_ROOMS, plan, player);
         if (!DimensionTravel.send(player, BackroomsLevels.POOL_ROOMS.key(), to, player.getYRot())) return;
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
-        player.displayClientMessage(Component.translatable("message.relicforge.backrooms.passage.pool_rooms"), true);
     }
 
     /** How often (ticks) the vents near players pour out bubbles. */

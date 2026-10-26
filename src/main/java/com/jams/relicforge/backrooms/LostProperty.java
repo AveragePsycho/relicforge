@@ -48,16 +48,12 @@ public final class LostProperty extends SavedData {
 
     /** How often someone with things waiting is looked at for a Lost Property of their own. */
     static final int OWN_EVERY = 100;
-    /** How long a container opened in a Crew stays open to the rest of it (30 s). */
-    static final int SHARE_TICKS = 600;
 
     private final List<BlockPos> placed = new ArrayList<>();
     /** Containers put out for one player's own things: whose. */
     private final Map<BlockPos, UUID> own = new HashMap<>();
-    /** Containers a Crew opened: who of it may still take a find, and until when (game time). */
-    private final Map<BlockPos, Share> shares = new HashMap<>();
-
-    record Share(Set<UUID> owed, long until) {}
+    /** Who has taken their find from each container (audit BR6/B: each player once, like Torn Pages). */
+    private final Map<BlockPos, Set<UUID>> opened = new HashMap<>();
 
     static LostProperty get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(LostProperty::load, LostProperty::new, NAME);
@@ -68,7 +64,6 @@ public final class LostProperty extends SavedData {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !Backrooms.inside(level)) return;
         if (level.players().isEmpty()) return;
         long now = level.getGameTime();
-        if (now % 20 == 0) get(level).closeShares(level, now);
         if (now % OWN_EVERY == 0) putOutOwn(level);
         if (now % EVERY != 0) return;
         BackroomsLevels.Def def = BackroomsLevels.of(level);
@@ -127,44 +122,21 @@ public final class LostProperty extends SavedData {
         if (own.remove(pos) != null) setDirty();
     }
 
-    /** {@code by} opened {@code pos} first: every Crew-mate of theirs on this floor may take a find from it too, for a while. */
-    void share(ServerLevel level, BlockPos pos, ServerPlayer by) {
-        Set<UUID> owed = new HashSet<>();
-        for (ServerPlayer m : com.jams.relicforge.party.Crews.mates(by)) if (m.level() == level && !m.isSpectator()) owed.add(m.getUUID());
-        if (owed.isEmpty()) return;
-        shares.put(pos.immutable(), new Share(owed, level.getGameTime() + SHARE_TICKS));
+    /** Whether {@code p} has already taken their find from {@code pos}. */
+    boolean took(BlockPos pos, UUID p) {
+        Set<UUID> by = opened.get(pos);
+        return by != null && by.contains(p);
     }
 
-    /** Whether {@code p} may still take a find from {@code pos} (their Crew opened it), noting that they have. */
-    boolean takeShare(BlockPos pos, ServerPlayer p) {
-        Share s = shares.get(pos);
-        if (s == null || !s.owed().remove(p.getUUID())) return false;
-        if (s.owed().isEmpty()) shares.remove(pos);
-        return true;
-    }
-
-    /** Whether a Crew's share of {@code pos} is still running (the container shows full until it closes). */
-    boolean sharing(BlockPos pos) {
-        return shares.containsKey(pos);
-    }
-
-    /** Crew shares run out: their containers show empty. */
-    void closeShares(ServerLevel level, long now) {
-        if (shares.isEmpty()) return;
-        for (var it = shares.entrySet().iterator(); it.hasNext(); ) {
-            var e = it.next();
-            if (now < e.getValue().until()) continue;
-            it.remove();
-            BlockPos p = e.getKey();
-            if (!level.isLoaded(p)) continue;
-            BlockState st = level.getBlockState(p);
-            if (st.is(ModBlocks.LOST_PROPERTY.get())) level.setBlock(p, st.setValue(LostPropertyBlock.EMPTY, true), net.minecraft.world.level.block.Block.UPDATE_ALL);
-        }
+    /** {@code p} took their find from {@code pos}: it shows full to everyone else still. */
+    void take(BlockPos pos, UUID p) {
+        if (opened.computeIfAbsent(pos.immutable(), k -> new HashSet<>()).add(p)) setDirty();
     }
 
     /** Containers whose block is gone (shuffled away, or never placed) drop off the list; unloaded ones stay. */
     void forgetGone(ServerLevel level) {
         if (placed.removeIf(p -> level.isLoaded(p) && !level.getBlockState(p).is(ModBlocks.LOST_PROPERTY.get()))) setDirty();
+        if (opened.keySet().removeIf(p -> !placed.contains(p))) setDirty();
         // A container of someone's own whose owner has nothing waiting any more (it all came back from another) is anyone's.
         if (own.entrySet().removeIf(e -> !placed.contains(e.getKey()) || !LostBelongings.waiting(level.getServer(), e.getValue()))) setDirty();
     }
@@ -222,6 +194,13 @@ public final class LostProperty extends SavedData {
         CompoundTag owners = new CompoundTag();
         for (Map.Entry<BlockPos, UUID> e : own.entrySet()) owners.putUUID(Long.toString(e.getKey().asLong()), e.getValue());
         tag.put("Own", owners);
+        CompoundTag took = new CompoundTag();
+        for (Map.Entry<BlockPos, Set<UUID>> e : opened.entrySet()) {
+            net.minecraft.nbt.ListTag ids = new net.minecraft.nbt.ListTag();
+            for (UUID u : e.getValue()) ids.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            took.put(Long.toString(e.getKey().asLong()), ids);
+        }
+        tag.put("Opened", took);
         return tag;
     }
 
@@ -234,6 +213,16 @@ public final class LostProperty extends SavedData {
                 d.own.put(BlockPos.of(Long.parseLong(k)), owners.getUUID(k));
             } catch (RuntimeException bad) {
                 // a hand-edited or broken entry: that container is anyone's
+            }
+        }
+        CompoundTag took = tag.getCompound("Opened");
+        for (String k : took.getAllKeys()) {
+            try {
+                Set<UUID> by = new HashSet<>();
+                for (Tag t : took.getList(k, Tag.TAG_INT_ARRAY)) by.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+                d.opened.put(BlockPos.of(Long.parseLong(k)), by);
+            } catch (RuntimeException bad) {
+                // a broken entry: everyone may open that one again
             }
         }
         return d;

@@ -10527,3 +10527,24 @@ Audit 02 C1/C3/C7/C9 (`polish/audit-2026-10-25/02-cornerstones.md` in project fi
   sounds (P6), the Cornerstones guide chapter (P5), thrall tints (P11).
 
 - **Guide pages on:** the rf525 seven's rows are live in `GuideContent.CORNERSTONES` (P5's Cornerstones chapter), each opened by its new `cornerstones/<rite>` advancement; the Ravenous Edge page now names the gorge.
+
+## rf563: Backrooms audit packages B and E (Jams answered BR1-BR11 all A, 2026-10-26)
+
+Audit doc: https://claude.ai/artifact/PSqKFwNRnvprzDYpjfn57A . Package A (meeting up, deaths handed in) was already built
+by the other audit's P8 (see "P8 (polish audit 2026-10-25): together in the Backrooms"); BR3 (boss instructions) stays as
+Jams said. Not playtested.
+- **Narration cut (BR4 A):** no action-bar line on arrival (`Backrooms.drop`), through a passage (`BackroomsPassages`,
+  `AbyssEvents`, tagged Staff Keys), out of an exit (`OfficeDoorBlock`, `StaffKey.home`), at a locked door (the trapdoor
+  thunk says it; Staff Key refusals play it too) or in a mimic room. The lang keys are gone. Head wake lines and "closed
+  for refurbishment" stay.
+- **Lost Property per player (BR6/B):** `LostProperty.opened` (saved as "Opened") notes who has taken their find; each
+  player takes one from every container, which never shows empty to the rest (own-things containers still do). The P8
+  Crew share is gone (it's covered). Its find line is on the action bar now, not chat.
+- **Night-shift ceiling ambushes:** `Overtime.ceilingChance` (Night shift 0.3, Lights out 0.45): a spawn that can climb
+  (`Facsimile.canClimb`) is put under the ceiling (`BackroomsEvents.underCeiling`, 2-8 blocks up) and hangs there
+  (`Facsimile.hangFromCeiling` -> `FacsimileClimbing.ambush`, lurks 45-75 s) till its prey walks under, then drops (LURCH).
+- **Leviathan reads the fight:** already true since rf489 (`BossFights.LEVIATHAN`); nothing to do.
+- **Door tells (E, BR8 A):** `OfficeDoorBlock.animateTick`: under an EXIT door a thin warm-white dust line and now and
+  then a far bird; under a PASSAGE door dust in the colour of the level it opens onto (`FloorStock.colour` of
+  `BackroomsPassages.destination`) and a faint sound of it (boiler crackle, water, mall chime, lift chime, school bell,
+  page turn, car park, hum). Locked doors show nothing. Client only, unexplained anywhere.

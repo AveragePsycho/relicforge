@@ -90,7 +90,6 @@ public final class BackroomsPassages {
             there = to == null ? null : find(player, to, Seeds.combine(lower.asLong(), level.getGameTime()), links);
             if (there == null) {
                 level.playSound(null, lower, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f);
-                player.displayClientMessage(Component.translatable("message.relicforge.backrooms.locked"), true);
                 return;
             }
             links.pair(here, there);
@@ -104,7 +103,6 @@ public final class BackroomsPassages {
         if (!DimensionTravel.send(player, target.dimension(), new Vec3(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5), out.toYRot())) return;
         target.playSound(null, there.pos(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.8f, 0.7f);
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
-        player.displayClientMessage(Component.translatable("message.relicforge.backrooms.passage." + there.level()), true);
     }
 
     /** Noclipping in the Backrooms: through the wall into a neighbouring level, wherever you land. */
@@ -128,7 +126,6 @@ public final class BackroomsPassages {
         if (!DimensionTravel.send(player, def.key(), new Vec3(a[0] + 0.5, a[1], a[2] + 0.5), (float) Math.floorMod(salt, 360))) return false;
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0, false, false));
-        player.displayClientMessage(Component.translatable("message.relicforge.backrooms.passage." + def.id()), true);
         return true;
     }
 

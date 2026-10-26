@@ -242,6 +242,23 @@ public final class BackroomsEvents {
         }
     }
 
+    /** Moves {@code f} up from the floor at {@code pos} until its head is under the ceiling (at most 8 blocks); false if there's none. */
+    private static boolean underCeiling(ServerLevel level, Facsimile f, BlockPos pos) {
+        for (int dy = 2; dy <= 8; dy++) {
+            BlockPos c = pos.above(dy);
+            if (level.getBlockState(c).getCollisionShape(level, c).isEmpty()) continue;
+            double top = c.getY() + level.getBlockState(c).getCollisionShape(level, c).min(net.minecraft.core.Direction.Axis.Y);
+            double y = top - f.getBbHeight() - 0.01;
+            if (y < pos.getY() + 0.5) return false;   // too low a ceiling to be worth it
+            double was = f.getY();
+            f.moveTo(f.getX(), y, f.getZ(), f.getYRot(), 0);
+            if (level.noCollision(f)) return true;
+            f.moveTo(f.getX(), was, f.getZ(), f.getYRot(), 0);
+            return false;
+        }
+        return false;
+    }
+
     /** One Facsimile made for {@code player}'s shift at a spot; null (and gone) if it doesn't fit there. */
     @javax.annotation.Nullable
     private static Facsimile one(ServerLevel level, ServerPlayer player, int shift, double x, double y, double z, BlockPos pos) {
@@ -255,7 +272,10 @@ public final class BackroomsEvents {
             f.discard();
             return null;
         }
+        // Night shift on: now and then one is up on the ceiling instead, waiting for its prey to walk under (audit B).
+        boolean up = level.getRandom().nextDouble() < Overtime.ceilingChance(shift) && underCeiling(level, f, pos);
         level.addFreshEntityWithPassengers(f);
+        if (up && !f.hangFromCeiling()) f.moveTo(x, y, z, f.getYRot(), 0);
         return f;
     }
 }

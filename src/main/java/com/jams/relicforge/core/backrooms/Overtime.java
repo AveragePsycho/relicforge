@@ -109,6 +109,15 @@ public final class Overtime {
         return clamp(shift) >= NIGHT_SHIFT ? 0.5 : 0;
     }
 
+    /** From Night shift, the chance one that can climb is put up on the ceiling instead, hanging there till its prey walks under (audit B). */
+    public static double ceilingChance(int shift) {
+        return switch (clamp(shift)) {
+            case NIGHT_SHIFT -> 0.3;
+            case LIGHTS_OUT -> 0.45;
+            default -> 0;
+        };
+    }
+
     /** From Night shift, the chance one comes wearing the player's own face (a borrowed head). */
     public static double faceChance(int shift) {
         return switch (clamp(shift)) {

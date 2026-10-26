@@ -200,7 +200,7 @@ public final class StaffKey {
             if (tagged != null && tagged != here) {
                 // A key from another floor: this door opens onto that floor (it looks as locked as before; try it).
                 if (!open(tagged)) {
-                    player.displayClientMessage(Component.translatable("message.relicforge.backrooms.locked"), true);
+                    level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f); // locked (audit BR4 A: no line)
                     return InteractionResult.FAIL;
                 }
                 level.setBlock(lower, lo.setValue(OfficeDoorBlock.PASSAGE, true), Block.UPDATE_CLIENTS);
@@ -208,7 +208,6 @@ public final class StaffKey {
                 Opened o = new Opened(level.dimension(), lower, lo, up, level.getGameTime() + seconds * 20L, player.getUUID(), Kind.INWARD);
                 o.to = tagged;
                 track(level, o);
-                player.displayClientMessage(Component.translatable("message.relicforge.backrooms.passage." + tagged.id()), true);
                 level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.9f, 0.7f);
                 return InteractionResult.SUCCESS;
             }
@@ -222,7 +221,7 @@ public final class StaffKey {
                 return InteractionResult.FAIL;
             }
             if (tagged != null && !open(tagged)) {
-                player.displayClientMessage(Component.translatable("message.relicforge.backrooms.locked"), true);
+                level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f); // locked (audit BR4 A: no line)
                 return InteractionResult.FAIL;
             }
             BlockPos lower = state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
@@ -245,8 +244,7 @@ public final class StaffKey {
             Opened o = new Opened(level.dimension(), lower, lo, up, level.getGameTime() + seconds * 20L, player.getUUID(), Kind.INWARD);
             o.to = tagged;
             track(level, o);
-            player.displayClientMessage(Component.translatable(tagged == null ? "message.relicforge.staff_key.opened"
-                    : "message.relicforge.backrooms.passage." + tagged.id()), true);
+            if (tagged == null) player.displayClientMessage(Component.translatable("message.relicforge.staff_key.opened"), true);
         }
         level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.9f, 0.7f);
         level.playSound(null, pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.7f, 1.6f); // the hum of the lights
@@ -347,7 +345,6 @@ public final class StaffKey {
 
     /** Nowhere safe out there: the door leads back where you went in, as any exit would. */
     private static void home(ServerPlayer p) {
-        p.displayClientMessage(Component.translatable("message.relicforge.backrooms.exit"), true);
         DimensionTravel.returnHome(p);
     }
 
@@ -368,7 +365,6 @@ public final class StaffKey {
         Vec3 at = there == null ? null : pair.front(there);
         if (at == null || DimensionTravel.ours(level.dimension())) {
             level.playSound(null, door.lower, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f);
-            p.displayClientMessage(Component.translatable("message.relicforge.backrooms.locked"), true);
             return;
         }
         level.playSound(null, door.lower, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.7f);

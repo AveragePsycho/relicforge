@@ -48,6 +48,59 @@ public class OfficeDoorBlock extends Block {
         builder.add(HALF, FACING, EXIT, PATTERN, FLIPPED, PASSAGE);
     }
 
+    /**
+     * Door tells (Backrooms audit E, BR8 A), never explained: under an exit a thin line of daylight and now and then a bird;
+     * under a passage the light of the level it opens onto and a whisper of that level's sound. A locked door shows nothing.
+     * Client side only, from the blockstate (a passage's level as BackroomsPassages.destination works it out).
+     */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (state.getValue(HALF) != DoubleBlockHalf.LOWER || !(state.getValue(EXIT) || state.getValue(PASSAGE))) return;
+        net.minecraft.core.Direction out = state.getValue(FACING);
+        int rgb;
+        net.minecraft.sounds.SoundEvent whisper;
+        float pitch;
+        if (state.getValue(EXIT)) {
+            rgb = 0xFFF4D6;
+            whisper = SoundEvents.PARROT_AMBIENT;
+            pitch = 1.8f;
+        } else {
+            BackroomsLevels.Def here = BackroomsLevels.of(level);
+            String to = here == null ? null : BackroomsPassages.destination(here.id(), pos);
+            if (to == null) return;
+            rgb = com.jams.relicforge.core.backrooms.FloorStock.colour(to);
+            whisper = whisper(to);
+            pitch = 0.7f;
+        }
+        if (random.nextInt(3) == 0) {
+            // A sliver of light along the gap under the door, on its face side.
+            double along = random.nextDouble() - 0.5;
+            double x = pos.getX() + 0.5 + out.getStepX() * 0.53 + out.getStepZ() * along * 0.8;
+            double z = pos.getZ() + 0.5 + out.getStepZ() * 0.53 + out.getStepX() * along * 0.8;
+            org.joml.Vector3f c = new org.joml.Vector3f(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+            level.addParticle(new net.minecraft.core.particles.DustParticleOptions(c, 0.45f), x, pos.getY() + 0.04, z,
+                    out.getStepX() * 0.01, 0, out.getStepZ() * 0.01);
+        }
+        if (random.nextInt(500) == 0) {
+            level.playLocalSound(pos.getX() + 0.5 + out.getStepX() * 0.5, pos.getY() + 0.1, pos.getZ() + 0.5 + out.getStepZ() * 0.5,
+                    whisper, SoundSource.BLOCKS, 0.12f, pitch, false);
+        }
+    }
+
+    /** The faint sound through a passage door: something of the level on the other side. */
+    private static net.minecraft.sounds.SoundEvent whisper(String level) {
+        return switch (level) {
+            case "boiler_rooms" -> SoundEvents.BLASTFURNACE_FIRE_CRACKLE;
+            case "pool_rooms", "abyss" -> SoundEvents.WATER_AMBIENT;
+            case "mall" -> SoundEvents.NOTE_BLOCK_CHIME.value();
+            case "hotel" -> SoundEvents.AMETHYST_BLOCK_CHIME;
+            case "school" -> SoundEvents.NOTE_BLOCK_BELL.value();
+            case "library" -> SoundEvents.BOOK_PAGE_TURN;
+            case "parkade" -> SoundEvents.MINECART_RIDING;
+            default -> SoundEvents.BEACON_AMBIENT;
+        };
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -57,7 +110,6 @@ public class OfficeDoorBlock extends Block {
             LeaveConfirm.ask(sp, pos, () -> {
                 if (!level.getBlockState(pos).is(this) || !level.getBlockState(pos).getValue(EXIT)) return;
                 level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.8f);
-                sp.displayClientMessage(Component.translatable("message.relicforge.backrooms.exit"), true);
                 com.jams.relicforge.blight.LedgerErrands.escaped(sp); // rf234
                 DimensionTravel.returnHome(sp);
             });
@@ -68,7 +120,6 @@ public class OfficeDoorBlock extends Block {
             sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount() + 1, go));
         } else {
             level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f + level.random.nextFloat() * 0.2f);
-            sp.displayClientMessage(Component.translatable("message.relicforge.backrooms.locked"), true);
         }
         return InteractionResult.CONSUME;
     }

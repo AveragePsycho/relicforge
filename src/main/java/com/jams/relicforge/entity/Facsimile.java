@@ -825,6 +825,18 @@ public class Facsimile extends Monster {
         return flag(CLINGING);
     }
 
+    /**
+     * Server: one that can climb, standing right under a ceiling, takes hold of it and waits there (a Night-shift ambush,
+     * audit B). False if it can't.
+     */
+    public boolean hangFromCeiling() {
+        if (level().isClientSide() || !canClimb() || isInWater() || isPassenger()) return false;
+        net.minecraft.world.phys.AABB box = getBoundingBox();
+        if (level().noCollision(this, new net.minecraft.world.phys.AABB(box.minX, box.maxY, box.minZ, box.maxX, box.maxY + 0.3, box.maxZ).deflate(0.05, 0, 0.05))) return false;
+        climber().ambush();
+        return true;
+    }
+
     /** Held still by something other than a quirk: mutating or emerging. */
     public boolean stilled() {
         return mutating() || emerging();

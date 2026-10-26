@@ -127,6 +127,13 @@ final class FacsimileClimbing {
         f.setDeltaMovement(Vec3.ZERO);
     }
 
+    /** Put up on a ceiling to wait (a Night-shift ambush): it hangs on longer than one that climbed there. */
+    void ambush() {
+        start();
+        clingTicks = 30;   // already up: not still rising off a wall
+        lurk = 900 + f.getRandom().nextInt(600);
+    }
+
     /** Lets go: onto its prey (a shove its way) or just down. */
     void drop(LivingEntity onto) {
         if (!clinging) return;
