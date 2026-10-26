@@ -77,6 +77,10 @@ public class PanelScreen extends Screen {
     private int bodyTop, bodyBottom, left, top, panelH;
     /** Below 1 when the window is narrower than the panel: it's drawn shrunk in a wider virtual space. */
     private float uiScale = 1;
+    /** How far each writ wall is panned (page units), by widget id, and the middle-button drag under way (rf writ pan). */
+    private final Map<String, double[]> pans = new HashMap<>();
+    private String panning;
+    private double panFromX, panFromY;
     /** Whether the server has been told this panel is on screen (so it keeps it current). */
     private boolean watching;
 
@@ -153,8 +157,9 @@ public class PanelScreen extends Screen {
     private void relayout() {
         Page p = page();
         int bodyW = W - PAD * 2;
-        int contentH = p == null ? 0 : PanelLayout.height(p.body(), bodyW, this::textHeight);
         int tabs = panel.pages().size() > 1 ? TAB_H + 4 : 0;
+        Widget body = p == null ? null : filled(p.body(), bodyW, this.height - 16 - (HEADER + tabs + PAD * 2));
+        int contentH = body == null ? 0 : PanelLayout.height(body, bodyW, this::textHeight);
         panelH = Math.min(this.height - 16, HEADER + tabs + contentH + PAD * 2);
         panelH = Math.max(panelH, HEADER + tabs + 40);
         left = (width - W) / 2;
@@ -162,8 +167,16 @@ public class PanelScreen extends Screen {
         bodyTop = top + HEADER + tabs + PAD / 2;
         bodyBottom = top + panelH - PAD;
         scroll = Mth.clamp(scroll, 0, Math.max(0, contentH - (bodyBottom - bodyTop)));
-        placed = p == null ? List.of() : PanelLayout.layout(p.body(), left + PAD, bodyTop - scroll, bodyW, this::textHeight);
+        placed = body == null ? List.of() : PanelLayout.layout(body, left + PAD, bodyTop - scroll, bodyW, this::textHeight);
         if (focus != null && find(focus) == null) focus = null;
+    }
+
+    /**
+     * {@code body} with a widget marked "fill" (a writ's wall) grown to take whatever height the screen has left over, so
+     * the page fits without scrolling; its own height is the least it takes.
+     */
+    private Widget filled(Widget body, int bodyW, int room) {
+        return PanelLayout.filled(body, bodyW, room, this::textHeight);
     }
 
     private int textHeight(Object t, int w) {
@@ -181,6 +194,7 @@ public class PanelScreen extends Screen {
     public void render(GuiGraphics g, int rawX, int rawY, float partialTick) {
         g.pose().pushPose();
         g.pose().scale(uiScale, uiScale, 1);
+        uiScaleNow = uiScale;
         paint(g, (int) (rawX / uiScale), (int) (rawY / uiScale), partialTick);
         g.pose().popPose();
     }
@@ -478,7 +492,7 @@ public class PanelScreen extends Screen {
     // --- a writ-language writ's cells (design automation/writ-language) --------------------------------
 
     /** Where a writ's cells sit in their widget: the wall's blocks, the first cell's corner on screen, pixels to a cell. */
-    private record GridBox(java.util.Set<Long> cells, double x0, double y0, double cell, int minC, int minR) {
+    private record GridBox(java.util.Set<Long> cells, double x0, double y0, double cell, int minC, int minR, boolean pans) {
         double[] corner(int c, int r) {
             return new double[] {x0 + (c - minC) * cell, y0 + (r - minR) * cell};
         }
@@ -488,7 +502,7 @@ public class PanelScreen extends Screen {
         }
     }
 
-    private static GridBox gridBox(PanelLayout.Placed p, Widget w) {
+    private GridBox gridBox(PanelLayout.Placed p, Widget w) {
         java.util.Set<com.jams.relicforge.core.rune.works.WritLattice.Spot> wall = new java.util.LinkedHashSet<>();
         for (Object o : w.list("wall")) {
             var s = com.jams.relicforge.core.rune.works.WritPanel.spot(String.valueOf(o));
@@ -505,11 +519,15 @@ public class PanelScreen extends Screen {
         }
         if (cells.isEmpty()) minC = maxC = minR = maxR = 0;
         int wide = maxC - minC + 1, high = maxR - minR + 1;
-        double cell = Math.min((p.w() - 4) / (double) wide, (p.h() - 4) / (double) high);
-        return new GridBox(cells, p.x() + (p.w() - wide * cell) / 2, p.y() + (p.h() - high * cell) / 2, cell, minC, minR);
+        int[] seal = cellOf(w.str("seal", ""));
+        double[] pan = pans.computeIfAbsent(w.id(), k -> new double[] {Double.NaN, Double.NaN});
+        var v = com.jams.relicforge.core.rune.works.WritView.box(p.x(), p.y(), p.w(), p.h(), wide, high,
+                seal == null ? -1 : seal[0] - minC, seal == null ? -1 : seal[1] - minR, pan);
+        return new GridBox(cells, v.x0(), v.y0(), v.cell(), minC, minR, v.pans());
     }
 
-    private static Long cellUnder(GridBox b, double mx, double my) {
+    private static Long cellUnder(GridBox b, PanelLayout.Placed p, double mx, double my) {
+        if (mx < p.x() || my < p.y() || mx >= p.x() + p.w() || my >= p.y() + p.h()) return null;
         int c = (int) Math.floor((mx - b.x0()) / b.cell()) + b.minC(), r = (int) Math.floor((my - b.y0()) / b.cell()) + b.minR();
         long k = com.jams.relicforge.core.rune.works.WritGrid.key(c, r);
         return b.cells().contains(k) ? k : null;
@@ -532,6 +550,24 @@ public class PanelScreen extends Screen {
     }
 
     private void writGrid(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my, int accent) {
+        // Its own frame, and nothing drawn past it when it's panned.
+        g.fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), 0x40000000);
+        g.renderOutline(p.x(), p.y(), p.w(), p.h(), BRASS_DARK);
+        g.enableScissor((int) ((p.x() + 1) * uiScale), (int) ((p.y() + 1) * uiScale), (int) Math.ceil((p.x() + p.w() - 1) * uiScale),
+                (int) Math.ceil((p.y() + p.h() - 1) * uiScale));
+        writGridInside(g, p, w, mx, my, accent);
+        g.disableScissor();
+        GridBox box = gridBox(p, w);
+        if (box.pans()) {
+            // A hint that there's more: the grip mark in its corner.
+            Component hint = Component.translatable("panel.relicforge.writ.pan");
+            int hx = p.x() + p.w() - font.width(hint) - 4, hy = p.y() + p.h() - 11;
+            g.fill(hx - 3, hy - 2, p.x() + p.w() - 1, p.y() + p.h() - 1, 0xA0140E08);
+            g.drawString(font, hint, hx, hy, 0xA0E8DCC4, false);
+        }
+    }
+
+    private void writGridInside(GuiGraphics g, PanelLayout.Placed p, Widget w, int mx, int my, int accent) {
         GridBox box = gridBox(p, w);
         double cell = box.cell();
         ResourceLocation id = ResourceLocation.tryParse(w.str("block", "minecraft:stone"));
@@ -551,7 +587,7 @@ public class PanelScreen extends Screen {
             g.fill(x + tile / 2, y + 2, x + tile / 2 + 1, y + tile - 2, 0x22E8DCC4);
             g.fill(x + 2, y + tile / 2, x + tile - 2, y + tile / 2 + 1, 0x22E8DCC4);
         }
-        Long hover = w.enabled() ? cellUnder(box, mx, my) : null;
+        Long hover = w.enabled() ? cellUnder(box, p, mx, my) : null;
         if (hover != null) {
             double[] at = box.corner(com.jams.relicforge.core.rune.works.WritGrid.col(hover), com.jams.relicforge.core.rune.works.WritGrid.row(hover));
             g.fill((int) at[0] + 1, (int) at[1] + 1, (int) (at[0] + cell) - 1, (int) (at[1] + cell) - 1, 0x18FFF2D8);
@@ -656,9 +692,12 @@ public class PanelScreen extends Screen {
      * Shapes drawn smooth (core.rune.works.GlyphArt): each edge fades out over one screen pixel, so thin lines and rings
      * don't stair-step the way filled rectangles do.
      */
+    /** The open panel's own scale, for {@link #art}'s pixel. */
+    private static float uiScaleNow = 1;
+
     private static void art(GuiGraphics g, List<com.jams.relicforge.core.rune.works.GlyphArt.Prim> prims) {
         if (prims.isEmpty()) return;
-        double px = 1 / Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
+        double px = 1 / Math.max(0.5, Minecraft.getInstance().getWindow().getGuiScale() * uiScaleNow);
         com.mojang.blaze3d.vertex.VertexConsumer vc = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
         org.joml.Matrix4f m = g.pose().last().pose();
         for (var p : prims) {
@@ -1107,6 +1146,16 @@ public class PanelScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         mx /= uiScale;
         my /= uiScale;
+        // The middle button drags a writ's wall about.
+        if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            for (PanelLayout.Placed p : placed) {
+                if (!Widgets.WRIT_GRID.equals(p.widget().kind()) || mx < p.x() || my < p.y() || mx >= p.x() + p.w() || my >= p.y() + p.h()) continue;
+                panning = p.widget().id();
+                panFromX = mx;
+                panFromY = my;
+                return true;
+            }
+        }
         if (button != 0) return super.mouseClicked(mx, my, button);
         // Tabs.
         if (panel.pages().size() > 1) {
@@ -1172,7 +1221,7 @@ public class PanelScreen extends Screen {
                 }
                 case Widgets.INPUT -> clickedInput = w.id();
                 case Widgets.WRIT_GRID -> {
-                    Long k = cellUnder(gridBox(p, w), mx, my);
+                    Long k = cellUnder(gridBox(p, w), p, mx, my);
                     if (k != null) {
                         send(w, com.jams.relicforge.core.rune.works.WritGrid.col(k) + "," + com.jams.relicforge.core.rune.works.WritGrid.row(k));
                         play(SoundEvents.UI_BUTTON_CLICK.value(), 1.4f);
@@ -1233,6 +1282,16 @@ public class PanelScreen extends Screen {
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
         mx /= uiScale;
         my /= uiScale;
+        if (panning != null && button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            double[] pan = pans.get(panning);
+            if (pan != null) {
+                pan[0] -= mx - panFromX;
+                pan[1] -= my - panFromY;
+            }
+            panFromX = mx;
+            panFromY = my;
+            return true;
+        }
         if (drawingOn != null) {
             slateDrag(mx, my);
             return true;
@@ -1248,6 +1307,10 @@ public class PanelScreen extends Screen {
     public boolean mouseReleased(double mx, double my, int button) {
         mx /= uiScale;
         my /= uiScale;
+        if (panning != null && button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
+            panning = null;
+            return true;
+        }
         if (drawingOn != null) {
             Widget w = find(drawingOn);
             if (w != null && drawing.size() >= 2) {

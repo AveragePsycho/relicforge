@@ -23,9 +23,16 @@ public final class WritPage {
     private WritPage() {}
 
     public static final String GRID = "writ_grid", CELL = "writ_cell", SCRAPE = "writ_scrape_cell", BACK = "writ_back", NEXT = "writ_next",
-            GREAT = "writ_great", STAMP = "writ_stamp", REFILL = "writ_refill";
+            GREAT = "writ_great", STAMP = "writ_stamp", REFILL = "writ_refill", STENCIL_MORE = "writ_stencil_more";
     /** View keys: the picked cell ("c,r"), the trace step shown, and whether the slate is the picked cell's whole block face. */
-    public static final String PICKED = "writ_picked", STEP = "writ_step", WHOLE_FACE = "writ_whole_face";
+    public static final String PICKED = "writ_picked", STEP = "writ_step", WHOLE_FACE = "writ_whole_face", STENCIL_PAGE = "writ_stencil_page";
+    /**
+     * The wall's least height on the page: it grows to fill what the screen has left (the panel's "fill"), so the page never
+     * scrolls, and a wall bigger than that is panned by dragging with the middle mouse button.
+     */
+    public static final int GRID_MIN = 120;
+    /** Stencil palette rows shown at once (More turns to the next). */
+    public static final int STENCIL_ROWS = 2;
     private static final int MUTED = 0x8A8070, BAD = 0xFF6B5E, LIT = 0xE8C46A;
 
     /**
@@ -197,69 +204,88 @@ public final class WritPage {
         for (int i = 0; i <= at; i++) if (steps.get(i).quill() == quill) path.add(steps.get(i).col() + "," + steps.get(i).row());
         String error = s.trace().errorStep() >= 0 ? steps.get(s.trace().errorStep()).col() + "," + steps.get(s.trace().errorStep()).row() : "";
         Widget grid = Widgets.writGrid(GRID, s.block(), wall, cells, path, picked == null ? "" : cell(picked), error,
-                s.seal() == null ? "" : cell(s.seal()), 170, true);
-        List<Widget> col = new ArrayList<>();
-        col.add(grid);
-        // Left: the slate for the picked cell. Right: what the quill did there.
-        List<Widget> left = new ArrayList<>();
+                s.seal() == null ? "" : cell(s.seal()), GRID_MIN, true).with("fill", true);
+        // Beside the wall: the slate for the picked cell, its buttons, and what the quill did there.
+        List<Widget> side = new ArrayList<>();
         Long holder = holder(s, picked);
         Stroke there = holder == null ? null : s.shown().get(holder);
         boolean whole = there == null && "1".equals(view.get(WHOLE_FACE)) && faceFree(s, picked);
         // A Stencil with ink shows a guttering glyph's shape faintly, to trace.
         Stroke ghost = picked != null && picked.equals(s.gutter()) && s.stencil() != null && s.stencil().ink() > 0 ? s.cut().get(picked) : null;
-        left.add(Widgets.slate(CELL, s.block(), there == null ? List.of() : List.of(there.encode()), ghost == null ? List.of() : List.of(ghost.encode()),
-                whole || holder != null && s.great().contains(holder) ? 120 : 104, edit && picked != null && there == null));
-        left.add(Widgets.row(
-                Widgets.button(BACK, Txt.of("panel.relicforge.writ.back"), at > 0),
-                Widgets.button(NEXT, Txt.of("panel.relicforge.writ.next"), at >= 0 && at < steps.size() - 1),
-                Widgets.button(SCRAPE, Txt.of("panel.relicforge.writ.scrape_cell"), edit && there != null).with("style", "danger")));
+        side.add(Widgets.slate(CELL, s.block(), there == null ? List.of() : List.of(there.encode()), ghost == null ? List.of() : List.of(ghost.encode()),
+                whole || holder != null && s.great().contains(holder) ? 88 : 76, edit && picked != null && there == null));
+        side.add(Widgets.row(
+                Widgets.button(BACK, Txt.lit("<"), at > 0),
+                Widgets.button(NEXT, Txt.lit(">"), at >= 0 && at < steps.size() - 1),
+                Widgets.button(SCRAPE, Txt.of("panel.relicforge.writ.scrape"), edit && there != null).with("style", "danger")));
         if (edit && there == null && faceFree(s, picked))
-            left.add(Widgets.button(GREAT, Txt.of(whole ? "panel.relicforge.writ.one_cell" : "panel.relicforge.writ.whole_face"), true));
-        List<Widget> right = new ArrayList<>();
-        if (s.verdict() != null) right.add(Widgets.text(s.verdict()));
-        if (s.gutter() != null) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.guttering"), 0xFFB060)));
-        right.addAll(status(s));
+            side.add(Widgets.button(GREAT, Txt.of(whole ? "panel.relicforge.writ.one_cell" : "panel.relicforge.writ.whole_face"), true));
+        if (s.verdict() != null) side.add(Widgets.text(s.verdict()));
+        if (s.gutter() != null) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.guttering"), 0xFFB060)));
+        side.addAll(status(s));
         if (at >= 0) {
             Quill.Step st = steps.get(at);
-            right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.beat", at + 1, steps.size(), Txt.of(name(st.op(), st.word()))), LIT)));
-            right.add(Widgets.text(Txt.of("panel.relicforge.writ.hand", st.hand() == null ? Txt.of("panel.relicforge.writ.hand_empty") : Txt.lit(st.hand()))));
-            right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.ink", String.format(java.util.Locale.ROOT, "%.2f", st.ink())), MUTED)));
-            if (st.note() != null) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note." + st.note()), at == s.trace().errorStep() ? BAD : MUTED)));
+            side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.beat", at + 1, steps.size(), Txt.of(name(st.op(), st.word()))), LIT)));
+            side.add(Widgets.text(Txt.of("panel.relicforge.writ.hand", st.hand() == null ? Txt.of("panel.relicforge.writ.hand_empty") : Txt.lit(st.hand()))));
+            side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.ink", String.format(java.util.Locale.ROOT, "%.2f", st.ink())), MUTED)));
+            if (st.note() != null) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note." + st.note()), at == s.trace().errorStep() ? BAD : MUTED)));
         }
         if (picked != null) {
             Glyph g = holder == null ? null : s.glyphs().get(holder);
             Map<String, Object> what = there == null ? Txt.of("panel.relicforge.writ.cell_empty")
                     : g == null ? Txt.of("panel.relicforge.writ.cell_scratch") : Txt.of(name(g.op(), g.word()));
-            right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.cell", what), g != null && g.tier() > s.tier() ? BAD : MUTED)));
-            if (g != null && g.tier() > s.tier()) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note.tier"), BAD)));
+            side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.cell", what), g != null && g.tier() > s.tier() ? BAD : MUTED)));
+            if (g != null && g.tier() > s.tier()) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note.tier"), BAD)));
         }
-        if (!s.mine()) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.not_yours"), MUTED)));
-        else if (!s.holding()) right.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.need_awl"), MUTED)));
-        col.add(Widgets.row(Widgets.column(left), Widgets.column(right)));
-        if (s.stencil() != null) col.addAll(stencil(s, edit && picked != null && there == null && !whole));
-        return new Page(WritPanel.PAGE, Txt.of("panel.relicforge.writ"), Widgets.column(col));
+        if (!s.mine()) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.not_yours"), MUTED)));
+        else if (!s.holding()) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.need_awl"), MUTED)));
+        // The wall over the Stencil's palette, and beside them the slate: the page never needs scrolling.
+        List<Widget> wallSide = new ArrayList<>();
+        wallSide.add(grid);
+        if (s.stencil() != null) wallSide.addAll(stencil(s, edit && picked != null && there == null && !whole, view));
+        return new Page(WritPanel.PAGE, Txt.of("panel.relicforge.writ"), Widgets.row(new double[] {3, 2}, Widgets.column(wallSide), Widgets.column(side)));
     }
 
-    /** The Stencil's palette, row by row (stamping only into a bare picked cell), its ink, and Refill once it's dry. */
-    static List<Widget> stencil(State s, boolean stamp) {
+    /**
+     * The Stencil's palette, {@link #STENCIL_ROWS} rows at a time with More turning on (stamping only into a bare picked
+     * cell), its ink, and Refill once it's dry.
+     */
+    static List<Widget> stencil(State s, boolean stamp, Map<String, String> view) {
         List<Widget> out = new ArrayList<>();
         WritPage.Stencil st = s.stencil();
-        out.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.stencil_ink", st.ink(), WritStencil.INK), st.ink() > 0 ? MUTED : BAD)));
+        Widget ink = Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.stencil_ink", st.ink(), WritStencil.INK), st.ink() > 0 ? MUTED : BAD));
         if (st.ink() <= 0) {
-            out.add(Widgets.button(REFILL, Txt.of("panel.relicforge.writ.stencil_refill"), st.refill()));
+            out.add(Widgets.row(ink, Widgets.button(REFILL, Txt.of("panel.relicforge.writ.stencil_refill"), st.refill())));
             return out;
         }
-        if (!stamp) return out;
         List<WritStencil.Entry> p = st.palette();
-        for (int i = 0; i < p.size(); i += WritStencil.PER_ROW) {
+        int pages = stencilPages(s), page = Math.floorMod(stencilPage(view), Math.max(1, pages));
+        if (!stamp || pages <= 1) out.add(ink);
+        else out.add(Widgets.row(ink, Widgets.button(STENCIL_MORE, Txt.of("panel.relicforge.writ.stencil_more", page + 1, pages), true)));
+        if (!stamp) return out;
+        int per = WritStencil.PER_ROW * STENCIL_ROWS;
+        for (int i = page * per; i < Math.min(p.size(), (page + 1) * per); i += WritStencil.PER_ROW) {
             List<Map<String, Object>> tiles = new ArrayList<>();
             for (int j = i; j < Math.min(p.size(), i + WritStencil.PER_ROW); j++)
                 tiles.add(Map.of("value", p.get(j).word(), "stroke", p.get(j).stroke().encode(), "text", Txt.lit("")));
             // Short rows keep the tiles square-ish.
             while (tiles.size() < WritStencil.PER_ROW) tiles.add(Map.of("value", "", "text", Txt.lit("")));
-            out.add(Widgets.strip(STAMP + (i / WritStencil.PER_ROW), tiles, "", 18));
+            out.add(Widgets.strip(STAMP + (i / WritStencil.PER_ROW), tiles, "", 20));
         }
         return out;
+    }
+
+    static int stencilPages(State s) {
+        int per = WritStencil.PER_ROW * STENCIL_ROWS;
+        return s.stencil() == null ? 0 : (s.stencil().palette().size() + per - 1) / per;
+    }
+
+    static int stencilPage(Map<String, String> view) {
+        try {
+            return Integer.parseInt(view.getOrDefault(STENCIL_PAGE, "0"));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     /** The writ's state in a line or two: no seal, the first error, or how it ended. */
@@ -303,6 +329,10 @@ public final class WritPage {
             }
             case GREAT -> {
                 view.put(WHOLE_FACE, "1".equals(view.get(WHOLE_FACE)) ? "0" : "1");
+                return null;
+            }
+            case STENCIL_MORE -> {
+                view.put(STENCIL_PAGE, Integer.toString((stencilPage(view) + 1) % Math.max(1, stencilPages(s))));
                 return null;
             }
             case REFILL -> {

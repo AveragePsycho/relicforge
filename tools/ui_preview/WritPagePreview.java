@@ -323,6 +323,9 @@ public class WritPagePreview {
         return out;
     }
 
+    /** The body's room on the screen the preview stands for (rf writ pan: -Droom=). */
+    static final int ROOM = Integer.getInteger("room", 360 - 16 - (24 + 16 + 4 + 20));
+
     static void render(Page page, File file, int step) throws Exception {
         int SW = 420;
         BufferedImage probe = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
@@ -330,7 +333,9 @@ public class WritPagePreview {
         font = new Font(Font.SANS_SERIF, Font.PLAIN, 8);
         PanelLayout.Sizer sizer = (t, w) -> Math.max(1, wrap(text(t), Math.max(10, w)).size()) * 10;
         int bodyW = W - PAD * 2;
-        int contentH = PanelLayout.height(page.body(), bodyW, sizer);
+        // As the game fills it on a 1080p screen at GUI scale 3 (360 high), less the panel's frame and tabs.
+        Widget body = PanelLayout.filled(page.body(), bodyW, ROOM, sizer);
+        int contentH = PanelLayout.height(body, bodyW, sizer);
         int panelH = HEADER + TAB_H + 4 + contentH + PAD * 2;
         int SH = panelH + 20;
         BufferedImage img = new BufferedImage(SW * S, SH * S, BufferedImage.TYPE_INT_ARGB);
@@ -358,7 +363,7 @@ public class WritPagePreview {
             tx += tw + 3;
         }
         int bodyTop = top + HEADER + TAB_H + 4 + PAD / 2;
-        for (PanelLayout.Placed p : PanelLayout.layout(page.body(), left + PAD, bodyTop, bodyW, sizer)) draw(p, sizer);
+        for (PanelLayout.Placed p : PanelLayout.layout(body, left + PAD, bodyTop, bodyW, sizer)) draw(p, sizer);
         ImageIO.write(img, "png", file);
     }
 
@@ -439,8 +444,14 @@ public class WritPagePreview {
             maxR = Math.max(maxR, WritGrid.row(k));
         }
         int wide = maxC - minC + 1, high = maxR - minR + 1;
-        double cell = Math.min((p.w() - 4) / (double) wide, (p.h() - 4) / (double) high);
-        double x0 = p.x() + (p.w() - wide * cell) / 2, y0 = p.y() + (p.h() - high * cell) / 2;
+        int[] seal = cellOf(w.str("seal", ""));
+        var v = com.jams.relicforge.core.rune.works.WritView.box(p.x(), p.y(), p.w(), p.h(), wide, high,
+                seal == null ? -1 : seal[0] - minC, seal == null ? -1 : seal[1] - minR, new double[] {Double.NaN, Double.NaN});
+        double cell = v.cell(), x0 = v.x0(), y0 = v.y0();
+        fill(p.x(), p.y(), p.x() + p.w(), p.y() + p.h(), 0x40000000);
+        outline(p.x(), p.y(), p.w(), p.h(), BRASS_DARK);
+        java.awt.Shape clipWas = g.getClip();
+        g.clip(new java.awt.geom.Rectangle2D.Double(p.x() + 1, p.y() + 1, p.w() - 2, p.h() - 2));
         final int mc = minC, mr = minR;
         java.util.function.BiFunction<Integer, Integer, double[]> corner = (c, r) -> new double[] {x0 + (c - mc) * cell, y0 + (r - mr) * cell};
         double tile = cell * 2;
@@ -487,6 +498,11 @@ public class WritPagePreview {
             g.setColor(new Color(mark[1].equals("E") ? 0xFFFF6B5E : 0xFFE8C46A, true));
             g.setStroke(new BasicStroke(1f));
             g.draw(new java.awt.geom.Rectangle2D.Double(c[0] + 0.5, c[1] + 0.5, cell - 1, cell - 1));
+        }
+        g.setClip(clipWas);
+        if (v.pans()) {
+            String hint = LANG.getOrDefault("panel.relicforge.writ.pan", "pan");
+            string(hint, p.x() + p.w() - g.getFontMetrics().stringWidth(hint) - 4, p.y() + p.h() - 11, 0xA0E8DCC4);
         }
     }
 

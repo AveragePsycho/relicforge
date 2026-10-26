@@ -24,7 +24,7 @@ public final class WritStencil {
     /** What a stamped glyph's ink is multiplied by. */
     public static final double STAMP = 1.25;
     /** Glyphs to a row of the palette. */
-    public static final int PER_ROW = 10;
+    public static final int PER_ROW = 8;
 
     /** One glyph on the palette: the word it reads as, and the stroke it stamps. */
     public record Entry(String word, Stroke stroke, Glyph glyph) {}
