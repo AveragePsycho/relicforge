@@ -8743,6 +8743,7 @@
   "relicforge.configgui.client.hitStop": "Hit-stop on heavy blows",
   "relicforge.configgui.client.feedbackVolume": "Feedback sound volume",
   "relicforge.configgui.client.dropBeams": "Glowing ranked drops",
+  "relicforge.configgui.client.writVfx": "Writ effects",
   "message.relicforge.juice.worn": "%s is wearing thin (%s left); repair it at a Hearth",
   "message.relicforge.juice.worn_out": "%s is about to break (%s left)!",
   "message.relicforge.juice.broke": "%s broke",

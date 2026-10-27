@@ -166,6 +166,12 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.dropBeams")
             .define("dropBeams", true);
 
+    public static final ForgeConfigSpec.EnumValue<com.jams.relicforge.core.rune.works.WritLook.Setting> WRIT_VFX = BUILDER
+            .comment("How writs on works' walls are drawn. FULL: glowing cartouches, threads and sparks up close. LOW: cartouches and",
+                    "glow, no fine detail or particles. OFF: the cut grooves alone. Particles also follow the vanilla Particles setting.")
+            .translation("relicforge.configgui.client.writVfx")
+            .defineEnum("writVfx", com.jams.relicforge.core.rune.works.WritLook.Setting.FULL);
+
     public static final ForgeConfigSpec.BooleanValue LOOKING_GLASS_FLIP = BUILDER
             .comment("Accessibility: behind a Looking-Glass relic's mirror the world is drawn flipped left to right. Turn off to keep",
                     "it drained of colour but the right way round (easier on the stomach).")
@@ -270,6 +276,15 @@ public final class ClientConfig {
             return DROP_BEAMS.get();
         } catch (IllegalStateException notLoadedYet) {
             return true;
+        }
+    }
+
+    /** How writs on works' walls are drawn (writ visuals wave 1). */
+    public static com.jams.relicforge.core.rune.works.WritLook.Setting writVfx() {
+        try {
+            return WRIT_VFX.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return com.jams.relicforge.core.rune.works.WritLook.Setting.FULL;
         }
     }
 

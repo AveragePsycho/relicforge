@@ -137,7 +137,7 @@ public final class WritPage {
     }
 
     /** How a cell's cartouche is drawn: s seal, v a verb, m a mark, n a numeral, x a scratch, d a glyph the frame can't read. */
-    static char look(Glyph g, int tier) {
+    public static char look(Glyph g, int tier) {
         if (g == null) return 'x';
         if (g.tier() > tier) return 'd';
         return switch (g.op()) {

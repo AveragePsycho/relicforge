@@ -5,7 +5,9 @@ import com.jams.relicforge.client.vfx.RelicRenderTypes;
 import com.jams.relicforge.client.vfx.Rubble;
 import com.jams.relicforge.core.rune.Stroke;
 import com.jams.relicforge.core.rune.works.WritLattice;
+import com.jams.relicforge.core.rune.works.WritLook;
 import com.jams.relicforge.core.rune.works.WritPanel;
+import com.jams.relicforge.core.rune.works.WritScene;
 import com.jams.relicforge.core.rune.works.Writs;
 import com.jams.relicforge.rune.WorksTerrain;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -47,9 +49,15 @@ public final class ClientWrits {
     private ClientWrits() {}
 
     /** One writ: its keystone's chunk, the faces it lies on, and each block's piece of it as (u0, v0, u1, v1, mark). */
-    record Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces, List<double[]> path) {
+    record Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces, List<double[]> path,
+                 List<WritScene.Cell> cells, List<WritLook.Part> parts) {
         Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces) {
-            this(chunk, anchor, side, colour, pieces, List.of());
+            this(chunk, anchor, side, colour, pieces, List.of(), List.of(), List.of());
+        }
+
+        /** Whether it's a writ-language writ (cells in cartouches) rather than an old writ's lines. */
+        boolean lang() {
+            return !cells.isEmpty();
         }
     }
 
@@ -115,12 +123,9 @@ public final class ClientWrits {
         return new Shown(chunk, anchor, side, colour, pieces);
     }
 
-    /** How far in from a cell's edge its glyph is cut (of the cell's width). */
-    private static final double CELL_INSET = 0.2;
-
     /**
-     * A writ-language writ (WritService.encodedLang): each cell's glyph scaled into its quarter of its block's face, and
-     * the quill's last path as wall points, cell centres in order.
+     * A writ-language writ (WritService.encodedLang, core.rune.works.WritScene): each cell's glyph scaled into its quarter of
+     * its block's face, its cartouche and glow (WritLook), and the quill's last path as wall points, cell centres in order.
      */
     private static Shown parseLang(long chunk, String encoded) {
         String[] p = encoded.split("#", -1);
@@ -137,46 +142,25 @@ public final class ClientWrits {
         }
         var cell = WorksTerrain.cell(anchor);
         var face = WorksTerrain.side(side);
-        double per = com.jams.relicforge.core.rune.works.WritGrid.PER_BLOCK;
+        List<WritScene.Cell> cells = WritScene.cells(p[4]);
         Map<BlockPos, List<double[]>> pieces = new LinkedHashMap<>();
         // Each cell's stroke and where its first and last dots land on the wall (wall u, v), to join ligatures after.
         Map<Long, Stroke> strokes = new LinkedHashMap<>();
         Map<Long, double[]> ends = new HashMap<>();
         Map<Long, Integer> marks = new HashMap<>();
         java.util.Set<Long> great = new java.util.HashSet<>();
-        if (!p[4].isEmpty()) for (String one : p[4].split("\\|")) {
-            String[] q = one.split(":", 4);
-            if (q.length < 4) continue;
-            int c, r, mark;
-            try {
-                c = Integer.parseInt(q[0]);
-                r = Integer.parseInt(q[1]);
-                mark = Integer.parseInt(q[2]);
-            } catch (NumberFormatException e) {
-                continue;
+        for (WritScene.Cell c : cells) {
+            List<double[]> dots = c.dots();
+            for (int i = 0; i + 1 < dots.size(); i++) {
+                double[] x = dots.get(i), y = dots.get(i + 1);
+                join(cell, face, x[0], x[1], y[0], y[1], c.mark(), pieces);
             }
-            Stroke st = Stroke.decode(q[3], WritPanel.LINE_CHARS);
-            if (st == null) continue;
-            // A great glyph is drawn across its whole block face (its cell is the face's top-left).
-            boolean big = (mark & Writs.GREAT) != 0;
-            mark &= Writs.GREAT - 1;
-            int a = Math.floorDiv(c, (int) per), b = Math.floorDiv(r, (int) per);
-            BlockPos pos = WorksTerrain.pos(WritLattice.cell(cell, face, new WritLattice.Spot(a, b)));
-            double span = big ? 1 : per, u0 = big ? 0 : (c - a * per) / per, v0 = big ? 0 : (r - b * per) / per;
-            double[] fit = com.jams.relicforge.core.rune.works.WritPage.fit(st, big ? CELL_INSET / 2 : CELL_INSET);
-            List<double[]> segs = pieces.computeIfAbsent(pos, x -> new ArrayList<>());
-            for (int i = 0; i + 1 < st.points().size(); i++) {
-                double[] x = com.jams.relicforge.core.rune.Slate.uv(st.points().get(i)), y = com.jams.relicforge.core.rune.Slate.uv(st.points().get(i + 1));
-                segs.add(new double[] {u0 + (fit[0] + x[0] * fit[2]) / span, v0 + (fit[1] + x[1] * fit[2]) / span,
-                        u0 + (fit[0] + y[0] * fit[2]) / span, v0 + (fit[1] + y[1] * fit[2]) / span, mark});
-            }
-            long key = com.jams.relicforge.core.rune.works.WritGrid.key(c, r);
-            double[] first = com.jams.relicforge.core.rune.Slate.uv(st.points().get(0)), lastDot = com.jams.relicforge.core.rune.Slate.uv(st.points().get(st.points().size() - 1));
-            strokes.put(key, st);
-            marks.put(key, mark);
-            if (big) great.add(key);
-            ends.put(key, new double[] {a + u0 + (fit[0] + first[0] * fit[2]) / span, b + v0 + (fit[1] + first[1] * fit[2]) / span,
-                    a + u0 + (fit[0] + lastDot[0] * fit[2]) / span, b + v0 + (fit[1] + lastDot[1] * fit[2]) / span});
+            long key = com.jams.relicforge.core.rune.works.WritGrid.key(c.col(), c.row());
+            double[] first = dots.get(0), lastDot = dots.get(dots.size() - 1);
+            strokes.put(key, c.stroke());
+            marks.put(key, c.mark());
+            if (c.great()) great.add(key);
+            ends.put(key, new double[] {first[0], first[1], lastDot[0], lastDot[1]});
         }
         // Ligatures: a groove runs from one glyph's last dot on into the next glyph's first.
         java.util.Set<Long> joinable = new java.util.HashSet<>();
@@ -189,17 +173,9 @@ public final class ClientWrits {
                     join(cell, face, x[2], x[3], y[0], y[1], marks.get(from), pieces);
                 });
         List<double[]> path = new ArrayList<>();
-        if (!p[5].isEmpty()) for (String one : p[5].split(";")) {
-            String[] q = one.split(":");
-            if (q.length < 2) continue;
-            try {
-                // Each beat's flask (grade, -1 for none, and how far it has cooled) colours the spark there.
-                path.add(new double[] {(Integer.parseInt(q[0]) + 0.5) / per, (Integer.parseInt(q[1]) + 0.5) / per,
-                        q.length >= 4 ? Integer.parseInt(q[2]) : -1, q.length >= 4 ? Integer.parseInt(q[3]) / 100.0 : 0});
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return new Shown(chunk, anchor, side, colour, pieces, List.copyOf(path));
+        // Each beat's flask (grade, -1 for none, and how far it has cooled) colours the spark there.
+        for (WritScene.Beat b : WritScene.path(p[5])) path.add(new double[] {b.u(), b.v(), b.grade(), b.cool()});
+        return new Shown(chunk, anchor, side, colour, pieces, List.copyOf(path), List.copyOf(cells), WritLook.parts(cells, colour));
     }
 
     /** A straight groove from wall point (u0, v0) to (u1, v1), split at the seam between blocks if it crosses one. */
@@ -310,7 +286,7 @@ public final class ClientWrits {
                 TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
                 int light = LevelRenderer.getLightColor(level, pos.relative(w.side()));
                 ClientInscriptions.grooves(blocks, last, cam, f, e.getValue(), sprite, light, ClientInscriptions.lift(dist), ClientInscriptions.step(dist));
-                lit.add(new Object[] {f, e.getValue(), w.colour(), light, dist});
+                lit.add(new Object[] {f, e.getValue(), w.colour(), light, dist, w.lang()});
             }
         }
         buffers.endBatch(BLOCKS);
@@ -324,20 +300,35 @@ public final class ClientWrits {
             @SuppressWarnings("unchecked") List<double[]> segs = (List<double[]>) o[1];
             int colour = (int) o[2], light = (int) o[3];
             double dist = (double) o[4];
+            boolean lang = (boolean) o[5];
             for (int mark : new int[] {Writs.LIT, Writs.DIM, Writs.CRACKED, Writs.GUTTER, Writs.HOT}) {
                 if (mark == Writs.GUTTER && !flame) continue;
                 List<double[]> these = new ArrayList<>();
                 for (double[] s : segs) if ((int) s[4] == mark) these.add(s);
                 if (these.isEmpty()) continue;
-                int c = mark == Writs.LIT ? colour : mark == Writs.DIM ? DIM : mark == Writs.GUTTER ? GUTTER : mark == Writs.HOT ? HOT : CRACKED;
+                int c = lang ? WritLook.fill(mark, colour)
+                        : mark == Writs.LIT ? colour : mark == Writs.DIM ? DIM : mark == Writs.GUTTER ? GUTTER : mark == Writs.HOT ? HOT : CRACKED;
                 ClientInscriptions.Face filled = new ClientInscriptions.Face(f.pos(), f.dir(), List.of(), 1, c, false, 0, false, (byte) 0, 0);
-                // Heat glows white in the dark as in daylight.
-                ClientInscriptions.fillGrooves(fill, last, cam, filled, these, mark == Writs.HOT ? LightTexture.FULL_BRIGHT : light,
+                // What the quill lit, and heat, glow in the dark as in daylight (lighting nothing round them).
+                ClientInscriptions.fillGrooves(fill, last, cam, filled, these, WritLook.bright(mark) ? LightTexture.FULL_BRIGHT : light,
                         ClientInscriptions.lift(dist) + 3 * ClientInscriptions.step(dist), ClientInscriptions.step(dist));
             }
         }
         sparks(fill, last, cam, level, event.getPartialTick());
         buffers.endBatch(FILL);
+        // Cartouches and glow over the grooves (core.rune.works.WritLook), by how near each writ is.
+        WritFx.draw(buffers, last, cam, level, flame, langWrits(cam));
+    }
+
+    /** The writ-language writs worth drawing from {@code cam}, each with how far it is. */
+    private static List<Object[]> langWrits(Vec3 cam) {
+        List<Object[]> out = new ArrayList<>();
+        for (List<Shown> ws : WRITS.values()) for (Shown w : ws) {
+            if (!w.lang()) continue;
+            double d = Math.sqrt(w.anchor().distToCenterSqr(cam));
+            if (d <= RANGE) out.add(new Object[] {w, d});
+        }
+        return out;
     }
 
     /** Beats a second the spark runs the quill's last path at. */

@@ -321,6 +321,50 @@ public final class QuillDemo extends Anim {
         if (t >= trace.steps().size() * BEAT) c.text("panel.relicforge.writ.ended." + trace.ended(), lx, ly + 22, Draw.GOOD);
     }
 
+    // --- the world's look, for the offline writ preview --------------------------------------------------------------
+
+    /**
+     * One of the book's writs as the world would draw it after a cycle (tools/writ_preview, core.rune.works.WritScene):
+     * "sorter" (feed 0 ore, 1 stone), "coil", or "counter" ({@code feed} stacks waiting). {cells, path, colour}, the cells and
+     * path encoded as rune.WritService.encodedLang sends them, the seal's block the anchor.
+     */
+    public static String[] scene(String name, int feed) {
+        RuneBook rb = WritDemo.runes();
+        WritBook wb = WritDemo.writs();
+        Mill mill = new Mill();
+        Writ writ = switch (name) {
+            case "coil" -> {
+                mill.feed("raw_iron", "ore", 1);
+                yield rows(ModuleKind.CRUSH, COILED, COILED_WORDS, 2, 8, rb, wb);
+            }
+            case "counter" -> {
+                for (int k = 0; k < feed; k++) mill.feed("raw_iron", "ore", 8);
+                yield rows(ModuleKind.CRUSH, COUNTER, COUNTER_WORDS, 2, 8, rb, wb);
+            }
+            default -> {
+                if (feed == 0) mill.feed("raw_iron", "ore", 8);
+                else mill.feed("cobblestone", "stone", 4);
+                yield rows(ModuleKind.CRUSH, SORTER, SORTER_WORDS, 2, 6, rb, wb);
+            }
+        };
+        int tier = Glyph.TEMPERED;
+        Quill.Trace t = Quill.run(writ.grid, mill, tier, Quill.BEATS[1], null);
+        Set<Long> went = new java.util.HashSet<>();
+        List<String> path = new ArrayList<>();
+        for (Quill.Step st : t.steps()) {
+            went.add(WritGrid.key(st.col(), st.row()));
+            if (st.quill() == 0) path.add(com.jams.relicforge.core.rune.works.WritScene.encode(st.col(), st.row(), st.grade(), st.cool()));
+        }
+        Long bad = t.errorStep() >= 0 ? WritGrid.key(t.steps().get(t.errorStep()).col(), t.steps().get(t.errorStep()).row()) : null;
+        List<String> cells = new ArrayList<>();
+        writ.cut.forEach((k, st) -> {
+            Glyph g = writ.glyphs.get(k);
+            int mark = g == null ? Writs.DARK : g.tier() > tier || k.equals(bad) ? Writs.CRACKED : went.contains(k) ? Writs.LIT : Writs.DIM;
+            cells.add(com.jams.relicforge.core.rune.works.WritScene.encode(WritGrid.col(k), WritGrid.row(k), mark, WritPage.look(g, tier), st));
+        });
+        return new String[] {String.join("|", cells), String.join(";", path), String.valueOf(FrameGlyphs.colour(ModuleKind.CRUSH))};
+    }
+
     // --- condensing: a coil before the deed --------------------------------------------------------------------
 
     /**
