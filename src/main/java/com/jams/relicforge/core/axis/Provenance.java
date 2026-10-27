@@ -33,6 +33,8 @@ public final class Provenance {
     public static final String SCHOOL = "relicforge:school";
     /** Abyss step 6: the Abyss: the Leviathan's own entries. */
     public static final String ABYSS = "relicforge:abyss";
+    /** Nether/End step 8: what the Wither burns into an Ashen relic (core.rank.Evolutions). */
+    public static final String ASHEN = "relicforge:ashen";
 
     /**
      * rf281: the floor stock of a Backrooms level, "relicforge:floor/parkade": the entries the level's ordinary Facsimiles

@@ -46,6 +46,10 @@ public class RelicItem extends Item {
         // Sneak and use: the relic's panel (rf83), when it has something to set (the ossuary, a fold's rooms).
         if (player.isShiftKeyDown()) {
             if (level.isClientSide()) return InteractionResultHolder.success(stack);
+            // Nether/End step 8: a boss evolution still to pick, or a Knotted relic tied again at a Seam Gate.
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp && com.jams.relicforge.evolve.Evolve.use(sp, hand)) {
+                return InteractionResultHolder.success(stack);
+            }
             if (player instanceof net.minecraft.server.level.ServerPlayer sp && com.jams.relicforge.panel.RelicPanels.offers(sp, stack)) {
                 com.jams.relicforge.panel.RelicPanels.open(sp, RelicNbt.fromStack(stack).get().seed());
                 return InteractionResultHolder.success(stack);
@@ -301,11 +305,38 @@ public class RelicItem extends Item {
             wrap(tooltip, Component.translatable("tooltip.relicforge.mark",
                     com.jams.relicforge.core.rank.Grafts.MARK_NOTICE, com.jams.relicforge.core.rank.Grafts.MARK_STRAIN).getString(), "• ", ChatFormatting.DARK_AQUA);
         }
+        explainEvolution(g, tooltip);
         if (com.jams.relicforge.core.rank.RankRules.awakened(g)) {
             wrap(tooltip, Component.translatable("tooltip.relicforge.awakened_explain",
                     com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.RankRules.AWAKEN_SIGNATURE - 1)).getString(),
                     "• ", ChatFormatting.GOLD);
         }
+    }
+
+    /** A boss evolution (Nether/End step 8): what the Wither burnt off or the Dragon tied, or that it's still to pick. */
+    static void explainEvolution(RelicGenome g, List<Component> tooltip) {
+        String kind = com.jams.relicforge.core.rank.Evolutions.kind(g);
+        if (kind.isEmpty()) return;
+        boolean ashen = kind.equals(com.jams.relicforge.core.rank.Evolutions.ASHEN);
+        ChatFormatting c = ashen ? ChatFormatting.DARK_GRAY : ChatFormatting.LIGHT_PURPLE;
+        tooltip.add(Component.translatable("tooltip.relicforge.evolution_header." + kind).withStyle(c, ChatFormatting.UNDERLINE));
+        String line;
+        Object[] args = new Object[0];
+        if (com.jams.relicforge.core.rank.Evolutions.unpicked(g)) {
+            line = "tooltip.relicforge.evolution." + kind + ".unpicked";
+        } else if (!ashen) {
+            line = "tooltip.relicforge.evolution.knotted";
+            args = new Object[]{com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.Evolutions.KNOT_SHARE)};
+        } else if (com.jams.relicforge.core.rank.Evolutions.ashen(g, com.jams.relicforge.core.rank.Evolutions.BARGAIN)) {
+            line = "tooltip.relicforge.evolution.ashen.bargain";
+            args = new Object[]{com.jams.relicforge.core.signature.SignatureText.percent(com.jams.relicforge.core.rank.RankRules.BARGAIN_POWER - 1)};
+        } else if (com.jams.relicforge.core.rank.Evolutions.ashen(g, com.jams.relicforge.core.rank.Evolutions.BURNOUT)) {
+            line = "tooltip.relicforge.evolution.ashen.burnout";
+        } else {
+            line = "tooltip.relicforge.evolution.ashen.entry";
+            args = new Object[]{Component.translatable("relicforge.payload." + com.jams.relicforge.core.rank.Evolutions.burntEntry(g)).getString()};
+        }
+        wrap(tooltip, Component.translatable(line, args).getString(), "• ", c);
     }
 
     /** The signature's rules with real numbers (rf50), under its name. */
@@ -439,6 +470,11 @@ public class RelicItem extends Item {
         if (rank.hasGraft()) {
             tooltip.add(Component.translatable("tooltip.relicforge.graft",
                     Component.translatable("relicforge.graft." + rank.graft())).withStyle(ChatFormatting.AQUA));
+        }
+        if (rank.evolved()) {
+            boolean ashen = com.jams.relicforge.core.rank.Evolutions.kind(g).equals(com.jams.relicforge.core.rank.Evolutions.ASHEN);
+            tooltip.add(Component.translatable("tooltip.relicforge.evolved." + com.jams.relicforge.core.rank.Evolutions.kind(g))
+                    .withStyle(ashen ? ChatFormatting.DARK_GRAY : ChatFormatting.LIGHT_PURPLE));
         }
         if (g.rarity().atLeast(Rarity.FABLED)) {
             tooltip.add(com.jams.relicforge.core.rank.RankRules.awakened(g)

@@ -130,7 +130,12 @@ public final class RelicBearer {
 
     /** Adds a relic if it reads as one and there's room. */
     public boolean add(ItemStack stack) {
-        if (relics.size() >= BearerRules.MAX_RELICS) return false;
+        return add(stack, BearerRules.MAX_RELICS);
+    }
+
+    /** As above, with room for {@code max} (a boss bearing what was offered at its altar may carry four, step 8). */
+    public boolean add(ItemStack stack, int max) {
+        if (relics.size() >= max) return false;
         Optional<RelicGenome> g = RelicNbt.fromStack(stack);
         if (g.isEmpty()) return false;
         relics.add(stack.copy());

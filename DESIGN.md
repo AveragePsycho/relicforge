@@ -4255,3 +4255,20 @@ has two new dividers, the Ledger asks for fibre and for plating cut back on a na
 what the Annex's Index keeps. Piglins take gold relics like gold, and every bastion keeps a Hoard for each player who
 finds it. One grey Strand climbs out of the web to a frayed stump and empty sockets. During the Peel the Mains shudder
 and the overworld's Strand thrashes; after the cure the plant runs clean.
+
+## The Dragon and the Wither (rf582-rf587, Nether/End expansion step 8)
+
+The two vanilla bosses are Relicforge bosses now. They read the fight like the rest, scale to who's near them, and pay
+everyone who struck them their own share: a Knot Scale or Incinerator Ash, and a relic and an artifact that grow rarer
+the more often you've been paid. A Wither held still in a cage pays its material and nothing else. The Dragon hauls on
+the Knot: it tears open a room you've been to, holds the tear with three knots while that room's things pour through,
+and drops stunned when the knots are cut; its breath takes the room's colour. Every new Valve Hall hides an Incinerator
+under its control room, where a Wither raised on the firebed is stoked by the Main's pressure and the flues are your
+weapon; its skulls burn Blight and char the relic you hold. The Nether Star fuels reactors and Taps and feeds the
+Apotheosis Engine. A Gatehouse keyed with the Dragon Egg becomes the world's Seam Gate.
+
+Lay a Rare or better relic at the altar as the boss rises (the Wither's soul sand, the exit portal's rim) and the boss
+carries it, and casts it at you. Strike it down and the relic comes back evolved: Ashen from the Wither, with its price,
+one entry or a third of its calamity's burnout burnt away; Knotted from the Dragon, tied to a partner in your core whose
+payloads ride every cast at half strength. Nothing is risked: a relic whose owner didn't strike, or whose boss went
+without dying, comes back as it was, waiting at the altar.

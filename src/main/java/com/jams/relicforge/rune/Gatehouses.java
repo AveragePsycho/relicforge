@@ -139,6 +139,19 @@ public final class Gatehouses {
 
     /** Gates open or opening, by the end that opened them. */
     static final Map<End, Open> OPEN = new HashMap<>();
+
+    /**
+     * Whether an open Seam Gate (step 8) has an end within {@code reach} of {@code at}: its Gatehouse or its landing on the
+     * Seam's island. A Knotted relic's partner is picked again there (evolve.Evolve).
+     */
+    public static boolean nearSeamGate(Level level, net.minecraft.world.phys.Vec3 at, double reach) {
+        for (Open o : OPEN.values()) {
+            if (!o.seam || o.reaching) continue;
+            if (o.from.dim() == level.dimension() && o.from.pos().getCenter().distanceTo(at) <= reach) return true;
+            if (o.to.dim() == level.dimension() && o.landing != null && o.landing.getCenter().distanceTo(at) <= reach) return true;
+        }
+        return false;
+    }
     /** Creatures just come out of a gate, and the tick until which no gate takes them. */
     private static final Map<UUID, Long> RESTING = new HashMap<>();
     private static long ticks;

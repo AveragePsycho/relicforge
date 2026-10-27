@@ -147,6 +147,8 @@ public final class VanillaBosses {
         BossFights.Profile profile = BossFights.profile(e);
         double range = profile == null ? 64 : profile.range() + e.getBbWidth();
         List<ServerPlayer> struck = CrewLoot.strikers(e, CrewLoot.TOOK_PART_BOSS, range);
+        // Step 8: what was offered at its altar goes back, evolved for those who struck it.
+        com.jams.relicforge.evolve.BossOfferings.died(sl, e, kind, struck);
         if (struck.isEmpty()) return;
         Set<ServerPlayer> paid = new LinkedHashSet<>(Spine.presentAround(struck));
         CompoundTag run = e.getPersistentData().getCompound(RUN);
@@ -205,7 +207,7 @@ public final class VanillaBosses {
     }
 
     /** Lands at {@code p}'s feet for them alone (a Dragon dies in the sky, a Wither over a grate). */
-    static void give(ServerPlayer p, ItemStack stack) {
+    public static void give(ServerPlayer p, ItemStack stack) {
         ItemEntity item = new ItemEntity(p.level(), p.getX(), p.getY() + 0.5, p.getZ(), stack);
         item.setTarget(p.getUUID());
         item.setNoPickUpDelay();

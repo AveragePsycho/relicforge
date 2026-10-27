@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:interstice/knotted",
+  "base": 50,
+  "tags": [
+    "end",
+    "boss"
+  ],
+  "words": "research.relicforge.deed.knotted"
+}

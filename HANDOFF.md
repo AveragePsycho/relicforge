@@ -10997,3 +10997,61 @@ Design: `/mnt/project-files/nether-end/nether-end-expansion-design.md` 3.7, 4.8,
 - **Sound**: a pulse whoosh (`interstice.pulse`, `tools/gen_interstice_sounds.py pulse`) near a pulse, the thrum swells
   with it; client setting `intersticeHum`. The plant drone now stops the Nether's music near a Main.
 - Not done: the Smith's Guide pages for 5.3 (the Tap and Stitch pages already exist).
+
+## rf582-rf587: the two bosses, step 8 of the Nether/End expansion
+
+Design section 4b (`/mnt/project-files/nether-end/nether-end-expansion-design.md`), Jams NE1-NE24 all A. Rules tested in
+`NetherEndBossesTest` and `BossEvolutionsTest`. Not playtested.
+
+- **rf582, both bosses (`fight.VanillaBosses`, `core.fight.BossSpoils`)**: the Dragon and the Wither are in the boss
+  reader (`BossFights.DRAGON`: health x150, never the RANGE answer, read over 160; `WITHER`: x120, all answers, 48).
+  Their level trails the players near them (`MobLevels.presetBoss` at join; the Dragon measured again over 160 at its
+  first blow, `MobLevels.measure`/`rescale`). The run is kept in `relicforge_boss_run` (start, furthest moved, whether
+  it ever hurt a player). Cage check: moved 16+ AND (hurt a player OR lasted 60 s), else material only. Every striker
+  and their Crew-mates beside them get the material (Knot Scale / Incinerator Ash; a stoked Wither 1+band/2), a relic
+  roll and an artifact roll, each at 0.5^(fights already paid for, per player per boss, `relicforge_boss_paid`);
+  Fabled chance 15% + up to 35% by level (+5% a stoke band). Dragon kills reach `Step.KNOT` (renown 10).
+- **rf583, Knot pulls (`interstice.KnotPulls`, `core.interstice.KnotPull`)**: the Dragon tears open a room it and its
+  fighters have history with, at the island's edge; three knots (WardKnot) hold it 40 s, waves come through
+  (BreachEngines), cutting all three stuns it 5 s low by the tear. Its breath takes the room's colour and effect (Lobby
+  slows/douses, Plenum burns and wears armour, Abyss takes air, Annex lays temporary plating that roots). No traffic
+  pulses while a Dragon lives.
+- **rf584**: Knot Scale (tier 5 RARE artifact material, alloy `keeper_mail`) and Incinerator Ash (tier 4, alloy
+  `incinerator_steel`); the Between alchemy oddity (`dragon_breath` reagent, `BetweenBrews`: blows sometimes slip the
+  drinker away); the Seam Gate (`rune.SeamGates`): a Gatehouse with the Dragon Egg on/framed at its keystone tears
+  open onto any Seam its carver has crossed (`IntersticeData` known strands), anyone may pass.
+- **rf585, the Incinerator (`plenum.Incinerators`, `ValveHalls.incinerator`)**: every newly generated Valve Hall has a
+  firebed arena under its control room (ladder down), four flues. A Wither raised there is stoked by the Main's band
+  (+15% health a band); it breaks nothing and its skulls don't blast inside; a fed flue's valve blasts it (4% + 1.5% a
+  band), holds it on the grate 3 s and strips its shield 10 s; a dead flue scalds the turner. Skulls burn Blight fabric
+  and veins; an idle Wither hunts Blight. Old halls keep no Incinerator.
+- **rf586**: Wither skulls char the struck player's selected relic (+3 s, black HUD cell, `fight.Charring`). Nether Star:
+  reactor fuel at half output that never builds pressure, framed on a Plenum Tap hatch for double draw, 27 essence in
+  the Apotheosis Engine.
+- **rf587, boss evolutions (`core.rank.Evolutions`, package `evolve`)**:
+  - Stored on `RankTraits.evolution` (NBT `Rank.Evolution`): "ashen"/"knotted" unpicked, then "ashen:bargain",
+    "ashen:burnout", "ashen:entry:<payload>", "knotted:<partner seed>". Survives levelling and the Engine (`Ascension`
+    carries it); forging (`RankRules.inherit`) drops it.
+  - Offering (`BossOfferings.onJoin`): as a Wither/Dragon joins for the first time (`relicforge_offerings_looked`), relic
+    item entities with a thrower, Rare+, unevolved, within 3.5 of the Wither's spawn (5.5 across, 6 tall round the exit
+    portal at 0,0 for the Dragon) are taken (Wither 3, Dragon 4) into its `RelicBearer` (`add(stack, max)`) and its
+    persistent data `relicforge_offerings` (owner, item, altar).
+  - Bearing: `BossOfferings.onTick` begins a cast every 80+ ticks at its target or the nearest player (48 / 128),
+    through `BearerService.begin`, so the Dragon casts though it has no goal AI.
+  - Return: `died` (from VanillaBosses' death handler, before drops; it clears the bearer so none drop): strikers' relics
+    come back unpicked-evolved, others unchanged, at the owner's feet if within 160, else `OfferingsData` keeps them for
+    the owner's next visit within 24 of the altar. A boss removed without dying (Peaceful, `/kill`) sends everything
+    to `OfferingsData` unchanged.
+  - Picking (`evolve.Evolve`, sneak-use in `RelicItem.use`): `Choices` + `ChoicePromptPacket`/`ChoiceAnswerPacket` +
+    `client.ChoiceScreen` (generic, protocol 111). Ashen options: the price, each payload, a Mythic's burnout.
+    Knotted: any other relic with payloads in the core. A tied Knotted relic is tied again within 6 of an open Seam
+    Gate (`Gatehouses.nearSeamGate`) for a Knot Scale. Deeds/advancements `plenum/ashen`, `interstice/knotted`.
+  - Effects: price burnt keeps `BARGAIN_POWER` (`RankRules.damageScale`); burnout x2/3 (`burnoutSeconds`); a burnt
+    payload becomes `ashen_edge` (origin `relicforge:ashen`, never rolled: 0.6 hit share + Wither II 5 s). Knotted:
+    `evolve.Knots` from `PayloadApplier` adds the partner's hit share, controls (`PayloadApplier.controls`) and composed
+    effects at 50% to each target, its self effects on the caster; slack when the partner isn't in the core. HUD: the
+    partner drawn small in the cell's corner, a grey frayed cord when slack.
+  - Looks: `relic_ashen` (charcoal mount, ember seams) and `relic_knotted` (cord round the girdle) by item property
+    `relicforge:evolved` (`tools/gen_item_models.py relic(ash=, knot=)`; regenerate only those two files, the
+    generator's station output differs from what's committed).
+- Not done: Smith's Guide pages for the bosses.

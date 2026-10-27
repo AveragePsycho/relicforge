@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:plenum/ashen",
+  "base": 50,
+  "tags": [
+    "stoker",
+    "boss"
+  ],
+  "words": "research.relicforge.deed.ashen"
+}
