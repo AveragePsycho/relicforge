@@ -50,9 +50,9 @@ public final class ClientWrits {
 
     /** One writ: its keystone's chunk, the faces it lies on, and each block's piece of it as (u0, v0, u1, v1, mark). */
     record Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces, List<WritScene.Beat> path,
-                 List<WritScene.Cell> cells, List<WritLook.Part> parts) {
+                 List<WritScene.Cell> cells, List<WritLook.Part> parts, String dialect) {
         Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces) {
-            this(chunk, anchor, side, colour, pieces, List.of(), List.of(), List.of());
+            this(chunk, anchor, side, colour, pieces, List.of(), List.of(), List.of(), null);
         }
 
         /** Whether it's a writ-language writ (cells in cartouches) rather than an old writ's lines. */
@@ -89,6 +89,7 @@ public final class ClientWrits {
             int had = was == null ? 0 : was.pieces().values().stream().mapToInt(List::size).sum();
             int has = s.pieces().values().stream().mapToInt(List::size).sum();
             if (has > had) chips(level, s, 2);
+            WritParticles.heated(level, was, s);
         }
         if (!now.isEmpty()) WRITS.put(key, now);
     }
@@ -173,12 +174,13 @@ public final class ClientWrits {
                     join(cell, face, x[2], x[3], y[0], y[1], marks.get(from), pieces);
                 });
         List<WritScene.Beat> beats = WritScene.path(p[5]);
+        String dialect = p.length > 6 && !p[6].isEmpty() ? p[6] : null;
         // The thread under the cartouches, the ligatures' bars over them.
-        List<WritLook.Part> parts = new ArrayList<>(WritLook.thread(cells, beats, colour));
+        List<WritLook.Part> parts = new ArrayList<>(WritLook.thread(cells, beats, colour, dialect));
         parts.addAll(WritLook.parts(cells, colour));
         parts.addAll(WritLook.ligatures(cells, colour));
         parts.addAll(WritLook.great(cells, colour));
-        return new Shown(chunk, anchor, side, colour, pieces, List.copyOf(beats), List.copyOf(cells), List.copyOf(parts));
+        return new Shown(chunk, anchor, side, colour, pieces, List.copyOf(beats), List.copyOf(cells), List.copyOf(parts), dialect);
     }
 
     /** A straight groove from wall point (u0, v0) to (u1, v1), split at the seam between blocks if it crosses one. */

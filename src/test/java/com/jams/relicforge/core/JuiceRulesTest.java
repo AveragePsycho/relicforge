@@ -99,7 +99,8 @@ class JuiceRulesTest {
         JsonObject sounds = JsonParser.parseString(Files.readString(assets.resolve("sounds.json"))).getAsJsonObject();
         List<String> names = List.of("hit", "hit_heavy", "crit", "kill", "refuse", "ready", "charge_tick", "charge_full", "draw_ready",
                 "drop_rare", "drop_fabled", "drop_mythic", "pickup_uncommon", "pickup_rare", "pickup_fabled", "pickup_mythic",
-                "banner", "set_on", "set_off", "warn", "shatter", "satchel_rustle", "seal_break", "card_deal");
+                "banner", "set_on", "set_off", "warn", "shatter", "satchel_rustle", "seal_break", "card_deal",
+                "writ_tick", "writ_take", "writ_deed", "writ_give", "writ_cycle", "writ_gate", "writ_ring", "writ_crack", "writ_cut", "writ_lift", "writ_scratch");
         for (Rarity r : Rarity.values()) {
             if (JuiceRules.landSound(r) != null) assertTrue(names.contains(JuiceRules.landSound(r)));
             if (JuiceRules.pickupSound(r) != null) assertTrue(names.contains(JuiceRules.pickupSound(r)));

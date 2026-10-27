@@ -3,6 +3,7 @@
 # beside the previews in automation/writ-language/previews.
 #   tools/writ_preview/render.sh <scene> <feed> <frames> <ticks per frame> <name> [day|night] [block texture] [px per block]
 # Scenes (core.guide.visual.QuillDemo.scene): sorter (feed 0 ore, 1 stone), coil, counter (feed = stacks waiting).
+# PREVIEW_OPTS="-Ddialect=water -Dhot=all" draws it in a dialect, every lit cell white-hot.
 # Output: build/writ_preview/<name>.gif and <name>.png. NOCOMPILE=1 skips compiling. Needs the real-compile jars (JARS) and Pillow.
 set -e
 cd "$(dirname "$0")/../.."
@@ -14,7 +15,7 @@ if [ -z "$NOCOMPILE" ]; then
   javac -nowarn -proc:none -d $O/classes -cp "$(ls $J/jars/*.jar | tr '\n' ':')" @$O/srcs.txt tools/writ_preview/WritPreview.java
 fi
 rm -rf $O/frames/$5
-JARS=$J java -Djava.awt.headless=true -cp "$O/classes:src/main/resources:$(ls $J/jars/*.jar | tr '\n' ':')" WritPreview $1 $2 $3 $4 $O/frames/$5 ${6:-day} ${7:-stone_bricks} ${8:-64}
+JARS=$J java -Djava.awt.headless=true $PREVIEW_OPTS -cp "$O/classes:src/main/resources:$(ls $J/jars/*.jar | tr '\n' ':')" WritPreview $1 $2 $3 $4 $O/frames/$5 ${6:-day} ${7:-stone_bricks} ${8:-64}
 python3 - "$O" "$5" "$4" <<'PY'
 import sys, glob
 from PIL import Image

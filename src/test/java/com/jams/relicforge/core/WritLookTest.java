@@ -203,4 +203,56 @@ class WritLookTest {
         assertTrue(great.stream().filter(p -> p.prim() instanceof GlyphArt.Disc d).allMatch(p -> ((GlyphArt.Disc) p.prim()).cx() < 1.5),
                 "none to the glyph two blocks off");
     }
+
+    @Test
+    void dialectsDrawTheirOwnThreads() {
+        List<WritScene.Cell> none = List.of();
+        List<WritScene.Beat> run = List.of(new WritScene.Beat(0.25, 0.25, -1, 0), new WritScene.Beat(0.75, 0.25, -1, 0));
+        long plain = WritLook.thread(none, run, 0x40C0FF).stream().filter(p -> p.layer() == WritLook.Layer.BRIGHT).count();
+        long water = WritLook.thread(none, run, 0x40C0FF, "water").stream().filter(p -> p.layer() == WritLook.Layer.BRIGHT).count();
+        assertEquals(1, plain);
+        assertTrue(water > 3, "a water thread runs in waves");
+        // A lightning writ leaps two cells a beat, and its leap is still thread, not a hop.
+        List<WritScene.Beat> leap = List.of(new WritScene.Beat(0.25, 0.25, -1, 0), new WritScene.Beat(1.25, 0.25, -1, 0));
+        assertTrue(WritLook.thread(none, leap, 0x40C0FF, "lightning").stream().anyMatch(p -> p.prim() instanceof GlyphArt.Line));
+        assertTrue(WritLook.thread(none, leap, 0x40C0FF).stream().noneMatch(p -> p.prim() instanceof GlyphArt.Line), "elsewhere that's a hop");
+    }
+
+    @Test
+    void aGatesHopIsADottedArcAndAVoidOneIsMirrored() {
+        List<WritScene.Beat> hop = List.of(new WritScene.Beat(0.25, 0.25, -1, 0), new WritScene.Beat(2.25, 0.25, -1, 0));
+        long dots = WritLook.thread(List.of(), hop, 0x40C0FF).stream().filter(p -> p.layer() == WritLook.Layer.BRIGHT).count();
+        long mirrored = WritLook.thread(List.of(), hop, 0x40C0FF, "void").stream().filter(p -> p.layer() == WritLook.Layer.BRIGHT).count();
+        assertTrue(dots >= 6);
+        assertEquals(2 * dots, mirrored);
+        assertTrue(WritLook.thread(List.of(), hop, 0x40C0FF, "void").stream()
+                .anyMatch(p -> p.prim() instanceof GlyphArt.Disc d && (d.argb() & 0xFFFFFF) == WritLook.VOID));
+    }
+
+    @Test
+    void theBeadSoundsWhatHappenedAtEachBeat() {
+        List<WritScene.Beat> path = WritScene.path(String.join(";", WritScene.encode(0, 0, -1, 0, null, null), WritScene.encode(0, 1, -1, 0, "took", "minecraft:raw_iron"),
+                WritScene.encode(0, 2, -1, 0, "worked", "minecraft:raw_iron"), WritScene.encode(0, 3, -1, 0, null, "minecraft:raw_iron"),
+                WritScene.encode(0, 4, -1, 0, "gave", null)));
+        assertEquals("took", path.get(1).note());
+        assertEquals("minecraft:raw_iron", path.get(1).item());
+        assertNull(path.get(0).note());
+        double beat = 1 / WritLook.BEATS;
+        assertEquals(List.of("writ_take", "writ_deed", "writ_tick", "writ_give"), WritLook.sounds(path, 0.5 * beat, 4.5 * beat));
+        assertEquals(List.of("writ_cycle"), WritLook.sounds(path, (path.size() + WritLook.REST - 0.5) * beat, (path.size() + WritLook.REST + 0.5) * beat),
+                "setting off again from the seal");
+        assertTrue(WritLook.sounds(path, 5.2 * beat, 6.8 * beat).isEmpty(), "silent while it rests");
+    }
+
+    @Test
+    void aWhiteHotCellCracksRed() {
+        List<WritLook.Part> hot = WritLook.parts(List.of(new WritScene.Cell(0, 0, Writs.HOT, 'v', false, STROKE)), 0x40C0FF);
+        List<WritLook.Part> lit = WritLook.parts(List.of(new WritScene.Cell(0, 0, Writs.LIT, 'v', false, STROKE)), 0x40C0FF);
+        java.util.function.Predicate<WritLook.Part> crack = p -> p.prim() instanceof GlyphArt.Line l && (l.argb() & 0xFFFFFF) == WritLook.CRACK;
+        assertTrue(hot.stream().filter(crack).count() >= 10);
+        assertTrue(lit.stream().noneMatch(crack));
+        assertEquals(hot.stream().filter(crack).toList().toString(),
+                WritLook.parts(List.of(new WritScene.Cell(0, 0, Writs.HOT, 'v', false, STROKE)), 0x40C0FF).stream().filter(crack).toList().toString(),
+                "the same cracks every time");
+    }
 }

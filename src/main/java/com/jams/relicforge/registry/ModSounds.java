@@ -56,7 +56,8 @@ public final class ModSounds {
      */
     public static final List<String> JUICE_NAMES = List.of("hit", "hit_heavy", "crit", "kill", "refuse", "ready", "charge_tick",
             "charge_full", "draw_ready", "drop_rare", "drop_fabled", "drop_mythic", "pickup_uncommon", "pickup_rare",
-            "pickup_fabled", "pickup_mythic", "banner", "set_on", "set_off", "warn", "shatter", "satchel_rustle", "seal_break", "card_deal");
+            "pickup_fabled", "pickup_mythic", "banner", "set_on", "set_off", "warn", "shatter", "satchel_rustle", "seal_break", "card_deal",
+            "writ_tick", "writ_take", "writ_deed", "writ_give", "writ_cycle", "writ_gate", "writ_ring", "writ_crack", "writ_cut", "writ_lift", "writ_scratch");
 
     /** {@code relicforge:juice.<name>}, by name. */
     public static final Map<String, RegistryObject<SoundEvent>> JUICE = new LinkedHashMap<>();

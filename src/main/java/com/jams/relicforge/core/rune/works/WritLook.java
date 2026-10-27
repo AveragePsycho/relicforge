@@ -101,6 +101,7 @@ public final class WritLook {
                 out.add(new Part(bright ? Layer.BRIGHT : Layer.BASE, p, i, a < 0xFF, bright && flicker));
             }
         }
+        if (c.mark() == Writs.HOT) heat(out, i, c);
         if (!bright) return;
         // The glyph's glow along its groove, and a bead where its stroke begins.
         List<double[]> dots = c.dots();
@@ -124,14 +125,24 @@ public final class WritLook {
      * on a blank cell. A Gate's hop isn't drawn here. Each stretch is drawn once, in the colour it last ran.
      */
     public static List<Part> thread(List<WritScene.Cell> cells, List<WritScene.Beat> path, int colour) {
+        return thread(cells, path, colour, null);
+    }
+
+    /**
+     * {@link #thread} in a dialect's hand (p6): a water writ's thread runs in waves, a lightning writ's zigzags and leaps
+     * two cells a beat. Whatever the dialect, a Gate's hop is a dotted arc between its mouths (p4); a void writ's is
+     * mirrored, an arc each side, in the void's violet.
+     */
+    public static List<Part> thread(List<WritScene.Cell> cells, List<WritScene.Beat> path, int colour, String dialect) {
         List<Part> out = new ArrayList<>();
-        java.util.Map<String, double[]> runs = new java.util.LinkedHashMap<>();
+        int reach = "lightning".equals(dialect) ? 2 : 1;
+        java.util.Map<String, double[]> runs = new java.util.LinkedHashMap<>(), hops = new java.util.LinkedHashMap<>();
         for (int i = 0; i + 1 < path.size(); i++) {
             WritScene.Beat a = path.get(i), b = path.get(i + 1);
-            if (!a.stepsTo(b)) continue;
             String key = Math.min(a.u(), b.u()) + "," + Math.min(a.v(), b.v()) + "," + Math.max(a.u(), b.u()) + "," + Math.max(a.v(), b.v());
-            runs.remove(key);
-            runs.put(key, new double[] {a.u(), a.v(), b.u(), b.v(), b.grade(), b.cool()});
+            java.util.Map<String, double[]> into = a.stepsTo(b, reach) ? runs : hops;
+            into.remove(key);
+            into.put(key, new double[] {a.u(), a.v(), b.u(), b.v(), b.grade(), b.cool()});
         }
         for (double[] r : runs.values()) {
             double[] cut = clear(cells, r[0], r[1], r[2], r[3]);
@@ -139,8 +150,20 @@ public final class WritLook {
             int grade = (int) r[4];
             int c = WritPage.thread(grade, r[5], colour);
             double w = THREAD * WritPage.threadWidth(grade);
-            out.add(new Part(Layer.GLOW, new GlyphArt.Line(cut[0], cut[1], cut[2], cut[3], w * 5, GlyphArt.alpha(c, 0x70)), -1, false, false));
-            out.add(new Part(Layer.BRIGHT, new GlyphArt.Line(cut[0], cut[1], cut[2], cut[3], w, 0xE0000000 | c), -1, false, false));
+            List<double[]> pts = shape(cut, dialect);
+            for (int k = 0; k + 1 < pts.size(); k++) {
+                double[] p = pts.get(k), q = pts.get(k + 1);
+                out.add(new Part(Layer.GLOW, new GlyphArt.Line(p[0], p[1], q[0], q[1], w * 5, GlyphArt.alpha(c, 0x70)), -1, false, false));
+            }
+            for (int k = 0; k + 1 < pts.size(); k++) {
+                double[] p = pts.get(k), q = pts.get(k + 1);
+                out.add(new Part(Layer.BRIGHT, new GlyphArt.Line(p[0], p[1], q[0], q[1], w, 0xE0000000 | c), -1, false, false));
+            }
+        }
+        for (double[] h : hops.values()) {
+            boolean isVoid = "void".equals(dialect);
+            int c = isVoid ? VOID : WritPage.thread((int) h[4], h[5], colour);
+            for (int side : isVoid ? new int[] {1, -1} : new int[] {1}) out.addAll(arc(cells, h, side, c));
         }
         // Diamonds where the path turns on a blank cell, the way the Writ page marks a junction.
         for (int i = 1; i + 1 < path.size(); i++) {
@@ -153,6 +176,108 @@ public final class WritLook {
             out.add(new Part(Layer.BRIGHT, new GlyphArt.Line(m.u() - 1e-4, m.v() - 1e-4, m.u() + 1e-4, m.v() + 1e-4, k, 0xFF000000 | c), -1, true, false));
         }
         return out;
+    }
+
+    /** A void writ's violet. */
+    public static final int VOID = 0xB07CFF;
+
+    /** A stretch of thread from {cut}'s one end to its other as a dialect draws it: straight, in waves, or zigzag. */
+    static List<double[]> shape(double[] cut, String dialect) {
+        List<double[]> out = new ArrayList<>();
+        double du = cut[2] - cut[0], dv = cut[3] - cut[1], len = Math.hypot(du, dv);
+        double nu = -dv / len, nv = du / len;
+        if ("water".equals(dialect)) {
+            int n = Math.max(4, (int) Math.round(len / 0.03));
+            for (int k = 0; k <= n; k++) {
+                double t = k / (double) n, off = Math.sin(t * len / 0.5 * Math.PI * 2) * 0.02 * Math.sin(Math.PI * t);
+                out.add(new double[] {cut[0] + du * t + nu * off, cut[1] + dv * t + nv * off});
+            }
+        } else if ("lightning".equals(dialect)) {
+            int n = Math.max(3, (int) Math.round(len / 0.08));
+            long seed = Double.doubleToLongBits(cut[0] * 31 + cut[1] * 17 + cut[2] * 7 + cut[3]);
+            for (int k = 0; k <= n; k++) {
+                double t = k / (double) n;
+                seed = seed * 6364136223846793005L + 1442695040888963407L;
+                double off = k == 0 || k == n ? 0 : (k % 2 == 0 ? 1 : -1) * (0.025 + ((seed >>> 40) & 255) / 255.0 * 0.03);
+                out.add(new double[] {cut[0] + du * t + nu * off, cut[1] + dv * t + nv * off});
+            }
+        } else {
+            out.add(new double[] {cut[0], cut[1]});
+            out.add(new double[] {cut[2], cut[3]});
+        }
+        return out;
+    }
+
+    /** A Gate's hop {from u, v, to u, v} as a dotted arc bowed to {@code side}, out of the cartouches at its ends. */
+    static List<Part> arc(List<WritScene.Cell> cells, double[] h, int side, int colour) {
+        List<Part> out = new ArrayList<>();
+        double du = h[2] - h[0], dv = h[3] - h[1], len = Math.hypot(du, dv);
+        if (len < 1e-6) return out;
+        double cu = (h[0] + h[2]) / 2 - dv / len * len * 0.3 * side, cv = (h[1] + h[3]) / 2 + du / len * len * 0.3 * side;
+        int n = (int) Math.max(6, Math.round(len * 1.3 / 0.07));
+        for (int k = 1; k < n; k++) {
+            double t = k / (double) n, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+            double u = a * h[0] + b * cu + c * h[2], v = a * h[1] + b * cv + c * h[3];
+            WritScene.Cell in = at(cells, u, v);
+            if (in != null) {
+                double[] m = in.centre();
+                if (Math.hypot(u - m[0], v - m[1]) < ring(in)) continue;
+            }
+            out.add(new Part(Layer.BRIGHT, new GlyphArt.Disc(u, v, 0.014, 0xFF000000 | colour), -1, false, false));
+            out.add(new Part(Layer.GLOW, new GlyphArt.Disc(u, v, 0.05, GlyphArt.alpha(colour, 0x50)), -1, true, false));
+        }
+        return out;
+    }
+
+    /** A dialect's colour for its particles (fire's embers, water's drops...), or {@code fallback} for none. */
+    public static int dialectColour(String dialect, int fallback) {
+        if (dialect == null) return fallback;
+        return switch (dialect) {
+            case "fire" -> 0xFF7A30;
+            case "water" -> 0x4FA8FF;
+            case "lightning" -> 0xBFE6FF;
+            case "void" -> VOID;
+            case "ice" -> 0xBFEFFF;
+            case "earth" -> 0xA08060;
+            case "verdant" -> 0x7CD25A;
+            case "necrotic" -> 0x8FBF7A;
+            case "blood" -> 0xC02030;
+            case "psychic" -> 0xE07CFF;
+            case "spatial" -> 0x7CE0FF;
+            default -> fallback;
+        };
+    }
+
+    // --- sound: what the bead's run sounds like ----------------------------------------------------------------
+
+    /**
+     * The sounds the bead makes between {@code from} and {@code to} (seconds), in order (ModSounds juice names): setting
+     * off from the seal, then each beat it arrives on by what happened there (a take's pluck, a deed's thunk, a give's
+     * clunk, a Gate's whoosh, a Ring's bell), else a tick.
+     */
+    public static List<String> sounds(List<WritScene.Beat> path, double from, double to) {
+        List<String> out = new ArrayList<>();
+        if (path.size() < 2 || to <= from || to - from > 1) return out;
+        double len = path.size() + REST;
+        double a = from * BEATS, b = to * BEATS;
+        for (double k = Math.floor(a) + 1; k <= b; k++) {
+            int beat = (int) (((k % len) + len) % len);
+            if (beat >= path.size()) continue;
+            out.add(beat == 0 ? "writ_cycle" : sound(path.get(beat)));
+        }
+        return out;
+    }
+
+    static String sound(WritScene.Beat b) {
+        if (b.note() == null) return "writ_tick";
+        return switch (b.note()) {
+            case "took", "fetched" -> "writ_take";
+            case "worked" -> "writ_deed";
+            case "gave" -> "writ_give";
+            case "gate", "blinked" -> "writ_gate";
+            case "rang" -> "writ_ring";
+            default -> "writ_tick";
+        };
     }
 
     /** The cell whose cartouche wall point (u, v) is in the middle of, or null. */
@@ -360,7 +485,7 @@ public final class WritLook {
         double f = at - i;
         WritScene.Beat a = path.get(i), b = path.get(i + 1);
         // A Gate's hop is instant: the bead is gone from one and out of the other.
-        double e = a.stepsTo(b) ? f * f * (3 - 2 * f) : f < 0.5 ? 0 : 1;
+        double e = a.stepsTo(b, 2) ? f * f * (3 - 2 * f) : f < 0.5 ? 0 : 1;
         return new double[] {a.u() + (b.u() - a.u()) * e, a.v() + (b.v() - a.v()) * e, i, f};
     }
 
@@ -429,6 +554,33 @@ public final class WritLook {
     public static String carried(List<WritScene.Beat> path, double time) {
         double[] at = bead(path, time);
         return at == null ? null : path.get((int) at[2]).item();
+    }
+
+    /** Heat's red: the cracks a hot cell's stone opens. */
+    public static final int CRACK = 0xE0401A;
+
+    /**
+     * A cell white-hot with heat (p9): jagged red cracks running out from its glyph to its ring, the same each time for
+     * the same cell, with a red glow along them.
+     */
+    static void heat(List<Part> out, int i, WritScene.Cell c) {
+        double[] m = c.centre();
+        double r = ring(c);
+        long seed = c.col() * 73856093L ^ c.row() * 19349663L;
+        for (int k = 0; k < 5; k++) {
+            seed = seed * 6364136223846793005L + 1442695040888963407L;
+            double ang = k * Math.PI * 2 / 5 + ((seed >>> 33) % 100) / 100.0 * 0.9, from = r * 0.35;
+            double u = m[0] + Math.cos(ang) * from, v = m[1] + Math.sin(ang) * from;
+            for (int j = 1; j <= 3; j++) {
+                seed = seed * 6364136223846793005L + 1442695040888963407L;
+                double bend = (((seed >>> 33) % 100) / 100.0 - 0.5) * 0.9, d = from + (r * 1.02 - from) * j / 3;
+                double nu = m[0] + Math.cos(ang + bend * 0.5) * d, nv = m[1] + Math.sin(ang + bend * 0.5) * d;
+                out.add(new Part(Layer.GLOW, new GlyphArt.Line(u, v, nu, nv, c.span() * 0.06, GlyphArt.alpha(CRACK, 0x80)), i, false, false));
+                out.add(new Part(Layer.BRIGHT, new GlyphArt.Line(u, v, nu, nv, c.span() * 0.012, 0xFF000000 | CRACK), i, false, false));
+                u = nu;
+                v = nv;
+            }
+        }
     }
 
     public static int argb(GlyphArt.Prim p) {

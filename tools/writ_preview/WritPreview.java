@@ -59,12 +59,15 @@ public final class WritPreview {
         light = a.length > 5 && a[5].equals("night") ? 0.22f : 1f;
         String texture = a.length > 6 ? a[6] : "stone_bricks";
         P = a.length > 7 ? Integer.parseInt(a[7]) : 64;
-        List<WritScene.Cell> cells = WritScene.cells(scene[0]);
+        List<WritScene.Cell> cells = new ArrayList<>(WritScene.cells(scene[0]));
+        // -Ddialect=fire draws it in that dialect; -Dhot=all heats every lit cell white (p9).
+        String dialect = System.getProperty("dialect");
+        if ("all".equals(System.getProperty("hot"))) cells.replaceAll(c -> c.mark() == Writs.LIT ? new WritScene.Cell(c.col(), c.row(), Writs.HOT, c.look(), c.great(), c.stroke()) : c);
         List<WritScene.Beat> path = WritScene.path(scene[1]);
         int colour = Integer.parseInt(scene[2]);
         BufferedImage stone = texture(texture);
         List<WritLook.Part> parts = new ArrayList<>(WritLook.trim(cells, path, WritLook.trimOn(average(stone))));
-        parts.addAll(WritLook.thread(cells, path, colour));
+        parts.addAll(WritLook.thread(cells, path, colour, dialect));
         parts.addAll(WritLook.parts(cells, colour));
         parts.addAll(WritLook.ligatures(cells, colour));
         parts.addAll(WritLook.great(cells, colour));

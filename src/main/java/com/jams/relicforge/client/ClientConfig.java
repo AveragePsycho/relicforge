@@ -172,6 +172,12 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.writVfx")
             .defineEnum("writVfx", com.jams.relicforge.core.rune.works.WritLook.Setting.FULL);
 
+    public static final ForgeConfigSpec.DoubleValue WRIT_SOUND = BUILDER
+            .comment("Volume of writs on works' walls as their beads run (ticks, a deed's thunk, a give's clunk, a Gate's whoosh).",
+                    "Only the nearest couple of writs are heard. 0 silences them.")
+            .translation("relicforge.configgui.client.writSound")
+            .defineInRange("writSound", 1.0, 0.0, 1.0);
+
     public static final ForgeConfigSpec.BooleanValue LOOKING_GLASS_FLIP = BUILDER
             .comment("Accessibility: behind a Looking-Glass relic's mirror the world is drawn flipped left to right. Turn off to keep",
                     "it drained of colour but the right way round (easier on the stomach).")
@@ -285,6 +291,15 @@ public final class ClientConfig {
             return WRIT_VFX.get();
         } catch (IllegalStateException notLoadedYet) {
             return com.jams.relicforge.core.rune.works.WritLook.Setting.FULL;
+        }
+    }
+
+    /** Volume of writs' bead sounds (writ visuals wave 4). */
+    public static float writSound() {
+        try {
+            return WRIT_SOUND.get().floatValue();
+        } catch (IllegalStateException notLoadedYet) {
+            return 1.0f;
         }
     }
 

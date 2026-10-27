@@ -61,16 +61,29 @@ public final class WritScene {
 
     /**
      * A beat of the quill's last path: the middle of the cell it stood on (wall u, v), its flask's grade (-1 none), how far
-     * it had cooled, and the item in hand after it (null for none).
+     * it had cooled, what happened there (the step's note: "took", "gave", "worked", "gate", "rang"...; null for nothing),
+     * and the item in hand after it (null for none).
      */
-    public record Beat(double u, double v, int grade, double cool, String item) {
+    public record Beat(double u, double v, int grade, double cool, String note, String item) {
+        public Beat(double u, double v, int grade, double cool, String item) {
+            this(u, v, grade, cool, null, item);
+        }
+
         public Beat(double u, double v, int grade, double cool) {
-            this(u, v, grade, cool, null);
+            this(u, v, grade, cool, null, null);
         }
 
         /** Whether the quill steps from this beat to {@code next} along the wall (not a Gate's hop or a folio's call). */
         public boolean stepsTo(Beat next) {
-            return Math.abs(Math.abs(next.u - u) + Math.abs(next.v - v) - 1.0 / WritGrid.PER_BLOCK) < 1e-6;
+            return stepsTo(next, 1);
+        }
+
+        /** {@link #stepsTo}, a step up to {@code reach} cells in a straight line (a lightning writ leaps two). */
+        public boolean stepsTo(Beat next, int reach) {
+            double du = Math.abs(next.u - u), dv = Math.abs(next.v - v), cell = 1.0 / WritGrid.PER_BLOCK;
+            if (du > 1e-6 && dv > 1e-6) return false;
+            double cells = (du + dv) / cell;
+            return cells > 0.5 && cells < reach + 0.5 && Math.abs(cells - Math.round(cells)) < 1e-6;
         }
     }
 
@@ -79,14 +92,14 @@ public final class WritScene {
         return col + ":" + row + ":" + mark + ":" + look + ":" + st.encode();
     }
 
-    /** A beat as the server sends it: "col:row:grade:cooled%[:item]". */
-    public static String encode(int col, int row, int grade, double cool, String item) {
-        String out = col + ":" + row + ":" + grade + ":" + Math.round(cool * 100);
-        return item == null || item.isEmpty() || item.contains(";") ? out : out + ":" + item;
+    /** A beat as the server sends it: "col:row:grade:cooled%:note:item", the note and item left empty when there's none. */
+    public static String encode(int col, int row, int grade, double cool, String note, String item) {
+        String n = note == null || !note.matches("[a-z_]+") ? "" : note, i = item == null || item.contains(";") || item.contains("|") ? "" : item;
+        return col + ":" + row + ":" + grade + ":" + Math.round(cool * 100) + ":" + n + ":" + i;
     }
 
     public static String encode(int col, int row, int grade, double cool) {
-        return encode(col, row, grade, cool, null);
+        return encode(col, row, grade, cool, null, null);
     }
 
     /** The cells of an encoded writ ("|" between), any that won't read left out. */
@@ -117,11 +130,12 @@ public final class WritScene {
         if (encoded == null || encoded.isEmpty()) return out;
         double per = WritGrid.PER_BLOCK;
         for (String one : encoded.split(";")) {
-            String[] q = one.split(":", 5);
+            String[] q = one.split(":", 6);
             if (q.length < 2) continue;
             try {
                 out.add(new Beat((Integer.parseInt(q[0]) + 0.5) / per, (Integer.parseInt(q[1]) + 0.5) / per,
-                        q.length >= 4 ? Integer.parseInt(q[2]) : -1, q.length >= 4 ? Integer.parseInt(q[3]) / 100.0 : 0, q.length >= 5 ? q[4] : null));
+                        q.length >= 4 ? Integer.parseInt(q[2]) : -1, q.length >= 4 ? Integer.parseInt(q[3]) / 100.0 : 0,
+                        q.length >= 5 && !q[4].isEmpty() ? q[4] : null, q.length >= 6 && !q[5].isEmpty() ? q[5] : null));
             } catch (NumberFormatException ignored) {
             }
         }
