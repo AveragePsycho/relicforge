@@ -12046,5 +12046,7 @@
   "research.relicforge.deed.courier": "Caught a Courier on the Annex's Strand",
   "research.relicforge.deed.keeper": "Struck the Keeper of the Knot down",
   "research.relicforge.deed.incinerator": "Struck the Incinerator down",
-  "research.relicforge.deed.dragon_crew": "Killed a respawned Dragon with a Crew"
+  "research.relicforge.deed.dragon_crew": "Killed a respawned Dragon with a Crew",
+  "advancements.relicforge.interstice.tear_closed.title": "Slammed Shut",
+  "advancements.relicforge.interstice.tear_closed.description": "Cut the knots holding a tear in the Knot."
 }

@@ -3,7 +3,13 @@ package com.jams.relicforge.core;
 import com.jams.relicforge.core.blight.spine.SpineRules;
 import com.jams.relicforge.core.blight.spine.Step;
 import com.jams.relicforge.core.fight.BossSpoils;
+import com.jams.relicforge.core.interstice.KnotPull;
+import com.jams.relicforge.core.interstice.Room;
+import com.jams.relicforge.core.interstice.StrandWeb;
 import org.junit.jupiter.api.Test;
+
+import java.util.EnumSet;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -35,5 +41,30 @@ class NetherEndBossesTest {
         assertEquals(Step.KNOT, Step.byId("knot"));
         assertEquals(10, SpineRules.mentorRenown(Step.KNOT));
         assertTrue(SpineRules.mentorWords(Step.KNOT).contains("Dragon"));
+    }
+
+    @Test
+    void aPullTearsOntoWhereThePlayersHaveBeen() {
+        assertEquals(Room.OVERWORLD, KnotPull.pick(Set.of(), null, 1), "a fresh Crew draws the overworld");
+        assertEquals(Room.PLENUM, KnotPull.pick(EnumSet.of(Room.PLENUM), Room.PLENUM, 1), "the only room there is, again");
+        for (long seed = 0; seed < 40; seed++) {
+            Room r = KnotPull.pick(EnumSet.of(Room.LOBBY, Room.ANNEX, Room.MALL), Room.LOBBY, seed);
+            assertEquals(Room.ANNEX, r, "never the last while there's a choice, never a room it can't spill");
+        }
+        assertEquals(EnumSet.of(Room.ABYSS), KnotPull.rooms(Set.of("abyss", "mall", "nonsense")));
+    }
+
+    @Test
+    void aTearOpensOnItsRoomsSide() {
+        for (long seed : new long[] {3, 77, 123456}) {
+            StrandWeb web = StrandWeb.of(seed);
+            for (Room r : KnotPull.PULLED) {
+                double[] w = KnotPull.way(web, r);
+                assertEquals(1, Math.hypot(w[0], w[1]), 1e-9);
+                assertArrayEquals(w, KnotPull.way(StrandWeb.of(seed), r), 1e-12, "the same every time");
+            }
+        }
+        assertEquals(1, KnotPull.wave(1));
+        assertEquals(4, KnotPull.wave(20));
     }
 }
