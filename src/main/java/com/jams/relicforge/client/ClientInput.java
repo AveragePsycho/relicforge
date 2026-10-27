@@ -26,7 +26,7 @@ public final class ClientInput {
     /** The radial menu is a screen, which blanks movement; it hands the held keys back. Runs first so stuns still win. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onMovementInput(MovementInputUpdateEvent event) {
-        if (Minecraft.getInstance().screen instanceof RadialMenuScreen
+        if ((Minecraft.getInstance().screen instanceof RadialMenuScreen || Minecraft.getInstance().screen instanceof KitFanScreen)
                 && event.getEntity() instanceof net.minecraft.client.player.LocalPlayer player) {
             RadialMenuScreen.steer(event.getInput(), player);
         }
@@ -56,6 +56,9 @@ public final class ClientInput {
         // Opening the radial menu. Drain queued clicks so a tap doesn't reopen it.
         while (ModKeys.RADIAL.consumeClick()) {
             if (mc.screen == null) mc.setScreen(new RadialMenuScreen());
+        }
+        while (ModKeys.KIT.consumeClick()) {
+            if (mc.screen == null) mc.setScreen(new KitFanScreen());
         }
         while (ModKeys.NEXT_IN_EMBLEM.consumeClick()) {
             if (mc.screen == null) nextInEmblem();

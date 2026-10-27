@@ -291,6 +291,9 @@ NEW = {
                                  *all_of('kind', [has(a) for a in ARTIFACTS])),
     'workshop/full_set': t('main/artifact', 'relicforge:artifact_chestplate', 'goal', 'Matching Set', 'Wear four armour artifacts of the same class.'),
     'workshop/mythic_artifact': t('workshop/every_artifact', 'relicforge:artifact_katana', 'challenge', 'Heirloom', 'Forge a Mythic artifact.'),
+    # Sundries (design v2.1): one used; one made with a Mainspring.
+    'workshop/sundry_first': t('main/artifact', 'relicforge:sundry_stone', 'task', 'Odds and Ends', 'Use a sundry.'),
+    'workshop/sundry_wound': t('workshop/sundry_first', 'relicforge:mainspring', 'goal', 'Wound Up', 'Make a sundry with a Mainspring.'),
     'workshop/resonant_all': t('main/resonant', 'relicforge:resonance_altar', 'challenge', 'Overengineered', 'Make every workshop station Resonant.'),
     'workshop/pocket': t('main/root', 'relicforge:pocket_seam', 'task', 'Deep Pockets', 'Open your Sub-space Pocket ({key.relicforge.pocket}).'),
     'workshop/pocket_full': t('workshop/pocket', 'relicforge:resonant_pocket_seam', 'goal', 'Hoarder', 'Keep 1000 items in your Pocket.'),

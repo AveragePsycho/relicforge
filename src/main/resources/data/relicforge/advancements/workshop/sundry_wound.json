@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:mainspring"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.sundry_wound.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.sundry_wound.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:workshop/sundry_first",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -44,10 +44,13 @@ public final class WardenTrades {
         t.get(1).add(sell(() -> shards(Rarity.COMMON, 2), 5, 8, 2));
         t.get(1).add(buy(ModItems.FACSIMILE_REMAINS::get, 6, 1, 16, 2));
         t.get(1).add(sell(() -> new ItemStack(ModItems.LEDGER_BOARD.get()), 8, 4, 2));
+        // Sundries (design v2.1): a Common one, rolled fresh each restock; an Uncommon one at Apprentice.
+        t.get(1).add(sundry(Rarity.COMMON, 6, 3, 2));
         // Apprentice: uncommon shards, forge flux, and Ichor taken as pay.
         t.get(2).add(sell(() -> shards(Rarity.UNCOMMON, 1), 8, 6, 5));
         t.get(2).add(sell(() -> new ItemStack(ModItems.FORGE_FLUX.get(), 4), 5, 12, 5));
         t.get(2).add(buy(ModItems.BLIGHT_ICHOR::get, 4, 1, 16, 5));
+        t.get(2).add(sundry(Rarity.UNCOMMON, 12, 2, 5));
         // Journeyman: rare shards (emeralds alone never buy one: rf396, they take Ichor too) and Facsimile plate.
         t.get(3).add(sellFor(() -> shards(Rarity.RARE, 1), 20, () -> new ItemStack(ModItems.BLIGHT_ICHOR.get(), 4), 4, 10));
         t.get(3).add(sell(() -> new ItemStack(ModItems.FACSIMILE_PLATE.get(), 3), 7, 12, 10));
@@ -67,6 +70,12 @@ public final class WardenTrades {
     /** Uninfluenced shards: a rarity and no affinity. */
     public static ItemStack shards(Rarity rarity, int count) {
         return RelicShardItem.create(rarity, java.util.Set.of(), count);
+    }
+
+    private static VillagerTrades.ItemListing sundry(Rarity rank, int emeralds, int uses, int xp) {
+        return (trader, random) -> new MerchantOffer(new ItemStack(Items.EMERALD, emeralds), com.jams.relicforge.sundry.SundryNbt.toStack(
+                com.jams.relicforge.sundry.Sundries.found(rank, random.nextLong(), java.util.Set.of(), com.jams.relicforge.core.artifact.Quality.PLAIN, "")),
+                uses, xp, 0.05f);
     }
 
     private static VillagerTrades.ItemListing sell(Supplier<ItemStack> what, int emeralds, int uses, int xp) {

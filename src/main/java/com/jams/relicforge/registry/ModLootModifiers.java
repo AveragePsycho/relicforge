@@ -33,6 +33,11 @@ public final class ModLootModifiers {
             LOOT_FUNCTIONS.register("roll_sigil", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
                     new com.jams.relicforge.loot.RollSigilFunction.Serializer()));
 
+    /** {@code relicforge:roll_sundry} (design v2.1, loot.RollSundryFunction): a sundry. */
+    public static final RegistryObject<net.minecraft.world.level.storage.loot.functions.LootItemFunctionType> ROLL_SUNDRY =
+            LOOT_FUNCTIONS.register("roll_sundry", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(
+                    new com.jams.relicforge.loot.RollSundryFunction.Serializer()));
+
     /** {@code relicforge:roll_relic} (rf364, loot.RollRelicFunction): a relic, for packs' and mods' own tables. */
     public static final RegistryObject<net.minecraft.world.level.storage.loot.functions.LootItemFunctionType> ROLL_RELIC =
             LOOT_FUNCTIONS.register("roll_relic", () -> new net.minecraft.world.level.storage.loot.functions.LootItemFunctionType(

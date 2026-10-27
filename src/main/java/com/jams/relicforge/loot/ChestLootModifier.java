@@ -71,6 +71,11 @@ public class ChestLootModifier extends LootModifier {
         Optional<ChestLoot.Resolved> r = resolve(context.getLevel(), BlockPos.containing(origin), table);
         if (r.isEmpty()) return loot;
         loot.addAll(stacks(r.get(), context.getRandom(), ServerConfig.chestLootMultiplier()));
+        // Sundries (design v2.1): rolled apart, a Backrooms level's own stock among its set pieces.
+        SeededRandom srng = new SeededRandom(context.getRandom().nextLong());
+        ChestLoot.rollSundry(r.get().tier(), srng, ServerConfig.chestLootMultiplier()).ifPresent(rank -> loot.add(
+                com.jams.relicforge.sundry.SundryNbt.toStack(com.jams.relicforge.sundry.Sundries.found(rank, srng.nextLong(), r.get().affinity(),
+                        com.jams.relicforge.core.artifact.Quality.PLAIN, com.jams.relicforge.sundry.Sundries.where(context.getLevel())))));
         return loot;
     }
 

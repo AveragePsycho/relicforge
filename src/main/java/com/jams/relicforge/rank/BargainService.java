@@ -58,6 +58,15 @@ public final class BargainService {
                     default -> {}
                 }
             }
+            // Sundries (S11 A): a carried Fabled or Mythic sundry carries its price too (not hunger or seals: they're a seat's).
+            for (RelicGenome g : sundries(p)) {
+                switch (g.rank().bargain()) {
+                    case Bargains.FLESH -> flesh = true;
+                    case Bargains.HUNTED -> hunted = true;
+                    case Bargains.STARVING -> starving = true;
+                    default -> {}
+                }
+            }
             flesh(p, flesh);
             if (starving && !p.getAbilities().invulnerable) p.causeFoodExhaustion((float) Bargains.STARVING_EXHAUSTION);
             if (hunted && p.tickCount % 100 == 0 && !p.isCreative() && !p.isSpectator()) draw(p);
@@ -124,15 +133,25 @@ public final class BargainService {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHeal(LivingHealEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        boolean[] unmended = {false};
         SpatialCore.get(p).ifPresent(core -> {
             for (int i = 0; i < SpatialCore.SEATS; i++) {
                 RelicGenome g = core.genome(i);
-                if (g != null && g.rank().bargain().equals(Bargains.UNMENDED)) {
-                    event.setAmount((float) (event.getAmount() * Bargains.UNMENDED_HEALING));
-                    return;
-                }
+                if (g != null && g.rank().bargain().equals(Bargains.UNMENDED)) unmended[0] = true;
             }
         });
+        if (!unmended[0]) for (RelicGenome g : sundries(p)) if (g.rank().bargain().equals(Bargains.UNMENDED)) unmended[0] = true;
+        if (unmended[0]) event.setAmount((float) (event.getAmount() * Bargains.UNMENDED_HEALING));
+    }
+
+    /** The relics of the Fabled and Mythic sundries {@code p} carries (inventory and Kit). */
+    static java.util.List<RelicGenome> sundries(Player p) {
+        java.util.List<RelicGenome> out = new java.util.ArrayList<>();
+        for (var s : com.jams.relicforge.sundry.SundryItem.carried(p)) {
+            com.jams.relicforge.sundry.SundryNbt.fromStack(s).filter(g -> g.rarity().atLeast(com.jams.relicforge.core.relic.Rarity.FABLED))
+                    .ifPresent(g -> out.add(g.relic()));
+        }
+        return out;
     }
 
     /** Whether the relic in seat {@code slot} is sealed by the relic before it (the seat before, see SpatialCore.neighbour). */

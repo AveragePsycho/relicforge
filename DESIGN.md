@@ -4272,3 +4272,20 @@ carries it, and casts it at you. Strike it down and the relic comes back evolved
 one entry or a third of its calamity's burnout burnt away; Knotted from the Dragon, tied to a partner in your core whose
 payloads ride every cast at half strength. Nothing is risked: a relic whose owner didn't strike, or whose boss went
 without dying, comes back as it was, waiting at the altar.
+
+## Sundries (rf591, design docs/design/sundries-design.md v2.1)
+
+Sundries are trinkets that hold one relic power for a few uses, paid in uses instead of Mana or Stamina. Most are rolled
+the way relics are, from a narrowed pool (no seat-bound kits, aims, toggles or cornerstones), and the power decides the
+body: a figurine you set down, a packet you throw, a charge you loose, a ration you eat, a fuse you arm, a stone you
+crush, a lens you hold to your eye, a bell you ring. A few are set pieces with their own runtime: the Golem Figurine, the
+Lustral Stone, the Feather Loaf, the Pocket Bridge, the Pocket Shelter, the Homing Stone, the Stitched Doll, and the
+Backrooms' own stock (Almond Water, Complimentary Mint, the Exit Sign Sticker, the Carpark Ticket).
+
+Common and Uncommon sundries crumble with their last use. A Rare one goes dull and wakes with a use at dawn; a Fabled or
+Mythic one charges back while carried, carries its rank's price, and a Mythic used again before it's full may let its
+calamity loose. Made sundries stop at Uncommon (three shards make three alike, one spare relic is pressed into three
+of its power); Rare and up are finds (treasure chests, Lost Property, bosses, satchels, bearers that use one on you
+first) or made with a Mainspring, a boss drop every fighter rolls for, which sets the rank. Three ride in the Spatial
+Core's Kit and are used from its fan. What one does isn't written on it until you, or a crewmate beside you, have seen
+that power used.

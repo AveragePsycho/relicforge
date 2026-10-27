@@ -182,6 +182,8 @@ public final class WritingService {
         give(player, new ItemStack(WritingRegistry.SEALED_EYE_ITEM.get()));
         // Grand writs: everyone who saw the finale through takes a Writ Leaf away.
         give(player, com.jams.relicforge.rune.WritLeaves.blank());
+        // Sundries (S16 A): a Mainspring, Fabled or better.
+        give(player, com.jams.relicforge.sundry.SundryDrops.roll(player, "archivist", 3, com.jams.relicforge.core.relic.Rarity.FABLED));
     }
 
     /**

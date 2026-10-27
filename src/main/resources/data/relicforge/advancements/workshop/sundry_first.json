@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:sundry_stone"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.sundry_first.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.sundry_first.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:main/artifact",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

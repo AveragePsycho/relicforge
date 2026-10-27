@@ -64,7 +64,8 @@ public class InscriptionScreen extends WorkshopScreen {
     private boolean artifact() {
         // Artifacts and Exosuit modules alike: no relic variants to pick from.
         int j = open.job();
-        return j == com.jams.relicforge.core.workshop.JobKind.ARTIFACT.ordinal() || j == com.jams.relicforge.core.workshop.JobKind.MODULE.ordinal();
+        return j == com.jams.relicforge.core.workshop.JobKind.ARTIFACT.ordinal() || j == com.jams.relicforge.core.workshop.JobKind.MODULE.ordinal()
+                || j == com.jams.relicforge.core.workshop.JobKind.SUNDRY.ordinal();
     }
 
     private int cx0() {

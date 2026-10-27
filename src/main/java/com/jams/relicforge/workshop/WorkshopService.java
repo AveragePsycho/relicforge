@@ -531,7 +531,7 @@ public final class WorkshopService {
     /** The inscription table's runes and what each can offer (computed the same way when the pick comes back). */
     static List<List<StageOpenPacket.Choice>> candidates(ServerPlayer player, ItemStack stack, WorkState w) {
         List<List<StageOpenPacket.Choice>> out = new ArrayList<>();
-        if (w.kind == JobKind.MODULE) return out; // a module's runes only give it strength
+        if (w.kind == JobKind.MODULE || w.kind == JobKind.SUNDRY) return out; // a module's or a sundry's runes only give it strength
         if (w.kind == JobKind.ARTIFACT) {
             ArtifactGenome planned = planned(stack, w);
             if (planned == null) return out;
@@ -905,6 +905,16 @@ public final class WorkshopService {
                 com.jams.relicforge.rank.SingularMythics.forged(player.server, relic); // rf124
                 name = Component.literal(relic.name()).withStyle(RelicItem.color(relic.rarity()));
             }
+        } else if (w.kind == JobKind.SUNDRY) {
+            // Sundries: at the work's own rank (no promotion: S6 A), the forging's quality adding uses.
+            List<ItemStack> made = com.jams.relicforge.sundry.Sundries.make(WorkpieceNbt.inputs(stack), WorkpieceNbt.material(stack), w.rarity,
+                    o.quality(), w.seed);
+            if (!made.isEmpty()) {
+                result = made.get(0);
+                for (int i = 1; i < made.size(); i++) give(player, made.get(i));
+                name = result.getHoverName();
+                if (HearthPlan.SUNDRY_WOUND.equals(WorkpieceNbt.material(stack))) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/sundry_wound");
+            }
         } else if (w.kind == JobKind.MODULE) {
             // An Exosuit module: the anvil's pattern, at the metal's (graded) rank and the forging's quality.
             var kind = com.jams.relicforge.core.exo.ExoModule.byId(w.lean);
@@ -961,7 +971,7 @@ public final class WorkshopService {
         if (relic != null) Visuals.send(level, VfxPacket.Kind.RUPTURE, relic, c, c, 1.4f, 1);
 
         // P4: the results card already shows the grade and flaws, so only a rank change or a Perfect gets a banner, no chat.
-        if (o.rarity() != w.rarity) {
+        if (w.kind != JobKind.SUNDRY && o.rarity() != w.rarity) { // a sundry keeps its rank
             boolean rose = o.rarity().ordinal() > w.rarity.ordinal();
             com.jams.relicforge.juice.Juice.banner(player, name, Component.translatable(rose
                     ? "message.relicforge.workshop.promoted" : "message.relicforge.workshop.partial",
@@ -982,8 +992,20 @@ public final class WorkshopService {
         ServerLevel level = player.serverLevel();
         List<ItemStack> inputs = WorkpieceNbt.inputs(stack);
         player.setItemInHand(hand, ItemStack.EMPTY);
-        if (!w.kind.relic()) {
+        if (w.kind == JobKind.SUNDRY) {
+            // A sundry's relic or shards leave shards as a relic job's would; its Mainspring comes back whole.
+            int n = 0;
             for (ItemStack s : inputs) {
+                if (HearthPlan.mainspring(s)) give(player, s.copy());
+                else n += s.getCount();
+            }
+            give(player, RelicShardItem.create(com.jams.relicforge.core.drop.DropTable.shardRank(w.rarity), Set.of(), Math.max(1, Grading.shatterShards(n))));
+        } else if (!w.kind.relic()) {
+            for (ItemStack s : inputs) {
+                if (HearthPlan.mainspring(s)) {
+                    give(player, s.copy()); // a Mainspring is never lost to a botched forging: it's a boss's drop
+                    continue;
+                }
                 ItemStack half = s.copyWithCount(s.getCount() / 2);
                 if (!half.isEmpty()) give(player, half);
             }

@@ -109,6 +109,8 @@ public final class AxisDataLoader extends SimplePreparableReloadListener<List<Po
             RelicForge.LOGGER.error("Relic data from {} has no deliveries, payloads or elements; keeping the previous pool", from);
             return false;
         }
+        // Sundries (design v2.1): set pieces (relicforge/sundry/*.json) and entry lines saying what a sundry may roll.
+        for (String error : com.jams.relicforge.sundry.Sundries.install(files)) RelicForge.LOGGER.error("Sundry data error: {}", error);
         // Signature rites (rf58): datapack kinds (relicforge/rite/*.json), and which entries carry which rite.
         com.jams.relicforge.core.rite.RiteData.Result rites = com.jams.relicforge.core.rite.RiteData.load(files);
         for (String error : rites.errors()) RelicForge.LOGGER.error("Rite data error: {}", error);

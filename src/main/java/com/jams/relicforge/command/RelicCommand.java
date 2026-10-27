@@ -323,6 +323,22 @@ public final class RelicCommand {
                                 .then(Commands.argument("rarity", StringArgumentType.word())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Rarity.values()).map(Rarity::id), b))
                                         .executes(c -> sigil(c, StringArgumentType.getString(c, "sigil"), StringArgumentType.getString(c, "rarity"))))))
+                // Sundries (design v2.1): /relicforge sundry [rarity] [chassis | set piece | any], /relicforge mainspring [rarity]
+                .then(Commands.literal("sundry")
+                        .executes(c -> sundry(c, null, "any"))
+                        .then(Commands.argument("rarity", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Rarity.values()).map(Rarity::id), b))
+                                .executes(c -> sundry(c, StringArgumentType.getString(c, "rarity"), "any"))
+                                .then(Commands.argument("what", StringArgumentType.string())
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(java.util.stream.Stream.concat(
+                                                java.util.stream.Stream.of("any"), Arrays.stream(com.jams.relicforge.core.sundry.Chassis.values()).map(x -> x.id())),
+                                                com.jams.relicforge.sundry.Sundries.setPieces().keySet().stream()), b))
+                                        .executes(c -> sundry(c, StringArgumentType.getString(c, "rarity"), StringArgumentType.getString(c, "what"))))))
+                .then(Commands.literal("mainspring")
+                        .executes(c -> mainspring(c, "rare"))
+                        .then(Commands.argument("rarity", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.of("rare", "fabled", "mythic"), b))
+                                .executes(c -> mainspring(c, StringArgumentType.getString(c, "rarity")))))
                 // rf364: /relicforge loot test <table> [rolls]: what Relicforge adds to that chest table here
                 .then(Commands.literal("loot")
                         // rf374: this chunk's relic budget (mob-farm limit), and filling it back up
@@ -516,6 +532,54 @@ public final class RelicCommand {
     }
 
     /** Rolls an artifact (depth pass, step 3) as the forge would: any material, the given rank, kind and quality. */
+    /** A sundry: rolled (until it lands on {@code what}'s chassis), or a named set piece. */
+    private static int sundry(CommandContext<CommandSourceStack> c, String rarityId, String what) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        Rarity rarity;
+        try {
+            rarity = rarityId == null ? Rarity.COMMON : Rarity.byId(rarityId);
+        } catch (IllegalArgumentException e) {
+            c.getSource().sendFailure(Component.literal("Unknown rarity " + rarityId));
+            return 0;
+        }
+        var roller = com.jams.relicforge.sundry.Sundries.roller();
+        var quality = com.jams.relicforge.core.artifact.Quality.PLAIN;
+        com.jams.relicforge.core.sundry.SundryGenome g = null;
+        var piece = com.jams.relicforge.sundry.Sundries.setPieces().get(what);
+        var chassis = com.jams.relicforge.core.sundry.Chassis.byId(what);
+        if (piece != null) {
+            g = roller.setPiece(piece, rarity, player.getRandom().nextLong(), quality);
+        } else if (what.equals("any")) {
+            g = roller.roll(rarity, player.getRandom().nextLong(), Set.of(), quality);
+        } else if (chassis != null) {
+            for (int i = 0; i < 200 && (g == null || g.chassis() != chassis); i++) g = roller.roll(rarity, player.getRandom().nextLong(), Set.of(), quality);
+            if (g != null && g.chassis() != chassis) g = null;
+        }
+        if (g == null) {
+            c.getSource().sendFailure(Component.literal("No sundry fits that (unknown chassis or set piece, or none rolled at that rank)"));
+            return 0;
+        }
+        ItemStack stack = com.jams.relicforge.sundry.SundryNbt.toStack(g);
+        Component name = stack.getHoverName();
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
+        c.getSource().sendSuccess(() -> Component.literal("Rolled ").append(name), false);
+        return 1;
+    }
+
+    private static int mainspring(CommandContext<CommandSourceStack> c, String rarityId) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        Rarity rarity;
+        try {
+            rarity = Rarity.byId(rarityId);
+        } catch (IllegalArgumentException e) {
+            c.getSource().sendFailure(Component.literal("Unknown rarity " + rarityId));
+            return 0;
+        }
+        ItemStack stack = com.jams.relicforge.sundry.MainspringItem.of(rarity.atLeast(Rarity.RARE) ? rarity : Rarity.RARE);
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
+        return 1;
+    }
+
     private static int sigil(CommandContext<CommandSourceStack> c, String which, String rarityId) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         Rarity rarity;

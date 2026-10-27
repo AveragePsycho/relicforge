@@ -13,6 +13,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.List;
 import java.util.Set;
 
 public final class ModCreativeTabs {
@@ -57,6 +58,16 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FORGE_TONGS.get());
                 output.accept(ModItems.FORGE_FLUX.get());
                 output.accept(ModItems.PHOENIX_CINDER.get());
+                // Sundries (design v2.1): a Mainspring of each rank, then the set pieces at their least rank.
+                for (Rarity r : List.of(Rarity.RARE, Rarity.FABLED, Rarity.MYTHIC)) output.accept(com.jams.relicforge.sundry.MainspringItem.of(r));
+                for (var sp : com.jams.relicforge.sundry.Sundries.setPieces().values()) {
+                    try {
+                        output.accept(com.jams.relicforge.sundry.SundryNbt.toStack(com.jams.relicforge.sundry.Sundries.roller()
+                                .setPiece(sp, sp.minRarity(), 1L, com.jams.relicforge.core.artifact.Quality.PLAIN)));
+                    } catch (RuntimeException e) {
+                        // a datapack's piece that doesn't build is left out of the tab
+                    }
+                }
                 for (var base : com.jams.relicforge.core.workshop.Blueprints.drawable(RelicContent.artifacts(), null)) {
                     output.accept(com.jams.relicforge.item.BlueprintItem.create(base.id()));
                 }

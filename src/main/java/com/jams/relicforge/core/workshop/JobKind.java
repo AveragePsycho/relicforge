@@ -11,7 +11,9 @@ public enum JobKind {
     /** Metal, gems or remains (and optionally relic shards to raise the rank): an artifact. */
     ARTIFACT,
     /** An Exo Schematic and metal: an Exosuit module (core.exo), the anvil's pattern picking which. */
-    MODULE;
+    MODULE,
+    /** Sundries (design v2.1): 3 shards (a batch of 3), one relic pressed (3 of its ability), or a Mainspring and either (one that keeps its uses). */
+    SUNDRY;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

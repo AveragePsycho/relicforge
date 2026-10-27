@@ -108,10 +108,23 @@ public class LostPropertyBlock extends HorizontalDirectionalBlock {
                 if (!player.getInventory().add(key)) player.drop(key, false);
             });
         }
+        // Sundries (design v2.1): often one too, the floor's own stock when it has one (the Lobby's Almond Water).
+        if (sl.getRandom().nextDouble() < SUNDRY_CHANCE) {
+            Rarity rank = sl.getRandom().nextDouble() < 0.25 ? Rarity.RARE : Rarity.UNCOMMON;
+            long seed = sl.getRandom().nextLong();
+            var g = sl.getRandom().nextBoolean() ? com.jams.relicforge.sundry.Sundries.stock(floor.level(), rank, seed,
+                    com.jams.relicforge.core.artifact.Quality.PLAIN) : null;
+            if (g == null) g = com.jams.relicforge.sundry.Sundries.found(rank, seed, floor.affinity(), com.jams.relicforge.core.artifact.Quality.PLAIN, floor.level());
+            ItemStack sundry = com.jams.relicforge.sundry.SundryNbt.toStack(g);
+            if (!player.getInventory().add(sundry)) player.drop(sundry, false);
+        }
         player.displayClientMessage(Component.translatable("lost_property.relicforge." + floor.level())
                 .withStyle(s -> s.withColor(floor.colour()).withItalic(true)), true);
         return InteractionResult.CONSUME;
     }
+
+    /** The chance a Lost Property find comes with a sundry. */
+    static final double SUNDRY_CHANCE = 0.35;
 
     /** What a floor's Lost Property holds: a relic built around one of its finds, marked as handed in. */
     public static ItemStack handIn(FloorStock.Floor floor, long seed) {

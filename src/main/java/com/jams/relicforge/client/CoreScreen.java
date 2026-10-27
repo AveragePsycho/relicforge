@@ -39,7 +39,7 @@ import java.util.Optional;
  */
 public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
     private static final int SLOT_BG = ForgeFrame.FIELD, SELECTED = 0xFFE8C860, TOGGLED = 0xFF5BC0DE;
-    private static final int PYRE_EDGE = 0xFF7A3A22, TRINKET_EDGE = 0xFF4F807A, INV_EDGE = 0xFF2A1F15;
+    private static final int PYRE_EDGE = 0xFF7A3A22, TRINKET_EDGE = 0xFF4F807A, INV_EDGE = 0xFF2A1F15, KIT_EDGE = 0xFF8A6A3A;
     /** The column divider, and the line both plate buttons sit on. */
     private static final int DIVIDER = 136, BUTTON_Y = CoreMenu.PYRE_Y + 38, BUTTON_H = 14, BUTTON_W = 70;
 
@@ -329,6 +329,13 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
         int unused = unusedOfferings();
         if (in(mouseX, mouseY, sacrificeButton()) && unused > 0) {
             g.renderTooltip(font, Component.translatable("screen.relicforge.core.unused", unused), mouseX, mouseY);
+        } else if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.index >= CoreMenu.KIT_FIRST) {
+            // An empty Kit slot (sundries): what it takes, and the key that fans it.
+            g.renderComponentTooltip(font, List.of(
+                    Component.translatable("screen.relicforge.core.kit_slot").withStyle(net.minecraft.ChatFormatting.GOLD),
+                    Component.translatable("screen.relicforge.core.kit_slot.hint",
+                            com.jams.relicforge.client.ModKeys.KIT.getTranslatedKeyMessage()).withStyle(net.minecraft.ChatFormatting.GRAY)),
+                    mouseX, mouseY);
         } else if (hoveredSlot != null && !hoveredSlot.hasItem() && hoveredSlot.index >= CoreMenu.TRINKET_FIRST) {
             // An empty trinket slot says what it takes.
             int i = hoveredSlot.index - CoreMenu.TRINKET_FIRST;
@@ -364,6 +371,8 @@ public class CoreScreen extends AbstractContainerScreen<CoreMenu> {
                 altarFrame(g, sx, sy);
             } else if (slot.index < CoreMenu.INV_FIRST) {
                 slotFrame(g, sx, sy, PYRE_EDGE);
+            } else if (slot.index >= CoreMenu.KIT_FIRST) {
+                slotFrame(g, sx, sy, KIT_EDGE); // the Kit: sundries at hand, plain frames (carried, not worn)
             } else if (slot.index >= CoreMenu.TRINKET_FIRST) {
                 slotFrame(g, sx, sy, TRINKET_EDGE);
                 // Brass brackets on the slot's outer corners mark it as worn, not carried.

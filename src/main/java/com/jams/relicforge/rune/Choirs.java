@@ -131,7 +131,9 @@ public final class Choirs {
 
     /** Every choir reaching {@code p}, worked out once a second (none: silence, nothing kept). */
     private static Heard heard(ServerPlayer p) {
-        if (SONGS.isEmpty()) {
+        // Sundries: a ration's boon is lent the same way, for as long as it lasts (sundry.Rations).
+        boolean fed = p.getPersistentData().contains(com.jams.relicforge.sundry.Rations.KEY_NAME);
+        if (SONGS.isEmpty() && !fed) {
             HEARD.remove(p.getUUID());
             return SILENCE;
         }
@@ -143,6 +145,7 @@ public final class Choirs {
         List<RelicGenome> relics = new ArrayList<>();
         List<RelicGenome> auras = new ArrayList<>();
         Set<Long> seeds = new HashSet<>();
+        for (RelicGenome g : com.jams.relicforge.sundry.Rations.lent(p, now)) if (seeds.add(g.seed())) relics.add(g);
         for (Song s : SONGS.values()) {
             if (!hears(p, s, now)) continue;
             // An aura is a field round whoever bears it: each choir's are borne by one listener only (its carver when
@@ -175,6 +178,11 @@ public final class Choirs {
             if (o != p && o.getUUID().compareTo(p.getUUID()) < 0 && hears(o, s, now)) return false;
         }
         return true;
+    }
+
+    /** Forget what {@code p} heard, so a boon just lent (a ration eaten) is worked out at once. */
+    public static void refresh(ServerPlayer p) {
+        HEARD.remove(p.getUUID());
     }
 
     /** The boons choirs lend {@code p} (their reserves and reactives are never used). */

@@ -80,6 +80,16 @@ public final class RelicItemColors {
         event.register(TintCache.of(1, (stack, tintIndex) -> tintIndex != 0 ? -1
                         : RelicNbt.fromStack(stack).map(RelicItemColors::colorOf).orElse(0xFFFFFF)),
                 ModItems.RELIC.get());
+        // Sundries (design v2.1): the glowing part in their relic's own colour; the Mainspring's coil in its rank's.
+        event.register((stack, tintIndex) -> tintIndex != 0 ? -1
+                        : com.jams.relicforge.sundry.SundryNbt.fromStack(stack).map(g -> colorOf(g.relic())).orElse(0xC8B8A0),
+                ModItems.SUNDRIES.values().stream().map(r -> (net.minecraft.world.level.ItemLike) r.get())
+                        .toArray(net.minecraft.world.level.ItemLike[]::new));
+        event.register((stack, tintIndex) -> {
+            if (tintIndex != 0) return -1;
+            Integer c = RelicItem.color(com.jams.relicforge.sundry.MainspringItem.rank(stack)).getColor();
+            return c == null ? 0xFFFFFF : c;
+        }, ModItems.MAINSPRING.get());
         // Shards glow in their rank's colour.
         event.register((stack, tintIndex) -> tintIndex != 0 ? -1
                         : RelicShardItem.rarity(stack).map(r -> {

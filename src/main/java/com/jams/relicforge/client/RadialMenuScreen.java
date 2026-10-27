@@ -128,7 +128,7 @@ public class RadialMenuScreen extends Screen {
         }
     }
 
-    private static boolean isPhysicallyDown(KeyMapping mapping) {
+    static boolean isPhysicallyDown(KeyMapping mapping) {
         InputConstants.Key key = mapping.getKey();
         if (key.equals(InputConstants.UNKNOWN)) return false;
         long window = Minecraft.getInstance().getWindow().getWindow();

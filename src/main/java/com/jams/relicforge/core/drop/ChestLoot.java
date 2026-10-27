@@ -43,13 +43,15 @@ import java.util.function.Predicate;
  * default tier; other tables only count when a rule names them. Mythic never comes from a chest, whatever a file says.
  * A dimension's climb stops at {@code climb_max_rank} (rf396: the Nether's +1 lifted every fortress and bastion chest to
  * treasure, so Fabled came early); a chest a rule already puts higher keeps its tier. Shards from a chest stop at Rare.
- * A tier's {@code cinder_chance} (rf486) is the odds of a Phoenix Cinder, rolled apart from everything else.
+ * A tier's {@code cinder_chance} (rf486) is the odds of a Phoenix Cinder, rolled apart from everything else, and its
+ * {@code sundry_chance} the odds of a sundry (design v2.1) at one of its rarities (Uncommon at most below rank 3, Rare at
+ * most above), rolled apart the same way.
  */
 public final class ChestLoot {
 
     public record Tier(String id, int rank, double relicChance, double artifactChance, double shardChance,
                        Map<Rarity, Integer> rarities, double utilityChance, List<String> utility, double cinderChance,
-                       double blueprintChance) {}
+                       double blueprintChance, double sundryChance) {}
 
     public record Rule(String tier, List<String> match, List<String> structures, List<String> affinity,
                        List<String> utility, double utilityChance, int priority, double blueprintChance, String blueprints) {}
@@ -182,7 +184,8 @@ public final class ChestLoot {
                 num(o, "utility_chance", old != null ? old.utilityChance() : 0),
                 o.containsKey("utility") ? strings(o.get("utility"), "utility") : old != null ? old.utility() : List.of(),
                 num(o, "cinder_chance", old != null ? old.cinderChance() : 0),
-                num(o, "blueprint_chance", old != null ? old.blueprintChance() : 0));
+                num(o, "blueprint_chance", old != null ? old.blueprintChance() : 0),
+                num(o, "sundry_chance", old != null ? old.sundryChance() : 0));
     }
 
     // ---- Matching ----
@@ -317,6 +320,16 @@ public final class ChestLoot {
      */
     public static boolean rollCinder(Tier tier, SeededRandom rng, double multiplier) {
         return tier.rank() >= 0 && tier.cinderChance() > 0 && rng.nextDouble() < Math.min(MAX_CINDER, tier.cinderChance() * multiplier);
+    }
+
+    /** A sundry in this chest (design v2.1): its rank (one of the tier's, Fabled and up never), or empty. */
+    public static Optional<Rarity> rollSundry(Tier tier, SeededRandom rng, double multiplier) {
+        if (tier.rank() < 0 || tier.sundryChance() <= 0 || rng.nextDouble() >= Math.min(MAX_CHANCE, tier.sundryChance() * multiplier)) {
+            return Optional.empty();
+        }
+        // Ordinary chests stop at Uncommon (disposable); a treasure chest may hold a Rare one that keeps a use.
+        Rarity top = tier.rank() >= 3 ? Rarity.RARE : Rarity.UNCOMMON;
+        return rarity(tier, rng).map(r -> r.atLeast(top) ? top : r);
     }
 
     /** However the server scales chest odds, a cinder stays rare. */
