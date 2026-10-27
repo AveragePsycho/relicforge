@@ -659,8 +659,9 @@ public final class Convergences extends SavedData {
             BlockState fill = y < 0 ? ground(level, c, plan, y) : Blocks.AIR.defaultBlockState();
             for (int x = -r; x <= r; x++) {
                 for (int z = -r; z <= r; z++) {
-                    if (plan.block(x, y, z) == SpirePlan.Block.NONE) continue;
                     at.set(c.base.getX() + x, c.base.getY() + y, c.base.getZ() + z);
+                    // rf590: a Spire risen before its spirals were pipes has its old flat conduits where the plan has none.
+                    if (plan.block(x, y, z) == SpirePlan.Block.NONE && !level.getBlockState(at).is(ModBlocks.BLIGHT_CONDUIT.get())) continue;
                     if (!Hives.blightMade(level.getBlockState(at)) || placed.placed(at)) continue;
                     level.setBlock(at, fill, 2);
                 }
@@ -682,7 +683,10 @@ public final class Convergences extends SavedData {
                 if (!level.hasChunkAt(at.set(gx, c.base.getY(), gz))) continue;
                 for (int dy = -12; dy <= 12; dy++) {
                     at.set(gx, c.base.getY() + dy, gz);
-                    if (!level.getBlockState(at).is(ModBlocks.BLIGHT_CONDUIT.get()) || placed.placed(at)) continue;
+                    if (placed.placed(at)) continue;
+                    // The pipes it climbed a tall step by (rf590), off the ground.
+                    if (level.getBlockState(at).is(ModBlocks.BLIGHT_PIPE.get())) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                    if (!level.getBlockState(at).is(ModBlocks.BLIGHT_CONDUIT.get())) continue;
                     BlockState under = level.getBlockState(at.below());
                     BlockState to = under.is(Blocks.DIRT) || under.is(Blocks.GRASS_BLOCK) ? Blocks.GRASS_BLOCK.defaultBlockState()
                             : under.isAir() || !under.getFluidState().isEmpty() || level.getBlockEntity(at.below()) != null ? Blocks.AIR.defaultBlockState() : under;
