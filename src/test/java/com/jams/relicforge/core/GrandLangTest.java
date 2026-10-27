@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class GrandLangTest {
     /**
      * A grid, one row per string: S seal, F a Folio glyph, C a Call, I to VI numerals, E End, &gt; Right, &lt; Left,
+     * DR Draw, PR Press, FD Feed,
      * a lower-case word a grand word (spoken by being stepped on), . an empty cell.
      */
     static WritGrid grid(boolean crown, String... rows) {
@@ -38,6 +39,9 @@ class GrandLangTest {
                     case "E" -> new Glyph(Glyph.Op.END, 0, null, 0, "end");
                     case ">" -> new Glyph(Glyph.Op.RIGHT, 0, null, 0, "right");
                     case "<" -> new Glyph(Glyph.Op.LEFT, 0, null, 0, "left");
+                    case "DR" -> new Glyph(Glyph.Op.DRAW, 0, null, Glyph.TEMPERED, "draw");
+                    case "PR" -> new Glyph(Glyph.Op.PRESS, 0, null, Glyph.TEMPERED, "press");
+                    case "FD" -> new Glyph(Glyph.Op.FEED, 0, null, Glyph.GRAND, "feed");
                     case "I", "II", "III", "IV", "V", "VI" -> new Glyph(Glyph.Op.NUM, List.of("I", "II", "III", "IV", "V", "VI").indexOf(x) + 1, null, 1, "num");
                     default -> new Glyph(Glyph.Op.WORD, 0, null, 0, x);
                 };
@@ -62,12 +66,14 @@ class GrandLangTest {
             ".  rank_rare",
             ".  el_fire",
             ".  S");
-    // Folio I: its numeral above the Folio glyph, then two words round a turn.
+    // Folio I: its numeral above the Folio glyph, a Draw, a word, and a Feed.
     static final WritGrid FOLIO = grid(false,
-            ".  .  .",
-            ".  signal  lead",
-            ".  I  .",
-            ".  F  .");
+            ".  .",
+            ".  FD",
+            ".  signal",
+            ".  DR",
+            ".  I",
+            ".  F");
 
     @Test
     void aCallRunsTheFolioAndComesBackToTheCellAfterIt() {

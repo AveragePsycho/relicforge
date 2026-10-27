@@ -64,7 +64,7 @@ public final class BreachEngines {
             m.status = "works.relicforge.status.breach_shallow";
             return;
         }
-        double cost = GrandRules.BREACH_UPKEEP * WorksRules.CYCLE_TICKS / 20.0;
+        double cost = GrandWorks.upkeep(n.ins, GrandRules.BREACH_UPKEEP) * WorksRules.CYCLE_TICKS / 20.0;
         if (n.ins.charge < cost) {
             // Short a second: it waits, but keeps its place toward the next draw.
             m.status = "works.relicforge.status.breach_starved";

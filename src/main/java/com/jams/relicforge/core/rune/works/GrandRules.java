@@ -10,9 +10,22 @@ import java.util.List;
 public final class GrandRules {
     private GrandRules() {}
 
+    /** Every grand work's Mana costs and keystone room run this much over their first numbers (Jams, 2026-10-27). */
+    public static final double COST = 1.2;
+
+    /**
+     * What a grand writ's condensed Mana leaves of its upkeep (writ logic step 5): its folios Feed it flasks, and each
+     * grade of their average takes a tenth off, to {@link #FED_FLOOR} at most (Jams: never cheaper than 60%).
+     */
+    public static final double FED_STEP = 0.1, FED_FLOOR = 0.6;
+
+    public static double fed(double grade) {
+        return Math.max(FED_FLOOR, 1 - FED_STEP * Math.max(0, grade));
+    }
+
     /** The Mana a grand keystone holds: room for its wake and some running. */
     public static double cap(ModuleKind kind) {
-        return switch (kind) {
+        return COST * switch (kind) {
             case GATEHOUSE -> 4000;
             case LODESTAR -> 30000;
             case ORRERY -> 8000;
@@ -33,7 +46,7 @@ public final class GrandRules {
 
     /** The Mana that wakes a grand work the first time (spent once; the keystone stays awake while it's carved). */
     public static double wake(ModuleKind kind) {
-        return switch (kind) {
+        return COST * switch (kind) {
             case GATEHOUSE -> 2000;
             case LODESTAR -> 20000;
             case ORRERY -> 5000;
@@ -117,7 +130,7 @@ public final class GrandRules {
 
     /** Mana a rising to {@code to} draws over its run: 240,000 for Fabled, 1,200,000 for Mythic. */
     public static double manaNeed(com.jams.relicforge.core.relic.Rarity to) {
-        return to == com.jams.relicforge.core.relic.Rarity.MYTHIC ? 1_200_000 : 240_000;
+        return COST * (to == com.jams.relicforge.core.relic.Rarity.MYTHIC ? 1_200_000 : 240_000);
     }
 
     /**
@@ -125,7 +138,7 @@ public final class GrandRules {
      * hours) at the smallest crucible, up to twice that at the largest. Size buys time, never Mana.
      */
     public static double drawRate(com.jams.relicforge.core.relic.Rarity to, int volume) {
-        double base = to == com.jams.relicforge.core.relic.Rarity.MYTHIC ? 160 : 80;
+        double base = COST * (to == com.jams.relicforge.core.relic.Rarity.MYTHIC ? 160 : 80);
         return base * crucibleSpeed(volume);
     }
 
@@ -204,7 +217,7 @@ public final class GrandRules {
     // --- Breach Engine (rf415) ---------------------------------------------------------------------------
 
     /** Its upkeep (Mana a second), ticks between draws (5 minutes), and seal faces that make it safer. */
-    public static final double BREACH_UPKEEP = 15;
+    public static final double BREACH_UPKEEP = 15 * COST;
     public static final int BREACH_GAP = 6000, BREACH_SEALS = 8;
     /** How near the bottom of the world its shaft must reach. */
     public static final int BREACH_FLOOR = 8;
@@ -281,17 +294,17 @@ public final class GrandRules {
 
     /** Mana a second a stalled relic costs, by rarity (Common 0.5 ... Mythic 8). */
     public static double choirUpkeep(int rarity) {
-        return 0.5 * (1 << Math.max(0, Math.min(4, rarity)));
+        return COST * 0.5 * (1 << Math.max(0, Math.min(4, rarity)));
     }
 
     // --- Demesne (rf412) ---------------------------------------------------------------------------------
 
     /** Mana to regrow an estate's land (as a new kind of land, or afresh). */
-    public static final double DEMESNE_REGROW = 20000;
+    public static final double DEMESNE_REGROW = 20000 * COST;
 
     /** Mana an estate's {@code k}th chunk costs (its first is its wake): 1,000 x k. */
     public static double demesneChunk(int k) {
-        return 1000.0 * k;
+        return COST * 1000.0 * k;
     }
 
     /** An estate's sky: its times of day and weathers ("follow" keeps the world's). */
@@ -324,17 +337,17 @@ public final class GrandRules {
     /** Mana an ore block of a kind costs to grow (by its raw item or gem's name); unknown, modded ores {@link #GARDEN_MODDED}. */
     public static double gardenCost(String kind) {
         return switch (kind) {
-            case "coal" -> 10;
-            case "iron", "copper", "quartz" -> 30;
-            case "gold", "redstone" -> 60;
-            case "lapis" -> 80;
-            case "diamond", "emerald" -> 600;
-            case "netherite", "debris" -> 2000;
+            case "coal" -> 10 * COST;
+            case "iron", "copper", "quartz" -> 30 * COST;
+            case "gold", "redstone" -> 60 * COST;
+            case "lapis" -> 80 * COST;
+            case "diamond", "emerald" -> 600 * COST;
+            case "netherite", "debris" -> 2000 * COST;
             default -> GARDEN_MODDED;
         };
     }
 
-    public static final double GARDEN_MODDED = 100;
+    public static final double GARDEN_MODDED = 100 * COST;
 
     /** Ore blocks a second a Garden with {@code room} stone blocks left inside grows, fed or not. */
     public static double gardenRate(int room, boolean fed) {
@@ -366,7 +379,7 @@ public final class GrandRules {
 
     /** Its upkeep, Mana a second: rate squared x radius / 8 (x4 at r16 is 32). */
     public static double quickUpkeep(int rate, int r) {
-        return rate * rate * r / 8.0;
+        return COST * rate * rate * r / 8.0;
     }
 
     /**
@@ -388,7 +401,7 @@ public final class GrandRules {
     public static final int HUSH = 1, SEAL = 2, BULWARK = 4, UNMASK = 8, CALM = 16;
     public static final java.util.List<String> WARD_EFFECTS = java.util.List.of("hush", "seal", "bulwark", "unmask", "calm");
     /** Mana a blast it turns costs it, and a Blight it stops; how long it falls when it can't pay (ticks). */
-    public static final double WARD_BLAST = 200, WARD_BLIGHT = 50;
+    public static final double WARD_BLAST = 200 * COST, WARD_BLIGHT = 50 * COST;
     public static final int WARD_FALL_TICKS = 1200;
 
     /** A radius setting made good: 16 to 64, a multiple of 8. */
@@ -404,13 +417,13 @@ public final class GrandRules {
 
     /** Its upkeep, Mana a second: 1 per effect per 8 blocks of radius. */
     public static double wardUpkeep(int effects, int r) {
-        return Integer.bitCount(effects) * (r / (double) WARD_STEP);
+        return COST * Integer.bitCount(effects) * (r / (double) WARD_STEP);
     }
 
     // --- Stormspire (rf407) ------------------------------------------------------------------------------
 
     /** Mana a caught strike banks; and what calling a storm, clearing the sky and turning the day cost. */
-    public static final double SPIRE_STRIKE = 300, SPIRE_STORM = 3000, SPIRE_CLEAR = 1000, SPIRE_DAY = 4000;
+    public static final double SPIRE_STRIKE = 300, SPIRE_STORM = 3000 * COST, SPIRE_CLEAR = 1000 * COST, SPIRE_DAY = 4000 * COST;
     /** A called storm's length, and a cleared sky's (ticks). */
     public static final int SPIRE_STORM_TICKS = 6000, SPIRE_CLEAR_TICKS = 12000;
     /** Ticks between strikes it draws in a thunderstorm: this, plus up to as much again. */
@@ -471,9 +484,9 @@ public final class GrandRules {
     // --- Scrying Orrery (rf404) -------------------------------------------------------------------------
 
     /** Mana a second scrying costs: this, plus one per {@link #SCRY_PER_BLOCKS} blocks out from the seat. */
-    public static final double SCRY = 10, SCRY_PER_BLOCKS = 500;
+    public static final double SCRY = 10 * COST, SCRY_PER_BLOCKS = 500 / COST;
     /** Mana to fix a bearing where your sight is, and to sense round it. */
-    public static final double SCRY_FIX = 500, SCRY_SENSE = 50;
+    public static final double SCRY_FIX = 500 * COST, SCRY_SENSE = 50 * COST;
     /** Lens pylons: at least this many lenses framed round its ring; each wears out after this many ticks of scrying. */
     public static final int SCRY_LENSES = 2, SCRY_LENS_TICKS = 12000;
     /** How much of its dome must be glass. */
@@ -494,11 +507,11 @@ public final class GrandRules {
     // --- Lodestar Gate (rf403) ---------------------------------------------------------------------------
 
     /** Mana a Lodestar Gate spends opening a tear: this, plus one per {@link #LODE_PER_BLOCKS} blocks away, x{@link #LODE_ACROSS_OPEN} across dimensions. */
-    public static final double LODE_OPEN = 2000, LODE_PER_BLOCKS = 8, LODE_ACROSS_OPEN = 4;
+    public static final double LODE_OPEN = 2000 * COST, LODE_PER_BLOCKS = 8 / COST, LODE_ACROSS_OPEN = 4;
     /** Mana a second a tear costs held open, x{@link #LODE_ACROSS_HOLD} across dimensions. */
-    public static final double LODE_HOLD = 20, LODE_ACROSS_HOLD = 2;
+    public static final double LODE_HOLD = 20 * COST, LODE_ACROSS_HOLD = 2;
     /** Mana each living thing costs to cross a tear. */
-    public static final double LODE_CROSSING = 40;
+    public static final double LODE_CROSSING = 40 * COST;
     /** Cisterns a Lodestar Gate needs on its conduit network (a deep reserve). */
     public static final int LODE_CISTERNS = 2;
     /** Lattice Ingots framed round its core block (one a side), and the least rarity of the shard framed under it (Mythic). */
@@ -530,13 +543,13 @@ public final class GrandRules {
     // --- Gatehouse ---------------------------------------------------------------------------------------
 
     /** Mana a Gatehouse spends opening onto its twin. */
-    public static final double GATE_OPEN = 400;
+    public static final double GATE_OPEN = 400 * COST;
     /** Mana a second an open Gatehouse costs: this, plus {@link #GATE_PER_THOUSAND} a thousand blocks apart. */
-    public static final double GATE_HOLD = 2, GATE_PER_THOUSAND = 1;
+    public static final double GATE_HOLD = 2 * COST, GATE_PER_THOUSAND = COST;
     /** How much more holding a gate costs when its twin is in another dimension. */
     public static final double GATE_ACROSS = 3;
     /** Mana each living thing costs to cross, and each stack of items or bucket of fluid sent through. */
-    public static final double GATE_CROSSING = 10, GATE_PER_STACK = 1, GATE_PER_BUCKET = 1;
+    public static final double GATE_CROSSING = 10 * COST, GATE_PER_STACK = COST, GATE_PER_BUCKET = COST;
     /** Pairings a Gatehouse may keep (switched on its page or by a signal), by tier: Crude, Tempered, Resonant. */
     public static final int[] GATE_LINKS = {1, 1, 3};
     /** Items and fluid (mB) a Gatehouse passes through each cycle, each way. */

@@ -11,7 +11,8 @@ import java.util.Set;
  * subroutines. The crown, on the keystone's wall, starts at the seal; every other wall holds a folio, which starts at a
  * Folio glyph with its numeral above it. A Call with a numeral runs that folio and comes back. The writ holds when one
  * run of it speaks the countersign before its first Call, speaks every word of the crown on the crown, calls every
- * folio and speaks every word of each folio on it, and nothing goes wrong on the way. Pure.
+ * folio and speaks every word of each folio on it, each folio Feeds the work a flask, and nothing goes wrong on the way.
+ * Pure.
  */
 public final class GrandLang {
     private GrandLang() {}
@@ -21,7 +22,7 @@ public final class GrandLang {
 
     /**
      * How a grand writ reads: whole, or the first thing it lacks ("no_seal", "no_relic", "error", "countersign",
-     * "uncalled", "missing", "lost") with the word it lacks (null where naming it would give a lost word away) and which
+     * "uncalled", "missing", "lost", "unfed") with the word it lacks (null where naming it would give a lost word away) and which
      * of its writs (0 the crown, else the folio's numeral) it's on.
      */
     public record Verdict(boolean whole, String problem, String word, int writ) {
@@ -29,8 +30,15 @@ public final class GrandLang {
         public static final Verdict WHOLE = new Verdict(true, null, null, 0);
     }
 
-    /** A machine with nothing in it: a grand work's writ moves no items, it only speaks. */
+    /**
+     * A machine with nothing in it: a grand work's writ moves no items, it only speaks. Its run is a reading, so a Draw
+     * reads as filled and nothing is spent (a work short of Mana stops for that, not for its writ).
+     */
     public static final Quill.Machine<Object> DRY = new Quill.Machine<>() {
+        public double draw(double want) {
+            return want;
+        }
+
         public int waiting() {
             return 0;
         }
@@ -126,7 +134,34 @@ public final class GrandLang {
                 return secret.contains(w) ? new Verdict(false, "lost", null, k) : new Verdict(false, "missing", w, k);
             }
         }
+        // Folios are its condensers (writ logic step 5): each must Feed the work a flask.
+        Map<Integer, Integer> fed = fed(t, folios);
+        for (int k = 1; k < wanted.size(); k++) if (!fed.containsKey(k)) return new Verdict(false, "unfed", null, k);
         return Verdict.WHOLE;
+    }
+
+    /** The richest grade each writ of a run Fed the work (0 the crown, else the folio's numeral); writs that never Fed are left out. */
+    public static Map<Integer, Integer> fed(Quill.Trace t, Map<Integer, WritGrid> folios) {
+        List<Integer> nums = numerals(folios);
+        Map<Integer, Integer> out = new java.util.TreeMap<>();
+        for (Quill.Step s : t.steps()) {
+            if (s.op() != Glyph.Op.FEED || !"fed".equals(s.note())) continue;
+            int writ = s.writ() == 0 ? 0 : nums.get(s.writ() - 1);
+            out.merge(writ, Math.max(0, s.grade()), Math::max);
+        }
+        return out;
+    }
+
+    /**
+     * The grade a grand work runs at, which cuts its upkeep (GrandRules.fed): the average of what each of its {@code folios}
+     * folios Fed (one that never Fed counts 0), or with no folios, what its crown Fed.
+     */
+    public static double grade(Quill.Trace t, Map<Integer, WritGrid> folios, int count) {
+        Map<Integer, Integer> fed = fed(t, folios);
+        if (count <= 0) return fed.getOrDefault(0, 0);
+        double sum = 0;
+        for (int k = 1; k <= count; k++) sum += fed.getOrDefault(k, 0);
+        return sum / count;
     }
 
     /** The order its writs were first reached in: 0 the crown, then each folio's numeral. */

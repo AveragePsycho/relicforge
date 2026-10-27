@@ -85,6 +85,7 @@ public final class WritService {
             m.verdict = g.verdict();
             m.langWhich = g.which();
             m.bound = g.bound();
+            m.fedGrade = g.verdict().whole() ? g.grade() : 0;
             return g.verdict().whole() ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
         }
         if (lang(ins, kind)) {
@@ -120,7 +121,7 @@ public final class WritService {
      * A grand writ in the writ language as last run: its trace, how it reads, which writ (0 the crown, 1 + a folio's
      * index) each grid of the run is, and the order its writs were reached in (0 the crown, then 1 + folio index).
      */
-    record LangGrand(Quill.Trace trace, GrandLang.Verdict verdict, int[] which, List<Integer> bound) {}
+    record LangGrand(Quill.Trace trace, GrandLang.Verdict verdict, int[] which, List<Integer> bound, double grade) {}
 
     /** Each folio's grid by its numeral (the first folio with a numeral keeps it), with which folio each is (1 + its index). */
     static Map<Integer, WritGrid> folioGrids(Inscription ins, ModuleKind kind, Terrain t, Shapes.Shape formed, Map<Integer, Integer> whichOf) {
@@ -138,7 +139,7 @@ public final class WritService {
     }
 
     static LangGrand langGrand(Inscription ins, ModuleKind kind, Terrain t, Shapes.Shape formed) {
-        if (ins.writ == null) return new LangGrand(Quill.Trace.NONE, GrandLang.Verdict.NO_SEAL, new int[] {0}, List.of(0));
+        if (ins.writ == null) return new LangGrand(Quill.Trace.NONE, GrandLang.Verdict.NO_SEAL, new int[] {0}, List.of(0), 0);
         WritBook book = RelicContent.writs();
         WritGrid crown = grid(ins.writ, kind, wall(ins.writ.cell(), ins.writ.side, t, formed));
         Map<Integer, Integer> whichOf = new HashMap<>();
@@ -156,7 +157,7 @@ public final class WritService {
         List<Integer> bound = new ArrayList<>();
         for (int n : GrandLang.reached(tr, folios)) bound.add(n == 0 ? 0 : whichOf.get(n));
         if (bound.isEmpty()) bound.add(0);
-        return new LangGrand(tr, v, which, List.copyOf(bound));
+        return new LangGrand(tr, v, which, List.copyOf(bound), GrandLang.grade(tr, folios, GrandWrits.count(kind, book) - 1));
     }
 
     /** Writ {@code which}'s own steps of a run (a grand writ's trace keeps every wall's), numbered afresh. */

@@ -76,6 +76,11 @@ final class GrandWorks {
     }
 
     /** Why a formed grand work can't run yet (a status key), or null when it can. Wakes it when its charge is in. */
+    /** A grand work's upkeep of {@code perSecond}, cut by the grade its writ's folios Feed it (GrandRules.fed). */
+    static double upkeep(Inscription ins, double perSecond) {
+        return perSecond * GrandRules.fed(ins.module == null ? 0 : ins.module.fedGrade);
+    }
+
     private static String ready(WorksRuntime.Cycle c, WorksRuntime.Node n) {
         ModuleKind kind = n.kind();
         ModuleState m = n.ins.module;
@@ -127,6 +132,9 @@ final class GrandWorks {
     static void notes(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face,
                       Inscription ins, ModuleKind kind, ModuleState m, List<Map<String, Object>> notes) {
         if (!m.awake) notes.add(Txt.of("works.relicforge.note.grand_wake", (double) Math.round(GrandRules.wake(kind))));
+        // What its folios' condensed Mana leaves of the upkeep lines below.
+        if (m.fedGrade > 0) notes.add(Txt.of("works.relicforge.note.grand_fed", String.format(java.util.Locale.ROOT, "%.1f", m.fedGrade),
+                Math.round(100 * GrandRules.fed(m.fedGrade)) + "%"));
         int rarity = GrandRules.coreRarity(kind);
         if (rarity >= 0) notes.add(Txt.of("works.relicforge.note.grand_core." + kind.id));
         if (kind == ModuleKind.GATEHOUSE) Gatehouses.notes(level, pos, face, ins, m, notes);

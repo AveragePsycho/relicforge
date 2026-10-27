@@ -85,7 +85,7 @@ public final class Quickening {
             return;
         }
         int r = radius(n.ins), rate = Math.min(cap, rate(n.ins));
-        double cost = GrandRules.quickUpkeep(rate, r) * WorksRules.CYCLE_TICKS / 20.0;
+        double cost = GrandWorks.upkeep(n.ins, GrandRules.quickUpkeep(rate, r)) * WorksRules.CYCLE_TICKS / 20.0;
         if (n.ins.charge < cost) {
             down(c, n, "works.relicforge.status.quick_starved");
             return;

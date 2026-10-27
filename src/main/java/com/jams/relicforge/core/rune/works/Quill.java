@@ -170,6 +170,11 @@ public final class Quill {
 
         /** Puts {@code mana} back into the module. */
         default void vent(double mana) {}
+
+        /** A grand writ's Feed: a flask of {@code grade} and {@code mana} handed to the work from writ {@code writ}. */
+        default void feed(int writ, int grade, double mana) {
+            vent(mana);
+        }
     }
 
     /**
@@ -264,6 +269,8 @@ public final class Quill {
         /** The grid it's on (0 the crown), and where each Call it's inside of left off: writ, column, row, heading. */
         int writ;
         final Deque<int[]> calls = new ArrayDeque<>();
+        /** The flask each Call it's inside of left behind (mana, grade, chill, last turn): a folio condenses in its own. */
+        final Deque<double[]> flasks = new ArrayDeque<>();
         /** Its number (0 to {@link Glyph#MOST}), and what Weigh set Take, Give and Split to move (0: everything). */
         int tally, weigh;
         /** Its flask, the chill it has gathered since its Draw or last Press, and its last turn's way (-1 left, 1 right). */
@@ -621,6 +628,13 @@ public final class Quill {
         boolean back(Q<H> q) {
             if (q.calls.isEmpty()) return false;
             int[] from = q.calls.pop();
+            // The folio's own flask, if it never Fed it, goes back to the module less a third; the caller's is picked up again.
+            if (q.flask.mana > 0) m.vent(q.flask.mana * Glyph.VENT_KEEPS);
+            double[] f = q.flasks.isEmpty() ? new double[4] : q.flasks.pop();
+            q.flask.mana = f[0];
+            q.flask.grade = (int) f[1];
+            q.chill = f[2];
+            q.lastTurn = (int) f[3];
             q.writ = from[0];
             q.dir = from[3];
             q.c = from[1] + DC[q.dir];
@@ -648,6 +662,11 @@ public final class Quill {
                     }
                     retag(q, "called");
                     q.calls.push(new int[] {q.writ, q.c, q.r, q.dir});
+                    q.flasks.push(new double[] {q.flask.mana, q.flask.grade, q.chill, q.lastTurn});
+                    q.flask.mana = 0;
+                    q.flask.grade = 0;
+                    q.chill = 0;
+                    q.lastTurn = 0;
                     WritGrid f = grids.get(to);
                     q.writ = to;
                     q.dir = UP;
@@ -801,6 +820,7 @@ public final class Quill {
                         Q<H> twin = new Q<>(quills++, q.c, q.r, (q.dir + 1) % 4, other);
                         twin.writ = q.writ;
                         twin.calls.addAll(q.calls);
+                        for (int i = 0; i < q.calls.size(); i++) twin.flasks.push(new double[4]);
                         twin.tally = q.tally;
                         twin.weigh = q.weigh;
                         twin.c += DC[twin.dir];
@@ -940,7 +960,8 @@ public final class Quill {
                 case PRESS -> {
                     long here = WritGrid.key(q.c, q.r);
                     if (q.flask.mana <= 0) note(q, g, "no_flask");
-                    else if (q.flask.grade >= Glyph.mostGrade(tier)) note(q, g, "pressed_full");
+                    else if (q.flask.grade >= (q.writ == 0 ? Math.min(Glyph.CROWN_GRADE, Glyph.mostGrade(tier)) : Glyph.mostGrade(tier)))
+                        note(q, g, "pressed_full");
                     else if (q.chill + 1e-9 >= Glyph.CHILL * (q.flask.grade + 1)) {
                         q.flask.grade++;
                         q.chill = 0;
@@ -954,6 +975,19 @@ public final class Quill {
                         if (q.writ == 0) heat.merge(here, BURST_HEAT, Integer::sum);
                         note(q, g, "burst");
                     }
+                }
+                case FEED -> {
+                    if (q.flask.mana <= 0) {
+                        note(q, g, "no_flask");
+                        break;
+                    }
+                    // Noted first, so the step keeps the grade it fed.
+                    note(q, g, "fed");
+                    m.feed(q.writ, q.flask.grade, q.flask.mana);
+                    q.flask.mana = 0;
+                    q.flask.grade = 0;
+                    q.chill = 0;
+                    q.lastTurn = 0;
                 }
                 case VENT -> {
                     if (q.flask.mana > 0) m.vent(q.flask.mana * Glyph.VENT_KEEPS);

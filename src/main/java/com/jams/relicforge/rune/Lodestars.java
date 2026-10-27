@@ -177,7 +177,7 @@ final class Lodestars {
             Gatehouses.draw(c.level, mine, mine.here);
             Gatehouses.draw(far, mine, mine.there);
         }
-        double hold = mine.hold * com.jams.relicforge.core.rune.works.WorksRules.CYCLE_TICKS / 20.0;
+        double hold = GrandWorks.upkeep(n.ins, mine.hold) * com.jams.relicforge.core.rune.works.WorksRules.CYCLE_TICKS / 20.0;
         if (n.ins.charge < hold) {
             WorksRuntime.syncCharge(c, n, before);
             Gatehouses.fail(c, n, mine, "works.relicforge.status.no_mana");

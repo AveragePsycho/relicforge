@@ -451,7 +451,7 @@ public final class Orreries {
                 end(s, "message.relicforge.orrery.broke");
                 continue;
             }
-            double cost = GrandRules.scryCost(Math.min(out, s.reach));
+            double cost = GrandWorks.upkeep(ins, GrandRules.scryCost(Math.min(out, s.reach)));
             if (ins.charge < cost) {
                 end(s, "message.relicforge.orrery.no_mana");
                 continue;

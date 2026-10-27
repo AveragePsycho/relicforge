@@ -335,7 +335,7 @@ public final class QuillDemo extends Anim {
             ".  .  DR .  .",
             ".  .  S  .  ."};
     private static final Map<String, String> COILED_WORDS = Map.ofEntries(Map.entry("T", "take"), Map.entry("G", "give"),
-            Map.entry(">", "right"), Map.entry("<", "left"), Map.entry("PR", "press"), Map.entry("DR", "draw"), Map.entry("3D", "third"),
+            Map.entry(">", "right"), Map.entry("<", "left"), Map.entry("PR", "condense"), Map.entry("DR", "draw"), Map.entry("3D", "third"),
             Map.entry("E", "end"), Map.entry("S", "seal"));
 
     private void coil(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
@@ -503,13 +503,16 @@ public final class QuillDemo extends Anim {
         Writ crown = new Writ(kind, wallOf(2, (crownCol.size() + 1) / 2), new WritLattice.Spot(0, 0));
         for (int i = 0; i < crownCol.size(); i++) crown.cut(0, 1 - i, own(crownCol.get(i), kind, rb, wb), rb, wb);
         crown.read(rb, wb);
-        // Folio I: its numeral over its Folio glyph, then its words up the column, round a Right turn and off the edge.
+        // Folio I: its numeral over its Folio glyph, a Draw, then its words up the column, round a Right turn, a Feed
+        // to hand the work its flask, and off the edge.
         Writ folio = new Writ(kind, wallOf(2, 3), null);
         folio.cut(0, 1, own("folio", kind, rb, wb), rb, wb);
         folio.cut(0, 0, own("num_1", kind, rb, wb), rb, wb);
-        int[][] fspots = {{0, -1}, {0, -2}, {1, -3}};
+        folio.cut(0, -1, own("draw", kind, rb, wb), rb, wb);
+        int[][] fspots = {{0, -2}, {0, -3}, {1, -4}};
         for (int i = 0; i < folioWords.size(); i++) folio.cut(fspots[i][0], fspots[i][1], own(folioWords.get(i), kind, rb, wb), rb, wb);
-        folio.cut(0, -3, own("right", kind, rb, wb), rb, wb);
+        folio.cut(0, -4, own("right", kind, rb, wb), rb, wb);
+        folio.cut(2, -4, own("feed", kind, rb, wb), rb, wb);
         folio.readFolio(rb, wb);
         Map<Integer, WritGrid> folios = Map.of(1, folio.grid);
         Quill.Trace trace = Quill.run(crown.grid, folios, GrandLang.DRY, Glyph.GRAND, GrandLang.BEATS, null);

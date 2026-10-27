@@ -258,7 +258,7 @@ public final class Gatehouses {
             draw(c.level, mine, mine.here);
             draw(far, mine, mine.there);
         }
-        double hold = mine.hold * WorksRules.CYCLE_TICKS / 20.0;
+        double hold = GrandWorks.upkeep(n.ins, mine.hold) * WorksRules.CYCLE_TICKS / 20.0;
         if (n.ins.charge < hold) {
             fail(c, n, mine, "works.relicforge.status.no_mana");
             return;

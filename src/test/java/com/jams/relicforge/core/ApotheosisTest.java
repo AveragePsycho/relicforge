@@ -71,8 +71,8 @@ class ApotheosisTest {
         // Jams 3C: twice the first draft.
         assertEquals(240, GrandRules.essenceNeed(Rarity.FABLED));
         assertEquals(800, GrandRules.essenceNeed(Rarity.MYTHIC));
-        assertEquals(240_000, GrandRules.manaNeed(Rarity.FABLED), 1e-9);
-        assertEquals(1_200_000, GrandRules.manaNeed(Rarity.MYTHIC), 1e-9);
+        assertEquals(240_000 * GrandRules.COST, GrandRules.manaNeed(Rarity.FABLED), 1e-9);
+        assertEquals(1_200_000 * GrandRules.COST, GrandRules.manaNeed(Rarity.MYTHIC), 1e-9);
         // Size buys time: about 50 minutes for a Fabled at the smallest, half that at the largest.
         assertEquals(50, GrandRules.manaNeed(Rarity.FABLED) / GrandRules.drawRate(Rarity.FABLED, 7 * 7 * 20) / 60, 0.5);
         assertEquals(2, GrandRules.drawRate(Rarity.MYTHIC, 13 * 13 * 40) / GrandRules.drawRate(Rarity.MYTHIC, 980), 1e-9);

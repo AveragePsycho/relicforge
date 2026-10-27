@@ -82,7 +82,9 @@ public record Glyph(Op op, int arg, String of, int tier, String word) {
         /** Empties the flask back into the module, a third of it lost. */
         VENT,
         /** The module's Deed III: worked only with a flask pressed Rich (grade II) or richer. */
-        THIRD
+        THIRD,
+        /** A grand writ's: hands the flask to the work, whole; each folio must, and the grades fed cut its upkeep. */
+        FEED
     }
 
     /** Mana a Draw takes when the tally is none. */
@@ -99,6 +101,9 @@ public record Glyph(Op op, int arg, String of, int tier, String word) {
     public static final int RICH = 2;
 
     /** The richest grade a frame of {@code tier} can press: none Crude, Rich Tempered, Pure Resonant, Grand in a folio. */
+    /** The richest a grand writ's crown presses a flask: grade IV is pressed only in its folios. */
+    public static final int CROWN_GRADE = 3;
+
     public static int mostGrade(int tier) {
         return switch (tier) {
             case CRUDE -> 0;

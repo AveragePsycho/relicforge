@@ -67,7 +67,7 @@ public final class Choirs {
             idle(c, n);
             return;
         }
-        double cost = upkeep(relics) * WorksRules.CYCLE_TICKS / 20.0;
+        double cost = GrandWorks.upkeep(n.ins, upkeep(relics)) * WorksRules.CYCLE_TICKS / 20.0;
         if (n.ins.charge < cost) {
             m.status = "works.relicforge.status.choir_starved";
             idle(c, n);

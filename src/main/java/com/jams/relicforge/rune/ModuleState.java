@@ -58,6 +58,8 @@ public final class ModuleState {
 
     /** A grand work's (rf401): woken by its charge (it stays awake while it's carved), and a Gatehouse left open. */
     public boolean awake, gateOpen;
+    /** A grand writ's condensed Mana as last read: the average grade its folios Fed it (0: none), which cuts its upkeep. */
+    public double fedGrade;
 
     /** Its shape as last looked over (null until it has been), and how many cycles since. A module still waiting on its writ
      * shows the "writ" problem here, its frame's own shape kept in {@link #formed}. */

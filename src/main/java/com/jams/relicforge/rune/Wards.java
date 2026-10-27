@@ -86,7 +86,7 @@ public final class Wards {
             down(c, n, "works.relicforge.status.ward_pylons");
             return;
         }
-        double cost = GrandRules.wardUpkeep(effects, r) * WorksRules.CYCLE_TICKS / 20.0;
+        double cost = GrandWorks.upkeep(n.ins, GrandRules.wardUpkeep(effects, r)) * WorksRules.CYCLE_TICKS / 20.0;
         if (n.ins.charge < cost) {
             fall(c.level, n.ins);
             down(c, n, "works.relicforge.status.ward_fallen");

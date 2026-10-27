@@ -417,7 +417,10 @@ class QuillTest {
         WritBook.Result loaded = WritBook.load(data);
         assertTrue(loaded.errors().isEmpty(), loaded.errors().toString());
         WritBook book = loaded.book();
-        assertEquals(50, book.glyphs().size());
+        assertEquals(51, book.glyphs().size());
+        // A glyph named like a rune would stand in for that word wherever a word is looked up by name (a grand writ's
+        // words, the Writ Stencil's palette). Split was named first and stays.
+        for (String id : book.glyphs().keySet()) if (!id.equals("split")) assertNull(runes.get(id), id + " is also a rune's name");
         Set<String> seen = new HashSet<>();
         for (WritBook.GlyphDef d : book.glyphs().values()) {
             Stroke s = Stroke.draw(d.shape(), new Hex(0, 0), 0);
