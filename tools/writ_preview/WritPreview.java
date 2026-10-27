@@ -31,7 +31,7 @@ import java.util.zip.ZipFile;
 
 /**
  * A writ on a wall as the game draws it (client.rune.ClientWrits + WritFx), offline: the stone, the grooves and their fills,
- * the cartouches and glow (core.rune.works.WritLook), the spark on the quill's path, frame by frame. To set beside the
+ * the thread, cartouches and glow (core.rune.works.WritLook), the bead running the quill's path, frame by frame. To set beside the
  * previews in automation/writ-language/previews. Run through render.sh.
  *   WritPreview <scene> <feed> <frames> <ticks per frame> <out dir> [day|night] [block texture] [px per block]
  */
@@ -62,7 +62,9 @@ public final class WritPreview {
         List<WritScene.Cell> cells = WritScene.cells(scene[0]);
         List<WritScene.Beat> path = WritScene.path(scene[1]);
         int colour = Integer.parseInt(scene[2]);
-        List<WritLook.Part> parts = WritLook.parts(cells, colour);
+        List<WritLook.Part> parts = new ArrayList<>(WritLook.thread(cells, path, colour));
+        parts.addAll(WritLook.parts(cells, colour));
+        parts.addAll(WritLook.ligatures(cells, colour));
         BufferedImage stone = texture(texture), glowTex = ImageIO.read(new File("src/main/resources/assets/relicforge/textures/vfx/glow.png"));
 
         // The wall's blocks: every block a cell lies on.
@@ -132,17 +134,22 @@ public final class WritPreview {
                 line(g, s, 2 * HALF * 0.28, 0xFF000000 | shade(lift(c, 40), k));
             }
             WritLook.Detail detail = WritLook.Detail.FULL;
+            double time = tick / 20.0;
+            List<WritLook.Part> now = new ArrayList<>(parts);
+            now.addAll(WritLook.running(cells, path, colour, time));
             for (WritLook.Layer layer : new WritLook.Layer[] {WritLook.Layer.BASE, WritLook.Layer.BRIGHT}) {
-                for (WritLook.Part p : parts) {
+                for (WritLook.Part p : now) {
                     if (p.layer() != layer || !WritLook.shows(p, detail) || p.flicker() && !flame) continue;
                     prim(g, p.prim(), layer == WritLook.Layer.BASE ? light : 1);
                 }
             }
-            spark(g, path, tick);
+            String item = WritLook.carried(path, time);
+            double[] bead = WritLook.bead(path, time);
+            if (item != null && bead != null) icon(g, item, bead[0], bead[1] - WritLook.ICON_RISE);
             g.dispose();
             // Glows added on top, as the game's additive pass.
             float[] add = new float[w * h * 3];
-            for (WritLook.Part p : parts) {
+            for (WritLook.Part p : now) {
                 if (p.layer() != WritLook.Layer.GLOW || !WritLook.shows(p, detail) || p.flicker() && !flame) continue;
                 glow(add, w, h, p.prim(), glowTex);
             }
@@ -194,20 +201,18 @@ public final class WritPreview {
         }
     }
 
-    /** The spark on the quill's last path, as ClientWrits.sparks runs it. */
-    static void spark(Graphics2D g, List<WritScene.Beat> path, long tick) {
-        if (path.size() < 2) return;
-        double at = (tick / 20.0 * 6) % (path.size() + 2);
-        if (at >= path.size() - 1) return;
-        int i = (int) at;
-        double f = at - i;
-        WritScene.Beat a = path.get(i), b = path.get(i + 1);
-        double u = a.u() + (b.u() - a.u()) * f, v = a.v() + (b.v() - a.v()) * f;
-        double du = b.u() - a.u(), dv = b.v() - a.v(), len = Math.hypot(du, dv);
-        if (len < 1e-6) return;
-        double tail = 0.16 * WritPage.threadWidth(b.grade());
-        int c = WritPage.thread(b.grade(), b.cool(), 0xFFF4D0);
-        line(g, new double[] {u - du / len * tail, v - dv / len * tail, u, v}, 2 * HALF * 0.78, 0xFF000000 | c);
+    /** An item's texture, 0.16 of a block, centred on wall point (u, v), as WritFx draws what the bead carries. */
+    static void icon(Graphics2D g, String item, double u, double v) {
+        String jar = System.getenv().getOrDefault("JARS", "/mnt/project-files/build-jars") + "/client-extra.jar";
+        try (ZipFile z = new ZipFile(jar)) {
+            var e = z.getEntry("assets/minecraft/textures/item/" + item.substring(item.indexOf(':') + 1) + ".png");
+            if (e == null) return;
+            BufferedImage t = ImageIO.read(z.getInputStream(e));
+            int s = (int) Math.round(WritLook.ICON * P);
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g.drawImage(t, x(u) - s / 2, y(v) - s / 2, s, s, null);
+        } catch (Exception ignored) {
+        }
     }
 
     /** Adds {@code p} as a soft glow (the glow texture's falloff) into {@code add}. */

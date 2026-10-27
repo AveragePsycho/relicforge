@@ -113,6 +113,201 @@ public final class WritLook {
         out.add(new Part(Layer.BRIGHT, new GlyphArt.Disc(first[0], first[1], span * 0.045, 0xFF000000 | BEAD), i, false, flicker));
     }
 
+    // --- the thread: where the quill went --------------------------------------------------------------------------
+
+    /** The thread's width, in blocks, before its flask's grade widens it (WritPage.threadWidth). */
+    public static final double THREAD = 0.024;
+
+    /**
+     * The quill's last path as a glowing thread (p3, p5): from cell to cell along the wall, coloured by the flask it carried
+     * (WritPage.thread), running between the cartouches rather than over their glyphs, with a small diamond where it turns
+     * on a blank cell. A Gate's hop isn't drawn here. Each stretch is drawn once, in the colour it last ran.
+     */
+    public static List<Part> thread(List<WritScene.Cell> cells, List<WritScene.Beat> path, int colour) {
+        List<Part> out = new ArrayList<>();
+        java.util.Map<String, double[]> runs = new java.util.LinkedHashMap<>();
+        for (int i = 0; i + 1 < path.size(); i++) {
+            WritScene.Beat a = path.get(i), b = path.get(i + 1);
+            if (!a.stepsTo(b)) continue;
+            String key = Math.min(a.u(), b.u()) + "," + Math.min(a.v(), b.v()) + "," + Math.max(a.u(), b.u()) + "," + Math.max(a.v(), b.v());
+            runs.remove(key);
+            runs.put(key, new double[] {a.u(), a.v(), b.u(), b.v(), b.grade(), b.cool()});
+        }
+        for (double[] r : runs.values()) {
+            double[] cut = clear(cells, r[0], r[1], r[2], r[3]);
+            if (cut == null) continue;
+            int grade = (int) r[4];
+            int c = WritPage.thread(grade, r[5], colour);
+            double w = THREAD * WritPage.threadWidth(grade);
+            out.add(new Part(Layer.GLOW, new GlyphArt.Line(cut[0], cut[1], cut[2], cut[3], w * 5, GlyphArt.alpha(c, 0x70)), -1, false, false));
+            out.add(new Part(Layer.BRIGHT, new GlyphArt.Line(cut[0], cut[1], cut[2], cut[3], w, 0xE0000000 | c), -1, false, false));
+        }
+        // Diamonds where the path turns on a blank cell, the way the Writ page marks a junction.
+        for (int i = 1; i + 1 < path.size(); i++) {
+            WritScene.Beat a = path.get(i - 1), m = path.get(i), b = path.get(i + 1);
+            if (!a.stepsTo(m) || !m.stepsTo(b) || at(cells, m.u(), m.v()) != null) continue;
+            double tu = (m.u() - a.u()) * (b.v() - m.v()) - (m.v() - a.v()) * (b.u() - m.u());
+            if (Math.abs(tu) < 1e-9) continue;
+            int c = WritPage.thread(m.grade(), m.cool(), colour);
+            double k = THREAD * 2.2;
+            out.add(new Part(Layer.BRIGHT, new GlyphArt.Line(m.u() - 1e-4, m.v() - 1e-4, m.u() + 1e-4, m.v() + 1e-4, k, 0xFF000000 | c), -1, true, false));
+        }
+        return out;
+    }
+
+    /** The cell whose cartouche wall point (u, v) is in the middle of, or null. */
+    static WritScene.Cell at(List<WritScene.Cell> cells, double u, double v) {
+        for (WritScene.Cell c : cells) {
+            double[] k = c.corner();
+            if (u >= k[0] && u < k[0] + c.span() && v >= k[1] && v < k[1] + c.span()) return c;
+        }
+        return null;
+    }
+
+    /** The radius of a cell's cartouche ring (GlyphArt.frame). */
+    static double ring(WritScene.Cell c) {
+        return c.span() * 0.46;
+    }
+
+    /** The stretch from (u0, v0) to (u1, v1) with its ends drawn back out of any cartouche they start or stop in; null if nothing's left. */
+    static double[] clear(List<WritScene.Cell> cells, double u0, double v0, double u1, double v1) {
+        double len = Math.hypot(u1 - u0, v1 - v0), t0 = 0, t1 = 1;
+        WritScene.Cell a = at(cells, u0, v0), b = at(cells, u1, v1);
+        if (a != null) {
+            double[] m = a.centre();
+            t0 = Math.max(t0, (ring(a) + Math.hypot(u0 - m[0], v0 - m[1])) / len);
+        }
+        if (b != null) {
+            double[] m = b.centre();
+            t1 = Math.min(t1, 1 - (ring(b) + Math.hypot(u1 - m[0], v1 - m[1])) / len);
+        }
+        if (t1 - t0 < 0.02) return null;
+        return new double[] {u0 + (u1 - u0) * t0, v0 + (v1 - v0) * t0, u0 + (u1 - u0) * t1, v0 + (v1 - v0) * t1};
+    }
+
+    /**
+     * Ligatures (p7): where one glyph's groove runs on into its neighbour's, two short bars across the gap between their
+     * rings, like an equals sign, in the first glyph's ring colour.
+     */
+    public static List<Part> ligatures(List<WritScene.Cell> cells, int colour) {
+        List<Part> out = new ArrayList<>();
+        java.util.Map<Long, com.jams.relicforge.core.rune.Stroke> strokes = new java.util.LinkedHashMap<>();
+        java.util.Map<Long, Integer> index = new java.util.HashMap<>();
+        java.util.Set<Long> joinable = new java.util.HashSet<>(), great = new java.util.HashSet<>();
+        for (int i = 0; i < cells.size(); i++) {
+            WritScene.Cell c = cells.get(i);
+            long key = WritGrid.key(c.col(), c.row());
+            strokes.put(key, c.stroke());
+            index.put(key, i);
+            if (c.mark() != Writs.DARK && c.mark() != Writs.CRACKED) joinable.add(key);
+            if (c.great()) great.add(key);
+        }
+        WritJoins.ligatures(strokes, joinable, WritJoins.covered(great), java.util.Set.of()).forEach((from, to) -> {
+            int i = index.get(from);
+            WritScene.Cell a = cells.get(i), b = cells.get(index.get(to));
+            double[] p = a.centre(), q = b.centre();
+            double[] cut = clear(cells, p[0], p[1], q[0], q[1]);
+            if (cut == null) return;
+            double du = cut[2] - cut[0], dv = cut[3] - cut[1], len = Math.hypot(du, dv), off = a.span() * 0.05;
+            double nu = -dv / len * off, nv = du / len * off;
+            boolean lit = a.lit() && b.lit();
+            int c = lit ? colour : a.mark() == Writs.DIM ? ICY : DARK;
+            Layer layer = lit ? Layer.BRIGHT : Layer.BASE;
+            double w = a.span() * 0.03;
+            out.add(new Part(layer, new GlyphArt.Line(cut[0] + nu, cut[1] + nv, cut[2] + nu, cut[3] + nv, w, 0xFF000000 | c), i, false, false));
+            out.add(new Part(layer, new GlyphArt.Line(cut[0] - nu, cut[1] - nv, cut[2] - nu, cut[3] - nv, w, 0xFF000000 | c), i, false, false));
+        });
+        return out;
+    }
+
+    // --- the bead: the quill running ----------------------------------------------------------------------------
+
+    /** Beats a second the bead runs the quill's last path at, and beats it rests at the end before running again. */
+    public static final double BEATS = 6, REST = 2;
+
+    /**
+     * Where the bead is at {@code time} (seconds): the quill's last path run over and over, a beat each step, easing into
+     * each cell; {u, v, beat index, how far through it}, or null while it rests (or there's no path).
+     */
+    public static double[] bead(List<WritScene.Beat> path, double time) {
+        if (path.size() < 2) return null;
+        double at = cycle(path, time);
+        if (at >= path.size() - 1) return null;
+        int i = (int) at;
+        double f = at - i;
+        WritScene.Beat a = path.get(i), b = path.get(i + 1);
+        // A Gate's hop is instant: the bead is gone from one and out of the other.
+        double e = a.stepsTo(b) ? f * f * (3 - 2 * f) : f < 0.5 ? 0 : 1;
+        return new double[] {a.u() + (b.u() - a.u()) * e, a.v() + (b.v() - a.v()) * e, i, f};
+    }
+
+    /** How long since the bead set off from the seal this run (seconds), or -1 while it's elsewhere. */
+    public static double sinceStart(List<WritScene.Beat> path, double time) {
+        if (path.size() < 2) return -1;
+        double at = cycle(path, time);
+        return at < 1.5 ? at / BEATS : -1;
+    }
+
+    /** How many beats into its run the bead is at {@code time}. */
+    private static double cycle(List<WritScene.Beat> path, double time) {
+        double len = path.size() + REST, at = (time * BEATS) % len;
+        return at < 0 ? at + len : at;
+    }
+
+    /**
+     * The bead at {@code time} (p5): a bright bead in its flask's colour with a soft glow, a dotted trail of where it just
+     * was, and as it sets off from the seal, a pulse ringing out round the seal (p5's sunburst). Empty while it rests.
+     */
+    public static List<Part> running(List<WritScene.Cell> cells, List<WritScene.Beat> path, int colour, double time) {
+        List<Part> out = new ArrayList<>();
+        double since = sinceStart(path, time);
+        if (since >= 0) {
+            WritScene.Cell seal = at(cells, path.get(0).u(), path.get(0).v());
+            if (seal != null) {
+                double[] m = seal.centre();
+                double t = since * BEATS / 1.5, r = ring(seal) * (1 + 0.6 * t);
+                int a = (int) (0xB0 * (1 - t));
+                if (a > 0) {
+                    out.add(new Part(Layer.GLOW, new GlyphArt.Annulus(m[0], m[1], r - seal.span() * 0.08, r + seal.span() * 0.08, GlyphArt.alpha(colour, a)), -1, false, false));
+                    for (int k = 0; k < 12; k++) {
+                        double ang = -Math.PI / 2 + k * Math.PI / 6, r0 = ring(seal) * 1.05, r1 = r0 + seal.span() * (0.06 + 0.12 * t);
+                        out.add(new Part(Layer.BRIGHT, new GlyphArt.Line(m[0] + Math.cos(ang) * r0, m[1] + Math.sin(ang) * r0, m[0] + Math.cos(ang) * r1,
+                                m[1] + Math.sin(ang) * r1, seal.span() * 0.025, GlyphArt.alpha(BEAD, a)), -1, true, false));
+                    }
+                }
+            }
+        }
+        double[] at = bead(path, time);
+        if (at == null) return out;
+        WritScene.Beat b = path.get((int) at[2] + 1);
+        int c = WritPage.thread(b.grade(), b.cool(), BEAD);
+        double w = THREAD * WritPage.threadWidth(b.grade());
+        // The trail: where it was a moment ago, fading.
+        for (int k = 1; k <= 4; k++) {
+            double[] was = bead(path, time - k * 0.045);
+            if (was == null || was[2] > at[2]) continue;
+            out.add(new Part(Layer.BRIGHT, new GlyphArt.Disc(was[0], was[1], w * (1.1 - k * 0.18), GlyphArt.alpha(c, 0xC0 - k * 0x28)), -1, true, false));
+        }
+        // A dark disc for what it carries to sit on (the item itself is drawn over it: client.rune.WritFx).
+        if (path.get((int) at[2]).item() != null) {
+            out.add(new Part(Layer.BRIGHT, new GlyphArt.Disc(at[0], at[1] - ICON_RISE, ICON * 0.62, GlyphArt.alpha(GlyphArt.INSET, 0xC8)), -1, true, false));
+            out.add(new Part(Layer.BRIGHT, new GlyphArt.Annulus(at[0], at[1] - ICON_RISE, ICON * 0.62, ICON * 0.68, GlyphArt.alpha(c, 0xC0)), -1, true, false));
+        }
+        out.add(new Part(Layer.GLOW, new GlyphArt.Disc(at[0], at[1], w * 7, GlyphArt.alpha(c, 0xC0)), -1, false, false));
+        out.add(new Part(Layer.BRIGHT, new GlyphArt.Disc(at[0], at[1], w * 1.5, 0xFF000000 | c), -1, false, false));
+        out.add(new Part(Layer.BRIGHT, new GlyphArt.Disc(at[0], at[1], w * 0.8, 0xFFFFFFFF), -1, false, false));
+        return out;
+    }
+
+    /** How big the icon of what the bead carries is drawn, and how far above the bead, in blocks. */
+    public static final double ICON = 0.2, ICON_RISE = 0.17;
+
+    /** The item the bead carries at {@code time} (p5's icon over it), or null. */
+    public static String carried(List<WritScene.Beat> path, double time) {
+        double[] at = bead(path, time);
+        return at == null ? null : path.get((int) at[2]).item();
+    }
+
     public static int argb(GlyphArt.Prim p) {
         if (p instanceof GlyphArt.Line l) return l.argb();
         if (p instanceof GlyphArt.Disc d) return d.argb();

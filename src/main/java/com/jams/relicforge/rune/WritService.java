@@ -455,7 +455,7 @@ public final class WritService {
         List<String> path = new ArrayList<>();
         for (Quill.Step st : t.steps()) {
             went.add(WritGrid.key(st.col(), st.row()));
-            if (st.quill() == 0) path.add(com.jams.relicforge.core.rune.works.WritScene.encode(st.col(), st.row(), st.grade(), st.cool()));
+            if (st.quill() == 0) path.add(com.jams.relicforge.core.rune.works.WritScene.encode(st.col(), st.row(), st.grade(), st.cool(), st.item()));
         }
         Long bad = t.errorStep() >= 0 ? WritGrid.key(t.steps().get(t.errorStep()).col(), t.steps().get(t.errorStep()).row()) : null;
         List<String> cells = new ArrayList<>();

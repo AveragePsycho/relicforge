@@ -33,11 +33,11 @@ final class WritFx {
     private static final RenderType GLOW = RelicRenderTypes.additive(RelicRenderTypes.GLOW);
 
     /** {@code writs}: each a {@link ClientWrits.Shown} and how far it is; {@code flame}, whether a guttering word shows this frame. */
-    static void draw(MultiBufferSource.BufferSource buffers, PoseStack.Pose last, Vec3 cam, ClientLevel level, boolean flame, List<Object[]> writs) {
+    static void draw(MultiBufferSource.BufferSource buffers, PoseStack pose, Vec3 cam, ClientLevel level, boolean flame, double time, List<Object[]> writs) {
         WritLook.Setting setting = ClientConfig.writVfx();
         if (setting == WritLook.Setting.OFF || writs.isEmpty()) return;
         writs.sort(Comparator.comparingDouble(o -> (double) o[1]));
-        Matrix4f m = last.pose();
+        Matrix4f m = pose.last().pose();
         float sky = level.getSkyDarken(1);
         int spent = 0;
         Pen[] pens = new Pen[writs.size()];
@@ -50,7 +50,9 @@ final class WritFx {
             Vec3 n = new Vec3(side.getStepX(), side.getStepY(), side.getStepZ());
             ClientInscriptions.Face anchor = new ClientInscriptions.Face(w.anchor(), side, List.of(), 0, 0, false, 0, false, (byte) 0, 0);
             if (cam.subtract(ClientInscriptions.at(anchor, 0.5, 0.5, 0)).dot(n) <= 0) continue; // behind the wall
-            pens[i] = new Pen(w, anchor, cam, m, detail, light(level, w, sky), ClientInscriptions.lift(dist), ClientInscriptions.step(dist), flame);
+            List<WritLook.Part> parts = new java.util.ArrayList<>(w.parts());
+            parts.addAll(WritLook.running(w.cells(), w.path(), w.colour(), time));
+            pens[i] = new Pen(w, parts, anchor, cam, m, detail, light(level, w, sky), ClientInscriptions.lift(dist), ClientInscriptions.step(dist), flame);
             spent += pens[i].count();
         }
         VertexConsumer flat = buffers.getBuffer(RelicRenderTypes.HOLD_WINDOW);
@@ -60,6 +62,35 @@ final class WritFx {
         VertexConsumer glow = buffers.getBuffer(GLOW);
         for (Pen p : pens) if (p != null) p.glow(glow);
         buffers.endBatch(GLOW);
+        // What each bead carries, small over it (p5), up close only.
+        for (Pen p : pens) {
+            if (p == null || p.detail != WritLook.Detail.FULL) continue;
+            String item = WritLook.carried(p.w.path(), time);
+            double[] at = WritLook.bead(p.w.path(), time);
+            if (item == null || at == null) continue;
+            icon(pose, buffers, level, p, item, at[0], at[1] - WritLook.ICON_RISE);
+        }
+        buffers.endBatch();
+    }
+
+    /** {@code item} drawn flat on the wall at wall point (u, v), facing out, as an item frame holds it. */
+    private static void icon(PoseStack pose, MultiBufferSource.BufferSource buffers, ClientLevel level, Pen p, String item, double u, double v) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(item);
+        if (id == null) return;
+        net.minecraft.world.item.Item it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);
+        if (it == null || it == net.minecraft.world.item.Items.AIR) return;
+        Direction side = p.w.side();
+        double h = p.lift + 7 * p.step + WritLook.ICON / 24;
+        pose.pushPose();
+        pose.translate(p.ox + p.ux * u + p.vx * v + p.nx * h, p.oy + p.uy * u + p.vy * v + p.ny * h, p.oz + p.uz * u + p.vz * v + p.nz * h);
+        // As ItemFrameRenderer turns a frame's item to face out of its block.
+        if (side.getAxis().isVertical()) pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90f * side.getAxisDirection().getStep()));
+        else pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180f - side.toYRot()));
+        pose.scale((float) WritLook.ICON, (float) WritLook.ICON, (float) WritLook.ICON);
+        net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(new net.minecraft.world.item.ItemStack(it),
+                net.minecraft.world.item.ItemDisplayContext.FIXED, LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                pose, buffers, level, 0);
+        pose.popPose();
     }
 
     /** How brightly the world lights each cell (0.15 in the dark to 1), NaN where its block is gone. */
@@ -86,15 +117,17 @@ final class WritFx {
     /** One writ's shapes, mapped from its wall onto the world. */
     private static final class Pen {
         final ClientWrits.Shown w;
+        final List<WritLook.Part> parts;
         final Matrix4f m;
         final WritLook.Detail detail;
         final float[] light;
         final boolean flame;
         final double ox, oy, oz, ux, uy, uz, vx, vy, vz, nx, ny, nz, lift, step;
 
-        Pen(ClientWrits.Shown w, ClientInscriptions.Face anchor, Vec3 cam, Matrix4f m, WritLook.Detail detail, float[] light, double lift, double step,
-            boolean flame) {
+        Pen(ClientWrits.Shown w, List<WritLook.Part> parts, ClientInscriptions.Face anchor, Vec3 cam, Matrix4f m, WritLook.Detail detail, float[] light,
+            double lift, double step, boolean flame) {
             this.w = w;
+            this.parts = parts;
             this.m = m;
             this.detail = detail;
             this.light = light;
@@ -119,13 +152,13 @@ final class WritFx {
         }
 
         boolean shows(WritLook.Part p) {
-            return WritLook.shows(p, detail) && !Float.isNaN(light[p.cell()]) && (flame || !p.flicker());
+            return WritLook.shows(p, detail) && (p.cell() < 0 || !Float.isNaN(light[p.cell()])) && (flame || !p.flicker());
         }
 
         /** About how many quads it draws. */
         int count() {
             int n = 0;
-            for (WritLook.Part p : w.parts()) if (shows(p)) n += p.prim() instanceof GlyphArt.Line ? 1 : segments(p.prim());
+            for (WritLook.Part p : parts) if (shows(p)) n += p.prim() instanceof GlyphArt.Line ? 1 : segments(p.prim());
             return n;
         }
 
@@ -138,9 +171,9 @@ final class WritFx {
         void flat(VertexConsumer vc, WritLook.Layer layer) {
             // Insets under the grooves, rings over the groove fills (ClientWrits.render's lifts).
             double h = layer == WritLook.Layer.BASE ? lift * 0.4 : lift + 4 * step;
-            for (WritLook.Part part : w.parts()) {
+            for (WritLook.Part part : parts) {
                 if (part.layer() != layer || !shows(part)) continue;
-                float k = layer == WritLook.Layer.BASE ? light[part.cell()] : 1;
+                float k = layer == WritLook.Layer.BASE && part.cell() >= 0 ? light[part.cell()] : 1;
                 int c = WritLook.argb(part.prim());
                 float r = ((c >> 16) & 255) / 255f * k, g = ((c >> 8) & 255) / 255f * k, b = (c & 255) / 255f * k, a = (c >>> 24) / 255f;
                 GlyphArt.Prim p = part.prim();
@@ -174,7 +207,7 @@ final class WritFx {
         /** Its glows, each a soft blot from the glow texture: a disc as one, a line or ring as a soft band. */
         void glow(VertexConsumer vc) {
             double h = lift + 5 * step;
-            for (WritLook.Part part : w.parts()) {
+            for (WritLook.Part part : parts) {
                 if (part.layer() != WritLook.Layer.GLOW || !shows(part)) continue;
                 int c = WritLook.argb(part.prim());
                 float r = ((c >> 16) & 255) / 255f, g = ((c >> 8) & 255) / 255f, b = (c & 255) / 255f, a = (c >>> 24) / 255f;

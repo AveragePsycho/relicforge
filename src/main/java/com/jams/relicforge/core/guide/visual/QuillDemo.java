@@ -353,7 +353,7 @@ public final class QuillDemo extends Anim {
         List<String> path = new ArrayList<>();
         for (Quill.Step st : t.steps()) {
             went.add(WritGrid.key(st.col(), st.row()));
-            if (st.quill() == 0) path.add(com.jams.relicforge.core.rune.works.WritScene.encode(st.col(), st.row(), st.grade(), st.cool()));
+            if (st.quill() == 0) path.add(com.jams.relicforge.core.rune.works.WritScene.encode(st.col(), st.row(), st.grade(), st.cool(), st.item()));
         }
         Long bad = t.errorStep() >= 0 ? WritGrid.key(t.steps().get(t.errorStep()).col(), t.steps().get(t.errorStep()).row()) : null;
         List<String> cells = new ArrayList<>();
@@ -1100,6 +1100,13 @@ public final class QuillDemo extends Anim {
 
         public String name(String[] h) {
             return h[0] + "|" + h[2];
+        }
+
+        public String item(String[] h) {
+            return switch (h[0]) {
+                case "grit", "dust" -> "minecraft:iron_ingot";
+                default -> "minecraft:" + h[0];
+            };
         }
 
         public int count(String[] h) {

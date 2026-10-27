@@ -49,7 +49,7 @@ public final class ClientWrits {
     private ClientWrits() {}
 
     /** One writ: its keystone's chunk, the faces it lies on, and each block's piece of it as (u0, v0, u1, v1, mark). */
-    record Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces, List<double[]> path,
+    record Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces, List<WritScene.Beat> path,
                  List<WritScene.Cell> cells, List<WritLook.Part> parts) {
         Shown(long chunk, BlockPos anchor, Direction side, int colour, Map<BlockPos, List<double[]>> pieces) {
             this(chunk, anchor, side, colour, pieces, List.of(), List.of(), List.of());
@@ -172,10 +172,12 @@ public final class ClientWrits {
                     double[] x = ends.get(from), y = ends.get(to);
                     join(cell, face, x[2], x[3], y[0], y[1], marks.get(from), pieces);
                 });
-        List<double[]> path = new ArrayList<>();
-        // Each beat's flask (grade, -1 for none, and how far it has cooled) colours the spark there.
-        for (WritScene.Beat b : WritScene.path(p[5])) path.add(new double[] {b.u(), b.v(), b.grade(), b.cool()});
-        return new Shown(chunk, anchor, side, colour, pieces, List.copyOf(path), List.copyOf(cells), WritLook.parts(cells, colour));
+        List<WritScene.Beat> beats = WritScene.path(p[5]);
+        // The thread under the cartouches, the ligatures' bars over them.
+        List<WritLook.Part> parts = new ArrayList<>(WritLook.thread(cells, beats, colour));
+        parts.addAll(WritLook.parts(cells, colour));
+        parts.addAll(WritLook.ligatures(cells, colour));
+        return new Shown(chunk, anchor, side, colour, pieces, List.copyOf(beats), List.copyOf(cells), List.copyOf(parts));
     }
 
     /** A straight groove from wall point (u0, v0) to (u1, v1), split at the seam between blocks if it crosses one. */
@@ -314,10 +316,9 @@ public final class ClientWrits {
                         ClientInscriptions.lift(dist) + 3 * ClientInscriptions.step(dist), ClientInscriptions.step(dist));
             }
         }
-        sparks(fill, last, cam, level, event.getPartialTick());
         buffers.endBatch(FILL);
-        // Cartouches and glow over the grooves (core.rune.works.WritLook), by how near each writ is.
-        WritFx.draw(buffers, last, cam, level, flame, langWrits(cam));
+        // Cartouches, thread and bead over the grooves (core.rune.works.WritLook), by how near each writ is.
+        WritFx.draw(buffers, event.getPoseStack(), cam, level, flame, (t + event.getPartialTick()) / 20.0, langWrits(cam));
     }
 
     /** The writ-language writs worth drawing from {@code cam}, each with how far it is. */
@@ -329,44 +330,5 @@ public final class ClientWrits {
             if (d <= RANGE) out.add(new Object[] {w, d});
         }
         return out;
-    }
-
-    /** Beats a second the spark runs the quill's last path at. */
-    private static final double SPARK_BEATS = 6;
-
-    /** A spark running each writ-language writ's last path, beat by beat, the way its quill went. */
-    private static void sparks(VertexConsumer fill, PoseStack.Pose last, Vec3 cam, ClientLevel level, float partial) {
-        double time = (level.getGameTime() + partial) / 20.0 * SPARK_BEATS;
-        for (List<Shown> ws : WRITS.values()) for (Shown w : ws) {
-            List<double[]> path = w.path();
-            if (path.size() < 2 || w.anchor().distToCenterSqr(cam) > RANGE * RANGE) continue;
-            // A beat's rest at the end before it runs again.
-            double at = time % (path.size() + 2);
-            if (at >= path.size() - 1) continue;
-            int i = (int) at;
-            double f = at - i;
-            double[] a = path.get(i), b = path.get(i + 1);
-            double u = a[0] + (b[0] - a[0]) * f, v = a[1] + (b[1] - a[1]) * f;
-            double du = b[0] - a[0], dv = b[1] - a[1], len = Math.hypot(du, dv);
-            if (len < 1e-6) continue;
-            du /= len;
-            dv /= len;
-            var spot = WritLattice.spot(u, v);
-            BlockPos pos = WorksTerrain.pos(WritLattice.cell(WorksTerrain.cell(w.anchor()), WorksTerrain.side(w.side()), spot));
-            if (level.getBlockState(pos).isAir()) continue;
-            // A flask carried runs the spark hot to white to blue as it cools, longer for each grade.
-            int grade = (int) b[2];
-            double lu = u - spot.a(), lv = v - spot.b(), tail = 0.16 * com.jams.relicforge.core.rune.works.WritPage.threadWidth(grade);
-            List<double[]> seg = List.of(new double[] {lu - du * tail, lv - dv * tail, lu, lv, Writs.LIT});
-            Vec3 n = new Vec3(w.side().getStepX(), w.side().getStepY(), w.side().getStepZ());
-            ClientInscriptions.Face f0 = face(pos, w.side());
-            Vec3 toCam = cam.subtract(ClientInscriptions.at(f0, 0.5, 0.5, 0));
-            if (toCam.dot(n) <= 0) continue;
-            double dist = Math.sqrt(toCam.lengthSqr());
-            int bright = com.jams.relicforge.core.rune.works.WritPage.thread(grade, b[3], 0xFFF4D0);
-            ClientInscriptions.Face lit = new ClientInscriptions.Face(pos, w.side(), List.of(), 1, bright, false, 0, false, (byte) 0, 0);
-            ClientInscriptions.fillGrooves(fill, last, cam, lit, seg, LightTexture.FULL_BRIGHT,
-                    ClientInscriptions.lift(dist) + 5 * ClientInscriptions.step(dist), ClientInscriptions.step(dist));
-        }
     }
 }

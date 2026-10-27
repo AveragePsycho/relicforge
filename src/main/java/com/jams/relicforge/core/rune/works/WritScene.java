@@ -59,17 +59,34 @@ public final class WritScene {
         }
     }
 
-    /** A beat of the quill's last path: the middle of the cell it stood on (wall u, v), its flask's grade (-1 none) and how far it had cooled. */
-    public record Beat(double u, double v, int grade, double cool) {}
+    /**
+     * A beat of the quill's last path: the middle of the cell it stood on (wall u, v), its flask's grade (-1 none), how far
+     * it had cooled, and the item in hand after it (null for none).
+     */
+    public record Beat(double u, double v, int grade, double cool, String item) {
+        public Beat(double u, double v, int grade, double cool) {
+            this(u, v, grade, cool, null);
+        }
+
+        /** Whether the quill steps from this beat to {@code next} along the wall (not a Gate's hop or a folio's call). */
+        public boolean stepsTo(Beat next) {
+            return Math.abs(Math.abs(next.u - u) + Math.abs(next.v - v) - 1.0 / WritGrid.PER_BLOCK) < 1e-6;
+        }
+    }
 
     /** A cell as the server sends it: "col:row:mark:look:stroke", {@code mark} with {@link Writs#GREAT} for a great glyph. */
     public static String encode(int col, int row, int mark, char look, Stroke st) {
         return col + ":" + row + ":" + mark + ":" + look + ":" + st.encode();
     }
 
-    /** A beat as the server sends it: "col:row:grade:cooled%". */
+    /** A beat as the server sends it: "col:row:grade:cooled%[:item]". */
+    public static String encode(int col, int row, int grade, double cool, String item) {
+        String out = col + ":" + row + ":" + grade + ":" + Math.round(cool * 100);
+        return item == null || item.isEmpty() || item.contains(";") ? out : out + ":" + item;
+    }
+
     public static String encode(int col, int row, int grade, double cool) {
-        return col + ":" + row + ":" + grade + ":" + Math.round(cool * 100);
+        return encode(col, row, grade, cool, null);
     }
 
     /** The cells of an encoded writ ("|" between), any that won't read left out. */
@@ -100,11 +117,11 @@ public final class WritScene {
         if (encoded == null || encoded.isEmpty()) return out;
         double per = WritGrid.PER_BLOCK;
         for (String one : encoded.split(";")) {
-            String[] q = one.split(":");
+            String[] q = one.split(":", 5);
             if (q.length < 2) continue;
             try {
                 out.add(new Beat((Integer.parseInt(q[0]) + 0.5) / per, (Integer.parseInt(q[1]) + 0.5) / per,
-                        q.length >= 4 ? Integer.parseInt(q[2]) : -1, q.length >= 4 ? Integer.parseInt(q[3]) / 100.0 : 0));
+                        q.length >= 4 ? Integer.parseInt(q[2]) : -1, q.length >= 4 ? Integer.parseInt(q[3]) / 100.0 : 0, q.length >= 5 ? q[4] : null));
             } catch (NumberFormatException ignored) {
             }
         }

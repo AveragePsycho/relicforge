@@ -9,6 +9,7 @@ import com.jams.relicforge.core.rune.works.GlyphArt;
 import com.jams.relicforge.core.rune.works.Side;
 import com.jams.relicforge.core.rune.works.WritLattice;
 import com.jams.relicforge.core.rune.works.WritLook;
+import com.jams.relicforge.core.rune.works.WritPage;
 import com.jams.relicforge.core.rune.works.WritScene;
 import com.jams.relicforge.core.rune.works.Writs;
 import org.junit.jupiter.api.Test;
@@ -120,6 +121,58 @@ class WritLookTest {
             assertTrue(cells.stream().anyMatch(c -> c.look() == 'm'), "Is reads as a mark");
             assertTrue(cells.stream().anyMatch(c -> c.look() == 's'));
             assertTrue(WritScene.path(s[1]).size() >= 4);
+        } finally {
+            WritDemo.source(com.jams.relicforge.core.rune.RuneBook::new, () -> com.jams.relicforge.core.rune.works.WritBook.EMPTY);
+        }
+    }
+
+    @Test
+    void theThreadRunsBetweenCartouchesAndSkipsAGatesHop() {
+        List<WritScene.Cell> cells = List.of(new WritScene.Cell(0, 0, Writs.LIT, 's', false, STROKE), new WritScene.Cell(0, 3, Writs.LIT, 'v', false, STROKE));
+        // Up from the seal through two blank cells to the verb, then a hop (a Gate) across the wall.
+        List<WritScene.Beat> path = List.of(new WritScene.Beat(0.25, 0.25, -1, 0), new WritScene.Beat(0.25, 0.75, -1, 0),
+                new WritScene.Beat(0.25, 1.25, 1, 0.5), new WritScene.Beat(0.25, 1.75, 1, 0.6), new WritScene.Beat(2.25, 1.75, 1, 0.7));
+        List<WritLook.Part> thread = WritLook.thread(cells, path, 0x40C0FF);
+        List<GlyphArt.Line> bright = new ArrayList<>();
+        for (WritLook.Part p : thread) if (p.layer() == WritLook.Layer.BRIGHT && p.prim() instanceof GlyphArt.Line l && !p.fine()) bright.add(l);
+        assertEquals(3, bright.size(), "three steps along the wall, no line for the hop");
+        // The first stretch starts at the seal's ring, not its middle.
+        assertTrue(bright.get(0).y0() > 0.25 + 0.2, "drawn back out of the seal's cartouche");
+        assertEquals(0.75, bright.get(1).y0(), 1e-9, "a blank cell's stretch runs from its middle");
+        assertTrue(WritPage.threadWidth(1) > 1);
+    }
+
+    @Test
+    void theBeadRunsThePathThenRests() {
+        List<WritScene.Beat> path = List.of(new WritScene.Beat(0.25, 0.25, -1, 0, "minecraft:raw_iron"), new WritScene.Beat(0.25, 0.75, -1, 0, null),
+                new WritScene.Beat(0.75, 0.75, -1, 0, null));
+        double[] start = WritLook.bead(path, 0);
+        assertArrayEquals(new double[] {0.25, 0.25}, new double[] {start[0], start[1]}, 1e-9);
+        double[] half = WritLook.bead(path, 0.5 / WritLook.BEATS);
+        assertEquals(0.5, half[1], 1e-9, "half way through its first beat, half way along");
+        assertEquals("minecraft:raw_iron", WritLook.carried(path, 0.2 / WritLook.BEATS));
+        assertNull(WritLook.bead(path, 2.5 / WritLook.BEATS), "it rests at the end");
+        assertNotNull(WritLook.bead(path, (path.size() + WritLook.REST) / WritLook.BEATS), "and runs again");
+        assertNull(WritLook.bead(path, -0.01), "a moment before the clock started it was resting from the last run");
+        assertTrue(WritLook.sinceStart(path, 0.05) >= 0);
+        List<WritLook.Part> running = WritLook.running(List.of(new WritScene.Cell(0, 0, Writs.LIT, 's', false, STROKE)), path, 0x40C0FF, 0.05);
+        assertTrue(running.stream().anyMatch(p -> p.prim() instanceof GlyphArt.Annulus), "the seal rings out as it sets off");
+    }
+
+    @Test
+    void stepsCarryTheItemInHand() throws Exception {
+        List<com.jams.relicforge.core.data.PoolLoader.RawFile> data = new ArrayList<>();
+        for (String dir : List.of("rune", "writ", "writ_mark", "glyph")) {
+            try (var list = Files.list(Path.of("src/main/resources/data/relicforge/relicforge", dir))) {
+                for (Path f : list.sorted().toList()) data.add(new com.jams.relicforge.core.data.PoolLoader.RawFile("relicforge", dir + "/" + f.getFileName(), Files.readString(f)));
+            }
+        }
+        var runes = com.jams.relicforge.core.rune.RuneData.load(data).book();
+        var writs = com.jams.relicforge.core.rune.works.WritBook.load(data).book();
+        WritDemo.source(() -> runes, () -> writs);
+        try {
+            List<WritScene.Beat> path = WritScene.path(QuillDemo.scene("sorter", 0)[1]);
+            assertTrue(path.stream().anyMatch(b -> "minecraft:raw_iron".equals(b.item())), "the bead carries the ore it took");
         } finally {
             WritDemo.source(com.jams.relicforge.core.rune.RuneBook::new, () -> com.jams.relicforge.core.rune.works.WritBook.EMPTY);
         }

@@ -96,6 +96,11 @@ public final class Quill {
         /** The hand's name, for the trace ("Raw Iron x8"). */
         String name(H hand);
 
+        /** The hand's item id ("minecraft:raw_iron"), drawn on the bead running the wall; null when it has none to show. */
+        default String item(H hand) {
+            return null;
+        }
+
         /** Whether the next stack waiting is of kind {@code kind}, without taking it (a Psychic writ's peek). */
         default boolean peekIs(String kind) {
             return false;
@@ -215,9 +220,15 @@ public final class Quill {
      * @param tally the quill's tally after the step
      * @param grade its flask's grade after the step, or -1 when it carries none
      * @param cool  how far its flask has cooled toward its next Press, 0 to 1 (its thread runs red to white to blue)
+     * @param item  the item in hand after the step ("minecraft:raw_iron"), for the bead's icon on the wall; null for none
      */
     public record Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note, int writ, int tally, int grade,
-                       double cool) {
+                       double cool, String item) {
+        public Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note, int writ, int tally, int grade,
+                    double cool) {
+            this(quill, col, row, op, word, hand, ink, note, writ, tally, grade, cool, null);
+        }
+
         public Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note, int writ, int tally) {
             this(quill, col, row, op, word, hand, ink, note, writ, tally, -1, 0);
         }
@@ -467,7 +478,7 @@ public final class Quill {
 
         void note(Q<H> q, Glyph g, String note) {
             steps.add(new Step(q.id, q.c, q.r, g == null ? null : g.op(), g == null ? null : g.word(), q.hand == null ? null : m.name(q.hand), ink, note, q.writ, q.tally,
-                    grade(q), cool(q)));
+                    grade(q), cool(q), q.hand == null ? null : m.item(q.hand)));
         }
 
         static int grade(Q<?> q) {
@@ -1071,7 +1082,7 @@ public final class Quill {
                 Step s = steps.get(i);
                 if (s.quill() != q.id || s.op() == Glyph.Op.NUM) continue;
                 steps.set(i, new Step(s.quill(), s.col(), s.row(), s.op(), s.word(), q.hand == null ? null : m.name(q.hand), s.ink(), note, s.writ(), q.tally,
-                        grade(q), cool(q)));
+                        grade(q), cool(q), q.hand == null ? null : m.item(q.hand)));
                 return i;
             }
             return steps.size() - 1;
