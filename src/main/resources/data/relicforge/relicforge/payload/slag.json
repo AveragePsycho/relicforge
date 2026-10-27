@@ -1,0 +1,21 @@
+{
+  "order": 395,
+  "weight": 5,
+  "min_rarity": "uncommon",
+  "provides": ["damage", "earthwork"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Slagging", "Clinkered"],
+  "effects": [
+    {"type": "damage", "share": 0.5},
+    {"type": "ignite", "seconds": 2},
+    {"type": "prop", "prop": "slag"},
+    {"type": "set_block", "block": "minecraft:magma_block", "shape": "spot", "seconds": 4, "target": "point"},
+    {
+      "type": "later",
+      "seconds": 4,
+      "effects": [
+        {"type": "set_block", "block": "minecraft:blackstone", "shape": "spot", "seconds": 12, "target": "point"}
+      ]
+    }
+  ]
+}

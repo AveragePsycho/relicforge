@@ -125,7 +125,8 @@ public final class MotifRuntime {
         long now = ctx.level().getGameTime();
         Tally t = tally(p, ctx.genome());
         t.casts++;
-        MotifRule.Situation s = situation(ctx, t.casts, aimedIfAsked(ctx, rules, r -> r.when().equals("cast") || r.when().equals(PressRules.FINISHER)));
+        MotifRule.Situation s = situation(ctx, t.casts, aimedIfAsked(ctx, rules, r -> r.when().equals("cast") || r.when().equals(PressRules.FINISHER)))
+                .idle(Math.max(0, now - t.lastCast));
         t.refundable = costToHealth(ctx.effects()) > 0 ? 0 : ctx.profile().cost();
 
         double power = 1, strongest = 1;

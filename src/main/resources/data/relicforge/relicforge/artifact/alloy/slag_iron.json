@@ -1,0 +1,40 @@
+{
+  "name": "Slag Iron",
+  "parts": [
+    {
+      "materials": ["mainsteel"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["magma_cream"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Clinkered",
+    "stats": [
+      {"stat": "toughness", "value": 0.05}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.25},
+        "do": [
+          {
+            "type": "area",
+            "radius": 2.5,
+            "cue": "crater",
+            "effects": [
+              {"type": "ignite", "seconds": 3},
+              {"type": "knockback", "strength": 0.8}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Slag", "Clinkered"],
+  "tint": "#5A3A2A"
+}

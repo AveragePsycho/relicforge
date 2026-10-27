@@ -1,0 +1,39 @@
+{
+  "name": "Night Rigging",
+  "parts": [
+    {
+      "materials": ["strand_fibre"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["phantom_membrane"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Rigged",
+    "stats": [
+      {"stat": "move_speed", "value": 0.04}
+    ],
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 1, "self": "airborne"},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:slow_falling", "seconds": 2, "amplifier": 0, "target": "self"}
+        ]
+      },
+      {
+        "when": "hit",
+        "if": {"self": "airborne"},
+        "do": [
+          {"type": "pull", "strength": 0.6}
+        ]
+      }
+    ]
+  },
+  "words": ["Rigged", "Night-Strung"],
+  "tint": "#A8B8B0"
+}

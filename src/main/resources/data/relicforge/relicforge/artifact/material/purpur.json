@@ -1,0 +1,20 @@
+{
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "sources": ["interstice"],
+  "numbers": {"power": 1.15},
+  "leanings": [
+    {"stat": "intellect", "min": 1, "max": 3}
+  ],
+  "set": "pale",
+  "repair": "minecraft:purpur_block",
+  "tint": "#A77BA8",
+  "words": ["Purpur", "Citied"],
+  "property": {
+    "name": "Citied",
+    "stats": [
+      {"stat": "max_mana", "value": 4}
+    ]
+  }
+}

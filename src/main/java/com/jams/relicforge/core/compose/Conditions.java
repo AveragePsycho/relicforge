@@ -48,18 +48,18 @@ public final class Conditions {
     /** What a creature is doing or suffering; the caster can be asked these too. */
     public static final Set<String> STATES = Set.of("burning", "frozen", "wet", "in_water", "underwater", "in_lava", "airborne",
             "sneaking", "sprinting", "mounted", "gliding", "blocking", "full_health", "invisible", "glowing",
-            "suited");
+            "suited", "in_transit");
     /** States only a target has, measured against the caster. */
     public static final Set<String> TARGET_STATES = Set.of("behind", "unaware");
     /** The world where the caster stands. */
     public static final Set<String> WORLD = Set.of("day", "dusk", "night", "dawn", "clear", "rain", "snow", "thunder",
-            "full_moon", "new_moon", "open_sky", "underground");
+            "full_moon", "new_moon", "open_sky", "underground", "plant");
 
     /** Every key an {@code "if"} may hold; anything else is a typo a datapack is told about. */
     public static final Set<String> KEYS = Set.of("chance", "every", "health_below", "health_above", "still_for", "stacks",
             "seconds", "cooldown", "target", "target_health_below", "target_health_above", "target_effect", "target_stacks",
             "distance_below", "distance_above", "self", "self_effect", "world", "biome", "dimension", "light_below",
-            "light_above", "y_below", "y_above", "resource_above", "resource_below", "foes_within");
+            "light_above", "y_below", "y_above", "resource_above", "resource_below", "foes_within", "idle_for");
 
     /** Keys that need a target to hold. */
     public static final Set<String> TARGET_KEYS = Set.of("target", "target_health_below", "target_health_above", "target_effect",

@@ -27,6 +27,23 @@ public final class Errands {
         return k == QuestKind.GAUGES || k == QuestKind.SALVAGE || k == QuestKind.ROOT_CUT;
     }
 
+    /** Whether an errand's work is in the End (the Interstice). */
+    public static boolean end(QuestKind k) {
+        return k == QuestKind.FIBRE || k == QuestKind.PLATING;
+    }
+
+    /** A Fibre errand asks for at least this much Strand fibre. */
+    public static final int FIBRE_BASE = 12;
+    /** A Plating errand asks for this many segments of its Strand cut clean. */
+    public static final int PLATING_SEGMENTS = 2;
+
+    /** A Plating errand on Strand {@code strand} (to a room called {@code room}), at its middle (x, y, z) in the End. */
+    public static Board.Offer plating(long day, long strand, String room, int x, int y, int z, int hop) {
+        long id = mix(strand ^ (day * 0x2545F4914F6CDD1DL)) & Long.MAX_VALUE;
+        return new Board.Offer(Board.key(QuestKind.PLATING, Board.TargetType.ERRAND, id), QuestKind.PLATING, Board.TargetType.ERRAND, id,
+                "minecraft:the_end", x, y, z, 45 + 15 * hop, PLATING_SEGMENTS, 1, 1, Spec.of("strand", Long.toString(strand), "room", room).toString());
+    }
+
     /** A Gauges errand asks for this many different Mains' gauges. */
     public static final int NETHER_GAUGES = 3;
 
@@ -223,7 +240,9 @@ public final class Errands {
         // The Plenum (Nether expansion step 3): read its gauges, strip the Blight's plating, cut a root.
         out.add(errand(QuestKind.GAUGES, day, n++, 30, NETHER_GAUGES, Spec.of()));
         out.add(errand(QuestKind.SALVAGE, day, n++, 40, 6 + (int) pick(h, n, 5), Spec.of()));
-        out.add(errand(QuestKind.ROOT_CUT, day, n, 60, 1, Spec.of()));
+        out.add(errand(QuestKind.ROOT_CUT, day, n++, 60, 1, Spec.of()));
+        // The Interstice (step 7): fibre off its Strands, handed in at the board.
+        out.add(errand(QuestKind.FIBRE, day, n, 35, FIBRE_BASE + 4 * (int) pick(h, n, 4), Spec.of()));
         return out;
     }
 
@@ -271,6 +290,8 @@ public final class Errands {
             case GAUGES -> "Gauges on three Mains";
             case SALVAGE -> "Blight plating on the Mains";
             case ROOT_CUT -> "A root under a Hive";
+            case FIBRE -> "Strand fibre";
+            case PLATING -> "Plating on the Strand to " + s.get("room");
             case BREW -> article(cap(s.get("rarity")) + " or better " + (s.get("aspect").isEmpty() ? "draught" : s.get("aspect") + " draught"));
             default -> "";
         };

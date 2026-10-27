@@ -297,7 +297,7 @@ public final class Primitives {
             "minecraft:boat", "minecraft:chest_boat", "minecraft:minecart", "minecraft:chest_minecart", "minecraft:furnace_minecart",
             "minecraft:hopper_minecart", "minecraft:tnt_minecart", "minecraft:spawner_minecart", "minecraft:command_block_minecart",
             "minecraft:armor_stand", "minecraft:item_frame", "minecraft:glow_item_frame", "minecraft:painting", "minecraft:leash_knot");
-    public static final Set<String> TELEPORT_TO = Set.of("point", "target", "behind", "unseen");
+    public static final Set<String> TELEPORT_TO = Set.of("point", "target", "behind", "unseen", "through");
     public static final Set<String> ATTRIBUTE_OPERATIONS = Set.of("add", "multiply", "multiply_total");
 
     /** Actions about this relic's stacks on the target: they need a target that carries them. */

@@ -1,0 +1,8 @@
+{
+  "order": 749,
+  "weight": 4,
+  "provides": ["mobility"],
+  "requires_any": ["placeable"],
+  "words": ["Strand", "Span", "Cable"],
+  "settings": {"like": "bridge", "sound": "relicforge:form.strand"}
+}

@@ -1,0 +1,21 @@
+{
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "sources": ["interstice"],
+  "numbers": {"power": 1.2},
+  "leanings": [
+    {"stat": "resistance", "min": 0.02, "max": 0.04}
+  ],
+  "elements": ["spatial"],
+  "set": "pale",
+  "repair": "minecraft:shulker_shell",
+  "tint": "#9A6F9C",
+  "words": ["Shelled", "Shulker"],
+  "property": {
+    "name": "Shelled",
+    "stats": [
+      {"stat": "resistance", "value": 0.03}
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "sources": ["plenum"],
+  "numbers": {"power": 1.2},
+  "leanings": [
+    {"stat": "fire_power", "min": 0.04, "max": 0.08}
+  ],
+  "elements": ["fire"],
+  "set": "ashen",
+  "repair": "minecraft:blaze_rod",
+  "tint": "#F2B33D",
+  "words": ["Blazing", "Rodded"],
+  "property": {
+    "name": "Kindled",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.15},
+        "do": [
+          {"type": "ignite", "seconds": 3}
+        ]
+      }
+    ]
+  }
+}

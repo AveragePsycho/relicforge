@@ -308,7 +308,73 @@ public final class BlightRoad {
         level.sendParticles(ParticleTypes.SCULK_SOUL, cx, c[1] + s.width, cz, 40, s.alongZ ? 1.5 : 18, 0.5, s.alongZ ? 18 : 1.5, 0.02);
         level.playSound(null, at, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.5f, 0.5f);
         level.playSound(null, at, SoundEvents.WOOL_PLACE, SoundSource.BLOCKS, 1.2f, 0.6f);
-        if (by != null) Spine.reach(Spine.present(by, Vec3.atCenterOf(at)), Step.PLATING);
+        if (by != null) {
+            Spine.reach(Spine.present(by, Vec3.atCenterOf(at)), Step.PLATING);
+            NetherEndDeeds.plating(level, s, at, by);
+            com.jams.relicforge.blight.LedgerErrands.platingCut(by, s.id);
+        }
+        bySeam(level, d, s, k);
+    }
+
+    /** How long Hives found slowly in a room after plating is cut back by its Seam, and how much more slowly. */
+    static final long CALM = 3 * Plating.DAY;
+    public static final double CALM_SEEDING = 0.5;
+
+    /** A segment cut clean by its Strand's Seam: the room that Seam opens into grows Hives slowly for a few days. */
+    private static void bySeam(ServerLevel level, IntersticeData d, StrandWeb.Strand s, int k) {
+        if (s.room != com.jams.relicforge.core.interstice.Room.OVERWORLD && s.room != com.jams.relicforge.core.interstice.Room.PLENUM) return;
+        var seam = com.jams.relicforge.core.interstice.SeamPlan.of(s);
+        int[] c = s.corner(mid(s, k));
+        int u = mid(s, k);
+        double x = s.alongZ ? c[0] : u, z = s.alongZ ? u : c[0];
+        if (Math.hypot(seam.ix() - x, seam.iz() - z) > NetherEndDeeds.BY_SEAM) return;
+        d.calm(s.room.name(), level.getGameTime() + CALM);
+    }
+
+    /** Whether Hives in {@code level} found slowly now (plating cut back by its room's Seam lately). */
+    public static boolean calm(ServerLevel level) {
+        String room = level.dimension() == Level.OVERWORLD ? "OVERWORLD" : level.dimension() == Level.NETHER ? "PLENUM" : null;
+        return room != null && IntersticeData.of(level.getServer()).calmUntil(room) > level.getGameTime();
+    }
+
+    // ---- the Ledger -----------------------------------------------------------------------------------------------------
+
+    /** Most Plating errands the board posts a day. */
+    static final int PLATING_POSTED = 2;
+
+    /**
+     * The day's Plating errands (step 7): up to {@link #PLATING_POSTED} Strands the front has plated, picked by the day
+     * (the Annex's own road among them), each at its middle.
+     */
+    public static List<com.jams.relicforge.core.blight.ledger.Board.Offer> platingOffers(MinecraftServer server, long day) {
+        List<com.jams.relicforge.core.blight.ledger.Board.Offer> out = new ArrayList<>();
+        ServerLevel end = server.getLevel(Level.END);
+        if (end == null || !ServerConfig.intersticeStrands() || !ServerConfig.intersticePlating()) return out;
+        StrandWeb web = IntersticeWorld.web(end.getSeed());
+        Map<Long, Plating.Reach> reach = Plating.reaches(web);
+        double front = IntersticeData.of(server).front();
+        List<StrandWeb.Strand> plated = new ArrayList<>();
+        for (StrandWeb.Strand s : web.strandsAround(0, 0, StrandWeb.ANNEX_RUN + Plating.MAX_HOPS + 1)) {
+            Plating.Reach r = reach.get(s.id);
+            if (r != null && Plating.fraction(r.hop(), front) > 0 && plated.stream().noneMatch(o -> o.id == s.id)) plated.add(s);
+        }
+        plated.sort(java.util.Comparator.comparingLong(s -> com.jams.relicforge.core.random.Seeds.combine(s.id, day)));
+        for (StrandWeb.Strand s : plated.subList(0, Math.min(PLATING_POSTED, plated.size()))) {
+            double[] m = s.point(0.5);
+            out.add(com.jams.relicforge.core.blight.ledger.Errands.plating(day, s.id, roomName(s.room), (int) m[0], (int) m[1], (int) m[2],
+                    reach.get(s.id).hop()));
+        }
+        return out;
+    }
+
+    /** What the Ledger calls a room a Strand runs to. */
+    static String roomName(com.jams.relicforge.core.interstice.Room r) {
+        return switch (r) {
+            case OVERWORLD -> "the overworld";
+            case ANNEX -> "the Annex";
+            case PLENUM -> "the Plenum";
+            default -> com.jams.relicforge.core.blight.ledger.Errands.level(r.name().toLowerCase(java.util.Locale.ROOT)).replaceFirst("^The ", "the ");
+        };
     }
 
     /** Someone broke plating: the Clamps round it turn on them. */

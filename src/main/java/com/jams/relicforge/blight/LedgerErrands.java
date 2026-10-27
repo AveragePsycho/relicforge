@@ -73,6 +73,7 @@ public final class LedgerErrands {
         ServerLevel over = server.overworld();
         long day = over.getDayTime() / 24000;
         List<Board.Offer> add = new ArrayList<>(Errands.daily(day, over.getSeed()));
+        add.addAll(com.jams.relicforge.interstice.BlightRoad.platingOffers(server, day));
         for (ServerLevel level : server.getAllLevels()) traps(level, add);
         long now = over.getGameTime();
         DelveSites sites = DelveSites.of(server);
@@ -219,6 +220,12 @@ public final class LedgerErrands {
         credit(p, QuestKind.ROOT_CUT, c -> true, 1);
     }
 
+    /** {@code p} cut a segment of Strand {@code strand}'s plating clean (Nether/End step 7). */
+    public static void platingCut(ServerPlayer p, long strand) {
+        String id = Long.toString(strand);
+        credit(p, QuestKind.PLATING, c -> spec(c).get("strand").equals(id), 1);
+    }
+
     /** A wild rune trap's focus taken out. */
     public static void disarmed(ServerPlayer p, ServerLevel level, BlockPos pos) {
         long id = Errands.trapId(dim(level.dimension()), pos.getX(), pos.getY(), pos.getZ());
@@ -233,6 +240,8 @@ public final class LedgerErrands {
     public static boolean turnIn(ServerPlayer p, InteractionHand hand) {
         ItemStack held = p.getItemInHand(hand);
         if (held.isEmpty()) return false;
+        if (held.is(com.jams.relicforge.interstice.IntersticeRegistry.STRAND_FIBRE.get()) && fibre(p, held)) return true;
+        if (com.jams.relicforge.interstice.Filings.turnIn(p, held)) return true;
         Optional<RelicGenome> r = RelicNbt.fromStack(held);
         boolean took = false;
         if (r.isPresent()) {
@@ -247,6 +256,23 @@ public final class LedgerErrands {
         p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
         p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 0.9f);
         return true;
+    }
+
+    /** Strand fibre handed in for a Fibre errand: as much of the stack as the errand still wants. */
+    private static boolean fibre(ServerPlayer p, ItemStack held) {
+        Ledger.Book b = Ledger.of(p.server).books.get(p.getUUID());
+        if (b == null) return false;
+        for (Contract c : List.copyOf(b.contracts)) {
+            if (c.offer().kind() != QuestKind.FIBRE || c.done()) continue;
+            int take = Math.min(held.getCount(), c.offer().goal() - c.progress());
+            if (take <= 0) continue;
+            Ledger.credit(List.of(p), QuestKind.FIBRE, c.offer().target(), take);
+            held.shrink(take);
+            p.playNotifySound(SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1f, 0.8f);
+            p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.2f);
+            return true;
+        }
+        return false;
     }
 
     /** Credits only the first matching contract (one item answers one errand). */

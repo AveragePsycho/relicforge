@@ -1,0 +1,26 @@
+{
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "sources": ["plenum"],
+  "numbers": {"power": 1.2},
+  "leanings": [
+    {"stat": "toughness", "min": 0.03, "max": 0.06}
+  ],
+  "set": "ashen",
+  "repair": "minecraft:crying_obsidian",
+  "tint": "#4B2A78",
+  "words": ["Crying", "Obsidian"],
+  "property": {
+    "name": "Crying",
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"cooldown": 15},
+        "do": [
+          {"type": "ward", "share": 0.25, "seconds": 3, "target": "self", "cue": "void"}
+        ]
+      }
+    ]
+  }
+}

@@ -4,6 +4,7 @@ import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.config.ServerConfig;
 import com.jams.relicforge.core.interstice.IntersticeLayout;
 import com.jams.relicforge.core.interstice.StrandWeb;
+import com.jams.relicforge.core.interstice.UpStrand;
 import com.jams.relicforge.realm.PlacedBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -30,6 +31,8 @@ public final class IntersticeRetrofit {
     private IntersticeRetrofit() {}
 
     static final int EVERY = 40, RADIUS_CHUNKS = 8, BUDGET = 3;
+    /** Mixed into a chunk's key for the Strand that goes up's own settling. */
+    static final long UP = 0x5570_5374_7261_6E64L;
     /** Chunks with none of the Interstice in them, so they aren't worked out again every pass (this session only). */
     private static final Set<Long> EMPTY = new HashSet<>();
 
@@ -50,6 +53,14 @@ public final class IntersticeRetrofit {
                 for (int dz = -RADIUS_CHUNKS; dz <= RADIUS_CHUNKS && budget > 0; dz++) {
                     int cx = at.x + dx, cz = at.z + dz;
                     long key = ChunkPos.asLong(cx, cz);
+                    // Step 7: the Strand that goes up, into chunks settled before it was there.
+                    long upKey = key ^ UP;
+                    if (!data.settled(upKey) && end.getChunkSource().getChunkNow(cx, cz) != null
+                            && UpStrand.touches(UpStrand.of(web), cx << 4, cz << 4, (cx << 4) + 15, (cz << 4) + 15)) {
+                        data.settle(upKey);
+                        budget--;
+                        if (!PlacedBlocks.get(end).anyIn(cx << 4, cz << 4, (cx << 4) + 15, (cz << 4) + 15)) IntersticeWorld.drawUp(end, cx, cz);
+                    }
                     if (EMPTY.contains(key) || data.settled(key)) continue;
                     if (end.getChunkSource().getChunkNow(cx, cz) == null) continue;
                     if (!IntersticeLayout.any(web, cx, cz)) {

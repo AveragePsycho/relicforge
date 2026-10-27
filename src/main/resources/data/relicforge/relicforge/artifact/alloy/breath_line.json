@@ -1,0 +1,40 @@
+{
+  "name": "Breath Line",
+  "parts": [
+    {
+      "materials": ["strand_fibre"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["dragon_breath"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Lingering",
+    "stats": [
+      {"stat": "void_power", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.15, "cooldown": 4},
+        "do": [
+          {
+            "type": "cloud",
+            "radius": 2,
+            "seconds": 3,
+            "target": "point",
+            "effects": [
+              {"type": "damage", "share": 0.2}
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Breath-Lined", "Draconic"],
+  "tint": "#B060C0"
+}

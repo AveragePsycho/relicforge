@@ -1,0 +1,8 @@
+{
+  "order": 747,
+  "weight": 3,
+  "provides": ["bulwark"],
+  "requires_any": ["placeable"],
+  "words": ["Pipe Run", "Pipework", "Manifold"],
+  "settings": {"like": "barricade", "sound": "relicforge:form.pipe_run", "block": "relicforge:mainsteel_plate"}
+}

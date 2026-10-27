@@ -96,6 +96,34 @@ public final class IntersticeWorld {
         });
     }
 
+    /** Draws only the Strand that goes up into chunk (cx, cz) (its retrofit into Ends drawn before step 7). */
+    public static void drawUp(WorldGenLevel level, int cx, int cz) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int minY = level.getMinBuildHeight(), maxY = level.getMaxBuildHeight() - 1;
+        StrandWeb web = web(level.getSeed());
+        com.jams.relicforge.core.interstice.UpStrand.draw(com.jams.relicforge.core.interstice.UpStrand.of(web), web.webSeed(), cx << 4, cz << 4,
+                (cx << 4) + 15, (cz << 4) + 15, (x, y, z, state, softly) -> {
+                    if (y < minY || y > maxY) return;
+                    at.set(x, y, z);
+                    BlockState here = level.getBlockState(at);
+                    if (here.hasBlockEntity() || softly && !soft(here)) return;
+                    level.setBlock(at, parse(state), Block.UPDATE_CLIENTS);
+                });
+    }
+
+    /** How far from a Seam's island middle a Gatehouse counts as built on it. */
+    static final int ON_SEAM = 40;
+
+    /** Whether {@code pos} (in the End) is on a Seam's island whose room is the one {@code to} is (design 5.4). */
+    public static boolean seamTo(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos,
+                                 net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> to) {
+        if (level.dimension() != net.minecraft.world.level.Level.END || !com.jams.relicforge.config.ServerConfig.intersticeStrands()) return false;
+        com.jams.relicforge.core.interstice.Room room = Traffic.room(to);
+        if (room == null) return false;
+        var seam = com.jams.relicforge.core.interstice.IntersticeLayout.seamNear(web(level.getSeed()), pos.getX(), pos.getZ(), ON_SEAM);
+        return seam != null && seam.room() == room;
+    }
+
     /** Whether {@code pos} (in the End) is at the Annex's Seam: its caged Breach Gate (step 6's Breach bonus). */
     public static boolean annexSeam(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
         if (level.dimension() != net.minecraft.world.level.Level.END) return false;

@@ -1,0 +1,88 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:ender_eye"
+    },
+    "title": {
+      "translate": "advancements.relicforge.interstice.every_room.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.interstice.every_room.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/stitch",
+  "criteria": {
+    "overworld": {
+      "trigger": "minecraft:impossible"
+    },
+    "plenum": {
+      "trigger": "minecraft:impossible"
+    },
+    "lobby": {
+      "trigger": "minecraft:impossible"
+    },
+    "parkade": {
+      "trigger": "minecraft:impossible"
+    },
+    "boiler_rooms": {
+      "trigger": "minecraft:impossible"
+    },
+    "pool_rooms": {
+      "trigger": "minecraft:impossible"
+    },
+    "mall": {
+      "trigger": "minecraft:impossible"
+    },
+    "hotel": {
+      "trigger": "minecraft:impossible"
+    },
+    "school": {
+      "trigger": "minecraft:impossible"
+    },
+    "library": {
+      "trigger": "minecraft:impossible"
+    },
+    "abyss": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "overworld"
+    ],
+    [
+      "plenum"
+    ],
+    [
+      "lobby"
+    ],
+    [
+      "parkade"
+    ],
+    [
+      "boiler_rooms"
+    ],
+    [
+      "pool_rooms"
+    ],
+    [
+      "mall"
+    ],
+    [
+      "hotel"
+    ],
+    [
+      "school"
+    ],
+    [
+      "library"
+    ],
+    [
+      "abyss"
+    ]
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "sources": ["interstice"],
+  "numbers": {"power": 1.15},
+  "leanings": [
+    {"stat": "spatial_power", "min": 0.04, "max": 0.08}
+  ],
+  "elements": ["spatial"],
+  "set": "pale",
+  "repair": "minecraft:chorus_fruit",
+  "tint": "#8E6A9A",
+  "words": ["Chorus", "Blinking"],
+  "property": {
+    "name": "Blinking",
+    "rules": [
+      {
+        "when": "crit",
+        "if": {"cooldown": 10},
+        "do": [
+          {"type": "teleport", "to": "behind", "cue": "void"}
+        ]
+      }
+    ]
+  }
+}

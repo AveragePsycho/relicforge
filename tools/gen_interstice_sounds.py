@@ -78,7 +78,19 @@ def stitch_close(rng):
     return zip_ + knock, True
 
 
-SOUNDS = {"thrum": thrum, "stitch_pop": stitch_pop, "stitch_open": stitch_open, "stitch_close": stitch_close}
+def pulse(rng):
+    """A pulse running by on a Strand (design 5.6, step 7): a low swell of air that passes and drops in pitch, with the
+    fibre singing taut under it for a moment."""
+    t = t_of(2.2)
+    swell = np.exp(-((t - 0.9) / 0.38) ** 2)
+    air = band(rng.standard_normal(len(t)), 90, 700) * swell * 1.4
+    f = 160 - 90 * np.clip(t / 2.0, 0, 1)
+    sing = np.sin(2 * np.pi * np.cumsum(f) / RATE) * swell * 0.5
+    sing += 0.25 * np.sin(2 * np.pi * np.cumsum(f * 1.5) / RATE) * swell
+    return air + sing, True
+
+
+SOUNDS = {"thrum": thrum, "stitch_pop": stitch_pop, "stitch_open": stitch_open, "stitch_close": stitch_close, "pulse": pulse}
 
 
 def write(name, x, fade):

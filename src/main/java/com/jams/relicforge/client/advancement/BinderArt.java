@@ -29,7 +29,7 @@ public final class BinderArt {
             GRAPHITE = 0xFF5A5348, LABEL = 0xFFF3ECD8, LABEL_INK = 0xFF2B2620, NOTE = 0xFFF6E27C;
 
     /** Each divider's paper tile and its size (BinderBook.DIVIDERS order). */
-    private static final int[][] PAPER_SIZE = {{32, 32}, {36, 36}, {32, 32}, {40, 40}, {36, 36}, {48, 8}, {64, 64}};
+    private static final int[][] PAPER_SIZE = {{32, 32}, {36, 36}, {32, 32}, {40, 40}, {36, 36}, {48, 8}, {64, 64}, {32, 32}, {40, 40}};
 
     static ResourceLocation tex(String name) {
         return new ResourceLocation(RelicForge.MODID, "textures/gui/binder/" + name + ".png");

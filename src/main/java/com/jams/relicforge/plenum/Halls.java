@@ -82,6 +82,7 @@ public final class Halls {
         if (p.solved(next)) {
             st.solvedAt = now;
             seal(level, h, true);
+            if (player instanceof ServerPlayer sp) com.jams.relicforge.interstice.NetherEndDeeds.award(sp, "plenum/valve_hall");
         }
         data.setDirty();
         return true;
@@ -185,6 +186,7 @@ public final class Halls {
             return;
         }
         data.setDirty();
+        com.jams.relicforge.interstice.NetherEndDeeds.award(player, "plenum/plant_cache");
         LootTable table = level.getServer().getLootData().getLootTable(CACHE_LOOT);
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
                 .withParameter(LootContextParams.THIS_ENTITY, player).withLuck(player.getLuck()).create(LootContextParamSets.CHEST);

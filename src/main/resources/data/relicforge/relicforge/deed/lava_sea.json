@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:plenum/lava_sea",
+  "base": 40,
+  "tags": [
+    "stoker",
+    "heights"
+  ],
+  "words": "research.relicforge.deed.lava_sea"
+}

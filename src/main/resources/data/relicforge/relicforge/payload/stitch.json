@@ -1,0 +1,12 @@
+{
+  "order": 397,
+  "weight": 5,
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Stitching", "Stapled"],
+  "effects": [
+    {"type": "damage", "share": 0.35},
+    {"type": "root", "seconds": 1.5},
+    {"type": "prop", "prop": "staples"}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "sources": ["plenum"],
+  "numbers": {"power": 1.15},
+  "leanings": [
+    {"stat": "fire_resistance", "min": 0.05, "max": 0.1}
+  ],
+  "elements": ["fire"],
+  "set": "ashen",
+  "repair": "minecraft:magma_cream",
+  "tint": "#E0782A",
+  "words": ["Molten", "Creamed"],
+  "property": {
+    "name": "Molten",
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.2},
+        "do": [
+          {"type": "ignite", "seconds": 3}
+        ]
+      }
+    ]
+  }
+}

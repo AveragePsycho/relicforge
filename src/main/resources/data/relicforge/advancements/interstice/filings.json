@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:lattice_filings"
+    },
+    "title": {
+      "translate": "advancements.relicforge.interstice.filings.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.interstice.filings.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:interstice/plating",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

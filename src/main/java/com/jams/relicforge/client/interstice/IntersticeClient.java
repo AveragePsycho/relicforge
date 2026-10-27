@@ -96,7 +96,7 @@ public final class IntersticeClient {
     private static final List<Pulse> PULSES_NOW = new ArrayList<>();
 
     /** A trip into or out of {@code room}: a pulse on one of its Strands round you, if it has one in sight. */
-    public static void pulse(Room room, boolean dark, long salt) {
+    public static void pulse(Room room, boolean dark, long salt, boolean thrash) {
         // The Annex's road is plated end to end: its traffic always runs dark.
         if (room == Room.ANNEX) dark = true;
         StrandWeb w = here();
@@ -111,14 +111,47 @@ public final class IntersticeClient {
         StrandWeb.Strand s = mine.get(rng.nextInt(mine.size()));
         double span = Math.max(PULSE_MIN, Math.min(PULSE_MAX, s.length() / PULSE_SPEED));
         if (PULSES_NOW.size() >= PULSES) PULSES_NOW.remove(0);
-        PULSES_NOW.add(new Pulse(s, seconds(0), span, rng.nextBoolean(), dark));
+        // The Peel's run backwards: from the room's end in towards the web. A thrashing Strand sways hard a while.
+        boolean back = thrash ? s.alongZ ? s.a.z() <= s.b.z() : s.a.x() <= s.b.x() : rng.nextBoolean();
+        PULSES_NOW.add(new Pulse(s, seconds(0), span, back, dark));
+        if (thrash) thrashUntil = seconds(0) + THRASH_SECONDS;
+        // Design 5.6: a whoosh as it passes, if it runs near you; the thrum swells with it.
+        whoosh(s);
+    }
+
+    /** How long a Peel pulse sets the overworld's Strands thrashing, and how much harder they sway. */
+    static final double THRASH_SECONDS = 6, THRASH_SWAY = 5;
+    private static double thrashUntil = -1;
+
+    /** When the last pulse near you started (seconds), for the thrum's swell. */
+    private static double swellAt = -100;
+
+    private static void whoosh(StrandWeb.Strand s) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 at = mc.player.position();
+        double best = Double.MAX_VALUE;
+        double[] near = null;
+        for (int k = 0; k <= 8; k++) {
+            double[] q = s.point(k / 8.0);
+            double d = (q[0] - at.x) * (q[0] - at.x) + (q[2] - at.z) * (q[2] - at.z);
+            if (d < best) {
+                best = d;
+                near = q;
+            }
+        }
+        if (near == null || best > THRUM_REACH * THRUM_REACH * 4) return;
+        swellAt = seconds(0);
+        float vol = (float) (ClientConfig.intersticeHum() * 0.8 * Math.max(0.15, 1 - Math.sqrt(best) / (THRUM_REACH * 2)));
+        if (vol > 0.01f) mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(IntersticeRegistry.PULSE.get(),
+                SoundSource.AMBIENT, vol, 0.85f + mc.level.random.nextFloat() * 0.3f, RandomSource.create(), near[0], near[1], near[2]));
     }
 
     /** A point {@code f} of the way along {@code s}, swayed as the far web sways it. */
     private static double[] swayed(StrandWeb.Strand s, double f, double t) {
         double[] p = s.point(f);
         // The sway: nothing at the knots, most at the middle; slow, each Strand out of step with the next.
-        double amp = FAR_SWAY * Math.sin(Math.PI * f), ph = t * 0.35 + (s.id & 1023) * 0.37 + f * 2.2;
+        boolean thrash = s.room == Room.OVERWORLD && t < thrashUntil;
+        double amp = FAR_SWAY * Math.sin(Math.PI * f) * (thrash ? THRASH_SWAY : 1), ph = t * (thrash ? 1.6 : 0.35) + (s.id & 1023) * 0.37 + f * 2.2;
         double side = amp * Math.sin(ph), up = amp * 0.6 * Math.sin(ph * 0.71 + 1.3);
         if (s.alongZ) p[0] += side;
         else p[2] += side;
@@ -446,7 +479,9 @@ public final class IntersticeClient {
             z = q.z;
             // Fades by distance ourselves (attenuation off), so it can be heard across a span but never loud.
             double d = Math.sqrt(q.distanceToSqr(mc.player.position()));
-            float want = (float) (0.55 * Math.max(0, 1 - d / THRUM_REACH));
+            // Design 5.6: it swells for a few seconds when a pulse runs by; the client's intersticeHum turns it down.
+            double swell = Math.max(0, 1 - (seconds(0) - swellAt) / 4.0);
+            float want = (float) (ClientConfig.intersticeHum() * (0.55 + 0.35 * swell) * Math.max(0, 1 - d / THRUM_REACH));
             volume += (want - volume) * 0.1f;
             pitch = 0.9f + 0.05f * (float) Math.sin(mc.level.getGameTime() / 90.0);
         }

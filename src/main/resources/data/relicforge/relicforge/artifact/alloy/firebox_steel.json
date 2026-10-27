@@ -1,0 +1,46 @@
+{
+  "name": "Firebox Steel",
+  "parts": [
+    {
+      "materials": ["mainsteel"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["blaze_rod"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Stoked",
+    "stats": [
+      {"stat": "fire_power", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.25},
+        "do": [
+          {"type": "ignite", "seconds": 4}
+        ]
+      },
+      {
+        "when": "interval",
+        "if": {"seconds": 1},
+        "do": [
+          {
+            "type": "resist",
+            "damage": ["fire"],
+            "share": 0.4,
+            "seconds": 2,
+            "target": "self",
+            "held": true
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Firebox", "Stoked"],
+  "tint": "#B0552A"
+}

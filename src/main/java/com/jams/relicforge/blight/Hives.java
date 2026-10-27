@@ -1329,9 +1329,12 @@ public final class Hives extends SavedData {
         // The Archivist is cured: the dish stays clean, but for those who never had a Kernel of their own (mid-game spine
         // I1): a lingering Hive now and then, so a late joiner still has a mid-game.
         boolean cured = com.jams.relicforge.archivist.godbox.Cure.dormant(level);
+        // Nether/End step 7: plating cut back by this room's Seam lately, and Hives found here half as often.
+        boolean calm = com.jams.relicforge.interstice.BlightRoad.calm(level);
         RandomSource rng = level.getRandom();
         for (ServerPlayer p : level.players()) {
-            if (p.isCreative() || p.isSpectator() || rng.nextDouble() >= BlightPace.seedChance(pace)) continue;
+            double chance = BlightPace.seedChance(pace) * (calm ? com.jams.relicforge.interstice.BlightRoad.CALM_SEEDING : 1);
+            if (p.isCreative() || p.isSpectator() || rng.nextDouble() >= chance) continue;
             // T1: only round someone the Blight is theirs for (their own Mutant or level 20), never a newcomer.
             if (!BlightPace.seedsRound(pace, com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.AWOKEN))) continue;
             if (cured && (com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.KERNEL)

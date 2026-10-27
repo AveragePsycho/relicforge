@@ -77,6 +77,7 @@ public final class Lost {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200, 0, false, false));
             p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
             p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0, false, false));
+            NetherEndDeeds.award(p, "interstice/lost");
             return true;
         }
         return false;

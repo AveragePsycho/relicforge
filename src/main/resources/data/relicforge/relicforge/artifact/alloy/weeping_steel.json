@@ -1,0 +1,32 @@
+{
+  "name": "Weeping Steel",
+  "parts": [
+    {
+      "materials": ["mainsteel"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["ghast_tear"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Mourning",
+    "stats": [
+      {"stat": "health_regen", "value": 0.2}
+    ],
+    "rules": [
+      {
+        "when": "low_health",
+        "if": {"cooldown": 60},
+        "do": [
+          {"type": "heal", "share": 0.25, "target": "self", "cue": "life"}
+        ]
+      }
+    ]
+  },
+  "words": ["Weeping", "Mourning"],
+  "tint": "#9CB4B8"
+}

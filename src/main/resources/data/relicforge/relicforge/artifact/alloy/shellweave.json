@@ -1,0 +1,32 @@
+{
+  "name": "Shellweave",
+  "parts": [
+    {
+      "materials": ["strand_fibre"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["shulker_shell"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Lifting",
+    "stats": [
+      {"stat": "resistance", "value": 0.03}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"chance": 0.2, "cooldown": 6},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:levitation", "seconds": 1, "amplifier": 1, "cue": "void"}
+        ]
+      }
+    ]
+  },
+  "words": ["Shellweave", "Lifting"],
+  "tint": "#9E7FA0"
+}

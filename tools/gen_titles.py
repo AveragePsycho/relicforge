@@ -794,6 +794,33 @@ THEMES = {
             quirk("Pages rustle about you when you are badly hurt.", oddity=habit("minecraft:item.book.page_turn", "low")),
             quirk("Clerics hear you out, and charge you less for it.", oddity=trade("minecraft:cleric", -0.15)),
         ]),
+    # Nether/End step 7: plant staff and line crew.
+    "stoker": dict(
+        match=["stoker", "plenum"], weight=10,
+        names=["the Stoker", "Plant Hand", "Who Turned the Valves"],
+        boons=[
+            gear("hit", [{"type": "ignite", "seconds": 2}], {"chance": 0.15}, stats=[("fire_power", 0.06, 0.1)]),
+            stat("armor", 3, 5, "toughness", 1, 2),
+        ],
+        marks=[taken("fire", -0.1, -0.15), dealt("relicforge:scalding", 0.08, 0.12), a(ARMOR)],
+        quirks=[
+            quirk("Steam rises off you in the rain.", oddity=trace("minecraft:cloud", "rain")),
+            quirk("Magma cubes take you for plant staff and leave you be.", oddity=attitude("minecraft:magma_cube", "ignore")),
+            quirk("Somewhere a pipe knocks when you fight.", oddity=habit("minecraft:block.iron_trapdoor.close", "fight")),
+        ]),
+    "splicer": dict(
+        match=["splicer", "interstice"], weight=10,
+        names=["the Splicer", "Line Crew", "Who Walked the Strands"],
+        boons=[
+            gear("interval", [me("minecraft:slow_falling", 4)], {"seconds": 3, "self": "in_transit"}),
+            stat("move_speed", 0.03, 0.05, "finesse", 3, 5),
+        ],
+        marks=[dealt("relicforge:void", 0.08, 0.12), taken("fall", -0.1, -0.15), a(SPEED)],
+        quirks=[
+            quirk("Pale threads trail off you as you walk.", oddity=trace("minecraft:end_rod", "walk")),
+            quirk("Shulkers take you for line crew and let you pass.", oddity=attitude("minecraft:shulker", "ignore")),
+            quirk("A taut hum follows you at night.", oddity=habit("minecraft:block.amethyst_block.resonate", "night")),
+        ]),
     "holdout": dict(
         match=["holdout"], weight=14,
         names=["the Holdout", "Last One Standing", "Who Stayed Late"],
@@ -860,6 +887,16 @@ DEEDS = [
     ("kernel_shard", "relicforge:main/kernel_shard", 70, ["blight", "boss"], "Took a shard of a Hegemon's Kernel"),
     ("down_stairs", "relicforge:main/down_stairs", 40, ["backrooms", "deep"], "Took the stairs down"),
     ("works", "relicforge:main/works", 40, ["blight"], "Broke one of a Hive's Works"),
+    # Nether/End step 7 (design 5.3): the Plenum's and the Interstice's deeds.
+    ("lava_sea", "relicforge:plenum/lava_sea", 40, ["stoker", "heights"], "Walked a Main's roof across a lava sea"),
+    ("main_inside", "relicforge:plenum/inside", 35, ["stoker", "explorer"], "Walked the inside of a Main"),
+    ("blowdown", "relicforge:plenum/blowdown", 50, ["stoker"], "Closed a Blowdown before it emptied"),
+    ("root_cut", "relicforge:plenum/root_cut", 70, ["stoker", "blight"], "Cut a Blight root under a Hive"),
+    ("strand_walk", "relicforge:interstice/strand_walk", 45, ["splicer", "heights"], "Walked a Strand from one island to the next"),
+    ("every_room", "relicforge:interstice/every_room", 120, ["splicer", "explorer"], "Came through a Stitch into every kind of room"),
+    ("own_seam", "relicforge:interstice/own_seam", 60, ["splicer", "blight"], "Cut the plating back by your own world's Seam"),
+    ("courier", "relicforge:interstice/courier", 60, ["splicer", "blight"], "Caught a Courier on the Annex's Strand"),
+    ("dragon_crew", "relicforge:interstice/dragon_crew", 70, ["end", "boss"], "Killed a respawned Dragon with a Crew"),
 ]
 
 

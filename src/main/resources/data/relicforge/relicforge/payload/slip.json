@@ -1,0 +1,12 @@
+{
+  "order": 398,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["exotic", "mobility"],
+  "requires_any": ["self_only"],
+  "excludes": ["channel", "toggle"],
+  "words": ["Slipping", "Unbound"],
+  "effects": [
+    {"type": "teleport", "to": "through", "target": "self"}
+  ]
+}

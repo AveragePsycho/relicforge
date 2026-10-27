@@ -1,0 +1,23 @@
+{
+  "order": 577,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "excludes": ["centered", "self_only"],
+  "words": ["Taut", "of the Long Line"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"distance_above": 8},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.2}
+      ]
+    },
+    {
+      "when": "hit",
+      "if": {"distance_above": 16},
+      "do": [
+        {"type": "hit_power", "multiplier": 1.2}
+      ]
+    }
+  ]
+}

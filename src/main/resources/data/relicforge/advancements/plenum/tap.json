@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:pressure_core"
+    },
+    "title": {
+      "translate": "advancements.relicforge.plenum.tap.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.plenum.tap.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:main/mains",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

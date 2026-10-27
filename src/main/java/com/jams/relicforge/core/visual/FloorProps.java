@@ -28,7 +28,9 @@ public final class FloorProps {
             // the School
             "chalk_outline", "fire_drill", "spitball",
             // the Library
-            "paper_cut", "fine_print", "bookmark");
+            "paper_cut", "fine_print", "bookmark",
+            // Nether/End step 7: the Plenum's slag, the Interstice's staples
+            "slag", "staples");
 
     /** The prop's index (its cue theme), or -1 for one the mod doesn't know. */
     public static int index(String name) {

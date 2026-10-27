@@ -1,0 +1,32 @@
+{
+  "name": "Chorus Weave",
+  "parts": [
+    {
+      "materials": ["strand_fibre"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["chorus_fruit"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Unbound",
+    "stats": [
+      {"stat": "spatial_power", "value": 0.05}
+    ],
+    "rules": [
+      {
+        "when": "crit",
+        "if": {"cooldown": 6},
+        "do": [
+          {"type": "teleport", "to": "behind", "cue": "void"}
+        ]
+      }
+    ]
+  },
+  "words": ["Chorus-Woven", "Unbound"],
+  "tint": "#9A78B0"
+}

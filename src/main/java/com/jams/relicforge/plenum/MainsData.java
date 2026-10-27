@@ -117,12 +117,24 @@ public final class MainsData extends SavedData {
     public long aboveSince(long seed, long edge, long now, double at) {
         Main m = mains.get(edge);
         if (m == null) return -1;
-        double p = Pressure.regrown(m.pressure, Math.max(0, now - m.at));
+        double p = regrown(m.pressure, Math.max(0, now - m.at));
         if (p < at) return -1;
-        return m.pressure >= at ? m.at : m.at + (long) Math.ceil((at - m.pressure) / Pressure.REGROW_PER_TICK);
+        return m.pressure >= at ? m.at : m.at + (long) Math.ceil((at - m.pressure) / (Pressure.REGROW_PER_TICK * boost));
     }
 
-    /** What a master wheel holds a Main's pressure at. */
+    /**
+     * How fast pressure regrows, times: 2 once the Archivist is cured (design 5.5, the Mains run clean), set by
+     * {@link MainsTicker} each look. Not saved: it follows the finale's state.
+     */
+    static volatile double boost = 1;
+    /** How fast Mains regrow after the cure. */
+    public static final double CURED_BOOST = 2;
+
+    private static double regrown(double p, long ticks) {
+        return Pressure.regrown(p, (long) (ticks * boost));
+    }
+
+        /** What a master wheel holds a Main's pressure at. */
     public static final double HELD = 60;
 
     public static MainsData of(ServerLevel nether) {
@@ -137,7 +149,7 @@ public final class MainsData extends SavedData {
             m.at = now;
             mains.put(edge, m);
         } else if (now > m.at) {
-            m.pressure = Pressure.regrown(m.pressure, now - m.at);
+            m.pressure = regrown(m.pressure, now - m.at);
             m.at = now;
         }
         m.pressure = held(edge, now, m.pressure);
@@ -148,7 +160,7 @@ public final class MainsData extends SavedData {
     public double pressure(long seed, long edge, long now) {
         Main m = mains.get(edge);
         if (m == null) return held(edge, now, Pressure.initial(seed, edge));
-        return held(edge, now, Pressure.regrown(m.pressure, Math.max(0, now - m.at)));
+        return held(edge, now, regrown(m.pressure, Math.max(0, now - m.at)));
     }
 
     /** Sets a Main's pressure now (a Blowdown let it all out). */

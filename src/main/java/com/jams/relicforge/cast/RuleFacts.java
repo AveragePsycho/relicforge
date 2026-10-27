@@ -142,6 +142,7 @@ public final class RuleFacts {
             case "invisible" -> e.isInvisible();
             case "glowing" -> e.isCurrentlyGlowing();
             case "suited" -> com.jams.relicforge.exo.Exosuits.suited(e); // wearing a deployed Exosuit
+            case "in_transit" -> com.jams.relicforge.interstice.Transit.recently(e); // Nether/End step 7: just teleported or came through a gate
             // the target against the caster
             case "behind" -> e != caster && behind(e, caster);
             case "unaware" -> e != caster && !(e instanceof Player) && !(e instanceof Mob m && m.getTarget() == caster);
@@ -199,6 +200,8 @@ public final class RuleFacts {
                     case "new_moon" -> clock && t >= NIGHT && t < DAWN && level.getMoonPhase() == 4;
                     case "open_sky" -> level.canSeeSky(head);
                     case "underground" -> level.dimensionType().hasSkyLight() && !level.canSeeSky(head) && feet.getY() < level.getSeaLevel();
+                    // Nether/End step 7: in the Plenum within reach of a Main (the plant-bred motif).
+                    case "plant" -> com.jams.relicforge.interstice.Transit.nearMain(level, feet);
                     default -> false;
                 };
             }

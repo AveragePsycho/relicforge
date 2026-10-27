@@ -98,6 +98,9 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, S
      */
     public static final List<String> TRAP_TRICKS = List.of("hobble", "jaws");
 
+    /** Nether/End step 7: what a thrown form does where it lands: gather (the strand knot pulls everything in its burst together). */
+    public static final List<String> THROWN_TRICKS = List.of("gather");
+
     /** Weapons whose right-click is their own (a bow's draw, a shield's guard...): they take no trick. */
     public static final List<String> NO_TRICK = List.of("bow", "chakram");
     public static final List<String> NUMBERS = List.of("damage", "speed", "reach", "share", "lifetime", "charges");
@@ -279,6 +282,8 @@ public record FormSpec(String like, String trick, Map<String, Object> numbers, S
         if (!s.trick().isEmpty()) {
             if (kind.equals("placed")) {
                 if (!TRAP_TRICKS.contains(s.trick())) return "a trap's \"trick\" is one of " + TRAP_TRICKS;
+            } else if (kind.equals("hurled") || kind.equals("lobbed")) {
+                if (!THROWN_TRICKS.contains(s.trick())) return "a thrown form's \"trick\" is one of " + THROWN_TRICKS;
             } else {
                 if (!TRICKS.containsKey(s.trick())) return "unknown \"trick\" \"" + s.trick() + "\" (one of " + TRICKS.keySet() + ")";
                 if (!kind.equals("wielded") || NO_TRICK.contains(look)) return "only a melee weapon or a trap has a \"trick\" (a " + look + " doesn't)";

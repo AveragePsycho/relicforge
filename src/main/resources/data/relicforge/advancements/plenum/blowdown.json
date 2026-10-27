@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:pressure_seal"
+    },
+    "title": {
+      "translate": "advancements.relicforge.plenum.blowdown.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.plenum.blowdown.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/mains",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

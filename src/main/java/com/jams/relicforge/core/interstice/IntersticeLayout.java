@@ -33,6 +33,7 @@ public final class IntersticeLayout {
         for (StrandWeb.Strand s : web.strandsIn(x0, z0, x1, z1, 0)) s.draw(x0, z0, x1, z1, sink);
         web.drawKnots(x0, z0, x1, z1, sink);
         for (SeamPlan.Seam seam : seams) SeamPlan.drawLook(seam, web.webSeed(), x0, z0, x1, z1, sink);
+        UpStrand.draw(UpStrand.of(web), web.webSeed(), x0, z0, x1, z1, sink);
     }
 
     /** Whether chunk (cx, cz) holds any of the Interstice (the retrofit skips the rest without a look). */

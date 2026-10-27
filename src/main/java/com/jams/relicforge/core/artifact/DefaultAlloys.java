@@ -108,6 +108,29 @@ public final class DefaultAlloys {
                     rule("kill", cond("cooldown", 8), EffectSpec.of("area", "radius", 4, "cue", "gloom", "effects",
                             List.of(EffectSpec.of("knockback", "strength", 1.0), EffectSpec.of("mob_effect", "effect", "minecraft:slowness",
                                     "seconds", 2, "amplifier", 1)))));
+        // --- Nether/End step 7: the Plenum's and the Interstice's ------------------------------------------
+        prop(m, "mainsteel", "Heavy", lines(StatLine.fixed("knockback_res", 0.15)), List.of(),
+                rule("interval", cond("seconds", 1), EffectSpec.of("resist", "damage", List.of("fire"), "share", 0.25, "seconds", 2,
+                        "target", "self", "held", true)));
+        prop(m, "strand_fibre", "Taut", List.of(), List.of(),
+                rule("hit", cond("chance", 0.3, "cooldown", 2), EffectSpec.of("pull", "strength", 0.4)));
+        prop(m, "blaze_rod", "Kindled", List.of(), List.of(), rule("hit", cond("chance", 0.15), EffectSpec.of("ignite", "seconds", 3)));
+        prop(m, "ghast_tear", "Weeping", List.of(), List.of(),
+                rule("low_health", cond("cooldown", 90), EffectSpec.of("mob_effect", "effect", "minecraft:regeneration", "seconds", 5, "amplifier", 1,
+                        "target", "self", "cue", "life")));
+        prop(m, "magma_cream", "Molten", List.of(), List.of(), rule("struck", cond("chance", 0.2), EffectSpec.of("ignite", "seconds", 3)));
+        prop(m, "crying_obsidian", "Crying", List.of(), List.of(),
+                rule("struck", cond("cooldown", 15), EffectSpec.of("ward", "share", 0.25, "seconds", 3, "target", "self", "cue", "void")));
+        prop(m, "shulker_shell", "Shelled", lines(StatLine.fixed("resistance", 0.03)), List.of());
+        prop(m, "chorus_fruit", "Blinking", List.of(), List.of(),
+                rule("crit", cond("cooldown", 10), EffectSpec.of("teleport", "to", "behind", "cue", "void")));
+        prop(m, "purpur", "Citied", lines(StatLine.fixed("max_mana", 4)), List.of());
+        prop(m, "dragon_breath", "Draconic", List.of(), List.of(),
+                rule("kill", cond("cooldown", 8), EffectSpec.of("cloud", "radius", 2.5, "seconds", 4, "target", "point", "effects",
+                        List.of(EffectSpec.of("damage", "share", 0.2)))));
+        prop(m, "phantom_membrane", "Night-Winged", List.of(), List.of(),
+                rule("interval", cond("seconds", 1, "self", "airborne"), EffectSpec.of("mob_effect", "effect", "minecraft:slow_falling", "seconds", 2,
+                        "amplifier", 0, "target", "self")));
     }
 
     /** The named alloys. */
@@ -294,6 +317,51 @@ public final class DefaultAlloys {
         alloy(a, "staff_alloy", "Staff Alloy", 0xB0A890, property("staff_alloy", "On the Clock", List.of(), List.of(),
                         rule("hit", cond("dimension", "relicforge:backrooms"), EffectSpec.of("damage", "share", 0.2))),
                 words("Staff", "Clocked-In"), part(0.375, 0.6, "#fixtures"), part(0.125, 0.375, "#fixtures"), part(0.125, 0.375, "#fixtures"));
+        // --- Nether/End step 7: Mainsteel and strand fibre ------------------------------------------------------
+        alloy(a, "firebox_steel", "Firebox Steel", 0xB0552A, property("firebox_steel", "Stoked", lines(StatLine.fixed("fire_power", 0.06)), List.of(),
+                        rule("hit", cond("chance", 0.25), EffectSpec.of("ignite", "seconds", 4)),
+                        rule("interval", cond("seconds", 1), EffectSpec.of("resist", "damage", List.of("fire"), "share", 0.4, "seconds", 2,
+                                "target", "self", "held", true))),
+                words("Firebox", "Stoked"), part(0.5, 0.8, "mainsteel"), part(0.2, 0.5, "blaze_rod"));
+        alloy(a, "weeping_steel", "Weeping Steel", 0x9CB4B8, property("weeping_steel", "Mourning", lines(StatLine.fixed("health_regen", 0.2)),
+                        List.of(), rule("low_health", cond("cooldown", 60), EffectSpec.of("heal", "share", 0.25, "target", "self", "cue", "life"))),
+                words("Weeping", "Mourning"), part(0.5, 0.8, "mainsteel"), part(0.2, 0.5, "ghast_tear"));
+        alloy(a, "slag_iron", "Slag Iron", 0x5A3A2A, property("slag_iron", "Clinkered", lines(StatLine.fixed("toughness", 0.05)), List.of(),
+                        rule("struck", cond("chance", 0.25), EffectSpec.of("area", "radius", 2.5, "cue", "crater", "effects",
+                                List.of(EffectSpec.of("ignite", "seconds", 3), EffectSpec.of("knockback", "strength", 0.8))))),
+                words("Slag", "Clinkered"), part(0.5, 0.8, "mainsteel"), part(0.2, 0.5, "magma_cream"));
+        alloy(a, "sealed_main", "Sealed Main", 0x3E2E52, property("sealed_main", "Pressure-Sealed", lines(StatLine.fixed("knockback_res", 0.2)),
+                        List.of(), rule("struck", cond("cooldown", 12), EffectSpec.of("ward", "share", 0.4, "seconds", 4, "target", "self", "cue", "void"))),
+                words("Sealed", "Pressure-Tight"), part(0.5, 0.8, "mainsteel"), part(0.2, 0.5, "crying_obsidian"));
+        alloy(a, "boiler_plate", "Boiler Plate", 0x8A6E5A, property("boiler_plate", "Blowdown", List.of(), List.of(),
+                        rule("struck", cond("cooldown", 8), EffectSpec.of("area", "radius", 3, "cue", "storm", "effects",
+                                List.of(EffectSpec.of("damage", "share", 0.3, "type", "steam"), EffectSpec.of("knockback", "strength", 1.0))))),
+                words("Boiler-Plate", "Venting"), part(0.5, 0.8, "mainsteel"), part(0.2, 0.5, "netherite", "iron"));
+        alloy(a, "shellweave", "Shellweave", 0x9E7FA0, property("shellweave", "Lifting", lines(StatLine.fixed("resistance", 0.03)), List.of(),
+                        rule("struck", cond("chance", 0.2, "cooldown", 6), EffectSpec.of("mob_effect", "effect", "minecraft:levitation", "seconds", 1,
+                                "amplifier", 1, "cue", "void"))),
+                words("Shellweave", "Lifting"), part(0.5, 0.8, "strand_fibre"), part(0.2, 0.5, "shulker_shell"));
+        alloy(a, "chorus_weave", "Chorus Weave", 0x9A78B0, property("chorus_weave", "Unbound", lines(StatLine.fixed("spatial_power", 0.05)),
+                        List.of(), rule("crit", cond("cooldown", 6), EffectSpec.of("teleport", "to", "behind", "cue", "void"))),
+                words("Chorus-Woven", "Unbound"), part(0.5, 0.8, "strand_fibre"), part(0.2, 0.5, "chorus_fruit"));
+        alloy(a, "city_cord", "City Cord", 0xB08AB4, property("city_cord", "Citied", lines(StatLine.fixed("max_mana", 6)), List.of(),
+                        rule("kill", cond("cooldown", 6), EffectSpec.of("restore", "resource", "mana", "share", 0.1, "cue", "mana"))),
+                words("City-Corded", "Purpur-Spun"), part(0.5, 0.8, "strand_fibre"), part(0.2, 0.5, "purpur"));
+        alloy(a, "breath_line", "Breath Line", 0xB060C0, property("breath_line", "Lingering", lines(StatLine.fixed("void_power", 0.06)), List.of(),
+                        rule("hit", cond("chance", 0.15, "cooldown", 4), EffectSpec.of("cloud", "radius", 2, "seconds", 3, "target", "point", "effects",
+                                List.of(EffectSpec.of("damage", "share", 0.2))))),
+                words("Breath-Lined", "Draconic"), part(0.5, 0.8, "strand_fibre"), part(0.2, 0.5, "dragon_breath"));
+        alloy(a, "night_rigging", "Night Rigging", 0xA8B8B0, property("night_rigging", "Rigged", lines(StatLine.fixed("move_speed", 0.04)), List.of(),
+                        rule("interval", cond("seconds", 1, "self", "airborne"), EffectSpec.of("mob_effect", "effect", "minecraft:slow_falling", "seconds", 2,
+                                "amplifier", 0, "target", "self")),
+                        rule("hit", cond("self", "airborne"), EffectSpec.of("pull", "strength", 0.6))),
+                words("Rigged", "Night-Strung"), part(0.5, 0.8, "strand_fibre"), part(0.2, 0.5, "phantom_membrane"));
+        alloy(a, "spliced_steel", "Spliced Steel", 0x8A8E96, property("spliced_steel", "Spliced", lines(StatLine.fixed("knockback_res", 0.1)), List.of(),
+                        rule("hit", cond("chance", 0.2, "cooldown", 3), EffectSpec.of("link", "mode", "echo", "share", 0.3, "seconds", 6))),
+                words("Spliced", "Strand-Bound"), part(0.5, 0.8, "mainsteel"), part(0.2, 0.5, "strand_fibre"));
+        alloy(a, "glue_glass", "Glue Glass", 0xC8CCE0, property("glue_glass", "Between", lines(StatLine.fixed("element_power", 0.05)), List.of(),
+                        rule("struck", cond("chance", 0.15, "cooldown", 10), EffectSpec.of("teleport", "to", "unseen", "cue", "void"))),
+                words("Glue-Glass", "Between"), part(0.5, 0.8, "strand_fibre"), part(0.2, 0.5, "shulker_shell", "chorus_fruit"), part(0.1, 0.3, "dragon_breath"));
     }
 
     // --- builders ---------------------------------------------------------------------------------------

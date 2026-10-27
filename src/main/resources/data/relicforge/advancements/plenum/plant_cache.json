@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:plant_cache"
+    },
+    "title": {
+      "translate": "advancements.relicforge.plenum.plant_cache.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.plenum.plant_cache.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:plenum/valve_hall",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

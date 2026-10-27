@@ -1,0 +1,9 @@
+{
+  "order": 746,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["volatile"],
+  "requires_any": ["placed"],
+  "words": ["Vent", "Steam Vent", "Blowhole"],
+  "settings": {"like": "mine", "share": 0.8, "lifetime": 45, "charges": 3, "sound": "relicforge:form.vent"}
+}

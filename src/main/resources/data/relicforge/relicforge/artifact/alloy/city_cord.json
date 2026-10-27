@@ -1,0 +1,32 @@
+{
+  "name": "City Cord",
+  "parts": [
+    {
+      "materials": ["strand_fibre"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["purpur"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Citied",
+    "stats": [
+      {"stat": "max_mana", "value": 6}
+    ],
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"cooldown": 6},
+        "do": [
+          {"type": "restore", "resource": "mana", "share": 0.1, "cue": "mana"}
+        ]
+      }
+    ]
+  },
+  "words": ["City-Corded", "Purpur-Spun"],
+  "tint": "#B08AB4"
+}

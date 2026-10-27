@@ -34,6 +34,10 @@ FACSIMILES = ['relicforge:' + f for f in ('facsimile', 'sunken_facsimile', 'wing
 REQUISITIONS = ['relicforge:requisition_' + l for l in ('lobby', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library', 'abyss')]
 
 
+# Kinds of room a Stitch opens into (core.interstice.Room, the Annex aside): interstice/every_room's criteria.
+ROOM_KINDS = ('overworld', 'plenum', 'lobby', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library', 'abyss')
+
+
 def has(*items):
     return {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': list(items)}]}}
 
@@ -110,7 +114,7 @@ TREE = {
     'main/grand_works': ('main/rubbing', 'minecraft:lodestone', 'goal', 'Master of Works',
                     'Build half of the kinds of Runeworks module. The Smith\'s Guide learns of the grand works.', {'built': code()}, None, False),
     # Nether expansion step 1: standing on one of the Plenum's Mains (plenum.MainsTicker) writes the Plenum Tap into the guide.
-    'main/mains': ('main/runeworks', 'relicforge:main_gauge', 'task', 'Under Pressure',
+    'main/mains': ('plenum/root', 'relicforge:main_gauge', 'task', 'Under Pressure',
               'Stand on a Main in the Nether.', {'main': code()}, None, False),
     'main/athanor': ('main/hearth', 'relicforge:athanor', 'task', 'Bitter Science',
                 'Build the Athanor, the heart of an alchemy lab.', {'athanor': has('relicforge:athanor')}, None, False),
@@ -142,8 +146,8 @@ TREE = {
     'main/leviathan': ('main/abyss', 'relicforge:leviathan_jaw', 'challenge', 'Intake',
                   'Defeat the Leviathan in its Sump.', {'leviathan': kill('relicforge:leviathan')}, None, False),
     # The Interstice (Nether/End expansion 4.2; StitchService): writes the Stitch page into the guide. Moves to the
-    # Interstice's own divider with step 7.
-    'main/stitch': ('main/backrooms', 'relicforge:strand_fibre', 'goal', 'Unpicked',
+    # Interstice's own divider (step 7).
+    'main/stitch': ('interstice/root', 'relicforge:strand_fibre', 'goal', 'Unpicked',
                'Unpick a Stitch in the Interstice and step through.', {'stitch': code()}, None, False),
     # The wall at the edge of the sky (rf393; hidden until found).
     'main/the_wall': (None, 'minecraft:gray_concrete', 'goal', 'Edge of the World',
@@ -395,6 +399,39 @@ NEW = {
     'beyond/archivist': t('beyond/finger', 'relicforge:sun_shard', 'challenge', 'Closing Time', 'Defeat the Blighted Archivist.'),
     'beyond/ink': t('beyond/archivist', 'relicforge:original_ink', 'goal', 'Penmanship', 'Write a relic with Original Ink.'),
     'beyond/godbox': t('beyond/archivist', 'relicforge:godbox', 'challenge', 'Rewind', 'Open the Godbox.'),
+    # The Plenum (Nether/End step 7, design 5.3): the Nether's plant. Walks are watched by interstice.NetherEndDeeds.
+    'plenum/root': (None, 'relicforge:mainsteel_plate', 'task', 'The Plenum', 'Go down into the Nether.',
+                    {'nether': enter('minecraft:the_nether')}, None, False),
+    'plenum/lava_sea': t('main/mains', 'minecraft:lava_bucket', 'goal', 'Mind the Gap', 'Walk the roof of a Main across a lava sea.'),
+    'plenum/inside': t('main/mains', 'relicforge:main_hatch', 'goal', 'Service Tunnel', 'Walk a long way inside a Main.'),
+    'plenum/tap': t('main/mains', 'relicforge:pressure_core', 'task', 'Line Pressure', 'Draw from a Main with a Plenum Tap.'),
+    'plenum/valve_hall': t('main/mains', 'relicforge:hall_gauge', 'goal', 'Balanced', 'Bring a Valve Hall\'s gauges into the green.'),
+    'plenum/plant_cache': t('plenum/valve_hall', 'relicforge:plant_cache', 'task', 'Petty Cash', 'Open a plant cache.'),
+    'plenum/blowdown': t('main/mains', 'relicforge:pressure_seal', 'goal', 'Blowdown', 'Close a Blowdown before it empties.'),
+    'plenum/root_cut': t('main/mains', 'minecraft:crimson_roots', 'goal', 'Weeding', 'Cut a Blight root off a Main.'),
+    'plenum/stoker': t('plenum/root', 'minecraft:blaze_powder', 'task', 'Disgruntled Staff', 'Kill a Stoker.'),
+    'plenum/mainsteel': t('main/mains', 'relicforge:mainsteel_plate', 'task', 'Salvage', 'Take a Mainsteel plate.',
+                          {'plate': has('relicforge:mainsteel_plate')}),
+    'plenum/barter': t('plenum/root', 'minecraft:gold_ingot', 'task', 'Gold Standard', 'Barter a relic away to the piglins.'),
+    'plenum/hoard': t('plenum/barter', 'minecraft:gilded_blackstone', 'goal', 'Hoarder\'s Share', 'Open a bastion\'s Hoard.'),
+    # The Interstice (step 7): the End's lines between the rooms.
+    'interstice/root': (None, 'relicforge:strand_fibre', 'task', 'The Interstice', 'Go through to the End.',
+                        {'end': enter('minecraft:the_end')}, None, False),
+    'interstice/strand_walk': t('interstice/root', 'relicforge:strand_bundle', 'goal', 'Tightrope', 'Walk a Strand from one island to the next.'),
+    'interstice/fibre': t('interstice/root', 'relicforge:strand_fibre', 'task', 'Loose Thread', 'Take Strand fibre.',
+                          {'fibre': has('relicforge:strand_fibre')}),
+    'interstice/splicer': t('interstice/root', 'minecraft:shears', 'task', 'Line Crew', 'Kill a Splicer.'),
+    'interstice/locker': t('interstice/root', 'relicforge:splice_locker', 'task', 'Lost Property', 'Open a Splice Locker.'),
+    'interstice/every_room': t('main/stitch', 'minecraft:ender_eye', 'challenge', 'Every Room in the House',
+                               'Come through a Stitch into every kind of room.',
+                               {r: code() for r in ROOM_KINDS}, [[r] for r in ROOM_KINDS]),
+    'interstice/lost': t('interstice/strand_walk', 'minecraft:compass', 'task', 'Wrong Turn', 'Get lost on a Strand.'),
+    'interstice/plating': t('interstice/root', 'relicforge:lattice_filings', 'goal', 'Stripped', 'Cut a stretch of Strand plating clean.'),
+    'interstice/own_seam': t('interstice/plating', 'minecraft:grass_block', 'goal', 'Home Front', 'Cut plating back by your own world\'s Seam.'),
+    'interstice/courier': t('interstice/plating', 'relicforge:hegemon_kernel_shard', 'goal', 'Intercepted', 'Break a Courier on the Annex\'s Strand.'),
+    'interstice/filings': t('interstice/plating', 'relicforge:lattice_filings', 'task', 'Filed Down', 'File a Breach Key with Lattice Filings.'),
+    'interstice/dragon_crew': t('interstice/root', 'minecraft:dragon_head', 'challenge', 'Again, Together', 'Kill a respawned Dragon with your Crew.'),
+    'interstice/strand_up': t('interstice/root', 'minecraft:chain', 'goal', 'Loose End', 'Find the Strand that goes up.', hidden=True),
 }
 for _rite, (_icon, _t1, _d1, _t2, _d2) in RITES.items():
     NEW[f'cornerstones/{_rite}'] = t('cornerstones/root', _icon, 'task', _t1, _d1)
@@ -409,7 +446,8 @@ TREE.update(NEW)
 
 # Each divider's paper, which the binder screen draws (client/advancement/BinderArt); the JSON background is its 16x16 _tile.
 ROOTS = {'main/root': 'workshop', 'main/relic': 'relics', 'cornerstones/root': 'cornerstones', 'main/facsimile': 'field',
-         'main/backrooms': 'personnel', 'main/ichor': 'ledger', 'main/the_wall': 'beyond'}
+         'main/backrooms': 'personnel', 'main/ichor': 'ledger', 'main/the_wall': 'beyond', 'plenum/root': 'plenum',
+         'interstice/root': 'interstice'}
 # Shown as a redacted bar in the binder until earned (the Beyond the Wall pages and the jokes); see BinderScreen.
 # Earned without a toast or a chat line (rf531: a page's unlock the player shouldn't be told about).
 QUIET = {'workshop/out_of_tune'}

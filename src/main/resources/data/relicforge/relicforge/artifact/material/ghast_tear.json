@@ -1,0 +1,33 @@
+{
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "sources": ["plenum"],
+  "numbers": {"power": 1.15},
+  "leanings": [
+    {"stat": "health_regen", "min": 0.15, "max": 0.3}
+  ],
+  "set": "pale",
+  "repair": "minecraft:ghast_tear",
+  "tint": "#D9EEF0",
+  "words": ["Weeping", "Tearful"],
+  "property": {
+    "name": "Weeping",
+    "rules": [
+      {
+        "when": "low_health",
+        "if": {"cooldown": 90},
+        "do": [
+          {
+            "type": "mob_effect",
+            "effect": "minecraft:regeneration",
+            "seconds": 5,
+            "amplifier": 1,
+            "target": "self",
+            "cue": "life"
+          }
+        ]
+      }
+    ]
+  }
+}

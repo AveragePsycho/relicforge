@@ -1,5 +1,5 @@
 {
-  "order": 816,
+  "order": 829,
   "weight": 3,
   "provides": ["trigger:pressure_gauge"],
   "words": ["Pressurised", "Overpressured", "Venting"],

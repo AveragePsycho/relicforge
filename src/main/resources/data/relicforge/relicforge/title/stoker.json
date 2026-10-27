@@ -1,0 +1,102 @@
+{
+  "match": [
+    "stoker",
+    "plenum"
+  ],
+  "weight": 10,
+  "names": [
+    "the Stoker",
+    "Plant Hand",
+    "Who Turned the Valves"
+  ],
+  "boons": [
+    {
+      "kind": "gear",
+      "rules": [
+        {
+          "when": "hit",
+          "if": {
+            "chance": 0.15
+          },
+          "do": [
+            {
+              "type": "ignite",
+              "seconds": 2
+            }
+          ]
+        }
+      ],
+      "stats": [
+        {
+          "stat": "fire_power",
+          "min": 0.06,
+          "max": 0.1
+        }
+      ]
+    },
+    {
+      "kind": "stat",
+      "stats": [
+        {
+          "stat": "armor",
+          "min": 3,
+          "max": 5
+        },
+        {
+          "stat": "toughness",
+          "min": 1,
+          "max": 2
+        }
+      ]
+    }
+  ],
+  "quirks": [
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "trace",
+        "particle": "minecraft:cloud",
+        "when": "rain"
+      },
+      "text": "title.relicforge.quirk.stoker.0"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "attitude",
+        "mob": "minecraft:magma_cube",
+        "attitude": "ignore"
+      },
+      "text": "title.relicforge.quirk.stoker.1"
+    },
+    {
+      "kind": "gear",
+      "oddity": {
+        "type": "habit",
+        "sound": "minecraft:block.iron_trapdoor.close",
+        "when": "fight"
+      },
+      "text": "title.relicforge.quirk.stoker.2"
+    }
+  ],
+  "marks": [
+    {
+      "mark": "taken",
+      "of": "fire",
+      "min": -0.1,
+      "max": -0.15
+    },
+    {
+      "mark": "dealt",
+      "of": "relicforge:scalding",
+      "min": 0.08,
+      "max": 0.12
+    },
+    {
+      "mark": "attribute",
+      "of": "minecraft:generic.armor",
+      "min": 0.06,
+      "max": 0.1
+    }
+  ]
+}

@@ -197,6 +197,26 @@
     "subtitle": "subtitles.relicforge.form.minefield",
     "sounds": ["relicforge:form/minefield1", "relicforge:form/minefield2"]
   },
+  "form.vent": {
+    "subtitle": "subtitles.relicforge.form.vent",
+    "sounds": ["relicforge:form/vent1", "relicforge:form/vent2"]
+  },
+  "form.valve": {
+    "subtitle": "subtitles.relicforge.form.valve",
+    "sounds": ["relicforge:form/valve1", "relicforge:form/valve2"]
+  },
+  "form.pipe_run": {
+    "subtitle": "subtitles.relicforge.form.pipe_run",
+    "sounds": ["relicforge:form/pipe_run1", "relicforge:form/pipe_run2"]
+  },
+  "form.strand": {
+    "subtitle": "subtitles.relicforge.form.strand",
+    "sounds": ["relicforge:form/strand1", "relicforge:form/strand2"]
+  },
+  "form.strand_knot": {
+    "subtitle": "subtitles.relicforge.form.strand_knot",
+    "sounds": ["relicforge:form/strand_knot1", "relicforge:form/strand_knot2"]
+  },
   "form.light_tube": {
     "subtitle": "subtitles.relicforge.form.light_tube",
     "sounds": ["relicforge:form/light_tube1", "relicforge:form/light_tube2"]
@@ -919,6 +939,7 @@
   "layer.block.stone.hit": {"sounds": [{"name": "minecraft:block.stone.hit", "type": "event"}]},
   "layer.block.stone.break": {"sounds": [{"name": "minecraft:block.stone.break", "type": "event"}]},
   "interstice.thrum": {"sounds": [{"name": "relicforge:interstice/thrum", "volume": 0.7}]},
+  "interstice.pulse": {"subtitle": "subtitles.relicforge.interstice.pulse", "sounds": ["relicforge:interstice/pulse"]},
   "interstice.stitch_pop": {"subtitle": "subtitles.relicforge.interstice.stitch_pop", "sounds": ["relicforge:interstice/stitch_pop"]},
   "interstice.stitch_open": {"subtitle": "subtitles.relicforge.interstice.stitch_open", "sounds": ["relicforge:interstice/stitch_open"]},
   "interstice.stitch_close": {"subtitle": "subtitles.relicforge.interstice.stitch_close", "sounds": ["relicforge:interstice/stitch_close"]},

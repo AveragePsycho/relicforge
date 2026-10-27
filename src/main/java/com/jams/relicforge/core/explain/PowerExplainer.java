@@ -843,7 +843,7 @@ public final class PowerExplainer {
         // A data form made like a shield, staff or claws keeps that weapon's right-click and may still carry a trick.
         if (own && OWN_HANDLING.contains(spec.form())) trickLine(spec, out);
         // rf252: so may a trap.
-        if (own && spec.kind() == ConjuredSpec.Kind.TRAP) trickLine(spec, out);
+        if (own && (spec.kind() == ConjuredSpec.Kind.TRAP || spec.kind() == ConjuredSpec.Kind.THROWABLE)) trickLine(spec, out);
     }
 
     /** Weapons whose right-click is their own: a form made like one is explained as that weapon. */
@@ -884,6 +884,7 @@ public final class PowerExplainer {
                     num(ConjuredSpec.PIN_MULTIPLIER), secs(ConjuredSpec.PIN_TICKS)));
             case "hobble" -> out.add(Line.of(Section.DELIVERY, "form.trick.hobble", secs(ConjuredSpec.HOBBLE_TICKS)));
             case "jaws" -> out.add(Line.of(Section.DELIVERY, "form.trick.jaws", secs(ConjuredSpec.JAWS_TICKS)));
+            case "gather" -> out.add(Line.of(Section.DELIVERY, "form.trick.gather"));
             default -> {}
         }
     }
@@ -1097,6 +1098,7 @@ public final class PowerExplainer {
         else if (w.equals("cast") && r.has("every")) base = said(said, "every", Key.of("when.cast.every", String.valueOf((int) Math.round(r.cond("every", 1)))));
         else if (w.equals("cast") && r.has("health_below")) base = said(said, "health_below", Key.of("when.cast.health_below", pct(r.cond("health_below", 1))));
         else if (w.equals("cast") && r.has("still_for")) base = said(said, "still_for", Key.of("when.cast.still_for", secs(r.cond("still_for", 0))));
+        else if (w.equals("cast") && r.has("idle_for")) base = said(said, "idle_for", Key.of("when.cast.idle_for", secs(r.cond("idle_for", 0) * 20)));
         else if (r.has("chance")) base = said(said, "chance", Key.of("when." + w + ".chance", pct(r.cond("chance", 1))));
         else base = Key.of("when." + w);
         if (r.has("chance") && !said.contains("chance")) base = said(said, "chance", Key.of("when.sometimes", base, pct(r.cond("chance", 1))));
@@ -1121,6 +1123,7 @@ public final class PowerExplainer {
             case "every" -> out.add(Key.of("if.every", String.valueOf((int) Math.round(number(v)))));
             case "health_below", "health_above", "target_health_below", "target_health_above" -> out.add(Key.of("if." + key, pct(number(v))));
             case "still_for" -> out.add(Key.of("if.still_for", secs(number(v))));
+            case "idle_for" -> out.add(Key.of("if.idle_for", secs(number(v) * 20)));
             case "target_stacks" -> out.add(Key.of("if.target_stacks", String.valueOf((int) Math.round(number(v)))));
             case "distance_below", "distance_above", "light_below", "light_above", "y_below", "y_above", "foes_within" -> out.add(Key.of("if." + key, num(number(v))));
             case "target", "self" -> {

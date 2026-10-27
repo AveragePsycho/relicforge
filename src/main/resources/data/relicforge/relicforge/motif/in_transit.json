@@ -1,0 +1,14 @@
+{
+  "order": 576,
+  "weight": 4,
+  "words": ["in Transit", "of the Glue", "of the Way Through"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"self": "in_transit"},
+      "do": [
+        {"type": "power", "multiplier": 1.35}
+      ]
+    }
+  ]
+}

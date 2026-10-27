@@ -30,8 +30,9 @@ PENCIL = 0x6F6A62
 RED_PEN = 0xC0302A
 COFFEE = (104, 62, 30)
 BOARD = 0x5B2C27
-# Divider colours, in BinderArt.DIVIDERS order: workshop, relics, cornerstones, field, personnel, ledger, beyond.
-DIVIDERS = [0xE8C987, 0x9CC7E0, 0xBBA6D9, 0xA8D5A2, 0xE6D36A, 0xE39A86, 0xD8D2C4]
+# Divider colours, in BinderArt.DIVIDERS order: workshop, relics, cornerstones, field, personnel, ledger, beyond, plenum,
+# interstice (Nether/End step 7).
+DIVIDERS = [0xE8C987, 0x9CC7E0, 0xBBA6D9, 0xA8D5A2, 0xE6D36A, 0xE39A86, 0xD8D2C4, 0xD9844A, 0xB7C3CF]
 
 
 def rgba(c, a=255):
@@ -289,6 +290,26 @@ def paper_vellum():
     c.save('bg_beyond.png')
 
 
+def paper_blueprint():
+    """The Plenum: a plant drawing on singed buff paper, a pipe run and a flange in faded red."""
+    c = Canvas(32, 32, rgba(0xE3CFA6)); noise(c, 21, 22, dark=(110, 60, 20), light=(250, 230, 190))
+    c.fill(0, 13, 32, 14, 0xA4472E, 90); c.fill(0, 18, 32, 19, 0xA4472E, 90)
+    c.fill(15, 11, 17, 21, 0xA4472E, 70)
+    rnd = random.Random(22)
+    for _ in range(14):  # scorch flecks
+        c.px(rnd.randrange(32), rnd.randrange(32), 0x5A3418, rnd.randrange(60, 140))
+    c.save('bg_plenum.png')
+
+
+def paper_tracing():
+    """The Interstice: grey tracing paper with a fine dot lattice and one taut line across it."""
+    c = Canvas(40, 40, rgba(0xDCE1E6)); noise(c, 23, 12, dark=(70, 80, 95))
+    for j in range(0, 40, 5):
+        for i in range(0, 40, 5): c.px(i, j, 0x7D8A99, 120)
+    for i in range(40): c.px(i, (i * 2) // 5 % 40, 0x5B6B80, 80)
+    c.save('bg_interstice.png')
+
+
 # ---------------------------------------------------------------------------------------------------------- stains
 def coffee_ring(img, cx, cy, R, seed, strength=1.0, gaps=1, scale=4):
     """A cup ring: a darker rim (the coffee-ring effect), a faint wash inside, a wobble and a gap where the cup lifted."""
@@ -398,4 +419,5 @@ def doodles():
 if __name__ == '__main__':
     frames(); board(); stains(); dividers(); toast(); doodles()
     paper_graph(); paper_ruled(); paper_cork(); paper_kraft(); paper_memo(); paper_ledger(); paper_vellum()
+    paper_blueprint(); paper_tracing()
     print('binder textures written to', OUT)

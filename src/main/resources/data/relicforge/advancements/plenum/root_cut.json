@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:crimson_roots"
+    },
+    "title": {
+      "translate": "advancements.relicforge.plenum.root_cut.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.plenum.root_cut.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/mains",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

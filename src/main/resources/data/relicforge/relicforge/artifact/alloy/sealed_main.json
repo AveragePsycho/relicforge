@@ -1,0 +1,32 @@
+{
+  "name": "Sealed Main",
+  "parts": [
+    {
+      "materials": ["mainsteel"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["crying_obsidian"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Pressure-Sealed",
+    "stats": [
+      {"stat": "knockback_res", "value": 0.2}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"cooldown": 12},
+        "do": [
+          {"type": "ward", "share": 0.4, "seconds": 4, "target": "self", "cue": "void"}
+        ]
+      }
+    ]
+  },
+  "words": ["Sealed", "Pressure-Tight"],
+  "tint": "#3E2E52"
+}

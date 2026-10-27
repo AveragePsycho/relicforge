@@ -1,5 +1,5 @@
 {
-  "order": 543,
+  "order": 547,
   "weight": 4,
   "provides": ["shadow"],
   "requires_any": ["area", "damage", "ground", "projectile"],

@@ -111,6 +111,12 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.plantDrone")
             .defineInRange("plantDrone", 1.0, 0.0, 1.0);
 
+    public static final ForgeConfigSpec.DoubleValue INTERSTICE_HUM = BUILDER
+            .comment("Accessibility: volume of the Interstice's thrum along the Strands and the whoosh of pulses running by",
+                    "(1 = as designed, 0 = silent).")
+            .translation("relicforge.configgui.client.intersticeHum")
+            .defineInRange("intersticeHum", 1.0, 0.0, 1.0);
+
     public static final ForgeConfigSpec.DoubleValue INTERSTICE_RIPPLES = BUILDER
             .comment("The Interstice: how strongly ripples run along the Strands near you (0 = none, 1 = full). Faint by default.")
             .translation("relicforge.configgui.client.intersticeRipples")
@@ -314,6 +320,15 @@ public final class ClientConfig {
     public static float plantDrone() {
         try {
             return PLANT_DRONE.get().floatValue();
+        } catch (IllegalStateException notLoadedYet) {
+            return 1.0f;
+        }
+    }
+
+    /** Multiplier on the Interstice's thrum and pulse whooshes (Nether/End step 7). */
+    public static float intersticeHum() {
+        try {
+            return INTERSTICE_HUM.get().floatValue();
         } catch (IllegalStateException notLoadedYet) {
             return 1.0f;
         }

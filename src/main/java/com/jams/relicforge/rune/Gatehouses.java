@@ -65,6 +65,9 @@ import java.util.function.Function;
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Gatehouses {
+    /** What holding a gate open costs from a frame on a Seam, into that Seam's room (Nether/End design 5.4). */
+    static final double SEAM_HOLD = 0.5;
+
     private Gatehouses() {}
 
     /** Works settings: the pairings ("link0".."link2", each "dimension|x|y|z|face"), and which is picked ("gate"). */
@@ -235,6 +238,8 @@ public final class Gatehouses {
         double apart = GrandRules.apart(n.pos.getX(), n.pos.getY(), n.pos.getZ(), c.level.dimensionType().coordinateScale(),
                 twin.pos().getX(), twin.pos().getY(), twin.pos().getZ(), far.dimensionType().coordinateScale());
         mine.hold = GrandRules.gateHold(apart, far != c.level);
+        // Nether/End step 7 (design 5.4): a frame on a Seam's island pays half for routes into that Seam's room.
+        if (com.jams.relicforge.interstice.IntersticeWorld.seamTo(c.level, n.pos, far.dimension())) mine.hold *= SEAM_HOLD;
         double before = n.ins.charge;
         if (mine.reaching) {
             // Coming back up after a restart or its chunk reloading, a gate left open doesn't pay to open again.
@@ -587,9 +592,17 @@ public final class Gatehouses {
     /** Moves {@code e} to {@code dest} in {@code to}, moving and facing as given. Null if it couldn't go. */
     private static Entity carry(Entity e, ServerLevel to, Vec3 dest, Vec3 motion, float yaw) {
         if (e instanceof ServerPlayer p) {
+            boolean same = p.level() == to;
             p.teleportTo(to, dest.x, dest.y, dest.z, yaw, p.getXRot());
             // Another mod may refuse the trip to another dimension.
             if (p.level() != to) return null;
+            // Nether/End step 7: a trip counts for "in transit", and one inside a dimension pulses on its room's Strand
+            // too (a trip between dimensions already does: interstice.Traffic).
+            com.jams.relicforge.interstice.Transit.mark(p);
+            if (same) {
+                com.jams.relicforge.core.interstice.Room room = com.jams.relicforge.interstice.Traffic.room(to.dimension());
+                if (room != null) com.jams.relicforge.interstice.Traffic.pulse(p.server.getLevel(net.minecraft.world.level.Level.END), room, false, p.getRandom().nextLong());
+            }
             p.setDeltaMovement(motion);
             p.connection.send(new ClientboundSetEntityMotionPacket(p));
             return p;

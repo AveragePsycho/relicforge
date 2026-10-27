@@ -1,0 +1,32 @@
+{
+  "name": "Spliced Steel",
+  "parts": [
+    {
+      "materials": ["mainsteel"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["strand_fibre"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Spliced",
+    "stats": [
+      {"stat": "knockback_res", "value": 0.1}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.2, "cooldown": 3},
+        "do": [
+          {"type": "link", "mode": "echo", "share": 0.3, "seconds": 6}
+        ]
+      }
+    ]
+  },
+  "words": ["Spliced", "Strand-Bound"],
+  "tint": "#8A8E96"
+}

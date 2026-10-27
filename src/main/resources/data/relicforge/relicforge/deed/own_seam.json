@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:interstice/own_seam",
+  "base": 60,
+  "tags": [
+    "splicer",
+    "blight"
+  ],
+  "words": "research.relicforge.deed.own_seam"
+}

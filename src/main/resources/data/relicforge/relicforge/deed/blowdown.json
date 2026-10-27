@@ -1,0 +1,8 @@
+{
+  "advancement": "relicforge:plenum/blowdown",
+  "base": 50,
+  "tags": [
+    "stoker"
+  ],
+  "words": "research.relicforge.deed.blowdown"
+}

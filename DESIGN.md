@@ -4245,3 +4245,13 @@ clean for a couple of days, dropping Lattice Filings, which file a Breach Key a 
 On Convergence days the Couriers can be seen walking the Annex's Strand, and caught there. A Breach Key turned in the
 Annex's Seam opens a Breach a tier deeper than at home. The End's islands no longer grow Hives: the Interstice's Blight
 is its road.
+
+## The Nether and the End in everything else (rf581, Nether/End expansion step 7)
+
+The plant and the web now run through the rest of the mod. Relics roll slag, splices, stitches and slips through walls,
+conjure vents, valves, pipe runs, Strands and knots, and grow stronger bred in the plant, left to build pressure, just
+off a trip or at full stretch. Mainsteel and Strand fibre are artifact bases with a dozen alloys of their own. The binder
+has two new dividers, the Ledger asks for fibre and for plating cut back on a named Strand, and turned-in Filings show
+what the Annex's Index keeps. Piglins take gold relics like gold, and every bastion keeps a Hoard for each player who
+finds it. One grey Strand climbs out of the web to a frayed stump and empty sockets. During the Peel the Mains shudder
+and the overworld's Strand thrashes; after the cure the plant runs clean.

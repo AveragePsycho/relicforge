@@ -68,8 +68,25 @@ public final class Traffic {
 
     /** A pulse along one of {@code room}'s Strands, for everyone in the Interstice. */
     public static void pulse(@Nullable ServerLevel end, Room room, boolean dark, long salt) {
+        pulse(end, room, dark, salt, false);
+    }
+
+    /** A pulse; {@code thrash}: the Peel's, running backwards on a Strand that thrashes. */
+    static void pulse(@Nullable ServerLevel end, Room room, boolean dark, long salt, boolean thrash) {
         if (end == null || end.players().isEmpty() || !ServerConfig.intersticeStrands()) return;
-        ModNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(() -> Level.END), new Pulse(room.ordinal(), dark, salt));
+        ModNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(() -> Level.END), new Pulse(room.ordinal(), dark, salt, thrash));
+    }
+
+    /** How often the overworld's Strands pulse backwards during the Peel (ticks). */
+    static final int THRASH_EVERY = 50;
+
+    /** Design 5.5: during the Peel (the Archivist's Act 1) the overworld's Strands thrash, their pulses running back. */
+    @SubscribeEvent
+    public static void onLevelTick(net.minecraftforge.event.TickEvent.LevelTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || !(event.level instanceof ServerLevel end) || end.dimension() != Level.END) return;
+        if (end.getGameTime() % THRASH_EVERY != 7 || end.players().isEmpty()) return;
+        if (com.jams.relicforge.archivist.ArchivistState.of(end.getServer()).stage() != com.jams.relicforge.core.archivist.Stage.OPENING) return;
+        pulse(end, Room.OVERWORLD, false, end.getRandom().nextLong(), true);
     }
 
     @SubscribeEvent
@@ -78,21 +95,22 @@ public final class Traffic {
     }
 
     /** Server to client: a pulse on one of a room's Strands. */
-    public record Pulse(int room, boolean dark, long salt) {
+    public record Pulse(int room, boolean dark, long salt, boolean thrash) {
         public static void encode(Pulse msg, FriendlyByteBuf buf) {
             buf.writeVarInt(msg.room);
             buf.writeBoolean(msg.dark);
             buf.writeLong(msg.salt);
+            buf.writeBoolean(msg.thrash);
         }
 
         public static Pulse decode(FriendlyByteBuf buf) {
-            return new Pulse(buf.readVarInt(), buf.readBoolean(), buf.readLong());
+            return new Pulse(buf.readVarInt(), buf.readBoolean(), buf.readLong(), buf.readBoolean());
         }
 
         public static void handle(Pulse msg, Supplier<NetworkEvent.Context> ctx) {
             if (msg.room < 0 || msg.room >= Room.values().length) return;
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                    com.jams.relicforge.client.interstice.IntersticeClient.pulse(Room.values()[msg.room], msg.dark, msg.salt));
+                    com.jams.relicforge.client.interstice.IntersticeClient.pulse(Room.values()[msg.room], msg.dark, msg.salt, msg.thrash));
         }
     }
 }

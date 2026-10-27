@@ -1277,6 +1277,7 @@ public final class DefaultAxisPool {
         com.jams.relicforge.core.fate.FateEntries.add(pool);   // cornerstone 43: Fateweaver
         com.jams.relicforge.core.clay.ClayEntries.add(pool);   // cornerstone 45: Clay Art
         com.jams.relicforge.core.cultivate.CultivateEntries.add(pool);   // cornerstone 49: Cultivation
+        NetherEndEntries.add(pool);   // Nether/End step 7: the Plenum's and the Interstice's entries, last
         return pool;
     }
 

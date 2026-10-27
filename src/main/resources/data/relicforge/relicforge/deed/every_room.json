@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:interstice/every_room",
+  "base": 120,
+  "tags": [
+    "splicer",
+    "explorer"
+  ],
+  "words": "research.relicforge.deed.every_room"
+}

@@ -110,6 +110,8 @@ public final class StitchService {
         IntersticeData.of(p.server).cross(u.seam, p.getUUID(), Research.day(p.server));
         Spine.reach(Spine.present(p, p.position()), Step.SEAM);
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "stitch");
+        SeamPlan.Seam into = seamAt(level, lower);
+        if (into != null) NetherEndDeeds.crossed(p, into.room());
         level.playSound(null, lower, IntersticeRegistry.STITCH_CLOSE.get(), SoundSource.BLOCKS, 1.0f, 1.2f);
         if (!IntersticeArrivals.send(p, u.target)) u.through.remove(p.getUUID());
     }

@@ -43,6 +43,8 @@ public final class PlantDrone {
             return;
         }
         if (mc.level.getGameTime() % 40 == 0) near = look(mc);
+        // Design 5.6: by a Main the drone takes over from the Nether's music.
+        if (near != null && ClientConfig.plantDrone() > 0 && mc.level.getGameTime() % 20 == 0) mc.getMusicManager().stopPlaying();
         if (near != null && ClientConfig.plantDrone() > 0 && (drone == null || drone.isStopped())) {
             drone = new Drone();
             mc.getSoundManager().play(drone);

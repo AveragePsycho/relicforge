@@ -106,6 +106,8 @@ public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charge
     public static final int HOBBLE_TICKS = 100;
     /** Bear trap: the nearest creature is held fast. */
     public static final int JAWS_TICKS = 80;
+    /** Nether/End step 7, gather (the strand knot): how hard what's in its burst is pulled to where it landed. */
+    public static final double GATHER_PULL = 0.9;
 
     // --- form motif numbers -------------------------------------------------------------------
     public static final double MOMENTUM_STEP = 0.15, MOMENTUM_MAX = 0.6;
@@ -137,7 +139,8 @@ public record ConjuredSpec(Kind kind, String form, int lifetimeTicks, int charge
         String f = FormSpec.look(pool, g.form());
         FormSpec set = FormSpec.of(pool, g.form());
         // rf252: a trap written as data may have a trick of its own too (FormSpec.TRAP_TRICKS).
-        String trick = kind == Kind.WIELDED || kind == Kind.TRAP ? FormSpec.trick(pool, g.form()) : "none";
+        // Nether/End step 7: and a thrown one (FormSpec.THROWN_TRICKS).
+        String trick = kind == Kind.WIELDED || kind == Kind.TRAP || kind == Kind.THROWABLE ? FormSpec.trick(pool, g.form()) : "none";
 
         ConjuredSpec base = switch (kind) {
             case WIELDED -> {

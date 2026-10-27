@@ -162,6 +162,7 @@ public enum ProcTheme {
             case "sneaking", "invisible" -> SHADOW;
             case "full_health" -> LIFE;
             case "suited" -> FIRE;
+            case "in_transit" -> VOID;
             default -> NONE;
         };
     }
@@ -172,6 +173,7 @@ public enum ProcTheme {
             case "day", "dawn", "clear", "open_sky" -> SUN;
             case "rain", "snow", "thunder" -> STORM;
             case "underground" -> DEEP;
+            case "plant" -> INFERNO;
             default -> NONE;
         };
     }

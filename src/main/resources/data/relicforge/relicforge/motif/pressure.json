@@ -1,0 +1,32 @@
+{
+  "order": 575,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "excludes": ["channel", "toggle"],
+  "words": ["of Pressure", "of the Held Line"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"idle_for": 8},
+      "do": [
+        {"type": "power", "multiplier": 1.25}
+      ]
+    },
+    {
+      "when": "cast",
+      "if": {"idle_for": 20},
+      "do": [
+        {"type": "power", "multiplier": 1.25},
+        {
+          "type": "area",
+          "radius": 3,
+          "target": "self",
+          "effects": [
+            {"type": "damage", "share": 0.3, "damage_type": "steam"},
+            {"type": "knockback", "strength": 1}
+          ]
+        }
+      ]
+    }
+  ]
+}

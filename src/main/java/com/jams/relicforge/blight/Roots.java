@@ -351,6 +351,7 @@ public final class Roots {
             com.jams.relicforge.blight.spine.Spine.reach(com.jams.relicforge.blight.spine.Spine.present(by, net.minecraft.world.phys.Vec3.atCenterOf(h.heart)),
                     com.jams.relicforge.core.blight.spine.Step.ROOT);
             LedgerErrands.rootCut(by);
+            com.jams.relicforge.interstice.NetherEndDeeds.award(by, "plenum/root_cut");
         }
     }
 
@@ -364,9 +365,12 @@ public final class Roots {
         Data d = Data.of(server);
         for (Pending p : List.copyOf(d.pending)) found(level, d, p);
         long now = level.getGameTime();
+        // Nether/End step 7 (design 5.5): after the cure the Mains run clean; what plating there was comes away.
+        boolean cured = com.jams.relicforge.archivist.Cured.is(server);
         for (Hives.Hive h : Hives.of(level).all()) {
+            if (cured && d.plating.containsKey(h.id)) unplate(level, d, h.id);
             if (!level.isLoaded(h.heart) || !BlightLoad.watched(level, h.heart) || h.sealed(now)) continue;
-            plate(level, d, h);
+            if (!cured) plate(level, d, h);
             drill(level, d, h, now);
         }
     }

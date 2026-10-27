@@ -6,7 +6,9 @@
     "relicforge:main/facsimile": "field",
     "relicforge:main/backrooms": "personnel",
     "relicforge:main/ichor": "ledger",
-    "relicforge:main/the_wall": "beyond"
+    "relicforge:main/the_wall": "beyond",
+    "relicforge:plenum/root": "plenum",
+    "relicforge:interstice/root": "interstice"
   },
   "redacted": [
     "relicforge:beyond/all_journal",

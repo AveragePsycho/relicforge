@@ -62,7 +62,11 @@ public enum QuestKind {
     /** Break the Blight's plating off the Plenum's Mains. */
     SALVAGE(8, 3, 0, 1, true),
     /** Cut a root: break the Heart of a Nether Hive an overworld Hive draws on. */
-    ROOT_CUT(16, 6, 1, 2, true);
+    ROOT_CUT(16, 6, 1, 2, true),
+    /** Bring the Ledger Strand fibre from the Interstice (handed in at the board; Nether/End step 7). */
+    FIBRE(6, 3, 0, 0, true),
+    /** Cut the Blight's plating clean on one named Strand in the Interstice (posted while it stands). */
+    PLATING(12, 4, 1, 1, true);
 
     /** Base Renown, Assimilation XP in hundreds, relics, ichor. */
     public final int renown, xp, relics, ichor;

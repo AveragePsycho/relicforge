@@ -1,0 +1,9 @@
+{
+  "order": 748,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["centered", "pulsing"],
+  "requires_any": ["placed"],
+  "words": ["Valve", "Stopcock", "Relief Valve"],
+  "settings": {"like": "totem", "sound": "relicforge:form.valve"}
+}

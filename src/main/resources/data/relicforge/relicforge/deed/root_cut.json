@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:plenum/root_cut",
+  "base": 70,
+  "tags": [
+    "stoker",
+    "blight"
+  ],
+  "words": "research.relicforge.deed.root_cut"
+}

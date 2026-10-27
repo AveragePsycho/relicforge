@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:interstice/strand_walk",
+  "base": 45,
+  "tags": [
+    "splicer",
+    "heights"
+  ],
+  "words": "research.relicforge.deed.strand_walk"
+}

@@ -144,6 +144,12 @@ public final class DemoRelics {
             conj("shuriken", Rarity.UNCOMMON, "thrown_spear", "shuriken", p("burst_damage"), none(), none(), e("lightning")),
             conj("bear_trap", Rarity.UNCOMMON, "conjured_trap", "bear_trap", p("burst_damage"), none(), none(), e("necrotic")),
             conj("minefield", Rarity.UNCOMMON, "conjured_trap", "minefield", p("burst_damage"), none(), none(), e("fire")),
+            // Nether/End step 7: the Plenum's and the Interstice's forms.
+            conj("vent", Rarity.UNCOMMON, "conjured_trap", "vent", p("burst_damage"), none(), none(), e("fire")),
+            conj("valve", Rarity.UNCOMMON, "conjured_trap", "valve", p("burst_damage"), none(), none(), e("fire")),
+            conj("pipe_run", Rarity.UNCOMMON, "conjured_structure", "pipe_run", p("knockback"), none(), none(), e("metal")),
+            conj("strand", Rarity.UNCOMMON, "conjured_structure", "strand", p("slow"), none(), none(), e("void")),
+            conj("strand_knot", Rarity.UNCOMMON, "lobbed_flask", "strand_knot", p("burst_damage"), none(), none(), e("void")),
             // --- conjured forms: structures ------------------------------------------------------
             conj("pillar", Rarity.UNCOMMON, "conjured_structure", "pillar", p("burst_damage"), none(), none(), e("earth")),
             conj("barricade", Rarity.UNCOMMON, "conjured_structure", "barricade", p("knockback"), none(), none(), e("earth")),

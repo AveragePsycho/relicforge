@@ -279,6 +279,40 @@ public final class DefaultArtifactPool {
                 nums("power", 1.4, "durability", 3.8, "tool_durability", 14, "toughness", 5, "knockback", 0.15, "mining_speed", 13, "tier", 6),
                 lines(StatLine.of("might", 4, 7), StatLine.of("spirit", 4, 7), StatLine.of("element_power", 0.04, 0.08)), "Lattice", "Annexed");
         fixtures(m);
+        netherEnd(m);
+    }
+
+    /**
+     * Nether/End step 7 (design 5.2): the two tier 4 materials of the Plenum and the Interstice, Mainsteel (plate salvaged
+     * off the Mains: heavy and heat-proof) and strand fibre (cut from a Strand), and the Nether's and the End's own things
+     * that go into their named alloys as minors. Nothing rolls any of them ("plenum", "interstice"): they are forged.
+     */
+    private static void netherEnd(Map<String, ArtifactMaterial> m) {
+        Set<String> plenum = Set.of("plenum"), interstice = Set.of("interstice");
+        material(m, "mainsteel", 3, Rarity.RARE, GEAR, plenum, "", "ashen", "relicforge:mainsteel_plate", 0x6E6A66,
+                nums("power", 1.3, "durability", 2.9, "tool_durability", 9, "toughness", 3, "knockback", 0.2, "mining_speed", 8, "tier", 4),
+                lines(StatLine.of("might", 2, 4), StatLine.of("fire_resistance", 0.05, 0.1)), "Mainsteel", "Plant-Rolled");
+        material(m, "strand_fibre", 3, Rarity.RARE, ALL, interstice, "void", "pale", "relicforge:strand_fibre", 0xA9AEB8,
+                nums("power", 1.3, "durability", 2.3, "tool_durability", 7, "toughness", 1.5, "mining_speed", 10, "tier", 4),
+                lines(StatLine.of("finesse", 2, 4), StatLine.of("move_speed", 0.03, 0.06)), "Strand", "Glue-Spun");
+        material(m, "blaze_rod", 2, Rarity.UNCOMMON, TRINKET, plenum, "fire", "ashen", "minecraft:blaze_rod", 0xF2B33D,
+                nums("power", 1.2), lines(StatLine.of("fire_power", 0.04, 0.08)), "Blazing", "Rodded");
+        material(m, "ghast_tear", 2, Rarity.UNCOMMON, TRINKET, plenum, "", "pale", "minecraft:ghast_tear", 0xD9EEF0,
+                nums("power", 1.15), lines(StatLine.of("health_regen", 0.15, 0.3)), "Weeping", "Tearful");
+        material(m, "magma_cream", 2, Rarity.UNCOMMON, TRINKET, plenum, "fire", "ashen", "minecraft:magma_cream", 0xE0782A,
+                nums("power", 1.15), lines(StatLine.of("fire_resistance", 0.05, 0.1)), "Molten", "Creamed");
+        material(m, "crying_obsidian", 2, Rarity.UNCOMMON, TRINKET, plenum, "", "ashen", "minecraft:crying_obsidian", 0x4B2A78,
+                nums("power", 1.2), lines(StatLine.of("toughness", 0.03, 0.06)), "Crying", "Obsidian");
+        material(m, "shulker_shell", 2, Rarity.UNCOMMON, TRINKET, interstice, "spatial", "pale", "minecraft:shulker_shell", 0x9A6F9C,
+                nums("power", 1.2), lines(StatLine.of("resistance", 0.02, 0.04)), "Shelled", "Shulker");
+        material(m, "chorus_fruit", 2, Rarity.UNCOMMON, TRINKET, interstice, "spatial", "pale", "minecraft:chorus_fruit", 0x8E6A9A,
+                nums("power", 1.15), lines(StatLine.of("spatial_power", 0.04, 0.08)), "Chorus", "Blinking");
+        material(m, "purpur", 2, Rarity.UNCOMMON, TRINKET, interstice, "", "pale", "minecraft:purpur_block", 0xA77BA8,
+                nums("power", 1.15), lines(StatLine.of("intellect", 1, 3)), "Purpur", "Citied");
+        material(m, "dragon_breath", 1, Rarity.RARE, TRINKET, interstice, "void", "pale", "minecraft:dragon_breath", 0xC25BC4,
+                nums("power", 1.25), lines(StatLine.of("void_power", 0.05, 0.09)), "Draconic", "Breath-Bottled");
+        material(m, "phantom_membrane", 2, Rarity.UNCOMMON, TRINKET, interstice, "", "pale", "minecraft:phantom_membrane", 0xB8C6C0,
+                nums("power", 1.1), lines(StatLine.of("move_speed", 0.03, 0.05)), "Phantom", "Night-Winged");
     }
 
     /**

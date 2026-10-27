@@ -75,9 +75,14 @@ public final class Anchors {
                 dest = unseen(ctx.level(), caster, target);
                 if (dest == null) return;
             }
+            case "through" -> {
+                // Nether/End step 7 (slip): a few blocks on through the glue, walls and all, never into a claim.
+                dest = through(ctx, caster);
+                if (dest == null) return;
+            }
             default -> dest = point;
         }
-        Vec3 fit = fit(ctx.level(), caster, dest);
+        Vec3 fit = to.equals("through") ? dest : fit(ctx.level(), caster, dest);
         if (fit == null) return;
         // rf245: beside a creature means on its side of any wall: never through a thin wall or a pane to get there.
         if ((to.equals("target") || to.equals("behind")) && !clear(ctx.level(), caster, target.getBoundingBox().getCenter(), fit.add(0, caster.getBbHeight() / 2, 0))) return;
@@ -85,9 +90,46 @@ public final class Anchors {
         Vec3 from = caster.position();
         caster.stopRiding();
         Movement.place(caster, ctx.level(), fit, yRot, xRot);
+        com.jams.relicforge.interstice.Transit.mark(caster);
         Visuals.blink(ctx, from, fit, 0.6);
         RelicSounds.play(ctx.level(), from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.3f);
         RelicSounds.play(ctx.level(), fit.x, fit.y, fit.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 0.9f);
+    }
+
+    /** How far a slip goes at most, and how thick a wall it steps through. */
+    static final int SLIP_REACH = 6, SLIP_WALL = 4;
+
+    /**
+     * Where a slip lands: along the caster's level aim, the farthest spot within {@link #SLIP_REACH} their body fits,
+     * through anything solid on the way (at most {@link #SLIP_WALL} blocks of it). Never past a block they couldn't
+     * break by hand (bedrock, a claim, spawn protection, a Backrooms wall) and never in the Backrooms or the Annex.
+     */
+    @Nullable
+    static Vec3 through(CastContext ctx, LivingEntity caster) {
+        ServerLevel level = ctx.level();
+        if (com.jams.relicforge.backrooms.BackroomsLevels.of(level) != null || level.dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)) return null;
+        Vec3 flat = new Vec3(ctx.look().x, 0, ctx.look().z);
+        if (flat.lengthSqr() < 1e-4) return null;
+        flat = flat.normalize();
+        Vec3 start = caster.position();
+        Vec3 best = null;
+        int solid = 0;
+        for (int i = 1; i <= SLIP_REACH; i++) {
+            Vec3 at = start.add(flat.scale(i));
+            net.minecraft.core.BlockPos feet = net.minecraft.core.BlockPos.containing(at);
+            boolean blocked = false;
+            for (int dy = 0; dy < Math.max(1, (int) Math.ceil(caster.getBbHeight())); dy++) {
+                net.minecraft.core.BlockPos p = feet.above(dy);
+                net.minecraft.world.level.block.state.BlockState st = level.getBlockState(p);
+                if (st.getCollisionShape(level, p).isEmpty()) continue;
+                blocked = true;
+                if (st.getDestroySpeed(level, p) < 0 || !com.jams.relicforge.cast.Casters.mayEdit(ctx, p, null)) return best;
+            }
+            if (blocked && ++solid > SLIP_WALL) return best;
+            if (!blocked && level.getWorldBorder().isWithinBounds(feet)
+                    && level.noCollision(caster, caster.getBoundingBox().move(at.subtract(caster.position())))) best = at;
+        }
+        return best;
     }
 
     /** How far an "unseen" teleport moves the caster, and how many spots it tries. */

@@ -53,6 +53,8 @@ final class FloorPropVfx {
             case "paper_cut" -> paperCut(f, a, w);
             case "fine_print" -> finePrint(f, a, w);
             case "bookmark" -> bookmark(f, a);
+            case "slag" -> slag(f, a, w);
+            case "staples" -> staples(f, a, w);
             default -> { }
         }
     }
@@ -415,5 +417,39 @@ final class FloorPropVfx {
             done = true;
             then.run();
         }
+    }
+
+    // --- Nether/End step 7 --------------------------------------------------------------------------------------
+
+    /** Slag: molten spatter thrown off the hit that runs to the ground and goes dull, with a hiss. */
+    private static void slag(Fx f, Vec3 a, float w) {
+        Vec3 ground = f.onGround(a);
+        WorldFx.groundGlow(ground, 0.8f + w, 0xFF7A1C, 60);
+        WorldFx.edge(ground, 0.6f + w, 0x5A2A14, 50);
+        puff(f, a, 0xFFA040, 1.1f, 10, 0.4, -0.04);
+        for (int i = 0; i < 8; i++) {
+            Vec3 m = randomDir().scale(0.18);
+            f.level.addParticle(ParticleTypes.LAVA, a.x, a.y, a.z, m.x, Math.abs(m.y) + 0.1, m.z);
+        }
+        f.level.addParticle(ParticleTypes.LARGE_SMOKE, ground.x, ground.y + 0.2, ground.z, 0, 0.05, 0);
+        f.sound(() -> SoundEvents.LAVA_EXTINGUISH, ground, 0.6f, 1.3f);
+    }
+
+    /** Staples: four blocky grey staples driven down round its feet, each with a clack, pinning it to the ground. */
+    private static void staples(Fx f, Vec3 a, float w) {
+        Vec3 ground = f.onGround(a);
+        double r = 0.35 + w * 0.6;
+        for (int i = 0; i < 4; i++) {
+            double ang = i * Math.PI / 2 + Math.PI / 4;
+            Vec3 c = ground.add(Math.cos(ang) * r, 0, Math.sin(ang) * r);
+            Vec3 side = new Vec3(-Math.sin(ang), 0, Math.cos(ang)).scale(0.22);
+            Vec3 l = c.add(side), rr = c.subtract(side);
+            WorldFx.beam(l, l.add(0, 0.45, 0), 0.08f, 0xC9CED6, 0x6E7480, 50, false);
+            WorldFx.beam(rr, rr.add(0, 0.45, 0), 0.08f, 0xC9CED6, 0x6E7480, 50, false);
+            WorldFx.beam(l.add(0, 0.45, 0), rr.add(0, 0.45, 0), 0.08f, 0xE4E8EE, 0x6E7480, 50, false);
+            puff(f, c, 0x9AA0AA, 0.6f, 3, 0.15, 0.02);
+        }
+        f.sound(() -> SoundEvents.CHAIN_PLACE, ground, 0.8f, 1.5f);
+        f.sound(() -> SoundEvents.ANVIL_LAND, ground, 0.25f, 1.9f);
     }
 }

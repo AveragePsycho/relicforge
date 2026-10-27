@@ -1,0 +1,21 @@
+{
+  "order": 574,
+  "weight": 4,
+  "words": ["of the Plant", "Plant-Bred", "of the Mains"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"dimension": "minecraft:the_nether"},
+      "do": [
+        {"type": "power", "multiplier": 1.2}
+      ]
+    },
+    {
+      "when": "cast",
+      "if": {"world": "plant"},
+      "do": [
+        {"type": "power", "multiplier": 1.2}
+      ]
+    }
+  ]
+}

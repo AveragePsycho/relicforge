@@ -10941,3 +10941,59 @@ Design: `/mnt/project-files/nether-end/nether-end-expansion-design.md` 4.5, 4.7,
 - **Config** `interstice.plating`, `interstice.breachBonus`. **Test command** `/relicforge interstice plating [front]`.
 - Left for later: Filings shown at a Ledger board as Index lore, "a cleaned stretch by a room's Seam slows Hive founding
   there", Ledger errands for plating, the guide page and advancements (step 7).
+
+## rf581: content packages, step 7 of the Nether/End expansion
+
+Design: `/mnt/project-files/nether-end/nether-end-expansion-design.md` 3.7, 4.8, 5.1-5.6. Not playtested.
+- **Relic pool (`core.axis.NetherEndEntries`, appended last in `DefaultAxisPool.create`)**, ordinary entries (no origin):
+  payloads `slag` (fire damage, a magma spot that cools to blackstone, floor prop "slag"), `splice` (damage + a shared
+  link), `stitch` (damage + a short root, floor prop "staples"), `slip` (self only: teleport *through* up to 4 blocks
+  of wall, 6 reach; refuses in the Backrooms and the Annex, stops at unbreakable or protected blocks, `Anchors` case
+  "through"). Forms `vent` (mine), `pipe_run` (barricade raising Mainsteel plate), `valve` (totem), `strand` (bridge; its
+  blocks are element-coloured conjured ones, since real strand blocks would count as cuts and regrow), `strand_knot`
+  (grenade with the new thrown trick `gather`: non-boss targets pulled to the burst, `ConjuredSpec.GATHER_PULL`). Motifs
+  `plant_bred` (Nether x1.2, near a Main x1.2 more), `pressure` (new `idle_for` condition: not cast for 8 s x1.25, 20 s
+  x1.25 more + a steam burst), `in_transit` (new self state: within 10 s of a dimension trip, Gatehouse trip or
+  teleport, `interstice.Transit`), `taut` (hit power by distance 8/16). New words: condition `idle_for`, state
+  `in_transit`, world `plant` (`Transit.nearMain`). No new Steam element (NE9): heat/pressure ride on motifs.
+- **Artifacts (`DefaultArtifactPool.netherEnd`, `DefaultAlloys`)**: base materials `mainsteel` (tier 4, gear, Heavy:
+  resists fire) and `strand_fibre` (tier 4, all, Taut: pull on hit); trinket minors blaze rod, ghast tear, magma cream,
+  crying obsidian, shulker shell, chorus fruit, purpur, dragon's breath, phantom membrane; 12 named alloys (Firebox
+  Steel ... Glue Glass, Spliced Steel = Mainsteel + Strand fibre).
+- **Advancements**: two binder dividers, *The Plenum* (`plenum/root` = enter the Nether) and *The Interstice*
+  (`interstice/root` = enter the End), 12 + 13 pages; `main/mains` and `main/stitch` moved under them. Papers
+  `bg_plenum` (singed plant drawing) and `bg_interstice` (grey tracing paper) in `tools/gen_binder_textures.py`.
+  Awards: walks in `interstice.NetherEndDeeds` (lava sea on a Main's roof 48 blocks, inside a Main 48, a Strand island
+  to island 64, the up Strand's stump), kills there (Stoker, Splicer, a Courier in the End, a respawned Dragon with two of
+  a Crew), and `NetherEndDeeds.award` calls in Blowdowns, Halls (solved, cache), PlenumTaps, Roots (cut), Lockers,
+  Lost, BlightRoad.clean (plating; `own_seam` within 72 of the overworld Strand's Seam), Filings (anvil), StitchService
+  (every kind of room, the Annex aside), Piglins (barter, Hoard).
+- **Research**: 9 deeds in `tools/gen_titles.py` DEEDS (lava_sea .. dragon_crew) and Title themes `stoker` and
+  `splicer` (run `gen_titles.py` then `research_lang.py`).
+- **Ledger**: `QuestKind.FIBRE` (daily, 12-24 fibre handed in at the board, any amount at a time) and
+  `QuestKind.PLATING` (posted from the world: up to 2 plated Strands a day, "Plating on the Strand to the Mall", 2
+  segments cut clean on that Strand, `BlightRoad.platingOffers`). Lattice Filings handed in at the board show one Index
+  specimen each on a plaque (12, in order, `ledger.relicforge.specimen.N`, `Filings.turnIn`).
+- **Cut back by a Seam**: a segment cut clean within 72 of its Strand's Seam (overworld or Plenum Strands) halves Hive
+  founding in that room for 3 days (`IntersticeData` `Calm`, `BlightRoad.calm`, `Hives.seed`).
+- **Piglins (`plenum.Piglins`)**: a dropped relic with motif `midas` or `gold_star` draws the nearest calm adult piglin
+  within 8; it takes it, admires it 6 s (offhand, `ADMIRING_ITEM`), then throws a shard (Uncommon, 30% Rare, greed
+  affinity) or a utility artifact at whoever dropped it. The relic is spent. **Hoard**: a bastion treasure chest's roll
+  adds one Rare (25% Fabled) relic leaning to midas/gold_star/fortunes_favour/gift_wrap for the opener; anyone else
+  opening it later gets their own once (`Hoards` saved data in the Nether level).
+- **The Strand that goes up (`core.interstice.UpStrand`)**: from a knot one cell out from the Knot, straight out 200
+  blocks along an axis and up to y 228, 2x2 of dead coral (grey, plain blocks: never regrows or plates), frayed with
+  cobwebs at the tip; past it three blackstone frame rings, the first with four chiseled sockets. Drawn by worldgen, and
+  into chunks settled before step 7 by `IntersticeRetrofit` (its own settle key). Advancement `interstice/strand_up`
+  (hidden). Tested in `NetherEndContentTest`.
+- **Archivist**: during the Peel (stage OPENING) Mains near players sit at full pressure with lava spits at their
+  gauges and a groan now and then (`MainsTicker.shudder`), and every 50 ticks the overworld's Strands pulse backwards
+  and thrash (`Traffic.Pulse.thrash`, client sway x5 for 6 s). After the cure Mains regrow twice as fast
+  (`MainsData.boost`) and the Nether Hives' plating comes off and stays off (`Roots`).
+- **Runeworks**: a Gatehouse within 40 of a Seam's island pays half to hold a gate into that Seam's room
+  (`IntersticeWorld.seamTo`). Breach Engine: a framed Pressure Core opens onto the plant (Mainsteel plate, magma cream,
+  cores, blaze rods; Stokers come up), framed Lattice Filings onto the Interstice (fibre, chorus, Filings, shulker
+  shells; Splicers). The Wellspring on a Main's line was already in (step 1).
+- **Sound**: a pulse whoosh (`interstice.pulse`, `tools/gen_interstice_sounds.py pulse`) near a pulse, the thrum swells
+  with it; client setting `intersticeHum`. The plant drone now stops the Nether's music near a Main.
+- Not done: the Smith's Guide pages for 5.3 (the Tap and Stitch pages already exist).

@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:interstice/dragon_crew",
+  "base": 70,
+  "tags": [
+    "end",
+    "boss"
+  ],
+  "words": "research.relicforge.deed.dragon_crew"
+}

@@ -1,0 +1,12 @@
+{
+  "order": 396,
+  "weight": 4,
+  "min_rarity": "uncommon",
+  "provides": ["damage", "exotic"],
+  "excludes": ["area", "centered", "channel", "self_only", "toggle", "zone"],
+  "words": ["Splicing", "Spliced"],
+  "effects": [
+    {"type": "damage", "share": 0.4},
+    {"type": "link", "mode": "echo", "share": 0.5, "seconds": 8}
+  ]
+}

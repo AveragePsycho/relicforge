@@ -31,9 +31,9 @@ class ErrandsTest {
                 kinds.add(o.kind());
             }
         }
-        // Everything placeless gets posted; Disarm and Delve come from the world.
+        // Everything placeless gets posted; Disarm, Delve and Plating come from the world.
         for (QuestKind k : QuestKind.values())
-            if (k.errand && k != QuestKind.DISARM && k != QuestKind.DELVE) assertTrue(kinds.contains(k), "posted: " + k);
+            if (k.errand && k != QuestKind.DISARM && k != QuestKind.DELVE && k != QuestKind.PLATING) assertTrue(kinds.contains(k), "posted: " + k);
     }
 
     @Test

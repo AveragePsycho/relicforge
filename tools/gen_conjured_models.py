@@ -122,8 +122,13 @@ def paper(x, y):            # page edges
     n = noise(4)
     return 236 + line + n, 226 + line + n, 196 + line + n
 
+def fibre(x, y):            # Nether/End step 7: strand fibre, grey with a twist running through it
+    twist = -18 if (x + y) % 4 == 0 else 0
+    n = noise(6)
+    return 168 + twist + n, 172 + twist + n, 182 + twist + n
+
 for name, fn in [('paint', paint), ('red', red), ('white', white), ('skin', skin), ('cloth', cloth),
-                 ('marble', marble), ('paper', paper)]:
+                 ('marble', marble), ('paper', paper), ('fibre', fibre)]:
     tex(name, fn)
 
 GLOWING = {'glow', 'core'}
@@ -1300,6 +1305,74 @@ def bookend():
     m.box([12.5, 13.5, 4.4], [13.2, 16.5, 11.6], 'glow')      # the striking edge
     return m.json(weapon_display(0.6, gui_shift=(0, -1)))
 
+# --- Nether/End step 7: the plant's and the Interstice's forms ---------------------------------
+
+def vent():
+    """Plenum: a floor grate on a flange, steam-glow under its slats, a stub of pipe out of one side."""
+    m = Model()
+    m.box([3.5, 0, 3.5], [12.5, 1.5, 12.5], 'iron')                 # the flange
+    m.box([4.5, 1.5, 4.5], [11.5, 2.0, 11.5], 'glow')               # the steam under the grate
+    for i in range(4):                                             # slats, over the glow
+        x = 4.75 + i * 1.75
+        m.box([x, 2.0, 4.25], [x + 1.0, 3.0, 11.75], 'dark')
+    m.box([3.25, 1.5, 3.25], [4.25, 3.25, 12.75], 'iron'); m.box([11.75, 1.5, 3.25], [12.75, 3.25, 12.75], 'iron')
+    m.box([12.5, 0.4, 6.6], [15.5, 2.6, 9.4], 'iron')               # the stub
+    m.box([14.5, 0.1, 6.3], [15.2, 2.9, 9.7], 'dark')               # its collar
+    return m.json(device_display(1.3))
+
+def valve():
+    """Plenum: a stub of riser with a red handwheel on top, its hub lit."""
+    m = Model()
+    m.box([5.5, 0, 5.5], [10.5, 1.5, 10.5], 'iron')                 # foot flange
+    m.box([6.5, 1.5, 6.5], [9.5, 9, 9.5], 'iron')                   # the riser
+    m.box([6.2, 6.2, 6.2], [9.8, 7.0, 9.8], 'dark')                 # a band round it
+    m.box([7.4, 9, 7.4], [8.6, 11, 8.6], 'iron')                    # stem
+    m.box([2.5, 11, 2.5], [13.5, 12, 4.0], 'red'); m.box([2.5, 11, 12.0], [13.5, 12, 13.5], 'red')   # the wheel's rim
+    m.box([2.5, 11, 4.0], [4.0, 12, 12.0], 'red'); m.box([12.0, 11, 4.0], [13.5, 12, 12.0], 'red')
+    m.box([4.0, 11.2, 7.5], [12.0, 11.8, 8.5], 'red'); m.box([7.5, 11.2, 4.0], [8.5, 11.8, 7.0], 'red')   # spokes
+    m.box([7.5, 11.2, 9.0], [8.5, 11.8, 12.0], 'red')
+    m.box([7.0, 12, 7.0], [9.0, 13, 9.0], 'glow')                   # the hub
+    m.box([7.5, 13, 7.5], [8.5, 13.4, 8.5], 'core')
+    return m.json(device_display(1.1))
+
+def pipe_run():
+    """Plenum: a length of Mainsteel pipe on two saddles, flanged at both ends, a lit gauge on its back."""
+    m = Model()
+    m.box([1, 5, 5], [15, 11, 11], 'iron')                          # the pipe
+    for x in (0, 13.5):                                             # flanges
+        m.box([x, 4, 4], [x + 2.5, 12, 12], 'dark')
+    for x in (3.5, 10.5):                                           # saddles
+        m.box([x, 0, 4.5], [x + 2, 5, 11.5], 'iron')
+    m.box([6.5, 11, 6.5], [9.5, 11.5, 9.5], 'dark')                 # the gauge's boss
+    m.box([6.75, 11.5, 6.75], [9.25, 14, 9.25], 'iron')
+    m.box([7.0, 12, 9.25], [9.0, 13.75, 9.6], 'glow')               # its face
+    m.box([7.8, 12.4, 9.6], [8.2, 13.4, 9.8], 'core')
+    return m.json(device_display())
+
+def strand():
+    """Interstice: a spool of grey strand fibre between two dark cheeks, the free end lit where it pays out."""
+    m = Model()
+    m.box([2, 1, 1], [14, 15, 2.5], 'dark'); m.box([2, 1, 13.5], [14, 15, 15], 'dark')   # cheeks
+    m.box([3, 2, 2.5], [13, 14, 13.5], 'fibre')                     # the wound fibre
+    m.box([6.5, 5.5, 0.5], [9.5, 10.5, 1.0], 'iron'); m.box([6.5, 5.5, 15.0], [9.5, 10.5, 15.5], 'iron')   # axle caps
+    m.box([12.0, 0, 7.0], [16, 1.5, 9.0], 'fibre')                  # the end paid out
+    m.box([15.0, 0.2, 7.3], [16.5, 1.3, 8.7], 'glow')
+    return m.json(device_display())
+
+def strand_knot():
+    """Interstice: a fist of fibre tied in a knot, three loops crossing, its heart lit."""
+    m = Model()
+    m.box([5.5, 5.5, 5.5], [10.5, 10.5, 10.5], 'glow')              # the heart
+    m.box([6.5, 6.5, 6.5], [9.5, 9.5, 9.5], 'core')
+    m.box([3, 6, 4.5], [13, 10, 6], 'fibre'); m.box([3, 6, 10], [13, 10, 11.5], 'fibre')   # loop round y
+    m.box([3, 6, 6], [4.5, 10, 10], 'fibre'); m.box([11.5, 6, 6], [13, 10, 10], 'fibre')
+    m.box([6, 3, 3.5], [10, 4.5, 12.5], 'fibre'); m.box([6, 11.5, 3.5], [10, 13, 12.5], 'fibre')   # loop round x
+    m.box([6.3, 4.5, 3.5], [9.7, 11.5, 4.5], 'fibre'); m.box([6.3, 4.5, 11.5], [9.7, 11.5, 12.5], 'fibre')
+    m.box([10.5, 12.0, 7.4], [14.5, 12.8, 8.6], 'fibre')            # a loose end
+    return m.json(device_display(1.2))
+
+NETHER_END_MODELS = {'vent': vent, 'valve': valve, 'pipe_run': pipe_run, 'strand': strand, 'strand_knot': strand_knot}
+
 FLOOR_MODELS = {
     'light_tube': light_tube, 'wet_mop': wet_mop, 'wheel_clamp': wheel_clamp, 'tyre_iron': tyre_iron,
     'meat_hook': meat_hook, 'saw_blade': saw_blade, 'pool_skimmer': pool_skimmer, 'life_ring': life_ring,
@@ -1315,7 +1388,7 @@ FORM_MODELS = {
     'earthsplitter': earthsplitter, 'kusarigama': kusarigama, 'sai': sai, 'cestus': cestus,
     'throwing_knives': throwing_knives, 'shuriken': shuriken, 'bear_trap': lambda: bear_trap(False),
     'bear_trap_sprung': lambda: bear_trap(True), 'minefield': minefield,
-} | FLOOR_MODELS
+} | FLOOR_MODELS | NETHER_END_MODELS
 FORM_SHADED = {'nodachi', 'war_fan', 'hatchet', 'earthsplitter', 'kusarigama', 'sai', 'throwing_knives'} | FLOOR_SHADED
 
 # --- write ------------------------------------------------------------------------------------

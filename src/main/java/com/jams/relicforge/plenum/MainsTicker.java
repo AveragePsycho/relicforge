@@ -53,7 +53,12 @@ public final class MainsTicker {
         MainsData data = MainsData.of(level);
         long seed = level.getSeed(), now = level.getGameTime();
         int budget = RETROFIT_BUDGET;
+        // Design 5.5: after the cure the Mains regrow twice as fast; during the Peel they shudder.
+        com.jams.relicforge.core.archivist.Stage stage = com.jams.relicforge.archivist.ArchivistState.of(level.getServer()).stage();
+        MainsData.boost = stage == com.jams.relicforge.core.archivist.Stage.CURED ? MainsData.CURED_BOOST : 1;
+        boolean peel = stage == com.jams.relicforge.core.archivist.Stage.OPENING;
         for (ServerPlayer p : level.players()) {
+            if (peel) shudder(level, data, seed, now, p);
             gauges(level, data, seed, now, p);
             onMain(level, p);
             Stokers.tick(level, seed, p);
@@ -81,6 +86,25 @@ public final class MainsTicker {
                     level.setBlock(at, s.setValue(MainGaugeBlock.LEVEL, band), Block.UPDATE_ALL);
                 }
             }
+        }
+    }
+
+    /**
+     * The Peel (the Archivist's Act 1): the Mains round {@code p} spike to full and their seams flare, a groan through
+     * the steel now and then. Look only: the fight is untouched (Taps simply find them full).
+     */
+    private static void shudder(ServerLevel level, MainsData data, long seed, long now, ServerPlayer p) {
+        net.minecraft.util.RandomSource rng = level.getRandom();
+        for (Mains.Edge e : Mains.edgesNear(seed, p.getBlockX(), p.getBlockZ(), GAUGE_RADIUS)) {
+            data.set(seed, e.id(), now, Pressure.FULL);
+            for (int[] g : Mains.gauges(seed, e)) {
+                if (rng.nextInt(3) != 0 || Math.abs(g[0] - p.getBlockX()) > 48 || Math.abs(g[2] - p.getBlockZ()) > 48) continue;
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA, g[0] + 0.5, g[1] + 0.5, g[2] + 0.5, 6, 0.6, 0.3, 0.6, 0.1);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, g[0] + 0.5, g[1] + 1, g[2] + 0.5, 3, 0.3, 0.2, 0.3, 0.02);
+            }
+        }
+        if (rng.nextInt(3) == 0) {
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.AMBIENT, 0.5f, 0.3f + rng.nextFloat() * 0.15f);
         }
     }
 

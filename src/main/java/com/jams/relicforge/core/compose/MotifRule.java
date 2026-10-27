@@ -13,7 +13,7 @@ import java.util.Map;
  *                   stacks_reached, and the reactive triggers (struck, block, ...)
  * @param conditions any of: "chance" (0..1), "every" (every Nth cast of this relic),
  *                   "health_below" (caster's health fraction), "still_for" (ticks the caster has
- *                   stood still), "stacks" (for stacks_reached: the count it fires at; for
+ *                   stood still), "idle_for" (seconds since this relic was last cast), "stacks" (for stacks_reached: the count it fires at; for
  *                   stacks_applied: at least this many), and the target, caster and world
  *                   conditions of {@link Conditions} (rf203)
  * @param actions    effect primitives and motif actions (see {@link Primitives})
@@ -56,10 +56,21 @@ public record MotifRule(String when, Map<String, Object> conditions, List<Effect
      * rule is about ({@code target}, null for none) and the world.
      */
     public record Situation(double roll, int castCount, double healthFraction, int stillTicks, int stacks,
-                            Conditions.Subject self, Conditions.Subject target, Conditions.World world) {
+                            Conditions.Subject self, Conditions.Subject target, Conditions.World world, long idleTicks) {
         public Situation {
             self = self == null ? Conditions.Subject.UNKNOWN : self;
             world = world == null ? Conditions.World.UNKNOWN : world;
+        }
+
+        /** Without knowing when the relic was last cast (as long ago as could be). */
+        public Situation(double roll, int castCount, double healthFraction, int stillTicks, int stacks,
+                         Conditions.Subject self, Conditions.Subject target, Conditions.World world) {
+            this(roll, castCount, healthFraction, stillTicks, stacks, self, target, world, Long.MAX_VALUE);
+        }
+
+        /** The same moment, the relic last cast {@code ticks} ago (Nether/End step 7: the pressure motif's "idle_for"). */
+        public Situation idle(long ticks) {
+            return new Situation(roll, castCount, healthFraction, stillTicks, stacks, self, target, world, ticks);
         }
 
         public Situation(double roll, int castCount, double healthFraction, int stillTicks, int stacks) {
@@ -72,7 +83,7 @@ public record MotifRule(String when, Map<String, Object> conditions, List<Effect
 
         /** The same moment with another roll (rf453: whether only the chance failed a rule). */
         public Situation withRoll(double r) {
-            return new Situation(r, castCount, healthFraction, stillTicks, stacks, self, target, world);
+            return new Situation(r, castCount, healthFraction, stillTicks, stacks, self, target, world, idleTicks);
         }
     }
 
@@ -86,6 +97,7 @@ public record MotifRule(String when, Map<String, Object> conditions, List<Effect
         if (has("health_below") && s.healthFraction() >= cond("health_below", 1)) return false;
         if (has("health_above") && s.healthFraction() <= cond("health_above", 0)) return false;
         if (has("still_for") && s.stillTicks() < cond("still_for", 0)) return false;
+        if (has("idle_for") && s.idleTicks() < cond("idle_for", 0) * 20) return false;
         if (has("stacks") && when.equals("stacks_applied") && s.stacks() < cond("stacks", 0)) return false;
         return Conditions.hold(conditions, s.self(), s.target(), s.world());
     }

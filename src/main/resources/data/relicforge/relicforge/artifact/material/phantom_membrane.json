@@ -1,0 +1,26 @@
+{
+  "weight": 2,
+  "min_rarity": "uncommon",
+  "categories": ["trinket"],
+  "sources": ["interstice"],
+  "numbers": {"power": 1.1},
+  "leanings": [
+    {"stat": "move_speed", "min": 0.03, "max": 0.05}
+  ],
+  "set": "pale",
+  "repair": "minecraft:phantom_membrane",
+  "tint": "#B8C6C0",
+  "words": ["Phantom", "Night-Winged"],
+  "property": {
+    "name": "Night-Winged",
+    "rules": [
+      {
+        "when": "interval",
+        "if": {"seconds": 1, "self": "airborne"},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:slow_falling", "seconds": 2, "amplifier": 0, "target": "self"}
+        ]
+      }
+    ]
+  }
+}

@@ -57,6 +57,7 @@ final class PlenumTaps {
     /** A Tap draws: whoever is by it (and hasn't yet) has drawn on a Main (spine step PLENUM; step 3). */
     private static void firstDraw(ServerLevel level, BlockPos at) {
         for (net.minecraft.server.level.ServerPlayer p : level.players()) {
+            if (!p.isSpectator() && p.blockPosition().closerThan(at, DRAWS_NEAR)) com.jams.relicforge.interstice.NetherEndDeeds.award(p, "plenum/tap");
             if (p.isSpectator() || !p.blockPosition().closerThan(at, DRAWS_NEAR)
                     || com.jams.relicforge.blight.spine.Spine.has(p, com.jams.relicforge.core.blight.spine.Step.PLENUM)) continue;
             com.jams.relicforge.blight.spine.Spine.reach(com.jams.relicforge.blight.spine.Spine.present(p, p.position()),

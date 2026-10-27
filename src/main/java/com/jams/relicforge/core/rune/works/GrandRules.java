@@ -216,7 +216,17 @@ public final class GrandRules {
 
     /** Where a breach opens for a core: a badge's level, "annex" for a Hegemon's model, else null. */
     public static String breachPlace(String badgeLevel, boolean model) {
+        return breachPlace(badgeLevel, model, null);
+    }
+
+    /**
+     * Nether/End step 7 (design 5.4): a framed Pressure Core opens it onto the plant (the Plenum's Mains), framed Lattice
+     * Filings onto the Interstice. {@code item}: the framed item's id path, or null.
+     */
+    public static String breachPlace(String badgeLevel, boolean model, String item) {
         if (model) return "annex";
+        if ("pressure_core".equals(item)) return "plant";
+        if ("lattice_filings".equals(item)) return "interstice";
         return badgeLevel == null || badgeLevel.isEmpty() ? null : badgeLevel;
     }
 
@@ -233,6 +243,20 @@ public final class GrandRules {
     public static List<String> breachDraw(String place, String material, java.util.Random r) {
         List<String> out = new java.util.ArrayList<>();
         int n = 3 + r.nextInt(3);
+        if ("plant".equals(place)) {
+            for (int i = 0; i < n; i++) out.add("mainsteel_plate");
+            if (r.nextDouble() < 0.3) out.add("minecraft:magma_cream");
+            if (r.nextDouble() < 0.2) out.add("pressure_core");
+            if (r.nextDouble() < 0.1) out.add("minecraft:blaze_rod");
+            return out;
+        }
+        if ("interstice".equals(place)) {
+            for (int i = 0; i < n; i++) out.add("strand_fibre");
+            if (r.nextDouble() < 0.3) out.add("minecraft:chorus_fruit");
+            if (r.nextDouble() < 0.15) out.add("lattice_filings");
+            if (r.nextDouble() < 0.05) out.add("minecraft:shulker_shell");
+            return out;
+        }
         boolean annex = "annex".equals(place), abyss = "abyss".equals(place);
         for (int i = 0; i < n; i++) {
             if (annex) out.add("blight_ichor");

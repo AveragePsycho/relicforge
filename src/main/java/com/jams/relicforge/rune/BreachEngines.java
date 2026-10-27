@@ -119,7 +119,9 @@ final class BreachEngines {
             ItemStack s = f.getItem();
             String badge = s.is(ModItems.NAME_BADGE.get()) ? BossKeepsakeItem.level(s) : null;
             if (badge != null && !"abyss".equals(badge) && BossSheet.of(badge) == null) badge = null;
-            String place = GrandRules.breachPlace(badge, s.is(ModItems.HEGEMON_MODEL.get()));
+            var id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem());
+            String own = id != null && RelicForge.MODID.equals(id.getNamespace()) ? id.getPath() : null;
+            String place = GrandRules.breachPlace(badge, s.is(ModItems.HEGEMON_MODEL.get()), own);
             if (place != null) return place;
         }
         return null;
@@ -239,6 +241,9 @@ final class BreachEngines {
     }
 
     private static boolean spawn(ServerLevel level, BlockPos at, String place) {
+        // Nether/End step 7: the plant sends its Stokers up, the Interstice its Splicers.
+        if ("plant".equals(place)) return com.jams.relicforge.plenum.Stokers.stoker(level, at, level.random.nextLong()) != null;
+        if ("interstice".equals(place)) return com.jams.relicforge.interstice.Splicers.splicer(level, at, level.random.nextLong()) != null;
         if ("annex".equals(place)) return AnnexConstruct.make(level, at, level.random.nextInt(1 << 30), 2 * Hegemon.MIN_STRAIN) != null;
         // The Abyss's water mimics only come where a disguise fits; elsewhere a Facsimile comes up instead.
         if ("abyss".equals(place) && com.jams.relicforge.backrooms.AbyssSpawns.waterMimic(level, at) != null) return true;

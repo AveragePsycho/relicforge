@@ -526,6 +526,18 @@ public class RelicProjectile extends Projectile {
                     direct != null ? 1 : 0);
         }
         Visuals.impact(hit, at, getDeltaMovement(), splash);
+        // Nether/End step 7: the strand knot (trick "gather") pulls everything in its burst together where it landed.
+        if (hit.depth() == 0 && "gather".equals(com.jams.relicforge.core.conjure.FormSpec.trick(com.jams.relicforge.RelicContent.pool(), hit.genome().form()))) {
+            for (LivingEntity t : targets) {
+                if (com.jams.relicforge.cast.EffectPrimitives.boss(t)) continue;
+                Vec3 in = at.subtract(t.position()).multiply(1, 0, 1);
+                double d = in.length();
+                if (d < 0.3) continue;
+                Vec3 pull = in.scale(Math.min(1, d / 3) * com.jams.relicforge.core.conjure.ConjuredSpec.GATHER_PULL / d);
+                t.setDeltaMovement(t.getDeltaMovement().add(pull.x, 0.15, pull.z));
+                t.hurtMarked = true;
+            }
+        }
         EffectRunner.resolve(hit, targets, at);
         com.jams.relicforge.cast.ConjuredForms.onProjectileHit(hit, at, direct);
         if (hit.depth() == 0 && com.jams.relicforge.core.conjure.FormSpec.look(com.jams.relicforge.RelicContent.pool(), hit.genome().form()).equals("grenade") && hit.genome().activeMotifs().contains("aftershock")) {

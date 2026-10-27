@@ -276,6 +276,48 @@ FLOOR_SOUNDS = {"light_tube": light_tube, "wet_mop": wet_mop, "wheel_clamp": whe
                 "hardback": hardback, "bookend": bookend}
 
 
+# --- Nether/End step 7: the plant's and the Interstice's forms ---------------------------------
+
+def vent(rng):
+    t = t_of(0.9)
+    hiss = band(rng.standard_normal(len(t)), 1800, 9000) * env(t - 0.08, 0.03, 0.35) * (t > 0.08) * 1.3
+    thump = np.sin(2 * np.pi * np.cumsum(70 * np.exp(-t * 6) + 40) / RATE) * env(t, 0.004, 0.08) * 0.9
+    return hiss + thump
+
+
+def valve(rng):
+    t = t_of(1.0)
+    squeal = np.sin(2 * np.pi * np.cumsum(520 + 160 * np.sin(2 * np.pi * 3 * t)) / RATE) * env(t, 0.05, 0.35) * 0.25
+    clank = ring(t, [410, 980, 1630], 0.25, rng, start=0.32) * 0.7
+    gush = band(rng.standard_normal(len(t)), 900, 5000) * env(t - 0.4, 0.05, 0.4) * (t > 0.4) * 0.8
+    return squeal + clank + gush
+
+
+def pipe_run(rng):
+    t = t_of(1.0)
+    knocks = clicks(t, rng, [0.0, 0.11, 0.21, 0.3], [220, 530, 910], 0.18) * 0.9
+    rumble = band(rng.standard_normal(len(t)), 50, 300) * env(t, 0.05, 0.5) * 0.9
+    return knocks + rumble
+
+
+def strand(rng):
+    t = t_of(1.1)
+    f = 55 + 25 * np.clip(t / 0.8, 0, 1)
+    thrum = (np.sin(2 * np.pi * np.cumsum(f) / RATE) + 0.5 * np.sin(2 * np.pi * np.cumsum(f * 2.01) / RATE)) * env(t, 0.1, 0.6) * 0.6
+    creak = band(rng.standard_normal(len(t)), 300, 1600) * (0.5 + 0.5 * np.sin(2 * np.pi * 7 * t)) * env(t, 0.05, 0.5) * 0.5
+    return thrum + creak
+
+
+def strand_knot(rng):
+    t = t_of(0.7)
+    whirl = whoosh(t, rng, 200, 1200, 0.1, 0.06) + whoosh(t, rng, 200, 1200, 0.22, 0.06) * 0.7
+    snap = band(rng.standard_normal(len(t)), 400, 3000) * env(t - 0.42, 0.002, 0.05) * (t > 0.42) * 1.8
+    return whirl + snap
+
+
+PLANT_SOUNDS = {"vent": vent, "valve": valve, "pipe_run": pipe_run, "strand": strand, "strand_knot": strand_knot}
+
+
 def write(name, x):
     x = x - x.mean()
     tail = int(0.01 * RATE)
@@ -304,4 +346,8 @@ if __name__ == "__main__":
         if only and name not in only: continue
         for v in range(2):
             write(f"{name}{v + 1}", fn(np.random.default_rng(900 + i * 7 + v)))
+    for i, (name, fn) in enumerate(PLANT_SOUNDS.items()):
+        if only and name not in only: continue
+        for v in range(2):
+            write(f"{name}{v + 1}", fn(np.random.default_rng(1700 + i * 7 + v)))
     print("wrote sounds to", os.path.normpath(OUT))

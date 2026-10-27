@@ -1,0 +1,32 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:strand_fibre"
+    },
+    "title": {
+      "translate": "advancements.relicforge.interstice.fibre.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.interstice.fibre.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:interstice/root",
+  "criteria": {
+    "fibre": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:strand_fibre"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "weight": 1,
+  "min_rarity": "rare",
+  "categories": ["trinket"],
+  "sources": ["interstice"],
+  "numbers": {"power": 1.25},
+  "leanings": [
+    {"stat": "void_power", "min": 0.05, "max": 0.09}
+  ],
+  "elements": ["void"],
+  "set": "pale",
+  "repair": "minecraft:dragon_breath",
+  "tint": "#C25BC4",
+  "words": ["Draconic", "Breath-Bottled"],
+  "property": {
+    "name": "Draconic",
+    "rules": [
+      {
+        "when": "kill",
+        "if": {"cooldown": 8},
+        "do": [
+          {
+            "type": "cloud",
+            "radius": 2.5,
+            "seconds": 4,
+            "target": "point",
+            "effects": [
+              {"type": "damage", "share": 0.2}
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -155,6 +155,7 @@ public final class Lockers {
             level.playSound(null, pos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.7f, 1.1f);
             return;
         }
+        NetherEndDeeds.award(player, "interstice/locker");
         LootTable table = level.getServer().getLootData().getLootTable(LOOT);
         LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
                 .withParameter(LootContextParams.THIS_ENTITY, player).withLuck(player.getLuck()).create(LootContextParamSets.CHEST);

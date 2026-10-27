@@ -297,6 +297,7 @@ public final class Blowdowns {
         for (UUID id : b.helpers) {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
             if (p == null || p.level() != level || p.distanceToSqr(b.centre.getX(), b.centre.getY(), b.centre.getZ()) > (double) SHARE_NEAR * SHARE_NEAR) continue;
+            com.jams.relicforge.interstice.NetherEndDeeds.award(p, "plenum/blowdown");
             List<ItemStack> share = new ArrayList<>();
             share.add(new ItemStack(PlenumRegistry.PRESSURE_CORE.get(), rng.nextInt(4) == 0 ? 2 : 1));
             share.add(new ItemStack(PlenumRegistry.PLATE.get().asItem(), SHARE_PLATE + rng.nextInt(3)));

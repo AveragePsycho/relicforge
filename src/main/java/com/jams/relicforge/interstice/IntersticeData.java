@@ -38,6 +38,20 @@ public final class IntersticeData extends SavedData {
     private final Set<Long> built = new HashSet<>();
     private final Map<Long, Long> cleanAt = new HashMap<>();
 
+    /** Step 7: until when Hives found slowly in each room (by Room name), after plating was cut back by its Seam. */
+    private final Map<String, Long> calmUntil = new HashMap<>();
+
+    public long calmUntil(String room) {
+        return calmUntil.getOrDefault(room, -1L);
+    }
+
+    public void calm(String room, long until) {
+        if (until > calmUntil(room)) {
+            calmUntil.put(room, until);
+            setDirty();
+        }
+    }
+
     public double front() {
         return front;
     }
@@ -172,6 +186,9 @@ public final class IntersticeData extends SavedData {
             ca.add(t);
         }
         tag.put("Cleaned", ca);
+        CompoundTag calm = new CompoundTag();
+        for (Map.Entry<String, Long> e : calmUntil.entrySet()) calm.putLong(e.getKey(), e.getValue());
+        tag.put("Calm", calm);
         return tag;
     }
 
@@ -199,6 +216,8 @@ public final class IntersticeData extends SavedData {
             CompoundTag c = (CompoundTag) t;
             d.cleanAt.put(c.getLong("Seg"), c.getLong("At"));
         }
+        CompoundTag calm = tag.getCompound("Calm");
+        for (String k : calm.getAllKeys()) d.calmUntil.put(k, calm.getLong(k));
         return d;
     }
 

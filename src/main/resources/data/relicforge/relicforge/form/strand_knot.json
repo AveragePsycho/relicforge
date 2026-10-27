@@ -1,0 +1,9 @@
+{
+  "order": 750,
+  "weight": 3,
+  "min_rarity": "uncommon",
+  "provides": ["missile", "volatile"],
+  "requires_any": ["lobbed"],
+  "words": ["Knot", "Tangle", "Snarl"],
+  "settings": {"like": "grenade", "trick": "gather", "sound": "relicforge:form.strand_knot", "spin": "tumble"}
+}

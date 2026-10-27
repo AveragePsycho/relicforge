@@ -64,6 +64,7 @@ public final class IntersticeRegistry {
     public static final RegistryObject<SoundEvent> STITCH_POP = sound("interstice.stitch_pop");
     public static final RegistryObject<SoundEvent> STITCH_OPEN = sound("interstice.stitch_open");
     public static final RegistryObject<SoundEvent> STITCH_CLOSE = sound("interstice.stitch_close");
+    public static final RegistryObject<SoundEvent> PULSE = sound("interstice.pulse");
 
     private static RegistryObject<SoundEvent> sound(String id) {
         return SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(id)));

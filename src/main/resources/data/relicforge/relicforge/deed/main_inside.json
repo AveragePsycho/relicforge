@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:plenum/inside",
+  "base": 35,
+  "tags": [
+    "stoker",
+    "explorer"
+  ],
+  "words": "research.relicforge.deed.main_inside"
+}
