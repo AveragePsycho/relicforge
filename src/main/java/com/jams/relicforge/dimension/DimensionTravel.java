@@ -79,6 +79,25 @@ public final class DimensionTravel {
         return true;
     }
 
+    /** Players with a trip waiting in {@link #soon}. */
+    private static final java.util.Set<java.util.UUID> SOON = new java.util.HashSet<>();
+
+    /**
+     * Runs {@code go} (a trip) once the move being handled is done, at most one waiting per player. A trip started from
+     * {@code Block#entityInside} runs in the middle of the server handling the player's move packet; vanilla then
+     * finds them "moved wrongly" and puts them back where the packet started, in the level they've just arrived in:
+     * a crouch on a Spire's seal used to drop players into the void a couple hundred thousand blocks out, at the
+     * pocket's coordinates in the overworld.
+     */
+    public static void soon(ServerPlayer player, Runnable go) {
+        if (!SOON.add(player.getUUID())) return;
+        MinecraftServer server = player.server;
+        server.tell(new net.minecraft.server.TickTask(server.getTickCount() + 1, () -> {
+            SOON.remove(player.getUUID());
+            if (!player.isRemoved() && !player.hasDisconnected() && player.isAlive()) go.run();
+        }));
+    }
+
     /** Takes a player back where they came from (their respawn point if that's gone) and forgets it. */
     public static void returnHome(ServerPlayer player) {
         Optional<Point> back = returnPoint(player);

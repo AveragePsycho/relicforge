@@ -15,14 +15,21 @@ import java.util.Objects;
  * @param graft    the Annex's touch ({@link Grafts}, step 7c), "" for none: any rank may carry one
  * @param transcendent whether the relic went through the Transcendence rite ({@link Transcendence}): a Mythic
  *                 shown and played as the rank above it. Only a Mythic keeps it
+ * @param evolution a boss evolution ({@link Evolutions}, Nether/End step 8): "ashen..." from the Wither, "knotted..."
+ *                 from the Dragon, "" for none. It survives levelling and the Apotheosis Engine; forging loses it
  */
-public record RankTraits(Rite calamity, String bargain, String graft, boolean transcendent) {
+public record RankTraits(Rite calamity, String bargain, String graft, boolean transcendent, String evolution) {
     public static final RankTraits NONE = new RankTraits(Rite.NONE, "");
 
     public RankTraits {
         calamity = Objects.requireNonNullElse(calamity, Rite.NONE);
         bargain = Bargains.known(Objects.requireNonNullElse(bargain, "")) ? bargain : "";
         graft = Grafts.known(Objects.requireNonNullElse(graft, "")) ? graft : "";
+        evolution = Evolutions.known(Objects.requireNonNullElse(evolution, "")) ? evolution : "";
+    }
+
+    public RankTraits(Rite calamity, String bargain, String graft, boolean transcendent) {
+        this(calamity, bargain, graft, transcendent, "");
     }
 
     public RankTraits(Rite calamity, String bargain, String graft) {
@@ -61,12 +68,27 @@ public record RankTraits(Rite calamity, String bargain, String graft, boolean tr
 
     /** The same traits, touched with {@code graft}. */
     public RankTraits withGraft(String graft) {
-        return new RankTraits(calamity, bargain, graft, transcendent);
+        return new RankTraits(calamity, bargain, graft, transcendent, evolution);
     }
 
     /** The same traits, made Transcendent (the rite's end). */
     public RankTraits transcended() {
-        return new RankTraits(calamity, bargain, graft, true);
+        return new RankTraits(calamity, bargain, graft, true, evolution);
+    }
+
+    /** Whether a boss has evolved it (picked or not yet). */
+    public boolean evolved() {
+        return !evolution.isEmpty();
+    }
+
+    /** The same traits with {@code evolution} (a boss evolution, or "" for none). */
+    public RankTraits withEvolution(String evolution) {
+        return new RankTraits(calamity, bargain, graft, transcendent, evolution);
+    }
+
+    /** The same traits with the price burnt off (an Ashen relic's pick: the price goes, its power stays). */
+    public RankTraits withoutBargain() {
+        return new RankTraits(calamity, "", graft, transcendent, evolution);
     }
 
     /**
@@ -75,6 +97,6 @@ public record RankTraits(Rite calamity, String bargain, String graft, boolean tr
      */
     public RankTraits fitted(Rarity rarity) {
         boolean mythic = rarity == Rarity.MYTHIC;
-        return new RankTraits(mythic ? calamity : Rite.NONE, rarity.atLeast(Rarity.FABLED) ? bargain : "", graft, mythic && transcendent);
+        return new RankTraits(mythic ? calamity : Rite.NONE, rarity.atLeast(Rarity.FABLED) ? bargain : "", graft, mythic && transcendent, evolution);
     }
 }

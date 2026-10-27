@@ -1,5 +1,5 @@
 {
-  "order": 646,
+  "order": 647,
   "weight": 6,
   "requires_any": ["rite:swarm"]
 }

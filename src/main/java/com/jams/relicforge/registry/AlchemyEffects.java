@@ -51,6 +51,10 @@ public final class AlchemyEffects {
     public static final RegistryObject<MobEffect> HIVE_TAINT = ModEffects.EFFECTS.register("hive_taint",
             () -> new MarkerEffect(MobEffectCategory.NEUTRAL, 0x2B3A36));
 
+    /** Between (step 8), from dragon's breath: worked in {@code alchemy.BetweenBrews} (amplifier = the brew's rank). */
+    public static final RegistryObject<MobEffect> BETWEEN = ModEffects.EFFECTS.register("between",
+            () -> new MarkerEffect(MobEffectCategory.BENEFICIAL, 0xC25BC4));
+
     /** Elixir effects by aspect id ("might", "mana_regen"...). */
     public static final Map<String, RegistryObject<MobEffect>> ELIXIRS = new LinkedHashMap<>();
 

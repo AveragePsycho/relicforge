@@ -1,5 +1,5 @@
 {
-  "order": 545,
+  "order": 546,
   "weight": 4,
   "requires_any": ["garden"],
   "words": ["of Overgrowth", "of the Thicket"],

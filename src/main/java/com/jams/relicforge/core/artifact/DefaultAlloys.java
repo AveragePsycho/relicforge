@@ -114,6 +114,11 @@ public final class DefaultAlloys {
                         "target", "self", "held", true)));
         prop(m, "strand_fibre", "Taut", List.of(), List.of(),
                 rule("hit", cond("chance", 0.3, "cooldown", 2), EffectSpec.of("pull", "strength", 0.4)));
+        // Step 8: the bosses' materials.
+        prop(m, "knot_scale", "Knot-Held", lines(StatLine.fixed("knockback_res", 0.1)), List.of(),
+                rule("hit", cond("chance", 0.2, "cooldown", 4), EffectSpec.of("pull", "strength", 0.6)));
+        prop(m, "incinerator_ash", "Withering", List.of(), List.of(),
+                rule("hit", cond("chance", 0.2, "cooldown", 2), EffectSpec.of("mob_effect", "effect", "minecraft:wither", "seconds", 3, "amplifier", 0)));
         prop(m, "blaze_rod", "Kindled", List.of(), List.of(), rule("hit", cond("chance", 0.15), EffectSpec.of("ignite", "seconds", 3)));
         prop(m, "ghast_tear", "Weeping", List.of(), List.of(),
                 rule("low_health", cond("cooldown", 90), EffectSpec.of("mob_effect", "effect", "minecraft:regeneration", "seconds", 5, "amplifier", 1,
@@ -362,7 +367,17 @@ public final class DefaultAlloys {
         alloy(a, "glue_glass", "Glue Glass", 0xC8CCE0, property("glue_glass", "Between", lines(StatLine.fixed("element_power", 0.05)), List.of(),
                         rule("struck", cond("chance", 0.15, "cooldown", 10), EffectSpec.of("teleport", "to", "unseen", "cue", "void"))),
                 words("Glue-Glass", "Between"), part(0.5, 0.8, "strand_fibre"), part(0.2, 0.5, "shulker_shell", "chorus_fruit"), part(0.1, 0.3, "dragon_breath"));
-    }
+        // --- Nether/End step 8: the bosses' materials ----------------------------------------------------------
+        alloy(a, "incinerator_steel", "Incinerator Steel", 0x4A3A36, property("incinerator_steel", "Grate-Forged", lines(StatLine.fixed("fire_power", 0.05)),
+                        List.of(), rule("hit", cond("chance", 0.25, "cooldown", 2), EffectSpec.of("mob_effect", "effect", "minecraft:wither", "seconds", 4,
+                                "amplifier", 0)),
+                        rule("interval", cond("seconds", 1), EffectSpec.of("resist", "damage", List.of("fire"), "share", 0.5, "seconds", 2,
+                                "target", "self", "held", true))),
+                words("Incinerator", "Grate-Forged"), part(0.5, 0.8, "mainsteel"), part(0.2, 0.5, "incinerator_ash"));
+        alloy(a, "keeper_mail", "Keeper's Mail", 0x6A4A86, property("keeper_mail", "Knot-Tied", lines(StatLine.fixed("spatial_power", 0.06)), List.of(),
+                        rule("struck", cond("cooldown", 12), EffectSpec.of("teleport", "to", "unseen", "cue", "void")),
+                        rule("hit", cond("chance", 0.2, "cooldown", 4), EffectSpec.of("pull", "strength", 0.8))),
+                words("Keeper's", "Knot-Tied"), part(0.5, 0.8, "knot_scale"), part(0.2, 0.5, "strand_fibre"), part(0.1, 0.3, "dragon_breath"));    }
 
     // --- builders ---------------------------------------------------------------------------------------
 

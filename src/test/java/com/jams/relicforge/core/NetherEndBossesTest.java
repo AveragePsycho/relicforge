@@ -4,11 +4,15 @@ import com.jams.relicforge.core.blight.spine.SpineRules;
 import com.jams.relicforge.core.blight.spine.Step;
 import com.jams.relicforge.core.fight.BossSpoils;
 import com.jams.relicforge.core.interstice.KnotPull;
+import com.jams.relicforge.core.plenum.Mains;
+import com.jams.relicforge.core.plenum.ValveHalls;
 import com.jams.relicforge.core.interstice.Room;
 import com.jams.relicforge.core.interstice.StrandWeb;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -66,5 +70,59 @@ class NetherEndBossesTest {
         }
         assertEquals(1, KnotPull.wave(1));
         assertEquals(4, KnotPull.wave(20));
+    }
+
+    @Test
+    void everyHallHangsAnIncineratorUnderItsControlRoom() {
+        long seed = 0x1234ABCDL;
+        int with = 0, without = 0;
+        for (int i = -20; i < 20; i++) {
+            for (int j = -20; j < 20; j++) {
+                ValveHalls.Hall h = ValveHalls.of(seed, new Mains.Edge(0, i, j));
+                if (h == null) continue;
+                if (!h.incinerator()) {
+                    without++;
+                    assertEquals(h.bottom(), h.base());
+                    continue;
+                }
+                with++;
+                assertTrue(h.base() >= ValveHalls.INC_MIN, "over the bedrock");
+                assertEquals(2, Integer.bitCount(h.hotFlues(seed)), "two flues fed, two dead");
+                Map<String, ValveHalls.Part> parts = new HashMap<>();
+                Map<String, Integer> extras = new HashMap<>();
+                for (int cx = (h.x() - 8) >> 4; cx <= (h.x() + 8) >> 4; cx++) {
+                    for (int cz = (h.z() - 8) >> 4; cz <= (h.z() + 8) >> 4; cz++) {
+                        ValveHalls.slice(seed, cx, cz, (x, y, z, p, f, e) -> {
+                            parts.put(x + "," + y + "," + z, p);
+                            extras.put(x + "," + y + "," + z, e);
+                        });
+                    }
+                }
+                int sockets = 0;
+                for (Map.Entry<String, ValveHalls.Part> e : parts.entrySet()) if (e.getValue() == ValveHalls.Part.SOCKET) sockets++;
+                assertEquals(4, sockets, "the Wither's T");
+                for (int f = 0; f < ValveHalls.FLUES; f++) {
+                    int[] w = h.flue(f), g = h.flueGauge(f);
+                    assertEquals(ValveHalls.Part.VALVE, parts.get(w[0] + "," + w[1] + "," + w[2]));
+                    assertEquals(ValveHalls.FLUE + f, extras.get(w[0] + "," + w[1] + "," + w[2]));
+                    assertEquals(ValveHalls.Part.GAUGE, parts.get(g[0] + "," + g[1] + "," + g[2]));
+                    assertEquals(f, h.flueAt(w[0], w[1], w[2]));
+                    assertNull(h.wheelAt(w[0], w[1], w[2]), "not a puzzle wheel");
+                    assertTrue(h.inIncinerator(w[0] + 0.5, w[1] + 0.5, w[2] + 0.5));
+                }
+                int[] m = h.incineratorMiddle();
+                assertEquals(ValveHalls.Part.GRATE, parts.get(m[0] + "," + (m[1] - 1) + "," + m[2]));
+                assertEquals(ValveHalls.Part.FIREBED, parts.get(m[0] + "," + (m[1] - 2) + "," + m[2]));
+                assertFalse(h.inIncinerator(m[0] + 0.5, h.bottom() + 1.5, m[2] + 0.5), "the control room isn't");
+            }
+        }
+        assertTrue(with > 0 && without == 0, "every hall has one: " + with + " with, " + without + " without");
+    }
+
+    @Test
+    void aNetherStarIsAFabledRelicsWorthOfEssence() {
+        assertEquals(com.jams.relicforge.core.rune.works.GrandRules.essence(com.jams.relicforge.core.relic.Rarity.FABLED),
+                com.jams.relicforge.core.rune.works.GrandRules.STAR_ESSENCE);
+        assertEquals(0.5, com.jams.relicforge.core.rune.works.GrandRules.REACTOR_STAR);
     }
 }

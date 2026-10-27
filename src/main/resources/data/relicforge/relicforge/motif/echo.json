@@ -1,5 +1,5 @@
 {
-  "order": 555,
+  "order": 556,
   "weight": 4,
   "requires_any": ["sonance"],
   "words": ["of Echoes", "of the Second Note", "of Ringing Halls"]

@@ -57,8 +57,12 @@ public class BreachGateBlock extends Block {
     @SuppressWarnings("deprecation")
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity e) {
         if (level.isClientSide || !(e instanceof ServerPlayer p) || !state.getValue(OPEN)) return;
-        if (p.isShiftKeyDown()) Breaches.enter(p, pos);
-        else if (p.tickCount % 40 == 0) p.displayClientMessage(Component.translatable("annex.relicforge.gate_hint"), true);
+        if (p.isShiftKeyDown()) {
+            // once the move is done, never mid-move (DimensionTravel.soon)
+            com.jams.relicforge.dimension.DimensionTravel.soon(p, () -> {
+                if (p.level() == level && level.getBlockState(pos).is(this) && level.getBlockState(pos).getValue(OPEN)) Breaches.enter(p, pos);
+            });
+        } else if (p.tickCount % 40 == 0) p.displayClientMessage(Component.translatable("annex.relicforge.gate_hint"), true);
     }
 
     @Override

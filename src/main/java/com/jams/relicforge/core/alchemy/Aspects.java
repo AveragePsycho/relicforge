@@ -35,7 +35,9 @@ public final class Aspects {
     public static final String CLEANSE = "cleanse";
     /** Blightward and Hive Taint ({@link BlightBrews}): oddities, the second only ever put there by corruption. */
     public static final String BLIGHTWARD = "blightward", TAINT = "taint";
-    public static final List<String> ODDITIES = List.of("water_breathing", "night_vision", "fire_resist", "shrink", "grow", BLIGHTWARD, TAINT);
+    /** Nether/End step 8 (design 4b.2): Between, from dragon's breath: blows sometimes slip you out from under them. */
+    public static final String BETWEEN = "between";
+    public static final List<String> ODDITIES = List.of("water_breathing", "night_vision", "fire_resist", "shrink", "grow", BLIGHTWARD, TAINT, BETWEEN);
     /** Corruption (Hive Ichor, {@link BlightBrews}) never becomes an effect itself: it makes the brew corrupt. */
     public static final String INVERT = "invert", POTENCY = "potency", CORRUPT = "corrupt";
 

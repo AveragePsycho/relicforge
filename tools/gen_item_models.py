@@ -527,18 +527,32 @@ def rounded(m, cx, cy, cz, rx, ry, rz, mat, steps=((0, 0.55), (0.15, 0.85), (0.3
 
 # --- items --------------------------------------------------------------------------------------
 
-def relic(touched=False, maw=0):
-    m = Model('item/model', tints={'gem': 0}, glow={'gem', 'lattice'})
-    # Claw mount: foot, stem, cup and four prongs gripping the gem's faces.
-    m.box([5, 0, 5], [11, 0.75, 11], 'brass')
-    m.box([6.75, 0.75, 6.75], [9.25, 2, 9.25], 'brass')
-    m.box([5, 2, 5], [11, 3.25, 11], 'brass')
-    m.box([5.75, 3.25, 5.75], [10.25, 3.75, 10.25], 'brass')
+def relic(touched=False, maw=0, ash=False, knot=False):
+    m = Model('item/model', tints={'gem': 0}, glow={'gem', 'lattice', 'hot'})
+    # Claw mount: foot, stem, cup and four prongs gripping the gem's faces. An Ashen relic (the Wither's evolution,
+    # Nether/End step 8) has its mount burnt to charcoal, embers glowing in the seams.
+    metal = 'cinder' if ash else 'brass'
+    m.box([5, 0, 5], [11, 0.75, 11], metal)
+    m.box([6.75, 0.75, 6.75], [9.25, 2, 9.25], metal)
+    m.box([5, 2, 5], [11, 3.25, 11], metal)
+    m.box([5.75, 3.25, 5.75], [10.25, 3.75, 10.25], metal)
     for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
         px, pz = 8 + sx * 3.1, 8 + sz * 3.1
-        m.box([px - 0.5, 2.5, pz - 0.5], [px + 0.5, 8, pz + 0.5], 'brass')
+        m.box([px - 0.5, 2.5, pz - 0.5], [px + 0.5, 8, pz + 0.5], metal)
         tx, tz = 8 + sx * 2.5, 8 + sz * 2.5
-        m.box([tx - 0.5, 7.5, tz - 0.5], [tx + 0.5, 9, tz + 0.5], 'brass')
+        m.box([tx - 0.5, 7.5, tz - 0.5], [tx + 0.5, 9, tz + 0.5], metal)
+    if ash:
+        # Ember seams: a glowing line where the foot meets the stem and round the cup's lip, and a crack up one prong.
+        m.box([4.9, 0.75, 4.9], [11.1, 0.95, 11.1], 'hot')
+        m.box([4.9, 3.25, 4.9], [11.1, 3.4, 11.1], 'hot')
+        m.box([10.55, 4, 10.55], [10.75, 7, 10.75], 'hot')
+    if knot:
+        # Knotted (the Dragon's evolution): a cord tied round the girdle, its knot and two tails hanging at the front.
+        for x0, z0, x1, z1 in ((4.4, 4.4, 11.6, 4.8), (4.4, 11.2, 11.6, 11.6), (4.4, 4.8, 4.8, 11.2), (11.2, 4.8, 11.6, 11.2)):
+            m.box([x0, 7.6, z0], [x1, 8.1, z1], 'cord')
+        m.box([7.4, 7.2, 3.9], [8.6, 8.5, 4.4], 'cord')
+        m.box([7.3, 5.4, 3.95], [7.7, 7.2, 4.3], 'cord')
+        m.box([8.3, 5.8, 3.95], [8.7, 7.2, 4.3], 'cord')
     # The faceted gem, turned 45 degrees: crown, girdle, pavilion.
     r = ('y', 45, [8, 8, 8])
     m.box([6.75, 2.75, 6.75], [9.25, 4, 9.25], 'gem', r)
@@ -561,11 +575,14 @@ def relic(touched=False, maw=0):
     if maw:
         ravenous_maw(m, maw)
     j = item_json(m, object_display(1.0, (25, -30, 0), 0.5), 'gem')
-    if not touched and not maw:
+    if not touched and not maw and not ash and not knot:
         # A Ravenous Edge grows a stage per open branch (polish P10; client predicate relicforge:ravenous = branches / 5).
         j['overrides'] = [{'predicate': {'relicforge:ravenous': round(n / 5, 2)}, 'model': f'relicforge:item/relic_ravenous_{n}'}
                           for n in range(1, 6)]
         j['overrides'].append({'predicate': {'relicforge:touched': 1}, 'model': 'relicforge:item/relic_touched'})
+        # Boss evolutions (Nether/End step 8; client predicate relicforge:evolved, 0.5 Knotted, 1 Ashen).
+        j['overrides'].append({'predicate': {'relicforge:evolved': 0.5}, 'model': 'relicforge:item/relic_knotted'})
+        j['overrides'].append({'predicate': {'relicforge:evolved': 1}, 'model': 'relicforge:item/relic_ashen'})
     return j
 
 def ravenous_maw(m, stage):
@@ -1016,7 +1033,7 @@ def brew_vessel():
 
 ITEMS = {
     'brew_vessel': brew_vessel,
-    'relic': relic, 'relic_touched': lambda: relic(True),
+    'relic': relic, 'relic_touched': lambda: relic(True), 'relic_ashen': lambda: relic(ash=True), 'relic_knotted': lambda: relic(knot=True),
     **{f'relic_ravenous_{_n}': (lambda n=_n: relic(maw=n)) for _n in range(1, 6)}, 'relic_shard': relic_shard, 'facsimile_plate': facsimile_plate,
     'facsimile_sinew': facsimile_sinew, 'facsimile_tooth': facsimile_tooth, 'facsimile_eye': facsimile_eye,
     'facsimile_membrane': facsimile_membrane, 'facsimile_gill': facsimile_gill, 'facsimile_fin': facsimile_fin,

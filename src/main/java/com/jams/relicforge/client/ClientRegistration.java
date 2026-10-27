@@ -250,6 +250,14 @@ public final class ClientRegistration {
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.RELIC.get(),
                     new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "touched"),
                     (stack, level, entity, seed) -> com.jams.relicforge.item.RelicNbt.fromStack(stack).map(g -> g.rank().hasGraft() ? 1f : 0f).orElse(0f));
+            // Nether/End step 8: a boss evolution has its own look (relic_knotted 0.5, relic_ashen 1, tools/gen_item_models.py).
+            net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.RELIC.get(),
+                    new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "evolved"),
+                    (stack, level, entity, seed) -> com.jams.relicforge.item.RelicNbt.fromStack(stack).map(g -> switch (com.jams.relicforge.core.rank.Evolutions.kind(g)) {
+                        case com.jams.relicforge.core.rank.Evolutions.ASHEN -> 1f;
+                        case com.jams.relicforge.core.rank.Evolutions.KNOTTED -> 0.5f;
+                        default -> 0f;
+                    }).orElse(0f));
             // Polish P10: a Ravenous Edge grows a stage per open branch (models/item/relic_ravenous_N.json, tools/gen_item_models.py).
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.RELIC.get(),
                     new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "ravenous"),

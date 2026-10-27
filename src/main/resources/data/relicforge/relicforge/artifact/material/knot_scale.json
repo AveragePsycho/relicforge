@@ -1,0 +1,39 @@
+{
+  "weight": 1,
+  "min_rarity": "rare",
+  "categories": ["armor", "tool", "trinket", "weapon"],
+  "sources": ["dragon"],
+  "numbers": {
+    "durability": 3,
+    "knockback": 0.15,
+    "mining_speed": 12,
+    "power": 1.35,
+    "tier": 5,
+    "tool_durability": 11,
+    "toughness": 3.5
+  },
+  "leanings": [
+    {"stat": "spatial_power", "min": 0.05, "max": 0.09},
+    {"stat": "void_power", "min": 0.04, "max": 0.08}
+  ],
+  "elements": ["void"],
+  "set": "pale",
+  "repair": "relicforge:knot_scale",
+  "tint": "#5A3A72",
+  "words": ["Keeper's", "Knot-Scaled"],
+  "property": {
+    "name": "Knot-Held",
+    "stats": [
+      {"stat": "knockback_res", "value": 0.1}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.2, "cooldown": 4},
+        "do": [
+          {"type": "pull", "strength": 0.6}
+        ]
+      }
+    ]
+  }
+}

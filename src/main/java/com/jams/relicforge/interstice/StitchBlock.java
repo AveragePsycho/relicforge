@@ -77,7 +77,11 @@ public class StitchBlock extends HorizontalDirectionalBlock {
     @SuppressWarnings("deprecation")
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (!state.getValue(OPEN) || !(level instanceof ServerLevel sl) || !(entity instanceof ServerPlayer sp)) return;
-        StitchService.through(sl, lower(state, pos), sp);
+        BlockPos lower = lower(state, pos);
+        // once the move is done, never mid-move (DimensionTravel.soon)
+        com.jams.relicforge.dimension.DimensionTravel.soon(sp, () -> {
+            if (sp.level() == sl) StitchService.through(sl, lower, sp);
+        });
     }
 
     /** Sets {@code picked} and {@code open} on both halves. */

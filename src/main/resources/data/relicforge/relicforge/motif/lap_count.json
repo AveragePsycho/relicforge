@@ -1,5 +1,5 @@
 {
-  "order": 492,
+  "order": 493,
   "weight": 3,
   "excludes": ["channel", "toggle"],
   "words": ["of the Lap Count", "of Lengths"],

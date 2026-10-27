@@ -46,6 +46,8 @@ public final class ClientCoreState {
     public static long mutedMask;
     /** rf494: seats set silent (CoreStatePacket). */
     public static long silentMask;
+    /** Step 8: the seat a Wither's skull has charred (fight.Charring), or -1. */
+    public static int charred = -1;
 
     static {
         Arrays.fill(STACKS, ItemStack.EMPTY);

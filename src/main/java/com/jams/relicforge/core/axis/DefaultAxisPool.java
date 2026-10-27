@@ -1277,7 +1277,14 @@ public final class DefaultAxisPool {
         com.jams.relicforge.core.fate.FateEntries.add(pool);   // cornerstone 43: Fateweaver
         com.jams.relicforge.core.clay.ClayEntries.add(pool);   // cornerstone 45: Clay Art
         com.jams.relicforge.core.cultivate.CultivateEntries.add(pool);   // cornerstone 49: Cultivation
-        NetherEndEntries.add(pool);   // Nether/End step 7: the Plenum's and the Interstice's entries, last
+        NetherEndEntries.add(pool);   // Nether/End step 7: the Plenum's and the Interstice's entries
+        // Nether/End step 8: the ash an Ashen relic's burnt entry leaves (core.rank.Evolutions): a hit of the relic's own
+        // element with a withering edge. Only ever put there by the Wither, never rolled. Last, so every earlier entry
+        // keeps its order.
+        pool.add(new AxisEntry(com.jams.relicforge.core.rank.Evolutions.ASH_ENTRY, AxisType.PAYLOAD, 3, Rarity.RARE, tags("damage", "lingering"),
+                none(), tags("self_only"), List.of("Ashen", "Cindered"),
+                List.of(fx("damage", "share", 0.6), fx("mob_effect", "effect", "minecraft:wither", "seconds", 5, "amplifier", 1)),
+                List.of(), "").withOrigin(Provenance.ASHEN));
         return pool;
     }
 

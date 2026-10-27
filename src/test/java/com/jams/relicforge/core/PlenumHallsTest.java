@@ -32,7 +32,7 @@ class PlenumHallsTest {
                 final int fcx = cx, fcz = cz;
                 ValveHalls.slice(SEED, cx, cz, (x, y, z, p, f, e) -> {
                     assertTrue(x >> 4 == fcx && z >> 4 == fcz, "a chunk only draws its own columns");
-                    assertTrue(y >= ValveHalls.FLOOR_MIN - 1, "over the lava sea: " + y);
+                    assertTrue(y >= ValveHalls.INC_MIN - 1, "over the lava sea: " + y);
                     out.put(PlenumMainsTest.key(x, y, z), p);
                 });
             }
@@ -77,7 +77,7 @@ class PlenumHallsTest {
         assertEquals(ValveHalls.Part.SEAL, w.get(PlenumMainsTest.key(s[0], s[1], s[2])));
         assertEquals(ValveHalls.Part.CACHE, w.get(PlenumMainsTest.key(c[0], c[1], c[2])));
         assertEquals(h.edge(), ValveHalls.at(SEED, c[0], c[1], c[2]).edge());
-        // The control room is sealed: casing all round it but the seal.
+        // The control room is sealed: casing all round it but the seal (and the ladder down into the Incinerator, sealed in turn).
         int top = h.floor(h.rooms() - 2), bot = h.floor(h.rooms() - 1);
         for (int a = -ValveHalls.HALF; a <= ValveHalls.HALF; a++) {
             for (int b = -ValveHalls.HALF; b <= ValveHalls.HALF; b++) {
@@ -85,7 +85,8 @@ class PlenumHallsTest {
                     boolean shell = y == bot || y == top || Math.abs(a) == ValveHalls.HALF || Math.abs(b) == ValveHalls.HALF;
                     if (!shell) continue;
                     ValveHalls.Part p = w.get(PlenumMainsTest.key(h.bx(a, b), y, h.bz(a, b)));
-                    assertTrue(p == ValveHalls.Part.CASING || p == ValveHalls.Part.SEAL || p == ValveHalls.Part.GAUGE, a + "," + y + "," + b + ": " + p);
+                    boolean down = p == ValveHalls.Part.LADDER && y == bot && h.incinerator();
+                    assertTrue(down || p == ValveHalls.Part.CASING || p == ValveHalls.Part.SEAL || p == ValveHalls.Part.GAUGE, a + "," + y + "," + b + ": " + p);
                 }
             }
         }

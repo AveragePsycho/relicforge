@@ -147,6 +147,8 @@ public final class VanillaBosses {
         BossFights.Profile profile = BossFights.profile(e);
         double range = profile == null ? 64 : profile.range() + e.getBbWidth();
         List<ServerPlayer> struck = CrewLoot.strikers(e, CrewLoot.TOOK_PART_BOSS, range);
+        // Step 8: what was offered at its altar goes back, evolved for those who struck it.
+        com.jams.relicforge.evolve.BossOfferings.died(sl, e, kind, struck);
         if (struck.isEmpty()) return;
         Set<ServerPlayer> paid = new LinkedHashSet<>(Spine.presentAround(struck));
         CompoundTag run = e.getPersistentData().getCompound(RUN);
@@ -161,7 +163,11 @@ public final class VanillaBosses {
             Spine.reach(all, Step.KNOT);
             for (ServerPlayer p : all) NetherEndDeeds.award(p, "interstice/keeper");
         } else {
-            for (ServerPlayer p : all) NetherEndDeeds.award(p, "plenum/incinerator");
+            boolean stoked = com.jams.relicforge.plenum.Incinerators.band(e) >= 0;
+            for (ServerPlayer p : all) {
+                NetherEndDeeds.award(p, "plenum/incinerator");
+                if (stoked) NetherEndDeeds.award(p, "plenum/stoked");
+            }
         }
     }
 
@@ -172,9 +178,13 @@ public final class VanillaBosses {
         SeededRandom rng = new SeededRandom(sl.getRandom().nextLong() ^ p.getUUID().getLeastSignificantBits());
         double chance = BossSpoils.chance(repeats);
         ItemStack material = material(kind);
+        // A Wither summoned in an Incinerator pays by the Main's pressure it was stoked with (design 4b.3).
+        int band = com.jams.relicforge.plenum.Incinerators.band(boss);
+        if (band > 0) material.setCount(1 + band / 2);
         if (!material.isEmpty() && BossSpoils.material(repeats, rng.nextDouble())) give(p, material);
         if (real) {
-            Rarity rarity = rng.nextDouble() < BossSpoils.fabled(level) ? Rarity.FABLED : Rarity.RARE;
+            double fabled = BossSpoils.fabled(level) + Math.max(0, band) * BossSpoils.STOKED_FABLED;
+            Rarity rarity = rng.nextDouble() < fabled ? Rarity.FABLED : Rarity.RARE;
             if (rng.nextDouble() < chance) give(p, RelicNbt.toStack(RelicContent.generator().generate(rarity, rng.nextLong(), lean(kind))));
             if (rng.nextDouble() < chance) {
                 var art = RelicContent.artifactGenerator().generate(rng.nextLong(), ArtifactGenerator.Request.of(rarity, ArtifactGenerator.Source.FORGE));
@@ -192,11 +202,12 @@ public final class VanillaBosses {
 
     /** The material each gives every striker (Knot Scale, Incinerator Ash). */
     static ItemStack material(String kind) {
-        return ItemStack.EMPTY;
+        return new ItemStack(kind.equals("dragon") ? com.jams.relicforge.interstice.IntersticeRegistry.KNOT_SCALE.get()
+                : com.jams.relicforge.plenum.PlenumRegistry.INCINERATOR_ASH.get());
     }
 
     /** Lands at {@code p}'s feet for them alone (a Dragon dies in the sky, a Wither over a grate). */
-    static void give(ServerPlayer p, ItemStack stack) {
+    public static void give(ServerPlayer p, ItemStack stack) {
         ItemEntity item = new ItemEntity(p.level(), p.getX(), p.getY() + 0.5, p.getZ(), stack);
         item.setTarget(p.getUUID());
         item.setNoPickUpDelay();

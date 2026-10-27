@@ -52,6 +52,11 @@ public final class Halls {
         long seed = level.getSeed();
         ValveHalls.Hall h = ValveHalls.at(seed, pos.getX(), pos.getY(), pos.getZ());
         if (h == null) return false;
+        Integer flue = h.flueAt(pos.getX(), pos.getY(), pos.getZ());
+        if (flue != null) {
+            Incinerators.flue(level, h, flue, pos, player);
+            return true;
+        }
         Integer wheel = h.wheelAt(pos.getX(), pos.getY(), pos.getZ());
         if (wheel == null) return false;
         MainsData data = MainsData.of(level);

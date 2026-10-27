@@ -80,6 +80,9 @@ public final class PlenumRegistry {
     /** A Blowdown's prize (design 3.2): the heart of a burst valve, a tier-4 material. */
     public static final RegistryObject<Item> PRESSURE_CORE = ITEMS.register("pressure_core", () -> new Item(new Item.Properties().fireResistant()));
 
+    /** Incinerator Ash (step 8, design 4b.3): off the Wither, a tier-4 material. */
+    public static final RegistryObject<Item> INCINERATOR_ASH = ITEMS.register("incinerator_ash", () -> new Item(new Item.Properties().fireResistant()));
+
     public static final RegistryObject<MainsFeature> MAINS = FEATURES.register("mains", MainsFeature::new);
 
     /** Called from mod construction. */
@@ -96,5 +99,6 @@ public final class PlenumRegistry {
         if (event.getTabKey() != com.jams.relicforge.registry.ModCreativeTabs.RELICS.getKey()) return;
         for (RegistryObject<? extends Block> b : ALL) event.accept(b.get());
         event.accept(PRESSURE_CORE.get());
+        event.accept(INCINERATOR_ASH.get());
     }
 }

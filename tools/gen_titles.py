@@ -898,7 +898,11 @@ DEEDS = [
     ("courier", "relicforge:interstice/courier", 60, ["splicer", "blight"], "Caught a Courier on the Annex's Strand"),
     ("keeper", "relicforge:interstice/keeper", 60, ["end", "boss"], "Struck the Keeper of the Knot down"),
     ("incinerator", "relicforge:plenum/incinerator", 60, ["stoker", "boss"], "Struck the Incinerator down"),
+    ("stoked", "relicforge:plenum/stoked", 70, ["stoker", "boss"], "Struck down a Wither stoked by a Main"),
+    ("tear_closed", "relicforge:interstice/tear_closed", 50, ["end", "boss"], "Cut the knots holding a tear in the Knot"),
     ("dragon_crew", "relicforge:interstice/dragon_crew", 70, ["end", "boss"], "Killed a respawned Dragon with a Crew"),
+    ("ashen", "relicforge:plenum/ashen", 50, ["stoker", "boss"], "Had the Wither burn something off a relic"),
+    ("knotted", "relicforge:interstice/knotted", 50, ["end", "boss"], "Had the Dragon tie two relics together"),
 ]
 
 

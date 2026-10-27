@@ -1,5 +1,5 @@
 {
-  "order": 676,
+  "order": 677,
   "weight": 10,
   "provides": ["element:void"],
   "words": ["Hollow", "Vacuum", "Unlit"]

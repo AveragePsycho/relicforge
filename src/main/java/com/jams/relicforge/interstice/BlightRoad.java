@@ -368,7 +368,7 @@ public final class BlightRoad {
     }
 
     /** What the Ledger calls a room a Strand runs to. */
-    static String roomName(com.jams.relicforge.core.interstice.Room r) {
+    public static String roomName(com.jams.relicforge.core.interstice.Room r) {
         return switch (r) {
             case OVERWORLD -> "the overworld";
             case ANNEX -> "the Annex";

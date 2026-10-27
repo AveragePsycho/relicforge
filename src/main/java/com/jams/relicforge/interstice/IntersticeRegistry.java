@@ -51,6 +51,8 @@ public final class IntersticeRegistry {
 
     /** Strand fibre: cut from a Strand's bundle; a Stitch's toll (a tier-4 material, used more from step 7). */
     public static final RegistryObject<Item> STRAND_FIBRE = ITEMS.register("strand_fibre", () -> new Item(new Item.Properties()));
+    /** Knot Scale (step 8, design 4b.2): off the Dragon, one for each player who struck it; a tier-5 material. */
+    public static final RegistryObject<Item> KNOT_SCALE = ITEMS.register("knot_scale", () -> new Item(new Item.Properties().fireResistant()));
     /** Lattice Filings (step 6): cut from the Blight's plating on the Strands; eight file a Breach Key up a tier. */
     public static final RegistryObject<Item> LATTICE_FILINGS = ITEMS.register("lattice_filings", () -> new Item(new Item.Properties()));
     public static final RegistryObject<BlockItem> STRAND_BUNDLE_ITEM = ITEMS.register("strand_bundle", () -> new BlockItem(STRAND_BUNDLE.get(), new Item.Properties()));
@@ -81,6 +83,7 @@ public final class IntersticeRegistry {
     private static void tabs(net.minecraftforge.event.BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == com.jams.relicforge.registry.ModCreativeTabs.ARTIFACTS.getKey()) {
             event.accept(STRAND_FIBRE.get());
+            event.accept(KNOT_SCALE.get());
             event.accept(LATTICE_FILINGS.get());
         }
         if (event.getTabKey() == com.jams.relicforge.registry.ModCreativeTabs.DEMO.getKey() && event.hasPermissions()) {

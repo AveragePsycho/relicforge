@@ -3,6 +3,8 @@
   "values": [
     "relicforge:premises_wall",
     "relicforge:premises_passage",
-    "relicforge:stitch"
+    "relicforge:stitch",
+    "relicforge:hall_casing",
+    "relicforge:pressure_seal"
   ]
 }

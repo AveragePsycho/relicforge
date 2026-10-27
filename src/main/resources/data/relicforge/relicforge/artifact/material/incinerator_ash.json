@@ -1,0 +1,36 @@
+{
+  "weight": 2,
+  "min_rarity": "rare",
+  "categories": ["armor", "tool", "weapon"],
+  "sources": ["wither"],
+  "numbers": {
+    "durability": 2.6,
+    "knockback": 0.1,
+    "mining_speed": 10,
+    "power": 1.3,
+    "tier": 4,
+    "tool_durability": 9,
+    "toughness": 2.5
+  },
+  "leanings": [
+    {"stat": "fire_power", "min": 0.04, "max": 0.08},
+    {"stat": "fire_resistance", "min": 0.05, "max": 0.1}
+  ],
+  "elements": ["fire"],
+  "set": "ashen",
+  "repair": "relicforge:incinerator_ash",
+  "tint": "#5C5856",
+  "words": ["Cindered", "Incinerated"],
+  "property": {
+    "name": "Withering",
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.2, "cooldown": 2},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:wither", "seconds": 3, "amplifier": 0}
+        ]
+      }
+    ]
+  }
+}

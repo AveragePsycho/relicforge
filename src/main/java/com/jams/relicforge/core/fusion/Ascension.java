@@ -114,7 +114,8 @@ public final class Ascension {
         composer.fill(brought, to, tags, elements, elementSlots, rng.fork("element"), weight(AxisType.ELEMENT, lean, origins, shut));
 
         com.jams.relicforge.core.rank.RankTraits rank = transcend ? g.rank().transcended()
-                : com.jams.relicforge.core.rank.RankRules.inherit(List.of(g), Seeds.combine(g.seed(), salt), to, elements);
+                : com.jams.relicforge.core.rank.RankRules.inherit(List.of(g), Seeds.combine(g.seed(), salt), to, elements)
+                        .withEvolution(g.rank().evolution()); // a boss evolution survives the Engine (Nether/End step 8)
         return new RelicGenome(g.seed(), to, g.level(), g.potency(), g.delivery(), g.form(), payloads, motifs, modifiers, elements,
                 g.dormant(), g.lineage(), g.name(), g.roles(), g.trigger(), g.boon(), g.signature(), rank);
     }
