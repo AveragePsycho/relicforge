@@ -40,18 +40,31 @@ public class GuideScreen extends Screen {
         GuideScreen screen = new GuideScreen();
         for (int c = 0; c < book.chapters().size(); c++) {
             var pages = book.chapters().get(c).pages();
-            for (int p = 0; p < pages.size(); p++) if (unlock.equals(pages.get(p).unlock())) screen.view = new GuideView(book, c, p);
+            for (int p = 0; p < pages.size(); p++) if (unlock.equals(pages.get(p).unlock())) screen.view = new GuideView(book, c, p).reads(GuideReads::unread, GuideReads::read);
         }
         Minecraft.getInstance().setScreen(screen);
     }
 
     @Override
     protected void init() {
-        if (view == null) view = new GuideView(GuideBook.get().shownTo(GuideUnlocks::earned));
+        // Guide pass (2026-10-27, Q4 A): the pages that read the reader's own things.
+        com.jams.relicforge.core.guide.visual.MaterialShelf.FOUND = FoundAlloys::has;
+        com.jams.relicforge.core.guide.visual.ShardLedger.HELD = GuideScreen::shards;
+        if (view == null) view = new GuideView(GuideBook.get().shownTo(GuideUnlocks::earned)).reads(GuideReads::unread, GuideReads::read);
         uiScale = Math.min(1f, Math.min((width - 8) / (float) GuideView.W, (height - 8) / (float) GuideView.H));
         int w = (int) Math.ceil(width / uiScale), h = (int) Math.ceil(height / uiScale);
         px = (w - GuideView.W) / 2;
         py = (h - GuideView.H) / 2;
+    }
+
+    /** The relic shards the reader carries, Common to Mythic. */
+    private static int[] shards() {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return null;
+        int[] out = new int[5];
+        for (net.minecraft.world.item.ItemStack s : player.getInventory().items)
+            com.jams.relicforge.item.RelicShardItem.rarity(s).ifPresent(r -> out[Math.min(4, r.ordinal())] += s.getCount());
+        return out;
     }
 
     private void pageSound() {

@@ -48,6 +48,11 @@ public record CastProfile(
     // The sixth column is Transcendent (core.rank.Transcendence): a Mythic one tier on.
     private static final double[] BASE_COST = {5, 10, 15, 25, 40, 60};
     public static final double[] BASE_DAMAGE = {15, 25, 40, 70, 110, 160};
+
+    /** A one-piece relic's cast cost at rank {@code tier} (0 Common .. 5 Transcendent), before its parts add to it (the guide's cast page). */
+    public static double baseCost(int tier) {
+        return BASE_COST[Math.max(0, Math.min(BASE_COST.length - 1, tier))];
+    }
     /** rf124: the least a Fabled set piece (tag set_piece) waits between casts: 20 s. */
     public static final int SET_PIECE_COOLDOWN = 400;
 

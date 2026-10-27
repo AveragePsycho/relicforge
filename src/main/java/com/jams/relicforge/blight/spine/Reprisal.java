@@ -102,6 +102,7 @@ public final class Reprisal {
             int y = level.isLoaded(new BlockPos(x, 64, z)) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : level.getSeaLevel() + 8;
             if (!Convergences.answer(level, ids, new BlockPos(x, y, z), strain + SpineRules.REPRISAL_BONUS)) continue;
             for (ServerPlayer c : crew) Spine.setReprisal(c.server, c.getUUID(), 0);
+            for (ServerPlayer c : crew) com.jams.relicforge.advancement.CodeAdvancements.award(c, "ledger/summons");
             return true;
         }
         return false;

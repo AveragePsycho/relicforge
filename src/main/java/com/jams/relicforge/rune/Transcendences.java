@@ -354,6 +354,7 @@ final class Transcendences {
             s.tithed = false;
         }
         ServerPlayer holder = bearer == null ? null : c.level.getServer().getPlayerList().getPlayer(bearer);
+        if (holder != null) com.jams.relicforge.advancement.CodeAdvancements.award(holder, "relics/transcendent");
         List<String> chorus = new ArrayList<>();
         BlockPos mid = Apotheoses.middle(n.ins.module);
         for (ServerPlayer p : c.level.players()) {

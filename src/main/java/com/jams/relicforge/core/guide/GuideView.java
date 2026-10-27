@@ -30,6 +30,12 @@ public final class GuideView {
     private final AnvilArt art = new AnvilArt();
     private int chapter, page, ticks;
     private Visual visual;
+    /** Guide pass (2026-10-27, Q3 A): the pages new to this reader, told when one is opened; the open one was new. */
+    private java.util.function.Predicate<GuidePage> unread = p -> false;
+    private java.util.function.Consumer<GuidePage> onRead = p -> {};
+    private boolean fresh;
+    /** The ribbon that marks a page written in since the reader last looked. */
+    public static final int RIBBON = 0xFFC2412F, RIBBON_LIGHT = 0xFFE8735A;
 
     public GuideView(GuideBook book) {
         this(book, lastChapter, lastPage);
@@ -38,6 +44,25 @@ public final class GuideView {
     public GuideView(GuideBook book, int chapter, int page) {
         this.book = book;
         show(chapter, page);
+    }
+
+    /** Marks new pages with a ribbon (tab, page corner and page dot) and tells {@code onRead} as each is opened. */
+    public GuideView reads(java.util.function.Predicate<GuidePage> unread, java.util.function.Consumer<GuidePage> onRead) {
+        this.unread = unread;
+        this.onRead = onRead;
+        mark();
+        return this;
+    }
+
+    private void mark() {
+        GuidePage gp = current();
+        fresh = gp != null && unread.test(gp);
+        if (fresh) onRead.accept(gp);
+    }
+
+    /** Whether the open page was new when it was opened. */
+    public boolean fresh() {
+        return fresh;
     }
 
     private List<GuideChapter> chapters() {
@@ -63,6 +88,7 @@ public final class GuideView {
         page = p < 0 ? pages - 1 : Math.max(0, Math.min(pages - 1, p));
         GuidePage gp = current();
         visual = gp == null ? null : gp.visual().get();
+        mark();
         lastChapter = chapter;
         lastPage = page;
     }
@@ -200,7 +226,10 @@ public final class GuideView {
             float s = Math.min(1, (row - 2) / 16f);
             c.icon(ch.icon, ox + LIST_X + 4, ty + (row - 1 - Math.round(16 * s)) / 2, s);
             int tx = ox + LIST_X + 6 + Math.round(16 * s) + 2;
-            fit(c, ch.title(), tx, ty + (row - 9) / 2, ox + LIST_X + LIST_W - 2 - tx, on ? ForgeFrame.VALUE : i == hover ? Draw.TEXT : Draw.MUTED);
+            boolean news = false;
+            for (GuidePage p : ch.pages()) news |= unread.test(p);
+            fit(c, ch.title(), tx, ty + (row - 9) / 2, ox + LIST_X + LIST_W - 2 - tx - (news ? 6 : 0), on ? ForgeFrame.VALUE : i == hover ? Draw.TEXT : Draw.MUTED);
+            if (news) ribbon(c, ox + LIST_X + LIST_W - 7, ty - 1, Math.min(row, 12));
         }
         // The page: a dark inset with a brass edge, the chapter's name, and the picture on its stage.
         Draw.box(c, ox + PAGE_X, oy + 26, PAGE_W, H - 30, PAPER, ForgeFrame.BRASS_DARK);
@@ -226,6 +255,7 @@ public final class GuideView {
             c.unclip();
             c.paragraph(gp.caption(), ox + VIS_X, oy + CAP_Y, GuideBook.VISUAL_W, Draw.TEXT);
         }
+        if (fresh) ribbon(c, ox + PAGE_X + PAGE_W - 12, oy + 25, 14);
         // rf393: a chapter with pages still to find says so on its last page.
         if (ch.unwritten() > 0 && page == ch.pages().size() - 1) {
             Draw.centred(c, "guide.relicforge.unwritten", ox + PAGE_X + PAGE_W / 2, oy + FOOT_Y - 11, Draw.MUTED);
@@ -236,12 +266,22 @@ public final class GuideView {
         for (int i = 0; i < dots.length; i++) {
             int col = i == page ? Draw.EMBER : i == foot ? ForgeFrame.BRASS_LIGHT : ForgeFrame.BRASS_DARK;
             c.fill(ox + dots[i], oy + FOOT_Y + 4, ox + dots[i] + dw, oy + FOOT_Y + 7, col);
+            if (unread.test(ch.pages().get(i))) c.fill(ox + dots[i], oy + FOOT_Y + 1, ox + dots[i] + dw, oy + FOOT_Y + 3, RIBBON);
             // Hovering a dot in a sectioned chapter names its section.
             GuideChapter.Section s = ch.sectionOf(i);
             if (s != null) c.tip(ox + dots[i] - (dw < DOT ? 0 : 2), oy + FOOT_Y, dw < DOT ? dw + 1 : DOT + 4, 12, s.title());
         }
         arrowButton(c, ox + PAGE_X + 2, oy + FOOT_Y, "=<", canTurn(-1), foot == -2);
         arrowButton(c, ox + PAGE_X + PAGE_W - 18, oy + FOOT_Y, "=>", canTurn(1), foot == -3);
+    }
+
+    /** A bookmark ribbon hanging from (x, y), 5 wide and {@code h} long, its end cut in a notch. */
+    public static void ribbon(Canvas c, int x, int y, int h) {
+        c.fill(x, y, x + 5, y + h - 2, RIBBON);
+        c.fill(x, y, x + 1, y + h - 2, RIBBON_LIGHT);
+        c.fill(x, y + h - 2, x + 2, y + h, RIBBON);
+        c.fill(x + 3, y + h - 2, x + 5, y + h, RIBBON);
+        c.fill(x + 4, y, x + 5, y + h, 0x40000000);
     }
 
     /** ForgeFrame's walnut window without its drop shadow (the book's drawing stays inside its own box). */

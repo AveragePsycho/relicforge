@@ -169,6 +169,9 @@ public final class Spine extends SavedData {
         for (ServerPlayer p : present) if (s.book(p.getUUID()).steps.add(step)) fresh.add(p);
         if (fresh.isEmpty()) return fresh;
         s.setDirty();
+        // Guide pass (2026-10-27): the spine's own firsts in the binder (the thread in the sky writes the strain crowns page).
+        String adv = step == Step.AWOKEN ? "ledger/awoken" : step == Step.COURIER ? "ledger/courier" : null;
+        if (adv != null) for (ServerPlayer p : fresh) com.jams.relicforge.advancement.CodeAdvancements.award(p, adv);
         for (ServerPlayer m : present) {
             if (fresh.contains(m)) continue;
             int ml = level(m);

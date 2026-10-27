@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:blight_chitin"
+    },
+    "title": {
+      "translate": "advancements.relicforge.ledger.awoken.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.ledger.awoken.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "parent": "relicforge:main/ichor",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

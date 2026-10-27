@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:hegemon_kernel_shard"
+    },
+    "title": {
+      "translate": "advancements.relicforge.ledger.courier.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.ledger.courier.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:ledger/summons",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

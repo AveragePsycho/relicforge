@@ -235,6 +235,7 @@ public final class Apotheoses {
         c.level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 60, 0.4, 0.4, 0.4, 0.4);
         for (ServerPlayer p : c.level.players()) {
             if (p.blockPosition().distSqr(at) > 48 * 48) continue;
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "workshop/apotheosis");
             Juice.banner(p, after.getHoverName().copy(), Component.translatable("works.relicforge.apotheosis.risen." + to.id()),
                     JuiceItems.color(to), to == Rarity.MYTHIC ? "drop_mythic" : "drop_fabled");
         }

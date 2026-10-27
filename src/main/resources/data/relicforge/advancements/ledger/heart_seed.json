@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:heart_seed"
+    },
+    "title": {
+      "translate": "advancements.relicforge.ledger.heart_seed.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.ledger.heart_seed.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/works",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

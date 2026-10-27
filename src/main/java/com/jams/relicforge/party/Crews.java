@@ -317,6 +317,7 @@ public final class Crews extends SavedData {
         c.names.put(p.getUUID(), p.getGameProfile().getName());
         byMember.put(p.getUUID(), c.id);
         offers.remove(p.getUUID());
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "workshop/crew");
     }
 
     // --- leaving, the lead, the name --------------------------------------------------------------------------------

@@ -14,7 +14,7 @@
     "announce_to_chat": true,
     "hidden": false
   },
-  "parent": "relicforge:relics/level_10",
+  "parent": "relicforge:relics/level_20",
   "criteria": {
     "done": {
       "trigger": "minecraft:impossible"

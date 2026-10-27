@@ -51,6 +51,31 @@ public final class Fusion {
         return top;
     }
 
+    /** The guide's fusion bench: the same rules on bare ranks. The highest of them. */
+    public static Rarity topRank(List<Rarity> ranks) {
+        Rarity top = Rarity.COMMON;
+        for (Rarity r : ranks) if (r.atLeast(top)) top = r;
+        return top;
+    }
+
+    /** What {@link #resultRarity} makes of relics of these ranks: the highest, one higher if two share it. */
+    public static Rarity resultRank(List<Rarity> ranks) {
+        Rarity top = topRank(ranks);
+        int atTop = 0;
+        for (Rarity r : ranks) if (r == top) atTop++;
+        return atTop >= 2 ? top.promoted() : top;
+    }
+
+    /** Whether relics of these ranks are near enough to fuse (the Hearth's spread rule). */
+    public static boolean closeEnough(List<Rarity> ranks) {
+        int lo = 9, hi = -1;
+        for (Rarity r : ranks) {
+            lo = Math.min(lo, r.ordinal());
+            hi = Math.max(hi, r.ordinal());
+        }
+        return hi - lo <= ForgeEvaluator.MAX_TIER_SPREAD;
+    }
+
     public static Rarity resultRarity(List<RelicGenome> inputs) {
         Rarity top = Rarity.COMMON;
         for (RelicGenome g : inputs) if (g.rarity().atLeast(top)) top = g.rarity();

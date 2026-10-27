@@ -56,6 +56,7 @@ public class HeartSeedItem extends Item {
         Aspect aspect = Aspect.of(server.dimension().location().toString(), at.getY(), false);
         server.setBlock(at, ModBlocks.BLIGHT_HEART_SEED.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect.ordinal()), 3);
         Hives.sow(server, at, SpineRules.crewStrain(levels) - BlightPace.SEED_SOFTER);
+        for (ServerPlayer c : crew) com.jams.relicforge.advancement.CodeAdvancements.award(c, "ledger/heart_seed");
         server.playSound(null, at, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1f, 0.6f);
         if (!p.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
         return InteractionResult.CONSUME;

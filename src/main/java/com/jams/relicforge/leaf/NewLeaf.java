@@ -95,6 +95,7 @@ public final class NewLeaf {
             com.jams.relicforge.juice.Juice.banner(p, Component.translatable("leaf.relicforge.turned", Leaves.roman(page.number())),
                     Component.translatable("leaf.relicforge.path." + page.path().id()), page.path().ink & 0xFFFFFF, null);
             LeafPaths.turned(p, page.path());
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "relics/new_leaf");
             return true;
         }).orElse(false);
     }

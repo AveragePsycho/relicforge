@@ -238,6 +238,7 @@ public final class CrewDowned {
 
     private static void revive(ServerPlayer p, ServerPlayer by) {
         DOWN.remove(p.getUUID());
+        com.jams.relicforge.advancement.CodeAdvancements.award(by, "workshop/revive");
         p.setForcedPose(null);
         p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         p.setHealth((float) Math.max(1, p.getMaxHealth() * CrewRules.REVIVE_HEALTH));

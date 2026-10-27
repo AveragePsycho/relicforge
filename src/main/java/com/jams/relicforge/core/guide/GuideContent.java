@@ -85,8 +85,12 @@ final class GuideContent {
 
     // rf393: the advancements that write a waiting page into the reader's book (see gen_advancements.py).
     private static final String BACKROOMS = adv("backrooms"), DEPARTMENT_HEAD = adv("department_head"), ABYSS = adv("abyss"),
-            WORKS = adv("works"), GRAND_WORKS = adv("grand_works"), HOLD = adv("hold"), KERNEL = adv("kernel_shard"), ANNEX = adv("annex"), IMPRINT = adv("key_imprint"),
+            WORKS = adv("works"), GRAND_WORKS = adv("grand_works"), HOLD = adv("hold"), KERNEL = adv("kernel_shard"), ANNEX = adv("annex"),
             MAINS = adv("mains"), OUT_OF_TUNE = "relicforge:workshop/out_of_tune";
+    // Guide pass (2026-10-27, Q1 A): each chapter keeps a teaser page open and writes the rest in on first contact.
+    private static final String RUNEWORKS = adv("runeworks"), ATHANOR = adv("athanor"), FINDING = "relicforge:ledger/finding",
+            BLIGHT_MOB = "relicforge:ledger/blight_mob", LEVEL_50 = "relicforge:relics/level_50", MARTIAL = "relicforge:relics/martial",
+            INTERSTICE = "relicforge:interstice/root";
 
     private static String adv(String id) {
         return "relicforge:main/" + id;
@@ -117,6 +121,7 @@ final class GuideContent {
                 .page(RoleDemo::new, cap("relics", "roles"))
                 .page(CastWays::new, cap("relics", "ways"))
                 .page(ResourceStrips::new, cap("relics", "resources"))
+                .page(com.jams.relicforge.core.guide.visual.CastCheck::new, cap("relics", "cast_check"))
                 .section("guide.relicforge.section.relics.signatures")
                 .page(SignatureDemo::new, cap("signatures", "stacks"))
                 .page(SignatureDepth::new, cap("signatures", "depth"))
@@ -163,11 +168,13 @@ final class GuideContent {
                                 List.of(Icon.relic("rare"), Icon.relic("uncommon"), Icon.relic("common"))),
                         step(Icon.of("relic_forge"), Icon.relic("fabled"), "guide.relicforge.ui.fuse.shared",
                                 List.of(Icon.relic("rare"), Icon.relic("rare"), Icon.relic("uncommon"))))), cap("hearth", "fusion"))
+                .page(com.jams.relicforge.core.guide.visual.FusionBench::new, cap("hearth", "bench"))
                 .page(() -> new RecipeDemo(List.of(
                         step(Icon.of("relic_forge"), Icon.relic("uncommon"), "guide.relicforge.ui.ten_shards",
                                 List.of(Icon.shard("uncommon", 10))),
                         step(Icon.of("relic_forge"), Icon.relic("rare"), "guide.relicforge.ui.ten_shards",
                                 List.of(Icon.shard("rare", 10))))), cap("hearth", "shards"))
+                .page(com.jams.relicforge.core.guide.visual.ShardLedger::new, cap("hearth", "shard_ledger"))
                 .page(() -> new RecipeDemo(List.of(
                         step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "common"), "", List.of(
                                 Icon.of("minecraft:iron_ingot"), Icon.of("minecraft:iron_ingot"), Icon.of("minecraft:iron_ingot"))),
@@ -196,6 +203,7 @@ final class GuideContent {
                 .page(QualityDemo::new, cap("quality", "grades"))
                 .page(AidsDemo::new, cap("quality", "aids"))
                 .section("guide.relicforge.section.workshop.tiers")
+                .page(com.jams.relicforge.core.guide.visual.TierTable::new, cap("upgrades", "tiers"))
                 .page(() -> new RecipeDemo(List.of(
                         step(null, Icon.block("forge_anvil", "tempered"), "workshop.relicforge.tier.tempered",
                                 List.of(Icon.block("forge_anvil", "crude"), Icon.of("minecraft:diamond"), Icon.shard("common", 2))),
@@ -215,11 +223,13 @@ final class GuideContent {
                                 java.util.Collections.nCopies(3, Icon.of("minecraft:netherite_ingot"))),
                         step(Icon.of("relic_forge"), Icon.artifact("blade", "annex_lattice", "fabled"), "rarity.relicforge.fabled",
                                 java.util.Collections.nCopies(3, Icon.of("lattice_ingot"))))), cap("artifacts", "shards"))
+                .page(com.jams.relicforge.core.guide.visual.MaterialShelf::new, cap("artifacts", "shelf"))
                 .page(ArmourClasses::new, cap("artifacts", "classes"))
                 .page(SigilDemo::new, cap("artifacts", "sigils"))
                 // rf324: utility artifacts (rf322; the Rebreather since Abyss step 3). Where the Staff Key's door goes is not written down.
                 .page(UtilityDemo::new, cap("artifacts", "utility"))
                 .page(MartialDemo::new, cap("martial", "arts"))
+                .page(com.jams.relicforge.core.guide.visual.MartialList::new, cap("martial", "rack"), MARTIAL)
                 // Sundries (design v2.1): what makes them, and the bodies a rolled power takes. What each does is learnt by use.
                 .section("guide.relicforge.section.artifacts.sundries")
                 .page(() -> new RecipeDemo(List.of(
@@ -246,40 +256,40 @@ final class GuideContent {
                 // Jams (2026-10-25): what a module needs before it runs, step by step; the writ pages after the shapes are drawn on
                 // the dots a writ is cut on, named part by part.
                 .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.STEPS), cap("runes", "writ_steps"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.FIRST), cap("runes", "quill_first"))
-                .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"))
-                .page(() -> new ShapeModels(ShapeModels.FIRST), cap("runes", "shapes_first"))
-                .page(() -> new ShapeModels(ShapeModels.SECOND), cap("runes", "shapes_second"))
-                .page(() -> new ShapeModels(ShapeModels.THIRD), cap("runes", "shapes_third"))
-                .page(() -> new ShapeModels(ShapeModels.FOURTH), cap("runes", "shapes_fourth"))
-                .page(() -> new ShapeModels(ShapeModels.FIFTH), cap("runes", "shapes_fifth"))
-                .page(() -> new ShapeModels(ShapeModels.SIXTH), cap("runes", "shapes_sixth"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.FIRST), cap("runes", "quill_first"), RUNEWORKS)
+                .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"), RUNEWORKS)
+                .page(() -> new ShapeModels(ShapeModels.FIRST), cap("runes", "shapes_first"), RUNEWORKS)
+                .page(() -> new ShapeModels(ShapeModels.SECOND), cap("runes", "shapes_second"), RUNEWORKS)
+                .page(() -> new ShapeModels(ShapeModels.THIRD), cap("runes", "shapes_third"), RUNEWORKS)
+                .page(() -> new ShapeModels(ShapeModels.FOURTH), cap("runes", "shapes_fourth"), RUNEWORKS)
+                .page(() -> new ShapeModels(ShapeModels.FIFTH), cap("runes", "shapes_fifth"), RUNEWORKS)
+                .page(() -> new ShapeModels(ShapeModels.SIXTH), cap("runes", "shapes_sixth"), RUNEWORKS)
                 // rf393: Rubbings (rf354) had no page.
                 // Writs in the writ language (design automation/writ-language): the glyphs, a run read beat by beat, each module's own.
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.GLYPHS), cap("runes", "quill_glyphs"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.RUN), cap("runes", "quill_run"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.MODULES), cap("runes", "quill_modules"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.JOINS), cap("runes", "quill_joins"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COMPOUND), cap("runes", "quill_compound"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.GLYPHS), cap("runes", "quill_glyphs"), RUNEWORKS)
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.RUN), cap("runes", "quill_run"), RUNEWORKS)
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.MODULES), cap("runes", "quill_modules"), RUNEWORKS)
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.JOINS), cap("runes", "quill_joins"), RUNEWORKS)
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COMPOUND), cap("runes", "quill_compound"), RUNEWORKS)
                 // Numbers, memory and signals (design automation/writ-language, "Writ language, deeper").
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.NUMBERS), cap("runes", "quill_numbers"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COUNT), cap("runes", "quill_count"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.MEMORY), cap("runes", "quill_memory"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.SIGNALS), cap("runes", "quill_signals"))
-                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COIL), cap("runes", "quill_coil"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.NUMBERS), cap("runes", "quill_numbers"), RUNEWORKS)
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COUNT), cap("runes", "quill_count"), RUNEWORKS)
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.MEMORY), cap("runes", "quill_memory"), RUNEWORKS)
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.SIGNALS), cap("runes", "quill_signals"), RUNEWORKS)
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COIL), cap("runes", "quill_coil"), RUNEWORKS)
                 .page(() -> new ThreatList(java.util.Arrays.stream(com.jams.relicforge.core.rune.works.WritTemper.values()).map(t -> "temper_" + t.id).toList()),
-                        cap("runes", "temperament"))
-                .page(com.jams.relicforge.core.guide.visual.ScoreCharts::new, cap("runes", "scores"))
-                .page(() -> new RuneTable(RuneTable.TENDER), cap("runes", "tender_rune"))
-                .page(() -> new ShapeModels(ShapeModels.TENDER), cap("runes", "tender"))
+                        cap("runes", "temperament"), RUNEWORKS)
+                .page(com.jams.relicforge.core.guide.visual.ScoreCharts::new, cap("runes", "scores"), RUNEWORKS)
+                .page(() -> new RuneTable(RuneTable.TENDER), cap("runes", "tender_rune"), RUNEWORKS)
+                .page(() -> new ShapeModels(ShapeModels.TENDER), cap("runes", "tender"), RUNEWORKS)
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("rubbing", 2), "item.relicforge.rubbing",
                         "minecraft:paper", "minecraft:charcoal", "",
                         "", "", "",
-                        "", "", ""))), cap("runes", "rubbings"))
+                        "", "", ""))), cap("runes", "rubbings"), RUNEWORKS)
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("writ_stencil"), "item.relicforge.writ_stencil",
                         "minecraft:paper", "minecraft:charcoal", "relicforge:relic_shard",
                         "", "", "",
-                        "", "", ""))), cap("runes", "writ_stencil"))
+                        "", "", ""))), cap("runes", "writ_stencil"), RUNEWORKS)
                 .section("guide.relicforge.section.runes.plans")
                 .page(() -> new WorksPlans(WorksPlans.Plan.POWER), cap("runes", "plan_power"))
                 .page(() -> new WorksPlans(WorksPlans.Plan.ORE), cap("runes", "plan_ore"))
@@ -312,10 +322,10 @@ final class GuideContent {
         // Emblems step 5: what they are, binding one at a Concord, picking from one, and what they give.
         book.addChapter("emblems", Icon.of("emblem"))
                 .page(com.jams.relicforge.core.guide.visual.EmblemPurposes::new, cap("emblems", "what"))
-                .page(com.jams.relicforge.core.guide.visual.ConcordDemo::new, cap("emblems", "concord"))
-                .page(com.jams.relicforge.core.guide.visual.AttunementDemo::new, cap("emblems", "attunement"))
-                .page(com.jams.relicforge.core.guide.visual.EmblemFanDemo::new, cap("emblems", "fan"))
-                .page(com.jams.relicforge.core.guide.visual.ResonanceTable::new, cap("emblems", "resonance"));
+                .page(com.jams.relicforge.core.guide.visual.ConcordDemo::new, cap("emblems", "concord"), RUNEWORKS)
+                .page(com.jams.relicforge.core.guide.visual.AttunementDemo::new, cap("emblems", "attunement"), RUNEWORKS)
+                .page(com.jams.relicforge.core.guide.visual.EmblemFanDemo::new, cap("emblems", "fan"), RUNEWORKS)
+                .page(com.jams.relicforge.core.guide.visual.ResonanceTable::new, cap("emblems", "resonance"), RUNEWORKS);
 
         book.addChapter("alchemy", Icon.brew(0, false))
                 .section("guide.relicforge.section.alchemy.setup")
@@ -344,14 +354,14 @@ final class GuideContent {
                         cap("alchemy", "recipes"))
                 .page(AthanorDemo::new, cap("alchemy", "athanor"))
                 .section("guide.relicforge.section.alchemy.stations")
-                .page(GrindDemo::new, cap("alchemy", "grind"))
-                .page(SteepDemo::new, cap("alchemy", "steep"))
-                .page(DistilDemo::new, cap("alchemy", "distil"))
-                .page(SealBenchDemo::new, cap("alchemy", "seal"))
+                .page(GrindDemo::new, cap("alchemy", "grind"), ATHANOR)
+                .page(SteepDemo::new, cap("alchemy", "steep"), ATHANOR)
+                .page(DistilDemo::new, cap("alchemy", "distil"), ATHANOR)
+                .page(SealBenchDemo::new, cap("alchemy", "seal"), ATHANOR)
                 .section("guide.relicforge.section.alchemy.brews")
-                .page(FormsDemo::new, cap("alchemy", "forms"))
-                .page(ToxicityDemo::new, cap("alchemy", "toxicity"))
-                .page(SealRunesDemo::new, cap("alchemy", "seals"));
+                .page(FormsDemo::new, cap("alchemy", "forms"), ATHANOR)
+                .page(ToxicityDemo::new, cap("alchemy", "toxicity"), ATHANOR)
+                .page(SealRunesDemo::new, cap("alchemy", "seals"), ATHANOR);
 
         book.addChapter("creatures", Icon.of("facsimile_eye"))
                 .page(() -> new CreatureShowcase("facsimile"), cap("facsimiles", "intro"))
@@ -383,10 +393,13 @@ final class GuideContent {
         book.addChapter("blight", Icon.of("blight_heart"))
                 .page(BlightTurn::new, cap("blight", "corruption"))
                 .page(HiveMap::new, cap("blight", "hives"))
+                .page(com.jams.relicforge.core.guide.visual.StrainCrowns::new, cap("blight", "crowns"), BLIGHT_MOB)
                 .page(() -> entries("guide.relicforge.ui.works", 2, 0xFF4FE0C8, "guide.relicforge.ui.works.",
                         List.of("apex", "siphon", "foundry", "refinery", "mast", "turret", "mortar", "thorn", "tether", "shield")),
                         cap("blight", "works"), WORKS)
                 .page(HoldSection::new, cap("blight", "holds"), HOLD)
+                // Q2 A: at the calm pace a Hegemon only comes when a Crew calls it, so the two ways are written down.
+                .page(com.jams.relicforge.core.guide.visual.HegemonOrigins::new, cap("blight", "hegemon"), HOLD)
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("hegemon_kernel"), "item.relicforge.hegemon_kernel",
                         "hegemon_kernel_shard", "hegemon_kernel_shard", "hegemon_kernel_shard",
                         "hegemon_kernel_shard", "hegemon_kernel_shard", "",
@@ -405,13 +418,13 @@ final class GuideContent {
                 .page(RenownLadder::new, cap("ledger", "renown"))
                 // rf398: research (deeds of note paid from a fund by level) and titles.
                 .page(() -> entries("guide.relicforge.ui.research", 1, 0xFF6FA3D8, "research.relicforge.grade.",
-                        List.of("note", "finding", "discovery", "breakthrough", "legend")), cap("ledger", "research"))
-                .page(com.jams.relicforge.core.guide.visual.SatchelDemo::new, cap("ledger", "satchels"))
+                        List.of("note", "finding", "discovery", "breakthrough", "legend")), cap("ledger", "research"), FINDING)
+                .page(com.jams.relicforge.core.guide.visual.SatchelDemo::new, cap("ledger", "satchels"), FINDING)
                 .page(() -> entries("guide.relicforge.ui.titles", 2, 0xFFF0B640, "guide.relicforge.ui.titles.",
-                        List.of("boon", "quirk", "conduct", "grows", "first", "slots")), cap("ledger", "titles"))
+                        List.of("boon", "quirk", "conduct", "grows", "first", "slots")), cap("ledger", "titles"), FINDING)
                 // New Leaf: at level 60, at a board, a fresh page. Hover each Path for the rule it changes.
                 .page(() -> entries("guide.relicforge.ui.leaf", 2, 0xFFB57BEA, "leaf.relicforge.path.",
-                        List.of("unbound", "bloodcaster", "bare_soul", "few_relics", "iron_hands", "feral", "warden_of_beasts", "smith_born", "alchemist", "hunted", "lost", "blightborn", "afterimage", "tidebound", "duelist", "hollow")), cap("ledger", "new_leaf"));
+                        List.of("unbound", "bloodcaster", "bare_soul", "few_relics", "iron_hands", "feral", "warden_of_beasts", "smith_born", "alchemist", "hunted", "lost", "blightborn", "afterimage", "tidebound", "duelist", "hollow")), cap("ledger", "new_leaf"), LEVEL_50);
 
         book.addChapter("annex", Icon.of("breach_key"))
                 .page(() -> new CraftGrid(List.of(
@@ -422,10 +435,10 @@ final class GuideContent {
                         CraftGrid.shaped(Icon.of("breach_key"), "item.relicforge.breach_key",
                                 "hegemon_kernel", "blight_ichor", "blight_ichor",
                                 "blight_ichor", "blight_ichor", "",
-                                "", "", ""))), cap("annex", "recipes"))
+                                "", "", ""))), cap("annex", "recipes"), KERNEL)
                 .page(BreachDemo::new, cap("annex", "breach"))
-                .page(HaulDemo::new, cap("annex", "haul"))
-                .page(AnnexDeath::new, cap("annex", "death"))
+                .page(HaulDemo::new, cap("annex", "haul"), KERNEL)
+                .page(AnnexDeath::new, cap("annex", "death"), KERNEL)
                 .page(AttentionRing::new, cap("annex", "attention"), ANNEX)
                 .page(() -> new CraftGrid(List.of(
                         CraftGrid.shaped(Icon.of("recall_flare"), "item.relicforge.recall_flare",
@@ -436,13 +449,24 @@ final class GuideContent {
                                 "minecraft:soul_lantern", "minecraft:amethyst_shard", "",
                                 "blight_ichor", "blight_ichor", "",
                                 "", "", ""))), cap("annex", "tools"), ANNEX)
-                .page(() -> entries("guide.relicforge.ui.annex.risks", 2, Draw.BAD, "annex.relicforge.risk.",
-                        List.of("no_healing", "one_life", "hunted", "lightless", "swift", "sealed", "choir", "second_mind")),
-                        cap("annex", "risks"), IMPRINT);
+                .page(com.jams.relicforge.core.guide.visual.KeyRisks::new, cap("annex", "risks"), ANNEX);
+
+        // Q5 A: the Plenum's rules have stakes, so they're written in on arrival.
+        book.addChapter("plenum", Icon.of("main_gauge"))
+                .page(com.jams.relicforge.core.guide.visual.PlenumPressure::new, cap("plenum", "pressure"), MAINS)
+                .page(com.jams.relicforge.core.guide.visual.ValveWall::new, cap("plenum", "valves"), MAINS)
+                .page(com.jams.relicforge.core.guide.visual.BlowdownDemo::new, cap("plenum", "blowdown"), MAINS);
 
         // The Interstice (Nether/End expansion 4.2): the Stitch page, written in once you've unpicked one.
         book.addChapter("interstice", Icon.of("strand_fibre"))
+                .page(com.jams.relicforge.core.guide.visual.StrandDemo::new, cap("interstice", "strands"), INTERSTICE)
+                .page(com.jams.relicforge.core.guide.visual.PlatingDemo::new, cap("interstice", "plating"), INTERSTICE)
+                .page(com.jams.relicforge.core.guide.visual.CourierDemo::new, cap("interstice", "couriers"), INTERSTICE)
                 .page(com.jams.relicforge.core.guide.visual.StitchDemo::new, cap("interstice", "stitch"), adv("stitch"));
+
+        // Q5 A: the Backrooms keeps its secrets, but getting out is a control.
+        book.addChapter("backrooms", Icon.of("name_badge"))
+                .page(com.jams.relicforge.core.guide.visual.DoorsDemo::new, cap("backrooms", "doors"), BACKROOMS);
 
         // Pages someone tore out and tucked back in (rf134b: no chapter says where Facsimiles come from). The first is
         // always here, with nothing on it saying where it's from; the rest turn up once you've been where they were written.

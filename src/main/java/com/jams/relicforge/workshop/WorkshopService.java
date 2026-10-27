@@ -714,7 +714,10 @@ public final class WorkshopService {
                 String base = "";
                 if (w.kind == JobKind.ARTIFACT && !Blueprints.base(lean).isEmpty()) {
                     if (options.contains(lean) && (Blueprints.base(lean).equals(w.base)
-                            || com.jams.relicforge.item.BlueprintItem.take(player, Blueprints.base(lean)))) base = Blueprints.base(lean);
+                            || com.jams.relicforge.item.BlueprintItem.take(player, Blueprints.base(lean)))) {
+                        base = Blueprints.base(lean);
+                        com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/blueprint");
+                    }
                     lean = Blueprints.kind(lean);
                 }
                 if (!options.isEmpty() && !options.contains(lean)) lean = w.kind.relic() ? "" : options.get(0);
@@ -804,6 +807,7 @@ public final class WorkshopService {
      */
     public static boolean burnCinder(ServerPlayer player, BlockPos at) {
         if (!take(player.getInventory(), s -> s.is(ModItems.PHOENIX_CINDER.get()), 1)) return false;
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/cinder");
         ServerLevel level = player.serverLevel();
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
         level.playSound(null, at, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.9f, 0.6f);
@@ -959,6 +963,7 @@ public final class WorkshopService {
         // rf396: a skipped forging pays no XP (three iron ingots and a skip were 23 XP, so an iron farm levelled a player).
         if (!w.skipped) StatService.award(player, Grading.xp(o.rarity(), o.quality()));
         if (!w.skipped) WorkshopEvents.forged(player);
+        if (!w.skipped && o.rarity().ordinal() >= com.jams.relicforge.core.relic.Rarity.FABLED.ordinal()) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/forged_fabled");
         com.jams.relicforge.blight.LedgerErrands.forged(player, result); // rf234
 
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:blight_heart"
+    },
+    "title": {
+      "translate": "advancements.relicforge.ledger.summons.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.ledger.summons.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/works",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

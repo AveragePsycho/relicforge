@@ -1,0 +1,232 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:golden_helmet"
+    },
+    "title": {
+      "translate": "advancements.relicforge.ledger.regalia.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.ledger.regalia.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:main/sovereign",
+  "criteria": {
+    "regalia_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_overgrown"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_hollow"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_abyssal"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_3": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_drowned"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_4": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_cinder"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_5": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_void"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_6": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_wallpaper"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_7": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_engine"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_8": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_furnace"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_9": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_chlorine"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_10": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_mannequin"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_11": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_host"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_12": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_lesson"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_13": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_index"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_14": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_echo"
+            ]
+          }
+        ]
+      }
+    },
+    "regalia_15": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "relicforge:regalia_annex"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "regalia_0",
+      "regalia_1",
+      "regalia_2",
+      "regalia_3",
+      "regalia_4",
+      "regalia_5",
+      "regalia_6",
+      "regalia_7",
+      "regalia_8",
+      "regalia_9",
+      "regalia_10",
+      "regalia_11",
+      "regalia_12",
+      "regalia_13",
+      "regalia_14",
+      "regalia_15"
+    ]
+  ]
+}

@@ -131,7 +131,7 @@ TREE = {
     'main/backrooms': (None, 'relicforge:name_badge', 'task', 'No Clip',
                   'Fall through the world into the Backrooms.', *any_of('level', [enter(d) for d in BACKROOMS]), False),
     'main/staff_key': ('main/backrooms', 'relicforge:artifact_key', 'goal', 'Staff Only',
-                  'Get a Staff Key. Turned in a wooden door, it opens onto the Lobby; turned in a locked office door inside, it leads out.',
+                  'Get a Staff Key.',
                   {'key': has('relicforge:artifact_key')}, None, False),
     'main/department_head': ('main/backrooms', 'relicforge:ceiling_tile_scrap', 'goal', 'Management',
                         'Defeat a Department Head in its lair.', {'head': kill('relicforge:department_head')}, None, False),
@@ -194,7 +194,7 @@ TREE = {
 # CodeAdvancements.award(player, '<divider>/<name>'); multi-criterion code ones name the criterion too.
 
 LEVELS = {'parkade': 'Parking Validated', 'boiler_rooms': 'Boiler Plate', 'pool_rooms': 'Lap Lane', 'mall': 'Window Shopping',
-          'hotel': 'Checked In', 'school': 'Tardy', 'library': 'Shh'}
+          'hotel': 'Checked In', 'school': 'Tardy', 'library': 'Quiet Please'}
 LEVEL_NAMES = {'backrooms': 'the Lobby', 'parkade': 'the Parkade', 'boiler_rooms': 'the Boiler Rooms', 'pool_rooms': 'the Pool Rooms',
                'mall': 'the Mall', 'hotel': 'the Hotel', 'school': 'the School', 'library': 'the Library'}
 LEVEL_ICONS = {'parkade': 'relicforge:headlight_lens', 'boiler_rooms': 'relicforge:pressure_gauge', 'pool_rooms': 'relicforge:lane_rope_float',
@@ -243,7 +243,7 @@ RITES = {
     'sonance': ('minecraft:note_block', 'Feedback', 'Tune a frequency.', 'Resonance Cascade', 'Sound the world\'s note.'),
     'atlas': ('minecraft:filled_map', 'Here Be Dragons', 'Give an order to a mark on your Atlas.', 'Redrawn', 'Redraw the land from your Atlas.'),
     'dreamwalker': ('minecraft:white_bed', 'Sweet Dreams', 'Walk into a creature\'s dream.', 'Shared Dream', 'Take your party into a dream.'),
-    'seals': ('relicforge:seal_talisman', 'Signed and Sealed', 'Seal something into a talisman.', 'Power Outage', 'Seal part of a boss\'s power.'),
+    'seals': ('relicforge:seal_talisman', 'Sealed Away', 'Seal something into a talisman.', 'Power Outage', 'Seal part of a boss\'s power.'),
     'magnetism': ('minecraft:lodestone', 'Opposites Attract', 'Charge something with a pole.', 'Pole Shift', 'Flip the poles of a whole area.'),
     'prism': ('minecraft:amethyst_shard', 'Light Show', 'Bend stored sunlight through a prism.', 'High Noon', 'Call noon down on one spot.'),
     'flash_marks': ('minecraft:iron_sword', 'Yellow Flash', 'Flash to one of your marks.', 'Anywhere', 'Flash to a mark in another world.'),
@@ -281,6 +281,10 @@ def head_kill(level):
                                                                                      'location': {'dimension': f'relicforge:{level}'}}}}
 
 
+REGALIA = ('overgrown', 'hollow', 'abyssal', 'drowned', 'cinder', 'void', 'wallpaper', 'engine', 'furnace', 'chlorine',
+           'mannequin', 'host', 'lesson', 'index', 'echo', 'annex')
+
+
 NEW = {
     # The Workshop
     'workshop/fuse': t('main/shard', 'relicforge:relic_shard', 'task', 'Some Assembly Required', 'Fuse ten shards into a relic.'),
@@ -296,7 +300,7 @@ NEW = {
     'workshop/sundry_wound': t('workshop/sundry_first', 'relicforge:mainspring', 'goal', 'Wound Up', 'Make a sundry with a Mainspring.'),
     'workshop/resonant_all': t('main/resonant', 'relicforge:resonance_altar', 'challenge', 'Overengineered', 'Make every workshop station Resonant.'),
     'workshop/pocket': t('main/root', 'relicforge:pocket_seam', 'task', 'Deep Pockets', 'Open your Sub-space Pocket ({key.relicforge.pocket}).'),
-    'workshop/pocket_full': t('workshop/pocket', 'relicforge:resonant_pocket_seam', 'goal', 'Hoarder', 'Keep 1000 items in your Pocket.'),
+    'workshop/pocket_full': t('workshop/pocket', 'relicforge:resonant_pocket_seam', 'goal', 'Packrat', 'Keep 1000 items in your Pocket.'),
     'workshop/lab_complete': t('main/athanor', 'relicforge:alembic', 'task', 'Fume Hood', 'Build all four lab stations to go with an Athanor.',
                                *all_of('lab', [has(s) for s in LAB_STATIONS])),
     'workshop/first_brew': t('main/athanor', 'relicforge:flask', 'task', 'House Blend', 'Brew your first flask.'),
@@ -308,7 +312,7 @@ NEW = {
     'workshop/tonic': t('main/athanor', 'relicforge:assimilation_tonic', 'goal', 'Assimilated', 'Drink an Assimilation Tonic.'),
     'workshop/grand_work_built': t('main/grand_works', 'minecraft:beacon', 'challenge', 'Monument', 'Form one of the twelve Grand Runeworks.'),
     # Writ logic step 4 (rune.WorksQuill.coiled): a writ's flask Pressed at all, and to grade III within 14 cells walked.
-    'workshop/condensed': t('main/runeworks', 'minecraft:packed_ice', 'task', 'Under Pressure', 'Press Mana in a writ\'s flask.'),
+    'workshop/condensed': t('main/runeworks', 'minecraft:packed_ice', 'task', 'Head of Steam', 'Press Mana in a writ\'s flask.'),
     'workshop/tight_coil': t('workshop/condensed', 'minecraft:blue_ice', 'challenge', 'Tight Coil', 'Press a flask to grade 3 in a writ that walks no more than 14 cells.'),
     # rf531: hidden and quiet (no toast, no chat); it writes the Smith's Guide's element ring into the reader's book.
     'workshop/out_of_tune': t('main/hearth', 'relicforge:resonance_altar', 'task', 'Out of Tune',
@@ -321,7 +325,7 @@ NEW = {
     'relics/full_core': t('relics/socket', 'minecraft:ender_eye', 'goal', 'Ten Fingers', 'Fill all ten slots of your Spatial Core.'),
     'relics/sacrifice': t('relics/socket', 'relicforge:resonance_altar', 'task', 'Offering', 'Sacrifice a relic to level up another.'),
     'relics/level_10': t('relics/sacrifice', 'minecraft:experience_bottle', 'goal', 'Seasoned', 'Reach Assimilation level 10.'),
-    'relics/level_30': t('relics/level_10', 'minecraft:enchanted_book', 'challenge', 'Veteran', 'Reach Assimilation level 30.'),
+    'relics/level_30': t('relics/level_20', 'minecraft:enchanted_book', 'challenge', 'Veteran', 'Reach Assimilation level 30.'),
     'relics/uncommon': t('main/relic', 'minecraft:emerald', 'task', 'Green', 'Hold an Uncommon relic.', {'rank': rank('uncommon')}),
     'relics/rare': t('relics/uncommon', 'minecraft:lapis_lazuli', 'task', 'Blue', 'Hold a Rare relic.', {'rank': rank('rare')}),
     'relics/fabled': t('relics/rare', 'minecraft:amethyst_shard', 'goal', 'Purple', 'Hold a Fabled relic.', {'rank': rank('fabled')}),
@@ -394,7 +398,7 @@ NEW = {
     'ledger/construct': t('main/annex', 'relicforge:bearing', 'goal', 'Scrap', 'Destroy an Annex Construct.', {'kill': kill('relicforge:annex_construct')}),
     'ledger/extraction': t('main/annex', 'relicforge:recall_flare', 'goal', 'Extraction', 'Get out of the Annex with a haul.'),
     # Beyond the Wall (redacted in the binder until earned)
-    'beyond/journal': t('main/the_wall', 'relicforge:archivist_page', 'task', 'Marginalia', 'Read an entry of the Archivist\'s journal.'),
+    'beyond/journal': t('main/ledger', 'relicforge:archivist_page', 'task', 'Marginalia', 'Read an entry of the Archivist\'s journal.'),
     'beyond/all_journal': t('beyond/journal', 'minecraft:written_book', 'goal', 'Required Reading', 'Read every entry of the journal.'),
     'beyond/kernel_sent': t('beyond/journal', 'relicforge:hegemon_kernel', 'goal', 'Return to Sender', 'Send a Hegemon Kernel through the Ledger.'),
     'beyond/crack': t('main/the_wall', 'minecraft:glass_pane', 'task', 'Hairline', 'Find a crack in the sky.'),
@@ -446,13 +450,36 @@ NEW = {
     'interstice/knotted': t('interstice/keeper', 'relicforge:knot_scale', 'goal', 'Tied Off', 'Tie a relic the Dragon carried to another.'),
     'interstice/dragon_crew': t('interstice/root', 'minecraft:dragon_head', 'challenge', 'Again, Together', 'Kill a respawned Dragon with your Crew.'),
     'interstice/strand_up': t('interstice/root', 'minecraft:chain', 'goal', 'Loose End', 'Find the Strand that goes up.', hidden=True),
+
+    # Guide pass (2026-10-27, Q6 A): steps the playtest server reached with nothing to mark them.
+    'workshop/crew': t('main/root', 'minecraft:white_banner', 'task', 'Strength in Numbers', 'Join a Crew.'),
+    'workshop/revive': t('workshop/crew', 'minecraft:golden_apple', 'goal', 'Back on Your Feet', 'Pick a downed crew-mate up.'),
+    'workshop/hand_off': t('workshop/crew', 'minecraft:bundle', 'task', 'Here, Take This', 'Hand something to a crew-mate.'),
+    'workshop/forged_fabled': t('main/tempered', 'minecraft:amethyst_shard', 'goal', 'Opus', 'Forge something of Fabled rank.'),
+    'workshop/alloy': t('main/artifact', 'minecraft:copper_ingot', 'task', 'Mixed Metals', 'Make a named alloy.'),
+    'workshop/blueprint': t('main/artifact', 'minecraft:paper', 'task', 'By the Book', 'Forge an artifact from a blueprint.'),
+    'workshop/cinder': t('main/artifact', 'relicforge:phoenix_cinder', 'task', 'Second Wind', 'Burn a Phoenix Cinder to try a stage again.'),
+    'workshop/apotheosis': t('main/grand_works', 'minecraft:totem_of_undying', 'challenge', 'Apotheosis', 'See a piece rise a rank in a crucible.'),
+    'relics/level_20': t('relics/level_10', 'minecraft:experience_bottle', 'goal', 'Journeyman', 'Reach Assimilation level 20.'),
+    'relics/level_40': t('relics/level_30', 'minecraft:enchanted_book', 'challenge', 'Old Hand', 'Reach Assimilation level 40.'),
+    'relics/level_50': t('relics/level_40', 'minecraft:enchanted_book', 'challenge', 'Grizzled', 'Reach Assimilation level 50.'),
+    'relics/level_60': t('relics/level_50', 'minecraft:nether_star', 'challenge', 'Assimilated', 'Reach Assimilation level 60.'),
+    'relics/paragon': t('relics/level_60', 'minecraft:nether_star', 'challenge', 'Past the Margin', 'Earn a Paragon level.'),
+    'relics/new_leaf': t('relics/level_60', 'minecraft:book', 'challenge', 'New Leaf', 'Turn over a new leaf.'),
+    'relics/transcendent': t('relics/mythic', 'minecraft:end_crystal', 'challenge', 'Transcendent', 'Bear a relic past Mythic.'),
+    'ledger/awoken': t('main/ichor', 'relicforge:blight_chitin', 'task', 'Something in the Sky', 'Wake the Blight.', hidden=True),
+    'ledger/heart_seed': t('main/works', 'relicforge:heart_seed', 'goal', 'Sown', 'Plant a Heart Seed.'),
+    'ledger/summons': t('main/works', 'relicforge:blight_heart', 'goal', 'Answered', 'Answer a Summons.'),
+    'ledger/courier': t('ledger/summons', 'relicforge:hegemon_kernel_shard', 'goal', 'Return Address', 'See a Courier set out.'),
+    'ledger/regalia': t('main/sovereign', 'minecraft:golden_helmet', 'goal', 'Crown Jewels', 'Take a piece of a Sovereign\'s regalia.',
+                        *any_of('regalia', [has('relicforge:regalia_' + a) for a in REGALIA])),
 }
 for _rite, (_icon, _t1, _d1, _t2, _d2) in RITES.items():
     NEW[f'cornerstones/{_rite}'] = t('cornerstones/root', _icon, 'task', _t1, _d1)
     NEW[f'cornerstones/{_rite}_mythic'] = t(f'cornerstones/{_rite}', _icon, 'challenge', _t2, _d2)
 for _lvl, _title in LEVELS.items():
     NEW[f'personnel/level_{_lvl}'] = t('main/backrooms', LEVEL_ICONS[_lvl], 'task', _title, f'Find your way into {LEVEL_NAMES[_lvl]}.',
-                                       {'enter': enter(f'relicforge:{_lvl}')})
+                                       {'enter': enter(f'relicforge:{_lvl}')}, hidden=True)
 for _head, (_lvl, _title, _icon) in HEADS.items():
     NEW[f'personnel/head_{_head}'] = t('main/department_head', _icon, 'goal', _title,
                                        f'Defeat {HEAD_NAMES[_head]} in {LEVEL_NAMES[_lvl]}.', {'kill': head_kill(_lvl)})
@@ -464,8 +491,9 @@ ROOTS = {'main/root': 'workshop', 'main/relic': 'relics', 'cornerstones/root': '
          'interstice/root': 'interstice'}
 # Shown as a redacted bar in the binder until earned (the Beyond the Wall pages and the jokes); see BinderScreen.
 # Earned without a toast or a chat line (rf531: a page's unlock the player shouldn't be told about).
-QUIET = {'workshop/out_of_tune'}
-REDACTED = {k for k in TREE if k.startswith('beyond/') or k in ('workshop/ink_blot', 'relics/no_refunds', 'personnel/nap')}
+QUIET = {'workshop/out_of_tune', 'ledger/awoken'}
+REDACTED = {k for k in TREE if k.startswith('beyond/') or k in ('workshop/ink_blot', 'relics/no_refunds', 'personnel/nap',
+                                                                  'relics/transcendent', 'relics/paragon')}
 
 
 KEY_TOKEN = re.compile(r'\{(key\.[a-z0-9_.]+)\}')

@@ -11119,3 +11119,36 @@ Design: `docs/design/sundries-design.md` (v2.1, answered). Not playtested.
 - Review fixes: the Exit Sign refuses from the Kit; a Rare gets one use back each dawn (DullDay stamped on every spend);
   a botched sundry forging leaves shards (Mainspring back whole); fuses stay quiet while stunned, silenced, nulled or
   downed; no Kit use when dead; a sundry's loose calamity ends without the seat burnout.
+
+## rf592: Smith's Guide and advancements pass (Jams 2026-10-27, Q1-Q7 all A)
+
+Report: Claude Doc "Smith's Guide and advancements pass" + the progression map artifact (project files
+progression/relicforge-progression-map.html, measured from the playtest server's stats/advancements). Not playtested.
+- **Q6 advancements** (`tools/gen_advancements.py`, run it): 21 new. Code grants: `workshop/crew` (`Crews.add`),
+  `workshop/revive` (`CrewDowned.revive`), `workshop/hand_off` (`CrewHandoff.take`), `workshop/forged_fabled` (Hearth
+  finish, Fabled+, not skipped), `workshop/alloy` (`AlloyBook.made`), `workshop/blueprint` (blueprint taken at the
+  anvil), `workshop/cinder` (`burnCinder`), `workshop/apotheosis` (`Apotheoses.rise`, everyone within 48),
+  `relics/level_20/40/50/60` and `relics/paragon` (`StatService`), `relics/new_leaf` (`NewLeaf.turn`),
+  `relics/transcendent` (`Transcendences.won`, the bearer), `ledger/awoken` (hidden, quiet) and `ledger/courier`
+  (`Spine.reach`), `ledger/heart_seed` (`HeartSeedItem`, the Crew present), `ledger/summons` (`Reprisal.answer`).
+  `ledger/regalia` is an inventory trigger (any Regalia piece). `relics/level_30` now hangs off level_20. Renames:
+  `workshop/condensed` Head of Steam, `cornerstones/seals` Sealed Away, `personnel/level_library` Quiet Please,
+  `workshop/pocket_full` Packrat. `main/staff_key` says only "Get a Staff Key."; `personnel/level_*` hidden until
+  earned; `beyond/journal` (and its children) moved under `main/ledger`, still redacted.
+- **Q1 gating**: each chapter keeps a teaser open. Runes Works pages (24, all but the writ steps) and Emblems past "what"
+  wait on `main/runeworks`; Alchemy stations + brews on `main/athanor`; Ledger research/satchels/titles on
+  `ledger/finding`, New Leaf on `relics/level_50`; Annex recipes/haul/death on `main/kernel_shard` (Breach stays open);
+  new chapters Plenum (`main/mains`), Backrooms (`main/backrooms`); Interstice pages on `interstice/root`.
+- **Q2**: `HegemonOrigins` back in the Blight chapter on `main/hold` (caption blight.hegemon).
+- **Q3 new-page tell** (client): `client/guide/GuideReads` keeps opened waiting pages per world in
+  `<game dir>/relicforge/guide_read/<world>.txt` (first visit baselines everything shown), polls once a second after a
+  5 s settle and plays a soft page turn when a page is written in while the book is carried; `GuideRibbon` decorates the
+  `smiths_guide` item; `GuideView.reads(unread, onRead)` draws the ribbon on tabs, page dots and the open page's corner.
+- **Q4 interactive pages** (core/guide/visual): `CastCheck` (relics), `FusionBench` (click ranks; `Fusion.resultRank`,
+  `closeEnough`, `topRank` added), `ShardLedger` (client fills `ShardLedger.HELD`), `TierTable` (now from
+  `WorkshopTier`, hover tips), `MaterialShelf` (client fills `MaterialShelf.FOUND` from FoundAlloys), `MartialList`
+  (rack, on `relics/martial`), `StrainCrowns` (on `ledger/blight_mob`), `KeyRisks` (click risks; on `main/annex`,
+  replaces the entries page that waited on a Key Imprint). `CastProfile.baseCost(tier)` added.
+- **Q5 pages**: `PlenumPressure`, `ValveWall` (a playable 3-wheel `ValvePuzzle`, own seed), `BlowdownDemo`,
+  `StrandDemo`, `PlatingDemo`, `CourierDemo`, `DoorsDemo` (art in `PlenumArt`, `StrandArt`).
+- Previews: `tools/guide_preview/render.sh <chapter> <page> ...` (-Dclick for the bench/valves/risks). GuideTest updated.

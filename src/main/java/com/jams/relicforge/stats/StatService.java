@@ -90,6 +90,10 @@ public final class StatService {
             if (gained > 0) levelUp(player, st);
             if (gained > 0 && st.level() >= 10) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/level_10");
             if (gained > 0 && st.level() >= 30) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/level_30");
+            // Guide pass (2026-10-27): 20 opens the Blight, 50 writes the New Leaf page, 60 turns one.
+            for (int at : new int[] {20, 40, 50, 60})
+                if (gained > 0 && st.level() >= at) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/level_" + at);
+            if (com.jams.relicforge.core.leaf.Leaves.paragon(st.xp()) > 0) com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/paragon");
             sync(player, core);
         });
     }

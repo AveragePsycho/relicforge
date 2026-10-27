@@ -24,6 +24,8 @@
     "relicforge:beyond/kernel_sent",
     "relicforge:personnel/nap",
     "relicforge:relics/no_refunds",
+    "relicforge:relics/paragon",
+    "relicforge:relics/transcendent",
     "relicforge:workshop/ink_blot"
   ]
 }

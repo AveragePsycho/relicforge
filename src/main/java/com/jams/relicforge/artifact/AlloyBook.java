@@ -34,6 +34,7 @@ public final class AlloyBook {
         ListTag list = list(player);
         for (int i = 0; i < list.size(); i++) if (list.getString(i).equals(alloy)) return;
         list.add(StringTag.valueOf(alloy));
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/alloy");
         sync(player);
     }
 

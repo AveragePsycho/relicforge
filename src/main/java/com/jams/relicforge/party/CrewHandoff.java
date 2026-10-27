@@ -54,6 +54,7 @@ final class CrewHandoff {
         ItemStack moved = hand.copy();
         giver.getInventory().setItem(giver.getInventory().selected, ItemStack.EMPTY);
         if (!taker.getInventory().add(moved)) taker.drop(moved, false);
+        com.jams.relicforge.advancement.CodeAdvancements.award(giver, "workshop/hand_off");
         giver.level().playSound(null, taker.getX(), taker.getY(), taker.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.6f, 1.2f);
         return true;
     }

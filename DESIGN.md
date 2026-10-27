@@ -4289,3 +4289,17 @@ of its power); Rare and up are finds (treasure chests, Lost Property, bosses, sa
 first) or made with a Mainspring, a boss drop every fighter rolls for, which sets the rank. Three ride in the Spatial
 Core's Kit and are used from its fan. What one does isn't written on it until you, or a crewmate beside you, have seen
 that power used.
+
+## The Smith's Guide, found over time (rf592)
+
+The book opens with what a new player needs and a teaser page for each system they haven't touched; the rest is written
+in the first time they meet it (a keystone carved, an Athanor built, a first Finding, a Kernel shard, arriving in the
+Plenum or the Interstice). A page written in since the reader last looked wears a red ribbon on its tab, its dot and its
+corner, and the book itself wears one in the inventory; a soft page turn sounds as it's written in. No words announce it.
+
+Pages that answer a choice the player is making read the live rules and react to the mouse: what a pool of Mana can
+cast, what a fusion makes and what it asks, which shards go where, what each workshop tier allows, what each material
+leans to, which martial art suits a weapon, how strong a Hive's crown says it is, and what a Breach Key's risks pay.
+The Plenum's pressure, Valve Halls and Blowdowns, the Interstice's Strands, plating and Couriers, and the Backrooms'
+doors out each get a page on arrival. Advancements now mark the mid-game spine (the Blight waking, Heart Seeds, Summons,
+Couriers, Regalia), Crews, Fabled forging, alloys, blueprints, cinders, Apotheosis, and every tenth level to 60.

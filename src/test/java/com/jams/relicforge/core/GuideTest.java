@@ -331,9 +331,12 @@ public class GuideTest {
         assertTrue(locked >= 10, "pages that wait on an advancement: " + locked);
         assertEquals(total - locked, shown);
         assertEquals(locked, unwritten);
-        // The loose pages start with the one torn page; the Annex keeps its rules open.
+        // The loose pages start with the one torn page; guide pass 2026-10-27 (Q1 A): the Annex keeps one teaser open (the
+        // Breach), and the places with no teaser stay out until you've been.
         assertEquals(1, none.chapter("loose").pages().size());
-        assertEquals(4, none.chapter("annex").pages().size());
+        assertEquals(1, none.chapter("annex").pages().size());
+        for (String place : new String[] {"plenum", "interstice", "backrooms"})
+            assertTrue(none.chapters().stream().noneMatch(n -> n.id.equals(place)), place + " shows before anyone's been");
         // Earning everything gives the whole book back, sections and all.
         GuideBook every = all.shownTo(id -> true);
         assertEquals(all.chapters().size(), every.chapters().size());
