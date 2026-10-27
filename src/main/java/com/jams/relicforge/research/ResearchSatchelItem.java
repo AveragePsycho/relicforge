@@ -161,6 +161,13 @@ public class ResearchSatchelItem extends Item {
             if (a.isEmpty()) a = RelicContent.artifactGenerator().generate(s, req);
             a.map(ArtifactNbt::toStack).ifPresent(out::add);
         }
+        // Sundries (design v2.1): now and then one, more often and better in a better satchel (a Breakthrough's may keep its uses).
+        SeededRandom sr = r.fork("sundry");
+        if (sr.nextDouble() < 0.15 + 0.1 * g.ordinal()) {
+            Rarity sx = g.atLeast(Grade.BREAKTHROUGH) ? Rarity.RARE : g.atLeast(Grade.FINDING) ? Rarity.UNCOMMON : Rarity.COMMON;
+            out.add(com.jams.relicforge.sundry.SundryNbt.toStack(com.jams.relicforge.sundry.Sundries.found(sx, sr.nextLong(), affinity,
+                    com.jams.relicforge.core.artifact.Quality.PLAIN, "")));
+        }
         out.add(ResearchSlipItem.create(g));
         spend(p, t, bag);
         Juice.reveal(p, g.ordinal(), out); // before giving: giving can merge the stacks away

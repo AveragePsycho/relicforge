@@ -11077,3 +11077,45 @@ staircases"). Pictures: `/mnt/project-files/blight/spire-arena-blocks/`. Not pla
   layer with a run along the layer to the next (face-joined, tested), down its base hall to the plinth (clear of the
   arch), stopping at 80% of its height. Rings every 8 are plating, every 16 glyphs; crown spikes ribbed pillars. Pipes
   darken with the Spire. A Spire risen before rf590 still falls cleanly (its old flat spiral conduits are taken too).
+
+## rf591: Sundries, limited-use trinket artifacts (Jams 2026-10-27, S1-S16 all A)
+
+Design: `docs/design/sundries-design.md` (v2.1, answered). Not playtested.
+
+- **Core** (`core/sundry`, `SundryTest`): `SundryPool` narrows the live pool (seat-bound deliveries, toggles, realms,
+  rites, resources and stances out; server-side boons only; triggers to `struck/low_health/landing/sprint_start/dodge`)
+  and reads `sundry` / `sundry_weight` lines on axis entries; `Chassis.of` picks the body from the rolled relic;
+  `SundryRules` (uses 2/3/3/3/4 + quality and cost modifiers, wear CRUMBLE/DULL/RECHARGE, recharge `(180 + 4*cost) s`,
+  Mythic x0.6, made cap Uncommon, Mainspring odds and ranks); `SundryRoller` (roll/press/setPiece, reseeds until a
+  chassis fits); `SetPiece` (`data/*/relicforge/sundry/*.json`, runtimes `bridge`, `shelter`, `exit_sign`).
+- **Items** (`sundry/`): one `SundryItem` per chassis (`sundry_<chassis>`), NBT root `Sundry` (`SundryNbt`). Casting goes
+  through `EffectRunner` with no seat (`SundryCaster`; reactive aims mirror `ReactiveService`); `SundryWear` spends,
+  crumbles, dulls and recharges (only changed NBT is written); `Rations` lend passive boons through `Choirs.loadout`;
+  armed fuses hear `ArtifactRules.fire` (`Fuses`); `SundryLens` spends a use every 3 s held; `ThrownSundry` +
+  `PocketWorks` (Pocket Bridge causeway, Pocket Shelter hut, Exit Sign on a Backrooms office door via `StaffKey.use`).
+  Uses are pips on the icon (`client/sundry/SundryDecorator`). Knowledge (S7): `SundryKnowledge` remembers seen kinds per
+  player (shared with Crew in sight within 24 blocks), synced by `SundryKnownPacket`; unseen sundries hide their parts.
+- **Kit** (S4): `SpatialCore.KIT` = 3 slots (saved, copied, sent in `CoreContentsPacket`), in `CoreMenu` left of the
+  ring (window 20 px taller); `Kit` ticks them once a second and resends on change; the Kit key (grave accent,
+  `ModKeys.KIT`) opens `KitFanScreen`, release sends `KitUsePacket`.
+- **Making** (S5/S6/S15): `JobKind.SUNDRY` through the whole workshop chain. `HearthPlan`: exactly 3 shards = batch of
+  3 (lowest rank, cap Uncommon); one relic alone = pressed into 3 of its power (note: one relic used to be FEW_RELICS);
+  a Mainspring + either = one wound sundry at the Mainspring's rank (problem `MAINSPRING` otherwise). No promotion banner;
+  a shattered job gives the Mainspring back. `MainspringItem` (NBT `MainspringRank`).
+- **Finding**: `SundryDrops` (Department Heads, Mutant, Hegemons, Leviathan: per fighter within 48 blocks, Mainspring at
+  `SundryRules.MAINSPRING_CHANCE` and a 20% sundry at the boss's rank; the Archivist finale gives each a Fabled+
+  Mainspring in `WritingService.reward`); `relicforge:roll_sundry` loot function; chest tiers' `sundry_chance`
+  (`ChestLoot.rollSundry`: Uncommon at most below rank 3, Rare at most above); Lost Property 35%; Research satchels;
+  Warden Novice/Apprentice rows; `SundryBearers` (2% hostile spawns, used once on their target, always dropped).
+  `Sundries.where(level)` turns a Backrooms level into a set piece origin ("lobby").
+- **Price** (S11): carried Fabled/Mythic sundries add FLESH/HUNTED/STARVING/UNMENDED (`BargainService.sundries`);
+  `CalamityService.unleashLoose` for the Mythic haste calamity.
+- Also: lang, models (`tools/gen_item_models.py` sundry_*, their _wound variants with a winding key by predicate `relicforge:wound`, and mainspring; regenerate only those files), item tints,
+  creative tab (Mainsprings + set pieces), `/relicforge sundry [rarity] [chassis|set piece]` and `/relicforge
+  mainspring [rarity]`, advancements `workshop/sundry_first`, `workshop/sundry_wound`, guide section Artifacts >
+  Sundries.
+- **Not done**: S13 cornerstone one-shots (Mythic set pieces holding one rite cast; rites are seat-bound, needs its own
+  runtime); the Carpark Ticket is a fast dash, not a car.
+- Review fixes: the Exit Sign refuses from the Kit; a Rare gets one use back each dawn (DullDay stamped on every spend);
+  a botched sundry forging leaves shards (Mainspring back whole); fuses stay quiet while stunned, silenced, nulled or
+  downed; no Kit use when dead; a sundry's loose calamity ends without the seat burnout.

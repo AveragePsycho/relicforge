@@ -11,6 +11,7 @@ import com.jams.relicforge.core.generation.RelicGenerator;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.core.stats.Stats;
+import com.jams.relicforge.core.sundry.SundryRules;
 import com.jams.relicforge.core.workshop.JobKind;
 import com.jams.relicforge.item.RelicNbt;
 import com.jams.relicforge.item.RelicShardItem;
@@ -37,6 +38,9 @@ import java.util.Optional;
  *       the most units, at least three) is {@code material} and sets the rank; the whole clutch is taken.</li>
  *   <li>one Exo Schematic and at least {@link #MATERIAL_COUNT} of one material: an Exosuit module at the material's rank,
  *       the anvil's pattern picking which module.</li>
+ *   <li>sundries (design v2.1, S5/S6/S15 A): exactly three shards make a batch of three from one roll, the shards steering
+ *       it; one relic alone is pressed into three of its own ability; both stop at Uncommon. A Mainspring with either makes
+ *       one sundry that keeps its uses, at the Mainspring's rank. {@code material} says which ({@link #SUNDRY_BATCH}...).</li>
  * </ul>
  *
  * @param clutch an artifact's materials and units (rf490), base metal included; one entry for a pure piece
@@ -45,6 +49,8 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
                          List<String> patterns, Map<String, Integer> clutch) {
     public static final int MATERIAL_COUNT = 3;
     public static final int CATALYST_COUNT = 3;
+    /** What a sundry job is made from (its {@code material}). */
+    public static final String SUNDRY_BATCH = "sundry:batch", SUNDRY_PRESS = "sundry:press", SUNDRY_WOUND = "sundry:wound";
 
     public enum Problem {
         NONE, EMPTY, MIXED, FEW_RELICS, MANY_RELICS, SPREAD, SHARD_COUNT, SHARD_RANKS, UNKNOWN_ITEM, MIXED_MATERIALS,
@@ -52,7 +58,9 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
         // rf490: alloys
         ALLOY_MATERIALS, ALLOY_UNITS, ALLOY_TIE,
         // 2026-10-24: a Transcendent relic is never forged
-        TRANSCENDENT;
+        TRANSCENDENT,
+        // sundries: a Mainspring goes with one relic or three shards, alone
+        MAINSPRING;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -86,14 +94,39 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
     public static HearthPlan of(List<ItemStack> stacks, long worldSalt) {
         List<RelicGenome> relics = new ArrayList<>();
         List<ItemStack> shards = new ArrayList<>(), others = new ArrayList<>();
+        ItemStack spring = ItemStack.EMPTY;
+        int springs = 0;
         for (ItemStack s : stacks) {
             if (s.isEmpty()) continue;
             Optional<RelicGenome> g = RelicNbt.fromStack(s);
             if (g.isPresent()) relics.add(g.get());
             else if (RelicShardItem.rarity(s).isPresent()) shards.add(s);
-            else others.add(s);
+            else if (mainspring(s)) {
+                spring = s;
+                springs += s.getCount();
+            } else others.add(s);
         }
-        if (relics.isEmpty() && shards.isEmpty() && others.isEmpty()) return bad(Problem.EMPTY);
+        if (relics.isEmpty() && shards.isEmpty() && others.isEmpty() && springs == 0) return bad(Problem.EMPTY);
+        int shardCount = 0;
+        for (ItemStack s : shards) shardCount += s.getCount();
+        boolean pressing = relics.size() == 1 && shards.isEmpty(), batch = relics.isEmpty() && shardCount == SundryRules.BATCH_SHARDS;
+        if (springs > 0) {
+            // A Mainspring sets the rank; the relic or the shards choose the ability.
+            if (springs > 1 || !others.isEmpty() || !(pressing || batch)) return bad(Problem.MAINSPRING);
+            if (pressing && !com.jams.relicforge.core.rank.Transcendence.allows(relics.get(0), com.jams.relicforge.core.rank.Transcendence.Use.FORGE)) {
+                return bad(Problem.TRANSCENDENT);
+            }
+            return sundry(com.jams.relicforge.sundry.MainspringItem.rank(spring), SUNDRY_WOUND, relics, shards);
+        }
+        if (others.isEmpty() && pressing) {
+            if (!com.jams.relicforge.core.rank.Transcendence.allows(relics.get(0), com.jams.relicforge.core.rank.Transcendence.Use.FORGE)) return bad(Problem.TRANSCENDENT);
+            return sundry(SundryRules.pressedRank(relics.get(0).rarity()), SUNDRY_PRESS, relics, shards);
+        }
+        if (others.isEmpty() && batch) {
+            List<Rarity> ranks = new ArrayList<>();
+            for (ItemStack s : shards) ranks.add(RelicShardItem.rarity(s).orElseThrow());
+            return sundry(SundryRules.madeRank(ranks), SUNDRY_BATCH, relics, shards);
+        }
 
         if (!relics.isEmpty()) {
             if (!shards.isEmpty() || !others.isEmpty()) return bad(Problem.MIXED);
@@ -189,6 +222,20 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
         return new HearthPlan(JobKind.ARTIFACT, rarity, ranked(el), material.id(), Problem.NONE, 0, patterns, clutch);
     }
 
+    private static HearthPlan sundry(Rarity rank, String how, List<RelicGenome> relics, List<ItemStack> shards) {
+        Map<String, Integer> el = new LinkedHashMap<>();
+        for (RelicGenome g : relics) for (String e : g.elements()) el.merge(e, 1, Integer::sum);
+        for (ItemStack s : shards) {
+            for (String a : RelicShardItem.affinity(s)) if (a.startsWith("element:")) el.merge(a.substring(8), s.getCount(), Integer::sum);
+        }
+        return new HearthPlan(JobKind.SUNDRY, rank, ranked(el), how, Problem.NONE, 0, List.of(), Map.of());
+    }
+
+    /** A Mainspring (sundries, S15 A). */
+    public static boolean mainspring(ItemStack s) {
+        return !s.isEmpty() && s.getItem() == com.jams.relicforge.registry.ModItems.MAINSPRING.get();
+    }
+
     /** The kinds an artifact of this base metal and rank can be shaped into; an alloy is never a utility piece (rf490). */
     public static List<String> patterns(ArtifactPool pool, ArtifactMaterial material, Rarity rarity, boolean alloy) {
         List<String> patterns = new ArrayList<>();
@@ -217,7 +264,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
                 out.add(ItemStack.EMPTY);
             } else if (RelicNbt.fromStack(s).isPresent() || RelicShardItem.rarity(s).isPresent()) {
                 out.add(s.copy());
-            } else if (schematic(s)) {
+            } else if (schematic(s) || mainspring(s)) {
                 out.add(s.copyWithCount(1));
             } else {
                 int n = Math.min(material, s.getCount());
@@ -240,7 +287,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
     /** Whether the Hearth takes this item at all. */
     public static boolean accepts(ItemStack s) {
         return RelicNbt.fromStack(s).isPresent() || RelicShardItem.rarity(s).isPresent()
-                || materialOf(RelicContent.artifacts(), s) != null || schematic(s);
+                || materialOf(RelicContent.artifacts(), s) != null || schematic(s) || mainspring(s);
     }
 
     /** An Exo Schematic: with metal, the work becomes an Exosuit module. */

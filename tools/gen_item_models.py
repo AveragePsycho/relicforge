@@ -8,7 +8,8 @@ Same cuboid style as tools/gen_conjured_models.py and tools/gen_artifact_models.
   models/item/{relic,relic_shard,facsimile_plate,facsimile_sinew,facsimile_tooth,facsimile_eye,
                facsimile_membrane,facsimile_gill,facsimile_fin,facsimile_rib,facsimile_bile,facsimile_cord,
                facsimile_fang,facsimile_scale,facsimile_fluke,facsimile_lure,facsimile_barbel,megalodon_jaw,
-               mutant_carapace,mutant_heart,workpiece,forge_tongs,smiths_guide,forge_flux,phoenix_cinder}.json
+               mutant_carapace,mutant_heart,workpiece,forge_tongs,smiths_guide,forge_flux,phoenix_cinder,
+               sundry_{figurine,packet,charge,ration,fuse,stone,lens,bell}[_wound],mainspring}.json
   models/block/<station>.json, models/item/<station>.json, blockstates/<station>.json
 for the stations relic_forge (the Hearth), bellows_furnace, forge_anvil, resonance_altar,
 inscription_table, quench_trough.
@@ -1031,7 +1032,137 @@ def brew_vessel():
     m.box([0.5, 2, 7.4], [1.5, 5, 8.6], 'brass')
     return item_json(m, object_display(0.95, (30, -30, 0), 1.5), 'copper')
 
+# --- sundries (design v2.1): one body per chassis; tint 0 (gem, glowing) is the relic's own colour -----------------
+
+def sundry_model():
+    return Model('item/model', tints={'gem': 0}, glow={'gem'})
+
+def winding_key(m):
+    """S15: a sundry wound with a Mainspring wears a small brass winding key out of its east side."""
+    m.box([12.5, 3.5, 7.5], [14, 4.5, 8.5], 'brass')                 # stem
+    m.box([14, 2, 7.6], [14.75, 6, 8.4], 'brass')                     # the bow, a flat loop
+    m.box([14.75, 2, 7.6], [15.5, 3, 8.4], 'brass')
+    m.box([14.75, 5, 7.6], [15.5, 6, 8.4], 'brass')
+    m.box([15.5, 2, 7.6], [16, 6, 8.4], 'brass')
+
+def sundry_item(fn):
+    """The plain body, turning to its wound model by the client predicate relicforge:wound."""
+    def build():
+        j = fn()
+        j['overrides'] = [{'predicate': {'relicforge:wound': 1}, 'model': f'relicforge:item/{fn.__name__}_wound'}]
+        return j
+    return build
+
+def sundry_figurine(wound=False):
+    """A stocky stone statuette on a plinth, eyes and a chest seam lit: set down, it grows."""
+    m = sundry_model()
+    m.box([4, 0, 4], [12, 1.5, 12], 'rock')                          # plinth
+    m.box([5.5, 1.5, 6], [10.5, 7.5, 10], 'rock')                    # body
+    m.box([3.5, 3, 6.75], [5.5, 7, 9.25], 'rock')                    # arms, hanging long
+    m.box([10.5, 3, 6.75], [12.5, 7, 9.25], 'rock')
+    m.box([6.25, 7.5, 6.5], [9.75, 10.5, 9.5], 'rock')               # head
+    m.box([6.75, 9, 9.5], [7.75, 9.75, 9.75], 'gem', faces=('south',))   # eyes
+    m.box([8.25, 9, 9.5], [9.25, 9.75, 9.75], 'gem', faces=('south',))
+    m.box([7.25, 4, 10], [8.75, 6.5, 10.25], 'gem', faces=('south',))    # chest seam
+    if wound: winding_key(m)
+    return item_json(m, object_display(0.9, (20, -30, 0), 1), 'rock')
+
+def sundry_packet(wound=False):
+    """A folded paper parcel, cord-tied, a wax seal in the relic's colour: thrown, it opens where it lands."""
+    m = sundry_model()
+    m.box([3.5, 0, 4.5], [12.5, 3.5, 11.5], 'page')
+    m.box([4.5, 3.5, 5.5], [11.5, 4.25, 10.5], 'page')                # the fold
+    m.box([7.5, 0, 4.25], [8.5, 4.5, 11.75], 'cord')                  # the cord, both ways
+    m.box([3.25, 0, 7.5], [12.75, 4.5, 8.5], 'cord')
+    m.box([7, 4.5, 7], [9, 5.25, 9], 'gem')                           # the seal
+    if wound: winding_key(m)
+    return item_json(m, object_display(0.95, (30, -30, 0), 2.5), 'page')
+
+def sundry_charge(wound=False):
+    """A clay pot charge with an iron band and a stub of wick, its fill glowing at the neck: thrown or loosed."""
+    m = sundry_model()
+    rounded(m, 8, 4.5, 8, 4, 4.5, 4, 'rock')
+    m.box([3.75, 3.5, 3.75], [12.25, 4.5, 12.25], 'iron')             # band
+    m.box([6.5, 9, 6.5], [9.5, 10, 9.5], 'iron')                      # neck
+    m.box([7, 10, 7], [9, 10.5, 9], 'gem')                            # the fill, showing
+    m.box([7.6, 10.5, 7.6], [8.4, 12, 8.4], 'cord')                   # wick
+    if wound: winding_key(m)
+    return item_json(m, object_display(0.9, (30, -30, 0), 1.5), 'rock')
+
+def sundry_ration(wound=False):
+    """A wrapped hard-tack bar, one end torn open, a glazed stripe in the relic's colour: eaten."""
+    m = sundry_model()
+    m.box([2.5, 0, 5.5], [10.5, 3.5, 10.5], 'cloth')                  # the wrap
+    m.box([10.5, 0.25, 5.75], [13.5, 3.25, 10.25], 'flux')            # the bar, showing
+    m.box([10.5, 3.25, 6.5], [13.5, 3.75, 9.5], 'gem')                # the glaze
+    m.box([9.75, 0, 5.25], [10.5, 3.75, 10.75], 'cord')               # the tie at the torn end
+    if wound: winding_key(m)
+    return item_json(m, object_display(0.95, (30, -30, 0), 2.5), 'cloth')
+
+def sundry_fuse(wound=False):
+    """A brass cartridge with a coiled wick and a lit cap: armed, it goes off on its moment."""
+    m = sundry_model()
+    m.box([6, 0, 6], [10, 7, 10], 'brass')
+    m.box([5.5, 0, 5.5], [10.5, 1, 10.5], 'brass')                   # foot
+    m.box([5.5, 6, 5.5], [10.5, 7, 10.5], 'brass')                   # lip
+    m.box([6.75, 7, 6.75], [9.25, 8, 9.25], 'gem')                   # the cap
+    m.box([7.6, 8, 7.6], [8.4, 9.5, 8.4], 'cord')                    # wick, up and over
+    m.box([8.4, 8.75, 7.6], [10.5, 9.5, 8.4], 'cord')
+    m.box([10.5, 7, 7.6], [11.25, 9.5, 8.4], 'cord')
+    if wound: winding_key(m)
+    return item_json(m, object_display(0.9, (20, -30, 0), 1), 'brass')
+
+def sundry_stone(wound=False):
+    """A smooth river stone with a rune cut into it, lit: crushed in the hand."""
+    m = sundry_model()
+    rounded(m, 8, 3, 8, 5, 3, 4, 'rock', steps=((0, 0.7), (0.2, 0.95), (0.5, 1), (0.8, 0.95), (1, 0.7)))
+    m.box([6.5, 6, 7.5], [9.5, 6.25, 8.5], 'gem', faces=('up',))      # the rune
+    m.box([7.5, 6, 6.5], [8.5, 6.25, 9.5], 'gem', faces=('up',))
+    if wound: winding_key(m)
+    return item_json(m, object_display(0.95, (35, -30, 0), 2.5), 'rock')
+
+def sundry_lens(wound=False):
+    """A brass-ringed glass on a short handle: held to the eye."""
+    m = sundry_model()
+    m.box([4, 6, 7.5], [12, 7, 8.5], 'brass')                         # the ring
+    m.box([4, 13, 7.5], [12, 14, 8.5], 'brass')
+    m.box([4, 7, 7.5], [5, 13, 8.5], 'brass')
+    m.box([11, 7, 7.5], [12, 13, 8.5], 'brass')
+    m.box([5, 7, 7.75], [11, 13, 8.25], 'gem', faces=('north', 'south'))   # the glass
+    m.box([7.25, 0, 7.25], [8.75, 6, 8.75], 'iron')                   # handle
+    if wound: winding_key(m)
+    return item_json(m, object_display(0.9, (10, -30, 0), 0), 'brass')
+
+def sundry_bell(wound=False):
+    """A little hand bell, its clapper lit: rung."""
+    m = sundry_model()
+    m.box([4, 0, 4], [12, 1.5, 12], 'brass')                          # lip
+    m.box([4.75, 1.5, 4.75], [11.25, 5, 11.25], 'brass')
+    m.box([5.75, 5, 5.75], [10.25, 7, 10.25], 'brass')
+    m.box([7.25, 0, 7.25], [8.75, 1, 8.75], 'gem', faces=('down', 'north', 'south', 'east', 'west'))   # clapper
+    m.box([7.4, 7, 7.4], [8.6, 10.5, 8.6], 'iron')                    # handle
+    m.box([6.9, 10.5, 6.9], [9.1, 11.5, 9.1], 'iron')
+    if wound: winding_key(m)
+    return item_json(m, object_display(0.9, (20, -30, 0), 1), 'brass')
+
+def mainspring():
+    """S15: a wound coil in a brass cage, the coil in its rank's colour."""
+    m = sundry_model()
+    rim(m, 4, 4, 12, 12, 0, 1, 1, 'brass')                            # the cage: floor and top rings, four posts
+    rim(m, 4, 4, 12, 12, 9, 10, 1, 'brass')
+    for x, z in ((4, 4), (11, 4), (4, 11), (11, 11)):
+        m.box([x, 1, z], [x + 1, 9, z + 1], 'brass')
+    for i, (r, y) in enumerate(((3, 1.5), (2.4, 3), (3, 4.5), (2.4, 6), (3, 7.5))):   # the coil, turn on turn
+        rim(m, 8 - r, 8 - r, 8 + r, 8 + r, y, y + 1, 0.75, 'gem')
+    m.box([7.5, 1, 7.5], [8.5, 10.5, 8.5], 'iron')                    # the arbor
+    m.box([8.5, 10, 7.5], [10.5, 10.75, 8.5], 'iron')                 # its key
+    return item_json(m, object_display(0.9, (25, -30, 0), 1), 'brass')
+
 ITEMS = {
+    **{k: v for c, f in (('figurine', sundry_figurine), ('packet', sundry_packet), ('charge', sundry_charge),
+        ('ration', sundry_ration), ('fuse', sundry_fuse), ('stone', sundry_stone), ('lens', sundry_lens), ('bell', sundry_bell))
+       for k, v in ((f'sundry_{c}', sundry_item(f)), (f'sundry_{c}_wound', (lambda f=f: f(True))))},
+    'mainspring': mainspring,
     'brew_vessel': brew_vessel,
     'relic': relic, 'relic_touched': lambda: relic(True), 'relic_ashen': lambda: relic(ash=True), 'relic_knotted': lambda: relic(knot=True),
     **{f'relic_ravenous_{_n}': (lambda n=_n: relic(maw=n)) for _n in range(1, 6)}, 'relic_shard': relic_shard, 'facsimile_plate': facsimile_plate,

@@ -410,14 +410,8 @@ public class RelicItem extends Item {
         if (line.length() > 0) tooltip.add(Component.literal(prefix + line).withStyle(colour));
     }
 
-    private static void describe(ItemStack stack, RelicGenome g, List<Component> tooltip, boolean advanced) {
-        tooltip.add(Component.translatable("tooltip.relicforge.rank", Component.translatable(rankKey(g)), g.level())
-                .withStyle(style(g)));
-        Leveling.Progress progress = RelicNbt.progress(stack, g);
-        tooltip.add(progress.maxed()
-                ? Component.translatable("tooltip.relicforge.max_level").withStyle(ChatFormatting.DARK_GRAY)
-                : Component.translatable("tooltip.relicforge.progress", progress.sacrificed(), progress.needed())
-                        .withStyle(ChatFormatting.DARK_GRAY));
+    /** A relic's parts, one line an axis (sundries show their relic the same way). */
+    public static void parts(RelicGenome g, List<Component> tooltip) {
         if (!g.roles().equals(com.jams.relicforge.core.role.Roles.DEFAULT)) tooltip.add(line("roles", AxisType.ROLE, g.roles()));
         if (!g.boon().isEmpty()) tooltip.add(line("boon", AxisType.BOON, List.of(g.boon())));
         if (!g.trigger().isEmpty()) tooltip.add(line("trigger", AxisType.TRIGGER, List.of(g.trigger())));
@@ -429,6 +423,17 @@ public class RelicItem extends Item {
         if (!g.activeMotifs().isEmpty()) tooltip.add(line("motifs", AxisType.MOTIF, g.activeMotifs()));
         if (!g.activeModifiers().isEmpty()) tooltip.add(line("modifiers", AxisType.MODIFIER, g.activeModifiers()));
         tooltip.add(line("elements", AxisType.ELEMENT, g.elements()));
+    }
+
+    private static void describe(ItemStack stack, RelicGenome g, List<Component> tooltip, boolean advanced) {
+        tooltip.add(Component.translatable("tooltip.relicforge.rank", Component.translatable(rankKey(g)), g.level())
+                .withStyle(style(g)));
+        Leveling.Progress progress = RelicNbt.progress(stack, g);
+        tooltip.add(progress.maxed()
+                ? Component.translatable("tooltip.relicforge.max_level").withStyle(ChatFormatting.DARK_GRAY)
+                : Component.translatable("tooltip.relicforge.progress", progress.sacrificed(), progress.needed())
+                        .withStyle(ChatFormatting.DARK_GRAY));
+        parts(g, tooltip);
 
         EffectProfile fx = EffectProfile.of(g, RelicContent.pool());
         if (fx.stacking()) {

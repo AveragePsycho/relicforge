@@ -52,6 +52,7 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.BARGAINER.get(), com.jams.relicforge.client.blight.BargainerRenderer::new);
         event.registerEntityRenderer(ModEntities.BLIGHT_FILAMENT.get(), com.jams.relicforge.client.blight.FilamentRenderer::new);
         event.registerEntityRenderer(ModEntities.THROWN_FLASK.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.THROWN_SUNDRY.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.DOPPELGANGER.get(), com.jams.relicforge.client.DoppelgangerRenderer::new); // rf126
         event.registerEntityRenderer(ModEntities.MANIFEST_SPIRIT.get(), com.jams.relicforge.client.ManifestSpiritRenderer::new);
         // Quicksand (rf97d): drawn as the block it was, slumped and wet.
@@ -245,6 +246,12 @@ public final class ClientRegistration {
                 net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.artifact(kind),
                         new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "grown"),
                         (stack, level, entity, seed) -> com.jams.relicforge.sigil.SigilPowers.grown(stack) ? 1f : 0f);
+            }
+            // Sundries (S15): one wound with a Mainspring wears a winding key (models/item/sundry_<chassis>_wound.json).
+            for (var sundry : com.jams.relicforge.registry.ModItems.SUNDRIES.values()) {
+                net.minecraft.client.renderer.item.ItemProperties.register(sundry.get(),
+                        new net.minecraft.resources.ResourceLocation(com.jams.relicforge.RelicForge.MODID, "wound"),
+                        (stack, level, entity, seed) -> com.jams.relicforge.sundry.SundryNbt.fromStack(stack).map(g -> g.wound() ? 1f : 0f).orElse(0f));
             }
             // A Blight-touched relic (the Annex, step 7c) wears lattice ribs (models/item/relic_touched.json, tools/gen_item_models.py).
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.RELIC.get(),

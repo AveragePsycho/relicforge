@@ -28,11 +28,13 @@ import java.util.List;
  * Altar and offerings are a scratch container that returns to the inventory on close.
  */
 public class CoreMenu extends AbstractContainerMenu {
-    public static final int WIDTH = 240, HEIGHT = 238;
+    public static final int WIDTH = 240, HEIGHT = 258;
     public static final int RING_X = 68, RING_Y = 72, RING_R = 42;
     public static final int ALTAR_X = 179, ALTAR_Y = 36;
     public static final int PYRE_X = 152, PYRE_Y = 92, PYRE_COLS = 4, PYRE = 8;
-    public static final int INVENTORY_X = (WIDTH - 162) / 2 + 1, INVENTORY_Y = 156;
+    public static final int INVENTORY_X = (WIDTH - 162) / 2 + 1, INVENTORY_Y = 176;
+    /** The Kit's row (sundries, S4 A), under the character button. */
+    public static final int KIT_X = RING_X - 26, KIT_Y = 150;
 
     public static final int CORE_FIRST = 0;
     public static final int ALTAR = SpatialCore.SLOTS;
@@ -40,6 +42,8 @@ public class CoreMenu extends AbstractContainerMenu {
     public static final int INV_FIRST = PYRE_FIRST + PYRE;
     /** Trinket slots (two rings, amulet, charm) in the ring's corners; after the inventory so nothing else moves. */
     public static final int TRINKET_FIRST = INV_FIRST + 36;
+    /** The Kit's three sundry slots, after the trinkets. */
+    public static final int KIT_FIRST = TRINKET_FIRST + SpatialCore.TRINKETS;
 
     public static final int BUTTON_SACRIFICE = 0;
 
@@ -47,15 +51,16 @@ public class CoreMenu extends AbstractContainerMenu {
 
     /** Client side, from the open-screen packet. */
     public CoreMenu(int containerId, Inventory inventory, FriendlyByteBuf buf) {
-        this(containerId, inventory, clientCore(), clientTrinkets());
+        this(containerId, inventory, clientCore(), clientTrinkets(), clientKit());
     }
 
     /** Server side. */
     public CoreMenu(int containerId, Inventory inventory, SpatialCore core) {
-        this(containerId, inventory, new CoreItemHandler(core), new com.jams.relicforge.spatial.TrinketHandler(core));
+        this(containerId, inventory, new CoreItemHandler(core), new com.jams.relicforge.spatial.TrinketHandler(core),
+                new com.jams.relicforge.spatial.KitHandler(core));
     }
 
-    private CoreMenu(int containerId, Inventory inventory, IItemHandler coreSlots, IItemHandler trinketSlots) {
+    private CoreMenu(int containerId, Inventory inventory, IItemHandler coreSlots, IItemHandler trinketSlots, IItemHandler kitSlots) {
         super(ModMenus.CORE.get(), containerId);
         for (int i = 0; i < SpatialCore.SLOTS; i++) {
             int[] p = ringPos(i);
@@ -76,6 +81,21 @@ public class CoreMenu extends AbstractContainerMenu {
             int[] p = trinketPos(i);
             addSlot(new TrinketSlot(trinketSlots, i, p[0], p[1]));
         }
+        for (int i = 0; i < SpatialCore.KIT; i++) addSlot(new SlotItemHandler(kitSlots, i, KIT_X + i * 18, KIT_Y));
+    }
+
+    private static IItemHandler clientKit() {
+        return new ItemStackHandler(SpatialCore.KIT) {
+            @Override
+            public int getSlotLimit(int slot) {
+                return 1;
+            }
+
+            @Override
+            public boolean isItemValid(int slot, ItemStack stack) {
+                return SpatialCore.fitsKit(stack);
+            }
+        };
     }
 
     /** Top-left of trinket slot {@code i}: rings in the ring's lower corners, the amulet top left, the charm top right. */
@@ -181,9 +201,11 @@ public class CoreMenu extends AbstractContainerMenu {
             if (!moveItemStackTo(stack, PYRE_FIRST, INV_FIRST, false)) return ItemStack.EMPTY;
         } else if (SpatialCore.fitsSlot(stack)) {   // an emblem goes into the core (never onto the altar: it's time-locked)
             if (!moveItemStackTo(stack, 0, SpatialCore.SLOTS, false)) return ItemStack.EMPTY;
+        } else if (SpatialCore.fitsKit(stack)) {   // a sundry goes into the Kit
+            if (!moveItemStackTo(stack, KIT_FIRST, KIT_FIRST + SpatialCore.KIT, false)) return ItemStack.EMPTY;
         } else if (stack.getItem() instanceof com.jams.relicforge.artifact.ArtifactTrinketItem
                 || stack.getItem() instanceof com.jams.relicforge.item.BossKeepsakeItem) {   // rf292: a name badge pins on in the charm slot
-            if (!moveItemStackTo(stack, TRINKET_FIRST, slots.size(), false)) return ItemStack.EMPTY;
+            if (!moveItemStackTo(stack, TRINKET_FIRST, KIT_FIRST, false)) return ItemStack.EMPTY;
         } else {
             return ItemStack.EMPTY;
         }

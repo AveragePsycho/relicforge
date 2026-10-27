@@ -83,6 +83,7 @@ public final class ArtifactRules {
      * @param at     where it happened, if there's no target
      */
     public static void fire(ServerPlayer player, String when, @Nullable LivingEntity target, @Nullable Vec3 at) {
+        com.jams.relicforge.sundry.Fuses.heard(player, when, target, at); // sundries: armed fuses hear the same moments
         long now = player.level().getGameTime();
         grafts(player, when, target, at, now);
         ArtifactLoadout l = ArtifactService.loadout(player);

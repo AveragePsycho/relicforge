@@ -89,6 +89,14 @@ public final class ModEntities {
                     .updateInterval(10)
                     .build(RelicForge.id("thrown_flask").toString()));
 
+    /** A thrown sundry packet (sundries): bursts into its relic's shape where it lands. */
+    public static final RegistryObject<EntityType<com.jams.relicforge.sundry.ThrownSundry>> THROWN_SUNDRY = ENTITIES.register("thrown_sundry",
+            () -> EntityType.Builder.<com.jams.relicforge.sundry.ThrownSundry>of(com.jams.relicforge.sundry.ThrownSundry::new, MobCategory.MISC)
+                    .sized(0.3f, 0.3f)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build(RelicForge.id("thrown_sundry").toString()));
+
     /** A Blight Sovereign (part 2, step 2): sized for a start, each one's real size from its host and strain. */
     public static final RegistryObject<EntityType<com.jams.relicforge.entity.BlightSovereign>> BLIGHT_SOVEREIGN = ENTITIES.register("blight_sovereign",
             () -> EntityType.Builder.<com.jams.relicforge.entity.BlightSovereign>of(com.jams.relicforge.entity.BlightSovereign::new, MobCategory.MONSTER)

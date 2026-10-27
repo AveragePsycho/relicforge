@@ -350,6 +350,25 @@ public final class ModItems {
         return java.util.Collections.unmodifiableMap(out);
     }
 
+    /**
+     * Sundries (design v2.1, S1-S16 all A): one item per chassis, the relic it fires in its NBT (sundry.SundryNbt). Named
+     * sundry_figurine, sundry_packet and so on.
+     */
+    public static final java.util.Map<com.jams.relicforge.core.sundry.Chassis, RegistryObject<com.jams.relicforge.sundry.SundryItem>> SUNDRIES = sundries();
+
+    private static java.util.Map<com.jams.relicforge.core.sundry.Chassis, RegistryObject<com.jams.relicforge.sundry.SundryItem>> sundries() {
+        java.util.Map<com.jams.relicforge.core.sundry.Chassis, RegistryObject<com.jams.relicforge.sundry.SundryItem>> out =
+                new java.util.EnumMap<>(com.jams.relicforge.core.sundry.Chassis.class);
+        for (var c : com.jams.relicforge.core.sundry.Chassis.values()) {
+            out.put(c, ITEMS.register("sundry_" + c.id(), () -> new com.jams.relicforge.sundry.SundryItem(c, new Item.Properties().stacksTo(1))));
+        }
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    /** The Mainspring (S15 A, S16 A): a rare boss drop, its rank rolled; at the Hearth it makes one sundry that lasts. */
+    public static final RegistryObject<com.jams.relicforge.sundry.MainspringItem> MAINSPRING = ITEMS.register("mainspring",
+            () -> new com.jams.relicforge.sundry.MainspringItem(new Item.Properties().stacksTo(1).fireResistant()));
+
     /** A sigil stone (rf270, sigil.SigilStoneItem): set into an artifact at an anvil, single use. */
     public static final RegistryObject<com.jams.relicforge.sigil.SigilStoneItem> SIGIL_STONE = ITEMS.register("sigil_stone",
             () -> new com.jams.relicforge.sigil.SigilStoneItem(new Item.Properties().stacksTo(1).fireResistant()));

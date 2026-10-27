@@ -1,4 +1,6 @@
-# Sundries: rolled limited-use artifacts (design v2, waiting on Jams)
+# Sundries: rolled limited-use artifacts (design v2.1, answered, built as rf591)
+
+**Jams's answers (2026-10-27): S1-S16 all A** (all recommendations).
 
 Jams, 2026-10-27: "a depth pass of our utility artifacts, really more of an expansion into a limited use artifact
 system. Players find or craft a variety of trinket style artifacts that do a specific thing like a relic might but with

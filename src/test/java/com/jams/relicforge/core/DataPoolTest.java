@@ -70,7 +70,9 @@ class DataPoolTest {
                     // rf398: title themes come from tools/gen_titles.py
                     .filter(f -> !f.startsWith(root.resolve("title")))
                     // rf402: advancement deeds too
-                    .filter(f -> !f.startsWith(root.resolve("deed"))).count();
+                    .filter(f -> !f.startsWith(root.resolve("deed")))
+                    // Sundry set pieces are checked by SundryTest.
+                    .filter(f -> !f.startsWith(root.resolve("sundry"))).count();
             assertEquals(expected.size(), (int) count, "stray shipped files");
         }
     }

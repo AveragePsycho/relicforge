@@ -42,10 +42,13 @@ public final class SpatialCore {
     private static final int SEAT_FORMAT = 1;
     /** Trinket slots (depth pass, step 3): two rings, an amulet, a charm. */
     public static final int TRINKETS = 4;
+    /** The Kit (sundries, S4 A): three sundries used from the Kit key's fan without swapping hands. */
+    public static final int KIT = 3;
     public static final Capability<SpatialCore> CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {});
 
     private final ItemStack[] slots = new ItemStack[SLOTS];
     private final ItemStack[] trinkets = new ItemStack[TRINKETS];
+    private final ItemStack[] kit = new ItemStack[KIT];
     /** The relic in each seat: a plain relic's own stack, or a copy of an emblem member's. */
     private final ItemStack[] seatStacks = new ItemStack[SEATS];
     private final RelicGenome[] genomes = new RelicGenome[SEATS];
@@ -119,6 +122,7 @@ public final class SpatialCore {
         Arrays.fill(slots, ItemStack.EMPTY);
         Arrays.fill(seatStacks, ItemStack.EMPTY);
         Arrays.fill(trinkets, ItemStack.EMPTY);
+        Arrays.fill(kit, ItemStack.EMPTY);
     }
 
     public static Optional<SpatialCore> get(Player player) {
@@ -430,6 +434,25 @@ public final class SpatialCore {
         trinkets[i] = stack;
         artifactsDirty = true;
         contentsDirty = true;
+    }
+
+    public ItemStack getKit(int i) {
+        return kit[i];
+    }
+
+    public void setKit(int i, ItemStack stack) {
+        kit[i] = stack;
+        contentsDirty = true;
+    }
+
+    /** A Kit stack changed in place (a use spent, one back): the client's copy is sent again. */
+    public void kitChanged() {
+        contentsDirty = true;
+    }
+
+    /** Only sundries go in the Kit. */
+    public static boolean fitsKit(ItemStack stack) {
+        return stack.getItem() instanceof com.jams.relicforge.sundry.SundryItem;
     }
 
     public java.util.List<ItemStack> trinkets() {
@@ -756,6 +779,15 @@ public final class SpatialCore {
             trinketList.add(st);
         }
         tag.put("Trinkets", trinketList);
+        ListTag kitList = new ListTag();
+        for (int i = 0; i < KIT; i++) {
+            if (kit[i].isEmpty()) continue;
+            CompoundTag st = new CompoundTag();
+            st.putByte("Slot", (byte) i);
+            kit[i].save(st);
+            kitList.add(st);
+        }
+        tag.put("Kit", kitList);
         return tag;
     }
 
@@ -801,6 +833,13 @@ public final class SpatialCore {
             int i = st.getByte("Slot");
             if (i >= 0 && i < TRINKETS) setTrinket(i, ItemStack.of(st));
         }
+        for (int i = 0; i < KIT; i++) setKit(i, ItemStack.EMPTY);
+        ListTag kitList = tag.getList("Kit", Tag.TAG_COMPOUND);
+        for (int k = 0; k < kitList.size(); k++) {
+            CompoundTag st = kitList.getCompound(k);
+            int i = st.getByte("Slot");
+            if (i >= 0 && i < KIT) setKit(i, ItemStack.of(st));
+        }
         refreshLoadout();
         markAllDirty();
     }
@@ -825,6 +864,7 @@ public final class SpatialCore {
         silentMask = other.silentMask;
         stats.copyFrom(other.stats);
         for (int i = 0; i < TRINKETS; i++) setTrinket(i, other.trinkets[i].copy());
+        for (int i = 0; i < KIT; i++) setKit(i, other.kit[i].copy());
         refreshLoadout();
         markAllDirty();
     }

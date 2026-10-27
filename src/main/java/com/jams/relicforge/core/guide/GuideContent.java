@@ -219,7 +219,19 @@ final class GuideContent {
                 .page(SigilDemo::new, cap("artifacts", "sigils"))
                 // rf324: utility artifacts (rf322; the Rebreather since Abyss step 3). Where the Staff Key's door goes is not written down.
                 .page(UtilityDemo::new, cap("artifacts", "utility"))
-                .page(MartialDemo::new, cap("martial", "arts"));
+                .page(MartialDemo::new, cap("martial", "arts"))
+                // Sundries (design v2.1): what makes them, and the bodies a rolled power takes. What each does is learnt by use.
+                .section("guide.relicforge.section.artifacts.sundries")
+                .page(() -> new RecipeDemo(List.of(
+                        step(Icon.of("relic_forge"), Icon.of("sundry_stone", 3), "guide.relicforge.ui.sundry.batch",
+                                java.util.Collections.nCopies(3, Icon.shard("common", 1))),
+                        step(Icon.of("relic_forge"), Icon.of("sundry_charge", 3), "guide.relicforge.ui.sundry.press", List.of(Icon.relic("uncommon"))),
+                        step(Icon.of("relic_forge"), Icon.of("sundry_lens"), "guide.relicforge.ui.sundry.wound",
+                                List.of(Icon.of("mainspring"), Icon.relic("rare"))))), cap("sundries", "making"))
+                .page(() -> entries("guide.relicforge.ui.sundries", 2, 0xFFC8A050, "item.relicforge.sundry_",
+                        java.util.Arrays.stream(com.jams.relicforge.core.sundry.Chassis.values()).map(c -> c.id()).toList()), cap("sundries", "bodies"))
+                .page(() -> entries("guide.relicforge.ui.sundry_ranks", 1, 0xFFC8A050, "rarity.relicforge.",
+                        List.of("common", "uncommon", "rare", "fabled", "mythic")), cap("sundries", "ranks"));
         alloys(book.chapter("artifacts"));
 
         // rf377: three sections (carving arrays, the Runeworks modules by role, example works with power first).

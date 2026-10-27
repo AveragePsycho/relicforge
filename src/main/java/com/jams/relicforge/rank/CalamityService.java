@@ -43,6 +43,8 @@ public final class CalamityService {
     private static final Map<String, CalamityHandler> HANDLERS = new ConcurrentHashMap<>();
     /** Calamities under way: (player, relic seed). One at a time per player. */
     private static final Set<UUID> RUNNING = ConcurrentHashMap.newKeySet();
+    /** Calamities a Mythic sundry let loose: nobody chose them, so they end without the burnout. */
+    private static final Set<UUID> LOOSE = ConcurrentHashMap.newKeySet();
     /** Where each player's rests are kept (persistent data, copied across death). */
     private static final String REST_KEY = "relicforge_calamity_rest";
 
@@ -135,9 +137,40 @@ public final class CalamityService {
         announce(player, g, calamity);
     }
 
+    /**
+     * Sundries (S11 A): a Mythic sundry used again before it has every use back lets its calamity loose. Nobody chose it,
+     * so it costs nothing, skips the rest and ends without the burnout; it doesn't go off where calamities can't (a null zone, silence, one running,
+     * a singular Mythic quieted). True if it went off.
+     */
+    public static boolean unleashLoose(ServerPlayer player, RelicGenome g) {
+        Rite calamity = g.rank().calamity();
+        CalamityHandler handler = HANDLERS.get(calamity.kind());
+        if (calamity.none() || handler == null || RUNNING.contains(player.getUUID())) return false;
+        if (com.jams.relicforge.effect.NullZones.nullified(player) || com.jams.relicforge.effect.NullZones.silenced(player)) return false;
+        if (SingularMythics.quiet(player.server, g)) return false;
+        CastContext ctx = CastContext.of(player, g, CastProfile.of(g, com.jams.relicforge.RelicContent.pool()), 1.0, false, 0);
+        RUNNING.add(player.getUUID());
+        LOOSE.add(player.getUUID());
+        boolean started;
+        try {
+            started = handler.unleash(ctx, calamity);
+        } catch (RuntimeException e) {
+            RelicForge.LOGGER.error("Calamity {} failed", calamity.kind(), e);
+            started = false;
+        }
+        if (!started) {
+            RUNNING.remove(player.getUUID());
+            LOOSE.remove(player.getUUID());
+            return false;
+        }
+        announce(player, g, calamity);
+        return true;
+    }
+
     /** A calamity is over: every relic its caster holds burns out (next tick, past any cooldown set this tick). */
     public static void ended(ServerPlayer player, RelicGenome g) {
         RUNNING.remove(player.getUUID());
+        if (LOOSE.remove(player.getUUID())) return; // a sundry's: no burnout
         int ticks = RankRules.burnoutSeconds(g) * 20;
         RelicScheduler.later(1, () -> SpatialCore.get(player).ifPresent(core -> {
             for (int i = 0; i < SpatialCore.SEATS; i++) core.setCooldown(i, Math.max(core.cooldown(i), ticks));
@@ -193,6 +226,7 @@ public final class CalamityService {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         RUNNING.remove(event.getEntity().getUUID());
+        LOOSE.remove(event.getEntity().getUUID());
     }
 
     static void bar(ServerPlayer p, Component message, ChatFormatting colour) {

@@ -15,7 +15,7 @@ import org.lwjgl.glfw.GLFW;
  *
  * <p>rf558 defaults: no two Relic Forge keys share a key, and none sits on G (Curios), J or B (JourneyMap, backpacks)
  * or V (Simple Voice Chat): radial R, cast X, core K, sheet O, panel Y, pocket I, unleash U, ascend N (Act 3), next in
- * emblem H, invoke Z, quiet M (in inventories). Cast on X shares vanilla's creative-only "Load Hotbar Activator".
+ * emblem H, invoke Z, quiet M (in inventories), Kit ` (sundries). Cast on X shares vanilla's creative-only "Load Hotbar Activator".
  * {@code KeyDefaultsTest} reads these lines and fails on a clash.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -68,6 +68,10 @@ public final class ModKeys {
     public static final KeyMapping QUIET = new KeyMapping("key.relicforge.quiet",
             KeyConflictContext.GUI, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, CATEGORY);
 
+    /** Hold to fan the Spatial Core's Kit (sundries); release on one to use it. */
+    public static final KeyMapping KIT = new KeyMapping("key.relicforge.kit",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(QUIET);
@@ -81,5 +85,6 @@ public final class ModKeys {
         event.register(UNLEASH);
         event.register(INVOKE);
         event.register(POCKET);
+        event.register(KIT);
     }
 }

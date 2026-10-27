@@ -10,15 +10,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Server to client: what is in each core slot, then each trinket slot. Sent only when it changes. */
+/** Server to client: what is in each core slot, then each trinket slot, then the Kit's. Sent only when it changes. */
 public record CoreContentsPacket(List<ItemStack> stacks) {
     public static void encode(CoreContentsPacket msg, FriendlyByteBuf buf) {
-        for (int i = 0; i < SpatialCore.SLOTS + SpatialCore.TRINKETS; i++) buf.writeItem(msg.stacks.get(i));
+        for (int i = 0; i < SpatialCore.SLOTS + SpatialCore.TRINKETS + SpatialCore.KIT; i++) buf.writeItem(msg.stacks.get(i));
     }
 
     public static CoreContentsPacket decode(FriendlyByteBuf buf) {
         List<ItemStack> stacks = new ArrayList<>();
-        for (int i = 0; i < SpatialCore.SLOTS + SpatialCore.TRINKETS; i++) stacks.add(buf.readItem());
+        for (int i = 0; i < SpatialCore.SLOTS + SpatialCore.TRINKETS + SpatialCore.KIT; i++) stacks.add(buf.readItem());
         return new CoreContentsPacket(stacks);
     }
 

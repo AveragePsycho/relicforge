@@ -6,6 +6,7 @@
     },
     "common": {
       "rank": 0,
+      "sundry_chance": 0.06,
       "relic_chance": 0.02,
       "artifact_chance": 0.025,
       "shard_chance": 0.1,
@@ -23,6 +24,7 @@
     },
     "default": {
       "rank": 1,
+      "sundry_chance": 0.08,
       "relic_chance": 0.03,
       "artifact_chance": 0.035,
       "shard_chance": 0.15,
@@ -40,6 +42,7 @@
     },
     "dungeon": {
       "rank": 2,
+      "sundry_chance": 0.1,
       "relic_chance": 0.04,
       "artifact_chance": 0.045,
       "shard_chance": 0.2,
@@ -58,6 +61,7 @@
     },
     "treasure": {
       "rank": 3,
+      "sundry_chance": 0.12,
       "relic_chance": 0.07,
       "artifact_chance": 0.09,
       "shard_chance": 0.3,

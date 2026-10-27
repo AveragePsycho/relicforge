@@ -86,6 +86,8 @@ public final class ClientCoreState {
             if (!same && !Arrays.equals(before, seeds(i))) LAST_MEMBER[i] = 0;
         }
         for (int i = 0; i < SpatialCore.TRINKETS; i++) TRINKETS[i] = SpatialCore.SLOTS + i < stacks.size() ? stacks.get(SpatialCore.SLOTS + i) : ItemStack.EMPTY;
+        int k0 = SpatialCore.SLOTS + SpatialCore.TRINKETS;
+        for (int i = 0; i < SpatialCore.KIT; i++) KIT[i] = k0 + i < stacks.size() ? stacks.get(k0 + i) : ItemStack.EMPTY;
         refreshLoadout();
     }
 
@@ -102,10 +104,17 @@ public final class ClientCoreState {
     // --- artifacts (depth pass, step 3) --------------------------------------------------------
 
     private static final ItemStack[] TRINKETS = new ItemStack[SpatialCore.TRINKETS];
+    /** The Kit's sundries (S4 A), for the Kit key's fan. */
+    private static final ItemStack[] KIT = new ItemStack[SpatialCore.KIT];
     private static com.jams.relicforge.artifact.ArtifactLoadout artifacts = com.jams.relicforge.artifact.ArtifactLoadout.EMPTY;
 
     static {
         Arrays.fill(TRINKETS, ItemStack.EMPTY);
+        Arrays.fill(KIT, ItemStack.EMPTY);
+    }
+
+    public static ItemStack kit(int i) {
+        return i >= 0 && i < KIT.length ? KIT[i] : ItemStack.EMPTY;
     }
 
     public static List<ItemStack> trinkets() {
