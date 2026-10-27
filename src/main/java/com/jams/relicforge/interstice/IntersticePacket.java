@@ -19,26 +19,27 @@ import java.util.function.Supplier;
 /**
  * Server to client, on arriving in the End: the web's seed (derived from the world seed, never the seed itself), so
  * the client can draw the far web, ripples and the sway from the same layout the server laid. {@code on} false: the
- * End has no Strands on this server.
+ * End has no Strands on this server. {@code front}: how far the Blight's plating has crept (step 6), for the far web.
  */
-public record IntersticePacket(long webSeed, boolean on) {
+public record IntersticePacket(long webSeed, boolean on, double front) {
     public static void encode(IntersticePacket msg, FriendlyByteBuf buf) {
         buf.writeLong(msg.webSeed);
         buf.writeBoolean(msg.on);
+        buf.writeDouble(msg.front);
     }
 
     public static IntersticePacket decode(FriendlyByteBuf buf) {
-        return new IntersticePacket(buf.readLong(), buf.readBoolean());
+        return new IntersticePacket(buf.readLong(), buf.readBoolean(), buf.readDouble());
     }
 
     public static void handle(IntersticePacket msg, Supplier<NetworkEvent.Context> ctx) {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.interstice.IntersticeClient.receive(msg.webSeed, msg.on));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.interstice.IntersticeClient.receive(msg.webSeed, msg.on, msg.front));
     }
 
     static void sendTo(ServerPlayer p) {
         if (!p.level().dimension().equals(Level.END)) return;
         long seed = IntersticeWorld.web(p.serverLevel().getSeed()).webSeed();
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new IntersticePacket(seed, ServerConfig.intersticeStrands()));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new IntersticePacket(seed, ServerConfig.intersticeStrands(), IntersticeData.of(p.server).front()));
     }
 
     @Mod.EventBusSubscriber(modid = RelicForge.MODID)

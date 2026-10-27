@@ -347,7 +347,11 @@ public final class RelicCommand {
                         .then(Commands.literal("splicer").executes(c -> com.jams.relicforge.interstice.IntersticeCommands.spawn(c, false)))
                         .then(Commands.literal("mimic").executes(c -> com.jams.relicforge.interstice.IntersticeCommands.spawn(c, true)))
                         .then(Commands.literal("lost").executes(com.jams.relicforge.interstice.IntersticeCommands::lost))
-                        .then(Commands.literal("pulse").executes(com.jams.relicforge.interstice.IntersticeCommands::pulse)))
+                        .then(Commands.literal("pulse").executes(com.jams.relicforge.interstice.IntersticeCommands::pulse))
+                        .then(Commands.literal("plating").executes(c -> com.jams.relicforge.interstice.IntersticeCommands.plating(c, null))
+                                .then(Commands.argument("front", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 3))
+                                        .executes(c -> com.jams.relicforge.interstice.IntersticeCommands.plating(c,
+                                                com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "front"))))))
                 .then(Commands.literal("backrooms")
                         .executes(RelicCommand::backrooms)
                         .then(Commands.literal("leave").executes(RelicCommand::backroomsLeave))

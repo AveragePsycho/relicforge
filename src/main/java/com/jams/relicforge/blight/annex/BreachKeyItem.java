@@ -27,7 +27,15 @@ import java.util.Set;
  * region's pay and strain; keys drop from a region's main site rolled with them, and the Bargainer's imprints change them.
  */
 public class BreachKeyItem extends Item {
-    public static final String TIER = "Tier", SEED = "Seed", RISKS = "Risks";
+    public static final String TIER = "Tier", SEED = "Seed", RISKS = "Risks", FILED = "Filed";
+    /** End step 6 (NE13): Lattice Filings file a key up a tier, this many a tier, at most this many tiers a key. */
+    public static final int FILINGS_PER_TIER = 8, MOST_FILED = 2;
+
+    /** How many tiers Filings have raised this key. */
+    public static int filed(ItemStack stack) {
+        CompoundTag t = stack.getTag();
+        return t != null ? t.getInt(FILED) : 0;
+    }
 
     public BreachKeyItem(Properties properties) {
         super(properties);
@@ -70,6 +78,8 @@ public class BreachKeyItem extends Item {
         if (s.getValue(BreachGateBlock.OPEN)) return InteractionResult.FAIL;
         if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
         if (level.dimension().equals(Breaches.ANNEX)) return InteractionResult.FAIL;
+        // End step 6 (NE13): the Annex's own Seam in the Interstice opens a Breach one tier higher than the key.
+        int bonus = com.jams.relicforge.config.ServerConfig.intersticeBreachBonus() && com.jams.relicforge.interstice.IntersticeWorld.annexSeam(server, pos) ? 1 : 0;
         // Mid-game spine (H1, G7): a gate only takes a key from someone who has met the Blight's own answer (a Courier
         // or a Hegemon). Anyone may still follow a Crew-mate through one that's open. No words: the key thunks off.
         if (ctx.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp && !sp.getAbilities().instabuild
@@ -83,9 +93,10 @@ public class BreachKeyItem extends Item {
         CompoundTag t = stack.getTag();
         long seed = t != null && t.contains(SEED) ? t.getLong(SEED) : server.getRandom().nextLong();
         Set<KeyRisk> risks = risks(stack);
-        if (!Breaches.of(server.getServer()).openGate(server, pos, seed, tier(stack), KeyRisk.bits(risks))) return InteractionResult.FAIL;
+        int tier = tier(stack) + bonus;
+        if (!Breaches.of(server.getServer()).openGate(server, pos, seed, tier, KeyRisk.bits(risks))) return InteractionResult.FAIL;
         if (ctx.getPlayer() != null) {
-            ctx.getPlayer().displayClientMessage(Component.translatable("annex.relicforge.gate_opened", tier(stack), AnnexPlan.strain(tier(stack)) + KeyRisk.strain(risks)), true);
+            ctx.getPlayer().displayClientMessage(Component.translatable("annex.relicforge.gate_opened", tier, AnnexPlan.strain(tier) + KeyRisk.strain(risks)), true);
             if (!ctx.getPlayer().getAbilities().instabuild) stack.shrink(1);
         }
         return InteractionResult.CONSUME;
@@ -109,6 +120,7 @@ public class BreachKeyItem extends Item {
                         .append(Component.literal(": ").withStyle(ChatFormatting.DARK_GRAY))
                         .append(Component.translatable("annex.relicforge.risk." + r.key() + ".desc").withStyle(ChatFormatting.GRAY)));
         }
+        if (filed(stack) > 0) tip.add(Component.translatable("item.relicforge.breach_key.filed", filed(stack)).withStyle(ChatFormatting.DARK_AQUA));
         tip.add(Component.translatable("item.relicforge.breach_key.desc").withStyle(ChatFormatting.GRAY));
     }
 }

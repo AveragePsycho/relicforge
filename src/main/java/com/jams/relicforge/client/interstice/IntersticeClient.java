@@ -65,8 +65,12 @@ public final class IntersticeClient {
     static final double PULSE_SPEED = 110, PULSE_MIN = 5, PULSE_MAX = 16, PULSE_LEN = 4;
     static final int PULSES = 24;
 
-    public static void receive(long webSeed, boolean on) {
+    /** How far the Blight's plating has crept along the web (step 6): plated stretches of the far web draw in the Annex's colours. */
+    private static volatile double front;
+
+    public static void receive(long webSeed, boolean on, double plating) {
         web = on ? StrandWeb.ofWebSeed(webSeed) : null;
+        front = plating;
         PULSES_NOW.clear();
     }
 
@@ -93,6 +97,8 @@ public final class IntersticeClient {
 
     /** A trip into or out of {@code room}: a pulse on one of its Strands round you, if it has one in sight. */
     public static void pulse(Room room, boolean dark, long salt) {
+        // The Annex's road is plated end to end: its traffic always runs dark.
+        if (room == Room.ANNEX) dark = true;
         StrandWeb w = here();
         if (w == null) return;
         Vec3 c = Minecraft.getInstance().player.position();
@@ -152,8 +158,11 @@ public final class IntersticeClient {
         double far = Math.max(near + 32, mc.gameRenderer.getDepthFar() * 0.9);
         double t = seconds(event.getPartialTick());
         List<Piece> pieces = new ArrayList<>();
+        java.util.Map<Long, com.jams.relicforge.core.interstice.Plating.Reach> reaches = com.jams.relicforge.core.interstice.Plating.reaches(w);
         for (StrandWeb.Strand s : w.strandsAround(StrandWeb.cellOf((int) c.x), StrandWeb.cellOf((int) c.z), FAR_CELLS)) {
             int n = Math.max(2, (int) Math.ceil(s.length() / PIECE));
+            com.jams.relicforge.core.interstice.Plating.Reach reach = reaches.get(s.id);
+            double plated = reach == null ? 0 : com.jams.relicforge.core.interstice.Plating.fraction(reach.hop(), front);
             double[] prev = null;
             for (int k = 0; k <= n; k++) {
                 double f = k / (double) n;
@@ -161,7 +170,10 @@ public final class IntersticeClient {
                 if (prev != null) {
                     double mx = (prev[0] + p[0]) / 2 - c.x, my = (prev[1] + p[1]) / 2 - c.y, mz = (prev[2] + p[2]) / 2 - c.z;
                     double d = Math.sqrt(mx * mx + my * my + mz * mz);
-                    if (d > near) pieces.add(new Piece(prev[0], prev[1], prev[2], p[0], p[1], p[2], s.width / 2.0, s.room.fibre, d));
+                    // Plated from its end nearer the Annex's road: those pieces in the Annex's own ribbed grey.
+                    double fm = (k - 0.5) / n, from = reach == null || reach.fromLow() ? fm : 1 - fm;
+                    int rgb = from < plated ? Room.ANNEX.binding : s.room.fibre;
+                    if (d > near) pieces.add(new Piece(prev[0], prev[1], prev[2], p[0], p[1], p[2], s.width / 2.0, rgb, d));
                 }
                 prev = p;
             }

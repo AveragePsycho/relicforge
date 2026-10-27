@@ -172,6 +172,18 @@ public final class Couriers {
         Spine.reach(Spine.present(strikers, a.position()), Step.COURIER);
     }
 
+    /** The Convergences arcing now, anywhere, as {id, strain} (End step 6: their Couriers walk the Annex's Strand too). */
+    public static List<int[]> arcing(net.minecraft.server.MinecraftServer server) {
+        List<int[]> out = new ArrayList<>();
+        for (Convergences.Convergence c : Convergences.of(server).all()) if (c.stage == Convergences.ARCING) out.add(new int[] {c.id, c.strain});
+        return out;
+    }
+
+    /** The strain a Courier sets out at round {@code at}: the players' there, never above its Convergence's. */
+    public static int meets(ServerLevel level, BlockPos at, int convergenceStrain) {
+        return Math.min(convergenceStrain, meets(level, at));
+    }
+
     /** Forget a Convergence's shard counts once it's over (called as it rises). */
     static void forget(int convergence) {
         TAKEN.keySet().removeIf(k -> k.startsWith(convergence + ":"));

@@ -83,6 +83,8 @@ public class AnnexConstruct extends Monster {
     /** Mid-game spine (C1'): a Courier carries food to a Spire's site on its Convergence day; null when it isn't one. */
     private BlockPos errand;
     private int errandOf = -1;
+    /** End step 6: a Clamp keeps to its post on a plated Strand (null for any other Construct). */
+    private BlockPos guard;
 
     public AnnexConstruct(EntityType<? extends AnnexConstruct> type, Level level) {
         super(type, level);
@@ -174,6 +176,7 @@ public class AnnexConstruct extends Monster {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new KeepInReach());
+        goalSelector.addGoal(4, new Guard());
         goalSelector.addGoal(5, new Errand());
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.6));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -184,6 +187,35 @@ public class AnnexConstruct extends Monster {
     public void courier(BlockPos to, int convergence) {
         errand = to.immutable();
         errandOf = convergence;
+    }
+
+    /** A Clamp: keeps to {@code post} on its plated Strand when it has nobody to fight. */
+    public void clamp(BlockPos post) {
+        guard = post.immutable();
+    }
+
+    /** The post it keeps as a Clamp, or null. */
+    public BlockPos guard() {
+        return guard;
+    }
+
+    /** A Clamp with nobody to fight goes back to its post and holds there (it never strolls off its Strand). */
+    private final class Guard extends Goal {
+        Guard() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return guard != null && getTarget() == null;
+        }
+
+        @Override
+        public void tick() {
+            if (guard == null || tickCount % 20 != 0) return;
+            if (distanceToSqr(Vec3.atBottomCenterOf(guard)) > 16) getNavigation().moveTo(guard.getX() + 0.5, guard.getY(), guard.getZ() + 0.5, 0.7);
+            else getNavigation().stop();
+        }
     }
 
     /** The Convergence it's a Courier of, or -1. */
@@ -526,6 +558,7 @@ public class AnnexConstruct extends Monster {
             t.putLong("Errand", errand.asLong());
             t.putInt("ErrandOf", errandOf);
         }
+        if (guard != null) t.putLong("Guard", guard.asLong());
     }
 
     @Override
@@ -537,6 +570,7 @@ public class AnnexConstruct extends Monster {
             errand = BlockPos.of(t.getLong("Errand"));
             errandOf = t.getInt("ErrandOf");
         }
+        if (t.contains("Guard")) guard = BlockPos.of(t.getLong("Guard"));
         refreshDimensions();
     }
 

@@ -1368,6 +1368,8 @@ public final class Hives extends SavedData {
         if (level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)) return null;
         // Nor in the Annex: its regions are the Blight's already, and they close.
         if (level.dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)) return null;
+        // End step 6: nor on the End's islands; the Interstice's Blight is the plating on its Strands (BlightRoad).
+        if (level.dimension() == Level.END && com.jams.relicforge.config.ServerConfig.intersticePlating()) return null;
         // rf304: nor in a dimension the pack hasn't opened to it.
         if (!mayRoot(level)) return null;
         if (!level.isLoaded(new BlockPos(x, nearY, z))) return null;

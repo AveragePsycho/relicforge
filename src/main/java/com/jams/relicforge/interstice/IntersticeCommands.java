@@ -44,4 +44,19 @@ public final class IntersticeCommands {
         c.getSource().sendSuccess(() -> Component.literal("A pulse on every room's Strand in sight"), false);
         return 1;
     }
+
+    /** Sets the plating front (Strands out from the Annex's road), or says where it is and what it's chasing. */
+    public static int plating(CommandContext<CommandSourceStack> c, Double to) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        IntersticeData d = IntersticeData.of(p.server);
+        if (to != null) {
+            d.front(to, p.server.getLevel(Level.END) != null ? p.server.getLevel(Level.END).getGameTime() : 0);
+            if (p.level().dimension() == Level.END) for (ServerPlayer q : p.serverLevel().players()) IntersticePacket.sendTo(q);
+        }
+        int strain = BlightRoad.worldStrain(p.server);
+        c.getSource().sendSuccess(() -> Component.literal(String.format(java.util.Locale.ROOT,
+                "Plating front %.2f Strands out (chasing %.2f at strain %d); %d segments built", d.front(),
+                com.jams.relicforge.core.interstice.Plating.target(strain), strain, d.built().size())), false);
+        return 1;
+    }
 }

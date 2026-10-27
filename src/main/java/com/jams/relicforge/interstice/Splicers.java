@@ -167,7 +167,7 @@ public final class Splicers {
         return s.alongZ ? new BlockPos(v, y, u) : new BlockPos(u, y, v);
     }
 
-    private static boolean stands(ServerLevel level, BlockPos at) {
+    static boolean stands(ServerLevel level, BlockPos at) {
         if (!level.isLoaded(at)) return false;
         return level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir() && level.getBlockState(at.above(2)).isAir()
                 && strand(level.getBlockState(at.below()));
@@ -279,6 +279,7 @@ public final class Splicers {
             IntersticeData.Cut best = null;
             double bd = 16 * 16;
             for (IntersticeData.Cut c : IntersticeData.of(level.getServer()).cuts()) {
+                if (c.state().startsWith("relicforge:blight")) continue; // the Blight's plating grows back on its own
                 double d = BlockPos.of(c.pos()).distToCenterSqr(f.position());
                 if (d < bd) {
                     bd = d;

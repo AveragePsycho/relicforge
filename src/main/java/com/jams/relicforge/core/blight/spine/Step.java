@@ -31,11 +31,13 @@ public enum Step {
     /** Drew on a Main in the Plenum (Nether/End expansion 3.1, step 3). Gates nothing. */
     PLENUM,
     /** Cut a root: killed a Nether Hive an overworld Hive drew on (expansion 3.6). Gates nothing. */
-    ROOT;
+    ROOT,
+    /** Cut a plated stretch of a Strand clean (Nether/End expansion 4.5, step 6). Gates nothing. */
+    PLATING;
 
     /** A side door: a first worth paying mentors for, but not a step a Crew is on. */
     public boolean side() {
-        return this == SEAM || this == PLENUM || this == ROOT;
+        return this == SEAM || this == PLENUM || this == ROOT || this == PLATING;
     }
 
     public String id() {

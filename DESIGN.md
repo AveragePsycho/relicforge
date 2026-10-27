@@ -4234,3 +4234,14 @@ room's colours, a chorus plant growing flower-first, an end rod upside down. The
 has a Splice Locker every player opens once, and a shulker box of real treasure that bites the first hand to lift its
 lid. And the mod's accidents (the void, falling out of a Backrooms level, a slipstream walk past the world's edge) now
 and then leave you on a Strand instead, lost between rooms, with only the Seams for a way on.
+
+## The Blight's road (rf580, Nether/End expansion step 6)
+
+The Annex's Strand is plated end to end in ribbed lattice, and its traffic runs dark. As the overworld's Blight grows
+stronger, the plating creeps out from it along the web over days, toward the overworld's Strand and the rest, and pulls
+back slowly as the Hives are beaten: from the Knot you can read the world's strain off the web. Plating left alone does
+nothing. Each stretch carries lit knots and small Clamps guarding them; break a stretch's knots and it falls away
+clean for a couple of days, dropping Lattice Filings, which file a Breach Key a tier higher at an anvil (twice a key).
+On Convergence days the Couriers can be seen walking the Annex's Strand, and caught there. A Breach Key turned in the
+Annex's Seam opens a Breach a tier deeper than at home. The End's islands no longer grow Hives: the Interstice's Blight
+is its road.

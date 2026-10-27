@@ -10901,3 +10901,43 @@ Design: `/mnt/project-files/nether-end/nether-end-expansion-design.md` 4.2-4.6, 
   slow falling; a return point from our dimensions is cleared.
 - **Test commands** `/relicforge interstice splicer|mimic|lost|pulse`.
 - Tests: `IntersticeLifeTest` (Splicer bodies, parts never on ordinary bodies or Stokers, Strand mimic forms).
+
+## rf580: the Blight's road, step 6 of the Nether/End expansion
+
+Design: `/mnt/project-files/nether-end/nether-end-expansion-design.md` 4.5, 4.7, 5.2, NE13. Not playtested. Previews in
+`/mnt/project-files/nether-end/step6/` (web maps at fronts 0.5/1.5/3, a plated Strand close up;
+`tools/interstice_preview/IntersticeDump map <seed> <r> <out> [front]` and `box ... <out> <front>`).
+- **Rules (`core.interstice.Plating`, tested by `IntersticePlatingTest`)**: the Annex's road (Strands of room ANNEX from
+  the Knot) is hop 0 and always plated. Other Strands get a hop count by BFS out from the road (at most 3) and the end
+  nearer the road. The front (Strands of plating) chases `target(strain) = strain / 40` (cap 3) at +0.5/day, -0.25/day;
+  a Strand at hop h is plated over `front - (h - 1)` of its length from its near end. 48-block segments, two knots each
+  (u +12 and +36); a segment cut clean stays clean 2 days (`GRACE`).
+- **World (`interstice.BlightRoad`)**: End tick every 40. Every 1200 the front moves toward the strongest overworld
+  Hive's strain (`worldStrain`), starting at 0 on old worlds so it creeps out over days; the value is in `IntersticeData`
+  (`Front`, `FrontAt`, `Built`, `Cleaned`). Segments within 96 of a player are built or taken down to match, 2 a look:
+  built = the bundle's outer blocks (`surface`) become `blight_plating` (bindings `blight_pillar` along the Strand),
+  aspect Annex, plus a lit `blight_conduit` knot on top at each knot. Taking down puts the fibre back (holes mended) and
+  drops pending cuts in it. After the cure, the overworld's Strands are never plated.
+- **Cutting back**: plating broken off grows back (an `IntersticeData` cut with the plating state; Splicers leave those
+  alone). Breaking a knot drops 1-2 Lattice Filings; the last knot of a segment cuts it clean (2-4 more Filings, sound,
+  `Step.PLATING` for those present, side step, mentor renown 8). Breaking plating rouses Clamps within 32.
+- **Clamps**: `AnnexConstruct.clamp(post)` (saved `Guard`; a `Guard` goal holds it at its post, so it never strolls off).
+  25% per look per player, at most 3 within 64, beside a knot of a built segment within 48 (never within 16 of a
+  player), at the strain the players there meet (`Couriers.meets`). Gone when no player is within 160.
+- **Couriers on the Annex's Strand**: while any Convergence arcs (`Couriers.arcing`), every `COURIER_EVERY` a Courier
+  sets out on an Annex Strand 24-48 blocks past each End player near one and walks toward the Knot end; it is that
+  Convergence's Courier (`courier(to, id)`), so striking it pays the same shards and `COURIER` step, and reaching the
+  end feeds the Hegemon like at home.
+- **Breach bonus** (config `interstice.breachBonus`): a Breach Key used on the gate at the Annex's Seam
+  (`IntersticeWorld.annexSeam`) opens a Breach one tier higher. Nothing else about those Breaches is different (a
+  higher tier carries its own risks and haul).
+- **Lattice Filings** (`lattice_filings`): at an anvil, a Breach Key + 8 Filings = the key one tier up, 6 levels, at
+  most twice per key (`Filed` tag, shown on the tooltip) (`interstice.Filings`).
+- **No Hives found on End islands** while `interstice.plating` is on (`Hives.site`). Hives already there live on.
+- **Client**: `IntersticePacket` carries the front; the far web draws plated stretches in the Annex's grey; the Annex's
+  traffic pulses always run dark.
+- **End Remastered check** (Jams's mods folder, endrem 5.3.3): it only stops vanilla Eyes of Ender working on portal
+  frames (a mixin); the vanilla recipe stays, so the Breach Gate recipe needs no tag.
+- **Config** `interstice.plating`, `interstice.breachBonus`. **Test command** `/relicforge interstice plating [front]`.
+- Left for later: Filings shown at a Ledger board as Index lore, "a cleaned stretch by a room's Seam slows Hive founding
+  there", Ledger errands for plating, the guide page and advancements (step 7).

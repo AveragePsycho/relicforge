@@ -95,4 +95,16 @@ public final class IntersticeWorld {
             }
         });
     }
+
+    /** Whether {@code pos} (in the End) is at the Annex's Seam: its caged Breach Gate (step 6's Breach bonus). */
+    public static boolean annexSeam(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        if (level.dimension() != net.minecraft.world.level.Level.END) return false;
+        int r = com.jams.relicforge.core.interstice.SeamPlan.RADIUS + 4;
+        for (com.jams.relicforge.core.interstice.StrandWeb.Strand s : web(level.getSeed()).strandsIn(pos.getX() - 64, pos.getZ() - 64, pos.getX() + 64, pos.getZ() + 64, 0)) {
+            if (s.room != com.jams.relicforge.core.interstice.Room.ANNEX) continue;
+            var seam = com.jams.relicforge.core.interstice.SeamPlan.of(s);
+            if (Math.abs(seam.ix() - pos.getX()) <= r && Math.abs(seam.iz() - pos.getZ()) <= r && Math.abs(seam.top() - pos.getY()) <= r) return true;
+        }
+        return false;
+    }
 }

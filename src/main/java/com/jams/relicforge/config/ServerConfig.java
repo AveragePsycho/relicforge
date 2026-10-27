@@ -434,6 +434,16 @@ public final class ServerConfig {
                     "per Seam per day). Off: they hold fast.")
             .translation("relicforge.configgui.interstice.stitches")
             .define("stitches", true);
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_PLATING = BUILDER
+            .comment("The Blight's road: plating creeps out along the Strands from the Annex's as the overworld's strain rises, with",
+                    "Clamps guarding it; cut back, it drops Lattice Filings. Couriers walk the Annex's Strand on Convergence days.",
+                    "Off: no plating is grown (what's built stays until cut).")
+            .translation("relicforge.configgui.interstice.plating")
+            .define("plating", true);
+    public static final ForgeConfigSpec.BooleanValue INTERSTICE_BREACH_BONUS = BUILDER
+            .comment("A Breach Key used on the Annex's Seam in the End opens a Breach one tier higher than the key.")
+            .translation("relicforge.configgui.interstice.breachBonus")
+            .define("breachBonus", true);
     public static final ForgeConfigSpec.BooleanValue INTERSTICE_ACCIDENTS = BUILDER
             .comment("Now and then an accident (the void, falling out of a Backrooms level, a slipstream walk past the world's edge)",
                     "lands you on a Strand in the End instead. Needs backrooms.entry.")
@@ -544,6 +554,8 @@ public final class ServerConfig {
     public static boolean intersticeStitches() { return get(INTERSTICE_STITCHES, true); }
     public static boolean intersticeSplicers() { return get(INTERSTICE_SPLICERS, true); }
     public static boolean intersticeAccidents() { return get(INTERSTICE_ACCIDENTS, true); }
+    public static boolean intersticePlating() { return get(INTERSTICE_PLATING, true); }
+    public static boolean intersticeBreachBonus() { return get(INTERSTICE_BREACH_BONUS, true); }
 
     private static <T> T get(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

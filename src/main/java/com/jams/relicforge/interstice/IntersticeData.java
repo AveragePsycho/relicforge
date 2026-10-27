@@ -31,6 +31,46 @@ public final class IntersticeData extends SavedData {
     private final Set<Long> cities = new HashSet<>(), bitten = new HashSet<>();
     private final Map<Long, Set<UUID>> opened = new HashMap<>();
 
+    /** Step 6: the plating front (in Strands out from the Annex's road), when it was last moved, the segments built in
+     *  the world, and when each segment was last cut clean. */
+    private double front;
+    private long frontAt = -1;
+    private final Set<Long> built = new HashSet<>();
+    private final Map<Long, Long> cleanAt = new HashMap<>();
+
+    public double front() {
+        return front;
+    }
+
+    public long frontAt() {
+        return frontAt;
+    }
+
+    public void front(double f, long at) {
+        front = f;
+        frontAt = at;
+        setDirty();
+    }
+
+    public Set<Long> built() {
+        return built;
+    }
+
+    /** When segment {@code key} was last cut clean, or -1. */
+    public long cleanAt(long key) {
+        return cleanAt.getOrDefault(key, -1L);
+    }
+
+    public void cleaned(long key, long now) {
+        cleanAt.put(key, now);
+        setDirty();
+    }
+
+    /** Forgets cuts long past their grace (they no longer hold anything back). */
+    public void forgetCleaned(long before) {
+        if (cleanAt.values().removeIf(t -> t < before)) setDirty();
+    }
+
     public java.util.List<Cut> cuts() {
         return cuts;
     }
@@ -121,6 +161,17 @@ public final class IntersticeData extends SavedData {
             }
         }
         tag.put("Opened", ol);
+        tag.putDouble("Front", front);
+        tag.putLong("FrontAt", frontAt);
+        tag.putLongArray("Built", built.stream().mapToLong(Long::longValue).toArray());
+        ListTag ca = new ListTag();
+        for (Map.Entry<Long, Long> e : cleanAt.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putLong("Seg", e.getKey());
+            t.putLong("At", e.getValue());
+            ca.add(t);
+        }
+        tag.put("Cleaned", ca);
         return tag;
     }
 
@@ -140,6 +191,13 @@ public final class IntersticeData extends SavedData {
         for (Tag t : tag.getList("Opened", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             d.opened.computeIfAbsent(c.getLong("Pos"), k -> new HashSet<>()).add(c.getUUID("Who"));
+        }
+        d.front = tag.getDouble("Front");
+        d.frontAt = tag.contains("FrontAt") ? tag.getLong("FrontAt") : -1;
+        for (long k : tag.getLongArray("Built")) d.built.add(k);
+        for (Tag t : tag.getList("Cleaned", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            d.cleanAt.put(c.getLong("Seg"), c.getLong("At"));
         }
         return d;
     }

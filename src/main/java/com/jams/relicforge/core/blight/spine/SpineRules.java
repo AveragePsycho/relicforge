@@ -199,7 +199,7 @@ public final class SpineRules {
             case HEGEMON, KERNEL -> 10;
             case BREACH -> 8;
             case SEAM, PLENUM -> 4;
-            case ROOT -> 8;
+            case ROOT, PLATING -> 8;
         };
     }
 
@@ -218,6 +218,7 @@ public final class SpineRules {
             case SEAM -> "a newcomer across their first Stitch";
             case PLENUM -> "a newcomer drawing on their first Main";
             case ROOT -> "a newcomer cutting their first root";
+            case PLATING -> "a newcomer cutting the Blight off a Strand";
         };
     }
 
