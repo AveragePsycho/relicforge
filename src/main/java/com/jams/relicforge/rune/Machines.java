@@ -149,6 +149,8 @@ final class Machines {
         BlockPos at = pos.relative(face);
         BlockState st = level.getBlockState(at);
         boolean ours = st.is(ModBlocks.RUNE_FIELD.get()) && st.getValue(RuneFieldBlock.FACING) == face;
+        // A writ's Ring holds this field (WorksQuill.rings): it's the writ's to keep or let go.
+        if (ours && st.getValue(RuneFieldBlock.POWER) > 0) return;
         if (!powered && !lit) {
             if (ours) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             return;

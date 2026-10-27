@@ -32,15 +32,17 @@ public class RuneFieldBlock extends Block {
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    /** A writ's Ring (design automation/writ-language, "Signals"): the power it rings its block at, 0 to 15. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty POWER = BlockStateProperties.POWER;
 
     public RuneFieldBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(POWERED, false).setValue(LIT, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(POWERED, false).setValue(LIT, false).setValue(POWER, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, POWERED, LIT);
+        builder.add(FACING, POWERED, LIT, POWER);
     }
 
     public static BlockPos carved(BlockState state, BlockPos pos) {
@@ -68,32 +70,39 @@ public class RuneFieldBlock extends Block {
     @Override
     @SuppressWarnings("deprecation")
     public boolean isSignalSource(BlockState state) {
-        return state.getValue(POWERED);
+        return power(state) > 0;
+    }
+
+    /** What it powers its block at: full from an array's latch or pulse, else what a writ's Ring rang. */
+    public static int power(BlockState state) {
+        return state.getValue(POWERED) ? 15 : state.getValue(POWER);
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return state.getValue(POWERED) ? 15 : 0;
+        return power(state);
     }
 
     /** Strong power only into the carved block (asked with the direction from it to here). */
     @Override
     @SuppressWarnings("deprecation")
     public int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
-        return state.getValue(POWERED) && direction == state.getValue(FACING) ? 15 : 0;
+        return direction == state.getValue(FACING) ? power(state) : 0;
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
-        if (!old.is(this) || old.getValue(POWERED) != state.getValue(POWERED)) level.updateNeighborsAt(carved(state, pos), this);
+        if (!old.is(this) || power(old) != power(state)) level.updateNeighborsAt(carved(state, pos), this);
+        // A Ring's field goes once its writ stops ringing it.
+        if (state.getValue(POWER) > 0 && !level.isClientSide) level.scheduleTick(pos, this, com.jams.relicforge.rune.WorksQuill.RING_CHECK);
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
-        boolean wasPowered = state.getValue(POWERED);
+        boolean wasPowered = power(state) > 0;
         super.onRemove(state, level, pos, now, moving);
         if (wasPowered && !now.is(this)) {
             level.updateNeighborsAt(pos, this);
@@ -106,6 +115,15 @@ public class RuneFieldBlock extends Block {
     @SuppressWarnings("deprecation")
     public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
         if (level instanceof ServerLevel sl && from.equals(carved(state, pos))) ArrayRuntime.checkFront(sl, pos, state);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(POWER) == 0) return;
+        if (com.jams.relicforge.rune.WorksQuill.ringHeld(level, pos)) level.scheduleTick(pos, this, com.jams.relicforge.rune.WorksQuill.RING_CHECK);
+        else if (state.getValue(POWERED) || state.getValue(LIT)) level.setBlock(pos, state.setValue(POWER, 0), Block.UPDATE_ALL);
+        else level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
     @Override
@@ -123,7 +141,7 @@ public class RuneFieldBlock extends Block {
             if (random.nextInt(5) == 0) level.addParticle(ParticleTypes.SMOKE, x, y, z, f.getStepX() * 0.02, 0.03, f.getStepZ() * 0.02);
             if (random.nextInt(12) == 0) level.addParticle(ParticleTypes.LAVA, x, y, z, 0, 0, 0);
         }
-        if (state.getValue(POWERED) && random.nextInt(3) == 0) {
+        if (power(state) > 0 && random.nextInt(3) == 0) {
             level.addParticle(DustParticleOptions.REDSTONE, x, y, z, 0, 0, 0);
         }
     }

@@ -52,14 +52,22 @@ public final class WritPage {
      * @param verdict  a grand writ's state as a line (whole, or what it lacks), or null
      * @param great    the top-left cells of the faces a great glyph is drawn across (its stroke is in {@code cut} there)
      * @param stencil  the Writ Stencil in the player's off hand, or null
+     * @param vessels  the number each Vessel cell keeps
      */
     public record State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
-                        boolean holding, boolean mine, Quill.Trace trace, Long gutter, Map<String, Object> verdict, Set<Long> great, Stencil stencil) {
+                        boolean holding, boolean mine, Quill.Trace trace, Long gutter, Map<String, Object> verdict, Set<Long> great, Stencil stencil,
+                        Map<Long, Integer> vessels) {
         public State {
             wall = Set.copyOf(wall);
             cut = Map.copyOf(cut);
             glyphs = Map.copyOf(glyphs);
             great = Set.copyOf(great);
+            vessels = Map.copyOf(vessels);
+        }
+
+        public State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
+                     boolean holding, boolean mine, Quill.Trace trace, Long gutter, Map<String, Object> verdict, Set<Long> great, Stencil stencil) {
+            this(block, wall, cut, glyphs, seal, tier, beats, holding, mine, trace, gutter, verdict, great, stencil, Map.of());
         }
 
         public State(String block, Set<WritLattice.Spot> wall, Map<Long, Stroke> cut, Map<Long, Glyph> glyphs, Long seal, int tier, int beats,
@@ -152,6 +160,19 @@ public final class WritPage {
         };
     }
 
+    /** Whether the writ uses numbers at all (its trace shows the tally only then). */
+    static boolean counts(State s) {
+        for (Glyph g : s.glyphs().values()) {
+            switch (g.op()) {
+                case TALLY, ADD, LESS, OVER, WEIGH, VESSEL, SKIP, RING, BELL -> {
+                    return true;
+                }
+                default -> {}
+            }
+        }
+        return false;
+    }
+
     static Long picked(State s, Map<String, String> view) {
         Long k = cell(view.get(PICKED));
         return k != null && WritGrid.cells(s.wall()).contains(k) ? k : null;
@@ -228,6 +249,7 @@ public final class WritPage {
             side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.beat", at + 1, steps.size(), Txt.of(name(st.op(), st.word()))), LIT)));
             side.add(Widgets.text(Txt.of("panel.relicforge.writ.hand", st.hand() == null ? Txt.of("panel.relicforge.writ.hand_empty") : Txt.lit(st.hand()))));
             side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.ink", String.format(java.util.Locale.ROOT, "%.2f", st.ink())), MUTED)));
+            if (counts(s)) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.tally", st.tally()), MUTED)));
             if (st.note() != null) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note." + st.note()), at == s.trace().errorStep() ? BAD : MUTED)));
         }
         if (picked != null) {
@@ -236,6 +258,7 @@ public final class WritPage {
                     : g == null ? Txt.of("panel.relicforge.writ.cell_scratch") : Txt.of(name(g.op(), g.word()));
             side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.cell", what), g != null && g.tier() > s.tier() ? BAD : MUTED)));
             if (g != null && g.tier() > s.tier()) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note.tier"), BAD)));
+            if (g != null && g.op() == Glyph.Op.VESSEL) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.keeps", s.vessels().getOrDefault(holder, 0)), MUTED)));
         }
         if (!s.mine()) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.not_yours"), MUTED)));
         else if (!s.holding()) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.need_awl"), MUTED)));

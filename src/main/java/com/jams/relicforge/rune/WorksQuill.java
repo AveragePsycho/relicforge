@@ -23,7 +23,7 @@ import java.util.List;
  * while the cycle has time, what isn't worked going back to wait; a give puts the hand into the outgoing buffer. Ink is
  * paid out of the keystone's charge when the cycle is over.
  */
-final class WorksQuill {
+public final class WorksQuill {
     private WorksQuill() {}
 
     /** A data pack can add items to a kind a mark names: tag relicforge:writ_kind/&lt;kind&gt;. */
@@ -141,6 +141,66 @@ final class WorksQuill {
         @Override
         public Hand join(Hand a, Hand b) {
             return own.join(a, b);
+        }
+
+        @Override
+        public int count(Hand hand) {
+            return own.count(hand);
+        }
+
+        @Override
+        public Hand part(Hand hand, int n) {
+            return own.part(hand, n);
+        }
+
+        @Override
+        public int gauge() {
+            return own.gauge();
+        }
+
+        @Override
+        public int signal(int writ, long cell) {
+            return own.signal(writ, cell);
+        }
+
+        @Override
+        public void ring(int writ, long cell, int power) {
+            own.ring(writ, cell, power);
+        }
+
+        @Override
+        public int bell(int n) {
+            return own.bell(n);
+        }
+
+        @Override
+        public void ringBell(int n, int value) {
+            own.ringBell(n, value);
+        }
+
+        @Override
+        public int vessel(int writ, long cell) {
+            return own.vessel(writ, cell);
+        }
+
+        @Override
+        public void vessel(int writ, long cell, int value) {
+            own.vessel(writ, cell, value);
+        }
+
+        @Override
+        public boolean stow(Hand hand) {
+            return own.stow(hand);
+        }
+
+        @Override
+        public Hand fetch() {
+            return own.fetch();
+        }
+
+        @Override
+        public int shelf() {
+            return own.shelf();
         }
     }
 
@@ -358,12 +418,186 @@ final class WorksQuill {
         }
 
         @Override
+        public int count(Hand hand) {
+            return hand.count();
+        }
+
+        @Override
+        public Hand part(Hand hand, int n) {
+            if (n <= 0 || n >= hand.count()) return null;
+            Hand twin = new Hand();
+            int want = n;
+            for (int i = hand.items.size() - 1; i >= 0 && want > 0; i--) {
+                ItemStack s = hand.items.get(i);
+                ItemStack part = s.split(Math.min(want, s.getCount()));
+                want -= part.getCount();
+                twin.items.add(0, part);
+                if (s.isEmpty()) hand.items.remove(i);
+            }
+            return twin;
+        }
+
+        @Override
+        public Hand join(Hand a, Hand b) {
+            for (ItemStack s : b.items) ModuleState.add(a.items, s);
+            b.items.clear();
+            return a;
+        }
+
+        @Override
+        public int gauge() {
+            return cap <= 0 ? 0 : (int) Math.round(com.jams.relicforge.core.rune.works.Glyph.MOST * Math.min(1, n.ins.charge / cap));
+        }
+
+        @Override
+        public int signal(int writ, long cell) {
+            Writ wr = n.ins.writ;
+            if (writ != 0 || wr == null) return 0;
+            return heard(c.level, wr.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(cell)), wr.side);
+        }
+
+        @Override
+        public void ring(int writ, long cell, int power) {
+            if (writ != 0) return;
+            if (power <= 0) m.rung.remove(cell);
+            else m.rung.put(cell, Math.min(15, power));
+        }
+
+        @Override
+        public int bell(int k) {
+            int[] b = bells(c, n);
+            return b == null ? 0 : b[k];
+        }
+
+        @Override
+        public void ringBell(int k, int value) {
+            int[] b = bells(c, n);
+            if (b != null) b[k] = value;
+        }
+
+        @Override
+        public int vessel(int writ, long cell) {
+            return writ == 0 ? m.vessels.getOrDefault(cell, 0) : 0;
+        }
+
+        @Override
+        public void vessel(int writ, long cell, int value) {
+            if (writ != 0) return;
+            if (value == 0) m.vessels.remove(cell);
+            else m.vessels.put(cell, value);
+            c.data.setDirty();
+        }
+
+        @Override
+        public boolean stow(Hand hand) {
+            if (m.shelf.size() >= shelfDepth(m.shape.tier())) return false;
+            m.shelf.add(new ArrayList<>(hand.items));
+            hand.items.clear();
+            c.data.setDirty();
+            return true;
+        }
+
+        @Override
+        public Hand fetch() {
+            if (m.shelf.isEmpty()) return null;
+            Hand h = new Hand();
+            h.items.addAll(m.shelf.remove(m.shelf.size() - 1));
+            c.data.setDirty();
+            return h;
+        }
+
+        @Override
+        public int shelf() {
+            return m.shelf.size();
+        }
+
+        @Override
         public String name(Hand hand) {
             ItemStack s = hand.first();
             if (s.isEmpty()) return null;
             int k = hand.count();
             return s.getHoverName().getString() + " x" + k;
         }
+    }
+
+    /** Hands a module's Shelf holds by frame tier: none at Crude, 4 Tempered, 9 Resonant. */
+    static int shelfDepth(int tier) {
+        return tier <= 0 ? 0 : tier == 1 ? 4 : 9;
+    }
+
+    /** Ticks between a Ring's field checking its writ still rings it. */
+    public static final int RING_CHECK = 60;
+    /** Each level's rung fields, to the game time their writ last rang them. */
+    private static final java.util.Map<net.minecraft.server.level.ServerLevel, java.util.Map<Long, Long>> RINGING = new java.util.WeakHashMap<>();
+    /** Each level's bells, by Mana network (WorksRuntime.Cycle.bellNet): six values each, as last rung. */
+    private static final java.util.Map<net.minecraft.server.level.ServerLevel, java.util.Map<Long, int[]>> BELLS = new java.util.WeakHashMap<>();
+
+    /** Whether a writ still rings the field at {@code pos}. */
+    public static boolean ringHeld(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+        Long at = RINGING.getOrDefault(level, java.util.Map.of()).get(pos.asLong());
+        return at != null && level.getGameTime() - at <= RING_CHECK;
+    }
+
+    /** The bells on {@code n}'s Mana network (index 1 to 6), or null when it's on none. */
+    private static int[] bells(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        Long net = c.bellNet.get(n);
+        if (net == null) return null;
+        return BELLS.computeIfAbsent(c.level, k -> new java.util.HashMap<>()).computeIfAbsent(net, k -> new int[Quill.BELLS + 1]);
+    }
+
+    /** The redstone reaching a writ's block, as a lever on it would see: from every side but its own Ring's field. */
+    private static int heard(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) {
+        int best = 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            net.minecraft.core.BlockPos at = pos.relative(d);
+            if (d == side && level.getBlockState(at).is(com.jams.relicforge.registry.ModBlocks.RUNE_FIELD.get())) continue;
+            best = Math.max(best, level.getSignal(at, d));
+        }
+        return best;
+    }
+
+    /**
+     * What its writ remembers, kept in line with what's cut: a Vessel scraped off forgets its number, a Ring scraped off lets
+     * go; each block a Ring cell rings is powered at the strongest of its cells, its field refreshed so it stays.
+     */
+    private static void rings(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        ModuleState m = n.ins.module;
+        Writ w = n.ins.writ;
+        if (m.grid == null || w == null) return;
+        var glyphs = m.grid.glyphs();
+        if (m.vessels.keySet().removeIf(k -> glyphs.get(k) == null || glyphs.get(k).op() != com.jams.relicforge.core.rune.works.Glyph.Op.VESSEL)) c.data.setDirty();
+        if (m.rung.keySet().removeIf(k -> glyphs.get(k) == null || glyphs.get(k).op() != com.jams.relicforge.core.rune.works.Glyph.Op.RING)) c.data.setDirty();
+        java.util.Map<net.minecraft.core.BlockPos, Integer> power = new java.util.HashMap<>();
+        m.rung.forEach((k, v) -> power.merge(w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k)), v, Math::max));
+        var ringing = RINGING.computeIfAbsent(c.level, x -> new java.util.HashMap<>());
+        long now = c.level.getGameTime();
+        power.forEach((p, v) -> {
+            net.minecraft.core.BlockPos at = p.relative(w.side);
+            var st = c.level.getBlockState(at);
+            var field = com.jams.relicforge.registry.ModBlocks.RUNE_FIELD.get();
+            boolean ours = st.is(field) && st.getValue(com.jams.relicforge.block.RuneFieldBlock.FACING) == w.side;
+            if (!ours && !st.isAir()) return;
+            ringing.put(at.asLong(), now);
+            var want = (ours ? st : field.defaultBlockState().setValue(com.jams.relicforge.block.RuneFieldBlock.FACING, w.side))
+                    .setValue(com.jams.relicforge.block.RuneFieldBlock.POWER, v);
+            if (want != st) c.level.setBlock(at, want, net.minecraft.world.level.block.Block.UPDATE_ALL);
+        });
+        // A field no Ring rings any more goes at once.
+        java.util.Set<Long> now2 = new java.util.HashSet<>();
+        for (net.minecraft.core.BlockPos p : power.keySet()) now2.add(p.relative(w.side).asLong());
+        for (long was : m.ringFields) {
+            if (now2.contains(was)) continue;
+            net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.of(was);
+            ringing.remove(was);
+            var st = c.level.getBlockState(at);
+            if (st.is(com.jams.relicforge.registry.ModBlocks.RUNE_FIELD.get()) && st.getValue(com.jams.relicforge.block.RuneFieldBlock.POWER) > 0) {
+                c.level.setBlock(at, st.getValue(com.jams.relicforge.block.RuneFieldBlock.POWERED) || st.getValue(com.jams.relicforge.block.RuneFieldBlock.LIT)
+                        ? st.setValue(com.jams.relicforge.block.RuneFieldBlock.POWER, 0) : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+                        net.minecraft.world.level.block.Block.UPDATE_ALL);
+            }
+        }
+        m.ringFields.clear();
+        m.ringFields.addAll(now2);
     }
 
     /** Runs the module's writ for this cycle; its status says how it went. */
@@ -386,6 +620,7 @@ final class WorksQuill {
         // Clients redraw its writ, lit along the quill's way, when the way changes.
         boolean moved = !WritService.path(t).equals(WritService.path(m.trace));
         m.trace = t;
+        rings(c, n);
         moved |= heat(c, n, t);
         if (moved) InscriptionService.sync(c.level, n.pos, n.dir);
         double owed = t.ink() - n.ins.charge;

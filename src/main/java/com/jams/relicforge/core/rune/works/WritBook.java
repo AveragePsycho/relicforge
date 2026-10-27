@@ -96,7 +96,7 @@ public final class WritBook {
                     if (tier < 0) tier = "grand".equals(m.get("tier")) ? Glyph.GRAND : 0;
                     int arg = m.get("arg") instanceof Number n ? n.intValue() : 0;
                     String of = m.get("of") == null ? null : String.valueOf(m.get("of"));
-                    if (op == Glyph.Op.MARK && !Glyph.KINDS.contains(of)) throw new IllegalArgumentException("a glyph mark names a kind of item");
+                    if (op == Glyph.Op.MARK && !Glyph.KINDS.contains(of) && !Glyph.SOURCES.contains(of)) throw new IllegalArgumentException("a glyph mark names a kind of item or what a Tally counts");
                     if (op == Glyph.Op.NUM && (arg < 1 || arg > 6)) throw new IllegalArgumentException("a numeral is 1 to 6");
                     GlyphDef old = b.glyphByShape.get(shape);
                     if (old != null && !old.id().equals(name)) throw new IllegalArgumentException("shape taken by " + old.id());

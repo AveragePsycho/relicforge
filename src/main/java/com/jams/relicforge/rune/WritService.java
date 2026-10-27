@@ -641,7 +641,7 @@ public final class WritService {
         return new WritPage.State(block, f.wall(), w == null ? Map.of() : w.cells, glyphs, grid.seal(), tier, grand ? GrandLang.BEATS : beats(tier),
                 InscriptionService.heldAwl(player) != null, WorksAllies.ally(player.server, f.ins().owner, player), trace,
                 GrandRite.gutterCell(f.ins(), f.which()), grand && m != null ? verdictLine(m.verdict) : null, w == null ? Set.of() : w.great,
-                stencil(player, f.kind(), tier));
+                stencil(player, f.kind(), tier), m == null || f.which() != 0 ? Map.of() : m.vessels);
     }
 
     // --- the Writ Stencil (design automation/writ-language) --------------------------------------------
