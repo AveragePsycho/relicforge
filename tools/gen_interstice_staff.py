@@ -250,6 +250,9 @@ def main():
             json.dump(part, f, indent=1)
             f.write("\n")
     print(f"{len(PARTS)} Splicer parts written")
+    # The Splice Locker's detailed model (2026-10-27 model pass) over the one locker_assets() wrote.
+    import gen_nether_end_models
+    gen_nether_end_models.main()
 
 
 if __name__ == "__main__":

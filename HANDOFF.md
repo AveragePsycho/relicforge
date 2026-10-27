@@ -11152,3 +11152,21 @@ progression/relicforge-progression-map.html, measured from the playtest server's
 - **Q5 pages**: `PlenumPressure`, `ValveWall` (a playable 3-wheel `ValvePuzzle`, own seed), `BlowdownDemo`,
   `StrandDemo`, `PlatingDemo`, `CourierDemo`, `DoorsDemo` (art in `PlenumArt`, `StrandArt`).
 - Previews: `tools/guide_preview/render.sh <chapter> <page> ...` (-Dclick for the bench/valves/risks). GuideTest updated.
+
+## rf588: the Nether/End expansion's models brought up to the rest of the mod (Jams 2026-10-27)
+
+- `tools/gen_nether_end_models.py` (new) draws the detailed models and paints their materials into
+  `textures/block/nether_end/`; `gen_plenum_blocks`, `gen_interstice_blocks`, `gen_interstice_staff`,
+  `gen_interstice_road` and `gen_boss_items` call it last, so rerunning them keeps these.
+- Blocks: Main/hall gauges (dial a pixel back behind a brass bezel, bolts, hub, red-line stop), the roof hatch's three
+  models (handwheel and hinge knuckles), the pressure seal (shut: red rim, dogs, wheel; open: rim with the door stood up),
+  the Plant Cache (banded strongbox, lid seam, handle, hasp, hazard plate, feet), the dead console (sloped desk of
+  switches, a bank of three dead dials, one lamp still lit), the Splice Locker (vented purpur door, splice clamp, spool).
+  `main_gauge` and `hall_gauge` are now `noOcclusion` so the inset dial isn't lit black (rf469).
+- Items: Pressure Core, Incinerator Ash, Knot Scale, Lattice Filings and Strand Fibre are 3D models; their flat sprites
+  (and the unused plant_cache/dead_console face textures) are gone.
+- Left as full cubes on purpose: Mainsteel plate/band, heat seam, hall casing, strand bundle and binding (laid by the
+  thousand). Splice Locker keeps the splicer shell/plate/rod textures on its model: FixtureTest needs them on the block
+  atlas.
+- Preview: `python3 tools/expansion_preview.py OUT.png <item model names>` (FRONT=1 for front faces) handles vanilla block
+  parents and flat sprites. Sheet: /mnt/project-files/models/nether-end-pass/before-after.png. Not checked in game.

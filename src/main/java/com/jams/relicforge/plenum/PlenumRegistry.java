@@ -46,7 +46,9 @@ public final class PlenumRegistry {
     public static final RegistryObject<Block> SEAM = BLOCKS.register("heat_seam", () -> new Block(steel(MapColor.COLOR_ORANGE).lightLevel(s -> 11)));
     public static final RegistryObject<MainHatchBlock> HATCH = BLOCKS.register("main_hatch",
             () -> new MainHatchBlock(steel(MapColor.COLOR_GRAY).noOcclusion().isValidSpawn((s, l, p, e) -> false)));
-    public static final RegistryObject<MainGaugeBlock> GAUGE = BLOCKS.register("main_gauge", () -> new MainGaugeBlock(steel(MapColor.COLOR_GRAY)));
+    // Not occluding (as the hatch): its dial sits a pixel back behind the bezel, and a face inside an opaque block lights
+    // black (rf469).
+    public static final RegistryObject<MainGaugeBlock> GAUGE = BLOCKS.register("main_gauge", () -> new MainGaugeBlock(steel(MapColor.COLOR_GRAY).noOcclusion()));
 
 
     // --- step 2: Valve Halls. The parts that hold the hall's puzzle together can't be broken, like the Backrooms' own. ---
@@ -61,7 +63,7 @@ public final class PlenumRegistry {
     public static final RegistryObject<PressureSealBlock> PRESSURE_SEAL = BLOCKS.register("pressure_seal",
             () -> new PressureSealBlock(sealed(MapColor.COLOR_GRAY).noOcclusion()));
     /** A valve wall's gauge (and the master wheel's): a Main gauge that can't be pried out. */
-    public static final RegistryObject<MainGaugeBlock> HALL_GAUGE = BLOCKS.register("hall_gauge", () -> new MainGaugeBlock(sealed(MapColor.COLOR_GRAY)));
+    public static final RegistryObject<MainGaugeBlock> HALL_GAUGE = BLOCKS.register("hall_gauge", () -> new MainGaugeBlock(sealed(MapColor.COLOR_GRAY).noOcclusion()));
     public static final RegistryObject<PlantCacheBlock> PLANT_CACHE = BLOCKS.register("plant_cache",
             () -> new PlantCacheBlock(sealed(MapColor.COLOR_GRAY).noOcclusion()));
     public static final RegistryObject<DeadConsoleBlock> DEAD_CONSOLE = BLOCKS.register("dead_console",
