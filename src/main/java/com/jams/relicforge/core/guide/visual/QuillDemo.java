@@ -39,7 +39,8 @@ import java.util.Set;
  * glyphs (seal, deeds, Take, Give), picked with arrows. {@link #GRAND}: a crown calling its folio and coming back.
  */
 public final class QuillDemo extends Anim {
-    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4, JOINS = 5, COMPOUND = 6, NUMBERS = 7, COUNT = 8, COIL = 9;
+    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4, JOINS = 5, COMPOUND = 6, NUMBERS = 7, COUNT = 8, COIL = 9, MEMORY = 10,
+            SIGNALS = 11, CONDENSER = 12;
     private static final int CUT = 18, BEAT = 14, HOLD = 60, PER_GLYPH = 50;
     /** The wall's stone, and the cartouche colours of a glyph the frame can't read and of a scratch. */
     private static final int DOT_LIT = 0xFFFFF6E0, DULL = 0xFF8E3A2A, SCRATCH = 0xFF8A8070;
@@ -84,11 +85,14 @@ public final class QuillDemo extends Anim {
             case NUMBERS -> glyphs(c, x, y, w, h, partial, wb, true);
             case COUNT -> count(c, x, y, w, h, partial, rb, wb);
             case COIL -> coil(c, x, y, w, h, partial, rb, wb);
+            case MEMORY -> memory(c, x, y, w, h, partial, rb, wb);
+            case SIGNALS -> signals(c, x, y, w, h, partial, rb, wb);
+            case CONDENSER -> grand(c, x, y, w, h, partial, rb, wb, true);
             case RUN -> run(c, x, y, w, h, partial, rb, wb);
             case MODULES -> modules(c, x, y, w, h, rb, wb);
             case JOINS -> joins(c, x, y, w, h, partial, rb, wb);
             case COMPOUND -> compound(c, x, y, w, h, partial, rb, wb);
-            default -> grand(c, x, y, w, h, partial, rb, wb);
+            default -> grand(c, x, y, w, h, partial, rb, wb, false);
         }
     }
 
@@ -370,6 +374,140 @@ public final class QuillDemo extends Anim {
         if (t >= trace.steps().size() * BEAT) c.text("panel.relicforge.writ.ended." + trace.ended(), lx, y + 72, Draw.GOOD);
     }
 
+    // --- memory: a Vessel keeps count ---------------------------------------------------------------------------
+
+    /**
+     * A writ that counts its own cycles by fours: Right, the Vessel trades its kept count into the tally, Add IV, round two Lefts,
+     * Ring lights the lamp with the count, Left again and back across the Vessel, which keeps the new count; End.
+     */
+    private static final String[] COUNTING = {
+            ".  <  .  R  <",
+            ">  VS AD IV <",
+            "S  E  .  .  ."};
+    private static final Map<String, String> COUNTING_WORDS = Map.ofEntries(Map.entry(">", "right"), Map.entry("<", "left"),
+            Map.entry("VS", "vessel"), Map.entry("AD", "add"), Map.entry("IV", "num_4"), Map.entry("R", "ring"), Map.entry("E", "end"),
+            Map.entry("S", "seal"));
+    /** Cycles the page plays before it starts over. */
+    private static final int CYCLES = 4;
+
+    private void memory(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        Writ writ = rows(ModuleKind.CRUSH, COUNTING, COUNTING_WORDS, 0, 2, rb, wb);
+        Mill mill = new Mill();
+        Quill.Trace[] traces = new Quill.Trace[CYCLES];
+        int total = 0;
+        for (int i = 0; i < CYCLES; i++) {
+            traces[i] = Quill.run(writ.grid, mill, Glyph.TEMPERED, Quill.BEATS[1], null);
+            total += traces[i].steps().size() * BEAT + HOLD / 2;
+        }
+        float t = time(partial) % total;
+        int which = 0;
+        while (t >= traces[which].steps().size() * BEAT + HOLD / 2) t -= traces[which++].steps().size() * BEAT + HOLD / 2;
+        Quill.Trace trace = traces[which];
+        int step = Math.min(trace.steps().size() - 1, (int) (t / BEAT));
+        int cs = 16, gx = x + 2, gy = y + 20;
+        int colour = FrameGlyphs.colour(ModuleKind.CRUSH);
+        writ.wall(c, gx, gy, cs);
+        writ.path(c, gx, gy, cs, trace, step, 0, colour);
+        for (long k : writ.cut.keySet()) writ.glyph(c, gx, gy, cs, k, Glyph.TEMPERED, colour, 1, false);
+        Quill.Step at = trace.steps().get(step);
+        writ.quill(c, gx, gy, cs, at, time(partial));
+        // What the Vessel keeps as the quill goes: last cycle's count, nothing while the tally holds it, then the new count.
+        int swaps = 0, lit = 4 * which;
+        for (int i = 0; i <= step; i++) {
+            Quill.Step s = trace.steps().get(i);
+            if (s.op() == Glyph.Op.VESSEL) swaps++;
+            if (s.op() == Glyph.Op.RING) lit = s.tally();
+        }
+        int keeps = 4 * (swaps == 0 ? which : swaps == 1 ? 0 : which + 1);
+        int lx = gx + writ.width() * cs + 12;
+        c.text("guide.relicforge.quill.cycle_n", x + 2, y + 4, Draw.BRASS_LIGHT, which + 1);
+        c.text("guide.relicforge.quill.beat", lx, y + 4, Draw.BRASS_LIGHT, step + 1, Quill.BEATS[1]);
+        c.text(at.op() == null ? "glyph.relicforge.blank" : WritPage.name(at.op(), at.word()), lx, y + 16, Draw.TEXT);
+        c.text("panel.relicforge.writ.tally", lx, y + 30, 0xFFF2C14E, at.tally());
+        c.text("panel.relicforge.writ.keeps", lx, y + 42, Draw.MUTED, keeps);
+        lamp(c, lx, y + 58, Math.min(15, lit));
+    }
+
+    /** A lamp lit as brightly as a Ring last rang it (0 to 15), with its number. */
+    private static void lamp(Canvas c, int lx, int ly, int lit) {
+        Draw.box(c, lx, ly, 16, 16, Draw.STAGE, Draw.EDGE);
+        int glow = 0x30 + lit * 13;
+        c.fill(lx + 2, ly + 2, lx + 14, ly + 14, 0xFF000000 | glow << 16 | (glow * 3 / 4) << 8 | glow / 4);
+        c.text("guide.relicforge.quill.lamp", lx + 20, ly + 4, Draw.MUTED, lit);
+    }
+
+    // --- signals: a lever, a bell, a second writ ----------------------------------------------------------------
+
+    /** The lever's writ: Tally the Signal mark (the redstone at its block), then Bell I rings it to the network. */
+    private static final String[] LEVER = {"I", "B", "ms", "TL", "S"};
+    /** The crusher's: Tally Bell I; Over (more than none) turns to Take, crush and Give, else it Ends. */
+    private static final String[] HEARING = {
+            "E  .  .  .",
+            "OV T  1  G",
+            "I  .  .  .",
+            "B  .  .  .",
+            "TL .  .  .",
+            "S  .  .  ."};
+    private static final Map<String, String> SIGNAL_WORDS = Map.ofEntries(Map.entry("I", "num_1"), Map.entry("B", "bell"), Map.entry("ms", "redstone"),
+            Map.entry("TL", "tally"), Map.entry("S", "seal"), Map.entry("E", "end"), Map.entry("OV", "over"), Map.entry("T", "take"),
+            Map.entry("1", "deed0"), Map.entry("G", "give"));
+    /** The lever off, then on. */
+    private static final int[] LEVERS = {0, 15};
+
+    private void signals(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        Writ lever = rows(ModuleKind.CRUSH, LEVER, SIGNAL_WORDS, 0, 4, rb, wb);
+        Writ crusher = rows(ModuleKind.CRUSH, HEARING, SIGNAL_WORDS, 0, 5, rb, wb);
+        // Each phase: the lever's writ runs, then the crusher's hears its bell.
+        Quill.Trace[][] runs = new Quill.Trace[LEVERS.length][2];
+        int[] lengths = new int[LEVERS.length];
+        int total = 0;
+        for (int i = 0; i < LEVERS.length; i++) {
+            Mill a = new Mill(), b = new Mill();
+            a.signal = LEVERS[i];
+            b.bells = a.bells;
+            b.feed("raw_iron", "ore", 4);
+            runs[i][0] = Quill.run(lever.grid, a, Glyph.RESONANT, Quill.BEATS[2], null);
+            runs[i][1] = Quill.run(crusher.grid, b, Glyph.RESONANT, Quill.BEATS[2], null);
+            lengths[i] = (runs[i][0].steps().size() + runs[i][1].steps().size()) * BEAT + HOLD;
+            total += lengths[i];
+        }
+        float t = time(partial) % total;
+        int which = 0;
+        while (t >= lengths[which]) t -= lengths[which++];
+        int beat = (int) (t / BEAT), first = runs[which][0].steps().size();
+        boolean second = beat >= first;
+        Quill.Trace trace = runs[which][second ? 1 : 0];
+        int step = Math.min(trace.steps().size() - 1, second ? beat - first : beat);
+        int cs = 12, colour = FrameGlyphs.colour(ModuleKind.CRUSH);
+        int ax = x + 2, ay = y + 22, bx = ax + lever.width() * cs + 14, by = y + 22;
+        // The lever beside the first writ's wall.
+        boolean on = LEVERS[which] > 0;
+        Draw.box(c, ax, y + 2, 16, 14, Draw.STAGE, Draw.EDGE);
+        c.fill(ax + 7, y + 5, ax + 9, y + 13, on ? 0xFFE04A3A : 0xFF6A4A3A);
+        c.text(on ? "guide.relicforge.quill.lever_on" : "guide.relicforge.quill.lever_off", ax + 20, y + 5, on ? Draw.BRASS_LIGHT : Draw.MUTED);
+        lever.wall(c, ax, ay, cs);
+        crusher.wall(c, bx, by, cs);
+        if (!second) lever.path(c, ax, ay, cs, trace, step, 0, colour);
+        else {
+            lever.path(c, ax, ay, cs, runs[which][0], runs[which][0].steps().size() - 1, 0, colour);
+            crusher.path(c, bx, by, cs, trace, step, 0, colour);
+        }
+        for (long k : lever.cut.keySet()) lever.glyph(c, ax, ay, cs, k, Glyph.RESONANT, colour, 1, false);
+        for (long k : crusher.cut.keySet()) crusher.glyph(c, bx, by, cs, k, Glyph.RESONANT, colour, 1, false);
+        Quill.Step at = trace.steps().get(step);
+        (second ? crusher : lever).quill(c, second ? bx : ax, second ? by : ay, cs, at, time(partial));
+        // Bell I as the lever's writ has rung it so far.
+        int bell = 0;
+        Quill.Trace rang = runs[which][0];
+        for (int i = 0; i <= (second ? rang.steps().size() - 1 : step); i++) if (rang.steps().get(i).op() == Glyph.Op.BELL) bell = rang.steps().get(i).tally();
+        int lx = bx + crusher.width() * cs + 10;
+        c.text("guide.relicforge.quill.beat", lx, y + 4, Draw.BRASS_LIGHT, step + 1, Quill.BEATS[2]);
+        c.text(at.op() == null ? "glyph.relicforge.blank" : WritPage.name(at.op(), at.word()), lx, y + 16, Draw.TEXT);
+        c.text("panel.relicforge.writ.tally", lx, y + 28, 0xFFF2C14E, at.tally());
+        c.text("guide.relicforge.quill.bell", lx, y + 40, Draw.MUTED, bell);
+        hand(c, lx, y + 52, at, trace, colour);
+    }
+
     // --- ligatures and great glyphs ---------------------------------------------------------------------------
 
     /**
@@ -487,14 +625,29 @@ public final class QuillDemo extends Anim {
 
     // --- a grand writ: the crown calls its folio --------------------------------------------------------------
 
-    private void grand(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+    /**
+     * Folio I as a condenser: Draw, three cells to cool, Press; a loop that spirals and knots back over its own path,
+     * Press again (Rich); Left, and Feed hands the flask to the work; its word, and off the wall's foot.
+     */
+    private static final String[] CONDENSING = {
+            ".  .  >  .  >",
+            "<  PR .  .  >",
+            "FD .  PR .  .",
+            "W  .  .  .  .",
+            ".  .  .  .  .",
+            ".  .  .  .  .",
+            ".  .  DR .  .",
+            ".  .  I  .  .",
+            ".  .  F  .  ."};
+
+    private void grand(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb, boolean condense) {
         ModuleKind kind = ModuleKind.GATEHOUSE;
         WritBook.Grand g = wb.grand(kind);
         if (g == null || g.folios().isEmpty()) return;
         List<String> sign = new ArrayList<>();
         for (String m : List.of("el_fire", "rank_rare")) if (wb.shape(m, rb) != null) sign.add(m);
         List<String> crownWords = g.crown().stream().filter(s -> wb.shape(s, rb) != null).limit(2).toList();
-        List<String> folioWords = g.folios().get(0).stream().filter(s -> wb.shape(s, rb) != null).limit(3).toList();
+        List<String> folioWords = g.folios().get(0).stream().filter(s -> wb.shape(s, rb) != null).limit(condense ? 1 : 3).toList();
         // The crown: a column up from the seal, its countersign, its words, a Call to folio I, End.
         List<String> crownCol = new ArrayList<>(List.of("seal"));
         crownCol.addAll(sign);
@@ -504,8 +657,11 @@ public final class QuillDemo extends Anim {
         for (int i = 0; i < crownCol.size(); i++) crown.cut(0, 1 - i, own(crownCol.get(i), kind, rb, wb), rb, wb);
         crown.read(rb, wb);
         // Folio I: its numeral over its Folio glyph, a Draw, then its words up the column, round a Right turn, a Feed
-        // to hand the work its flask, and off the edge.
-        Writ folio = new Writ(kind, wallOf(2, 3), null);
+        // to hand the work its flask, and off the edge. As a condenser, the coil above.
+        Writ folio = condense ? rows(kind, CONDENSING, Map.ofEntries(Map.entry(">", "right"), Map.entry("<", "left"), Map.entry("PR", "condense"),
+                Map.entry("DR", "draw"), Map.entry("FD", "feed"), Map.entry("I", "num_1"), Map.entry("F", "folio"), Map.entry("W", folioWords.get(0))),
+                2, 8, rb, wb, true) : new Writ(kind, wallOf(2, 3), null);
+        if (!condense) {
         folio.cut(0, 1, own("folio", kind, rb, wb), rb, wb);
         folio.cut(0, 0, own("num_1", kind, rb, wb), rb, wb);
         folio.cut(0, -1, own("draw", kind, rb, wb), rb, wb);
@@ -514,14 +670,15 @@ public final class QuillDemo extends Anim {
         folio.cut(0, -4, own("right", kind, rb, wb), rb, wb);
         folio.cut(2, -4, own("feed", kind, rb, wb), rb, wb);
         folio.readFolio(rb, wb);
+        }
         Map<Integer, WritGrid> folios = Map.of(1, folio.grid);
         Quill.Trace trace = Quill.run(crown.grid, folios, GrandLang.DRY, Glyph.GRAND, GrandLang.BEATS, null);
         float t = time(partial) % (trace.steps().size() * BEAT + HOLD * 2);
         int step = Math.min(trace.steps().size() - 1, (int) (t / BEAT));
         Quill.Step at = trace.steps().get(step);
-        int cs = 12, colour = FrameGlyphs.colour(kind);
+        int cs = condense ? 10 : 12, colour = FrameGlyphs.colour(kind);
         int cx = x + 4, cy = y + 10;
-        int fx = cx + crown.width() * cs + 18, fy = cy + (crown.height() - folio.height()) * cs;
+        int fx = cx + crown.width() * cs + 18, fy = cy + Math.max(0, crown.height() - folio.height()) * cs;
         Draw.centred(c, "guide.relicforge.writ.crown", cx + crown.width() * cs / 2, y, at.writ() == 0 ? Draw.BRASS_LIGHT : Draw.MUTED);
         Draw.centred(c, "guide.relicforge.quill.folio", fx + folio.width() * cs / 2, fy - 10, at.writ() == 1 ? Draw.BRASS_LIGHT : Draw.MUTED, "I");
         crown.wall(c, cx, cy, cs);
@@ -537,10 +694,17 @@ public final class QuillDemo extends Anim {
         c.text("guide.relicforge.quill.beat", lx, y + 2, Draw.BRASS_LIGHT, step + 1, GrandLang.BEATS);
         c.text(at.op() == null ? "glyph.relicforge.blank" : WritPage.name(at.op(), at.word()), lx, y + 14, Draw.TEXT);
         if (at.note() != null) c.text("panel.relicforge.writ.note." + at.note(), lx, y + 24, 0xFF000000 | colour);
+        if (condense && at.grade() >= 0)
+            c.text("guide.relicforge.quill.flask", lx, y + 36, 0xFF000000 | WritPage.thread(at.grade(), at.cool(), colour), at.grade());
         if (t >= trace.steps().size() * BEAT) {
             List<List<String>> wanted = List.of(crownWords, folioWords);
             GrandLang.Verdict v = GrandLang.check(trace, folios, sign, wanted, Set.of());
-            c.paragraph(v.whole() ? "panel.relicforge.writ.grand.whole" : "guide.relicforge.quill.grand_short", lx, y + 44, x + w - lx - 2, v.whole() ? Draw.GOOD : Draw.BAD);
+            c.paragraph(v.whole() ? "panel.relicforge.writ.grand.whole" : "guide.relicforge.quill.grand_short", lx, y + 50, x + w - lx - 2, v.whole() ? Draw.GOOD : Draw.BAD);
+            if (condense && v.whole()) {
+                double grade = GrandLang.grade(trace, folios, 1);
+                c.text("guide.relicforge.quill.fed", lx, y + 76, 0xFF000000 | WritPage.thread((int) grade, 1, colour), (int) grade);
+                c.text("guide.relicforge.quill.upkeep", lx, y + 88, Draw.TEXT, Math.round(100 * com.jams.relicforge.core.rune.works.GrandRules.fed(grade)) + "%");
+            }
         }
         c.text("guide.relicforge.quill.countersign", lx, y + h - 20, Draw.MUTED);
         int sx = lx;
@@ -679,12 +843,17 @@ public final class QuillDemo extends Anim {
 
     /** A writ from rows of symbols ({@code words} maps each to a role or glyph id), the seal's cell at {@code sc, sr}. */
     private static Writ rows(ModuleKind kind, String[] rows, Map<String, String> words, int sc, int sr, RuneBook rb, WritBook wb) {
+        return rows(kind, rows, words, sc, sr, rb, wb, false);
+    }
+
+    /** {@link #rows}, read as a folio (its quill starting at its Folio glyph) when {@code folio}. */
+    private static Writ rows(ModuleKind kind, String[] rows, Map<String, String> words, int sc, int sr, RuneBook rb, WritBook wb, boolean folio) {
         Set<WritLattice.Spot> wall = new LinkedHashSet<>();
         for (int r = 0; r < rows.length; r++) {
             int cols = rows[r].trim().split("\\s+").length;
             for (int c = 0; c < cols; c++) wall.add(new WritLattice.Spot(Math.floorDiv(c - sc, 2), Math.floorDiv(r - sr, 2)));
         }
-        Writ writ = new Writ(kind, wall, new WritLattice.Spot(0, 0));
+        Writ writ = new Writ(kind, wall, folio ? null : new WritLattice.Spot(0, 0));
         for (int r = 0; r < rows.length; r++) {
             String[] t = rows[r].trim().split("\\s+");
             for (int c = 0; c < t.length; c++) {
@@ -692,7 +861,8 @@ public final class QuillDemo extends Anim {
                 if (word != null) writ.cut(c - sc, r - sr, own(word, kind, rb, wb), rb, wb);
             }
         }
-        writ.read(rb, wb);
+        if (folio) writ.readFolio(rb, wb);
+        else writ.read(rb, wb);
         return writ;
     }
 
@@ -807,6 +977,35 @@ public final class QuillDemo extends Anim {
 
         public int waiting() {
             return waiting.size();
+        }
+
+        /** Its vessels' numbers and its cells' rung power by cell, the redstone reaching it, and its network's bells. */
+        final Map<Long, Integer> vessels = new LinkedHashMap<>(), rings = new LinkedHashMap<>();
+        int signal;
+        int[] bells = new int[Quill.BELLS + 1];
+
+        public int vessel(int writ, long cell) {
+            return vessels.getOrDefault(cell, 0);
+        }
+
+        public void vessel(int writ, long cell, int value) {
+            vessels.put(cell, value);
+        }
+
+        public void ring(int writ, long cell, int power) {
+            rings.put(cell, power);
+        }
+
+        public int signal(int writ, long cell) {
+            return signal;
+        }
+
+        public int bell(int n) {
+            return bells[n];
+        }
+
+        public void ringBell(int n, int value) {
+            bells[n] = value;
         }
 
         /** Its keystone never runs dry on the page. */

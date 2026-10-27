@@ -252,6 +252,8 @@ final class GuideContent {
                 // Numbers, memory and signals (design automation/writ-language, "Writ language, deeper").
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.NUMBERS), cap("runes", "quill_numbers"))
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COUNT), cap("runes", "quill_count"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.MEMORY), cap("runes", "quill_memory"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.SIGNALS), cap("runes", "quill_signals"))
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COIL), cap("runes", "quill_coil"))
                 .page(() -> new ThreatList(java.util.Arrays.stream(com.jams.relicforge.core.rune.works.WritTemper.values()).map(t -> "temper_" + t.id).toList()),
                         cap("runes", "temperament"))
@@ -278,6 +280,7 @@ final class GuideContent {
                 .page(() -> new RuneTable(RuneTable.GRAND), cap("runes", "grand_runes"), GRAND_WORKS)
                 // Grand writs: a crown calls its folios and comes back; the words it must speak, and the guttering.
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.GRAND), cap("runes", "quill_grand"), GRAND_WORKS)
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.CONDENSER), cap("runes", "quill_condenser"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_FIRST), cap("runes", "grand_gatehouse"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_SECOND), cap("runes", "grand_lodestar"), GRAND_WORKS)
                 .page(() -> new ShapeModels(ShapeModels.GRAND_THIRD), cap("runes", "grand_orrery"), GRAND_WORKS)
