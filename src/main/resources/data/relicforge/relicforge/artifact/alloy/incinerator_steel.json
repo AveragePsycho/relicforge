@@ -1,0 +1,46 @@
+{
+  "name": "Incinerator Steel",
+  "parts": [
+    {
+      "materials": ["mainsteel"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["incinerator_ash"],
+      "min": 0.2,
+      "max": 0.5
+    }
+  ],
+  "property": {
+    "name": "Grate-Forged",
+    "stats": [
+      {"stat": "fire_power", "value": 0.05}
+    ],
+    "rules": [
+      {
+        "when": "hit",
+        "if": {"chance": 0.25, "cooldown": 2},
+        "do": [
+          {"type": "mob_effect", "effect": "minecraft:wither", "seconds": 4, "amplifier": 0}
+        ]
+      },
+      {
+        "when": "interval",
+        "if": {"seconds": 1},
+        "do": [
+          {
+            "type": "resist",
+            "damage": ["fire"],
+            "share": 0.5,
+            "seconds": 2,
+            "target": "self",
+            "held": true
+          }
+        ]
+      }
+    ]
+  },
+  "words": ["Incinerator", "Grate-Forged"],
+  "tint": "#4A3A36"
+}

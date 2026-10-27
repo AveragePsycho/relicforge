@@ -122,6 +122,8 @@ public final class Gatehouses {
         boolean ticket;
         /** A Lodestar Gate's tear (rf403): no keystone at the far end, which is a free-standing rift at a bearing. */
         boolean tear;
+        /** A Seam Gate's (step 8): a tear onto a Seam's island from a Gatehouse with the Dragon Egg; anyone passes. */
+        boolean seam;
         /** Mana each living thing costs to cross. */
         double crossing = GrandRules.GATE_CROSSING;
         /** A tear's own landing spot, its chunks kept loaded too (it can lie a chunk or two off the bearing). */
@@ -156,6 +158,10 @@ public final class Gatehouses {
 
     /** A formed, awake Gatehouse's cycle: open, hold, pass things through, or close. */
     static void run(WorksRuntime.Cycle c, WorksRuntime.Node n) {
+        if (SeamGates.egged(c.level, n.pos)) {
+            SeamGates.run(c, n);
+            return;
+        }
         ModuleState m = n.ins.module;
         MinecraftServer server = c.level.getServer();
         End here = End.of(c.level, n.pos, n.dir);
@@ -500,7 +506,7 @@ public final class Gatehouses {
             }
             // Its keystone scraped or broken since the last cycle: it shuts now, not when the next cycle notices.
             ModuleState pm = o.payer.module;
-            Inscription key = o.tear ? Lodestars.keystoneAt(here, o.from) : twinAt(here, o.from);
+            Inscription key = o.tear && !o.seam ? Lodestars.keystoneAt(here, o.from) : twinAt(here, o.from);
             if (ticks % 20 == 0 && (key != o.payer || pm == null || !pm.awake || pm.shape == null || !pm.shape.ok()
                     || WorksOwners.asleep(server, o.owner))) {
                 dropped.add(o);
@@ -580,7 +586,8 @@ public final class Gatehouses {
         }
         if (!(e instanceof LivingEntity l) || com.jams.relicforge.cast.EffectPrimitives.boss(l)) return false;
         MinecraftServer server = l.getServer();
-        if (server == null || !WorksAllies.ally(server, o.owner, l)) return false;
+        // A Seam Gate is the whole server's (step 8): anyone walks through it.
+        if (server == null || (!o.seam && !WorksAllies.ally(server, o.owner, l))) return false;
         // Into (or out of) someone's estate, only those the estate admits (rf412).
         for (End end : List.of(o.from, o.to)) {
             ServerLevel lv = server.getLevel(end.dim());
@@ -700,6 +707,10 @@ public final class Gatehouses {
 
     /** The Works page's lines for a Gatehouse: its pairings (the picked one marked), and what holding it open costs. */
     static void notes(ServerLevel level, BlockPos pos, Direction face, Inscription ins, ModuleState m, List<Map<String, Object>> notes) {
+        if (SeamGates.egged(level, pos)) {
+            SeamGates.notes(level, ins, notes);
+            return;
+        }
         List<End> links = links(ins);
         if (links.isEmpty()) {
             notes.add(Txt.of("works.relicforge.note.gate_pair"));
@@ -713,6 +724,7 @@ public final class Gatehouses {
 
     /** Each pairing as a line for the page's picker: where the twin stands and how far off. */
     static List<Map<String, Object>> linkLabels(ServerLevel level, BlockPos pos, Inscription ins) {
+        if (SeamGates.egged(level, pos)) return SeamGates.labels(level, ins);
         List<Map<String, Object>> out = new ArrayList<>();
         for (End e : links(ins)) {
             ServerLevel far = level.getServer().getLevel(e.dim());

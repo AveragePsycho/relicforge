@@ -1,0 +1,44 @@
+{
+  "name": "Keeper's Mail",
+  "parts": [
+    {
+      "materials": ["knot_scale"],
+      "min": 0.5,
+      "max": 0.8
+    },
+    {
+      "materials": ["strand_fibre"],
+      "min": 0.2,
+      "max": 0.5
+    },
+    {
+      "materials": ["dragon_breath"],
+      "min": 0.1,
+      "max": 0.3
+    }
+  ],
+  "property": {
+    "name": "Knot-Tied",
+    "stats": [
+      {"stat": "spatial_power", "value": 0.06}
+    ],
+    "rules": [
+      {
+        "when": "struck",
+        "if": {"cooldown": 12},
+        "do": [
+          {"type": "teleport", "to": "unseen", "cue": "void"}
+        ]
+      },
+      {
+        "when": "hit",
+        "if": {"chance": 0.2, "cooldown": 4},
+        "do": [
+          {"type": "pull", "strength": 0.8}
+        ]
+      }
+    ]
+  },
+  "words": ["Keeper's", "Knot-Tied"],
+  "tint": "#6A4A86"
+}

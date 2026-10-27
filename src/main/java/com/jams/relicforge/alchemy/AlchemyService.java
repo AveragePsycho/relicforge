@@ -222,6 +222,7 @@ public final class AlchemyService {
                         case "grow" -> ModEffects.GROWN.get();
                         case Aspects.BLIGHTWARD -> AlchemyEffects.BLIGHTWARD.get();
                         case Aspects.TAINT -> AlchemyEffects.HIVE_TAINT.get();
+                        case Aspects.BETWEEN -> AlchemyEffects.BETWEEN.get();
                         default -> null;
                     };
                     if (e.aspect().equals(Aspects.BLIGHTWARD) && splash) {
@@ -233,7 +234,8 @@ public final class AlchemyService {
                         // Shrink and grow undo each other.
                         target.removeEffect(e.aspect().equals("shrink") ? ModEffects.GROWN.get() : ModEffects.SHRUNK.get());
                     }
-                    int amp = sized ? Math.min(2, brew.rarity().ordinal()) : e.aspect().equals(Aspects.BLIGHTWARD) ? brew.rarity().ordinal() : 0;
+                    int amp = sized ? Math.min(2, brew.rarity().ordinal())
+                            : e.aspect().equals(Aspects.BLIGHTWARD) || e.aspect().equals(Aspects.BETWEEN) ? brew.rarity().ordinal() : 0;
                     target.addEffect(new MobEffectInstance(effect, Math.max(40, ticks), amp, false, true, true));
                 }
                 default -> {}

@@ -197,8 +197,15 @@ public final class Brewing {
             Map.entry("intellect", "Intellect"), Map.entry("spirit", "Spirit"), Map.entry("resolve", "Resolve"),
             Map.entry("mana_regen", "the Wellspring"), Map.entry("stamina_regen", "Second Wind"), Map.entry("status_resist", "Steadfastness"),
             Map.entry("cleanse", "Cleansing"), Map.entry("water_breathing", "Gills"), Map.entry("night_vision", "Owl's Sight"),
-            Map.entry("fire_resist", "Embers"), Map.entry("shrink", "Shrinking"), Map.entry("grow", "Growth"),
+            Map.entry("fire_resist", "Embers"), Map.entry("shrink", "Shrinking"), Map.entry("grow", "Growth"), Map.entry("between", "the Between"),
             Map.entry(Aspects.BLIGHTWARD, "Blightward"), Map.entry(Aspects.TAINT, "Hive Taint"));
+
+    /** Between: the chance a blow slips you out from under it, by the brew's rank (0 Common), and the rest after a slip (ticks). */
+    public static double betweenChance(int rank) {
+        return Math.min(0.45, 0.2 + 0.05 * Math.max(0, rank));
+    }
+
+    public static final int BETWEEN_REST = 60;
 
     public static String noun(String aspect) {
         return NOUNS.getOrDefault(aspect, Aspects.title(aspect));

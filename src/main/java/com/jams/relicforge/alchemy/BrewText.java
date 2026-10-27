@@ -66,6 +66,8 @@ public final class BrewText {
                         pct(com.jams.relicforge.core.alchemy.BlightBrews.ward(b.rarity().ordinal())), time);
                 case com.jams.relicforge.core.alchemy.Aspects.TAINT -> Component.translatable("tooltip.relicforge.brew.taint", time)
                         .withStyle(ChatFormatting.DARK_AQUA);
+                case com.jams.relicforge.core.alchemy.Aspects.BETWEEN -> Component.translatable("tooltip.relicforge.brew.between",
+                        pct(com.jams.relicforge.core.alchemy.Brewing.betweenChance(b.rarity().ordinal())), time);
                 default -> Component.translatable("tooltip.relicforge.brew.oddity", noun, time);
             };
             case SPECIAL -> Component.literal(e.aspect());

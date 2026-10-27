@@ -192,7 +192,8 @@ public final class VanillaBosses {
 
     /** The material each gives every striker (Knot Scale, Incinerator Ash). */
     static ItemStack material(String kind) {
-        return ItemStack.EMPTY;
+        return new ItemStack(kind.equals("dragon") ? com.jams.relicforge.interstice.IntersticeRegistry.KNOT_SCALE.get()
+                : com.jams.relicforge.plenum.PlenumRegistry.INCINERATOR_ASH.get());
     }
 
     /** Lands at {@code p}'s feet for them alone (a Dragon dies in the sky, a Wither over a grate). */

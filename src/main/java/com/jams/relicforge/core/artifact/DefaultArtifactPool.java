@@ -313,6 +313,15 @@ public final class DefaultArtifactPool {
                 nums("power", 1.25), lines(StatLine.of("void_power", 0.05, 0.09)), "Draconic", "Breath-Bottled");
         material(m, "phantom_membrane", 2, Rarity.UNCOMMON, TRINKET, interstice, "", "pale", "minecraft:phantom_membrane", 0xB8C6C0,
                 nums("power", 1.1), lines(StatLine.of("move_speed", 0.03, 0.05)), "Phantom", "Night-Winged");
+        // Step 8 (design 4b): the bosses' own. Knot Scale off the Dragon, one per striker, a third tier 5 door (Rare at
+        // most, as the Regalia: the Kernel stays the sure way to Fabled); Incinerator Ash off the Wither, tier 4 (Wither
+        // farms are well known). Nothing rolls them ("dragon", "wither").
+        material(m, "knot_scale", 1, Rarity.RARE, ALL, Set.of("dragon"), "void", "pale", "relicforge:knot_scale", 0x5A3A72,
+                nums("power", 1.35, "durability", 3.0, "tool_durability", 11, "toughness", 3.5, "knockback", 0.15, "mining_speed", 12, "tier", 5),
+                lines(StatLine.of("spatial_power", 0.05, 0.09), StatLine.of("void_power", 0.04, 0.08)), "Keeper's", "Knot-Scaled");
+        material(m, "incinerator_ash", 2, Rarity.RARE, GEAR, Set.of("wither"), "fire", "ashen", "relicforge:incinerator_ash", 0x5C5856,
+                nums("power", 1.3, "durability", 2.6, "tool_durability", 9, "toughness", 2.5, "knockback", 0.1, "mining_speed", 10, "tier", 4),
+                lines(StatLine.of("fire_power", 0.04, 0.08), StatLine.of("fire_resistance", 0.05, 0.1)), "Cindered", "Incinerated");
     }
 
     /**

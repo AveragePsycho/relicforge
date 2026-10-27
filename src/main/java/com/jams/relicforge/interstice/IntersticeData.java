@@ -40,6 +40,18 @@ public final class IntersticeData extends SavedData {
 
     /** Step 7: until when Hives found slowly in each room (by Room name), after plating was cut back by its Seam. */
     private final Map<String, Long> calmUntil = new HashMap<>();
+    /** Step 8 (the Seam Gate): every Strand whose Seam each player has ever crossed, as "i,j,way" in the order crossed. */
+    private final Map<UUID, java.util.LinkedHashSet<String>> known = new HashMap<>();
+
+    /** The Strands whose Seams {@code who} has crossed ("i,j,way"), oldest first. */
+    public java.util.List<String> known(UUID who) {
+        var s = known.get(who);
+        return s == null ? java.util.List.of() : java.util.List.copyOf(s);
+    }
+
+    public void know(UUID who, String strand) {
+        if (known.computeIfAbsent(who, k -> new java.util.LinkedHashSet<>()).add(strand)) setDirty();
+    }
 
     public long calmUntil(String room) {
         return calmUntil.getOrDefault(room, -1L);
@@ -189,6 +201,14 @@ public final class IntersticeData extends SavedData {
         CompoundTag calm = new CompoundTag();
         for (Map.Entry<String, Long> e : calmUntil.entrySet()) calm.putLong(e.getKey(), e.getValue());
         tag.put("Calm", calm);
+        ListTag kl = new ListTag();
+        for (Map.Entry<UUID, java.util.LinkedHashSet<String>> e : known.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("Who", e.getKey());
+            t.putString("Strands", String.join(";", e.getValue()));
+            kl.add(t);
+        }
+        tag.put("Known", kl);
         return tag;
     }
 
@@ -218,6 +238,12 @@ public final class IntersticeData extends SavedData {
         }
         CompoundTag calm = tag.getCompound("Calm");
         for (String k : calm.getAllKeys()) d.calmUntil.put(k, calm.getLong(k));
+        for (Tag t : tag.getList("Known", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            var set = new java.util.LinkedHashSet<String>();
+            for (String k : c.getString("Strands").split(";")) if (!k.isEmpty()) set.add(k);
+            d.known.put(c.getUUID("Who"), set);
+        }
         return d;
     }
 

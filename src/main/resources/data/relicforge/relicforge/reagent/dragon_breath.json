@@ -1,0 +1,12 @@
+{
+  "item": "minecraft:dragon_breath",
+  "aspects": {
+    "between": 1.0,
+    "potency": 0.3
+  },
+  "element": "void",
+  "toxicity": 3,
+  "fineness": 0.6,
+  "bloom": 0.85,
+  "volatility": 0.35
+}
