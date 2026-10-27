@@ -33,11 +33,13 @@ public enum Step {
     /** Cut a root: killed a Nether Hive an overworld Hive drew on (expansion 3.6). Gates nothing. */
     ROOT,
     /** Cut a plated stretch of a Strand clean (Nether/End expansion 4.5, step 6). Gates nothing. */
-    PLATING;
+    PLATING,
+    /** Struck the Ender Dragon, the Keeper of the Knot, in a fight it lost (Nether/End expansion 4b.2, step 8). Gates nothing. */
+    KNOT;
 
     /** A side door: a first worth paying mentors for, but not a step a Crew is on. */
     public boolean side() {
-        return this == SEAM || this == PLENUM || this == ROOT || this == PLATING;
+        return this == SEAM || this == PLENUM || this == ROOT || this == PLATING || this == KNOT;
     }
 
     public String id() {

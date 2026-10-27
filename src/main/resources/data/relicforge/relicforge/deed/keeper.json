@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:interstice/keeper",
+  "base": 60,
+  "tags": [
+    "end",
+    "boss"
+  ],
+  "words": "research.relicforge.deed.keeper"
+}

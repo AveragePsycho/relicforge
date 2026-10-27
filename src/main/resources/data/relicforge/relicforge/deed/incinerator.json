@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:plenum/incinerator",
+  "base": 60,
+  "tags": [
+    "stoker",
+    "boss"
+  ],
+  "words": "research.relicforge.deed.incinerator"
+}

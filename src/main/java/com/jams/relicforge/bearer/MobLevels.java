@@ -81,9 +81,14 @@ public final class MobLevels {
 
     /** The level mobs spawning at {@code mob}'s spot would take: the players within range, the nearest counting most. */
     public static int measure(ServerLevel level, Mob mob) {
+        return measure(level, mob, MobScaling.RANGE);
+    }
+
+    /** {@link #measure} over the players within {@code range} (a Dragon's whole island). */
+    public static int measure(ServerLevel level, Mob mob, double range) {
         List<Integer> levels = new ArrayList<>();
         List<Double> distances = new ArrayList<>();
-        double r2 = MobScaling.RANGE * MobScaling.RANGE;
+        double r2 = range * range;
         for (ServerPlayer p : level.players()) {
             double d2 = p.distanceToSqr(mob);
             if (p.isSpectator() || p.isCreative() || d2 > r2) continue;
@@ -150,6 +155,21 @@ public final class MobLevels {
         d.put(TAG, t);
     }
 
+    /**
+     * Nether/End step 8: sets a boss's level again where it stands (the Dragon, measured from the island's middle before
+     * anyone was near, is measured once more as it's first struck), keeping the share of its health it has.
+     */
+    public static void rescale(Mob mob, int level) {
+        CompoundTag d = mob.getPersistentData();
+        CompoundTag t = d.getCompound(TAG);
+        float share = mob.getHealth() / Math.max(1, mob.getMaxHealth());
+        t.putInt("Level", Math.max(0, level));
+        t.remove("Pending");
+        d.put(TAG, t);
+        attributes(mob, Math.max(0, level));
+        mob.setHealth(Math.max(1, mob.getMaxHealth() * share));
+    }
+
     /** At or above this level, a mob's first player target can have it measured again (rf557). */
     static final int REMEASURE_FROM = 10;
 
@@ -183,7 +203,9 @@ public final class MobLevels {
     }
 
     private static void attributes(Mob mob, int level) {
-        double health = mob instanceof com.jams.relicforge.entity.MutantFacsimile m && !m.isMount() ? MobScaling.bossHealth(level) : MobScaling.health(level);
+        boolean boss = mob instanceof com.jams.relicforge.entity.MutantFacsimile m ? !m.isMount()
+                : mob instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon || mob instanceof net.minecraft.world.entity.boss.wither.WitherBoss;
+        double health = boss ? MobScaling.bossHealth(level) : MobScaling.health(level);
         modifier(mob, Attributes.MAX_HEALTH, HEALTH, "Scaled to players", health - 1, AttributeModifier.Operation.MULTIPLY_TOTAL);
         modifier(mob, Attributes.ARMOR, ARMOUR, "Scaled to players", MobScaling.armour(level), AttributeModifier.Operation.ADDITION);
         modifier(mob, Attributes.ARMOR_TOUGHNESS, TOUGHNESS, "Scaled to players", MobScaling.toughness(level), AttributeModifier.Operation.ADDITION);
