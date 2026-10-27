@@ -1,223 +1,226 @@
-# Sundries: limited-use artifacts (design, waiting on Jams)
+# Sundries: rolled limited-use artifacts (design v2, waiting on Jams)
 
 Jams, 2026-10-27: "a depth pass of our utility artifacts, really more of an expansion into a limited use artifact
 system. Players find or craft a variety of trinket style artifacts that do a specific thing like a relic might but with
 a restricted number of uses: summoning an iron golem to fight for the player for a duration, a stone that cleanses the
 player of all negative effects, a consumable food that stops fall damage, a bridge/dome/wall in their pocket, etc."
 
-Design only, no code yet. Questions **S1 to S14** are at the end; answer with number and letter ("S1 A, S2 B ...").
-Recommendations are marked **(rec)**. Working name in this doc: **sundries** (S1 picks the real one).
+Jams, on v1: "Some Sundries at higher rarities should be reusable and we should tap into the PCG systems we've already
+established to a greater extent, less of a curated list of exact sundries (keep some, like set pieces) but a curated
+collection of relic abilities rolled as they ought to be with the 'chassis' of the sundry being decided by the rolled
+ability."
+
+Design only, no code yet. v2 replaces v1's questions: answer **S1 to S14** below with number and letter.
+Recommendations are marked **(rec)**. Working name: **sundries** (S1 picks the real one; "trinket" is already the worn
+ring/amulet/charm category).
 
 ---
 
-## What already exists, and what this builds on
+## The idea in one paragraph
 
-- **Utility artifacts (rf322, U1-U6 all A).** A fifth artifact category: Staff Key, Sodium Lantern, Dowsing Compass,
-  Rebreather. Held, right-click, charges as the durability bar, charges come back over time, the anvil restores them.
-  One item class (`ArtifactUtilityItem`) with a `switch` per kind, utility affixes (Plentiful, Ready, Far-seeing,
-  Long-burning, Deep Lungs). These are **tools**: you keep them forever.
-- **The effect language already says almost everything Jams named.** Payload files exist for `iron_sentinel`
-  (summons an iron golem for 25 s, taunting), `cleanse`, `featherfall` (no fall damage 20 s + 5 s a tier),
-  `bulwark_wall`, `dome_of_stone`, `earthen_pillar`, `stone_cage`, `homeward`/`waystone` (recall), `call_the_pack`,
-  `mirror_image`, `flare`, `soul_sight`, and forms for `bridge`, `dome`, `barricade`, `pillar`. Sigil stones (rf270)
-  already prove an artifact can fire effect-language powers "as a relic of its rank" (`"when": "invoke"`).
-- **Sigil stones** are single-use too, but they are *spent into* an artifact. Sundries are spent *on the world*.
-- **Alchemy** already owns drinkable/throwable potions with a toxicity meter, splash flasks and weapon oils.
-- **The Sub-space Pocket** (key I) holds piles of exact items; **Emblems** have a radial fan UI we can reuse.
-- The word **trinket** is taken: it is the worn Spatial Core category (ring, amulet, charm). Hence S1.
+A sundry is **a relic genome in a body you use up**. It is rolled by the same `RelicGenerator` as any relic (delivery,
+payloads, motifs, modifiers, element, form, role, signature), but only from a **sundry pool**: the axis entries that
+make sense without a Spatial Core behind them. What it rolled decides its **chassis**, the thing you hold: a summon
+rolls into a carved figurine you set down, a self ward into a stone you crush, a boon into a ration you eat, an
+earthwork into a packet you throw. Low ranks run out and crumble; high ranks recharge and are kept. A handful of
+**set-piece sundries** (the golem figurine, the cleansing stone, the feather loaf, the pocket bridge) are hand-made
+like cornerstones and turn up beside the rolled ones.
 
-## The proposal in one paragraph
+## What it builds on
 
-A sixth artifact category, **sundries**: rolled like any artifact (rank, material, quality, affixes) but each one
-carries a **fixed power** written in the effect language, fired as a relic of the sundry's rank, and a **number of
-uses that never comes back**. When the last use is gone it crumbles (each shape has its own break: the figurine
-cracks, the stone powders, the food is eaten). Common and Uncommon ones are cheap to make, so a player who joined
-yesterday can carry a golem and a pocket bridge on day one; Rare and up come from loot and are worth trading.
-Utility artifacts stay as they are: tools that recharge. Sundries are supplies that run out.
+- **The relic generator.** `RelicGenerator.generate(rarity, seed, affinity)` already weighs entries by shard affinity
+  (x3), gates by tags (`requires_any`, `excludes`), filters bad rolls (rf259 `valid-rolls`), and
+  `generateWith(..., entry)` builds a relic around one forced entry (floor stock, Lost Property). A sundry roll is the
+  same call with a narrowed pool, so twins, coherence, signatures and names all come for free.
+- **The effect language.** Every power Jams named exists as payload data: `iron_sentinel` (iron golem, taunting),
+  `cleanse`, `featherfall`, `bulwark_wall`, `dome_of_stone`, `stone_cage`, `homeward`, `call_the_pack`, and the
+  forms `bridge`, `dome`, `barricade`, `pillar`. They roll on sundries as they roll on relics.
+- **Purposes** (rf394 emblems): every entry already sorts into Assault, Dominion, Bulwark, Passage, Insight or Host
+  by its `provides` tags. That is most of the chassis decision already made.
+- **Utility artifacts** (rf322): the held, charged, anvil-repaired item code, and utility affixes.
+- **Cooldowns** (rf472): `CooldownRules` turns a genome's cost into a cooldown at use time. A sundry reads the same.
+- **Sigil stones** (rf270): proof that an artifact can fire a power "as a relic of its rank".
 
-## How one works
+## The sundry pool (what can roll)
 
-- **A sundry is data.** `data/<pack>/relicforge/artifact/sundry/<id>.json`: its shape (see below), its power (a list of
-  effect-language effects, or a payload id), base uses, a per-kind cooldown, where it can come from, and its words.
-  A datapack can add one without Java, like sigils. A few powers need a Java runtime (the bridge unrolling, S9).
-- **Rank** scales the power exactly as it scales a relic (seconds `per_tier`, widths, counts), and adds uses:
-  Common 2, Uncommon 3, Rare 3, Fabled 4, Mythic 5 (before quality and affixes). A Common golem figurine calls one
-  golem for 25 s; a Mythic one calls two for 60 s that wear the material's colour.
-- **Material** gives leanings as for any artifact, and the element where the power names one (`"block": "element"`):
-  a basalt pocket wall is basalt, an ice one is packed ice that melts loud and slow. A pure material's property
-  (rf490) applies where it makes sense (a Fixtures dome hums like the Lobby).
-- **Quality** (from the forging score, or the loot roll) gives +0 to +2 uses.
-- **Sundry affixes**, a new small family: *Bountiful* (+1 use), *Lingering* (+30% duration), *Shared* (the power
-  also covers allies within 6 blocks), *Quick* (shorter cooldown, faster use), *Sturdy* (summons and walls have more
-  health), *Thrifty* (a 25% chance a use isn't spent). Rolled at Uncommon and up, one per rank step as usual.
-- **Cooldown.** Each kind has its own short item cooldown (vanilla's grey sweep over the icon), so you can't dump
-  five golems in one second. It shares nothing with Mana, Stamina or relic lockouts: a sundry is what you reach for
-  when your relics are spent.
-- **No chat.** Using one shows the power; failing shows a refuse thunk and a small puff (no "you can't do that"
-  lines). The uses are pips on the item, not a durability bar, so it never reads as "about to break".
+Each axis entry can say whether it rolls on sundries. Default rules, so most entries need no edit:
 
-## Shapes (how you use one)
+- **In:** deliveries that work from a hand with no setup (bolt, nova, wall, sentinel, conjured structure, blink,
+  ground eruption, rain zone, raise dead...), payloads and motifs that pass rf259's player filters, elements, forms.
+- **Out:** `rite_cast` deliveries (cornerstone rites need their Spatial Core state), `toggle` and `channel` deliveries
+  unless S8 says otherwise, `martial` Stamina arts (S9), and payloads that only matter over a long relic life
+  (stacking that pays off on the 10th hit, resource gains, levelling motifs).
+- **Modifiers turn into sundry terms.** A cost modifier (frugal, overcharged) becomes *uses*; a cooldown modifier
+  (quick_cast) becomes *recharge*; the rest (extended_range, homing, extra_target...) work as they do on relics.
+  So "Thrifty" and "Bountiful" aren't separate affixes: the roll already gives them.
+- **Entries can opt in or out** with a `"sundry": true|false` line, and a weight change for sundries
+  (`"sundry_weight"`), so we can make golems commoner on figurines than on relics.
+- **Roles.** Active rolls are used on a press. Passive rolls (a boon) become rations: the boon for a while. Reactive
+  rolls (a trigger) become fuses: armed once, they fire when the trigger does. Two-role rolls (Rare+) pick the first.
 
-Each shape is a model family (blocky, chunky, like the conjured weapons) and a way of using:
+## Chassis: the rolled ability decides the body
 
-| Shape | Use | Looks like | Good for |
+The first match down this list wins. Each chassis is a model family (blocky, chunky, tinted by element and material,
+never organic), a use animation and a sound.
+
+| Chassis | Chosen when the roll... | How you use it | Looks like |
 |---|---|---|---|
-| **Figurine** | right-click a block: set it down, it grows into the summon | a stubby carved toy of what it calls | summons, turrets, decoys |
-| **Stone** | right-click: crush it in your fist | a cut pebble in a little wire cage, glows its colour | self effects: cleanse, recall, ward |
-| **Ration** | eat it (vanilla eating, shorter) | a wrapped bar, a loaf, a tin | lasting buffs: no fall damage, fire, breath |
-| **Packet** | throw it: it bursts where it lands into a shape | a tied brick of blocks with a fuse cord | pocket bridge/wall/dome/stair/cage |
-| **Whistle/Bell** | right-click: a sound with a visible ring | a tin whistle, a handbell | call pets, call your crew, scare mobs |
+| **Figurine** | summons or builds a construct/turret (Host purpose, `summon`, `turret`, `construct` that fights) | right-click a block to set it down; it grows into the summon, then the delivery fires from it | a stubby carved toy of what it calls (golem, wolf, skeleton, turret) |
+| **Packet** | places blocks or a structure (`placeable`, `earthwork`, `terrain`, `conjured_structure`, `wall`, `trap`) | throw it; it bursts where it lands into the shape | a tied brick of blocks in its element, with a fuse cord |
+| **Charge** | is a projectile or area aimed away from you (`projectile`, `missile`, `area` not `centered`) | throw it; it flies as the delivery's projectile and goes off as the relic would | a sealed clay ball or a cartridge in its element |
+| **Ration** | is passive (a boon), or a lasting self buff (`buff` + `self_only`) | eat it (short vanilla eat); the boon or buff for a few minutes | a wrapped bar, a loaf, a tin; colour by element |
+| **Fuse** | is reactive (a trigger) | right-click to arm (a hiss and a glow); it fires once when its trigger happens, carried anywhere in your inventory | a knotted paper tag with a wax seal |
+| **Stone** | everything centred on you (cleanse, heal, ward, blink, recall, nova) | right-click: crush it in your fist | a cut pebble in a little wire cage, glowing its colour |
+| **Lens** | a beam, cone or channel (if S8 lets them in) | hold use; it spends a use per few seconds held | a brass eyepiece with a coloured glass |
+| **Bell** | sounds or senses (`sense`, warcry, sonar, PA system) | right-click: a ring you can see spreading | a handbell or tin whistle |
 
-## A first batch to discuss (24, grouped)
+So the four things Jams named fall out of the rules: a summon roll with `iron_sentinel` is a **figurine**, a self
+`cleanse` roll is a **stone**, a `featherfall` boon or buff roll is a **ration**, a `bulwark_wall`/`dome`/`bridge` roll is
+a **packet**. A Rare Charge might be "Frost Bolt that roots and chains"; a Fabled Figurine might be "Raise Dead,
+two husks that burn what they hit".
 
-Numbers are Common; "power" says which existing payload it reuses, or **new** if it needs one.
+**Names** come from the relic namer with a chassis word: *Ashen Sentinel Figurine*, *Packet of Basalt Ramparts*,
+*Stone of the Cleansing Tide*, *Featherfall Ration*.
 
-**Summons (figurines)**
-1. **Golem Figurine**: an iron golem for 25 s that taunts what it fights (`iron_sentinel`). Rare+: two.
-2. **Snow Sentry**: a snow golem turret for 40 s that throws ice that slows (**new**, small).
-3. **Scarecrow**: a straw decoy that every hostile within 12 blocks turns on for 6 s (`mirror_image`/taunt).
-4. **Hound Whistle** (whistle): three wolves for 30 s (`call_the_pack`).
-5. **Bee Skep** (figurine, Fabled+): a hive that sends bees at whatever hurts you for 30 s (**new**).
+## Ranks: uses, recharge, keeping it
 
-**Cleanse and keep (stones)**
-6. **Lustral Stone**: clears every harmful effect, affliction and stack on you (`cleanse` self). Shared: allies too.
-7. **Homing Stone**: back to your bed or anchor after a 3 s still channel; moving breaks it (`homeward`).
-8. **Paired Pebbles** (two stones, one item): crush the first to mark a spot, the second to return (`waystone`).
-9. **Ward Stone**: 8 s of status resistance; stuns and roots fall off you (**new**, uses rf81 stats).
-10. **Stitched Doll** (Fabled+, 1 use, no quality bonus): if you would die while carrying it, you live at 20%
-    and it burns up (like a totem, but works from the inventory; `deathless`). S11 asks if this is too strong.
+| Rank | Uses | When empty | Strength |
+|---|---|---|---|
+| Common | 2 | crumbles | a Common relic's numbers |
+| Uncommon | 3 | crumbles | Uncommon |
+| Rare | 3 | goes **dull**: a use comes back each dawn, slowly (S3) | Rare |
+| Fabled | 3 | **kept**: recharges like a utility artifact (one use per few minutes, by cost) | Fabled, carries its **price** (rf124) |
+| Mythic | 4 | kept, recharges faster | Mythic, its price and a small **calamity** if used in a hurry (S11) |
 
-**Rations (food)**
-11. **Feather Loaf**: no fall damage for 2 minutes (`featherfall`, longer seconds).
-12. **Ember Pepper**: fire and lava resistance 60 s, you steam in water (**new** pair of resist lines).
-13. **Gill Biscuit**: breathe under water 90 s.
-14. **Trail Mix**: Stamina regen +50% for 3 minutes.
-15. **Owl Jerky**: night vision 3 minutes (renewal kept above 10 s, rule rf387).
-16. **Iron Ration**: Resistance I and +4 armour for 2 minutes.
+- **Quality** (forging score or loot roll) adds +0 to +2 uses. Modifiers can move uses and recharge (above).
+- **Material** gives leanings and the element where the roll doesn't pick one; a pure material's property (rf490)
+  rides along where it fits.
+- **Level.** Sundries don't level, and can't be sacrificed for XP (no relic XP farm from cheap batches).
+- **Cooldown.** Each sundry has its own item cooldown from `CooldownRules` for its genome (the grey sweep over the
+  icon). It shares nothing with Mana, Stamina or relic lockouts.
 
-**Pocket works (packets)**
-17. **Pocket Bridge**: unrolls a 1-wide causeway 16 blocks the way you look, over air, water or lava.
-18. **Pocket Wall**: a 5x3 wall where it lands, 8 s (`bulwark_wall`, longer).
-19. **Pocket Dome**: a dome over you (radius 3) for 12 s (`dome_of_stone`).
-20. **Pocket Stair**: a stair up a cliff face you throw it at, to the top (max 20).
-21. **Pocket Cage**: a stone cage around the creature it hits, 5 s (`stone_cage`). Not on bosses (they shatter it).
-22. **Pocket Shelter** (Rare+): a tiny 3x3 hut with a door and a lamp, for the first night (**new** structure).
+## Set-piece sundries (the curated ones)
 
-**Finds (whistles, stones)**
-23. **Flare Stone**: lights a wide area and outlines every creature in it for 10 s (`flare` + `soul_sight`).
-24. **Sounding Weight**: drop it, and nearby ores glow as crystals through the stone for 15 s (rf495 look).
+Kept from v1, hand-made like cornerstones: fixed genomes in `artifact/sundry/<id>.json`, still scaled by rank, rarer
+than rolled sundries, and the ones the Smith's Guide shows first. Proposed set (S12):
 
-**Backrooms stock.** Every Backrooms level also has 1 or 2 of its own, sold by nobody and found on its shelves, in the
-level's colour, the way floor stock relics are: *Almond Water* (Lobby; heals and clears what ails you, `almond_water`),
-*Complimentary Mint* (Hotel; the next hit on you is halved), *Exit Sign Sticker* (stick it on a door: it leads one
-floor up, once; ties into the Staff Key rules), *Carpark Ticket* (Parkade; call a car that drives you 40 blocks).
+- **Golem Figurine**: an iron golem for 25-60 s that taunts (`iron_sentinel`).
+- **Lustral Stone**: clears every harmful effect, affliction and stack on you; Rare+ your crew near you too.
+- **Feather Loaf**: no fall damage for 2 minutes.
+- **Pocket Bridge**: unrolls a 1-wide causeway 16 blocks the way you look, over air, water or lava (needs a small new
+  runtime: the bridge unrolls a block a tick).
+- **Homing Stone**: back to your bed after a 3 s still wait (`homeward`).
+- **Pocket Shelter**: a tiny 3x3 hut with a door and a lamp, for a first night (new structure).
+- **Stitched Doll** (Fabled+ fuse): would-die, you live at 20% (`deathless`); then a long cooldown.
+- **Backrooms stock**: one or two per level, found on its shelves in the level's colour, like floor stock relics:
+  *Almond Water* (Lobby, `almond_water`), *Complimentary Mint* (Hotel, next hit halved), *Exit Sign Sticker* (a door
+  leads one floor up once, under the Staff Key's rules), *Carpark Ticket* (Parkade, a car that drives you 40 blocks).
 
-## Where they come from
+## Where they come from (PCG first)
 
-- **Made** (Common, Uncommon, Rare): at the Hearth with a new anvil pattern, one short stage, makes a **batch** of 3
-  of the same sundry (S5). The base (which sundry) is picked like any artifact base, so **Blueprints** (rf488) work.
-  Rations instead come from the alchemy lab's Mortar and Crucible as a "cook" (S6), with no toxicity.
-- **Found**: dungeon and village chests (Common/Uncommon), Hold vaults and Backrooms shelves (Rare), Department Heads,
-  Hegemons and the Annex (Fabled/Mythic). No sure Fabled+ route (rule from rf325).
-- **Bought**: the Ledger Warden's shop sells Commons at its lower levels, so a new player can buy into a group's pace.
-- **Research**: satchels may hold one (rf481 card reveal), giving late joiners a steady trickle.
+- **From shards** (rec): at the Hearth, a new anvil pattern takes **3 relic shards** of any mix and makes a **batch of
+  3** sundries from one roll. The shards' affinity steers the roll exactly as 10 shards steer a relic, so a player who
+  wants figurines feeds Host-leaning shards. Rank is the lowest shard's rank, capped at Rare (no sure Fabled+, rf325).
+- **Pressing a relic** (rec): at the Hearth, a relic you don't want is pressed into 3 sundries **of its own ability**
+  (`generateWith` around its payload and delivery, re-rolled into the sundry pool so it fits a chassis). The relic is
+  used up; the sundries are its rank capped at Rare. This gives spare relics a second use beside sacrifice, and lets a
+  veteran hand a late joiner a taste of their build.
+- **Found**: any loot table via a `relicforge:roll_sundry` function (like `roll_sigil`); chests (Common, Uncommon),
+  Hold vaults and Backrooms shelves (Rare), Department Heads, Hegemons and the Annex (Fabled, Mythic).
+- **Carried by bearers** (S10): a mob rolled with a sundry uses it once in a fight (a pillager throws a wall packet,
+  a skeleton crushes a cleanse stone) and drops what's left. That is the tell: you see a sundry used before you find one.
+- **Bought**: the Ledger Warden sells Common rolled sundries at its lower levels; Research satchels can hold one.
 
-## Multiplayer and safety
+## Using one
 
-- **Passing them round is the point.** Veterans make batches and hand them to whoever just joined. Shared affix and
-  allies-only targeting use `Allies` (pvp/crew rules) like every support power.
-- **Block-placing sundries** check `Casters.mayEdit` (rf300 protection) and never place inside a claim you can't
-  build in; the bridge and stair refuse there with the thunk.
-- **No block duping**: placed blocks drop nothing when broken (S9).
-- **Bosses**: build-aware difficulty (rf485) counts sundries used in a fight a little, so a pile of golems doesn't
-  trivialise a Department Head; summons draw aggro but bosses' sweeps hit them.
-- **Mount safety** (rf517): summons never attack your mount or crew.
+- Held: right-click (or eat/throw as the chassis says).
+- **Kit** (S4): three Spatial Core slots and one Kit key; hold it for a small fan (the emblem fan), release on one to
+  use it without swapping hands. Its own key, not Cast, so it stays out of cast bindings.
+- **No chat.** Using one shows the power; a refused use thunks and puffs. Uses are pips on the icon, not a
+  durability bar.
+- **Multiplayer.** Sundries are made to hand round. Allies-only targeting and crew rules (`Allies`, `WorksAllies`)
+  work as on relics; block-placing chassis check `Casters.mayEdit` and never dupe blocks; summons never hit your
+  mount or crew; build-aware difficulty (rf485) counts sundry casts in a boss fight like relic casts.
 
 ## Questions
 
-**S1. The name** (trinket is the worn ring/amulet/charm category already)
-- A. **Sundries** ("a sundry"); fits Discount Dan's shop voice **(rec)**
+**S1. The name**
+- A. **Sundries** (fits Discount Dan's shop voice) **(rec)**
 - B. **Oddments**
 - C. **Knick-knacks**
-- D. Rename the worn category instead and call these trinkets
 
-**S2. How they sit beside utility artifacts**
-- A. A new category of their own (own affixes and loot), sharing the utility item code **(rec)**
-- B. The same utility category, with a "spent for good" flag
-- C. Turn the existing utility artifacts into sundries too (keys and lanterns run out)
+**S2. How the pool is chosen**
+- A. Default rules (above) plus a `"sundry"` opt-in/out line and `"sundry_weight"` on any entry **(rec)**
+- B. A hand-written allowlist file per axis (tighter, but every new entry must be added)
+- C. Everything relics can roll, chassis or not (some rolls get a plain "Stone" fallback)
 
-**S3. When the uses run out**
-- A. It crumbles; uses never come back; quality and affixes give more **(rec)**
-- B. It goes dull and can be refilled at the anvil with its material (a cheap tool)
-- C. Uses come back very slowly (one a Minecraft day)
+**S3. Reuse by rank**
+- A. Common/Uncommon crumble; Rare goes dull and one use returns each dawn; Fabled/Mythic recharge and are kept **(rec)**
+- B. Common to Rare crumble; Fabled/Mythic recharge
+- C. Only Mythic recharges
 
-**S4. How you use one**
-- A. Hold it and right-click (or eat/throw) like any item
-- B. A, plus a **Kit**: 3 slots in the Spatial Core and one Kit key; hold it for a small fan (like the emblem fan),
-  release on one to use it without swapping hands **(rec)**
-- C. They live in the Sub-space Pocket and the Kit draws from there
+**S4. Using them**
+- A. Held only: right-click, eat or throw
+- B. A, plus the 3-slot Kit and fan key **(rec)**
+- C. A, and they can sit in the empty relic slots of the Spatial Core and cast from the radial menu
 
 **S5. Making them**
-- A. Hearth anvil pattern, one short stage, makes a batch of 3; Rare is the highest you can make **(rec)**
-- B. Plain crafting-table recipes for Common and Uncommon (no minigame), Hearth for Rare
-- C. A new station (Tinker's Bench) with its own small minigame
+- A. Both shard batches (3 shards, 3 sundries, affinity steers) and pressing an unwanted relic **(rec)**
+- B. Shard batches only
+- C. Pressing relics only
 
-**S6. Rations (the food ones)**
-- A. Cooked at the alchemy lab, no toxicity, only one ration's effect at a time (eating another replaces it) **(rec)**
-- B. Made at the Hearth like the rest, same "one at a time" rule
-- C. Count toward toxicity like draughts
+**S6. Rank cap for made sundries**
+- A. Rare, as with all made artifacts; Fabled/Mythic only from loot **(rec)**
+- B. Uncommon (made ones are supplies; anything reusable is found)
 
 **S7. How much the tooltip tells you** (no spoon-feeding)
-- A. Everything plainly, numbers on Shift, like relics
-- B. Ones you made say plainly what they do; found ones show only their name and look until you or a crewmate
-  within sight have used that kind once, then the Smith's Guide page opens for it **(rec)**
+- A. As much as a relic tooltip does (its axes, numbers on Shift)
+- B. Made and pressed ones show their genome like a relic; found ones show the chassis, name and colour until you or a
+  crewmate in sight have used one of that payload, then they read plainly **(rec)**
 - C. Never say; learn by using
 
-**S8. Overlap with alchemy**
-- A. Sundries never deal damage (no firebombs); damage throwables stay with splash flasks **(rec)**
-- B. A few damage packets too (firebomb, frost jar, thunder jar)
+**S8. Beams, cones and channels**
+- A. In, as the **Lens**: hold to use, a use per 3 s held **(rec)**
+- B. Out of the pool
 
-**S9. Pocket works' blocks**
-- A. Fights (wall, dome, cage) crumble after their time; travel ones (bridge, stair, shelter) stay until broken
-  and drop nothing **(rec)**
-- B. All temporary (bridge lasts 60 s)
-- C. All permanent, dropping their blocks
+**S9. Martial arts and melee deliveries**
+- A. Out; Stamina arts stay a relic thing **(rec)**
+- B. In, as a **Wrap**: bind it round your weapon and the next few hits carry it (overlaps alchemy oils)
 
-**S10. Strength of summons**
-- A. Golems etc. last 25-60 s by rank and fight for you and your crew **(rec)**
-- B. Shorter (10-20 s) but more of them
-- C. Long (until killed, max 5 min) but only one summon sundry active per player
+**S10. Bearers**
+- A. Mobs sometimes roll a sundry, use it once in a fight, and drop what's left **(rec)**
+- B. No; sundries are player-only
 
-**S11. Death savers (Stitched Doll)**
-- A. Fabled+ only, 1 use, a 10 minute cooldown after it saves you **(rec)**
-- B. Leave death savers out entirely
-- C. Common like a vanilla totem
+**S11. Fabled and Mythic sundries' rank traits**
+- A. They carry their price like Fabled/Mythic relics; a Mythic used again inside its full recharge risks its
+  calamity **(rec)**
+- B. Price only, no calamity
+- C. Neither; reusing is their only perk
 
-**S12. The first batch**
-- A. All 24 above plus the Backrooms stock **(rec)**
-- B. A smaller first wave: Golem Figurine, Lustral Stone, Feather Loaf, the four pocket packets, Homing Stone (8)
-- C. A, but swap some out (tell me which)
+**S12. Set-piece sundries**
+- A. The seven above plus Backrooms stock, as rarer named rolls beside rolled sundries **(rec)**
+- B. Only the four Jams named (golem, cleanse, feather loaf, pocket bridge)
+- C. Set pieces only from Backrooms shelves and bosses
 
-**S13. Ranks**
-- A. Common to Mythic, same weights as other artifacts; Fabled/Mythic loot-only **(rec)**
-- B. Common to Rare only: sundries are supplies, not treasure
-- C. A, plus Transcendent ones from the Empyrean Array
+**S13. Cornerstone one-shots** (a sundry that holds one cast of a cornerstone rite: one fold, one Transmutation circle)
+- A. Mythic only, found only, as set pieces: a taste of a rite you don't own **(rec)**
+- B. None; rites stay in the Spatial Core
 
-**S14. Backrooms stock**
-- A. Each level gets 1-2 flavoured sundries on its shelves, Exit Sign Sticker tied to the Staff Key rules **(rec)**
-- B. A shared Backrooms list, not per level
-- C. None for now
+**S14. Sacrifice and fusion**
+- A. Sundries can't be sacrificed, fused or levelled **(rec)**
+- B. Spent-out Fabled+ sundries give a few shards back
 
 ## Build notes (after the answers)
 
-- `core/artifact`: `ArtifactCategory.SUNDRY` (weight 0, rolled only when asked, like UTILITY), `SundryDef`
-  (shape, power, uses, cooldown, words, sources) loaded from `relicforge/artifact/sundry/*.json`, sundry affixes,
-  uses-by-rank rules and tests (every sundry's power parses, every id has a model and a guide caption).
-- `artifact/ArtifactSundryItem` beside `ArtifactUtilityItem`, one item per shape; powers fire through the same
-  effect runtime the sigils' `invoke` path uses, as a relic of the sundry's rank.
-- Kit (if S4 B): `SpatialCore` gets 3 kit slots; the Kit key is its own key (not Cast), so it stays out of
-  [[cast-bindings]] unless it ever shares a key; fan from `core/ui/EmblemFan`.
-- Models in `tools/gen_item_models.py` (shape families), placed-figurine growth VFX through `Juice`/`PowerCues`.
-- Loot via a `relicforge:roll_sundry` loot function (like `roll_sigil`), Warden shop rows, Research satchel slot.
-- Guide chapter (pages open on first use if S7 B), advancements in the binder (first sundry, a full Kit, saved by a
-  doll).
+1. `core/artifact/sundry`: `SundryPool` (the default rules + `sundry`/`sundry_weight` lines in `AxisEntry`),
+   `Chassis` (ordered rules from purpose/provides/role, pure and tested over every pool roll: every roll gets a
+   chassis, no chassis is empty), `SundryRules` (uses, recharge and dull by rank, modifier-to-terms mapping),
+   `SundryGenome` (a `RelicGenome` + chassis + uses + quality). Tests beside `RelicGeneratorTest` and the rf259
+   dead-roll tests run over the sundry pool.
+2. `artifact/ArtifactSundryItem` (one item per chassis), NBT, tooltip, the cast through the existing effect runtime
+   with no Mana/Stamina, cooldown from `CooldownRules`, crumble/dull/recharge.
+3. Chassis runtimes: figurine placing and growing, packet and charge throws, ration eating, fuse arming (reuses the
+   reactive trigger runtime), lens holding.
+4. Hearth patterns (shard batch, pressing), `relicforge:roll_sundry`, Warden rows, satchels, bearers.
+5. Set pieces, the bridge runtime and shelter structure, Backrooms stock.
+6. Models from `tools/gen_item_models.py` (chassis families x element tint), Kit + fan, guide chapter, advancements.
