@@ -32,6 +32,14 @@ public final class ModuleState {
      * numeral, waiting for a Take with that numeral, and what a Give with a numeral sent, waiting for that Outflow.
      */
     public final java.util.TreeMap<Integer, List<ItemStack>> inPort = new java.util.TreeMap<>(), outPort = new java.util.TreeMap<>();
+    /**
+     * A writ-language writ's memory (design automation/writ-language, "Memory and data"): the number each Vessel cell keeps,
+     * the hands put on its Shelf (the last one put on at the end), and the power each Ring cell rings its block at.
+     */
+    public final java.util.TreeMap<Long, Integer> vessels = new java.util.TreeMap<>(), rung = new java.util.TreeMap<>();
+    public final List<List<ItemStack>> shelf = new ArrayList<>();
+    /** The fields its Rings power, by block (not saved: a field its writ stops ringing goes on its own). */
+    final java.util.Set<Long> ringFields = new java.util.HashSet<>();
     public int heat;
     public double progress;
     /** Step 3: the fluid that came in (a Cistern's store), and the fluid it made, waiting to go out. */
@@ -175,7 +183,7 @@ public final class ModuleState {
     }
 
     public boolean isEmpty() {
-        return in.isEmpty() && out.isEmpty() && none(inPort) && none(outPort) && pot.isEmpty() && heat == 0 && tank.isEmpty() && made.isEmpty() && charges == 0 && wear == 0 && depth == 0
+        return in.isEmpty() && out.isEmpty() && none(inPort) && none(outPort) && pot.isEmpty() && shelf.isEmpty() && vessels.isEmpty() && rung.isEmpty() && heat == 0 && tank.isEmpty() && made.isEmpty() && charges == 0 && wear == 0 && depth == 0
                 && !awake && !gateOpen;
     }
 
@@ -186,6 +194,8 @@ public final class ModuleState {
         all.addAll(pot);
         for (List<ItemStack> l : inPort.values()) all.addAll(l);
         for (List<ItemStack> l : outPort.values()) all.addAll(l);
+        for (List<ItemStack> l : shelf) all.addAll(l);
+        shelf.clear();
         inPort.clear();
         outPort.clear();
         in.clear();
@@ -224,6 +234,17 @@ public final class ModuleState {
         }
         if (awake) t.putBoolean("Awake", true);
         if (gateOpen) t.putBoolean("GateOpen", true);
+        if (!vessels.isEmpty()) t.put("Vessels", cells(vessels));
+        if (!rung.isEmpty()) t.put("Rung", cells(rung));
+        if (!shelf.isEmpty()) {
+            ListTag l = new ListTag();
+            for (List<ItemStack> hand : shelf) {
+                CompoundTag e = new CompoundTag();
+                e.put("Items", list(hand));
+                l.add(e);
+            }
+            t.put("Shelf", l);
+        }
         return t;
     }
 
@@ -244,7 +265,29 @@ public final class ModuleState {
         m.boreAt = t.getLong("BoreAt");
         m.awake = t.getBoolean("Awake");
         m.gateOpen = t.getBoolean("GateOpen");
+        readCells(t.getList("Vessels", Tag.TAG_COMPOUND), m.vessels);
+        readCells(t.getList("Rung", Tag.TAG_COMPOUND), m.rung);
+        for (Tag e : t.getList("Shelf", Tag.TAG_COMPOUND)) {
+            List<ItemStack> hand = new ArrayList<>();
+            read(((CompoundTag) e).getList("Items", Tag.TAG_COMPOUND), hand);
+            if (!hand.isEmpty()) m.shelf.add(hand);
+        }
         return m;
+    }
+
+    private static ListTag cells(java.util.Map<Long, Integer> cells) {
+        ListTag l = new ListTag();
+        cells.forEach((k, v) -> {
+            CompoundTag e = new CompoundTag();
+            e.putLong("K", k);
+            e.putInt("V", v);
+            l.add(e);
+        });
+        return l;
+    }
+
+    private static void readCells(ListTag l, java.util.Map<Long, Integer> into) {
+        for (Tag e : l) into.put(((CompoundTag) e).getLong("K"), ((CompoundTag) e).getInt("V"));
     }
 
     private static ListTag ports(java.util.Map<Integer, List<ItemStack>> ported) {

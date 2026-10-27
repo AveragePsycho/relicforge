@@ -27,6 +27,8 @@ public final class Quill {
     public static final int[] BEATS = {16, 32, 64};
     /** Most quills a writ can split into. */
     public static final int MOST_QUILLS = 8;
+    /** Bells on a Mana network. */
+    public static final int BELLS = 6;
 
     /** Headings: up the wall, right, down, left (columns grow right, rows down). */
     public static final int UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3;
@@ -83,6 +85,60 @@ public final class Quill {
         default H join(H a, H b) {
             return null;
         }
+
+        /** How many items hand {@code hand} holds (what Tally Hand counts, and Weigh weighs). */
+        default int count(H hand) {
+            return 0;
+        }
+
+        /** {@code n} items split off hand {@code hand} (the hand keeps the rest), or null when it can't be parted so. */
+        default H part(H hand, int n) {
+            return null;
+        }
+
+        /** The module's Mana as 0 to {@link Glyph#MOST} of its cap. */
+        default int gauge() {
+            return 0;
+        }
+
+        /** The redstone power reaching the block cell {@code cell} of writ {@code writ} is cut on, 0 to 15. */
+        default int signal(int writ, long cell) {
+            return 0;
+        }
+
+        /** Cell {@code cell} of writ {@code writ} rings its block at {@code power} (0 to 15; 0 lets it go). */
+        default void ring(int writ, long cell, int power) {}
+
+        /** Bell {@code n} (1 to 6) on the module's Mana network, as last rung. */
+        default int bell(int n) {
+            return 0;
+        }
+
+        /** Rings bell {@code n} at {@code value}. */
+        default void ringBell(int n, int value) {}
+
+        /** The number vessel cell {@code cell} of writ {@code writ} keeps. */
+        default int vessel(int writ, long cell) {
+            return 0;
+        }
+
+        /** Vessel cell {@code cell} keeps {@code value}. */
+        default void vessel(int writ, long cell, int value) {}
+
+        /** Puts the hand on the Shelf: false when it's full (or the module has none). */
+        default boolean stow(H hand) {
+            return false;
+        }
+
+        /** The hand last put on the Shelf, taken off it, or null. */
+        default H fetch() {
+            return null;
+        }
+
+        /** How many hands are on the Shelf. */
+        default int shelf() {
+            return 0;
+        }
     }
 
     /**
@@ -120,8 +176,13 @@ public final class Quill {
      * @param ink   ink spent so far
      * @param note  what happened, a key: "took", "gave", "worked", "nothing_waiting", "turned", ... or why it failed
      * @param writ  which writ the cell is on: 0 the crown (a module's one writ), else the grid of the folio a Call ran
+     * @param tally the quill's tally after the step
      */
-    public record Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note, int writ) {
+    public record Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note, int writ, int tally) {
+        public Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note, int writ) {
+            this(quill, col, row, op, word, hand, ink, note, writ, 0);
+        }
+
         public Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note) {
             this(quill, col, row, op, word, hand, ink, note, 0);
         }
@@ -165,6 +226,8 @@ public final class Quill {
         /** The grid it's on (0 the crown), and where each Call it's inside of left off: writ, column, row, heading. */
         int writ;
         final Deque<int[]> calls = new ArrayDeque<>();
+        /** Its number (0 to {@link Glyph#MOST}), and what Weigh set Take, Give and Split to move (0: everything). */
+        int tally, weigh;
 
         Q(int id, int c, int r, int dir, H hand) {
             this.id = id;
@@ -347,7 +410,7 @@ public final class Quill {
         }
 
         void note(Q<H> q, Glyph g, String note) {
-            steps.add(new Step(q.id, q.c, q.r, g == null ? null : g.op(), g == null ? null : g.word(), q.hand == null ? null : m.name(q.hand), ink, note, q.writ));
+            steps.add(new Step(q.id, q.c, q.r, g == null ? null : g.op(), g == null ? null : g.word(), q.hand == null ? null : m.name(q.hand), ink, note, q.writ, q.tally));
         }
 
         /** The glyph straight ahead of the quill, if it's {@code op} and the frame can read it. */
@@ -378,6 +441,20 @@ public final class Quill {
             Glyph n = ahead(q, Glyph.Op.NUM);
             if (n == null) return 0;
             return onto(q, n, "read") ? n.arg() : -1;
+        }
+
+        /** The numerals in a row after a glyph, stepped onto and added up (0 when there are none, -1 when the beats ran out). */
+        int number(Q<H> q) {
+            int sum = 0;
+            for (Glyph n = ahead(q, Glyph.Op.NUM); n != null; n = ahead(q, Glyph.Op.NUM)) {
+                if (!onto(q, n, "read")) return -1;
+                sum += n.arg();
+            }
+            return sum;
+        }
+
+        static int clamp(int v) {
+            return Math.max(0, Math.min(Glyph.MOST, v));
         }
 
         /** Great-glyph cells passed over for free this walk (a guard against wrapping round one forever). */
@@ -531,6 +608,11 @@ public final class Quill {
                     else {
                         q.hand = m.take(port);
                         what = q.hand == null ? "nothing_waiting" : "took";
+                        // Weighed: only so many are taken, the rest waits.
+                        if (q.hand != null && q.weigh > 0 && m.count(q.hand) > q.weigh) {
+                            H rest = m.part(q.hand, m.count(q.hand) - q.weigh);
+                            if (rest != null) m.putBack(rest);
+                        }
                         // Ice: the hand holds two stacks.
                         if (q.hand != null && "ice".equals(dialect)) {
                             H more = m.take(port);
@@ -547,11 +629,20 @@ public final class Quill {
                     note(q, g, null);
                     int port = numeral(q);
                     if (port < 0) return "beats";
+                    H out = q.hand == null ? null : q.weigh > 0 && m.count(q.hand) > q.weigh ? m.part(q.hand, q.weigh) : q.hand;
                     if (q.hand == null) retag(q, "empty_hand");
-                    else if (m.give(q.hand, port)) {
-                        q.hand = null;
+                    else if (out == null) {
+                        fail("blocked", retag(q, "blocked"));
+                    } else if (m.give(out, port)) {
+                        // Weighed: the rest stays in hand.
+                        if (out == q.hand) q.hand = null;
                         retag(q, "gave");
                     } else {
+                        if (out != q.hand) {
+                            H both = m.join(q.hand, out);
+                            if (both != null) q.hand = both;
+                            else m.putBack(out);
+                        }
                         fail("blocked", retag(q, "blocked"));
                     }
                 }
@@ -579,7 +670,7 @@ public final class Quill {
                     note(q, g, null);
                     WritStone st = stone(q);
                     Glyph mark = ahead(q, Glyph.Op.MARK);
-                    if (mark == null || mark.element()) {
+                    if (mark == null || mark.element() || mark.source()) {
                         fail("no_mark", retag(q, "no_mark"));
                         break;
                     }
@@ -615,12 +706,14 @@ public final class Quill {
                     note(q, g, null);
                 }
                 case SPLIT -> {
-                    H other = q.hand == null ? null : m.split(q.hand);
+                    H other = q.hand == null ? null : q.weigh > 0 ? m.part(q.hand, q.weigh) : m.split(q.hand);
                     note(q, g, "split");
                     if (quills < MOST_QUILLS) {
                         Q<H> twin = new Q<>(quills++, q.c, q.r, (q.dir + 1) % 4, other);
                         twin.writ = q.writ;
                         twin.calls.addAll(q.calls);
+                        twin.tally = q.tally;
+                        twin.weigh = q.weigh;
                         twin.c += DC[twin.dir];
                         twin.r += DR[twin.dir];
                         todo.add(twin);
@@ -657,6 +750,104 @@ public final class Quill {
                     q.speed = 0.5;
                     q.mana = 0.5;
                     note(q, g, null);
+                }
+                case TALLY -> {
+                    note(q, g, null);
+                    Glyph bell = ahead(q, Glyph.Op.BELL);
+                    if (bell != null) {
+                        if (!onto(q, bell, null)) return "beats";
+                        int n = number(q);
+                        if (n < 0) return "beats";
+                        if (n < 1 || n > BELLS) {
+                            fail("no_bell", retag(q, "no_bell"));
+                            break;
+                        }
+                        q.tally = clamp(m.bell(n));
+                        retag(q, "counted");
+                        break;
+                    }
+                    Glyph mark = ahead(q, Glyph.Op.MARK);
+                    if (mark == null || !mark.source()) {
+                        fail("no_mark", retag(q, "no_mark"));
+                        break;
+                    }
+                    long at = WritGrid.key(q.c + DC[q.dir], q.r + DR[q.dir]);
+                    q.tally = clamp(switch (mark.of()) {
+                        case "hand" -> q.hand == null ? 0 : m.count(q.hand);
+                        case "wait" -> m.waiting();
+                        case "mana" -> m.gauge();
+                        case "heat" -> q.writ == 0 ? heat.getOrDefault(at, 0) : 0;
+                        case "signal" -> Math.max(0, Math.min(15, m.signal(q.writ, at)));
+                        case "shelf" -> m.shelf();
+                        default -> 0;
+                    });
+                    if (!onto(q, mark, "counted")) return "beats";
+                }
+                case ADD, LESS -> {
+                    note(q, g, null);
+                    int n = number(q);
+                    if (n < 0) return "beats";
+                    q.tally = clamp(q.tally + (g.op() == Glyph.Op.ADD ? n : -n));
+                    retag(q, "counted");
+                }
+                case OVER -> {
+                    note(q, g, null);
+                    int n = number(q);
+                    if (n < 0) return "beats";
+                    boolean more = q.tally > n;
+                    if (more) q.dir = (q.dir + 1) % 4;
+                    retag(q, more ? "matched" : "unmatched");
+                }
+                case WEIGH -> {
+                    q.weigh = q.tally;
+                    note(q, g, "weighed");
+                }
+                case VESSEL -> {
+                    long here = WritGrid.key(q.c, q.r);
+                    int kept = clamp(m.vessel(q.writ, here));
+                    m.vessel(q.writ, here, q.tally);
+                    q.tally = kept;
+                    note(q, g, "swapped");
+                }
+                case SKIP -> {
+                    note(q, g, "skipped");
+                    WritGrid grid = grids.get(q.writ);
+                    for (int left = q.tally; left > 0; ) {
+                        int c = q.c + DC[q.dir], r = q.r + DR[q.dir];
+                        if (!grid.has(c, r)) break;
+                        q.c = c;
+                        q.r = r;
+                        if (grid.at(c, r) != null) left--;
+                    }
+                }
+                case STOW -> {
+                    if (q.hand == null) note(q, g, "empty_hand");
+                    else if (m.stow(q.hand)) {
+                        q.hand = null;
+                        note(q, g, "stowed");
+                    } else note(q, g, "shelf_full");
+                }
+                case FETCH -> {
+                    if (q.hand != null) note(q, g, "hand_full");
+                    else {
+                        q.hand = m.fetch();
+                        note(q, g, q.hand == null ? "shelf_empty" : "fetched");
+                    }
+                }
+                case RING -> {
+                    m.ring(q.writ, WritGrid.key(q.c, q.r), Math.min(15, q.tally));
+                    note(q, g, "rang");
+                }
+                case BELL -> {
+                    note(q, g, null);
+                    int n = number(q);
+                    if (n < 0) return "beats";
+                    if (n < 1 || n > BELLS) {
+                        fail("no_bell", retag(q, "no_bell"));
+                        break;
+                    }
+                    m.ringBell(n, q.tally);
+                    retag(q, "rang");
                 }
                 case GATE -> {
                     WritStone st = stone(q);
@@ -722,7 +913,7 @@ public final class Quill {
             for (int i = steps.size() - 1; i >= 0; i--) {
                 Step s = steps.get(i);
                 if (s.quill() != q.id || s.op() == Glyph.Op.NUM) continue;
-                steps.set(i, new Step(s.quill(), s.col(), s.row(), s.op(), s.word(), q.hand == null ? null : m.name(q.hand), s.ink(), note, s.writ()));
+                steps.set(i, new Step(s.quill(), s.col(), s.row(), s.op(), s.word(), q.hand == null ? null : m.name(q.hand), s.ink(), note, s.writ(), q.tally));
                 return i;
             }
             return steps.size() - 1;

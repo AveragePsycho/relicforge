@@ -39,7 +39,7 @@ import java.util.Set;
  * glyphs (seal, deeds, Take, Give), picked with arrows. {@link #GRAND}: a crown calling its folio and coming back.
  */
 public final class QuillDemo extends Anim {
-    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4, JOINS = 5, COMPOUND = 6;
+    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4, JOINS = 5, COMPOUND = 6, NUMBERS = 7, COUNT = 8;
     private static final int CUT = 18, BEAT = 14, HOLD = 60, PER_GLYPH = 50;
     /** The wall's stone, and the cartouche colours of a glyph the frame can't read and of a scratch. */
     private static final int DOT_LIT = 0xFFFFF6E0, DULL = 0xFF8E3A2A, SCRATCH = 0xFF8A8070;
@@ -80,7 +80,9 @@ public final class QuillDemo extends Anim {
         if (wb.glyphs().isEmpty()) return;
         switch (mode) {
             case FIRST -> first(c, x, y, w, h, partial, rb, wb);
-            case GLYPHS -> glyphs(c, x, y, w, h, partial, wb);
+            case GLYPHS -> glyphs(c, x, y, w, h, partial, wb, false);
+            case NUMBERS -> glyphs(c, x, y, w, h, partial, wb, true);
+            case COUNT -> count(c, x, y, w, h, partial, rb, wb);
             case RUN -> run(c, x, y, w, h, partial, rb, wb);
             case MODULES -> modules(c, x, y, w, h, rb, wb);
             case JOINS -> joins(c, x, y, w, h, partial, rb, wb);
@@ -145,12 +147,21 @@ public final class QuillDemo extends Anim {
 
     // --- every glyph, by tier ---------------------------------------------------------------------------------
 
-    private void glyphs(Canvas c, int x, int y, int w, int h, float partial, WritBook wb) {
+    /** The glyphs of numbers, memory and signals (their own page): Tally and what it counts, and the glyphs that use a tally. */
+    static boolean numbers(WritBook.GlyphDef g) {
+        return switch (g.op()) {
+            case TALLY, ADD, LESS, OVER, WEIGH, VESSEL, SKIP, STOW, FETCH, RING, BELL -> true;
+            case MARK -> Glyph.SOURCES.contains(g.of());
+            default -> false;
+        };
+    }
+
+    private void glyphs(Canvas c, int x, int y, int w, int h, float partial, WritBook wb, boolean numbers) {
         List<List<WritBook.GlyphDef>> tiers = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
-        for (WritBook.GlyphDef g : wb.glyphs().values()) if (g.tier() < Glyph.GRAND) tiers.get(g.tier()).add(g);
+        for (WritBook.GlyphDef g : wb.glyphs().values()) if (g.tier() < Glyph.GRAND && numbers(g) == numbers) tiers.get(g.tier()).add(g);
         List<WritBook.GlyphDef> resonant = tiers.get(Glyph.RESONANT);
         for (WritBook.Mark m : wb.marks().values()) {
-            if (m.mark().equals("element")) resonant.add(new WritBook.GlyphDef(m.id(), m.shape(), Glyph.Op.MARK, 0, m.of(), Glyph.RESONANT));
+            if (!numbers && m.mark().equals("element")) resonant.add(new WritBook.GlyphDef(m.id(), m.shape(), Glyph.Op.MARK, 0, m.of(), Glyph.RESONANT));
         }
         for (List<WritBook.GlyphDef> l : tiers) l.sort(java.util.Comparator.comparing((WritBook.GlyphDef g) -> g.op().ordinal()).thenComparing(WritBook.GlyphDef::arg).thenComparing(WritBook.GlyphDef::id));
         int cs = 15, per = 9, lx = x + 2;
@@ -158,6 +169,7 @@ public final class QuillDemo extends Anim {
         List<int[]> spots = new ArrayList<>();
         int ry = y + 1;
         for (int t = 0; t < 3; t++) {
+            if (tiers.get(t).isEmpty()) continue;
             c.text("guide.relicforge.quill.tier." + t, lx, ry, Draw.tier(t));
             ry += 9;
             List<WritBook.GlyphDef> l = tiers.get(t);
@@ -183,7 +195,9 @@ public final class QuillDemo extends Anim {
         cartouche(c, centred(g.shape()), look(g.op()), px + 2, y + 3, 36, 0xFF000000 | 0xE8C77A);
         c.text(WritPage.name(g.op(), g.id()), px + 44, y + 4, Draw.TEXT);
         c.text("guide.relicforge.quill.tier." + g.tier(), px + 44, y + 14, Draw.tier(g.tier()));
-        c.paragraph("guide.relicforge.quill.op." + g.op().name().toLowerCase(java.util.Locale.ROOT), px, y + 46, pw, Draw.MUTED);
+        String about = g.op() == Glyph.Op.MARK && Glyph.SOURCES.contains(g.of()) ? "guide.relicforge.quill.counts." + g.of()
+                : "guide.relicforge.quill.op." + g.op().name().toLowerCase(java.util.Locale.ROOT);
+        c.paragraph(about, px, y + 46, pw, Draw.MUTED);
     }
 
     // --- the sorter, run --------------------------------------------------------------------------------------
@@ -235,6 +249,71 @@ public final class QuillDemo extends Anim {
             c.text("panel.relicforge.writ.ended." + trace.ended(), lx, y + 72, Draw.GOOD);
             c.text("guide.relicforge.quill.cycle", lx, y + 82, Draw.MUTED, trace.steps().size(), String.format("%.2f", trace.ink()));
         }
+    }
+
+    // --- numbers: a writ that counts what waits ------------------------------------------------------------------
+
+    /**
+     * A Tempered Crusher that waits for a batch: it counts the stacks waiting, rings a lamp with the count, and only when more
+     * than III wait turns to Take, crush and Give; otherwise it Ends, the stacks left to gather.
+     */
+    private static final String[] COUNTER = {
+            ".  .  .  .  .  .",
+            ".  .  .  .  .  .",
+            ".  .  E  .  .  .",
+            ".  .  III T  1  G",
+            ".  .  OV .  .  .",
+            ".  .  R  .  .  .",
+            ".  .  mw .  .  .",
+            ".  .  TL .  .  .",
+            ".  .  S  .  .  ."};
+    private static final Map<String, String> COUNTER_WORDS = Map.ofEntries(Map.entry("T", "take"), Map.entry("G", "give"), Map.entry("1", "deed0"),
+            Map.entry("TL", "tally"), Map.entry("mw", "wait"), Map.entry("R", "ring"), Map.entry("OV", "over"), Map.entry("III", "num_3"),
+            Map.entry("E", "end"), Map.entry("S", "seal"));
+    /** How many stacks wait each cycle the page plays. */
+    private static final int[] WAITING = {2, 5};
+
+    private void count(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        Writ writ = rows(ModuleKind.CRUSH, COUNTER, COUNTER_WORDS, 2, 8, rb, wb);
+        Quill.Trace[] traces = new Quill.Trace[WAITING.length];
+        Mill[] mills = new Mill[WAITING.length];
+        int total = 0;
+        int[] lengths = new int[WAITING.length];
+        for (int i = 0; i < WAITING.length; i++) {
+            mills[i] = new Mill();
+            for (int k = 0; k < WAITING[i]; k++) mills[i].feed("raw_iron", "ore", 8);
+            traces[i] = Quill.run(writ.grid, mills[i], Glyph.TEMPERED, Quill.BEATS[1], null);
+            lengths[i] = traces[i].steps().size() * BEAT + HOLD;
+            total += lengths[i];
+        }
+        float t = time(partial) % total;
+        int which = 0;
+        while (t >= lengths[which]) t -= lengths[which++];
+        Quill.Trace trace = traces[which];
+        int step = Math.min(trace.steps().size() - 1, (int) (t / BEAT));
+        int cs = 14, gx = x + 2, gy = y + 2;
+        int colour = FrameGlyphs.colour(ModuleKind.CRUSH);
+        writ.wall(c, gx, gy, cs);
+        writ.path(c, gx, gy, cs, trace, step, 0, colour);
+        for (long k : writ.cut.keySet()) writ.glyph(c, gx, gy, cs, k, Glyph.TEMPERED, colour, 1, false);
+        Quill.Step at = trace.steps().get(step);
+        writ.quill(c, gx, gy, cs, at, time(partial));
+        // Beside it: the stacks waiting, the beat and glyph, the tally, and the lamp the Ring lights.
+        int lx = gx + cs * 6 + 10;
+        c.text("guide.relicforge.quill.waiting", lx, y + 4, Draw.MUTED, WAITING[which]);
+        c.text("guide.relicforge.quill.beat", lx, y + 16, Draw.BRASS_LIGHT, step + 1, Quill.BEATS[1]);
+        c.text(at.op() == null ? "glyph.relicforge.blank" : WritPage.name(at.op(), at.word()), lx, y + 28, Draw.TEXT);
+        c.text("panel.relicforge.writ.tally", lx, y + 40, 0xFFF2C14E, at.tally());
+        if (at.note() != null) c.text("panel.relicforge.writ.note." + at.note(), lx, y + 52, 0xFF000000 | colour);
+        // The lamp: lit as brightly as the Ring last rang it.
+        int lit = 0;
+        for (int i = 0; i <= step; i++) if (trace.steps().get(i).op() == Glyph.Op.RING) lit = Math.min(15, trace.steps().get(i).tally());
+        int ly = y + 66;
+        Draw.box(c, lx, ly, 16, 16, Draw.STAGE, Draw.EDGE);
+        int glow = 0x30 + lit * 13;
+        c.fill(lx + 2, ly + 2, lx + 14, ly + 14, 0xFF000000 | glow << 16 | (glow * 3 / 4) << 8 | glow / 4);
+        c.text("guide.relicforge.quill.lamp", lx + 20, ly + 4, Draw.MUTED, lit);
+        if (t >= trace.steps().size() * BEAT) c.text("panel.relicforge.writ.ended." + trace.ended(), lx, ly + 22, Draw.GOOD);
     }
 
     // --- ligatures and great glyphs ---------------------------------------------------------------------------
@@ -708,6 +787,10 @@ public final class QuillDemo extends Anim {
 
         public String name(String[] h) {
             return h[0] + "|" + h[2];
+        }
+
+        public int count(String[] h) {
+            return Integer.parseInt(h[2]);
         }
     }
 }

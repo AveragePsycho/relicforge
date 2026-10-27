@@ -243,6 +243,10 @@ public final class WorksRuntime {
         final Map<Inscription, Integer> cisterns = new HashMap<>();
         /** rf405: each Ley Wellspring's conduit networks (its loop is the one that closes round it); rf407 a Stormspire's (its stakes). */
         final Map<Inscription, List<Set<Cell.Face>>> nets = new HashMap<>();
+        /** This cycle's conduit networks (worked out once, for bells and for Mana). */
+        List<Set<Cell.Face>> conduitNets;
+        /** Each module on a conduit network, to that network's bells (design automation/writ-language, "Signals"). */
+        final Map<Node, Long> bellNet = new HashMap<>();
         /** Ports past their module's cap: carved, but idle (the newest carved first, rf391). */
         final Set<Node> spare = new HashSet<>();
         /** Each formed module's ports, oldest carved first (rf391). */
@@ -313,6 +317,7 @@ public final class WorksRuntime {
             pullFluid(c, n);
         }
         for (Node n : c.gathers) gather(c, n);
+        bellNets(c);
         for (Node n : c.modules) run(c, n);
         for (Node n : c.outflows) {
             push(c, n);
@@ -1949,9 +1954,27 @@ public final class WorksRuntime {
 
     // --- Mana ----------------------------------------------------------------------------------------
 
+    /** This cycle's conduit networks. */
+    private static List<Set<Cell.Face>> conduitNets(Cycle c) {
+        if (c.conduitNets == null) c.conduitNets = c.conduits.isEmpty() ? List.of() : Grooves.networks(c.conduits, c.terrain);
+        return c.conduitNets;
+    }
+
+    /** Which network's bells each module rings: a network is known by its first face, so its bells last from cycle to cycle. */
+    private static void bellNets(Cycle c) {
+        for (Set<Cell.Face> net : conduitNets(c)) {
+            long key = Long.MAX_VALUE;
+            for (Cell.Face f : net) key = Math.min(key, WorksTerrain.pos(f.cell()).asLong() * 6 + f.side().ordinal());
+            for (Cell.Face f : net) {
+                Node m = c.moduleAt.get(f.cell());
+                if (m != null) c.bellNet.putIfAbsent(m, key);
+            }
+        }
+    }
+
     private static void mana(Cycle c) {
         if (c.conduits.isEmpty()) return;
-        for (Set<Cell.Face> net : Grooves.networks(c.conduits, c.terrain)) {
+        for (Set<Cell.Face> net : conduitNets(c)) {
             Map<Inscription, ManaFlow.Member> members = new LinkedHashMap<>();
             Map<Inscription, InscriptionData.Face> where = new HashMap<>();
             Set<Cell> tapped = new HashSet<>();

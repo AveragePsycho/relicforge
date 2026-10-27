@@ -49,8 +49,36 @@ public record Glyph(Op op, int arg, String of, int tier, String word) {
         /** Where a grand work's folio starts, its numeral the cell above it. */
         FOLIO,
         /** One of a grand work's own words (a writ mark: its words, its countersign), read by being stepped on. */
-        WORD
+        WORD,
+        /**
+         * Sets the quill's tally from the mark after it (what's in hand, stacks waiting, the module's Mana, the cell's heat,
+         * the redstone reaching its block, the Shelf), or from the bell after it.
+         */
+        TALLY,
+        /** Adds the numerals after it (in a row they add up) to the tally, up to {@link #MOST}. */
+        ADD,
+        /** Takes the numerals after it from the tally, down to 0. */
+        LESS,
+        /** Turns right when the tally is more than the numerals after it (none: more than 0). */
+        OVER,
+        /** From here on, Take, Give and Split move only as many items as the tally says (0: all). */
+        WEIGH,
+        /** The tally and the number this cell keeps trade places; the cell keeps it from cycle to cycle. */
+        VESSEL,
+        /** Passes over as many glyphs ahead as the tally says. */
+        SKIP,
+        /** Puts the hand on the module's Shelf. */
+        STOW,
+        /** Takes the hand last put on the Shelf. */
+        FETCH,
+        /** Powers this cell's block at the tally's strength (up to 15) until it's rung again. */
+        RING,
+        /** Rings the bell the numerals after it name (I to VI) on the module's Mana network at the tally. */
+        BELL
     }
+
+    /** The most a quill's tally holds: a stack. */
+    public static final int MOST = 64;
 
     public static final int CRUDE = 0, TEMPERED = 1, RESONANT = 2, GRAND = 3;
 
@@ -60,8 +88,19 @@ public record Glyph(Op op, int arg, String of, int tier, String word) {
      */
     public static final java.util.List<String> KINDS = java.util.List.of("ore", "stone", "metal", "crop", "gear", "relic", "fluid", "hot", "cracked", "copper");
 
+    /**
+     * What a mark after Tally can count (design automation/writ-language, "Numbers"): the hand's items, the stacks waiting,
+     * the module's Mana (0 to 64 of its cap), the cell's heat, the redstone reaching its block, the hands on its Shelf.
+     */
+    public static final java.util.List<String> SOURCES = java.util.List.of("hand", "wait", "mana", "heat", "signal", "shelf");
+
     /** A mark naming an element (it reads at Resonant, as Imbue's). */
     public boolean element() {
-        return op == Op.MARK && of != null && !KINDS.contains(of);
+        return op == Op.MARK && of != null && !KINDS.contains(of) && !SOURCES.contains(of);
+    }
+
+    /** A mark naming something a Tally counts. */
+    public boolean source() {
+        return op == Op.MARK && SOURCES.contains(of);
     }
 }

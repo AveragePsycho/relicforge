@@ -103,6 +103,63 @@ class QuillTest {
         public String name(Hand h) {
             return h.item + " x" + h.n;
         }
+
+        final Map<Long, Integer> vessels = new HashMap<>(), rings = new HashMap<>();
+        final Deque<Hand> shelf = new ArrayDeque<>();
+        final int[] bells = new int[7];
+        int signal, gauge;
+
+        public int count(Hand h) {
+            return h.n;
+        }
+
+        public Hand part(Hand h, int n) {
+            if (n <= 0 || n >= h.n) return null;
+            h.n -= n;
+            return new Hand(h.item, h.kind, n);
+        }
+
+        public int gauge() {
+            return gauge;
+        }
+
+        public int signal(int writ, long cell) {
+            return signal;
+        }
+
+        public void ring(int writ, long cell, int power) {
+            rings.put(cell, power);
+        }
+
+        public int bell(int n) {
+            return bells[n];
+        }
+
+        public void ringBell(int n, int value) {
+            bells[n] = value;
+        }
+
+        public int vessel(int writ, long cell) {
+            return vessels.getOrDefault(cell, 0);
+        }
+
+        public void vessel(int writ, long cell, int value) {
+            vessels.put(cell, value);
+        }
+
+        public boolean stow(Hand h) {
+            if (shelf.size() >= 4) return false;
+            shelf.push(h);
+            return true;
+        }
+
+        public Hand fetch() {
+            return shelf.poll();
+        }
+
+        public int shelf() {
+            return shelf.size();
+        }
     }
 
     private static Glyph g(Glyph.Op op) {
@@ -111,8 +168,8 @@ class QuillTest {
 
     private static int tierOf(Glyph.Op op) {
         return switch (op) {
-            case IS, MARK, NUM, AGAIN, HUSH -> Glyph.TEMPERED;
-            case SPLIT, IMBUE, HASTE, THRIFT, GATE -> Glyph.RESONANT;
+            case IS, MARK, NUM, AGAIN, HUSH, TALLY, ADD, LESS, OVER, VESSEL, STOW, FETCH, RING -> Glyph.TEMPERED;
+            case SPLIT, IMBUE, HASTE, THRIFT, GATE, WEIGH, SKIP, BELL -> Glyph.RESONANT;
             default -> Glyph.CRUDE;
         };
     }
@@ -120,7 +177,9 @@ class QuillTest {
     /**
      * A grid from the doc's notation, one row per string: S seal, T Take, G Give, 1 and 2 the deeds, &gt; Right, &lt; Left,
      * E End, ? Is, o the Ore mark, s the Stone mark, I to IV numerals, h Hush, A Again, ~ Imbue, f the Fire mark,
-     * = a Gate, / Split, + Haste, - Thrift, . an empty cell. The wall is just big enough to hold it.
+     * = a Gate, / Split, + Haste, - Thrift, TL Tally, AD Add, LS Less, OV Over, WG Weigh, VS Vessel, SK Skip, ST Stow, FT Fetch,
+     * R Ring, B Bell, mh mw mm mt ms mf the hand/wait/mana/heat/signal/shelf marks, . an empty cell. The wall is just big
+     * enough to hold it.
      */
     static WritGrid grid(String... rows) {
         Map<Long, Glyph> glyphs = new HashMap<>();
@@ -151,6 +210,21 @@ class QuillTest {
                     case "/" -> g(Glyph.Op.SPLIT);
                     case "+" -> g(Glyph.Op.HASTE);
                     case "-" -> g(Glyph.Op.THRIFT);
+                    case "TL" -> g(Glyph.Op.TALLY);
+                    case "AD" -> g(Glyph.Op.ADD);
+                    case "LS" -> g(Glyph.Op.LESS);
+                    case "OV" -> g(Glyph.Op.OVER);
+                    case "WG" -> g(Glyph.Op.WEIGH);
+                    case "VS" -> g(Glyph.Op.VESSEL);
+                    case "SK" -> g(Glyph.Op.SKIP);
+                    case "ST" -> g(Glyph.Op.STOW);
+                    case "FT" -> g(Glyph.Op.FETCH);
+                    case "R" -> g(Glyph.Op.RING);
+                    case "B" -> g(Glyph.Op.BELL);
+                    case "mh", "mw", "mm", "mt", "ms", "mf" -> {
+                        String of = Map.of("mh", "hand", "mw", "wait", "mm", "mana", "mt", "heat", "ms", "signal", "mf", "shelf").get(t[c]);
+                        yield new Glyph(Glyph.Op.MARK, 0, of, 1, of);
+                    }
                     default -> null;
                 };
                 if (gl == null) continue;
@@ -322,7 +396,7 @@ class QuillTest {
         WritBook.Result loaded = WritBook.load(data);
         assertTrue(loaded.errors().isEmpty(), loaded.errors().toString());
         WritBook book = loaded.book();
-        assertEquals(29, book.glyphs().size());
+        assertEquals(46, book.glyphs().size());
         Set<String> seen = new HashSet<>();
         for (WritBook.GlyphDef d : book.glyphs().values()) {
             Stroke s = Stroke.draw(d.shape(), new Hex(0, 0), 0);
