@@ -46,20 +46,21 @@ import java.util.List;
  * threads join. For a day lit filaments arc across the sky from Heart to Heart; then a Spire ({@link SpirePlan})
  * breaks the surface at their middle, a layer a tick, over a Crucible in the pocket (its Hegemon the strongest Hive's
  * strain + 30). While it stands its Hives don't spread: they feed it, their filaments running into its crown. Killing
- * its Hegemon collapses every one of them, and the Spire stays, dark, as a landmark. If the Hives die before it rises,
- * it fades. Kept on the overworld's data.
+ * its Hegemon collapses every one of them, and the Spire comes down after it, crown first, its plinth and veins back
+ * to ground (Jams 2026-10-27: no dark Spire left standing as a landmark). If the Hives die before it rises, it fades. Kept on the overworld's data.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class Convergences extends SavedData {
     private static final String NAME = RelicForge.MODID + "_blight_convergences";
 
-    static final int ARCING = 0, RISING = 1, STANDING = 2, UNMADE = 3;
+    static final int ARCING = 0, RISING = 1, STANDING = 2, UNMADE = 3, FALLEN = 4;
     /** A filament with no Hive at its end (mid-game Reprisal): it reaches in from the sky where its heart would be. */
     public static final long SKY = Long.MIN_VALUE;
     /** How often it looks for Hives to converge (per dimension with players in it). */
     private static final int LOOK_EVERY = 2400;
     /** How often, while it stands, its Hives feed it, and how much each. */
     private static final int FEED_EVERY = 2400, FEED = 2;
+    private static final int NOT_FALLING = Integer.MIN_VALUE;
 
     static final class Convergence {
         final int id;
@@ -75,6 +76,8 @@ public final class Convergences extends SavedData {
         /** The Spire's foot (null until its ground is known), and the next layer of it to rise. */
         BlockPos base;
         int layer = -SpirePlan.PLINTH;
+        /** Unmade, the next layer of it to come down (from its crown); unset until it starts falling. */
+        int fall = NOT_FALLING;
         int crucible = -1;
         /** Its veins cut so far, a bit each (rf228: a Ledger Sever). */
         int severed;
@@ -132,6 +135,7 @@ public final class Convergences extends SavedData {
             t.putInt("Stage", stage);
             if (base != null) t.putLong("Base", base.asLong());
             t.putInt("Layer", layer);
+            if (fall != NOT_FALLING) t.putInt("Fall", fall);
             t.putInt("Crucible", crucible);
             t.putInt("Severed", severed);
             t.putInt("Shift", shift);
@@ -151,6 +155,7 @@ public final class Convergences extends SavedData {
             c.stage = t.getInt("Stage");
             if (t.contains("Base")) c.base = BlockPos.of(t.getLong("Base"));
             c.layer = t.getInt("Layer");
+            if (t.contains("Fall")) c.fall = t.getInt("Fall"); // without it an unmade Spire (left standing before) starts falling
             c.crucible = t.getInt("Crucible");
             c.severed = t.getInt("Severed");
             c.shift = t.getInt("Shift");
@@ -347,8 +352,9 @@ public final class Convergences extends SavedData {
         Convergences cs = of(level.getServer());
         if (now % LOOK_EVERY == LOOK_EVERY / 2 && !level.players().isEmpty()) look(level);
         for (Convergence c : List.copyOf(cs.all)) {
-            if (!c.dim.equals(level.dimension()) || !c.active()) continue;
-            tick(level, cs, c, now);
+            if (!c.dim.equals(level.dimension())) continue;
+            if (c.stage == UNMADE) fall(level, cs, c, now);
+            else if (c.active()) tick(level, cs, c, now);
         }
     }
 
@@ -382,6 +388,11 @@ public final class Convergences extends SavedData {
             case STANDING -> {
                 if (now % 40 == 0) arcs(level, c, now, true);
                 if (now % FEED_EVERY == 0) Crucibles.feed(level.getServer(), c.crucible, FEED * alive(level, c));
+                // Its Hegemon beaten but the Spire never told (a save from between the two): it's unmade now.
+                if (now % 200 == 0) {
+                    Crucibles.Crucible cr = Crucibles.of(level.getServer()).byId(c.crucible);
+                    if (cr != null && cr.beaten) unmade(level.getServer(), c.crucible);
+                }
             }
             default -> {}
         }
@@ -565,7 +576,7 @@ public final class Convergences extends SavedData {
 
     /**
      * Its Hegemon is dead: every one of its Hives collapses, and the Spire goes dark (its conduits and veins unlit),
-     * left standing as a landmark.
+     * then comes down ({@link #fall}).
      */
     static void unmade(MinecraftServer server, int crucible) {
         Convergences cs = of(server);
@@ -605,6 +616,75 @@ public final class Convergences extends SavedData {
             for (ServerPlayer p : level.players()) if (near(p, c, 600)) p.playNotifySound(SoundEvents.BELL_RESONATE, SoundSource.AMBIENT, 0.8f, 0.5f);
             return;
         }
+    }
+
+    /**
+     * An unmade Spire comes down (Jams 2026-10-27): a layer every other tick from its crown, only the Blight's own
+     * blocks and never one a player set; its plinth goes back to the ground round it, then its veins go. It waits while
+     * any of it is unloaded. Spires left standing by older versions fall the same way.
+     */
+    private static void fall(ServerLevel level, Convergences cs, Convergence c, long now) {
+        if (c.base == null) {
+            c.stage = FALLEN;
+            cs.setDirty();
+            return;
+        }
+        SpirePlan.Plan plan = c.plan();
+        int r = plan.radius() + 3;
+        if (now % 2 != 0 || !level.hasChunksAt(c.base.getX() - r, c.base.getZ() - r, c.base.getX() + r, c.base.getZ() + r)) return;
+        if (c.fall == NOT_FALLING) c.fall = plan.height() + 8;
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        if (c.fall >= -SpirePlan.PLINTH) {
+            int y = c.fall;
+            BlockState fill = y < 0 ? ground(level, c, plan, y) : Blocks.AIR.defaultBlockState();
+            for (int x = -r; x <= r; x++) {
+                for (int z = -r; z <= r; z++) {
+                    if (plan.block(x, y, z) == SpirePlan.Block.NONE) continue;
+                    at.set(c.base.getX() + x, c.base.getY() + y, c.base.getZ() + z);
+                    if (!Hives.blightMade(level.getBlockState(at)) || placed.placed(at)) continue;
+                    level.setBlock(at, fill, 2);
+                }
+            }
+            if (y % 4 == 0) {
+                BlockPos mid = c.base.above(Math.max(0, y));
+                level.playSound(null, mid, SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 4f, 0.5f);
+                double w = plan.radiusAt(Math.max(0, y)) * 0.6;
+                level.sendParticles(ParticleTypes.SCULK_SOUL, mid.getX() + 0.5, mid.getY() + 0.5, mid.getZ() + 0.5, 10, w, 0.5, w, 0.02);
+            }
+            c.fall--;
+            cs.setDirty();
+            return;
+        }
+        // Its veins over the ground go last, back to the ground under them.
+        for (SpirePlan.Vein v : plan.veins()) {
+            for (int[] cell : v.cells()) {
+                int gx = c.base.getX() + cell[0], gz = c.base.getZ() + cell[1];
+                if (!level.hasChunkAt(at.set(gx, c.base.getY(), gz))) continue;
+                for (int dy = -12; dy <= 12; dy++) {
+                    at.set(gx, c.base.getY() + dy, gz);
+                    if (!level.getBlockState(at).is(ModBlocks.BLIGHT_CONDUIT.get()) || placed.placed(at)) continue;
+                    BlockState under = level.getBlockState(at.below());
+                    BlockState to = under.is(Blocks.DIRT) || under.is(Blocks.GRASS_BLOCK) ? Blocks.GRASS_BLOCK.defaultBlockState()
+                            : under.isAir() || !under.getFluidState().isEmpty() || level.getBlockEntity(at.below()) != null ? Blocks.AIR.defaultBlockState() : under;
+                    level.setBlock(at, to, 2);
+                }
+            }
+        }
+        c.stage = FALLEN;
+        cs.setDirty();
+    }
+
+    /** What a layer {@code y} (below its foot) of a fallen Spire's plinth goes back to: the ground beside it, else dirt or stone. */
+    private static BlockState ground(ServerLevel level, Convergence c, SpirePlan.Plan plan, int y) {
+        int off = plan.radius() + 6;
+        for (int[] d : new int[][]{{off, 0}, {-off, 0}, {0, off}, {0, -off}}) {
+            BlockPos p = c.base.offset(d[0], y, d[1]);
+            BlockState s = level.getBlockState(p);
+            if (s.isAir() || !s.getFluidState().isEmpty() || Hives.blightMade(s) || level.getBlockEntity(p) != null || !s.isCollisionShapeFullBlock(level, p)) continue;
+            return s.is(Blocks.GRASS_BLOCK) && y < -1 ? Blocks.DIRT.defaultBlockState() : s;
+        }
+        return (y >= -3 ? (y == -1 ? Blocks.GRASS_BLOCK : Blocks.DIRT) : Blocks.STONE).defaultBlockState();
     }
 
     private static void darken(ServerLevel level, BlockPos at) {
@@ -648,7 +728,8 @@ public final class Convergences extends SavedData {
                         case ARCING -> "arcing (" + Math.max(0, (HegemonSpawn.ARC_TICKS - (now - c.start)) / 20) + " s left)";
                         case RISING -> c.base == null ? "waiting to rise" : "rising";
                         case STANDING -> "standing";
-                        default -> "unmade";
+                        case UNMADE -> "unmade, coming down";
+                        default -> "unmade, fallen";
                     })
                     .append(c.crucible >= 0 ? ", Crucible #" + c.crucible : "");
         }
