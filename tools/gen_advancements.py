@@ -304,6 +304,9 @@ NEW = {
     'workshop/toxic': t('workshop/first_brew', 'minecraft:spider_eye', 'task', 'Side Effects', 'Fill your toxicity meter.'),
     'workshop/tonic': t('main/athanor', 'relicforge:assimilation_tonic', 'goal', 'Assimilated', 'Drink an Assimilation Tonic.'),
     'workshop/grand_work_built': t('main/grand_works', 'minecraft:beacon', 'challenge', 'Monument', 'Form one of the twelve Grand Runeworks.'),
+    # Writ logic step 4 (rune.WorksQuill.coiled): a writ's flask Pressed at all, and to grade III within 14 cells walked.
+    'workshop/condensed': t('main/runeworks', 'minecraft:packed_ice', 'task', 'Under Pressure', 'Press Mana in a writ\'s flask.'),
+    'workshop/tight_coil': t('workshop/condensed', 'minecraft:blue_ice', 'challenge', 'Tight Coil', 'Press a flask to grade 3 in a writ that walks no more than 14 cells.'),
     # rf531: hidden and quiet (no toast, no chat); it writes the Smith's Guide's element ring into the reader's book.
     'workshop/out_of_tune': t('main/hearth', 'relicforge:resonance_altar', 'task', 'Out of Tune',
                               'Lose a work at the Resonance Altar, or seal one badly.', hidden=True),

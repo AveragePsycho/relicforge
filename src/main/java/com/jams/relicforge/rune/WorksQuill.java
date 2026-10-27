@@ -202,6 +202,16 @@ public final class WorksQuill {
         public int shelf() {
             return own.shelf();
         }
+
+        @Override
+        public double draw(double want) {
+            return own.draw(want);
+        }
+
+        @Override
+        public void vent(double mana) {
+            own.vent(mana);
+        }
     }
 
     /** The module's buffers as the quill sees them. */
@@ -285,7 +295,8 @@ public final class WorksQuill {
                             ModuleState.add(back, left);
                             break;
                         }
-                        double mana = mana(o, bend, imbued);
+                        // A flask pays a richer, cheaper share while it lasts (Quill.Bend.owed).
+                        double mana = bend.owed(mana(o, bend, imbued));
                         n.ins.charge = Math.max(0, Math.min(Math.max(cap, n.ins.charge), n.ins.charge - mana));
                         m.heat = Math.max(0, Math.min(WorksRules.MAX_HEAT, m.heat - (o.heat() > 0 && m.heat >= o.heat() ? o.heat() : o.heat() < 0 ? o.heat() : 0)));
                         left.shrink(Math.max(1, o.uses()));
@@ -339,6 +350,8 @@ public final class WorksQuill {
             // Haste's and Thrift's Mana on what the loop spent.
             double spent = charge - n.ins.charge;
             if (spent > 0) n.ins.charge = Math.max(0, n.ins.charge - spent * (bend.mana() - 1));
+            // A flask pays a richer, cheaper share of what the loop spent, and the module has it back.
+            if (spent > 0 && bend.owed(spent) == 0) n.ins.charge += spent;
             hand.items.addAll(m.out);
             m.out.clear();
             m.out.addAll(kept);
@@ -365,7 +378,8 @@ public final class WorksQuill {
             int heat = o.heat();
             if (heat < 0 && m.heat >= WorksRules.MAX_HEAT) return "hot";
             double mana = heat > 0 && m.heat >= heat ? 0 : mana(o, bend, imbued);
-            if (mana > 0 && n.ins.charge < mana) return "no_mana";
+            boolean flasked = bend.flask() != null && mana > 0 && bend.flask().mana >= mana * com.jams.relicforge.core.rune.works.Glyph.GRADE_COST[Math.min(4, bend.flask().grade)];
+            if (mana > 0 && n.ins.charge < mana && !flasked) return "no_mana";
             if (mana < 0 && n.ins.charge >= cap) return "full";
             if (o.uses() > 1 && stack.getCount() < o.uses()) return "gathering";
             if (!o.fluid().isEmpty() && !WorksRuntime.fits(m.made, o.fluid(), WorksRules.TANK)) return "tank_full";
@@ -512,6 +526,18 @@ public final class WorksQuill {
         }
 
         @Override
+        public double draw(double want) {
+            double got = Math.max(0, Math.min(want, n.ins.charge));
+            n.ins.charge -= got;
+            return got;
+        }
+
+        @Override
+        public void vent(double mana) {
+            n.ins.charge = Math.min(Math.max(cap, n.ins.charge), n.ins.charge + mana);
+        }
+
+        @Override
         public String name(Hand hand) {
             ItemStack s = hand.first();
             if (s.isEmpty()) return null;
@@ -628,6 +654,7 @@ public final class WorksQuill {
         n.ins.charge = Math.max(0, n.ins.charge - t.ink());
         m.inked[m.cycle % m.inked.length] = t.ink();
         score(c, n);
+        coiled(c, n, t);
         pulse(c, n, t);
         if (t.error() != null && !"blocked".equals(t.error())) {
             w.status = switch (t.error()) {
@@ -638,6 +665,19 @@ public final class WorksQuill {
         } else if ("blocked".equals(t.error())) {
             w.status = "works.relicforge.status.blocked";
         }
+    }
+
+    /** Cells walked or fewer for a Resonant writ's grade III Press to count as a tight coil. */
+    static final int TIGHT_COIL = 14;
+
+    /** A carver whose writ Presses its flask is noticed for it: once at all, and once for grade III in a tight coil. */
+    private static void coiled(WorksRuntime.Cycle c, WorksRuntime.Node n, Quill.Trace t) {
+        var coil = com.jams.relicforge.core.rune.works.WritScore.coil(t);
+        if (coil.grade() <= 0) return;
+        var p = c.level.getServer().getPlayerList().getPlayer(n.ins.owner);
+        if (p == null) return;
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "workshop/condensed");
+        if (coil.grade() >= 3 && coil.walked() <= TIGHT_COIL) com.jams.relicforge.advancement.CodeAdvancements.award(p, "workshop/tight_coil");
     }
 
     /** Which writ {@code w} is, for its scores. */
@@ -667,7 +707,8 @@ public final class WorksQuill {
         double ink = 0;
         for (double d : m.inked) ink += d;
         WritScores.record(c.level.getServer(), n.kind(),
-                new com.jams.relicforge.core.rune.works.WritScore.Score(h, n.ins.owner, ink / items, items, w.cells.size() + 3 * w.great.size()));
+                new com.jams.relicforge.core.rune.works.WritScore.Score(h, n.ins.owner, ink / items, items, w.cells.size() + 3 * w.great.size(),
+                        com.jams.relicforge.core.rune.works.WritScore.coil(m.trace).score()));
     }
 
     /** The Works page's score charts for a {@code kind}'s writ: its carver's and their Crew's writs, this one marked. */
@@ -706,10 +747,28 @@ public final class WorksQuill {
         for (Quill.Step s : t.steps()) {
             if (s.writ() != 0 || s.op() == null) continue;
             long k = com.jams.relicforge.core.rune.works.WritGrid.key(s.col(), s.row());
+            if ("burst".equals(s.note()) || "pressed".equals(s.note())) press(c, w, k, s);
             if (!done.add(k) || com.jams.relicforge.core.rune.works.WritStone.of(id.apply(k)) != com.jams.relicforge.core.rune.works.WritStone.SCULK) continue;
             net.minecraft.core.BlockPos p = w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
             c.level.gameEvent(null, net.minecraft.world.level.gameevent.GameEvent.BLOCK_ACTIVATE, p);
         }
+    }
+
+    /**
+     * A Press heard at its cell: a clear ring a little higher for each grade, a cold puff; one that burst hisses and smokes.
+     */
+    private static void press(WorksRuntime.Cycle c, Writ w, long k, Quill.Step s) {
+        net.minecraft.core.BlockPos p = w.pos(com.jams.relicforge.core.rune.works.WritGrid.spot(k));
+        var mid = ArrayRuntime.faceCentre(p, w.side);
+        if ("burst".equals(s.note())) {
+            c.level.playSound(null, p, net.minecraft.sounds.SoundEvents.LAVA_EXTINGUISH, net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 0.8f);
+            c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, mid.x, mid.y, mid.z, 8, 0.2, 0.2, 0.2, 0.02);
+            c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA, mid.x, mid.y, mid.z, 2, 0.1, 0.1, 0.1, 0);
+            return;
+        }
+        c.level.playSound(null, p, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 0.35f,
+                0.8f + 0.2f * Math.max(0, s.grade()));
+        c.level.sendParticles(net.minecraft.core.particles.ParticleTypes.SNOWFLAKE, mid.x, mid.y, mid.z, 2 + 2 * Math.max(0, s.grade()), 0.15, 0.15, 0.15, 0.01);
     }
 
     /** Cracked glyphs on mossy stone regrow a minute after they cracked. Whether any did. */

@@ -74,7 +74,38 @@ public record Glyph(Op op, int arg, String of, int tier, String word) {
         /** Powers this cell's block at the tally's strength (up to 15) until it's rung again. */
         RING,
         /** Rings the bell the numerals after it name (I to VI) on the module's Mana network at the tally. */
-        BELL
+        BELL,
+        /** Draws Mana from the module into the quill's flask: as much as the tally (none: {@link #DRAW_PLAIN}). Thin, grade 0. */
+        DRAW,
+        /** Presses the flask a grade richer, once it has cooled enough since the Draw or last Press; too soon, it bursts. */
+        PRESS,
+        /** Empties the flask back into the module, a third of it lost. */
+        VENT,
+        /** The module's Deed III: worked only with a flask pressed Rich (grade II) or richer. */
+        THIRD
+    }
+
+    /** Mana a Draw takes when the tally is none. */
+    public static final double DRAW_PLAIN = 8;
+    /** Chill a Press needs for each grade it presses to (design automation/writ-language, "The coil rule"). */
+    public static final int CHILL = 3;
+    /** What a flask loses each beat it's carried. */
+    public static final double LEAK = 0.01;
+    /** What a vented (or left over) flask keeps going back. */
+    public static final double VENT_KEEPS = 2.0 / 3;
+    /** A deed's Mana worked with a flask of each grade, as a share of its plain cost. */
+    public static final double[] GRADE_COST = {1, 0.85, 0.70, 0.55, 0.40};
+    /** The grade Deed III needs. */
+    public static final int RICH = 2;
+
+    /** The richest grade a frame of {@code tier} can press: none Crude, Rich Tempered, Pure Resonant, Grand in a folio. */
+    public static int mostGrade(int tier) {
+        return switch (tier) {
+            case CRUDE -> 0;
+            case TEMPERED -> 2;
+            case RESONANT -> 3;
+            default -> 4;
+        };
     }
 
     /** The most a quill's tally holds: a stack. */

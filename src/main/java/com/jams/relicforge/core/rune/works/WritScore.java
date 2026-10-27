@@ -8,7 +8,7 @@ import java.util.UUID;
 
 /**
  * A writ's three scores (design automation/writ-language, "Three scores, no winner"): ink per item, items a minute and
- * cells used, kept for every writ a crew has cut for a module kind and shown on the Works page as three small charts
+ * cells used (and for a writ that Presses, a fourth: its coil), kept for every writ a crew has cut for a module kind and shown on the Works page as three small charts
  * like Opus Magnum's, each with this writ's place marked. No score wins: the cheapest writ is seldom the fastest or the
  * smallest. Pure.
  */
@@ -21,26 +21,57 @@ public final class WritScore {
     public static final int SETTLE = 60;
     /** Writs kept for each carver and module kind (the oldest go first). */
     public static final int KEPT = 24;
-    public static final String INK = "ink", RATE = "rate", CELLS = "cells";
+    public static final String INK = "ink", RATE = "rate", CELLS = "cells", COIL = "coil";
     public static final List<String> METRICS = List.of(INK, RATE, CELLS);
+    /** Cells walked for each grade a writ's flask is Pressed to: the fourth chart, shown only for a writ that Presses. */
+    public static final List<String> PRESSING = List.of(INK, RATE, CELLS, COIL);
 
     /**
-     * One writ's scores: which writ ({@link #hash}), who cut it, and its best Mana per item, best items a minute and the
-     * cells it uses.
+     * One writ's scores: which writ ({@link #hash}), who cut it, and its best Mana per item, best items a minute, the
+     * cells it uses, and its tightest coil ({@link #coil}; 0 when it never Presses).
      */
-    public record Score(long writ, UUID owner, double ink, int rate, int cells) {
+    public record Score(long writ, UUID owner, double ink, int rate, int cells, double coil) {
+        public Score(long writ, UUID owner, double ink, int rate, int cells) {
+            this(writ, owner, ink, rate, cells, 0);
+        }
+
         /** The better of each score from this and a later run of the same writ. */
         public Score best(Score later) {
-            return new Score(writ, owner, Math.min(ink, later.ink), Math.max(rate, later.rate), later.cells);
+            double c = coil <= 0 ? later.coil : later.coil <= 0 ? coil : Math.min(coil, later.coil);
+            return new Score(writ, owner, Math.min(ink, later.ink), Math.max(rate, later.rate), later.cells, c);
         }
 
         double value(String metric) {
             return switch (metric) {
                 case INK -> ink;
                 case RATE -> rate;
+                case COIL -> coil;
                 default -> cells;
             };
         }
+    }
+
+    /**
+     * A cycle's coil: the highest grade its flasks were Pressed to, and the cells (glyphs and blanks, on every writ) its
+     * quills walked. Pressing high in few cells is the craft; a coil can always be laid out long and loose instead.
+     */
+    public record Coil(int grade, int walked) {
+        public static final Coil NONE = new Coil(0, 0);
+
+        /** Cells walked for each grade, lower the tighter; 0 for a cycle that pressed nothing. */
+        public double score() {
+            return grade <= 0 ? 0 : (double) walked / grade;
+        }
+    }
+
+    public static Coil coil(Quill.Trace t) {
+        int grade = 0;
+        java.util.Set<Long> walked = new java.util.HashSet<>();
+        for (Quill.Step s : t.steps()) {
+            walked.add((WritGrid.key(s.col(), s.row()) << 4) ^ s.writ());
+            if (s.op() == Glyph.Op.PRESS && "pressed".equals(s.note())) grade = Math.max(grade, s.grade());
+        }
+        return grade <= 0 ? Coil.NONE : new Coil(grade, walked.size());
     }
 
     /** Which writ this is: its cells' strokes (encoded, by cell), its great glyphs and its stamped cells. */
@@ -64,12 +95,16 @@ public final class WritScore {
         return Math.max(0, Math.min(BINS - 1, (int) ((v - lo) / (hi - lo) * BINS)));
     }
 
-    /** The three charts for {@code crew}'s writs, with {@code mine} (null: not scored yet) marked. */
+    /**
+     * The three charts for {@code crew}'s writs, with {@code mine} (null: not scored yet) marked; and when this writ Presses,
+     * a fourth for the coils of the crew's writs that do.
+     */
     public static List<Chart> charts(List<Score> crew, Score mine) {
-        List<Score> all = new ArrayList<>(crew);
-        if (mine != null && all.stream().noneMatch(s -> s.writ() == mine.writ() && s.owner().equals(mine.owner()))) all.add(mine);
+        List<Score> every = new ArrayList<>(crew);
+        if (mine != null && every.stream().noneMatch(s -> s.writ() == mine.writ() && s.owner().equals(mine.owner()))) every.add(mine);
         List<Chart> out = new ArrayList<>();
-        for (String metric : METRICS) {
+        for (String metric : mine != null && mine.coil() > 0 ? PRESSING : METRICS) {
+            List<Score> all = COIL.equals(metric) ? every.stream().filter(s -> s.coil() > 0).toList() : every;
             double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
             for (Score s : all) {
                 lo = Math.min(lo, s.value(metric));
@@ -119,6 +154,7 @@ public final class WritScore {
     /** A chart's value as its label shows it: Mana per item to two places, the rest whole. */
     public static String shown(String metric, double v) {
         if (Double.isNaN(v)) return "-";
+        if (COIL.equals(metric)) return String.format(java.util.Locale.ROOT, "%.1f", v);
         return INK.equals(metric) ? String.format(java.util.Locale.ROOT, "%.2f", v) : String.valueOf(Math.round(v));
     }
 }

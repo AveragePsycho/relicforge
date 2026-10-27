@@ -191,9 +191,11 @@ public final class ClientWrits {
         List<double[]> path = new ArrayList<>();
         if (!p[5].isEmpty()) for (String one : p[5].split(";")) {
             String[] q = one.split(":");
-            if (q.length != 2) continue;
+            if (q.length < 2) continue;
             try {
-                path.add(new double[] {(Integer.parseInt(q[0]) + 0.5) / per, (Integer.parseInt(q[1]) + 0.5) / per});
+                // Each beat's flask (grade, -1 for none, and how far it has cooled) colours the spark there.
+                path.add(new double[] {(Integer.parseInt(q[0]) + 0.5) / per, (Integer.parseInt(q[1]) + 0.5) / per,
+                        q.length >= 4 ? Integer.parseInt(q[2]) : -1, q.length >= 4 ? Integer.parseInt(q[3]) / 100.0 : 0});
             } catch (NumberFormatException ignored) {
             }
         }
@@ -361,14 +363,16 @@ public final class ClientWrits {
             var spot = WritLattice.spot(u, v);
             BlockPos pos = WorksTerrain.pos(WritLattice.cell(WorksTerrain.cell(w.anchor()), WorksTerrain.side(w.side()), spot));
             if (level.getBlockState(pos).isAir()) continue;
-            double lu = u - spot.a(), lv = v - spot.b(), tail = 0.16;
+            // A flask carried runs the spark hot to white to blue as it cools, longer for each grade.
+            int grade = (int) b[2];
+            double lu = u - spot.a(), lv = v - spot.b(), tail = 0.16 * com.jams.relicforge.core.rune.works.WritPage.threadWidth(grade);
             List<double[]> seg = List.of(new double[] {lu - du * tail, lv - dv * tail, lu, lv, Writs.LIT});
             Vec3 n = new Vec3(w.side().getStepX(), w.side().getStepY(), w.side().getStepZ());
             ClientInscriptions.Face f0 = face(pos, w.side());
             Vec3 toCam = cam.subtract(ClientInscriptions.at(f0, 0.5, 0.5, 0));
             if (toCam.dot(n) <= 0) continue;
             double dist = Math.sqrt(toCam.lengthSqr());
-            int bright = 0xFFF4D0;
+            int bright = com.jams.relicforge.core.rune.works.WritPage.thread(grade, b[3], 0xFFF4D0);
             ClientInscriptions.Face lit = new ClientInscriptions.Face(pos, w.side(), List.of(), 1, bright, false, 0, false, (byte) 0, 0);
             ClientInscriptions.fillGrooves(fill, last, cam, lit, seg, LightTexture.FULL_BRIGHT,
                     ClientInscriptions.lift(dist) + 5 * ClientInscriptions.step(dist), ClientInscriptions.step(dist));

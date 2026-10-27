@@ -440,7 +440,7 @@ public final class WritService {
     /**
      * A writ-language writ as clients draw it: "L", its anchor, side and colour, then each cell as "c:r:mark:stroke"
      * ("|" between; lit where the quill went last cycle, dim where it didn't, cracked where it went wrong or the frame
-     * can't read it, bare for a scratch), then the quill's last path as "c:r" (";" between), "#" between all.
+     * can't read it, bare for a scratch), then the quill's last path as "c:r:grade:cooled%" (";" between), "#" between all.
      */
     static String encodedLang(Inscription ins, ModuleKind kind, int colour, int which) {
         Writ w = writ(ins, which);
@@ -454,7 +454,7 @@ public final class WritService {
         List<String> path = new ArrayList<>();
         for (Quill.Step st : t.steps()) {
             went.add(WritGrid.key(st.col(), st.row()));
-            if (st.quill() == 0) path.add(st.col() + ":" + st.row());
+            if (st.quill() == 0) path.add(st.col() + ":" + st.row() + ":" + st.grade() + ":" + Math.round(st.cool() * 100));
         }
         Long bad = t.errorStep() >= 0 ? WritGrid.key(t.steps().get(t.errorStep()).col(), t.steps().get(t.errorStep()).row()) : null;
         List<String> cells = new ArrayList<>();

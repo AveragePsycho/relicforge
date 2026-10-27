@@ -252,6 +252,7 @@ final class GuideContent {
                 // Numbers, memory and signals (design automation/writ-language, "Writ language, deeper").
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.NUMBERS), cap("runes", "quill_numbers"))
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COUNT), cap("runes", "quill_count"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COIL), cap("runes", "quill_coil"))
                 .page(() -> new ThreatList(java.util.Arrays.stream(com.jams.relicforge.core.rune.works.WritTemper.values()).map(t -> "temper_" + t.id).toList()),
                         cap("runes", "temperament"))
                 .page(com.jams.relicforge.core.guide.visual.ScoreCharts::new, cap("runes", "scores"))

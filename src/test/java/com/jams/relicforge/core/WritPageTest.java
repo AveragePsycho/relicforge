@@ -85,7 +85,7 @@ class WritPageTest {
         Widget grid = find(page.body(), WritPage.GRID);
         assertNotNull(grid);
         assertEquals("0,1", grid.props().get("seal"));
-        assertEquals(List.of("0,1", "0,0"), grid.props().get("path"));
+        assertEquals(List.of("0,1,-1,0.00", "0,0,-1,0.00"), grid.props().get("path"), "each beat's cell, then its flask: none");
     }
 
     private static Widget find(Widget w, String id) {

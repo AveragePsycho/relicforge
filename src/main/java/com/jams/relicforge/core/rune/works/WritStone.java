@@ -8,7 +8,7 @@ package com.jams.relicforge.core.rune.works;
 public enum WritStone {
     PLAIN, MOSSY, ANDESITE, GRANITE, DIORITE, BRICKS, MUD, SANDSTONE, TUFF, CALCITE, NETHERRACK, DEEPSLATE, COPPER, WEATHERED_COPPER,
     NETHER_BRICKS, BLACKSTONE, BASALT, RED_NETHER_BRICKS, QUARTZ, DRIPSTONE, AMETHYST, PRISMARINE, DARK_PRISMARINE, GILDED, OBSIDIAN, MAGMA,
-    END_STONE, PURPUR, CRYING_OBSIDIAN, NETHERITE, SCULK;
+    END_STONE, PURPUR, CRYING_OBSIDIAN, NETHERITE, SCULK, ICE;
 
     /** Steps a cycle past which a glyph cracks on plain stone, and how much water or ice beside its block raises that. */
     public static final int CRACK = 8, COOLED = 4;
@@ -28,6 +28,7 @@ public enum WritStone {
         if (p.equals("magma_block")) return MAGMA;
         if (p.equals("netherite_block")) return NETHERITE;
         if (p.equals("sculk")) return SCULK;
+        if (p.equals("ice") || p.equals("packed_ice") || p.equals("blue_ice")) return ICE;
         if (p.equals("red_nether_bricks")) return RED_NETHER_BRICKS;
         if (p.contains("nether_bricks")) return NETHER_BRICKS;
         if (p.equals("netherrack")) return NETHERRACK;
@@ -106,6 +107,18 @@ public enum WritStone {
         return switch (this) {
             case PLAIN, MOSSY, ANDESITE, GRANITE, DIORITE, DEEPSLATE, TUFF, CALCITE, SANDSTONE, BASALT, BLACKSTONE, DRIPSTONE -> true;
             default -> false;
+        };
+    }
+
+    /**
+     * Chill a blank cell here gives a flask carried over it (design automation/writ-language, "Coil gamification"): cold
+     * stone twice as much, nether stone none.
+     */
+    public int chill() {
+        return switch (this) {
+            case ICE, PRISMARINE, DARK_PRISMARINE, DEEPSLATE -> 2;
+            case NETHERRACK, MAGMA, BLACKSTONE, GILDED, NETHER_BRICKS, RED_NETHER_BRICKS, BASALT -> 0;
+            default -> 1;
         };
     }
 
