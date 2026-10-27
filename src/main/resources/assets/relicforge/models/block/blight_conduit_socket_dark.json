@@ -1,0 +1,61 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "relicforge:block/blight_conduit_side",
+    "rise": "relicforge:block/blight_conduit_rise",
+    "side": "relicforge:block/blight_conduit_side"
+  },
+  "elements": [
+    {
+      "from": [
+        3.5,
+        6,
+        0
+      ],
+      "to": [
+        12.5,
+        12.5,
+        4
+      ],
+      "faces": {
+        "up": {
+          "texture": "#side",
+          "uv": [
+            3.5,
+            0,
+            12.5,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#rise",
+          "uv": [
+            3.5,
+            3.5,
+            12.5,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            0,
+            9.5,
+            4,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            0,
+            9.5,
+            4,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}
