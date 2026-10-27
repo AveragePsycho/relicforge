@@ -1,0 +1,9 @@
+{
+  "input": "minecraft:gravel",
+  "outputs": [
+    {
+      "item": "minecraft:flint",
+      "count": 1
+    }
+  ]
+}

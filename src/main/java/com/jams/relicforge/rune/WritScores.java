@@ -85,6 +85,7 @@ public final class WritScores extends SavedData {
                 e.putDouble("Ink", s.ink());
                 e.putInt("Rate", s.rate());
                 e.putInt("Cells", s.cells());
+                if (s.coil() > 0) e.putDouble("Coil", s.coil());
                 l.add(e);
             }
             kinds.put(kind, l);
@@ -101,7 +102,7 @@ public final class WritScores extends SavedData {
             for (Tag t : kinds.getList(kind, Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;
                 if (!e.hasUUID("Owner")) continue;
-                list.add(new WritScore.Score(e.getLong("Writ"), e.getUUID("Owner"), e.getDouble("Ink"), e.getInt("Rate"), e.getInt("Cells")));
+                list.add(new WritScore.Score(e.getLong("Writ"), e.getUUID("Owner"), e.getDouble("Ink"), e.getInt("Rate"), e.getInt("Cells"), e.getDouble("Coil")));
             }
             d.byKind.put(kind, list);
         }

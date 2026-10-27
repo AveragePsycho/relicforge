@@ -149,6 +149,32 @@ public final class WritPage {
     }
 
     /** A glyph's name, as a lang key. */
+    /** Thread colours: a flask fresh from a Draw or a Press runs hot, cools to white, and is blue once ready to Press again. */
+    private static final int HOT = 0xFF6A3C, WHITE = 0xFFF4E6, COLD = 0x6CB8FF;
+
+    /**
+     * The colour of the quill's thread at a beat: the frame's own ({@code accent}) with no flask, else hot red to white to blue
+     * as the flask cools toward its next Press ({@code cool} 0 to 1), each grade a little brighter.
+     */
+    public static int thread(int grade, double cool, int accent) {
+        if (grade < 0) return accent & 0xFFFFFF;
+        double t = Math.max(0, Math.min(1, cool));
+        int c = t < 0.5 ? mix(HOT, WHITE, t * 2) : mix(WHITE, COLD, (t - 0.5) * 2);
+        return mix(c, 0xFFFFFF, Math.min(0.45, grade * 0.12));
+    }
+
+    /** How much wider the thread runs for a flask of {@code grade}. */
+    public static double threadWidth(int grade) {
+        return grade < 0 ? 1 : 1 + 0.3 * (grade + 1);
+    }
+
+    private static int mix(int a, int b, double t) {
+        int r = (int) Math.round(((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * t);
+        int g = (int) Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t);
+        int bl = (int) Math.round((a & 255) + ((b & 255) - (a & 255)) * t);
+        return r << 16 | g << 8 | bl;
+    }
+
     public static String name(Glyph.Op op, String word) {
         if (op == null || word == null) return "glyph.relicforge.blank";
         return switch (op) {
@@ -222,7 +248,11 @@ public final class WritPage {
             cells.add(cell(k) + "," + (s.great().contains(k) ? Character.toUpperCase(l) : l) + "," + st.encode());
         });
         int quill = at >= 0 ? steps.get(at).quill() : 0;
-        for (int i = 0; i <= at; i++) if (steps.get(i).quill() == quill) path.add(steps.get(i).col() + "," + steps.get(i).row());
+        // Each beat's cell, and its flask's grade and cooling, which colour its thread.
+        for (int i = 0; i <= at; i++) {
+            Quill.Step st = steps.get(i);
+            if (st.quill() == quill) path.add(st.col() + "," + st.row() + "," + st.grade() + "," + String.format(java.util.Locale.ROOT, "%.2f", st.cool()));
+        }
         String error = s.trace().errorStep() >= 0 ? steps.get(s.trace().errorStep()).col() + "," + steps.get(s.trace().errorStep()).row() : "";
         Widget grid = Widgets.writGrid(GRID, s.block(), wall, cells, path, picked == null ? "" : cell(picked), error,
                 s.seal() == null ? "" : cell(s.seal()), GRID_MIN, true).with("fill", true);
@@ -250,6 +280,8 @@ public final class WritPage {
             side.add(Widgets.text(Txt.of("panel.relicforge.writ.hand", st.hand() == null ? Txt.of("panel.relicforge.writ.hand_empty") : Txt.lit(st.hand()))));
             side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.ink", String.format(java.util.Locale.ROOT, "%.2f", st.ink())), MUTED)));
             if (counts(s)) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.tally", st.tally()), MUTED)));
+            if (st.grade() >= 0) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.flask", st.grade(),
+                    Math.round(st.cool() * 100) + "%"), thread(st.grade(), st.cool(), LIT))));
             if (st.note() != null) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note." + st.note()), at == s.trace().errorStep() ? BAD : MUTED)));
         }
         if (picked != null) {

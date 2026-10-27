@@ -532,6 +532,16 @@ public class PanelScreen extends Screen {
         return b.cells().contains(k) ? k : null;
     }
 
+    /** A path entry's flask: its grade (-1 for none) and how far it has cooled, in hundredths. */
+    private static int[] flaskOf(String s) {
+        String[] p = s.split(",");
+        try {
+            return p.length < 4 ? new int[] {-1, 0} : new int[] {Integer.parseInt(p[2]), (int) Math.round(Double.parseDouble(p[3]) * 100)};
+        } catch (RuntimeException e) {
+            return new int[] {-1, 0};
+        }
+    }
+
     private static int[] cellOf(String s) {
         String[] p = s.split(",");
         try {
@@ -598,7 +608,12 @@ public class PanelScreen extends Screen {
             int[] a = cellOf(String.valueOf(path.get(i))), b = cellOf(String.valueOf(path.get(i + 1)));
             if (a == null || b == null || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) != 1) continue; // a Gate's hop isn't drawn
             double[] pa = box.centre(a[0], a[1]), pb = box.centre(b[0], b[1]);
-            art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], thread, (accent & 0xFFFFFF) | 0x90000000)));
+            // A flask carried colours the thread by its grade and how far it has cooled.
+            int[] flask = flaskOf(String.valueOf(path.get(i + 1)));
+            int colour = com.jams.relicforge.core.rune.works.WritPage.thread(flask[0], flask[1] / 100.0, accent);
+            float width = (float) (thread * com.jams.relicforge.core.rune.works.WritPage.threadWidth(flask[0]));
+            if (flask[0] >= 0) art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], width * 3, colour | 0x30000000)));
+            art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], width, colour | 0x90000000)));
         }
         float groove = (float) Math.max(1.2, cell * 0.05);
         // Each glyph's first and last dot on the page, and its colour, to join ligatures after.

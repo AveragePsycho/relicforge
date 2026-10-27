@@ -1,0 +1,10 @@
+{
+  "input": "minecraft:wheat",
+  "count": 3,
+  "outputs": [
+    {
+      "item": "minecraft:bread",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "input": "minecraft:water_bucket",
+  "outputs": [
+    {
+      "item": "minecraft:blue_ice",
+      "count": 1,
+      "chance": 0.25
+    },
+    {
+      "item": "minecraft:bucket",
+      "count": 1
+    }
+  ]
+}

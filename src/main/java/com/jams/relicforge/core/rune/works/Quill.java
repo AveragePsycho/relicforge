@@ -27,6 +27,8 @@ public final class Quill {
     public static final int[] BEATS = {16, 32, 64};
     /** Most quills a writ can split into. */
     public static final int MOST_QUILLS = 8;
+    /** Heat a burst flask leaves on its Press's cell. */
+    public static final int BURST_HEAT = 4;
     /** Bells on a Mana network. */
     public static final int BELLS = 6;
 
@@ -39,12 +41,33 @@ public final class Quill {
      * how fast it goes and what its Mana is multiplied by (Haste, Thrift), and whether it's a great glyph (the whole hand
      * at once, turning up byproducts).
      */
-    public record Bend(int times, String element, double speed, double mana, boolean great) {
+    public record Bend(int times, String element, double speed, double mana, boolean great, Flask flask) {
         public static final Bend PLAIN = new Bend(1, null, 1, 1);
+
+        public Bend(int times, String element, double speed, double mana, boolean great) {
+            this(times, element, speed, mana, great, null);
+        }
 
         public Bend(int times, String element, double speed, double mana) {
             this(times, element, speed, mana, false);
         }
+
+        /** What one item's {@code cost} Mana comes to with the flask (paid out of it while it lasts), and what's left owing. */
+        public double owed(double cost) {
+            if (flask == null || flask.mana <= 0 || cost <= 0) return cost;
+            double rich = cost * Glyph.GRADE_COST[Math.min(Glyph.GRADE_COST.length - 1, flask.grade)];
+            if (flask.mana >= rich) {
+                flask.mana -= rich;
+                return 0;
+            }
+            return cost;
+        }
+    }
+
+    /** A quill's flask of condensed Mana (design automation/writ-language, "Condensed Mana"): how much, and how rich. */
+    public static final class Flask {
+        public double mana;
+        public int grade;
     }
 
     /** What the quill works on: the module's buffers, seen through hands of type {@code H}. */
@@ -139,6 +162,14 @@ public final class Quill {
         default int shelf() {
             return 0;
         }
+
+        /** Takes up to {@code want} Mana out of the module for a flask; says how much it gave. */
+        default double draw(double want) {
+            return 0;
+        }
+
+        /** Puts {@code mana} back into the module. */
+        default void vent(double mana) {}
     }
 
     /**
@@ -177,8 +208,15 @@ public final class Quill {
      * @param note  what happened, a key: "took", "gave", "worked", "nothing_waiting", "turned", ... or why it failed
      * @param writ  which writ the cell is on: 0 the crown (a module's one writ), else the grid of the folio a Call ran
      * @param tally the quill's tally after the step
+     * @param grade its flask's grade after the step, or -1 when it carries none
+     * @param cool  how far its flask has cooled toward its next Press, 0 to 1 (its thread runs red to white to blue)
      */
-    public record Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note, int writ, int tally) {
+    public record Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note, int writ, int tally, int grade,
+                       double cool) {
+        public Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note, int writ, int tally) {
+            this(quill, col, row, op, word, hand, ink, note, writ, tally, -1, 0);
+        }
+
         public Step(int quill, int col, int row, Glyph.Op op, String word, String hand, double ink, String note, int writ) {
             this(quill, col, row, op, word, hand, ink, note, writ, 0);
         }
@@ -228,6 +266,13 @@ public final class Quill {
         final Deque<int[]> calls = new ArrayDeque<>();
         /** Its number (0 to {@link Glyph#MOST}), and what Weigh set Take, Give and Split to move (0: everything). */
         int tally, weigh;
+        /** Its flask, the chill it has gathered since its Draw or last Press, and its last turn's way (-1 left, 1 right). */
+        final Flask flask = new Flask();
+        double chill;
+        int lastTurn;
+        /** Cells crossed carrying the flask: the ways across (1 up or down, 2 sideways), how often, and which knotted. */
+        final Map<Long, Integer> crossed = new HashMap<>(), passes = new HashMap<>();
+        final java.util.Set<Long> knots = new java.util.HashSet<>();
 
         Q(int id, int c, int r, int dir, H hand) {
             this.id = id;
@@ -331,6 +376,9 @@ public final class Quill {
             while (!todo.isEmpty()) {
                 Q<H> q = todo.poll();
                 String why = walk(q, todo);
+                // A flask still carried goes back to the module, a third of it lost.
+                if (q.flask.mana > 0) m.vent(q.flask.mana * Glyph.VENT_KEEPS);
+                q.flask.mana = 0;
                 if (q.hand != null) {
                     if (q.id == 0) holding = m.name(q.hand);
                     m.putBack(q.hand);
@@ -369,6 +417,7 @@ public final class Quill {
         boolean beat(Q<H> q) {
             if (beats >= limit) return false;
             beats++;
+            if (q.flask.mana > 0) q.flask.mana *= 1 - Glyph.LEAK;
             if (q.writ == 0) heat.merge(WritGrid.key(q.c, q.r), 1, Integer::sum);
             return true;
         }
@@ -410,7 +459,16 @@ public final class Quill {
         }
 
         void note(Q<H> q, Glyph g, String note) {
-            steps.add(new Step(q.id, q.c, q.r, g == null ? null : g.op(), g == null ? null : g.word(), q.hand == null ? null : m.name(q.hand), ink, note, q.writ, q.tally));
+            steps.add(new Step(q.id, q.c, q.r, g == null ? null : g.op(), g == null ? null : g.word(), q.hand == null ? null : m.name(q.hand), ink, note, q.writ, q.tally,
+                    grade(q), cool(q)));
+        }
+
+        static int grade(Q<?> q) {
+            return q.flask.mana > 0 ? q.flask.grade : -1;
+        }
+
+        static double cool(Q<?> q) {
+            return q.flask.mana > 0 ? Math.min(1, q.chill / (Glyph.CHILL * (q.flask.grade + 1))) : 0;
         }
 
         /** The glyph straight ahead of the quill, if it's {@code op} and the frame can read it. */
@@ -457,6 +515,23 @@ public final class Quill {
             return Math.max(0, Math.min(Glyph.MOST, v));
         }
 
+        /**
+         * A blank cell crossed carrying a flask chills it by its stone (design automation/writ-language, "Coil gamification"):
+         * crossing the flask's own path at a right angle knots it, twice the chill, once a cell; a cell crossed more than
+         * twice has warmed and gives none.
+         */
+        void cool(Q<H> q, long here, WritStone st) {
+            if (q.flask.mana <= 0) return;
+            long at = here * 31 + q.writ;
+            int way = q.dir % 2 == 0 ? 1 : 2;
+            int was = q.crossed.getOrDefault(at, 0);
+            q.crossed.put(at, was | way);
+            if (q.passes.merge(at, 1, Integer::sum) > 2) return;
+            double c = st.chill();
+            if ((was & ~way & 3) != 0 && q.knots.add(at)) c *= 2;
+            q.chill += c;
+        }
+
         /** Great-glyph cells passed over for free this walk (a guard against wrapping round one forever). */
         int passed;
 
@@ -494,6 +569,7 @@ public final class Quill {
                 if (g != null && st == WritStone.DEEPSLATE && usable(g) && !extraBeat()) return "beats";
                 int slide = 0;
                 if (g == null) {
+                    cool(q, here, st);
                     note(q, null, null);
                     if (st == WritStone.END_STONE && q.writ == 0) {
                         // Blinks: thrown to the next blank end stone cell in reading order.
@@ -589,6 +665,12 @@ public final class Quill {
                     // Blackstone is nether-turned: Left and Right swap.
                     boolean left = (g.op() == Glyph.Op.LEFT) != (st == WritStone.BLACKSTONE);
                     q.dir = (q.dir + (left ? 3 : 1)) % 4;
+                    // A coil that keeps turning the same way spirals: each such turn chills the flask.
+                    if (q.flask.mana > 0) {
+                        int way = left ? -1 : 1;
+                        if (q.lastTurn == way) q.chill += 1;
+                        q.lastTurn = way;
+                    }
                     note(q, g, "turned");
                     if (st == WritStone.TUFF && !extraBeat()) return "beats";
                     if (left && lang.temper() == WritTemper.STIFF && !extraBeat()) return "beats";
@@ -646,7 +728,14 @@ public final class Quill {
                         fail("blocked", retag(q, "blocked"));
                     }
                 }
-                case DEED -> {
+                case THIRD, DEED -> {
+                    if (g.op() == Glyph.Op.THIRD && (q.flask.mana <= 0 || q.flask.grade < Glyph.RICH)) {
+                        note(q, g, "too_thin");
+                        q.again = 0;
+                        q.speed = 1;
+                        q.mana = 1;
+                        break;
+                    }
                     if (q.hand == null) {
                         note(q, g, "empty_hand");
                     } else {
@@ -655,7 +744,7 @@ public final class Quill {
                                 * (lang.temper() == WritTemper.HASTY ? 1 + WritTemper.HASTY_SPEED : lang.temper() == WritTemper.PATIENT ? 1 - WritTemper.PATIENT_SLOW : 1);
                         double mana = q.mana * (st == WritStone.GRANITE ? 0.9 : 1);
                         m.at(q.writ, WritGrid.key(q.c, q.r));
-                        String bad = m.deed(q.hand, g.arg(), new Bend(1 + q.again, q.element, speed, mana, q.great));
+                        String bad = m.deed(q.hand, g.op() == Glyph.Op.THIRD ? 2 : g.arg(), new Bend(1 + q.again, q.element, speed, mana, q.great, q.flask.mana > 0 ? q.flask : null));
                         note(q, g, bad == null ? "worked" : bad);
                         if (bad != null) fail(bad);
                     }
@@ -838,6 +927,40 @@ public final class Quill {
                     m.ring(q.writ, WritGrid.key(q.c, q.r), Math.min(15, q.tally));
                     note(q, g, "rang");
                 }
+                case DRAW -> {
+                    double want = q.tally > 0 ? q.tally : Glyph.DRAW_PLAIN;
+                    double got = m.draw(want);
+                    // A Draw into a richer flask thins it all back to grade 0.
+                    q.flask.mana += got;
+                    q.flask.grade = 0;
+                    q.chill = 0;
+                    q.lastTurn = 0;
+                    note(q, g, got > 0 ? "drew" : "no_mana");
+                }
+                case PRESS -> {
+                    long here = WritGrid.key(q.c, q.r);
+                    if (q.flask.mana <= 0) note(q, g, "no_flask");
+                    else if (q.flask.grade >= Glyph.mostGrade(tier)) note(q, g, "pressed_full");
+                    else if (q.chill + 1e-9 >= Glyph.CHILL * (q.flask.grade + 1)) {
+                        q.flask.grade++;
+                        q.chill = 0;
+                        q.lastTurn = 0;
+                        note(q, g, "pressed");
+                    } else {
+                        // Pressed while hot: the flask bursts, its Mana lost and the cell scorched.
+                        q.flask.mana = 0;
+                        q.flask.grade = 0;
+                        q.chill = 0;
+                        if (q.writ == 0) heat.merge(here, BURST_HEAT, Integer::sum);
+                        note(q, g, "burst");
+                    }
+                }
+                case VENT -> {
+                    if (q.flask.mana > 0) m.vent(q.flask.mana * Glyph.VENT_KEEPS);
+                    q.flask.mana = 0;
+                    q.flask.grade = 0;
+                    note(q, g, "vented");
+                }
                 case BELL -> {
                     note(q, g, null);
                     int n = number(q);
@@ -913,7 +1036,8 @@ public final class Quill {
             for (int i = steps.size() - 1; i >= 0; i--) {
                 Step s = steps.get(i);
                 if (s.quill() != q.id || s.op() == Glyph.Op.NUM) continue;
-                steps.set(i, new Step(s.quill(), s.col(), s.row(), s.op(), s.word(), q.hand == null ? null : m.name(q.hand), s.ink(), note, s.writ(), q.tally));
+                steps.set(i, new Step(s.quill(), s.col(), s.row(), s.op(), s.word(), q.hand == null ? null : m.name(q.hand), s.ink(), note, s.writ(), q.tally,
+                        grade(q), cool(q)));
                 return i;
             }
             return steps.size() - 1;

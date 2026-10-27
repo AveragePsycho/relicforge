@@ -16,7 +16,8 @@ import java.util.function.Predicate;
  * <pre>
  * relicforge/process/&lt;operation&gt;/&lt;id&gt;.json   { "input": "minecraft:cobblestone", "count": 1,
  *                                                    "outputs": [{"item": "minecraft:gravel", "count": 1, "chance": 1}] }
- *     operations: crush, wash, sift, mill, press, chill ("count" is how many of the input one working takes)
+ *     operations: crush, wash, sift, mill, press, chill ("count" is how many of the input one working takes), and
+ *     &lt;module&gt;_rich for any module's Deed III
  * relicforge/byproduct/&lt;id&gt;.json   { "source": "minecraft:iron_ingot", "outputs": [...] }   a slurry's, at the Sifter
  *                                  ("source": "*" for any slurry without its own)
  * relicforge/burn/&lt;id&gt;.json        { "input": "#relicforge:shards/common", "mana": 20 }     Kiln fuel that makes Mana
@@ -28,6 +29,16 @@ public final class ProcessBook {
     public static final String PROCESS = "process/", BYPRODUCT = "byproduct/", BURN = "burn/";
     /** The operations recipes can be written for. */
     public static final List<String> OPERATIONS = List.of("crush", "wash", "sift", "mill", "press", "chill");
+
+    /**
+     * A module's Deed III recipes (design automation/writ-language, "Condensed Mana"): operation "&lt;module&gt;_rich", worked
+     * only with a flask pressed Rich.
+     */
+    public static boolean rich(String op) {
+        if (!op.endsWith("_rich")) return false;
+        ModuleKind k = ModuleKind.byId(op.substring(0, op.length() - 5));
+        return k != null && !k.grand();
+    }
 
     /** @param count how many of the input one working takes (a Press's nine; 1 elsewhere) */
     public record Recipe(String id, String input, int count, List<WorksRules.Output> outputs) {}
@@ -88,7 +99,7 @@ public final class ProcessBook {
                     int slash = rest.indexOf('/');
                     if (slash < 0 || rest.indexOf('/', slash + 1) >= 0) continue;
                     String op = rest.substring(0, slash);
-                    if (!OPERATIONS.contains(op)) throw new IllegalArgumentException("no operation " + op);
+                    if (!OPERATIONS.contains(op) && !rich(op)) throw new IllegalArgumentException("no operation " + op);
                     String id = id(f.namespace(), rest.substring(slash + 1));
                     Map<String, Object> m = Json.parseObject(f.text());
                     Map<String, Recipe> ops = book.recipes.computeIfAbsent(op, k -> new LinkedHashMap<>());

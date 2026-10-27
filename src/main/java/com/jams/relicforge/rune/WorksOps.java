@@ -86,6 +86,8 @@ final class WorksOps {
         ProcessBook book = RelicContent.processes();
         ModuleKind kind = c.kind();
         double cost = WorksRules.manaPerItem(kind);
+        // Deed III: a sideways craft of its own on the ore line, else the data's "_rich" recipes.
+        if (c.deed() == 2) return rich(c, one, book, cost);
         // Deed II is the data's recipes alone.
         if (c.deed() == 1 && !OWN_CRAFT.contains(kind) && kind != ModuleKind.CHILL) return null;
         if (c.deed() == 1) {
@@ -283,6 +285,26 @@ final class WorksOps {
             out.add(new ItemStack(item, Math.min(64, o.count() * (doubled ? 2 : 1))));
         }
         return out;
+    }
+
+    /**
+     * Deed III (design automation/writ-language, "Condensed Mana"): not more of the module's craft but a different one. A
+     * Crusher grinds raw ore straight to one dust (a short line, less yield); a Washer silts grit to slurry for a Sifter.
+     */
+    private static Outcome rich(Ctx c, ItemStack one, ProcessBook book, double cost) {
+        ProcessBook.Recipe r = book.find(c.kind().id + "_rich", in -> matches(in, one));
+        if (r != null) return new Outcome(outputs(r.outputs(), c.bend().doubled(), 1), cost, 0, r.count(), FluidStack.EMPTY, 0, false);
+        return switch (c.kind()) {
+            case CRUSH -> {
+                String metal = oreMetal(c.level(), one);
+                yield metal == null ? null : Outcome.of(List.of(GritItem.of(ModItems.DUST.get(), metal, 1)), cost);
+            }
+            case WASH -> {
+                String source = one.is(ModItems.GRIT.get()) ? GritItem.source(one) : null;
+                yield source == null ? null : Outcome.of(List.of(GritItem.of(ModItems.SLURRY.get(), source, 1)), cost);
+            }
+            default -> null;
+        };
     }
 
     /** What a great deed turns up besides working {@code one} (WorksRules.GREAT_*): often nothing. */

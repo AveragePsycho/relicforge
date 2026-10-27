@@ -39,7 +39,7 @@ import java.util.Set;
  * glyphs (seal, deeds, Take, Give), picked with arrows. {@link #GRAND}: a crown calling its folio and coming back.
  */
 public final class QuillDemo extends Anim {
-    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4, JOINS = 5, COMPOUND = 6, NUMBERS = 7, COUNT = 8;
+    public static final int FIRST = 0, GLYPHS = 1, RUN = 2, MODULES = 3, GRAND = 4, JOINS = 5, COMPOUND = 6, NUMBERS = 7, COUNT = 8, COIL = 9;
     private static final int CUT = 18, BEAT = 14, HOLD = 60, PER_GLYPH = 50;
     /** The wall's stone, and the cartouche colours of a glyph the frame can't read and of a scratch. */
     private static final int DOT_LIT = 0xFFFFF6E0, DULL = 0xFF8E3A2A, SCRATCH = 0xFF8A8070;
@@ -83,6 +83,7 @@ public final class QuillDemo extends Anim {
             case GLYPHS -> glyphs(c, x, y, w, h, partial, wb, false);
             case NUMBERS -> glyphs(c, x, y, w, h, partial, wb, true);
             case COUNT -> count(c, x, y, w, h, partial, rb, wb);
+            case COIL -> coil(c, x, y, w, h, partial, rb, wb);
             case RUN -> run(c, x, y, w, h, partial, rb, wb);
             case MODULES -> modules(c, x, y, w, h, rb, wb);
             case JOINS -> joins(c, x, y, w, h, partial, rb, wb);
@@ -314,6 +315,59 @@ public final class QuillDemo extends Anim {
         c.fill(lx + 2, ly + 2, lx + 14, ly + 14, 0xFF000000 | glow << 16 | (glow * 3 / 4) << 8 | glow / 4);
         c.text("guide.relicforge.quill.lamp", lx + 20, ly + 4, Draw.MUTED, lit);
         if (t >= trace.steps().size() * BEAT) c.text("panel.relicforge.writ.ended." + trace.ended(), lx, ly + 22, Draw.GOOD);
+    }
+
+    // --- condensing: a coil before the deed --------------------------------------------------------------------
+
+    /**
+     * A Tempered Crusher that condenses before it works: Draw fills a flask, three blank cells cool it for the first Press,
+     * then a loop that spirals (three right turns) and crosses its own path (a knot) cools it for the second, Rich; Take,
+     * Deed III (which only a Rich flask opens) and Give, the flask paying for the deed.
+     */
+    private static final String[] COILED = {
+            ".  .  .  .  .",
+            ".  .  >  .  >",
+            "<  PR .  .  >",
+            "T  .  PR .  .",
+            "3D .  .  .  .",
+            "G  .  .  .  .",
+            "E  .  .  .  .",
+            ".  .  DR .  .",
+            ".  .  S  .  ."};
+    private static final Map<String, String> COILED_WORDS = Map.ofEntries(Map.entry("T", "take"), Map.entry("G", "give"),
+            Map.entry(">", "right"), Map.entry("<", "left"), Map.entry("PR", "press"), Map.entry("DR", "draw"), Map.entry("3D", "third"),
+            Map.entry("E", "end"), Map.entry("S", "seal"));
+
+    private void coil(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb) {
+        Writ writ = rows(ModuleKind.CRUSH, COILED, COILED_WORDS, 2, 8, rb, wb);
+        Mill mill = new Mill();
+        mill.feed("raw_iron", "ore", 1);
+        Quill.Trace trace = Quill.run(writ.grid, mill, Glyph.TEMPERED, Quill.BEATS[1], null);
+        if (trace.steps().isEmpty()) return;
+        float t = time(partial) % (trace.steps().size() * BEAT + HOLD);
+        int step = Math.min(trace.steps().size() - 1, (int) (t / BEAT));
+        int cs = 14, gx = x + 2, gy = y + 2;
+        int colour = FrameGlyphs.colour(ModuleKind.CRUSH);
+        writ.wall(c, gx, gy, cs);
+        writ.path(c, gx, gy, cs, trace, step, 0, colour);
+        for (long k : writ.cut.keySet()) writ.glyph(c, gx, gy, cs, k, Glyph.TEMPERED, colour, 1, false);
+        Quill.Step at = trace.steps().get(step);
+        writ.quill(c, gx, gy, cs, at, time(partial));
+        // Beside it: the beat and glyph, the flask's grade and a gauge of its cooling in the thread's colour, the note.
+        int lx = gx + cs * 5 + 10;
+        c.text("guide.relicforge.quill.beat", lx, y + 4, Draw.BRASS_LIGHT, step + 1, Quill.BEATS[1]);
+        c.text(at.op() == null ? "glyph.relicforge.blank" : WritPage.name(at.op(), at.word()), lx, y + 16, Draw.TEXT);
+        int tone = 0xFF000000 | WritPage.thread(at.grade(), at.cool(), colour);
+        if (at.grade() >= 0) {
+            c.text("guide.relicforge.quill.flask", lx, y + 30, tone, at.grade());
+            int gw = Math.max(20, x + w - lx - 4);
+            Draw.box(c, lx, y + 42, gw, 6, Draw.STAGE, Draw.EDGE);
+            c.fill(lx + 1, y + 43, lx + 1 + (int) Math.round((gw - 2) * at.cool()), y + 47, tone);
+        } else {
+            c.text("guide.relicforge.quill.no_flask", lx, y + 30, Draw.MUTED);
+        }
+        hand(c, lx, y + 54, at, trace, colour);
+        if (t >= trace.steps().size() * BEAT) c.text("panel.relicforge.writ.ended." + trace.ended(), lx, y + 72, Draw.GOOD);
     }
 
     // --- ligatures and great glyphs ---------------------------------------------------------------------------
@@ -589,8 +643,10 @@ public final class QuillDemo extends Anim {
                 if (last != null && last.quill() == s.quill() && Math.abs(last.col() - s.col()) + Math.abs(last.row() - s.row()) == 1) {
                     double ax = x + (last.col() - c0) * cs + cs / 2.0, ay = y + (last.row() - r0) * cs + cs / 2.0;
                     double bx = x + (s.col() - c0) * cs + cs / 2.0, by = y + (s.row() - r0) * cs + cs / 2.0;
-                    thread.add(new GlyphArt.Line(ax, ay, bx, by, 4, 0x30000000 | colour));
-                    thread.add(new GlyphArt.Line(ax, ay, bx, by, 1.5, 0xB0000000 | colour));
+                    int tc = WritPage.thread(s.grade(), s.cool(), colour);
+                    double wide = WritPage.threadWidth(s.grade());
+                    thread.add(new GlyphArt.Line(ax, ay, bx, by, 4 * wide, 0x30000000 | tc));
+                    thread.add(new GlyphArt.Line(ax, ay, bx, by, 1.5 * wide, 0xB0000000 | tc));
                 }
                 last = s;
             }
@@ -741,13 +797,18 @@ public final class QuillDemo extends Anim {
             String[] p = name.split("\\|");
             int n = p.length > 1 ? Integer.parseInt(p[1]) : 1;
             return switch (p[0]) {
-                case "grit" -> Icon.of("grit", n).detail("minecraft:iron_ingot");
+                case "grit", "dust" -> Icon.of(p[0], n).detail("minecraft:iron_ingot");
                 default -> Icon.of("minecraft:" + p[0], n);
             };
         }
 
         public int waiting() {
             return waiting.size();
+        }
+
+        /** Its keystone never runs dry on the page. */
+        public double draw(double want) {
+            return want;
         }
 
         public String[] take(int port) {
@@ -759,6 +820,12 @@ public final class QuillDemo extends Anim {
                 h[0] = "grit";
                 h[1] = "grit";
                 h[2] = Integer.toString(Integer.parseInt(h[2]) * 2);
+                return null;
+            }
+            if (which == 2 && h[1].equals("ore")) {
+                h[0] = "dust";
+                h[1] = "dust";
+                h[2] = "1";
                 return null;
             }
             if (which == 1 && h[1].equals("stone")) {

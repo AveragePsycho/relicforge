@@ -70,6 +70,11 @@ class QuillTest {
                 h.n *= 2;
                 return null;
             }
+            if (which == 2 && h.kind.equals("ore")) {
+                h.item = "dust";
+                h.kind = "dust";
+                return null;
+            }
             if (which == 1 && h.kind.equals("stone")) {
                 h.item = "sand";
                 h.kind = "sand";
@@ -160,6 +165,18 @@ class QuillTest {
         public int shelf() {
             return shelf.size();
         }
+
+        double charge = 100, vented;
+
+        public double draw(double want) {
+            double got = Math.min(want, charge);
+            charge -= got;
+            return got;
+        }
+
+        public void vent(double mana) {
+            vented += mana;
+        }
     }
 
     private static Glyph g(Glyph.Op op) {
@@ -168,7 +185,7 @@ class QuillTest {
 
     private static int tierOf(Glyph.Op op) {
         return switch (op) {
-            case IS, MARK, NUM, AGAIN, HUSH, TALLY, ADD, LESS, OVER, VESSEL, STOW, FETCH, RING -> Glyph.TEMPERED;
+            case IS, MARK, NUM, AGAIN, HUSH, TALLY, ADD, LESS, OVER, VESSEL, STOW, FETCH, RING, DRAW, PRESS, VENT, THIRD -> Glyph.TEMPERED;
             case SPLIT, IMBUE, HASTE, THRIFT, GATE, WEIGH, SKIP, BELL -> Glyph.RESONANT;
             default -> Glyph.CRUDE;
         };
@@ -178,7 +195,7 @@ class QuillTest {
      * A grid from the doc's notation, one row per string: S seal, T Take, G Give, 1 and 2 the deeds, &gt; Right, &lt; Left,
      * E End, ? Is, o the Ore mark, s the Stone mark, I to IV numerals, h Hush, A Again, ~ Imbue, f the Fire mark,
      * = a Gate, / Split, + Haste, - Thrift, TL Tally, AD Add, LS Less, OV Over, WG Weigh, VS Vessel, SK Skip, ST Stow, FT Fetch,
-     * R Ring, B Bell, mh mw mm mt ms mf the hand/wait/mana/heat/signal/shelf marks, . an empty cell. The wall is just big
+     * R Ring, B Bell, DR Draw, PR Press, VT Vent, 3D Deed III, mh mw mm mt ms mf the hand/wait/mana/heat/signal/shelf marks, . an empty cell. The wall is just big
      * enough to hold it.
      */
     static WritGrid grid(String... rows) {
@@ -221,6 +238,10 @@ class QuillTest {
                     case "FT" -> g(Glyph.Op.FETCH);
                     case "R" -> g(Glyph.Op.RING);
                     case "B" -> g(Glyph.Op.BELL);
+                    case "DR" -> g(Glyph.Op.DRAW);
+                    case "PR" -> g(Glyph.Op.PRESS);
+                    case "VT" -> g(Glyph.Op.VENT);
+                    case "3D" -> g(Glyph.Op.THIRD);
                     case "mh", "mw", "mm", "mt", "ms", "mf" -> {
                         String of = Map.of("mh", "hand", "mw", "wait", "mm", "mana", "mt", "heat", "ms", "signal", "mf", "shelf").get(t[c]);
                         yield new Glyph(Glyph.Op.MARK, 0, of, 1, of);
@@ -396,7 +417,7 @@ class QuillTest {
         WritBook.Result loaded = WritBook.load(data);
         assertTrue(loaded.errors().isEmpty(), loaded.errors().toString());
         WritBook book = loaded.book();
-        assertEquals(46, book.glyphs().size());
+        assertEquals(50, book.glyphs().size());
         Set<String> seen = new HashSet<>();
         for (WritBook.GlyphDef d : book.glyphs().values()) {
             Stroke s = Stroke.draw(d.shape(), new Hex(0, 0), 0);
