@@ -12,7 +12,7 @@ public final class PanelLayout {
     private PanelLayout() {}
 
     public static final int GAP = 4, ROW_GAP = 8, HEADING = 14, BUTTON = 18, OPTION = 16, LABEL = 11, TOGGLE = 16, FIELD = 16, SLATE = 168,
-            GAUGE = 16, STRIP = 24;
+            GAUGE = 16, STRIP = 24, CARD_TOP = 14, CARD_PAD = 5, ICON = 18, PIP = 5, PIP_GAP = 2;
 
     /** Measures wrapped text: the client's font, or a fixed-width stand-in in tests. */
     public interface Sizer {
@@ -37,9 +37,11 @@ public final class PanelLayout {
     public static int height(Widget w, int width, Sizer sizer) {
         return switch (w.kind()) {
             case Widgets.COLUMN -> {
+                boolean card = w.bool("card", false);
+                int inner = card ? width - CARD_PAD * 2 : width;
                 int h = 0, gap = (int) w.num("gap", GAP);
-                for (int i = 0; i < w.children().size(); i++) h += (i > 0 ? gap : 0) + height(w.children().get(i), width, sizer);
-                yield h;
+                for (int i = 0; i < w.children().size(); i++) h += (i > 0 ? gap : 0) + height(w.children().get(i), inner, sizer);
+                yield card ? h + CARD_TOP + CARD_PAD : h;
             }
             case Widgets.ROW -> {
                 int[] ws = widths(w, width);
@@ -48,7 +50,12 @@ public final class PanelLayout {
                 yield h;
             }
             case Widgets.HEADING -> HEADING;
-            case Widgets.TEXT -> sizer.textHeight(w.prop("text"), width);
+            case Widgets.TEXT -> w.prop("item") != null ? Math.max(ICON, sizer.textHeight(w.prop("text"), width - ICON - 4))
+                    : sizer.textHeight(w.prop("text"), width);
+            case Widgets.PIPS -> {
+                int per = Math.max(1, (width + PIP_GAP) / (PIP + PIP_GAP)), n = (int) w.num("count", 0);
+                yield ((Math.max(1, n) + per - 1) / per) * (PIP + PIP_GAP);
+            }
             case Widgets.BUTTON -> BUTTON;
             case Widgets.CHOICE -> "cycle".equals(w.str("style", "list")) ? BUTTON
                     : (w.prop("label") != null ? LABEL : 0) + OPTION * w.options().size();
@@ -79,7 +86,30 @@ public final class PanelLayout {
             h += extra;
             out = grown(body, fill, h);
         }
+        // And down to the foot of whatever stands beside it, when that runs taller than the room anyway.
+        int slack = slack(out, fill.id(), width, sizer);
+        if (slack > 0) out = grown(body, fill, h + slack);
         return out;
+    }
+
+    /**
+     * How much the widget with id {@code id} could grow without making the row it stands in any taller: that row's height less
+     * the height of its child holding it (0 when it isn't in a row).
+     */
+    private static int slack(Widget w, String id, int width, Sizer sizer) {
+        if (w.kind().equals(Widgets.ROW)) {
+            int[] ws = widths(w, width);
+            for (int i = 0; i < w.children().size(); i++) {
+                Widget c = w.children().get(i);
+                if (c.find(id) == null) continue;
+                int inner = slack(c, id, ws[i], sizer);
+                return inner > 0 ? inner : height(w, width, sizer) - height(c, ws[i], sizer);
+            }
+        } else if (w.kind().equals(Widgets.COLUMN)) {
+            int inner = w.bool("card", false) ? width - CARD_PAD * 2 : width;
+            for (Widget c : w.children()) if (c.find(id) != null) return slack(c, id, inner, sizer);
+        }
+        return 0;
     }
 
     private static Widget grown(Widget w, Widget target, double height) {
@@ -115,10 +145,12 @@ public final class PanelLayout {
         int h = height(w, width, sizer);
         out.add(new Placed(w, x, y, width, h));
         if (w.kind().equals(Widgets.COLUMN)) {
-            int cy = y, gap = (int) w.num("gap", GAP);
+            boolean card = w.bool("card", false);
+            int cx = card ? x + CARD_PAD : x, cw = card ? width - CARD_PAD * 2 : width;
+            int cy = card ? y + CARD_TOP : y, gap = (int) w.num("gap", GAP);
             for (Widget c : w.children()) {
-                place(c, x, cy, width, sizer, out);
-                cy += height(c, width, sizer) + gap;
+                place(c, cx, cy, cw, sizer, out);
+                cy += height(c, cw, sizer) + gap;
             }
         } else if (w.kind().equals(Widgets.ROW)) {
             int[] ws = widths(w, width);

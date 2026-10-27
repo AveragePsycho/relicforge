@@ -102,6 +102,11 @@ public class PanelScreen extends Screen {
     private String drawingOn;
     private List<Hex> sent = List.of();
     private String sentOn;
+    /** A writ cell slate's cut (wave 5 juice): when a stroke went off to be cut, and when its cartouche rang in. */
+    private long cutSentAt;
+    private final Map<String, Long> cutAt = new HashMap<>();
+    private final Map<String, String> carvedSeen = new HashMap<>();
+    private static final long CUT_MS = 650;
 
     public PanelScreen(Panel panel) {
         super(text(panel.title()));
@@ -279,11 +284,31 @@ public class PanelScreen extends Screen {
                 g.fill(p.x() + tw, p.y() + 6, p.x() + p.w(), p.y() + 7, BRASS_DARK);
                 g.fill(p.x() + tw, p.y() + 7, p.x() + p.w(), p.y() + 8, 0x14FFFFFF);
             }
+            case Widgets.COLUMN -> {
+                if (w.bool("card", false)) card(g, p, w);
+            }
             case Widgets.TEXT -> {
-                int y = p.y();
-                for (FormattedCharSequence line : font.split(text(w.prop("text")), Math.max(10, p.w()))) {
-                    g.drawString(font, line, p.x(), y, INK, false);
+                int y = p.y(), x = p.x(), width = p.w();
+                if (w.prop("item") != null) {
+                    icon(g, w.str("item", ""), x, y);
+                    x += PanelLayout.ICON + 4;
+                    width -= PanelLayout.ICON + 4;
+                    List<FormattedCharSequence> lines = font.split(text(w.prop("text")), Math.max(10, width));
+                    y += Math.max(0, (PanelLayout.ICON - lines.size() * 10) / 2 + 1);
+                }
+                for (FormattedCharSequence line : font.split(text(w.prop("text")), Math.max(10, width))) {
+                    g.drawString(font, line, x, y, INK, false);
                     y += 10;
+                }
+            }
+            case Widgets.PIPS -> {
+                int n = (int) w.num("count", 0), at = (int) w.num("at", 0), step = PanelLayout.PIP + PanelLayout.PIP_GAP;
+                int per = Math.max(1, (p.w() + PanelLayout.PIP_GAP) / step), color = 0xFF000000 | (int) w.num("color", panel.accent());
+                for (int i = 0; i < n; i++) {
+                    int x = p.x() + (i % per) * step, y = p.y() + (i / per) * step;
+                    g.fill(x, y, x + PanelLayout.PIP, y + PanelLayout.PIP, i < at ? color : 0xFF2A2018);
+                    if (i < at) g.fill(x, y, x + PanelLayout.PIP, y + 1, 0x50FFFFFF);
+                    else g.renderOutline(x, y, PanelLayout.PIP, PanelLayout.PIP, BRASS_DARK);
                 }
             }
             case Widgets.BUTTON -> {
@@ -327,6 +352,31 @@ public class PanelScreen extends Screen {
         }
     }
 
+    /** A titled card (the writ page's Quill, Hand, Ink and Trace): a dark plate, brass rules, bolts in its corners. */
+    private void card(GuiGraphics g, PanelLayout.Placed p, Widget w) {
+        int x = p.x(), y = p.y(), r = x + p.w(), b = y + p.h();
+        g.fill(x, y, r, b, 0xE01C140E);
+        g.renderOutline(x, y, p.w(), p.h(), BRASS);
+        g.renderOutline(x + 2, y + 2, p.w() - 4, p.h() - 4, 0x60B08A5A);
+        for (int[] c : new int[][] {{x, y}, {r - 3, y}, {x, b - 3}, {r - 3, b - 3}}) {
+            g.fill(c[0], c[1], c[0] + 3, c[1] + 3, BRASS_DARK);
+            g.fill(c[0] + 1, c[1] + 1, c[0] + 2, c[1] + 2, BRASS_LIGHT);
+        }
+        String t = text(w.prop("title")).getString().toUpperCase(java.util.Locale.ROOT);
+        g.drawString(font, Component.literal(t).withStyle(s -> s.withBold(true)),
+                x + PanelLayout.CARD_PAD, y + 4, BRASS_LIGHT, false);
+    }
+
+    /** An item's icon in a little slot. */
+    private void icon(GuiGraphics g, String item, int x, int y) {
+        int side = PanelLayout.ICON;
+        g.fill(x, y, x + side, y + side, FIELD);
+        g.renderOutline(x, y, side, side, BRASS);
+        ResourceLocation id = ResourceLocation.tryParse(item);
+        net.minecraft.world.item.Item it = id == null ? null : ForgeRegistries.ITEMS.getValue(id);
+        if (it != null && it != net.minecraft.world.item.Items.AIR) g.renderItem(new net.minecraft.world.item.ItemStack(it), x + 1, y + 1);
+    }
+
     // --- the slate (rf90) -----------------------------------------------------------------------------
 
     /** The square the slate fills: x, y, side. */
@@ -365,6 +415,8 @@ public class PanelScreen extends Screen {
         g.fillGradient(x, y, x + side, y + side, 0x30000000, 0x60000000);
         g.renderOutline(x - 1, y - 1, side + 2, side + 2, w.enabled() ? BRASS : BRASS_DARK);
         double sp = Slate.SPACING * side;
+        boolean writ = w.bool("writ", false);
+        if (writ) cutJuice(g, w, x, y, side, accent);
         // Cut runes: a dark groove with a lit lower lip.
         for (Object o : w.list("carved")) {
             Stroke st = Stroke.decode(String.valueOf(o));
@@ -382,8 +434,10 @@ public class PanelScreen extends Screen {
             double[] at = dotAt(box, h);
             double d = Math.hypot(at[0] - mx, at[1] - my) / (sp * 3);
             int a = (int) Mth.clamp(110 + (1 - d) * 140, 90, 250);
-            int c = h.equals(under) ? accent : (a << 24) | 0xE8DCC4;
-            int r = h.equals(under) ? 2 : 1;
+            // While an awl is drawing, the dots it could reach next wake in the frame's colour.
+            boolean wakes = writ && w.id().equals(drawingOn) && d * 3 < 1.8;
+            int c = h.equals(under) ? accent : wakes ? (a << 24) | (accent & 0xFFFFFF) : (a << 24) | 0xE8DCC4;
+            int r = h.equals(under) || wakes ? 2 : 1;
             g.fill((int) at[0] - r, (int) at[1] - r, (int) at[0] + r + (r == 1 ? 1 : 0), (int) at[1] + r + (r == 1 ? 1 : 0), c);
         }
         // The stroke under the pointer.
@@ -391,6 +445,43 @@ public class PanelScreen extends Screen {
             path(g, box, drawing, 2.6f, accent, 0);
             double[] last = dotAt(box, drawing.get(drawing.size() - 1));
             line(g, last[0], last[1], mx, my, 1.2f, (accent & 0xFFFFFF) | 0x80000000);
+        }
+        // The awl itself at the pointer: a steel tip, a brass handle.
+        if (writ && w.enabled() && mx >= x && my >= y && mx < x + side && my < y + side) {
+            line(g, mx, my, mx + 5, my - 5, 1.2f, 0xFFC8D0D8);
+            line(g, mx + 4, my - 4, mx + 11, my - 11, 2.8f, 0xFF8A6A32);
+            line(g, mx + 4.5, my - 5.5, mx + 10.5, my - 11.5, 1f, 0xFFE0C080);
+        }
+    }
+
+    /**
+     * A writ cell slate's cartouche behind its glyph, and the moment it's cut: the frame rings in from small with a burst of
+     * rays and a lift (a scratch with no frame for a stroke the quill can't read).
+     */
+    private void cutJuice(GuiGraphics g, Widget w, int x, int y, int side, int accent) {
+        String carved = String.join("|", w.list("carved").stream().map(String::valueOf).toList());
+        String before = carvedSeen.put(w.id(), carved);
+        char look = w.str("look", "x").isEmpty() ? 'x' : w.str("look", "x").charAt(0);
+        long now = Util.getMillis();
+        if (before != null && before.isEmpty() && !carved.isEmpty() && now - cutSentAt < 3000) {
+            cutAt.put(w.id(), now);
+            cutSentAt = 0;
+            play(com.jams.relicforge.registry.ModSounds.juice(look == 'x' ? "writ_scratch" : "writ_lift"), look == 'x' ? 1f : 1.1f,
+                    com.jams.relicforge.client.ClientConfig.writSound());
+        }
+        if (carved.isEmpty() || look == 'x') return;
+        double t = Mth.clamp((now - cutAt.getOrDefault(w.id(), 0L)) / (double) CUT_MS, 0, 1);
+        double ease = 1 - Math.pow(1 - t, 3), span = side * (0.7 + 0.3 * ease);
+        int ring = 0xFF000000 | com.jams.relicforge.core.rune.works.GlyphArt.lighten(accent & 0xFFFFFF, (1 - ease) * 0.6);
+        art(g, com.jams.relicforge.core.rune.works.GlyphArt.frame(look, x + (side - span) / 2, y + (side - span) / 2, span, ring));
+        if (t < 1) {
+            double cx = x + side / 2.0, cy = y + side / 2.0;
+            int a = (int) ((1 - t) * 220);
+            for (int i = 0; i < 12; i++) {
+                double ang = i * Math.PI / 6 + t * 0.4, r0 = side * (0.3 + 0.25 * ease), r1 = r0 + side * 0.12 * (1 - t);
+                line(g, cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0, cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1, 1.4f,
+                        (a << 24) | (com.jams.relicforge.core.rune.works.GlyphArt.lighten(accent & 0xFFFFFF, 0.5) & 0xFFFFFF));
+            }
         }
     }
 
@@ -589,13 +680,17 @@ public class PanelScreen extends Screen {
             if (Math.floorMod(c, 2) != 0 || Math.floorMod(r, 2) != 0) continue;
             double[] at = box.corner(c, r);
             int x = (int) Math.round(at[0]), y = (int) Math.round(at[1]);
-            g.fill(x - 1, y - 1, x + tile + 1, y + tile + 1, EDGE);
+            // Parchment over the stone (preview p2), its grain just showing through; a block's seams in sepia, its cells fainter.
             if (sprite != null) g.blit(x, y, 0, tile, tile, sprite);
-            g.fillGradient(x, y, x + tile, y + tile, 0x50000000, 0x78000000);
-            // The cells show faintly: the page is the carver's plan, the stone itself shows no grid.
-            g.fill(x + tile / 2, y + 2, x + tile / 2 + 1, y + tile - 2, 0x22E8DCC4);
-            g.fill(x + 2, y + tile / 2, x + tile - 2, y + tile / 2 + 1, 0x22E8DCC4);
+            g.fill(x, y, x + tile, y + tile, 0xD0000000 | com.jams.relicforge.core.rune.works.GlyphArt.PARCHMENT);
+            g.renderOutline(x, y, tile + 1, tile + 1, 0xC0000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
+            g.fill(x + tile / 2, y + 1, x + tile / 2 + 1, y + tile, 0x50000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
+            g.fill(x + 1, y + tile / 2, x + tile, y + tile / 2 + 1, 0x50000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
         }
+        int[] seal = cellOf(w.str("seal", ""));
+        double[] rose = seal != null ? box.centre(seal[0], seal[1]) : new double[] {p.x() + p.w() / 2.0, p.y() + p.h() / 2.0};
+        art(g, com.jams.relicforge.core.rune.works.GlyphArt.compass(rose[0], rose[1], Math.min(p.w(), p.h()) * 0.46,
+                0x40000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA));
         Long hover = w.enabled() ? cellUnder(box, p, mx, my) : null;
         if (hover != null) {
             double[] at = box.corner(com.jams.relicforge.core.rune.works.WritGrid.col(hover), com.jams.relicforge.core.rune.works.WritGrid.row(hover));
@@ -610,10 +705,33 @@ public class PanelScreen extends Screen {
             double[] pa = box.centre(a[0], a[1]), pb = box.centre(b[0], b[1]);
             // A flask carried colours the thread by its grade and how far it has cooled.
             int[] flask = flaskOf(String.valueOf(path.get(i + 1)));
-            int colour = com.jams.relicforge.core.rune.works.WritPage.thread(flask[0], flask[1] / 100.0, accent);
+            int colour = com.jams.relicforge.core.rune.works.WritPage.thread(flask[0], flask[1] / 100.0, com.jams.relicforge.core.rune.works.GlyphArt.WIRE);
             float width = (float) (thread * com.jams.relicforge.core.rune.works.WritPage.threadWidth(flask[0]));
-            if (flask[0] >= 0) art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], width * 3, colour | 0x30000000)));
-            art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], width, colour | 0x90000000)));
+            if (flask[0] >= 0) art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], width * 3, colour | 0x40000000)));
+            art(g, List.of(new com.jams.relicforge.core.rune.works.GlyphArt.Line(pa[0], pa[1], pb[0], pb[1], width, colour | 0xE0000000)));
+        }
+        // Bare cells the quill crossed are wiring: a red knot on each, and each cell's first beat numbered in its corner.
+        java.util.Set<String> glyphCells = new java.util.HashSet<>();
+        for (Object o : w.list("cells")) {
+            String[] parts = String.valueOf(o).split(",", 3);
+            if (parts.length >= 2) glyphCells.add(parts[0] + "," + parts[1]);
+        }
+        java.util.Set<String> numbered = new java.util.HashSet<>();
+        for (int i = 0; i < path.size(); i++) {
+            int[] a = cellOf(String.valueOf(path.get(i)));
+            if (a == null || !numbered.add(a[0] + "," + a[1])) continue;
+            if (!glyphCells.contains(a[0] + "," + a[1])) {
+                double[] c = box.centre(a[0], a[1]);
+                diamond(g, c[0], c[1], Math.max(2, cell * 0.1), 0xFF000000 | com.jams.relicforge.core.rune.works.GlyphArt.WIRE);
+            }
+            if (cell >= 14) {
+                double[] c = box.corner(a[0], a[1]);
+                g.pose().pushPose();
+                g.pose().translate(c[0] + 1.5, c[1] + 1.5, 0);
+                g.pose().scale(0.5f, 0.5f, 1);
+                g.drawString(font, Integer.toString(i + 1), 0, 0, 0xFF000000 | com.jams.relicforge.core.rune.works.GlyphArt.WIRE, false);
+                g.pose().popPose();
+            }
         }
         float groove = (float) Math.max(1.2, cell * 0.05);
         // Each glyph's first and last dot on the page, and its colour, to join ligatures after.
@@ -684,6 +802,18 @@ public class PanelScreen extends Screen {
         }
     }
 
+    /** A small square stood on its corner, {@code r} from its middle to each point. */
+    private static void diamond(GuiGraphics g, double cx, double cy, double r, int color) {
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0);
+        g.pose().mulPose(Axis.ZP.rotationDegrees(45));
+        float s = (float) (r / Math.sqrt(2));
+        g.pose().scale(s / 4, s / 4, 1);
+        g.fill(-4, -4, 4, 4, color);
+        g.fill(-2, -2, 2, 2, 0x60FFFFFF);
+        g.pose().popPose();
+    }
+
     private void path(GuiGraphics g, int[] box, List<Hex> pts, float width, int color, int lip) {
         path(g, h -> dotAt(box, h), pts, width, color, lip);
     }
@@ -732,11 +862,14 @@ public class PanelScreen extends Screen {
             if (h == null || drawing.isEmpty() || h.equals(drawing.get(drawing.size() - 1))) return;
             if (drawing.size() >= 2 && h.equals(drawing.get(drawing.size() - 2))) {
                 drawing.remove(drawing.size() - 1);                       // backing up undoes a step
-                play(SoundEvents.CALCITE_HIT, 0.7f);
+                if (cuts(p.widget())) play(com.jams.relicforge.registry.ModSounds.juice("writ_cut"), 0.8f, com.jams.relicforge.client.ClientConfig.writSound() * 0.6f);
+                else play(SoundEvents.CALCITE_HIT, 0.7f);
             } else if (drawing.get(drawing.size() - 1).dirTo(h) >= 0
                     && drawing.size() <= (writ ? com.jams.relicforge.core.rune.works.Writs.MAX_STEPS : Stroke.MAX_STEPS)) {
                 drawing.add(h);
-                play(SoundEvents.CALCITE_HIT, 0.9f + drawing.size() * 0.03f);
+                if (cuts(p.widget())) play(com.jams.relicforge.registry.ModSounds.juice("writ_cut"), 0.9f + drawing.size() * 0.03f,
+                        com.jams.relicforge.client.ClientConfig.writSound() * 0.8f);
+                else play(SoundEvents.CALCITE_HIT, 0.9f + drawing.size() * 0.03f);
             }
             return;
         }
@@ -1257,6 +1390,7 @@ public class PanelScreen extends Screen {
                 sent = List.copyOf(drawing);
                 sentOn = w.id();
                 send(w, new Stroke(sent).encode());
+                if (w.bool("writ", false)) cutSentAt = Util.getMillis();
                 play(SoundEvents.STONE_HIT, 1.2f);
             }
             drawing.clear();
@@ -1332,6 +1466,15 @@ public class PanelScreen extends Screen {
 
     private void play(SoundEvent sound, float pitch) {
         if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch));
+    }
+
+    private void play(SoundEvent sound, float pitch, float volume) {
+        if (minecraft != null && volume > 0.01f) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
+    }
+
+    /** Whether drawing on this widget is a writ's awl cutting (its own scratchy sound) rather than a rune slate's chalk. */
+    private static boolean cuts(Widget w) {
+        return Widgets.WRIT.equals(w.kind()) || w.bool("writ", false);
     }
 
     // --- helpers -------------------------------------------------------------------------------------

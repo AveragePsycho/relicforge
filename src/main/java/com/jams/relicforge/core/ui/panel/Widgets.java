@@ -11,10 +11,10 @@ import java.util.Map;
  * send a {@link PanelAction} when used; its value is described with each kind.
  *
  * <pre>
- *   column   [gap]                 children stacked top to bottom
+ *   column   [gap, card, title]    children stacked top to bottom; card: drawn as a plate with its title over them
  *   row      [weights, gap]        children side by side, widths in proportion to weights (default equal)
  *   heading  [text]                a carved title line
- *   text     [text]                wrapped text
+ *   text     [text, item]          wrapped text; item: an item id drawn as an icon before it
  *   button   [text, confirm, style]   value "": pressed. confirm: asks twice. style: "primary", "danger"
  *   choice   [label, options, selected, style, view]   value: the picked option's value.
  *                                  style "list" (rows, default) or "cycle" (one line, click to step)
@@ -22,6 +22,7 @@ import java.util.Map;
  *   slider   [label, min, max, step, value]   value: the number
  *   input    [label, value, max]   value: the text typed (at most max characters)
  *   gauge    [text, value, max, color]    a filled bar
+ *   pips     [count, at, color]    a row of small squares, the first {@code at} lit (a writ's beats)
  *   preview  [type, data, height]  type "body": a Facsimile body (data: its genome as JSON), turning with the mouse;
  *                                  "clay": a clay figure (data: design id|rgb), turning likewise; "map": an Atlas map
  *   strip    [options, selected, view, height]   tiles side by side (option "w": relative width); value: a tile's value
@@ -45,7 +46,7 @@ public final class Widgets {
 
     public static final String COLUMN = "column", ROW = "row", HEADING = "heading", TEXT = "text", BUTTON = "button",
             CHOICE = "choice", TOGGLE = "toggle", SLIDER = "slider", INPUT = "input", GAUGE = "gauge", PREVIEW = "preview",
-            STRIP = "strip", SPACER = "spacer", SLATE = "slate", WRIT = "writ", WRIT_GRID = "writgrid";
+            STRIP = "strip", SPACER = "spacer", SLATE = "slate", WRIT = "writ", WRIT_GRID = "writgrid", PIPS = "pips";
 
     /** Kinds a player can act on. */
     public static final List<String> ACTIVE = List.of(BUTTON, CHOICE, TOGGLE, SLIDER, INPUT, STRIP, SLATE, WRIT, WRIT_GRID);
@@ -62,6 +63,15 @@ public final class Widgets {
 
     public static Widget column(List<Widget> children) {
         return new Widget(COLUMN, "", Map.of(), children);
+    }
+
+    /** A column drawn as a titled plate (the writ page's cards). */
+    public static Widget card(Map<String, Object> title, List<Widget> children) {
+        return new Widget(COLUMN, "", Map.of("card", true, "title", title), children);
+    }
+
+    public static Widget pips(int count, int at, int rgb) {
+        return w(PIPS, "", "count", (double) count, "at", (double) at, "color", (double) (rgb & 0xFFFFFF));
     }
 
     public static Widget row(Widget... children) {

@@ -370,12 +370,56 @@ public class WritPagePreview {
     static void draw(PanelLayout.Placed p, PanelLayout.Sizer sizer) {
         Widget w = p.widget();
         switch (w.kind()) {
+            case Widgets.COLUMN -> {
+                if (!w.bool("card", false)) break;
+                int x = p.x(), y = p.y(), r = x + p.w(), b = y + p.h();
+                fill(x, y, r, b, 0xE01C140E);
+                outline(x, y, p.w(), p.h(), BRASS);
+                outline(x + 2, y + 2, p.w() - 4, p.h() - 4, 0x60B08A5A);
+                for (int[] c : new int[][] {{x, y}, {r - 3, y}, {x, b - 3}, {r - 3, b - 3}}) {
+                    fill(c[0], c[1], c[0] + 3, c[1] + 3, BRASS_DARK);
+                    fill(c[0] + 1, c[1] + 1, c[0] + 2, c[1] + 2, 0xFFF0D9A0);
+                }
+                Font was = g.getFont();
+                g.setFont(was.deriveFont(Font.BOLD));
+                string(text(w.prop("title")).toUpperCase(java.util.Locale.ROOT), x + PanelLayout.CARD_PAD, y + 4, 0xFFF0D9A0);
+                g.setFont(was);
+            }
             case Widgets.TEXT -> {
-                int y = p.y();
-                for (String line : wrap(text(w.prop("text")), Math.max(10, p.w()))) {
-                    string(line, p.x(), y, colour(w.prop("text")));
+                int y = p.y(), x = p.x(), width = p.w();
+                if (w.prop("item") != null) {
+                    int side = PanelLayout.ICON;
+                    fill(x, y, x + side, y + side, 0xFF120C08);
+                    outline(x, y, side, side, BRASS);
+                    // Stand-in for the item's icon: a nugget in its colour.
+                    fillD(x + 5, y + 5, 8, 8, 0xFFB0A090);
+                    fillD(x + 6, y + 6, 3, 3, 0xFFD8C8B0);
+                    x += side + 4;
+                    width -= side + 4;
+                    y += Math.max(0, (side - wrap(text(w.prop("text")), Math.max(10, width)).size() * 10) / 2 + 1);
+                }
+                for (String line : wrap(text(w.prop("text")), Math.max(10, width))) {
+                    string(line, x, y, colour(w.prop("text")));
                     y += 10;
                 }
+            }
+            case Widgets.PIPS -> {
+                int n = (int) w.num("count", 0), at = (int) w.num("at", 0), step = PanelLayout.PIP + PanelLayout.PIP_GAP;
+                int per = Math.max(1, (p.w() + PanelLayout.PIP_GAP) / step), color = 0xFF000000 | (int) w.num("color", ACCENT);
+                for (int i = 0; i < n; i++) {
+                    int x = p.x() + (i % per) * step, y = p.y() + (i / per) * step;
+                    fill(x, y, x + PanelLayout.PIP, y + PanelLayout.PIP, i < at ? color : 0xFF2A2018);
+                    if (i < at) fill(x, y, x + PanelLayout.PIP, y + 1, 0x50FFFFFF);
+                    else outline(x, y, PanelLayout.PIP, PanelLayout.PIP, BRASS_DARK);
+                }
+            }
+            case Widgets.GAUGE -> {
+                double max = Math.max(1e-6, w.num("max", 1)), f = Math.max(0, Math.min(1, w.num("value", 0) / max));
+                int color = 0xFF000000 | (int) w.num("color", ACCENT);
+                fill(p.x(), p.y() + 2, p.x() + p.w(), p.y() + p.h() - 2, 0xFF120C08);
+                fill(p.x() + 1, p.y() + 3, p.x() + 1 + (int) ((p.w() - 2) * f), p.y() + p.h() - 3, color);
+                outline(p.x(), p.y() + 2, p.w(), p.h() - 4, BRASS_DARK);
+                centred(text(w.prop("text")), p.x() + p.w() / 2, p.y() + (p.h() - 8) / 2, INK);
             }
             case Widgets.BUTTON -> {
                 boolean on = w.enabled(), danger = "danger".equals(w.str("style", ""));
@@ -421,6 +465,9 @@ public class WritPagePreview {
             double[] d = at.apply(h);
             fillD(d[0] - 0.6, d[1] - 0.6, 1.2, 1.2, 0xB0E8DCC4);
         }
+        String look = w.str("look", "");
+        if (!look.isEmpty() && look.charAt(0) != 'x' && !w.list("carved").isEmpty())
+            art(com.jams.relicforge.core.rune.works.GlyphArt.frame(look.charAt(0), x, y, side, 0xFF000000 | ACCENT));
         for (Object o : w.list("carved")) {
             Stroke st = Stroke.decode(String.valueOf(o), WritPanel.LINE_CHARS);
             if (st == null) continue;
@@ -459,19 +506,58 @@ public class WritPagePreview {
             int c = WritGrid.col(k), r = WritGrid.row(k);
             if (Math.floorMod(c, 2) != 0 || Math.floorMod(r, 2) != 0) continue;
             double[] at = corner.apply(c, r);
-            fillD(at[0] - 1, at[1] - 1, tile + 2, tile + 2, EDGE);
             g.drawImage(stone, (int) Math.round(at[0]), (int) Math.round(at[1]), (int) Math.round(tile), (int) Math.round(tile), null);
-            fillD(at[0], at[1], tile, tile, 0x60000000);
-            fillD(at[0] + tile / 2, at[1] + 2, 0.6, tile - 4, 0x22E8DCC4);
-            fillD(at[0] + 2, at[1] + tile / 2, tile - 4, 0.6, 0x22E8DCC4);
+            int x = (int) Math.round(at[0]), y = (int) Math.round(at[1]), t = (int) Math.floor(tile);
+            fill(x, y, x + t, y + t, 0xD0000000 | com.jams.relicforge.core.rune.works.GlyphArt.PARCHMENT);
+            outline(x, y, t + 1, t + 1, 0xC0000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
+            fill(x + t / 2, y + 1, x + t / 2 + 1, y + t, 0x50000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
+            fill(x + 1, y + t / 2, x + t, y + t / 2 + 1, 0x50000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
         }
+        double[] rose = seal != null ? new double[] {x0 + (seal[0] - mc + 0.5) * cell, y0 + (seal[1] - mr + 0.5) * cell}
+                : new double[] {p.x() + p.w() / 2.0, p.y() + p.h() / 2.0};
+        art(com.jams.relicforge.core.rune.works.GlyphArt.compass(rose[0], rose[1], Math.min(p.w(), p.h()) * 0.46,
+                0x40000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA));
         List<Object> path = w.list("path");
         float thread = (float) Math.max(1.2, cell * 0.06);
         for (int i = 0; i + 1 < path.size(); i++) {
             int[] a = cellOf(String.valueOf(path.get(i))), b = cellOf(String.valueOf(path.get(i + 1)));
             if (a == null || b == null || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) != 1) continue;
             double[] pa = corner.apply(a[0], a[1]), pb = corner.apply(b[0], b[1]);
-            line(pa[0] + cell / 2, pa[1] + cell / 2, pb[0] + cell / 2, pb[1] + cell / 2, thread, (ACCENT & 0xFFFFFF) | 0x90000000);
+            String[] f = String.valueOf(path.get(i + 1)).split(",");
+            int grade = f.length >= 4 ? Integer.parseInt(f[2]) : -1;
+            double cool = f.length >= 4 ? Double.parseDouble(f[3]) : 0;
+            int colour = WritPage.thread(grade, cool, com.jams.relicforge.core.rune.works.GlyphArt.WIRE);
+            float width = (float) (thread * WritPage.threadWidth(grade));
+            if (grade >= 0) line(pa[0] + cell / 2, pa[1] + cell / 2, pb[0] + cell / 2, pb[1] + cell / 2, width * 3, colour | 0x40000000);
+            line(pa[0] + cell / 2, pa[1] + cell / 2, pb[0] + cell / 2, pb[1] + cell / 2, width, colour | 0xE0000000);
+        }
+        Set<String> glyphCells = new java.util.HashSet<>(), numbered = new java.util.HashSet<>();
+        for (Object o : w.list("cells")) {
+            String[] parts = String.valueOf(o).split(",", 3);
+            if (parts.length >= 2) glyphCells.add(parts[0] + "," + parts[1]);
+        }
+        for (int i = 0; i < path.size(); i++) {
+            int[] a = cellOf(String.valueOf(path.get(i)));
+            if (a == null || !numbered.add(a[0] + "," + a[1])) continue;
+            double[] c = corner.apply(a[0], a[1]);
+            if (!glyphCells.contains(a[0] + "," + a[1])) {
+                double r = Math.max(2, cell * 0.1), cx = c[0] + cell / 2, cy = c[1] + cell / 2;
+                Path2D.Double d = new Path2D.Double();
+                d.moveTo(cx, cy - r);
+                d.lineTo(cx + r, cy);
+                d.lineTo(cx, cy + r);
+                d.lineTo(cx - r, cy);
+                d.closePath();
+                g.setColor(new Color(0xFF000000 | com.jams.relicforge.core.rune.works.GlyphArt.WIRE, true));
+                g.fill(d);
+            }
+            if (cell >= 14) {
+                Font was = g.getFont();
+                g.setFont(was.deriveFont(4f));
+                g.setColor(new Color(0xFF000000 | com.jams.relicforge.core.rune.works.GlyphArt.WIRE, true));
+                g.drawString(Integer.toString(i + 1), (float) c[0] + 1.5f, (float) c[1] + 5.5f);
+                g.setFont(was);
+            }
         }
         float groove = (float) Math.max(1.2, cell * 0.05);
         for (Object o : w.list("cells")) {

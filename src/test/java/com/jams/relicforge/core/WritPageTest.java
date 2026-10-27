@@ -88,6 +88,34 @@ class WritPageTest {
         assertEquals(List.of("0,1,-1,0.00", "0,0,-1,0.00"), grid.props().get("path"), "each beat's cell, then its flask: none");
     }
 
+    @Test
+    void theBeatShownIsLaidOutInCardsAndTheWallReachesTheirFoot() {
+        Map<String, String> view = new HashMap<>(Map.of(WritPage.STEP, "1", WritPage.PICKED, "0,0"));
+        var page = WritPage.page(state(true, true, trace()), view);
+        List<Widget> cards = page.body().flatten().stream().filter(w -> w.bool("card", false)).toList();
+        assertEquals(4, cards.size(), "the Quill, the Hand, the Ink and the Trace");
+        Widget pips = page.body().flatten().stream().filter(w -> com.jams.relicforge.core.ui.panel.Widgets.PIPS.equals(w.kind())).findFirst().orElseThrow();
+        assertEquals(3, pips.num("count", 0));
+        assertEquals(2, pips.num("at", 0), "two of the three beats walked");
+        // The cut cell's slate carries its cartouche's look, for the frame behind the glyph.
+        assertEquals("v", find(page.body(), WritPage.CELL).str("look", ""));
+        // Laid out, every card's children sit inside it, and the wall grows down beside the taller side column.
+        com.jams.relicforge.core.ui.panel.PanelLayout.Sizer sizer = (t, w) -> 10;
+        Widget body = com.jams.relicforge.core.ui.panel.PanelLayout.filled(page.body(), 340, 120, sizer);
+        var placed = com.jams.relicforge.core.ui.panel.PanelLayout.layout(body, 0, 0, 340, sizer);
+        for (var p : placed) {
+            if (!p.widget().bool("card", false)) continue;
+            for (var c : placed) {
+                if (!p.widget().children().contains(c.widget())) continue;
+                assertTrue(c.x() >= p.x() && c.y() >= p.y() + com.jams.relicforge.core.ui.panel.PanelLayout.CARD_TOP
+                        && c.x() + c.w() <= p.x() + p.w() && c.y() + c.h() <= p.y() + p.h(), "inside its card");
+            }
+        }
+        var grid = placed.stream().filter(p -> WritPage.GRID.equals(p.widget().id())).findFirst().orElseThrow();
+        int foot = placed.stream().mapToInt(p -> p.y() + p.h()).max().orElseThrow();
+        assertEquals(foot, grid.y() + grid.h(), "the wall runs down to the foot of the cards");
+    }
+
     private static Widget find(Widget w, String id) {
         if (id.equals(w.id())) return w;
         for (Widget c : w.children()) {

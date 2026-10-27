@@ -264,7 +264,8 @@ public final class WritPage {
         // A Stencil with ink shows a guttering glyph's shape faintly, to trace.
         Stroke ghost = picked != null && picked.equals(s.gutter()) && s.stencil() != null && s.stencil().ink() > 0 ? s.cut().get(picked) : null;
         side.add(Widgets.slate(CELL, s.block(), there == null ? List.of() : List.of(there.encode()), ghost == null ? List.of() : List.of(ghost.encode()),
-                whole || holder != null && s.great().contains(holder) ? 88 : 76, edit && picked != null && there == null));
+                whole || holder != null && s.great().contains(holder) ? 88 : 76, edit && picked != null && there == null)
+                .with("writ", true).with("look", there == null ? "" : String.valueOf(look(s.glyphs().get(holder), s.tier()))));
         side.add(Widgets.row(
                 Widgets.button(BACK, Txt.lit("<"), at > 0),
                 Widgets.button(NEXT, Txt.lit(">"), at >= 0 && at < steps.size() - 1),
@@ -274,16 +275,7 @@ public final class WritPage {
         if (s.verdict() != null) side.add(Widgets.text(s.verdict()));
         if (s.gutter() != null) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.guttering"), 0xFFB060)));
         side.addAll(status(s));
-        if (at >= 0) {
-            Quill.Step st = steps.get(at);
-            side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.beat", at + 1, steps.size(), Txt.of(name(st.op(), st.word()))), LIT)));
-            side.add(Widgets.text(Txt.of("panel.relicforge.writ.hand", st.hand() == null ? Txt.of("panel.relicforge.writ.hand_empty") : Txt.lit(st.hand()))));
-            side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.ink", String.format(java.util.Locale.ROOT, "%.2f", st.ink())), MUTED)));
-            if (counts(s)) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.tally", st.tally()), MUTED)));
-            if (st.grade() >= 0) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.flask", st.grade(),
-                    Math.round(st.cool() * 100) + "%"), thread(st.grade(), st.cool(), LIT))));
-            if (st.note() != null) side.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note." + st.note()), at == s.trace().errorStep() ? BAD : MUTED)));
-        }
+        if (at >= 0) side.addAll(cards(s, at));
         if (picked != null) {
             Glyph g = holder == null ? null : s.glyphs().get(holder);
             Map<String, Object> what = there == null ? Txt.of("panel.relicforge.writ.cell_empty")
@@ -299,6 +291,47 @@ public final class WritPage {
         wallSide.add(grid);
         if (s.stencil() != null) wallSide.addAll(stencil(s, edit && picked != null && there == null && !whole, view));
         return new Page(WritPanel.PAGE, Txt.of("panel.relicforge.writ"), Widgets.row(new double[] {3, 2}, Widgets.column(wallSide), Widgets.column(side)));
+    }
+
+    /** Most beats the Quill card's pips show; a longer trace is shown to scale. */
+    static final int PIPS = 32;
+    /** Lines the Trace card shows, ending at the beat stepped to. */
+    static final int TRACE_LINES = 3;
+
+    /**
+     * The beat stepped to as the preview's cards (p2): the Quill (which beat, pips for the cycle, its flask, tally and
+     * note), the Hand (what it holds, its icon), the ink this cycle so far against the whole cycle's, and the Trace (the
+     * last few beats).
+     */
+    static List<Widget> cards(State s, int at) {
+        List<Quill.Step> steps = s.trace().steps();
+        Quill.Step st = steps.get(at);
+        List<Widget> out = new ArrayList<>();
+        List<Widget> quill = new ArrayList<>();
+        quill.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.beat", at + 1, steps.size(), Txt.of(name(st.op(), st.word()))), LIT)));
+        int n = Math.min(PIPS, steps.size());
+        quill.add(Widgets.pips(n, (int) Math.ceil((at + 1) * n / (double) steps.size()), LIT));
+        if (st.grade() >= 0) quill.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.flask", st.grade(),
+                Math.round(st.cool() * 100) + "%"), thread(st.grade(), st.cool(), LIT))));
+        if (counts(s)) quill.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.tally", st.tally()), MUTED)));
+        if (st.note() != null) quill.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.writ.note." + st.note()), at == s.trace().errorStep() ? BAD : MUTED)));
+        out.add(Widgets.card(Txt.of("panel.relicforge.writ.card.quill"), quill));
+        Widget hand = Widgets.text(st.hand() == null ? Txt.colored(Txt.of("panel.relicforge.writ.hand_empty"), MUTED) : Txt.lit(st.hand()));
+        if (st.item() != null) hand = hand.with("item", st.item());
+        double whole = Math.max(steps.get(steps.size() - 1).ink(), 1e-6);
+        // The Hand and the Ink side by side, so the page still fits without scrolling.
+        out.add(Widgets.row(Widgets.card(Txt.of("panel.relicforge.writ.card.hand"), List.of(hand)),
+                Widgets.card(Txt.of("panel.relicforge.writ.card.ink"), List.of(Widgets.gauge(Txt.of("panel.relicforge.writ.ink_of",
+                        String.format(java.util.Locale.ROOT, "%.2f", st.ink()), String.format(java.util.Locale.ROOT, "%.2f", whole)), st.ink(), whole, 0x6CB8FF))))
+                .with("gap", 4.0));
+        List<Widget> trace = new ArrayList<>();
+        for (int i = Math.max(0, at - TRACE_LINES + 1); i <= at; i++) {
+            Quill.Step t = steps.get(i);
+            Map<String, Object> line = Txt.of("panel.relicforge.writ.trace_line", i + 1, Txt.of(name(t.op(), t.word())));
+            trace.add(Widgets.text(Txt.colored(line, i == at ? LIT : i == s.trace().errorStep() ? BAD : MUTED)));
+        }
+        out.add(Widgets.card(Txt.of("panel.relicforge.writ.card.trace"), trace).with("gap", 0.0));
+        return out;
     }
 
     /**
