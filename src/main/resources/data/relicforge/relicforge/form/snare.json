@@ -1,5 +1,5 @@
 {
-  "order": 700,
+  "order": 701,
   "weight": 8,
   "provides": ["control", "tether"],
   "requires_any": ["placed"],

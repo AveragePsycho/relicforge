@@ -1,5 +1,5 @@
 {
-  "order": 834,
+  "order": 835,
   "weight": 3,
   "provides": ["trigger:dust_settles"],
   "words": ["Settled", "Dusty", "Still"],

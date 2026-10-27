@@ -3,6 +3,7 @@ package com.jams.relicforge.client;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.cast.ResourceKind;
+import com.jams.relicforge.core.relic.RelicGenome;
 import com.jams.relicforge.spatial.SpatialCore;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -103,6 +104,7 @@ public final class CoreHudOverlay {
             }
         }
 
+        knot(g, x, y, slot);
         juice(g, x, y, slot, now);
 
         // rf258: a timed press, a kit's steps and an aim mark on the picked relic; each mark also where it lies.
@@ -129,6 +131,34 @@ public final class CoreHudOverlay {
         boolean worn = com.jams.relicforge.client.shape.ClientShapes.ownWorn() != null;
         if (worn) biomass(g, bx + GLYPH, y + 2 * BAR_H + 1, l.barWidth);
         resources(g, mc, bx, y, l, width, height, tox != null, worn, pulse, dt);
+    }
+
+    /**
+     * A Knotted relic (the Dragon's evolution, Nether/End step 8) shares its cell with its partner: the partner small in
+     * the cell's corner on a cord-coloured patch, or a frayed grey cord there while the knot is slack.
+     */
+    private static void knot(GuiGraphics g, int x, int y, int seat) {
+        RelicGenome mine = ClientCoreState.genome(seat);
+        long seed = mine == null ? 0 : com.jams.relicforge.core.rank.Evolutions.partner(mine);
+        if (seed == 0) return;
+        int at = -1;
+        for (int i = 0; i < SpatialCore.SEATS; i++) {
+            RelicGenome o = ClientCoreState.genome(i);
+            if (i != seat && o != null && o.seed() == seed) at = i;
+        }
+        int cx = x + SLOT - 11, cy = y + SLOT - 11;
+        if (at < 0) {
+            g.fill(cx + 4, cy + 6, cx + 9, cy + 7, 0xFF6A6460);
+            g.fill(cx + 7, cy + 4, cx + 8, cy + 9, 0xFF6A6460);
+            return;
+        }
+        g.fill(cx, cy, cx + 9, cy + 9, 0xC0402A1C);
+        g.fill(cx - 1, cy + 4, cx, cy + 5, 0xFFC9A46A);
+        g.pose().pushPose();
+        g.pose().translate(cx + 0.5f, cy + 0.5f, 100);
+        g.pose().scale(0.5f, 0.5f, 1);
+        g.renderItem(ClientCoreState.stack(at), 0, 0);
+        g.pose().popPose();
     }
 
     /**

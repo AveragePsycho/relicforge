@@ -415,6 +415,7 @@ NEW = {
     'plenum/incinerator': t('plenum/root', 'minecraft:wither_skeleton_skull', 'challenge', 'The Incinerator', 'Strike the Wither in a fight it lost.'),
     'plenum/flue': t('plenum/incinerator', 'relicforge:hall_gauge', 'goal', 'Open the Flue', 'Blast a Wither with steam from a fed flue.'),
     'plenum/stoked': t('plenum/incinerator', 'minecraft:soul_sand', 'challenge', 'Stoked', 'Strike down a Wither summoned in an Incinerator.'),
+    'plenum/ashen': t('plenum/incinerator', 'relicforge:incinerator_ash', 'goal', 'Burnt Offering', 'Burn something off a relic the Wither carried.'),
     'plenum/stoker': t('plenum/root', 'minecraft:blaze_powder', 'task', 'Disgruntled Staff', 'Kill a Stoker.'),
     'plenum/mainsteel': t('main/mains', 'relicforge:mainsteel_plate', 'task', 'Salvage', 'Take a Mainsteel plate.',
                           {'plate': has('relicforge:mainsteel_plate')}),
@@ -439,6 +440,7 @@ NEW = {
     'interstice/keeper': t('interstice/root', 'minecraft:dragon_egg', 'challenge', 'Keeper of the Knot', 'Strike the Ender Dragon in a fight it lost.'),
     'interstice/tear_closed': t('interstice/keeper', 'relicforge:strand_binding', 'goal', 'Slammed Shut', 'Cut the knots holding a tear in the Knot.'),
     'interstice/seam_gate': t('interstice/keeper', 'minecraft:dragon_egg', 'challenge', 'Town Square', 'Be there when a Gatehouse keyed with the Dragon Egg tears open onto a Seam.'),
+    'interstice/knotted': t('interstice/keeper', 'relicforge:knot_scale', 'goal', 'Tied Off', 'Tie a relic the Dragon carried to another.'),
     'interstice/dragon_crew': t('interstice/root', 'minecraft:dragon_head', 'challenge', 'Again, Together', 'Kill a respawned Dragon with your Crew.'),
     'interstice/strand_up': t('interstice/root', 'minecraft:chain', 'goal', 'Loose End', 'Find the Strand that goes up.', hidden=True),
 }

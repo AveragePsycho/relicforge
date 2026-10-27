@@ -70,9 +70,9 @@ public final class RankRules {
         return g.rarity().atLeast(Rarity.FABLED) && g.level() >= AWAKEN_LEVEL;
     }
 
-    /** What multiplies the relic's damage: its bargain. */
+    /** What multiplies the relic's damage: its bargain (an Ashen relic whose price burnt off keeps its power). */
     public static double damageScale(RelicGenome g) {
-        return g.rank().hasBargain() ? BARGAIN_POWER : 1;
+        return g.rank().hasBargain() || Evolutions.ashen(g, Evolutions.BARGAIN) ? BARGAIN_POWER : 1;
     }
 
     /**
@@ -90,6 +90,7 @@ public final class RankRules {
 
     public static int burnoutSeconds(RelicGenome g) {
         double s = g.rank().calamity().num("burnout", 45);
+        if (Evolutions.ashen(g, Evolutions.BURNOUT)) s *= Evolutions.BURNOUT_LEFT; // Nether/End step 8: a third burnt off
         return (int) Math.round(awakened(g) ? s * AWAKEN_BURNOUT : s);
     }
 

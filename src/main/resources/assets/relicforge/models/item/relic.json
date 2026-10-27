@@ -1516,6 +1516,18 @@
     "relicforge:touched": 1
    },
    "model": "relicforge:item/relic_touched"
+  },
+  {
+   "predicate": {
+    "relicforge:evolved": 0.5
+   },
+   "model": "relicforge:item/relic_knotted"
+  },
+  {
+   "predicate": {
+    "relicforge:evolved": 1
+   },
+   "model": "relicforge:item/relic_ashen"
   }
  ]
 }

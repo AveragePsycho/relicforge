@@ -86,6 +86,7 @@ public final class PayloadApplier {
             }
         }
         EffectPrimitives.applyToSelf(ctx, EffectPrimitives.payloadEffects(ctx.genome()));
+        com.jams.relicforge.evolve.Knots.onSelf(ctx); // a Knotted relic's partner rides along (Nether/End step 8)
     }
 
     private static List<LivingEntity> recipients(CastContext ctx, List<LivingEntity> known) {
@@ -153,36 +154,14 @@ public final class PayloadApplier {
         if (resisted) {
             Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.RESIST, target.getEyePosition(), target.getEyePosition(), target.getBbWidth(), 0);
         } else {
-            int duration = ctx.sustained() ? 30 : 80;
-            for (String p : payloads) {
-                switch (p) {
-                    case "ignite" -> target.setSecondsOnFire(4);
-                    case "slow" -> effect(target, MobEffects.MOVEMENT_SLOWDOWN, duration, 1);
-                    case "freeze" -> {
-                        effect(target, MobEffects.MOVEMENT_SLOWDOWN, duration, 4);
-                        target.setTicksFrozen(Math.max(target.getTicksFrozen(), 150));
-                    }
-                    case "blind" -> effect(target, MobEffects.BLINDNESS, duration, 0);
-                    case "knockback" -> target.knockback(0.8 * Math.min(1, ctx.intensity()) + 0.2,
-                            caster.getX() - target.getX(), caster.getZ() - target.getZ());
-                    case "pull" -> {
-                        Vec3 dir = caster.position().subtract(target.position()).normalize().scale(0.7 * Math.min(1, ctx.intensity()) + 0.2);
-                        target.setDeltaMovement(target.getDeltaMovement().add(dir.x, 0.25, dir.z));
-                        target.hurtMarked = true;
-                    }
-                    case "drain_mana" -> drain(ctx, target, ResourceKind.MANA);
-                    case "drain_stamina" -> drain(ctx, target, ResourceKind.STAMINA);
-                    case "usurp" -> com.jams.relicforge.rank.Usurp.hit(ctx, target); // rf124: borrow the relic it bears
-                    case "read" -> com.jams.relicforge.rite.MimicryService.read(ctx, target); // rf443: copy its moves faster
-                    default -> {}
-                }
-            }
+            controls(ctx, target, payloads);
         }
 
         // --- composed payloads (written as data) -----------------------------------------
         if (!resisted) EffectPrimitives.applyToTarget(ctx, EffectPrimitives.payloadEffects(ctx.genome()), target);
         if (!resisted) Verdant.entangle(ctx, target); // rf96: verdant hits root in vines
         if (!resisted) ElementHits.onHit(ctx, target); // rf255: a data element's own hit (wind lifts, metal strips armour...)
+        if (!resisted) com.jams.relicforge.evolve.Knots.onHit(ctx, target); // a Knotted relic's partner rides along
         MotifRuntime.afterHit(ctx, target, !target.isAlive());
 
         // --- per-hit motifs --------------------------------------------------------------
@@ -193,6 +172,35 @@ public final class PayloadApplier {
             MotifEffects.shatter(ctx, target.getBoundingBox().getCenter(), 2.0, target);
         }
         return dealt;
+    }
+
+    /** The control and drain payloads on one target (the cast's own, or a Knotted partner's riding along). */
+    public static void controls(CastContext ctx, LivingEntity target, List<String> payloads) {
+        LivingEntity caster = ctx.caster();
+        int duration = ctx.sustained() ? 30 : 80;
+        for (String p : payloads) {
+            switch (p) {
+                case "ignite" -> target.setSecondsOnFire(4);
+                case "slow" -> effect(target, MobEffects.MOVEMENT_SLOWDOWN, duration, 1);
+                case "freeze" -> {
+                    effect(target, MobEffects.MOVEMENT_SLOWDOWN, duration, 4);
+                    target.setTicksFrozen(Math.max(target.getTicksFrozen(), 150));
+                }
+                case "blind" -> effect(target, MobEffects.BLINDNESS, duration, 0);
+                case "knockback" -> target.knockback(0.8 * Math.min(1, ctx.intensity()) + 0.2,
+                        caster.getX() - target.getX(), caster.getZ() - target.getZ());
+                case "pull" -> {
+                    Vec3 dir = caster.position().subtract(target.position()).normalize().scale(0.7 * Math.min(1, ctx.intensity()) + 0.2);
+                    target.setDeltaMovement(target.getDeltaMovement().add(dir.x, 0.25, dir.z));
+                    target.hurtMarked = true;
+                }
+                case "drain_mana" -> drain(ctx, target, ResourceKind.MANA);
+                case "drain_stamina" -> drain(ctx, target, ResourceKind.STAMINA);
+                case "usurp" -> com.jams.relicforge.rank.Usurp.hit(ctx, target); // rf124: borrow the relic it bears
+                case "read" -> com.jams.relicforge.rite.MimicryService.read(ctx, target); // rf443: copy its moves faster
+                default -> {}
+            }
+        }
     }
 
     /**

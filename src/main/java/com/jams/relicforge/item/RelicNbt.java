@@ -113,6 +113,7 @@ public final class RelicNbt {
         if (g.rank().hasBargain()) rank.putString("Bargain", g.rank().bargain());
         if (g.rank().hasGraft()) rank.putString("Graft", g.rank().graft());
         if (g.rank().transcendent()) rank.putBoolean("Transcendent", true);
+        if (g.rank().evolved()) rank.putString("Evolution", g.rank().evolution());
         t.put("Rank", rank);
         return t;
     }
@@ -223,7 +224,7 @@ public final class RelicNbt {
         if (!relic.contains("Rank", Tag.TAG_COMPOUND)) return null;
         CompoundTag r = relic.getCompound("Rank");
         return new com.jams.relicforge.core.rank.RankTraits(readRite(r), r.getString("Bargain"), r.getString("Graft"),
-                r.getBoolean("Transcendent"));
+                r.getBoolean("Transcendent"), r.getString("Evolution"));
     }
 
     public static Optional<RelicGenome> read(CompoundTag t) {

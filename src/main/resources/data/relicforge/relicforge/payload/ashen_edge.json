@@ -1,0 +1,13 @@
+{
+  "order": 399,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["damage", "lingering"],
+  "excludes": ["self_only"],
+  "words": ["Ashen", "Cindered"],
+  "effects": [
+    {"type": "damage", "share": 0.6},
+    {"type": "mob_effect", "effect": "minecraft:wither", "seconds": 5, "amplifier": 1}
+  ],
+  "origin": "relicforge:ashen"
+}
