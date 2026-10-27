@@ -11152,8 +11152,10 @@ progression/relicforge-progression-map.html, measured from the playtest server's
 - **Q5 pages**: `PlenumPressure`, `ValveWall` (a playable 3-wheel `ValvePuzzle`, own seed), `BlowdownDemo`,
   `StrandDemo`, `PlatingDemo`, `CourierDemo`, `DoorsDemo` (art in `PlenumArt`, `StrandArt`).
 - Previews: `tools/guide_preview/render.sh <chapter> <page> ...` (-Dclick for the bench/valves/risks). GuideTest updated.
+- rf593 (Jams): the shard ledger showed Fabled and Mythic shards, which never drop (`DropTable.SHARD_MAX` = Rare). It
+  now shows Common to Rare, and the Resonant upgrade lines say "Rare" instead of "Rare or better".
 
-## rf588: the Nether/End expansion's models brought up to the rest of the mod (Jams 2026-10-27)
+## rf594: the Nether/End expansion's models brought up to the rest of the mod (Jams 2026-10-27)
 
 - `tools/gen_nether_end_models.py` (new) draws the detailed models and paints their materials into
   `textures/block/nether_end/`; `gen_plenum_blocks`, `gen_interstice_blocks`, `gen_interstice_staff`,
