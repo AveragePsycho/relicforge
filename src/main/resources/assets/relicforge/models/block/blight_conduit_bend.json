@@ -1,0 +1,80 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "relicforge:block/blight_conduit_side",
+    "rise": "relicforge:block/blight_conduit_rise",
+    "node": "relicforge:block/blight_conduit_node",
+    "rise_glow": "relicforge:block/blight_conduit_rise_glow",
+    "node_glow": "relicforge:block/blight_conduit_node_glow"
+  },
+  "elements": [
+    {
+      "from": [
+        10,
+        6.015,
+        -1.6568542494923797
+      ],
+      "to": [
+        14,
+        6.015,
+        9.65685424949238
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#rise",
+          "uv": [
+            6,
+            0,
+            10,
+            11.3
+          ]
+        }
+      },
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          12.0,
+          6.015,
+          4.0
+        ]
+      }
+    },
+    {
+      "from": [
+        10,
+        6.0249999999999995,
+        -1.6568542494923797
+      ],
+      "to": [
+        14,
+        6.0249999999999995,
+        9.65685424949238
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#rise_glow",
+          "uv": [
+            6,
+            0,
+            10,
+            11.3
+          ],
+          "tintindex": 0
+        }
+      },
+      "rotation": {
+        "angle": 45,
+        "axis": "y",
+        "origin": [
+          12.0,
+          6.0249999999999995,
+          4.0
+        ]
+      }
+    }
+  ]
+}

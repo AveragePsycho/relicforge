@@ -2,6 +2,7 @@ package com.jams.relicforge.blight.annex;
 
 import com.jams.relicforge.blight.HiveWorks;
 import com.jams.relicforge.blight.block.BlightBlocks;
+import com.jams.relicforge.blight.block.BlightConduitBlock;
 import com.jams.relicforge.blight.block.BlightPipeBlock;
 import com.jams.relicforge.blight.block.BlightSealBlock;
 import com.jams.relicforge.blight.block.BlightSpecimenBlockEntity;
@@ -107,14 +108,17 @@ public class AnnexChunkGenerator extends ChunkGenerator {
             section.setBlockState(lx, ly, lz, s, false);
             ocean.update(lx, y, lz, s);
             surface.update(lx, y, lz, s);
-            if (s.getBlock() instanceof BlightPipeBlock || s.getBlock() instanceof BlightStrutBlock) joins.add(new BlockPos(x, y, z));
+            if (s.getBlock() instanceof BlightPipeBlock || s.getBlock() instanceof BlightStrutBlock || s.getBlock() instanceof BlightConduitBlock)
+                joins.add(new BlockPos(x, y, z));
         });
-        // Pipes and struts join their neighbours: read across the chunk's edge from the plan itself.
+        // Pipes and struts join their neighbours, and conduits run on to theirs (rf590): read across the chunk's edge
+        // from the plan itself.
         BlockGetter view = new View(chunk, plan, c);
         for (BlockPos p : joins) {
             BlockState s = chunk.getBlockState(p);
             BlockState j = s.getBlock() instanceof BlightPipeBlock pipe ? pipe.joined(view, p, s)
-                    : s.getBlock() instanceof BlightStrutBlock strut ? strut.joined(view, p, s) : s;
+                    : s.getBlock() instanceof BlightStrutBlock strut ? strut.joined(view, p, s)
+                    : s.getBlock() instanceof BlightConduitBlock conduit ? conduit.shaped(view, p, s) : s;
             if (j != s) chunk.getSection(chunk.getSectionIndex(p.getY())).setBlockState(p.getX() & 15, p.getY() & 15, p.getZ() & 15, j, false);
         }
         // Blocks that keep things (bodies in the walls, rotors): their block entities, set up as the Works would.

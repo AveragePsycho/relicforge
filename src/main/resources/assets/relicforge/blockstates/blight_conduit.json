@@ -1,10 +1,1086 @@
 {
-  "variants": {
-    "lit=true": {
-      "model": "relicforge:block/blight_conduit"
+  "multipart": [
+    {
+      "when": {
+        "shaped": "false",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit"
+      }
     },
-    "lit=false": {
-      "model": "relicforge:block/blight_conduit_dark"
+    {
+      "when": {
+        "shaped": "false",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_slab"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "none",
+            "south": "none",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "none",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "none",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_node"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "none",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_arm"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "none",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "none"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_bend"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "none"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_bend",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "none",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_bend",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "true",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "none",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_bend",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "north": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_north"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "south": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_south"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "east": "rise",
+        "north": "none|flat",
+        "south": "none|flat"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_east"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "east": "rise",
+        "north": "none|flat",
+        "south": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_east_s"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "east": "rise",
+        "north": "rise",
+        "south": "none|flat"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_east_n"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "east": "rise",
+        "north": "rise",
+        "south": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_east_n_s"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "west": "rise",
+        "north": "none|flat",
+        "south": "none|flat"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_west"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "west": "rise",
+        "north": "none|flat",
+        "south": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_west_s"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "west": "rise",
+        "north": "rise",
+        "south": "none|flat"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_west_n"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "west": "rise",
+        "north": "rise",
+        "south": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_west_n_s"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_slab_dark"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "none",
+            "south": "none",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "none",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "none",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_node_dark"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "none",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_arm_dark"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_arm_dark",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "none"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_arm_dark",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "none",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          },
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_arm_dark",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "flat|rise",
+            "south": "none",
+            "west": "none"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_bend_dark"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "flat|rise",
+            "south": "flat|rise",
+            "west": "none"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_bend_dark",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "none",
+            "east": "none",
+            "south": "flat|rise",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_bend_dark",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "shaped": "true",
+            "lit": "false",
+            "north": "flat|rise",
+            "east": "none",
+            "south": "none",
+            "west": "flat|rise"
+          }
+        ]
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_bend_dark",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "north": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_north_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "south": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_south_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "east": "rise",
+        "north": "none|flat",
+        "south": "none|flat"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_east_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "east": "rise",
+        "north": "none|flat",
+        "south": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_east_s_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "east": "rise",
+        "north": "rise",
+        "south": "none|flat"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_east_n_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "east": "rise",
+        "north": "rise",
+        "south": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_east_n_s_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "west": "rise",
+        "north": "none|flat",
+        "south": "none|flat"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_west_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "west": "rise",
+        "north": "none|flat",
+        "south": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_west_s_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "west": "rise",
+        "north": "rise",
+        "south": "none|flat"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_west_n_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "west": "rise",
+        "north": "rise",
+        "south": "rise"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_rise_west_n_s_dark"
+      }
     }
-  }
+  ]
 }

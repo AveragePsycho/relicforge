@@ -3,6 +3,7 @@ package com.jams.relicforge.blight;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightConduitBlock;
+import com.jams.relicforge.blight.block.BlightPipeBlock;
 import com.jams.relicforge.blight.block.BlightSealBlock;
 import com.jams.relicforge.core.blight.Aspect;
 import com.jams.relicforge.core.blight.SpirePlan;
@@ -456,6 +457,7 @@ public final class Convergences extends SavedData {
         BlockState comb = ModBlocks.BLIGHT_COMB.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
         BlockState lattice = ModBlocks.BLIGHT_LATTICE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
         BlockState conduit = ModBlocks.BLIGHT_CONDUIT.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
+        BlockState pipe = ModBlocks.BLIGHT_PIPE.get().defaultBlockState().setValue(BlightBlocks.ASPECT, aspect);
         int r = plan.radius() + 3, top = plan.height() + 8;
         if (c.layer <= top) {
             BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -470,7 +472,7 @@ public final class Convergences extends SavedData {
                         case SHELL -> BlightBlocks.finish(plan.finish(x, y, z), aspect);
                         case COMB -> comb;
                         case LATTICE -> lattice;
-                        case CONDUIT -> conduit;
+                        case PIPE -> ModBlocks.BLIGHT_PIPE.get().joined(level, at, pipe);
                         default -> Blocks.AIR.defaultBlockState();
                     };
                     level.setBlock(at, s, 2);
@@ -485,14 +487,32 @@ public final class Convergences extends SavedData {
             cs.setDirty();
             return;
         }
-        // Its veins over the ground, and its seal down.
+        // Its veins over the ground, and its seal down. rf590: a conduit folds up a one-block step by itself (its riser);
+        // up a taller one the vein climbs as a lit pipe, up the face of the step from the low conduit to the high one.
         for (SpirePlan.Vein v : plan.veins()) {
+            BlockPos last = null;
             for (int[] cell : v.cells()) {
                 int gx = c.base.getX() + cell[0], gz = c.base.getZ() + cell[1];
-                if (!level.hasChunkAt(new BlockPos(gx, c.base.getY(), gz))) continue;
+                if (!level.hasChunkAt(new BlockPos(gx, c.base.getY(), gz))) {
+                    last = null;
+                    continue;
+                }
                 int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz) - 1;
                 BlockPos at = new BlockPos(gx, gy, gz);
-                if (level.getBlockEntity(at) == null && !level.getBlockState(at).isAir()) level.setBlock(at, conduit, 2);
+                if (level.getBlockEntity(at) != null || level.getBlockState(at).isAir()) {
+                    last = null;
+                    continue;
+                }
+                level.setBlock(at, conduit, 2);
+                if (last != null && Math.abs(at.getY() - last.getY()) > 1) {
+                    BlockPos low = at.getY() < last.getY() ? at : last, high = low == at ? last : at;
+                    for (int y = low.getY() + 1; y <= high.getY(); y++) {
+                        BlockPos q = new BlockPos(low.getX(), y, low.getZ());
+                        if (level.getBlockEntity(q) == null && level.getBlockState(q).canBeReplaced())
+                            level.setBlock(q, ModBlocks.BLIGHT_PIPE.get().joined(level, q, pipe), 2);
+                    }
+                }
+                last = at;
             }
         }
         int[] s = plan.seal();
@@ -531,8 +551,7 @@ public final class Convergences extends SavedData {
                     for (int dy = -12; dy <= 12; dy++) {
                         at.set(c.base.getX() + cell[0], c.base.getY() + dy, c.base.getZ() + cell[1]);
                         BlockState st = level.getBlockState(at);
-                        if (st.is(ModBlocks.BLIGHT_CONDUIT.get()) && st.getValue(com.jams.relicforge.blight.block.BlightConduitBlock.LIT))
-                            level.setBlock(at, st.setValue(com.jams.relicforge.blight.block.BlightConduitBlock.LIT, false), 2);
+                        darken(level, at);
                     }
                 }
                 Crucibles.feed(level.getServer(), c.crucible, -SEVER_STRAIN);
@@ -610,6 +629,8 @@ public final class Convergences extends SavedData {
     private static void darken(ServerLevel level, BlockPos at) {
         BlockState s = level.getBlockState(at);
         if (s.is(ModBlocks.BLIGHT_CONDUIT.get()) && s.getValue(BlightConduitBlock.LIT)) level.setBlock(at, s.setValue(BlightConduitBlock.LIT, false), 2);
+        // rf590: its spiral pipes, and the pipes its veins climb steps by.
+        else if (s.is(ModBlocks.BLIGHT_PIPE.get()) && !s.getValue(BlightPipeBlock.DARK)) level.setBlock(at, s.setValue(BlightPipeBlock.DARK, true), 2);
     }
 
     // --- debug ----------------------------------------------------------------------------------------------------

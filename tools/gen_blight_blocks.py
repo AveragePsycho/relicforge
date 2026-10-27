@@ -653,6 +653,209 @@ def conduit():
     return top_b, top_g, side_b, side_g
 
 
+def conduit_rise():
+    """A conduit's riser (rf590): the face of the fold a conduit makes where its run steps up a block, its vein running
+    straight up (no cross), so a run over uneven ground reads as one channel bent over each step."""
+    base, glow = img(), img()
+    n = noise(29)
+    for y in range(16):
+        for x in range(16):
+            dx = abs(x - 7.5)
+            if dx < 1.0:
+                base.putpixel((x, y), tone(1))
+                glow.putpixel((x, y), lit(215 + 20 * n[y][x]))
+            elif dx < 2.0:
+                base.putpixel((x, y), tone(7.5 if x < 7.5 else 4.0))
+            else:
+                base.putpixel((x, y), tone(3.4 + 0.8 * n[y][x] + (0.8 if (x + y) % 5 == 0 else 0)))
+    return base, glow
+
+
+def conduit_rise_model(side, lit_up, trim_n=False, trim_s=False):
+    """A conduit's riser on its {@code side} (rf590): a plate 6 px thick up that side from the slab's top to 6 px over
+    the block (flush with the top of the next conduit, a block up beyond it). North and south risers run the full
+    width; east and west ones stop short of a north or south riser that's there too, so no two share a face."""
+    z0, z1 = (6 if trim_n else 0), (10 if trim_s else 16)
+    box = {"north": ([0, 6, 0], [16, 22, 6]), "south": ([0, 6, 10], [16, 22, 16]),
+           "east": ([10, 6, z0], [16, 22, z1]), "west": ([0, 6, z0], [6, 22, z1])}[side]
+    front = {"north": "south", "south": "north", "east": "west", "west": "east"}[side]
+    flanks = [f for f in ("north", "south", "east", "west") if f not in (side, front)]
+
+    def faces(top, face_tex, flank_tex, tint):
+        g = {"tintindex": 0} if tint else {}
+        out = {"up": dict({"texture": top}, **g), front: dict({"texture": face_tex}, **g)}
+        for f in flanks:
+            # The side's lit band turned upright.
+            out[f] = dict({"texture": flank_tex, "uv": [0, 10, 16, 16], "rotation": 90}, **g)
+        return out
+
+    lo, hi = box
+    elems = [{"from": lo, "to": hi, "faces": faces("#rise", "#rise", "#side", False)}]
+    tex = {"particle": "relicforge:block/blight_conduit_side", "rise": "relicforge:block/blight_conduit_rise",
+           "side": "relicforge:block/blight_conduit_side"}
+    if lit_up:
+        tex["rise_glow"] = "relicforge:block/blight_conduit_rise_glow"
+        tex["side_glow"] = "relicforge:block/blight_conduit_side_glow"
+        glo = [lo[i] - 0.01 for i in range(3)]
+        ghi = [hi[i] + 0.01 for i in range(3)]
+        glo[1], ghi[1] = 6.01, 22.01
+        # Trimmed ends meet another riser's glow: keep to the same plane as it, never past it.
+        if trim_n:
+            glo[2] = 6.01
+        if trim_s:
+            ghi[2] = 9.99
+        elems.append({"from": glo, "to": ghi, "shade": False,
+                      "faces": faces("#rise_glow", "#rise_glow", "#side_glow", True)})
+    return {"parent": "block/block", "render_type": "minecraft:cutout", "textures": tex, "elements": elems}
+
+
+SIDES = ("north", "east", "south", "west")
+# The four turns of a run (rf590): the corner a bend cuts across, as the blockstate y turn of the north-east one.
+BENDS = {("north", "east"): 0, ("east", "south"): 90, ("south", "west"): 180, ("west", "north"): 270}
+TURNS = {"north": 0, "east": 90, "south": 180, "west": 270}
+
+
+def conduit_plate():
+    """A worked-out conduit's top (rf590): the channel's chitin without its light, which the run draws on over it."""
+    base = img()
+    n = noise(23)
+    for y in range(16):
+        for x in range(16):
+            edge = min(x, y, 15 - x, 15 - y)
+            base.putpixel((x, y), tone(3.4 + 0.8 * n[y][x] + (0.8 if (x + y) % 5 == 0 else 0) + (1.4 if edge == 0 else 0)))
+    return base
+
+
+def conduit_node():
+    """Where a run's light pools (rf590): a round node in the middle, for a run's end, a straight or a junction."""
+    base, glow = img(), img()
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - 7.5, y - 7.5)
+            if d < 2.3:
+                base.putpixel((x, y), tone(1))
+                glow.putpixel((x, y), lit(255 if d < 1.3 else 225))
+            elif d < 3.4:
+                # A dim halo, so a run's light runs on through its node unbroken.
+                base.putpixel((x, y), tone(7.5 if x + y < 15 else 4.0))
+                glow.putpixel((x, y), lit(150))
+    return base, glow
+
+
+def conduit_slab_model(lit_up):
+    """A worked-out conduit's slab (rf590): plain on top, its run's light drawn over it by the decals."""
+    elems = [{"from": [0, 0, 0], "to": [16, 6, 16], "faces": dict(
+        {"up": {"texture": "#plate"}, "down": {"texture": "#side", "uv": [0, 10, 16, 16]}},
+        **{f: {"texture": "#side", "uv": [0, 10, 16, 16]} for f in SIDES})}]
+    tex = {"particle": "relicforge:block/blight_conduit_side", "plate": "relicforge:block/blight_conduit_plate",
+           "side": "relicforge:block/blight_conduit_side"}
+    if lit_up:
+        tex["side_glow"] = "relicforge:block/blight_conduit_side_glow"
+        elems.append({"from": [-0.01, 0, -0.01], "to": [16.01, 6.01, 16.01], "shade": False, "faces": {
+            f: {"texture": "#side_glow", "uv": [0, 10, 16, 16], "tintindex": 0} for f in SIDES}})
+    return {"parent": "block/block", "render_type": "minecraft:cutout", "textures": tex, "elements": elems}
+
+
+def decal(lo, hi, tex, glow, uv, rotation=0, turn=None, lit_up=True, y=6.01):
+    """A flat strip of a run's light on a conduit's top: its channel, and (lit) its glow just over it."""
+    def one(yy, t, tint):
+        face = {"texture": t, "uv": uv}
+        if rotation:
+            face["rotation"] = rotation
+        if tint:
+            face["tintindex"] = 0
+        e = {"from": [lo[0], yy, lo[1]], "to": [hi[0], yy, hi[1]], "shade": not tint, "faces": {"up": face}}
+        if turn is not None:
+            e["rotation"] = {"angle": turn, "axis": "y", "origin": [(lo[0] + hi[0]) / 2, yy, (lo[1] + hi[1]) / 2]}
+        return e
+    out = [one(y, tex, False)]
+    if lit_up:
+        out.append(one(y + 0.01, glow, True))
+    return out
+
+
+def conduit_decal_model(elems, lit_up):
+    tex = {"particle": "relicforge:block/blight_conduit_side", "rise": "relicforge:block/blight_conduit_rise",
+           "node": "relicforge:block/blight_conduit_node"}
+    if lit_up:
+        tex["rise_glow"] = "relicforge:block/blight_conduit_rise_glow"
+        tex["node_glow"] = "relicforge:block/blight_conduit_node_glow"
+    return {"render_type": "minecraft:cutout", "ambientocclusion": False, "textures": tex, "elements": elems}
+
+
+def conduit_run_models():
+    """The run's light (rf590): a node, an arm from it to the north edge, and a bend from the north edge's middle
+    straight across the corner to the east's (the others are these turned)."""
+    out = {}
+    h = 8 / math.sqrt(2) * 2  # a bend's length: edge middle to edge middle across the corner
+    for lit_up in (True, False):
+        sfx = "" if lit_up else "_dark"
+        out["blight_conduit_node" + sfx] = conduit_decal_model(
+            decal([5, 5], [11, 11], "#node", "#node_glow", [5, 5, 11, 11], lit_up=lit_up), lit_up)
+        out["blight_conduit_arm" + sfx] = conduit_decal_model(
+            decal([6, 0], [10, 5], "#rise", "#rise_glow", [6, 0, 10, 5], lit_up=lit_up), lit_up)
+        out["blight_conduit_bend" + sfx] = conduit_decal_model(
+            decal([10, 4 - h / 2], [14, 4 + h / 2], "#rise", "#rise_glow", [6, 0, 10, 11.3], turn=45,
+                  lit_up=lit_up, y=6.015), lit_up)
+    return out
+
+
+def conduit_states():
+    """The conduit's blockstate (rf590): never worked out, the old slab with its cross of light; worked out, a plain
+    slab with its run's light drawn where the run goes (a node and arms, or a bend across a corner), and a riser up
+    each side where it steps up a block."""
+    parts = [{"when": {"shaped": "false", "lit": "true"}, "apply": {"model": "relicforge:block/blight_conduit"}},
+             {"when": {"shaped": "false", "lit": "false"}, "apply": {"model": "relicforge:block/blight_conduit_dark"}}]
+    on, off = "flat|rise", "none"
+    for lit_up in (True, False):
+        sfx = "" if lit_up else "_dark"
+        lv = "true" if lit_up else "false"
+        parts.append({"when": {"shaped": "true", "lit": lv}, "apply": {"model": "relicforge:block/blight_conduit_slab" + sfx}})
+        node, arms, bends = [], {d: [] for d in SIDES}, {k: [] for k in BENDS}
+        for m in range(16):
+            linked = {d for i, d in enumerate(SIDES) if m & (1 << i)}
+            clause = dict({"shaped": "true", "lit": lv}, **{d: (on if d in linked else off) for d in SIDES})
+            bend = next((k for k in BENDS if set(k) == linked), None)
+            if bend:
+                bends[bend].append(clause)
+                continue
+            node.append(clause)
+            for d in linked:
+                arms[d].append(clause)
+        parts.append({"when": {"OR": node}, "apply": {"model": "relicforge:block/blight_conduit_node" + sfx}})
+        for d in SIDES:
+            parts.append({"when": {"OR": arms[d]}, "apply": dict({"model": "relicforge:block/blight_conduit_arm" + sfx},
+                                                                  **({"y": TURNS[d]} if TURNS[d] else {}))})
+        for k, turn in BENDS.items():
+            parts.append({"when": {"OR": bends[k]}, "apply": dict({"model": "relicforge:block/blight_conduit_bend" + sfx},
+                                                                   **({"y": turn} if turn else {}))})
+        for side in ("north", "south"):
+            parts.append({"when": {"shaped": "true", "lit": lv, side: "rise"},
+                          "apply": {"model": f"relicforge:block/blight_conduit_rise_{side}{sfx}"}})
+        for side in ("east", "west"):
+            for tn in (False, True):
+                for ts in (False, True):
+                    name = f"blight_conduit_rise_{side}" + ("_n" if tn else "") + ("_s" if ts else "") + sfx
+                    parts.append({"when": {"shaped": "true", "lit": lv, side: "rise", "north": "rise" if tn else "none|flat",
+                                           "south": "rise" if ts else "none|flat"},
+                                  "apply": {"model": "relicforge:block/" + name}})
+    return {"multipart": parts}
+
+
+def conduit_rise_models():
+    out = {}
+    for lit_up in (True, False):
+        sfx = "" if lit_up else "_dark"
+        for side in ("north", "south"):
+            out[f"blight_conduit_rise_{side}{sfx}"] = conduit_rise_model(side, lit_up)
+        for side in ("east", "west"):
+            for tn in (False, True):
+                for ts in (False, True):
+                    name = f"blight_conduit_rise_{side}" + ("_n" if tn else "") + ("_s" if ts else "") + sfx
+                    out[name] = conduit_rise_model(side, lit_up, tn, ts)
+    return out
+
+
 def lattice_model(half):
     h = 8 if half else 16
     faces = lambda tex, tint: {f: dict({"texture": tex}, **({"tintindex": 0} if tint else {})) for f in ("down", "up", "north", "south", "west", "east")}
@@ -807,8 +1010,20 @@ def main():
     save(os.path.join(MODELS, "blight_conduit_dark.json"), conduit_model(False))
     save(os.path.join(STATES, "blight_lattice.json"), {"variants": {"half=false": {"model": "relicforge:block/blight_lattice"},
                                                                   "half=true": {"model": "relicforge:block/blight_lattice_half"}}})
-    save(os.path.join(STATES, "blight_conduit.json"), {"variants": {"lit=true": {"model": "relicforge:block/blight_conduit"},
-                                                                  "lit=false": {"model": "relicforge:block/blight_conduit_dark"}}})
+    rb, rg = conduit_rise()
+    rb.save(os.path.join(TEX, "blight_conduit_rise.png"))
+    rg.save(os.path.join(TEX, "blight_conduit_rise_glow.png"))
+    for name, m in conduit_rise_models().items():
+        save(os.path.join(MODELS, name + ".json"), m)
+    conduit_plate().save(os.path.join(TEX, "blight_conduit_plate.png"))
+    nb, ng = conduit_node()
+    nb.save(os.path.join(TEX, "blight_conduit_node.png"))
+    ng.save(os.path.join(TEX, "blight_conduit_node_glow.png"))
+    save(os.path.join(MODELS, "blight_conduit_slab.json"), conduit_slab_model(True))
+    save(os.path.join(MODELS, "blight_conduit_slab_dark.json"), conduit_slab_model(False))
+    for name, m in conduit_run_models().items():
+        save(os.path.join(MODELS, name + ".json"), m)
+    save(os.path.join(STATES, "blight_conduit.json"), conduit_states())
 
     for name in ("blight_chitin", "blight_comb", "blight_heart", "blight_cocoon"):
         save(os.path.join(STATES, name + ".json"), {"variants": {"": {"model": "relicforge:block/" + name}}})
