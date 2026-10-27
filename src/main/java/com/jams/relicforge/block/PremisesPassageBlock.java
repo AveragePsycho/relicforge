@@ -69,7 +69,12 @@ public class PremisesPassageBlock extends Block {
         if (!Backrooms.accidents() || player.isOnPortalCooldown()) return;
         BackroomsLevels.Def to = BackroomsLevels.byId(state.getValue(LEADS).id());
         if (to == null) to = BackroomsLevels.LOBBY;
-        if (player.isPassenger()) player.stopRiding();
-        if (!Backrooms.drop(player, Backrooms.Cause.NOCLIP, to)) player.setPortalCooldown();
+        BackroomsLevels.Def into = to;
+        // once the move is done, never mid-move (DimensionTravel.soon)
+        com.jams.relicforge.dimension.DimensionTravel.soon(player, () -> {
+            if (player.level() != level || player.isOnPortalCooldown()) return;
+            if (player.isPassenger()) player.stopRiding();
+            if (!Backrooms.drop(player, Backrooms.Cause.NOCLIP, into)) player.setPortalCooldown();
+        });
     }
 }

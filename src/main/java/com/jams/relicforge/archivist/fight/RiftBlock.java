@@ -32,9 +32,13 @@ public class RiftBlock extends Block {
     @SuppressWarnings("deprecation")
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide || !(entity instanceof ServerPlayer player) || player.isSpectator() || player.isOnPortalCooldown()) return;
-        if (player.isPassenger()) player.stopRiding();
         player.setPortalCooldown();
-        CrackTravel.through(player, Math.atan2(pos.getZ() + 0.5, pos.getX() + 0.5));
+        // once the move is done, never mid-move (DimensionTravel.soon)
+        com.jams.relicforge.dimension.DimensionTravel.soon(player, () -> {
+            if (player.level() != level) return;
+            if (player.isPassenger()) player.stopRiding();
+            CrackTravel.through(player, Math.atan2(pos.getZ() + 0.5, pos.getX() + 0.5));
+        });
     }
 
     @Override

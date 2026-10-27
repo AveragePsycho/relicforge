@@ -1,6 +1,7 @@
 package com.jams.relicforge.blight.block;
 
 import com.jams.relicforge.blight.Holds;
+import com.jams.relicforge.dimension.DimensionTravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -65,13 +66,18 @@ public class BlightSealBlock extends Block {
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity e) {
         // Standing in the open pit (stepOn would see the block under it, the pit being so shallow).
         if (!level.isClientSide && e instanceof ServerPlayer p && state.getValue(OPEN) && state.getValue(KIND) != Kind.DOOR) {
-            if (state.getValue(KIND) == Kind.EXIT) {
-                if (p.isShiftKeyDown()) com.jams.relicforge.blight.annex.Breaches.leave(p, pos);
-                else Holds.hint(p, state);
+            if (!p.isShiftKeyDown()) {
+                Holds.hint(p, state);
                 return;
             }
-            if (p.isShiftKeyDown()) Holds.travel(p, pos, state.getValue(KIND) == Kind.DOWN);
-            else Holds.hint(p, state);
+            // Not now, mid-move: once the move is done (a trip from here was undone into the void, see DimensionTravel.soon).
+            Kind kind = state.getValue(KIND);
+            DimensionTravel.soon(p, () -> {
+                BlockState now = level.getBlockState(pos);
+                if (p.level() != level || !now.is(this) || !now.getValue(OPEN) || now.getValue(KIND) != kind) return;
+                if (kind == Kind.EXIT) com.jams.relicforge.blight.annex.Breaches.leave(p, pos);
+                else Holds.travel(p, pos, kind == Kind.DOWN);
+            });
         }
     }
 
