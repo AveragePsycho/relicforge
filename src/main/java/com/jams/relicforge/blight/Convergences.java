@@ -13,6 +13,7 @@ import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.dimension.ModDimensions;
 import com.jams.relicforge.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -499,7 +500,8 @@ public final class Convergences extends SavedData {
             return;
         }
         // Its veins over the ground, and its seal down. rf590: a conduit folds up a one-block step by itself (its riser);
-        // up a taller one the vein climbs as a lit pipe, up the face of the step from the low conduit to the high one.
+        // up a taller one the vein climbs as a lit pipe sunk in the step's face, from a socket on the low conduit up
+        // into the high one's slab.
         for (SpirePlan.Vein v : plan.veins()) {
             BlockPos last = null;
             for (int[] cell : v.cells()) {
@@ -517,9 +519,11 @@ public final class Convergences extends SavedData {
                 level.setBlock(at, conduit, 2);
                 if (last != null && Math.abs(at.getY() - last.getY()) > 1) {
                     BlockPos low = at.getY() < last.getY() ? at : last, high = low == at ? last : at;
-                    for (int y = low.getY() + 1; y <= high.getY(); y++) {
-                        BlockPos q = new BlockPos(low.getX(), y, low.getZ());
-                        if (level.getBlockEntity(q) == null && level.getBlockState(q).canBeReplaced())
+                    // Sunk into the face of the step under the high conduit: in from the low one's socket at its foot,
+                    // up into the high one's slab from below.
+                    for (int y = low.getY(); y < high.getY(); y++) {
+                        BlockPos q = new BlockPos(high.getX(), y, high.getZ());
+                        if (level.getBlockEntity(q) == null && !level.getBlockState(q).is(Blocks.BEDROCK))
                             level.setBlock(q, ModBlocks.BLIGHT_PIPE.get().joined(level, q, pipe), 2);
                     }
                 }
@@ -684,8 +688,12 @@ public final class Convergences extends SavedData {
                 for (int dy = -12; dy <= 12; dy++) {
                     at.set(gx, c.base.getY() + dy, gz);
                     if (placed.placed(at)) continue;
-                    // The pipes it climbed a tall step by (rf590), off the ground.
-                    if (level.getBlockState(at).is(ModBlocks.BLIGHT_PIPE.get())) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                    // The pipes it climbed a tall step by (rf590): ground again where they were sunk in it.
+                    if (level.getBlockState(at).is(ModBlocks.BLIGHT_PIPE.get())) {
+                        int solid = 0;
+                        for (Direction d : Direction.Plane.HORIZONTAL) if (level.getBlockState(at.relative(d)).isSolidRender(level, at.relative(d))) solid++;
+                        level.setBlock(at, solid >= 2 ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+                    }
                     if (!level.getBlockState(at).is(ModBlocks.BLIGHT_CONDUIT.get())) continue;
                     BlockState under = level.getBlockState(at.below());
                     BlockState to = under.is(Blocks.DIRT) || under.is(Blocks.GRASS_BLOCK) ? Blocks.GRASS_BLOCK.defaultBlockState()

@@ -37,9 +37,12 @@ public class BlightConduitBlock extends Block {
     /** Whether its sides have been worked out (rf590). */
     public static final BooleanProperty SHAPED = BooleanProperty.create("shaped");
 
-    /** Where its run goes on a side: nowhere, on level (or down a step), or up a step. */
+    /**
+     * Where its run goes on a side: nowhere, on level (or down a step), up a step, or into a pipe (rf590b: through a
+     * socket on that side the pipe's end is sunk in).
+     */
     public enum Side implements StringRepresentable {
-        NONE, FLAT, RISE;
+        NONE, FLAT, RISE, PIPE;
 
         @Override
         public String getSerializedName() {
@@ -96,7 +99,8 @@ public class BlightConduitBlock extends Block {
     public Side sideOf(BlockGetter level, BlockPos pos, Direction d) {
         BlockPos at = pos.relative(d);
         BlockState n = level.getBlockState(at);
-        if (n.is(this) || n.getBlock() instanceof BlightKnotBlock || n.getBlock() instanceof BlightPipeBlock) return Side.FLAT;
+        if (n.getBlock() instanceof BlightPipeBlock) return Side.PIPE;
+        if (n.is(this) || n.getBlock() instanceof BlightKnotBlock) return Side.FLAT;
         // Into the Blight's own wall (a Crucible's socket, a Spire's plinth).
         if (BuiltInRegistries.BLOCK.getKey(n.getBlock()).getPath().startsWith("blight_") && n.isFaceSturdy(level, at, d.getOpposite())) return Side.FLAT;
         if (level.getBlockState(at.above()).is(this)) return Side.RISE;

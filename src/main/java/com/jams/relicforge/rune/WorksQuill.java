@@ -134,6 +134,11 @@ public final class WorksQuill {
         }
 
         @Override
+        public String item(Hand hand) {
+            return own.item(hand);
+        }
+
+        @Override
         public boolean peekIs(String kind) {
             return own.peekIs(kind);
         }
@@ -543,6 +548,12 @@ public final class WorksQuill {
             if (s.isEmpty()) return null;
             int k = hand.count();
             return s.getHoverName().getString() + " x" + k;
+        }
+
+        @Override
+        public String item(Hand hand) {
+            ItemStack s = hand.first();
+            return s.isEmpty() ? null : String.valueOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(s.getItem()));
         }
     }
 

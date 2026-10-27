@@ -800,13 +800,30 @@ def conduit_run_models():
     return out
 
 
+def conduit_socket_model(lit_up):
+    """A conduit's socket (rf590b) on its north side, where a pipe comes in: a collar on the slab as tall as the pipe,
+    so the pipe's end is sunk in it and its light runs up the collar's face into the pipe."""
+    elems = [{"from": [3.5, 6, 0], "to": [12.5, 12.5, 4], "faces": {
+        "up": {"texture": "#side", "uv": [3.5, 0, 12.5, 4]},
+        "south": {"texture": "#rise", "uv": [3.5, 3.5, 12.5, 10]},
+        "east": {"texture": "#side", "uv": [0, 9.5, 4, 16]},
+        "west": {"texture": "#side", "uv": [0, 9.5, 4, 16]}}}]
+    tex = {"particle": "relicforge:block/blight_conduit_side", "rise": "relicforge:block/blight_conduit_rise",
+           "side": "relicforge:block/blight_conduit_side"}
+    if lit_up:
+        tex["rise_glow"] = "relicforge:block/blight_conduit_rise_glow"
+        elems.append({"from": [3.5, 6, 4.01], "to": [12.5, 12.5, 4.01], "shade": False, "faces": {
+            "south": {"texture": "#rise_glow", "uv": [3.5, 3.5, 12.5, 10], "tintindex": 0}}})
+    return {"parent": "block/block", "render_type": "minecraft:cutout", "textures": tex, "elements": elems}
+
+
 def conduit_states():
     """The conduit's blockstate (rf590): never worked out, the old slab with its cross of light; worked out, a plain
     slab with its run's light drawn where the run goes (a node and arms, or a bend across a corner), and a riser up
     each side where it steps up a block."""
     parts = [{"when": {"shaped": "false", "lit": "true"}, "apply": {"model": "relicforge:block/blight_conduit"}},
              {"when": {"shaped": "false", "lit": "false"}, "apply": {"model": "relicforge:block/blight_conduit_dark"}}]
-    on, off = "flat|rise", "none"
+    on, off = "flat|rise|pipe", "none"
     for lit_up in (True, False):
         sfx = "" if lit_up else "_dark"
         lv = "true" if lit_up else "false"
@@ -829,6 +846,9 @@ def conduit_states():
         for k, turn in BENDS.items():
             parts.append({"when": {"OR": bends[k]}, "apply": dict({"model": "relicforge:block/blight_conduit_bend" + sfx},
                                                                    **({"y": turn} if turn else {}))})
+        for d in SIDES:
+            parts.append({"when": {"shaped": "true", "lit": lv, d: "pipe"},
+                          "apply": dict({"model": "relicforge:block/blight_conduit_socket" + sfx}, **({"y": TURNS[d]} if TURNS[d] else {}))})
         for side in ("north", "south"):
             parts.append({"when": {"shaped": "true", "lit": lv, side: "rise"},
                           "apply": {"model": f"relicforge:block/blight_conduit_rise_{side}{sfx}"}})
@@ -836,8 +856,8 @@ def conduit_states():
             for tn in (False, True):
                 for ts in (False, True):
                     name = f"blight_conduit_rise_{side}" + ("_n" if tn else "") + ("_s" if ts else "") + sfx
-                    parts.append({"when": {"shaped": "true", "lit": lv, side: "rise", "north": "rise" if tn else "none|flat",
-                                           "south": "rise" if ts else "none|flat"},
+                    parts.append({"when": {"shaped": "true", "lit": lv, side: "rise", "north": "rise" if tn else "none|flat|pipe",
+                                           "south": "rise" if ts else "none|flat|pipe"},
                                   "apply": {"model": "relicforge:block/" + name}})
     return {"multipart": parts}
 
@@ -1023,6 +1043,8 @@ def main():
     save(os.path.join(MODELS, "blight_conduit_slab_dark.json"), conduit_slab_model(False))
     for name, m in conduit_run_models().items():
         save(os.path.join(MODELS, name + ".json"), m)
+    save(os.path.join(MODELS, "blight_conduit_socket.json"), conduit_socket_model(True))
+    save(os.path.join(MODELS, "blight_conduit_socket_dark.json"), conduit_socket_model(False))
     save(os.path.join(STATES, "blight_conduit.json"), conduit_states())
 
     for name in ("blight_chitin", "blight_comb", "blight_heart", "blight_cocoon"):

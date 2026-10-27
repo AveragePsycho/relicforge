@@ -11069,8 +11069,10 @@ staircases"). Pictures: `/mnt/project-files/blight/spire-arena-blocks/`. Not pla
   diagonal neighbours. Never-shaped conduits (Beyond's chunk generator) keep the old cross; the Annex generator shapes
   its own in its join pass. Models from `tools/gen_blight_blocks.py` (`conduit_states`, `conduit_run_models`,
   `conduit_rise_models`).
-- **Spire veins** (`Convergences.rise`): a step of 2+ blocks is climbed by a lit pipe column up the low cell; it goes
-  dark with the vein and comes down with the Spire (`fall`).
+- **Spire veins** (`Convergences.rise`): a step of 2+ blocks is climbed by a lit pipe column sunk into the step's face
+  under the high conduit (rf590b, Jams: the pipe ended in the air): in from a socket on the low conduit's side
+  (`Side.PIPE`, a collar the pipe's end sits in, any conduit beside a pipe gets one) and up into the high slab from
+  below. It goes dark with the vein and turns back to dirt when the Spire falls (`fall`).
 - **Spire** (`SpirePlan`): the two spirals are `Block.PIPE`, a lit pipe wound round the outside of its faces one cell per
   layer with a run along the layer to the next (face-joined, tested), down its base hall to the plinth (clear of the
   arch), stopping at 80% of its height. Rings every 8 are plating, every 16 glyphs; crown spikes ribbed pillars. Pipes

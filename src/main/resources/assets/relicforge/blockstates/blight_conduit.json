@@ -41,7 +41,7 @@
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
             "south": "none",
             "west": "none"
@@ -50,7 +50,7 @@
             "shaped": "true",
             "lit": "true",
             "north": "none",
-            "east": "flat|rise",
+            "east": "flat|rise|pipe",
             "south": "none",
             "west": "none"
           },
@@ -59,23 +59,23 @@
             "lit": "true",
             "north": "none",
             "east": "none",
-            "south": "flat|rise",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
@@ -84,47 +84,47 @@
             "north": "none",
             "east": "none",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
             "north": "none",
-            "east": "flat|rise",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
             "north": "none",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -138,7 +138,7 @@
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
             "south": "none",
             "west": "none"
@@ -146,42 +146,42 @@
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -196,49 +196,49 @@
             "shaped": "true",
             "lit": "true",
             "north": "none",
-            "east": "flat|rise",
+            "east": "flat|rise|pipe",
             "south": "none",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "true",
             "north": "none",
-            "east": "flat|rise",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
             "north": "none",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -255,48 +255,48 @@
             "lit": "true",
             "north": "none",
             "east": "none",
-            "south": "flat|rise",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
             "north": "none",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -314,47 +314,47 @@
             "north": "none",
             "east": "none",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
             "north": "none",
-            "east": "flat|rise",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
             "north": "none",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -369,8 +369,8 @@
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
-            "east": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
             "south": "none",
             "west": "none"
           }
@@ -387,8 +387,8 @@
             "shaped": "true",
             "lit": "true",
             "north": "none",
-            "east": "flat|rise",
-            "south": "flat|rise",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
             "west": "none"
           }
         ]
@@ -406,8 +406,8 @@
             "lit": "true",
             "north": "none",
             "east": "none",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -422,15 +422,58 @@
           {
             "shaped": "true",
             "lit": "true",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           }
         ]
       },
       "apply": {
         "model": "relicforge:block/blight_conduit_bend",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "north": "pipe"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_socket"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "east": "pipe"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_socket",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "south": "pipe"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_socket",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "true",
+        "west": "pipe"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_socket",
         "y": 270
       }
     },
@@ -459,8 +502,8 @@
         "shaped": "true",
         "lit": "true",
         "east": "rise",
-        "north": "none|flat",
-        "south": "none|flat"
+        "north": "none|flat|pipe",
+        "south": "none|flat|pipe"
       },
       "apply": {
         "model": "relicforge:block/blight_conduit_rise_east"
@@ -471,7 +514,7 @@
         "shaped": "true",
         "lit": "true",
         "east": "rise",
-        "north": "none|flat",
+        "north": "none|flat|pipe",
         "south": "rise"
       },
       "apply": {
@@ -484,7 +527,7 @@
         "lit": "true",
         "east": "rise",
         "north": "rise",
-        "south": "none|flat"
+        "south": "none|flat|pipe"
       },
       "apply": {
         "model": "relicforge:block/blight_conduit_rise_east_n"
@@ -507,8 +550,8 @@
         "shaped": "true",
         "lit": "true",
         "west": "rise",
-        "north": "none|flat",
-        "south": "none|flat"
+        "north": "none|flat|pipe",
+        "south": "none|flat|pipe"
       },
       "apply": {
         "model": "relicforge:block/blight_conduit_rise_west"
@@ -519,7 +562,7 @@
         "shaped": "true",
         "lit": "true",
         "west": "rise",
-        "north": "none|flat",
+        "north": "none|flat|pipe",
         "south": "rise"
       },
       "apply": {
@@ -532,7 +575,7 @@
         "lit": "true",
         "west": "rise",
         "north": "rise",
-        "south": "none|flat"
+        "south": "none|flat|pipe"
       },
       "apply": {
         "model": "relicforge:block/blight_conduit_rise_west_n"
@@ -573,7 +616,7 @@
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
             "south": "none",
             "west": "none"
@@ -582,7 +625,7 @@
             "shaped": "true",
             "lit": "false",
             "north": "none",
-            "east": "flat|rise",
+            "east": "flat|rise|pipe",
             "south": "none",
             "west": "none"
           },
@@ -591,23 +634,23 @@
             "lit": "false",
             "north": "none",
             "east": "none",
-            "south": "flat|rise",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
@@ -616,47 +659,47 @@
             "north": "none",
             "east": "none",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
             "north": "none",
-            "east": "flat|rise",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
             "north": "none",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -670,7 +713,7 @@
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
             "south": "none",
             "west": "none"
@@ -678,42 +721,42 @@
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -728,49 +771,49 @@
             "shaped": "true",
             "lit": "false",
             "north": "none",
-            "east": "flat|rise",
+            "east": "flat|rise|pipe",
             "south": "none",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "false",
             "north": "none",
-            "east": "flat|rise",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
             "north": "none",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -787,48 +830,48 @@
             "lit": "false",
             "north": "none",
             "east": "none",
-            "south": "flat|rise",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
             "west": "none"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
             "north": "none",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -846,47 +889,47 @@
             "north": "none",
             "east": "none",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
             "north": "none",
-            "east": "flat|rise",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
             "north": "none",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           },
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -901,8 +944,8 @@
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
-            "east": "flat|rise",
+            "north": "flat|rise|pipe",
+            "east": "flat|rise|pipe",
             "south": "none",
             "west": "none"
           }
@@ -919,8 +962,8 @@
             "shaped": "true",
             "lit": "false",
             "north": "none",
-            "east": "flat|rise",
-            "south": "flat|rise",
+            "east": "flat|rise|pipe",
+            "south": "flat|rise|pipe",
             "west": "none"
           }
         ]
@@ -938,8 +981,8 @@
             "lit": "false",
             "north": "none",
             "east": "none",
-            "south": "flat|rise",
-            "west": "flat|rise"
+            "south": "flat|rise|pipe",
+            "west": "flat|rise|pipe"
           }
         ]
       },
@@ -954,15 +997,58 @@
           {
             "shaped": "true",
             "lit": "false",
-            "north": "flat|rise",
+            "north": "flat|rise|pipe",
             "east": "none",
             "south": "none",
-            "west": "flat|rise"
+            "west": "flat|rise|pipe"
           }
         ]
       },
       "apply": {
         "model": "relicforge:block/blight_conduit_bend_dark",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "north": "pipe"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_socket_dark"
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "east": "pipe"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_socket_dark",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "south": "pipe"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_socket_dark",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "shaped": "true",
+        "lit": "false",
+        "west": "pipe"
+      },
+      "apply": {
+        "model": "relicforge:block/blight_conduit_socket_dark",
         "y": 270
       }
     },
@@ -991,8 +1077,8 @@
         "shaped": "true",
         "lit": "false",
         "east": "rise",
-        "north": "none|flat",
-        "south": "none|flat"
+        "north": "none|flat|pipe",
+        "south": "none|flat|pipe"
       },
       "apply": {
         "model": "relicforge:block/blight_conduit_rise_east_dark"
@@ -1003,7 +1089,7 @@
         "shaped": "true",
         "lit": "false",
         "east": "rise",
-        "north": "none|flat",
+        "north": "none|flat|pipe",
         "south": "rise"
       },
       "apply": {
@@ -1016,7 +1102,7 @@
         "lit": "false",
         "east": "rise",
         "north": "rise",
-        "south": "none|flat"
+        "south": "none|flat|pipe"
       },
       "apply": {
         "model": "relicforge:block/blight_conduit_rise_east_n_dark"
@@ -1039,8 +1125,8 @@
         "shaped": "true",
         "lit": "false",
         "west": "rise",
-        "north": "none|flat",
-        "south": "none|flat"
+        "north": "none|flat|pipe",
+        "south": "none|flat|pipe"
       },
       "apply": {
         "model": "relicforge:block/blight_conduit_rise_west_dark"
@@ -1051,7 +1137,7 @@
         "shaped": "true",
         "lit": "false",
         "west": "rise",
-        "north": "none|flat",
+        "north": "none|flat|pipe",
         "south": "rise"
       },
       "apply": {
@@ -1064,7 +1150,7 @@
         "lit": "false",
         "west": "rise",
         "north": "rise",
-        "south": "none|flat"
+        "south": "none|flat|pipe"
       },
       "apply": {
         "model": "relicforge:block/blight_conduit_rise_west_n_dark"

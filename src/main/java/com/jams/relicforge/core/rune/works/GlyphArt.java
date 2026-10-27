@@ -43,11 +43,38 @@ public final class GlyphArt {
 
     /** {@link #cartouche} with only {@code part} (0 to 1) of the glyph's stroke drawn yet, as while it's being cut. */
     public static List<Prim> cartouche(char look, Stroke st, double x, double y, double span, int colour, double part) {
+        boolean live = look != 'x' && look != 'd';
+        List<Prim> out = frame(look, x, y, span, ring(look, colour));
+        out.addAll(glyph(st, x, y, span, INSET_FIT, live ? colour : ring(look, colour) & 0xFFFFFF, live, part));
+        return out;
+    }
+
+    /** The ring colour {@link #cartouche} gives {@code look}. */
+    static int ring(char look, int colour) {
+        return look == 'x' ? 0xFF6E665A : look == 'd' ? 0xFF8E3A2A : 0xFF000000 | colour;
+    }
+
+    /**
+     * A cartouche without its glyph, its ring and ticks in {@code ring} (ARGB): the inset, the halo (a live one's), the
+     * ring, the ticks, a cracked one's crack. The world draws the glyph as its own groove inside it (client.rune.ClientWrits).
+     */
+    public static List<Prim> frame(char look, double x, double y, double span, int ring) {
         List<Prim> out = new ArrayList<>();
         double cx = x + span / 2, cy = y + span / 2;
         boolean live = look != 'x' && look != 'd';
-        int ring = look == 'x' ? 0xFF6E665A : look == 'd' ? 0xFF8E3A2A : 0xFF000000 | colour;
         double w = Math.max(0.6, span * 0.03);
+        frame(out, look, cx, cy, span, w, ring, live);
+        return out;
+    }
+
+    /** {@link #frame} with its line width given (the world's spans are a block or less, far under the page's floor of 0.6). */
+    public static List<Prim> frame(char look, double x, double y, double span, int ring, double w) {
+        List<Prim> out = new ArrayList<>();
+        frame(out, look, x + span / 2, y + span / 2, span, w, ring, look != 'x' && look != 'd');
+        return out;
+    }
+
+    private static void frame(List<Prim> out, char look, double cx, double cy, double span, double w, int ring, boolean live) {
         switch (look) {
             case 'm' -> {
                 polygon(out, cx, cy, span * 0.44, 6, Math.PI / 6, span * 0.37, w, ring, live);
@@ -82,8 +109,6 @@ public final class GlyphArt {
                 }
             }
         }
-        out.addAll(glyph(st, x, y, span, INSET_FIT, live ? colour : ring & 0xFFFFFF, live, part));
-        return out;
     }
 
     /**
@@ -155,12 +180,12 @@ public final class GlyphArt {
         }
     }
 
-    static int alpha(int rgb, int a) {
+    public static int alpha(int rgb, int a) {
         return (a << 24) | (rgb & 0xFFFFFF);
     }
 
     /** {@code rgb} moved {@code t} of the way to white. */
-    static int lighten(int rgb, double t) {
+    public static int lighten(int rgb, double t) {
         int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
         r += (int) ((255 - r) * t);
         g += (int) ((255 - g) * t);

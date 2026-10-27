@@ -1,6 +1,7 @@
 """Synthesises the juice pass's feedback sounds (rf442, client.juice): the caster's hit tick and kill confirm, a refused
 press, a relic coming off cooldown, an overcharge filling, drops landing and being picked up by rank, banners, set
-bonuses, an artifact wearing thin or breaking. Short, dry and mixed to sit over combat without masking it.
+bonuses, an artifact wearing thin or breaking, and a writ's bead running its wall (writ_*). Short, dry and mixed to sit
+over combat without masking it.
 Deterministic; needs numpy and ffmpeg (libvorbis). Run from the repo root: python3 tools/gen_juice_sounds.py"""
 import os, subprocess, sys, tempfile, wave
 import numpy as np
@@ -233,6 +234,76 @@ def card_deal(rng):
     return snick + tap
 
 
+# --- writs (writ visuals wave 4): what a writ on a wall sounds like as its bead runs, quiet, for a hall of them ---
+
+def writ_tick(rng):
+    """The bead stepping a cell: a tiny dry stone tick (pitched up by the client along the run)."""
+    t = t_of(0.07)
+    return noise(t, rng, 2500, 6000, 0.0005, 0.008) * 0.6 + tone(t, 1800, 0.012) * 0.3
+
+
+def writ_take(rng):
+    """A hand taken up: a soft pluck, a low wooden note."""
+    t = t_of(0.18)
+    return tone(t, 330, 0.05, harmonics=(1.0, 0.4, 0.15)) + noise(t, rng, 600, 2000, 0.001, 0.015) * 0.4
+
+
+def writ_deed(rng):
+    """A deed worked: a muffled stone thunk with a low body."""
+    t = t_of(0.3)
+    return sweep(t, 140, 70, 0.08) + noise(t, rng, 200, 1200, 0.001, 0.03) * 0.7
+
+
+def writ_give(rng):
+    """A hand given out: a brass clunk, a short ring after it."""
+    t = t_of(0.35)
+    return noise(t, rng, 400, 2500, 0.001, 0.02) * 0.8 + tone(t, 620, 0.12, start=0.01, harmonics=(1.0, 0.5, 0.25)) * 0.6
+
+
+def writ_cycle(rng):
+    """The bead setting off from the seal: a soft glassy note with a breath under it."""
+    t = t_of(0.7)
+    return bell(t, 880, 0.35) * 0.6 + noise(t, rng, 3000, 8000, 0.05, 0.12) * 0.15
+
+
+def writ_gate(rng):
+    """Through a Gate: a short airy whoosh rising into a tick on the far side."""
+    t = t_of(0.4)
+    tt = t / 0.4
+    w = band(rng.standard_normal(len(t)), 800, 5000) * np.sin(np.pi * np.clip(tt / 0.8, 0, 1)) ** 2
+    return w * 0.8 + tone(t, 1500, 0.02, start=0.3) * 0.5
+
+
+def writ_ring(rng):
+    """A Ring rung: a small clear bell."""
+    t = t_of(0.9)
+    return bell(t, 1320, 0.45)
+
+
+def writ_crack(rng):
+    """Stone cracking with heat: a sharp crack and a sizzle trailing off."""
+    t = t_of(0.5)
+    return noise(t, rng, 1500, 7000, 0.0005, 0.01) + noise(t, rng, 3000, 9000, 0.02, 0.15, start=0.02) * 0.25 + sweep(t, 300, 120, 0.04) * 0.4
+
+
+def writ_cut(rng):
+    """The awl biting stone as a stroke is drawn on the slate: a gritty scrape."""
+    t = t_of(0.12)
+    return noise(t, rng, 1800, 5000, 0.004, 0.04) + noise(t, rng, 300, 900, 0.002, 0.02) * 0.4
+
+
+def writ_lift(rng):
+    """A glyph read on the lift: the ring ringing in, two notes up a fourth."""
+    t = t_of(0.6)
+    return bell(t, 990, 0.25) * 0.6 + bell(t, 1320, 0.3, start=0.07) * 0.5
+
+
+def writ_scratch(rng):
+    """A stroke that reads as nothing: a dull, dead scuff."""
+    t = t_of(0.2)
+    return noise(t, rng, 200, 900, 0.003, 0.05) + sweep(t, 180, 110, 0.05) * 0.3
+
+
 SOUNDS = {
     "hit": hit, "hit_heavy": hit_heavy, "crit": crit, "kill": kill,
     "refuse": refuse, "ready": ready, "charge_tick": charge_tick, "charge_full": charge_full, "draw_ready": draw_ready,
@@ -241,6 +312,9 @@ SOUNDS = {
     "pickup_fabled": lambda r: pickup("fabled", r), "pickup_mythic": lambda r: pickup("mythic", r),
     "banner": banner, "set_on": set_on, "set_off": set_off, "warn": warn, "shatter": shatter,
     "satchel_rustle": satchel_rustle, "seal_break": seal_break, "card_deal": card_deal,
+    "writ_tick": writ_tick, "writ_take": writ_take, "writ_deed": writ_deed, "writ_give": writ_give, "writ_cycle": writ_cycle,
+    "writ_gate": writ_gate, "writ_ring": writ_ring, "writ_crack": writ_crack, "writ_cut": writ_cut, "writ_lift": writ_lift,
+    "writ_scratch": writ_scratch,
 }
 
 

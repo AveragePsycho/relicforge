@@ -753,6 +753,50 @@
   "boss.abyss.valve": {"subtitle": "subtitles.relicforge.boss.abyss.valve", "sounds": [{"name": "minecraft:block.iron_door.close", "type": "event"}]},
   "leviathan.call": {"subtitle": "subtitles.relicforge.leviathan.call", "sounds": [{"name": "relicforge:backrooms/leviathan_call_1", "attenuation_distance": 96}, {"name": "relicforge:backrooms/leviathan_call_2", "attenuation_distance": 96}]},
   "music.abyss": {"sounds": [{"name": "relicforge:music/abyss_reservoir", "stream": true, "volume": 0.75}, {"name": "relicforge:music/abyss_sounding", "stream": true, "volume": 0.7}]},
+  "juice.writ_tick": {
+    "subtitle": "subtitles.relicforge.juice.writ_tick",
+    "sounds": ["relicforge:juice/writ_tick"]
+  },
+  "juice.writ_take": {
+    "subtitle": "subtitles.relicforge.juice.writ_take",
+    "sounds": ["relicforge:juice/writ_take"]
+  },
+  "juice.writ_deed": {
+    "subtitle": "subtitles.relicforge.juice.writ_deed",
+    "sounds": ["relicforge:juice/writ_deed"]
+  },
+  "juice.writ_give": {
+    "subtitle": "subtitles.relicforge.juice.writ_give",
+    "sounds": ["relicforge:juice/writ_give"]
+  },
+  "juice.writ_cycle": {
+    "subtitle": "subtitles.relicforge.juice.writ_cycle",
+    "sounds": ["relicforge:juice/writ_cycle"]
+  },
+  "juice.writ_gate": {
+    "subtitle": "subtitles.relicforge.juice.writ_gate",
+    "sounds": ["relicforge:juice/writ_gate"]
+  },
+  "juice.writ_ring": {
+    "subtitle": "subtitles.relicforge.juice.writ_ring",
+    "sounds": ["relicforge:juice/writ_ring"]
+  },
+  "juice.writ_crack": {
+    "subtitle": "subtitles.relicforge.juice.writ_crack",
+    "sounds": ["relicforge:juice/writ_crack"]
+  },
+  "juice.writ_cut": {
+    "subtitle": "subtitles.relicforge.juice.writ_cut",
+    "sounds": ["relicforge:juice/writ_cut"]
+  },
+  "juice.writ_lift": {
+    "subtitle": "subtitles.relicforge.juice.writ_lift",
+    "sounds": ["relicforge:juice/writ_lift"]
+  },
+  "juice.writ_scratch": {
+    "subtitle": "subtitles.relicforge.juice.writ_scratch",
+    "sounds": ["relicforge:juice/writ_scratch"]
+  },
   "juice.hit": {
     "subtitle": "subtitles.relicforge.juice.hit",
     "sounds": ["relicforge:juice/hit"]
