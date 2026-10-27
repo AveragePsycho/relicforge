@@ -34,7 +34,8 @@ import java.util.Map;
  * a second and its pressure climbs a point a second; ice sent in through its Intakes takes it down. Past
  * {@link GrandRules#REACTOR_ALARM} it groans and makes more; at 100 it breaches (Jams, G6A): the shell cracks, a Hive
  * takes root nearby and the creatures round it catch the Blight. The Kernel is never lost. Take the Kernel off its
- * pedestal to stop it.
+ * pedestal to stop it. Nether/End step 8 (design 4b.3): a Nether Star framed there instead burns at half a Kernel's
+ * output and its pressure never climbs, so it never breaches.
  */
 final class Reactors {
     private Reactors() {}
@@ -57,9 +58,11 @@ final class Reactors {
             m.status = why;
         } else {
             double before = n.ins.charge;
-            n.ins.charge = Math.min(WorksRuntime.cap(n.ins), n.ins.charge + GrandRules.reactorOutput(pressure) * (WorksRules.CYCLE_TICKS / 20.0));
+            boolean star = fuel(c.level, n.ins.module.shape) == STAR;
+            double output = GrandRules.reactorOutput(pressure) * (star ? GrandRules.REACTOR_STAR : 1);
+            n.ins.charge = Math.min(WorksRuntime.cap(n.ins), n.ins.charge + output * (WorksRules.CYCLE_TICKS / 20.0));
             if (n.ins.charge != before) WorksRuntime.syncCharge(c, n, before);
-            pressure += GrandRules.REACTOR_RISE * (WorksRules.CYCLE_TICKS / 20.0);
+            if (!star) pressure += GrandRules.REACTOR_RISE * (WorksRules.CYCLE_TICKS / 20.0);
             m.status = pressure >= GrandRules.REACTOR_ALARM ? "works.relicforge.status.reactor_hot" : "works.relicforge.status.reactor_running";
             show(c, n, pressure);
         }
@@ -78,7 +81,7 @@ final class Reactors {
     /** Why it isn't running (a status key), or null when it is. */
     private static String problem(WorksRuntime.Cycle c, WorksRuntime.Node n) {
         Shapes.Shape s = n.ins.module.shape;
-        if (!kernel(c.level, s)) return "works.relicforge.status.reactor_kernel";
+        if (fuel(c.level, s) == 0) return "works.relicforge.status.reactor_kernel";
         Cell.Face own = n.face;
         for (Cell.Face f : Shapes.reactorFaces(s)) if (!f.equals(own) && !c.conduits.contains(f)) return "works.relicforge.status.reactor_faces";
         return null;
@@ -93,13 +96,22 @@ final class Reactors {
         }
     }
 
-    /** Whether a Hegemon Kernel is framed on top of its pedestal. */
-    static boolean kernel(ServerLevel level, Shapes.Shape s) {
+    /** What's framed on top of its pedestal: a Hegemon Kernel, a Nether Star, or 0 for nothing it burns. */
+    static final int KERNEL = 1, STAR = 2;
+
+    static int fuel(ServerLevel level, Shapes.Shape s) {
         BlockPos pedestal = WorksTerrain.pos(Shapes.reactorPedestal(s));
         for (ItemFrame f : level.getEntitiesOfClass(ItemFrame.class, new AABB(pedestal.above()))) {
-            if (f.getDirection() == Direction.UP && f.getPos().below().equals(pedestal) && f.getItem().is(ModItems.HEGEMON_KERNEL.get())) return true;
+            if (f.getDirection() != Direction.UP || !f.getPos().below().equals(pedestal)) continue;
+            if (f.getItem().is(ModItems.HEGEMON_KERNEL.get())) return KERNEL;
+            if (f.getItem().is(Items.NETHER_STAR)) return STAR;
         }
-        return false;
+        return 0;
+    }
+
+    /** Whether a Hegemon Kernel is framed on top of its pedestal. */
+    static boolean kernel(ServerLevel level, Shapes.Shape s) {
+        return fuel(level, s) == KERNEL;
     }
 
     /** Ice waiting in it: plain, packed, blue. */

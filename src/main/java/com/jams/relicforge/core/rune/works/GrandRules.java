@@ -10,6 +10,11 @@ import java.util.List;
 public final class GrandRules {
     private GrandRules() {}
 
+    /** Nether/End step 8: a Nether Star burns in a Kernel Reactor at this share of a Kernel's output (and never breaches). */
+    public static final double REACTOR_STAR = 0.5;
+    /** Nether/End step 8: the Essence a Nether Star renders into at the Apotheosis Engine (a Fabled relic's worth). */
+    public static final int STAR_ESSENCE = 27;
+
     /** The Mana a grand keystone holds: room for its wake and some running. */
     public static double cap(ModuleKind kind) {
         return switch (kind) {

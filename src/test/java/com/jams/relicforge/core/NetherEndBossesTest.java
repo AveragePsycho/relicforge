@@ -118,4 +118,11 @@ class NetherEndBossesTest {
         }
         assertTrue(with > 0 && without == 0, "every hall has one: " + with + " with, " + without + " without");
     }
+
+    @Test
+    void aNetherStarIsAFabledRelicsWorthOfEssence() {
+        assertEquals(com.jams.relicforge.core.rune.works.GrandRules.essence(com.jams.relicforge.core.relic.Rarity.FABLED),
+                com.jams.relicforge.core.rune.works.GrandRules.STAR_ESSENCE);
+        assertEquals(0.5, com.jams.relicforge.core.rune.works.GrandRules.REACTOR_STAR);
+    }
 }

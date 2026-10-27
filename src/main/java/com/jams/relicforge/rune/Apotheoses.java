@@ -257,6 +257,16 @@ public final class Apotheoses {
         Map<String, Integer> lean = null;
         for (int i = 0; i < m.in.size() && done < most; ) {
             ItemStack s = m.in.get(i);
+            // Nether/End step 8 (design 4b.3): a Nether Star renders into a Fabled relic's worth of Essence.
+            if (s.is(net.minecraft.world.item.Items.NETHER_STAR)) {
+                int e = GrandRules.STAR_ESSENCE;
+                if (essence + e > cap) break;
+                essence += e;
+                s.shrink(1);
+                if (s.isEmpty()) m.in.remove(i);
+                done++;
+                continue;
+            }
             RelicGenome g = s.getItem() instanceof RelicItem ? RelicNbt.fromStack(s).orElse(null) : null;
             if (g == null) {
                 i++;
@@ -277,7 +287,7 @@ public final class Apotheoses {
         }
         if (done == 0) return;
         n.ins.settings.put(ESSENCE, Integer.toString(essence));
-        n.ins.settings.put(LEAN, GrandRules.writeLean(lean));
+        if (lean != null) n.ins.settings.put(LEAN, GrandRules.writeLean(lean));
         c.data.setDirty();
         BlockPos mid = middle(m);
         c.level.playSound(null, mid, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 1f, 0.5f);
@@ -299,7 +309,7 @@ public final class Apotheoses {
 
     /** Whether it takes {@code s} through its Intakes: relics to render, and a Lattice Ingot or two for a Mythic artifact. */
     static boolean takes(ModuleState m, ItemStack s) {
-        if (s.getItem() instanceof RelicItem) return true;
+        if (s.getItem() instanceof RelicItem || s.is(net.minecraft.world.item.Items.NETHER_STAR)) return true;
         return s.is(ModItems.LATTICE_INGOT.get()) && m != null && ModuleState.countSame(m.in, s) < 2;
     }
 

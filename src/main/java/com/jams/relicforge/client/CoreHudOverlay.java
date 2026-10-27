@@ -93,6 +93,14 @@ public final class CoreHudOverlay {
                 int h = (int) Math.ceil((SLOT - 4) * Math.min(1.0, cd / (double) profile.cooldownTicks()));
                 g.fill(x + 2, y + SLOT - 2 - h, x + SLOT - 2, y + SLOT - 2, 0xA0000000);
             }
+            // Charred by the Incinerator (step 8): the cell goes black, a few embers still in it.
+            if (ClientCoreState.charred == slot) {
+                g.fill(x + 2, y + 2, x + SLOT - 2, y + SLOT - 2, 0xD0100C0A);
+                for (int e = 0; e < 4; e++) {
+                    int ex = x + 4 + (int) ((e * 37 + now / 90) % (SLOT - 8)), ey = y + 4 + (int) ((e * 53 + now / 130) % (SLOT - 8));
+                    g.fill(ex, ey, ex + 1, ey + 1, e % 2 == 0 ? 0xFFE8602A : 0xFFFFB446);
+                }
+            }
         }
 
         juice(g, x, y, slot, now);

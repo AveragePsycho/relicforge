@@ -17,6 +17,8 @@ import net.minecraft.world.level.Level;
  * the Main's pressure, which every Tap on that Main shares (plenum.MainsData). A Tap's flow follows the pressure, so one
  * Tap keeps a Main high and several split about the same between them. Also the Nether's other two Mana rules: conduits
  * carry Mana eight times as far there (the Mana road), and a Ley Wellspring near a Main is on a line, twice as strong.
+ * Nether/End step 8 (design 4b.3): a Nether Star framed on its hatch is the core of a full-size Tap, drawing
+ * {@link #STAR_DRAW} times as much.
  */
 final class PlenumTaps {
     private PlenumTaps() {}
@@ -25,6 +27,8 @@ final class PlenumTaps {
     static final int ROAD = 8;
     /** How near a Main a Wellspring's shaft counts as on a line. */
     static final int WELL_REACH = 20;
+    /** A Tap cored with a Nether Star draws this many times as much. */
+    static final double STAR_DRAW = 2;
 
     static void run(WorksRuntime.Cycle c, WorksRuntime.Node n) {
         ModuleState m = n.ins.module;
@@ -40,7 +44,8 @@ final class PlenumTaps {
         MainsData data = MainsData.of(c.level);
         long seed = c.level.getSeed();
         double before = n.ins.charge, room = WorksRuntime.cap(n.ins) - before;
-        double want = Math.min(room, Pressure.tapFlow(data.pressure(seed, edge.id(), c.now)) * WorksRules.CYCLE_TICKS / 20.0);
+        double flow = Pressure.tapFlow(data.pressure(seed, edge.id(), c.now)) * (cored(c.level, at) ? STAR_DRAW : 1);
+        double want = Math.min(room, flow * WorksRules.CYCLE_TICKS / 20.0);
         double got = data.draw(seed, edge.id(), c.now, want);
         if (got > 0) {
             n.ins.charge = before + got;
@@ -49,6 +54,15 @@ final class PlenumTaps {
         }
         m.status = got > 0.01 ? "works.relicforge.status.tap_drawing"
                 : room <= 0.01 ? "works.relicforge.status.tap_full" : "works.relicforge.status.tap_slack";
+    }
+
+    /** Whether a Nether Star is framed on its hatch (on top, or on any face of it). */
+    static boolean cored(net.minecraft.server.level.ServerLevel level, BlockPos hatch) {
+        for (net.minecraft.world.entity.decoration.ItemFrame f : level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class,
+                new net.minecraft.world.phys.AABB(hatch).inflate(1))) {
+            if (f.getPos().relative(f.getDirection().getOpposite()).equals(hatch) && f.getItem().is(net.minecraft.world.item.Items.NETHER_STAR)) return true;
+        }
+        return false;
     }
 
     /** How near a drawing Tap someone counts as drawing on the Main, for the mid-game spine's PLENUM step. */

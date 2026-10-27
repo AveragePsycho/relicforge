@@ -460,6 +460,7 @@ public final class ModNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new CoreStatePacket(
                 (float) core.pool(ResourceKind.MANA).current(),
                 (float) core.pool(ResourceKind.STAMINA).current(),
-                core.selected(), cooldowns, core.toggledMask(), core.channeling(), core.mutedMask(), core.silentMask()));
+                core.selected(), cooldowns, core.toggledMask(), core.channeling(), core.mutedMask(), core.silentMask(),
+                com.jams.relicforge.fight.Charring.seat(player)));
     }
 }

@@ -9,7 +9,7 @@ import java.util.function.Supplier;
 
 /** Server to client: resources, selection, cooldowns and active sustained effects, all per seat (Emblems). */
 public record CoreStatePacket(float mana, float stamina, int selected, int[] cooldowns, long toggledMask, int channeling, long mutedMask,
-                              long silentMask) {
+                              long silentMask, int charred) {
     public static void encode(CoreStatePacket msg, FriendlyByteBuf buf) {
         buf.writeFloat(msg.mana);
         buf.writeFloat(msg.stamina);
@@ -19,6 +19,7 @@ public record CoreStatePacket(float mana, float stamina, int selected, int[] coo
         buf.writeByte(msg.channeling);
         buf.writeVarLong(msg.mutedMask);
         buf.writeVarLong(msg.silentMask);
+        buf.writeByte(msg.charred);
     }
 
     public static CoreStatePacket decode(FriendlyByteBuf buf) {
@@ -31,11 +32,13 @@ public record CoreStatePacket(float mana, float stamina, int selected, int[] coo
         int channeling = buf.readByte();
         long muted = buf.readVarLong();
         long silent = buf.readVarLong();
-        return new CoreStatePacket(mana, stamina, selected, cooldowns, mask, channeling, muted, silent);
+        int charred = buf.readByte();
+        return new CoreStatePacket(mana, stamina, selected, cooldowns, mask, channeling, muted, silent, charred);
     }
 
     public static void handle(CoreStatePacket msg, Supplier<NetworkEvent.Context> ctx) {
         ClientCoreState.applyState(msg.mana, msg.stamina, msg.selected, msg.cooldowns, msg.toggledMask, msg.channeling, msg.mutedMask);
         com.jams.relicforge.client.ClientCoreState.silentMask = msg.silentMask;
+        com.jams.relicforge.client.ClientCoreState.charred = msg.charred;
     }
 }

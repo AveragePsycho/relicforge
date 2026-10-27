@@ -8136,7 +8136,7 @@
   "works.relicforge.problem.reactor_pedestal": "It needs one frame pedestal in the middle of its floor, and nothing else inside",
   "works.relicforge.problem.reactor_middle": "Carve the keystone in the middle of a side or the top",
   "works.relicforge.problem.reactor_walls": "The shell must be frame blocks all round",
-  "works.relicforge.status.reactor_kernel": "Stopped: no Hegemon Kernel framed on its pedestal",
+  "works.relicforge.status.reactor_kernel": "Stopped: no Hegemon Kernel or Nether Star framed on its pedestal",
   "works.relicforge.status.reactor_faces": "Carve a conduit in the middle of each of its other sides and its top",
   "works.relicforge.status.reactor_running": "Running",
   "works.relicforge.status.reactor_hot": "Running hot: feed it ice!",
