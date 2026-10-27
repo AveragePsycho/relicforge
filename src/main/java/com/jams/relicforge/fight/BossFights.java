@@ -62,6 +62,13 @@ public final class BossFights {
     static final Profile HEART = new Profile("the heart", 180, false, EnumSet.of(FightRead.Tactic.SUMMONS), 64);
     /** The Transcendence Trial's Reflection (rune.Reflections): a double on a small platform at the top of the world. */
     static final Profile REFLECTION = new Profile("reflection", 180, false, BossFight.ALL, 24);
+    /**
+     * Nether/End step 8 (design 4b.1): the Ender Dragon, the Keeper of the Knot. Fought from range by everyone, over
+     * the void: it pulls fliers down and sweeps summons, but never reels anyone toward a body in the sky.
+     */
+    static final Profile DRAGON = new Profile("ender dragon", 150, true, NOT_RANGE, 160);
+    /** The Wither, the Incinerator. */
+    static final Profile WITHER = new Profile("wither", 120, true, BossFight.ALL, 48);
     /** The Archivist's near parts (seams, wrists, eyes) live inside set pieces of their own: plating and hardening only. */
     static final Profile PART = new Profile("archivist part", 45, false, NONE, 64);
 
@@ -77,6 +84,8 @@ public final class BossFights {
         if (e instanceof com.jams.relicforge.archivist.inside.guardian.Guardian) return GUARDIAN;
         if (e instanceof com.jams.relicforge.archivist.inside.heart.TheHeart) return HEART;
         if (e instanceof com.jams.relicforge.archivist.setpieces.ArchivistPart) return PART;
+        if (e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) return DRAGON;
+        if (e instanceof net.minecraft.world.entity.boss.wither.WitherBoss) return WITHER;
         if (com.jams.relicforge.blight.BlightForms.lord(e)) return HIVE_LORD;
         if (e instanceof com.jams.relicforge.entity.Doppelganger d && d.foe() && com.jams.relicforge.rune.Reflections.known(d.getUUID())) return REFLECTION;
         return null;

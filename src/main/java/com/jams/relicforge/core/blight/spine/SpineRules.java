@@ -200,6 +200,7 @@ public final class SpineRules {
             case BREACH -> 8;
             case SEAM, PLENUM -> 4;
             case ROOT, PLATING -> 8;
+            case KNOT -> 10;
         };
     }
 
@@ -219,6 +220,7 @@ public final class SpineRules {
             case PLENUM -> "a newcomer drawing on their first Main";
             case ROOT -> "a newcomer cutting their first root";
             case PLATING -> "a newcomer cutting the Blight off a Strand";
+            case KNOT -> "a newcomer's first Dragon";
         };
     }
 

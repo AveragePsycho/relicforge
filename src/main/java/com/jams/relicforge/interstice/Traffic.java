@@ -74,6 +74,8 @@ public final class Traffic {
     /** A pulse; {@code thrash}: the Peel's, running backwards on a Strand that thrashes. */
     static void pulse(@Nullable ServerLevel end, Room room, boolean dark, long salt, boolean thrash) {
         if (end == null || end.players().isEmpty() || !ServerConfig.intersticeStrands()) return;
+        // Step 8 (design 4b.2): while the Keeper of the Knot lives, it holds every Strand taut and nothing runs along them.
+        if (!thrash && !end.getDragons().isEmpty()) return;
         ModNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(() -> Level.END), new Pulse(room.ordinal(), dark, salt, thrash));
     }
 

@@ -181,6 +181,15 @@ public final class BossFight {
         double health = FightRead.knotHealth(boss.getMaxHealth());
         BlockState look = knotLook();
         knotsAt = knotsStay() ? boss.position() : null;
+        // Nether/End step 8: the Keeper of the Knot hauls on a Strand instead, and its three knots hold the tear.
+        if (boss instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon d && com.jams.relicforge.interstice.KnotPulls.keeper(d)) {
+            Vec3 tear = com.jams.relicforge.interstice.KnotPulls.open(sl, d, fighters(sl));
+            if (tear != null) {
+                n = com.jams.relicforge.core.interstice.KnotPull.KNOTS + (read.writ() ? 1 : 0);
+                knotsAt = tear;
+                look = com.jams.relicforge.interstice.KnotPulls.look(d);
+            }
+        }
         for (int i = 0; i < n; i++) {
             WardKnot k = com.jams.relicforge.registry.ModEntities.WARD_KNOT.get().create(sl);
             if (k == null) continue;
@@ -198,6 +207,7 @@ public final class BossFight {
         if (knots.isEmpty() && knotsAt != null && !sl.isLoaded(net.minecraft.core.BlockPos.containing(knotsAt))) return;
         if (knots.isEmpty()) {
             read.unward();
+            if (boss instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon d) com.jams.relicforge.interstice.KnotPulls.closed(sl, d);
             Visuals.tinted(sl, WARD, PowerCue.FIGHT_WARD_BREAK, middle(), boss.position(), width(), 0);
             save();
             return;

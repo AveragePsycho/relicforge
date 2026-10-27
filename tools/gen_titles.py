@@ -896,6 +896,8 @@ DEEDS = [
     ("every_room", "relicforge:interstice/every_room", 120, ["splicer", "explorer"], "Came through a Stitch into every kind of room"),
     ("own_seam", "relicforge:interstice/own_seam", 60, ["splicer", "blight"], "Cut the plating back by your own world's Seam"),
     ("courier", "relicforge:interstice/courier", 60, ["splicer", "blight"], "Caught a Courier on the Annex's Strand"),
+    ("keeper", "relicforge:interstice/keeper", 60, ["end", "boss"], "Struck the Keeper of the Knot down"),
+    ("incinerator", "relicforge:plenum/incinerator", 60, ["stoker", "boss"], "Struck the Incinerator down"),
     ("dragon_crew", "relicforge:interstice/dragon_crew", 70, ["end", "boss"], "Killed a respawned Dragon with a Crew"),
 ]
 

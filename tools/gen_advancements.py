@@ -412,6 +412,7 @@ NEW = {
     'plenum/plant_cache': t('plenum/valve_hall', 'relicforge:plant_cache', 'task', 'Petty Cash', 'Open a plant cache.'),
     'plenum/blowdown': t('main/mains', 'relicforge:pressure_seal', 'goal', 'Blowdown', 'Close a Blowdown before it empties.'),
     'plenum/root_cut': t('main/mains', 'minecraft:crimson_roots', 'goal', 'Weeding', 'Cut a Blight root off a Main.'),
+    'plenum/incinerator': t('plenum/root', 'minecraft:wither_skeleton_skull', 'challenge', 'The Incinerator', 'Strike the Wither in a fight it lost.'),
     'plenum/stoker': t('plenum/root', 'minecraft:blaze_powder', 'task', 'Disgruntled Staff', 'Kill a Stoker.'),
     'plenum/mainsteel': t('main/mains', 'relicforge:mainsteel_plate', 'task', 'Salvage', 'Take a Mainsteel plate.',
                           {'plate': has('relicforge:mainsteel_plate')}),
@@ -433,6 +434,8 @@ NEW = {
     'interstice/own_seam': t('interstice/plating', 'minecraft:grass_block', 'goal', 'Home Front', 'Cut plating back by your own world\'s Seam.'),
     'interstice/courier': t('interstice/plating', 'relicforge:hegemon_kernel_shard', 'goal', 'Intercepted', 'Break a Courier on the Annex\'s Strand.'),
     'interstice/filings': t('interstice/plating', 'relicforge:lattice_filings', 'task', 'Filed Down', 'File a Breach Key with Lattice Filings.'),
+    'interstice/keeper': t('interstice/root', 'minecraft:dragon_egg', 'challenge', 'Keeper of the Knot', 'Strike the Ender Dragon in a fight it lost.'),
+    'interstice/tear_closed': t('interstice/keeper', 'relicforge:strand_binding', 'goal', 'Slammed Shut', 'Cut the knots holding a tear in the Knot.'),
     'interstice/dragon_crew': t('interstice/root', 'minecraft:dragon_head', 'challenge', 'Again, Together', 'Kill a respawned Dragon with your Crew.'),
     'interstice/strand_up': t('interstice/root', 'minecraft:chain', 'goal', 'Loose End', 'Find the Strand that goes up.', hidden=True),
 }

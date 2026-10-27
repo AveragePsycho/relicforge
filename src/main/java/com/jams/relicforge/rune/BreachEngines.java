@@ -44,7 +44,7 @@ import java.util.Random;
  * incursion up with it: Facsimiles from the Backrooms, water mimics from the Abyss, constructs from the Annex, out round
  * the ring. Eight conduits carved on the ring's top (its seal faces) halve the odds.
  */
-final class BreachEngines {
+public final class BreachEngines {
     private BreachEngines() {}
 
     /** Works setting: the game time of its next draw. */
@@ -227,7 +227,7 @@ final class BreachEngines {
     static final int INCURSION_PLAYER = 48, INCURSION_CAP = 6;
 
     /** Standing room at or below {@code from} (a solid floor, two open blocks above it), or null within 12 blocks. */
-    private static BlockPos ground(ServerLevel level, BlockPos from) {
+    public static BlockPos ground(ServerLevel level, BlockPos from) {
         BlockPos.MutableBlockPos at = from.mutable();
         for (int i = 0; i < 15; i++, at.move(0, -1, 0)) {
             BlockPos below = at.below();
@@ -240,7 +240,8 @@ final class BreachEngines {
         return null;
     }
 
-    private static boolean spawn(ServerLevel level, BlockPos at, String place) {
+    /** One of {@code place}'s creatures at {@code at} (Nether/End step 8: a Dragon's tear spills them too). */
+    public static boolean spawn(ServerLevel level, BlockPos at, String place) {
         // Nether/End step 7: the plant sends its Stokers up, the Interstice its Splicers.
         if ("plant".equals(place)) return com.jams.relicforge.plenum.Stokers.stoker(level, at, level.random.nextLong()) != null;
         if ("interstice".equals(place)) return com.jams.relicforge.interstice.Splicers.splicer(level, at, level.random.nextLong()) != null;
