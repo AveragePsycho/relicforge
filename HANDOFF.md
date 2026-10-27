@@ -11152,3 +11152,5 @@ progression/relicforge-progression-map.html, measured from the playtest server's
 - **Q5 pages**: `PlenumPressure`, `ValveWall` (a playable 3-wheel `ValvePuzzle`, own seed), `BlowdownDemo`,
   `StrandDemo`, `PlatingDemo`, `CourierDemo`, `DoorsDemo` (art in `PlenumArt`, `StrandArt`).
 - Previews: `tools/guide_preview/render.sh <chapter> <page> ...` (-Dclick for the bench/valves/risks). GuideTest updated.
+- rf593 (Jams): the shard ledger showed Fabled and Mythic shards, which never drop (`DropTable.SHARD_MAX` = Rare). It
+  now shows Common to Rare, and the Resonant upgrade lines say "Rare" instead of "Rare or better".

@@ -5,15 +5,18 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.guide.Icon;
 
+import com.jams.relicforge.core.drop.DropTable;
+
 import java.util.function.Supplier;
 
 /**
- * The shard ledger (guide pass 2026-10-27, Q4 A): the reader's relic shards by rank ({@link #HELD}, counted by the client
+ * The shard ledger (guide pass 2026-10-27, Q4 A): the reader's relic shards by rank, Common to Rare (no shard ranks higher,
+ * {@link DropTable#SHARD_MAX}) ({@link #HELD}, counted by the client
  * from the inventory) against what each use of them costs, so a pile of Rares can be weighed between a relic, an Effigy,
  * a Resonant workshop and the rest. Hover a use to light the ranks it takes and see whether the reader has enough.
  */
 public final class ShardLedger extends Anim {
-    /** The shards the reader carries, Common to Mythic; null offline (the page then shows no counts). */
+    /** The shards the reader carries, Common to Mythic (only Common to Rare drop); null offline (the page then shows no counts). */
     public static Supplier<int[]> HELD = () -> null;
 
     /**
@@ -22,10 +25,13 @@ public final class ShardLedger extends Anim {
      */
     private record Use(String id, int from, int to, boolean oneRank, int count, Icon icon) {}
 
+    /** The highest shard rank. */
+    private static final int TOP = DropTable.SHARD_MAX.ordinal();
+
     private static final Use[] USES = {
-            new Use("relic", 0, 4, true, 10, Icon.relic("rare")),
-            new Use("temper", 0, 4, false, 2 * 11, Icon.block("forge_anvil", "tempered")),
-            new Use("resonant", 2, 4, false, 3 * 11, Icon.block("forge_anvil", "resonant")),
+            new Use("relic", 0, TOP, true, 10, Icon.relic("rare")),
+            new Use("temper", 0, TOP, false, 2 * 11, Icon.block("forge_anvil", "tempered")),
+            new Use("resonant", 2, TOP, false, 3 * 11, Icon.block("forge_anvil", "resonant")),
             new Use("effigy", 2, 2, true, 1, Icon.of("mutant_effigy")),
             new Use("seam", 2, 2, true, 4, Icon.of("resonant_pocket_seam")),
     };
@@ -35,12 +41,12 @@ public final class ShardLedger extends Anim {
     public void draw(Canvas c, int x, int y, int w, int h, float partial) {
         int[] held = HELD.get();
         // The shelf of shards, one stack per rank.
-        int cw = (w - 12) / 5;
+        int cw = (w - 12) / (TOP + 1);
         int pick = (ticks / EACH) % USES.length;
         int uy = y + 46, row = 15;
         for (int i = 0; i < USES.length; i++) if (c.hovering(x + 4, uy + i * row - 2, w - 8, row)) pick = i;
         Use u = USES[pick];
-        for (int r = 0; r < 5; r++) {
+        for (int r = 0; r <= TOP; r++) {
             int sx = x + 6 + r * cw + cw / 2;
             boolean takes = r >= u.from && r <= u.to;
             Draw.slot(c, sx - 9, y + 4);
