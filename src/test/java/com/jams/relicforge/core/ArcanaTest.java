@@ -212,19 +212,20 @@ class ArcanaTest {
             assertEquals(Suit.WANDS, rare.suitOf());
             assertTrue(rare.rank() >= 7 && rare.rank() <= 11);
             assertFalse(rare.trump());
-            assertTrue(ArcanaRules.shardCard(Rarity.FABLED, "ice", Rarity.FABLED, empty, rng.fork("f" + i)).trump());
-            assertFalse(ArcanaRules.shardCard(Rarity.FABLED, "ice", Rarity.RARE, empty, rng.fork("g" + i)).trump());
+            assertTrue(ArcanaRules.shardCard(Rarity.RARE, "ice", Rarity.FABLED, empty, rng.fork("f" + i)).trump());
+            assertFalse(ArcanaRules.shardCard(Rarity.UNCOMMON, "ice", Rarity.MYTHIC, empty, rng.fork("g" + i)).trump());
         }
-        // A Mythic deck takes each major once, then trumps.
+        // A Mythic deck takes each major once from Kernel shards, then trumps; no other deck takes a Kernel shard.
         Deck d = empty;
         for (int i = 0; i < 22; i++) {
-            Card m = ArcanaRules.shardCard(Rarity.MYTHIC, "void", Rarity.MYTHIC, d, rng.fork("m" + i));
+            Card m = ArcanaRules.kernelCard(Rarity.MYTHIC, d, rng.fork("m" + i));
             assertTrue(m.isMajor());
             assertFalse(d.holdsMajor(m.major()));
             d = d.with(m, 99);
         }
-        Card after = ArcanaRules.shardCard(Rarity.MYTHIC, "void", Rarity.MYTHIC, d, rng);
+        Card after = ArcanaRules.kernelCard(Rarity.MYTHIC, d, rng);
         assertTrue(after.isMinor() && after.trump());
+        assertNull(ArcanaRules.kernelCard(Rarity.FABLED, empty, rng));
         // Every part card is fixed, and every part the panel offers makes one.
         for (String part : ArcanaRules.PARTS.keySet()) assertEquals(ArcanaRules.partCard(part), ArcanaRules.partCard(part));
         assertNull(ArcanaRules.partCard("not_a_part"));
@@ -330,6 +331,7 @@ class ArcanaTest {
         for (String part : ArcanaRules.PARTS.keySet()) offers.add(ArcanaPanel.Offer.part(part, 1));
         for (Rarity r : Rarity.values()) offers.add(ArcanaPanel.Offer.shard(r, "fire", 1));
         offers.add(ArcanaPanel.Offer.shard(Rarity.COMMON, "", 1));
+        offers.add(ArcanaPanel.Offer.kernel(1));
         Deck d = Deck.dealt(all.subList(0, 24), rng).draw(rng, 3, 0).deck().draw(rng, 3, 0).deck();
         for (ArcanaPanel.Offer o : offers) {
             for (Rarity relic : List.of(Rarity.RARE, Rarity.MYTHIC)) {

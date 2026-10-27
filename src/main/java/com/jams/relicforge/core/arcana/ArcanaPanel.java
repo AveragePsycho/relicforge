@@ -26,6 +26,8 @@ public final class ArcanaPanel {
     public static final String DECK_PAGE = "deck_page", PICK = "pick", REMOVE = "remove", OFFER = "offer", ADD = "add",
             HAND = "hand";
     public static final int PER_PAGE = 10;
+    /** The offer key of Hegemon Kernel shards. */
+    public static final String KERNEL = "kernel";
     private static final int MUTED = 0x8A8070, GOLD = 0xF2C14E, REFUSED = 0xFF6B5E;
 
     /**
@@ -46,8 +48,17 @@ public final class ArcanaPanel {
             return new Offer("part:" + part, null, "", part, count);
         }
 
+        /** rf594: Hegemon Kernel shards, which make the Major Arcana on a Mythic deck. */
+        public static Offer kernel(int count) {
+            return new Offer(KERNEL, null, "", "", count);
+        }
+
         public boolean isShard() {
             return rarity != null;
+        }
+
+        public boolean isKernel() {
+            return key.equals(KERNEL);
         }
     }
 
@@ -148,6 +159,7 @@ public final class ArcanaPanel {
     /** The card an offer makes on this relic (a shard's rank is rolled; a part's is fixed). */
     public static Card cardFor(Offer o, Rarity relic, Deck deck, SeededRandom rng) {
         if (o.isShard()) return ArcanaRules.shardCard(o.rarity(), o.element(), relic, deck, rng);
+        if (o.isKernel()) return ArcanaRules.kernelCard(relic, deck, rng);
         return ArcanaRules.partCard(o.part());
     }
 
@@ -181,19 +193,20 @@ public final class ArcanaPanel {
             Map<String, Object> el = o.element().isEmpty() ? Txt.of("arcana.relicforge.no_element") : Txt.of("relicforge.element." + o.element());
             return Txt.of("panel.relicforge.arcana.offer.shard", Txt.of("rarity.relicforge." + o.rarity().id()), el, o.count());
         }
+        if (o.isKernel()) return Txt.of("panel.relicforge.arcana.offer.part", Txt.of("item.relicforge.hegemon_kernel_shard"), o.count());
         return Txt.of("panel.relicforge.arcana.offer.part", Txt.of("item.relicforge.facsimile_" + o.part()), o.count());
     }
 
     /** What an offer would make on this relic, in words. */
     static Map<String, Object> makes(Offer o, Rarity relic) {
         if (o.isShard()) {
-            if (o.rarity() == Rarity.MYTHIC && relic == Rarity.MYTHIC) return Txt.of("panel.relicforge.arcana.makes_major");
             int[] band = ArcanaRules.SHARD_RANKS[o.rarity().ordinal()];
             Map<String, Object> suit = Txt.of("arcana.relicforge.suit." + Suit.ofElement(o.element()).id());
-            boolean trump = o.rarity().atLeast(Rarity.FABLED) && relic.atLeast(Rarity.FABLED);
+            boolean trump = ArcanaRules.trumps(o.rarity(), relic);
             return Txt.of(trump ? "panel.relicforge.arcana.makes_trump" : "panel.relicforge.arcana.makes_shard",
                     Txt.of("arcana.relicforge.rank." + band[0]), Txt.of("arcana.relicforge.rank." + band[1]), suit);
         }
+        if (o.isKernel()) return Txt.of(relic == Rarity.MYTHIC ? "panel.relicforge.arcana.makes_major" : "panel.relicforge.arcana.makes_nothing");
         Card c = ArcanaRules.partCard(o.part());
         return c == null ? Txt.lit("") : Txt.of("panel.relicforge.arcana.makes_part", name(c));
     }

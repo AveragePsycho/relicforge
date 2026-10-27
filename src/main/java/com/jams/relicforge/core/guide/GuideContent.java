@@ -256,9 +256,10 @@ final class GuideContent {
                 // Jams (2026-10-25): what a module needs before it runs, step by step; the writ pages after the shapes are drawn on
                 // the dots a writ is cut on, named part by part.
                 .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.STEPS), cap("runes", "writ_steps"))
+                // Jams (2026-10-27): the module runes and the first shapes stay open, so a reader can carve the keystone that writes the rest in.
+                .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"))
+                .page(() -> new ShapeModels(ShapeModels.FIRST), cap("runes", "shapes_first"))
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.FIRST), cap("runes", "quill_first"), RUNEWORKS)
-                .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"), RUNEWORKS)
-                .page(() -> new ShapeModels(ShapeModels.FIRST), cap("runes", "shapes_first"), RUNEWORKS)
                 .page(() -> new ShapeModels(ShapeModels.SECOND), cap("runes", "shapes_second"), RUNEWORKS)
                 .page(() -> new ShapeModels(ShapeModels.THIRD), cap("runes", "shapes_third"), RUNEWORKS)
                 .page(() -> new ShapeModels(ShapeModels.FOURTH), cap("runes", "shapes_fourth"), RUNEWORKS)

@@ -9,7 +9,6 @@ import com.jams.relicforge.core.rune.works.Shapes;
 import com.jams.relicforge.core.rune.works.Side;
 import com.jams.relicforge.core.rune.works.Works;
 import com.jams.relicforge.core.ui.panel.Txt;
-import com.jams.relicforge.item.RelicShardItem;
 import com.jams.relicforge.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,7 +31,7 @@ import java.util.Map;
  * Lodestar Gates at work (grand works step 2, rf403; design automation/grand-runeworks-design.md 2.2): a Resonant
  * Gatehouse frame under a Lodestar (three rings of frame blocks round a core block) that opens a tear onto any place
  * fixed with a {@link Bearings Bearing}, no frame needed at the far end. Its core block holds four Lattice Ingots (one
- * framed on each side) and a Mythic shard (framed under it, the lens); two Cisterns sit on its conduit network. While a
+ * framed on each side) and a Hegemon Kernel (framed under it, the lens; rf594, it was a Mythic shard); two Cisterns sit on its conduit network. While a
  * tear is open its rings eat a block of ice a minute and its lens 250 mB of stilled brew, both sent in through its
  * Intakes. It never opens into the Annex, a Hold or the pocket (fold rooms and Hold floors); the Backrooms it does
  * (Jams). The tear lands on safe ground near the bearing that its carver could build on, so they must be online to open it.
@@ -108,11 +107,10 @@ final class Lodestars {
             Gatehouses.OPEN.put(here, mine);
         }
         mine.here = GateMouth.of(m.shape, n.face.side());
-        ItemStack shard = lens(c.level, core);
         mine.seed = n.pos.asLong();
         mine.rarity = Rarity.MYTHIC.ordinal();
         mine.delivery = "";
-        mine.elements = shard == null ? List.of() : List.copyOf(RelicShardItem.affinity(shard));
+        mine.elements = List.of(); // a Kernel lens leans the tear to no element
         ServerLevel far = server.getLevel(bearing.dim());
         if (far == null) {
             Gatehouses.fail(c, n, mine, "works.relicforge.status.lode_gone");
@@ -279,7 +277,7 @@ final class Lodestars {
     }
 
     /**
-     * The Mythic shard framed under the core block, when a Lattice Ingot is framed on each of its four sides too; null
+     * The Hegemon Kernel framed under the core block (the lens), when a Lattice Ingot is framed on each of its four sides too; null
      * while any is missing.
      */
     static ItemStack lens(ServerLevel level, BlockPos core) {
@@ -289,8 +287,7 @@ final class Lodestars {
             if (!f.getPos().relative(f.getDirection().getOpposite()).equals(core)) continue;
             ItemStack held = f.getItem();
             if (f.getDirection().getAxis().isHorizontal() && held.is(ModItems.LATTICE_INGOT.get())) ingots |= 1 << f.getDirection().get2DDataValue();
-            else if (f.getDirection() == Direction.DOWN && held.getItem() instanceof RelicShardItem
-                    && RelicShardItem.rarity(held).map(r -> r.ordinal() >= GrandRules.LODE_LENS_RARITY).orElse(false)) shard = held;
+            else if (f.getDirection() == Direction.DOWN && held.is(ModItems.HEGEMON_KERNEL.get())) shard = held;
         }
         return Integer.bitCount(ingots) >= GrandRules.LODE_INGOTS ? shard : null;
     }

@@ -585,7 +585,7 @@ public final class Shapes {
      * A Lodestar Gate (rf403): a Gatehouse frame with a 5x6 opening or bigger, and above its keystone the Lodestar, an
      * armillary of three rings of frame blocks round a core block {@link #LODE_RISE} up: radius 3 standing in the
      * frame's plane, radius 4 standing square to it, radius 5 lying flat. Its tier is its frame's (the rings may be
-     * any frame block); the core block holds the Lattice Ingots and the Mythic shard in item frames.
+     * any frame block); the core block holds the Lattice Ingots and the Hegemon Kernel in item frames.
      */
     private static Shape lodestar(Terrain t, Cell key, Side face) {
         Shape frame = gatehouse(ModuleKind.LODESTAR, t, key, face, MIN_LODE_W, MIN_LODE_H);

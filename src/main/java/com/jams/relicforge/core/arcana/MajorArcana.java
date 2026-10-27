@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The 22 Major Arcana (rf456): the cards only a Mythic Arcana deck can hold, made from Mythic shards, each
+ * The 22 Major Arcana (rf456): the cards only a Mythic Arcana deck can hold, made from Hegemon Kernel shards, each
  * once per deck. A major doesn't count towards the hand's combo; when the hand plays it fires its own
  * effect, world-sized, at the hand's multiplier. Three bend the rules instead of (or as well as) hitting:
  * the Fool counts as a joker, the Magician plays the hand's minors twice, the Wheel deals a fresh hand.

@@ -7,7 +7,7 @@ import java.util.Objects;
 /**
  * One card of an Arcana deck. A minor card has a suit (swords, wands, cups or pentacles) and a rank
  * from the ace (1) to the king (14), and may carry an element (the shard it was made from: a fire shard
- * makes a fire card) and be a trump (made from a Fabled or Mythic shard). A Major Arcana card
+ * makes a fire card) and be a trump (a Rare shard on a Fabled or Mythic deck). A Major Arcana card
  * ({@link MajorArcana}, Mythic decks only) has no suit or rank: it names one of the 22. A joker
  * ({@link #JOKER}, from the wild_card modifier) is any minor card the hand needs.
  *

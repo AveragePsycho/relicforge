@@ -11154,3 +11154,9 @@ progression/relicforge-progression-map.html, measured from the playtest server's
 - Previews: `tools/guide_preview/render.sh <chapter> <page> ...` (-Dclick for the bench/valves/risks). GuideTest updated.
 - rf593 (Jams): the shard ledger showed Fabled and Mythic shards, which never drop (`DropTable.SHARD_MAX` = Rare). It
   now shows Common to Rare, and the Resonant upgrade lines say "Rare" instead of "Rare or better".
+- rf594 (Jams, Kernel items): two features asked for shards that can't drop. The Lodestar Gate's lens is now a framed
+  Hegemon Kernel (`Lodestars`, `GrandRules.LODE_INGOTS`). Arcana: a Rare shard makes a trump on a Fabled or Mythic deck
+  (`ArcanaRules.trumps`), and a Hegemon Kernel Shard makes a Major on a Mythic deck (`ArcanaRules.kernelCard`,
+  `ArcanaPanel.Offer.kernel`, other decks say "Only a Mythic deck takes it."). Also (Jams): the Runeworks module rune
+  table and the first shapes page are open before the first keystone, so a reader can carve the keystone that writes
+  the rest of the chapter in.

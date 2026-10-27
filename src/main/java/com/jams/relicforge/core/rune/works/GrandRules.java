@@ -519,8 +519,11 @@ public final class GrandRules {
     public static final double LODE_CROSSING = 40 * COST;
     /** Cisterns a Lodestar Gate needs on its conduit network (a deep reserve). */
     public static final int LODE_CISTERNS = 2;
-    /** Lattice Ingots framed round its core block (one a side), and the least rarity of the shard framed under it (Mythic). */
-    public static final int LODE_INGOTS = 4, LODE_LENS_RARITY = 4;
+    /**
+     * Lattice Ingots framed round its core block (one a side). Under it, the lens: a Hegemon Kernel (rf594: it was a Mythic
+     * shard, but shards stop at Rare).
+     */
+    public static final int LODE_INGOTS = 4;
     /** Its feeds while a tear is open: a block of ice to the rings each minute, and stilled brew to the lens (mB a minute). */
     public static final int LODE_ICE_CYCLES = 60, LODE_LENS_MB = 250;
     /** The lens burns its brew in sips this big (every few cycles), so a minute's comes to {@link #LODE_LENS_MB}. */
