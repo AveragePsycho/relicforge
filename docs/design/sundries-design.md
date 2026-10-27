@@ -10,7 +10,11 @@ established to a greater extent, less of a curated list of exact sundries (keep 
 collection of relic abilities rolled as they ought to be with the 'chassis' of the sundry being decided by the rolled
 ability."
 
-Design only, no code yet. v2 replaces v1's questions: answer **S1 to S14** below with number and letter.
+Jams, on v2: "I'd like for rare-fabled-mythic sundries to be primarily found rather than crafted, making any
+non-disposable sundry an interesting find every time. Perhaps using a new rare boss drop that allows for reusable
+sundry crafting?" (v2.1: made sundries stop at Uncommon; the Mainspring below.)
+
+Design only, no code yet. v2 replaces v1's questions: answer **S1 to S16** below with number and letter.
 Recommendations are marked **(rec)**. Working name: **sundries** (S1 picks the real one; "trinket" is already the worn
 ring/amulet/charm category).
 
@@ -84,6 +88,9 @@ two husks that burn what they hit".
 
 ## Ranks: uses, recharge, keeping it
 
+Every sundry that doesn't run out (Rare and up) is **found** or made with a **Mainspring** (below); a forge alone only
+makes disposable ones.
+
 | Rank | Uses | When empty | Strength |
 |---|---|---|---|
 | Common | 2 | crumbles | a Common relic's numbers |
@@ -120,11 +127,21 @@ than rolled sundries, and the ones the Smith's Guide shows first. Proposed set (
 
 - **From shards** (rec): at the Hearth, a new anvil pattern takes **3 relic shards** of any mix and makes a **batch of
   3** sundries from one roll. The shards' affinity steers the roll exactly as 10 shards steer a relic, so a player who
-  wants figurines feeds Host-leaning shards. Rank is the lowest shard's rank, capped at Rare (no sure Fabled+, rf325).
+  wants figurines feeds Host-leaning shards. Rank is the lowest shard's rank, capped at **Uncommon**: made sundries are always disposable.
 - **Pressing a relic** (rec): at the Hearth, a relic you don't want is pressed into 3 sundries **of its own ability**
   (`generateWith` around its payload and delivery, re-rolled into the sundry pool so it fits a chassis). The relic is
-  used up; the sundries are its rank capped at Rare. This gives spare relics a second use beside sacrifice, and lets a
+  used up; the sundries are its rank capped at Uncommon. This gives spare relics a second use beside sacrifice, and lets a
   veteran hand a late joiner a taste of their build.
+- **The Mainspring** (new rare boss drop, name in S16): a wound brass coil in a cage, ticking, tinted by its rank. It
+  is the only way to *make* a sundry that doesn't run out. At the Hearth, a Mainspring plus a relic to press (or 3
+  shards) makes **one** reusable sundry: the relic or shards choose the ability, the Mainspring sets the rank.
+  - Each Mainspring rolls its own rank when it drops: mostly Rare, sometimes Fabled, seldom Mythic; a harder boss
+    shifts it up. Being a loot drop with a rolled rank, it isn't a sure Fabled+ route (rf325 holds).
+  - Proposed drops: Department Heads 15%, the Mutant 10%, Hegemons 10%, the Leviathan 20%, the Archivist finale
+    always one (Fabled or better). Every player who fought rolls on their own, so a crewmate who joined last week and
+    came along has the same chance.
+  - The finished sundry gets a small brass winding key on its model, so a made reusable one reads differently from a
+    found one at a glance.
 - **Found**: any loot table via a `relicforge:roll_sundry` function (like `roll_sigil`); chests (Common, Uncommon),
   Hold vaults and Backrooms shelves (Rare), Department Heads, Hegemons and the Annex (Fabled, Mythic).
 - **Carried by bearers** (S10): a mob rolled with a sundry uses it once in a fight (a pillager throws a wall packet,
@@ -169,9 +186,9 @@ than rolled sundries, and the ones the Smith's Guide shows first. Proposed set (
 - B. Shard batches only
 - C. Pressing relics only
 
-**S6. Rank cap for made sundries**
-- A. Rare, as with all made artifacts; Fabled/Mythic only from loot **(rec)**
-- B. Uncommon (made ones are supplies; anything reusable is found)
+**S6. Rank cap for made sundries** (updated for Jams's note)
+- A. Uncommon without a Mainspring; Rare and up only found or Mainspring-made **(rec)**
+- B. Uncommon, and no Mainspring at all: every reusable sundry is a find
 
 **S7. How much the tooltip tells you** (no spoon-feeding)
 - A. As much as a relic tooltip does (its axes, numbers on Shift)
@@ -210,6 +227,17 @@ than rolled sundries, and the ones the Smith's Guide shows first. Proposed set (
 - A. Sundries can't be sacrificed, fused or levelled **(rec)**
 - B. Spent-out Fabled+ sundries give a few shards back
 
+**S15. What a Mainspring does at the Hearth**
+- A. Mainspring + a relic to press (or 3 shards) makes one reusable sundry; the Mainspring's rank is the sundry's
+  rank **(rec)**
+- B. Winds an existing disposable sundry: it keeps its ability, takes the Mainspring's rank and stops running out
+- C. Both A and B
+
+**S16. The boss drop's name and who gets one**
+- A. **Mainspring**; every player who fought a boss rolls separately **(rec)**
+- B. **Mainspring**; one roll per fight, to the top damager
+- C. A different name (tell me), rolls as in A
+
 ## Build notes (after the answers)
 
 1. `core/artifact/sundry`: `SundryPool` (the default rules + `sundry`/`sundry_weight` lines in `AxisEntry`),
@@ -221,6 +249,6 @@ than rolled sundries, and the ones the Smith's Guide shows first. Proposed set (
    with no Mana/Stamina, cooldown from `CooldownRules`, crumble/dull/recharge.
 3. Chassis runtimes: figurine placing and growing, packet and charge throws, ration eating, fuse arming (reuses the
    reactive trigger runtime), lens holding.
-4. Hearth patterns (shard batch, pressing), `relicforge:roll_sundry`, Warden rows, satchels, bearers.
+4. Hearth patterns (shard batch, pressing, Mainspring), the Mainspring item and its boss loot modifiers, `relicforge:roll_sundry`, Warden rows, satchels, bearers.
 5. Set pieces, the bridge runtime and shelter structure, Backrooms stock.
 6. Models from `tools/gen_item_models.py` (chassis families x element tint), Kit + fan, guide chapter, advancements.
