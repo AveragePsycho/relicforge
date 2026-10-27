@@ -177,6 +177,7 @@ public final class ClientWrits {
         List<WritLook.Part> parts = new ArrayList<>(WritLook.thread(cells, beats, colour));
         parts.addAll(WritLook.parts(cells, colour));
         parts.addAll(WritLook.ligatures(cells, colour));
+        parts.addAll(WritLook.great(cells, colour));
         return new Shown(chunk, anchor, side, colour, pieces, List.copyOf(beats), List.copyOf(cells), List.copyOf(parts));
     }
 
@@ -230,6 +231,13 @@ public final class ClientWrits {
     static boolean covers(BlockPos pos, Direction dir) {
         for (List<Shown> ws : WRITS.values()) for (Shown w : ws) if (w.side() == dir && w.anchor().equals(pos)) return true;
         return false;
+    }
+
+    /** Every writ shown just now. */
+    static List<Shown> shown() {
+        List<Shown> out = new ArrayList<>();
+        for (List<Shown> ws : WRITS.values()) out.addAll(ws);
+        return out;
     }
 
     static void unload(long chunk) {

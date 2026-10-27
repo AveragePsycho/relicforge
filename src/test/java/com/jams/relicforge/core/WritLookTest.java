@@ -177,4 +177,30 @@ class WritLookTest {
             WritDemo.source(com.jams.relicforge.core.rune.RuneBook::new, () -> com.jams.relicforge.core.rune.works.WritBook.EMPTY);
         }
     }
+
+    @Test
+    void theTrimFollowsTheWallRoundItsCorners() {
+        // An L of three blocks: (0,0), (1,0) and (0,1), a glyph in each.
+        List<WritScene.Cell> cells = List.of(new WritScene.Cell(0, 0, Writs.LIT, 'v', false, STROKE), new WritScene.Cell(2, 0, Writs.LIT, 'v', false, STROKE),
+                new WritScene.Cell(0, 2, Writs.LIT, 'v', false, STROKE));
+        List<WritLook.Part> trim = WritLook.trim(cells, List.of(), WritLook.BRASS);
+        long sides = trim.stream().filter(p -> p.prim() instanceof GlyphArt.Line && !p.fine()).count();
+        long rivets = trim.stream().filter(p -> p.prim() instanceof GlyphArt.Disc && !p.fine()).count();
+        assertEquals(8, sides);
+        assertEquals(5, rivets, "a rivet at each outer corner, none at the inner one");
+        assertTrue(trim.stream().allMatch(p -> p.layer() == WritLook.Layer.BASE), "the trim is lit by the world");
+        assertNotEquals(WritLook.BRASS, WritLook.trimOn(0x6A4FA0), "purpur works its colour into the brass");
+    }
+
+    @Test
+    void aGreatGlyphWiresToItsNeighbours() {
+        List<WritScene.Cell> cells = List.of(new WritScene.Cell(0, 0, Writs.LIT, 'v', true, STROKE), new WritScene.Cell(2, 0, Writs.LIT, 'v', false, STROKE),
+                new WritScene.Cell(5, 0, Writs.LIT, 'v', false, STROKE));
+        List<WritLook.Part> great = WritLook.great(cells, 0x40C0FF);
+        assertTrue(great.stream().anyMatch(p -> p.prim() instanceof GlyphArt.Annulus a && a.r0() > 0.46), "a second ring round the great one");
+        long dots = great.stream().filter(p -> p.prim() instanceof GlyphArt.Disc).count();
+        assertTrue(dots > 0, "dotted wiring to the glyph beside it");
+        assertTrue(great.stream().filter(p -> p.prim() instanceof GlyphArt.Disc d).allMatch(p -> ((GlyphArt.Disc) p.prim()).cx() < 1.5),
+                "none to the glyph two blocks off");
+    }
 }

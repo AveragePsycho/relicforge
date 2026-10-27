@@ -220,6 +220,129 @@ public final class WritLook {
         return out;
     }
 
+    // --- the frame: brass round the writ, and great glyphs' rings -------------------------------------------------
+
+    /** The trim's brass, before the stone's own colour is worked into it (client.rune.WritFx). */
+    public static final int BRASS = 0xB89150;
+
+    /**
+     * A trim round the writ (p3, p7): a brass line just inside the edge of the blocks its cells and path lie on, following
+     * the wall's shape round any corner, a rivet at each outer corner. {@code trim} its colour; lit by the world.
+     */
+    public static List<Part> trim(List<WritScene.Cell> cells, List<WritScene.Beat> path, int trim) {
+        List<Part> out = new ArrayList<>();
+        if (cells.isEmpty()) return out;
+        java.util.Set<Long> blocks = new java.util.LinkedHashSet<>();
+        for (WritScene.Cell c : cells) {
+            double[] m = c.centre();
+            blocks.add(block((int) Math.floor(m[0]), (int) Math.floor(m[1])));
+        }
+        for (WritScene.Beat b : path) blocks.add(block((int) Math.floor(b.u()), (int) Math.floor(b.v())));
+        double d = 0.04, w = 0.04;
+        int line = 0xFF000000 | trim, lit = 0xFF000000 | lighten(trim, 0.35), dark = 0xFF000000 | shade(trim, 0.45);
+        // Each side of a block with no wall beyond it: {du, dv} out of the block, and the way along it.
+        int[][] sides = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        for (long k : blocks) {
+            int a = (int) (k >> 32), b = (int) k;
+            for (int s = 0; s < 4; s++) {
+                int[] o = sides[s];
+                if (blocks.contains(block(a + o[0], b + o[1]))) continue;
+                // Along the side: from its one end (-) to the other (+).
+                int ta = -o[1], tb = o[0];
+                double[] mid = {a + 0.5 + o[0] * (0.5 - d), b + 0.5 + o[1] * (0.5 - d)};
+                double lo = end(blocks, a, b, o, -ta, -tb, d), hi = end(blocks, a, b, o, ta, tb, d);
+                double x0 = mid[0] - ta * lo, y0 = mid[1] - tb * lo, x1 = mid[0] + ta * hi, y1 = mid[1] + tb * hi;
+                int cell = nearest(cells, (x0 + x1) / 2, (y0 + y1) / 2);
+                out.add(new Part(Layer.BASE, new GlyphArt.Line(x0, y0, x1, y1, w, line), cell, false, false));
+                // A bright edge on its inner side, catching the light.
+                double ix = -o[0] * w * 0.35, iy = -o[1] * w * 0.35;
+                out.add(new Part(Layer.BASE, new GlyphArt.Line(x0 + ix, y0 + iy, x1 + ix, y1 + iy, w * 0.25, lit), cell, true, false));
+                // A rivet where this side turns a convex corner (the next side round is open too).
+                int[] n = sides[(s + 1) % 4];
+                if (!blocks.contains(block(a + n[0], b + n[1]))) {
+                    double cx = a + 0.5 + o[0] * (0.5 - d) + n[0] * (0.5 - d), cy = b + 0.5 + o[1] * (0.5 - d) + n[1] * (0.5 - d);
+                    out.add(new Part(Layer.BASE, new GlyphArt.Disc(cx, cy, w * 1.15, line), cell, false, false));
+                    out.add(new Part(Layer.BASE, new GlyphArt.Disc(cx, cy, w * 0.45, dark), cell, true, false));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** How far a trim side runs from its block's middle toward its end along (ta, tb): on into the next block, or turning a corner. */
+    private static double end(java.util.Set<Long> blocks, int a, int b, int[] out, int ta, int tb, double d) {
+        if (!blocks.contains(block(a + ta, b + tb))) return 0.5 - d; // an outer corner: meet the side round it
+        // The wall goes on that way: if it also goes out past this side there, the edge turns in to meet it.
+        return blocks.contains(block(a + ta + out[0], b + tb + out[1])) ? 0.5 + d : 0.5;
+    }
+
+    static long block(int a, int b) {
+        return ((long) a << 32) | (b & 0xFFFFFFFFL);
+    }
+
+    static int nearest(List<WritScene.Cell> cells, double u, double v) {
+        int best = 0;
+        double bd = Double.MAX_VALUE;
+        for (int i = 0; i < cells.size(); i++) {
+            double[] m = cells.get(i).centre();
+            double dd = (m[0] - u) * (m[0] - u) + (m[1] - v) * (m[1] - v);
+            if (dd < bd) {
+                bd = dd;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * A great glyph's look (p9): a second ring outside its own, and dotted wiring from its ring out to each glyph cut
+     * beside its block, bright where both are lit.
+     */
+    public static List<Part> great(List<WritScene.Cell> cells, int colour) {
+        List<Part> out = new ArrayList<>();
+        for (int i = 0; i < cells.size(); i++) {
+            WritScene.Cell g = cells.get(i);
+            if (!g.great()) continue;
+            double[] m = g.centre();
+            boolean lit = g.lit();
+            int ring = lit ? colour : g.mark() == Writs.DIM ? ICY : DARK;
+            Layer layer = lit ? Layer.BRIGHT : Layer.BASE;
+            out.add(new Part(layer, new GlyphArt.Annulus(m[0], m[1], 0.47, 0.485, 0xFF000000 | ring), i, false, false));
+            for (int j = 0; j < cells.size(); j++) {
+                WritScene.Cell c = cells.get(j);
+                if (c.great()) continue;
+                double[] n = c.centre();
+                // Beside the block: just outside one of its sides, level with it.
+                double du = n[0] - m[0], dv = n[1] - m[1];
+                boolean beside = Math.abs(du) < 0.5 && Math.abs(Math.abs(dv) - 0.75) < 1e-6 || Math.abs(dv) < 0.5 && Math.abs(Math.abs(du) - 0.75) < 1e-6;
+                if (!beside) continue;
+                double len = Math.hypot(du, dv), from = 0.485 + 0.03, to = len - ring(c) - 0.02;
+                boolean both = lit && c.lit();
+                int dot = both ? colour : ring;
+                for (double t = from; t <= to; t += 0.045) {
+                    out.add(new Part(both ? Layer.BRIGHT : Layer.BASE, new GlyphArt.Disc(m[0] + du / len * t, m[1] + dv / len * t, 0.011, 0xFF000000 | dot), i, true, false));
+                }
+            }
+        }
+        return out;
+    }
+
+    static int shade(int rgb, double k) {
+        int r = (int) (((rgb >> 16) & 255) * k), g = (int) (((rgb >> 8) & 255) * k), b = (int) ((rgb & 255) * k);
+        return r << 16 | g << 8 | b;
+    }
+
+    static int lighten(int rgb, double t) {
+        return GlyphArt.lighten(rgb, t);
+    }
+
+    /** The trim's colour on stone of map colour {@code stone}: brass with a share of the stone worked in. */
+    public static int trimOn(int stone) {
+        int r = (int) (((BRASS >> 16) & 255) * 0.7 + ((stone >> 16) & 255) * 0.3), g = (int) (((BRASS >> 8) & 255) * 0.7 + ((stone >> 8) & 255) * 0.3),
+                b = (int) ((BRASS & 255) * 0.7 + (stone & 255) * 0.3);
+        return r << 16 | g << 8 | b;
+    }
+
     // --- the bead: the quill running ----------------------------------------------------------------------------
 
     /** Beats a second the bead runs the quill's last path at, and beats it rests at the end before running again. */

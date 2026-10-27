@@ -50,7 +50,10 @@ final class WritFx {
             Vec3 n = new Vec3(side.getStepX(), side.getStepY(), side.getStepZ());
             ClientInscriptions.Face anchor = new ClientInscriptions.Face(w.anchor(), side, List.of(), 0, 0, false, 0, false, (byte) 0, 0);
             if (cam.subtract(ClientInscriptions.at(anchor, 0.5, 0.5, 0)).dot(n) <= 0) continue; // behind the wall
-            List<WritLook.Part> parts = new java.util.ArrayList<>(w.parts());
+            // The brass trim round it takes on a little of the stone it's cut in (p7).
+            int stone = level.getBlockState(w.anchor()).getMapColor(level, w.anchor()).col;
+            List<WritLook.Part> parts = new java.util.ArrayList<>(WritLook.trim(w.cells(), w.path(), WritLook.trimOn(stone)));
+            parts.addAll(w.parts());
             parts.addAll(WritLook.running(w.cells(), w.path(), w.colour(), time));
             pens[i] = new Pen(w, parts, anchor, cam, m, detail, light(level, w, sky), ClientInscriptions.lift(dist), ClientInscriptions.step(dist), flame);
             spent += pens[i].count();

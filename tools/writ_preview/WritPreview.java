@@ -62,16 +62,21 @@ public final class WritPreview {
         List<WritScene.Cell> cells = WritScene.cells(scene[0]);
         List<WritScene.Beat> path = WritScene.path(scene[1]);
         int colour = Integer.parseInt(scene[2]);
-        List<WritLook.Part> parts = new ArrayList<>(WritLook.thread(cells, path, colour));
+        BufferedImage stone = texture(texture);
+        List<WritLook.Part> parts = new ArrayList<>(WritLook.trim(cells, path, WritLook.trimOn(average(stone))));
+        parts.addAll(WritLook.thread(cells, path, colour));
         parts.addAll(WritLook.parts(cells, colour));
         parts.addAll(WritLook.ligatures(cells, colour));
-        BufferedImage stone = texture(texture), glowTex = ImageIO.read(new File("src/main/resources/assets/relicforge/textures/vfx/glow.png"));
+        parts.addAll(WritLook.great(cells, colour));
+        BufferedImage glowTex = ImageIO.read(new File("src/main/resources/assets/relicforge/textures/vfx/glow.png"));
 
         // The wall's blocks: every block a cell lies on.
         Set<Long> blocks = new HashSet<>();
         double lu = 1e9, lv = 1e9, hu = -1e9, hv = -1e9;
-        for (WritScene.Cell c : cells) {
-            double[] k = c.corner();
+        List<double[]> spots = new ArrayList<>();
+        for (WritScene.Cell c : cells) spots.add(c.corner());
+        for (WritScene.Beat b : path) spots.add(new double[] {b.u(), b.v()});
+        for (double[] k : spots) {
             int bu = (int) Math.floor(k[0]), bv = (int) Math.floor(k[1]);
             blocks.add(((long) bu << 32) | (bv & 0xFFFFFFFFL));
             lu = Math.min(lu, bu);
@@ -268,6 +273,18 @@ public final class WritPreview {
         add[i] += r * k;
         add[i + 1] += g * k;
         add[i + 2] += b * k;
+    }
+
+    /** A texture's average colour, standing in for its block's map colour (brightened back from the night's dimming). */
+    static int average(BufferedImage t) {
+        long r = 0, g = 0, b = 0;
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+            int c = t.getRGB(x, y);
+            r += (c >> 16) & 255;
+            g += (c >> 8) & 255;
+            b += c & 255;
+        }
+        return shade((int) (r / 256) << 16 | (int) (g / 256) << 8 | (int) (b / 256), 1 / light);
     }
 
     static int shade(int rgb, float k) {
