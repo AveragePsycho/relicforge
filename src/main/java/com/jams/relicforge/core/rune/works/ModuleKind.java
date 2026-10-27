@@ -51,6 +51,11 @@ public enum ModuleKind {
      * writs in range (cracked or hot glyphs, weathering copper) and mends, cools or waxes them, for Mana and a shard's worth.
      */
     TENDER("tender", true, false),
+    /**
+     * A Ticker (Jams 2026-10-27): a lone frame block carved on any open face. It works nothing; its writ runs for the quill
+     * alone, so a small machine can read a lever (Redstone), count, remember and ring redstone or the network's bells.
+     */
+    TICKER("ticker", false, false),
 
     // --- Grand works (rf401, design automation/grand-runeworks-design.md): endgame works carved at Fabled awl rank and
     // up, woken by a big charge of Mana, with a core relic or item set in the keystone (core.rune.works.GrandRules).
@@ -155,11 +160,11 @@ public enum ModuleKind {
     /**
      * The ordinary modules: the ones whose building opens the Grand Works pages of the Smith's Guide (half of them).
      * The Plenum Tap isn't one: it can only be built on a Main, so it doesn't move the Grand Works bar or the writs. Nor
-     * is the Tender, which only tends other modules' writs.
+     * is the Tender, which only tends other modules' writs, nor the Ticker, which works nothing.
      */
     public static java.util.List<ModuleKind> ordinary() {
         java.util.List<ModuleKind> out = new java.util.ArrayList<>();
-        for (ModuleKind k : values()) if (!k.grand() && k != TAP && k != TENDER) out.add(k);
+        for (ModuleKind k : values()) if (!k.grand() && k != TAP && k != TENDER && k != TICKER) out.add(k);
         return out;
     }
 

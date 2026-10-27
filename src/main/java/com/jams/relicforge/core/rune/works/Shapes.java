@@ -75,6 +75,8 @@ public final class Shapes {
             case BORE -> bore(t, key, face);
             case TAP -> tap(t, key, face);
             case TENDER -> tender(t, key, face);
+            // A Ticker is its keystone alone; its writ runs on whatever frame wall it's carved into.
+            case TICKER -> made(ModuleKind.TICKER, new LinkedHashSet<>(Set.of(key)), Set.of(), 1, t);
             case REAPER -> reaper(t, key, face);
             case CONCORD -> concord(t, key, face);
             case GATEHOUSE -> gatehouse(ModuleKind.GATEHOUSE, t, key, face, MIN_GATE_W, MIN_GATE_H);

@@ -180,8 +180,8 @@ public final class GlyphArt {
         }
     }
 
-    /** The writ page's parchment, its sepia rules, and the red of bare wiring (a path with no flask). */
-    public static final int PARCHMENT = 0xE6D8B8, SEPIA = 0x7A6448, WIRE = 0xB02A2A;
+    /** The red of bare wiring on the writ page (a path with no flask). */
+    public static final int WIRE = 0xB02A2A;
 
     /**
      * The faint compass rose under a writ page's wall (preview p2), centred on ({@code cx}, {@code cy}) and {@code r} across:

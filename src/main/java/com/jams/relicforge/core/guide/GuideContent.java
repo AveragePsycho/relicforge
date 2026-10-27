@@ -278,11 +278,15 @@ final class GuideContent {
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.MEMORY), cap("runes", "quill_memory"), RUNEWORKS)
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.SIGNALS), cap("runes", "quill_signals"), RUNEWORKS)
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.COIL), cap("runes", "quill_coil"), RUNEWORKS)
+                // Jams (2026-10-27): every stone a writ can be cut on, and what it does.
+                .page(com.jams.relicforge.core.guide.visual.StoneChart::new, cap("runes", "stones"), RUNEWORKS)
                 .page(() -> new ThreatList(java.util.Arrays.stream(com.jams.relicforge.core.rune.works.WritTemper.values()).map(t -> "temper_" + t.id).toList()),
                         cap("runes", "temperament"), RUNEWORKS)
                 .page(com.jams.relicforge.core.guide.visual.ScoreCharts::new, cap("runes", "scores"), RUNEWORKS)
                 .page(() -> new RuneTable(RuneTable.TENDER), cap("runes", "tender_rune"), RUNEWORKS)
                 .page(() -> new ShapeModels(ShapeModels.TENDER), cap("runes", "tender"), RUNEWORKS)
+                .page(() -> new RuneTable(RuneTable.TICKER), cap("runes", "ticker_rune"), RUNEWORKS)
+                .page(() -> new ShapeModels(ShapeModels.TICKER), cap("runes", "ticker"), RUNEWORKS)
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("rubbing", 2), "item.relicforge.rubbing",
                         "minecraft:paper", "minecraft:charcoal", "",
                         "", "", "",

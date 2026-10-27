@@ -91,6 +91,25 @@ class WorksModulesTest {
     }
 
     @Test
+    void theStoneChartShowsABlockOfEachStone() {
+        var all = com.jams.relicforge.core.rune.works.WritStone.values();
+        assertEquals(all.length, com.jams.relicforge.core.guide.visual.StoneChart.BLOCKS.length);
+        for (int i = 0; i < all.length; i++)
+            assertEquals(all[i], com.jams.relicforge.core.rune.works.WritStone.of("minecraft:" + com.jams.relicforge.core.guide.visual.StoneChart.BLOCKS[i]));
+    }
+
+    @Test
+    void aTickerIsItsKeystoneAloneAndWorksNothing() {
+        WorksTest.World w = new WorksTest.World();
+        w.box(0, 1, 0, 0, 1, 0, 0);
+        Shapes.Shape s = Shapes.find(ModuleKind.TICKER, w, new Cell(0, 1, 0), Side.UP);
+        assertTrue(s.ok(), s.problem());
+        assertEquals(1, s.blocks().size());
+        assertFalse(ModuleKind.TICKER.handlesItems || ModuleKind.TICKER.handlesFluids);
+        assertFalse(ModuleKind.ordinary().contains(ModuleKind.TICKER), "it doesn't count toward the Grand Works");
+    }
+
+    @Test
     void aStillIsAColumnAndACauldronABowlBothWantingHeat() {
         WorksTest.World w = new WorksTest.World();
         w.box(0, 1, 0, 0, 4, 0, 0);

@@ -277,7 +277,7 @@ class RuneTest {
         Map<String, String> listed = new HashMap<>();
         for (String[][][] table : List.of(com.jams.relicforge.core.guide.visual.RuneTable.RUNES,
                 com.jams.relicforge.core.guide.visual.RuneTable.WORKS, com.jams.relicforge.core.guide.visual.RuneTable.GRAND,
-                com.jams.relicforge.core.guide.visual.RuneTable.TAP, com.jams.relicforge.core.guide.visual.RuneTable.TENDER)) {
+                com.jams.relicforge.core.guide.visual.RuneTable.TAP, com.jams.relicforge.core.guide.visual.RuneTable.TENDER, com.jams.relicforge.core.guide.visual.RuneTable.TICKER)) {
             for (int i = 0; i < 4; i++) {
                 for (String[] r : table[i]) {
                     assertNull(listed.put(r[0], clauses[i] + ":" + Stroke.canonical(r[1])), "listed twice: " + r[0]);

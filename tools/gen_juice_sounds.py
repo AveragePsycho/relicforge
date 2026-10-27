@@ -261,9 +261,11 @@ def writ_give(rng):
 
 
 def writ_cycle(rng):
-    """The bead setting off from the seal: a soft glassy note with a breath under it."""
-    t = t_of(0.7)
-    return bell(t, 880, 0.35) * 0.6 + noise(t, rng, 3000, 8000, 0.05, 0.12) * 0.15
+    """The bead setting off from the seal: a soft, muffled stone clunk, a low body and a dull knock (no ring)."""
+    t = t_of(0.3)
+    body = sweep(t, 150, 85, 0.06) + tone(t, 95, 0.05, harmonics=(1.0, 0.25)) * 0.6
+    knock = noise(t, rng, 180, 700, 0.003, 0.025) * 0.5
+    return band(body + knock, 60, 600)
 
 
 def writ_gate(rng):

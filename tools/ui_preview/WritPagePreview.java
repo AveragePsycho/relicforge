@@ -508,15 +508,15 @@ public class WritPagePreview {
             double[] at = corner.apply(c, r);
             g.drawImage(stone, (int) Math.round(at[0]), (int) Math.round(at[1]), (int) Math.round(tile), (int) Math.round(tile), null);
             int x = (int) Math.round(at[0]), y = (int) Math.round(at[1]), t = (int) Math.floor(tile);
-            fill(x, y, x + t, y + t, 0xD0000000 | com.jams.relicforge.core.rune.works.GlyphArt.PARCHMENT);
-            outline(x, y, t + 1, t + 1, 0xC0000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
-            fill(x + t / 2, y + 1, x + t / 2 + 1, y + t, 0x50000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
-            fill(x + 1, y + t / 2, x + t, y + t / 2 + 1, 0x50000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
+            outline(x - 1, y - 1, t + 2, t + 2, EDGE);
+            fill(x, y, x + t, y + t, 0x24000000);
+            fill(x + t / 2, y + 2, x + t / 2 + 1, y + t - 2, 0x30E8DCC4);
+            fill(x + 2, y + t / 2, x + t - 2, y + t / 2 + 1, 0x30E8DCC4);
         }
         double[] rose = seal != null ? new double[] {x0 + (seal[0] - mc + 0.5) * cell, y0 + (seal[1] - mr + 0.5) * cell}
                 : new double[] {p.x() + p.w() / 2.0, p.y() + p.h() / 2.0};
         art(com.jams.relicforge.core.rune.works.GlyphArt.compass(rose[0], rose[1], Math.min(p.w(), p.h()) * 0.46,
-                0x40000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA));
+                0x38E8DCC4));
         List<Object> path = w.list("path");
         float thread = (float) Math.max(1.2, cell * 0.06);
         for (int i = 0; i + 1 < path.size(); i++) {
@@ -554,7 +554,9 @@ public class WritPagePreview {
             if (cell >= 14) {
                 Font was = g.getFont();
                 g.setFont(was.deriveFont(4f));
-                g.setColor(new Color(0xFF000000 | com.jams.relicforge.core.rune.works.GlyphArt.WIRE, true));
+                g.setColor(new Color(0xFF201810, true));
+                g.drawString(Integer.toString(i + 1), (float) c[0] + 2f, (float) c[1] + 6f);
+                g.setColor(new Color(0xFFF0D9A0, true));
                 g.drawString(Integer.toString(i + 1), (float) c[0] + 1.5f, (float) c[1] + 5.5f);
                 g.setFont(was);
             }

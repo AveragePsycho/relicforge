@@ -597,7 +597,7 @@ public final class WorksRuntime {
         }
         // Grand works (rf401) do their own work (rune.GrandWorks), after Mana has moved.
         if (kind.grand()) return;
-        if (n.cracked || !m.shape.ok() || !(kind.handlesItems || kind == ModuleKind.STILL)) return;
+        if (n.cracked || !m.shape.ok() || !(kind.handlesItems || kind == ModuleKind.STILL || kind == ModuleKind.TICKER)) return;
         if (!n.on(c.level, c.now)) {
             m.status = "works.relicforge.status.gated";
             return;
@@ -618,8 +618,8 @@ public final class WorksRuntime {
         // Fluids first (a Mould casts, a Chiller freezes, a Still distils), then items.
         // A quilled Still distils only where its writ's Deed I says.
         if (kind == ModuleKind.MOULD || kind == ModuleKind.CHILL || kind == ModuleKind.STILL && !quill) fluids(c, n, w);
-        // A Tender without a writ does nothing (it has no craft of its own to fall back on).
-        if (kind == ModuleKind.TENDER && !quill) {
+        // A Tender or a Ticker without a writ does nothing (neither has a craft of its own to fall back on).
+        if ((kind == ModuleKind.TENDER || kind == ModuleKind.TICKER) && !quill) {
             m.status = "works.relicforge.status.idle";
             return;
         }
