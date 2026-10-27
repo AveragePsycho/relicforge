@@ -1,0 +1,9 @@
+{
+  "advancement": "relicforge:plenum/stoked",
+  "base": 70,
+  "tags": [
+    "stoker",
+    "boss"
+  ],
+  "words": "research.relicforge.deed.stoked"
+}

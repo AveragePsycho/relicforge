@@ -161,7 +161,11 @@ public final class VanillaBosses {
             Spine.reach(all, Step.KNOT);
             for (ServerPlayer p : all) NetherEndDeeds.award(p, "interstice/keeper");
         } else {
-            for (ServerPlayer p : all) NetherEndDeeds.award(p, "plenum/incinerator");
+            boolean stoked = com.jams.relicforge.plenum.Incinerators.band(e) >= 0;
+            for (ServerPlayer p : all) {
+                NetherEndDeeds.award(p, "plenum/incinerator");
+                if (stoked) NetherEndDeeds.award(p, "plenum/stoked");
+            }
         }
     }
 
@@ -172,9 +176,13 @@ public final class VanillaBosses {
         SeededRandom rng = new SeededRandom(sl.getRandom().nextLong() ^ p.getUUID().getLeastSignificantBits());
         double chance = BossSpoils.chance(repeats);
         ItemStack material = material(kind);
+        // A Wither summoned in an Incinerator pays by the Main's pressure it was stoked with (design 4b.3).
+        int band = com.jams.relicforge.plenum.Incinerators.band(boss);
+        if (band > 0) material.setCount(1 + band / 2);
         if (!material.isEmpty() && BossSpoils.material(repeats, rng.nextDouble())) give(p, material);
         if (real) {
-            Rarity rarity = rng.nextDouble() < BossSpoils.fabled(level) ? Rarity.FABLED : Rarity.RARE;
+            double fabled = BossSpoils.fabled(level) + Math.max(0, band) * BossSpoils.STOKED_FABLED;
+            Rarity rarity = rng.nextDouble() < fabled ? Rarity.FABLED : Rarity.RARE;
             if (rng.nextDouble() < chance) give(p, RelicNbt.toStack(RelicContent.generator().generate(rarity, rng.nextLong(), lean(kind))));
             if (rng.nextDouble() < chance) {
                 var art = RelicContent.artifactGenerator().generate(rng.nextLong(), ArtifactGenerator.Request.of(rarity, ArtifactGenerator.Source.FORGE));

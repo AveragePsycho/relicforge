@@ -19,6 +19,16 @@ public final class ValveHalls {
     public static final int HALF = 6, ROOM = 5, MIN_ROOMS = 3, MAX_ROOMS = 5;
     /** Its lowest floor stays this high, over the lava sea. */
     public static final int FLOOR_MIN = 34;
+    /**
+     * Nether/End step 8 (design 4b.3): the Incinerator, a sealed arena under the control room (its fire bed up to the
+     * control room's floor, {@link #INC} high), sunk into the lava sea in a casing box. Every hall has one whose bottom
+     * stays over {@link #INC_MIN} (all of them: a hall's floor never goes under {@link #FLOOR_MIN}).
+     * Casing all round, a soot-black grate over a fire bed, the soul sand sockets for three skulls at its far side, and
+     * four flue wheels on its side walls, each under a gauge: two flues are fed by the Main, two are dead.
+     */
+    public static final int INC = 10, INC_MIN = 16;
+    /** Flue wheels and gauges carry this plus their number (0 to 3) as their extra. */
+    public static final int FLUE = 10, FLUES = 4;
     /** Where it hangs along its stretch: this far round the flange cycle, so no flange or pylon is in the way. */
     static final int AT = 36;
 
@@ -54,7 +64,11 @@ public final class ValveHalls {
         /** The dead console. */
         CONSOLE,
         /** A pylon's top under a corner: carried down to the ground. */
-        PYLON
+        PYLON,
+        /** The Incinerator's fire bed under its grate (step 8). */
+        FIREBED,
+        /** Soul sand: the Incinerator's skull sockets (the Wither's T). */
+        SOCKET
     }
 
     /** The master wheel's number. */
@@ -104,7 +118,58 @@ public final class ValveHalls {
         }
 
         public boolean contains(int bx, int by, int bz) {
-            return Math.abs(along(bx, bz)) <= HALF && Math.abs(across(bx, bz)) <= HALF && by >= bottom() && by <= top + 1;
+            return Math.abs(along(bx, bz)) <= HALF && Math.abs(across(bx, bz)) <= HALF && by >= base() && by <= top + 1;
+        }
+
+        /** Whether it has an Incinerator under its control room. */
+        public boolean incinerator() {
+            return bottom() - INC >= INC_MIN;
+        }
+
+        /** Its lowest block: the Incinerator's fire bed, or the control room's floor. */
+        public int base() {
+            return incinerator() ? bottom() - INC : bottom();
+        }
+
+        /** Whether (x, y, z) is inside the Incinerator (within its walls, over its fire bed, under its ceiling). */
+        public boolean inIncinerator(double bx, double by, double bz) {
+            if (!incinerator()) return false;
+            double a = edge.axis() == 0 ? bx - x - 0.5 : bz - z - 0.5, b = edge.axis() == 0 ? bz - z - 0.5 : bx - x - 0.5;
+            return Math.abs(a) < HALF && Math.abs(b) < HALF && by > base() && by < bottom();
+        }
+
+        /** The middle of the Incinerator's floor, standing on its grate ({x, y, z}). */
+        public int[] incineratorMiddle() {
+            return new int[] {x, base() + 2, z};
+        }
+
+        /** Flue wheel {@code i}'s block (0 to 3: two on each side wall). */
+        public int[] flue(int i) {
+            int a = i < 2 ? -(HALF - 1) : HALF - 1, b = i % 2 == 0 ? -2 : 2;
+            return new int[] {bx(a, b), base() + 3, bz(a, b)};
+        }
+
+        /** Flue {@code i}'s gauge, in the wall over its wheel. */
+        public int[] flueGauge(int i) {
+            int a = i < 2 ? -HALF : HALF, b = i % 2 == 0 ? -2 : 2;
+            return new int[] {bx(a, b), base() + 4, bz(a, b)};
+        }
+
+        /** Which flue wheel is at (x, y, z), or null. */
+        public Integer flueAt(int bx, int by, int bz) {
+            if (!incinerator()) return null;
+            for (int i = 0; i < FLUES; i++) {
+                int[] f = flue(i);
+                if (f[0] == bx && f[1] == by && f[2] == bz) return i;
+            }
+            return null;
+        }
+
+        /** The flues the Main feeds (two of the four, a bit each), the same for the same world. */
+        public int hotFlues(long seed) {
+            long h = Mains.mix(seed ^ 0x464C5545L, edge.id(), 5);
+            int first = (int) Math.floorMod(h, (long) FLUES), second = (first + 1 + (int) Math.floorMod(h >>> 8, (long) (FLUES - 1))) % FLUES;
+            return 1 << first | 1 << second;
         }
 
         public long id() {
@@ -203,7 +268,7 @@ public final class ValveHalls {
             for (int x = Math.max(x0, h.x - HALF); x <= Math.min(x0 + 15, h.x + HALF); x++) {
                 for (int z = Math.max(z0, h.z - HALF); z <= Math.min(z0 + 15, h.z + HALF); z++) {
                     int a = h.along(x, z), b = h.across(x, z);
-                    for (int y = h.bottom() - 1; y <= h.top + 1; y++) draw(h, a, b, y, x, z, sink);
+                    for (int y = h.base() - 1; y <= h.top + 1; y++) draw(h, a, b, y, x, z, sink);
                 }
             }
         }
@@ -215,8 +280,12 @@ public final class ValveHalls {
             if (a == 0 && b == SHAFT) sink.put(x, y, z, Part.LADDER, face(h, 0, -1), 0);
             return;
         }
+        if (y < h.base()) {
+            if (y == h.base() - 1 && Math.abs(a) == HALF && Math.abs(b) == HALF) sink.put(x, y, z, Part.PYLON, null, 0);
+            return;
+        }
         if (y < h.bottom()) {
-            if (y == h.bottom() - 1 && Math.abs(a) == HALF && Math.abs(b) == HALF) sink.put(x, y, z, Part.PYLON, null, 0);
+            incinerator(h, a, b, y - h.base(), x, y, z, sink);
             return;
         }
         boolean wall = Math.abs(a) == HALF || Math.abs(b) == HALF;
@@ -259,7 +328,9 @@ public final class ValveHalls {
         boolean shaft = a == 0 && b == SHAFT;
         if (m >= h.rooms - 1) {
             // The control room's ceiling and floor: casing, the seal over the shaft.
-            sink.put(x, y, z, shaft && m == h.rooms - 1 ? Part.SEAL : Part.CASING, null, 0);
+            // With an Incinerator under it, the ladder carries on down through the control room's floor.
+            if (shaft && m == h.rooms && h.incinerator()) sink.put(x, y, z, Part.LADDER, face(h, 0, -1), 0);
+            else sink.put(x, y, z, shaft && m == h.rooms - 1 ? Part.SEAL : Part.CASING, null, 0);
             return;
         }
         if (shaft) {
@@ -338,6 +409,54 @@ public final class ValveHalls {
             f = face(h, a > 0 ? -1 : 1, 0);
         }
         sink.put(x, y, z, p, f, extra);
+    }
+
+    /** Inside the Incinerator, {@code ry} up from its fire bed (0) to under its ceiling. */
+    private static void incinerator(Hall h, int a, int b, int ry, int x, int y, int z, Sink sink) {
+        if (Math.abs(a) == HALF || Math.abs(b) == HALF) {
+            for (int i = 0; i < FLUES; i++) {
+                int[] g = h.flueGauge(i);
+                if (g[0] == x && g[1] == y && g[2] == z) {
+                    sink.put(x, y, z, Part.GAUGE, face(h, a > 0 ? -1 : 1, 0), FLUE + i);
+                    return;
+                }
+            }
+            sink.put(x, y, z, Part.CASING, null, 0);
+            return;
+        }
+        if (ry == 0) {
+            sink.put(x, y, z, Part.FIREBED, null, 0);
+            return;
+        }
+        if (a == 0 && b == SHAFT) {
+            sink.put(x, y, z, Part.LADDER, face(h, 0, -1), 0);
+            return;
+        }
+        if (a == 0 && b == SHAFT + 1) {
+            sink.put(x, y, z, Part.CASING, null, 0);
+            return;
+        }
+        if (ry == 1) {
+            sink.put(x, y, z, Part.GRATE, null, 0);
+            return;
+        }
+        // The skull sockets: a T of soul sand toward the far wall, its stem on the grate.
+        if (b == -3 && ((ry == 2 && a == 0) || (ry == 3 && Math.abs(a) <= 1))) {
+            sink.put(x, y, z, Part.SOCKET, null, 0);
+            return;
+        }
+        for (int i = 0; i < FLUES; i++) {
+            int[] f = h.flue(i);
+            if (f[0] == x && f[1] == y && f[2] == z) {
+                sink.put(x, y, z, Part.VALVE, face(h, a > 0 ? -1 : 1, 0), FLUE + i);
+                return;
+            }
+        }
+        if (ry == INC - 2 && Math.abs(a) == HALF - 1 && Math.abs(b) == 3) {
+            sink.put(x, y, z, Part.LAMP, face(h, a > 0 ? -1 : 1, 0), 0);
+            return;
+        }
+        sink.put(x, y, z, Part.AIR, null, 0);
     }
 
     /** The world facing for a local direction (da along, db across). */

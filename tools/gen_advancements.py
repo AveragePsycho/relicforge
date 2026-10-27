@@ -413,6 +413,8 @@ NEW = {
     'plenum/blowdown': t('main/mains', 'relicforge:pressure_seal', 'goal', 'Blowdown', 'Close a Blowdown before it empties.'),
     'plenum/root_cut': t('main/mains', 'minecraft:crimson_roots', 'goal', 'Weeding', 'Cut a Blight root off a Main.'),
     'plenum/incinerator': t('plenum/root', 'minecraft:wither_skeleton_skull', 'challenge', 'The Incinerator', 'Strike the Wither in a fight it lost.'),
+    'plenum/flue': t('plenum/incinerator', 'relicforge:hall_gauge', 'goal', 'Open the Flue', 'Blast a Wither with steam from a fed flue.'),
+    'plenum/stoked': t('plenum/incinerator', 'minecraft:soul_sand', 'challenge', 'Stoked', 'Strike down a Wither summoned in an Incinerator.'),
     'plenum/stoker': t('plenum/root', 'minecraft:blaze_powder', 'task', 'Disgruntled Staff', 'Kill a Stoker.'),
     'plenum/mainsteel': t('main/mains', 'relicforge:mainsteel_plate', 'task', 'Salvage', 'Take a Mainsteel plate.',
                           {'plate': has('relicforge:mainsteel_plate')}),

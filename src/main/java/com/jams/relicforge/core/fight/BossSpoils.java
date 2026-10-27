@@ -15,6 +15,8 @@ public final class BossSpoils {
     public static final double LONG_ENOUGH = 60;
     /** Rolls are at least Rare; the Fabled chance at level 0 and the most it rises by at the top of the scaling. */
     public static final double FABLED_BASE = 0.15, FABLED_TOP = 0.35;
+    /** The Fabled chance added for each pressure band a Wither was stoked with in an Incinerator. */
+    public static final double STOKED_FABLED = 0.05;
     /** The level at which the Fabled chance is at its top. */
     public static final int TOP_LEVEL = 60;
 

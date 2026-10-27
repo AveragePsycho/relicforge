@@ -159,7 +159,12 @@ public final class MainsBuild {
             case VALVE -> ModBlocks.VALVE_WHEEL.get().defaultBlockState().setValue(BackroomsFixtureBlock.FACING, d);
             case GAUGE -> {
                 int level;
-                if (extra == ValveHalls.MASTER) {
+                if (extra >= ValveHalls.FLUE) {
+                    // An Incinerator flue's gauge: a fed one reads the Main, a dead one nothing.
+                    ValveHalls.Hall h = ValveHalls.at(seed, x, y, z);
+                    level = h == null || (h.hotFlues(seed) & 1 << (extra - ValveHalls.FLUE)) == 0 ? 0
+                            : Math.max(2, Pressure.band(Pressure.initial(seed, h.id())));
+                } else if (extra == ValveHalls.MASTER) {
                     ValveHalls.Hall h = ValveHalls.at(seed, x, y, z);
                     level = h == null ? 2 : Pressure.band(Pressure.initial(seed, h.id()));
                 } else {
@@ -173,6 +178,8 @@ public final class MainsBuild {
             case CACHE -> PlenumRegistry.PLANT_CACHE.get().defaultBlockState().setValue(PlantCacheBlock.FACING, d);
             case CONSOLE -> PlenumRegistry.DEAD_CONSOLE.get().defaultBlockState().setValue(DeadConsoleBlock.FACING, d);
             case PYLON -> Blocks.POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+            case FIREBED -> Blocks.MAGMA_BLOCK.defaultBlockState();
+            case SOCKET -> Blocks.SOUL_SAND.defaultBlockState();
         };
     }
 
