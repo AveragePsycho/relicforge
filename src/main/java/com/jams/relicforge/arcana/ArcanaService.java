@@ -343,7 +343,7 @@ public final class ArcanaService {
 
     // --- the pack --------------------------------------------------------------------------------
 
-    /** What in the pack would make a card: shards by rarity and element, Facsimile parts by kind. */
+    /** What in the pack would make a card: shards by rarity and element, Facsimile parts by kind, Kernel shards (rf594). */
     public static List<ArcanaPanel.Offer> offers(Inventory inv) {
         Map<String, ArcanaPanel.Offer> out = new LinkedHashMap<>();
         for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -364,6 +364,7 @@ public final class ArcanaService {
             if (r == null) return null;
             return ArcanaPanel.Offer.shard(r, shardElement(s), s.getCount());
         }
+        if (s.is(com.jams.relicforge.registry.ModItems.HEGEMON_KERNEL_SHARD.get())) return ArcanaPanel.Offer.kernel(s.getCount());
         String part = part(s);
         return part == null ? null : ArcanaPanel.Offer.part(part, s.getCount());
     }

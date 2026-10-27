@@ -208,19 +208,30 @@ public final class ArcanaRules {
 
     /**
      * A shard's card: its element's suit, a rank in its rarity's band ({@link #SHARD_RANKS}). On a relic of
-     * Fabled and up, a Fabled or Mythic shard makes a trump; on a Mythic relic a Mythic shard makes a Major
-     * Arcana the deck doesn't hold yet (a trump king once it holds all 22).
+     * Fabled and up, a shard of the top rank that drops ({@link #trumps}) makes a trump. rf594: this asked for Fabled and
+     * Mythic shards, which never drop (shards stop at Rare); the Majors moved to Kernel shards ({@link #kernelCard}).
      */
     public static Card shardCard(Rarity shard, String element, Rarity relic, Deck deck, SeededRandom rng) {
-        if (shard == Rarity.MYTHIC && relic == Rarity.MYTHIC) {
-            List<String> free = new ArrayList<>();
-            for (String id : MajorArcana.ids()) if (!deck.holdsMajor(id)) free.add(id);
-            if (!free.isEmpty()) return Card.major(rng.fork("major").pick(free));
-        }
         int[] band = SHARD_RANKS[shard.ordinal()];
         int rank = rng.fork("rank").nextInt(band[0], band[1]);
-        boolean trump = shard.atLeast(Rarity.FABLED) && relic.atLeast(Rarity.FABLED);
-        return Card.minor(Suit.ofElement(element), rank, element == null ? "" : element, trump, "shard:" + shard.id());
+        return Card.minor(Suit.ofElement(element), rank, element == null ? "" : element, trumps(shard, relic), "shard:" + shard.id());
+    }
+
+    /** Whether a shard of {@code shard} makes a trump on a relic of {@code relic}: the top shard rank, on Fabled and up. */
+    public static boolean trumps(Rarity shard, Rarity relic) {
+        return shard.atLeast(com.jams.relicforge.core.drop.DropTable.SHARD_MAX) && relic.atLeast(Rarity.FABLED);
+    }
+
+    /**
+     * A Hegemon Kernel shard's card (rf594): on a Mythic relic, a Major Arcana the deck doesn't hold yet, or a trump king
+     * of no suit once it holds all 22; null on anything less (it makes nothing there).
+     */
+    public static Card kernelCard(Rarity relic, Deck deck, SeededRandom rng) {
+        if (relic != Rarity.MYTHIC) return null;
+        List<String> free = new ArrayList<>();
+        for (String id : MajorArcana.ids()) if (!deck.holdsMajor(id)) free.add(id);
+        if (!free.isEmpty()) return Card.major(rng.fork("major").pick(free));
+        return Card.minor(Suit.ofElement(""), 14, "", true, "kernel");
     }
 
     /**
