@@ -1367,7 +1367,7 @@ public final class AnnexPlan {
                         case COMB -> put.at(wx, wy, wz, Part.COMB, Fill.PART);
                         case AIR -> put.at(wx, wy, wz, x == sp.seal()[0] && h == sp.seal()[1] && z == sp.seal()[2] ? Part.GLYPH : Part.AIR, Fill.PART);
                         case LATTICE -> put.at(wx, wy, wz, null, Fill.LATTICE);
-                        case CONDUIT -> put.at(wx, wy, wz, null, Fill.VEIN);
+                        case PIPE -> put.at(wx, wy, wz, Part.PIPE, Fill.PART); // rf590: its spiral pipes, as on a real Spire
                         default -> {}
                     }
                 }

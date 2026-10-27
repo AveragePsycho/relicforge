@@ -73,7 +73,7 @@ public class PlanDump {
                                     case SHELL -> out.println(x + " " + y + " " + z + " " + name(p.finish(x, y, z)));
                                     case COMB -> out.println(x + " " + y + " " + z + " blight_comb");
                                     case LATTICE -> out.println(x + " " + y + " " + z + " blight_lattice");
-                                    case CONDUIT -> out.println(x + " " + y + " " + z + " blight_conduit");
+                                    case PIPE -> out.println(x + " " + y + " " + z + " blight_pipe");
                                     default -> {}
                                 }
                             }

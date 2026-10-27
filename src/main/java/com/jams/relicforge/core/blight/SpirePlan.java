@@ -10,14 +10,14 @@ import java.util.List;
  * A Convergence's Spire (part 3, section 9): a lattice tower 40 to 80 tall that breaks the surface where its Hives'
  * threads meet, over the Crucible in the pocket. A hexagonal plinth of chitin sunk into the ground, a closed base hall
  * (an arch on its east side, the seal down in the middle of its floor), then an open lattice that tapers and twists
- * as it climbs: six ribs up its corners, the panels between them a diagonal open weave, two lit conduits spiralling up
+ * as it climbs: six ribs up its corners, the panels between them a diagonal open weave, two lit pipes spiralling up
  * its faces, a chitin core inside, and a crown of three spikes. From its foot 3 to 5 lit veins run out over the ground
  * (what a Sever quest cuts). Pure: positions are blocks from its foot's middle, y 0 the ground.
  */
 public final class SpirePlan {
     private SpirePlan() {}
 
-    public enum Block { NONE, SHELL, COMB, AIR, LATTICE, CONDUIT }
+    public enum Block { NONE, SHELL, COMB, AIR, LATTICE, PIPE }
 
     /** How deep its plinth goes into the ground, and how tall its closed base hall is. */
     public static final int PLINTH = 6, BASE = 6;
@@ -66,31 +66,77 @@ public final class SpirePlan {
                 for (int k = 0; k < 3; k++) {
                     double ang = a + k * Math.PI * 2 / 3;
                     double rr = r * (1 - (y - top) / 9.0);
-                    if (Math.hypot(px - Math.cos(ang) * rr, pz - Math.sin(ang) * rr) < 0.9) return Block.LATTICE;
+                    if (Math.hypot(px - Math.cos(ang) * rr, pz - Math.sin(ang) * rr) < 0.9) return Block.SHELL; // ribbed pillars
                 }
                 return Block.NONE;
             }
+            // Two lit pipes spiralling up its faces (rf590: real pipes, winding up joined face to face, where flat
+            // conduits used to climb as a flight of loose slabs).
+            if (spiral(x, y, z)) return Block.PIPE;
             // Its core, a chitin column up most of its height.
             if (y < top * 0.85 && Math.hypot(px, pz) < 1.6) return Block.SHELL;
             if (d > r + 0.5 || d <= r - 0.7) return Block.NONE;
-            // Its faces: ribs on the corners, two lit conduits spiralling up, an open diagonal weave between.
+            // Its faces: ribs on the corners and an open diagonal weave between, braced (rf590) by a plated ring every
+            // 8, every other one a band of the Hive's writing.
             if (corner(tx, tz, 0.16)) return Block.LATTICE;
             double ang = Math.atan2(tz, tx);
             double u = (ang + Math.PI) / (2 * Math.PI) * 6 * r; // round its faces, in about blocks
-            for (int k = 0; k < 2; k++) {
-                double band = ang - y * 0.18 - k * Math.PI;
-                if (Math.abs(Math.IEEEremainder(band, Math.PI * 2)) < 0.9 / r) return Block.CONDUIT;
-            }
-            if (y % 8 == 0) return Block.LATTICE; // a ring every 8
+            if (y % 8 == 0) return Block.SHELL;
             int w = (int) Math.floor(u);
             if (Math.floorMod(w + y, 6) == 0 || Math.floorMod(w - y, 6) == 0) return Block.LATTICE;
             return Block.NONE;
         }
 
+        /** Where its two spiral pipes stop: below where it narrows round its core. */
+        public int spiralTop() {
+            return (int) (height * 0.8);
+        }
+
+        /**
+         * Where spiral pipe {@code k} (0 or 1) crosses layer {@code y}: wound round the outside of its faces, a third
+         * of a turn on every 6 blocks up (as the faces themselves twist on), the two half a turn apart.
+         */
+        public int[] spiralCell(int k, int y) {
+            double r = radiusAt(y) + 1;
+            double phi = y * 0.18 + k * Math.PI;
+            double cx = Math.cos(phi), cz = Math.sin(phi), h = ThronePlan.hex(cx, cz);
+            double tx = cx * r / h, tz = cz * r / h, a = turn(y);
+            double wx = tx * Math.cos(a) - tz * Math.sin(a), wz = tx * Math.sin(a) + tz * Math.cos(a);
+            return new int[]{(int) Math.floor(wx), (int) Math.floor(wz)};
+        }
+
+        /**
+         * Whether (x, z) on layer {@code y} lies on one of the two pipes spiralling up its faces (rf590): each layer's
+         * cell of it, and a run along the layer from there to the cell over the next one, so it winds up as one pipe
+         * joined face to face, never two cells touching at an edge.
+         */
+        public boolean spiral(int x, int y, int z) {
+            if (y < 0 || y >= spiralTop()) return false;
+            for (int k = 0; k < 2; k++) {
+                if (y < BASE) {
+                    // Down the outside of the base hall to its plinth, clear of the arch.
+                    int[] foot = spiralCell(k, BASE);
+                    if (foot[0] == x && foot[1] == z && !(x > 0 && Math.abs(z + 0.5) < 3)) return true;
+                    continue;
+                }
+                int[] at = spiralCell(k, y), to = spiralCell(k, y + 1);
+                int cx = at[0], cz = at[1];
+                if (cx == x && cz == z) return true;
+                while (cx != to[0] || cz != to[1]) {
+                    // Along whichever way is further to go, so the run hugs the line between them.
+                    if (Math.abs(to[0] - cx) >= Math.abs(to[1] - cz)) cx += Integer.signum(to[0] - cx);
+                    else cz += Integer.signum(to[1] - cz);
+                    if (cx == x && cz == z) return true;
+                }
+            }
+            return false;
+        }
+
         /**
          * What a solid block of the Spire ({@link Block#SHELL}) is made of (rf205): the plinth's top (the ground ring
          * round the tower) plated; the base hall's walls plated, a band of glyphs at head height and ribbed pillars on
-         * its corners, its ceiling plated; the core a ribbed pillar; chitin elsewhere.
+         * its corners, its ceiling plated; the core and its crown's spikes ribbed pillars (rf590); its rings plated,
+         * every other one glyphs.
          */
         public Finish finish(int x, int y, int z) {
             double px = x + 0.5, pz = z + 0.5;
@@ -101,8 +147,8 @@ public final class SpirePlan {
                 if (corner(px, pz, 0)) return Finish.PILLAR;
                 return y == 2 ? Finish.GLYPH : Finish.PLATE;
             }
-            if (Math.hypot(px, pz) < 1.6) return Finish.PILLAR;
-            return Finish.CHITIN;
+            if (y > height || Math.hypot(px, pz) < 1.6) return Finish.PILLAR; // the crown's spikes, the core
+            return y % 16 == 0 ? Finish.GLYPH : Finish.PLATE; // its rings
         }
 
         /** Whether (x, z) (in the tower's own turn) lies on one of its six corners, within {@code slack} radians. */

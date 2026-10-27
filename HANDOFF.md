@@ -11055,3 +11055,23 @@ Design section 4b (`/mnt/project-files/nether-end/nether-end-expansion-design.md
     `relicforge:evolved` (`tools/gen_item_models.py relic(ash=, knot=)`; regenerate only those two files, the
     generator's station output differs from what's committed).
 - Not done: Smith's Guide pages for the bosses.
+
+## rf590: Spire and Crucible conduits as one run (Jams 2026-10-27)
+
+Jams: Spires and Hegemon arenas needed a block update, above all the conduits ("perfectly flat but placed like
+staircases"). Pictures: `/mnt/project-files/blight/spire-arena-blocks/`. Not playtested.
+
+- **Conduits work out their sides** (`BlightConduitBlock`: `shaped`, `north/east/south/west` = none|flat|rise). The light
+  runs only where the run goes (other conduits, Knots, pipes, the Blight's own solid faces, a conduit a block down
+  beyond a step), as a node and arms, or a bend straight across the corner where a run turns: a diagonal Crucible run is
+  one diagonal line, not a flight of crosses. Where the next conduit is a block up beyond a step, a riser folds up that
+  side flush with its top. Sides are set on placement and kept by `updateShape` plus `onPlace`/`onRemove` touching the
+  diagonal neighbours. Never-shaped conduits (Beyond's chunk generator) keep the old cross; the Annex generator shapes
+  its own in its join pass. Models from `tools/gen_blight_blocks.py` (`conduit_states`, `conduit_run_models`,
+  `conduit_rise_models`).
+- **Spire veins** (`Convergences.rise`): a step of 2+ blocks is climbed by a lit pipe column up the low cell; it goes
+  dark with the vein and comes down with the Spire (`fall`).
+- **Spire** (`SpirePlan`): the two spirals are `Block.PIPE`, a lit pipe wound round the outside of its faces one cell per
+  layer with a run along the layer to the next (face-joined, tested), down its base hall to the plinth (clear of the
+  arch), stopping at 80% of its height. Rings every 8 are plating, every 16 glyphs; crown spikes ribbed pillars. Pipes
+  darken with the Spire. A Spire risen before rf590 still falls cleanly (its old flat spiral conduits are taken too).

@@ -1,0 +1,116 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "relicforge:block/blight_conduit_side",
+    "rise": "relicforge:block/blight_conduit_rise",
+    "side": "relicforge:block/blight_conduit_side",
+    "rise_glow": "relicforge:block/blight_conduit_rise_glow",
+    "side_glow": "relicforge:block/blight_conduit_side_glow"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        6,
+        0
+      ],
+      "to": [
+        6,
+        22,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#rise"
+        },
+        "east": {
+          "texture": "#rise",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            0,
+            10,
+            16,
+            16
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            0,
+            10,
+            16,
+            16
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "from": [
+        -0.01,
+        6.01,
+        -0.01
+      ],
+      "to": [
+        6.01,
+        22.01,
+        16.01
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#rise_glow",
+          "tintindex": 0,
+          "uv": [
+            9.98,
+            0,
+            16.0,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#rise_glow",
+          "tintindex": 0,
+          "uv": [
+            0,
+            -0.0,
+            16,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#side_glow",
+          "uv": [
+            0,
+            10,
+            16,
+            16
+          ],
+          "rotation": 90,
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#side_glow",
+          "uv": [
+            0,
+            10,
+            16,
+            16
+          ],
+          "rotation": 90,
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

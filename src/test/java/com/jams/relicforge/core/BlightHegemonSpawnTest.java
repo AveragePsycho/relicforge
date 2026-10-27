@@ -104,18 +104,24 @@ class BlightHegemonSpawnTest {
             assertEquals(SpirePlan.Block.AIR, p.block(land[0], land[1], land[2]));
             assertEquals(SpirePlan.Block.AIR, p.block(p.radius() - 1, 1, 0), "the arch");
             assertEquals(SpirePlan.Block.SHELL, p.block(-p.radius() + 1, 1, 0), "the wall opposite it");
-            // It has lit conduits up its faces, a crown over its top, and nothing above that.
+            // It has lit pipes up its faces, a crown over its top, and nothing above that.
             int conduits = 0, crown = 0;
+            java.util.Set<java.util.List<Integer>> pipes = new java.util.HashSet<>();
             for (int y = SpirePlan.BASE; y <= p.height() + 8; y++) {
                 for (int x = -12; x <= 12; x++) {
                     for (int z = -12; z <= 12; z++) {
                         SpirePlan.Block b = p.block(x, y, z);
-                        if (b == SpirePlan.Block.CONDUIT) conduits++;
+                        if (b == SpirePlan.Block.PIPE) {
+                            conduits++;
+                            pipes.add(java.util.List.of(x, y, z));
+                        }
                         if (y > p.height() && b != SpirePlan.Block.NONE) crown++;
                     }
                 }
             }
-            assertTrue(conduits > 20, "conduits " + conduits);
+            assertTrue(conduits > 20, "pipes " + conduits);
+            // rf590: they wind up face to face, two whole pipes (not a flight of cells touching only at their edges).
+            assertTrue(runs(pipes) <= 2, "pipes in " + runs(pipes) + " pieces, seed " + seed);
             assertTrue(crown > 0, "a crown");
             assertEquals(SpirePlan.Block.NONE, p.block(0, p.height() + 9, 0));
             // Its veins run unbroken out from its foot.
@@ -132,5 +138,27 @@ class BlightHegemonSpawnTest {
             assertEquals(p.twist(), again.twist());
             assertEquals(p.veins().size(), again.veins().size());
         }
+    }
+
+    /** How many face-joined pieces {@code cells} fall into. */
+    private static int runs(java.util.Set<java.util.List<Integer>> cells) {
+        java.util.Set<java.util.List<Integer>> left = new java.util.HashSet<>(cells);
+        int n = 0;
+        int[][] steps = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        while (!left.isEmpty()) {
+            n++;
+            java.util.ArrayDeque<java.util.List<Integer>> q = new java.util.ArrayDeque<>();
+            java.util.List<Integer> first = left.iterator().next();
+            left.remove(first);
+            q.add(first);
+            while (!q.isEmpty()) {
+                java.util.List<Integer> c = q.poll();
+                for (int[] st : steps) {
+                    java.util.List<Integer> nb = java.util.List.of(c.get(0) + st[0], c.get(1) + st[1], c.get(2) + st[2]);
+                    if (left.remove(nb)) q.add(nb);
+                }
+            }
+        }
+        return n;
     }
 }
