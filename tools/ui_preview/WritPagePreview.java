@@ -513,10 +513,6 @@ public class WritPagePreview {
             fill(x + t / 2, y + 2, x + t / 2 + 1, y + t - 2, 0x30E8DCC4);
             fill(x + 2, y + t / 2, x + t - 2, y + t / 2 + 1, 0x30E8DCC4);
         }
-        double[] rose = seal != null ? new double[] {x0 + (seal[0] - mc + 0.5) * cell, y0 + (seal[1] - mr + 0.5) * cell}
-                : new double[] {p.x() + p.w() / 2.0, p.y() + p.h() / 2.0};
-        art(com.jams.relicforge.core.rune.works.GlyphArt.compass(rose[0], rose[1], Math.min(p.w(), p.h()) * 0.46,
-                0x38E8DCC4));
         List<Object> path = w.list("path");
         float thread = (float) Math.max(1.2, cell * 0.06);
         for (int i = 0; i + 1 < path.size(); i++) {

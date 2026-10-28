@@ -688,10 +688,6 @@ public class PanelScreen extends Screen {
             g.fill(x + tile / 2, y + 2, x + tile / 2 + 1, y + tile - 2, 0x30E8DCC4);
             g.fill(x + 2, y + tile / 2, x + tile - 2, y + tile / 2 + 1, 0x30E8DCC4);
         }
-        int[] seal = cellOf(w.str("seal", ""));
-        double[] rose = seal != null ? box.centre(seal[0], seal[1]) : new double[] {p.x() + p.w() / 2.0, p.y() + p.h() / 2.0};
-        art(g, com.jams.relicforge.core.rune.works.GlyphArt.compass(rose[0], rose[1], Math.min(p.w(), p.h()) * 0.46,
-                0x38E8DCC4));
         Long hover = w.enabled() ? cellUnder(box, p, mx, my) : null;
         if (hover != null) {
             double[] at = box.corner(com.jams.relicforge.core.rune.works.WritGrid.col(hover), com.jams.relicforge.core.rune.works.WritGrid.row(hover));
