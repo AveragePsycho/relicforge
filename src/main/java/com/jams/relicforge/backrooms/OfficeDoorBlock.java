@@ -62,9 +62,10 @@ public class OfficeDoorBlock extends Block {
         float pitch;
         if (state.getValue(EXIT) && com.jams.relicforge.plenum.PlantDoors.plantDoor(level, pos)) {
             // Nether step 2: a staff door onto the plant: a firebox's glow under it, and its crackle.
-            rgb = 0xFF7A2A;
+            rgb = 0xFF5A10;
             whisper = SoundEvents.BLASTFURNACE_FIRE_CRACKLE;
             pitch = 0.6f;
+            plantTell(level, pos, out, random);
         } else if (state.getValue(EXIT)) {
             rgb = 0xFFF4D6;
             whisper = SoundEvents.PARROT_AMBIENT;
@@ -89,6 +90,33 @@ public class OfficeDoorBlock extends Block {
         if (random.nextInt(500) == 0) {
             level.playLocalSound(pos.getX() + 0.5 + out.getStepX() * 0.5, pos.getY() + 0.1, pos.getZ() + 0.5 + out.getStepZ() * 0.5,
                     whisper, SoundSource.BLOCKS, 0.12f, pitch, false);
+        }
+    }
+
+    /**
+     * rf603: a staff door runs hot, so it reads at a glance from a plain exit: a brighter glow along the gap, embers spat
+     * out onto the floor, and a heat draught of smoke curling up the face of the door, with a firebox's crackle more often.
+     */
+    private static void plantTell(Level level, BlockPos pos, net.minecraft.core.Direction out, net.minecraft.util.RandomSource random) {
+        double along = random.nextDouble() - 0.5;
+        double x = pos.getX() + 0.5 + out.getStepX() * 0.55 + out.getStepZ() * along * 0.8;
+        double z = pos.getZ() + 0.5 + out.getStepZ() * 0.55 + out.getStepX() * along * 0.8;
+        level.addParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1f, 0.55f, 0.15f), 0.7f),
+                x, pos.getY() + 0.05, z, out.getStepX() * 0.02, 0, out.getStepZ() * 0.02);
+        if (random.nextInt(6) == 0) {
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.SMALL_FLAME, x, pos.getY() + 0.04, z,
+                    out.getStepX() * 0.015, 0.005, out.getStepZ() * 0.015);
+        }
+        if (random.nextInt(14) == 0) {
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.LAVA, x, pos.getY() + 0.1, z, 0, 0, 0);
+        }
+        if (random.nextInt(4) == 0) {
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE, x + out.getStepX() * 0.1, pos.getY() + 0.1 + random.nextDouble() * 0.3,
+                    z + out.getStepZ() * 0.1, out.getStepX() * 0.01, 0.03, out.getStepZ() * 0.01);
+        }
+        if (random.nextInt(160) == 0) {
+            level.playLocalSound(pos.getX() + 0.5 + out.getStepX() * 0.5, pos.getY() + 0.1, pos.getZ() + 0.5 + out.getStepZ() * 0.5,
+                    SoundEvents.FURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.35f, 0.7f, false);
         }
     }
 
