@@ -11201,3 +11201,20 @@ progression/relicforge-progression-map.html, measured from the playtest server's
   sky-pass layer. Without DH nothing changed (the sky-pass web is fine past your render distance, where nothing is drawn).
 - New DH API stubs in `src/dhapi` (box, vec, material, group, register, factory; `IDhApiLevelWrapper.getRenderRegister`),
   checked against DH 3.3.3's real classes. Not checked in game.
+
+## rf598: the Interstice's far web under Complementary Reimagined (Jams 2026-10-28)
+
+- Jams: Complementary Shaders Reimagined is the pack's default shaderpack. Checked against Jams's Oculus 1.8.0 and
+  Complementary r5.9.3: Oculus draws DH generic objects with the pack's `dh_generic` program and falls back to
+  `dh_terrain`, which Complementary has, so rf597's Strand boxes draw under it as DH terrain (vertex colour, End
+  lighting, its noise). Its `dh_terrain` discards inside 0.4 to 0.6 of the render distance; the boxes start past that.
+- Strand and knot boxes are lit at block light 0, as the real Strands are (they give no light), not 15.
+- Pulses with DH: each running pulse is a DH box in a relative group (`createRelativePositionedGroup`), moved every
+  frame by its pre-render function (DH calls it before checking the group's active flag), hidden inside your render
+  distance. Lit pulses use the ILLUMINATED material (Complementary's emission 2.5), dark ones none.
+  `IntersticeClient.far` draws no pulses while DH draws.
+- Without DH under any pack: the far web was drawn in the sky pass, which the pack redraws as its sky (colours lost).
+  It is now drawn at AFTER_LEVEL over the finished picture through `SkyShaders.overlay` (pinned to the far plane, so
+  only where nothing was drawn, and not over DH LODs). `SkyShaders.canOverlay()` (new) doesn't ask
+  `indoorSkyUnderShaders`, which only picks between our skies and the pack's. Without a pack nothing changed.
+- `IntersticeClient.Pulse` is public (`pulsesNow()`, `seconds()`, `PULSE_LEN`). Not checked in game.

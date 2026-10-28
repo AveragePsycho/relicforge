@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Interstice's far web as Distant Horizons boxes (rf597). The far web is drawn in the sky pass, behind everything,
+ * The Interstice's far web as Distant Horizons boxes (rf597, rf598). The far web is drawn in the sky pass, behind everything,
  * and DH's far terrain is drawn after it: in the vanilla End that terrain is a few islands, but Nullscape (which the
  * pack is meant for) fills the whole view with islands up to y 300, so the web vanished behind them. With DH drawing,
  * each far Strand and knot is a run of DH's own boxes instead, in its far terrain, hidden only where an island really
@@ -97,10 +97,11 @@ public final class DistantHorizonsStrands {
             Minecraft mc = Minecraft.getInstance();
             Vec3 p = mc.player.position();
             int px = (int) Math.floor(p.x), pz = (int) Math.floor(p.z);
+            double near = mc.options.getEffectiveRenderDistance() * 16 - 16;
+            pulses(reg, near);
             if (!groups.isEmpty() && Math.abs(px - lastX) < MOVE && Math.abs(pz - lastZ) < MOVE) return true;
             lastX = px;
             lastZ = pz;
-            double near = mc.options.getEffectiveRenderDistance() * 16 - 16;
             build(reg, w, px, pz, near);
             return true;
         }
@@ -149,7 +150,8 @@ public final class DistantHorizonsStrands {
             }
             for (var e : want.entrySet()) {
                 IDhApiRenderableBoxGroup g = factory.createAbsolutePositionedGroup(NAME, e.getValue());
-                g.setBlockLight(15);
+                // Lit as the real Strands are (they give no light; the End has no sky light), so they sit with the islands.
+                g.setBlockLight(0);
                 g.setSkyLight(0);
                 g.setSsaoEnabled(false);
                 reg.add(g);
@@ -189,16 +191,76 @@ public final class DistantHorizonsStrands {
             return cut;
         }
 
+        /** Each running pulse's box (one, moved along its Strand every frame). */
+        static final Map<IntersticeClient.Pulse, IDhApiRenderableBoxGroup> pulses = new HashMap<>();
+
+        /**
+         * Traffic pulses as a box each riding its Strand's boxes, a little proud of them: lit ones glow (DH's illuminated
+         * material, which Complementary makes emissive), dark ones are near-black. Hidden inside your render distance.
+         */
+        static void pulses(IDhApiCustomRenderRegister reg, double near) throws ReflectiveOperationException {
+            List<IntersticeClient.Pulse> now = IntersticeClient.pulsesNow();
+            for (var it = pulses.entrySet().iterator(); it.hasNext(); ) {
+                var e = it.next();
+                if (now.contains(e.getKey())) continue;
+                reg.remove(e.getValue().getId());
+                it.remove();
+            }
+            IDhApiCustomRenderObjectFactory factory = null;
+            for (IntersticeClient.Pulse pulse : now) {
+                if (pulses.containsKey(pulse)) continue;
+                if (factory == null) factory = (IDhApiCustomRenderObjectFactory) delayed("customRenderObjectFactory");
+                if (factory == null) return;
+                StrandWeb.Strand s = pulse.strand();
+                double half = IntersticeClient.PULSE_LEN * 6, r = s.width / 2.0 + 0.6; // as long as the far web layer drew it
+                DhApiRenderableBox b = new DhApiRenderableBox(s.alongZ ? new DhApiVec3d(-r, -r, -half) : new DhApiVec3d(-half, -r, -r),
+                        s.alongZ ? new DhApiVec3d(r, r, half) : new DhApiVec3d(half, r, r), colour(pulse.rgb()),
+                        pulse.dark() ? EDhApiBlockMaterial.UNKNOWN : EDhApiBlockMaterial.ILLUMINATED);
+                IDhApiRenderableBoxGroup g = factory.createRelativePositionedGroup(NAME, new DhApiVec3d(0, -1000, 0), List.of(b));
+                g.setBlockLight(pulse.dark() ? 0 : 15);
+                g.setSkyLight(0);
+                g.setSsaoEnabled(false);
+                g.setActive(false);
+                g.setPreRenderFunc(param -> follow(g, pulse, near));
+                reg.add(g);
+                pulses.put(pulse, g);
+            }
+        }
+
+        /** Puts a pulse's box where its pulse is this frame, or hides it (done, or near enough for the real blocks). */
+        static void follow(IDhApiRenderableBoxGroup g, IntersticeClient.Pulse pulse, double near) {
+            Minecraft mc = Minecraft.getInstance();
+            double f = pulse.at(IntersticeClient.seconds(mc.getFrameTime()));
+            if (f < 0 || f > 1 || mc.player == null) {
+                g.setActive(false);
+                return;
+            }
+            StrandWeb.Strand s = pulse.strand();
+            double[] m = s.point(f);
+            // Centred on the bundle the way its boxes stand: whole blocks, lo below the middle's block and hi above.
+            double y = Math.floor(m[1] + 0.5) - s.lo() + s.width / 2.0;
+            double x = s.alongZ ? Math.floor(m[0] + 0.5) - s.lo() + s.width / 2.0 : m[0];
+            double z = s.alongZ ? m[2] : Math.floor(m[2] + 0.5) - s.lo() + s.width / 2.0;
+            g.setActive(Math.hypot(x - mc.player.getX(), z - mc.player.getZ()) >= near);
+            g.setOriginBlockPos(new DhApiVec3d(x, y, z));
+        }
+
+        static Color colour(int rgb) {
+            return new Color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255);
+        }
+
         static DhApiRenderableBox box(double x0, double y0, double z0, double x1, double y1, double z1, int rgb) {
             return new DhApiRenderableBox(new DhApiVec3d(x0, y0, z0), new DhApiVec3d(x1, y1, z1),
-                    new Color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255), EDhApiBlockMaterial.UNKNOWN);
+                    colour(rgb), EDhApiBlockMaterial.UNKNOWN);
         }
 
         static void clear() {
             if (register instanceof IDhApiCustomRenderRegister reg) {
                 for (IDhApiRenderableBoxGroup g : groups.values()) reg.remove(g.getId());
+                for (IDhApiRenderableBoxGroup g : pulses.values()) reg.remove(g.getId());
             }
             groups.clear();
+            pulses.clear();
             cuts.clear();
             register = null;
             builtWeb = null;

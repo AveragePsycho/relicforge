@@ -10,6 +10,10 @@ public interface IDhApiRenderableBoxGroup extends java.util.List<DhApiRenderable
 
     void setSsaoEnabled(boolean on);
 
+    void setOriginBlockPos(com.seibel.distanthorizons.api.objects.math.DhApiVec3d pos);
+
+    void setPreRenderFunc(java.util.function.Consumer<com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam> func);
+
     void triggerBoxChange();
 
     void setSkyLight(int light);
