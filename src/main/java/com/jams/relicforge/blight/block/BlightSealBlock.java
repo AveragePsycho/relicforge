@@ -74,10 +74,14 @@ public class BlightSealBlock extends Block {
             Kind kind = state.getValue(KIND);
             DimensionTravel.soon(p, () -> {
                 BlockState now = level.getBlockState(pos);
-                if (p.level() != level || !now.is(this) || !now.getValue(OPEN) || now.getValue(KIND) != kind) return;
+                if (p.level() != level || !now.is(this) || !now.getValue(OPEN) || now.getValue(KIND) != kind) {
+                    com.jams.relicforge.RelicForge.LOGGER.warn("[Relicforge] seal at {}: {} moved off it or it changed ({}) before the trip",
+                            pos.toShortString(), p.getGameProfile().getName(), now);
+                    return;
+                }
                 if (kind == Kind.EXIT) com.jams.relicforge.blight.annex.Breaches.leave(p, pos);
                 else Holds.travel(p, pos, kind == Kind.DOWN);
-            });
+            }, "a seal's trip");
         }
     }
 

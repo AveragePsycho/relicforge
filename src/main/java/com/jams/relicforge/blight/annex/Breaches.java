@@ -682,13 +682,21 @@ public final class Breaches extends SavedData {
     public static void enter(ServerPlayer p, BlockPos gatePos) {
         Breaches b = of(p.server);
         Gate g = b.gate(p.level().dimension(), gatePos);
-        if (g == null || p.level().getGameTime() >= g.until || travelledLately(p)) return;
+        if (g == null || p.level().getGameTime() >= g.until) {
+            // rf602: a gate that leads nowhere says so in the log (no chat: the shut pit is the tell)
+            RelicForge.LOGGER.warn("[Relicforge] Breach Gate at {}: {}", gatePos.toShortString(), g == null ? "no Breach on record for it" : "its Breach has closed");
+            return;
+        }
+        if (travelledLately(p)) return;
         if (!com.jams.relicforge.config.ServerConfig.annex()) {
             p.displayClientMessage(Component.translatable("annex.relicforge.disabled"), true);
             return;
         }
         Region r = b.region(g.cell);
-        if (r == null) return;
+        if (r == null) {
+            RelicForge.LOGGER.warn("[Relicforge] Breach Gate at {}: its region (cell {}) is gone", gatePos.toShortString(), g.cell);
+            return;
+        }
         // Crews: a Breach belongs to the Crew that went in; a stranger can't follow them through.
         if (!r.party.isEmpty() && !r.party.contains(p.getUUID()) && !crewOf(r, p)) {
             com.jams.relicforge.juice.Juice.refused(p, Component.translatable("annex.relicforge.not_your_breach"));

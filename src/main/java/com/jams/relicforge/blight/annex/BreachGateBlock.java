@@ -61,7 +61,9 @@ public class BreachGateBlock extends Block {
             // once the move is done, never mid-move (DimensionTravel.soon)
             com.jams.relicforge.dimension.DimensionTravel.soon(p, () -> {
                 if (p.level() == level && level.getBlockState(pos).is(this) && level.getBlockState(pos).getValue(OPEN)) Breaches.enter(p, pos);
-            });
+                else com.jams.relicforge.RelicForge.LOGGER.warn("[Relicforge] Breach Gate at {}: {} moved off it or it shut before the trip",
+                        pos.toShortString(), p.getGameProfile().getName());
+            }, "a Breach Gate's trip");
         } else if (p.tickCount % 40 == 0) p.displayClientMessage(Component.translatable("annex.relicforge.gate_hint"), true);
     }
 

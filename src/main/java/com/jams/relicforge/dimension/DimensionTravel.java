@@ -79,23 +79,58 @@ public final class DimensionTravel {
         return true;
     }
 
-    /** Players with a trip waiting in {@link #soon}. */
-    private static final java.util.Set<java.util.UUID> SOON = new java.util.HashSet<>();
+    /** Trips waiting in {@link #soon}, one per player, run at the end of the server tick. */
+    private static final Map<java.util.UUID, Soon> SOON = new LinkedHashMap<>();
+
+    private static final Map<java.util.UUID, Integer> LAST_SOON = new java.util.HashMap<>();
+
+    private record Soon(ServerPlayer player, Runnable go, String from) {}
 
     /**
-     * Runs {@code go} (a trip) once the move being handled is done, at most one waiting per player. A trip started from
-     * {@code Block#entityInside} runs in the middle of the server handling the player's move packet; vanilla then
-     * finds them "moved wrongly" and puts them back where the packet started, in the level they've just arrived in:
-     * a crouch on a Spire's seal used to drop players into the void a couple hundred thousand blocks out, at the
-     * pocket's coordinates in the overworld.
+     * Runs {@code go} (a trip) at the end of this server tick, once the move being handled is done, at most one waiting
+     * per player. A trip started from {@code Block#entityInside} runs in the middle of the server handling the player's
+     * move packet; vanilla then finds them "moved wrongly" and puts them back where the packet started, in the level
+     * they've just arrived in: a crouch on a Spire's seal used to drop players into the void a couple hundred thousand
+     * blocks out, at the pocket's coordinates in the overworld. rf602: queued here and run from our own tick, not the
+     * server's task queue, and a trip that throws or finds its player gone says so in the log.
      */
     public static void soon(ServerPlayer player, Runnable go) {
-        if (!SOON.add(player.getUUID())) return;
-        MinecraftServer server = player.server;
-        server.tell(new net.minecraft.server.TickTask(server.getTickCount() + 1, () -> {
-            SOON.remove(player.getUUID());
-            if (!player.isRemoved() && !player.hasDisconnected() && player.isAlive()) go.run();
-        }));
+        soon(player, go, "a trip");
+    }
+
+    /** As above, {@code from} naming it in the log (a Spire's seal, a Breach Gate). */
+    public static void soon(ServerPlayer player, Runnable go, String from) {
+        int now = player.server.getTickCount();
+        synchronized (SOON) {
+            // a crouch held on a seal asks every move: once a second is plenty (and keeps the log quiet)
+            Integer last = LAST_SOON.get(player.getUUID());
+            if (last != null && now - last >= 0 && now - last < 20) return;
+            LAST_SOON.put(player.getUUID(), now);
+            SOON.putIfAbsent(player.getUUID(), new Soon(player, go, from));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        java.util.List<Soon> due;
+        synchronized (SOON) {
+            if (SOON.isEmpty()) return;
+            due = java.util.List.copyOf(SOON.values());
+            SOON.clear();
+        }
+        for (Soon s : due) {
+            ServerPlayer p = s.player();
+            if (p.hasDisconnected() || !p.isAlive() || p.server.getPlayerList().getPlayer(p.getUUID()) != p) {
+                RelicForge.LOGGER.warn("[Relicforge] {} for {} dropped: the player left, died or respawned first", s.from(), p.getGameProfile().getName());
+                continue;
+            }
+            try {
+                s.go().run();
+            } catch (RuntimeException e) {
+                RelicForge.LOGGER.error("[Relicforge] {} for {} failed", s.from(), p.getGameProfile().getName(), e);
+            }
+        }
     }
 
     /** Takes a player back where they came from (their respawn point if that's gone) and forgets it. */
