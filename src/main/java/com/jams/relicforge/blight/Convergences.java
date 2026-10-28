@@ -581,20 +581,29 @@ public final class Convergences extends SavedData {
 
     /** A player crouched on an open seal: if it's a Spire's, down they go into its Crucible. */
     static boolean descend(ServerPlayer p, BlockPos seal) {
+        // Every Convergence whose Spire's seal is here: an old one can share its place with the one standing now (rf601),
+        // so the one whose Crucible still waits is taken first, then a beaten one; one with no Crucible left never blocks.
+        Crucibles.Crucible best = null;
+        int found = 0;
         for (Convergence c : of(p.server).all) {
             if (c.base == null || c.stage < STANDING || !p.level().dimension().equals(c.dim)) continue;
             int[] s = c.plan().seal();
             if (!seal.equals(c.base.offset(s[0], s[1], s[2]))) continue;
+            found++;
             Crucibles.Crucible cr = Crucibles.of(p.server).byId(c.crucible);
-            if (cr == null) return false;
-            if (!Crucibles.of(p.server).built(cr.id)) {
-                p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
-                return true;
-            }
-            Crucibles.enter(p, cr);
+            if (cr == null) continue;
+            if (best == null || (best.beaten && !cr.beaten) || (c.stage == STANDING && best.beaten == cr.beaten)) best = cr;
+        }
+        if (best == null) {
+            if (found > 0) RelicForge.LOGGER.warn("[Relicforge] Spire seal at {}: {} Convergence(s) here, none with a Crucible", seal.toShortString(), found);
+            return false;
+        }
+        if (!Crucibles.of(p.server).built(best.id)) {
+            p.displayClientMessage(Component.translatable("blight.relicforge.seal_growing"), true);
             return true;
         }
-        return false;
+        Crucibles.enter(p, best);
+        return true;
     }
 
     /**

@@ -2076,6 +2076,8 @@ public final class Holds extends SavedData {
             if (down && Convergences.descend(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // a Spire's way down
             else if (down && Underbelly.descend(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // a Siphon Head's (Annex step 6)
             else if (down && com.jams.relicforge.blight.annex.AnnexSites.descend(p, seal)) LAST_TRAVEL.put(p.getUUID(), now); // an Annex Spire's (step 4b)
+            else if (down) RelicForge.LOGGER.warn("[Relicforge] seal at {} in {} leads nowhere (no Hold floor, Spire or Siphon Head owns it)",
+                    seal.toShortString(), level.dimension().location());
             return;
         }
         Hold hold = h[0];
