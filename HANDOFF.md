@@ -11179,6 +11179,12 @@ progression/relicforge-progression-map.html, measured from the playtest server's
 - Preview: `python3 tools/expansion_preview.py OUT.png <item model names>` (FRONT=1 for front faces) handles vanilla block
   parents and flat sprites. Sheet: /mnt/project-files/models/nether-end-pass/before-after.png. Not checked in game.
 
+## rf596: Backrooms provisions and staff memo as 3D items (Jams 2026-10-27)
+- The nine items Backrooms audit D added (almond water, glovebox mints, unlabelled tin, lifeguard ice, food court fries,
+  minibar miniature, packed lunch, throat lozenge, staff memo) were flat 16x16 sprites; they are small 3D objects now,
+  built like the Nether/End and boss-loot items (tools/gen_backrooms_provisions.py, reusing gen_nether_end_models.Model;
+  materials in textures/block/provisions/; the old textures/item sprites are deleted). ScavengingTest checks the
+  model's textures instead of the sprite. Sheet: /mnt/project-files/backrooms/previews/provisions_3d.png.
 ## rf597: the Interstice's far Strands show with Nullscape and Distant Horizons (Jams 2026-10-28)
 
 - Jams: the Strand "skybox" was overridden with Nullscape. Nullscape 1.2.8 (from Jams's mods folder) is data only: no
