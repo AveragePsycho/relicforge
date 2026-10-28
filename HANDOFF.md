@@ -11218,3 +11218,15 @@ progression/relicforge-progression-map.html, measured from the playtest server's
   only where nothing was drawn, and not over DH LODs). `SkyShaders.canOverlay()` (new) doesn't ask
   `indoorSkyUnderShaders`, which only picks between our skies and the pack's. Without a pack nothing changed.
 - `IntersticeClient.Pulse` is public (`pulsesNow()`, `seconds()`, `PULSE_LEN`). Not checked in game.
+
+## rf599: sundry travel works crumble, the bridge starts where the packet lands (Jams 2026-10-28)
+
+- **Pocket Bridge / Pocket Shelter** (`sundry/PocketWorks`) no longer stay for good (this replaces S9 A's "stay until
+  broken"). They are conjured masonry on a timer like any conjured block: the bridge 60 s + 15 s per rank step, the
+  shelter 120 s + 30 s (`bridgeTicks`/`shelterTicks`). Only a sundry whose relic rolled the `permanent_terrain` modifier
+  keeps them (masonry marked `RelicSpikeBlock.PERMANENT`). The shelter's spruce door and lantern are lent
+  (`effect.LentBlocks`) for the same time, so they go with the walls, drop nothing and survive a restart.
+- The bridge now unrolls from where the packet landed, along the way it was thrown (it ran from the player's feet).
+- **Almond Water** and **Complimentary Mint** removed as sundry set pieces (json + lang): both are real Backrooms food
+  items already. The floor-stock payload `almond_water` and the provision item are untouched.
+- Not playtested. Full suite 2175 tests pass.

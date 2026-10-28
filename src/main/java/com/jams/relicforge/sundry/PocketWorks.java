@@ -24,8 +24,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The set pieces with a runtime of their own (S12 A): the Pocket Bridge unrolling a causeway a block a tick, and the Pocket
- * Shelter's hut. What they raise is the relic's own masonry in its element's colour, kept (S9 A: travel works stay until
- * broken) and dropping nothing when broken, so a packet never turns into building blocks. Every block asks the world's
+ * Shelter's hut. What they raise is the relic's own masonry in its element's colour, dropping nothing when broken, so a
+ * packet never turns into building blocks. It crumbles after a while like any conjured block (Jams 2026-10-28), unless the
+ * relic carries the permanent_terrain modifier. Every block asks the world's
  * protections first (Casters.mayEdit), so a claim refuses it.
  */
 public final class PocketWorks {
@@ -36,13 +37,28 @@ public final class PocketWorks {
         return 16 + 4 * g.rarity().ordinal();
     }
 
+    /** How long a bridge stands: a minute, 15 s more a rank. */
+    static int bridgeTicks(SundryGenome g) {
+        return (60 + 15 * g.rarity().ordinal()) * 20;
+    }
+
+    /** How long a shelter stands: two minutes, 30 s more a rank. */
+    static int shelterTicks(SundryGenome g) {
+        return (120 + 30 * g.rarity().ordinal()) * 20;
+    }
+
+    /** Whether what it raises stays (the permanent_terrain modifier). */
+    static boolean permanent(SundryGenome g) {
+        return g.relic().activeModifiers().contains("permanent_terrain");
+    }
+
     /** A landed packet with a runtime of its own: true if it took the landing (nothing else goes off). */
     static boolean burst(ServerPlayer p, SundryGenome g, Vec3 at, Vec3 look) {
         SetPiece sp = g.isSetPiece() ? Sundries.setPieces().get(g.setPiece()) : null;
         if (sp == null) return false;
         return switch (sp.runtime()) {
             case SetPiece.BRIDGE -> {
-                bridge(p, g, at);
+                bridge(p, g, at, look);
                 yield true;
             }
             case SetPiece.SHELTER -> {
@@ -57,23 +73,25 @@ public final class PocketWorks {
         String element = g.relic().elements().isEmpty() ? "" : g.relic().elements().get(0);
         return ModBlocks.RELIC_RAMPART.get().defaultBlockState()
                 .setValue(RelicSpikeBlock.ELEMENT, ElementStyle.index(element))
-                .setValue(RelicSpikeBlock.PERMANENT, true);
+                .setValue(RelicSpikeBlock.PERMANENT, permanent(g));
     }
 
     /**
-     * From the thrower's feet towards where the packet landed, one block under foot level, a block a tick: over air, water
-     * or lava, through anything a block may replace, stopping at the first solid block or refused place.
+     * From where the packet landed, on along the way it was thrown, at the level it landed on, a block a tick: over air,
+     * water or lava, through anything a block may replace, skipping solid blocks and refused places.
      */
-    static void bridge(ServerPlayer p, SundryGenome g, Vec3 landed) {
+    static void bridge(ServerPlayer p, SundryGenome g, Vec3 landed, Vec3 thrown) {
         ServerLevel level = p.serverLevel();
-        Vec3 from = p.position();
-        Vec3 dir = SundryCaster.flat(landed.subtract(from));
-        int y = p.blockPosition().getY() - 1;
+        Vec3 dir = SundryCaster.flat(thrown);
+        Vec3 from = new Vec3(landed.x, 0, landed.z).subtract(dir.scale(0.5));
+        int y = BlockPos.containing(landed).getY() - 1;
+        boolean keep = permanent(g);
+        int ticks = bridgeTicks(g);
         BlockState state = masonry(g);
         CastContext ctx = CastContext.of(p, g.relic(), 1.0);
         int length = bridgeLength(g);
         for (int i = 1; i <= length; i++) {
-            Vec3 step = from.add(dir.scale(i));
+            Vec3 step = from.add(dir.scale(i - 1));
             BlockPos pos = new BlockPos((int) Math.floor(step.x), y, (int) Math.floor(step.z));
             final int k = i;
             RelicScheduler.later(i, () -> {
@@ -81,14 +99,15 @@ public final class PocketWorks {
                 BlockState here = level.getBlockState(pos);
                 if (here.is(state.getBlock())) return;
                 if (!here.canBeReplaced() || !Casters.mayEdit(level, p, pos, state)) return;
-                TerrainSpikes.conjure(ctx, pos, state, true, 0);
+                TerrainSpikes.conjure(ctx, pos, state, keep, ticks);
                 if (k % 3 == 0) level.playSound(null, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 0.6f, 0.8f + k * 0.01f);
             });
         }
     }
 
     /**
-     * A hut for a first night: a 5 by 5 footprint, walls 3 high, a roof, a door facing the thrower and a lantern inside.
+     * A hut for a first night: a 5 by 5 footprint, walls 3 high, a roof, a door facing the thrower and a lantern inside, all
+     * gone again after {@link #shelterTicks} unless the relic has permanent_terrain.
      * Only what a block may replace is built on; the room inside is cleared of plants and snow, never of terrain.
      */
     static void shelter(ServerPlayer p, SundryGenome g, Vec3 landed, Vec3 look) {
@@ -109,7 +128,7 @@ public final class PocketWorks {
                     // The doorway: the middle of the wall the door faces, two high.
                     if (edge && dy >= 0 && dy <= 1 && isDoorway(dx, dz, facing)) continue;
                     final int when = delay++ / 6;
-                    RelicScheduler.later(1 + when, () -> place(level, p, ctx, pos, wall));
+                    RelicScheduler.later(1 + when, () -> place(level, p, ctx, pos, wall, permanent(g), shelterTicks(g)));
                 }
             }
         }
@@ -119,11 +138,11 @@ public final class PocketWorks {
             if (level.getBlockState(door).canBeReplaced() && level.getBlockState(door.above()).canBeReplaced()
                     && Casters.mayEdit(level, p, door, Blocks.SPRUCE_DOOR.defaultBlockState())) {
                 BlockState d = Blocks.SPRUCE_DOOR.defaultBlockState().setValue(DoorBlock.FACING, facing.getOpposite());
-                level.setBlock(door, d.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_ALL);
-                level.setBlock(door.above(), d.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+                fit(level, door, d.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), g);
+                fit(level, door.above(), d.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), g);
             }
             if (level.getBlockState(lamp).canBeReplaced() && Casters.mayEdit(level, p, lamp, Blocks.LANTERN.defaultBlockState())) {
-                level.setBlock(lamp, Blocks.LANTERN.defaultBlockState(), Block.UPDATE_ALL);
+                fit(level, lamp, Blocks.LANTERN.defaultBlockState(), g);
             }
             level.playSound(null, base, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 1f, 0.8f);
         });
@@ -171,10 +190,19 @@ public final class PocketWorks {
         return dx == facing.getStepX() * 2 && dz == facing.getStepZ() * 2;
     }
 
-    private static void place(ServerLevel level, ServerPlayer p, CastContext ctx, BlockPos pos, BlockState state) {
+    /**
+     * The shelter's door or lantern: a real block, kept for good with permanent_terrain, otherwise only lent (it goes when
+     * the walls do, drops nothing and survives a restart, effect.LentBlocks).
+     */
+    private static void fit(ServerLevel level, BlockPos pos, BlockState state, SundryGenome g) {
+        if (permanent(g)) level.setBlock(pos, state, Block.UPDATE_ALL);
+        else com.jams.relicforge.effect.LentBlocks.get(level).lend(level, pos, state, level.getGameTime() + shelterTicks(g));
+    }
+
+    private static void place(ServerLevel level, ServerPlayer p, CastContext ctx, BlockPos pos, BlockState state, boolean keep, int ticks) {
         if (!level.isLoaded(pos)) return;
         BlockState here = level.getBlockState(pos);
         if (!here.canBeReplaced() || !Casters.mayEdit(level, p, pos, state)) return;
-        TerrainSpikes.conjure(ctx, pos, state, true, 0);
+        TerrainSpikes.conjure(ctx, pos, state, keep, ticks);
     }
 }

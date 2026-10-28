@@ -108,7 +108,7 @@ public class LostPropertyBlock extends HorizontalDirectionalBlock {
                 if (!player.getInventory().add(key)) player.drop(key, false);
             });
         }
-        // Sundries (design v2.1): often one too, the floor's own stock when it has one (the Lobby's Almond Water).
+        // Sundries (design v2.1): often one too, the floor's own stock when it has one.
         if (sl.getRandom().nextDouble() < SUNDRY_CHANCE) {
             Rarity rank = sl.getRandom().nextDouble() < 0.25 ? Rarity.RARE : Rarity.UNCOMMON;
             long seed = sl.getRandom().nextLong();

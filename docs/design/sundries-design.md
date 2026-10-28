@@ -122,8 +122,8 @@ than rolled sundries, and the ones the Smith's Guide shows first. Proposed set (
 - **Pocket Shelter**: a tiny 3x3 hut with a door and a lamp, for a first night (new structure).
 - **Stitched Doll** (Fabled+ fuse): would-die, you live at 20% (`deathless`); then a long cooldown.
 - **Backrooms stock**: one or two per level, found on its shelves in the level's colour, like floor stock relics:
-  *Almond Water* (Lobby, `almond_water`), *Complimentary Mint* (Hotel, next hit halved), *Exit Sign Sticker* (a door
-  leads one floor up once, under the Staff Key's rules), *Carpark Ticket* (Parkade, a car that drives you 40 blocks).
+  *Exit Sign Sticker* (a door leads one floor up once, under the Staff Key's rules), *Carpark Ticket* (Parkade, a car
+  that drives you 40 blocks). (Almond Water and the Complimentary Mint were cut 2026-10-28: both are real food already.)
 
 ## Where they come from (PCG first)
 
