@@ -11178,3 +11178,20 @@ progression/relicforge-progression-map.html, measured from the playtest server's
   atlas.
 - Preview: `python3 tools/expansion_preview.py OUT.png <item model names>` (FRONT=1 for front faces) handles vanilla block
   parents and flat sprites. Sheet: /mnt/project-files/models/nether-end-pass/before-after.png. Not checked in game.
+
+## rf597: the Interstice's far Strands show with Nullscape and Distant Horizons (Jams 2026-10-28)
+
+- Jams: the Strand "skybox" was overridden with Nullscape. Nullscape 1.2.8 (from Jams's mods folder) is data only: no
+  client code, no sky; it raises the End to y 384 and fills it with tall islands. The far web is drawn in the sky pass
+  (`IntersticeClient.far`, AFTER_SKY, no depth), so Distant Horizons' far terrain, drawn after it, covered it wherever
+  an island stood anywhere behind it, which with Nullscape is nearly everywhere.
+- `compat/DistantHorizonsStrands` (new, client): while DH draws (rendering and generic rendering on), each far Strand and
+  knot within `IntersticeClient.FAR_CELLS` is a group of DH generic boxes (`customRenderObjectFactory`,
+  `getSinglePlayerLevel().getRenderRegister()`), so they sit in DH's far terrain and only real islands in front hide them.
+  Boxes start just inside your render distance (real blocks are there), step like the bundles (shorter on diagonals),
+  take the Annex plating colours, and don't sway. Re-cut every 24 blocks moved; only Strands whose cut changed are
+  rebuilt. Rebuilt on level change, web change or plating front change. Stands down for good (one warn) if DH's API fails.
+- `IntersticeClient.far` leaves Strands and knots to it while `DistantHorizonsStrands.drawing()`; pulses still ride the
+  sky-pass layer. Without DH nothing changed (the sky-pass web is fine past your render distance, where nothing is drawn).
+- New DH API stubs in `src/dhapi` (box, vec, material, group, register, factory; `IDhApiLevelWrapper.getRenderRegister`),
+  checked against DH 3.3.3's real classes. Not checked in game.

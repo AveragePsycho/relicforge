@@ -51,7 +51,8 @@ public final class IntersticeClient {
     private static volatile StrandWeb web;
 
     /** Far web: how many cells round you it reaches, how long a drawn piece is, how far its sway swings at most. */
-    static final int FAR_CELLS = 3, PIECE = 48;
+    public static final int FAR_CELLS = 3;
+    static final int PIECE = 48;
     static final double FAR_SWAY = 6, FAR_FADE = 3500;
     /** Sway: full roll this far from an anchor, and at most this much. */
     static final double SWAY_FULL = 250, SWAY_DEG = 1.5;
@@ -159,6 +160,16 @@ public final class IntersticeClient {
         return p;
     }
 
+    /** The web while you're in the End (null elsewhere), for the far web's Distant Horizons boxes. */
+    public static StrandWeb webHere() {
+        return here();
+    }
+
+    /** How far the Blight's plating has crept along the web (see {@link #receive}). */
+    public static double platingFront() {
+        return front;
+    }
+
     private static StrandWeb here() {
         Minecraft mc = Minecraft.getInstance();
         StrandWeb w = web;
@@ -191,8 +202,11 @@ public final class IntersticeClient {
         double far = Math.max(near + 32, mc.gameRenderer.getDepthFar() * 0.9);
         double t = seconds(event.getPartialTick());
         List<Piece> pieces = new ArrayList<>();
-        java.util.Map<Long, com.jams.relicforge.core.interstice.Plating.Reach> reaches = com.jams.relicforge.core.interstice.Plating.reaches(w);
-        for (StrandWeb.Strand s : w.strandsAround(StrandWeb.cellOf((int) c.x), StrandWeb.cellOf((int) c.z), FAR_CELLS)) {
+        // With Distant Horizons the far web is real boxes in its far terrain (DistantHorizonsStrands): drawn here behind
+        // the world, its far terrain would cover them, as Nullscape's tall islands do all round. Only pulses are left.
+        boolean dh = com.jams.relicforge.compat.DistantHorizonsStrands.drawing();
+        java.util.Map<Long, com.jams.relicforge.core.interstice.Plating.Reach> reaches = dh ? java.util.Map.of() : com.jams.relicforge.core.interstice.Plating.reaches(w);
+        for (StrandWeb.Strand s : dh ? List.<StrandWeb.Strand>of() : w.strandsAround(StrandWeb.cellOf((int) c.x), StrandWeb.cellOf((int) c.z), FAR_CELLS)) {
             int n = Math.max(2, (int) Math.ceil(s.length() / PIECE));
             com.jams.relicforge.core.interstice.Plating.Reach reach = reaches.get(s.id);
             double plated = reach == null ? 0 : com.jams.relicforge.core.interstice.Plating.fraction(reach.hop(), front);
@@ -211,7 +225,7 @@ public final class IntersticeClient {
                 prev = p;
             }
         }
-        for (int i = -FAR_CELLS; i <= FAR_CELLS; i++) {
+        for (int i = -FAR_CELLS; !dh && i <= FAR_CELLS; i++) {
             for (int j = -FAR_CELLS; j <= FAR_CELLS; j++) {
                 StrandWeb.Node node = w.node(StrandWeb.cellOf((int) c.x) + i, StrandWeb.cellOf((int) c.z) + j);
                 if (node.knot()) continue;
