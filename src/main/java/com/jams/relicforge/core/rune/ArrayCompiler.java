@@ -157,7 +157,7 @@ public final class ArrayCompiler {
         // HOW, folded.
         double power = 1, costMul = 1, widen = 1, extend = 1, quicken = 1;
         int repeats = 1, forks = 1, delay = 0, every = 1;
-        boolean lead = false, hidden = false;
+        boolean lead = false, hidden = false, muffled = false;
         for (RuneDef r : runes) {
             if (r == null || r.clause() != Clause.HOW) continue;
             switch (r.type()) {
@@ -176,6 +176,7 @@ public final class ArrayCompiler {
                 case "extend" -> extend *= r.num("mult", 1.5);
                 case "quicken" -> quicken *= r.num("mult", 0.6);
                 case "hidden" -> hidden = true;
+                case "muffle" -> muffled = true;
                 case "every" -> every = Math.max(every, (int) Math.max(2, Math.min(8, r.num("n", 3))));
                 default -> {}
             }
@@ -207,7 +208,7 @@ public final class ArrayCompiler {
         if (ground == Ground.FLESH) power *= BodyRunes.FLESH_POWER;
         int rest = Math.max(MIN_REST, (int) Math.round(BASE_REST * quicken * (ground == Ground.FLESH ? BodyRunes.FLESH_REST : 1)));
         if (hold > 0 && focus != null) rest = sustainRest(rest, hold, focus);
-        Program.Mods mods = new Program.Mods(power, repeats, delay, forks, lead, hidden, every);
+        Program.Mods mods = new Program.Mods(power, repeats, delay, forks, lead, hidden, every, muffled);
         Program p = new Program(triggers, all, filters, pick, max, actions, mods, cost, rest, strokes.size(), List.of());
         return new Result(runes, new Program(triggers, all, filters, pick, max, actions, mods, cost, rest, strokes.size(), lines(p, ground)),
                 List.of());
@@ -228,7 +229,7 @@ public final class ArrayCompiler {
         }
         com.jams.relicforge.core.rune.works.Works.Role role = com.jams.relicforge.core.rune.works.Works.role(what.type());
         List<Program.Step> triggers = new ArrayList<>();
-        boolean all = false, negateNext = false, split = false, overflow = false;
+        boolean all = false, negateNext = false, split = false, overflow = false, muffled = false;
         List<String> who = new ArrayList<>();
         List<Integer> whenIdx = new ArrayList<>();
         for (int i = 0; i < runes.size(); i++) if (runes.get(i) != null && runes.get(i).clause() == Clause.WHEN) whenIdx.add(i);
@@ -268,6 +269,8 @@ public final class ArrayCompiler {
                 case HOW -> {
                     if (role == com.jams.relicforge.core.rune.works.Works.Role.OUTFLOW && r.type().equals("split")) split = true;
                     else if (role.port() && r.type().equals("overflow")) overflow = true;
+                    // Muffle beside a module's own rune: it makes no sound (Jams 2026-10-28).
+                    else if (role == com.jams.relicforge.core.rune.works.Works.Role.MODULE && r.type().equals("muffle")) muffled = true;
                     else problems.add(new Problem(i, "works_how", List.of()));
                 }
                 default -> { }
@@ -296,8 +299,10 @@ public final class ArrayCompiler {
         lines.add(stepText(Clause.WHAT, actions.get(0)));
         if (split) lines.add(Txt.of("rune.relicforge.how.split"));
         if (overflow) lines.add(Txt.of("rune.relicforge.how.overflow"));
+        if (muffled) lines.add(Txt.of("rune.relicforge.how.muffle"));
         lines.add(Txt.of(role == com.jams.relicforge.core.rune.works.Works.Role.MODULE ? "rune.relicforge.line.module" : "rune.relicforge.line.works"));
-        return new Result(runes, new Program(triggers, all, filters, "nearest", 1, actions, Program.Mods.NONE, 0, BASE_REST, strokes.size(), lines),
+        Program.Mods mods = muffled ? new Program.Mods(1, 1, 0, 1, false, false, 1, true) : Program.Mods.NONE;
+        return new Result(runes, new Program(triggers, all, filters, "nearest", 1, actions, mods, 0, BASE_REST, strokes.size(), lines),
                 List.of());
     }
 
@@ -390,6 +395,7 @@ public final class ArrayCompiler {
         if (m.delay() > 0) out.add(Txt.of("rune.relicforge.how.delay", m.delay() / 20.0));
         if (m.lead()) out.add(Txt.of("rune.relicforge.how.lead"));
         if (m.hidden()) out.add(Txt.of("rune.relicforge.how.hidden"));
+        if (m.muffled()) out.add(Txt.of("rune.relicforge.how.muffle"));
         if (m.every() > 1) out.add(Txt.of("rune.relicforge.how.every", (double) m.every()));
         out.add(ground == Ground.FLESH ? Txt.of("rune.relicforge.line.blood", BodyRunes.bloodCost(p), p.restTicks() / 20.0)
                 : Txt.of("rune.relicforge.line.cost", p.cost(), p.restTicks() / 20.0));

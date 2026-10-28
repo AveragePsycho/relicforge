@@ -301,6 +301,26 @@ public final class WorksRuntime {
         cycle(new Cycle(level, data, transit, now));
     }
 
+    /**
+     * Blocks broken or blown up in each dimension since its last cycle: modules within {@link #BROKEN_REACH} look their
+     * shape over at once, so a broken machine stops on the next cycle rather than up to {@link WorksRules#RESHAPE_CYCLES} later.
+     */
+    private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, java.util.List<BlockPos>> BROKEN = new HashMap<>();
+    private static final int BROKEN_REACH = 12, BROKEN_MAX = 256;
+
+    /** A block at {@code pos} went (InscriptionService's break and blast hooks). */
+    static void broke(ServerLevel level, BlockPos pos) {
+        java.util.List<BlockPos> l = BROKEN.computeIfAbsent(level.dimension(), k -> new java.util.ArrayList<>());
+        if (l.size() < BROKEN_MAX) l.add(pos.immutable());
+    }
+
+    private static boolean brokenNear(Cycle c, BlockPos pos) {
+        java.util.List<BlockPos> l = BROKEN.get(c.level.dimension());
+        if (l == null) return false;
+        for (BlockPos b : l) if (b.distManhattan(pos) <= BROKEN_REACH * 2 && b.closerThan(pos, BROKEN_REACH)) return true;
+        return false;
+    }
+
     private static void cycle(Cycle c) {
         // rf391: chunks out of ticking range are skipped before their faces are listed (worldgen traps are carved all
         // over a world, and most sit far from anyone), as rf357 did for arrays.
@@ -309,6 +329,7 @@ public final class WorksRuntime {
             for (InscriptionData.Face f : c.data.inChunk(chunk)) note(c, f);
         }
         for (Node n : c.modules) shape(c, n);
+        BROKEN.remove(c.level.dimension());
         compounds(c);
         capPorts(c);
         bends(c);
@@ -405,7 +426,7 @@ public final class WorksRuntime {
 
     private static void shape(Cycle c, Node n) {
         ModuleState m = n.ins.module == null ? (n.ins.module = new ModuleState()) : n.ins.module;
-        if (m.shape == null || ++m.sinceShaped >= WorksRules.RESHAPE_CYCLES) {
+        if (m.shape == null || ++m.sinceShaped >= WorksRules.RESHAPE_CYCLES || brokenNear(c, n.pos)) {
             Shapes.Shape was = m.shape;
             byte[] read = m.reading == null ? null : m.reading.marks();
             String ran = m.trace == null ? "" : WritService.path(m.trace);

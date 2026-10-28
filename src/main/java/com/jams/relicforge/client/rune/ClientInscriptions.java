@@ -66,7 +66,11 @@ public final class ClientInscriptions {
 
     /** {@code works}: its Runeworks role (core.rune.works.Works.Role#code, 0 for none); {@code size}: its module's, when formed. */
     record Face(BlockPos pos, Direction dir, List<Stroke> strokes, float fill, int color, boolean hidden, int owner, boolean turret, byte works,
-                int size) {}
+                int size, net.minecraft.world.phys.AABB muffle) {
+        Face(BlockPos pos, Direction dir, List<Stroke> strokes, float fill, int color, boolean hidden, int owner, boolean turret, byte works, int size) {
+            this(pos, dir, strokes, fill, color, hidden, owner, turret, works, size, null);
+        }
+    }
 
     private static final Map<Long, Map<Long, EnumMap<Direction, Face>>> CHUNKS = new HashMap<>();
     private static final double RANGE = 48;
@@ -110,10 +114,28 @@ public final class ClientInscriptions {
                 else if (was > 0 && e.size() == 0) ClientWorksFrames.broke(pos, dir);
             }
             if (strokes.isEmpty() && e.color() == 0) faces.remove(dir);
-            else faces.put(dir, new Face(pos, dir, strokes, e.fill(), e.color(), e.hidden(), e.owner(), e.turret(), e.works(), e.size()));
+            else faces.put(dir, new Face(pos, dir, strokes, e.fill(), e.color(), e.hidden(), e.owner(), e.turret(), e.works(), e.size(),
+                    e.muffled() ? new net.minecraft.world.phys.AABB(BlockPos.of(e.muffleFrom()), BlockPos.of(e.muffleTo()).offset(1, 1, 1)).inflate(0.5) : null));
             if (faces.isEmpty()) chunk.remove(e.pos());
         }
         if (chunk.isEmpty()) CHUNKS.remove(msg.chunk());
+        muffles = null;
+    }
+
+    /** The boxes of the modules whose keystones carry a Muffle rune, gathered again after faces change (null: stale). */
+    private static List<net.minecraft.world.phys.AABB> muffles;
+
+    /** Whether a sound at (x, y, z) comes from a module whose keystone carries a Muffle rune. */
+    public static boolean muffled(double x, double y, double z) {
+        if (muffles == null) {
+            List<net.minecraft.world.phys.AABB> out = new ArrayList<>();
+            for (Map<Long, EnumMap<Direction, Face>> c : CHUNKS.values())
+                for (EnumMap<Direction, Face> faces : c.values())
+                    for (Face f : faces.values()) if (f.muffle() != null) out.add(f.muffle());
+            muffles = out;
+        }
+        for (net.minecraft.world.phys.AABB box : muffles) if (box.contains(x, y, z)) return true;
+        return false;
     }
 
     /** Every turret face known (rf94). */
@@ -334,6 +356,7 @@ public final class ClientInscriptions {
     public static void onChunkUnload(ChunkEvent.Unload event) {
         if (!event.getLevel().isClientSide()) return;
         CHUNKS.remove(event.getChunk().getPos().toLong());
+        muffles = null;
         ClientWrits.unload(event.getChunk().getPos().toLong());
     }
 
@@ -341,6 +364,7 @@ public final class ClientInscriptions {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             CHUNKS.clear();
+            muffles = null;
             ClientWrits.clear();
             JOLTS.clear();
             REVEALED.clear();

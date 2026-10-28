@@ -355,14 +355,28 @@ public final class WritLook {
      * the wall's shape round any corner, a rivet at each outer corner. {@code trim} its colour; lit by the world.
      */
     public static List<Part> trim(List<WritScene.Cell> cells, List<WritScene.Beat> path, int trim) {
+        return trim(cells, path, trim, (a, b) -> true);
+    }
+
+    /** Wall block (a, b) still there: a broken wall's trim shrinks to the blocks left standing. */
+    public interface Standing {
+        boolean at(int a, int b);
+    }
+
+    /** {@link #trim(List, List, int)} round only the blocks {@code standing} says are still in the wall. */
+    public static List<Part> trim(List<WritScene.Cell> cells, List<WritScene.Beat> path, int trim, Standing standing) {
         List<Part> out = new ArrayList<>();
         if (cells.isEmpty()) return out;
         java.util.Set<Long> blocks = new java.util.LinkedHashSet<>();
         for (WritScene.Cell c : cells) {
             double[] m = c.centre();
-            blocks.add(block((int) Math.floor(m[0]), (int) Math.floor(m[1])));
+            int a = (int) Math.floor(m[0]), b = (int) Math.floor(m[1]);
+            if (standing.at(a, b)) blocks.add(block(a, b));
         }
-        for (WritScene.Beat b : path) blocks.add(block((int) Math.floor(b.u()), (int) Math.floor(b.v())));
+        for (WritScene.Beat bt : path) {
+            int a = (int) Math.floor(bt.u()), b = (int) Math.floor(bt.v());
+            if (standing.at(a, b)) blocks.add(block(a, b));
+        }
         double d = 0.04, w = 0.04;
         int line = 0xFF000000 | trim, lit = 0xFF000000 | lighten(trim, 0.35), dark = 0xFF000000 | shade(trim, 0.45);
         // Each side of a block with no wall beyond it: {du, dv} out of the block, and the way along it.

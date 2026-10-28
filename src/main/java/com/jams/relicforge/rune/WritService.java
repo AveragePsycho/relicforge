@@ -69,6 +69,8 @@ public final class WritService {
         if (!formed.ok() || !ins.needsWrit) {
             m.reading = null;
             m.grid = null;
+            // A broken machine's writ stops: clients drop its last run (the lit path, the bead) with it.
+            if (!formed.ok()) m.trace = Quill.Trace.NONE;
             m.folioReadings = List.of();
             m.folioOf = new int[0];
             m.bound = List.of();
@@ -95,6 +97,7 @@ public final class WritService {
             m.folioOf = new int[0];
             m.bound = List.of();
             m.grid = ins.writ == null ? null : grid(ins.writ, kind, wall(ins.writ.cell(), ins.writ.side, t, formed), m.compoundKinds);
+            if (m.grid == null || m.grid.seal() == null) m.trace = Quill.Trace.NONE;
             return m.grid != null && m.grid.seal() != null ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
         }
         m.grid = null;

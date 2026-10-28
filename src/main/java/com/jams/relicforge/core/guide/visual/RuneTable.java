@@ -28,7 +28,7 @@ public final class RuneTable implements Visual {
                     {"harvest", "aeaea"}, {"sow", "eaeqe"}, {"craft", "adada"}, {"kindle", "qqqq"}, {"dose", "qeqe"}, {"mend", "wqwq"},
                     {"harden", "deed"}, {"surge", "wewe"}},
             {{"amplify", "wawaw"}, {"repeat", "qq"}, {"delay", "eww"}, {"fork", "aw"}, {"lead", "wwqq"}, {"widen", "dwa"},
-                    {"extend", "qwe"}, {"quicken", "ewq"}, {"hidden", "dwdw"}, {"every", "qaqd"}}};
+                    {"extend", "qwe"}, {"quicken", "ewq"}, {"hidden", "dwdw"}, {"every", "qaqd"}, {"muffle", "qeew"}}};
     /**
      * The Runeworks runes (core.rune.works) on one page (rf377 folded the second page in): modules in the order
      * the shape pages show them, then the ports and grooves that move things between them.

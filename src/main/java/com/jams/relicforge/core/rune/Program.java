@@ -34,8 +34,13 @@ public record Program(List<Step> triggers, boolean all, List<String> filters, St
      * @param forks   targets' worth of copies each focus action makes (a split)
      * @param every   fires on every nth trigger (1: each)
      */
-    public record Mods(double power, int repeats, int delay, int forks, boolean lead, boolean hidden, int every) {
-        public static final Mods NONE = new Mods(1, 1, 0, 1, false, false, 1);
+    /** ... and {@code muffled}: a Muffle rune beside a module's own on its keystone silences the module (Jams 2026-10-28). */
+    public record Mods(double power, int repeats, int delay, int forks, boolean lead, boolean hidden, int every, boolean muffled) {
+        public static final Mods NONE = new Mods(1, 1, 0, 1, false, false, 1, false);
+
+        public Mods(double power, int repeats, int delay, int forks, boolean lead, boolean hidden, int every) {
+            this(power, repeats, delay, forks, lead, hidden, every, false);
+        }
     }
 
     public boolean triggeredBy(String type) {
