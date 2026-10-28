@@ -131,6 +131,8 @@ public final class Undoing {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isAlive)) {
             if (e.position().distanceToSqr(centre) > radius * radius) continue;
             if (e instanceof Player pl && (pl.isCreative() || pl.isSpectator())) continue;
+            // Another player is pulled back (and their health set) only where the caster may fight them.
+            if (e instanceof Player pl && pl != caster && !com.jams.relicforge.support.Allies.pvp(caster, pl)) continue;
             List<Snap> path = paths.get(e.getUUID());
             if (path == null) continue;
             Snap at = path.get(0);

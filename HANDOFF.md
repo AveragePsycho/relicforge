@@ -11234,3 +11234,14 @@ progression/relicforge-progression-map.html, measured from the playtest server's
 ## rf600: Backrooms provisions rarer in searches (Jams 2026-10-28)
 - Scavenging.PROVISION_CHANCE 0.55 -> 0.2, and a memo roll with the floor's memos all read now finds nothing instead of
   a provision (it used to add another 0.08). Keys (0.03) and memos (0.08) unchanged.
+
+## rf602: no relic power touches a player outside PvP (Jams 2026-10-28: Deconstruct wore down armour in the overworld)
+- Cause: polish P8 made `pvp.elsewhere` default FOLLOW (server.properties decides), and server.properties ships pvp=true,
+  so the overworld was PvP. Now `pvp.outside` (renamed so old files drop FOLLOW), default OFF; FOLLOW/ON still there.
+- One check on every hit path, not just the payload's data: `Targeting.isValidTarget` refuses players `Allies.pvp`
+  refuses (never picked, so beams/areas/homing pass them); `PayloadApplier.applyTo` returns before damage, stacks,
+  DoTs, controls, signatures and motif rules; `EffectPrimitives.apply` skips anything not plainly helpful
+  (`spared`: heals, wards, cleanses, beneficial mob effects, raised attributes, resists still reach friends), which
+  covers motif crit/hit rules, artifact rules, rite triggers, Arcana, Sonance, Hemomancy, Manifest, affliction reactions.
+- `Allies.pvp` reads a pet/thrall/summon/spirit caster as its player (`PvpZones.playerBehind`).
+- Undoing no longer rewinds another player PvP spares; an alchemy splash's curse facet skips them.

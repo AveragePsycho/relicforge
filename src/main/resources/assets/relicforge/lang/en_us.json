@@ -10209,7 +10209,7 @@
   "guide.relicforge.ui.torn.colleagues_new": "the new ones flicker till they settle in",
   "guide.relicforge.ui.torn.colleagues_red": "pick on the new hires and it gets on you, red",
   "relicforge.configgui.pvp.backrooms": "PvP in the Backrooms",
-  "relicforge.configgui.pvp.elsewhere": "PvP elsewhere (as server.properties says)",
+  "relicforge.configgui.pvp.outside": "PvP outside the Backrooms",
   "relicforge.configgui.pvp.lairs": "PvP in a lair during its boss fight",
   "relicforge.configgui.pvp.arrivalGrace": "Arrival grace (seconds)",
   "relicforge.configgui.pvp.research": "Player kills are research deeds",

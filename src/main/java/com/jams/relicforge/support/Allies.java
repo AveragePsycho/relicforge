@@ -82,6 +82,11 @@ public final class Allies {
         // A Manifest spirit is part of its owner: what may not touch them may not touch it.
         if (target instanceof com.jams.relicforge.entity.ManifestSpirit s && s.owner() != null) target = s.owner();
         if (com.jams.relicforge.party.Crews.same(caster, target)) return false;
+        // A player's pet, thrall, summon or spirit works for them: it may not do to a player what they may not.
+        if (!(caster instanceof Player) && target instanceof Player) {
+            Player behind = com.jams.relicforge.pvp.PvpZones.playerBehind(caster);
+            if (behind != null) caster = behind;
+        }
         if (!(target instanceof Player victim) || !(caster instanceof Player by) || victim == by) return true;
         // Backrooms PvP: the server's switch is on whenever the Backrooms allow it, so where (and a victim's arrival grace)
         // is asked here too (pvp.PvpZones).

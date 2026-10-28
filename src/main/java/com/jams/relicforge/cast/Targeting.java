@@ -708,6 +708,8 @@ public final class Targeting {
         if (com.jams.relicforge.support.Allies.mount(caster, e)) return false;
         // Crews (G4A): a Crew-mate, or anything a Crew-mate owns, is never caught in your powers.
         if (com.jams.relicforge.party.Crews.same(caster, e)) return false;
+        // Nor a player PvP spares (the overworld, an arrival grace): never picked, so nothing of a power lands on them.
+        if (e instanceof net.minecraft.world.entity.player.Player && !com.jams.relicforge.support.Allies.pvp(caster, e)) return false;
         // Your own thralls (rf58) are never in the way of your own powers.
         if (e instanceof com.jams.relicforge.entity.Facsimile f && caster.getUUID().equals(f.thrallOwner())) return false;
         // Nor are creatures whose will it has taken (rf63).

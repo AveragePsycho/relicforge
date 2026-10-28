@@ -17,7 +17,7 @@ package com.jams.relicforge.core.pvp;
  *   <li><b>Polish audit 2026-10-25 P8 (Q12 A).</b> PvP stays on, but an area hit spares a player you haven't fought
  *       ({@link #spared}): only a direct blow (melee, a shot, a power aimed at them) starts a fight, which then lasts
  *       {@link #FIGHT_TICKS} after the last direct blow either way. Falling in by accident gives a longer grace than
- *       walking in. Outside the Backrooms {@link Elsewhere#FOLLOW} (the default) does as server.properties says.</li>
+ *       walking in. Outside the Backrooms {@link Elsewhere#OFF} is the default (Jams 2026-10-28: the overworld stays PvE).</li>
  * </ul>
  */
 public final class PvpRules {

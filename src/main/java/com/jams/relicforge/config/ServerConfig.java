@@ -308,10 +308,11 @@ public final class ServerConfig {
             .define("backrooms", true);
 
     public static final ForgeConfigSpec.EnumValue<com.jams.relicforge.core.pvp.PvpRules.Elsewhere> PVP_ELSEWHERE = BUILDER
-            .comment("Outside the Backrooms. FOLLOW: server.properties decides (pvp=true or false), as it always did.",
-                    "ON: PvP everywhere, even with pvp=false. OFF: no PvP anywhere else, even with pvp=true.")
-            .translation("relicforge.configgui.pvp.elsewhere")
-            .defineEnum("elsewhere", com.jams.relicforge.core.pvp.PvpRules.Elsewhere.FOLLOW);
+            .comment("Outside the Backrooms. OFF (the default): no PvP anywhere else, even with pvp=true in server.properties,",
+                    "so relic powers never touch another player there. FOLLOW: server.properties decides. ON: PvP everywhere.",
+                    "(Renamed from 'elsewhere', whose FOLLOW default let overworld PvP through on servers with pvp=true.)")
+            .translation("relicforge.configgui.pvp.outside")
+            .defineEnum("outside", com.jams.relicforge.core.pvp.PvpRules.Elsewhere.OFF);
 
     public static final ForgeConfigSpec.BooleanValue PVP_LAIRS = BUILDER
             .comment("PvP inside a Department Head's lair while its fight is on. False: the fight stays between the boss and the players.")
@@ -536,7 +537,7 @@ public final class ServerConfig {
     public static double transcendAssaultPace() { return get(TRANSCEND_ASSAULT_PACE, 1.0); }
 
     public static boolean pvpBackrooms() { return get(PVP_BACKROOMS, true); }
-    public static com.jams.relicforge.core.pvp.PvpRules.Elsewhere pvpElsewhere() { return get(PVP_ELSEWHERE, com.jams.relicforge.core.pvp.PvpRules.Elsewhere.FOLLOW); }
+    public static com.jams.relicforge.core.pvp.PvpRules.Elsewhere pvpElsewhere() { return get(PVP_ELSEWHERE, com.jams.relicforge.core.pvp.PvpRules.Elsewhere.OFF); }
     public static int pvpAccidentGrace() { return get(PVP_ACCIDENT_GRACE, 60); }
     public static boolean pvpAreaSpares() { return get(PVP_AREA_SPARES, true); }
     public static boolean pvpLairs() { return get(PVP_LAIRS, false); }

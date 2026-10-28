@@ -96,6 +96,8 @@ public final class PayloadApplier {
     /** Payloads that act on one target. Returns the variant damage dealt, for healing effects. */
     public static double applyTo(CastContext ctx, LivingEntity target) {
         if (com.jams.relicforge.glass.GlassService.apart(ctx, target)) return 0; // Looking-Glass: across the glass nothing lands
+        // A player PvP spares takes nothing of a hit: no damage, stacks, wear, controls or riders (the blow alone was refused).
+        if (!com.jams.relicforge.support.Allies.pvp(ctx.caster(), target)) return 0;
         LivingEntity caster = ctx.caster();
         EffectProfile fx = ctx.effects();
         List<String> payloads = ctx.genome().payloads();
