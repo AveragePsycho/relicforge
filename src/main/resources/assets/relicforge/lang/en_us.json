@@ -4951,7 +4951,6 @@
   "entity.relicforge.blight_filament": "Blight Filament",
   "effect.relicforge.blight_static": "Static",
   "blight.relicforge.heart_ward_pylons": "The Heart is warded: %s of its Ward's pylons still stand",
-  "blight.relicforge.tethered": "A filament holds you: strike it to cut free",
   "block.relicforge.blight_comb": "Blight Comb",
   "block.relicforge.blight_vein": "Blight Veins",
   "block.relicforge.blight_cocoon": "Blight Cocoon",

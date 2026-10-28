@@ -19,7 +19,7 @@ class BlightBehaviourTest {
             assertTrue(Behaviour.reach(s) >= 4.5 && Behaviour.reach(s) <= 7);
             assertTrue(Behaviour.buds(s) >= 2 && Behaviour.buds(s) <= 4);
             assertTrue(Behaviour.resinSlow(s) >= 0 && Behaviour.resinSlow(s) <= 3);
-            assertTrue(Behaviour.tetherPull(s) <= 1.2);
+            assertTrue(Behaviour.tetherSpeed(s) <= 0.26);
             assertTrue(Behaviour.budStrain(s) < Math.max(1, s), "a bud is weaker than its parent");
             assertTrue(Behaviour.woundStrain(s) <= s, "an infection from a wound is never stronger");
         }
@@ -68,9 +68,10 @@ class BlightBehaviourTest {
         assertTrue(Behaviour.TETHER_SHOT + Behaviour.TETHER_HOLD < Behaviour.TETHER_COOLDOWN);
         assertTrue(Behaviour.CORE_BEAM_RANGE > Behaviour.CORE_RANGE && Behaviour.TETHER_SNAP > Behaviour.TETHER_RANGE);
         for (int s = 0; s <= 300; s += 10) {
-            double reel = Behaviour.tetherStep(s) * Behaviour.TETHER_HOLD;
-            assertTrue(reel > Behaviour.tetherPull(s) && reel < Behaviour.tetherPull(s) * 3, "the reel adds up to about the old yank");
+            assertTrue(Behaviour.tetherDrag(s) >= 2 && Behaviour.tetherDrag(s) <= 4, "the reel drags a few blocks, never a fling");
         }
+        assertTrue(Behaviour.REEL_GRACE > Behaviour.TETHER_SHOT + Behaviour.TETHER_HOLD, "a pack can't hand you from thread to thread");
+        assertTrue(Behaviour.SHOVE_DAMP < 0.5 && Behaviour.SHOVE_GRACE > 0);
         assertEquals(0, Behaviour.resinLift(0), 1e-9);
         assertTrue(Behaviour.resinLift(16) > Behaviour.resinLift(4), "farther throws arc higher");
     }

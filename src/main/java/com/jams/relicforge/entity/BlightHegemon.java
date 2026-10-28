@@ -1377,8 +1377,10 @@ public class BlightHegemon extends Monster {
                 }
                 Vec3 pull = position().subtract(t.position()).multiply(1, 0, 1).normalize();
                 t.hurt(damageSources().mobAttack(this), dmg * 0.5f);
-                t.setDeltaMovement(pull.x * 1.5, 0.55, pull.z * 1.5);
+                // Half its old throw: you land in front of it, not under it.
+                t.setDeltaMovement(pull.x * 0.75, 0.35, pull.z * 0.75);
                 t.hurtMarked = true;
+                com.jams.relicforge.blight.BlightShoves.shoved(t, level.getGameTime());
                 playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 3f, 0.4f);
             }
             case VOLLEY -> playSound(SoundEvents.TRIDENT_RIPTIDE_1, 3f, 0.6f);
