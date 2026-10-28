@@ -123,12 +123,17 @@ public final class BlightRewards {
         Blight.State s = Blight.get(mob);
         if (s == null || s.stage() < Strain.BLIGHTED) return;
         int ichor = BlightLoot.ichor(s.strain()) + event.getLootingLevel();
-        event.getDrops().add(drop(level, mob.position(), new ItemStack(ModItems.BLIGHT_ICHOR.get(), ichor)));
+        // Tenders are the Hive's own hands, not taken creatures: they bleed no ichor (Jams, 2026-10-28).
+        boolean bleeds = !(mob instanceof com.jams.relicforge.entity.BlightTender);
+        boolean boss = mob instanceof com.jams.relicforge.entity.BlightSovereign || BlightForms.warden(mob) || BlightForms.lord(mob);
+        if (bleeds && (boss || mob.getRandom().nextDouble() < BlightLoot.ICHOR_CHANCE)) {
+            event.getDrops().add(drop(level, mob.position(), new ItemStack(ModItems.BLIGHT_ICHOR.get(), ichor)));
+        }
         if (mob instanceof com.jams.relicforge.entity.BlightSovereign) {
             // A Sovereign's prize: two relics and two artifacts ranked well above its strain, and a heap of ichor.
             prizes(level, mob, event.getSource(), s.strain() + com.jams.relicforge.core.blight.Sovereign.PRIZE_BONUS,
                     com.jams.relicforge.core.blight.Sovereign.PRIZES, event.getDrops()::add);
-            event.getDrops().add(drop(level, mob.position(), new ItemStack(ModItems.BLIGHT_ICHOR.get(), 8 + ichor * 3)));
+            event.getDrops().add(drop(level, mob.position(), new ItemStack(ModItems.BLIGHT_ICHOR.get(), 4 + ichor * 2)));
             return;
         }
         if (BlightForms.warden(mob)) {
@@ -149,7 +154,7 @@ public final class BlightRewards {
     /** A Heart's prize, dropped where it stood. */
     static void heart(ServerLevel level, Vec3 at, int strain) {
         prize(level, at, strain + BlightLoot.HEART_BONUS, level::addFreshEntity);
-        level.addFreshEntity(drop(level, at, new ItemStack(ModItems.BLIGHT_ICHOR.get(), 4 + BlightLoot.ichor(strain) * 2)));
+        level.addFreshEntity(drop(level, at, new ItemStack(ModItems.BLIGHT_ICHOR.get(), 2 + BlightLoot.ichor(strain))));
         level.addFreshEntity(drop(level, at, new ItemStack(ModItems.HEART_SEED.get()))); // tone-down T3A: plant it to call another
     }
 
@@ -157,7 +162,7 @@ public final class BlightRewards {
     static java.util.List<ItemStack> cache(ServerLevel level, int strain) {
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
         prize(level, Vec3.ZERO, strain, e -> out.add(e.getItem()));
-        out.add(new ItemStack(ModItems.BLIGHT_ICHOR.get(), 2 + BlightLoot.ichor(strain)));
+        out.add(new ItemStack(ModItems.BLIGHT_ICHOR.get(), 1 + BlightLoot.ichor(strain)));
         // Grand writs: a Hold's vault now and then keeps a Writ Leaf.
         if (level.getRandom().nextDouble() < com.jams.relicforge.rune.WritLeaves.VAULT_CHANCE) out.add(com.jams.relicforge.rune.WritLeaves.blank());
         return out;

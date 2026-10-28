@@ -24,7 +24,7 @@ import java.util.Set;
 
 /**
  * What a Hegemon pays when it is unmade (part 3 section 11, rf230): Assimilation XP to everyone in its Crucible, three
- * relics and three artifacts ranked its strain + 60, ten ichor, its Kernel and its Model where it fell; and the region
+ * relics and three artifacts ranked its strain + 60, six ichor, its Kernel and its Model where it fell; and the region
  * pushes back (every Hive within 512 of where it came from loses 20 start strain).
  */
 public final class HegemonRewards {
@@ -34,7 +34,7 @@ public final class HegemonRewards {
         return 4000 + 150L * strain;
     }
 
-    public static final int RELICS = 3, ICHOR = 10, PUSH_BACK = 20, PUSH_REACH = 512;
+    public static final int RELICS = 3, ICHOR = 6, PUSH_BACK = 20, PUSH_REACH = 512;
 
     static void paid(ServerLevel level, Crucibles.Crucible c, BlightHegemon h) {
         HegemonGenome g = h.genome();

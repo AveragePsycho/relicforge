@@ -58,10 +58,13 @@ public final class BlightLoot {
         return new double[]{Math.max(0, 60 - s), 30, 5 + s * 0.5, s >= 30 ? (s - 30) * 0.4 : 0, s >= 75 ? (s - 75) * 0.15 : 0};
     }
 
-    /** Ichor dropped: 1, one more every 25 strain (looting adds one a level). */
+    /** Ichor dropped: 1, one more every 50 strain (looting adds one a level); toned down 2026-10-28, was every 25. */
     public static int ichor(int strain) {
-        return 1 + Math.max(0, strain) / 25;
+        return 1 + Math.max(0, strain) / 50;
     }
+
+    /** Chance an ordinary blighted kill bleeds ichor at all (2026-10-28: was every kill). */
+    public static final double ICHOR_CHANCE = 0.5;
 
     /** Chance of an artifact (made of ichor): 4%, rising to 50%. */
     public static double artifactChance(int strain) {

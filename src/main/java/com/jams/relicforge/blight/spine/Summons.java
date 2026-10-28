@@ -125,7 +125,7 @@ public final class Summons {
     }
 
     /** Ichor a dismissed Summons leaves. */
-    static final int DISMISS_ICHOR = 4;
+    static final int DISMISS_ICHOR = 2;
 
     /**
      * The Summons at {@code pos} withers away: its light runs down into the ground and its owners' Reprisal drops to
