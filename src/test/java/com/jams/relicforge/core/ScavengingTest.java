@@ -65,8 +65,8 @@ class ScavengingTest {
         assertEquals(Scavenging.PROVISION_CHANCE, provision / (double) n, 0.01);
         assertEquals(Scavenging.MEMO_CHANCE, memo / (double) n, 0.01);
         assertEquals(Scavenging.KEY_CHANCE, key / (double) n, 0.01);
-        // With the floor's memos all read, that share is a provision instead.
-        assertEquals(Scavenging.Find.PROVISION, Scavenging.roll(Scavenging.KEY_CHANCE + 0.01, false));
+        // With the floor's memos all read, that share turns up nothing (Jams 2026-10-28: provisions rarer).
+        assertEquals(Scavenging.Find.NOTHING, Scavenging.roll(Scavenging.KEY_CHANCE + 0.01, false));
         assertEquals("school_2", Scavenging.nextMemo("school", "school_1"::equals));
         assertNull(Scavenging.nextMemo("abyss", m -> false));
     }

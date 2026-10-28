@@ -11230,3 +11230,7 @@ progression/relicforge-progression-map.html, measured from the playtest server's
 - **Almond Water** and **Complimentary Mint** removed as sundry set pieces (json + lang): both are real Backrooms food
   items already. The floor-stock payload `almond_water` and the provision item are untouched.
 - Not playtested. Full suite 2175 tests pass.
+
+## rf600: Backrooms provisions rarer in searches (Jams 2026-10-28)
+- Scavenging.PROVISION_CHANCE 0.55 -> 0.2, and a memo roll with the floor's memos all read now finds nothing instead of
+  a provision (it used to add another 0.08). Keys (0.03) and memos (0.08) unchanged.
