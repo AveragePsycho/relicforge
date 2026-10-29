@@ -60,8 +60,8 @@ public final class MarginLive {
         boolean blight;
         Set<Cond> holding = EnumSet.noneOf(Cond.class);
         Set<String> crew = new TreeSet<>();
-        long lastSpark = Long.MIN_VALUE / 2;
-        boolean sparking;
+        long lastSpark = Long.MIN_VALUE / 2, lastCrit = Long.MIN_VALUE / 2;
+        boolean sparking, sustaining;
     }
 
     private static final Map<UUID, Live> LIVE = new HashMap<>();
@@ -103,6 +103,12 @@ public final class MarginLive {
         boolean sparking = keys.contains("spent_spark") && p.level().getGameTime() - l.lastSpark <= com.jams.relicforge.core.leaf.margin.MarginRules.SPARK_TICKS;
         if (sparking != l.sparking) {
             l.sparking = sparking;
+            st.markDirty();
+        }
+        // Reserve Blood's toughness follows whether a toggle or channel is up.
+        boolean sustaining = keys.contains("reserve_blood") && SpatialCore.get(p).map(MarginKeys::sustaining).orElse(false);
+        if (sustaining != l.sustaining) {
+            l.sustaining = sustaining;
             st.markDirty();
         }
         if (!holding.equals(l.holding) || !crew.equals(l.crew)) {
@@ -167,6 +173,12 @@ public final class MarginLive {
 
     // ---- what the Glosses hear --------------------------------------------------------------------------------------
 
+    /** Whether {@code p} landed a crit this tick (Quick Mend). */
+    public static boolean critNow(ServerPlayer p) {
+        Live l = LIVE.get(p.getUUID());
+        return l != null && l.lastCrit == p.level().getGameTime();
+    }
+
     /** A relic went off (cast side effects, first press). */
     public static void cast(ServerPlayer p) {
         live(p).lastCast = p.level().getGameTime();
@@ -174,6 +186,7 @@ public final class MarginLive {
 
     /** A crit landed (melee or relic): crit refunds take a share off every cooldown. */
     public static void crit(ServerPlayer p) {
+        live(p).lastCrit = p.level().getGameTime();
         SpatialCore.get(p).ifPresent(core -> {
             // Spent Spark: the crit charges the next 8 s (tell: a crackle of sparks off the hands).
             if (core.marginKeys().contains("spent_spark")) {

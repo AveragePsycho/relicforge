@@ -125,7 +125,9 @@ public final class EffectRunner {
                 + (converting ? EffectProfile.HEALING_SHARE : 0);
         if (share <= 0) return;
         double amount = dealt * share * com.jams.relicforge.stats.StatEffects.healing(caster);
-        VariantHealth.heal(caster, amount);
+        // The Margin's Ward Eater (into absorption) and Blood Debt (doubled, past the regeneration it forbids).
+        double healed = caster instanceof net.minecraft.server.level.ServerPlayer sp ? com.jams.relicforge.leaf.margin.MarginKeys.hitHeal(sp, amount) : amount;
+        if (healed > 0) com.jams.relicforge.leaf.margin.MarginKeys.healing(() -> VariantHealth.heal(caster, healed));
         if (!ctx.sustained() || caster.tickCount % 20 == 0) Visuals.heal(ctx, caster);
         if (ctx.effects().damageToHealing() || converting) {
             AABB near = caster.getBoundingBox().inflate(ALLY_HEAL_RADIUS);

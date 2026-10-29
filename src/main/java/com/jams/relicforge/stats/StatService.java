@@ -66,7 +66,8 @@ public final class StatService {
         com.jams.relicforge.leaf.margin.MarginLive.now(player, st).forEach((k, v) -> margin.merge(k, v, Double::sum));
         // The Rubrics and Seals that change stats (Hollow Core's toughness, Turn Aside's speed into armour).
         if (!core.marginKeys().isEmpty())
-            com.jams.relicforge.core.leaf.margin.MarginRules.stats(margin, core.marginKeys(), moveElse(player) + margin.getOrDefault(Stats.MOVE_SPEED, 0.0));
+            com.jams.relicforge.core.leaf.margin.MarginRules.stats(margin, core.marginKeys(), moveElse(player) + margin.getOrDefault(Stats.MOVE_SPEED, 0.0),
+                    com.jams.relicforge.leaf.margin.MarginKeys.sustaining(core));
         for (Stats.Def d : Stats.all()) {
             net.minecraft.world.entity.ai.attributes.Attribute target = ModAttributes.statAttribute(d.id());
             if (target == null) continue;
@@ -81,7 +82,8 @@ public final class StatService {
             double regen = StatValues.raw(player, Stats.HEALTH_REGEN);
             // Out of the fight only: five seconds unhurt.
             if (regen > 0 && player.isAlive() && player.getHealth() < player.getMaxHealth()
-                    && st.outOfCombat(player.level().getGameTime())) player.heal((float) regen);
+                    && st.outOfCombat(player.level().getGameTime())
+                    && com.jams.relicforge.leaf.margin.MarginKeys.regenerates(player, regen)) player.heal((float) regen);
             discover(player, core);
         }
         if (dirty) sync(player, core);
