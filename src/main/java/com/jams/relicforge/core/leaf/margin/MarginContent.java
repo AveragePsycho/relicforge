@@ -27,7 +27,11 @@ public final class MarginContent {
         ALWAYS, LOW_HEALTH, FULL_HEALTH, STILL, SPRINTING, AIRBORNE, IN_WATER, NEAR_CREW, ALONE, NIGHT, IN_BACKROOMS,
         IN_BLIGHT, RECENT_KILL, RECENT_HIT_TAKEN, RECENT_CAST, SHIELD, OUT_OF_COMBAT,
         /** Nine tenths of max health or more (the Ascendancies'). */
-        HIGH_HEALTH
+        HIGH_HEALTH,
+        /** A ward (absorption) up; or none left. */
+        WARDED, WARD_BROKEN,
+        /** Rain falling on you; deep under water; a dose's strength on you (the Ascendancies'). */
+        IN_RAIN, DEEP_WATER, DOSED
     }
 
     /** Something a Gloss does when it happens. */

@@ -96,6 +96,17 @@ public final class AscendService {
         }
     }
 
+    /** A streak trial broken for {@code p} alone (back to nothing). */
+    public static void reset(ServerPlayer p, String trial) {
+        SpatialCore.get(p).ifPresent(core -> {
+            PlayerStats st = core.stats();
+            AscendTree tree = tree(st);
+            if (tree == null || tree.trial(trial) == null || book(st).progress(trial) == 0) return;
+            Ascends.reset(book(st), trial);
+            st.markDirty();
+        });
+    }
+
     /** A blot lifts: the Path's ink splashes off the reader, and a page rustles. */
     private static void lifted(ServerPlayer p, Path path) {
         if (!(p.level() instanceof ServerLevel level)) return;

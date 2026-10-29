@@ -152,6 +152,11 @@ public final class MarginLive {
                 case LOW_HEALTH -> p.getHealth() < p.getMaxHealth() * 0.5f;
                 case FULL_HEALTH -> p.getHealth() >= p.getMaxHealth() - 0.01f;
                 case HIGH_HEALTH -> p.getHealth() >= p.getMaxHealth() * 0.9f;
+                case WARDED -> p.getAbsorptionAmount() > 0;
+                case WARD_BROKEN -> p.getAbsorptionAmount() <= 0;
+                case IN_RAIN -> com.jams.relicforge.leaf.ascend.AscendHooks.rainy(p);
+                case DEEP_WATER -> com.jams.relicforge.leaf.ascend.AscendHooks.deep(p);
+                case DOSED -> com.jams.relicforge.leaf.LeafPaths.empowered(p);
                 case STILL -> now - l.stillSince >= 20;
                 case SPRINTING -> p.isSprinting();
                 case AIRBORNE -> !p.onGround() && !p.isInWater() && !p.isPassenger() && !p.onClimbable();

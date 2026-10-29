@@ -85,9 +85,15 @@ public final class MotifRuntime {
         if (!ctx.echo() && ctx.depth() == 0 && ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp) {
             com.jams.relicforge.core.leaf.Path path = com.jams.relicforge.leaf.NewLeaf.path(sp);
             // New Leaf, Afterimage: every cast leaves one where you stood, facing the way you faced.
-            if (path == com.jams.relicforge.core.leaf.Path.AFTERIMAGE && !ctx.sustained())
-                afterimage(out, com.jams.relicforge.core.leaf.PathRules.AFTERIMAGE_DELAY, com.jams.relicforge.core.leaf.PathRules.AFTERIMAGE_POWER);
+            // Its Ascendancy bends how soon and how hard, and Second Afterimage leaves another a second behind.
+            if (path == com.jams.relicforge.core.leaf.Path.AFTERIMAGE && !ctx.sustained()) {
+                int delay = com.jams.relicforge.leaf.ascend.AscendAfter.delay(sp);
+                afterimage(out, delay, com.jams.relicforge.leaf.ascend.AscendAfter.power(sp));
+                if (com.jams.relicforge.leaf.ascend.AscendAfter.twice(sp))
+                    afterimage(out, delay + 20, com.jams.relicforge.leaf.ascend.AscendAfter.SECOND_POWER);
+            }
             com.jams.relicforge.leaf.NewLeaf.lean(sp, com.jams.relicforge.core.leaf.Echo.Family.RELIC, com.jams.relicforge.core.leaf.Leaves.LEAN_CAST);
+            com.jams.relicforge.leaf.ascend.AscendHooks.cast(sp, out); // the Ascendancies hear every cast
             // New Leaf, Hunted: the stalker watches what you lean on.
             if (path == com.jams.relicforge.core.leaf.Path.HUNTED) com.jams.relicforge.leaf.LeafHunter.watched(sp, ctx.genome().seed());
         }
@@ -381,6 +387,7 @@ public final class MotifRuntime {
         Vec3 feet = ctx.feet(), look = ctx.look();
         Vec3 shade = feet.add(0, 1.2, 0);
         Visuals.summon(level, ctx.genome(), shade, true);
+        com.jams.relicforge.leaf.ascend.AscendAfter.left(ctx, feet, delay);
         CastContext later = ctx.from(feet, look).asEcho().withIntensity(ctx.intensity() * power);
         RelicScheduler.repeat(5, Math.max(1, (delay + 4) / 5), 5, i -> {
             if (ctx.caster().isRemoved() || ctx.caster().level() != level) return;
@@ -388,7 +395,7 @@ public final class MotifRuntime {
             if ((i + 1) * 5 >= delay) {
                 Visuals.summon(level, ctx.genome(), shade, true);
                 com.jams.relicforge.effect.RelicSounds.play(level, feet.x, feet.y, feet.z, SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 0.7f, 1.3f);
-                EffectRunner.fire(later);
+                com.jams.relicforge.leaf.ascend.AscendAfter.firing(ctx, feet, () -> EffectRunner.fire(later));
             }
         });
     }

@@ -57,7 +57,8 @@ public final class AscendBook {
     }
 
     void advance(String trial, int to) {
-        progress.put(trial, to);
+        if (to <= 0) progress.remove(trial);
+        else progress.put(trial, to);
     }
 
     void clear(String trial) {

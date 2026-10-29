@@ -83,7 +83,7 @@ public final class LeafPaths {
 
     private static void tick(ServerPlayer p, SpatialCore core) {
         Path path = core.stats().leaf().path();
-        boolean wet = p.isInWaterOrBubble();
+        boolean wet = com.jams.relicforge.leaf.ascend.AscendTide.wet(p); // the Ascendancy's Downpour counts rain
         core.leafWet(path == Path.TIDEBOUND && wet);
         if (p.tickCount % 20 == 0) apply(p, core, path);
         if (path == null) return;
@@ -139,9 +139,21 @@ public final class LeafPaths {
             }
         }
         if (p.tickCount % 20 != 0) return;
-        double ward = PathRules.ward(core.stats().spent(Attribute.RESOLVE), core.stats().spent(Attribute.VITALITY));
-        if (core.stats().outOfCombat(p.level().getGameTime()) && p.getAbsorptionAmount() < ward)
-            p.setAbsorptionAmount((float) Math.min(ward, p.getAbsorptionAmount() + PathRules.WARD_REGROW_PER_SECOND));
+        double ward = bareWard(p, core);
+        long now = p.level().getGameTime();
+        // The Ascendancy's Breathe In regrows it mid-fight; Second Hide twice as fast.
+        boolean regrow = core.stats().outOfCombat(now) || com.jams.relicforge.leaf.ascend.AscendBare.breathes(p, core.stats(), now);
+        if (regrow && p.getAbsorptionAmount() < ward) {
+            p.setAbsorptionAmount((float) Math.min(ward, p.getAbsorptionAmount() + PathRules.WARD_REGROW_PER_SECOND
+                    * com.jams.relicforge.leaf.ascend.AscendBare.regrowBy(p)));
+            if (p.getAbsorptionAmount() >= ward) com.jams.relicforge.leaf.ascend.AscendBare.regrown(p);
+        }
+    }
+
+    /** Bare Soul: the ward {@code p} carries (the Ascendancy's Wardstone makes it bigger). */
+    public static double bareWard(ServerPlayer p, SpatialCore core) {
+        return PathRules.ward(core.stats().spent(Attribute.RESOLVE), core.stats().spent(Attribute.VITALITY))
+                * com.jams.relicforge.leaf.ascend.AscendBare.wardBy(p);
     }
 
     /** Feral: a weapon or tool in either hand slips into the pack (or to the ground, if the pack is full). */
@@ -271,7 +283,7 @@ public final class LeafPaths {
         if (until != null && !empowered) EMPOWERED.remove(p.getUUID());
         stat(p, com.jams.relicforge.core.stats.Stats.ELEMENT_POWER, ELEMENT, empowered ? PathRules.ALCHEMIST_EMPOWER : 0);
         stat(p, com.jams.relicforge.core.stats.Stats.PHYSICAL_POWER, PHYSICAL, empowered ? PathRules.ALCHEMIST_EMPOWER : 0);
-        boolean tide = path == Path.TIDEBOUND, wet = p.isInWaterOrBubble();
+        boolean tide = path == Path.TIDEBOUND, wet = com.jams.relicforge.leaf.ascend.AscendTide.wet(p);
         set(p, Attributes.MOVEMENT_SPEED, SPEED, tide && !wet ? PathRules.TIDE_LAND_SPEED : 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
         set(p, ForgeMod.SWIM_SPEED.get(), SWIM, tide ? PathRules.TIDE_SWIM_SPEED : 0, AttributeModifier.Operation.MULTIPLY_BASE);
         // Feral: bare hands hit harder as the walker grows.
@@ -300,6 +312,17 @@ public final class LeafPaths {
         if (a != null) set(p, a, id, amount, AttributeModifier.Operation.ADDITION);
     }
 
+    /** Duelist: the last creature {@code p} struck (null for none). */
+    public static UUID marked(ServerPlayer p) {
+        return MARKED.get(p.getUUID());
+    }
+
+    /** Alchemist: whether a dose's strength is still on {@code p}. */
+    public static boolean empowered(ServerPlayer p) {
+        Long until = EMPOWERED.get(p.getUUID());
+        return until != null && p.level().getGameTime() < until;
+    }
+
     /** Alchemist: a dose drunk gives back a share of each pool and strengthens the next casts a while. */
     public static void dosed(LivingEntity drinker) {
         if (!(drinker instanceof ServerPlayer p) || !NewLeaf.walks(p, Path.ALCHEMIST)) return;
@@ -307,10 +330,10 @@ public final class LeafPaths {
             for (ResourceKind k : ResourceKind.values()) {
                 var pool = core.pool(k);
                 double max = SpatialCore.max(p, k);
-                pool.set(Math.min(max, pool.current() + max * PathRules.ALCHEMIST_DOSE_REFILL), max);
+                pool.set(Math.min(max, pool.current() + max * com.jams.relicforge.leaf.ascend.AscendAlch.refill(p)), max);
             }
             core.markResourcesDirty();
-            EMPOWERED.put(p.getUUID(), p.level().getGameTime() + PathRules.ALCHEMIST_EMPOWER_TICKS);
+            EMPOWERED.put(p.getUUID(), p.level().getGameTime() + com.jams.relicforge.leaf.ascend.AscendAlch.empowerTicks(p));
             apply(p, core, Path.ALCHEMIST);
         });
     }
@@ -367,17 +390,17 @@ public final class LeafPaths {
             if (path == Path.WARDEN_OF_BEASTS) event.setAmount(event.getAmount() * (float) PathRules.WARDEN_DIRECT);
             else if (path == Path.DUELIST) {
                 boolean marked = victim.getUUID().equals(MARKED.get(p.getUUID()));
-                event.setAmount(event.getAmount() * (float) PathRules.duelDealt(marked, foes(p)));
+                event.setAmount(event.getAmount() * (float) com.jams.relicforge.leaf.ascend.AscendDuel.dealt(p, marked, foes(p)));
                 MARKED.put(p.getUUID(), victim.getUUID());
             } else if (path == Path.BLIGHTBORN && com.jams.relicforge.blight.Blight.get(victim) != null)
                 STRUCK_BLIGHT.put(p.getUUID(), p.level().getGameTime());
         }
         if (victim instanceof ServerPlayer p && NewLeaf.walks(p, Path.DUELIST))
-            event.setAmount(event.getAmount() * (float) PathRules.duelTaken(foes(p)));
+            event.setAmount(event.getAmount() * (float) com.jams.relicforge.leaf.ascend.AscendDuel.taken(p, foes(p)));
     }
 
     /** Duelist: hostile creatures close by. */
-    private static int foes(ServerPlayer p) {
+    public static int foes(ServerPlayer p) {
         return p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(PathRules.DUEL_CROWD_RANGE),
                 m -> m.isAlive() && (m instanceof Enemy || m.getTarget() == p)).size();
     }

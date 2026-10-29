@@ -161,8 +161,8 @@ public final class AscendBlood {
     }
 
     /** A Bloodcaster's relic hit: Open Wound, and Clotted Spear on what already bleeds. */
-    public static double relicHit(ServerPlayer p, CastContext ctx, LivingEntity target) {
-        if (!blood(p) || target == p) return 1;
+    static double relicHit(ServerPlayer p, CastContext ctx, LivingEntity target) {
+        if (target == p) return 1;
         double f = 1;
         if (AscendService.has(p, "clotted_spear") && Wounds.bleeding(target)) f *= CLOTTED_SPEAR;
         if (AscendService.has(p, "open_wound") && Allies.foe(p, target)) Wounds.lacerate(ctx, target, OPEN_WOUND);
@@ -170,8 +170,8 @@ public final class AscendBlood {
     }
 
     /** A Bloodcaster's relic crit: Arterial spreads the Bleeding, then Exsanguinate tears it out. */
-    public static void crit(ServerPlayer p, CastContext ctx, LivingEntity target) {
-        if (!blood(p) || target == p || !Wounds.bleeding(target)) return;
+    static void crit(ServerPlayer p, CastContext ctx, LivingEntity target) {
+        if ( target == p || !Wounds.bleeding(target)) return;
         if (AscendService.has(p, "arterial")) {
             for (LivingEntity o : target.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(ARTERIAL_RANGE))) {
                 if (o == target || o == p || !o.isAlive() || o.distanceTo(target) > ARTERIAL_RANGE || !Allies.foe(p, o)) continue;

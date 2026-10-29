@@ -74,6 +74,11 @@ public final class Ascends {
         return false;
     }
 
+    /** A streak trial broken: its count back to nothing (cleared trials stay cleared). */
+    public static void reset(AscendBook b, String trial) {
+        if (!b.cleared(trial) && b.progress(trial) > 0) b.advance(trial, 0);
+    }
+
     /** How much of a trial's blot has worn away (0 untouched, 1 cleared). */
     public static double worn(AscendTree tree, AscendBook b, AscendTree.Trial t) {
         if (b.cleared(t.id())) return 1;

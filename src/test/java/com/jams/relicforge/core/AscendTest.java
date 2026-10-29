@@ -55,6 +55,26 @@ class AscendTest {
         }
     }
 
+    /** Every rule place (no stats, no proc) and every trial is named somewhere in the game's code, so none is a dud. */
+    @Test
+    void everyRuleAndTrialIsWired() throws Exception {
+        StringBuilder code = new StringBuilder();
+        try (var files = Files.walk(java.nio.file.Path.of("src/main/java/com/jams/relicforge"))) {
+            for (var f : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String t = Files.readString(f);
+                if (t.contains("AscendService") || t.contains("AscendKit")) code.append(t);
+            }
+        }
+        String all = code.toString();
+        Set<String> missing = new java.util.TreeSet<>();
+        for (AscendTree t : AscendTrees.all()) {
+            for (AscendNode n : t.nodes())
+                if (n.stats().isEmpty() && n.proc() == MarginContent.Proc.NONE && !all.contains("\"" + n.id() + "\"")) missing.add(n.id());
+            for (AscendTree.Trial tr : t.trials()) if (!all.contains("\"" + tr.id() + "\"")) missing.add(tr.id());
+        }
+        assertTrue(missing.isEmpty(), "not wired: " + missing);
+    }
+
     @Test
     void trialsPayMarksAndMarksGildRootsThenBranchesInOrder() {
         AscendBook b = new AscendBook();

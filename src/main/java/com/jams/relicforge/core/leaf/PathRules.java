@@ -92,6 +92,11 @@ public final class PathRules {
         };
     }
 
+    /** {@code p} costing {@code by} times as much (null stays null). */
+    public static CastProfile costing(CastProfile p, double by) {
+        return p == null || by == 1 ? p : with(p, p.resource(), by);
+    }
+
     private static CastProfile with(CastProfile p, ResourceKind resource, double costBy) {
         if (resource == p.resource() && costBy == 1) return p;
         return new CastProfile(p.mode(), resource, p.cost() * costBy, p.costPerSecond() * costBy, p.cooldownTicks(), p.damage(), p.range(),

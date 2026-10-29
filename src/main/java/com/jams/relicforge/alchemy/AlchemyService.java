@@ -107,9 +107,11 @@ public final class AlchemyService {
         apply(drinker, brew, Form.DRAUGHT, strength, drinker, wasPoisoned);
         if (before != null) toxic *= com.jams.relicforge.leaf.margin.MarginKeys.drank((ServerPlayer) drinker, before);
         // New Leaf: the Alembic Blood Echo takes the edge off; an Alchemist's dose fills their pools.
+        // The Alchemist's Ascendancy: Tolerance takes the edge off too.
+        if (drinker instanceof ServerPlayer sp) toxic *= com.jams.relicforge.leaf.ascend.AscendAlch.toxicBy(sp);
         addToxicity(drinker, brew.toxicity() * toxic * com.jams.relicforge.leaf.LeafEchoes.toxicity(drinker));
         com.jams.relicforge.leaf.LeafPaths.dosed(drinker);
-        if (drinker instanceof ServerPlayer sp) com.jams.relicforge.leaf.ascend.AscendBlood.drank(sp); // the Bloodcaster's dry-boss trial
+        if (drinker instanceof ServerPlayer sp) com.jams.relicforge.leaf.ascend.AscendHooks.drank(sp, brew); // the Ascendancies' doses and trials
         if (drinker instanceof ServerPlayer leaning) com.jams.relicforge.leaf.NewLeaf.lean(leaning, com.jams.relicforge.core.leaf.Echo.Family.CRAFT, com.jams.relicforge.core.leaf.Leaves.LEAN_DOSE);
         burst(level, drinker.position().add(0, drinker.getBbHeight() * 0.6, 0), brew, 10, 0.3);
         RelicSounds.play(level, drinker.getX(), drinker.getY(), drinker.getZ(), SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.7f, 1.1f);
@@ -117,7 +119,13 @@ public final class AlchemyService {
 
     /** A splash flask burst at {@code at}. */
     public static void splash(ServerLevel level, Vec3 at, Brew brew, @Nullable LivingEntity thrower, double freshness) {
-        double r = Brewing.SPLASH_RADIUS;
+        splash(level, at, brew, thrower, freshness, true);
+    }
+
+    /** As above; {@code first}: the flask's own burst (the Alchemist's Plague Flask bursts again after it). */
+    public static void splash(ServerLevel level, Vec3 at, Brew brew, @Nullable LivingEntity thrower, double freshness, boolean first) {
+        double r = Brewing.SPLASH_RADIUS * (thrower instanceof ServerPlayer sp ? com.jams.relicforge.leaf.ascend.AscendAlch.splashBy(sp) : 1);
+        if (first && thrower instanceof ServerPlayer sp) com.jams.relicforge.leaf.ascend.AscendAlch.splashed(sp, level, at, brew, freshness);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(r))) {
             if (!e.isAlive() || !e.isAffectedByPotions()) continue;
             double d = e.getBoundingBox().getCenter().distanceTo(at);

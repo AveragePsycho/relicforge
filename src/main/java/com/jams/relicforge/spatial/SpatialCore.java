@@ -184,6 +184,11 @@ public final class SpatialCore {
     @Nullable
     public CastProfile profile(int seat) {
         CastProfile p = com.jams.relicforge.core.leaf.PathRules.cast(profiles[seat], stats.leaf().path(), leafWet);
+        // The Ascendancy's cost rules (server side, set each tick by leaf.ascend.AscendHooks).
+        if (genomes[seat] != null) {
+            double by = com.jams.relicforge.cast.martial.Martial.is(genomes[seat]) ? ascendCost * ascendArtCost : ascendCost;
+            p = com.jams.relicforge.core.leaf.PathRules.costing(p, by);
+        }
         if (marginKeys.isEmpty() || genomes[seat] == null) return p;
         String element = genomes[seat].elements().isEmpty() ? "" : genomes[seat].elements().get(0);
         return com.jams.relicforge.core.leaf.margin.MarginRules.cast(p, marginKeys, !element.isEmpty() && element.equals(marginLastElement),
@@ -224,6 +229,13 @@ public final class SpatialCore {
 
     /** New Leaf, Tidebound: whether the bearer is in water now (set each tick, not saved). */
     private boolean leafWet;
+    /** The Ascendancy's cast cost multipliers: every relic, and martial arts on top. */
+    private double ascendCost = 1, ascendArtCost = 1;
+
+    public void ascendCost(double all, double arts) {
+        ascendCost = all;
+        ascendArtCost = arts;
+    }
 
     public void leafWet(boolean wet) {
         leafWet = wet;

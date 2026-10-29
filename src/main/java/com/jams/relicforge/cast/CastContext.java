@@ -35,6 +35,9 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
         List<ElementStyle> styles = genome.elements().stream().map(ElementStyle::of).toList();
         // The Margin's One Colour (all void) and Single Tongue (the reader's most-cast element).
         String spoken = caster instanceof net.minecraft.server.level.ServerPlayer sp ? com.jams.relicforge.leaf.margin.MarginKeys.spoken(sp) : null;
+        // The Alchemist's Philosopher's Draught: a dose's element, for a while.
+        if (caster instanceof net.minecraft.server.level.ServerPlayer sp && com.jams.relicforge.leaf.ascend.AscendAlch.spoken(sp) != null)
+            spoken = com.jams.relicforge.leaf.ascend.AscendAlch.spoken(sp);
         if (spoken != null) styles = List.of(ElementStyle.of(spoken));
         // rf124: a hungering relic that hasn't been fed sulks at half power.
         if (caster instanceof net.minecraft.world.entity.player.Player p && com.jams.relicforge.rank.BargainService.sulking(p, genome)) {

@@ -11533,3 +11533,39 @@ code only, `core.leaf.ascend` / `leaf.ascend`, lang `ascend.relicforge.*`).
 - Tests: `AscendTest` (shape, lang, Marks, trials, page turn, stats), `MarginViewTest.theIlluminationDrawsAndGilds`;
   the no-PoE-words test now covers `ascend.*` text too.
 - Next: 5b+ the other 15 built Paths' trees (in groups), then the 10 new Paths.
+
+## rf619: the Margin, step 5b (Illumination trees: Bare Soul, Duelist, Tidebound, Alchemist, Afterimage)
+
+Not playtested. One class per Path in `leaf.ascend` (`AscendBare`, `AscendDuel`, `AscendTide`, `AscendAlch`,
+`AscendAfter`); `AscendHooks` is the single door the game calls (relic hit, crit, cast, dose, per-tick cast cost),
+`AscendKit` the shared helpers (per-player state dropped on logout, motes, elites = `RelicBearer.elite()`). New
+conditions for nodes: `WARDED`, `WARD_BROKEN`, `IN_RAIN`, `DEEP_WATER`, `DOSED`. Cast cost multipliers go through
+`SpatialCore.ascendCost(all, arts)` (set every 10 ticks). `Ascends.reset` / `AscendService.reset` for streak trials.
+`AscendTest.everyRuleAndTrialIsWired` checks every rule place and trial id appears in the code.
+- **Bare Soul**: Unbowed (ward bigger, back mid-fight 3 s after a hit, kills regrow a quarter: `LeafPaths.bareWard`),
+  Lightfoot (speed; Unencumbered: the roster's "sprinting costs no Stamina" was moot, sprinting costs none, so: arts
+  cost no Stamina while sprinting and Stamina refills twice as fast), Open Hand (arts +10%, art hits regrow ward,
+  ward breaking throws foes off, Nothing to Lose: arts +40% with the ward broken). Trials: Head with the ward never
+  broken, 50 art kills, 20 full regrowths, a 30-block fall lived.
+- **Duelist**: Riposte (shield blocks: counter +30%, slow, -10% cooldowns, Perfect Riposte recasts the last relic at
+  the attacker; the roster's "parry" read as a shield block), Marked (mark glows, +10% relics, crew +10% / Death Mark
+  +30% on your mark: `LeafPaths.marked`), Arena (crowd penalty halved, kills while crowded heal; crouch still 2 s to
+  scratch a 6-block ring for a minute; Ring Out: no crowd penalty inside). Trials: 10 elites without dying (streak),
+  20 kills crowded, 100 blocks, a Head with no crewmate near.
+- **Tidebound**: Depths (deep-water conds, night vision under water, +15% on foes in water, Pressure Native in the
+  Abyss), Current (water relics slow, +20% on wet foes, Undertow pulls), Rain (rain conds; Downpour makes rain count
+  as the Path's water: `AscendTide.wet` in `LeafPaths`; Raincaller: rain everywhere). Trials: 500 blocks swum in the
+  Abyss (the roster's "sunken Lobby" doesn't exist; the Abyss is the drowned level), 5,000 swum, 30 kills in rain, a
+  boss downed from the water.
+- **Alchemist**: Toxicologist (Tolerance x0.75 toxicity, Fumes poison near foes past 50 toxicity, splash x1.5 wide,
+  Plague Flask: splash bursts twice more on the spot: `AlchemyService.splash(..., first)`), Physician (Shared Cup,
+  Steady Pulse, Field Surgery heals crew 20%), Transmuter (dosed conds, Catalyst -20% cooldowns, Philosopher's
+  Draught: 20 s of the brew's element on every relic via `CastContext`'s spoken element). Trials: drink at 90
+  toxicity and live 30 s, 50 doses, 8 different brews, a boss within 20 s of a dose.
+- **Afterimage**: Echo (85% power, a second sooner, x1.25 cost, +15% echo hits, a tenth of the cost back, Second
+  Afterimage), Phase (Fade Hit halves the first blow after a cast; Swap Places: crouch to trade places with a waiting
+  afterimage), Fade (+15% on things not after you, Out of Sight, Never Here: creatures hunting you go to the
+  afterimage; the roster's "afterimages draw aggro" with no afterimage entity). Hooks in `MotifRuntime.afterimage`.
+  Trials: a kill by an afterimage's cast, 300 afterimages, 25 casts without a hit (streak), three kills in 2 s.
+- Next: 5c (Few Relics, Iron Hands, Feral, Warden of Beasts, Smith-Born), 5d (Unbound, Hunted, Lost, Blightborn,
+  Hollow), 5e the 10 new Paths.

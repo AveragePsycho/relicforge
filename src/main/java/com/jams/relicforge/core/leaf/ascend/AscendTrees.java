@@ -30,6 +30,59 @@ public final class AscendTrees {
                         proc("transfusion", Proc.OVERHEAL_ABSORB, 4), rule("second_pulse"), rule("clot")),
                 List.of(rule("blood_price"), rule("shared_vein"), rule("haemal_sight"), rule("tithe_collector"), rule("red_tithe")),
                 trial("blood_low_cast", 1), trial("blood_dry_boss", 1), trial("blood_casts", 200), trial("blood_keeper", 1));
+        // Bare Soul: the ward, light feet, arts with nothing to lose.
+        tree(Path.BARE_SOUL, List.of("unbowed", "lightfoot", "open_hand"),
+                List.of(when("bare_nerve", Cond.WARDED, Stats.MOVE_SPEED, 0.05, Stats.ATTACK_SPEED, 0.05),
+                        stats("open_palms", Stats.TOUGHNESS, 0.06, Stats.STATUS_RESIST, 0.05), rule("second_hide")),
+                List.of(when("stand_bare", Cond.WARDED, Stats.RESISTANCE, 0.08), stats("hard_skin", Stats.ARMOR, 4), rule("breathe_in"),
+                        rule("wardstone"), rule("bare_bastion")),
+                List.of(stats("light_step", Stats.MOVE_SPEED, 0.06), when("unburdened", Cond.SPRINTING, Stats.ATTACK_SPEED, 0.10, Stats.MOVE_SPEED, 0.04),
+                        when("slip_aside", Cond.RECENT_HIT_TAKEN, Stats.MOVE_SPEED, 0.15), rule("soft_landing"),
+                        when("unencumbered", Cond.SPRINTING, Stats.STAMINA_REGEN, 1.0)),
+                List.of(rule("empty_hands"), when("knuckle_down", Cond.LOW_HEALTH, Stats.MELEE_DAMAGE, 0.15, Stats.PHYSICAL_POWER, 0.10),
+                        rule("ward_breaker"), rule("shatter_back"), rule("nothing_to_lose")),
+                trial("bare_head", 1), trial("bare_arts", 50), trial("bare_regrow", 20), trial("bare_fall", 1));
+        // Duelist: the parry, the mark, the ring.
+        tree(Path.DUELIST, List.of("riposte", "marked", "arena"),
+                List.of(stats("en_garde", Stats.CRIT_CHANCE, 0.04), rule("measure"), when("footwork", Cond.RECENT_HIT_TAKEN, Stats.MOVE_SPEED, 0.12)),
+                List.of(when("parry_stance", Cond.SHIELD, Stats.ARMOR, 4, Stats.KNOCKBACK_RES, 0.3), rule("counter"), rule("bind"),
+                        rule("quick_return"), rule("perfect_riposte")),
+                List.of(rule("marked_prey"), stats("keen_grudge", Stats.CRIT_DAMAGE, 0.20), rule("read_the_guard"), rule("called_target"),
+                        rule("death_mark")),
+                List.of(when("ring_sense", Cond.ALONE, Stats.TOUGHNESS, 0.08), rule("hold_the_line"), rule("cleared_floor"),
+                        rule("scratch_the_ring"), rule("ring_out")),
+                trial("duel_elites", 10), trial("duel_crowd", 20), trial("duel_blocks", 100), trial("duel_alone", 1));
+        // Tidebound: the deep, the current, the rain.
+        tree(Path.TIDEBOUND, List.of("depths", "current", "rain"),
+                List.of(when("gills", Cond.IN_WATER, Stats.MANA_REGEN, 0.30, Stats.STAMINA_REGEN, 0.30),
+                        stats("salt_skin", Stats.resistance("water"), 0.15, Stats.resistance("ice"), 0.10), stats("brine", Stats.HEALING_POWER, 0.10)),
+                List.of(when("deep_breath", Cond.IN_WATER, Stats.TOUGHNESS, 0.10), when("pressure_ward", Cond.DEEP_WATER, Stats.RESISTANCE, 0.10, Stats.TOUGHNESS, 0.05),
+                        rule("abyssal_sight"), rule("crush_depth"), rule("pressure_native")),
+                List.of(when("undercurrent", Cond.IN_WATER, Stats.ATTACK_SPEED, 0.10, Stats.COOLDOWN_RECOVERY, 0.05), rule("drag"),
+                        stats("wake", Stats.power("water"), 0.15), rule("eddy"), rule("undertow")),
+                List.of(when("petrichor", Cond.IN_RAIN, Stats.HEALTH_REGEN, 0.5), when("storm_blood", Cond.IN_RAIN, Stats.power("lightning"), 0.15, Stats.power("water"), 0.10),
+                        rule("downpour"), when("cloudburst", Cond.IN_RAIN, Stats.ELEMENT_POWER, 0.10, Stats.MOVE_SPEED, 0.05), rule("raincaller")),
+                trial("tide_abyss", 500), trial("tide_swim", 5000), trial("tide_storm", 30), trial("tide_boss", 1));
+        // Alchemist: poisons and flasks, the crew's physician, the dose turned to power.
+        tree(Path.ALCHEMIST, List.of("toxicologist", "physician", "transmuter"),
+                List.of(stats("strong_stomach", Stats.STATUS_RESIST, 0.10, Stats.resistance("corrosive"), 0.15), rule("measured_dose"),
+                        rule("lingering_draught")),
+                List.of(stats("bitter_edge", Stats.power("corrosive"), 0.15), rule("tolerance"), rule("fumes"), rule("wide_splash"), rule("plague_flask")),
+                List.of(stats("bedside", Stats.HEALING_POWER, 0.12), rule("shared_cup"), when("triage", Cond.NEAR_CREW, Stats.HEALTH_REGEN, 0.4),
+                        rule("steady_pulse"), rule("field_surgery")),
+                List.of(stats("reagent_sense", Stats.ELEMENT_POWER, 0.08), when("quick_brew", Cond.DOSED, Stats.ELEMENT_POWER, 0.10, Stats.PHYSICAL_POWER, 0.10),
+                        rule("catalyst"), when("volatile_mix", Cond.DOSED, Stats.CRIT_CHANCE, 0.08), rule("philosophers_draught")),
+                trial("alch_brink", 1), trial("alch_doses", 50), trial("alch_kinds", 8), trial("alch_boss", 1));
+        // Afterimage: stronger echoes, slipping about, being somewhere else.
+        tree(Path.AFTERIMAGE, List.of("echo", "phase", "fade"),
+                List.of(rule("lingering_shade"), rule("quick_echo"), stats("light_trace", Stats.COOLDOWN_RECOVERY, 0.06)),
+                List.of(when("bright_echo", Cond.RECENT_CAST, Stats.ELEMENT_POWER, 0.10), rule("resonant_echo"), rule("thin_veil"),
+                        rule("returned_breath"), rule("second_afterimage")),
+                List.of(stats("shade_step", Stats.MOVE_SPEED, 0.06), when("slip", Cond.RECENT_CAST, Stats.MOVE_SPEED, 0.10), rule("fade_hit"),
+                        when("phase_guard", Cond.RECENT_CAST, Stats.TOUGHNESS, 0.10), rule("swap_places")),
+                List.of(stats("half_seen", Stats.CRIT_CHANCE, 0.04), rule("sidelong"), rule("out_of_sight"),
+                        when("ghostwalk", Cond.RECENT_CAST, Stats.STATUS_RESIST, 0.10, Stats.MOVE_SPEED, 0.04), rule("never_here")),
+                trial("after_kill", 1), trial("after_images", 300), trial("after_untouched", 25), trial("after_triple", 1));
     }
 
     /** The Path's Ascendancy, or null while it is unwritten. */
