@@ -248,12 +248,15 @@ public final class Margins {
      */
     public static Map<String, Double> steadyStats(MarginWeb web, MarginBook b, List<String> lit) {
         Map<String, Double> out = new LinkedHashMap<>();
+        // The Blank Page: Strokes give double, Glosses nothing.
+        boolean blank = keystonesLit(web, lit).contains("blank_page");
         for (String k : lit) {
             MarginNode n = web.node(k);
             if (n == null) continue;
             switch (n.kind()) {
-                case STROKE -> n.stats().forEach((s, v) -> out.merge(s, v, Double::sum));
+                case STROKE -> n.stats().forEach((s, v) -> out.merge(s, blank ? v * 2 : v, Double::sum));
                 case GLOSS -> {
+                    if (blank) continue;
                     MarginContent.Gloss g = MarginContent.gloss(n.id());
                     if (g != null && g.when() == MarginContent.Cond.ALWAYS && !g.crew())
                         g.stats().forEach((s, v) -> out.merge(s, v, Double::sum));
@@ -276,6 +279,7 @@ public final class Margins {
     /** The lit Glosses whose stats hold only sometimes, or go to the crew too. */
     public static List<MarginContent.Gloss> conditional(MarginWeb web, List<String> lit) {
         List<MarginContent.Gloss> out = new ArrayList<>();
+        if (keystonesLit(web, lit).contains("blank_page")) return out;
         for (String k : lit) {
             MarginNode n = web.node(k);
             if (n == null || n.kind() != MarginNode.Kind.GLOSS) continue;

@@ -178,6 +178,7 @@ public final class Summons {
 
     private static void bind(CastContext ctx, LivingEntity summon, int life, boolean taunt) {
         LivingEntity owner = ctx.caster();
+        life = com.jams.relicforge.leaf.margin.MarginKeys.summonLife(owner, life); // the Margin's Volatile Kin
         long until = ctx.level().getGameTime() + life;
         SUMMONS.put(summon.getUUID(), new Summon(owner.getUUID(), until, RelicLook.of(ctx.genome())));
         CompoundTag tag = new CompoundTag();
@@ -186,7 +187,7 @@ public final class Summons {
         summon.getPersistentData().put(TAG, tag);
         Deque<UUID> mine = BY_OWNER.computeIfAbsent(owner.getUUID(), k -> new ArrayDeque<>());
         mine.addLast(summon.getUUID());
-        while (mine.size() > Primitives.MAX_SUMMONS) {
+        while (mine.size() > Primitives.MAX_SUMMONS + com.jams.relicforge.leaf.margin.MarginKeys.moreHands(owner)) {
             UUID oldest = mine.pollFirst();
             if (ctx.level().getEntity(oldest) instanceof LivingEntity old) fade(old);
             SUMMONS.remove(oldest);

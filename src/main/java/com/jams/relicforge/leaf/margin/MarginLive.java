@@ -201,6 +201,7 @@ public final class MarginLive {
             l.last = element;
         }
         if (profile != null && profile.resource() == ResourceKind.MANA && profile.cost() > 0) l.spent.addLast(new double[] {now, profile.cost()});
+        if (profile != null && profile.resource() == ResourceKind.MANA) MarginKeys.fall(p);
         trim(l, now);
         SpatialCore.get(p).ifPresent(core -> core.marginElements(l.last, most(l)));
     }

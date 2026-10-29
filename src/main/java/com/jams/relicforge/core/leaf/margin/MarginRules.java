@@ -144,6 +144,70 @@ public final class MarginRules {
         return l;
     }
 
+    // Spirit.
+    /** Hoarded Boons: boon efficiency; reactive recovery. */
+    public static final double HOARD_BOONS = 0.50, HOARD_REACTIVE = -0.30;
+    /** Falling Well: how long the well falls after a Mana cast, and how fast (a share of max Mana a second). */
+    public static final int WELL_TICKS = 60;
+    public static final double WELL_DRAIN = 0.10;
+    // Resolve.
+    /** Mind Ballast: the share of damage taken off Mana first (1 Mana a point); Mana regeneration lost. */
+    public static final double BALLAST_SHARE = 0.30, BALLAST_REGEN = -0.20;
+    /** Nerve Fire: below this share of health, relic hits are stronger; healing received is less. */
+    public static final double NERVE_UNDER = 0.5, NERVE_POWER = 1.3, NERVE_HEAL = 0.85;
+    /** Absent Hand: one more sentinel and summon; direct damage multiplied. */
+    public static final int ABSENT_MORE = 1;
+    public static final double ABSENT_DIRECT = 0.6;
+    /** Volatile Kin: summons last shorter; their burst's reach and damage (flat + share of the summon's max health). */
+    public static final double KIN_LIFE = 0.7, KIN_REACH = 3, KIN_FLAT = 4, KIN_SHARE = 0.2;
+    /** Melded: general resistance lost. */
+    public static final double MELDED_RESIST = -0.10;
+    /** Grounding Rod: reach, relic power per point of armour (capped). */
+    public static final double ROD_REACH = 6, ROD_PER_ARMOUR = 0.01, ROD_CAP = 0.30;
+
+    /** One Well: Mana and Stamina as one pool. Returns {mana, stamina} after a tick of the slower regeneration. */
+    public static double[] oneWell(double mana, double manaMax, double manaRegen, double stamina, double staminaMax, double staminaRegen) {
+        double total = Math.max(1e-6, manaMax + staminaMax);
+        double frac = Math.max(0, Math.min(1, (mana + stamina) / total));
+        double rate = Math.min(manaMax <= 0 ? 0 : manaRegen / manaMax, staminaMax <= 0 ? 0 : staminaRegen / staminaMax);
+        frac = Math.min(1, frac + Math.max(0, rate) / 20.0);
+        return new double[] {frac * manaMax, frac * staminaMax};
+    }
+
+    /** Even Keel: every attribute counts as the average of the six (changed in place). */
+    public static void evenKeel(Map<com.jams.relicforge.core.stats.Attribute, Double> a) {
+        double sum = 0;
+        for (com.jams.relicforge.core.stats.Attribute x : com.jams.relicforge.core.stats.Attribute.values()) sum += a.getOrDefault(x, 0.0);
+        double avg = sum / com.jams.relicforge.core.stats.Attribute.values().length;
+        for (com.jams.relicforge.core.stats.Attribute x : com.jams.relicforge.core.stats.Attribute.values()) a.put(x, avg);
+    }
+
+    /** Mind Ballast: of {@code amount} damage, how much {@code mana} soaks up. */
+    public static double ballast(double amount, double mana) {
+        return Math.max(0, Math.min(mana, amount * BALLAST_SHARE));
+    }
+
+    /** Grounding Rod: a relic hit's factor from {@code armour}. */
+    public static double rod(double armour) {
+        return 1 + Math.min(ROD_CAP, ROD_PER_ARMOUR * Math.max(0, armour));
+    }
+
+    /** Melded: each element resistance raised to the highest of them (changes {@code margin}; {@code own} are the reader's own). */
+    public static void melded(Map<String, Double> margin, Map<String, Double> own) {
+        double best = 0;
+        for (double v : own.values()) best = Math.max(best, v);
+        for (Map.Entry<String, Double> e : own.entrySet()) if (best > e.getValue()) margin.merge(e.getKey(), best - e.getValue(), Double::sum);
+        margin.merge(Stats.RESISTANCE, MELDED_RESIST, Double::sum);
+    }
+
+    /**
+     * Heavy Casting: Might's melee damage raises element power as much, and Intellect raises none ({@code fed} the stats
+     * fed from attributes, changed in place; {@code fedWithoutIntellect} the same with Intellect at nothing).
+     */
+    public static void heavyCasting(Map<String, Double> fed, Map<String, Double> fedWithoutIntellect) {
+        fed.put(Stats.ELEMENT_POWER, fedWithoutIntellect.getOrDefault(Stats.ELEMENT_POWER, 0.0) + fed.getOrDefault(Stats.MELEE_DAMAGE, 0.0));
+    }
+
     /** Shield First: element damage after resistance, with the resistance halved. */
     public static double shieldFirst(double raw, double afterResistance) {
         return raw - (raw - afterResistance) * SHIELD_RESIST;
@@ -180,6 +244,7 @@ public final class MarginRules {
 
     /** Wit to Speed: the attributes as the stats are fed from them (changed in place). */
     public static void attributes(Map<com.jams.relicforge.core.stats.Attribute, Double> a, Set<String> keys) {
+        if (keys.contains("even_keel")) evenKeel(a);
         if (keys.contains("wit_to_speed")) {
             a.merge(com.jams.relicforge.core.stats.Attribute.FINESSE, a.getOrDefault(com.jams.relicforge.core.stats.Attribute.INTELLECT, 0.0), Double::sum);
             a.put(com.jams.relicforge.core.stats.Attribute.MIGHT, 0.0);
@@ -196,8 +261,14 @@ public final class MarginRules {
      * reader's most-cast element (Single Tongue).
      */
     public static CastProfile cast(CastProfile p, Set<String> keys, boolean repeat, boolean offTongue) {
+        return cast(p, keys, repeat, offTongue, false);
+    }
+
+    /** As above; {@code falling}: Falling Well's Mana is draining (Mana casts cost nothing). */
+    public static CastProfile cast(CastProfile p, Set<String> keys, boolean repeat, boolean offTongue, boolean falling) {
         if (p == null || keys.isEmpty()) return p;
         double cost = 1, cooldown = 1;
+        if (falling && keys.contains("falling_well") && p.resource() == com.jams.relicforge.core.cast.ResourceKind.MANA) cost = 0;
         if (keys.contains("spellblade_pommel")) cost *= SPELLBLADE_COST;
         if (keys.contains("spent_will")) cost *= WILL_COST;
         if (repeat && keys.contains("many_ribbons")) cost *= RIBBON_REPEAT;
@@ -219,6 +290,11 @@ public final class MarginRules {
     /** As above; {@code sustaining}: a toggle or channel is up (Reserve Blood). */
     public static void stats(Map<String, Double> margin, Set<String> keys, double moveElse, boolean sustaining) {
         if (sustaining && keys.contains("reserve_blood")) margin.merge(Stats.TOUGHNESS, RESERVE_TOUGHNESS, Double::sum);
+        if (keys.contains("hoarded_boons")) {
+            margin.merge(Stats.BOON_EFFICIENCY, HOARD_BOONS, Double::sum);
+            margin.merge(Stats.REACTIVE_RECOVERY, HOARD_REACTIVE, Double::sum);
+        }
+        if (keys.contains("mind_ballast")) margin.merge(Stats.MANA_REGEN, BALLAST_REGEN, Double::sum);
         if (keys.contains("hollow_core")) margin.merge(Stats.TOUGHNESS, HOLLOW_TOUGHNESS, Double::sum);
         if (keys.contains("turn_aside") && moveElse > 0) {
             // Every 1% of move speed is a point of armour instead.

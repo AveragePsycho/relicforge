@@ -102,4 +102,30 @@ class MarginRulesTest {
         assertEquals(10 * 1.25 * 1.3 * 1.2, bent.cost(), 1e-9);
         assertEquals(125, bent.cooldownTicks());
     }
+
+    @Test
+    void spiritAndResolveNumbers() {
+        // One Well: 10/20 Mana and 30/40 Stamina are 40 of 60 as one; the slower regen (1/20 vs 4/40 a second) refills.
+        double[] w = MarginRules.oneWell(10, 20, 1, 30, 40, 4);
+        assertEquals((40.0 / 60 + 0.05 / 20) * 20, w[0], 1e-9);
+        assertEquals((40.0 / 60 + 0.05 / 20) * 40, w[1], 1e-9);
+        java.util.Map<com.jams.relicforge.core.stats.Attribute, Double> a = new java.util.EnumMap<>(com.jams.relicforge.core.stats.Attribute.class);
+        a.put(com.jams.relicforge.core.stats.Attribute.MIGHT, 12.0);
+        MarginRules.attributes(a, Set.of("even_keel"));
+        for (var x : com.jams.relicforge.core.stats.Attribute.values()) assertEquals(2, a.get(x), 1e-9);
+        assertEquals(3, MarginRules.ballast(10, 50), 1e-9);
+        assertEquals(1, MarginRules.ballast(10, 1), 1e-9);
+        assertEquals(1.3, MarginRules.rod(40), 1e-9);
+        assertEquals(1.1, MarginRules.rod(10), 1e-9);
+        Map<String, Double> margin = new HashMap<>();
+        MarginRules.melded(margin, Map.of("fire_resistance", 0.3, "ice_resistance", 0.1));
+        assertEquals(0.2, margin.get("ice_resistance"), 1e-9);
+        assertNull(margin.get("fire_resistance"));
+        assertEquals(-0.1, margin.get(Stats.RESISTANCE), 1e-9);
+        Map<String, Double> fed = new HashMap<>(Map.of(Stats.MELEE_DAMAGE, 0.2, Stats.ELEMENT_POWER, 0.5));
+        MarginRules.heavyCasting(fed, Map.of(Stats.ELEMENT_POWER, 0.05));
+        assertEquals(0.25, fed.get(Stats.ELEMENT_POWER), 1e-9);
+        assertEquals(0, MarginRules.cast(P, Set.of("falling_well"), false, false, true).cost(), 1e-9);
+        assertEquals(10, MarginRules.cast(P, Set.of("falling_well"), false, false, false).cost(), 1e-9);
+    }
 }

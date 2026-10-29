@@ -584,7 +584,10 @@ public final class CastingService {
     }
 
     public static void tick(ServerPlayer player, SpatialCore core) {
+        // The Margin's One Well and Falling Well run the pools their own way.
+        java.util.Set<ResourceKind> own = com.jams.relicforge.leaf.margin.MarginKeys.pools(player, core);
         for (ResourceKind kind : ResourceKind.values()) {
+            if (own.contains(kind)) continue;
             // Stamina doesn't come back while you're flying: True Flight's drain would be smaller than the regen.
             if (kind == ResourceKind.STAMINA && core.flying()) continue;
             core.pool(kind).regen(SpatialCore.regen(player, kind), SpatialCore.max(player, kind));

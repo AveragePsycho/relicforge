@@ -54,6 +54,12 @@ public final class StatService {
         var attributes = StatValues.attributes(player);
         com.jams.relicforge.core.leaf.margin.MarginRules.attributes(attributes, core.marginKeys()); // the Margin's Wit to Speed
         Map<String, Double> fed = StatRules.fromAttributes(attributes);
+        if (core.marginKeys().contains("heavy_casting")) { // the Margin's Heavy Casting
+            var noIntellect = new java.util.EnumMap<>(attributes);
+            noIntellect.put(Attribute.INTELLECT, 0.0);
+            fed = new java.util.HashMap<>(fed);
+            com.jams.relicforge.core.leaf.margin.MarginRules.heavyCasting(fed, StatRules.fromAttributes(noIntellect));
+        }
         for (Stats.Def d : Stats.all()) {
             net.minecraft.world.entity.ai.attributes.Attribute target = ModAttributes.statAttribute(d.id());
             if (target == null) continue;
@@ -65,6 +71,11 @@ public final class StatService {
         Map<String, Double> margin = new java.util.HashMap<>(com.jams.relicforge.leaf.margin.MarginService.steady(st));
         com.jams.relicforge.leaf.margin.MarginLive.now(player, st).forEach((k, v) -> margin.merge(k, v, Double::sum));
         // The Rubrics and Seals that change stats (Hollow Core's toughness, Turn Aside's speed into armour).
+        if (core.marginKeys().contains("melded")) { // the Margin's Melded: every element resistance up to the highest
+            Map<String, Double> own = new java.util.HashMap<>();
+            for (String e : Stats.ELEMENTS) own.put(Stats.resistance(e), ownValue(player, Stats.resistance(e)));
+            com.jams.relicforge.core.leaf.margin.MarginRules.melded(margin, own);
+        }
         if (!core.marginKeys().isEmpty())
             com.jams.relicforge.core.leaf.margin.MarginRules.stats(margin, core.marginKeys(), moveElse(player) + margin.getOrDefault(Stats.MOVE_SPEED, 0.0),
                     com.jams.relicforge.leaf.margin.MarginKeys.sustaining(core));
@@ -172,6 +183,15 @@ public final class StatService {
         int bits = 0;
         for (com.jams.relicforge.core.leaf.Echo e : st.leaf().echoes()) bits |= 1 << e.ordinal();
         return bits;
+    }
+
+    /** A derived stat's value without the Margin's own modifier on it. */
+    private static double ownValue(ServerPlayer player, String stat) {
+        double raw = StatValues.raw(player, stat);
+        var target = ModAttributes.statAttribute(stat);
+        AttributeInstance inst = target == null ? null : player.getAttribute(target);
+        AttributeModifier mine = inst == null ? null : inst.getModifier(uuid("margin/" + stat));
+        return raw - (mine == null || mine.getOperation() != AttributeModifier.Operation.ADDITION ? 0 : mine.getAmount());
     }
 
     /** Move speed from everything but the Margin (the multiplying modifiers on movement speed, sprinting left out). */

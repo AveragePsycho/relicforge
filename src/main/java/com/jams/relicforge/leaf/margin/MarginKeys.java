@@ -81,6 +81,7 @@ public final class MarginKeys {
             }
         }
         if (keys.contains("wild_swing")) amount *= (float) wild(p);
+        if (keys.contains("absent_hand")) amount *= (float) MarginRules.ABSENT_DIRECT;
         if (crit && keys.contains("spellblade_pommel")) pommel(p, victim);
         return amount;
     }
@@ -421,6 +422,8 @@ public final class MarginKeys {
         String element = spoken != null ? spoken : ctx.genome().elements().isEmpty() ? "" : ctx.genome().elements().get(0);
         double f = 1;
         if (keys.contains("one_colour")) f *= MarginRules.ONE_COLOUR;
+        if (keys.contains("nerve_fire")) f *= nerve(p, target);
+        if (keys.contains("grounding_rod")) f *= rod(p, target);
         if (keys.contains("shock_bloom") && "lightning".equals(element)) f *= MarginRules.BLOOM_LIGHTNING;
         if (keys.contains("spent_will")) f *= MarginRules.will(MarginLive.spent(p));
         if (keys.contains("many_ribbons")) f *= MarginRules.ribbons(MarginLive.ribbons(p));
@@ -496,6 +499,144 @@ public final class MarginKeys {
         }
     }
 
+    // ---- Spirit: One Well, Falling Well -------------------------------------------------------------------------------
+
+    private static final Map<UUID, Long> FALLING = new HashMap<>();
+
+    /** Falling Well: a Mana cast sets the well falling (or keeps it falling) for three seconds. */
+    static void fall(ServerPlayer p) {
+        if (!has(p, "falling_well")) return;
+        SpatialCore.get(p).ifPresent(core -> {
+            if (core.pool(com.jams.relicforge.core.cast.ResourceKind.MANA).current() <= 0) return;
+            FALLING.put(p.getUUID(), p.level().getGameTime() + MarginRules.WELL_TICKS);
+            core.marginFalling(true);
+        });
+    }
+
+    /**
+     * The pools a keystone runs this tick instead of plain regeneration: One Well (both, as one) and Falling Well (Mana
+     * drains while it falls, then stays still until it stops).
+     */
+    public static java.util.Set<com.jams.relicforge.core.cast.ResourceKind> pools(ServerPlayer p, SpatialCore core) {
+        java.util.Set<String> keys = core.marginKeys();
+        if (keys.isEmpty()) {
+            if (core.marginFalling()) core.marginFalling(false);
+            return java.util.Set.of();
+        }
+        var MANA = com.jams.relicforge.core.cast.ResourceKind.MANA;
+        var STAMINA = com.jams.relicforge.core.cast.ResourceKind.STAMINA;
+        java.util.Set<com.jams.relicforge.core.cast.ResourceKind> own = java.util.EnumSet.noneOf(com.jams.relicforge.core.cast.ResourceKind.class);
+        Long until = FALLING.get(p.getUUID());
+        boolean falling = keys.contains("falling_well") && until != null && p.level().getGameTime() <= until;
+        var mana = core.pool(MANA);
+        double manaMax = SpatialCore.max(p, MANA);
+        if (falling) {
+            double left = mana.current() - manaMax * MarginRules.WELL_DRAIN / 20.0;
+            mana.set(Math.max(0, left), manaMax);
+            if (left <= 0) FALLING.remove(p.getUUID());
+            // Tell: blue motes run off the hands while the well falls.
+            if (p.tickCount % 6 == 0 && p.level() instanceof ServerLevel level)
+                level.sendParticles(new DustParticleOptions(new Vector3f(0.35f, 0.5f, 1f), 0.7f), p.getX(), p.getY() + 1, p.getZ(), 2, 0.3, 0.2, 0.3, 0);
+            own.add(MANA);
+        } else if (until != null) FALLING.remove(p.getUUID());
+        core.marginFalling(falling && FALLING.containsKey(p.getUUID()));
+        if (keys.contains("one_well") && !falling) {
+            var stamina = core.pool(STAMINA);
+            double staminaMax = SpatialCore.max(p, STAMINA);
+            double[] both = MarginRules.oneWell(mana.current(), manaMax, SpatialCore.regen(p, MANA), stamina.current(), staminaMax,
+                    core.flying() ? 0 : SpatialCore.regen(p, STAMINA));
+            mana.set(both[0], manaMax);
+            stamina.set(both[1], staminaMax);
+            own.add(MANA);
+            own.add(STAMINA);
+        }
+        return own;
+    }
+
+    // ---- Resolve: Mind Ballast, Nerve Fire, Absent Hand, Volatile Kin, Grounding Rod -----------------------------------
+
+    /** Mind Ballast: part of the damage comes off Mana first. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void ballast(LivingDamageEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || event.getAmount() <= 0 || !has(p, "mind_ballast")) return;
+        SpatialCore.get(p).ifPresent(core -> {
+            var mana = core.pool(com.jams.relicforge.core.cast.ResourceKind.MANA);
+            double soaked = MarginRules.ballast(event.getAmount(), mana.current());
+            if (soaked <= 0) return;
+            mana.set(mana.current() - soaked, SpatialCore.max(p, com.jams.relicforge.core.cast.ResourceKind.MANA));
+            core.markStateDirty();
+            event.setAmount((float) (event.getAmount() - soaked));
+            // Tell: a blue flash off them where the Mana took it.
+            if (p.level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.ENCHANT, p.getX(), p.getY() + 1, p.getZ(), 10, 0.3, 0.5, 0.3, 0.4);
+        });
+    }
+
+    /** Nerve Fire: relic hits are stronger below half health (tell: embers off the hit). */
+    public static double nerve(ServerPlayer p, LivingEntity target) {
+        if (!has(p, "nerve_fire") || p.getHealth() >= p.getMaxHealth() * MarginRules.NERVE_UNDER) return 1;
+        burst(p, target, ParticleTypes.SMALL_FLAME, 3, 0.02);
+        return MarginRules.NERVE_POWER;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void nerveHeal(net.minecraftforge.event.entity.living.LivingHealEvent event) {
+        if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer p && has(p, "nerve_fire"))
+            event.setAmount((float) (event.getAmount() * MarginRules.NERVE_HEAL));
+    }
+
+    /** Absent Hand: how many more sentinels and summons {@code owner} may keep. */
+    public static int moreHands(LivingEntity owner) {
+        return owner instanceof ServerPlayer p && has(p, "absent_hand") ? MarginRules.ABSENT_MORE : 0;
+    }
+
+    /** Volatile Kin: a summon's life. */
+    public static int summonLife(LivingEntity owner, int life) {
+        return owner instanceof ServerPlayer p && has(p, "volatile_kin") ? (int) Math.round(life * MarginRules.KIN_LIFE) : life;
+    }
+
+    /** Volatile Kin: a summon bursts as it dies, hurting its owner's foes round it. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void kinBurst(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        LivingEntity dead = event.getEntity();
+        if (event.isCanceled() || !(dead.level() instanceof ServerLevel level)) return;
+        var tag = dead.getPersistentData().getCompound(com.jams.relicforge.effect.Summons.TAG);
+        if (!tag.hasUUID("Owner") || !(level.getPlayerByUUID(tag.getUUID("Owner")) instanceof ServerPlayer owner) || !has(owner, "volatile_kin")) return;
+        float dmg = (float) (MarginRules.KIN_FLAT + dead.getMaxHealth() * MarginRules.KIN_SHARE);
+        var src = com.jams.relicforge.registry.ModDamageTypes.source(level, com.jams.relicforge.registry.ModDamageTypes.KINETIC, dead, owner);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, dead.getBoundingBox().inflate(MarginRules.KIN_REACH),
+                e -> e != dead && e != owner && e.isAlive() && com.jams.relicforge.support.Allies.foe(owner, e)))
+            e.hurt(src, dmg);
+        level.sendParticles(ParticleTypes.EXPLOSION, dead.getX(), dead.getY() + dead.getBbHeight() / 2, dead.getZ(), 1, 0, 0, 0, 0);
+        level.playSound(null, dead.getX(), dead.getY(), dead.getZ(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.4f);
+    }
+
+    /** Grounding Rod: the reader's armour (without the rod's own taking) by player, for relic hits. */
+    private static final Map<UUID, Double> ROD = new HashMap<>();
+    private static final UUID ROD_ARMOUR = UUID.nameUUIDFromBytes("relicforge:margin/grounding_rod".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /** Grounding Rod: armour no longer stops damage, but feeds relic hits on foes near (looked at once a second). */
+    private static void rod(ServerPlayer p) {
+        var inst = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        if (inst == null) return;
+        if (!has(p, "grounding_rod")) {
+            ROD.remove(p.getUUID());
+            set(p, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, ROD_ARMOUR, 0);
+            return;
+        }
+        var mine = inst.getModifier(ROD_ARMOUR);
+        double armour = inst.getValue() - (mine == null ? 0 : mine.getAmount());
+        ROD.put(p.getUUID(), armour);
+        set(p, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, ROD_ARMOUR, -armour);
+    }
+
+    /** Grounding Rod: a relic hit's factor (tell: a crackle where it grounds through the foe). */
+    public static double rod(ServerPlayer p, LivingEntity target) {
+        Double armour = ROD.get(p.getUUID());
+        if (armour == null || armour <= 0 || p.distanceTo(target) > MarginRules.ROD_REACH) return 1;
+        burst(p, target, ParticleTypes.ELECTRIC_SPARK, 3, 0.05);
+        return MarginRules.rod(armour);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void jumpCrit(CriticalHitEvent event) {
         // Plain Strokes: no jump crits either.
@@ -564,6 +705,7 @@ public final class MarginKeys {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
         if (p.tickCount % 20 == 7) {
             featherweight(p);
+            rod(p);
             saturated(p);
         }
         if (p.tickCount % 20 == 11) rot(p);
@@ -602,6 +744,8 @@ public final class MarginKeys {
     public static void left(PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_HIT.remove(event.getEntity().getUUID());
         BREWS.remove(event.getEntity().getUUID());
+        FALLING.remove(event.getEntity().getUUID());
+        ROD.remove(event.getEntity().getUUID());
         OWED.remove(event.getEntity().getUUID());
         POMMEL.remove(event.getEntity().getUUID());
     }

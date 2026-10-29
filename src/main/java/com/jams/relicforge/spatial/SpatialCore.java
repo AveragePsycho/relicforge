@@ -187,7 +187,19 @@ public final class SpatialCore {
         if (marginKeys.isEmpty() || genomes[seat] == null) return p;
         String element = genomes[seat].elements().isEmpty() ? "" : genomes[seat].elements().get(0);
         return com.jams.relicforge.core.leaf.margin.MarginRules.cast(p, marginKeys, !element.isEmpty() && element.equals(marginLastElement),
-                marginTongue != null && !element.equals(marginTongue));
+                marginTongue != null && !element.equals(marginTongue), marginFalling);
+    }
+
+    /** The Margin's Falling Well: Mana is draining, and Mana casts are free (set by leaf.margin.MarginKeys). */
+    private boolean marginFalling;
+
+    public void marginFalling(boolean falling) {
+        if (falling != marginFalling) stateDirty = true;
+        marginFalling = falling;
+    }
+
+    public boolean marginFalling() {
+        return marginFalling;
     }
 
     /** The Margin: the element cast last, and the one cast most (Many Ribbons, Single Tongue; set by MarginLive). */

@@ -223,4 +223,22 @@ class MarginTest {
         Map<String, Double> two = Margins.whenStats(List.of(), Set.of(), Set.of("shared_breath", "warm_presence"));
         assertEquals(0.3, two.get(Stats.HEALTH_REGEN), 1e-9);
     }
+
+    @Test
+    void theBlankPageDoublesStrokesAndSilencesGlosses() {
+        MarginBook b = new MarginBook();
+        Margins.open(b, 4, 5);
+        List<String> road = Margins.road(WEB, b, "x.blank_page");
+        assertNotNull(road);
+        for (String k : road) Margins.write(WEB, b, k, 5);
+        for (String k : Margins.road(WEB, b, "g.wellspring")) Margins.write(WEB, b, k, 5);
+        List<String> without = new java.util.ArrayList<>(b.plan());
+        without.remove("x.blank_page");
+        Map<String, Double> plain = Margins.steadyStats(WEB, b, without);
+        Map<String, Double> blank = Margins.steadyStats(WEB, b, b.plan());
+        assertTrue(plain.get(Stats.MANA_REGEN) > 0.3 - 1e-9, "Wellspring counts without the Blank Page");
+        assertTrue(Margins.conditional(WEB, b.plan()).isEmpty());
+        double strokes = plain.get(Stats.MANA_REGEN) - 0.30;
+        assertEquals(strokes * 2, blank.getOrDefault(Stats.MANA_REGEN, 0.0), 1e-9);
+    }
 }

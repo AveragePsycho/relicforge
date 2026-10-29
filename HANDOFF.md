@@ -11431,3 +11431,26 @@ Not playtested.
   **Spreading Rot** (when a carrier dies, the caster's afflictions jump to the nearest two foes within 8; last half as
   long; tell: a dark trail), **Tainted Air** (every 2 s the reader's afflictions on a foe within 16 settle on every foe
   within 5; all their ticks x0.6; tell: ash). `AfflictionService.spread/carries` copy stacks and lingering damage.
+
+## rf616: the Margin, step 4e (Spirit's and Resolve's Rubrics and Seals: all 48 now work)
+
+Not playtested.
+- **One Well**: Mana and Stamina kept at the same fill, as one pool of their sum, refilling at the slower of the two
+  rates (`MarginKeys.pools`, in place of their regen in `CastingService.tick`; the HUD bars moving together is the tell).
+- **Heavy Casting**: Might's melee damage also raises element power; Intellect raises none (`StatService`).
+- **Hoarded Boons**: boon efficiency +50%, reactive recovery -30% (text reworded: no crew-only boons to take away).
+- **Favoured Relic** / **Starlit Relics**: rf615.
+- **Falling Well**: a Mana cast sets the well falling for 3 s (each cast keeps it falling): Mana drains 10% a second
+  with no regen, and Mana casts are free (`SpatialCore.marginFalling` -> `MarginRules.cast`); tell: blue motes.
+- **Blank Page**: lit Strokes give double, Glosses (stats and procs) nothing (`Margins.steadyStats/conditional`).
+- **Even Keel**: every attribute counts as the six's average (`MarginRules.attributes`).
+- **Mind Ballast**: 30% of damage comes off Mana first (1 a point); Mana regen -20%. Tell: an enchant flash.
+- **Nerve Fire**: below half health relic hits x1.3 (tell: embers); healing received x0.85.
+- **Absent Hand**: one more sentinel and one more summon at once (`Conjuring.sentinel`, `Summons.bind`); own melee
+  blows x0.6 (text says melee: sentinels' shots are the caster's relic hits too, so relic hits are left alone).
+- **Volatile Kin**: summons live x0.7 and burst as they die (4 + 20% of their max health to the owner's foes within 3).
+- **Melded**: every element resistance raised to the reader's highest (their own, the Margin's modifier left out);
+  general resistance -10% (text reworded from a lower cap).
+- **Grounding Rod**: armour taken to 0 (a modifier, once a second); relic hits on foes within 6 blocks +1% per point
+  of the armour it took, up to +30% (tell: sparks).
+- Step 4 is done: every Rubric and Seal is wired. Next: step 5, Ascendancies.
