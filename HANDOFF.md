@@ -11393,7 +11393,27 @@ Not playtested. In `MarginKeys` / `MarginRules` / `MarginLive`:
   damage hook: noted for the Intellect group, which needs the same hook for Single Tongue and One Colour).
 - **Wit to Speed**: Intellect also feeds Finesse's stats and Might feeds none (`MarginRules.attributes` in StatService).
 
-## rf614: seasons (soft wipe and season turn; Jams 2026-10-29, all A but Q7 B; Claude Doc "Relicforge seasonal soft-wipe design")
+## rf614: the Margin, step 4c (Vitality's Rubrics and Seals)
+
+Not playtested.
+- **Ward Eater**: a hit's healing (`EffectRunner.heal`: lifesteal, damage to healing) becomes absorption, up to 10
+  hearts, and heals nothing (`MarginKeys.hitHeal`; tell: a gold shimmer).
+- **Blood Debt**: a hit's healing doubled; no regeneration: the core's health regen (`StatService`,
+  `MarginKeys.regenerates`) and anything healing inside the player's own tick (food, potions) is cancelled.
+- **Shield First**: a raised shield stops every hit from every side (not shield-bypassing ones; it costs the shield
+  durability and plays the block sound); element resistance counts half (`StatEffects.resisted`).
+- **Slipping Shots**: a third of projectiles miss (tell: a puff); melee hits taken x1.3.
+- **Mana Tithe**: regeneration (as Blood Debt) goes into Mana at x2 instead.
+- **Saturated**: what the two latest brews gave (their beneficial effects, `AlchemyService.drink`) is topped up once a
+  second; brews twice as toxic. Text reworded (was "no other dose can be drunk").
+- **Quick Mend**: a crit heals its striker 10% of the damage at once (`LivingDamageEvent` + `MarginLive.critNow`);
+  every other heal is halved.
+- **Rot Halo**: once a second corrosive damage (1 + 0.1 per Vitality) to foes within 4 blocks; in a fight, the wearer
+  loses 1% of max health a second (never below 1). Tell: a green haze.
+- **Reserve Blood**: toggles and channels on Mana pay 0.1 health per Mana instead (ending at 1 health); -20% toughness
+  while any is up (a stat rebuild when that changes).
+
+## rf615: seasons (soft wipe and season turn; Jams 2026-10-29, all A but Q7 B; Claude Doc "Relicforge seasonal soft-wipe design")
 
 Not playtested. Admin command `/relicforge season` (permission level 3) takes Relicforge progress back to the start
 while blocks, builds, vanilla items and vanilla XP stay.

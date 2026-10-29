@@ -619,6 +619,14 @@ public final class CastingService {
             if (genome.delivery().equals(com.jams.relicforge.core.shape.ShapeRoll.DELIVERY)) drain = com.jams.relicforge.shape.ShapeService.upkeep(player, drain);
             // rf445: a Nullspace field costs less the longer it has held unbroken (its poise).
             if (genome.delivery().equals(com.jams.relicforge.core.rite.NullspaceRite.DELIVERY)) drain = com.jams.relicforge.nullspace.NullspaceService.upkeep(player, genome, drain);
+            // The Margin's Reserve Blood: toggles and channels that run on Mana draw on health instead.
+            if (drain > 0 && profile.resource() == ResourceKind.MANA && core.marginKeys().contains("reserve_blood")) {
+                if (!com.jams.relicforge.leaf.margin.MarginKeys.payInBlood(player, drain)) {
+                    endSustained(player, core, slot, profile, Component.translatable("message.relicforge.not_enough_health"));
+                    continue;
+                }
+                drain = 0;
+            }
             if (drain > 0 && !pool.trySpend(drain)) {
                 endSustained(player, core, slot, profile,
                         Component.translatable("message.relicforge.ran_dry", genome.name(), resourceName(profile.resource())));

@@ -187,6 +187,197 @@ public final class MarginKeys {
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, dead.getX(), dead.getY() + dead.getBbHeight() / 2, dead.getZ(), 14, 0.4, 0.4, 0.4, 0.25);
     }
 
+    // ---- Vitality: Ward Eater, Blood Debt, Shield First, Slipping Shots, Saturated, Quick Mend, Rot Halo, Reserve Blood
+
+    /** Healing that the keystones let through untouched (a hit's own healing, Quick Mend's mend). */
+    private static int healingThrough;
+    /** The player whose own tick is running (vanilla regeneration happens inside it). */
+    private static ServerPlayer ticking;
+
+    /** Runs a heal that isn't regeneration and isn't "other healing" (hits' healing, mends). */
+    public static void healing(Runnable heal) {
+        healingThrough++;
+        try {
+            heal.run();
+        } finally {
+            healingThrough--;
+        }
+    }
+
+    /** A hit's healing for {@code p}: Ward Eater turns it into absorption (0 left to heal), Blood Debt doubles it. */
+    public static double hitHeal(ServerPlayer p, double amount) {
+        java.util.Set<String> keys = SpatialCore.get(p).map(SpatialCore::marginKeys).orElse(java.util.Set.of());
+        if (keys.contains("ward_eater")) {
+            float was = p.getAbsorptionAmount();
+            p.setAbsorptionAmount((float) Math.min(MarginRules.WARD_CAP, Math.max(was, was + amount)));
+            // Tell: a faint gold shimmer where the health would have gone.
+            if (p.getAbsorptionAmount() > was && p.tickCount % 10 == 0 && p.level() instanceof ServerLevel level)
+                level.sendParticles(new DustParticleOptions(new Vector3f(0.95f, 0.8f, 0.3f), 0.7f), p.getX(), p.getY() + 1, p.getZ(), 3, 0.3, 0.4, 0.3, 0);
+            return 0;
+        }
+        if (keys.contains("blood_debt")) amount *= MarginRules.BLOOD_DEBT_HEAL;
+        return amount;
+    }
+
+    /**
+     * Whether the Spatial Core's own health regeneration may heal {@code p} now: not under Blood Debt or Mana Tithe
+     * (Mana Tithe pours it into Mana instead).
+     */
+    public static boolean regenerates(ServerPlayer p, double amount) {
+        if (has(p, "mana_tithe")) {
+            tithe(p, amount);
+            return false;
+        }
+        return !has(p, "blood_debt");
+    }
+
+    private static void tithe(ServerPlayer p, double health) {
+        SpatialCore.get(p).ifPresent(core -> {
+            double max = SpatialCore.max(p, com.jams.relicforge.core.cast.ResourceKind.MANA);
+            var pool = core.pool(com.jams.relicforge.core.cast.ResourceKind.MANA);
+            if (pool.current() >= max) return;
+            pool.set(Math.min(max, pool.current() + health * MarginRules.TITHE_MANA), max);
+            core.markStateDirty();
+        });
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void healed(net.minecraftforge.event.entity.living.LivingHealEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || healingThrough > 0) return;
+        java.util.Set<String> keys = SpatialCore.get(p).map(SpatialCore::marginKeys).orElse(java.util.Set.of());
+        if (keys.isEmpty()) return;
+        // Regeneration (food, potions: anything healing inside their own tick) is forbidden by Blood Debt and Mana Tithe.
+        if (ticking == p && (keys.contains("blood_debt") || keys.contains("mana_tithe"))) {
+            if (keys.contains("mana_tithe")) tithe(p, event.getAmount());
+            event.setCanceled(true);
+            return;
+        }
+        if (keys.contains("quick_mend")) event.setAmount((float) (event.getAmount() * MarginRules.QUICK_OTHER));
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void own(TickEvent.PlayerTickEvent event) {
+        if (!(event.player instanceof ServerPlayer p)) return;
+        if (event.phase == TickEvent.Phase.START) ticking = p;
+        else if (ticking == p) ticking = null;
+    }
+
+    /** Shield First (a raised shield stops every hit) and Slipping Shots (a third of projectiles miss). */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void guarded(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p)) return;
+        var src = event.getSource();
+        if (p.isBlocking() && !src.is(net.minecraft.tags.DamageTypeTags.BYPASSES_SHIELD) && !src.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && has(p, "shield_first")) {
+            event.setCanceled(true);
+            ItemStack shield = p.getUseItem();
+            if (!shield.isEmpty()) shield.hurtAndBreak(1, p, e -> e.broadcastBreakEvent(p.getUsedItemHand()));
+            p.level().playSound(null, p.getX(), p.getY(), p.getZ(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 0.8f + p.getRandom().nextFloat() * 0.4f);
+            return;
+        }
+        if (src.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE) && has(p, "slipping_shots") && p.getRandom().nextDouble() < MarginRules.SLIP_MISS) {
+            event.setCanceled(true);
+            // Tell: a little puff where it went past.
+            if (p.level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.POOF, p.getX(), p.getY() + 1, p.getZ(), 3, 0.3, 0.3, 0.3, 0.01);
+        }
+    }
+
+    /** Slipping Shots' cost (melee lands harder) and Quick Mend (a crit heals its striker at once). */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void dealt(LivingDamageEvent event) {
+        if (event.isCanceled() || event.getAmount() <= 0) return;
+        var src = event.getSource();
+        if (event.getEntity() instanceof ServerPlayer p && src.getEntity() instanceof LivingEntity a && src.getDirectEntity() == a
+                && !src.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE) && has(p, "slipping_shots"))
+            event.setAmount((float) (event.getAmount() * MarginRules.SLIP_MELEE));
+        if (src.getEntity() instanceof ServerPlayer striker && striker != event.getEntity() && has(striker, "quick_mend")
+                && MarginLive.critNow(striker)) {
+            float mend = (float) (event.getAmount() * MarginRules.QUICK_MEND);
+            if (mend > 0 && striker.getHealth() < striker.getMaxHealth()) {
+                healing(() -> striker.heal(mend));
+                // Tell: a bright red mote jumps back to the striker.
+                if (striker.level() instanceof ServerLevel level)
+                    level.sendParticles(new DustParticleOptions(new Vector3f(0.9f, 0.15f, 0.2f), 1f), striker.getX(), striker.getY() + 1.2, striker.getZ(), 3, 0.2, 0.2, 0.2, 0);
+            }
+        }
+    }
+
+    /** Whether a toggle or a channel is up (Reserve Blood's toughness). */
+    public static boolean sustaining(SpatialCore core) {
+        return core.toggledMask() != 0 || core.channeling() >= 0;
+    }
+
+    /** Reserve Blood: a sustained power's Mana paid in health instead; false when it would take the last of it. */
+    public static boolean payInBlood(ServerPlayer p, double mana) {
+        float cost = (float) (mana * MarginRules.RESERVE_HEALTH_PER_MANA);
+        if (p.getHealth() - cost < 1) return false;
+        p.setHealth(p.getHealth() - cost);
+        // Tell: now and then a drop of blood runs down into the power.
+        if (p.tickCount % 15 == 0 && p.level() instanceof ServerLevel level)
+            level.sendParticles(new DustParticleOptions(new Vector3f(0.55f, 0.02f, 0.05f), 0.8f), p.getX(), p.getY() + 1.1, p.getZ(), 1, 0.15, 0.1, 0.15, 0);
+        return true;
+    }
+
+    /** Rot Halo: once a second, corrosion on every foe near; in a fight, the wearer pays a little too. */
+    private static void rot(ServerPlayer p) {
+        if (!has(p, "rot_halo") || !(p.level() instanceof ServerLevel level)) return;
+        double vitality = com.jams.relicforge.stats.StatValues.attributes(p).getOrDefault(com.jams.relicforge.core.stats.Attribute.VITALITY, 0.0);
+        float dmg = (float) MarginRules.rot(vitality);
+        var src = com.jams.relicforge.registry.ModDamageTypes.source(level, com.jams.relicforge.cast.ElementStyle.of("corrosive").damage(), p, p);
+        boolean any = false;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(MarginRules.ROT_REACH))) {
+            if (e == p || !e.isAlive() || e.distanceTo(p) > MarginRules.ROT_REACH || !com.jams.relicforge.support.Allies.foe(p, e)) continue;
+            e.hurt(src, dmg);
+            any = true;
+        }
+        boolean fighting = SpatialCore.get(p).map(core -> !core.stats().outOfCombat(level.getGameTime())).orElse(false);
+        if (fighting && p.getHealth() > 1) p.setHealth(Math.max(1, p.getHealth() - (float) (p.getMaxHealth() * MarginRules.ROT_SELF)));
+        // Tell: a sickly green haze hangs round them while anything is in it.
+        if (any || fighting)
+            level.sendParticles(new DustParticleOptions(new Vector3f(0.45f, 0.6f, 0.15f), 1.1f), p.getX(), p.getY() + 0.4, p.getZ(), 10, 1.6, 0.3, 1.6, 0);
+    }
+
+    // Saturated: the two latest brews' effects, kept up.
+    private static final Map<UUID, java.util.LinkedList<List<net.minecraft.world.effect.MobEffectInstance>>> BREWS = new HashMap<>();
+
+    /** What {@code p} has on before a brew is drunk (null without Saturated). */
+    public static Map<net.minecraft.world.effect.MobEffect, Integer> effectsBefore(ServerPlayer p) {
+        if (!has(p, "saturated")) return null;
+        Map<net.minecraft.world.effect.MobEffect, Integer> out = new HashMap<>();
+        for (var e : p.getActiveEffects()) out.put(e.getEffect(), e.getDuration());
+        return out;
+    }
+
+    /** After a brew under Saturated: what it gave is remembered (the two latest); returns how much more toxic it is. */
+    public static double drank(ServerPlayer p, Map<net.minecraft.world.effect.MobEffect, Integer> before) {
+        List<net.minecraft.world.effect.MobEffectInstance> gave = new ArrayList<>();
+        for (var e : p.getActiveEffects()) {
+            Integer was = before.get(e.getEffect());
+            if ((was == null || e.getDuration() > was) && e.getEffect().isBeneficial()) gave.add(new net.minecraft.world.effect.MobEffectInstance(e));
+        }
+        if (!gave.isEmpty()) {
+            var list = BREWS.computeIfAbsent(p.getUUID(), u -> new java.util.LinkedList<>());
+            list.addFirst(gave);
+            while (list.size() > 2) list.removeLast();
+        }
+        return MarginRules.SATURATED_TOXIC;
+    }
+
+    private static void saturated(ServerPlayer p) {
+        var list = BREWS.get(p.getUUID());
+        if (list == null) return;
+        if (!has(p, "saturated")) {
+            BREWS.remove(p.getUUID());
+            return;
+        }
+        for (var brew : list)
+            for (var e : brew) {
+                var on = p.getEffect(e.getEffect());
+                if (on == null || on.getDuration() < 60)
+                    p.addEffect(new net.minecraft.world.effect.MobEffectInstance(e.getEffect(), 220, e.getAmplifier(), false, true, true));
+            }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void jumpCrit(CriticalHitEvent event) {
         // Plain Strokes: no jump crits either.
@@ -253,7 +444,11 @@ public final class MarginKeys {
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
-        if (p.tickCount % 20 == 7) featherweight(p);
+        if (p.tickCount % 20 == 7) {
+            featherweight(p);
+            saturated(p);
+        }
+        if (p.tickCount % 20 == 11) rot(p);
         List<Debt> debts = OWED.get(p.getUUID());
         if (debts == null) return;
         if (!p.isAlive()) {
@@ -287,6 +482,7 @@ public final class MarginKeys {
     @SubscribeEvent
     public static void left(PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_HIT.remove(event.getEntity().getUUID());
+        BREWS.remove(event.getEntity().getUUID());
         OWED.remove(event.getEntity().getUUID());
         POMMEL.remove(event.getEntity().getUUID());
     }

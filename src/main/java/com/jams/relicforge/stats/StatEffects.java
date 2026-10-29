@@ -115,6 +115,10 @@ public final class StatEffects {
         if (!(victim instanceof Player p) || amount <= 0) return amount;
         String element = elementOf(source);
         if (element.isEmpty()) return amount;
-        return (float) StatBook.resisted(StatValues.derived(p), element, amount);
+        float after = (float) StatBook.resisted(StatValues.derived(p), element, amount);
+        // The Margin's Shield First: resistances count half.
+        if (com.jams.relicforge.leaf.margin.MarginKeys.has(p, "shield_first"))
+            after = (float) com.jams.relicforge.core.leaf.margin.MarginRules.shieldFirst(amount, after);
+        return after;
     }
 }

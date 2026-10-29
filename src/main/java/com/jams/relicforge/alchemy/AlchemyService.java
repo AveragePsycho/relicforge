@@ -102,7 +102,10 @@ public final class AlchemyService {
     public static void drink(LivingEntity drinker, Brew brew, double strength, double toxic) {
         if (!(drinker.level() instanceof ServerLevel level)) return;
         boolean wasPoisoned = poisoned(drinker);
+        // The Margin's Saturated: what the brew gives is remembered and kept up; brews are twice as toxic.
+        var before = drinker instanceof ServerPlayer sp ? com.jams.relicforge.leaf.margin.MarginKeys.effectsBefore(sp) : null;
         apply(drinker, brew, Form.DRAUGHT, strength, drinker, wasPoisoned);
+        if (before != null) toxic *= com.jams.relicforge.leaf.margin.MarginKeys.drank((ServerPlayer) drinker, before);
         // New Leaf: the Alembic Blood Echo takes the edge off; an Alchemist's dose fills their pools.
         addToxicity(drinker, brew.toxicity() * toxic * com.jams.relicforge.leaf.LeafEchoes.toxicity(drinker));
         com.jams.relicforge.leaf.LeafPaths.dosed(drinker);

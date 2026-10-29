@@ -67,4 +67,18 @@ class MarginRulesTest {
         assertEquals(0, a.get(com.jams.relicforge.core.stats.Attribute.MIGHT), 1e-9);
         assertEquals(12, a.get(com.jams.relicforge.core.stats.Attribute.INTELLECT), 1e-9);
     }
+
+    @Test
+    void vitalityNumbers() {
+        // Shield First: 10 element damage resisted down to 6 comes through at 8.
+        assertEquals(8, MarginRules.shieldFirst(10, 6), 1e-9);
+        assertEquals(1, MarginRules.rot(0), 1e-9);
+        assertEquals(3, MarginRules.rot(20), 1e-9);
+        Map<String, Double> m = new HashMap<>();
+        MarginRules.stats(m, Set.of("reserve_blood"), 0, true);
+        assertEquals(-0.20, m.get(Stats.TOUGHNESS), 1e-9);
+        Map<String, Double> idle = new HashMap<>();
+        MarginRules.stats(idle, Set.of("reserve_blood"), 0, false);
+        assertTrue(idle.isEmpty());
+    }
 }

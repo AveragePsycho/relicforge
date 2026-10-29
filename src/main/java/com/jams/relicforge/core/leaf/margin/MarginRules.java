@@ -49,6 +49,36 @@ public final class MarginRules {
     public static final double BLOOM_REACH = 5, BLOOM_SHARE = 0.3, BLOOM_CAP = 12, BLOOM_WEAKER = 0.8;
     public static final int BLOOM_TARGETS = 3;
 
+    // Vitality.
+    /** Ward Eater: the most absorption (half-hearts) its hits' healing can pile up. */
+    public static final double WARD_CAP = 20;
+    /** Blood Debt: hits' healing multiplied. */
+    public static final double BLOOD_DEBT_HEAL = 2;
+    /** Shield First: what's left of element resistance. */
+    public static final double SHIELD_RESIST = 0.5;
+    /** Slipping Shots: projectiles that miss; melee hits taken. */
+    public static final double SLIP_MISS = 1 / 3.0, SLIP_MELEE = 1.3;
+    /** Quick Mend: a crit heals this share of what it dealt; all other healing is multiplied by the other. */
+    public static final double QUICK_MEND = 0.10, QUICK_OTHER = 0.5;
+    /** Rot Halo: reach, damage a second (base + per Vitality point), and what the wearer loses a second in a fight. */
+    public static final double ROT_REACH = 4, ROT_BASE = 1, ROT_PER_VITALITY = 0.1, ROT_SELF = 0.01;
+    /** Reserve Blood: health paid per point of Mana a toggle or channel would have cost; toughness while any is up. */
+    public static final double RESERVE_HEALTH_PER_MANA = 0.1, RESERVE_TOUGHNESS = -0.20;
+    /** Saturated: how toxic brews are. */
+    public static final double SATURATED_TOXIC = 2;
+    /** Mana Tithe: Mana per point of health it would have regenerated. */
+    public static final double TITHE_MANA = 2;
+
+    /** Shield First: element damage after resistance, with the resistance halved. */
+    public static double shieldFirst(double raw, double afterResistance) {
+        return raw - (raw - afterResistance) * SHIELD_RESIST;
+    }
+
+    /** Rot Halo: its damage a second at {@code vitality}. */
+    public static double rot(double vitality) {
+        return ROT_BASE + ROT_PER_VITALITY * Math.max(0, vitality);
+    }
+
     /** Close Work: a relic hit's factor at {@code distance} blocks from its caster. */
     public static double close(double distance) {
         double t = Math.max(0, Math.min(1, (distance - CLOSE_NEAR) / (CLOSE_FAR - CLOSE_NEAR)));
@@ -96,6 +126,12 @@ public final class MarginRules {
      * is the move speed the reader has from everything but the Margin's own Turn Aside swap.
      */
     public static void stats(Map<String, Double> margin, Set<String> keys, double moveElse) {
+        stats(margin, keys, moveElse, false);
+    }
+
+    /** As above; {@code sustaining}: a toggle or channel is up (Reserve Blood). */
+    public static void stats(Map<String, Double> margin, Set<String> keys, double moveElse, boolean sustaining) {
+        if (sustaining && keys.contains("reserve_blood")) margin.merge(Stats.TOUGHNESS, RESERVE_TOUGHNESS, Double::sum);
         if (keys.contains("hollow_core")) margin.merge(Stats.TOUGHNESS, HOLLOW_TOUGHNESS, Double::sum);
         if (keys.contains("turn_aside") && moveElse > 0) {
             // Every 1% of move speed is a point of armour instead.
