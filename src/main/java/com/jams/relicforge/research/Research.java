@@ -109,6 +109,7 @@ public final class Research {
                 w.encode(), day, place);
         data.setDirty();
         if (o == null || !o.notable()) return o;
+        com.jams.relicforge.leaf.ascend.AscendHooks.found(p, o.grade().atLeast(Grade.FINDING), o.earned() != null, o.grown() != null); // the Ascendancies' trials
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/finding");
         com.jams.relicforge.leaf.NewLeaf.lean(p, com.jams.relicforge.core.leaf.Echo.Family.LORE, com.jams.relicforge.core.leaf.Leaves.LEAN_FINDING); // New Leaf: what this run leans on
         if (o.grade() == Grade.LEGEND) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/legend");

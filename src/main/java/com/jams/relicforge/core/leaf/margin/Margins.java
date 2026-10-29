@@ -43,6 +43,26 @@ public final class Margins {
         return KEYSTONES[clamp(pages)];
     }
 
+    /** Rubrics and Seals {@code b} can hold after {@code pages} pages (the run's extra included). */
+    public static int keystones(MarginBook b, int pages) {
+        return keystones(pages) + b.extraKeystones();
+    }
+
+    /**
+     * The inked places that work: Rubrics and Seals past the cap (one written under Unwritten, on a later page) sleep,
+     * the last written first.
+     */
+    public static List<String> capped(MarginWeb web, MarginBook b, List<String> lit, int pages) {
+        int cap = keystones(b, pages), n = 0;
+        List<String> out = new ArrayList<>();
+        for (String k : lit) {
+            MarginNode m = web.node(k);
+            if (m != null && m.kind().keystone() && ++n > cap) continue;
+            out.add(k);
+        }
+        return out;
+    }
+
     /** Rim Incipits that can be open after {@code pages} pages. */
     public static int rimIncipits(int pages) {
         return Math.min(6, clamp(pages));
@@ -92,7 +112,7 @@ public final class Margins {
         if (b.planned(key)) return Result.ALREADY;
         if (b.plan().size() >= ink(pages)) return Result.NO_INK;
         if (!touches(web, b, n.index(), new HashSet<>(b.plan()))) return Result.NOT_JOINED;
-        if (n.kind().keystone() && keystonesWritten(web, b) >= keystones(pages)) return Result.KEYSTONES;
+        if (n.kind().keystone() && keystonesWritten(web, b) >= keystones(b, pages)) return Result.KEYSTONES;
         return Result.OK;
     }
 

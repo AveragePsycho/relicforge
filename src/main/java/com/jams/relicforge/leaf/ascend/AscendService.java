@@ -29,6 +29,9 @@ import java.util.Map;
 public final class AscendService {
     private AscendService() {}
 
+    /** A take that borrows a kept Crown instead (Unbound). */
+    public static final String BORROW = "borrow:";
+
     public static AscendBook book(PlayerStats st) {
         return st.leaf().ascend();
     }
@@ -51,6 +54,15 @@ public final class AscendService {
         return t != null && t.node(id) != null && b.has(id);
     }
 
+    /** Whether {@code p} walks Unbound wearing kept Crown {@code id} (Borrowed Crown, Palimpsest Soul). */
+    public static boolean borrows(Player p, String id) {
+        if (!(p instanceof ServerPlayer sp)) return false;
+        return SpatialCore.get(sp).map(core -> {
+            PlayerStats st = core.stats();
+            return st.leaf().path() == Path.UNBOUND && !book(st).borrowed().isEmpty() && Ascends.borrowing(book(st)).contains(id);
+        }).orElse(false);
+    }
+
     /** What the taken nodes give all the time. */
     public static Map<String, Double> steady(PlayerStats st) {
         return Ascends.steady(tree(st), book(st));
@@ -62,11 +74,20 @@ public final class AscendService {
         return Ascends.conditional(tree(st), book(st));
     }
 
-    /** Takes a node with a Mark. */
+    /** Takes a node with a Mark ({@code "borrow:<crown>"}: borrows a kept Crown, or gives it back). */
     public static Ascends.Result take(ServerPlayer p, String id) {
         return SpatialCore.get(p).map(core -> {
             PlayerStats st = core.stats();
-            Ascends.Result r = Ascends.take(tree(st), book(st), id);
+            boolean borrow = id.startsWith(BORROW);
+            Ascends.Result r = borrow ? Ascends.borrow(tree(st), book(st), id.substring(BORROW.length())) : Ascends.take(tree(st), book(st), id);
+            // Every Page: the next page's first new Echo, lent for this run.
+            if (r == Ascends.Result.OK && "every_page".equals(id)) {
+                for (com.jams.relicforge.core.leaf.Echo e : com.jams.relicforge.leaf.NewLeaf.offers(p, st))
+                    if (!st.leaf().has(e)) {
+                        book(st).lend(e.id());
+                        break;
+                    }
+            }
             if (r == Ascends.Result.OK) {
                 st.markDirty();
                 core.refreshLoadout(); // a place can light a seat (Fourth Hand)
@@ -90,7 +111,7 @@ public final class AscendService {
             SpatialCore.get(o).ifPresent(core -> {
                 PlayerStats st = core.stats();
                 if (book(st).cleared(trial)) return;
-                boolean cleared = Ascends.advance(tree, book(st), trial, by);
+                boolean cleared = Ascends.advance(tree, book(st), trial, AscendUnbound.crib(st, by));
                 st.markDirty();
                 if (cleared) lifted(o, path);
             });

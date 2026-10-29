@@ -106,7 +106,7 @@ public final class LeafHunter {
     }
 
     /** The stalker after {@code p} now, or null. */
-    private static Doppelganger hunting(ServerPlayer p) {
+    public static Doppelganger hunting(ServerPlayer p) {
         for (Map.Entry<UUID, UUID> e : HUNTERS.entrySet()) {
             if (!e.getValue().equals(p.getUUID())) continue;
             for (ServerLevel l : p.server.getAllLevels()) {
@@ -120,20 +120,36 @@ public final class LeafHunter {
         ServerLevel level = p.serverLevel();
         Vec3 at = place(p);
         if (at == null) return false;
-        Doppelganger d = ModEntities.DOPPELGANGER.get().create(level);
-        if (d == null) return false;
         long[] learned = lessons(p);
+        double health = Math.max(20, p.getMaxHealth() * PathRules.huntHealth(learned.length)
+                * com.jams.relicforge.leaf.ascend.AscendHunted.sparring(p));
+        Doppelganger d = copy(p, at, true, PathRules.HUNT_STAY, PathRules.huntPower(learned.length), health, learned);
+        if (d == null) return false;
+        HUNTERS.put(d.getUUID(), p.getUUID());
+        d.setTarget(p);
+        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 30, 0.3, 0.8, 0.3, 0.05);
+        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.HOSTILE, 1.0f, 0.7f);
+        schedule(p, PathRules.HUNT_AFTER_LOSS); // put right when it is beaten
+        return true;
+    }
+
+    /**
+     * A double of {@code p} at {@code at}: in their armour, lent their relics (what it learned first), at {@code power};
+     * {@code foe}: one that hunts them, or (Hunted's Better Copy) one that fights at their side for {@code ticks}.
+     */
+    public static Doppelganger copy(ServerPlayer p, Vec3 at, boolean foe, int ticks, double power, double health, long[] learned) {
+        ServerLevel level = p.serverLevel();
+        Doppelganger d = ModEntities.DOPPELGANGER.get().create(level);
+        if (d == null) return null;
         d.moveTo(at.x, at.y, at.z, p.getYRot(), 0);
-        d.bind(p, PathRules.HUNT_STAY, PathRules.huntPower(learned.length));
-        d.makeSpirit(Path.HUNTED.ink, true);
+        d.bind(p, ticks, power);
+        d.makeSpirit(Path.HUNTED.ink, foe);
         for (EquipmentSlot s : EquipmentSlot.values()) d.setItemSlot(s, p.getItemBySlot(s).copy());
-        double health = Math.max(20, p.getMaxHealth() * PathRules.huntHealth(learned.length));
         AttributeInstance hp = d.getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(health);
         d.setHealth((float) health);
         d.setCustomName(p.getDisplayName());
         level.addFreshEntity(d);
-        HUNTERS.put(d.getUUID(), p.getUUID());
         RelicBearer.get(d).ifPresent(b -> {
             b.markRolled();
             SpatialCore.get(p).ifPresent(core -> {
@@ -152,11 +168,7 @@ public final class LeafHunter {
             });
             BearerEvents.armed(d, b);
         });
-        d.setTarget(p);
-        level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y + 1, at.z, 30, 0.3, 0.8, 0.3, 0.05);
-        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.HOSTILE, 1.0f, 0.7f);
-        schedule(p, PathRules.HUNT_AFTER_LOSS); // put right when it is beaten
-        return true;
+        return d;
     }
 
     /** Somewhere behind the walker, 10 to 18 blocks off, with room to stand; null if nowhere fits. */
@@ -196,7 +208,11 @@ public final class LeafHunter {
                 com.jams.relicforge.rank.Doppelgangers.fade(d);
                 return true;
             }
-            // Always after its quarry; far behind, it closes the gap.
+            // Always after its quarry; far behind, it closes the gap. Hunted's Gone to Ground: not while they lie hidden.
+            if (com.jams.relicforge.leaf.ascend.AscendHunted.hidden(quarry)) {
+                if (d.getTarget() == quarry) d.setTarget(null);
+                return false;
+            }
             if (d.getTarget() != quarry) d.setTarget(quarry);
             if (d.distanceToSqr(quarry) > 48 * 48) {
                 Vec3 at = place(quarry);
@@ -242,8 +258,10 @@ public final class LeafHunter {
         t.put("Lessons", new LongArrayTag(lessons.stream().mapToLong(Long::longValue).toArray()));
         int wins = t.getInt("Wins") + 1;
         t.putInt("Wins", wins);
-        schedule(p, PathRules.HUNT_AFTER_WIN);
+        schedule(p, (int) (PathRules.HUNT_AFTER_WIN * com.jams.relicforge.leaf.ascend.AscendHunted.later(p)));
         Grade g = wins >= 6 ? Grade.BREAKTHROUGH : wins >= 2 ? Grade.DISCOVERY : Grade.FINDING;
+        g = com.jams.relicforge.leaf.ascend.AscendHunted.spoils(p, g);
+        com.jams.relicforge.leaf.ascend.AscendHunted.beaten(p, d, was.length);
         var trophy = com.jams.relicforge.research.ResearchSatchelItem.create(g, Set.of("hunted"), "",
                 Seeds.combine(com.jams.relicforge.research.Research.seed(p), wins), p);
         d.spawnAtLocation(trophy);

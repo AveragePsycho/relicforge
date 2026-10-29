@@ -17,7 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Where the game asks the Ascendancies (New Leaf depth pass, step 5): one door per kind of moment, handed to the
  * rules of the Path the player walks ({@link AscendBlood}, {@link AscendBare}, {@link AscendDuel}, {@link AscendTide},
- * {@link AscendAlch}, {@link AscendAfter}).
+ * {@link AscendAlch}, {@link AscendAfter}, and the rest one class a Path).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class AscendHooks {
@@ -35,9 +35,25 @@ public final class AscendHooks {
             case AFTERIMAGE -> AscendAfter.relicHit(p, ctx, target);
             case FEW_RELICS -> AscendFew.relicHit(p, ctx, target);
             case IRON_HANDS -> AscendIron.relicHit(p, ctx, target);
+            case BLIGHTBORN -> AscendBlight.relicHit(p, ctx, target);
+            case UNBOUND -> AscendUnbound.relicHit(p, ctx, target) * borrowed(p, ctx, target);
             default -> 1;
         };
         return f;
+    }
+
+    /** Unbound wearing kept Crowns: the relic-hit rules of the Paths they came from run too. */
+    private static double borrowed(ServerPlayer p, CastContext ctx, LivingEntity target) {
+        double f = 1;
+        if (AscendKit.reaches(p, Path.IRON_HANDS)) f *= AscendIron.relicHit(p, ctx, target);
+        if (AscendKit.reaches(p, Path.TIDEBOUND)) f *= AscendTide.relicHit(p, ctx, target);
+        return f;
+    }
+
+    /** A research deed of note ({@code finding}: a Finding or better; {@code earned}/{@code grown}: a title with it). */
+    public static void found(ServerPlayer p, boolean finding, boolean earned, boolean grown) {
+        if (finding) AscendLost.found(p);
+        AscendHollow.found(p, finding, earned, grown);
     }
 
     /** A player's relic went off (a real cast, not an echo). */

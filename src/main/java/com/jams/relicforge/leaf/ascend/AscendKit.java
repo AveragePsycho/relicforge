@@ -25,7 +25,24 @@ final class AscendKit {
 
     /** Whether {@code p} walks {@code path} with place {@code id} taken this run. */
     static boolean has(Player p, Path path, String id) {
-        return p instanceof ServerPlayer sp && NewLeaf.walks(sp, path) && AscendService.has(sp, id);
+        if (!(p instanceof ServerPlayer sp)) return false;
+        if (NewLeaf.walks(sp, path)) return AscendService.has(sp, id);
+        return AscendService.borrows(sp, id) && holds(path, id);
+    }
+
+    private static boolean holds(Path path, String id) {
+        var t = com.jams.relicforge.core.leaf.ascend.AscendTrees.tree(path);
+        return t != null && t.node(id) != null;
+    }
+
+    /** Whether {@code p} walks {@code path}, or wears one of its Crowns borrowed (Unbound): its rules should run for them. */
+    static boolean reaches(Player p, Path path) {
+        if (walks(p, path)) return true;
+        if (!walks(p, Path.UNBOUND)) return false;
+        var t = com.jams.relicforge.core.leaf.ascend.AscendTrees.tree(path);
+        if (t == null) return false;
+        for (var n : t.nodes()) if (n.capstone() && AscendService.borrows(p, n.id())) return true;
+        return false;
     }
 
     static boolean walks(Player p, Path path) {

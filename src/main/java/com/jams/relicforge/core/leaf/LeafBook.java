@@ -42,7 +42,8 @@ public final class LeafBook {
     }
 
     public boolean has(Echo e) {
-        return echoes.contains(e);
+        // Unbound's Every Page lends one for the run.
+        return echoes.contains(e) || (e != null && path == Path.UNBOUND && ascend.has("every_page") && e.id().equals(ascend.lent()));
     }
 
     public List<Page> pages() {
@@ -57,6 +58,7 @@ public final class LeafBook {
     }
 
     public com.jams.relicforge.core.leaf.margin.MarginBook margin() {
+        margin.extraKeystones(com.jams.relicforge.core.leaf.ascend.Ascends.extraKeystones(path, ascend));
         return margin;
     }
 

@@ -126,7 +126,7 @@ public final class MarginCommands {
         List<String> inc = new ArrayList<>();
         for (int i : b.incipits()) inc.add(i == Margins.GUTTER ? "gutter" : com.jams.relicforge.core.leaf.margin.MarginContent.SECTORS[i]);
         s.append("Incipits: ").append(inc).append(" (rim ").append(Margins.rimIncipits(pages)).append(Margins.gutterOpens(pages) ? " + gutter" : "").append(")\n");
-        s.append("Rubrics and Seals: ").append(Margins.keystonesWritten(web, b)).append('/').append(Margins.keystones(pages))
+        s.append("Rubrics and Seals: ").append(Margins.keystonesWritten(web, b)).append('/').append(Margins.keystones(b, pages))
                 .append(' ').append(Margins.keystonesLit(web, MarginService.lit(st))).append('\n');
         List<String> named = new ArrayList<>();
         for (String k : b.plan()) if (!k.startsWith("s.")) named.add(k + (k.startsWith("h.") ? "=" + b.hand(k) : ""));

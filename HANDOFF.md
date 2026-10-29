@@ -11600,3 +11600,40 @@ ranged factor (casts reaching past `IRON_REACH`). `ShapeService.active` added fo
   taken per named-alloy piece; roster's set bonus became per piece). Steady Anvil lifts forging, Shard Sense adds
   shards (`RelicDropModifier`, `BearerEvents`), blueprints sometimes kept (`BlueprintItem`). Trials: a Perfect
   artifact, 10 forged, 200 forged-weapon kills, a boss in full forged armour with a forged weapon.
+
+## rf621: the Margin, step 5d (Illumination trees: Unbound, Hunted, Lost, Blightborn, Hollow)
+
+Not playtested. `AscendUnbound`, `AscendHunted`, `AscendLost`, `AscendBlight`, `AscendHollow` in `leaf.ascend`.
+- **Unbound**: Borrower wears Crowns kept from earlier pages (`AscendBook.borrowed`, saved as "Borrowed"; picked from
+  a list in the Illumination panel, sent as TAKE `borrow:<id>`; `Ascends.borrow/borrowing/borrowSlots`: 1 with Borrowed
+  Crown, 2 with Palimpsest Soul). Only `Ascends.BORROWABLE` Crowns (13 that need no other Path's rule: Clot, Iron Skin,
+  Severed Meridian, Thousand Palms, True Shape, Standing Arms, Murmuration, Living Steel, Second Skin, Named Metal,
+  Plague Flask, Pressure Native, Undertow). `AscendKit.has` answers true for a borrowed Crown, and `AscendKit.reaches`
+  replaces `walks` in the handlers those Crowns live in; `AscendHooks.relicHit` runs Iron's and Tide's relic-hit rules
+  for an Unbound borrower. Plainsong: Plain Strokes / Full Margin scale the Margin's steady stats (`MarginService.steady`);
+  Unwritten +1 Rubric/Seal (`MarginBook.extraKeystones`, set from `LeafBook.margin()` and `ClientMargin`; past the cap
+  on a later page the last written sleeps: `Margins.capped` in `MarginService.lit`). Student: Lesson Learned, Crib
+  Sheet (trial steps x1.25 in `AscendService.advance`), Every Page lends the next page's first new Echo for the run
+  (`AscendBook.lent`, read in `LeafBook.has`). The roster's "take one Echo again" made no sense with Echoes held once.
+  Trials: Crowns on three Paths' pages, a Head, a boss, 30 elites.
+- **Hunted**: `LeafHunter.copy` (the double made either way) and `hunting` public. Prey: Cold Trail (x1.5 wait), Lie
+  Low / Gone to Ground (crouch still under a roof 2 s; the double stops too, in `LeafHunter`'s tick). Rival: Know
+  Thyself, Rivalry, Spoils (satchel grade +1), Sparring (-15% health), Better Copy (a beaten double fights for you 10
+  min). Trophy: Pelt, Fresh Kill, Mounted Head (per win this run, run counter "hunt_wins"). Trials: a lesson-carrying
+  double, three in a run, one that never hit you, 15 elites while it hunts you.
+- **Lost**: Wayfinder: Mapped Halls (night vision, renewed above 10 s), Sure Footing, Known Doors / Exit Sense (EXIT or
+  PASSAGE office doors within 12/24 blocks: dust to you, a beacon hum sent only to you). Night Shift: Dark Adapted, Late
+  Hours / Overtimer (per Overtime shift), Union Rules (`OvertimeClock.onHurt` skips its late-shift bonus), Graveyard
+  Shift. Keyholder: Pass Card / Master Key (crouch, empty hand, a locked office door turns like a Staff Key: every 20
+  min / every minute), Quick Exit. The roster's "staff doors" read as the Backrooms' locked office doors. Trials: Lights
+  Out, five floors (run counters "floor:<id>"), a Head, 20 Findings in the Backrooms (`AscendHooks.found` from
+  `Research.observe`).
+- **Blightborn**: Hivekin: Kin Scent (grudge halved, `LeafPaths.onTarget`), Swarm Tongue, Crowned (a blighted creature
+  follows: `AscendBlight` KIN map + "relicforge_blightkin" tag dropped after a restart; can't target or hit players, the
+  walker and crew can't hit it). Spore: Spore Touch, Mycelial, Bloom (kills rise blighted for 30 s, max 3, no drops).
+  Siphon: Ichor Tap, Drain Strain, Ichor Heart (Blight Ichor picked up heals). Trials: 120 s on Hold floors unhurt
+  (streak), 100 blighted kills, a blighted boss, 64 ichor.
+- **Hollow**: `TitleLoadout`: Odd Habits / Every Quirk Twice scale the held titles' pieces x1.25 / x2
+  (`TitleProfile.scaled`); Half Mask / Borrowed Face: the first worn title's boon wakes at half / whole. Nameless:
+  Forgettable / Unnamed (out of sight 10 s past 16 blocks / 5 s anywhere), Slip Away, Faceless Strike. Oddities. Trials:
+  a title earned, one grown, 25 Findings, 30 kills of creatures not after you.

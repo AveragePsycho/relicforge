@@ -16,6 +16,7 @@ public final class ClientMargin {
         PlayerStats.loadMargin(book, msg.book());
         var ascend = new com.jams.relicforge.core.leaf.ascend.AscendBook();
         PlayerStats.loadAscend(ascend, msg.ascend());
+        book.extraKeystones(com.jams.relicforge.core.leaf.ascend.Ascends.extraKeystones(com.jams.relicforge.core.leaf.Path.byId(msg.path()), ascend));
         MarginView.Data data = new MarginView.Data(book, msg.level(), msg.pages(), msg.inks(), msg.atBoard(), msg.freeErase(), msg.slips(),
                 ascend, msg.path());
         if (mc.screen instanceof MarginScreen s) s.update(data);

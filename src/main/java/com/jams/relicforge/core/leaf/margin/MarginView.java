@@ -468,7 +468,7 @@ public final class MarginView {
         y += 9;
         line(c, "margin.relicforge.inked", x, y, TEXT, lit);
         y += 9;
-        line(c, "margin.relicforge.keystones", x, y, TEXT, Margins.keystonesWritten(web, b), Margins.keystones(data.pages()));
+        line(c, "margin.relicforge.keystones", x, y, TEXT, Margins.keystonesWritten(web, b), Margins.keystones(b, data.pages()));
         y += 9;
         int rim = 0;
         for (int s : b.incipits()) if (s != Margins.GUTTER) rim++;
@@ -655,7 +655,7 @@ public final class MarginView {
             }
             return null;
         }
-        if (ascending) return button == 0 && x >= PANEL_W ? pressAscend(x - PANEL_W, y) : null;
+        if (ascending) return button != 0 ? null : x >= PANEL_W ? pressAscend(x - PANEL_W, y) : pressBorrow(y);
         if (x < PANEL_W) return button == 0 ? pressPanel(x, y) : null;
         int i = at(x, y);
         if (button == 1) return i >= 0 ? erase(web.node(i)) : null;
@@ -708,6 +708,19 @@ public final class MarginView {
         }
         cues.add(n.capstone() ? Cue.RUBRIC : Cue.QUILL);
         return new Action(Action.Kind.TAKE, List.of(n.id()), 0);
+    }
+
+    /** A press on the panel's Borrower list (Unbound): wear a kept Crown, or give it back. */
+    private Action pressBorrow(double y) {
+        String id = AscendPage.borrowAt(data, y - (TAB_Y + TAB_H + 4));
+        if (id == null) return null;
+        var r = com.jams.relicforge.core.leaf.ascend.Ascends.borrow(AscendPage.tree(data), data.ascend(), id);
+        if (r != com.jams.relicforge.core.leaf.ascend.Ascends.Result.OK) {
+            cues.add(Cue.REFUSE);
+            return null;
+        }
+        cues.add(Cue.RUBRIC);
+        return new Action(Action.Kind.TAKE, List.of("borrow:" + id), 0);
     }
 
     /** Whether the Ascendancy's page is showing. */

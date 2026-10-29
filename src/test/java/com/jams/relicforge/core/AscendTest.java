@@ -62,7 +62,7 @@ class AscendTest {
         try (var files = Files.walk(java.nio.file.Path.of("src/main/java/com/jams/relicforge"))) {
             for (var f : files.filter(f -> f.toString().endsWith(".java")).toList()) {
                 String t = Files.readString(f);
-                if (t.contains("AscendService") || t.contains("AscendKit") || t.contains(".ascend().has(")) code.append(t);
+                if (t.contains("AscendService") || t.contains("AscendKit") || t.contains(".ascend().has(") || t.contains("public final class Ascends ")) code.append(t);
             }
         }
         String all = code.toString();
@@ -140,5 +140,46 @@ class AscendTest {
         b.restore(List.of(), Map.of("blood_casts", 50, "blood_keeper", 0), Set.of("blood_casts"), Set.of());
         assertTrue(b.progress().isEmpty());
         assertTrue(b.cleared("blood_casts"));
+    }
+
+    @Test
+    void unboundBorrowsKeptCrownsThatWorkOnAnyPage() {
+        AscendTree unbound = AscendTrees.tree(Path.UNBOUND);
+        AscendBook b = new AscendBook();
+        b.restore(List.of("plain_hand", "worn_paths", "old_habits", "well_read", "borrowed_crown"), Map.of(),
+                Set.of("unbound_head", "unbound_boss", "unbound_elites"), Set.of("clot", "red_tithe", "living_steel"));
+        assertEquals(1, Ascends.borrowSlots(b));
+        assertEquals(Set.of("clot", "living_steel"), new HashSet<>(Ascends.borrowable(b)), "Red Tithe needs a Bloodcaster's pool");
+        assertEquals(Ascends.Result.UNKNOWN, Ascends.borrow(unbound, b, "red_tithe"));
+        assertEquals(Ascends.Result.UNKNOWN, Ascends.borrow(BLOOD, b, "clot"), "only an Unbound run borrows");
+        assertEquals(Ascends.Result.OK, Ascends.borrow(unbound, b, "clot"));
+        assertEquals(Ascends.Result.NO_MARKS, Ascends.borrow(unbound, b, "living_steel"), "one slot");
+        assertEquals(List.of("clot"), Ascends.borrowing(b));
+        assertEquals(Ascends.Result.OK, Ascends.borrow(unbound, b, "clot"));
+        assertTrue(Ascends.borrowing(b).isEmpty(), "a second press gives it back");
+        assertEquals(Ascends.Result.OK, Ascends.borrow(unbound, b, "living_steel"));
+        AscendBook copy = new AscendBook();
+        copy.copyFrom(b);
+        assertEquals(List.of("living_steel"), Ascends.borrowing(copy));
+        b.newRun();
+        assertTrue(b.borrowed().isEmpty(), "borrowing is for the run");
+        for (String c : Ascends.BORROWABLE) assertNotNull(AscendTrees.holding(c), c);
+        for (String c : Ascends.BORROWABLE) assertTrue(AscendTrees.holding(c).node(c).capstone(), c);
+    }
+
+    @Test
+    void unwrittenHoldsOneMoreRubricAndEveryPageLendsAnEcho() {
+        LeafBook leaf = new LeafBook();
+        leaf.turn(Path.UNBOUND, null, 0, 1);
+        int cap = com.jams.relicforge.core.leaf.margin.Margins.keystones(leaf.margin(), 1);
+        leaf.ascend().restore(List.of("plain_hand", "plain_strokes", "even_tempo", "measured", "full_margin", "unwritten", "lesson_learned", "crib_sheet"),
+                Map.of(), Set.of(), Set.of(), Map.of(), List.of(), "light_step");
+        assertEquals(cap + 1, com.jams.relicforge.core.leaf.margin.Margins.keystones(leaf.margin(), 1));
+        assertFalse(leaf.has(com.jams.relicforge.core.leaf.Echo.LIGHT_STEP), "lent only with Every Page");
+        leaf.ascend().restore(List.of("plain_hand", "every_page"), Map.of(), Set.of(), Set.of(), Map.of(), List.of(), "light_step");
+        assertTrue(leaf.has(com.jams.relicforge.core.leaf.Echo.LIGHT_STEP));
+        assertEquals(cap, com.jams.relicforge.core.leaf.margin.Margins.keystones(leaf.margin(), 1));
+        leaf.turn(Path.BLOODCASTER, null, 0, 2);
+        assertFalse(leaf.has(com.jams.relicforge.core.leaf.Echo.LIGHT_STEP));
     }
 }

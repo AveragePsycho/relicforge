@@ -101,7 +101,7 @@ public final class AscendIron {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void hurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !AscendKit.walks(p, Path.IRON_HANDS) || event.getAmount() <= 0) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || !AscendKit.reaches(p, Path.IRON_HANDS) || event.getAmount() <= 0) return;
         AscendService.reset(p, "iron_streak");
         float amount = event.getAmount();
         if (amount >= p.getMaxHealth() * UNBREAKING_AT && has(p, "unbreaking")) amount *= (float) UNBREAKING;

@@ -21,6 +21,50 @@ public final class Ascends {
 
     public enum Result { OK, UNKNOWN, ALREADY, NO_MARKS, NOT_JOINED }
 
+    /**
+     * Unbound's Borrower: the Crowns that work on any page (no other Path's rule under them), so can be borrowed from
+     * an earlier page's tree.
+     */
+    public static final java.util.Set<String> BORROWABLE = java.util.Set.of("clot", "iron_skin", "severed_meridian", "thousand_palms",
+            "true_shape", "standing_arms", "murmuration", "living_steel", "second_skin", "named_metal", "plague_flask", "pressure_native",
+            "undertow");
+
+    /** Rubrics and Seals an Unbound run holds past the page's cap (Unwritten). */
+    public static int extraKeystones(com.jams.relicforge.core.leaf.Path path, AscendBook b) {
+        return path == com.jams.relicforge.core.leaf.Path.UNBOUND && b.has("unwritten") ? 1 : 0;
+    }
+
+    /** Kept Crowns an Unbound run may wear: one with Borrowed Crown, two with Palimpsest Soul. */
+    public static int borrowSlots(AscendBook b) {
+        return b.has("palimpsest_soul") ? 2 : b.has("borrowed_crown") ? 1 : 0;
+    }
+
+    /** The kept Crowns that could be borrowed (taken on an earlier page, and borrowable). */
+    public static List<String> borrowable(AscendBook b) {
+        List<String> out = new ArrayList<>();
+        for (String c : b.capstones()) if (BORROWABLE.contains(c)) out.add(c);
+        return out;
+    }
+
+    /** The borrowed Crowns that work now (as many as there are slots, first chosen first). */
+    public static List<String> borrowing(AscendBook b) {
+        List<String> out = new ArrayList<>();
+        for (String c : b.borrowed()) if (out.size() < borrowSlots(b) && BORROWABLE.contains(c) && b.capstones().contains(c)) out.add(c);
+        return out;
+    }
+
+    /** Borrows a kept Crown, or gives one back ({@code tree}: the Unbound tree walked now). */
+    public static Result borrow(AscendTree tree, AscendBook b, String id) {
+        if (tree == null || tree.path() != com.jams.relicforge.core.leaf.Path.UNBOUND || !borrowable(b).contains(id)) return Result.UNKNOWN;
+        if (b.borrowed().contains(id)) {
+            b.borrow(id, false);
+            return Result.OK;
+        }
+        if (borrowing(b).size() >= borrowSlots(b)) return Result.NO_MARKS;
+        b.borrow(id, true);
+        return Result.OK;
+    }
+
     /** Marks earned this run. */
     public static int earned(AscendBook b) {
         return b.done().size() * MARKS_PER_TRIAL;

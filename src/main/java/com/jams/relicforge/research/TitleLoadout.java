@@ -28,7 +28,17 @@ public final class TitleLoadout {
                         () -> () -> com.jams.relicforge.client.research.ClientResearch.worn(p)) : List.of();
         // New Leaf, Hollow: every title held goes in, quirks only, the boons silent.
         boolean hollow = hollow(p);
-        if (hollow && p instanceof ServerPlayer sp) worn = Research.held(sp);
+        // Hollow's Mask: the title worn first is a face (Half Mask: its boon at half; Borrowed Face: whole).
+        String face = "";
+        double faceBy = 0, quirkBy = 1;
+        if (hollow && p instanceof ServerPlayer sp) {
+            if (!worn.isEmpty()) {
+                faceBy = com.jams.relicforge.leaf.ascend.AscendHollow.face(sp);
+                if (faceBy > 0) face = worn.get(0).key();
+            }
+            quirkBy = com.jams.relicforge.leaf.ascend.AscendHollow.quirks(sp);
+            worn = Research.held(sp);
+        }
         if (worn.isEmpty()) return List.of();
         Conduct.State state = state(p);
         String faint = p instanceof ServerPlayer sp ? Research.faintKey(sp) : "";
@@ -36,7 +46,10 @@ public final class TitleLoadout {
         for (int i = 0; i < worn.size(); i++) {
             Title t = worn.get(i);
             TitleTheme theme = RelicContent.titles().get(t.theme());
-            ArtifactProfile profile = TitleProfile.of(t, theme, !hollow && awake(theme, state));
+            boolean isFace = !face.isEmpty() && face.equals(t.key());
+            ArtifactProfile profile = TitleProfile.of(t, theme, (!hollow || isFace) && awake(theme, state));
+            if (profile != null && isFace && faceBy < 1) profile = TitleProfile.scaled(profile, faceBy);
+            else if (profile != null && hollow && !isFace && quirkBy != 1) profile = TitleProfile.scaled(profile, quirkBy);
             // New Leaf, Many Names: the Echo's slot runs at half.
             if (profile != null && !faint.isEmpty() && faint.equals(t.key())) profile = TitleProfile.halved(profile);
             if (profile != null) out.add(new ArtifactLoadout.Piece(profile, "title" + i));

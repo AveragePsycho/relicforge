@@ -61,7 +61,7 @@ public final class AscendWarden {
     }
 
     private static ServerPlayer warden(LivingEntity e) {
-        return e instanceof ServerPlayer p && AscendKit.walks(p, Path.WARDEN_OF_BEASTS) ? p : null;
+        return e instanceof ServerPlayer p && AscendKit.reaches(p, Path.WARDEN_OF_BEASTS) ? p : null;
     }
 
     // ---- what the game's code asks ----------------------------------------------------------------------------------
@@ -101,7 +101,7 @@ public final class AscendWarden {
     /** The Warden walker {@code e} serves, if they're near. */
     private static ServerPlayer keeper(LivingEntity e) {
         for (ServerPlayer p : e.level().getEntitiesOfClass(ServerPlayer.class, e.getBoundingBox().inflate(RANGE)))
-            if (AscendKit.walks(p, Path.WARDEN_OF_BEASTS) && LeafPaths.serves(e, p)) return p;
+            if (AscendKit.reaches(p, Path.WARDEN_OF_BEASTS) && LeafPaths.serves(e, p)) return p;
         return null;
     }
 

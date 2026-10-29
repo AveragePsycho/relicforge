@@ -200,6 +200,19 @@ final class AscendPage {
             y += 11;
         }
         if (shown == null || tree == null) {
+            // Unbound's Borrower: the Crowns kept from earlier pages, to wear (click one; again to give it back).
+            List<String> kept = borrowList(d);
+            if (!kept.isEmpty()) {
+                c.scaled("ascend.relicforge.borrow_head", x, y, 0.75f, MarginView.BRASS, Ascends.borrowing(b).size(), Ascends.borrowSlots(b));
+                y += BORROW_ROW + 1;
+                for (String id : kept) {
+                    boolean worn = Ascends.borrowing(b).contains(id);
+                    c.scaled(worn ? "ascend.relicforge.borrow_worn" : "ascend.relicforge.borrow_kept", x + 2, y, 0.75f,
+                            worn ? MarginView.GOOD : MarginView.TEXT, c.words("ascend.relicforge.node." + id));
+                    y += BORROW_ROW;
+                }
+                y += 4;
+            }
             c.paragraph("ascend.relicforge.page_help", x, y, w, MarginView.MUTED, 0.6f);
             return;
         }
@@ -223,6 +236,23 @@ final class AscendPage {
             case CLOSED -> shown.tier() == 0 ? "ascend.relicforge.state.root_first" : "ascend.relicforge.state.above_first";
         };
         c.paragraph(state, x, y, w, state.endsWith("taken") ? MarginView.GOOD : state.endsWith("open") ? MarginView.BRASS : MarginView.MUTED, 0.75f);
+    }
+
+    /** The Borrower's list: a row's height, and how far below the panel's top part it starts (header row first). */
+    static final int BORROW_ROW = 9, BORROW_TOP = 20;
+
+    /** The kept Crowns an Unbound run can wear now (empty without Borrowed Crown). */
+    static List<String> borrowList(MarginView.Data d) {
+        AscendTree tree = tree(d);
+        if (tree == null || tree.path() != Path.UNBOUND || Ascends.borrowSlots(d.ascend()) == 0) return List.of();
+        return Ascends.borrowable(d.ascend());
+    }
+
+    /** The kept Crown in the Borrower's list at panel height {@code dy} below its top part, or null. */
+    static String borrowAt(MarginView.Data d, double dy) {
+        List<String> kept = borrowList(d);
+        int row = (int) Math.floor((dy - BORROW_TOP - BORROW_ROW - 1) / BORROW_ROW);
+        return row >= 0 && row < kept.size() ? kept.get(row) : null;
     }
 
     static String nameKey(AscendNode n) {

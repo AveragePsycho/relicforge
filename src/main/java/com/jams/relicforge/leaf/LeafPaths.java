@@ -414,7 +414,7 @@ public final class LeafPaths {
         if (!(event.getNewTarget() instanceof ServerPlayer p) || !(event.getEntity() instanceof Mob mob)) return;
         if (!NewLeaf.walks(p, Path.BLIGHTBORN) || com.jams.relicforge.blight.Blight.get(mob) == null) return;
         Long struck = STRUCK_BLIGHT.get(p.getUUID());
-        if (struck == null || p.level().getGameTime() - struck > BLIGHT_GRUDGE) event.setCanceled(true);
+        if (struck == null || p.level().getGameTime() - struck > BLIGHT_GRUDGE * com.jams.relicforge.leaf.ascend.AscendBlight.grudge(p)) event.setCanceled(true);
     }
 
     /** Blightborn: villagers want nothing to do with the walker. */

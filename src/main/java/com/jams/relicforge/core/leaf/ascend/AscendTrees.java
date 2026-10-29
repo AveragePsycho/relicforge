@@ -132,6 +132,59 @@ public final class AscendTrees {
                 List.of(rule("flux"), rule("tempering"), stats("assay", Stats.ARMOR_PEN, 0.08), stats("smelters_eye", Stats.CRIT_DAMAGE, 0.15),
                         rule("named_metal")),
                 trial("smith_perfect", 1), trial("smith_forge", 10), trial("smith_steel", 200), trial("smith_boss", 1));
+        // Unbound: borrowed Crowns, the plain Margin, every page's lessons.
+        tree(Path.UNBOUND, List.of("borrower", "plainsong", "student"),
+                List.of(stats("plain_hand", Stats.ELEMENT_POWER, 0.05, Stats.PHYSICAL_POWER, 0.05), stats("plain_body", Stats.TOUGHNESS, 0.05, Stats.HEALTH_REGEN, 0.2),
+                        stats("plain_mind", Stats.MAX_MANA, 10, Stats.MAX_STAMINA, 10)),
+                List.of(rule("worn_paths"), when("old_habits", Cond.RECENT_KILL, Stats.ATTACK_SPEED, 0.08), stats("well_read", Stats.COOLDOWN_RECOVERY, 0.06),
+                        rule("borrowed_crown"), rule("palimpsest_soul")),
+                List.of(rule("plain_strokes"), stats("even_tempo", Stats.CRIT_CHANCE, 0.04), stats("measured", Stats.STATUS_RESIST, 0.08, Stats.TOUGHNESS, 0.05),
+                        rule("full_margin"), rule("unwritten")),
+                List.of(rule("lesson_learned"), stats("notes_in_margin", Stats.BOON_EFFICIENCY, 0.08, Stats.REACTIVE_RECOVERY, 0.08), rule("crib_sheet"),
+                        when("study_group", Cond.NEAR_CREW, Stats.COOLDOWN_RECOVERY, 0.08), rule("every_page")),
+                trial("unbound_crowns", 3), trial("unbound_head", 1), trial("unbound_boss", 1), trial("unbound_elites", 30));
+        // Hunted: the prey that hides, the rival that turns, the trophies kept.
+        tree(Path.HUNTED, List.of("prey", "rival", "trophy"),
+                List.of(when("hunted_nerves", Cond.RECENT_HIT_TAKEN, Stats.MOVE_SPEED, 0.08), stats("watchful", Stats.STATUS_RESIST, 0.06, Stats.TOUGHNESS, 0.04),
+                        stats("quarry_sense", Stats.CRIT_CHANCE, 0.04)),
+                List.of(when("light_sleeper", Cond.OUT_OF_COMBAT, Stats.MOVE_SPEED, 0.06, Stats.HEALTH_REGEN, 0.3), rule("cold_trail"),
+                        when("doubling_back", Cond.SPRINTING, Stats.MOVE_SPEED, 0.06), rule("lie_low"), rule("gone_to_ground")),
+                List.of(rule("know_thyself"), rule("rivalry"), rule("spoils"), rule("sparring"), rule("better_copy")),
+                List.of(rule("pelt"), when("grim_collection", Cond.RECENT_KILL, Stats.CRIT_DAMAGE, 0.15), stats("hunting_lodge", Stats.ARMOR, 3),
+                        rule("fresh_kill"), rule("mounted_head")),
+                trial("hunted_lesson", 1), trial("hunted_three", 3), trial("hunted_clean", 1), trial("hunted_elites", 15));
+        // Lost: the way out, the late shift, the keys.
+        tree(Path.LOST, List.of("wayfinder", "night_shift", "keyholder"),
+                List.of(when("lobby_legs", Cond.IN_BACKROOMS, Stats.MOVE_SPEED, 0.06), when("worn_badge", Cond.IN_BACKROOMS, Stats.TOUGHNESS, 0.06, Stats.STATUS_RESIST, 0.06),
+                        when("clocked_in", Cond.IN_BACKROOMS, Stats.ELEMENT_POWER, 0.06, Stats.PHYSICAL_POWER, 0.06)),
+                List.of(rule("mapped_halls"), when("familiar_hum", Cond.IN_BACKROOMS, Stats.COOLDOWN_RECOVERY, 0.08), rule("sure_footing"),
+                        rule("known_doors"), rule("exit_sense")),
+                List.of(rule("dark_adapted"), rule("late_hours"), rule("union_rules"), rule("graveyard_shift"), rule("overtimer")),
+                List.of(stats("janitors_keys", Stats.ARMOR, 2, Stats.KNOCKBACK_RES, 0.2), rule("pass_card"),
+                        when("pocket_change", Cond.IN_BACKROOMS, Stats.CRIT_CHANCE, 0.05), rule("quick_exit"), rule("master_key")),
+                trial("lost_overtime", 1), trial("lost_floors", 5), trial("lost_head", 1), trial("lost_deeds", 20));
+        // Blightborn: kin of the Hive, the spore, the siphon.
+        tree(Path.BLIGHTBORN, List.of("hivekin", "spore", "siphon"),
+                List.of(stats("chitin_skin", Stats.ARMOR, 3), when("hive_sense", Cond.IN_BLIGHT, Stats.ELEMENT_POWER, 0.06, Stats.PHYSICAL_POWER, 0.06),
+                        stats("strain_blood", Stats.STATUS_RESIST, 0.10)),
+                List.of(rule("kin_scent"), rule("swarm_tongue"), when("brood_ward", Cond.IN_BLIGHT, Stats.TOUGHNESS, 0.08), stats("royal_jelly", Stats.HEALTH_REGEN, 0.4),
+                        rule("crowned")),
+                List.of(rule("spore_touch"), when("rot", Cond.RECENT_KILL, Stats.ELEMENT_POWER, 0.10), rule("mycelial"), stats("fruiting", Stats.CRIT_CHANCE, 0.04),
+                        rule("bloom")),
+                List.of(rule("ichor_tap"), stats("thick_ichor", Stats.HEALING_POWER, 0.15), rule("drain_strain"),
+                        when("vein_reader", Cond.LOW_HEALTH, Stats.TOUGHNESS, 0.10), rule("ichor_heart")),
+                trial("blightborn_hold", 120), trial("blightborn_kills", 100), trial("blightborn_boss", 1), trial("blightborn_ichor", 64));
+        // Hollow: the quirks, the nameless, the mask.
+        tree(Path.HOLLOW, List.of("quirkwright", "nameless", "mask"),
+                List.of(stats("empty_vessel", Stats.MAX_MANA, 10, Stats.MAX_STAMINA, 10), stats("blank_face", Stats.STATUS_RESIST, 0.08),
+                        when("quiet_steps", Cond.SPRINTING, Stats.MOVE_SPEED, 0.05)),
+                List.of(rule("odd_habits"), rule("oddities"), when("tic", Cond.RECENT_CAST, Stats.ATTACK_SPEED, 0.08),
+                        stats("nervous_energy", Stats.COOLDOWN_RECOVERY, 0.06), rule("every_quirk_twice")),
+                List.of(rule("forgettable"), when("no_face", Cond.OUT_OF_COMBAT, Stats.MOVE_SPEED, 0.08), rule("slip_away"), rule("faceless_strike"),
+                        rule("unnamed")),
+                List.of(rule("half_mask"), stats("masquerade", Stats.BOON_EFFICIENCY, 0.10), when("stage_presence", Cond.NEAR_CREW, Stats.ELEMENT_POWER, 0.06, Stats.PHYSICAL_POWER, 0.06),
+                        when("quick_change", Cond.RECENT_KILL, Stats.MOVE_SPEED, 0.08), rule("borrowed_face")),
+                trial("hollow_title", 1), trial("hollow_grown", 1), trial("hollow_findings", 25), trial("hollow_unseen", 30));
     }
 
     /** The Path's Ascendancy, or null while it is unwritten. */

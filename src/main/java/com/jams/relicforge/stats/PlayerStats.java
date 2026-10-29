@@ -271,6 +271,10 @@ public final class PlayerStats {
         CompoundTag tallies = new CompoundTag();
         a.counters().forEach(tallies::putInt);
         t.put("Counters", tallies);
+        ListTag borrowed = new ListTag();
+        for (String k : a.borrowed()) borrowed.add(StringTag.valueOf(k));
+        t.put("Borrowed", borrowed);
+        t.putString("Lent", a.lent());
         return t;
     }
 
@@ -281,7 +285,8 @@ public final class PlayerStats {
         java.util.Map<String, Integer> tallies = new java.util.LinkedHashMap<>();
         CompoundTag co = t.getCompound("Counters");
         for (String k : co.getAllKeys()) tallies.put(k, co.getInt(k));
-        a.restore(strings(t, "Taken"), along, new java.util.LinkedHashSet<>(strings(t, "Done")), new java.util.LinkedHashSet<>(strings(t, "Capstones")), tallies);
+        a.restore(strings(t, "Taken"), along, new java.util.LinkedHashSet<>(strings(t, "Done")), new java.util.LinkedHashSet<>(strings(t, "Capstones")), tallies,
+                strings(t, "Borrowed"), t.getString("Lent"));
     }
 
     private static java.util.List<String> strings(CompoundTag t, String key) {

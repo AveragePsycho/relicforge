@@ -107,7 +107,7 @@ public final class AscendSmith {
         if (victim.level().isClientSide) return;
         float f = 1;
         if (victim instanceof ServerPlayer p && has(p, "named_metal")) f *= (float) Math.max(0.5, 1 - NAMED_TAKEN * named(p));
-        if (event.getSource().getEntity() instanceof ServerPlayer p && p != victim && AscendKit.walks(p, Path.SMITH_BORN)) {
+        if (event.getSource().getEntity() instanceof ServerPlayer p && p != victim && AscendKit.reaches(p, Path.SMITH_BORN)) {
             if (has(p, "named_metal")) f *= (float) (1 + NAMED_DEALT * named(p));
             if (event.getSource().getDirectEntity() == p && forgedWeapon(p.getMainHandItem())) {
                 if (has(p, "whetted")) f *= (float) WHETTED;
@@ -124,7 +124,7 @@ public final class AscendSmith {
     public static void died(LivingDeathEvent event) {
         if (event.isCanceled() || event.getEntity() instanceof ServerPlayer) return;
         LivingEntity dead = event.getEntity();
-        if (event.getSource().getEntity() instanceof ServerPlayer p && AscendKit.walks(p, Path.SMITH_BORN)) {
+        if (event.getSource().getEntity() instanceof ServerPlayer p && AscendKit.reaches(p, Path.SMITH_BORN)) {
             if (forgedWeapon(p.getMainHandItem())) {
                 AscendService.advance(p, "smith_steel", 1);
                 SpatialCore.get(p).ifPresent(c -> {

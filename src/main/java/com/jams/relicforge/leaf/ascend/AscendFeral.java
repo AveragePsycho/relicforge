@@ -117,7 +117,7 @@ public final class AscendFeral {
         ServerPlayer keeper = owner(victim);
         if (keeper != null && has(keeper, "howl") && keeper.distanceTo(victim) <= PACK_RANGE) event.setAmount(event.getAmount() * (float) HOWL);
         if (victim instanceof ServerPlayer p && ShapeService.active(p) && has(p, "shape_memory")) event.setAmount(event.getAmount() * (float) SHAPE_MEMORY);
-        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || p == victim || !AscendKit.walks(p, Path.FERAL)) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer p) || p == victim || !AscendKit.reaches(p, Path.FERAL)) return;
         float f = 1;
         if (ShapeService.active(p) && has(p, "true_shape")) f *= (float) TRUE_SHAPE;
         if (has(p, "pack_hunt")) {

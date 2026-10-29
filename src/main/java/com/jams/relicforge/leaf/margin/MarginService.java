@@ -32,13 +32,16 @@ public final class MarginService {
 
     /** The places inked now, in the order written. */
     public static List<String> lit(PlayerStats st) {
-        return Margins.lit(book(st), st.level(), pages(st));
+        return Margins.capped(web(), book(st), Margins.lit(book(st), st.level(), pages(st)), pages(st));
     }
 
     /** What the inked places give all the time (Strokes, steady Glosses, Hands). */
     public static Map<String, Double> steady(PlayerStats st) {
         if (pages(st) <= 0) return Map.of();
         Map<String, Double> out = new java.util.LinkedHashMap<>(Margins.steadyStats(web(), book(st), lit(st)));
+        // Unbound's Plain Strokes and Full Margin: the Margin gives more.
+        double plain = com.jams.relicforge.leaf.ascend.AscendUnbound.plainsong(st);
+        if (plain != 1) out.replaceAll((k, v) -> v * plain);
         // The Ascendancy's taken nodes ride along with the Margin's (step 5).
         com.jams.relicforge.leaf.ascend.AscendService.steady(st).forEach((k, v) -> out.merge(k, v, Double::sum));
         return out;

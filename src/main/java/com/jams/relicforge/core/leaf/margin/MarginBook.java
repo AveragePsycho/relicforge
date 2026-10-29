@@ -80,6 +80,17 @@ public final class MarginBook {
         return freeEraseDay;
     }
 
+    /** Rubrics and Seals held past the page's cap (Unbound's Unwritten); set from the run, never saved. */
+    private int extraKeystones;
+
+    public int extraKeystones() {
+        return extraKeystones;
+    }
+
+    public void extraKeystones(int n) {
+        extraKeystones = Math.max(0, n);
+    }
+
     void open(int sector) {
         if (!incipits.contains(sector)) incipits.add(sector);
     }

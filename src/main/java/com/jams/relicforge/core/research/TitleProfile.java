@@ -36,12 +36,17 @@ public final class TitleProfile {
 
     /** New Leaf, Many Names: the piece with every stat it grants at half (its modifiers and rules as they are). */
     public static ArtifactProfile halved(ArtifactProfile p) {
+        return scaled(p, 0.5);
+    }
+
+    /** The piece with every stat it grants times {@code by} (New Leaf, Hollow's quirks: Odd Habits, Every Quirk Twice). */
+    public static ArtifactProfile scaled(ArtifactProfile p, double by) {
         Map<String, Double> stats = new LinkedHashMap<>();
-        p.stats().forEach((k, v) -> stats.put(k, v * 0.5));
+        p.stats().forEach((k, v) -> stats.put(k, v * by));
         List<ArtifactProfile.Rolled> affixes = new ArrayList<>();
         for (ArtifactProfile.Rolled r : p.affixes()) {
             List<ArtifactProfile.Line> lines = new ArrayList<>();
-            for (ArtifactProfile.Line l : r.stats()) lines.add(new ArtifactProfile.Line(l.stat(), l.value() * 0.5));
+            for (ArtifactProfile.Line l : r.stats()) lines.add(new ArtifactProfile.Line(l.stat(), l.value() * by));
             affixes.add(new ArtifactProfile.Rolled(r.affix(), r.element(), lines, r.modifiers(), r.rules()));
         }
         return new ArtifactProfile(p.genome(), p.base(), p.material(), p.numbers(), stats, p.implicits(), affixes, p.relicBook(),

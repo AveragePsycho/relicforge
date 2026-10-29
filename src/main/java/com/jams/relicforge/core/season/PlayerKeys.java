@@ -33,7 +33,7 @@ public final class PlayerKeys {
      */
     public static final Set<String> NOT_PLAYER = Set.of(
             ":ground", "_blight_hives", "_blight_holds", "_ledger", "ledger.relicforge.source.board",
-            "apo_essence", "apo_lean", "apo_paid", "apo_run", "apo_to", "apo_committed", "apo_next_foe", "bar", "op", "double_or_nothing", "flesh:", "worn:",
+            "apo_essence", "relicforge_blightkin", "apo_lean", "apo_paid", "apo_run", "apo_to", "apo_committed", "apo_next_foe", "bar", "op", "double_or_nothing", "flesh:", "worn:",
             "home:", "lens_wear", "writ", "relicforge.element.",
             "RelicBossSealed", "RelicforgeApotheosis", "RelicforgeBolt", "RelicforgeBoltSpares", "RelicforgeBudgetHome",
             "RelicforgeBuilder", "RelicforgeGrave", "RelicforgeGuardian", "RelicforgeKept", "RelicforgeKillShare",

@@ -20,6 +20,10 @@ public final class AscendBook {
     private final Set<String> capstones = new LinkedHashSet<>();
     /** This run's tallies the rules keep (casts of a relic, kills with forged steel...), by key. */
     private final Map<String, Integer> counters = new LinkedHashMap<>();
+    /** Unbound's Borrower: kept Crowns worn this run, in the order chosen. */
+    private final List<String> borrowed = new ArrayList<>();
+    /** Unbound's Every Page: the Echo lent for this run ("" for none). */
+    private String lent = "";
 
     /** The nodes taken this run, in the order taken. */
     public List<String> taken() {
@@ -74,6 +78,25 @@ public final class AscendBook {
         return to;
     }
 
+    /** Kept Crowns borrowed this run (Unbound), in the order chosen. */
+    public List<String> borrowed() {
+        return Collections.unmodifiableList(borrowed);
+    }
+
+    /** The Echo lent for this run by Every Page, or "". */
+    public String lent() {
+        return lent;
+    }
+
+    public void lend(String echo) {
+        lent = echo == null ? "" : echo;
+    }
+
+    void borrow(String id, boolean on) {
+        if (on && !borrowed.contains(id)) borrowed.add(id);
+        if (!on) borrowed.remove(id);
+    }
+
     void take(String id, boolean capstone) {
         if (!taken.contains(id)) taken.add(id);
         if (capstone) capstones.add(id);
@@ -95,6 +118,8 @@ public final class AscendBook {
         progress.clear();
         done.clear();
         counters.clear();
+        borrowed.clear();
+        lent = "";
     }
 
     /** Blank again (the test command). */
@@ -109,7 +134,14 @@ public final class AscendBook {
     }
 
     public void restore(List<String> took, Map<String, Integer> along, Set<String> cleared, Set<String> kept, Map<String, Integer> tallies) {
+        restore(took, along, cleared, kept, tallies, List.of(), "");
+    }
+
+    public void restore(List<String> took, Map<String, Integer> along, Set<String> cleared, Set<String> kept, Map<String, Integer> tallies,
+                        List<String> borrowing, String lentEcho) {
         clear();
+        for (String id : borrowing) if (!borrowed.contains(id)) borrowed.add(id);
+        lent = lentEcho == null ? "" : lentEcho;
         counters.putAll(tallies);
         for (String t : took) if (!taken.contains(t)) taken.add(t);
         along.forEach((k, v) -> { if (v > 0) progress.put(k, v); });
@@ -119,6 +151,6 @@ public final class AscendBook {
     }
 
     public void copyFrom(AscendBook o) {
-        restore(o.taken, o.progress, o.done, o.capstones, o.counters);
+        restore(o.taken, o.progress, o.done, o.capstones, o.counters, o.borrowed, o.lent);
     }
 }

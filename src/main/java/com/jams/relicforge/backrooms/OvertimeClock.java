@@ -166,6 +166,7 @@ public final class OvertimeClock {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHurt(LivingHurtEvent event) {
         if (!(event.getSource().getEntity() instanceof Facsimile f)) return;
+        if (com.jams.relicforge.leaf.ascend.AscendLost.union(event.getEntity())) return; // New Leaf, Lost: Union Rules
         int shift = shiftOf(f);
         if (shift > 0) event.setAmount((float) (event.getAmount() * Overtime.damage(shift)));
     }

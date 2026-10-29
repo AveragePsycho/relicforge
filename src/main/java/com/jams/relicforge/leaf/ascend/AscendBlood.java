@@ -222,7 +222,7 @@ public final class AscendBlood {
     /** Clot: once a minute, a blow that would kill leaves a Bloodcaster at 1 health, and their next cast is free. */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void dying(LivingDeathEvent event) {
-        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !has(p, "clot")) return;
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !(has(p, "clot") || AscendService.borrows(p, "clot"))) return;
         Live l = live(p);
         long now = p.level().getGameTime();
         if (now - l.lastClot < CLOT_EVERY) return;
