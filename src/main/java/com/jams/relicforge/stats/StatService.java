@@ -71,6 +71,11 @@ public final class StatService {
         if (dirty) sync(player, core);
     }
 
+    /** A player's Assimilation level (1 without a core). */
+    public static int level(ServerPlayer player) {
+        return Assimilation.levelFor(xp(player));
+    }
+
     /** A player's Assimilation XP (0 without a core). */
     public static long xp(ServerPlayer player) {
         return SpatialCore.get(player).map(core -> core.stats().xp()).orElse(0L);

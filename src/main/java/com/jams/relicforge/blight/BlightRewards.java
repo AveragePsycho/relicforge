@@ -77,11 +77,15 @@ public final class BlightRewards {
         if (s != null && s.stage() >= Strain.INFECTED && s.stage() < Strain.SALVAGED) com.jams.relicforge.advancement.CodeAdvancements.award(player, "ledger/blight_mob");
         if (s == null || s.stage() < Strain.BLIGHTED || mob.getPersistentData().getBoolean(BlightBehaviour.BUD)) return;
         // Audit 2026-10-25 (P1): a Sovereign, Warden or Lord pays everyone who fought it in full; the rest split as any kill.
+        // XP balancing pass (X4, X6): bosses pay levels at each fighter's level; a Tender (the Hive's endless hands) 5 + strain.
         if (boss(mob)) {
-            long xp = mob instanceof com.jams.relicforge.entity.BlightSovereign ? com.jams.relicforge.core.blight.Sovereign.xp(s.strain())
-                    : BlightForms.warden(mob) ? com.jams.relicforge.core.blight.Sovereign.wardenXp(s.strain())
-                    : com.jams.relicforge.core.blight.HiveLord.xp(s.strain());
-            com.jams.relicforge.stats.KillPay.each(com.jams.relicforge.stats.KillPay.fought(mob, player), xp);
+            var kind = mob instanceof com.jams.relicforge.entity.BlightSovereign ? com.jams.relicforge.core.stats.XpRules.Boss.SOVEREIGN
+                    : BlightForms.warden(mob) ? com.jams.relicforge.core.stats.XpRules.Boss.HOLD_WARDEN : com.jams.relicforge.core.stats.XpRules.Boss.HIVE_LORD;
+            com.jams.relicforge.stats.KillPay.boss(com.jams.relicforge.stats.KillPay.fought(mob, player), kind, null, 0);
+        } else if (mob instanceof com.jams.relicforge.entity.BlightTender) {
+            int strain = s.strain();
+            com.jams.relicforge.stats.KillPay.split(com.jams.relicforge.stats.KillPay.strikers(mob, player),
+                    p -> com.jams.relicforge.core.stats.XpRules.tender(strain, com.jams.relicforge.stats.StatService.level(p)));
         } else {
             com.jams.relicforge.stats.KillPay.split(com.jams.relicforge.stats.KillPay.strikers(mob, player), BlightLoot.xp(s.strain()));
         }

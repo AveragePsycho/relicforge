@@ -11160,3 +11160,18 @@ progression/relicforge-progression-map.html, measured from the playtest server's
   `ArcanaPanel.Offer.kernel`, other decks say "Only a Mythic deck takes it."). Also (Jams): the Runeworks module rune
   table and the first shapes page are open before the first keystone, so a reader can carve the keystone that writes
   the rest of the chapter in.
+
+## rf595: XP balancing pass (Jams 2026-10-29, all A; Claude Doc "XP balancing pass")
+
+Measured on the playtest server: the first hours paid next to nothing (vanilla mobs 0), then Effigy Mutants, Heads and
+Tenders paid ten levels at a time (playerdata 2026-10-29: one player 394,605 XP = 60 + ~8 Paragon; another turned two
+New Leaves, the first at 13 Paragon). Rules in `core/stats/XpRules` (tested, `XpBalanceTest`):
+- Bosses pay levels at each fighter's level (`XpRules.Boss`: Lord 0.4, Warden 0.5, Mutant 1.5, Head 1, Leviathan 2,
+  Sovereign 1.5, Hegemon 3, Reflection 3), full up to a range then x0.9 a level to a 20% floor; a kind killed before
+  pays half (`PlayerStats` "Bosses", cleared by New Leaf; each Department Head is its own kind; an Effigy's Mutant is a
+  Mutant). `KillPay.boss`. The Backrooms' 40% no longer applies to bosses.
+- Vanilla hostiles (any non-Relic Forge `Enemy`, not spawner-born, not blighted) pay 6 + mob level / 4, fading past 25.
+- Facsimiles 120 fading past 20 (floor 24). Tenders 5 + strain fading past 40. Hive Heart 600 + 60s. Ledger XP x1.5.
+- First kill of each hostile kind 0.2 level (`discover("beast:<id>")`); Relic Forge advancements pay 0.1/0.2/0.4 of a
+  level by frame (`StatEvents.advancement`; never recipes, `relics/level_*` or `relics/paragon`).
+- Nothing retroactive. Guide Assimilation page rows read XpRules (new lang `guide.relicforge.ui.xp.deed`).

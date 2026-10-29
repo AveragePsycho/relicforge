@@ -3,6 +3,7 @@ package com.jams.relicforge.stats;
 import com.jams.relicforge.core.party.CrewRules;
 import com.jams.relicforge.core.stats.Assimilation;
 import com.jams.relicforge.core.stats.KillXp;
+import com.jams.relicforge.core.stats.XpRules;
 import com.jams.relicforge.party.CrewLoot;
 import com.jams.relicforge.party.Crews;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,9 +52,36 @@ public final class KillPay {
         for (ServerPlayer p : strikers) pay(p, share);
     }
 
+    /** An ordinary kill whose worth depends on who struck it (XP balancing pass): each of {@code strikers} gets an even share of theirs. */
+    public static void split(Collection<ServerPlayer> strikers, java.util.function.ToLongFunction<ServerPlayer> xpFor) {
+        for (ServerPlayer p : strikers) pay(p, KillXp.share(xpFor.applyAsLong(p), strikers.size()));
+    }
+
     /** A boss worth {@code xp}: the whole of it to each of {@code players}. */
     public static void each(Collection<ServerPlayer> players, long xp) {
         for (ServerPlayer p : players) pay(p, xp);
+    }
+
+    /**
+     * XP balancing pass (X4): a boss pays each of {@code players} its levels at their own level, half for a kind they've
+     * killed since their last New Leaf ({@code kind}, or the boss's own name), plus {@code extra} (its relics' worth).
+     */
+    public static void boss(Collection<ServerPlayer> players, XpRules.Boss boss, String kind, long extra) {
+        String id = kind != null ? kind : boss.name().toLowerCase(java.util.Locale.ROOT);
+        for (ServerPlayer p : players) {
+            boolean first = com.jams.relicforge.spatial.SpatialCore.get(p).map(c -> c.stats().firstBoss(id)).orElse(true);
+            pay(p, boss.pay(level(p), !first) + extra);
+        }
+    }
+
+    /** X3: the first kill of a hostile kind pays each striker who's never killed one a fifth of a level. */
+    public static void bestiary(Collection<ServerPlayer> strikers, net.minecraft.world.entity.EntityType<?> type) {
+        var key = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(type);
+        if (key == null) return;
+        for (ServerPlayer p : strikers) {
+            boolean first = com.jams.relicforge.spatial.SpatialCore.get(p).map(c -> c.stats().discover("beast:" + key)).orElse(false);
+            if (first) pay(p, XpRules.bestiary(level(p)));
+        }
     }
 
     /** {@code xp} to {@code p}, with their catch-up. */

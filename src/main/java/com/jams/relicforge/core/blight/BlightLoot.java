@@ -18,7 +18,7 @@ public final class BlightLoot {
 
     /** Assimilation XP for breaking a Heart. */
     public static long heartXp(int strain) {
-        return 300 + 40L * Math.max(0, strain);
+        return 600 + 60L * Math.max(0, strain); // XP balancing pass (X7): was 300 + 40 a strain
     }
 
     /** Chance a creature turning carries relics: 15%, always from strain 51. */

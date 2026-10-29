@@ -4,15 +4,17 @@ import com.jams.relicforge.core.guide.Anim;
 import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.stats.Assimilation;
+import com.jams.relicforge.core.stats.XpRules;
 
 /**
  * Variant Assimilation, your level: what earns it (a row each, with what it's worth), lighting one at a time as
  * its reward flies into the bar; when the bar fills the level ticks over and the points arrive.
  */
 public final class AssimilationDemo extends Anim {
-    private static final String[] SOURCES = {"facsimile", "bearer", "altar", "discovery", "mutant"};
-    private static final String[] AMOUNTS = {"+" + Assimilation.FACSIMILE, "+20..320", "+" + Assimilation.PER_ALTAR_LEVEL + "/lv",
-            "+" + Assimilation.DISCOVERY, "+" + Assimilation.MUTANT};
+    // XP balancing pass (2026-10-29): deeds pay a share of a level, a boss levels at yours (core.stats.XpRules).
+    private static final String[] SOURCES = {"facsimile", "bearer", "deed", "discovery", "mutant"};
+    private static final String[] AMOUNTS = {"+" + XpRules.FACSIMILE, "+20..320", "+0.1..0.4 lv", "+" + Assimilation.DISCOVERY,
+            "+" + XpRules.Boss.MUTANT.levels + " lv"};
     private static final double[] GAIN = {0.3, 0.25, 0.15, 0.1, 0.45};
     private static final int EACH = 30, PURPLE = 0xFFB76BFF;
 

@@ -12380,5 +12380,6 @@
   "artifact.relicforge.material.knot_scale": "Knot scale",
   "artifact.relicforge.material.incinerator_ash": "Incinerator ash",
   "guide.relicforge.ui.martial.numbers_free": "Weapon ×%s, relic ×%s, no rest",
-  "panel.relicforge.arcana.makes_nothing": "Only a Mythic deck takes it."
+  "panel.relicforge.arcana.makes_nothing": "Only a Mythic deck takes it.",
+  "guide.relicforge.ui.xp.deed": "Something done for the first time"
 }

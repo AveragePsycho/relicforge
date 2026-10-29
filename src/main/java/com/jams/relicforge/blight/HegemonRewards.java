@@ -23,16 +23,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * What a Hegemon pays when it is unmade (part 3 section 11, rf230): Assimilation XP to everyone in its Crucible, three
+ * What a Hegemon pays when it is unmade (part 3 section 11, rf230): Assimilation XP to everyone in its Crucible (three levels at each one's level since the XP balancing pass), three
  * relics and three artifacts ranked its strain + 60, ten ichor, its Kernel and its Model where it fell; and the region
  * pushes back (every Hive within 512 of where it came from loses 20 start strain).
  */
 public final class HegemonRewards {
     private HegemonRewards() {}
-
-    public static long xp(int strain) {
-        return 4000 + 150L * strain;
-    }
 
     public static final int RELICS = 3, ICHOR = 10, PUSH_BACK = 20, PUSH_REACH = 512;
 
@@ -41,7 +37,8 @@ public final class HegemonRewards {
         int strain = g != null ? g.strain() : c.strain + c.fed;
         List<ServerPlayer> in = Crucibles.inside(level, c);
         for (ServerPlayer p : in) {
-            StatService.award(p, xp(strain));
+            // XP balancing pass (X4): three levels at each one's level, half for a second Hegemon.
+            com.jams.relicforge.stats.KillPay.boss(List.of(p), com.jams.relicforge.core.stats.XpRules.Boss.HEGEMON, null, 0);
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 0.7f);
         }
         BlockPos at = c.centre().above();

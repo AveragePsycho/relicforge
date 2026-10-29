@@ -10,7 +10,7 @@ public record Pay(int renown, long xp, int relics, int relicStrain, int ichor) {
         // Contracts asking for many (Knots, veins) pay a little more for each beyond the first.
         double size = 1 + 0.25 * Math.max(0, goal - 1) * (kind == QuestKind.CUT || kind == QuestKind.SEVER ? 1 : 0);
         int renown = (int) Math.round(kind.renown * (1 + s / 60) * size * risk);
-        long xp = Math.round(kind.xp * 100 * (1 + s / 25) * size * risk);
+        long xp = Math.round(kind.xp * 150 * (1 + s / 25) * size * risk); // XP balancing pass (X7): x1.5
         int relics = kind.relics + (risk >= 2 && kind.relics > 0 ? 1 : 0);
         int ichor = (int) Math.round(kind.ichor * (1 + s / 100) * risk);
         return new Pay(renown, xp, relics, strain + (kind == QuestKind.UNMAKE ? 60 : 20), ichor);

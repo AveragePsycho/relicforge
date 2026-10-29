@@ -19,6 +19,8 @@ public final class PlayerStats {
     private long xp;
     private final int[] spent = new int[Attribute.values().length];
     private final Set<String> discovered = new HashSet<>();
+    /** XP balancing pass (X4): the boss kinds killed since the last New Leaf (a repeat pays half). */
+    private final Set<String> bosses = new HashSet<>();
     /** The highest level ever reached (New Leaf: what research and Standing read once a page is turned). */
     private int peak = 1;
     /** New Leaf pages turned, the Path walked, Echoes carried. */
@@ -87,8 +89,16 @@ public final class PlayerStats {
         peak = peak();
         xp = 0;
         java.util.Arrays.fill(spent, 0);
+        bosses.clear(); // a fresh page meets its bosses fresh
         dirty = true;
         return leaf.turn(path, echo, paragon, day);
+    }
+
+    /** Records a boss kind killed; true the first time since the last New Leaf. */
+    public boolean firstBoss(String kind) {
+        boolean first = bosses.add(kind);
+        if (first) dirty = true;
+        return first;
     }
 
     /** Records a discovery; true the first time. */
@@ -117,6 +127,9 @@ public final class PlayerStats {
         ListTag list = new ListTag();
         for (String d : discovered) list.add(StringTag.valueOf(d));
         tag.put("Discovered", list);
+        ListTag killed = new ListTag();
+        for (String b : bosses) killed.add(StringTag.valueOf(b));
+        tag.put("Bosses", killed);
         tag.putInt("Peak", peak());
         tag.put("Leaf", saveLeaf());
         return tag;
@@ -130,6 +143,9 @@ public final class PlayerStats {
         discovered.clear();
         ListTag list = tag.getList("Discovered", Tag.TAG_STRING);
         for (int i = 0; i < list.size(); i++) discovered.add(list.getString(i));
+        bosses.clear();
+        ListTag killed = tag.getList("Bosses", Tag.TAG_STRING);
+        for (int i = 0; i < killed.size(); i++) bosses.add(killed.getString(i));
         peak = Math.max(level(), tag.getInt("Peak"));
         loadLeaf(tag.getCompound("Leaf"));
         // A pack that changed the curve can leave points overspent: give them back rather than going negative.
@@ -142,6 +158,8 @@ public final class PlayerStats {
         System.arraycopy(other.spent, 0, spent, 0, spent.length);
         discovered.clear();
         discovered.addAll(other.discovered);
+        bosses.clear();
+        bosses.addAll(other.bosses);
         peak = other.peak;
         leaf.copyFrom(other.leaf);
         dirty = true;

@@ -5,6 +5,7 @@ import com.jams.relicforge.bearer.RelicBearer;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.stats.Assimilation;
 import com.jams.relicforge.core.stats.StatBook;
+import com.jams.relicforge.core.stats.XpRules;
 import com.jams.relicforge.spatial.SpatialCore;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -26,11 +27,13 @@ public final class StatEvents {
     private StatEvents() {}
 
     /**
-     * Relic bearers, Facsimiles and the Mutant (none spawned by another, nor anyone's thrall or summon) pay Assimilation
-     * XP for a kill. Audit 2026-10-25 (P1, Q3 A): to everyone who struck it (a pet's or thrall's blow counts for its
-     * owner), split evenly with a catch-up for a player well behind their Crew (stats.KillPay); a boss (the Mutant, a
-     * Department Head, the Leviathan, a Transcendence Reflection) pays each of them in full. An ordinary kill in a farmed
-     * chunk pays as little as its loot does (rf374 share, never under a quarter).
+     * Kills pay Assimilation XP (relic bearers, Facsimiles, vanilla hostiles and bosses; none spawned by another, nor
+     * anyone's thrall or summon). Audit 2026-10-25 (P1, Q3 A): to everyone who struck it (a pet's or thrall's blow counts
+     * for its owner), split evenly with a catch-up for a player well behind their Crew (stats.KillPay); a boss pays each
+     * of them in full. An ordinary kill in a farmed chunk pays as little as its loot does (rf374 share, never under a
+     * quarter). XP balancing pass (2026-10-29, core.stats.XpRules): Facsimiles and vanilla hostiles pay by the striker's
+     * level, a boss pays levels at each fighter's level (half for a kind they've killed before), and the first kill of
+     * each hostile kind pays a fifth of a level.
      */
     @SubscribeEvent
     public static void death(LivingDeathEvent event) {
@@ -42,27 +45,74 @@ public final class StatEvents {
         // rf298: nothing for a brood spawn, a boss's shed, a thrall or a power's summon: those come by the dozen (a farm).
         if (victim instanceof com.jams.relicforge.entity.Facsimile f && (f.isMinion() || f.isThrall())) return;
         if (com.jams.relicforge.effect.Summons.summoned(victim)) return;
-        long boss = 0;
-        if (victim instanceof com.jams.relicforge.entity.MutantFacsimile) boss = Assimilation.MUTANT;
-        else if (victim instanceof com.jams.relicforge.entity.Leviathan) boss = Assimilation.LEVIATHAN;
+        XpRules.Boss boss = null;
+        String bossKind = null;
+        if (victim instanceof com.jams.relicforge.entity.DepartmentHead h) {
+            boss = XpRules.Boss.DEPARTMENT_HEAD;
+            bossKind = "head:" + h.levelId(); // each Head is its own kind
+        } else if (victim instanceof com.jams.relicforge.entity.MutantFacsimile) boss = XpRules.Boss.MUTANT; // an Effigy's too
+        else if (victim instanceof com.jams.relicforge.entity.Leviathan) boss = XpRules.Boss.LEVIATHAN;
         else if (victim instanceof com.jams.relicforge.entity.Doppelganger && com.jams.relicforge.rune.Reflections.known(victim.getUUID()))
-            boss = Assimilation.REFLECTION;
-        long xp = 0;
-        if (boss == 0 && victim instanceof com.jams.relicforge.entity.Facsimile) xp += Assimilation.FACSIMILE;
+            boss = XpRules.Boss.REFLECTION;
+        long bearer = 0;
         RelicBearer b = RelicBearer.get(victim).filter(RelicBearer::bears).orElse(null);
         if (b != null) {
             List<Rarity> rarities = new ArrayList<>();
             for (int i = 0; i < b.count(); i++) rarities.add(b.genome(i).rarity());
-            xp += Assimilation.bearerKill(rarities, b.elite());
+            bearer = Assimilation.bearerKill(rarities, b.elite());
         }
-        if (boss == 0) xp = com.jams.relicforge.core.stats.KillXp.farmed(xp, com.jams.relicforge.loot.ChunkRelicBudget.killShare(victim));
+        if (boss != null) {
+            KillPay.boss(KillPay.fought(victim, player), boss, bossKind, bearer);
+            return;
+        }
+        boolean facsimile = victim instanceof com.jams.relicforge.entity.Facsimile;
+        boolean vanilla = !facsimile && vanillaHostile(victim);
+        List<ServerPlayer> strikers = KillPay.strikers(victim, player);
+        if (victim instanceof net.minecraft.world.entity.monster.Enemy) KillPay.bestiary(strikers, victim.getType());
+        if (!facsimile && !vanilla && bearer == 0) return;
+        double share = com.jams.relicforge.loot.ChunkRelicBudget.killShare(victim);
         // rf473: the Backrooms pays less for everything killed in it (core.backrooms.Overtime).
         double overtime = com.jams.relicforge.backrooms.Backrooms.inside(victim.level()) ? com.jams.relicforge.core.backrooms.Overtime.XP : 1;
-        if (boss > 0) {
-            KillPay.each(KillPay.fought(victim, player), Math.round((boss + xp) * overtime));
-        } else if (xp > 0) {
-            KillPay.split(KillPay.strikers(victim, player), Math.round(xp * overtime));
-        }
+        int mobLevel = com.jams.relicforge.bearer.MobLevels.level(victim);
+        long flat = bearer;
+        KillPay.split(strikers, p -> {
+            int level = StatService.level(p);
+            long xp = flat + (facsimile ? XpRules.facsimile(level) : 0) + (vanilla ? XpRules.vanilla(mobLevel, level) : 0);
+            return Math.round(com.jams.relicforge.core.stats.KillXp.farmed(xp, share) * overtime);
+        });
+    }
+
+    /**
+     * X2: a Relic Forge advancement pays a share of a level by its frame (a task a tenth, a goal a fifth, a challenge two
+     * fifths), never a recipe's nor a level's own. Silent but for the usual XP line.
+     */
+    @SubscribeEvent
+    public static void advancement(net.minecraftforge.event.entity.player.AdvancementEvent.AdvancementEarnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        var adv = event.getAdvancement();
+        if (adv.getDisplay() == null || !XpRules.advancementPays(adv.getId().toString())) return;
+        StatService.award(p, XpRules.advancement(adv.getDisplay().getFrame().getName(), StatService.level(p)));
+    }
+
+    /** Marks a mob a spawner made: it pays no kill XP of its own (X1: a mob farm is not a source). */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void spawned(net.minecraftforge.event.entity.living.MobSpawnEvent.FinalizeSpawn event) {
+        if (!event.isSpawnCancelled() && event.getSpawnType() == net.minecraft.world.entity.MobSpawnType.SPAWNER)
+            event.getEntity().getPersistentData().putBoolean(SPAWNER_BORN, true);
+    }
+
+    private static final String SPAWNER_BORN = "relicforge:spawner_born";
+
+    /**
+     * X1: a hostile that isn't the mod's own (those pay by their own rules), not born of a spawner, and not blighted
+     * (the Blight pays for those, blight.BlightRewards).
+     */
+    static boolean vanillaHostile(LivingEntity e) {
+        if (!(e instanceof net.minecraft.world.entity.monster.Enemy)) return false;
+        var key = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(e.getType());
+        if (key == null || key.getNamespace().equals(RelicForge.MODID)) return false;
+        if (e.getPersistentData().getBoolean(SPAWNER_BORN)) return false;
+        return com.jams.relicforge.blight.Blight.get(e) == null;
     }
 
     /** Players' melee blows can crit (on top of vanilla's jump crits); elemental damage taken is resisted. */
