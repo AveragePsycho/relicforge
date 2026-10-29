@@ -11325,3 +11325,13 @@ Not playtested. Builds on rf608.
   out and inks in; holding a Seal). Previews: `tools/margin_preview/render.sh` (overview, might, hand, rubric, seal,
   search). The guide preview canvas now does scaled paragraphs and `words`.
 - Next: step 3, Glosses and Hands working (conditions, crew sharing, procs).
+
+## rf610: Margin names in the mod's own words (Jams after testing rf609)
+
+Jams: no Path of Exile terms the mod doesn't have (hexes), and PoE-flavoured names get names that fit. Renamed (ids and
+lang): vaal_pact -> blood_debt, zealots_oath -> mana_tithe, iron_will -> heavy_casting, supreme_ego -> hoarded_boons,
+arrow_dancing -> slipping_shots, wind_dancer -> untouched, imbalanced_guard -> shield_first, balance_of_elements ->
+changing_tides, lingering_hex -> slow_fade, hex_halo -> tainted_air, instant_leech -> quick_mend. Texts reworded where
+they leaned on things the mod doesn't have: max health (hearts never change; Hollow Core and Reserve Blood use
+toughness), cast levels (relic levels), doses (brews), electrified, leech. `MarginViewTest.theMarginUsesOnlyTheModsOwnWords`
+fails on hex/vaal/leech/curse/aura/keystone/notable/passive/max health/cast level in any margin.* text.

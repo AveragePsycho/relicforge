@@ -102,6 +102,21 @@ class MarginViewTest {
         assertTrue(missing.isEmpty(), "missing lang: " + missing);
     }
 
+    /** Jams: the Margin speaks the mod's words, not Path of Exile's (no hexes, leech, max health or Vaal anything). */
+    @Test
+    void theMarginUsesOnlyTheModsOwnWords() throws Exception {
+        String json = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
+        Matcher m = Pattern.compile("\"(margin\\.relicforge\\.[^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
+        String[] foreign = {"hex", "vaal", "leech", "electrif", "max health", "cast level", "curse", "aura", "ascendancy", "keystone", "notable", "passive"};
+        int seen = 0;
+        while (m.find()) {
+            seen++;
+            String text = m.group(2).toLowerCase();
+            for (String f : foreign) assertFalse(text.contains(f), m.group(1) + ": " + m.group(2));
+        }
+        assertTrue(seen > 300);
+    }
+
     @Test
     void theQuillWritesRoadsAndDrawsOn() {
         MarginBook b = new MarginBook();

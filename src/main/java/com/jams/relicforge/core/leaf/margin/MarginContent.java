@@ -191,20 +191,20 @@ public final class MarginContent {
     /** PoE's keystones, our way (rule changes with a cost). */
     public static final String[][] RUBRICS = {
             {"plain_strokes", "unflinching", "borrowed_hours", "turn_aside"},
-            {"featherweight", "spent_spark", "close_work", "wind_dancer"},
-            {"ward_eater", "vaal_pact", "imbalanced_guard", "arrow_dancing"},
-            {"single_tongue", "balance_of_elements", "long_agony", "lingering_hex"},
-            {"one_well", "zealots_oath", "iron_will", "supreme_ego"},
+            {"featherweight", "spent_spark", "close_work", "untouched"},
+            {"ward_eater", "blood_debt", "shield_first", "slipping_shots"},
+            {"single_tongue", "changing_tides", "long_agony", "slow_fade"},
+            {"one_well", "mana_tithe", "heavy_casting", "hoarded_boons"},
             {"mind_ballast", "nerve_fire", "absent_hand", "volatile_kin"}};
 
     /** PoE's unique items made nodes (rule changes with a cost, at the end of long roads). */
     public static final String[][] SEALS = {
             {"spellblade_pommel", "bare_knuckle", "wild_swing", "hollow_core"},
             {"splinter", "twin_shot", "shock_bloom", "wit_to_speed"},
-            {"saturated", "instant_leech", "rot_halo", "reserve_blood"},
+            {"saturated", "quick_mend", "rot_halo", "reserve_blood"},
             {"one_colour", "spent_will", "starlit_relics", "many_ribbons"},
             {"favoured_relic", "falling_well", "blank_page", "even_keel"},
-            {"melded", "grounding_rod", "spreading_rot", "hex_halo"}};
+            {"melded", "grounding_rod", "spreading_rot", "tainted_air"}};
 
     // ---- Strokes: [sector] a small pool, taken in turn ---------------------------------------------------------------
 
