@@ -72,15 +72,16 @@ public class BlightSealBlock extends Block {
             }
             // Not now, mid-move: once the move is done (a trip from here was undone into the void, see DimensionTravel.soon).
             Kind kind = state.getValue(KIND);
+            BlockPos at = pos.immutable(); // the pos handed in is the mover's reused cursor, long moved on by then
             DimensionTravel.soon(p, () -> {
-                BlockState now = level.getBlockState(pos);
+                BlockState now = level.getBlockState(at);
                 if (p.level() != level || !now.is(this) || !now.getValue(OPEN) || now.getValue(KIND) != kind) {
                     com.jams.relicforge.RelicForge.LOGGER.warn("[Relicforge] seal at {}: {} moved off it or it changed ({}) before the trip",
-                            pos.toShortString(), p.getGameProfile().getName(), now);
+                            at.toShortString(), p.getGameProfile().getName(), now);
                     return;
                 }
-                if (kind == Kind.EXIT) com.jams.relicforge.blight.annex.Breaches.leave(p, pos);
-                else Holds.travel(p, pos, kind == Kind.DOWN);
+                if (kind == Kind.EXIT) com.jams.relicforge.blight.annex.Breaches.leave(p, at);
+                else Holds.travel(p, at, kind == Kind.DOWN);
             }, "a seal's trip");
         }
     }

@@ -59,10 +59,11 @@ public class BreachGateBlock extends Block {
         if (level.isClientSide || !(e instanceof ServerPlayer p) || !state.getValue(OPEN)) return;
         if (p.isShiftKeyDown()) {
             // once the move is done, never mid-move (DimensionTravel.soon)
+            BlockPos at = pos.immutable(); // the pos handed in is the mover's reused cursor
             com.jams.relicforge.dimension.DimensionTravel.soon(p, () -> {
-                if (p.level() == level && level.getBlockState(pos).is(this) && level.getBlockState(pos).getValue(OPEN)) Breaches.enter(p, pos);
+                if (p.level() == level && level.getBlockState(at).is(this) && level.getBlockState(at).getValue(OPEN)) Breaches.enter(p, at);
                 else com.jams.relicforge.RelicForge.LOGGER.warn("[Relicforge] Breach Gate at {}: {} moved off it or it shut before the trip",
-                        pos.toShortString(), p.getGameProfile().getName());
+                        at.toShortString(), p.getGameProfile().getName());
             }, "a Breach Gate's trip");
         } else if (p.tickCount % 40 == 0) p.displayClientMessage(Component.translatable("annex.relicforge.gate_hint"), true);
     }
