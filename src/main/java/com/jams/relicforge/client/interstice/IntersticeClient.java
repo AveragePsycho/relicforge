@@ -3,11 +3,19 @@ package com.jams.relicforge.client.interstice;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.ClientConfig;
 import com.jams.relicforge.client.ShaderPacks;
+import com.jams.relicforge.client.sky.SkyShaders;
 import com.jams.relicforge.client.vfx.RelicRenderTypes;
 import com.jams.relicforge.core.interstice.Room;
 import com.jams.relicforge.core.interstice.StrandWeb;
 import com.jams.relicforge.interstice.IntersticeRegistry;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -51,7 +59,8 @@ public final class IntersticeClient {
     private static volatile StrandWeb web;
 
     /** Far web: how many cells round you it reaches, how long a drawn piece is, how far its sway swings at most. */
-    static final int FAR_CELLS = 3, PIECE = 48;
+    public static final int FAR_CELLS = 3;
+    static final int PIECE = 48;
     static final double FAR_SWAY = 6, FAR_FADE = 3500;
     /** Sway: full roll this far from an anchor, and at most this much. */
     static final double SWAY_FULL = 250, SWAY_DEG = 1.5;
@@ -62,7 +71,8 @@ public final class IntersticeClient {
     static final double THRUM_REACH = 40;
 
     /** Traffic: how fast a pulse runs (blocks/s), the shortest and longest it takes, its length, and the most at once. */
-    static final double PULSE_SPEED = 110, PULSE_MIN = 5, PULSE_MAX = 16, PULSE_LEN = 4;
+    static final double PULSE_SPEED = 110, PULSE_MIN = 5, PULSE_MAX = 16;
+    public static final double PULSE_LEN = 4;
     static final int PULSES = 24;
 
     /** How far the Blight's plating has crept along the web (step 6): plated stretches of the far web draw in the Annex's colours. */
@@ -77,18 +87,18 @@ public final class IntersticeClient {
     // ---- traffic -------------------------------------------------------------------------------------------------
 
     /** A pulse running along {@code strand} from one knot to the other, from {@code start} (seconds) for {@code span}. */
-    private record Pulse(StrandWeb.Strand strand, double start, double span, boolean back, boolean dark) {
+    public record Pulse(StrandWeb.Strand strand, double start, double span, boolean back, boolean dark) {
         /** How far along (0..1 from the low-u knot), or a value outside it once it's done. */
-        double at(double t) {
+        public double at(double t) {
             double f = (t - start) / span;
             return back ? 1 - f : f;
         }
 
-        boolean done(double t) {
+        public boolean done(double t) {
             return t - start > span;
         }
 
-        int rgb() {
+        public int rgb() {
             return dark ? 0x050308 : strand.room.glow;
         }
     }
@@ -159,6 +169,16 @@ public final class IntersticeClient {
         return p;
     }
 
+    /** The web while you're in the End (null elsewhere), for the far web's Distant Horizons boxes. */
+    public static StrandWeb webHere() {
+        return here();
+    }
+
+    /** How far the Blight's plating has crept along the web (see {@link #receive}). */
+    public static double platingFront() {
+        return front;
+    }
+
     private static StrandWeb here() {
         Minecraft mc = Minecraft.getInstance();
         StrandWeb w = web;
@@ -166,7 +186,12 @@ public final class IntersticeClient {
         return w;
     }
 
-    private static double seconds(float partial) {
+    /** The pulses running now (a copy), for the far web's Distant Horizons boxes. */
+    public static List<Pulse> pulsesNow() {
+        return new ArrayList<>(PULSES_NOW);
+    }
+
+    public static double seconds(float partial) {
         Minecraft mc = Minecraft.getInstance();
         return mc.level == null ? 0 : (mc.level.getGameTime() + partial) / 20.0;
     }
@@ -177,22 +202,33 @@ public final class IntersticeClient {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) far(event);
-        else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) ripples(event);
+        // Under a shader pack (Complementary is the pack's own) the sky pass is the pack's: it redraws our bands as its
+        // sky and throws their colours away, so the far web goes over its finished picture instead, where nothing else
+        // was drawn (rf598, as the Annex's sky does).
+        boolean overlay = ShaderPacks.inUse() && SkyShaders.canOverlay();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY && !overlay) {
+            far(event.getCamera(), event.getPoseStack(), event.getPartialTick(), false);
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && overlay && here() != null) {
+            SkyShaders.overlay(event, (stack, camera, partial) -> far(camera, stack, partial, true));
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+            ripples(event);
+        }
     }
 
-    private static void far(RenderLevelStageEvent event) {
+    private static void far(Camera cam, PoseStack stack, float partial, boolean overlay) {
         StrandWeb w = here();
         if (w == null) return;
         Minecraft mc = Minecraft.getInstance();
-        Camera cam = event.getCamera();
         Vec3 c = cam.getPosition();
         double near = mc.options.getEffectiveRenderDistance() * 16 - 24;
         double far = Math.max(near + 32, mc.gameRenderer.getDepthFar() * 0.9);
-        double t = seconds(event.getPartialTick());
+        double t = seconds(partial);
         List<Piece> pieces = new ArrayList<>();
-        java.util.Map<Long, com.jams.relicforge.core.interstice.Plating.Reach> reaches = com.jams.relicforge.core.interstice.Plating.reaches(w);
-        for (StrandWeb.Strand s : w.strandsAround(StrandWeb.cellOf((int) c.x), StrandWeb.cellOf((int) c.z), FAR_CELLS)) {
+        // With Distant Horizons the far web is real boxes in its far terrain (DistantHorizonsStrands), pulses too: drawn
+        // here behind the world, its far terrain would cover them, as Nullscape's tall islands do all round.
+        boolean dh = com.jams.relicforge.compat.DistantHorizonsStrands.drawing();
+        java.util.Map<Long, com.jams.relicforge.core.interstice.Plating.Reach> reaches = dh ? java.util.Map.of() : com.jams.relicforge.core.interstice.Plating.reaches(w);
+        for (StrandWeb.Strand s : dh ? List.<StrandWeb.Strand>of() : w.strandsAround(StrandWeb.cellOf((int) c.x), StrandWeb.cellOf((int) c.z), FAR_CELLS)) {
             int n = Math.max(2, (int) Math.ceil(s.length() / PIECE));
             com.jams.relicforge.core.interstice.Plating.Reach reach = reaches.get(s.id);
             double plated = reach == null ? 0 : com.jams.relicforge.core.interstice.Plating.fraction(reach.hop(), front);
@@ -211,7 +247,7 @@ public final class IntersticeClient {
                 prev = p;
             }
         }
-        for (int i = -FAR_CELLS; i <= FAR_CELLS; i++) {
+        for (int i = -FAR_CELLS; !dh && i <= FAR_CELLS; i++) {
             for (int j = -FAR_CELLS; j <= FAR_CELLS; j++) {
                 StrandWeb.Node node = w.node(StrandWeb.cellOf((int) c.x) + i, StrandWeb.cellOf((int) c.z) + j);
                 if (node.knot()) continue;
@@ -223,7 +259,7 @@ public final class IntersticeClient {
         }
         // Pulses out past the real blocks: a short lit (or dark) piece riding the far band, drawn over it.
         PULSES_NOW.removeIf(p -> p.done(t));
-        for (Pulse p : PULSES_NOW) {
+        for (Pulse p : dh ? List.<Pulse>of() : PULSES_NOW) {
             double f = p.at(t), df = PULSE_LEN * 6 / p.strand.length();
             if (f < 0 || f > 1) continue;
             double[] a = swayed(p.strand, Math.max(0, f - df), t), b = swayed(p.strand, Math.min(1, f + df), t);
@@ -233,10 +269,30 @@ public final class IntersticeClient {
         }
         if (pieces.isEmpty()) return;
         pieces.sort((a, b) -> Double.compare(b.dist, a.dist));
+        Matrix4f pose = stack.last().pose();
+        if (overlay) {
+            RenderSystem.setShader(SkyShaders::color);
+            RenderSystem.depthMask(false);
+            SkyShaders.depthOff();
+            RenderSystem.disableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            BufferBuilder b = Tesselator.getInstance().getBuilder();
+            b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            pieces(b, pose, c, pieces, near, far);
+            BufferUploader.drawWithShader(b.end());
+            RenderSystem.disableBlend();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            return;
+        }
         MultiBufferSource.BufferSource buffers = ShaderPacks.levelBuffers();
         RenderType type = RelicRenderTypes.SKY_WASH;
-        VertexConsumer vc = buffers.getBuffer(type);
-        Matrix4f pose = event.getPoseStack().last().pose();
+        pieces(buffers.getBuffer(type), pose, c, pieces, near, far);
+        buffers.endBatch(type);
+    }
+
+    private static void pieces(VertexConsumer vc, Matrix4f pose, Vec3 c, List<Piece> pieces, double near, double far) {
         for (Piece p : pieces) {
             double fade = Math.max(0, 1 - (p.dist - near) / FAR_FADE);
             if (fade <= 0.02) continue;
@@ -246,7 +302,6 @@ public final class IntersticeClient {
             if (p.ax == p.bx && p.ay == p.by && p.az == p.bz) knot(vc, pose, c, p, far, rgb, a);
             else band(vc, pose, c, p, far, rgb, a);
         }
-        buffers.endBatch(type);
     }
 
     /** Marks a far piece as a pulse's (drawn at full colour, not dimmed with the distance). */

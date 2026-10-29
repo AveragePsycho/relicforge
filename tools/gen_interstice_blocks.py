@@ -212,24 +212,6 @@ def tear(open_):
     return img
 
 
-def fibre_item():
-    """A skein of cut fibre: a looped hank, room-neutral (greys and a dull gold)."""
-    img = Image.new('RGBA', (16, 16))
-    body = (154, 140, 110)
-    for y in range(16):
-        for x in range(16):
-            cx, cy = x - 7.5, y - 7.5
-            r = math.hypot(cx / 1.15, cy)
-            if 3.0 <= r <= 6.6:
-                k = 0.8 + 0.25 * math.sin(math.atan2(cy, cx) * 7 + r * 1.6)
-                if r > 6.0 or r < 3.5:
-                    k *= 0.7
-                img.putpixel((x, y), shade(body, k) + (255,))
-    for y in range(5, 11):  # the tie
-        for x in (2, 3):
-            img.putpixel((x, y), (92, 70, 46, 255))
-    return img
-
 
 def write(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -337,14 +319,13 @@ def main():
                     variants_s['facing=%s,half=%s,open=%s,picked=%d' % (facing, half, 'true' if open_ else 'false', picked)] = v
     write(os.path.join(STATES, 'stitch.json'), {'variants': variants_s})
 
-    # the strand fibre item (cut from a bundle; a Stitch's toll)
-    save(fibre_item(), os.path.join(ITEM_TEX, 'strand_fibre.png'))
-    write(os.path.join(ITEM_MODELS, 'strand_fibre.json'), {'parent': 'minecraft:item/generated',
-                                                           'textures': {'layer0': 'relicforge:item/strand_fibre'}})
     for b in ('strand_bundle', 'strand_binding'):
         rid = 'lobby'
         model = 'strand_bundle_%s_0' % rid if b == 'strand_bundle' else 'strand_binding_%s' % rid
         write(os.path.join(ITEM_MODELS, b + '.json'), {'parent': 'relicforge:block/interstice/' + model})
+    # The strand fibre item (cut from a bundle; a Stitch's toll) and the rest of the expansion's detailed models.
+    import gen_nether_end_models
+    gen_nether_end_models.main()
 
 
 if __name__ == '__main__':

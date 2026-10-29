@@ -28,7 +28,7 @@ public final class RuneTable implements Visual {
                     {"harvest", "aeaea"}, {"sow", "eaeqe"}, {"craft", "adada"}, {"kindle", "qqqq"}, {"dose", "qeqe"}, {"mend", "wqwq"},
                     {"harden", "deed"}, {"surge", "wewe"}},
             {{"amplify", "wawaw"}, {"repeat", "qq"}, {"delay", "eww"}, {"fork", "aw"}, {"lead", "wwqq"}, {"widen", "dwa"},
-                    {"extend", "qwe"}, {"quicken", "ewq"}, {"hidden", "dwdw"}, {"every", "qaqd"}}};
+                    {"extend", "qwe"}, {"quicken", "ewq"}, {"hidden", "dwdw"}, {"every", "qaqd"}, {"muffle", "qeew"}}};
     /**
      * The Runeworks runes (core.rune.works) on one page (rf377 folded the second page in): modules in the order
      * the shape pages show them, then the ports and grooves that move things between them.
@@ -45,6 +45,8 @@ public final class RuneTable implements Visual {
     public static final String[][][] TAP = {{}, {}, {{"tap", "qdwdq"}}, {}};
     /** The Tender's keystone (design automation/writ-language), on its own page. */
     public static final String[][][] TENDER = {{}, {}, {{"tender", "eqaqe"}}, {}};
+    /** The Ticker's keystone (Jams 2026-10-27), on its own page. */
+    public static final String[][][] TICKER = {{}, {}, {{"ticker", "wqeqw"}}, {}};
     /** The grand works' runes (rf401), on a page that waits until the reader has built half the ordinary modules. */
     public static final String[][][] GRAND = {{}, {}, {{"gatehouse", "wqwwqw"}, {"lodestar", "eqwweq"}, {"orrery", "qeqqeq"}, {"wellspring", "wqeeqw"}, {"reactor", "eqeqwe"}, {"spire", "wewqww"}, {"aegis", "qwqqwq"}, {"quickening", "wqqwee"}, {"garden", "eweqww"}, {"demesne", "qwewqe"}, {"choir", "ewqqwe"}, {"breach", "wqewqe"}, {"apotheosis", "qewwqe"}, {"witness", "eqqweq"}}, {}};
     private final String[][][] table;

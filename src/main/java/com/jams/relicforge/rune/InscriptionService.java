@@ -574,8 +574,20 @@ public final class InscriptionService {
         }
         var r = ins.compiled();
         boolean hidden = r.program() != null && r.program().mods().hidden();
+        // A Muffle rune on a module's keystone: clients hear nothing from the box its module fills (its keystone alone till it forms).
+        boolean muffled = role == com.jams.relicforge.core.rune.works.Works.Role.MODULE && r.program() != null && r.program().mods().muffled();
+        BlockPos lo = pos, hi = pos;
+        if (muffled && ins.module != null && ins.module.shape != null && ins.module.shape.ok()) {
+            for (var set : List.of(ins.module.shape.blocks(), ins.module.shape.space())) {
+                for (var c : set) {
+                    lo = new BlockPos(Math.min(lo.getX(), c.x()), Math.min(lo.getY(), c.y()), Math.min(lo.getZ(), c.z()));
+                    hi = new BlockPos(Math.max(hi.getX(), c.x()), Math.max(hi.getY(), c.y()), Math.max(hi.getZ(), c.z()));
+                }
+            }
+        }
         return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), ins.encoded(), fill, colour,
-                hidden, ins.owner.hashCode(), Turrets.is(level, pos, face, ins), role == null ? 0 : role.code(), size, WritService.encoded(ins));
+                hidden, ins.owner.hashCode(), Turrets.is(level, pos, face, ins), role == null ? 0 : role.code(), size, WritService.encoded(ins),
+                muffled, lo.asLong(), hi.asLong());
     }
 
     /** Tells everyone who can see it how this face now looks. */
@@ -598,6 +610,7 @@ public final class InscriptionService {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (probing || event.isCanceled() || !(event.getLevel() instanceof ServerLevel level)) return;
+        WorksRuntime.broke(level, event.getPos());
         lose(level, event.getPos());
     }
 
@@ -605,7 +618,10 @@ public final class InscriptionService {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onExplode(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        for (BlockPos pos : event.getAffectedBlocks()) lose(level, pos);
+        for (BlockPos pos : event.getAffectedBlocks()) {
+            WorksRuntime.broke(level, pos);
+            lose(level, pos);
+        }
     }
 
     /**

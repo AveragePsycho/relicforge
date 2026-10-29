@@ -181,7 +181,8 @@ public final class AlchemyService {
                 Signature bless = Brewing.signature(brew, Signature.Side.BLESSING, strength, ticks);
                 if (bless != null) stacks(a.blessings, brew, bless, target).state.add(bless, bless.maxStacks());
                 Signature curse = Brewing.signature(brew, Signature.Side.AFFLICTION, strength, ticks);
-                if (curse != null) {
+                // A curse from a thrown flask touches another player only where the thrower may fight them.
+                if (curse != null && (source == target || com.jams.relicforge.support.Allies.pvp(source, target))) {
                     Afflictions.SignatureStacks s = stacks(a.marks, brew, curse, source);
                     s.state.add(curse, curse.maxStacks());
                     if (curse.has("sting")) sting(target, s, curse.value("sting", s.state.stacks()), source);

@@ -18,14 +18,15 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The Boiler Rooms' staff doors (design 3.5): one exit door in {@link #ONE_IN} on the Boiler Rooms opens not onto where
  * you came from but onto the plant, at the Nether point under where you'd have stood: a Valve Hall's control room if one
- * hangs near there, else onto a Main, else safe ground. Its tell is an orange line under it and the crackle of a firebox
+ * hangs near there, else onto a Main, else safe ground. Its tell is an ember glow under it, embers and a hot draught
+ * curling out, and the crackle of a firebox
  * (backrooms.OfficeDoorBlock). One way, like every exit: you're out, and your way back home is gone.
  */
 public final class PlantDoors {
     private PlantDoors() {}
 
-    /** One exit door in this many on the Boiler Rooms is a staff door. */
-    static final int ONE_IN = 4;
+    /** One exit door in this many on the Boiler Rooms is a staff door (rf603: was 4, too common for a rare door). */
+    static final int ONE_IN = 12;
     /** How far from the point under you a Valve Hall is looked for. */
     static final int HALL_REACH = 160;
 

@@ -27,8 +27,15 @@ class ScavengingTest {
             assertNotNull(p, f.level());
             assertTrue(p.minutes() > 0 && p.minutes() <= 3, p.item());
             assertTrue(lang.has("item.relicforge." + p.item()) && lang.has("item.relicforge." + p.item() + ".desc"), p.item());
-            assertTrue(Files.exists(ASSETS.resolve("textures/item/" + p.item() + ".png")), p.item());
-            assertTrue(Files.exists(ASSETS.resolve("models/item/" + p.item() + ".json")), p.item());
+            // A 3D model since the 2026-10-27 model pass: it and every texture it names are there.
+            Path model = ASSETS.resolve("models/item/" + p.item() + ".json");
+            assertTrue(Files.exists(model), p.item());
+            JsonObject textures = JsonParser.parseString(Files.readString(model)).getAsJsonObject().getAsJsonObject("textures");
+            assertNotNull(textures, p.item());
+            for (var t : textures.entrySet()) {
+                String ref = t.getValue().getAsString().replace("relicforge:", "");
+                assertTrue(Files.exists(ASSETS.resolve("textures/" + ref + ".png")), p.item() + " " + ref);
+            }
         }
         assertEquals(FloorStock.all().size() * Scavenging.MEMOS, Scavenging.memos().size());
         for (String m : Scavenging.memos()) {
@@ -58,8 +65,8 @@ class ScavengingTest {
         assertEquals(Scavenging.PROVISION_CHANCE, provision / (double) n, 0.01);
         assertEquals(Scavenging.MEMO_CHANCE, memo / (double) n, 0.01);
         assertEquals(Scavenging.KEY_CHANCE, key / (double) n, 0.01);
-        // With the floor's memos all read, that share is a provision instead.
-        assertEquals(Scavenging.Find.PROVISION, Scavenging.roll(Scavenging.KEY_CHANCE + 0.01, false));
+        // With the floor's memos all read, that share turns up nothing (Jams 2026-10-28: provisions rarer).
+        assertEquals(Scavenging.Find.NOTHING, Scavenging.roll(Scavenging.KEY_CHANCE + 0.01, false));
         assertEquals("school_2", Scavenging.nextMemo("school", "school_1"::equals));
         assertNull(Scavenging.nextMemo("abyss", m -> false));
     }

@@ -134,11 +134,36 @@ public final class EffectPrimitives {
                 || e instanceof com.jams.relicforge.entity.MutantFacsimile || com.jams.relicforge.blight.BlightForms.lord(e);
     }
 
+    /** Effects that only ever help whoever they land on: these still reach a player PvP spares (a friend). */
+    private static final java.util.Set<String> HELPS = java.util.Set.of("heal", "mend", "undying", "revive", "ward", "cleanse",
+            "restore", "repair", "give", "enchant", "guard");
+
+    /**
+     * Whether {@code e} aimed at {@code target} must not land: a player other than the caster, one {@code Allies.pvp}
+     * refuses, and an effect that isn't plainly a help (a harmful mob effect or a lowered attribute counts as harm).
+     */
+    static boolean spared(LivingEntity caster, EffectSpec e, @Nullable LivingEntity target) {
+        if (!(target instanceof net.minecraft.world.entity.player.Player) || target == caster) return false;
+        String t = e.target();
+        if (t.equals("self") || t.equals("allies") || HELPS.contains(e.type())) return false;
+        if (e.type().equals("mob_effect")) {
+            ResourceLocation id = ResourceLocation.tryParse(e.str("effect", "minecraft:slowness"));
+            MobEffect effect = id == null ? null : ForgeRegistries.MOB_EFFECTS.getValue(id);
+            if (effect != null && effect.isBeneficial()) return false;
+        }
+        if (e.type().equals("resist") && e.num("share", 1) >= 0) return false;
+        if (e.type().equals("attribute") && (e.num("amount", 0) >= 0) != lowerIsBetter(e.str("attribute", ""))) return false;
+        return !com.jams.relicforge.support.Allies.pvp(caster, target);
+    }
+
     public static void apply(CastContext ctx, EffectSpec e, @Nullable LivingEntity target, Vec3 point) {
         e = com.jams.relicforge.core.compose.Scaling.resolve(e, ctx.scale()); // rf239: numbers that grow
         LivingEntity caster = ctx.caster();
         ServerLevel level = ctx.level();
         double power = ctx.intensity();
+        // Every way in (a hit, a motif rule, an artifact's rule, a rite's trigger, a card, a sound) ends here: nothing that
+        // works against a player lands on one the caster may not harm (PvP off outside the Backrooms, a grace, a Crew-mate).
+        if (spared(caster, e, target)) return;
         switch (e.type()) {
             case "damage" -> {
                 if (target != null && target != caster) AfflictionService.damage(ctx, target, ctx.profile().damage() * e.num("share", 0) * power, e.str("type", ""));
@@ -319,8 +344,10 @@ public final class EffectPrimitives {
             }
             case "self_damage" -> {
                 float cost = (float) (caster.getMaxHealth() * e.num("share", 0.05));
-                caster.setHealth(Math.max(1f, caster.getHealth() - cost));
-                caster.hurtMarked = true;
+                float before = caster.getHealth();
+                caster.setHealth(Math.max(1f, before - cost));
+                // Pain: no velocity resync (it stalled you mid-move) and a heartbeat in place of the hurt tilt.
+                com.jams.relicforge.juice.Pain.spent(caster, (before - caster.getHealth()) / Math.max(1f, caster.getMaxHealth()));
             }
             // Stack actions: this relic's affliction on the target (payoffs and stack rules).
             case "add_stacks" -> {

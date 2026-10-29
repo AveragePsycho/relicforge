@@ -123,15 +123,28 @@ public final class Behaviour {
     /** Past this far (or out of sight) the threads snap early. */
     public static final double TETHER_SNAP = TETHER_RANGE + 5;
 
-    /** Each tick of reeling adds this much speed towards it; the whole reel adds up to about {@link #tetherPull}. */
-    public static double tetherStep(int strain) {
-        return tetherPull(strain) * 2.2 / TETHER_HOLD;
+    /**
+     * Speed the threads drag you towards it each tick of the reel (they set it, never add to it, so nothing builds up
+     * into a fling): 0.18 blocks a tick, up to 0.26. Over the whole reel that's about 3 blocks, and you can walk against it.
+     */
+    public static double tetherSpeed(int strain) {
+        return Math.min(0.26, 0.18 + Math.max(0, strain) * 0.0004);
     }
 
-    /** Speed the threads yank you towards it: 0.6, up to 1.2. */
-    public static double tetherPull(int strain) {
-        return Math.min(1.2, 0.6 + Math.max(0, strain) * 0.004);
+    /** Blocks the whole reel drags you, standing still: about {@link #tetherSpeed} times {@link #TETHER_HOLD}. */
+    public static double tetherDrag(int strain) {
+        return tetherSpeed(strain) * TETHER_HOLD;
     }
+
+    /** Ticks after a reel ends before any other thread can catch the same prey (one reel at a time). */
+    public static final int REEL_GRACE = 100;
+
+    // --- shoves: a pack can't juggle you ------------------------------------------------------------------
+
+    /** Ticks after one Blight shove or reel during which further Blight knockback is mostly ignored. */
+    public static final int SHOVE_GRACE = 10;
+    /** What's left of a Blight blow's knockback inside {@link #SHOVE_GRACE}. */
+    public static final double SHOVE_DAMP = 0.2;
 
     // --- BLOOM: a frontal guard that opens to strike ----------------------------------------------------
 

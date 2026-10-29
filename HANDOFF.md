@@ -11161,7 +11161,104 @@ progression/relicforge-progression-map.html, measured from the playtest server's
   table and the first shapes page are open before the first keystone, so a reader can carve the keystone that writes
   the rest of the chapter in.
 
-## rf595: XP balancing pass (Jams 2026-10-29, all A; Claude Doc "XP balancing pass")
+## rf595: the Nether/End expansion's models brought up to the rest of the mod (Jams 2026-10-27)
+
+- `tools/gen_nether_end_models.py` (new) draws the detailed models and paints their materials into
+  `textures/block/nether_end/`; `gen_plenum_blocks`, `gen_interstice_blocks`, `gen_interstice_staff`,
+  `gen_interstice_road` and `gen_boss_items` call it last, so rerunning them keeps these.
+- Blocks: Main/hall gauges (dial a pixel back behind a brass bezel, bolts, hub, red-line stop), the roof hatch's three
+  models (handwheel and hinge knuckles), the pressure seal (shut: red rim, dogs, wheel; open: rim with the door stood up),
+  the Plant Cache (banded strongbox, lid seam, handle, hasp, hazard plate, feet), the dead console (sloped desk of
+  switches, a bank of three dead dials, one lamp still lit), the Splice Locker (vented purpur door, splice clamp, spool).
+  `main_gauge` and `hall_gauge` are now `noOcclusion` so the inset dial isn't lit black (rf469).
+- Items: Pressure Core, Incinerator Ash, Knot Scale, Lattice Filings and Strand Fibre are 3D models; their flat sprites
+  (and the unused plant_cache/dead_console face textures) are gone.
+- Left as full cubes on purpose: Mainsteel plate/band, heat seam, hall casing, strand bundle and binding (laid by the
+  thousand). Splice Locker keeps the splicer shell/plate/rod textures on its model: FixtureTest needs them on the block
+  atlas.
+- Preview: `python3 tools/expansion_preview.py OUT.png <item model names>` (FRONT=1 for front faces) handles vanilla block
+  parents and flat sprites. Sheet: /mnt/project-files/models/nether-end-pass/before-after.png. Not checked in game.
+
+## rf596: Backrooms provisions and staff memo as 3D items (Jams 2026-10-27)
+- The nine items Backrooms audit D added (almond water, glovebox mints, unlabelled tin, lifeguard ice, food court fries,
+  minibar miniature, packed lunch, throat lozenge, staff memo) were flat 16x16 sprites; they are small 3D objects now,
+  built like the Nether/End and boss-loot items (tools/gen_backrooms_provisions.py, reusing gen_nether_end_models.Model;
+  materials in textures/block/provisions/; the old textures/item sprites are deleted). ScavengingTest checks the
+  model's textures instead of the sprite. Sheet: /mnt/project-files/backrooms/previews/provisions_3d.png.
+## rf597: the Interstice's far Strands show with Nullscape and Distant Horizons (Jams 2026-10-28)
+
+- Jams: the Strand "skybox" was overridden with Nullscape. Nullscape 1.2.8 (from Jams's mods folder) is data only: no
+  client code, no sky; it raises the End to y 384 and fills it with tall islands. The far web is drawn in the sky pass
+  (`IntersticeClient.far`, AFTER_SKY, no depth), so Distant Horizons' far terrain, drawn after it, covered it wherever
+  an island stood anywhere behind it, which with Nullscape is nearly everywhere.
+- `compat/DistantHorizonsStrands` (new, client): while DH draws (rendering and generic rendering on), each far Strand and
+  knot within `IntersticeClient.FAR_CELLS` is a group of DH generic boxes (`customRenderObjectFactory`,
+  `getSinglePlayerLevel().getRenderRegister()`), so they sit in DH's far terrain and only real islands in front hide them.
+  Boxes start just inside your render distance (real blocks are there), step like the bundles (shorter on diagonals),
+  take the Annex plating colours, and don't sway. Re-cut every 24 blocks moved; only Strands whose cut changed are
+  rebuilt. Rebuilt on level change, web change or plating front change. Stands down for good (one warn) if DH's API fails.
+- `IntersticeClient.far` leaves Strands and knots to it while `DistantHorizonsStrands.drawing()`; pulses still ride the
+  sky-pass layer. Without DH nothing changed (the sky-pass web is fine past your render distance, where nothing is drawn).
+- New DH API stubs in `src/dhapi` (box, vec, material, group, register, factory; `IDhApiLevelWrapper.getRenderRegister`),
+  checked against DH 3.3.3's real classes. Not checked in game.
+
+## rf598: the Interstice's far web under Complementary Reimagined (Jams 2026-10-28)
+
+- Jams: Complementary Shaders Reimagined is the pack's default shaderpack. Checked against Jams's Oculus 1.8.0 and
+  Complementary r5.9.3: Oculus draws DH generic objects with the pack's `dh_generic` program and falls back to
+  `dh_terrain`, which Complementary has, so rf597's Strand boxes draw under it as DH terrain (vertex colour, End
+  lighting, its noise). Its `dh_terrain` discards inside 0.4 to 0.6 of the render distance; the boxes start past that.
+- Strand and knot boxes are lit at block light 0, as the real Strands are (they give no light), not 15.
+- Pulses with DH: each running pulse is a DH box in a relative group (`createRelativePositionedGroup`), moved every
+  frame by its pre-render function (DH calls it before checking the group's active flag), hidden inside your render
+  distance. Lit pulses use the ILLUMINATED material (Complementary's emission 2.5), dark ones none.
+  `IntersticeClient.far` draws no pulses while DH draws.
+- Without DH under any pack: the far web was drawn in the sky pass, which the pack redraws as its sky (colours lost).
+  It is now drawn at AFTER_LEVEL over the finished picture through `SkyShaders.overlay` (pinned to the far plane, so
+  only where nothing was drawn, and not over DH LODs). `SkyShaders.canOverlay()` (new) doesn't ask
+  `indoorSkyUnderShaders`, which only picks between our skies and the pack's. Without a pack nothing changed.
+- `IntersticeClient.Pulse` is public (`pulsesNow()`, `seconds()`, `PULSE_LEN`). Not checked in game.
+
+## rf599: sundry travel works crumble, the bridge starts where the packet lands (Jams 2026-10-28)
+
+- **Pocket Bridge / Pocket Shelter** (`sundry/PocketWorks`) no longer stay for good (this replaces S9 A's "stay until
+  broken"). They are conjured masonry on a timer like any conjured block: the bridge 60 s + 15 s per rank step, the
+  shelter 120 s + 30 s (`bridgeTicks`/`shelterTicks`). Only a sundry whose relic rolled the `permanent_terrain` modifier
+  keeps them (masonry marked `RelicSpikeBlock.PERMANENT`). The shelter's spruce door and lantern are lent
+  (`effect.LentBlocks`) for the same time, so they go with the walls, drop nothing and survive a restart.
+- The bridge now unrolls from where the packet landed, along the way it was thrown (it ran from the player's feet).
+- **Almond Water** and **Complimentary Mint** removed as sundry set pieces (json + lang): both are real Backrooms food
+  items already. The floor-stock payload `almond_water` and the provision item are untouched.
+- Not playtested. Full suite 2175 tests pass.
+
+## rf600: Backrooms provisions rarer in searches (Jams 2026-10-28)
+- Scavenging.PROVISION_CHANCE 0.55 -> 0.2, and a memo roll with the floor's memos all read now finds nothing instead of
+  a provision (it used to add another 0.08). Keys (0.03) and memos (0.08) unchanged.
+
+## rf602: no relic power touches a player outside PvP (Jams 2026-10-28: Deconstruct wore down armour in the overworld)
+- Cause: polish P8 made `pvp.elsewhere` default FOLLOW (server.properties decides), and server.properties ships pvp=true,
+  so the overworld was PvP. Now `pvp.outside` (renamed so old files drop FOLLOW), default OFF; FOLLOW/ON still there.
+- One check on every hit path, not just the payload's data: `Targeting.isValidTarget` refuses players `Allies.pvp`
+  refuses (never picked, so beams/areas/homing pass them); `PayloadApplier.applyTo` returns before damage, stacks,
+  DoTs, controls, signatures and motif rules; `EffectPrimitives.apply` skips anything not plainly helpful
+  (`spared`: heals, wards, cleanses, beneficial mob effects, raised attributes, resists still reach friends), which
+  covers motif crit/hit rules, artifact rules, rite triggers, Arcana, Sonance, Hemomancy, Manifest, affliction reactions.
+- `Allies.pvp` reads a pet/thrall/summon/spirit caster as its player (`PvpZones.playerBehind`).
+- Undoing no longer rewinds another player PvP spares; an alchemy splash's curse facet skips them.
+
+## rf606: high strain Blight loot back in line (Jams 2026-10-29, all A)
+
+Design: Claude Doc "High strain Blight loot rebalance". A strain 60 Hive paid ~7 Fabled+ (15 at 90), more than an Annex site.
+- `BlightLoot.rarity`/`weights` (ordinary kills: turning bearers, the ichor artifact roll) never go above Rare.
+- `BlightLoot.prizeRarity`/`prizeWeights` for named prizes (Lord, Heart, Warden, Ossuary, Sovereign, Ledger, Bargainer):
+  no Common, Fabled (s-40)x0.45 capped 35, Mythic (s-110)x0.1 from 110. Ranks read strain up to `RANK_CAP` 160.
+  About one Fabled per endgame Hive clear (Lord + Heart), more from Holds and Sovereigns.
+- `BlightLoot.hegemonRarity` keeps the old uncapped curve for Hegemons; the Annex keeps `AnnexRewards`.
+- Bearers: at most 60% of turned creatures (from strain 54), at most 2 relics.
+- Ossuary caches rank at floor strain only (was +10 a floor on top of floor strain's +8).
+- The ordinary ichor artifact roll reads and spends the chunk budget.
+- Already armed creatures keep their relics. Not playtested.
+## rf607: XP balancing pass (Jams 2026-10-29, all A; Claude Doc "XP balancing pass")
 
 Measured on the playtest server: the first hours paid next to nothing (vanilla mobs 0), then Effigy Mutants, Heads and
 Tenders paid ten levels at a time (playerdata 2026-10-29: one player 394,605 XP = 60 + ~8 Paragon; another turned two

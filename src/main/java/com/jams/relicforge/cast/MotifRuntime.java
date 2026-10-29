@@ -254,7 +254,10 @@ public final class MotifRuntime {
         float cost = (float) (p.getMaxHealth() * share);
         boolean free = p instanceof ServerPlayer sp && sp.isCreative();
         if (p.getHealth() <= cost + 1f && !free) return false;
-        if (!free) p.setHealth(p.getHealth() - cost);
+        if (!free) {
+            p.setHealth(p.getHealth() - cost);
+            com.jams.relicforge.juice.Pain.spent(p, share); // a heartbeat, not the hurt tilt
+        }
         com.jams.relicforge.effect.RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, SoundSource.PLAYERS, 0.6f, 0.6f);
         return true;
     }

@@ -180,27 +180,8 @@ public final class GlyphArt {
         }
     }
 
-    /** The writ page's parchment, its sepia rules, and the red of bare wiring (a path with no flask). */
-    public static final int PARCHMENT = 0xE6D8B8, SEPIA = 0x7A6448, WIRE = 0xB02A2A;
-
-    /**
-     * The faint compass rose under a writ page's wall (preview p2), centred on ({@code cx}, {@code cy}) and {@code r} across:
-     * three rings, a ring of ticks with every fourth long, and the four points.
-     */
-    public static List<Prim> compass(double cx, double cy, double r, int argb) {
-        List<Prim> out = new ArrayList<>();
-        double w = Math.max(0.5, r * 0.006);
-        for (double k : new double[] {1, 0.93, 0.42}) out.add(new Annulus(cx, cy, r * k - w / 2, r * k + w / 2, argb));
-        for (int i = 0; i < 64; i++) {
-            double a = i * Math.PI / 32, in = i % 4 == 0 ? 0.86 : 0.9;
-            out.add(new Line(cx + Math.cos(a) * r * in, cy + Math.sin(a) * r * in, cx + Math.cos(a) * r * 0.93, cy + Math.sin(a) * r * 0.93, w, argb));
-        }
-        for (int i = 0; i < 4; i++) {
-            double a = i * Math.PI / 2;
-            out.add(new Line(cx + Math.cos(a) * r * 0.42, cy + Math.sin(a) * r * 0.42, cx + Math.cos(a) * r * 0.86, cy + Math.sin(a) * r * 0.86, w, argb));
-        }
-        return out;
-    }
+    /** The red of bare wiring on the writ page (a path with no flask). */
+    public static final int WIRE = 0xB02A2A;
 
     public static int alpha(int rgb, int a) {
         return (a << 24) | (rgb & 0xFFFFFF);

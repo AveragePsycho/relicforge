@@ -81,8 +81,8 @@ public final class QuillDemo extends Anim {
         if (wb.glyphs().isEmpty()) return;
         switch (mode) {
             case FIRST -> first(c, x, y, w, h, partial, rb, wb);
-            case GLYPHS -> glyphs(c, x, y, w, h, partial, wb, false);
-            case NUMBERS -> glyphs(c, x, y, w, h, partial, wb, true);
+            case GLYPHS -> glyphs(c, x, y, w, h, partial, rb, wb, false);
+            case NUMBERS -> glyphs(c, x, y, w, h, partial, rb, wb, true);
             case COUNT -> count(c, x, y, w, h, partial, rb, wb);
             case COIL -> coil(c, x, y, w, h, partial, rb, wb);
             case MEMORY -> memory(c, x, y, w, h, partial, rb, wb);
@@ -161,7 +161,10 @@ public final class QuillDemo extends Anim {
         };
     }
 
-    private void glyphs(Canvas c, int x, int y, int w, int h, float partial, WritBook wb, boolean numbers) {
+    /** Every module's own glyphs, first among the Crude ones: its seal, its two deeds, Take and Give (the Crusher's shown). */
+    private static final String[][] OWN = {{"seal", "SEAL", "0"}, {"deed0", "DEED", "0"}, {"deed1", "DEED", "1"}, {"take", "TAKE", "0"}, {"give", "GIVE", "0"}};
+
+    private void glyphs(Canvas c, int x, int y, int w, int h, float partial, RuneBook rb, WritBook wb, boolean numbers) {
         List<List<WritBook.GlyphDef>> tiers = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         for (WritBook.GlyphDef g : wb.glyphs().values()) if (g.tier() < Glyph.GRAND && numbers(g) == numbers) tiers.get(g.tier()).add(g);
         List<WritBook.GlyphDef> resonant = tiers.get(Glyph.RESONANT);
@@ -169,6 +172,15 @@ public final class QuillDemo extends Anim {
             if (!numbers && m.mark().equals("element")) resonant.add(new WritBook.GlyphDef(m.id(), m.shape(), Glyph.Op.MARK, 0, m.of(), Glyph.RESONANT));
         }
         for (List<WritBook.GlyphDef> l : tiers) l.sort(java.util.Comparator.comparing((WritBook.GlyphDef g) -> g.op().ordinal()).thenComparing(WritBook.GlyphDef::arg).thenComparing(WritBook.GlyphDef::id));
+        // A module's own glyphs are runes that change from module to module (the Modules page names each's); the Crusher's stand for them.
+        if (!numbers) {
+            List<WritBook.GlyphDef> own = new ArrayList<>();
+            for (String[] o : OWN) {
+                String shape = own(o[0], ModuleKind.CRUSH, rb, wb);
+                if (shape != null) own.add(new WritBook.GlyphDef(o[0], shape, Glyph.Op.valueOf(o[1]), Integer.parseInt(o[2]), "own", Glyph.CRUDE));
+            }
+            tiers.get(Glyph.CRUDE).addAll(0, own);
+        }
         int cs = 15, per = 9, lx = x + 2;
         List<WritBook.GlyphDef> all = new ArrayList<>();
         List<int[]> spots = new ArrayList<>();
@@ -198,9 +210,11 @@ public final class QuillDemo extends Anim {
         int px = lx + per * cs + 8, pw = x + w - px - 2;
         Draw.box(c, px, y + 1, 40, 40, Draw.STAGE, Draw.EDGE);
         cartouche(c, centred(g.shape()), look(g.op()), px + 2, y + 3, 36, 0xFF000000 | 0xE8C77A);
-        c.text(WritPage.name(g.op(), g.id()), px + 44, y + 4, Draw.TEXT);
-        c.text("guide.relicforge.quill.tier." + g.tier(), px + 44, y + 14, Draw.tier(g.tier()));
-        String about = g.op() == Glyph.Op.MARK && Glyph.SOURCES.contains(g.of()) ? "guide.relicforge.quill.counts." + g.of()
+        boolean own = "own".equals(g.of());
+        c.text(own ? "guide.relicforge.quill.role." + (g.id().equals("seal") ? "seal_short" : g.id()) : WritPage.name(g.op(), g.id()), px + 44, y + 4, Draw.TEXT);
+        c.text(own ? "guide.relicforge.quill.own" : "guide.relicforge.quill.tier." + g.tier(), px + 44, y + 14, Draw.tier(g.tier()));
+        String about = own ? "guide.relicforge.quill.own." + g.id()
+                : g.op() == Glyph.Op.MARK && Glyph.SOURCES.contains(g.of()) ? "guide.relicforge.quill.counts." + g.of()
                 : "guide.relicforge.quill.op." + g.op().name().toLowerCase(java.util.Locale.ROOT);
         c.paragraph(about, px, y + 46, pw, Draw.MUTED);
     }

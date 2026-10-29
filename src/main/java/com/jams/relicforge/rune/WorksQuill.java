@@ -700,12 +700,12 @@ public final class WorksQuill {
 
     /**
      * Scores the writ once it has run a minute unchanged (core.rune.works.WritScore): its ink per item and items a minute
-     * over that minute, and the cells it uses (a great glyph's four). A Tender's isn't scored: it works no items.
+     * over that minute, and the cells it uses (a great glyph's four). A Tender's or a Ticker's isn't scored: neither works items.
      */
     private static void score(WorksRuntime.Cycle c, WorksRuntime.Node n) {
         ModuleState m = n.ins.module;
         Writ w = n.ins.writ;
-        if (w == null || !w.lang || n.kind() == ModuleKind.TENDER) return;
+        if (w == null || !w.lang || n.kind() == ModuleKind.TENDER || n.kind() == ModuleKind.TICKER) return;
         long h = writHash(w);
         if (h != m.scoreWrit) {
             m.scoreWrit = h;
@@ -914,7 +914,7 @@ public final class WorksQuill {
      * with a loop of its own ({@link #looped}) whose writ is its seal alone works its loop whole, as it did before writs.
      */
     static boolean quilled(ModuleKind kind, com.jams.relicforge.core.rune.works.WritGrid grid) {
-        if (!(kind.handlesItems || kind == ModuleKind.STILL) || RelicContent.writs() == null) return false;
+        if (!(kind.handlesItems || kind == ModuleKind.STILL || kind == ModuleKind.TICKER) || RelicContent.writs() == null) return false;
         return !looped(kind) || grid.glyphs().size() > 1;
     }
 

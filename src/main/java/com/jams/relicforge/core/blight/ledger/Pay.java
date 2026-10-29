@@ -12,9 +12,12 @@ public record Pay(int renown, long xp, int relics, int relicStrain, int ichor) {
         int renown = (int) Math.round(kind.renown * (1 + s / 60) * size * risk);
         long xp = Math.round(kind.xp * 150 * (1 + s / 25) * size * risk); // XP balancing pass (X7): x1.5
         int relics = kind.relics + (risk >= 2 && kind.relics > 0 ? 1 : 0);
-        int ichor = (int) Math.round(kind.ichor * (1 + s / 100) * risk);
+        int ichor = (int) Math.round(kind.ichor * ICHOR_SHARE * (1 + s / 100) * risk);
         return new Pay(renown, xp, relics, strain + (kind == QuestKind.UNMAKE ? 60 : 20), ichor);
     }
+
+    /** The share of a kind's base ichor a contract pays (toned down 2026-10-28: was all of it). */
+    public static final double ICHOR_SHARE = 0.6;
 
     /** How many creatures a Purge asks for. */
     public static int purgeGoal(int strain) {

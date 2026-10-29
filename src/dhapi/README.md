@@ -6,3 +6,4 @@ Keep stub fields non-final and without initializers: a `final int x = 0` is a co
 Also stands in for the API types DistantHorizonsCompat.fixRough and mixin/compat/DhRoughSurfaceMixin use.
 Also stands in for the render events DistantHorizonsCompat.Sight cancels in the Annex's close fog.
 Also stands in for the level wrapper DistantHorizonsCompat.generationOff reads the dimension from (DhLevelWorldGenMixin).
+Also stands in for the generic box rendering (custom render objects) compat/DistantHorizonsStrands draws the Interstice's far web with.

@@ -85,6 +85,15 @@ public final class SkyShaders {
         }
     }
 
+    /**
+     * Whether something that isn't a sky (the Interstice's far web) can be drawn over a pack's finished picture: our
+     * shaders are loaded. Unlike {@link #afterPack} it doesn't ask {@code indoorSkyUnderShaders}, which only chooses
+     * between our skies and the pack's.
+     */
+    public static boolean canOverlay() {
+        return color != null;
+    }
+
     /** Whether a sky should stand aside in the sky pass and be drawn over the finished picture instead. */
     public static boolean afterPack() {
         return color != null && tex != null && ShaderPacks.inUse() && ClientConfig.skiesUnderShaders();

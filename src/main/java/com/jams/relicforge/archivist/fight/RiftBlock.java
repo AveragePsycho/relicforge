@@ -33,11 +33,12 @@ public class RiftBlock extends Block {
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide || !(entity instanceof ServerPlayer player) || player.isSpectator() || player.isOnPortalCooldown()) return;
         player.setPortalCooldown();
+        double angle = Math.atan2(pos.getZ() + 0.5, pos.getX() + 0.5); // now: pos is the mover's reused cursor
         // once the move is done, never mid-move (DimensionTravel.soon)
         com.jams.relicforge.dimension.DimensionTravel.soon(player, () -> {
             if (player.level() != level) return;
             if (player.isPassenger()) player.stopRiding();
-            CrackTravel.through(player, Math.atan2(pos.getZ() + 0.5, pos.getX() + 0.5));
+            CrackTravel.through(player, angle);
         });
     }
 

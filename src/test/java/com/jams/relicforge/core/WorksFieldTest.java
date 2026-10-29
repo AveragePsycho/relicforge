@@ -59,6 +59,17 @@ class WorksFieldTest {
     }
 
     @Test
+    void aMuffleRuneBesideAModulesOwnKeepsItAModuleAndSilencesIt() throws Exception {
+        RuneBook book = RuneTest.shipped();
+        var r = WorksTest.compile(book, "crush", "muffle");
+        Program p = r.program();
+        assertNotNull(p, String.valueOf(r.problems()));
+        assertEquals(ModuleKind.CRUSH, Works.module(p));
+        assertTrue(p.mods().muffled());
+        assertFalse(WorksTest.compile(book, "crush").program().mods().muffled());
+    }
+
+    @Test
     void gatherIsAPortOfItsOwn() throws Exception {
         RuneBook book = RuneTest.shipped();
         Program g = WorksTest.compile(book, "filter", "gather").program();

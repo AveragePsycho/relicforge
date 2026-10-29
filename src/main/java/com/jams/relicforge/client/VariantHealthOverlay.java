@@ -33,6 +33,11 @@ public final class VariantHealthOverlay {
         Font font = gui.getFont();
         int x = width / 2 - 91 - font.width(text) - 6; // just left of the heart row
         int y = top(height) + 3;
+        // Pain: paying health makes the plaque throb red for a moment, in step with the heartbeat.
+        float pulse = com.jams.relicforge.client.juice.PainClient.plaque(partialTick);
+        if (pulse > 0.01f) {
+            graphics.fill(x - 5, top(height) - 2, x + font.width(text) + 4, top(height) + PLAQUE_H + 2, ((int) (pulse * 170) << 24) | 0xE02828);
+        }
         // On a small walnut plaque with a red line along its top, like the other HUD labels.
         ForgeFrame.plaque(graphics::fill, x - 3, top(height), font.width(text) + 5, PLAQUE_H, 0xC03030);
         graphics.drawString(font, text, x, y - 1, 0xFF8A8A, true);

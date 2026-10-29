@@ -4280,7 +4280,7 @@ the way relics are, from a narrowed pool (no seat-bound kits, aims, toggles or c
 body: a figurine you set down, a packet you throw, a charge you loose, a ration you eat, a fuse you arm, a stone you
 crush, a lens you hold to your eye, a bell you ring. A few are set pieces with their own runtime: the Golem Figurine, the
 Lustral Stone, the Feather Loaf, the Pocket Bridge, the Pocket Shelter, the Homing Stone, the Stitched Doll, and the
-Backrooms' own stock (Almond Water, Complimentary Mint, the Exit Sign Sticker, the Carpark Ticket).
+Backrooms' own stock (the Exit Sign Sticker, the Carpark Ticket; Almond Water and the Complimentary Mint were dropped 2026-10-28, they are real food already).
 
 Common and Uncommon sundries crumble with their last use. A Rare one goes dull and wakes with a use at dawn; a Fabled or
 Mythic one charges back while carried, carries its rank's price, and a Mythic used again before it's full may let its

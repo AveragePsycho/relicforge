@@ -52,7 +52,7 @@ final class WritFx {
             if (cam.subtract(ClientInscriptions.at(anchor, 0.5, 0.5, 0)).dot(n) <= 0) continue; // behind the wall
             // The brass trim round it takes on a little of the stone it's cut in (p7).
             int stone = level.getBlockState(w.anchor()).getMapColor(level, w.anchor()).col;
-            List<WritLook.Part> parts = new java.util.ArrayList<>(WritLook.trim(w.cells(), w.path(), WritLook.trimOn(stone)));
+            List<WritLook.Part> parts = new java.util.ArrayList<>(WritLook.trim(w.cells(), w.path(), WritLook.trimOn(stone), (a, b) -> !level.getBlockState(wallBlock(w, a + 0.5, b + 0.5)).isAir()));
             parts.addAll(w.parts());
             parts.addAll(WritLook.running(w.cells(), w.path(), w.colour(), time));
             pens[i] = new Pen(w, parts, anchor, cam, m, detail, light(level, w, sky), ClientInscriptions.lift(dist), ClientInscriptions.step(dist), flame);
@@ -100,12 +100,9 @@ final class WritFx {
     private static float[] light(ClientLevel level, ClientWrits.Shown w, float sky) {
         List<WritScene.Cell> cells = w.cells();
         float[] out = new float[cells.size()];
-        String face = w.side().getName();
         for (int i = 0; i < cells.size(); i++) {
-            double[] mid = cells.get(i).centre(), p = WritScene.world(face, mid[0], mid[1]);
-            // A hair inside the face, so the point falls in the block the cell is cut on.
-            BlockPos pos = BlockPos.containing(w.anchor().getX() + p[0] - w.side().getStepX() * 0.01, w.anchor().getY() + p[1] - w.side().getStepY() * 0.01,
-                    w.anchor().getZ() + p[2] - w.side().getStepZ() * 0.01);
+            double[] mid = cells.get(i).centre();
+            BlockPos pos = wallBlock(w, mid[0], mid[1]);
             if (level.getBlockState(pos).isAir()) {
                 out[i] = Float.NaN;
                 continue;
@@ -115,6 +112,13 @@ final class WritFx {
             out[i] = 0.15f + 0.85f * lit;
         }
         return out;
+    }
+
+    /** The block wall point (u, v) is cut on: a hair inside the face, so the point falls in that block. */
+    private static BlockPos wallBlock(ClientWrits.Shown w, double u, double v) {
+        double[] p = WritScene.world(w.side().getName(), u, v);
+        return BlockPos.containing(w.anchor().getX() + p[0] - w.side().getStepX() * 0.01, w.anchor().getY() + p[1] - w.side().getStepY() * 0.01,
+                w.anchor().getZ() + p[2] - w.side().getStepZ() * 0.01);
     }
 
     /** One writ's shapes, mapped from its wall onto the world. */

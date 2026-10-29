@@ -455,7 +455,6 @@ public final class Defences {
                         level.addFreshEntity(f);
                         level.playSound(null, p, SoundEvents.FISHING_BOBBER_THROW, SoundSource.HOSTILE, 1.5f, 0.5f);
                         level.playSound(null, sp.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.5f, 0.6f);
-                        sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("blight.relicforge.tethered"), true);
                     }
                 }
                 continue;

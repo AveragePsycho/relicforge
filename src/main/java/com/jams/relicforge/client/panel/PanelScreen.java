@@ -680,17 +680,14 @@ public class PanelScreen extends Screen {
             if (Math.floorMod(c, 2) != 0 || Math.floorMod(r, 2) != 0) continue;
             double[] at = box.corner(c, r);
             int x = (int) Math.round(at[0]), y = (int) Math.round(at[1]);
-            // Parchment over the stone (preview p2), its grain just showing through; a block's seams in sepia, its cells fainter.
+            // The stone being carved on, each block its own tile with dark seams, so the carver sees what each cell is cut into;
+            // its cells marked faintly.
+            g.fill(x - 1, y - 1, x + tile + 1, y + tile + 1, EDGE);
             if (sprite != null) g.blit(x, y, 0, tile, tile, sprite);
-            g.fill(x, y, x + tile, y + tile, 0xD0000000 | com.jams.relicforge.core.rune.works.GlyphArt.PARCHMENT);
-            g.renderOutline(x, y, tile + 1, tile + 1, 0xC0000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
-            g.fill(x + tile / 2, y + 1, x + tile / 2 + 1, y + tile, 0x50000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
-            g.fill(x + 1, y + tile / 2, x + tile, y + tile / 2 + 1, 0x50000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA);
+            g.fillGradient(x, y, x + tile, y + tile, 0x10000000, 0x38000000);
+            g.fill(x + tile / 2, y + 2, x + tile / 2 + 1, y + tile - 2, 0x30E8DCC4);
+            g.fill(x + 2, y + tile / 2, x + tile - 2, y + tile / 2 + 1, 0x30E8DCC4);
         }
-        int[] seal = cellOf(w.str("seal", ""));
-        double[] rose = seal != null ? box.centre(seal[0], seal[1]) : new double[] {p.x() + p.w() / 2.0, p.y() + p.h() / 2.0};
-        art(g, com.jams.relicforge.core.rune.works.GlyphArt.compass(rose[0], rose[1], Math.min(p.w(), p.h()) * 0.46,
-                0x40000000 | com.jams.relicforge.core.rune.works.GlyphArt.SEPIA));
         Long hover = w.enabled() ? cellUnder(box, p, mx, my) : null;
         if (hover != null) {
             double[] at = box.corner(com.jams.relicforge.core.rune.works.WritGrid.col(hover), com.jams.relicforge.core.rune.works.WritGrid.row(hover));
@@ -729,7 +726,7 @@ public class PanelScreen extends Screen {
                 g.pose().pushPose();
                 g.pose().translate(c[0] + 1.5, c[1] + 1.5, 0);
                 g.pose().scale(0.5f, 0.5f, 1);
-                g.drawString(font, Integer.toString(i + 1), 0, 0, 0xFF000000 | com.jams.relicforge.core.rune.works.GlyphArt.WIRE, false);
+                g.drawString(font, Integer.toString(i + 1), 0, 0, 0xFFF0D9A0, true);
                 g.pose().popPose();
             }
         }
@@ -862,14 +859,11 @@ public class PanelScreen extends Screen {
             if (h == null || drawing.isEmpty() || h.equals(drawing.get(drawing.size() - 1))) return;
             if (drawing.size() >= 2 && h.equals(drawing.get(drawing.size() - 2))) {
                 drawing.remove(drawing.size() - 1);                       // backing up undoes a step
-                if (cuts(p.widget())) play(com.jams.relicforge.registry.ModSounds.juice("writ_cut"), 0.8f, com.jams.relicforge.client.ClientConfig.writSound() * 0.6f);
-                else play(SoundEvents.CALCITE_HIT, 0.7f);
+                play(SoundEvents.CALCITE_HIT, 0.7f);
             } else if (drawing.get(drawing.size() - 1).dirTo(h) >= 0
                     && drawing.size() <= (writ ? com.jams.relicforge.core.rune.works.Writs.MAX_STEPS : Stroke.MAX_STEPS)) {
                 drawing.add(h);
-                if (cuts(p.widget())) play(com.jams.relicforge.registry.ModSounds.juice("writ_cut"), 0.9f + drawing.size() * 0.03f,
-                        com.jams.relicforge.client.ClientConfig.writSound() * 0.8f);
-                else play(SoundEvents.CALCITE_HIT, 0.9f + drawing.size() * 0.03f);
+                play(SoundEvents.CALCITE_HIT, 0.9f + drawing.size() * 0.03f);
             }
             return;
         }
@@ -1470,11 +1464,6 @@ public class PanelScreen extends Screen {
 
     private void play(SoundEvent sound, float pitch, float volume) {
         if (minecraft != null && volume > 0.01f) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
-    }
-
-    /** Whether drawing on this widget is a writ's awl cutting (its own scratchy sound) rather than a rune slate's chalk. */
-    private static boolean cuts(Widget w) {
-        return Widgets.WRIT.equals(w.kind()) || w.bool("writ", false);
     }
 
     // --- helpers -------------------------------------------------------------------------------------

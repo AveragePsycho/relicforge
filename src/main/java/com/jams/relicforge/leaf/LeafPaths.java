@@ -114,8 +114,10 @@ public final class LeafPaths {
         Double was = BLOOD.get(p.getUUID());
         if (was != null && pool.current() < was - 1e-6 && p.isAlive()) {
             float cost = (float) ((was - pool.current()) / PathRules.BLOOD_MANA_PER_HEALTH);
-            p.setHealth(Math.max(1f, p.getHealth() - cost));
-            p.hurtMarked = true;
+            float before = p.getHealth();
+            p.setHealth(Math.max(1f, before - cost));
+            // Pain: no velocity resync (it stalled you mid-move) and a heartbeat in place of the hurt tilt.
+            com.jams.relicforge.juice.Pain.spent(p, (before - p.getHealth()) / Math.max(1f, p.getMaxHealth()));
         }
         double mirror = Math.max(0, (p.getHealth() - 1) * PathRules.BLOOD_MANA_PER_HEALTH);
         double max = SpatialCore.max(p, ResourceKind.MANA);
@@ -171,6 +173,11 @@ public final class LeafPaths {
                 || item instanceof net.minecraft.world.item.TridentItem;
     }
 
+    /** Feral: hands count as bare unless the main hand holds a weapon or tool (blocks, food and the like don't get in the way). */
+    public static boolean bareHanded(Player p) {
+        return !gear(p.getMainHandItem());
+    }
+
     /** Feral, either side: whether {@code p} walks it (client side from what the server last sent, for digging). */
     public static boolean feral(Player p) {
         if (p instanceof ServerPlayer sp) return NewLeaf.walks(sp, Path.FERAL);
@@ -178,11 +185,11 @@ public final class LeafPaths {
                 () -> () -> Path.FERAL.id().equals(com.jams.relicforge.client.ClientStats.path)) == Boolean.TRUE;
     }
 
-    /** Feral: bare hands dig what an iron pickaxe digs, at its speed. */
+    /** Feral: bare hands (or ones holding a block, food...) dig what an iron pickaxe digs, at its speed. */
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         Player p = event.getEntity();
-        if (!p.getMainHandItem().isEmpty() || !feral(p)) return;
+        if (!bareHanded(p) || !feral(p)) return;
         if (net.minecraftforge.common.TierSortingRegistry.isCorrectTierForDrops(net.minecraft.world.item.Tiers.IRON, event.getState()))
             event.setNewSpeed(Math.max(event.getNewSpeed(), (float) PathRules.FERAL_DIG_SPEED));
     }
@@ -190,7 +197,7 @@ public final class LeafPaths {
     @SubscribeEvent
     public static void onHarvest(PlayerEvent.HarvestCheck event) {
         Player p = event.getEntity();
-        if (event.canHarvest() || !p.getMainHandItem().isEmpty() || !feral(p)) return;
+        if (event.canHarvest() || !bareHanded(p) || !feral(p)) return;
         if (net.minecraftforge.common.TierSortingRegistry.isCorrectTierForDrops(net.minecraft.world.item.Tiers.IRON, event.getTargetBlock()))
             event.setCanHarvest(true);
     }
@@ -267,7 +274,7 @@ public final class LeafPaths {
         set(p, Attributes.MOVEMENT_SPEED, SPEED, tide && !wet ? PathRules.TIDE_LAND_SPEED : 0, AttributeModifier.Operation.MULTIPLY_TOTAL);
         set(p, ForgeMod.SWIM_SPEED.get(), SWIM, tide ? PathRules.TIDE_SWIM_SPEED : 0, AttributeModifier.Operation.MULTIPLY_BASE);
         // Feral: bare hands hit harder as the walker grows.
-        set(p, Attributes.ATTACK_DAMAGE, FIST, path == Path.FERAL && p.getMainHandItem().isEmpty() ? PathRules.feralFist(core.stats().level()) : 0,
+        set(p, Attributes.ATTACK_DAMAGE, FIST, path == Path.FERAL && bareHanded(p) ? PathRules.feralFist(core.stats().level()) : 0,
                 AttributeModifier.Operation.ADDITION);
         // A pool past its new top comes down to it.
         for (ResourceKind k : ResourceKind.values()) {

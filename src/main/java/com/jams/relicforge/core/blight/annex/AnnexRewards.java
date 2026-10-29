@@ -44,13 +44,13 @@ public final class AnnexRewards {
         int g = Math.min(t, GROWTH_CAP) - 1;
         int relics, artifacts, ichor, shards = 0, ingots = 0, reclaimed = 0;
         switch (kind) {
-            case PRINTER_HALL -> { relics = 1; artifacts = 1; ichor = 6; }
-            case TANK_BREACH -> { relics = 1; artifacts = 1; ichor = 16; shards = 2 + g / 4; ingots = 1; }
-            case CROWN -> { relics = 1; artifacts = 2; ichor = 6; }
-            case VAULT -> { relics = 0; artifacts = 1; ichor = 6; reclaimed = 2 + g / 5; }
-            case SIPHON_HEAD -> { relics = 2; artifacts = 1; ichor = 8; }
+            case PRINTER_HALL -> { relics = 1; artifacts = 1; ichor = 3; }
+            case TANK_BREACH -> { relics = 1; artifacts = 1; ichor = 9; shards = 2 + g / 4; ingots = 1; }
+            case CROWN -> { relics = 1; artifacts = 2; ichor = 3; }
+            case VAULT -> { relics = 0; artifacts = 1; ichor = 3; reclaimed = 2 + g / 5; }
+            case SIPHON_HEAD -> { relics = 2; artifacts = 1; ichor = 5; }
             // A Crucible's Hegemon pays its own prize (the Kernel, its Model); the site adds shards and ichor.
-            default -> { relics = 0; artifacts = 0; ichor = 10; shards = 2; ingots = 2; }
+            default -> { relics = 0; artifacts = 0; ichor = 6; shards = 2; ingots = 2; }
         }
         relics += g / 3;
         ichor = (int) Math.round(ichor * (1 + 0.2 * g));

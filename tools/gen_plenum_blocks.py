@@ -2,7 +2,8 @@
 the roof hatch and the side gauge (five needle positions), with blockstates, models, item models and loot tables.
 Blocky and riveted: the Mains read as industrial pipe, dark steel with brass and a hot seam.
 Step 2 adds the Valve Halls' own: the control room's casing, the pressure seal (shut, and open to a rim), the hall gauge
-(the Main gauge's models), the Plant Cache, the dead console, and the Pressure Core item.
+(the Main gauge's models), the Plant Cache and the dead console. The gauges', hatch's, seal's, cache's and
+console's detailed models and the Pressure Core item are drawn in tools/gen_nether_end_models.py, which this runs last.
 
 Run from the repo root: python3 tools/gen_plenum_blocks.py
 """
@@ -184,66 +185,12 @@ def seal_top():
     return img
 
 
-def cache_front():
-    """The Plant Cache's door: a riveted strongbox face, its handle a brass bar, a hazard plate under it."""
-    img = plate(62)
-    px = img.load()
-    for i in range(2, 14):
-        px[i, 2] = px[i, 13] = px[2, i] = px[13, i] = shade(STEEL, 0.62)
-    for x in range(5, 11):
-        px[x, 7] = shade(BRASS, 1.3)
-        px[x, 8] = shade(BRASS, 0.7)
-    for x in range(3, 13):
-        for y in (10, 11):
-            px[x, y] = (196, 150, 40) if (x + y) % 4 < 2 else (34, 30, 28)
-    return img
 
 
-def console_front():
-    """The dead console's face: a row of dark dials over a row of switches, one lamp still faintly lit."""
-    img = plate(63, CASING)
-    px = img.load()
-    for cx in (3.5, 8.0, 12.5):
-        for y in range(16):
-            for x in range(16):
-                d = math.hypot(x - cx, y - 4.5)
-                if d <= 2.2:
-                    px[x, y] = (88, 84, 72) if d < 1.6 else shade(BRASS, 0.8)
-        px[int(cx), 4] = (30, 26, 24)
-        px[int(cx) + 1, 3] = (30, 26, 24)
-    for x in range(2, 14, 3):
-        px[x, 10] = shade(STEEL, 1.6)
-        px[x, 11] = shade(STEEL, 1.2)
-        px[x, 12] = (30, 28, 30)
-    px[13, 13] = (210, 90, 40)
-    return img
 
 
-def console_top():
-    img = plate(64, CASING)
-    px = img.load()
-    for x in range(2, 14):
-        px[x, 3] = px[x, 12] = shade(BRASS, 0.8)
-    for x in range(3, 13, 2):
-        px[x, 7] = (60, 140, 70) if x == 9 else (40, 46, 40)
-    return img
 
 
-def core_item():
-    """A Pressure Core: a brass-banded glass cell, white-hot inside."""
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    px = img.load()
-    for y in range(2, 14):
-        for x in range(4, 12):
-            d = math.hypot((x - 7.5) / 1.1, (y - 7.5) / 1.6)
-            hot = max(0.0, 1 - d / 4.2)
-            px[x, y] = (*mix((120, 44, 22), (255, 236, 170), hot), 255)
-    for x in range(3, 13):
-        for y in (1, 2, 13, 14):
-            px[x, y] = (*shade(BRASS, 1.25 if y in (1, 13) else 0.7), 255)
-    for y in range(3, 13):
-        px[3, y] = px[12, y] = (*shade(STEEL, 1.2), 255)
-    return img
 
 
 def write(path, obj):
@@ -364,15 +311,12 @@ def main():
         write(f"{ROOT}/blockstates/{name}.json", {"variants": variants})
         item(name)
 
-    cache_front().save(f"{TEX}/plant_cache.png")
     boxed("plant_cache", "relicforge:block/mainsteel_band", "relicforge:block/plant_cache", "relicforge:block/mainsteel_plate", 14)
-    console_front().save(f"{TEX}/dead_console.png")
-    console_top().save(f"{TEX}/dead_console_top.png")
     boxed("dead_console", "relicforge:block/dead_console_top", "relicforge:block/dead_console", "relicforge:block/hall_casing", 14)
 
-    os.makedirs(f"{ROOT}/textures/item", exist_ok=True)
-    core_item().save(f"{ROOT}/textures/item/pressure_core.png")
-    write(f"{ROOT}/models/item/pressure_core.json", {"parent": "minecraft:item/generated", "textures": {"layer0": "relicforge:item/pressure_core"}})
+    # Nether/End model pass: the detailed models over these (tools/gen_nether_end_models.py).
+    import gen_nether_end_models
+    gen_nether_end_models.main()
 
 
 if __name__ == "__main__":

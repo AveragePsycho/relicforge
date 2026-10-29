@@ -31,6 +31,12 @@ public final class ClientConfig {
             .translation("relicforge.configgui.client.screenEffects")
             .defineInRange("screenEffects", 1.0, 0.0, 2.0);
 
+    public static final ForgeConfigSpec.DoubleValue PAIN_FEEDBACK = BUILDER
+            .comment("Pain (2026-10-29): how strongly relic damage you take shows: a glow on the side it came from, a kick of the view",
+                    "for heavy blows, a heartbeat when you pay health. 0 draws none of it (vanilla's hurt tilt stays off for relic damage).")
+            .translation("relicforge.configgui.client.painFeedback")
+            .defineInRange("painFeedback", 1.0, 0.0, 1.0);
+
     public static final ForgeConfigSpec.DoubleValue FORGE_WINDOW = BUILDER
             .comment("Accessibility: widens every forge workshop minigame's timing window and target (1 = as designed, 2 = twice as forgiving).")
             .translation("relicforge.configgui.client.forgeWindow")
@@ -499,6 +505,14 @@ public final class ClientConfig {
             return FORGE_SKIP.get();
         } catch (IllegalStateException notLoadedYet) {
             return false;
+        }
+    }
+
+    public static double painFeedback() {
+        try {
+            return PAIN_FEEDBACK.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return 1.0;
         }
     }
 

@@ -287,9 +287,10 @@ public final class BodySlates {
                 SlatePanel.clearDraft(view);
                 // The cut itself: it bleeds, never past the floor.
                 float cut = (float) (BodyRunes.CUT_PER_RUNE * draft.size());
-                target.setHealth((float) Math.max(BodyRunes.MIN_HEALTH, target.getHealth() - cut));
+                float before = target.getHealth();
+                target.setHealth((float) Math.max(BodyRunes.MIN_HEALTH, before - cut));
                 BodyArrays.putFlesh(target, a);
-                target.hurtMarked = true;
+                com.jams.relicforge.juice.Pain.spent(target, (before - target.getHealth()) / Math.max(1f, target.getMaxHealth()));
                 player.getMainHandItem().hurtAndBreak(draft.size(), player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                 sound(target, SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, 1f, 0.7f);
                 sound(target, SoundEvents.HONEY_BLOCK_BREAK, 0.6f, 0.6f);

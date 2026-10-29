@@ -60,12 +60,13 @@ public final class Scavenging {
     /** What a search turns up. */
     public enum Find { PROVISION, MEMO, KEY, NOTHING }
 
-    public static final double PROVISION_CHANCE = 0.55, MEMO_CHANCE = 0.08, KEY_CHANCE = 0.03;
+    /** Jams 2026-10-28: provisions were too common (0.55, and a spent memo roll gave one too); now about one search in five. */
+    public static final double PROVISION_CHANCE = 0.2, MEMO_CHANCE = 0.08, KEY_CHANCE = 0.03;
 
     /** A search's find from one roll in [0, 1); {@code memoLeft}: whether the searcher has a memo of this floor still to find. */
     public static Find roll(double r, boolean memoLeft) {
         if (r < KEY_CHANCE) return Find.KEY;
-        if (r < KEY_CHANCE + MEMO_CHANCE) return memoLeft ? Find.MEMO : Find.PROVISION;
+        if (r < KEY_CHANCE + MEMO_CHANCE) return memoLeft ? Find.MEMO : Find.NOTHING;
         if (r < KEY_CHANCE + MEMO_CHANCE + PROVISION_CHANCE) return Find.PROVISION;
         return Find.NOTHING;
     }

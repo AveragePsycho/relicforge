@@ -247,7 +247,8 @@ public final class Hemomancy {
         if (left > 1e-6) {
             float health = p.getHealth();
             p.setHealth((float) Math.max(1, health - left));
-            p.hurtMarked = true;
+            // Pain: no velocity resync (it stalled you mid-move) and a heartbeat in place of the hurt tilt.
+            com.jams.relicforge.juice.Pain.spent(p, (health - p.getHealth()) / Math.max(1f, p.getMaxHealth()));
             if (left > most) main = BloodType.RED;
             // Your own blood splashes (a look only: a pool there would pay for the next cast), and clotting knits some back.
             Visuals.send(level, VfxPacket.Kind.IMPACT, 0, 0, DELIVERY, BLOOD, p.position().add(0, 0.9, 0), new Vec3(0, -0.3, 0), 0.3f, 1);

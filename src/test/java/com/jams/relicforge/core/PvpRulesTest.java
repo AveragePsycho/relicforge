@@ -139,6 +139,8 @@ class PvpRulesTest {
         // The overworld with server.properties pvp=true: allowed under FOLLOW, as vanilla.
         assertTrue(PvpRules.allowed(false, false, true, false, false, PvpRules.Elsewhere.FOLLOW, true));
         assertFalse(PvpRules.allowed(false, false, true, false, false, PvpRules.Elsewhere.FOLLOW, false));
+        // The default (OFF, 2026-10-28): the overworld stays PvE even with pvp=true.
+        assertFalse(PvpRules.allowed(false, false, true, false, false, PvpRules.Elsewhere.OFF, true));
         // The Backrooms are still on either way.
         assertTrue(PvpRules.allowed(true, true, true, false, false, PvpRules.Elsewhere.OFF, false));
     }

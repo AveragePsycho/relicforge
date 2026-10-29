@@ -196,10 +196,11 @@ public final class BlightBehaviour {
             send(mob, BlightStrikePacket.CHARGE, target, new Vec3(Double.NaN, 0, 0), colour, Behaviour.CORE_CHARGE - Behaviour.CORE_LOCK);
         }
         if (mind.mutations.contains(Mutation.TETHER) && ready(mind, Mutation.TETHER, now) && sees && mind.tetherAt == null
-                && d > reachOf(mob) + 1 && d <= Behaviour.TETHER_RANGE) {
+                && d > reachOf(mob) + 1 && d <= Behaviour.TETHER_RANGE && BlightShoves.mayReel(target, now)) {
             mind.ready[Mutation.TETHER.ordinal()] = now + Behaviour.TETHER_COOLDOWN;
             mind.tetherAt = target;
             mind.tetherEnds = now + Behaviour.TETHER_SHOT + Behaviour.TETHER_HOLD;
+            BlightShoves.reeling(target, mind.tetherEnds);
             send(mob, BlightStrikePacket.TETHER, target, target.position(), colour, Behaviour.TETHER_SHOT + Behaviour.TETHER_HOLD);
         }
     }
@@ -210,7 +211,8 @@ public final class BlightBehaviour {
             LivingEntity t = mind.reachAt;
             mind.reachAt = null;
             if (t.isAlive() && t.level() == level && mob.distanceTo(t) <= Behaviour.reach(s.strain()) + 1.5) {
-                strike(mob, s, t);
+                // The limb pokes from afar; batting you further away from it would only juggle you.
+                BlightShoves.without(() -> strike(mob, s, t));
                 level.playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.TRIDENT_HIT, SoundSource.HOSTILE, 0.8f, 0.7f);
             }
         }
@@ -257,9 +259,11 @@ public final class BlightBehaviour {
                 send(mob, BlightStrikePacket.SNAP, t, t.position(), s.colour(), 1);
             } else if (now >= latched && mob.distanceTo(t) > reachOf(mob) + 0.5) {
                 if (now == latched) level.playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.HOSTILE, 1, 0.5f);
-                Vec3 pull = mob.position().subtract(t.position()).multiply(1, 0, 1).normalize().scale(Behaviour.tetherStep(s.strain()) * BlightBrewEffects.pull(t));
-                t.setDeltaMovement(t.getDeltaMovement().add(pull.x, now == latched ? 0.3 : 0.02, pull.z));
+                // A steady drag along the ground, never a lift: set, not added, so a long reel can't build into a fling.
+                Vec3 pull = mob.position().subtract(t.position()).multiply(1, 0, 1).normalize().scale(Behaviour.tetherSpeed(s.strain()) * BlightBrewEffects.pull(t));
+                t.setDeltaMovement(pull.x, Math.min(0, t.getDeltaMovement().y), pull.z);
                 t.hurtMarked = true;
+                BlightShoves.shoved(t, now);
             }
         }
     }
