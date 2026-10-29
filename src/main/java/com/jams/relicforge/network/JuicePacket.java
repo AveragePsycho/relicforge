@@ -33,7 +33,12 @@ public record JuicePacket(Kind kind, int a, int b, float x, float y, @Nullable C
          * P4 (audit 2026-10-25): a small walnut plaque under the crosshair for a few seconds, title over line, a its accent
          * colour. For what a player asked to read (a station used empty-handed), never for warnings.
          */
-        PLAQUE
+        PLAQUE,
+        /**
+         * You were hurt by relic damage or paid health (juice.Pain): a the glow's colour, b the core.juice.PainRules.Kind,
+         * x the share of your maximum health it took, y the world yaw it came from (NaN for nowhere).
+         */
+        PAIN
     }
 
     /** {@link Kind#HITS} flags. The weapon is in bits 8 and up (an ArtifactKind ordinal + 1, 0 for none). */

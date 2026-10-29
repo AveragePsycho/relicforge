@@ -344,8 +344,10 @@ public final class EffectPrimitives {
             }
             case "self_damage" -> {
                 float cost = (float) (caster.getMaxHealth() * e.num("share", 0.05));
-                caster.setHealth(Math.max(1f, caster.getHealth() - cost));
-                caster.hurtMarked = true;
+                float before = caster.getHealth();
+                caster.setHealth(Math.max(1f, before - cost));
+                // Pain: no velocity resync (it stalled you mid-move) and a heartbeat in place of the hurt tilt.
+                com.jams.relicforge.juice.Pain.spent(caster, (before - caster.getHealth()) / Math.max(1f, caster.getMaxHealth()));
             }
             // Stack actions: this relic's affliction on the target (payoffs and stack rules).
             case "add_stacks" -> {

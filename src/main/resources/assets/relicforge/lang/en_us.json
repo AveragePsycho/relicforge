@@ -7679,6 +7679,7 @@
   "relicforge.configgui.client.physicalVfx": "Physical debris",
   "relicforge.configgui.client.screenDistortion": "Screen distortion",
   "relicforge.configgui.client.screenEffects": "Shake and flash strength",
+  "relicforge.configgui.client.painFeedback": "Pain feedback",
   "relicforge.configgui.client.forgeWindow": "Forge minigame leniency",
   "relicforge.configgui.client.forgeSkip": "Forge minigame Skip button",
   "relicforge.configgui.client.showOwnStacks": "Show your stacks",

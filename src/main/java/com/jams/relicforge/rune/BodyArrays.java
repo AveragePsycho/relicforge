@@ -341,7 +341,9 @@ public final class BodyArrays {
 
     /** A flesh array drinks its body's blood. */
     private static void bleed(ServerLevel level, LivingEntity e, double blood) {
-        e.setHealth((float) Math.max(BodyRunes.MIN_HEALTH, e.getHealth() - blood));
+        float before = e.getHealth();
+        e.setHealth((float) Math.max(BodyRunes.MIN_HEALTH, before - blood));
+        com.jams.relicforge.juice.Pain.spent(e, (before - e.getHealth()) / Math.max(1f, e.getMaxHealth()));
         level.sendParticles(BLOOD, e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 6, e.getBbWidth() * 0.3, e.getBbHeight() * 0.2,
                 e.getBbWidth() * 0.3, 0.02);
     }

@@ -380,10 +380,14 @@ public final class HeldBeams {
                 if (isLocalCaster()) ScreenFx.shake(shake, 6);
                 else if (mc.player != null) {
                     double dist = mc.player.getEyePosition().distanceTo(b);
-                    if (dist < 10) ScreenFx.shake(shake * 0.7f * (float) (1 - dist / 10), 6);
+                    // Pain pass: bystanders feel only the very strongest beams.
+                    if (dist < 10 && shake >= BYSTANDER_SHAKE) ScreenFx.shake(shake * 0.7f * (float) (1 - dist / 10), 6);
                 }
             }
         }
+
+        /** Below this channelShake only the caster feels a beam (most of the scale: it tops out at 0.35). */
+        static final float BYSTANDER_SHAKE = 0.2f;
 
         boolean isLocalCaster() {
             var player = Minecraft.getInstance().player;

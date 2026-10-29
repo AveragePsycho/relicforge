@@ -114,8 +114,10 @@ public final class LeafPaths {
         Double was = BLOOD.get(p.getUUID());
         if (was != null && pool.current() < was - 1e-6 && p.isAlive()) {
             float cost = (float) ((was - pool.current()) / PathRules.BLOOD_MANA_PER_HEALTH);
-            p.setHealth(Math.max(1f, p.getHealth() - cost));
-            p.hurtMarked = true;
+            float before = p.getHealth();
+            p.setHealth(Math.max(1f, before - cost));
+            // Pain: no velocity resync (it stalled you mid-move) and a heartbeat in place of the hurt tilt.
+            com.jams.relicforge.juice.Pain.spent(p, (before - p.getHealth()) / Math.max(1f, p.getMaxHealth()));
         }
         double mirror = Math.max(0, (p.getHealth() - 1) * PathRules.BLOOD_MANA_PER_HEALTH);
         double max = SpatialCore.max(p, ResourceKind.MANA);
