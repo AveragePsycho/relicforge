@@ -11272,3 +11272,28 @@ New Leaves, the first at 13 Paragon). Rules in `core/stats/XpRules` (tested, `Xp
 - First kill of each hostile kind 0.2 level (`discover("beast:<id>")`); Relic Forge advancements pay 0.1/0.2/0.4 of a
   level by frame (`StatEvents.advancement`; never recipes, `relics/level_*` or `relics/paragon`).
 - Nothing retroactive. Guide Assimilation page rows read XpRules (new lang `guide.relicforge.ui.xp.deed`).
+
+## rf608: the Margin, step 1 of the New Leaf depth pass (web, rules, saving, Stroke stats)
+
+Not playtested. Design: Claude Doc "New Leaf depth pass: building a character" (project memory `new-leaf-depth`; md copy
+`prestige/new-leaf-depth-design.md`), Jams answered Q1-Q18 all A. A Path of Exile style passive web opened by the first
+New Leaf page, on top of attribute points. Manuscript words throughout: Stroke (small node), Gloss (notable), Hand
+(mastery), Rubric (keystone), Seal (unique-item keystone), Well (Inkstone socket), Binding (Quire socket), Incipit
+(start), Erasure (refund), Ink (points).
+- **Web (`core.leaf.margin.MarginWeb`, pure, deterministic)**: 529 places round the Gutter: six sectors (Might at the
+  top, clockwise Finesse, Vitality, Intellect, Spirit, Resolve), each a spine out to its Incipit, four Seal roads off the
+  spine, four clusters of four Glosses (a Hand between each pair), a Rubric at the end of each cluster road, a road along
+  the axis through the sector's Well to its Binding, and a rim link to the next sector. The hub ring holds 4 more Wells.
+  Keys are positional ("s.might.c2.e") so saved plans survive edits elsewhere. Incipits not opened are crossroads.
+- **Content (`MarginContent`)**: 96 Glosses as data (a stat bundle under a `Cond`, sometimes a `Proc`, crew ones shared
+  within 8 blocks), 12 Hands x 3 choices, 24 Rubric and 24 Seal ids, Stroke stat pools per sector.
+- **Rules (`Margins`)**: Ink 20/30/40/50/60 by page; one written place inks in per level, in the order written; plan kept
+  through page turns; Rubrics+Seals 1/2/2/3/3 by page; rim Incipits one per page, the Gutter at page V; erasing keeps the
+  rest joined (`joinedOrder` mends the order); free Erasure at level 1 or once a day at a board; `road` finds the shortest
+  road (never through Rubrics/Seals). `MarginBook` (in `LeafBook.margin()`) saved under Leaf/Margin in `PlayerStats`.
+- **Effects so far**: `MarginService.steady` (Strokes, always-on Glosses, chosen Hands) goes onto stats as its own
+  modifiers in `StatService.tick` (uuid "margin/<stat>"). Conditional/crew Glosses, procs, Rubrics, Seals: next steps.
+- **Testing**: `/relicforge leaf margin [open <sector|gutter> | write <key> | erase <key> | hand <key> <0-2> |
+  toward <key> | clear]`. `MarginTest` covers the shape (counts, reachability, spacing) and the rules.
+- Next: step 2, the Margin Ledger tab (pan, zoom, quill-drawn strokes), then Glosses/Hands working, Rubrics/Seals,
+  Ascendancies (26 Paths), Inkstones/Quires.

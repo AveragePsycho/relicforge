@@ -30,6 +30,7 @@ import java.util.Locale;
  *   leaf turn &lt;path&gt; [echo]    turn a page here (level 60 still needed; the echo from the offer, or the first offered)
  *   leaf lean &lt;family&gt; &lt;n&gt;     lean this run toward an Echo family
  *   leaf reset                 a blank book (XP and points untouched)
+ *   leaf margin ...            the Margin ({@link com.jams.relicforge.leaf.margin.MarginCommands})
  * </pre>
  */
 public final class LeafCommands {
@@ -54,7 +55,8 @@ public final class LeafCommands {
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Echo.Family.values()).map(f -> f.name().toLowerCase(Locale.ROOT)), b))
                                 .then(Commands.argument("n", IntegerArgumentType.integer(1, 100000))
                                         .executes(LeafCommands::lean))))
-                .then(Commands.literal("reset").executes(LeafCommands::reset));
+                .then(Commands.literal("reset").executes(LeafCommands::reset))
+                .then(com.jams.relicforge.leaf.margin.MarginCommands.node());
     }
 
     private static PlayerStats stats(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

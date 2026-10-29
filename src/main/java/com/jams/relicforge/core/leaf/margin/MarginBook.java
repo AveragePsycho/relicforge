@@ -1,0 +1,109 @@
+package com.jams.relicforge.core.leaf.margin;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A player's Margin (kept with their New Leaf pages, through death and every page turn): the Incipits they have
+ * opened, the places they have written in the order they wrote them (their plan: as they level, it inks in from the
+ * first), the choice made at each Hand, and when they last had a free Erasure. Rules in {@link Margins}.
+ */
+public final class MarginBook {
+    private final List<Integer> incipits = new ArrayList<>();
+    private final List<String> plan = new ArrayList<>();
+    private final Map<String, Integer> hands = new LinkedHashMap<>();
+    private final Map<String, String> sockets = new LinkedHashMap<>();
+    private long freeEraseDay = Long.MIN_VALUE;
+
+    /** The sectors whose Incipits are open (6 is the Gutter), in the order opened. */
+    public List<Integer> incipits() {
+        return Collections.unmodifiableList(incipits);
+    }
+
+    public boolean opened(int sector) {
+        return incipits.contains(sector);
+    }
+
+    /** Every place written, in the order written. */
+    public List<String> plan() {
+        return Collections.unmodifiableList(plan);
+    }
+
+    public boolean planned(String key) {
+        return plan.contains(key);
+    }
+
+    /** The choice made at a Hand (0-2), or -1. */
+    public int hand(String key) {
+        return hands.getOrDefault(key, -1);
+    }
+
+    public Map<String, Integer> hands() {
+        return Collections.unmodifiableMap(hands);
+    }
+
+    /** What sits in a Well or Binding (an item's saved form, kept as text), by the socket's key. */
+    public Map<String, String> sockets() {
+        return Collections.unmodifiableMap(sockets);
+    }
+
+    public long freeEraseDay() {
+        return freeEraseDay;
+    }
+
+    void open(int sector) {
+        if (!incipits.contains(sector)) incipits.add(sector);
+    }
+
+    void write(String key) {
+        if (!plan.contains(key)) plan.add(key);
+    }
+
+    void replan(List<String> order) {
+        plan.clear();
+        plan.addAll(order);
+    }
+
+    void choose(String hand, int choice) {
+        if (choice < 0) hands.remove(hand);
+        else hands.put(hand, choice);
+    }
+
+    void usedFreeErase(long day) {
+        freeEraseDay = day;
+    }
+
+    public void socket(String key, String item) {
+        if (item == null || item.isEmpty()) sockets.remove(key);
+        else sockets.put(key, item);
+    }
+
+    /** Blank again (the test command). */
+    public void clear() {
+        incipits.clear();
+        plan.clear();
+        hands.clear();
+        sockets.clear();
+        freeEraseDay = Long.MIN_VALUE;
+    }
+
+    /** Loads a book back (from a save); places the web no longer has are dropped, and the plan is kept joined up. */
+    public void restore(List<Integer> opened, List<String> written, Map<String, Integer> chosen, Map<String, String> socketed, long eraseDay) {
+        clear();
+        for (int s : opened) if (s >= 0 && s <= 6) open(s);
+        MarginWeb web = MarginWeb.standard();
+        List<String> keep = new ArrayList<>();
+        for (String k : written) if (web.node(k) != null && !keep.contains(k)) keep.add(k);
+        plan.addAll(Margins.joinedOrder(web, this, keep));
+        for (Map.Entry<String, Integer> e : chosen.entrySet()) if (web.node(e.getKey()) != null) hands.put(e.getKey(), e.getValue());
+        sockets.putAll(socketed);
+        freeEraseDay = eraseDay;
+    }
+
+    public void copyFrom(MarginBook o) {
+        restore(o.incipits, o.plan, o.hands, o.sockets, o.freeEraseDay);
+    }
+}

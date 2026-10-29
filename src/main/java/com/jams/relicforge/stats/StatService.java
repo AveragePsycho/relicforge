@@ -58,6 +58,15 @@ public final class StatService {
                     ? AttributeModifier.Operation.MULTIPLY_BASE : AttributeModifier.Operation.ADDITION;
             modifier(player, target, uuid("feed/" + d.id()), "attributes", fed.getOrDefault(d.id(), 0.0), op);
         }
+        // New Leaf's Margin: what the inked places give, as modifiers of their own.
+        Map<String, Double> margin = com.jams.relicforge.leaf.margin.MarginService.steady(st);
+        for (Stats.Def d : Stats.all()) {
+            net.minecraft.world.entity.ai.attributes.Attribute target = ModAttributes.statAttribute(d.id());
+            if (target == null) continue;
+            AttributeModifier.Operation op = d.kind() == Stats.Kind.MULTIPLIER
+                    ? AttributeModifier.Operation.MULTIPLY_BASE : AttributeModifier.Operation.ADDITION;
+            modifier(player, target, uuid("margin/" + d.id()), "margin", margin.getOrDefault(d.id(), 0.0), op);
+        }
         // Derived stats onto the relics.
         core.setStatBook(StatBook.of(StatValues.derived(player)));
 

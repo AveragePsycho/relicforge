@@ -1,0 +1,193 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.leaf.margin.MarginBook;
+import com.jams.relicforge.core.leaf.margin.MarginContent;
+import com.jams.relicforge.core.leaf.margin.MarginNode;
+import com.jams.relicforge.core.leaf.margin.MarginWeb;
+import com.jams.relicforge.core.leaf.margin.Margins;
+import com.jams.relicforge.core.stats.Stats;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayDeque;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** New Leaf's Margin: the web's shape and the rules for writing in it. */
+class MarginTest {
+    private static final MarginWeb WEB = MarginWeb.standard();
+
+    @Test
+    void theWebHasEveryPieceOnce() {
+        Map<MarginNode.Kind, Integer> count = new EnumMap<>(MarginNode.Kind.class);
+        Set<String> keys = new HashSet<>();
+        for (MarginNode n : WEB.nodes()) {
+            count.merge(n.kind(), 1, Integer::sum);
+            assertTrue(keys.add(n.key()), "duplicate key " + n.key());
+        }
+        assertEquals(7, count.get(MarginNode.Kind.INCIPIT));
+        assertEquals(96, count.get(MarginNode.Kind.GLOSS));
+        assertEquals(12, count.get(MarginNode.Kind.HAND));
+        assertEquals(24, count.get(MarginNode.Kind.RUBRIC));
+        assertEquals(24, count.get(MarginNode.Kind.SEAL));
+        assertEquals(10, count.get(MarginNode.Kind.WELL));
+        assertEquals(6, count.get(MarginNode.Kind.BINDING));
+        assertTrue(WEB.nodes().size() >= 500 && WEB.nodes().size() <= 600, "size " + WEB.nodes().size());
+        for (MarginContent.Gloss g : MarginContent.glosses()) assertNotNull(WEB.node("g." + g.id()), g.id());
+        assertEquals(96, new HashSet<>(MarginContent.glosses().stream().map(MarginContent.Gloss::id).toList()).size());
+        for (MarginContent.Gloss g : MarginContent.glosses())
+            for (String s : g.stats().keySet()) assertTrue(Stats.all().stream().anyMatch(d -> d.id().equals(s)), g.id() + ": " + s);
+    }
+
+    @Test
+    void everyPlaceIsReachableAndJoinsAreTwoWay() {
+        for (MarginNode n : WEB.nodes())
+            for (int a : WEB.adjacent(n.index())) assertTrue(WEB.joined(a, n.index()), n.key());
+        Set<Integer> seen = new HashSet<>();
+        ArrayDeque<Integer> q = new ArrayDeque<>(List.of(WEB.node(MarginWeb.incipit(6)).index()));
+        while (!q.isEmpty()) {
+            int i = q.poll();
+            if (!seen.add(i)) continue;
+            for (int a : WEB.adjacent(i)) q.add(a);
+        }
+        assertEquals(WEB.nodes().size(), seen.size());
+        // Rubrics, Seals and Bindings are ends of roads.
+        for (MarginNode n : WEB.nodes())
+            if (n.kind().keystone() || n.kind() == MarginNode.Kind.BINDING) assertEquals(1, WEB.adjacent(n.index()).length, n.key());
+    }
+
+    @Test
+    void noTwoPlacesSitOnTopOfEachOther() {
+        List<MarginNode> all = WEB.nodes();
+        for (int i = 0; i < all.size(); i++)
+            for (int j = i + 1; j < all.size(); j++) {
+                double d = Math.hypot(all.get(i).x() - all.get(j).x(), all.get(i).y() - all.get(j).y());
+                assertTrue(d > 12, all.get(i).key() + " and " + all.get(j).key() + " " + d);
+            }
+    }
+
+    @Test
+    void inkKeystonesAndIncipitsGrowByPage() {
+        assertEquals(0, Margins.ink(0));
+        assertEquals(20, Margins.ink(1));
+        assertEquals(60, Margins.ink(5));
+        assertEquals(60, Margins.ink(9));
+        assertArrayEquals(new int[] {0, 1, 2, 2, 3, 3}, java.util.stream.IntStream.range(0, 6).map(Margins::keystones).toArray());
+        MarginBook b = new MarginBook();
+        assertEquals(Margins.Result.CLOSED, Margins.open(b, 0, 0));
+        assertEquals(Margins.Result.OK, Margins.open(b, 0, 1));
+        assertEquals(Margins.Result.NO_SLOT, Margins.open(b, 1, 1));
+        assertEquals(Margins.Result.NO_SLOT, Margins.open(b, Margins.GUTTER, 4));
+        assertEquals(Margins.Result.OK, Margins.open(b, 1, 2));
+        assertEquals(Margins.Result.OK, Margins.open(b, Margins.GUTTER, 5));
+        assertEquals(Margins.Result.ALREADY, Margins.open(b, 0, 5));
+    }
+
+    @Test
+    void writingMustJoinUpAndInksInByLevel() {
+        MarginBook b = new MarginBook();
+        assertEquals(Margins.Result.CLOSED, Margins.write(WEB, b, "s.might.spine.2", 0));
+        Margins.open(b, 0, 1);
+        assertEquals(Margins.Result.NOT_JOINED, Margins.write(WEB, b, "g.iron_palm", 1));
+        assertEquals(Margins.Result.OK, Margins.write(WEB, b, "s.might.spine.2", 1));
+        assertEquals(Margins.Result.OK, Margins.write(WEB, b, "s.might.c0.road.0", 1));
+        assertEquals(Margins.Result.ALREADY, Margins.write(WEB, b, "s.might.c0.road.0", 1));
+        assertEquals(2, Margins.inked(b, 60, 1));
+        assertEquals(1, Margins.inked(b, 1, 1));
+        assertEquals(List.of("s.might.spine.2"), Margins.lit(b, 1, 1));
+        // Ink runs out at 20 on page I.
+        List<String> road = Margins.road(WEB, b, "r.plain_strokes");
+        assertNotNull(road);
+        for (String k : road) assertEquals(Margins.Result.OK, Margins.write(WEB, b, k, 1));
+        while (b.plan().size() < 20) {
+            String next = WEB.nodes().stream().filter(n -> n.kind() == MarginNode.Kind.STROKE && !b.planned(n.key())
+                    && Margins.check(WEB, b, n.key(), 1) == Margins.Result.OK).findFirst().orElseThrow().key();
+            Margins.write(WEB, b, next, 1);
+        }
+        String another = WEB.nodes().stream().filter(n -> n.kind() == MarginNode.Kind.STROKE && !b.planned(n.key())).findFirst().orElseThrow().key();
+        assertEquals(Margins.Result.NO_INK, Margins.check(WEB, b, another, 1));
+        assertEquals(30, Margins.ink(2));
+    }
+
+    @Test
+    void keystonesAreCappedByPage() {
+        MarginBook b = new MarginBook();
+        Margins.open(b, 0, 2);
+        for (String k : Margins.road(WEB, b, "r.plain_strokes")) assertEquals(Margins.Result.OK, Margins.write(WEB, b, k, 2));
+        for (String k : Margins.road(WEB, b, "r.unflinching")) assertEquals(Margins.Result.OK, Margins.write(WEB, b, k, 2));
+        List<String> third = Margins.road(WEB, b, "x.spellblade_pommel");
+        for (String k : third.subList(0, third.size() - 1)) assertEquals(Margins.Result.OK, Margins.write(WEB, b, k, 2));
+        assertEquals(Margins.Result.KEYSTONES, Margins.write(WEB, b, "x.spellblade_pommel", 2));
+        assertEquals(Margins.Result.OK, Margins.write(WEB, b, "x.spellblade_pommel", 4));
+        assertEquals(Set.of("plain_strokes", "unflinching", "spellblade_pommel"), Margins.keystonesLit(WEB, b.plan()));
+    }
+
+    @Test
+    void erasingKeepsTheRestJoined() {
+        MarginBook b = new MarginBook();
+        Margins.open(b, 0, 5);
+        List<String> road = Margins.road(WEB, b, "g.iron_palm");
+        for (String k : road) Margins.write(WEB, b, k, 5);
+        assertEquals(Margins.Result.CUTS_OFF, Margins.erase(WEB, b, road.get(0)));
+        assertEquals(Margins.Result.OK, Margins.erase(WEB, b, "g.iron_palm"));
+        assertEquals(Margins.Result.NOT_WRITTEN, Margins.erase(WEB, b, "g.iron_palm"));
+        // A loop can be erased on one side and the order mends itself.
+        Margins.write(WEB, b, "g.iron_palm", 5);
+        for (String k : Margins.road(WEB, b, "g.thunder_step")) Margins.write(WEB, b, k, 5);
+        assertEquals(Margins.Result.OK, Margins.erase(WEB, b, "g.iron_palm"));
+        assertTrue(b.planned("g.thunder_step"));
+        // Free at level 1 and once a day at a board.
+        assertTrue(Margins.freeErase(b, 1, 3, false));
+        assertFalse(Margins.freeErase(b, 30, 3, false));
+        assertTrue(Margins.freeErase(b, 30, 3, true));
+        Margins.spendFreeErase(b, 3);
+        assertFalse(Margins.freeErase(b, 30, 3, true));
+        assertTrue(Margins.freeErase(b, 30, 4, true));
+    }
+
+    @Test
+    void roadsNeverRunThroughRubricsOrSeals() {
+        MarginBook b = new MarginBook();
+        Margins.open(b, 6, 5);
+        List<String> road = Margins.road(WEB, b, "g.night_watch");
+        assertNotNull(road);
+        for (String k : road.subList(0, road.size() - 1)) assertFalse(WEB.node(k).kind().keystone(), k);
+        assertNull(Margins.road(WEB, new MarginBook(), "g.night_watch"));
+    }
+
+    @Test
+    void steadyStatsAddStrokesGlossesAndHands() {
+        MarginBook b = new MarginBook();
+        Margins.open(b, 0, 5);
+        for (String k : Margins.road(WEB, b, "h.might.0")) Margins.write(WEB, b, k, 5);
+        assertTrue(b.planned("h.might.0"));
+        Map<String, Double> before = Margins.steadyStats(WEB, b, b.plan());
+        Margins.choose(WEB, b, "h.might.0", 0);
+        Map<String, Double> after = Margins.steadyStats(WEB, b, b.plan());
+        assertEquals(before.getOrDefault(Stats.MELEE_DAMAGE, 0.0) + 0.10, after.get(Stats.MELEE_DAMAGE), 1e-9);
+        // A Gloss that holds only sometimes isn't steady, but is listed for the server to check.
+        assertTrue(Margins.conditional(WEB, b.plan()).stream().noneMatch(g -> g.id().equals("iron_palm")));
+        // Erasing a Hand forgets its choice.
+        Margins.erase(WEB, b, "h.might.0");
+        assertEquals(-1, b.hand("h.might.0"));
+    }
+
+    @Test
+    void aSavedBookComesBackJoinedUp() {
+        MarginBook b = new MarginBook();
+        Margins.open(b, 3, 1);
+        for (String k : Margins.road(WEB, b, "g.kindling")) Margins.write(WEB, b, k, 1);
+        MarginBook back = new MarginBook();
+        List<String> shuffled = new java.util.ArrayList<>(b.plan());
+        java.util.Collections.reverse(shuffled);
+        shuffled.add("s.gone.forever");
+        back.restore(b.incipits(), shuffled, Map.of(), Map.of(), 7);
+        assertEquals(new HashSet<>(b.plan()), new HashSet<>(back.plan()));
+        assertEquals(Margins.joinedOrder(WEB, back, back.plan()), back.plan());
+        assertEquals(7, back.freeEraseDay());
+    }
+}

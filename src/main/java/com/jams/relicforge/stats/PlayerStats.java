@@ -181,7 +181,40 @@ public final class PlayerStats {
         for (com.jams.relicforge.core.leaf.Echo e : leaf.echoes()) echoes.add(StringTag.valueOf(e.id()));
         t.put("Echoes", echoes);
         t.putIntArray("Tally", leaf.tally());
+        t.put("Margin", saveMargin(leaf.margin()));
         return t;
+    }
+
+    /** The Margin (New Leaf depth pass): Incipits opened, places written in order, Hands chosen, sockets. */
+    private static CompoundTag saveMargin(com.jams.relicforge.core.leaf.margin.MarginBook m) {
+        CompoundTag t = new CompoundTag();
+        t.putIntArray("Incipits", m.incipits().stream().mapToInt(Integer::intValue).toArray());
+        ListTag plan = new ListTag();
+        for (String k : m.plan()) plan.add(StringTag.valueOf(k));
+        t.put("Plan", plan);
+        CompoundTag hands = new CompoundTag();
+        m.hands().forEach(hands::putInt);
+        t.put("Hands", hands);
+        CompoundTag sockets = new CompoundTag();
+        m.sockets().forEach(sockets::putString);
+        t.put("Sockets", sockets);
+        t.putLong("FreeErase", m.freeEraseDay());
+        return t;
+    }
+
+    private static void loadMargin(com.jams.relicforge.core.leaf.margin.MarginBook m, CompoundTag t) {
+        java.util.List<Integer> opened = new java.util.ArrayList<>();
+        for (int s : t.getIntArray("Incipits")) opened.add(s);
+        java.util.List<String> plan = new java.util.ArrayList<>();
+        ListTag pl = t.getList("Plan", Tag.TAG_STRING);
+        for (int i = 0; i < pl.size(); i++) plan.add(pl.getString(i));
+        java.util.Map<String, Integer> hands = new java.util.LinkedHashMap<>();
+        CompoundTag h = t.getCompound("Hands");
+        for (String k : h.getAllKeys()) hands.put(k, h.getInt(k));
+        java.util.Map<String, String> sockets = new java.util.LinkedHashMap<>();
+        CompoundTag so = t.getCompound("Sockets");
+        for (String k : so.getAllKeys()) sockets.put(k, so.getString(k));
+        m.restore(opened, plan, hands, sockets, t.contains("FreeErase") ? t.getLong("FreeErase") : Long.MIN_VALUE);
     }
 
     private void loadLeaf(CompoundTag t) {
@@ -200,5 +233,6 @@ public final class PlayerStats {
             if (e != null) held.add(e);
         }
         leaf.restore(pages, held, t.getIntArray("Tally"));
+        loadMargin(leaf.margin(), t.getCompound("Margin"));
     }
 }

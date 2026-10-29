@@ -18,6 +18,8 @@ public final class LeafBook {
     private final List<Echo> echoes = new ArrayList<>();
     private final List<Page> pages = new ArrayList<>();
     private final int[] tally = new int[Echo.Family.values().length];
+    /** The Margin (the depth pass): opened by the first page, kept through every page after. */
+    private final com.jams.relicforge.core.leaf.margin.MarginBook margin = new com.jams.relicforge.core.leaf.margin.MarginBook();
 
     public int leaves() {
         return pages.size();
@@ -50,6 +52,10 @@ public final class LeafBook {
         Set<Path> s = EnumSet.noneOf(Path.class);
         for (Page p : pages) s.add(p.path());
         return s;
+    }
+
+    public com.jams.relicforge.core.leaf.margin.MarginBook margin() {
+        return margin;
     }
 
     public int[] tally() {
@@ -86,9 +92,11 @@ public final class LeafBook {
     /** Blank again (the test command). */
     public void clear() {
         restore(List.of(), List.of(), null);
+        margin.clear();
     }
 
     public void copyFrom(LeafBook o) {
         restore(o.pages, o.echoes, o.tally);
+        margin.copyFrom(o.margin);
     }
 }
