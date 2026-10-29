@@ -127,11 +127,14 @@ public final class StatEvents {
         if (source.getEntity() instanceof ServerPlayer attacker && attacker != victim
                 && !com.jams.relicforge.sigil.SigilPowers.sweeping()
                 && com.jams.relicforge.artifact.ArtifactRules.meleeBlow(source, attacker)) {
-            boolean crit = StatEffects.crit(attacker, victim);
+            boolean crit = com.jams.relicforge.leaf.margin.MarginKeys.mayCrit(attacker) && StatEffects.crit(attacker, victim);
+            double critMultiplier = com.jams.relicforge.leaf.margin.MarginKeys.critMultiplier(attacker, StatBook.critMultiplier(StatValues.derived(attacker)));
             if (crit) {
-                amount *= (float) StatBook.critMultiplier(StatValues.derived(attacker));
+                amount *= (float) critMultiplier;
                 StatEffects.critFlourish(attacker.serverLevel(), victim);
             }
+            // The Margin's Rubrics and Seals on a melee blow (Plain Strokes, Bare Knuckle, Wild Swing, Spellblade Pommel).
+            amount = com.jams.relicforge.leaf.margin.MarginKeys.melee(attacker, victim, amount, crit, critMultiplier);
             // The wielded artifact's hit and crit rules (depth pass, step 3).
             com.jams.relicforge.artifact.ArtifactRules.blow(attacker, victim, crit);
             com.jams.relicforge.sigil.SigilPowers.melee(attacker, victim, amount); // rf270: a grown weapon's sweep

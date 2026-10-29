@@ -30,8 +30,10 @@ public final class StatEffects {
         double mult = 1;
         double pen = StatValues.effective(p, Stats.ARMOR_PEN);
         if (pen > 0) mult *= 1 + Math.min(0.8, 0.04 * target.getArmorValue()) * pen;
+        mult *= com.jams.relicforge.leaf.margin.MarginKeys.wild(p); // the Margin's Wild Swing
+        mult *= com.jams.relicforge.leaf.margin.MarginKeys.close(p, target); // and Close Work
         if (crit(p, target)) {
-            mult *= StatBook.critMultiplier(StatValues.derived(p));
+            mult *= com.jams.relicforge.leaf.margin.MarginKeys.critMultiplier(p, StatBook.critMultiplier(StatValues.derived(p)));
             critFlourish(ctx.level(), target);
             com.jams.relicforge.cast.MotifRuntime.onCrit(ctx, target);
         }
@@ -47,7 +49,9 @@ public final class StatEffects {
     public static boolean crit(Player p, @javax.annotation.Nullable LivingEntity target) {
         double chance = StatValues.effective(p, Stats.CRIT_CHANCE);
         boolean rolled = chance > 0 && p.getRandom().nextDouble() < chance;
-        return com.jams.relicforge.rite.FortuneService.crit(p, target, rolled);
+        boolean crit = com.jams.relicforge.rite.FortuneService.crit(p, target, rolled);
+        if (crit && p instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.leaf.margin.MarginLive.crit(sp); // crit refunds
+        return crit;
     }
 
     public static void critFlourish(ServerLevel level, LivingEntity target) {

@@ -31,6 +31,9 @@ public final class PlayerStats {
 
     public void hurtAt(long gameTime) { lastHurt = gameTime; }
 
+    /** When a hit last landed on them (game time). */
+    public long lastHurt() { return lastHurt; }
+
     public boolean outOfCombat(long gameTime) { return gameTime - lastHurt > 100; }
 
     public long xp() { return xp; }

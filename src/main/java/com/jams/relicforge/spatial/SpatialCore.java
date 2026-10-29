@@ -183,7 +183,20 @@ public final class SpatialCore {
 
     @Nullable
     public CastProfile profile(int seat) {
-        return com.jams.relicforge.core.leaf.PathRules.cast(profiles[seat], stats.leaf().path(), leafWet);
+        return com.jams.relicforge.core.leaf.margin.MarginRules.cast(
+                com.jams.relicforge.core.leaf.PathRules.cast(profiles[seat], stats.leaf().path(), leafWet), marginKeys);
+    }
+
+    /** New Leaf, the Margin: the Rubrics and Seals lit now (set by leaf.margin.MarginLive, not saved). */
+    private java.util.Set<String> marginKeys = java.util.Set.of();
+
+    public java.util.Set<String> marginKeys() {
+        return marginKeys;
+    }
+
+    public void marginKeys(java.util.Set<String> keys) {
+        marginKeys = java.util.Set.copyOf(keys);
+        stateDirty = true;
     }
 
     /** New Leaf, Tidebound: whether the bearer is in water now (set each tick, not saved). */
@@ -516,8 +529,10 @@ public final class SpatialCore {
 
     /** The seats a New Leaf Path keeps dark (Few Relics: every seat past the first three slots). */
     public long leafMask() {
-        if (!stats.leaf().walks(com.jams.relicforge.core.leaf.Path.FEW_RELICS)) return 0;
         long m = 0;
+        // The Margin's Hollow Core: no Emblems; an emblem's seats sit dark.
+        if (marginKeys.contains("hollow_core")) for (int s = 0; s < SLOTS; s++) if (emblems[s] != null) m |= Seats.slotMask(s);
+        if (!stats.leaf().walks(com.jams.relicforge.core.leaf.Path.FEW_RELICS)) return m;
         for (int s = FEW_SLOTS; s < SLOTS; s++) m |= Seats.slotMask(s);
         return m;
     }

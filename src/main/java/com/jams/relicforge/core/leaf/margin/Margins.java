@@ -285,6 +285,46 @@ public final class Margins {
         return out;
     }
 
+    /**
+     * What the Glosses that hold only sometimes give now: each lit Gloss whose condition is in {@code holding}, plus
+     * every crew Gloss in {@code crew} (the reader's own and those of crewmates near them, each counted once however
+     * many hold it). Always-on Glosses are left to {@link #steadyStats}.
+     */
+    public static Map<String, Double> whenStats(List<MarginContent.Gloss> conditional, Set<MarginContent.Cond> holding, Set<String> crew) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        for (MarginContent.Gloss g : conditional) {
+            if (g.crew() || g.when() == MarginContent.Cond.ALWAYS || !holding.contains(g.when())) continue;
+            g.stats().forEach((s, v) -> out.merge(s, v, Double::sum));
+        }
+        for (String id : new java.util.TreeSet<>(crew)) {
+            MarginContent.Gloss g = MarginContent.gloss(id);
+            if (g == null || !g.crew() || (g.when() != MarginContent.Cond.ALWAYS && !holding.contains(g.when()))) continue;
+            g.stats().forEach((s, v) -> out.merge(s, v, Double::sum));
+        }
+        return out;
+    }
+
+    /** The ids of the lit crew Glosses (shared with crewmates near). */
+    public static Set<String> crewGlosses(MarginWeb web, List<String> lit) {
+        Set<String> out = new java.util.TreeSet<>();
+        for (MarginContent.Gloss g : conditional(web, lit)) if (g.crew()) out.add(g.id());
+        return out;
+    }
+
+    /** The conditions the lit Glosses wait on (what the server needs to watch). */
+    public static Set<MarginContent.Cond> watched(List<MarginContent.Gloss> conditional) {
+        Set<MarginContent.Cond> out = java.util.EnumSet.noneOf(MarginContent.Cond.class);
+        for (MarginContent.Gloss g : conditional) if (g.when() != MarginContent.Cond.ALWAYS) out.add(g.when());
+        return out;
+    }
+
+    /** The strongest lit Gloss with this proc's number (0: none lit). Procs of the same kind don't add up. */
+    public static double proc(List<MarginContent.Gloss> conditional, MarginContent.Proc proc) {
+        double best = 0;
+        for (MarginContent.Gloss g : conditional) if (g.proc() == proc) best = Math.max(best, g.value());
+        return best;
+    }
+
     /** The lit Rubrics' and Seals' ids ("one_well", "many_ribbons"). */
     public static Set<String> keystonesLit(MarginWeb web, List<String> lit) {
         Set<String> out = new HashSet<>();

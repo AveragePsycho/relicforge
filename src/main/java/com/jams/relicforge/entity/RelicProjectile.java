@@ -126,6 +126,16 @@ public class RelicProjectile extends Projectile {
         int shots = split ? spec.count() * 2 : spec.count() + ctx.profile().extraTargets();
         double share = split ? spec.share() * 0.5 : spec.share();
         double widen = split ? 2 : 1;
+        // The Margin's Splinter (three for one) and Twin Shot (two more), each at a smaller share.
+        if (ctx.caster() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            java.util.Set<String> keys = com.jams.relicforge.spatial.SpatialCore.get(sp).map(com.jams.relicforge.spatial.SpatialCore::marginKeys).orElse(java.util.Set.of());
+            if (keys.contains("splinter") || keys.contains("twin_shot")) {
+                int before = shots;
+                shots = com.jams.relicforge.core.leaf.margin.MarginRules.shots(shots, keys);
+                share = com.jams.relicforge.core.leaf.margin.MarginRules.share(share, keys);
+                widen *= Math.max(1, Math.sqrt(shots / (double) Math.max(1, before)));
+            }
+        }
         if (spec.drops()) return rain(ctx, spec, look, intensity * share, shots);
         List<RelicProjectile> out = new ArrayList<>();
         for (double degrees : spec.fan(shots)) {

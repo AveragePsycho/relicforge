@@ -11325,3 +11325,110 @@ Not playtested. Builds on rf608.
   out and inks in; holding a Seal). Previews: `tools/margin_preview/render.sh` (overview, might, hand, rubric, seal,
   search). The guide preview canvas now does scaled paragraphs and `words`.
 - Next: step 3, Glosses and Hands working (conditions, crew sharing, procs).
+
+## rf610: Margin names in the mod's own words (Jams after testing rf609)
+
+Jams: no Path of Exile terms the mod doesn't have (hexes), and PoE-flavoured names get names that fit. Renamed (ids and
+lang): vaal_pact -> blood_debt, zealots_oath -> mana_tithe, iron_will -> heavy_casting, supreme_ego -> hoarded_boons,
+arrow_dancing -> slipping_shots, wind_dancer -> untouched, imbalanced_guard -> shield_first, balance_of_elements ->
+changing_tides, lingering_hex -> slow_fade, hex_halo -> tainted_air, instant_leech -> quick_mend. Texts reworded where
+they leaned on things the mod doesn't have: max health (hearts never change; Hollow Core and Reserve Blood use
+toughness), cast levels (relic levels), doses (brews), electrified, leech. `MarginViewTest.theMarginUsesOnlyTheModsOwnWords`
+fails on hex/vaal/leech/curse/aura/keystone/notable/passive/max health/cast level in any margin.* text.
+
+## rf611: the Margin, step 3 (Glosses and Hands working)
+
+Not playtested. `leaf.margin.MarginLive`:
+- **Sometimes-Glosses**: every 4 ticks (from `StatService.tick`) the conditions the reader's lit Glosses wait on are
+  looked at: low/full health, standing still (1 s), sprinting, in the air, in water, crew near / alone (8 blocks),
+  night, in the Backrooms, on Blight ground (`PlaceStrain.at` > 0 or the Annex, checked once a second), just after a
+  kill or cast (5 s), just after being hit (4 s), shield raised, out of a fight. When what holds changes the stats are
+  rebuilt; `MarginLive.now` adds `Margins.whenStats` to the Margin's modifiers.
+- **Crew Glosses**: the reader's own and those of crewmates within 8 blocks (`Crews.near`) give their stats, each Gloss
+  once however many hold it (`Margins.crewGlosses`).
+- **Procs** (`Margins.proc`: the strongest lit one of a kind, no stacking): kills heal / refill Mana / Stamina
+  (`LivingDeathEvent`); a crit (hooked in `StatEffects.crit`, melee and relic) takes a share off every seat's cooldown,
+  at most every 0.5 s; a heavy hit (a quarter of max health after armour, `LivingDamageEvent`) pushes foes
+  (`Allies.foe`, so no PvP surprises) or gives absorption once in 20 s; healing past full becomes absorption up to the
+  Gloss's hearts (`LivingHealEvent`). Tell for every proc: a few flecks of dark ink dust off the reader; no chat.
+- "Just after casting" is hooked in `CastingService.castSideEffects`. Hands already worked (steady stats, rf608).
+- Tests: `MarginTest.sometimesGlossesGiveOnlyWhileTheyHold`, `crewGlossesAreSharedOnceEach`.
+- Next: step 4, the 24 Rubrics and 24 Seals, each with a small tell.
+
+## rf612: the Margin, step 4a (Might's Rubrics and Seals)
+
+Not playtested. Framework: `MarginLive.tick` keeps the lit Rubrics/Seals on the core (`SpatialCore.marginKeys`, not
+saved) and sends them to the client (`MarginKeysPacket`, `client.leaf.MarginKeysClient`). Numbers in pure
+`core.leaf.margin.MarginRules` (`cast` bends a cast profile inside `SpatialCore.profile`, `stats` bends the Margin's
+stat modifiers in `StatService`); hooks in `leaf.margin.MarginKeys`. Each has one physical tell, no chat:
+- **Plain Strokes**: melee blows ignore 40% of armour and never crit (jump crits denied too). Tell: iron flakes off the
+  target.
+- **Unflinching**: `LivingKnockBackEvent` cancelled; the client won't sprint. Tell: the ground underfoot scuffs. (Text
+  now says "Blows never knock you back": the mod's pulls are scattered and don't go through one place.)
+- **Borrowed Hours**: a hit under a third of max health is taken as a debt over 4 s (`setHealth`, lethal debt goes
+  through a magic hit so totems work). Tell: slow dark drops while owing.
+- **Turn Aside**: move speed from everything else (vanilla movement multipliers, sprint left out) becomes armour,
+  1 per 1%, and is taken back off.
+- **Spellblade Pommel**: a melee crit fires the first castable instant relic, free, once in 0.5 s; hand casts cost
+  50% more. Tell: an enchant glint off the blow.
+- **Bare Knuckle**: unarmed crits +200% crit damage; anything held hits half as hard. Tell: chalk puff.
+- **Wild Swing**: melee and relic hits roll x0.5-1.8 (also in `StatEffects.relicHit`). Tell: a spark or a puff on the
+  extreme rolls.
+- **Hollow Core**: +40% toughness; emblem slots sit dark (`SpatialCore.leafMask`).
+- Tests: `MarginRulesTest`.
+
+## rf613: the Margin, step 4b (Finesse's Rubrics and Seals)
+
+Not playtested. In `MarginKeys` / `MarginRules` / `MarginLive`:
+- **Featherweight**: a quarter of melee blows (not projectiles) glance off (`LivingAttackEvent` cancelled; tell: a pale
+  sweep). Armour other than leather has its armour and toughness taken back off (modifiers, once a second).
+- **Spent Spark**: crits deal no extra damage (`MarginKeys.critMultiplier`, melee and relic) but give +40% element
+  power for 8 s (`MarginLive`: a stat rebuild on start and end; tell: sparks off the hands).
+- **Close Work**: relic hits x1.3 within 4 blocks, sliding to x0.7 at 24 (`StatEffects.relicHit`; tell: point-blank
+  smoke ring). Text now says relic hits, not projectiles.
+- **Untouched**: the first hit after 4 quiet seconds x0.8, any hit soon after another x1.2 (tell: a breath of mist).
+- **Splinter / Twin Shot**: relic volleys (`RelicProjectile.volley`) fire x3 at 40% / +2 at 60%, fanned a little wider.
+- **Shock Bloom**: a foe your lightning kills bursts into up to 3 foes within 5 blocks (30% of its max health, cap 12,
+  shock damage, `Allies.foe`); tell: sparks. Cost "lightning hits 20% weaker" is not wired yet (needs a per-element
+  damage hook: noted for the Intellect group, which needs the same hook for Single Tongue and One Colour).
+- **Wit to Speed**: Intellect also feeds Finesse's stats and Might feeds none (`MarginRules.attributes` in StatService).
+
+## rf614: seasons (soft wipe and season turn; Jams 2026-10-29, all A but Q7 B; Claude Doc "Relicforge seasonal soft-wipe design")
+
+Not playtested. Admin command `/relicforge season` (permission level 3) takes Relicforge progress back to the start
+while blocks, builds, vanilla items and vanilla XP stay.
+- **Commands (`season/SeasonCommands`)**: `season` (status, queued), `season wipe <players|everyone> [words]`,
+  `season turn [name] [keep <sections>]`, `season confirm <code>` (every wipe/turn is a preview first; the code lasts
+  60 s and only works for the admin who ran it), `season undo <player>` (online), `season hall`.
+  Words (`core.season.WipeSpec`, pure, `SeasonSpecTest`): `where level>=40 and power>=70 pages>=1 peak>=60 owns>=fabled
+  played>=10h seen<30d`, `only <sections>`, `keep <sections>`, `items rank>=fabled kind=relic,artifact`.
+  Power is `core.pvp.Standing.total()` (PvpKills.standing). Sections (`core.season.WipeSection`): level, leaf (pages,
+  Paths, Echoes and the Margin, which lives in the Leaf tag), relics, artifacts, materials (also the Pocket's size),
+  research, ledger (book + mid-game spine), rites, knowledge, backrooms, advancements (relicforge: only).
+- **The wipe (`season/SeasonWipe`)**: Spatial Core (Stats tag edited, then `core.load`), Pocket piles, inventory/armour/
+  offhand/cursor/ender chest, Owed, Lost Belongings, boss Offerings, the player's own data keys (`core.season.PlayerKeys`:
+  every key starting "relic" or named there, except KEEP: the way home, guide given, waymark, travel and timers), their
+  parts of ResearchData/Ledger/Spine/PvpData/ArchivistState journal/StrainBook (`seasonTake`/`seasonGive` on each),
+  Grove plants of taken relics (struck off, they go as they load), relicforge advancements criterion by criterion.
+  Items are sorted by `season/SeasonItems` (blocks, the Smith's Guide and Forge Tongs are never taken).
+  Snapshot first: `<world>/relicforge/seasons/<season>/<uuid>-<n>.nbt`; `undo` loads it back (pack items come back
+  through Owed). Log: `<world>/relicforge/seasons/log.txt` + console. Never edits playerdata .dat files.
+- **Offline players (`season/SeasonService`)**: a wipe is queued in `SeasonData` and taken on login at HIGHEST
+  priority (the filter is read again then). Filters on offline players read `SeasonData.Known` (kept at login/logout)
+  or, for one not seen since, their .dat read-only.
+- **Season turn**: closes the season into the Hall of Records (top peaks, research Firsts reopened, Transcended,
+  Unmade), Q7 B Blight fresh start (`Hives.seasonFreshStart`: every Hive collapsed silently in every dimension,
+  Convergences ended / Spires unmade, relocked until a Mutant falls), Archivist asleep (`ArchivistState.reset(all)` +
+  `FightCommands/BeyondCommands/InsideCommands.seasonReset`), Singular Mythics and Transcended freed; then everyone
+  online is wiped with a short scene (`SeasonScene`: ash, page turn, banner, no chat) and the rest on login.
+- **Fading (`season/Fading`, `SeasonStamp`)**: RelicNbt/ArtifactNbt/EmblemNbt.toStack stamp `RelicforgeSeason`
+  (only once a season has turned). After a turn, pieces stamped below it fade when seen (player inventories, opened
+  containers incl. other mods' backpacks, item entities, frames, stands and mobs' gear as they load): the genome moves
+  under `RelicforgeFaded`, the name becomes "Faded <name>" in grey. Stackables are never stamped, so stashed shards and
+  materials in chests survive a turn. A turn that kept relics or artifacts doesn't fade that kind.
+- **Seen by players**: Smith's Guide read pages keyed by season and wipe count (`SeasonPacket`, protocol 116,
+  `GuideReads.season`), the Ledger's new **Hall** tab (`LedgerView.Tab.HALL`, `LedgerView.Hall`), and a ✧ by the
+  name in the tab list per earlier season played (`SeasonMarks`).
+- **Guard**: `SeasonKeysTest` fails on a SavedData class missing from `core.season.SeasonStores` and on a String
+  constant in a getPersistentData file that `PlayerKeys` hasn't sorted (or listed as not a player's): add new stores there.
+- Not done: undo can't bring back Grove plants or a turn's world reset (take a world backup before a turn).
