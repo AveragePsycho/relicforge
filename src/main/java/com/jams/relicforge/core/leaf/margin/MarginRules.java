@@ -31,6 +31,56 @@ public final class MarginRules {
     /** Hollow Core: toughness. */
     public static final double HOLLOW_TOUGHNESS = 0.40;
 
+    // Finesse.
+    /** Featherweight: the share of melee blows that glance off. */
+    public static final double FEATHER_GLANCE = 0.25;
+    /** Spent Spark: element power after a crit, and how long it lasts. */
+    public static final double SPARK_POWER = 0.40;
+    public static final int SPARK_TICKS = 160;
+    /** Close Work: the near and far reach of its slope. */
+    public static final double CLOSE_NEAR = 4, CLOSE_FAR = 24, CLOSE_SWING = 0.30;
+    /** Untouched: how long unhit counts, and the two sides of it. */
+    public static final int UNTOUCHED_AFTER = 80;
+    public static final double UNTOUCHED_LESS = 0.8, UNTOUCHED_MORE = 1.2;
+    /** Splinter and Twin Shot. */
+    public static final int SPLINTER_SHOTS = 3, TWIN_EXTRA = 2;
+    public static final double SPLINTER_SHARE = 0.4, TWIN_SHARE = 0.6;
+    /** Shock Bloom: how far a burst reaches, how many it jumps to, and what it deals (of the dead foe's max health, capped). */
+    public static final double BLOOM_REACH = 5, BLOOM_SHARE = 0.3, BLOOM_CAP = 12, BLOOM_WEAKER = 0.8;
+    public static final int BLOOM_TARGETS = 3;
+
+    /** Close Work: a relic hit's factor at {@code distance} blocks from its caster. */
+    public static double close(double distance) {
+        double t = Math.max(0, Math.min(1, (distance - CLOSE_NEAR) / (CLOSE_FAR - CLOSE_NEAR)));
+        return 1 + CLOSE_SWING - 2 * CLOSE_SWING * t;
+    }
+
+    /** Untouched: damage taken, {@code sinceHit} ticks after the last hit. */
+    public static double untouched(long sinceHit) {
+        return sinceHit > UNTOUCHED_AFTER ? UNTOUCHED_LESS : UNTOUCHED_MORE;
+    }
+
+    /** Splinter and Twin Shot: a volley's shots and each one's share. */
+    public static int shots(int shots, Set<String> keys) {
+        if (keys.contains("splinter")) shots *= SPLINTER_SHOTS;
+        if (keys.contains("twin_shot")) shots += TWIN_EXTRA;
+        return shots;
+    }
+
+    public static double share(double share, Set<String> keys) {
+        if (keys.contains("splinter")) share *= SPLINTER_SHARE;
+        if (keys.contains("twin_shot")) share *= TWIN_SHARE;
+        return share;
+    }
+
+    /** Wit to Speed: the attributes as the stats are fed from them (changed in place). */
+    public static void attributes(Map<com.jams.relicforge.core.stats.Attribute, Double> a, Set<String> keys) {
+        if (keys.contains("wit_to_speed")) {
+            a.merge(com.jams.relicforge.core.stats.Attribute.FINESSE, a.getOrDefault(com.jams.relicforge.core.stats.Attribute.INTELLECT, 0.0), Double::sum);
+            a.put(com.jams.relicforge.core.stats.Attribute.MIGHT, 0.0);
+        }
+    }
+
     /** A relic's profile as the lit Rubrics and Seals bend it. Null stays null. */
     public static CastProfile cast(CastProfile p, Set<String> keys) {
         if (p == null || keys.isEmpty()) return p;

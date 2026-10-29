@@ -31,8 +31,9 @@ public final class StatEffects {
         double pen = StatValues.effective(p, Stats.ARMOR_PEN);
         if (pen > 0) mult *= 1 + Math.min(0.8, 0.04 * target.getArmorValue()) * pen;
         mult *= com.jams.relicforge.leaf.margin.MarginKeys.wild(p); // the Margin's Wild Swing
+        mult *= com.jams.relicforge.leaf.margin.MarginKeys.close(p, target); // and Close Work
         if (crit(p, target)) {
-            mult *= StatBook.critMultiplier(StatValues.derived(p));
+            mult *= com.jams.relicforge.leaf.margin.MarginKeys.critMultiplier(p, StatBook.critMultiplier(StatValues.derived(p)));
             critFlourish(ctx.level(), target);
             com.jams.relicforge.cast.MotifRuntime.onCrit(ctx, target);
         }

@@ -47,4 +47,24 @@ class MarginRulesTest {
         assertFalse(MarginRules.borrows(7, 20));
         assertFalse(MarginRules.borrows(0, 20));
     }
+
+    @Test
+    void finesseNumbers() {
+        assertEquals(1.3, MarginRules.close(2), 1e-9);
+        assertEquals(1.0, MarginRules.close(14), 1e-9);
+        assertEquals(0.7, MarginRules.close(40), 1e-9);
+        assertEquals(0.8, MarginRules.untouched(200), 1e-9);
+        assertEquals(1.2, MarginRules.untouched(20), 1e-9);
+        assertEquals(3, MarginRules.shots(1, Set.of("splinter")));
+        assertEquals(5, MarginRules.shots(1, Set.of("splinter", "twin_shot")));
+        assertEquals(0.4 * 0.6, MarginRules.share(1, Set.of("splinter", "twin_shot")), 1e-9);
+        java.util.Map<com.jams.relicforge.core.stats.Attribute, Double> a = new java.util.EnumMap<>(com.jams.relicforge.core.stats.Attribute.class);
+        a.put(com.jams.relicforge.core.stats.Attribute.MIGHT, 10.0);
+        a.put(com.jams.relicforge.core.stats.Attribute.FINESSE, 4.0);
+        a.put(com.jams.relicforge.core.stats.Attribute.INTELLECT, 12.0);
+        MarginRules.attributes(a, Set.of("wit_to_speed"));
+        assertEquals(16, a.get(com.jams.relicforge.core.stats.Attribute.FINESSE), 1e-9);
+        assertEquals(0, a.get(com.jams.relicforge.core.stats.Attribute.MIGHT), 1e-9);
+        assertEquals(12, a.get(com.jams.relicforge.core.stats.Attribute.INTELLECT), 1e-9);
+    }
 }

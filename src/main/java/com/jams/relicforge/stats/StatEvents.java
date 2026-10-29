@@ -128,7 +128,7 @@ public final class StatEvents {
                 && !com.jams.relicforge.sigil.SigilPowers.sweeping()
                 && com.jams.relicforge.artifact.ArtifactRules.meleeBlow(source, attacker)) {
             boolean crit = com.jams.relicforge.leaf.margin.MarginKeys.mayCrit(attacker) && StatEffects.crit(attacker, victim);
-            double critMultiplier = StatBook.critMultiplier(StatValues.derived(attacker));
+            double critMultiplier = com.jams.relicforge.leaf.margin.MarginKeys.critMultiplier(attacker, StatBook.critMultiplier(StatValues.derived(attacker)));
             if (crit) {
                 amount *= (float) critMultiplier;
                 StatEffects.critFlourish(attacker.serverLevel(), victim);

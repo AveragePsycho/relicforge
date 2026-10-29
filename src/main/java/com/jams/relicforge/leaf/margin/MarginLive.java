@@ -60,6 +60,8 @@ public final class MarginLive {
         boolean blight;
         Set<Cond> holding = EnumSet.noneOf(Cond.class);
         Set<String> crew = new TreeSet<>();
+        long lastSpark = Long.MIN_VALUE / 2;
+        boolean sparking;
     }
 
     private static final Map<UUID, Live> LIVE = new HashMap<>();
@@ -98,6 +100,11 @@ public final class MarginLive {
                     new com.jams.relicforge.network.MarginKeysPacket(List.copyOf(keys)));
         });
         Set<Cond> holding = holding(p, st, l, Margins.watched(glosses));
+        boolean sparking = keys.contains("spent_spark") && p.level().getGameTime() - l.lastSpark <= com.jams.relicforge.core.leaf.margin.MarginRules.SPARK_TICKS;
+        if (sparking != l.sparking) {
+            l.sparking = sparking;
+            st.markDirty();
+        }
         if (!holding.equals(l.holding) || !crew.equals(l.crew)) {
             l.holding = holding;
             l.crew = crew;
@@ -109,7 +116,10 @@ public final class MarginLive {
     public static Map<String, Double> now(ServerPlayer p, PlayerStats st) {
         Live l = LIVE.get(p.getUUID());
         if (l == null) return Map.of();
-        return Margins.whenStats(lit(st), l.holding, l.crew);
+        Map<String, Double> out = new HashMap<>(Margins.whenStats(lit(st), l.holding, l.crew));
+        // Spent Spark: element power for a while after a crit.
+        if (l.sparking) out.merge(com.jams.relicforge.core.stats.Stats.ELEMENT_POWER, com.jams.relicforge.core.leaf.margin.MarginRules.SPARK_POWER, Double::sum);
+        return out;
     }
 
     private static Set<Cond> holding(ServerPlayer p, PlayerStats st, Live l, Set<Cond> watched) {
@@ -165,6 +175,17 @@ public final class MarginLive {
     /** A crit landed (melee or relic): crit refunds take a share off every cooldown. */
     public static void crit(ServerPlayer p) {
         SpatialCore.get(p).ifPresent(core -> {
+            // Spent Spark: the crit charges the next 8 s (tell: a crackle of sparks off the hands).
+            if (core.marginKeys().contains("spent_spark")) {
+                Live sl = live(p);
+                if (!sl.sparking && p.level() instanceof ServerLevel level)
+                    level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 1.1, p.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
+                sl.lastSpark = p.level().getGameTime();
+                if (!sl.sparking) {
+                    sl.sparking = true;
+                    core.stats().markDirty();
+                }
+            }
             double share = Margins.proc(lit(core.stats()), Proc.CRIT_REFUND);
             if (share <= 0) return;
             Live l = live(p);

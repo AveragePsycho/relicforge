@@ -124,6 +124,69 @@ public final class MarginKeys {
         return -1;
     }
 
+    // ---- Finesse: Featherweight, Spent Spark, Close Work, Untouched, Shock Bloom ---------------------------------------
+
+    /** A crit's damage factor as the lit keystones leave it (Spent Spark: crits deal nothing extra). */
+    public static double critMultiplier(Player p, double base) {
+        return has(p, "spent_spark") ? 1 : base;
+    }
+
+    /** Close Work: a relic hit's factor by how far the target stands. */
+    public static double close(Player p, LivingEntity target) {
+        if (!has(p, "close_work")) return 1;
+        double d = p.distanceTo(target);
+        double f = MarginRules.close(d);
+        // Tell: point-blank hits puff a little ring of smoke.
+        if (d <= MarginRules.CLOSE_NEAR && p instanceof ServerPlayer sp) burst(sp, target, ParticleTypes.SMOKE, 5, 0.02);
+        return f;
+    }
+
+    private static final Map<UUID, Long> LAST_HIT = new HashMap<>();
+
+    /** Featherweight: a quarter of melee blows glance off. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void attacked(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !has(p, "featherweight")) return;
+        var src = event.getSource();
+        if (!(src.getEntity() instanceof LivingEntity attacker) || src.getDirectEntity() != attacker || src.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) return;
+        if (p.getRandom().nextDouble() >= MarginRules.FEATHER_GLANCE) return;
+        event.setCanceled(true);
+        // Tell: a pale sweep where the blow slid past.
+        if (p.level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.getX(), p.getY() + 1, p.getZ(), 1, 0, 0, 0, 0);
+    }
+
+    /** Untouched: less damage after a quiet spell, more just after a hit. */
+    @SubscribeEvent(priority = EventPriority.NORMAL)
+    public static void untouched(LivingDamageEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !has(p, "untouched") || event.getAmount() <= 0) return;
+        long now = p.level().getGameTime();
+        Long last = LAST_HIT.put(p.getUUID(), now);
+        double f = MarginRules.untouched(last == null ? Long.MAX_VALUE : now - last);
+        event.setAmount((float) (event.getAmount() * f));
+        // Tell: the first blow after a quiet spell scatters a breath of mist off them.
+        if (f < 1 && p.level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 1, p.getZ(), 4, 0.3, 0.3, 0.3, 0.01);
+    }
+
+    /** Shock Bloom: foes your lightning kills burst, the burst jumping on to a few more. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void bloom(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (event.isCanceled() || !(event.getSource().getEntity() instanceof ServerPlayer p) || !has(p, "shock_bloom")) return;
+        if (!"lightning".equals(com.jams.relicforge.stats.StatEffects.elementOf(event.getSource()))) return;
+        LivingEntity dead = event.getEntity();
+        if (!(dead.level() instanceof ServerLevel level)) return;
+        float dmg = (float) Math.min(MarginRules.BLOOM_CAP, dead.getMaxHealth() * MarginRules.BLOOM_SHARE);
+        var src = com.jams.relicforge.registry.ModDamageTypes.source(level, com.jams.relicforge.registry.ModDamageTypes.SHOCK, p, p);
+        int hit = 0;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, dead.getBoundingBox().inflate(MarginRules.BLOOM_REACH))) {
+            if (hit >= MarginRules.BLOOM_TARGETS || e == dead || e == p || !e.isAlive() || !com.jams.relicforge.support.Allies.foe(p, e)) continue;
+            e.hurt(src, dmg);
+            hit++;
+            // Tell: the burst's sparks run to each it jumps to.
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 6, 0.2, 0.3, 0.2, 0.1);
+        }
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, dead.getX(), dead.getY() + dead.getBbHeight() / 2, dead.getZ(), 14, 0.4, 0.4, 0.4, 0.25);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void jumpCrit(CriticalHitEvent event) {
         // Plain Strokes: no jump crits either.
@@ -159,9 +222,38 @@ public final class MarginKeys {
         OWED.computeIfAbsent(p.getUUID(), u -> new ArrayList<>()).add(new Debt(amount / (double) MarginRules.BORROW_TICKS, MarginRules.BORROW_TICKS));
     }
 
+    private static final UUID FEATHER_ARMOUR = UUID.nameUUIDFromBytes("relicforge:margin/featherweight/armour".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    private static final UUID FEATHER_TOUGH = UUID.nameUUIDFromBytes("relicforge:margin/featherweight/toughness".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /** Featherweight: armour heavier than leather counts for nothing (looked at once a second). */
+    private static void featherweight(ServerPlayer p) {
+        double armour = 0, tough = 0;
+        if (has(p, "featherweight")) {
+            for (ItemStack worn : p.getArmorSlots()) {
+                if (worn.getItem() instanceof net.minecraft.world.item.ArmorItem a && a.getMaterial() != net.minecraft.world.item.ArmorMaterials.LEATHER) {
+                    armour += a.getDefense();
+                    tough += a.getToughness();
+                }
+            }
+        }
+        set(p, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, FEATHER_ARMOUR, -armour);
+        set(p, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS, FEATHER_TOUGH, -tough);
+    }
+
+    private static void set(ServerPlayer p, net.minecraft.world.entity.ai.attributes.Attribute attribute, UUID id, double amount) {
+        var inst = p.getAttribute(attribute);
+        if (inst == null) return;
+        var now = inst.getModifier(id);
+        if (now != null && Math.abs(now.getAmount() - amount) < 1e-9) return;
+        if (now != null) inst.removeModifier(id);
+        if (amount != 0) inst.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(id, "margin", amount,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADDITION));
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
+        if (p.tickCount % 20 == 7) featherweight(p);
         List<Debt> debts = OWED.get(p.getUUID());
         if (debts == null) return;
         if (!p.isAlive()) {
@@ -194,6 +286,7 @@ public final class MarginKeys {
 
     @SubscribeEvent
     public static void left(PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_HIT.remove(event.getEntity().getUUID());
         OWED.remove(event.getEntity().getUUID());
         POMMEL.remove(event.getEntity().getUUID());
     }

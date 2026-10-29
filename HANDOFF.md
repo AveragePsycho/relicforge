@@ -11376,3 +11376,19 @@ stat modifiers in `StatService`); hooks in `leaf.margin.MarginKeys`. Each has on
   extreme rolls.
 - **Hollow Core**: +40% toughness; emblem slots sit dark (`SpatialCore.leafMask`).
 - Tests: `MarginRulesTest`.
+
+## rf613: the Margin, step 4b (Finesse's Rubrics and Seals)
+
+Not playtested. In `MarginKeys` / `MarginRules` / `MarginLive`:
+- **Featherweight**: a quarter of melee blows (not projectiles) glance off (`LivingAttackEvent` cancelled; tell: a pale
+  sweep). Armour other than leather has its armour and toughness taken back off (modifiers, once a second).
+- **Spent Spark**: crits deal no extra damage (`MarginKeys.critMultiplier`, melee and relic) but give +40% element
+  power for 8 s (`MarginLive`: a stat rebuild on start and end; tell: sparks off the hands).
+- **Close Work**: relic hits x1.3 within 4 blocks, sliding to x0.7 at 24 (`StatEffects.relicHit`; tell: point-blank
+  smoke ring). Text now says relic hits, not projectiles.
+- **Untouched**: the first hit after 4 quiet seconds x0.8, any hit soon after another x1.2 (tell: a breath of mist).
+- **Splinter / Twin Shot**: relic volleys (`RelicProjectile.volley`) fire x3 at 40% / +2 at 60%, fanned a little wider.
+- **Shock Bloom**: a foe your lightning kills bursts into up to 3 foes within 5 blocks (30% of its max health, cap 12,
+  shock damage, `Allies.foe`); tell: sparks. Cost "lightning hits 20% weaker" is not wired yet (needs a per-element
+  damage hook: noted for the Intellect group, which needs the same hook for Single Tongue and One Colour).
+- **Wit to Speed**: Intellect also feeds Finesse's stats and Might feeds none (`MarginRules.attributes` in StatService).

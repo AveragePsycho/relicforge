@@ -51,7 +51,9 @@ public final class StatService {
                     AttributeModifier.Operation.ADDITION);
         }
         // Core attributes onto the derived stats.
-        Map<String, Double> fed = StatRules.fromAttributes(StatValues.attributes(player));
+        var attributes = StatValues.attributes(player);
+        com.jams.relicforge.core.leaf.margin.MarginRules.attributes(attributes, core.marginKeys()); // the Margin's Wit to Speed
+        Map<String, Double> fed = StatRules.fromAttributes(attributes);
         for (Stats.Def d : Stats.all()) {
             net.minecraft.world.entity.ai.attributes.Attribute target = ModAttributes.statAttribute(d.id());
             if (target == null) continue;
