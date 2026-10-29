@@ -1,0 +1,63 @@
+import com.jams.relicforge.core.leaf.Path;
+import com.jams.relicforge.core.leaf.margin.*;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.util.regex.*;
+import javax.imageio.ImageIO;
+
+/**
+ * New Leaf: the Margin's screen drawn offline (render.sh) with a made-up three-page reader: their first page written
+ * in Bloodcaster ink, the second in Tidebound, the third in Iron Hands, the newest strokes still in pencil.
+ */
+public class MarginPreview {
+    static final int W = 560, H = 315;
+
+    public static void main(String[] a) throws Exception {
+        String json = Files.readString(java.nio.file.Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
+        Matcher m = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
+        while (m.find()) GuidePreview.LANG.put(m.group(1), m.group(2).replace("\\\"", "\""));
+        String out = a[0];
+        new File(out).mkdirs();
+        MarginWeb web = MarginWeb.standard();
+        MarginBook b = new MarginBook();
+        Margins.open(b, 0, 1);
+        write(web, b, "g.anvil_hands", 1, true);
+        write(web, b, "g.quench", 1, true);
+        Margins.open(b, 3, 2);
+        write(web, b, "r.plain_strokes", 2, true);
+        write(web, b, "h.might.0", 2, true);
+        Margins.choose(web, b, "h.might.0", 0);
+        Margins.open(b, 1, 3);
+        write(web, b, "g.kindling", 3, true);
+        write(web, b, "g.keen_edge", 3, true);
+        write(web, b, "g.static", 3, false);
+        int[] inks = {Path.BLOODCASTER.ink, Path.TIDEBOUND.ink, Path.IRON_HANDS.ink};
+        System.out.println("written " + b.plan().size() + " pencil " + b.pencil().size());
+        MarginView.Data d = new MarginView.Data(b, 34, 3, inks, false, true, 0);
+
+        shot(new MarginView(d), out, "overview", null, 0.17, null, null);
+        shot(new MarginView(d), out, "might", "s.might.c1.e", 0.65, "g.anvil_hands", null);
+        shot(new MarginView(d), out, "hand", "h.might.0", 1.2, "h.might.0", null);
+        shot(new MarginView(d), out, "rubric", "r.plain_strokes", 0.9, "r.plain_strokes", null);
+        shot(new MarginView(d), out, "seal", "x.spellblade_pommel", 1.0, "x.spellblade_pommel", null);
+        shot(new MarginView(d), out, "search", null, 0.3, "g.kindling", "fire");
+    }
+
+    static void write(MarginWeb web, MarginBook b, String key, int pages, boolean board) {
+        for (String k : Margins.road(web, b, key)) {
+            Margins.Result r = Margins.write(web, b, k, pages, board);
+            if (r != Margins.Result.OK) throw new IllegalStateException(k + " " + r);
+        }
+    }
+
+    static void shot(MarginView v, String out, String name, String at, double zoom, String focus, String search) throws Exception {
+        int S = 2;
+        GuidePreview.Img c = new GuidePreview.Img(W, H, S);
+        v.lookAt(at, zoom);
+        if (focus != null) v.focus(focus);
+        if (search != null) v.searchFor(search);
+        v.draw(c, 0, 0, W, H, -100, -100, 0);
+        ImageIO.write(c.img, "png", new File(out, name + ".png"));
+    }
+}

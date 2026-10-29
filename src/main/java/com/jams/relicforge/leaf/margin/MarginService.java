@@ -51,11 +51,16 @@ public final class MarginService {
         }).orElse(Margins.Result.CLOSED);
     }
 
-    /** Writes a place at the end of the plan. */
+    /** Writes a place at the end of the plan, in ink (the test command). */
     public static Margins.Result write(ServerPlayer p, String key) {
+        return write(p, key, true);
+    }
+
+    /** Writes a place at the end of the plan: in ink at a board, in pencil anywhere else. */
+    public static Margins.Result write(ServerPlayer p, String key, boolean atBoard) {
         return SpatialCore.get(p).map(core -> {
             PlayerStats st = core.stats();
-            Margins.Result r = Margins.write(web(), book(st), key, pages(st));
+            Margins.Result r = Margins.write(web(), book(st), key, pages(st), atBoard);
             if (r == Margins.Result.OK) st.markDirty();
             return r;
         }).orElse(Margins.Result.CLOSED);
@@ -70,21 +75,43 @@ public final class MarginService {
             PlayerStats st = core.stats();
             MarginBook b = book(st);
             long day = p.server.overworld().getDayTime() / 24000L;
-            boolean free = Margins.freeErase(b, st.level(), day, atBoard);
+            // Pencil rubs out for nothing.
+            boolean pencil = Margins.rubsOut(b, key);
+            boolean free = pencil || Margins.freeErase(b, st.level(), day, atBoard);
             if (!free && !slip) return Margins.Result.NO_SLOT;
             Margins.Result r = Margins.erase(web(), b, key);
             if (r == Margins.Result.OK) {
-                if (free && st.level() > 1) Margins.spendFreeErase(b, day);
+                if (free && !pencil && st.level() > 1) Margins.spendFreeErase(b, day);
                 st.markDirty();
             }
             return r;
         }).orElse(Margins.Result.CLOSED);
     }
 
-    /** Chooses at a written Hand (free at a board). */
+    /** At a board: every pencilled place is inked in. */
+    public static void inkIn(ServerPlayer p) {
+        SpatialCore.get(p).ifPresent(core -> {
+            PlayerStats st = core.stats();
+            if (book(st).pencil().isEmpty()) return;
+            Margins.inkIn(book(st), pages(st));
+            st.markDirty();
+        });
+    }
+
+    /** Whether the day's free Erasure is still there (at a board) or it's free for being level 1. */
+    public static boolean freeErase(ServerPlayer p, PlayerStats st, boolean atBoard) {
+        return Margins.freeErase(book(st), st.level(), p.server.overworld().getDayTime() / 24000L, atBoard);
+    }
+
+    /** Chooses at a written Hand: the first choice anywhere, a change only at a board. */
     public static Margins.Result choose(ServerPlayer p, String hand, int choice) {
+        return choose(p, hand, choice, true);
+    }
+
+    public static Margins.Result choose(ServerPlayer p, String hand, int choice, boolean atBoard) {
         return SpatialCore.get(p).map(core -> {
             PlayerStats st = core.stats();
+            if (!atBoard && book(st).hand(hand) >= 0) return Margins.Result.NO_SLOT;
             Margins.Result r = Margins.choose(web(), book(st), hand, choice);
             if (r == Margins.Result.OK) st.markDirty();
             return r;

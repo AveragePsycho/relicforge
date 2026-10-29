@@ -53,9 +53,14 @@ public final class Margins {
         return pages >= 5;
     }
 
-    /** How many written places are inked at {@code level} with {@code pages} pages (one per level). */
+    /**
+     * How many written places are inked at {@code level} with {@code pages} pages: one per level, in the order
+     * written, stopping at the first one still in pencil.
+     */
     public static int inked(MarginBook b, int level, int pages) {
-        return Math.max(0, Math.min(Math.min(level, ink(pages)), b.plan().size()));
+        int n = Math.max(0, Math.min(Math.min(level, ink(pages)), b.plan().size()));
+        for (int i = 0; i < n; i++) if (b.pencilled(b.plan().get(i))) return i;
+        return n;
     }
 
     /** The places that are inked now, in the order written. */
@@ -91,11 +96,25 @@ public final class Margins {
         return Result.OK;
     }
 
-    /** Writes {@code key} at the end of the plan. */
+    /** Writes {@code key} at the end of the plan, in ink (as at a board). */
     public static Result write(MarginWeb web, MarginBook b, String key, int pages) {
+        return write(web, b, key, pages, true);
+    }
+
+    /** Writes {@code key} at the end of the plan: in ink at a board, in pencil away from one. */
+    public static Result write(MarginWeb web, MarginBook b, String key, int pages, boolean atBoard) {
         Result r = check(web, b, key, pages);
-        if (r == Result.OK) b.write(key);
+        if (r == Result.OK) {
+            b.write(key);
+            if (atBoard) b.inkIn(pages);
+            else b.pencil(key);
+        }
         return r;
+    }
+
+    /** At a board: every pencilled place is inked in, on page {@code pages}. */
+    public static void inkIn(MarginBook b, int pages) {
+        b.inkIn(pages);
     }
 
     /** Erases {@code key}; refused if the rest would be cut off from every open Incipit. */
@@ -122,6 +141,11 @@ public final class Margins {
     /** Whether an Erasure is free: at level 1 (just after a page turn) or the first at a board on {@code day}. */
     public static boolean freeErase(MarginBook b, int level, long day, boolean atBoard) {
         return level <= 1 || (atBoard && b.freeEraseDay() != day);
+    }
+
+    /** Whether erasing {@code key} costs nothing at all: pencil rubs out. */
+    public static boolean rubsOut(MarginBook b, String key) {
+        return b.pencilled(key);
     }
 
     /** Spends the day's free Erasure (when it wasn't free for being level 1). */

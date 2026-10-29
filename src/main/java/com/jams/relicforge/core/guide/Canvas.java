@@ -73,6 +73,11 @@ public interface Canvas {
 
     default void unclip() {}
 
+    /** Draws {@code r}'s many small fills as one batch where the canvas can (the Margin's web). */
+    default void batch(Runnable r) {
+        r.run();
+    }
+
     /** A lang key's words, unformatted (the key itself where there is no language, as in tests). */
     default String words(String key) {
         return key;

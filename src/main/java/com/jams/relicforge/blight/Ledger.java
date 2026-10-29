@@ -387,6 +387,11 @@ public final class Ledger extends SavedData {
                 com.jams.relicforge.leaf.NewLeaf.turn(p, com.jams.relicforge.core.leaf.Path.byId(pe[0]),
                         pe.length > 1 ? com.jams.relicforge.core.leaf.Echo.byId(pe[1]) : null);
             }
+            case MARGIN -> {
+                // New Leaf: the Margin's own screen; at a board it writes in ink.
+                com.jams.relicforge.leaf.margin.MarginNet.send(p, at, source, true);
+                return;
+            }
             case READ -> com.jams.relicforge.archivist.Prelude.read(p, key);
             case SEND -> com.jams.relicforge.archivist.Prelude.send(p); // checks where the book really was opened
             case ABANDON -> {

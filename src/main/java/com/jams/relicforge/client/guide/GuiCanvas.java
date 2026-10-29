@@ -149,6 +149,11 @@ public final class GuiCanvas implements Canvas {
     }
 
     @Override
+    public void batch(Runnable r) {
+        g.drawManaged(r);
+    }
+
+    @Override
     public void unclip() {
         g.disableScissor();
     }

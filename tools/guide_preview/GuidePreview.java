@@ -122,18 +122,25 @@ public class GuidePreview {
         public void scaled(String key, float x, float y, float scale, int argb, Object... args) {
             str(resolve(key, args), x, y, scale, argb);
         }
+        public String words(String key) {
+            return key.startsWith("=") ? key.substring(1) : LANG.getOrDefault(key, key);
+        }
         public int paragraph(String key, int x, int y, int w, int argb) {
+            return paragraph(key, x, y, w, argb, 1f);
+        }
+        public int paragraph(String key, int x, int y, int w, int argb, float sc) {
             String text = resolve(key);
             List<String> lines = new ArrayList<>();
             StringBuilder line = new StringBuilder();
             for (String word : text.split(" ")) {
                 String cand = line.length() == 0 ? word : line + " " + word;
-                int cw = widthOf(cand);
+                int cw = Math.round(widthOf(cand) * sc);
                 if (cw > w && line.length() > 0) { lines.add(line.toString()); line = new StringBuilder(word); } else line = new StringBuilder(cand);
             }
             lines.add(line.toString());
-            for (int i = 0; i < lines.size(); i++) str(lines.get(i), x, y + i * 10, 1, argb);
-            return lines.size() * 10;
+            int lh = Math.round(10 * sc);
+            for (int i = 0; i < lines.size(); i++) str(lines.get(i), x, y + i * lh, sc, argb);
+            return lines.size() * lh;
         }
         public void icon(Icon icon, int x, int y, float scale) {
             String path = icon.item().substring(icon.item().indexOf(':') + 1);

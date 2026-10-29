@@ -186,7 +186,7 @@ public final class PlayerStats {
     }
 
     /** The Margin (New Leaf depth pass): Incipits opened, places written in order, Hands chosen, sockets. */
-    private static CompoundTag saveMargin(com.jams.relicforge.core.leaf.margin.MarginBook m) {
+    public static CompoundTag saveMargin(com.jams.relicforge.core.leaf.margin.MarginBook m) {
         CompoundTag t = new CompoundTag();
         t.putIntArray("Incipits", m.incipits().stream().mapToInt(Integer::intValue).toArray());
         ListTag plan = new ListTag();
@@ -199,10 +199,16 @@ public final class PlayerStats {
         m.sockets().forEach(sockets::putString);
         t.put("Sockets", sockets);
         t.putLong("FreeErase", m.freeEraseDay());
+        ListTag pencil = new ListTag();
+        for (String k : m.pencil()) pencil.add(StringTag.valueOf(k));
+        t.put("Pencil", pencil);
+        CompoundTag inked = new CompoundTag();
+        m.inkedOnAll().forEach(inked::putInt);
+        t.put("InkedOn", inked);
         return t;
     }
 
-    private static void loadMargin(com.jams.relicforge.core.leaf.margin.MarginBook m, CompoundTag t) {
+    public static void loadMargin(com.jams.relicforge.core.leaf.margin.MarginBook m, CompoundTag t) {
         java.util.List<Integer> opened = new java.util.ArrayList<>();
         for (int s : t.getIntArray("Incipits")) opened.add(s);
         java.util.List<String> plan = new java.util.ArrayList<>();
@@ -214,7 +220,13 @@ public final class PlayerStats {
         java.util.Map<String, String> sockets = new java.util.LinkedHashMap<>();
         CompoundTag so = t.getCompound("Sockets");
         for (String k : so.getAllKeys()) sockets.put(k, so.getString(k));
-        m.restore(opened, plan, hands, sockets, t.contains("FreeErase") ? t.getLong("FreeErase") : Long.MIN_VALUE);
+        java.util.Set<String> pencil = new java.util.LinkedHashSet<>();
+        ListTag pe = t.getList("Pencil", Tag.TAG_STRING);
+        for (int i = 0; i < pe.size(); i++) pencil.add(pe.getString(i));
+        java.util.Map<String, Integer> inked = new java.util.LinkedHashMap<>();
+        CompoundTag io = t.getCompound("InkedOn");
+        for (String k : io.getAllKeys()) inked.put(k, io.getInt(k));
+        m.restore(opened, plan, hands, sockets, t.contains("FreeErase") ? t.getLong("FreeErase") : Long.MIN_VALUE, pencil, inked);
     }
 
     private void loadLeaf(CompoundTag t) {

@@ -36,7 +36,7 @@ public final class LedgerView {
     public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX, RESEARCH, TITLES, JOURNAL, TRANSCENDED, PAGES }
 
     /** New Leaf: the Pages tab shows a fresh page to turn, or the pages turned over. */
-    public enum LeafFilter { TURN, PAGES }
+    public enum LeafFilter { TURN, PAGES, MARGIN }
 
     /** Transcendent: a relic raised past Mythic, its bearer, everyone there, and the day (shows only once there is one). */
     public record Transcended(String relic, String bearer, List<String> chorus, long day) {}
@@ -149,7 +149,7 @@ public final class LedgerView {
          * {@code key} was read and put down; SEND: the Kernel goes upstairs. TURN (New Leaf): turn a fresh page,
          * {@code key} "path|echo".
          */
-        public enum Kind { ACCEPT, ABANDON, TRACK, WEAR, READ, SEND, TURN }
+        public enum Kind { ACCEPT, ABANDON, TRACK, WEAR, READ, SEND, TURN, MARGIN }
     }
 
     private Data data;
@@ -1028,7 +1028,12 @@ public final class LedgerView {
             return null;
         }
         if (tab == Tab.PAGES && y >= FILTER_Y && y < FILTER_Y + FILTER_H) {
-            for (LeafFilter f : LeafFilter.values()) if (in(x, y, LIST_X + f.ordinal() * (FILTER_W + 4), FILTER_Y, FILTER_W, FILTER_H)) leafFilter(f);
+            for (LeafFilter f : LeafFilter.values()) {
+                if (!in(x, y, LIST_X + f.ordinal() * (FILTER_W + 4), FILTER_Y, FILTER_W, FILTER_H)) continue;
+                // The Margin opens its own screen (New Leaf depth pass), once a page has been turned.
+                if (f == LeafFilter.MARGIN) return data.leaves().leaves() > 0 ? new Action(Action.Kind.MARGIN, "", 0) : null;
+                leafFilter(f);
+            }
             return null;
         }
         if (tab == Tab.PAGES && leafFilter == LeafFilter.TURN) {
@@ -1365,6 +1370,7 @@ public final class LedgerView {
     private void drawPages(Canvas c, int ox, int oy, int mx, int my) {
         com.jams.relicforge.core.leaf.LeafPage l = data.leaves();
         for (LeafFilter f : LeafFilter.values()) {
+            if (f == LeafFilter.MARGIN && l.leaves() <= 0) continue;
             int fx = LIST_X + f.ordinal() * (FILTER_W + 4);
             boolean on = f == leafFilter, hover = !on && in(mx, my, fx, FILTER_Y, FILTER_W, FILTER_H);
             plate(c, ox + fx, oy + FILTER_Y, FILTER_W, FILTER_H, on, hover);

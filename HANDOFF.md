@@ -11297,3 +11297,31 @@ New Leaf page, on top of attribute points. Manuscript words throughout: Stroke (
   toward <key> | clear]`. `MarginTest` covers the shape (counts, reachability, spacing) and the rules.
 - Next: step 2, the Margin Ledger tab (pan, zoom, quill-drawn strokes), then Glosses/Hands working, Rubrics/Seals,
   Ascendancies (26 Paths), Inkstones/Quires.
+
+## rf609: the Margin, step 2 of the New Leaf depth pass (its screen, the quill, pencil and ink)
+
+Not playtested. Builds on rf608.
+- **Opening it**: the Ledger's Pages tab has a third filter, "Margin", once a page is turned. It sends
+  `LedgerView.Action.Kind.MARGIN`; `Ledger.act` hands it to `leaf.margin.MarginNet.send`, which answers with
+  `MarginOpenPacket` and the client opens `client.leaf.MarginScreen` (closing it goes back to the Ledger).
+- **The view (`core.leaf.margin.MarginView`, pure, previewable)**: a parchment page with a dot lattice beside the
+  Ledger's walnut panel. Drag the page to pan, scroll to zoom about the mouse, type to search (names, stat names, keystone
+  text; Escape clears it first). Faint roads where nothing is written; pencil grey where it is; written places in the
+  Path ink of the page they were inked on (`MarginBook.inkedOn`). Inked but not yet lit (one per level) is outlined.
+  Rubrics are framed red and their road draws itself in red slowly when written; Seals are wax; Wells dark; Bindings
+  green; Incipits are drop capitals, gilt when open. Names show under Glosses/Hands/keystones when zoomed in.
+- **The quill**: press a written place and draw on into joined places to write them; click a far place to write the
+  road to it; hold a Seal 3 s to press it (wax spreads round it); right-click to erase (pencil rubs out free, else the
+  day's free Erasure or level 1; slips are step 6); click an unopened Incipit to open it; Hand choices are rows in the
+  panel (changing a chosen Hand needs a board). Refusals shake the place with a dull click, no chat.
+- **Pencil and ink (`MarginBook.pencil`)**: at a board (Ledger opened at a Ledger board, within 12 blocks) the quill
+  writes in ink; anywhere else in pencil, which stays unlit and inks in the moment the Margin opens at a board.
+  `Margins.inked` stops at the first pencil place. Saved as Leaf/Margin/Pencil and InkedOn.
+- **Packets**: `MarginOpenPacket` (book NBT via `PlayerStats.saveMargin`, level, pages, page inks, board, Erasure),
+  `MarginActionPacket` (OPEN/WRITE/ERASE/HAND, up to 64 keys); the server checks the board itself. Protocol 114.
+- `Canvas.batch` (GuiCanvas: `GuiGraphics.drawManaged`) draws the web's thousands of fills in one batch.
+- ~356 lang keys (`margin.relicforge.*`): every Gloss/Hand/Rubric/Seal name, keystone text and cost, conditions, procs.
+- **Testing**: `MarginViewTest` (every word drawn is in the lang file; the quill writes roads and draws on; pencil rubs
+  out and inks in; holding a Seal). Previews: `tools/margin_preview/render.sh` (overview, might, hand, rubric, seal,
+  search). The guide preview canvas now does scaled paragraphs and `words`.
+- Next: step 3, Glosses and Hands working (conditions, crew sharing, procs).
