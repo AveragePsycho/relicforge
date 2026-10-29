@@ -183,8 +183,19 @@ public final class SpatialCore {
 
     @Nullable
     public CastProfile profile(int seat) {
-        return com.jams.relicforge.core.leaf.margin.MarginRules.cast(
-                com.jams.relicforge.core.leaf.PathRules.cast(profiles[seat], stats.leaf().path(), leafWet), marginKeys);
+        CastProfile p = com.jams.relicforge.core.leaf.PathRules.cast(profiles[seat], stats.leaf().path(), leafWet);
+        if (marginKeys.isEmpty() || genomes[seat] == null) return p;
+        String element = genomes[seat].elements().isEmpty() ? "" : genomes[seat].elements().get(0);
+        return com.jams.relicforge.core.leaf.margin.MarginRules.cast(p, marginKeys, !element.isEmpty() && element.equals(marginLastElement),
+                marginTongue != null && !element.equals(marginTongue));
+    }
+
+    /** The Margin: the element cast last, and the one cast most (Many Ribbons, Single Tongue; set by MarginLive). */
+    private String marginLastElement, marginTongue;
+
+    public void marginElements(String last, String most) {
+        marginLastElement = last;
+        marginTongue = most;
     }
 
     /** New Leaf, the Margin: the Rubrics and Seals lit now (set by leaf.margin.MarginLive, not saved). */

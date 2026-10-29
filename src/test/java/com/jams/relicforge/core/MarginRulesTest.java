@@ -81,4 +81,25 @@ class MarginRulesTest {
         MarginRules.stats(idle, Set.of("reserve_blood"), 0, false);
         assertTrue(idle.isEmpty());
     }
+
+    @Test
+    void intellectNumbers() {
+        assertEquals(1, MarginRules.ribbons(0), 1e-9);
+        assertEquals(1.18, MarginRules.ribbons(3), 1e-9);
+        assertEquals(1.36, MarginRules.ribbons(9), 1e-9);
+        assertEquals(1.3, MarginRules.will(30), 1e-9);
+        assertEquals(1.6, MarginRules.will(500), 1e-9);
+        assertEquals(1, MarginRules.tides("fire", null), 1e-9);
+        assertEquals(1.25, MarginRules.tides("fire", "ice"), 1e-9);
+        assertEquals(0.75, MarginRules.tides("fire", "fire"), 1e-9);
+        assertArrayEquals(new int[] {200, 5}, MarginRules.stacks(100, 5, Set.of("long_agony")));
+        assertArrayEquals(new int[] {MarginRules.FADE_TICKS, 4}, MarginRules.stacks(100, 5, Set.of("slow_fade")));
+        assertArrayEquals(new int[] {50, 5}, MarginRules.stacks(100, 5, Set.of("spreading_rot")));
+        assertEquals(0.7 * 0.6, MarginRules.afflictionTick(Set.of("long_agony", "tainted_air")), 1e-9);
+        assertEquals(6, MarginRules.levels(Set.of("starlit_relics", "favoured_relic"), true));
+        assertEquals(1, MarginRules.levels(Set.of("starlit_relics", "favoured_relic"), false));
+        CastProfile bent = MarginRules.cast(P, Set.of("many_ribbons", "starlit_relics", "single_tongue", "spent_will"), true, true);
+        assertEquals(10 * 1.25 * 1.3 * 1.2, bent.cost(), 1e-9);
+        assertEquals(125, bent.cooldownTicks());
+    }
 }

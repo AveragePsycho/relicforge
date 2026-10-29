@@ -69,6 +69,81 @@ public final class MarginRules {
     /** Mana Tithe: Mana per point of health it would have regenerated. */
     public static final double TITHE_MANA = 2;
 
+    // Intellect (and the afflictions of Resolve).
+    /** Single Tongue: relics cast in any other element cost this much more. */
+    public static final double TONGUE_COST = 1.2;
+    /** Changing Tides: a foe struck by one element is weaker to every other (and harder to hurt with the same). */
+    public static final double TIDES_OTHER = 1.25, TIDES_SAME = 0.75;
+    public static final int TIDES_TICKS = 80;
+    /** One Colour: void hits this much harder. */
+    public static final double ONE_COLOUR = 1.15;
+    /** Spent Will: relic power per point of Mana spent in the last {@link #WILL_TICKS}, capped; casts cost more. */
+    public static final double WILL_PER_MANA = 0.01, WILL_CAP = 0.60, WILL_COST = 1.25;
+    public static final int WILL_TICKS = 80;
+    /** Starlit Relics: levels on every relic, cooldowns longer. */
+    public static final int STARLIT_LEVELS = 2;
+    public static final double STARLIT_COOLDOWN = 1.25;
+    /** Favoured Relic: the first seated relic's levels, and every other's. */
+    public static final int FAVOURED_LEVELS = 4, UNFAVOURED_LEVELS = -1;
+    /** Many Ribbons: power per different element in the last {@link #RIBBON_TICKS}, capped; a repeat costs more. */
+    public static final double RIBBON_STEP = 0.06, RIBBON_CAP = 0.36, RIBBON_REPEAT = 1.3;
+    public static final int RIBBON_TICKS = 200;
+    /** Shock Bloom's cost: lightning hits weaker. */
+    public static final double BLOOM_LIGHTNING = 0.8;
+    /** Long Agony: afflictions last longer, tick softer. Slow Fade: they last (almost) for ever, one fewer stack. */
+    public static final double AGONY_LONGER = 2, AGONY_SOFTER = 0.7;
+    public static final int FADE_TICKS = 20 * 60 * 10;
+    /** Spreading Rot: afflictions jump to this many foes this near when their carrier dies; they last half as long. */
+    public static final int ROT_JUMPS = 2;
+    public static final double ROT_JUMP_REACH = 8, ROT_SHORTER = 0.5;
+    /** Tainted Air: afflictions settle on foes this near every {@link #TAINT_EVERY} ticks, dealing less. */
+    public static final double TAINT_REACH = 5, TAINT_SOFTER = 0.6;
+    public static final int TAINT_EVERY = 40;
+
+    /** Many Ribbons: relic power from {@code different} elements cast lately. */
+    public static double ribbons(int different) {
+        return 1 + Math.min(RIBBON_CAP, RIBBON_STEP * Math.max(0, different));
+    }
+
+    /** Spent Will: relic power from {@code mana} spent lately. */
+    public static double will(double mana) {
+        return 1 + Math.min(WILL_CAP, WILL_PER_MANA * Math.max(0, mana));
+    }
+
+    /** Changing Tides: a hit of {@code element} on a foe last struck by {@code marked} (null: none or gone). */
+    public static double tides(String element, String marked) {
+        if (marked == null || element == null || element.isEmpty()) return 1;
+        return marked.equals(element) ? TIDES_SAME : TIDES_OTHER;
+    }
+
+    /** An affliction's stacks: how long they last and how many a foe can hold, as the caster's keystones have it. */
+    public static int[] stacks(int duration, int max, Set<String> keys) {
+        double d = duration;
+        if (keys.contains("long_agony")) d *= AGONY_LONGER;
+        if (keys.contains("spreading_rot")) d *= ROT_SHORTER;
+        if (keys.contains("slow_fade")) {
+            d = Math.max(d, FADE_TICKS);
+            max = Math.max(1, max - 1);
+        }
+        return new int[] {(int) Math.round(d), max};
+    }
+
+    /** What an affliction's tick deals, as its caster's keystones have it. */
+    public static double afflictionTick(Set<String> keys) {
+        double f = 1;
+        if (keys.contains("long_agony")) f *= AGONY_SOFTER;
+        if (keys.contains("tainted_air")) f *= TAINT_SOFTER;
+        return f;
+    }
+
+    /** A relic's cast level change under the keystones ({@code favoured}: it is the first seated relic). */
+    public static int levels(Set<String> keys, boolean favoured) {
+        int l = 0;
+        if (keys.contains("starlit_relics")) l += STARLIT_LEVELS;
+        if (keys.contains("favoured_relic")) l += favoured ? FAVOURED_LEVELS : UNFAVOURED_LEVELS;
+        return l;
+    }
+
     /** Shield First: element damage after resistance, with the resistance halved. */
     public static double shieldFirst(double raw, double afterResistance) {
         return raw - (raw - afterResistance) * SHIELD_RESIST;
@@ -113,9 +188,21 @@ public final class MarginRules {
 
     /** A relic's profile as the lit Rubrics and Seals bend it. Null stays null. */
     public static CastProfile cast(CastProfile p, Set<String> keys) {
+        return cast(p, keys, false, false);
+    }
+
+    /**
+     * As above; {@code repeat}: the relic's element is the one cast last (Many Ribbons); {@code offTongue}: it isn't the
+     * reader's most-cast element (Single Tongue).
+     */
+    public static CastProfile cast(CastProfile p, Set<String> keys, boolean repeat, boolean offTongue) {
         if (p == null || keys.isEmpty()) return p;
         double cost = 1, cooldown = 1;
         if (keys.contains("spellblade_pommel")) cost *= SPELLBLADE_COST;
+        if (keys.contains("spent_will")) cost *= WILL_COST;
+        if (repeat && keys.contains("many_ribbons")) cost *= RIBBON_REPEAT;
+        if (offTongue && keys.contains("single_tongue")) cost *= TONGUE_COST;
+        if (keys.contains("starlit_relics")) cooldown *= STARLIT_COOLDOWN;
         if (cost == 1 && cooldown == 1) return p;
         return new CastProfile(p.mode(), p.resource(), p.cost() * cost, p.costPerSecond() * cost, (int) Math.round(p.cooldownTicks() * cooldown),
                 p.damage(), p.range(), p.radius(), p.extraTargets(), p.enemiesOnly(), p.lifestealFraction(), p.angle(), p.hop());

@@ -20,6 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
@@ -378,6 +379,123 @@ public final class MarginKeys {
             }
     }
 
+    // ---- Intellect: Single Tongue, Changing Tides, One Colour, Spent Will, Starlit / Favoured Relic, Many Ribbons -------
+    // ---- and the afflictions: Long Agony, Slow Fade, Spreading Rot, Tainted Air -----------------------------------------
+
+    private static java.util.Set<String> keys(LivingEntity e) {
+        return e instanceof ServerPlayer p ? SpatialCore.get(p).map(SpatialCore::marginKeys).orElse(java.util.Set.of()) : java.util.Set.of();
+    }
+
+    /** The one element every relic of {@code p}'s deals (One Colour: void; Single Tongue: their most-cast), or null. */
+    public static String spoken(ServerPlayer p) {
+        java.util.Set<String> keys = keys(p);
+        if (keys.contains("one_colour")) return "void";
+        if (keys.contains("single_tongue")) return MarginLive.most(p);
+        return null;
+    }
+
+    /** Cast levels added to {@code g} (Starlit Relics, Favoured Relic: the first seated relic). */
+    public static int levels(ServerPlayer p, RelicGenome g) {
+        java.util.Set<String> keys = keys(p);
+        if (keys.isEmpty() || g == null) return 0;
+        boolean favoured = SpatialCore.get(p).map(core -> {
+            int first = firstSeated(core);
+            return first >= 0 && core.genome(first).seed() == g.seed();
+        }).orElse(false);
+        return MarginRules.levels(keys, favoured);
+    }
+
+    private static int firstSeated(SpatialCore core) {
+        for (int seat = 0; seat < SpatialCore.SEATS; seat++) if (core.genome(seat) != null) return seat;
+        return -1;
+    }
+
+    /** Changing Tides: the element each foe was last struck by, and until when (entity id). */
+    private static final Map<Integer, Object[]> TIDES = new HashMap<>();
+
+    /** A relic hit from {@code p}: One Colour, Spent Will, Many Ribbons, Changing Tides, Shock Bloom's cost. */
+    public static double relicHit(ServerPlayer p, CastContext ctx, LivingEntity target) {
+        java.util.Set<String> keys = keys(p);
+        if (keys.isEmpty()) return 1;
+        String spoken = spoken(p);
+        String element = spoken != null ? spoken : ctx.genome().elements().isEmpty() ? "" : ctx.genome().elements().get(0);
+        double f = 1;
+        if (keys.contains("one_colour")) f *= MarginRules.ONE_COLOUR;
+        if (keys.contains("shock_bloom") && "lightning".equals(element)) f *= MarginRules.BLOOM_LIGHTNING;
+        if (keys.contains("spent_will")) f *= MarginRules.will(MarginLive.spent(p));
+        if (keys.contains("many_ribbons")) f *= MarginRules.ribbons(MarginLive.ribbons(p));
+        if (keys.contains("changing_tides") && !element.isEmpty()) {
+            long now = p.level().getGameTime();
+            Object[] mark = TIDES.get(target.getId());
+            String marked = mark != null && (long) mark[1] >= now ? (String) mark[0] : null;
+            f *= MarginRules.tides(element, marked);
+            TIDES.put(target.getId(), new Object[] {element, now + MarginRules.TIDES_TICKS});
+            if (TIDES.size() > 512) TIDES.values().removeIf(m -> (long) m[1] < now);
+            // Tell: the element's colour flickers on the foe as it changes.
+            if (!element.equals(marked) && p.level() instanceof ServerLevel level) {
+                int c = com.jams.relicforge.cast.ElementStyle.of(element).color();
+                level.sendParticles(new DustParticleOptions(new Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 1f),
+                        target.getX(), target.getY() + target.getBbHeight() * 0.7, target.getZ(), 5, target.getBbWidth() * 0.3, 0.2, target.getBbWidth() * 0.3, 0);
+            }
+        }
+        return f;
+    }
+
+    /** An affliction's stacks laid by {@code caster}: {duration, max} as their keystones have it. */
+    public static int[] stacks(LivingEntity caster, int duration, int max) {
+        return MarginRules.stacks(duration, max, keys(caster));
+    }
+
+    /** What an affliction's tick deals, from {@code p}'s keystones. */
+    public static double afflictionTick(ServerPlayer p) {
+        return MarginRules.afflictionTick(keys(p));
+    }
+
+    /** Tainted Air: every two seconds, the afflictions {@code p} has laid settle on every foe near them. */
+    private static void taint(ServerPlayer p) {
+        if (!has(p, "tainted_air") || !(p.level() instanceof ServerLevel level)) return;
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(MarginRules.TAINT_REACH),
+                e -> e != p && e.isAlive() && e.distanceTo(p) <= MarginRules.TAINT_REACH && com.jams.relicforge.support.Allies.foe(p, e));
+        LivingEntity from = null;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(16), e -> e != p && e.isAlive()))
+            if (com.jams.relicforge.effect.AfflictionService.carries(e, p.getUUID())) {
+                from = e;
+                break;
+            }
+        if (from == null) return;
+        for (LivingEntity e : near) {
+            if (e == from || !com.jams.relicforge.effect.AfflictionService.spread(from, e, p.getUUID())) continue;
+            // Tell: a thin greyish breath drifts onto each it settles on.
+            level.sendParticles(ParticleTypes.ASH, e.getX(), e.getY() + e.getBbHeight() * 0.8, e.getZ(), 8, e.getBbWidth() * 0.4, 0.3, e.getBbWidth() * 0.4, 0);
+        }
+    }
+
+    /** Spreading Rot: a carrier dies, and what the caster laid on it jumps to the nearest two foes. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void spreadOnDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        LivingEntity dead = event.getEntity();
+        if (event.isCanceled() || !(dead.level() instanceof ServerLevel level)) return;
+        TIDES.remove(dead.getId());
+        for (ServerPlayer p : level.players()) {
+            if (p.distanceTo(dead) > 48 || !has(p, "spreading_rot") || !com.jams.relicforge.effect.AfflictionService.carries(dead, p.getUUID())) continue;
+            List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, dead.getBoundingBox().inflate(MarginRules.ROT_JUMP_REACH),
+                    e -> e != dead && e != p && e.isAlive() && com.jams.relicforge.support.Allies.foe(p, e));
+            near.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(dead)));
+            int jumped = 0;
+            for (LivingEntity e : near) {
+                if (jumped >= MarginRules.ROT_JUMPS) break;
+                if (!com.jams.relicforge.effect.AfflictionService.spread(dead, e, p.getUUID())) continue;
+                jumped++;
+                // Tell: a dark trail of motes from the dead to each it jumps to.
+                Vec3 a = dead.position().add(0, dead.getBbHeight() * 0.5, 0), b = e.position().add(0, e.getBbHeight() * 0.5, 0);
+                for (int i = 1; i <= 6; i++) {
+                    Vec3 at = a.lerp(b, i / 7.0);
+                    level.sendParticles(new DustParticleOptions(new Vector3f(0.25f, 0.3f, 0.12f), 0.9f), at.x, at.y, at.z, 1, 0.05, 0.05, 0.05, 0);
+                }
+            }
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void jumpCrit(CriticalHitEvent event) {
         // Plain Strokes: no jump crits either.
@@ -449,6 +567,7 @@ public final class MarginKeys {
             saturated(p);
         }
         if (p.tickCount % 20 == 11) rot(p);
+        if (p.tickCount % MarginRules.TAINT_EVERY == 13) taint(p);
         List<Debt> debts = OWED.get(p.getUUID());
         if (debts == null) return;
         if (!p.isAlive()) {

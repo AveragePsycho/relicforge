@@ -54,7 +54,9 @@ public final class AfflictionService {
         if (stackDepth >= 3) return;
         Afflictions.get(target).ifPresent(a -> {
             Afflictions.RelicStacks s = entry(ctx, a);
-            int before = s.state.addFrom(amount, fx.maxStacks(), fx.stackDurationTicks());
+            // The Margin's Long Agony, Slow Fade and Spreading Rot change how long stacks last and how many hold.
+            int[] rule = com.jams.relicforge.leaf.margin.MarginKeys.stacks(ctx.caster(), fx.stackDurationTicks(), fx.maxStacks());
+            int before = s.state.addFrom(amount, rule[1], rule[0]);
             int after = s.state.stacks();
             if (after > before) onStacks(ctx, target, before, after);
             else if (fx.cascades() && after > fx.threshold()) cascadeNote(ctx, after); // at the cap, as before
@@ -125,7 +127,7 @@ public final class AfflictionService {
         Afflictions.get(target).ifPresent(a -> {
             Afflictions.Dot dot = a.dots.computeIfAbsent(ctx.genome().seed(), k -> new Afflictions.Dot());
             dot.variantDps = Math.max(dot.variantDps, ctx.profile().damage() * fx.dotDpsFraction() * Math.min(1.0, ctx.intensity() * 2));
-            dot.ticksLeft = Math.max(dot.ticksLeft, fx.dotDurationTicks());
+            dot.ticksLeft = Math.max(dot.ticksLeft, com.jams.relicforge.leaf.margin.MarginKeys.stacks(ctx.caster(), fx.dotDurationTicks(), 1)[0]);
             dot.style = ctx.primary();
             dot.genome = ctx.genome();
             dot.caster = ctx.caster().getUUID();
@@ -144,6 +146,48 @@ public final class AfflictionService {
 
     public static int stacksFrom(LivingEntity target, long relicSeed) {
         return Afflictions.get(target).map(a -> a.stacksFrom(relicSeed)).orElse(0);
+    }
+
+    /**
+     * The Margin's Tainted Air and Spreading Rot: {@code from}'s afflictions laid by {@code caster} settle on {@code to}
+     * as well (stacks and lingering damage, as they stand on {@code from}).
+     */
+    public static boolean spread(LivingEntity from, LivingEntity to, UUID caster) {
+        Afflictions src = Afflictions.get(from).orElse(null), dst = Afflictions.get(to).orElse(null);
+        if (src == null || dst == null) return false;
+        boolean any = false;
+        for (Map.Entry<Long, Afflictions.RelicStacks> e : src.stacks.entrySet()) {
+            Afflictions.RelicStacks s = e.getValue();
+            if (!caster.equals(s.caster) || s.state.expired() || dst.stacks.containsKey(e.getKey())) continue;
+            Afflictions.RelicStacks t = new Afflictions.RelicStacks();
+            t.genome = s.genome;
+            t.profile = s.profile;
+            t.effects = s.effects;
+            t.style = s.style;
+            t.caster = s.caster;
+            t.state.addFrom(s.state.stacks(), s.state.stacks(), s.state.ticksLeft());
+            dst.stacks.put(e.getKey(), t);
+            any = true;
+        }
+        for (Map.Entry<Long, Afflictions.Dot> e : src.dots.entrySet()) {
+            Afflictions.Dot d = e.getValue();
+            if (!caster.equals(d.caster) || d.ticksLeft <= 0 || dst.dots.containsKey(e.getKey())) continue;
+            Afflictions.Dot t = new Afflictions.Dot();
+            t.genome = d.genome;
+            t.variantDps = d.variantDps;
+            t.ticksLeft = d.ticksLeft;
+            t.style = d.style;
+            t.caster = d.caster;
+            dst.dots.put(e.getKey(), t);
+            any = true;
+        }
+        return any;
+    }
+
+    /** Whether {@code target} carries anything {@code caster} laid on it. */
+    public static boolean carries(LivingEntity target, UUID caster) {
+        return Afflictions.get(target).map(a -> a.stacks.values().stream().anyMatch(s -> caster.equals(s.caster) && !s.state.expired())
+                || a.dots.values().stream().anyMatch(d -> caster.equals(d.caster) && d.ticksLeft > 0)).orElse(false);
     }
 
     private static Afflictions.RelicStacks entry(CastContext ctx, Afflictions a) {
@@ -311,12 +355,15 @@ public final class AfflictionService {
         if (entity.tickCount % 200 == 0) a.pendingFuses.clear(); // safety net for fuses whose task never ran
     }
 
-    private static void tickDamage(ServerLevel level, LivingEntity entity, ElementStyle style, UUID casterId, double variantDps) {
+    private static void tickDamage(ServerLevel level, LivingEntity entity, ElementStyle style, UUID casterId, double dps) {
+        double variantDps = dps;
         if (variantDps <= 0 || !entity.isAlive()) return;
         LivingEntity caster = casterId != null && level.getEntity(casterId) instanceof LivingEntity l ? l : null;
+        if (caster instanceof net.minecraft.server.level.ServerPlayer p) variantDps *= com.jams.relicforge.leaf.margin.MarginKeys.afflictionTick(p);
         DamageSource source = ModDamageTypes.source(level, style.damage(), caster);
         entity.invulnerableTime = 0;
-        com.jams.relicforge.juice.Juice.quietly(() -> VariantHealth.hurt(entity, source, variantDps)); // rf442: ticks don't confirm
+        double dealt = variantDps;
+        com.jams.relicforge.juice.Juice.quietly(() -> VariantHealth.hurt(entity, source, dealt)); // rf442: ticks don't confirm
     }
 
     private static void holdInPrison(ServerLevel level, LivingEntity entity, Afflictions a) {
