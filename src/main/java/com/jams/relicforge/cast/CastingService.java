@@ -330,6 +330,7 @@ public final class CastingService {
         com.jams.relicforge.alchemy.Seals.cast(player); // rf114: casting seals go off
         com.jams.relicforge.rune.BodyArrays.cast(player); // worn and flesh arrays hear it
         Resources.event(player, "cast"); // rf238: resources that fill as you cast
+        com.jams.relicforge.leaf.margin.MarginLive.cast(player); // the Margin's "just after casting" Glosses
         // A Blight-touched relic (the Annex, step 7c): flakes rise off your hands as it goes.
         com.jams.relicforge.core.relic.RelicGenome g = core.genome(slot);
         if (g != null && g.rank().hasGraft() && player.level() instanceof net.minecraft.server.level.ServerLevel level) {

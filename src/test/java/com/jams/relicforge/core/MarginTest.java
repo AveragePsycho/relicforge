@@ -190,4 +190,37 @@ class MarginTest {
         assertEquals(Margins.joinedOrder(WEB, back, back.plan()), back.plan());
         assertEquals(7, back.freeEraseDay());
     }
+
+    @Test
+    void sometimesGlossesGiveOnlyWhileTheyHold() {
+        MarginBook b = new MarginBook();
+        Margins.open(b, 0, 5);
+        for (String k : Margins.road(WEB, b, "g.thunder_step")) Margins.write(WEB, b, k, 5);
+        for (String k : Margins.road(WEB, b, "g.quench")) Margins.write(WEB, b, k, 5);
+        List<MarginContent.Gloss> lit = Margins.conditional(WEB, b.plan());
+        assertTrue(Margins.watched(lit).contains(MarginContent.Cond.SPRINTING));
+        assertTrue(Margins.whenStats(lit, Set.of(), Set.of()).isEmpty());
+        Map<String, Double> sprinting = Margins.whenStats(lit, Set.of(MarginContent.Cond.SPRINTING), Set.of());
+        assertEquals(0.15, sprinting.get(Stats.MELEE_DAMAGE), 1e-9);
+        // Quench's own stats are steady (it is always on); only its proc is extra, and it isn't counted twice here.
+        assertEquals(0.05, sprinting.get(Stats.PHYSICAL_POWER), 1e-9);
+        assertEquals(0.03, Margins.proc(lit, MarginContent.Proc.KILL_HEAL), 1e-9);
+        assertEquals(0, Margins.proc(lit, MarginContent.Proc.KILL_MANA), 1e-9);
+    }
+
+    @Test
+    void crewGlossesAreSharedOnceEach() {
+        MarginBook b = new MarginBook();
+        Margins.open(b, 4, 5);
+        for (String k : Margins.road(WEB, b, "g.shared_breath")) Margins.write(WEB, b, k, 5);
+        Set<String> mine = Margins.crewGlosses(WEB, b.plan());
+        assertEquals(Set.of("shared_breath"), mine);
+        // Not in the steady stats (it rides with whoever stands near) ...
+        assertNull(Margins.steadyStats(WEB, b, b.plan()).get(Stats.STAMINA_REGEN));
+        // ... and two crewmates holding it give it once.
+        Map<String, Double> got = Margins.whenStats(List.of(), Set.of(), new HashSet<>(List.of("shared_breath", "shared_breath")));
+        assertEquals(0.10, got.get(Stats.STAMINA_REGEN), 1e-9);
+        Map<String, Double> two = Margins.whenStats(List.of(), Set.of(), Set.of("shared_breath", "warm_presence"));
+        assertEquals(0.3, two.get(Stats.HEALTH_REGEN), 1e-9);
+    }
 }

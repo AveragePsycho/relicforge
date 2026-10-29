@@ -40,6 +40,7 @@ public final class StatService {
 
     public static void tick(ServerPlayer player, SpatialCore core) {
         PlayerStats st = core.stats();
+        com.jams.relicforge.leaf.margin.MarginLive.tick(player, st); // the Margin's sometimes-Glosses and crew Glosses
         boolean dirty = st.consumeDirty();
         boolean second = player.tickCount % 20 == 0;
         if (!dirty && !second) return;
@@ -59,7 +60,8 @@ public final class StatService {
             modifier(player, target, uuid("feed/" + d.id()), "attributes", fed.getOrDefault(d.id(), 0.0), op);
         }
         // New Leaf's Margin: what the inked places give, as modifiers of their own.
-        Map<String, Double> margin = com.jams.relicforge.leaf.margin.MarginService.steady(st);
+        Map<String, Double> margin = new java.util.HashMap<>(com.jams.relicforge.leaf.margin.MarginService.steady(st));
+        com.jams.relicforge.leaf.margin.MarginLive.now(player, st).forEach((k, v) -> margin.merge(k, v, Double::sum));
         for (Stats.Def d : Stats.all()) {
             net.minecraft.world.entity.ai.attributes.Attribute target = ModAttributes.statAttribute(d.id());
             if (target == null) continue;

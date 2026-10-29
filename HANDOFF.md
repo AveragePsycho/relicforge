@@ -11335,3 +11335,22 @@ changing_tides, lingering_hex -> slow_fade, hex_halo -> tainted_air, instant_lee
 they leaned on things the mod doesn't have: max health (hearts never change; Hollow Core and Reserve Blood use
 toughness), cast levels (relic levels), doses (brews), electrified, leech. `MarginViewTest.theMarginUsesOnlyTheModsOwnWords`
 fails on hex/vaal/leech/curse/aura/keystone/notable/passive/max health/cast level in any margin.* text.
+
+## rf611: the Margin, step 3 (Glosses and Hands working)
+
+Not playtested. `leaf.margin.MarginLive`:
+- **Sometimes-Glosses**: every 4 ticks (from `StatService.tick`) the conditions the reader's lit Glosses wait on are
+  looked at: low/full health, standing still (1 s), sprinting, in the air, in water, crew near / alone (8 blocks),
+  night, in the Backrooms, on Blight ground (`PlaceStrain.at` > 0 or the Annex, checked once a second), just after a
+  kill or cast (5 s), just after being hit (4 s), shield raised, out of a fight. When what holds changes the stats are
+  rebuilt; `MarginLive.now` adds `Margins.whenStats` to the Margin's modifiers.
+- **Crew Glosses**: the reader's own and those of crewmates within 8 blocks (`Crews.near`) give their stats, each Gloss
+  once however many hold it (`Margins.crewGlosses`).
+- **Procs** (`Margins.proc`: the strongest lit one of a kind, no stacking): kills heal / refill Mana / Stamina
+  (`LivingDeathEvent`); a crit (hooked in `StatEffects.crit`, melee and relic) takes a share off every seat's cooldown,
+  at most every 0.5 s; a heavy hit (a quarter of max health after armour, `LivingDamageEvent`) pushes foes
+  (`Allies.foe`, so no PvP surprises) or gives absorption once in 20 s; healing past full becomes absorption up to the
+  Gloss's hearts (`LivingHealEvent`). Tell for every proc: a few flecks of dark ink dust off the reader; no chat.
+- "Just after casting" is hooked in `CastingService.castSideEffects`. Hands already worked (steady stats, rf608).
+- Tests: `MarginTest.sometimesGlossesGiveOnlyWhileTheyHold`, `crewGlossesAreSharedOnceEach`.
+- Next: step 4, the 24 Rubrics and 24 Seals, each with a small tell.

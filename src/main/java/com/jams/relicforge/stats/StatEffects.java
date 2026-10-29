@@ -47,7 +47,9 @@ public final class StatEffects {
     public static boolean crit(Player p, @javax.annotation.Nullable LivingEntity target) {
         double chance = StatValues.effective(p, Stats.CRIT_CHANCE);
         boolean rolled = chance > 0 && p.getRandom().nextDouble() < chance;
-        return com.jams.relicforge.rite.FortuneService.crit(p, target, rolled);
+        boolean crit = com.jams.relicforge.rite.FortuneService.crit(p, target, rolled);
+        if (crit && p instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.leaf.margin.MarginLive.crit(sp); // crit refunds
+        return crit;
     }
 
     public static void critFlourish(ServerLevel level, LivingEntity target) {
