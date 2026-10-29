@@ -61,11 +61,13 @@ public class ConjuredItem extends Item {
     // --- NBT --------------------------------------------------------------------------------
 
     public static ItemStack create(Item item, RelicGenome genome, UUID owner, long now, int lifetime, double power, int count) {
+        count = com.jams.relicforge.leaf.ascend.AscendPhantom.charges(owner, item, count); // Phantom Arms' Quick Hands
         ItemStack stack = new ItemStack(item, Math.max(1, count));
         CompoundTag t = new CompoundTag();
         t.put("Relic", RelicNbt.write(genome));
         t.putUUID("Owner", owner);
         if (item instanceof ConjuredWeaponItem) lifetime = com.jams.relicforge.leaf.ascend.AscendWarden.armsLife(owner, lifetime); // the Warden's Standing Arms
+        lifetime = com.jams.relicforge.leaf.ascend.AscendPhantom.life(owner, lifetime); // Phantom Arms: never fades
         t.putLong("Expires", now + lifetime);
         t.putInt("Lifetime", lifetime);
         t.putDouble("Power", power);

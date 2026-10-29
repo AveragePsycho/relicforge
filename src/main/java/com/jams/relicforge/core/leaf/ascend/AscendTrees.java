@@ -185,6 +185,55 @@ public final class AscendTrees {
                 List.of(rule("half_mask"), stats("masquerade", Stats.BOON_EFFICIENCY, 0.10), when("stage_presence", Cond.NEAR_CREW, Stats.ELEMENT_POWER, 0.06, Stats.PHYSICAL_POWER, 0.06),
                         when("quick_change", Cond.RECENT_KILL, Stats.MOVE_SPEED, 0.08), rule("borrowed_face")),
                 trial("hollow_title", 1), trial("hollow_grown", 1), trial("hollow_findings", 25), trial("hollow_unseen", 30));
+        // Hearthbound: the homestead, the long tether, the open door.
+        tree(Path.HEARTHBOUND, List.of("homestead", "long_tether", "hospitality"),
+                List.of(stats("home_cooking", Stats.HEALTH_REGEN, 0.3), stats("stout_door", Stats.ARMOR, 2),
+                        when("warm_heart", Cond.OUT_OF_COMBAT, Stats.HEALTH_REGEN, 1.0)),
+                List.of(rule("hearth_mend"), rule("barricade"), stats("doorstep", Stats.TOUGHNESS, 0.05), rule("watchful_home"), rule("keep")),
+                List.of(rule("wide_hearth"), stats("road_rations", Stats.MAX_STAMINA, 15, Stats.STAMINA_REGEN, 0.15), rule("homesick"),
+                        when("wanderer", Cond.SPRINTING, Stats.MOVE_SPEED, 0.06), rule("hearth_lantern")),
+                List.of(rule("welcome_mat"), rule("shared_table"), when("good_host", Cond.NEAR_CREW, Stats.HEALING_POWER, 0.10),
+                        stats("full_board", Stats.BOON_EFFICIENCY, 0.08), rule("open_door")),
+                trial("hearth_kills", 100), trial("hearth_far", 1), trial("hearth_build", 500), trial("hearth_crew", 1));
+        // Phantom Arms: the armoury, the thrower, the ghost temper.
+        tree(Path.PHANTOM_ARMS, List.of("armoury", "thrower", "ghost_temper"),
+                List.of(stats("phantom_grip", Stats.ATTACK_SPEED, 0.06), stats("spectral_body", Stats.TOUGHNESS, 0.05), stats("ghost_sight", Stats.CRIT_CHANCE, 0.04)),
+                List.of(when("keen_edge", Cond.RECENT_KILL, Stats.MELEE_DAMAGE, 0.10), rule("spectral_reach"), stats("heavy_phantom", Stats.MELEE_DAMAGE, 0.10),
+                        rule("war_chest"), rule("arsenal")),
+                List.of(stats("light_hands", Stats.ATTACK_SPEED, 0.08), rule("quick_hands"), when("steady_aim", Cond.STILL, Stats.CRIT_CHANCE, 0.06),
+                        rule("return_flight"), rule("boomerang")),
+                List.of(stats("cold_iron", Stats.ARMOR_PEN, 0.08), when("spirit_edge", Cond.RECENT_CAST, Stats.ELEMENT_POWER, 0.08), rule("tempered_ghost"),
+                        rule("phantom_guard"), rule("ghost_steel")),
+                trial("phantom_kills", 200), trial("phantom_elite", 1), trial("phantom_boss", 1), trial("phantom_growth", 1));
+        // Glasswork: the pane, the shard, the lens.
+        tree(Path.GLASSWORK, List.of("pane", "shard", "lens"),
+                List.of(stats("clear_view", Stats.CRIT_CHANCE, 0.04), stats("thin_walls", Stats.MOVE_SPEED, 0.05), stats("annealed", Stats.HEALTH_REGEN, 0.3)),
+                List.of(rule("quick_glaze"), rule("frosted"), stats("thick_glass", Stats.ARMOR, 2), rule("glazier"), rule("leaded_glass")),
+                List.of(rule("splinters"), when("sharp_edges", Cond.RECENT_HIT_TAKEN, Stats.CRIT_DAMAGE, 0.15), rule("glass_rain"),
+                        stats("brittle_strike", Stats.CRIT_CHANCE, 0.05), rule("shatter")),
+                List.of(rule("lens_flare"), when("magnify", Cond.HIGH_HEALTH, Stats.ELEMENT_POWER, 0.08), stats("clear_mind", Stats.COOLDOWN_RECOVERY, 0.06),
+                        when("focal_point", Cond.STILL, Stats.CRIT_CHANCE, 0.08), rule("burning_glass")),
+                trial("glass_panes", 100), trial("glass_full", 50), trial("glass_boss", 1), trial("glass_edge", 20));
+        // Skyborn: the gale, the stoop, the kite.
+        tree(Path.SKYBORN, List.of("gale", "stoop", "kite"),
+                List.of(stats("hollow_bones", Stats.MOVE_SPEED, 0.05), stats("keen_eye", Stats.CRIT_CHANCE, 0.04), when("thin_air", Cond.AIRBORNE, Stats.ATTACK_SPEED, 0.08)),
+                List.of(rule("updraft"), when("crosswind", Cond.AIRBORNE, Stats.ELEMENT_POWER, 0.06, Stats.PHYSICAL_POWER, 0.06), rule("gust"),
+                        stats("second_wind", Stats.STAMINA_REGEN, 0.25), rule("tailwind")),
+                List.of(when("talons", Cond.AIRBORNE, Stats.CRIT_DAMAGE, 0.15), rule("plunge"), stats("heavy_landing", Stats.KNOCKBACK_RES, 0.3),
+                        when("falling_star", Cond.AIRBORNE, Stats.CRIT_CHANCE, 0.06), rule("meteor")),
+                List.of(rule("spotter"), rule("kite_string"), when("windbreak", Cond.NEAR_CREW, Stats.TOUGHNESS, 0.06),
+                        stats("high_watch", Stats.COOLDOWN_RECOVERY, 0.06), rule("lift")),
+                trial("sky_fall", 1), trial("sky_kills", 50), trial("sky_glide", 1000), trial("sky_boss", 1));
+        // Revenant: the grave, the wraith, the lich.
+        tree(Path.REVENANT, List.of("grave", "wraith", "lich"),
+                List.of(stats("grave_dirt", Stats.ARMOR, 2), stats("cold_blood", Stats.STATUS_RESIST, 0.08), stats("dead_weight", Stats.KNOCKBACK_RES, 0.2)),
+                List.of(rule("chill_touch"), when("frost_breath", Cond.LOW_HEALTH, Stats.ELEMENT_POWER, 0.10), rule("shallow_grave"),
+                        stats("grave_cold", Stats.TOUGHNESS, 0.06), rule("cold_hands")),
+                List.of(when("pale", Cond.OUT_OF_COMBAT, Stats.MOVE_SPEED, 0.08), rule("haunt"), rule("restless"), stats("ghost_touch", Stats.CRIT_CHANCE, 0.05),
+                        rule("unseen_rise")),
+                List.of(rule("bone_ward"), stats("soul_jar", Stats.MAX_MANA, 15), rule("grave_bargain"),
+                        when("lich_mind", Cond.LOW_HEALTH, Stats.COOLDOWN_RECOVERY, 0.10), rule("phylactery")),
+                trial("rev_rise", 5), trial("rev_rise_kill", 1), trial("rev_boss", 1), trial("rev_low", 60));
     }
 
     /** The Path's Ascendancy, or null while it is unwritten. */

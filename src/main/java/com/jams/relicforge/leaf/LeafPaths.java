@@ -307,6 +307,17 @@ public final class LeafPaths {
         if (Math.abs(amount) > 1e-9) inst.addTransientModifier(new AttributeModifier(id, "new_leaf", amount, op));
     }
 
+    /** A transient New Leaf modifier set to {@code amount} (0 takes it off), for the Paths whose rules live elsewhere. */
+    public static void modifier(LivingEntity p, net.minecraft.world.entity.ai.attributes.Attribute attribute, UUID id, double amount,
+                                AttributeModifier.Operation op) {
+        set(p, attribute, id, amount, op);
+    }
+
+    /** A modifier id of the New Leaf's own. */
+    public static UUID modifierId(String name) {
+        return uuid(name);
+    }
+
     private static void stat(ServerPlayer p, String stat, UUID id, double amount) {
         net.minecraft.world.entity.ai.attributes.Attribute a = ModAttributes.statAttribute(stat);
         if (a != null) set(p, a, id, amount, AttributeModifier.Operation.ADDITION);

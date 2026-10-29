@@ -33,7 +33,7 @@ public class ConjuredThrowableItem extends ConjuredItem {
         float charge = Math.min(1f, (getUseDuration(stack) - timeLeft) / (float) ConjuredSpec.THROW_CHARGE_TICKS);
         ServerPlayer p = user(entity, stack);
         if (p == null) return;
-        if (ConjuredForms.throwOne(p, stack, charge)) stack.shrink(1);
+        if (ConjuredForms.throwOne(p, stack, charge) && !com.jams.relicforge.leaf.ascend.AscendPhantom.returns(p)) stack.shrink(1);
     }
 
     @Override

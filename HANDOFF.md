@@ -11637,3 +11637,36 @@ Not playtested. `AscendUnbound`, `AscendHunted`, `AscendLost`, `AscendBlight`, `
   (`TitleProfile.scaled`); Half Mask / Borrowed Face: the first worn title's boon wakes at half / whole. Nameless:
   Forgettable / Unnamed (out of sight 10 s past 16 blocks / 5 s anywhere), Slip Away, Faceless Strike. Oddities. Trials:
   a title earned, one grown, 25 Findings, 30 kills of creatures not after you.
+
+## rf622: the Margin, step 5e (five new Paths with their Illuminations: Hearthbound, Phantom Arms, Glasswork, Skyborn, Revenant)
+
+Not playtested. New `Path` entries (appended; saves keep ids) with their numbers in `PathRules`; each Path's rule AND
+its tree live in one `leaf.ascend` class (`AscendHearth`, `AscendPhantom`, `AscendGlass`, `AscendSky`,
+`AscendRevenant`). `LeafPaths.modifier/modifierId` expose the transient New Leaf modifier helper. The guide's Paths
+list got a second page (`new_leaf_more`): a 21-row grid ran off the first.
+- **Hearthbound**: home = your respawn point in this world (none: always away). Near (96) dealt x1.4, away x0.8.
+  Homestead: Hearth Mend, Barricade, Watchful Home, Keep (near your home `ExplosionEvent.Detonate` loses its blocks and
+  `EntityMobGriefingEvent` is denied). Long Tether: Wide Hearth (128), Homesick, Hearth Lantern (lantern in the off hand:
+  home is where you stand). Hospitality: Welcome Mat, Shared Table, Open Door (crew near your home deal x1.2). Trials:
+  100 kills near home, a boss far from home, 500 blocks placed near home, three crewmates at home at once.
+- **Phantom Arms**: made weapons (swords, bows/crossbows, tridents, artifact weapons; axes and tools stay) slip into
+  the pack; anything a walker conjures never fades (`ConjuredItem.create` -> `AscendPhantom.life`); conjured weapons
+  grow +0.5 damage per 10 kills with them this run, max +8 (run counter "phantom_kills"). The roster's "always up" read
+  as "never fade": the mod has no conjure without a relic. Armoury: Spectral Reach, War Chest (+12), Arsenal (a recast
+  keeps two earlier conjures: `Conjured.arm`). Thrower: Quick Hands (+1 charge), Return Flight / Boomerang (a throw in 4
+  / 2 costs nothing: `ConjuredThrowableItem`). Ghost Temper: Tempered Ghost, Phantom Guard, Ghost Steel (the held
+  conjure copies the best made weapon's enchantments). Trials: 200 conjured kills, an elite, a boss, full growth.
+- **Glasswork**: max health x1/3; three panes (`LivingAttackEvent` cancels a whole blow from a creature, explosion or
+  projectile, 20 i-frames), one regrows per 10 s after 4 s unhit; dealt x1.5. Pane: Quick Glaze, Frosted, Glazier,
+  Leaded Glass (4). Shard: Splinters, Glass Rain, Shatter (a breaking pane bursts). Lens: Lens Flare / Burning Glass
+  (all panes up: relics x1.1 / x1.4). Trials: 100 blows on panes, 50 kills all panes up, a boss with a pane left, 20
+  kills under a third of health.
+- **Skyborn**: no fall damage; falling uncrouched you glide (slow falling given 10 ticks at a time); dealt x1.3 in the
+  air, x0.8 on the ground. Gale: Updraft, Gust, Tailwind (a push along your look every half second while gliding,
+  `hurtMarked`). Stoop: Plunge / Meteor (a crouched drop of 6+ lands on creatures round you; Meteor 1.5 per block up to
+  30). Kite: Spotter, Kite String (no fall damage for crew within 16), Lift (crew near you glide). Trials: a 100-block
+  fall, 50 air kills, 1,000 blocks glided, a boss's last blow in the air.
+- **Revenant**: once per 5 min (run counter "rev_rose", seconds) a killing blow is refused: rise at 30% health with soul
+  fire; heals halved. Grave: Chill Touch, Shallow Grave (4 min), Cold Hands. Wraith: Haunt, Restless (45%), Unseen
+  Rise. Lich: Bone Ward, Grave Bargain, Phylactery (crouch-use the ground empty-handed out of a fight; rise there, same
+  world). Trials: rise 5 times, an elite just after rising, a boss after rising in its fight, a minute under a fifth.

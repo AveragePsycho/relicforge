@@ -36,6 +36,8 @@ public final class AscendHooks {
             case FEW_RELICS -> AscendFew.relicHit(p, ctx, target);
             case IRON_HANDS -> AscendIron.relicHit(p, ctx, target);
             case BLIGHTBORN -> AscendBlight.relicHit(p, ctx, target);
+            case GLASSWORK -> AscendGlass.relicHit(p, ctx, target);
+            case SKYBORN -> AscendSky.relicHit(p, ctx, target);
             case UNBOUND -> AscendUnbound.relicHit(p, ctx, target) * borrowed(p, ctx, target);
             default -> 1;
         };

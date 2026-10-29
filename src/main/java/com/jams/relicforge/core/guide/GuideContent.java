@@ -429,7 +429,9 @@ final class GuideContent {
                         List.of("boon", "quirk", "conduct", "grows", "first", "slots")), cap("ledger", "titles"), FINDING)
                 // New Leaf: at level 60, at a board, a fresh page. Hover each Path for the rule it changes.
                 .page(() -> entries("guide.relicforge.ui.leaf", 2, 0xFFB57BEA, "leaf.relicforge.path.",
-                        List.of("unbound", "bloodcaster", "bare_soul", "few_relics", "iron_hands", "feral", "warden_of_beasts", "smith_born", "alchemist", "hunted", "lost", "blightborn", "afterimage", "tidebound", "duelist", "hollow")), cap("ledger", "new_leaf"), LEVEL_50);
+                        List.of("unbound", "bloodcaster", "bare_soul", "few_relics", "iron_hands", "feral", "warden_of_beasts", "smith_born", "alchemist", "hunted", "lost", "blightborn", "afterimage", "tidebound", "duelist", "hollow")), cap("ledger", "new_leaf"), LEVEL_50)
+                .page(() -> entries("guide.relicforge.ui.leaf", 2, 0xFFB57BEA, "leaf.relicforge.path.",
+                        List.of("hearthbound", "phantom_arms", "glasswork", "skyborn", "revenant")), cap("ledger", "new_leaf_more"), LEVEL_50);
 
         book.addChapter("annex", Icon.of("breach_key"))
                 .page(() -> new CraftGrid(List.of(

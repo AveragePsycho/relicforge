@@ -54,6 +54,25 @@ public final class PathRules {
     /** Smith-Born: the shards a relic drop becomes (ten fuse into a relic). */
     public static final int SMITH_SHARDS_PER_RELIC = 4;
 
+    /** Hearthbound: home's reach (blocks); everything dealt near it, and away from it. */
+    public static final double HEARTH_RANGE = 96, HEARTH_NEAR = 1.4, HEARTH_FAR = 0.8;
+    /** Phantom Arms: conjured weapons grow this much attack damage per so many kills with them this run, up to the cap. */
+    public static final int PHANTOM_KILLS = 10;
+    public static final double PHANTOM_GROWTH = 0.5, PHANTOM_MAX = 8;
+    /** Glasswork: health kept (of the whole), panes, and how a pane regrows (one per so many ticks, once unhit so long). */
+    public static final double GLASS_HEALTH = 1 / 3.0, GLASS_DEALT = 1.5;
+    public static final int GLASS_PANES = 3, GLASS_REGROW = 200, GLASS_CALM = 80;
+    /** Skyborn: everything dealt in the air, and on the ground. */
+    public static final double SKY_AIR = 1.3, SKY_GROUND = 0.8;
+    /** Revenant: how often death can be refused (ticks), the health risen with, and healing received. */
+    public static final int REVENANT_EVERY = 20 * 60 * 5;
+    public static final double REVENANT_RISE = 0.3, REVENANT_HEAL = 0.5;
+
+    /** Phantom Arms: what conjured weapons add after {@code kills} kills with them ({@code per}: kills a step). */
+    public static double phantomGrowth(int kills, int per, double max) {
+        return Math.min(max, PHANTOM_GROWTH * (Math.max(0, kills) / Math.max(1, per)));
+    }
+
     /** Feral: what bare hands add to damage at {@code level}. */
     public static double feralFist(int level) {
         return Math.min(FERAL_FIST_MAX, FERAL_FIST_PER_LEVEL * Math.max(0, level));

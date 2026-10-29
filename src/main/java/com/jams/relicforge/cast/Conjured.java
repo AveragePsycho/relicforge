@@ -60,11 +60,13 @@ public final class Conjured {
         Item item = ModItems.conjured(g.form());
         if (spec == null || item == null) return;
 
-        // Replace this relic's earlier conjuring.
+        // Replace this relic's earlier conjuring (Phantom Arms' Arsenal leaves two of them be).
         Inventory inv = p.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
+        int keep = com.jams.relicforge.leaf.ascend.AscendPhantom.keeps(p);
+        for (int i = inv.getContainerSize() - 1; i >= 0; i--) {
             ItemStack s = inv.getItem(i);
             if (ConjuredItem.isConjured(s) && ConjuredItem.sourceSeed(s) == g.seed() && p.getUUID().equals(ConjuredItem.owner(s))) {
+                if (keep-- > 0) continue;
                 inv.setItem(i, ItemStack.EMPTY);
             }
         }
