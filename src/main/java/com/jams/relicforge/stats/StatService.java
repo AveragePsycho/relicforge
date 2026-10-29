@@ -62,6 +62,9 @@ public final class StatService {
         // New Leaf's Margin: what the inked places give, as modifiers of their own.
         Map<String, Double> margin = new java.util.HashMap<>(com.jams.relicforge.leaf.margin.MarginService.steady(st));
         com.jams.relicforge.leaf.margin.MarginLive.now(player, st).forEach((k, v) -> margin.merge(k, v, Double::sum));
+        // The Rubrics and Seals that change stats (Hollow Core's toughness, Turn Aside's speed into armour).
+        if (!core.marginKeys().isEmpty())
+            com.jams.relicforge.core.leaf.margin.MarginRules.stats(margin, core.marginKeys(), moveElse(player) + margin.getOrDefault(Stats.MOVE_SPEED, 0.0));
         for (Stats.Def d : Stats.all()) {
             net.minecraft.world.entity.ai.attributes.Attribute target = ModAttributes.statAttribute(d.id());
             if (target == null) continue;
@@ -165,6 +168,18 @@ public final class StatService {
         int bits = 0;
         for (com.jams.relicforge.core.leaf.Echo e : st.leaf().echoes()) bits |= 1 << e.ordinal();
         return bits;
+    }
+
+    /** Move speed from everything but the Margin (the multiplying modifiers on movement speed, sprinting left out). */
+    private static double moveElse(ServerPlayer player) {
+        AttributeInstance inst = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (inst == null) return 0;
+        UUID own = uuid("margin/" + Stats.MOVE_SPEED);
+        UUID sprint = UUID.fromString("662A6B8D-DA3E-4C1C-8813-96EA6097278D");
+        double sum = 0;
+        for (AttributeModifier m : inst.getModifiers(AttributeModifier.Operation.MULTIPLY_BASE))
+            if (!m.getId().equals(own) && !m.getId().equals(sprint)) sum += m.getAmount();
+        return sum;
     }
 
     static UUID uuid(String name) {

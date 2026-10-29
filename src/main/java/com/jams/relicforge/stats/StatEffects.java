@@ -30,6 +30,7 @@ public final class StatEffects {
         double mult = 1;
         double pen = StatValues.effective(p, Stats.ARMOR_PEN);
         if (pen > 0) mult *= 1 + Math.min(0.8, 0.04 * target.getArmorValue()) * pen;
+        mult *= com.jams.relicforge.leaf.margin.MarginKeys.wild(p); // the Margin's Wild Swing
         if (crit(p, target)) {
             mult *= StatBook.critMultiplier(StatValues.derived(p));
             critFlourish(ctx.level(), target);

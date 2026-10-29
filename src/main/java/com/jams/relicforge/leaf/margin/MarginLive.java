@@ -88,6 +88,15 @@ public final class MarginLive {
             SpatialCore.get(o).ifPresent(core -> crew.addAll(Margins.crewGlosses(MarginService.web(), MarginService.lit(core.stats()))));
         }
         Live l = live(p);
+        // The Rubrics and Seals lit: onto the core (cast profiles, dark seats) and to the client (sprinting).
+        Set<String> keys = MarginService.pages(st) <= 0 ? Set.of() : Margins.keystonesLit(MarginService.web(), MarginService.lit(st));
+        SpatialCore.get(p).ifPresent(core -> {
+            if (core.marginKeys().equals(keys)) return;
+            core.marginKeys(keys);
+            st.markDirty();
+            com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> p),
+                    new com.jams.relicforge.network.MarginKeysPacket(List.copyOf(keys)));
+        });
         Set<Cond> holding = holding(p, st, l, Margins.watched(glosses));
         if (!holding.equals(l.holding) || !crew.equals(l.crew)) {
             l.holding = holding;

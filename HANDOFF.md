@@ -11354,3 +11354,25 @@ Not playtested. `leaf.margin.MarginLive`:
 - "Just after casting" is hooked in `CastingService.castSideEffects`. Hands already worked (steady stats, rf608).
 - Tests: `MarginTest.sometimesGlossesGiveOnlyWhileTheyHold`, `crewGlossesAreSharedOnceEach`.
 - Next: step 4, the 24 Rubrics and 24 Seals, each with a small tell.
+
+## rf612: the Margin, step 4a (Might's Rubrics and Seals)
+
+Not playtested. Framework: `MarginLive.tick` keeps the lit Rubrics/Seals on the core (`SpatialCore.marginKeys`, not
+saved) and sends them to the client (`MarginKeysPacket`, `client.leaf.MarginKeysClient`). Numbers in pure
+`core.leaf.margin.MarginRules` (`cast` bends a cast profile inside `SpatialCore.profile`, `stats` bends the Margin's
+stat modifiers in `StatService`); hooks in `leaf.margin.MarginKeys`. Each has one physical tell, no chat:
+- **Plain Strokes**: melee blows ignore 40% of armour and never crit (jump crits denied too). Tell: iron flakes off the
+  target.
+- **Unflinching**: `LivingKnockBackEvent` cancelled; the client won't sprint. Tell: the ground underfoot scuffs. (Text
+  now says "Blows never knock you back": the mod's pulls are scattered and don't go through one place.)
+- **Borrowed Hours**: a hit under a third of max health is taken as a debt over 4 s (`setHealth`, lethal debt goes
+  through a magic hit so totems work). Tell: slow dark drops while owing.
+- **Turn Aside**: move speed from everything else (vanilla movement multipliers, sprint left out) becomes armour,
+  1 per 1%, and is taken back off.
+- **Spellblade Pommel**: a melee crit fires the first castable instant relic, free, once in 0.5 s; hand casts cost
+  50% more. Tell: an enchant glint off the blow.
+- **Bare Knuckle**: unarmed crits +200% crit damage; anything held hits half as hard. Tell: chalk puff.
+- **Wild Swing**: melee and relic hits roll x0.5-1.8 (also in `StatEffects.relicHit`). Tell: a spark or a puff on the
+  extreme rolls.
+- **Hollow Core**: +40% toughness; emblem slots sit dark (`SpatialCore.leafMask`).
+- Tests: `MarginRulesTest`.
