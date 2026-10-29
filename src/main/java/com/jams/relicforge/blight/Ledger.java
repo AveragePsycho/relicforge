@@ -461,7 +461,7 @@ public final class Ledger extends SavedData {
         StatService.award(p, pay.xp());
         SeededRandom rng = new SeededRandom(p.getRandom().nextLong());
         for (int i = 0; i < pay.relics(); i++) {
-            Rarity rarity = BlightLoot.rarity(pay.relicStrain(), rng);
+            Rarity rarity = BlightLoot.prizeRarity(pay.relicStrain(), rng);
             RelicGenome g = RelicContent.generator().generate(rarity, rng.nextLong(), Set.of());
             int level = BlightLoot.level(pay.relicStrain());
             if (level > 1) g = g.withLevel(level);

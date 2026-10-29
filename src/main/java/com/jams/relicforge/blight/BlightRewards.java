@@ -31,7 +31,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * What the Blight pays (step 5): a creature that turns may carry relics ranked by its strain (always, from strain 51),
+ * What the Blight pays (step 5): a creature that turns may carry relics ranked by its strain (never above Rare),
  * a blighted kill pays Assimilation XP and drops ichor and sometimes an ichor artifact, and a Heart drops a relic and
  * an artifact ranked well above its strain. Numbers in {@link BlightLoot}. Buds and cocooned victims pay nothing.
  */
@@ -145,9 +145,13 @@ public final class BlightRewards {
             prizes(level, mob, event.getSource(), s.strain() + com.jams.relicforge.core.blight.HiveLord.PRIZE_BONUS, 1, event.getDrops()::add);
             return;
         }
+        // Loot rebalance Q8: the ichor artifact roll answers to the chunk budget, as a bearer's relics do.
         SeededRandom rng = new SeededRandom(mob.getRandom().nextLong());
-        if (rng.chance(BlightLoot.artifactChance(s.strain()))) {
-            artifact(rng, s.strain()).ifPresent(st -> event.getDrops().add(drop(level, mob.position(), st)));
+        if (rng.chance(BlightLoot.artifactChance(s.strain()) * com.jams.relicforge.loot.ChunkRelicBudget.killShare(mob))) {
+            artifact(rng, BlightLoot.rarity(s.strain(), rng)).ifPresent(st -> {
+                event.getDrops().add(drop(level, mob.position(), st));
+                com.jams.relicforge.loot.ChunkRelicBudget.spendKill(mob, com.jams.relicforge.core.drop.ChunkBudget.ARTIFACT);
+            });
         }
     }
 
@@ -168,18 +172,17 @@ public final class BlightRewards {
         return out;
     }
 
-    /** A relic and an artifact ranked as {@code ranked} strain. */
+    /** A relic and an artifact ranked as a prize at {@code ranked} strain. */
     private static void prize(ServerLevel level, Vec3 at, int ranked, java.util.function.Consumer<ItemEntity> out) {
         SeededRandom rng = new SeededRandom(level.getRandom().nextLong());
-        RelicGenome g = RelicContent.generator().generate(BlightLoot.rarity(ranked, rng), rng.nextLong(), Set.of());
+        RelicGenome g = RelicContent.generator().generate(BlightLoot.prizeRarity(ranked, rng), rng.nextLong(), Set.of());
         int lvl = BlightLoot.level(ranked);
         out.accept(drop(level, at, RelicNbt.toStack(lvl > 1 ? g.withLevel(lvl) : g)));
-        artifact(rng, ranked).ifPresent(st -> out.accept(drop(level, at, st)));
+        artifact(rng, BlightLoot.prizeRarity(ranked, rng)).ifPresent(st -> out.accept(drop(level, at, st)));
     }
 
-    /** An artifact made of ichor (falling back to what bearers carry, and then a rank lower, if nothing fits). */
-    static Optional<ItemStack> artifact(SeededRandom rng, int strain) {
-        Rarity rarity = BlightLoot.rarity(strain, rng);
+    /** An artifact made of ichor at {@code rarity} (falling back to what bearers carry, and then a rank lower, if nothing fits). */
+    static Optional<ItemStack> artifact(SeededRandom rng, Rarity rarity) {
         var gen = RelicContent.artifactGenerator();
         for (int down = 0; down < Rarity.values().length; down++) {
             Rarity r = Rarity.values()[Math.max(0, rarity.ordinal() - down)];

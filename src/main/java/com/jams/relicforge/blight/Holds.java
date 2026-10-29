@@ -966,7 +966,7 @@ public final class Holds extends SavedData {
                 case OSSUARY -> {
                     level.setBlock(cc, Blocks.CHEST.defaultBlockState(), 3);
                     if (level.getBlockEntity(cc) instanceof ChestBlockEntity chest) {
-                        List<net.minecraft.world.item.ItemStack> loot = BlightRewards.cache(level, strainOf(hold, f) + 10 * f.index);
+                        List<net.minecraft.world.item.ItemStack> loot = BlightRewards.cache(level, strainOf(hold, f)); // floor strain already climbs 8 a floor (loot rebalance Q8)
                         // Below the Annex (step 6) it's haul, like everything found there.
                         if (hold.annex >= 0) for (net.minecraft.world.item.ItemStack s : loot) com.jams.relicforge.blight.annex.Haul.mark(s, hold.annex);
                         for (int i = 0; i < loot.size() && i < chest.getContainerSize(); i++) chest.setItem(i * 3 % chest.getContainerSize(), loot.get(i));

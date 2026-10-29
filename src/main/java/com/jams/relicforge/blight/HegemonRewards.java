@@ -48,10 +48,10 @@ public final class HegemonRewards {
         SeededRandom rng = new SeededRandom(level.getRandom().nextLong());
         int ranked = strain + 60;
         for (int i = 0; i < RELICS; i++) {
-            RelicGenome r = RelicContent.generator().generate(BlightLoot.rarity(ranked, rng), rng.nextLong(), Set.of());
+            RelicGenome r = RelicContent.generator().generate(BlightLoot.hegemonRarity(ranked, rng), rng.nextLong(), Set.of());
             int lvl = BlightLoot.level(ranked);
             drop(level, at, RelicNbt.toStack(lvl > 1 ? r.withLevel(lvl) : r));
-            BlightRewards.artifact(rng, ranked).ifPresent(s -> drop(level, at, s));
+            BlightRewards.artifact(rng, BlightLoot.hegemonRarity(ranked, rng)).ifPresent(s -> drop(level, at, s));
         }
         drop(level, at, new ItemStack(ModItems.BLIGHT_ICHOR.get(), ICHOR));
         drop(level, at, new ItemStack(ModItems.HEGEMON_KERNEL.get()));

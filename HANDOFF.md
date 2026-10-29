@@ -11245,3 +11245,16 @@ progression/relicforge-progression-map.html, measured from the playtest server's
   covers motif crit/hit rules, artifact rules, rite triggers, Arcana, Sonance, Hemomancy, Manifest, affliction reactions.
 - `Allies.pvp` reads a pet/thrall/summon/spirit caster as its player (`PvpZones.playerBehind`).
 - Undoing no longer rewinds another player PvP spares; an alchemy splash's curse facet skips them.
+
+## rf606: high strain Blight loot back in line (Jams 2026-10-29, all A)
+
+Design: Claude Doc "High strain Blight loot rebalance". A strain 60 Hive paid ~7 Fabled+ (15 at 90), more than an Annex site.
+- `BlightLoot.rarity`/`weights` (ordinary kills: turning bearers, the ichor artifact roll) never go above Rare.
+- `BlightLoot.prizeRarity`/`prizeWeights` for named prizes (Lord, Heart, Warden, Ossuary, Sovereign, Ledger, Bargainer):
+  no Common, Fabled (s-40)x0.45 capped 35, Mythic (s-110)x0.1 from 110. Ranks read strain up to `RANK_CAP` 160.
+  About one Fabled per endgame Hive clear (Lord + Heart), more from Holds and Sovereigns.
+- `BlightLoot.hegemonRarity` keeps the old uncapped curve for Hegemons; the Annex keeps `AnnexRewards`.
+- Bearers: at most 60% of turned creatures (from strain 54), at most 2 relics.
+- Ossuary caches rank at floor strain only (was +10 a floor on top of floor strain's +8).
+- The ordinary ichor artifact roll reads and spends the chunk budget.
+- Already armed creatures keep their relics. Not playtested.

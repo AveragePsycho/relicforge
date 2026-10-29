@@ -63,11 +63,11 @@ public final class Bargainers {
 
     private static ItemStack ware(BargainerStock.Ware w, SeededRandom rng) {
         if (w.id().startsWith("relic:")) {
-            RelicGenome g = RelicContent.generator().generate(BlightLoot.rarity(w.level(), rng), rng.nextLong(), Set.of());
+            RelicGenome g = RelicContent.generator().generate(BlightLoot.prizeRarity(w.level(), rng), rng.nextLong(), Set.of());
             int level = BlightLoot.level(w.level());
             return RelicNbt.toStack(level > 1 ? g.withLevel(level) : g);
         }
-        if (w.id().startsWith("artifact:")) return BlightRewards.artifact(rng, w.level()).orElse(ItemStack.EMPTY);
+        if (w.id().startsWith("artifact:")) return BlightRewards.artifact(rng, BlightLoot.prizeRarity(w.level(), rng)).orElse(ItemStack.EMPTY);
         // Key imprints (part 5, step 5): add a risk to a Breach Key, or reroll its risks.
         if (w.id().startsWith("imprint:")) return com.jams.relicforge.blight.annex.KeyImprintItem.of(w.id().substring(8));
         var item = BuiltInRegistries.ITEM.get(new ResourceLocation(w.id()));
