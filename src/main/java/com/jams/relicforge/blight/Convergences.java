@@ -408,6 +408,20 @@ public final class Convergences extends SavedData {
         return n;
     }
 
+    /**
+     * A season turn (season soft wipe, Q7 B): every Convergence is over. One still arcing just ends; a Spire, standing or
+     * part risen, is unmade and comes down as an unmade Spire does ({@link #fall}).
+     */
+    static void seasonEnd(MinecraftServer server) {
+        Convergences cs = of(server);
+        for (Convergence c : List.copyOf(cs.all)) {
+            if (!c.active()) continue;
+            if (c.base == null) cs.all.remove(c);
+            else c.stage = UNMADE;
+        }
+        cs.setDirty();
+    }
+
     /** Its Hives died before it rose: it's over. */
     private static void fade(ServerLevel level, Convergences cs, Convergence c) {
         cs.all.remove(c);

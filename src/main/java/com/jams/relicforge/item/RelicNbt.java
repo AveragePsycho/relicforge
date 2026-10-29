@@ -34,7 +34,7 @@ public final class RelicNbt {
     public static ItemStack toStack(RelicGenome genome) {
         ItemStack stack = new ItemStack(ModItems.RELIC.get());
         stack.getOrCreateTag().put(ROOT, write(genome));
-        return stack;
+        return com.jams.relicforge.season.SeasonStamp.stamp(stack); // seasons: made this season
     }
 
     public static Optional<RelicGenome> fromStack(ItemStack stack) {

@@ -70,6 +70,17 @@ public final class TranscendenceData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(TranscendenceData::load, TranscendenceData::new, NAME);
     }
 
+    /**
+     * A season turn (season soft wipe, Q7 B): the Transcended go to the Hall of Records, and the sky and each bearer's
+     * count start over. The Witness Spires stand: they are built.
+     */
+    public List<Transcended> seasonClear() {
+        List<Transcended> was = List.copyOf(transcended);
+        transcended.clear();
+        setDirty();
+        return was;
+    }
+
     private static String key(ResourceKey<Level> dim, BlockPos pos) {
         return dim.location() + "|" + pos.asLong();
     }

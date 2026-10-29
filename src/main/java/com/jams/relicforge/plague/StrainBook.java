@@ -23,6 +23,23 @@ public final class StrainBook extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(StrainBook::load, StrainBook::new, NAME);
     }
 
+    /** Season wipe: takes the strains {@code owner} evolved with these relics, as they save. */
+    public CompoundTag seasonTake(UUID owner, java.util.Collection<Long> relics) {
+        CompoundTag t = new CompoundTag();
+        for (long r : relics) {
+            String k = key(owner, r), v = strains.remove(k);
+            if (v != null) t.putString(k, v);
+        }
+        if (!t.isEmpty()) setDirty();
+        return t;
+    }
+
+    /** Season undo: puts back strains {@link #seasonTake} took. */
+    public void seasonGive(CompoundTag t) {
+        for (String k : t.getAllKeys()) strains.put(k, t.getString(k));
+        if (!t.isEmpty()) setDirty();
+    }
+
     static String key(UUID owner, long relic) {
         return owner + "/" + Long.toHexString(relic);
     }

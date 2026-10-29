@@ -129,6 +129,29 @@ public final class Ledger extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(Ledger::load, Ledger::new, NAME);
     }
 
+    /** A season turn (season soft wipe, Q7 B): the Unmade go to the Hall of Records with the Blight they came from. */
+    public List<LedgerView.Unmade> seasonClearUnmade() {
+        List<LedgerView.Unmade> was = List.copyOf(unmade);
+        unmade.clear();
+        setDirty();
+        return was;
+    }
+
+    /** Season wipe: takes {@code id}'s book (Renown, contracts, masks) out as it saves (empty with none). */
+    public CompoundTag seasonTake(UUID id) {
+        Book b = books.remove(id);
+        if (b == null) return new CompoundTag();
+        setDirty();
+        return b.save();
+    }
+
+    /** Season undo: puts back a book {@link #seasonTake} took. */
+    public void seasonGive(UUID id, CompoundTag t) {
+        if (t.isEmpty()) return;
+        books.put(id, Book.load(t));
+        setDirty();
+    }
+
     private static Ledger load(CompoundTag t) {
         Ledger l = new Ledger();
         CompoundTag bs = t.getCompound("Books");
@@ -343,7 +366,8 @@ public final class Ledger extends SavedData {
                 com.jams.relicforge.research.Research.page(p)).withJournal(com.jams.relicforge.archivist.Prelude.page(p))
                 .withTranscended(com.jams.relicforge.transcend.TranscendenceData.of(p.server).ledgerRows())
                 .withLeaves(com.jams.relicforge.leaf.NewLeaf.page(p, BOARD.equals(source) && p.blockPosition().closerThan(at, 12)
-                        && p.level().getBlockState(at).getBlock() instanceof com.jams.relicforge.blight.block.LedgerBoardBlock));
+                        && p.level().getBlockState(at).getBlock() instanceof com.jams.relicforge.blight.block.LedgerBoardBlock))
+                .withHalls(com.jams.relicforge.season.SeasonHall.rows(p.server));
     }
 
     /** Where the book was opened from a board (New Leaf: a page is turned only there). */

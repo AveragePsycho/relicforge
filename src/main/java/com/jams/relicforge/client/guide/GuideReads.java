@@ -39,6 +39,8 @@ public final class GuideReads {
     private static Path file;
     private static boolean loaded, baseline, anyUnread;
     private static int joined;
+    /** Seasons: "" until the server says; then the season and this player's wipes, so a wipe starts a fresh read list. */
+    private static String generation = "";
 
     private GuideReads() {}
 
@@ -80,6 +82,21 @@ public final class GuideReads {
         anyUnread = now.stream().anyMatch(c -> !READ.contains(c));
     }
 
+    /**
+     * The server's season and how often this player has been wiped in it: each pair keeps its own read list, so pages a
+     * wipe took away come back as new when they're written in again.
+     */
+    public static void season(int season, int wipes) {
+        String g = season == 0 && wipes == 0 ? "" : "_s" + season + "w" + wipes;
+        if (g.equals(generation)) return;
+        generation = g;
+        if (!loaded) return;
+        READ.clear();
+        written = null;
+        file = null;
+        loaded = baseline = anyUnread = false;
+    }
+
     @SubscribeEvent
     public static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         READ.clear();
@@ -87,13 +104,14 @@ public final class GuideReads {
         file = null;
         loaded = baseline = anyUnread = false;
         joined = 0;
+        generation = "";
     }
 
     private static void load(Minecraft mc) {
         loaded = true;
         String world = mc.getSingleplayerServer() != null ? "sp_" + mc.getSingleplayerServer().getWorldData().getLevelName()
                 : mc.getCurrentServer() != null ? "mp_" + mc.getCurrentServer().ip : "unknown";
-        file = mc.gameDirectory.toPath().resolve("relicforge").resolve("guide_read").resolve(world.replaceAll("[^A-Za-z0-9._-]", "_") + ".txt");
+        file = mc.gameDirectory.toPath().resolve("relicforge").resolve("guide_read").resolve(world.replaceAll("[^A-Za-z0-9._-]", "_") + generation + ".txt");
         try {
             if (Files.exists(file)) READ.addAll(Files.readAllLines(file, StandardCharsets.UTF_8));
             else baseline = true;

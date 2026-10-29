@@ -90,6 +90,23 @@ public final class Spine extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(Spine::load, Spine::new, NAME);
     }
 
+    /** Season wipe: takes {@code id}'s spine book out as it saves (empty with none); threads they followed come down. */
+    public CompoundTag seasonTake(UUID id) {
+        Book b = books.remove(id);
+        threads.removeIf(t -> t.members.contains(id));
+        setDirty();
+        SpineSync.dirty();
+        return b == null ? new CompoundTag() : b.save();
+    }
+
+    /** Season undo: puts back a book {@link #seasonTake} took. */
+    public void seasonGive(UUID id, CompoundTag t) {
+        if (t.isEmpty()) return;
+        books.put(id, Book.load(t));
+        setDirty();
+        SpineSync.dirty();
+    }
+
     Book book(UUID id) {
         return books.computeIfAbsent(id, k -> new Book());
     }

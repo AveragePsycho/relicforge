@@ -37,6 +37,17 @@ public final class LostBelongings extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(LostBelongings::load, LostBelongings::new, NAME);
     }
 
+    /** Season wipe: takes what Lost Property holds for {@code player} that {@code goes}, and hands it back. */
+    public static List<ItemStack> seasonTake(MinecraftServer server, UUID player, java.util.function.Predicate<ItemStack> goes) {
+        LostBelongings d = of(server);
+        List<ItemStack> mine = d.held.get(player), out = new ArrayList<>();
+        if (mine == null) return out;
+        mine.removeIf(s -> goes.test(s) && out.add(s));
+        if (mine.isEmpty()) d.held.remove(player);
+        if (!out.isEmpty()) d.setDirty();
+        return out;
+    }
+
     /** Whether {@code id} has things waiting. */
     public static boolean waiting(MinecraftServer server, UUID id) {
         List<ItemStack> l = of(server).held.get(id);

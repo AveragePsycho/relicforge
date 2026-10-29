@@ -57,6 +57,17 @@ public final class Owed extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(Owed::load, Owed::new, NAME);
     }
 
+    /** Season wipe: takes what's owed to {@code player} that {@code goes}, and hands it back. */
+    public static List<ItemStack> seasonTake(MinecraftServer server, UUID player, java.util.function.Predicate<ItemStack> goes) {
+        Owed o = of(server);
+        List<ItemStack> mine = o.owed.get(player), out = new ArrayList<>();
+        if (mine == null) return out;
+        mine.removeIf(s -> goes.test(s) && out.add(s));
+        if (mine.isEmpty()) o.owed.remove(player);
+        if (!out.isEmpty()) o.setDirty();
+        return out;
+    }
+
     private static Owed load(CompoundTag t) {
         Owed o = new Owed();
         for (Tag x : t.getList("Owed", Tag.TAG_COMPOUND)) {

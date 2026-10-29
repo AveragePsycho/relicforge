@@ -391,6 +391,26 @@ public final class Hives extends SavedData {
         return of(any.getServer().overworld()).unlocked;
     }
 
+    /**
+     * A season turn (season soft wipe, Q7 B): every Hive in every dimension comes down quietly (their Holds and roots
+     * with them, nothing dropped, nothing said) and the Blight waits for a Mutant to fall again, as in a new world.
+     * Returns how many came down.
+     */
+    public static int seasonFreshStart(net.minecraft.server.MinecraftServer server) {
+        Convergences.seasonEnd(server);
+        int n = 0;
+        for (ServerLevel level : server.getAllLevels()) {
+            for (Hive h : List.copyOf(of(level).all())) {
+                collapse(level, h, null, true);
+                n++;
+            }
+        }
+        Hives o = of(server.overworld());
+        o.unlocked = false;
+        o.setDirty();
+        return n;
+    }
+
     static void unlock(ServerLevel any) {
         Hives o = of(any.getServer().overworld());
         if (!o.unlocked) {

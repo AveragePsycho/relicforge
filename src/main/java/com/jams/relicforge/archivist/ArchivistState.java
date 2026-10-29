@@ -75,6 +75,20 @@ public final class ArchivistState extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(ArchivistState::load, ArchivistState::new, NAME);
     }
 
+    /** Season wipe: forgets which journal entries {@code player} has read; returns them (0 for none). */
+    public int seasonTake(UUID player) {
+        Integer had = read.remove(player);
+        if (had != null) setDirty();
+        return had == null ? 0 : had;
+    }
+
+    /** Season undo: the journal entries {@link #seasonTake} forgot. */
+    public void seasonGive(UUID player, int bits) {
+        if (bits == 0) return;
+        read.merge(player, bits, (a, b) -> a | b);
+        setDirty();
+    }
+
     // ---- reading --------------------------------------------------------------------------------------------------
 
     public Stage stage() {

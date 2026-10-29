@@ -29,6 +29,42 @@ public final class PvpData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(PvpData::load, PvpData::new, NAME);
     }
 
+    /** Season wipe: takes {@code p}'s Notice and every Grievance and kill they are part of, as they save. */
+    public CompoundTag seasonTake(UUID p) {
+        CompoundTag t = new CompoundTag();
+        Double n = notice.remove(p);
+        Long at = noticeAt.remove(p);
+        if (n != null) {
+            t.putDouble("P", n);
+            t.putLong("At", at == null ? 0 : at);
+        }
+        String id = p.toString();
+        CompoundTag g = new CompoundTag(), k = new CompoundTag();
+        grievances.entrySet().removeIf(e -> e.getKey().contains(id) && put(g, e));
+        kills.entrySet().removeIf(e -> e.getKey().contains(id) && put(k, e));
+        t.put("Grievances", g);
+        t.put("Kills", k);
+        setDirty();
+        return t;
+    }
+
+    private static boolean put(CompoundTag into, Map.Entry<String, Long> e) {
+        into.putLong(e.getKey(), e.getValue());
+        return true;
+    }
+
+    /** Season undo: puts back what {@link #seasonTake} took. */
+    public void seasonGive(UUID p, CompoundTag t) {
+        if (t.contains("P")) {
+            notice.put(p, t.getDouble("P"));
+            noticeAt.put(p, t.getLong("At"));
+        }
+        CompoundTag g = t.getCompound("Grievances"), k = t.getCompound("Kills");
+        for (String key : g.getAllKeys()) grievances.put(key, g.getLong(key));
+        for (String key : k.getAllKeys()) kills.put(key, k.getLong(key));
+        setDirty();
+    }
+
     static String pair(UUID a, UUID b) {
         return a + "|" + b;
     }
