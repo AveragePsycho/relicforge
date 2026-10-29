@@ -113,7 +113,8 @@ public final class LeafPaths {
         var pool = core.pool(ResourceKind.MANA);
         Double was = BLOOD.get(p.getUUID());
         if (was != null && pool.current() < was - 1e-6 && p.isAlive()) {
-            float cost = (float) ((was - pool.current()) / PathRules.BLOOD_MANA_PER_HEALTH);
+            // The Ascendancy's Thin Blood, Clot and Red Tithe take their share off it.
+            float cost = com.jams.relicforge.leaf.ascend.AscendBlood.paid(p, (float) ((was - pool.current()) / PathRules.BLOOD_MANA_PER_HEALTH));
             float before = p.getHealth();
             p.setHealth(Math.max(1f, before - cost));
             // Pain: no velocity resync (it stalled you mid-move) and a heartbeat in place of the hurt tilt.
@@ -324,7 +325,7 @@ public final class LeafPaths {
     @SubscribeEvent
     public static void onHeal(LivingHealEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && NewLeaf.walks(p, Path.BLOODCASTER))
-            event.setAmount(event.getAmount() * (float) PathRules.BLOOD_HEAL);
+            event.setAmount(event.getAmount() * (float) com.jams.relicforge.leaf.ascend.AscendBlood.healFactor(p)); // Thin Blood: 1.5
     }
 
     /** Warden of Beasts: which seat's relic the walker's allies carry next (turn about). */

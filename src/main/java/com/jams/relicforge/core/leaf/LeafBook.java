@@ -20,6 +20,8 @@ public final class LeafBook {
     private final int[] tally = new int[Echo.Family.values().length];
     /** The Margin (the depth pass): opened by the first page, kept through every page after. */
     private final com.jams.relicforge.core.leaf.margin.MarginBook margin = new com.jams.relicforge.core.leaf.margin.MarginBook();
+    /** This run's Ascendancy (the depth pass, step 5): started over by every page. */
+    private final com.jams.relicforge.core.leaf.ascend.AscendBook ascend = new com.jams.relicforge.core.leaf.ascend.AscendBook();
 
     public int leaves() {
         return pages.size();
@@ -58,6 +60,10 @@ public final class LeafBook {
         return margin;
     }
 
+    public com.jams.relicforge.core.leaf.ascend.AscendBook ascend() {
+        return ascend;
+    }
+
     public int[] tally() {
         return tally.clone();
     }
@@ -75,6 +81,7 @@ public final class LeafBook {
         path = p.path();
         if (echo != null && !echoes.contains(echo)) echoes.add(echo);
         java.util.Arrays.fill(tally, 0);
+        ascend.newRun();
         return p;
     }
 
@@ -93,10 +100,12 @@ public final class LeafBook {
     public void clear() {
         restore(List.of(), List.of(), null);
         margin.clear();
+        ascend.clear();
     }
 
     public void copyFrom(LeafBook o) {
         restore(o.pages, o.echoes, o.tally);
         margin.copyFrom(o.margin);
+        ascend.copyFrom(o.ascend);
     }
 }

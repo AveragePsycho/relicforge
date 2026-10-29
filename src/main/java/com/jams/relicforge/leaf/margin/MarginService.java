@@ -38,7 +38,10 @@ public final class MarginService {
     /** What the inked places give all the time (Strokes, steady Glosses, Hands). */
     public static Map<String, Double> steady(PlayerStats st) {
         if (pages(st) <= 0) return Map.of();
-        return Margins.steadyStats(web(), book(st), lit(st));
+        Map<String, Double> out = new java.util.LinkedHashMap<>(Margins.steadyStats(web(), book(st), lit(st)));
+        // The Ascendancy's taken nodes ride along with the Margin's (step 5).
+        com.jams.relicforge.leaf.ascend.AscendService.steady(st).forEach((k, v) -> out.merge(k, v, Double::sum));
+        return out;
     }
 
     /** Opens an Incipit. */

@@ -11494,3 +11494,42 @@ Not playtested.
 - **Grounding Rod**: armour taken to 0 (a modifier, once a second); relic hits on foes within 6 blocks +1% per point
   of the armour it took, up to +30% (tell: sparks).
 - Step 4 is done: every Rubric and Seal is wired. Next: step 5, Ascendancies.
+
+## rf618: the Margin, step 5a (Ascendancies: the Illumination, and the Bloodcaster's in full)
+
+Not playtested. Player-facing name is the **Illumination** (Jams's naming rule: no PoE words; "Ascendancy" stays in
+code only, `core.leaf.ascend` / `leaf.ascend`, lang `ascend.relicforge.*`).
+- **Shape** (`AscendTree`, `AscendTrees`): each Path gets 3 roots and 3 branches of 5 (the fifth a crown/capstone)
+  under its own rule, and 4 hidden trials. Only the Bloodcaster's is written yet; other Paths' tab says
+  "still being painted" (`AscendTrees.tree` returns null).
+- **Marks** (`Ascends`): each cleared trial pays 2 (8 a run). A Mark gilds a root, or the next place down a branch once
+  any root is gilded. Taking is for the run: `LeafBook.turn` calls `AscendBook.newRun()` (crowns ever taken are kept in
+  `capstones()` for Unbound's Borrower later). Saved in PlayerStats `Leaf.Ascend` (`saveAscend/loadAscend`).
+- **Trials** (`AscendService.advance`): count for the reader and crewmates on the same Path within 32 blocks; cleared,
+  the Path's ink splashes off them with a page rustle and chime (no chat). Ids of other Paths' trials are ignored, so
+  hooks call `advance` for anyone.
+- **Stats**: taken places ride with the Margin's: `MarginService.steady` adds `AscendService.steady`, and
+  `MarginLive.lit` adds the conditional ones as Glosses (id "ascend.<id>"), so conditions and procs reuse the Margin's
+  machinery. New `Cond.HIGH_HEALTH` (90%+).
+- **Screen**: the Margin panel has two tabs (The Margin / Illumination); `AscendPage` draws the tree, blots along the
+  foot (each hides its trial until cleared, shrinking as it's worked at), and the panel shows Marks and the hovered
+  place. Click gilds (`Action.Kind.TAKE` -> `MarginNet.act` -> `AscendService.take`). `MarginOpenPacket` carries the
+  Ascend book and Path id; protocol 117. Preview: `tools/margin_preview/render.sh` -> illumination.png.
+- **Bloodcaster** (`AscendBlood`): Vein Tap (blows heal 2% of damage), Thin Blood (casts x0.85 health, heals x1.5 not
+  x2: `LeafPaths.blood`/`onHeal`), Sanguine Crown (90%+ health: element and physical power +15%). Haemomancer: Open Wound
+  (relic hits lay Bleeding, the lacerate wound, 4 s), Clotted Spear (x1.15 on Bleeding foes), Arterial (crit on a
+  Bleeding foe spreads it 4 blocks), Exsanguinate (that crit tears the bleed out at once: `Wounds.tearBleeds`), Red Tide
+  (a Bleeding foe dying refunds your last cast's health). Sanguine Ward: Scab (5% of a hit back over 4 s), Thick Blood
+  (below half: knockback res +0.5), Transfusion (overheal to 4 hearts absorption), Second Pulse (a crewmate within 8
+  falling past a third gets 3 hearts absorption, 30 s each; the roster's "revive a downed crewmate" had no downed
+  state to work on), Clot (once a minute a killing blow leaves you at 1 and the next cast is free; the roster's "fatal
+  cast" can't happen, casts already stop at 1 health). Tithe: Blood Price (relic heals on other players x2, you pay a
+  quarter: `EffectPrimitives` heal/mend, `EffectRunner.heal`), Shared Vein (crew within 8 heal 1%/s from you while you're
+  above half), Haemal Sight (Bleeding things within 32 glow), Tithe Collector (crew kills within 16 heal you 3%), Red
+  Tithe (half of crew hurt within 16 banked, up to 10 health, pays your next casts).
+  Trials: cast under 20% and live 30 s; a boss down with no dose drunk in the 3 minutes before; 200 casts; a Department
+  Head down within 48 blocks with 20+ health healed onto other players in the last 5 minutes and no crewmate dead.
+- Test commands: `/relicforge leaf margin ascend [trial <id> | take <id> | reset]`.
+- Tests: `AscendTest` (shape, lang, Marks, trials, page turn, stats), `MarginViewTest.theIlluminationDrawsAndGilds`;
+  the no-PoE-words test now covers `ascend.*` text too.
+- Next: 5b+ the other 15 built Paths' trees (in groups), then the 10 new Paths.

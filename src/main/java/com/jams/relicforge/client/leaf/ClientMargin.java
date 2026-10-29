@@ -14,7 +14,10 @@ public final class ClientMargin {
         Minecraft mc = Minecraft.getInstance();
         MarginBook book = new MarginBook();
         PlayerStats.loadMargin(book, msg.book());
-        MarginView.Data data = new MarginView.Data(book, msg.level(), msg.pages(), msg.inks(), msg.atBoard(), msg.freeErase(), msg.slips());
+        var ascend = new com.jams.relicforge.core.leaf.ascend.AscendBook();
+        PlayerStats.loadAscend(ascend, msg.ascend());
+        MarginView.Data data = new MarginView.Data(book, msg.level(), msg.pages(), msg.inks(), msg.atBoard(), msg.freeErase(), msg.slips(),
+                ascend, msg.path());
         if (mc.screen instanceof MarginScreen s) s.update(data);
         else if (msg.open()) mc.setScreen(new MarginScreen(data, msg.at(), msg.source(), mc.screen));
     }

@@ -33,10 +33,12 @@ public final class StatEffects {
         mult *= com.jams.relicforge.leaf.margin.MarginKeys.wild(p); // the Margin's Wild Swing
         mult *= com.jams.relicforge.leaf.margin.MarginKeys.close(p, target); // and Close Work
         if (p instanceof net.minecraft.server.level.ServerPlayer sp) mult *= com.jams.relicforge.leaf.margin.MarginKeys.relicHit(sp, ctx, target); // and Intellect's
+        if (p instanceof net.minecraft.server.level.ServerPlayer sp) mult *= com.jams.relicforge.leaf.ascend.AscendBlood.relicHit(sp, ctx, target); // the Bloodcaster's Ascendancy
         if (crit(p, target)) {
             mult *= com.jams.relicforge.leaf.margin.MarginKeys.critMultiplier(p, StatBook.critMultiplier(StatValues.derived(p)));
             critFlourish(ctx.level(), target);
             com.jams.relicforge.cast.MotifRuntime.onCrit(ctx, target);
+            if (p instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.leaf.ascend.AscendBlood.crit(sp, ctx, target);
         }
         return mult;
     }

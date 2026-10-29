@@ -25,7 +25,9 @@ public final class MarginContent {
     /** When a Gloss's stats hold. */
     public enum Cond {
         ALWAYS, LOW_HEALTH, FULL_HEALTH, STILL, SPRINTING, AIRBORNE, IN_WATER, NEAR_CREW, ALONE, NIGHT, IN_BACKROOMS,
-        IN_BLIGHT, RECENT_KILL, RECENT_HIT_TAKEN, RECENT_CAST, SHIELD, OUT_OF_COMBAT
+        IN_BLIGHT, RECENT_KILL, RECENT_HIT_TAKEN, RECENT_CAST, SHIELD, OUT_OF_COMBAT,
+        /** Nine tenths of max health or more (the Ascendancies'). */
+        HIGH_HEALTH
     }
 
     /** Something a Gloss does when it happens. */

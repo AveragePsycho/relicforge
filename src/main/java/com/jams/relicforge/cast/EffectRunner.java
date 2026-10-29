@@ -134,7 +134,8 @@ public final class EffectRunner {
             List<? extends LivingEntity> allies = caster instanceof Player
                     ? ctx.level().getEntitiesOfClass(Player.class, near, p -> p != caster && p.isAlive() && caster.isAlliedTo(p))
                     : ctx.level().getEntitiesOfClass(LivingEntity.class, near, o -> o != caster && o.isAlive() && Casters.spares(caster, o));
-            for (LivingEntity ally : allies) if (com.jams.relicforge.phoenix.PhoenixService.mayHeal(caster, ally)) VariantHealth.heal(ally, amount);
+            for (LivingEntity ally : allies)
+                if (com.jams.relicforge.phoenix.PhoenixService.mayHeal(caster, ally)) VariantHealth.heal(ally, com.jams.relicforge.leaf.ascend.AscendBlood.lend(caster, ally, amount));
         }
     }
 }

@@ -32,6 +32,10 @@ import java.util.Map;
  *   leaf margin hand &lt;key&gt; &lt;0-2&gt;    choose at a Hand
  *   leaf margin toward &lt;key&gt;        write the shortest road to a place
  *   leaf margin clear               a blank Margin
+ *   leaf margin ascend              this run's Ascendancy: Marks, trials, nodes taken
+ *   leaf margin ascend trial &lt;id&gt;   clear a trial (its two Marks) for you and your crew on the Path
+ *   leaf margin ascend take &lt;id&gt;    take a node with a Mark
+ *   leaf margin ascend reset        a fresh Ascendancy, as a page turn gives
  * </pre>
  */
 public final class MarginCommands {
@@ -48,7 +52,55 @@ public final class MarginCommands {
                 .then(Commands.literal("hand").then(key().then(Commands.argument("choice", IntegerArgumentType.integer(0, 2))
                         .executes(MarginCommands::hand))))
                 .then(Commands.literal("toward").then(key().executes(MarginCommands::toward)))
-                .then(Commands.literal("clear").executes(MarginCommands::clear));
+                .then(Commands.literal("clear").executes(MarginCommands::clear))
+                .then(Commands.literal("ascend").executes(MarginCommands::ascend)
+                        .then(Commands.literal("trial").then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(ascendIds(c, true), b)).executes(MarginCommands::trial)))
+                        .then(Commands.literal("take").then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(ascendIds(c, false), b)).executes(MarginCommands::take)))
+                        .then(Commands.literal("reset").executes(c -> {
+                            PlayerStats st = stats(c);
+                            if (st == null) return 0;
+                            st.leaf().ascend().newRun();
+                            st.markDirty();
+                            return ascend(c);
+                        })));
+    }
+
+    private static List<String> ascendIds(CommandContext<CommandSourceStack> c, boolean trials) {
+        if (!(c.getSource().getEntity() instanceof ServerPlayer p)) return List.of();
+        var tree = com.jams.relicforge.core.leaf.ascend.AscendTrees.tree(com.jams.relicforge.leaf.NewLeaf.path(p));
+        if (tree == null) return List.of();
+        return trials ? tree.trials().stream().map(com.jams.relicforge.core.leaf.ascend.AscendTree.Trial::id).toList()
+                : tree.nodes().stream().map(com.jams.relicforge.core.leaf.ascend.AscendNode::id).toList();
+    }
+
+    private static int ascend(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        PlayerStats st = stats(c);
+        if (st == null) return 0;
+        var b = st.leaf().ascend();
+        var tree = com.jams.relicforge.leaf.ascend.AscendService.tree(st);
+        String s = String.format(Locale.ROOT, "Ascendancy (%s): Marks %d of %d, trials done %s, along %s, taken %s, capstones ever %s",
+                st.leaf().path() == null ? "no Path" : st.leaf().path().id() + (tree == null ? ", unwritten" : ""),
+                com.jams.relicforge.core.leaf.ascend.Ascends.marks(b), com.jams.relicforge.core.leaf.ascend.Ascends.earned(b), b.done(), b.progress(),
+                b.taken(), b.capstones());
+        c.getSource().sendSuccess(() -> Component.literal(s), false);
+        return 1;
+    }
+
+    private static int trial(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        com.jams.relicforge.leaf.ascend.AscendService.advance(p, StringArgumentType.getString(c, "id"), Integer.MAX_VALUE / 2);
+        return ascend(c);
+    }
+
+    private static int take(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        var r = com.jams.relicforge.leaf.ascend.AscendService.take(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"));
+        if (r != com.jams.relicforge.core.leaf.ascend.Ascends.Result.OK) {
+            c.getSource().sendFailure(Component.literal("Ascendancy: " + r.name().toLowerCase(Locale.ROOT)));
+            return 0;
+        }
+        return ascend(c);
     }
 
     private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, String> key() {

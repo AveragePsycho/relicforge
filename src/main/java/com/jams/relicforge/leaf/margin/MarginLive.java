@@ -77,7 +77,12 @@ public final class MarginLive {
     /** The lit Glosses that hold only sometimes, go to the crew, or have a proc. */
     private static List<MarginContent.Gloss> lit(PlayerStats st) {
         if (MarginService.pages(st) <= 0) return List.of();
-        return Margins.conditional(MarginService.web(), MarginService.lit(st));
+        List<MarginContent.Gloss> ascend = com.jams.relicforge.leaf.ascend.AscendService.conditional(st);
+        List<MarginContent.Gloss> margin = Margins.conditional(MarginService.web(), MarginService.lit(st));
+        if (ascend.isEmpty()) return margin;
+        List<MarginContent.Gloss> out = new java.util.ArrayList<>(margin);
+        out.addAll(ascend); // the Ascendancy's taken nodes that hold only sometimes (step 5)
+        return out;
     }
 
     /**
@@ -146,6 +151,7 @@ public final class MarginLive {
                 case ALWAYS -> true;
                 case LOW_HEALTH -> p.getHealth() < p.getMaxHealth() * 0.5f;
                 case FULL_HEALTH -> p.getHealth() >= p.getMaxHealth() - 0.01f;
+                case HIGH_HEALTH -> p.getHealth() >= p.getMaxHealth() * 0.9f;
                 case STILL -> now - l.stillSince >= 20;
                 case SPRINTING -> p.isSprinting();
                 case AIRBORNE -> !p.onGround() && !p.isInWater() && !p.isPassenger() && !p.onClimbable();

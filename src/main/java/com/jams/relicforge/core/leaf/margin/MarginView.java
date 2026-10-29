@@ -25,15 +25,28 @@ import java.util.Set;
  */
 public final class MarginView {
     /** Everything the screen needs: the book, and where its reader stands. */
-    public record Data(MarginBook book, int level, int pages, int[] pageInks, boolean atBoard, boolean freeErase, int slips) {
+    public record Data(MarginBook book, int level, int pages, int[] pageInks, boolean atBoard, boolean freeErase, int slips,
+                       com.jams.relicforge.core.leaf.ascend.AscendBook ascend, String path) {
         public Data {
             pageInks = pageInks == null ? new int[0] : pageInks.clone();
+            if (ascend == null) ascend = new com.jams.relicforge.core.leaf.ascend.AscendBook();
+        }
+
+        public Data(MarginBook book, int level, int pages, int[] pageInks, boolean atBoard, boolean freeErase, int slips) {
+            this(book, level, pages, pageInks, atBoard, freeErase, slips, null, null);
+        }
+
+        Data erased(boolean freeErase, int slips) {
+            return new Data(book, level, pages, pageInks, atBoard, freeErase, slips, ascend, path);
         }
     }
 
-    /** What a press asked the server for. OPEN: an Incipit (value its sector); WRITE: keys in order; ERASE; HAND (value the choice). */
+    /**
+     * What a press asked the server for. OPEN: an Incipit (value its sector); WRITE: keys in order; ERASE; HAND (value
+     * the choice); TAKE: an Ascendancy node, with a Mark.
+     */
     public record Action(Kind kind, List<String> keys, int value) {
-        public enum Kind { OPEN, WRITE, ERASE, HAND }
+        public enum Kind { OPEN, WRITE, ERASE, HAND, TAKE }
     }
 
     /** A sound for the screen to play. */
@@ -69,6 +82,11 @@ public final class MarginView {
 
     // Animations: a Rubric's red stroke drawing in, an erasure's scrape, a refusal's shake (key -> ticks left).
     private final Map<Integer, Integer> drawing = new HashMap<>(), scraping = new HashMap<>(), shaking = new HashMap<>();
+    // The Ascendancy's page (step 5): shown in place of the web, its nodes shaking by id when refused.
+    private boolean ascending;
+    private final Map<String, Integer> ascendShaking = new HashMap<>();
+    private com.jams.relicforge.core.leaf.ascend.AscendNode ascendFocus;
+    static final int TAB_Y = 19, TAB_H = 11;
     static final int RUBRIC_TICKS = 30, SCRAPE_TICKS = 12, SHAKE_TICKS = 8, SEAL_TICKS = 60;
 
     // Where draw last put things (view coordinates).
@@ -115,6 +133,8 @@ public final class MarginView {
         age(drawing);
         age(scraping);
         age(shaking);
+        ascendShaking.replaceAll((k, v) -> v - 1);
+        ascendShaking.values().removeIf(v -> v <= 0);
         if (sealHold >= 0 && ++sealTicks >= SEAL_TICKS) {
             MarginNode n = web.node(sealHold);
             sealHold = -1;
@@ -208,6 +228,14 @@ public final class MarginView {
         lastW = w;
         lastH = h;
         double lx = mx - ox, ly = my - oy;
+        if (ascending) {
+            int pw = w - PANEL_W;
+            var tree = AscendPage.tree(data);
+            var hover = lx >= PANEL_W ? AscendPage.at(tree, pw, h, lx - PANEL_W, ly) : null;
+            c.batch(() -> AscendPage.draw(c, data, ox + PANEL_W, oy, pw, h, hover, ascendShaking, ticks, pt));
+            c.batch(() -> drawPanel(c, ox, oy, h, lx, ly, 0, -1, hover != null ? hover : ascendFocus));
+            return;
+        }
         int lit = Margins.inked(data.book(), data.level(), data.pages());
         frame = null;
         State[] states = new State[web.nodes().size()];
@@ -224,7 +252,7 @@ public final class MarginView {
             drawLabels(c, ox, oy);
         });
         c.unclip();
-        c.batch(() -> drawPanel(c, ox, oy, h, lx, ly, lit, hover >= 0 ? hover : focus));
+        c.batch(() -> drawPanel(c, ox, oy, h, lx, ly, lit, hover >= 0 ? hover : focus, null));
         frame = null;
     }
 
@@ -420,13 +448,22 @@ public final class MarginView {
 
     // ---- the panel -----------------------------------------------------------------------------------------------------
 
-    private void drawPanel(Canvas c, int ox, int oy, int h, double mx, double my, int lit, int shown) {
+    private void drawPanel(Canvas c, int ox, int oy, int h, double mx, double my, int lit, int shown,
+                           com.jams.relicforge.core.leaf.ascend.AscendNode ascendShown) {
         c.fill(ox, oy, ox + PANEL_W, oy + h, WALNUT);
         c.fill(ox + PANEL_W - 1, oy, ox + PANEL_W, oy + h, WALNUT_EDGE);
         int x = ox + 6, w = PANEL_W - 12, y = oy + 6;
         MarginBook b = data.book();
         c.scaled("margin.relicforge.title", x, y, 1f, BRASS);
-        y += 13;
+        // Two tabs: the web, and the Path's Ascendancy.
+        int half = w / 2;
+        tab(c, "margin.relicforge.tab.margin", x, oy + TAB_Y, half - 1, !ascending, mx, my, ox, oy);
+        tab(c, "margin.relicforge.tab.ascend", x + half + 1, oy + TAB_Y, w - half - 1, ascending, mx, my, ox, oy);
+        y = oy + TAB_Y + TAB_H + 4;
+        if (ascending) {
+            AscendPage.panel(c, data, x, y, w, ascendShown);
+            return;
+        }
         line(c, "margin.relicforge.ink", x, y, TEXT, b.plan().size(), Margins.ink(data.pages()));
         y += 9;
         line(c, "margin.relicforge.inked", x, y, TEXT, lit);
@@ -452,6 +489,13 @@ public final class MarginView {
             c.scaled("margin.relicforge.search", x, fy - 10, 0.75f, FIND, search, found.size());
         }
         c.paragraph("margin.relicforge.help", x, fy, w, MUTED, 0.5f);
+    }
+
+    private void tab(Canvas c, String key, int x, int y, int w, boolean on, double mx, double my, int ox, int oy) {
+        boolean over = mx >= x - ox && mx < x - ox + w && my >= y - oy && my < y - oy + TAB_H;
+        c.fill(x, y, x + w, y + TAB_H, on ? 0xFF4A3A26 : over ? 0xFF3A2E20 : 0xFF1F1812);
+        c.fill(x, y + TAB_H - 1, x + w, y + TAB_H, on ? BRASS : WALNUT_EDGE);
+        c.scaled(key, (float) (x + w / 2.0 - c.width(key) * 0.6 / 2), y + 3, 0.6f, on ? BRASS : MUTED);
     }
 
     private static void line(Canvas c, String key, int x, int y, int colour, Object... args) {
@@ -603,6 +647,15 @@ public final class MarginView {
     public Action press(double x, double y, int button) {
         lastMx = x;
         lastMy = y;
+        if (x < PANEL_W && button == 0 && y >= TAB_Y && y < TAB_Y + TAB_H && x >= 6 && x < PANEL_W - 6) {
+            boolean want = x >= 6 + (PANEL_W - 12) / 2;
+            if (want != ascending) {
+                ascending = want;
+                cues.add(Cue.OPEN);
+            }
+            return null;
+        }
+        if (ascending) return button == 0 && x >= PANEL_W ? pressAscend(x - PANEL_W, y) : null;
         if (x < PANEL_W) return button == 0 ? pressPanel(x, y) : null;
         int i = at(x, y);
         if (button == 1) return i >= 0 ? erase(web.node(i)) : null;
@@ -640,8 +693,36 @@ public final class MarginView {
         return writeRoad(n);
     }
 
+    /** A press on the Ascendancy's page: take the node under it with a Mark, if it can be. */
+    private Action pressAscend(double x, double y) {
+        var tree = AscendPage.tree(data);
+        var n = AscendPage.at(tree, lastW - PANEL_W, lastH, x, y);
+        if (n == null) return null;
+        ascendFocus = n;
+        var r = com.jams.relicforge.core.leaf.ascend.Ascends.take(tree, data.ascend(), n.id());
+        if (r == com.jams.relicforge.core.leaf.ascend.Ascends.Result.ALREADY) return null;
+        if (r != com.jams.relicforge.core.leaf.ascend.Ascends.Result.OK) {
+            ascendShaking.put(n.id(), SHAKE_TICKS);
+            cues.add(Cue.REFUSE);
+            return null;
+        }
+        cues.add(n.capstone() ? Cue.RUBRIC : Cue.QUILL);
+        return new Action(Action.Kind.TAKE, List.of(n.id()), 0);
+    }
+
+    /** Whether the Ascendancy's page is showing. */
+    public boolean ascending() {
+        return ascending;
+    }
+
+    /** Shows the Ascendancy's page (or the web). */
+    public void ascending(boolean on) {
+        ascending = on;
+    }
+
     /** The mouse moved with a button down. */
     public void drag(double x, double y) {
+        if (ascending) return;
         if (drag == Drag.PAN) {
             camX -= (x - lastMx) / zoom;
             camY -= (y - lastMy) / zoom;
@@ -684,7 +765,7 @@ public final class MarginView {
 
     /** Zooms about the mouse. */
     public void scroll(double x, double y, double delta) {
-        if (x < PANEL_W) return;
+        if (x < PANEL_W || ascending) return;
         double before = zoom;
         zoom = Math.max(0.15, Math.min(1.6, zoom * (delta > 0 ? 1.15 : 1 / 1.15)));
         double cx = PANEL_W + (lastW - PANEL_W) / 2.0, cy = lastH / 2.0;
@@ -745,8 +826,8 @@ public final class MarginView {
         if (!free && data.slips() <= 0) return refuse(n);
         if (Margins.erase(web, b, n.key()) != Margins.Result.OK) return refuse(n);
         if (!pencil && data.level() > 1) {
-            if (data.freeErase()) data = new Data(b, data.level(), data.pages(), data.pageInks(), data.atBoard(), false, data.slips());
-            else data = new Data(b, data.level(), data.pages(), data.pageInks(), data.atBoard(), false, data.slips() - 1);
+            if (data.freeErase()) data = data.erased(false, data.slips());
+            else data = data.erased(false, data.slips() - 1);
         }
         scraping.put(n.index(), SCRAPE_TICKS);
         cues.add(Cue.ERASE);
@@ -787,6 +868,12 @@ public final class MarginView {
         MarginNode n = web.node(key);
         if (n != null) look(n.x(), n.y(), z);
         else look(0, 0, z);
+    }
+
+    /** Shows an Illumination place's details in the panel (previews). */
+    public void focusAscend(String id) {
+        var tree = AscendPage.tree(data);
+        ascendFocus = tree == null ? null : tree.node(id);
     }
 
     /** Shows a place's details in the panel (previews). */

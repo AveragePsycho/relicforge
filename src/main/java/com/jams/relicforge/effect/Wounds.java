@@ -352,6 +352,44 @@ public final class Wounds {
         });
     }
 
+    /** Whether {@code target} is Bleeding (a lacerate wound still running). */
+    public static boolean bleeding(LivingEntity target) {
+        return Afflictions.get(target).map(a -> {
+            for (Mark m : a.wounds.values()) if (m.kind == Kind.LACERATE && m.ticks > 0) return true;
+            return false;
+        }).orElse(false);
+    }
+
+    /** Who laid the Bleeding on {@code target}. */
+    public static java.util.Set<UUID> bleeders(LivingEntity target) {
+        java.util.Set<UUID> out = new java.util.HashSet<>();
+        Afflictions.get(target).ifPresent(a -> {
+            for (Mark m : a.wounds.values()) if (m.kind == Kind.LACERATE && m.ticks > 0 && m.caster != null) out.add(m.caster);
+        });
+        return out;
+    }
+
+    /**
+     * Tears every bleed out of {@code target}: what each had left (at its running rate) lands at once, from
+     * {@code by}. Returns what was dealt.
+     */
+    public static double tearBleeds(LivingEntity target, LivingEntity by) {
+        if (!(target.level() instanceof ServerLevel level)) return 0;
+        double[] total = {0};
+        Mark[] style = {null};
+        Afflictions.get(target).ifPresent(a -> {
+            for (Map.Entry<String, Mark> en : new ArrayList<>(a.wounds.entrySet())) {
+                Mark m = en.getValue();
+                if (m.kind != Kind.LACERATE || m.ticks <= 0) continue;
+                total[0] += m.ref * WoundRules.bleed(m.a, m.b, WoundRules.MOVING_BLOCKS) * m.ticks / 20.0;
+                style[0] = m;
+                a.wounds.remove(en.getKey(), m);
+            }
+        });
+        if (total[0] > 0 && style[0] != null) hurt(level, target, style[0], by, total[0]);
+        return total[0];
+    }
+
     /** shrapnel: shards burst out of the far side of the target and cut what stands behind it. */
     public static void shrapnel(CastContext ctx, LivingEntity target, EffectSpec e) {
         Vec3 mid = target.getBoundingBox().getCenter();

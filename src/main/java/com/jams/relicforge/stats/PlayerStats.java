@@ -185,6 +185,7 @@ public final class PlayerStats {
         t.put("Echoes", echoes);
         t.putIntArray("Tally", leaf.tally());
         t.put("Margin", saveMargin(leaf.margin()));
+        t.put("Ascend", saveAscend(leaf.ascend()));
         return t;
     }
 
@@ -249,5 +250,38 @@ public final class PlayerStats {
         }
         leaf.restore(pages, held, t.getIntArray("Tally"));
         loadMargin(leaf.margin(), t.getCompound("Margin"));
+        loadAscend(leaf.ascend(), t.getCompound("Ascend"));
+    }
+
+    /** This run's Ascendancy: nodes taken, trials along and cleared, capstones ever taken. */
+    public static CompoundTag saveAscend(com.jams.relicforge.core.leaf.ascend.AscendBook a) {
+        CompoundTag t = new CompoundTag();
+        ListTag taken = new ListTag();
+        for (String k : a.taken()) taken.add(StringTag.valueOf(k));
+        t.put("Taken", taken);
+        CompoundTag along = new CompoundTag();
+        a.progress().forEach(along::putInt);
+        t.put("Progress", along);
+        ListTag done = new ListTag();
+        for (String k : a.done()) done.add(StringTag.valueOf(k));
+        t.put("Done", done);
+        ListTag caps = new ListTag();
+        for (String k : a.capstones()) caps.add(StringTag.valueOf(k));
+        t.put("Capstones", caps);
+        return t;
+    }
+
+    public static void loadAscend(com.jams.relicforge.core.leaf.ascend.AscendBook a, CompoundTag t) {
+        java.util.Map<String, Integer> along = new java.util.LinkedHashMap<>();
+        CompoundTag pr = t.getCompound("Progress");
+        for (String k : pr.getAllKeys()) along.put(k, pr.getInt(k));
+        a.restore(strings(t, "Taken"), along, new java.util.LinkedHashSet<>(strings(t, "Done")), new java.util.LinkedHashSet<>(strings(t, "Capstones")));
+    }
+
+    private static java.util.List<String> strings(CompoundTag t, String key) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        ListTag l = t.getList(key, Tag.TAG_STRING);
+        for (int i = 0; i < l.size(); i++) out.add(l.getString(i));
+        return out;
     }
 }

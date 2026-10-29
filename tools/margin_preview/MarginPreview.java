@@ -42,6 +42,15 @@ public class MarginPreview {
         shot(new MarginView(d), out, "rubric", "r.plain_strokes", 0.9, "r.plain_strokes", null);
         shot(new MarginView(d), out, "seal", "x.spellblade_pommel", 1.0, "x.spellblade_pommel", null);
         shot(new MarginView(d), out, "search", null, 0.3, "g.kindling", "fire");
+
+        // The Illumination (step 5): a Bloodcaster two trials in, a third worn half away, three places gilded.
+        var asc = new com.jams.relicforge.core.leaf.ascend.AscendBook();
+        asc.restore(java.util.List.of("thin_blood", "open_wound", "clotted_spear"), java.util.Map.of("blood_casts", 120),
+                new java.util.LinkedHashSet<>(java.util.List.of("blood_low_cast", "blood_dry_boss")), java.util.Set.of());
+        MarginView il = new MarginView(new MarginView.Data(b, 34, 3, inks, false, true, 0, asc, "bloodcaster"));
+        il.ascending(true);
+        il.focusAscend("arterial");
+        shot(il, out, "illumination", null, 0.5, null, null);
     }
 
     static void write(MarginWeb web, MarginBook b, String key, int pages, boolean board) {

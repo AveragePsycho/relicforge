@@ -106,7 +106,7 @@ class MarginViewTest {
     @Test
     void theMarginUsesOnlyTheModsOwnWords() throws Exception {
         String json = Files.readString(Path.of("src/main/resources/assets/relicforge/lang/en_us.json"));
-        Matcher m = Pattern.compile("\"(margin\\.relicforge\\.[^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
+        Matcher m = Pattern.compile("\"((?:margin|ascend)\\.relicforge\\.[^\"]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(json);
         String[] foreign = {"hex", "vaal", "leech", "electrif", "max health", "cast level", "curse", "aura", "ascendancy", "keystone", "notable", "passive"};
         int seen = 0;
         while (m.find()) {
@@ -115,6 +115,50 @@ class MarginViewTest {
             for (String f : foreign) assertFalse(text.contains(f), m.group(1) + ": " + m.group(2));
         }
         assertTrue(seen > 300);
+    }
+
+    /** The Illumination (the Ascendancies, step 5): every word it draws is written, and a click gilds with a Mark. */
+    @Test
+    void theIlluminationDrawsAndGilds() throws Exception {
+        Set<String> lang = lang();
+        var tree = com.jams.relicforge.core.leaf.ascend.AscendTrees.tree(com.jams.relicforge.core.leaf.Path.BLOODCASTER);
+        var a = new com.jams.relicforge.core.leaf.ascend.AscendBook();
+        a.restore(List.of(), java.util.Map.of("blood_casts", 120), Set.of("blood_low_cast"), Set.of());
+        MarginView v = new MarginView(new MarginView.Data(new MarginBook(), 30, 2, new int[] {0xFFB0303A, 0xFFB0303A}, true, true, 0, a, "bloodcaster"));
+        v.draw(new TestCanvas(), 0, 0, W, H, -1, -1, 0);
+        // The tab.
+        assertNull(v.press(6 + (MarginView.PANEL_W - 12) * 0.75, 22, 0));
+        assertTrue(v.ascending());
+        Words c = new Words();
+        v.draw(c, 0, 0, W, H, -1, -1, 0);
+        // A branch's first place can't be gilded before a root.
+        double[] open = find(v, tree, "open_wound");
+        assertNull(v.press(open[0], open[1], 0));
+        assertFalse(a.has("open_wound"));
+        double[] root = find(v, tree, "vein_tap");
+        MarginView.Action take = v.press(root[0], root[1], 0);
+        assertEquals(MarginView.Action.Kind.TAKE, take.kind());
+        assertEquals(List.of("vein_tap"), take.keys());
+        assertEquals(MarginView.Action.Kind.TAKE, v.press(open[0], open[1], 0).kind());
+        // Two Marks spent: the third is refused.
+        double[] spear = find(v, tree, "clotted_spear");
+        assertNull(v.press(spear[0], spear[1], 0));
+        v.draw(c, 0, 0, W, H, open[0], open[1], 0);
+        Set<String> missing = new java.util.TreeSet<>();
+        for (String k : c.keys) if (!k.startsWith("=") && !lang.contains(k)) missing.add(k);
+        for (String k : c.asked) if (!lang.contains(k)) missing.add(k);
+        assertTrue(missing.isEmpty(), "missing lang: " + missing);
+    }
+
+    /** Where a node of the Illumination sits on screen (searched for by hovering, as a player would). */
+    private static double[] find(MarginView v, com.jams.relicforge.core.leaf.ascend.AscendTree tree, String id) {
+        for (int x = MarginView.PANEL_W; x < W; x += 2) for (int y = 0; y < H; y += 2) {
+            Words c = new Words();
+            v.draw(c, 0, 0, W, H, x, y, 0);
+            if (c.keys.contains("ascend.relicforge.node." + id + ".desc")) return new double[] {x, y};
+        }
+        fail("no " + id);
+        return null;
     }
 
     @Test

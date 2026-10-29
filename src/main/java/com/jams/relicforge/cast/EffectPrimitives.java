@@ -221,7 +221,7 @@ public final class EffectPrimitives {
                 double ofMax = e.num("max_share", 0) * com.jams.relicforge.stats.StatEffects.healing(caster);
                 for (LivingEntity r : recipients(ctx, e, target)) {
                     if (!com.jams.relicforge.phoenix.PhoenixService.mayHeal(caster, r)) continue; // the Ashen heal only themselves
-                    VariantHealth.heal(r, ofMax > 0 ? r.getMaxHealth() * ofMax : amount);
+                    VariantHealth.heal(r, com.jams.relicforge.leaf.ascend.AscendBlood.lend(caster, r, ofMax > 0 ? r.getMaxHealth() * ofMax : amount));
                     if (!ctx.sustained() || caster.tickCount % 20 == 0) Visuals.heal(ctx, r);
                 }
             }
@@ -230,7 +230,8 @@ public final class EffectPrimitives {
                 double total = ctx.profile().damage() * e.num("share", 0.4) * power * com.jams.relicforge.stats.StatEffects.healing(caster);
                 for (LivingEntity r : recipients(ctx, e, target)) {
                     if (!com.jams.relicforge.phoenix.PhoenixService.mayHeal(caster, r)) continue;
-                    com.jams.relicforge.effect.Mending.mend(ctx, r, total, e.num("seconds", 8), Boolean.TRUE.equals(e.params().get("interrupt")));
+                    com.jams.relicforge.effect.Mending.mend(ctx, r, com.jams.relicforge.leaf.ascend.AscendBlood.lend(caster, r, total), e.num("seconds", 8),
+                            Boolean.TRUE.equals(e.params().get("interrupt")));
                 }
             }
             case "undying" -> {
