@@ -11569,3 +11569,34 @@ conditions for nodes: `WARDED`, `WARD_BROKEN`, `IN_RAIN`, `DEEP_WATER`, `DOSED`.
   Trials: a kill by an afterimage's cast, 300 afterimages, 25 casts without a hit (streak), three kills in 2 s.
 - Next: 5c (Few Relics, Iron Hands, Feral, Warden of Beasts, Smith-Born), 5d (Unbound, Hunted, Lost, Blightborn,
   Hollow), 5e the 10 new Paths.
+
+## rf620: the Margin, step 5c (Illumination trees: Few Relics, Iron Hands, Feral, Warden of Beasts, Smith-Born)
+
+Not playtested. One class per Path again (`AscendFew`, `AscendIron`, `AscendFeral`, `AscendWarden`, `AscendSmith`),
+all reached through `AscendHooks`. `AscendBook` gained run counters (`count`/`counter`, 64 kept, saved with the
+book) for tallies like casts per relic and forged-weapon kills. `SpatialCore.ascendCost(all, arts, ranged)` now has a
+ranged factor (casts reaching past `IRON_REACH`). `ShapeService.active` added for shape nodes.
+- **Few Relics**: Devoted (Favourite, Litany, Devotion: your most-cast relic reads a level higher per 100 casts, up
+  to 10), Triad (Interlace, Braided, Tight Weave: a cast takes a quarter off the others' cooldowns; the roster's
+  version needed a cast queue the mod lacks), Collector (Common Touch, Humble Kit, Fourth Hand: the fourth slot stays
+  lit with only Commons in it, `SpatialCore.leafMask`). Trials: an elite killed with one relic seated, 300 casts of
+  one relic, 150 relic kills, level 40 in one run.
+- **Iron Hands**: Fist School (First Form, Closing Distance makes ranged casts cost more and arts less, Thousand
+  Palms: art hits above half Stamina cut arts' cooldowns 15%), Iron Body (Unbreaking, Iron Skin: half of each blow
+  comes off Stamina), Pressure Points (Nerve Strike on crit, Shatter Point, Numbing Blow, Severed Meridian silences a
+  creature's relics 2 s). Trials: elite killed by an art, 1,000 art hits, 30 art hits untouched (streak), a Head
+  beaten with arts only.
+- **Feral**: Pack (Howl, Pack Hunt, Den Mother, Feeding, Alpha: tamed wolves/cats grow like a Warden's), Burrower
+  (Stone Claws, Deep Dig, Tunneller: bare hands dig like a diamond pickaxe), Apex (Shape Memory, Bloodied Maw, True
+  Shape: +30% in a Metamorph shape). Trials: 200 blocks climbed, 100 bare-handed kills, 1,000 blocks dug bare-handed,
+  a boss's last blow bare-handed.
+- **Warden of Beasts**: Beastmaster (Strong Bond, Quick Fang, Venom Fang, Leash Snap, Pack Law: allies lay every
+  relic's afflictions, hooked in `LeafPaths.onAllyHit`), Conjurer (conjured arms last longer, Arms Ward, Honed Arms,
+  Standing Arms never fade: `ConjuredItem.create`), Flock (Swarm Call, Wingbeat, One More summon, Shelter,
+  Murmuration: +5% per nearby summon up to 40%, `Summons.bind`). Trials: allies down an elite/boss while you strike
+  nothing for a minute, 100 ally kills, 5 tames (`AnimalTameEvent`), a boss with three allies near.
+- **Smith-Born**: Weaponsmith (Whetted, Living Steel: +1% per ten forged-weapon kills this run, up to 25%), Armourer
+  (Field Repair, Second Skin mends forged armour in fights), Alloyist (Flux, Tempering, Named Metal: +5% dealt / -5%
+  taken per named-alloy piece; roster's set bonus became per piece). Steady Anvil lifts forging, Shard Sense adds
+  shards (`RelicDropModifier`, `BearerEvents`), blueprints sometimes kept (`BlueprintItem`). Trials: a Perfect
+  artifact, 10 forged, 200 forged-weapon kills, a boss in full forged armour with a forged weapon.

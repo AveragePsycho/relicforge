@@ -243,7 +243,7 @@ public final class LeafPaths {
     }
 
     /** Warden of Beasts: whether {@code e} is one of the walker's tamed creatures or conjured allies. */
-    static boolean serves(LivingEntity e, ServerPlayer p) {
+    public static boolean serves(LivingEntity e, ServerPlayer p) {
         if (e instanceof net.minecraft.world.entity.TamableAnimal pet) return pet.isOwnedBy(p);
         if (e instanceof net.minecraft.world.entity.OwnableEntity o && p.getUUID().equals(o.getOwnerUUID())) return true;
         if (e instanceof com.jams.relicforge.entity.Facsimile f && p.getUUID().equals(f.thrallOwner())) return true;
@@ -366,15 +366,18 @@ public final class LeafPaths {
             SpatialCore core = SpatialCore.get(p).orElse(null);
             if (core == null) return;
             int from = WARDEN_SEAT.getOrDefault(p.getUUID(), 0);
+            // The Ascendancy's Venom Fang lays two stacks; Pack Law lays every relic's, not one in turn.
+            int stacks = com.jams.relicforge.leaf.ascend.AscendWarden.stacks(p);
+            boolean every = com.jams.relicforge.leaf.ascend.AscendWarden.packLaw(p);
             for (int k = 0; k < SpatialCore.SEATS; k++) {
                 int seat = (from + k) % SpatialCore.SEATS;
                 com.jams.relicforge.core.relic.RelicGenome g = core.genome(seat);
                 if (g == null || g.isPassive() || core.leafDark(seat)) continue;
                 WARDEN_SEAT.put(p.getUUID(), seat + 1);
                 com.jams.relicforge.cast.CastContext ctx = com.jams.relicforge.cast.CastContext.of(p, g, 1.0);
-                com.jams.relicforge.effect.AfflictionService.addStacks(ctx, target, 1);
+                com.jams.relicforge.effect.AfflictionService.addStacks(ctx, target, stacks);
                 com.jams.relicforge.effect.SignatureService.onRelicHit(ctx, target);
-                return;
+                if (!every) return;
             }
             return;
         }

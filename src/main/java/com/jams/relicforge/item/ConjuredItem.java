@@ -65,6 +65,7 @@ public class ConjuredItem extends Item {
         CompoundTag t = new CompoundTag();
         t.put("Relic", RelicNbt.write(genome));
         t.putUUID("Owner", owner);
+        if (item instanceof ConjuredWeaponItem) lifetime = com.jams.relicforge.leaf.ascend.AscendWarden.armsLife(owner, lifetime); // the Warden's Standing Arms
         t.putLong("Expires", now + lifetime);
         t.putInt("Lifetime", lifetime);
         t.putDouble("Power", power);

@@ -567,7 +567,8 @@ public final class Conjuring {
         Timed sentinel = new Timed();
         Deque<Timed> mine = mine(SENTINELS, ctx.caster().getUUID());
         mine.addLast(sentinel);
-        while (mine.size() > MAX_SENTINELS + com.jams.relicforge.leaf.margin.MarginKeys.moreHands(ctx.caster())) mine.removeFirst().done = true;
+        while (mine.size() > MAX_SENTINELS + com.jams.relicforge.leaf.margin.MarginKeys.moreHands(ctx.caster())
+                + com.jams.relicforge.leaf.ascend.AscendWarden.moreSentinels(ctx.caster())) mine.removeFirst().done = true;
 
         Visuals.summon(level, ctx.genome(), at, true);
         int pulses = ticks / 10;

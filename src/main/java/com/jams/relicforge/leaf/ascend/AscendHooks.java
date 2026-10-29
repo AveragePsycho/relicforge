@@ -26,12 +26,15 @@ public final class AscendHooks {
     /** A player's relic hit on {@code target}: what the hit is multiplied by. */
     public static double relicHit(ServerPlayer p, CastContext ctx, LivingEntity target) {
         Path path = NewLeaf.path(p);
+        if (path != null && target != p) AscendKit.hit(p, target, com.jams.relicforge.cast.martial.Martial.is(ctx.genome()));
         double f = path == null ? 1 : switch (path) {
             case BLOODCASTER -> AscendBlood.relicHit(p, ctx, target);
             case BARE_SOUL -> AscendBare.relicHit(p, ctx, target);
             case DUELIST -> AscendDuel.relicHit(p, ctx, target);
             case TIDEBOUND -> AscendTide.relicHit(p, ctx, target);
             case AFTERIMAGE -> AscendAfter.relicHit(p, ctx, target);
+            case FEW_RELICS -> AscendFew.relicHit(p, ctx, target);
+            case IRON_HANDS -> AscendIron.relicHit(p, ctx, target);
             default -> 1;
         };
         return f;
@@ -39,8 +42,11 @@ public final class AscendHooks {
 
     /** A player's relic went off (a real cast, not an echo). */
     public static void cast(ServerPlayer p, CastContext ctx) {
-        if (NewLeaf.walks(p, Path.DUELIST)) AscendDuel.cast(p, ctx);
-        else if (NewLeaf.walks(p, Path.AFTERIMAGE)) AscendAfter.cast(p, ctx);
+        Path path = NewLeaf.path(p);
+        if (path == Path.DUELIST) AscendDuel.cast(p, ctx);
+        else if (path == Path.AFTERIMAGE) AscendAfter.cast(p, ctx);
+        else if (path == Path.FEW_RELICS) AscendFew.cast(p, ctx);
+        else if (path == Path.IRON_HANDS) AscendIron.cast(p, ctx);
     }
 
     /** A dose drunk. */
@@ -51,7 +57,14 @@ public final class AscendHooks {
 
     /** A player's relic crit on {@code target}. */
     public static void crit(ServerPlayer p, CastContext ctx, LivingEntity target) {
-        if (NewLeaf.walks(p, Path.BLOODCASTER)) AscendBlood.crit(p, ctx, target);
+        Path path = NewLeaf.path(p);
+        if (path == Path.BLOODCASTER) AscendBlood.crit(p, ctx, target);
+        else if (path == Path.IRON_HANDS) AscendIron.crit(p, ctx, target);
+    }
+
+    /** Cast levels the Ascendancy adds to {@code g} (Few Relics' Devotion and Common Touch). */
+    public static int levels(ServerPlayer p, com.jams.relicforge.core.relic.RelicGenome g) {
+        return g != null && NewLeaf.walks(p, Path.FEW_RELICS) ? AscendFew.levels(p, g) : 0;
     }
 
     /** Whether rain falls on {@code p}, or they carry it with them (Raincaller). */
@@ -72,10 +85,11 @@ public final class AscendHooks {
         if (event.phase != TickEvent.Phase.START || !(event.player instanceof ServerPlayer p) || p.tickCount % 10 != 0) return;
         SpatialCore.get(p).ifPresent(core -> {
             Path path = core.stats().leaf().path();
-            double all = 1, arts = 1;
+            double all = 1, arts = 1, ranged = 1;
             if (path == Path.AFTERIMAGE) all = AscendAfter.costBy(p);
             else if (path == Path.BARE_SOUL) arts = AscendBare.artCostBy(p);
-            core.ascendCost(all, arts);
+            else if (path == Path.IRON_HANDS) ranged = AscendIron.rangedBy(p);
+            core.ascendCost(all, arts, ranged);
         });
     }
 

@@ -20,9 +20,6 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * The Bare Soul's Ascendancy (New Leaf depth pass, step 5b). Roots: Bare Nerve, Open Palms, Second Hide. Unbowed
@@ -56,8 +53,6 @@ public final class AscendBare {
     }
 
     private static final AscendKit.States<Live> LIVE = new AscendKit.States<>(Live::new);
-    /** Who last struck each creature with an art, and when (entity id -> {uuid, time}). */
-    private static final Map<Integer, Object[]> ART_HITS = new HashMap<>();
 
     private static boolean has(ServerPlayer p, String id) {
         return AscendKit.has(p, Path.BARE_SOUL, id);
@@ -93,8 +88,6 @@ public final class AscendBare {
 
     static double relicHit(ServerPlayer p, CastContext ctx, LivingEntity target) {
         if (!Martial.is(ctx.genome()) || target == p) return 1;
-        ART_HITS.put(target.getId(), new Object[] {p.getUUID(), p.level().getGameTime()});
-        if (ART_HITS.size() > 512) ART_HITS.values().removeIf(o -> p.level().getGameTime() - (long) o[1] > 200);
         double f = 1;
         if (has(p, "empty_hands")) f *= EMPTY_HANDS;
         if (p.getAbsorptionAmount() <= 0 && has(p, "nothing_to_lose")) f *= NOTHING_TO_LOSE;
@@ -144,9 +137,9 @@ public final class AscendBare {
             if (l != null) l.fellAt = Long.MIN_VALUE;
             return;
         }
-        Object[] art = ART_HITS.remove(dead.getId());
-        if (art != null && now - (long) art[1] <= ART_CREDIT && dead.level().getPlayerByUUID((UUID) art[0]) instanceof ServerPlayer p)
-            AscendService.advance(p, "bare_arts", 1);
+        AscendKit.Hit art = AscendKit.credit(dead, ART_CREDIT);
+        ServerPlayer artist = art != null && art.art() ? AscendKit.who(dead, art) : null;
+        if (artist != null && AscendKit.walks(artist, Path.BARE_SOUL)) AscendService.advance(artist, "bare_arts", 1);
         if (event.getSource().getEntity() instanceof ServerPlayer k && has(k, "bare_bastion")) {
             double cap = SpatialCore.get(k).map(core -> com.jams.relicforge.leaf.LeafPaths.bareWard(k, core)).orElse(0.0);
             if (k.getAbsorptionAmount() < cap) {

@@ -38,7 +38,8 @@ public final class LeafEchoes {
 
     /** A played forging stage's score: Smith-Born lifts it a quarter of the way to perfect, Steady Hand a tenth. */
     public static double forging(ServerPlayer p, double score) {
-        double lift = (NewLeaf.walks(p, Path.SMITH_BORN) ? PathRules.SMITH_LIFT : 0) + (NewLeaf.has(p, Echo.STEADY_HAND) ? EchoRules.STEADY_LIFT : 0);
+        double lift = (NewLeaf.walks(p, Path.SMITH_BORN) ? PathRules.SMITH_LIFT + com.jams.relicforge.leaf.ascend.AscendSmith.lift(p) : 0)
+                + (NewLeaf.has(p, Echo.STEADY_HAND) ? EchoRules.STEADY_LIFT : 0);
         return lift <= 0 ? score : PathRules.lift(score, lift);
     }
 

@@ -57,6 +57,28 @@ final class AscendKit {
 
     static final List<States<?>> ALL = new java.util.ArrayList<>();
 
+    /** The last relic hit on a creature by a walker: who, when, and whether it was an art. */
+    record Hit(UUID who, long at, boolean art) {}
+
+    private static final Map<Integer, Hit> HITS = new HashMap<>();
+
+    static void hit(ServerPlayer p, LivingEntity target, boolean art) {
+        long now = p.level().getGameTime();
+        HITS.put(target.getId(), new Hit(p.getUUID(), now, art));
+        if (HITS.size() > 1024) HITS.values().removeIf(h -> now - h.at() > 200);
+    }
+
+    /** The relic hit that killed {@code dead}, if one landed within {@code within} ticks of its death (null if not). */
+    static Hit credit(LivingEntity dead, int within) {
+        Hit h = HITS.get(dead.getId());
+        return h != null && dead.level().getGameTime() - h.at() <= within ? h : null;
+    }
+
+    /** The player a credited hit belongs to, if still in the world. */
+    static ServerPlayer who(LivingEntity dead, Hit h) {
+        return h != null && dead.level().getPlayerByUUID(h.who()) instanceof ServerPlayer p ? p : null;
+    }
+
     /** A tell: coloured motes off {@code at} (seen by everyone near). */
     static void motes(LivingEntity at, int rgb, int count, float size) {
         if (!(at.level() instanceof ServerLevel level)) return;

@@ -187,6 +187,7 @@ public final class SpatialCore {
         // The Ascendancy's cost rules (server side, set each tick by leaf.ascend.AscendHooks).
         if (genomes[seat] != null) {
             double by = com.jams.relicforge.cast.martial.Martial.is(genomes[seat]) ? ascendCost * ascendArtCost : ascendCost;
+            if (p != null && p.range() > com.jams.relicforge.core.leaf.PathRules.IRON_REACH) by *= ascendRangedCost;
             p = com.jams.relicforge.core.leaf.PathRules.costing(p, by);
         }
         if (marginKeys.isEmpty() || genomes[seat] == null) return p;
@@ -230,11 +231,12 @@ public final class SpatialCore {
     /** New Leaf, Tidebound: whether the bearer is in water now (set each tick, not saved). */
     private boolean leafWet;
     /** The Ascendancy's cast cost multipliers: every relic, and martial arts on top. */
-    private double ascendCost = 1, ascendArtCost = 1;
+    private double ascendCost = 1, ascendArtCost = 1, ascendRangedCost = 1;
 
-    public void ascendCost(double all, double arts) {
+    public void ascendCost(double all, double arts, double ranged) {
         ascendCost = all;
         ascendArtCost = arts;
+        ascendRangedCost = ranged;
     }
 
     public void leafWet(boolean wet) {
@@ -568,8 +570,22 @@ public final class SpatialCore {
         // The Margin's Hollow Core: no Emblems; an emblem's seats sit dark.
         if (marginKeys.contains("hollow_core")) for (int s = 0; s < SLOTS; s++) if (emblems[s] != null) m |= Seats.slotMask(s);
         if (!stats.leaf().walks(com.jams.relicforge.core.leaf.Path.FEW_RELICS)) return m;
-        for (int s = FEW_SLOTS; s < SLOTS; s++) m |= Seats.slotMask(s);
+        // The Ascendancy's Fourth Hand: the fourth slot stays lit while it holds only Common relics.
+        boolean fourth = stats.leaf().ascend().has("fourth_hand") && commonsOnly(FEW_SLOTS);
+        for (int s = fourth ? FEW_SLOTS + 1 : FEW_SLOTS; s < SLOTS; s++) m |= Seats.slotMask(s);
         return m;
+    }
+
+    /** Whether every relic in slot {@code slot} is Common (and there is at least one). */
+    private boolean commonsOnly(int slot) {
+        boolean any = false;
+        for (int m = 0; m < Seats.MEMBERS; m++) {
+            RelicGenome g = genomes[Seats.seat(slot, m)];
+            if (g == null) continue;
+            if (g.rarity() != com.jams.relicforge.core.relic.Rarity.COMMON) return false;
+            any = true;
+        }
+        return any;
     }
 
     /** Whether the seat sits dark under the Path walked (no cast, no boon, no reactive). */

@@ -268,6 +268,9 @@ public final class PlayerStats {
         ListTag caps = new ListTag();
         for (String k : a.capstones()) caps.add(StringTag.valueOf(k));
         t.put("Capstones", caps);
+        CompoundTag tallies = new CompoundTag();
+        a.counters().forEach(tallies::putInt);
+        t.put("Counters", tallies);
         return t;
     }
 
@@ -275,7 +278,10 @@ public final class PlayerStats {
         java.util.Map<String, Integer> along = new java.util.LinkedHashMap<>();
         CompoundTag pr = t.getCompound("Progress");
         for (String k : pr.getAllKeys()) along.put(k, pr.getInt(k));
-        a.restore(strings(t, "Taken"), along, new java.util.LinkedHashSet<>(strings(t, "Done")), new java.util.LinkedHashSet<>(strings(t, "Capstones")));
+        java.util.Map<String, Integer> tallies = new java.util.LinkedHashMap<>();
+        CompoundTag co = t.getCompound("Counters");
+        for (String k : co.getAllKeys()) tallies.put(k, co.getInt(k));
+        a.restore(strings(t, "Taken"), along, new java.util.LinkedHashSet<>(strings(t, "Done")), new java.util.LinkedHashSet<>(strings(t, "Capstones")), tallies);
     }
 
     private static java.util.List<String> strings(CompoundTag t, String key) {

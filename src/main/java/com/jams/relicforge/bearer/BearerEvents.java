@@ -260,7 +260,8 @@ public final class BearerEvents {
                 net.minecraft.world.item.ItemStack freed = b.relic(i).copy();
                 if (smith) freed = com.jams.relicforge.item.RelicShardItem.create(com.jams.relicforge.item.RelicNbt.fromStack(freed)
                         .map(com.jams.relicforge.core.relic.RelicGenome::rarity).orElse(com.jams.relicforge.core.relic.Rarity.COMMON),
-                        java.util.Set.of(), com.jams.relicforge.core.leaf.PathRules.SMITH_SHARDS_PER_RELIC);
+                        java.util.Set.of(), com.jams.relicforge.core.leaf.PathRules.SMITH_SHARDS_PER_RELIC
+                                + com.jams.relicforge.leaf.ascend.AscendSmith.shards(event.getSource().getEntity()));
                 ItemEntity drop = new ItemEntity(level, mob.getX(), mob.getY() + 0.5, mob.getZ(), freed);
                 drop.setDefaultPickUpDelay();
                 event.getDrops().add(drop);

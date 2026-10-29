@@ -69,6 +69,7 @@ public final class AscendService {
             Ascends.Result r = Ascends.take(tree(st), book(st), id);
             if (r == Ascends.Result.OK) {
                 st.markDirty();
+                core.refreshLoadout(); // a place can light a seat (Fourth Hand)
                 if (p.level() instanceof ServerLevel level)
                     level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.7f, 0.7f);
             }

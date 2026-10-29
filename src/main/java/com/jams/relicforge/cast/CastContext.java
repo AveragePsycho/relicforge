@@ -45,7 +45,8 @@ public record CastContext(LivingEntity caster, ServerLevel level, RelicGenome ge
         }
         // rf126: under a Second Sky its caster's relics hit harder.
         intensity *= com.jams.relicforge.rank.SecondSky.boost(caster);
-        int level = level(caster) + (caster instanceof net.minecraft.server.level.ServerPlayer sp ? com.jams.relicforge.leaf.margin.MarginKeys.levels(sp, genome) : 0);
+        int level = level(caster) + (caster instanceof net.minecraft.server.level.ServerPlayer sp ? com.jams.relicforge.leaf.margin.MarginKeys.levels(sp, genome)
+                + com.jams.relicforge.leaf.ascend.AscendHooks.levels(sp, genome) : 0);
         return new CastContext(caster, (ServerLevel) caster.level(), genome, profile, EffectProfile.of(genome, RelicContent.pool(), book(caster), Math.max(1, level)),
                 intensity, sustained, 0, false, pulseTicks, styles, null, null, com.jams.relicforge.core.cast.PressRules.Press.PLAIN);
     }

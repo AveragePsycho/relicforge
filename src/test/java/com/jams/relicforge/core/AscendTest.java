@@ -62,7 +62,7 @@ class AscendTest {
         try (var files = Files.walk(java.nio.file.Path.of("src/main/java/com/jams/relicforge"))) {
             for (var f : files.filter(f -> f.toString().endsWith(".java")).toList()) {
                 String t = Files.readString(f);
-                if (t.contains("AscendService") || t.contains("AscendKit")) code.append(t);
+                if (t.contains("AscendService") || t.contains("AscendKit") || t.contains(".ascend().has(")) code.append(t);
             }
         }
         String all = code.toString();

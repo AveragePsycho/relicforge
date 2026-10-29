@@ -192,6 +192,11 @@ public final class ShapeService {
         return s != null && s.genome.seed() == seed;
     }
 
+    /** Whether {@code player} has any metamorph relic switched on. */
+    public static boolean active(Player player) {
+        return ACTIVE.containsKey(player.getUUID());
+    }
+
     /** How much bigger the player's body is drawn and boxed: only while they are the full body. */
     public static double scale(Player player) {
         State s = ACTIVE.get(player.getUUID());

@@ -963,6 +963,7 @@ public final class WorkshopService {
         // rf396: a skipped forging pays no XP (three iron ingots and a skip were 23 XP, so an iron farm levelled a player).
         if (!w.skipped) StatService.award(player, Grading.xp(o.rarity(), o.quality()));
         if (!w.skipped) WorkshopEvents.forged(player);
+        if (!w.skipped) com.jams.relicforge.leaf.ascend.AscendSmith.forged(player, o.quality()); // the Smith-Born's trials
         if (!w.skipped && o.rarity().ordinal() >= com.jams.relicforge.core.relic.Rarity.FABLED.ordinal()) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/forged_fabled");
         com.jams.relicforge.blight.LedgerErrands.forged(player, result); // rf234
 

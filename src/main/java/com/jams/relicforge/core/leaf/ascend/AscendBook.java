@@ -18,6 +18,8 @@ public final class AscendBook {
     private final Map<String, Integer> progress = new LinkedHashMap<>();
     private final Set<String> done = new LinkedHashSet<>();
     private final Set<String> capstones = new LinkedHashSet<>();
+    /** This run's tallies the rules keep (casts of a relic, kills with forged steel...), by key. */
+    private final Map<String, Integer> counters = new LinkedHashMap<>();
 
     /** The nodes taken this run, in the order taken. */
     public List<String> taken() {
@@ -51,6 +53,27 @@ public final class AscendBook {
         return Collections.unmodifiableSet(capstones);
     }
 
+    public Map<String, Integer> counters() {
+        return Collections.unmodifiableMap(counters);
+    }
+
+    public int counter(String key) {
+        return counters.getOrDefault(key, 0);
+    }
+
+    /** Adds to a tally; returns the new count. */
+    public int count(String key, int by) {
+        int to = (int) Math.min(Integer.MAX_VALUE / 2, (long) counter(key) + by);
+        counters.put(key, to);
+        // Keep the book small: past 64 tallies, the smallest go.
+        if (counters.size() > 64) {
+            String least = null;
+            for (Map.Entry<String, Integer> e : counters.entrySet()) if (least == null || e.getValue() < counters.get(least)) least = e.getKey();
+            counters.remove(least);
+        }
+        return to;
+    }
+
     void take(String id, boolean capstone) {
         if (!taken.contains(id)) taken.add(id);
         if (capstone) capstones.add(id);
@@ -71,6 +94,7 @@ public final class AscendBook {
         taken.clear();
         progress.clear();
         done.clear();
+        counters.clear();
     }
 
     /** Blank again (the test command). */
@@ -81,7 +105,12 @@ public final class AscendBook {
 
     /** Loads a book back (from a save). */
     public void restore(List<String> took, Map<String, Integer> along, Set<String> cleared, Set<String> kept) {
+        restore(took, along, cleared, kept, Map.of());
+    }
+
+    public void restore(List<String> took, Map<String, Integer> along, Set<String> cleared, Set<String> kept, Map<String, Integer> tallies) {
         clear();
+        counters.putAll(tallies);
         for (String t : took) if (!taken.contains(t)) taken.add(t);
         along.forEach((k, v) -> { if (v > 0) progress.put(k, v); });
         done.addAll(cleared);
@@ -90,6 +119,6 @@ public final class AscendBook {
     }
 
     public void copyFrom(AscendBook o) {
-        restore(o.taken, o.progress, o.done, o.capstones);
+        restore(o.taken, o.progress, o.done, o.capstones, o.counters);
     }
 }
