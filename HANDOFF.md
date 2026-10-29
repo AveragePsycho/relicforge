@@ -11412,3 +11412,22 @@ Not playtested.
   loses 1% of max health a second (never below 1). Tell: a green haze.
 - **Reserve Blood**: toggles and channels on Mana pay 0.1 health per Mana instead (ending at 1 health); -20% toughness
   while any is up (a stat rebuild when that changes).
+
+## rf615: the Margin, step 4d (Intellect's Rubrics and Seals, and the affliction ones)
+
+Not playtested.
+- **Single Tongue / One Colour**: `CastContext.of` swaps a relic's element styles for the reader's most-cast element
+  (`MarginLive` counts casts per element, this session) or void. One Colour hits x1.15. Single Tongue: relics of any
+  other element cost x1.2 (`SpatialCore.profile` passes the facts to `MarginRules.cast`).
+- **Changing Tides**: a relic hit marks the foe with its element for 4 s; another element on it hits x1.25, the same
+  x0.75 (tell: the element's colour flickers on the foe).
+- **Spent Will**: relic hits +1% per Mana spent on casts in the last 4 s (cap +60%); casts cost x1.25.
+- **Starlit Relics**: every relic casts 2 levels higher (`CastContext.of`, the EffectProfile level); cooldowns x1.25.
+- **Favoured Relic**: the first seated relic +4 levels, the rest -1. Text says "first seated" (no picker).
+- **Many Ribbons**: relic hits +6% per different element cast in the last 10 s (cap +36%); a relic of the element cast
+  last costs x1.3.
+- **Shock Bloom**'s cost now wired: lightning relic hits x0.8.
+- **Long Agony** (stacks and lingering damage last x2, tick x0.7), **Slow Fade** (last 10 minutes, one fewer stack),
+  **Spreading Rot** (when a carrier dies, the caster's afflictions jump to the nearest two foes within 8; last half as
+  long; tell: a dark trail), **Tainted Air** (every 2 s the reader's afflictions on a foe within 16 settle on every foe
+  within 5; all their ticks x0.6; tell: ash). `AfflictionService.spread/carries` copy stacks and lingering damage.

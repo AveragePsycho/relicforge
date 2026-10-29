@@ -62,6 +62,10 @@ public final class MarginLive {
         Set<String> crew = new TreeSet<>();
         long lastSpark = Long.MIN_VALUE / 2, lastCrit = Long.MIN_VALUE / 2;
         boolean sparking, sustaining;
+        final Map<String, Integer> casts = new HashMap<>();
+        final java.util.ArrayDeque<Object[]> recent = new java.util.ArrayDeque<>();
+        final java.util.ArrayDeque<double[]> spent = new java.util.ArrayDeque<>();
+        String last;
     }
 
     private static final Map<UUID, Live> LIVE = new HashMap<>();
@@ -182,6 +186,64 @@ public final class MarginLive {
     /** A relic went off (cast side effects, first press). */
     public static void cast(ServerPlayer p) {
         live(p).lastCast = p.level().getGameTime();
+    }
+
+    /** As above, with what was cast: its element (Many Ribbons, Single Tongue) and Mana paid (Spent Will). */
+    public static void cast(ServerPlayer p, com.jams.relicforge.core.relic.RelicGenome g, com.jams.relicforge.core.cast.CastProfile profile) {
+        cast(p);
+        if (g == null) return;
+        Live l = live(p);
+        long now = p.level().getGameTime();
+        String element = g.elements().isEmpty() ? "" : g.elements().get(0);
+        if (!element.isEmpty()) {
+            l.casts.merge(element, 1, Integer::sum);
+            l.recent.addLast(new Object[] {now, element});
+            l.last = element;
+        }
+        if (profile != null && profile.resource() == ResourceKind.MANA && profile.cost() > 0) l.spent.addLast(new double[] {now, profile.cost()});
+        trim(l, now);
+        SpatialCore.get(p).ifPresent(core -> core.marginElements(l.last, most(l)));
+    }
+
+    private static void trim(Live l, long now) {
+        while (!l.recent.isEmpty() && now - (long) l.recent.peekFirst()[0] > com.jams.relicforge.core.leaf.margin.MarginRules.RIBBON_TICKS) l.recent.pollFirst();
+        while (!l.spent.isEmpty() && now - (long) l.spent.peekFirst()[0] > com.jams.relicforge.core.leaf.margin.MarginRules.WILL_TICKS) l.spent.pollFirst();
+    }
+
+    /** The element {@code p} has cast most (null before any). */
+    public static String most(ServerPlayer p) {
+        Live l = LIVE.get(p.getUUID());
+        return l == null ? null : most(l);
+    }
+
+    private static String most(Live l) {
+        String best = null;
+        int n = 0;
+        for (Map.Entry<String, Integer> e : l.casts.entrySet()) if (e.getValue() > n) {
+            best = e.getKey();
+            n = e.getValue();
+        }
+        return best;
+    }
+
+    /** How many different elements {@code p} cast in the last ten seconds (Many Ribbons). */
+    public static int ribbons(ServerPlayer p) {
+        Live l = LIVE.get(p.getUUID());
+        if (l == null) return 0;
+        trim(l, p.level().getGameTime());
+        Set<String> seen = new java.util.HashSet<>();
+        for (Object[] r : l.recent) seen.add((String) r[1]);
+        return seen.size();
+    }
+
+    /** Mana {@code p} spent on casts in the last four seconds (Spent Will). */
+    public static double spent(ServerPlayer p) {
+        Live l = LIVE.get(p.getUUID());
+        if (l == null) return 0;
+        trim(l, p.level().getGameTime());
+        double sum = 0;
+        for (double[] d : l.spent) sum += d[1];
+        return sum;
     }
 
     /** A crit landed (melee or relic): crit refunds take a share off every cooldown. */
