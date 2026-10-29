@@ -103,7 +103,7 @@ public final class EmblemNbt {
         for (ItemStack m : members) list.add(m.copy().save(new CompoundTag()));
         t.put("Members", list);
         stack.getOrCreateTag().put(ROOT, t);
-        return stack;
+        return com.jams.relicforge.season.SeasonStamp.stamp(stack); // seasons: made this season
     }
 
     /** Why these relics can't be bound into a {@code purpose} emblem (a lang key suffix), or null. */

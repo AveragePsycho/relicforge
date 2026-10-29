@@ -38,7 +38,7 @@ public final class ArtifactNbt {
         CompoundTag tag = stack.getOrCreateTag();
         tag.put(ROOT, write(g));
         tag.putInt("HideFlags", tag.getInt("HideFlags") | HIDE_MODIFIERS);
-        return stack;
+        return com.jams.relicforge.season.SeasonStamp.stamp(stack); // seasons: made this season
     }
 
     public static Optional<ArtifactGenome> fromStack(ItemStack stack) {

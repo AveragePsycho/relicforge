@@ -1,0 +1,239 @@
+package com.jams.relicforge.season;
+
+import com.jams.relicforge.core.season.WipeSection;
+import com.jams.relicforge.core.season.WipeSpec;
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * /relicforge season (season soft wipe; admins at permission level 3):
+ * <pre>
+ *   season                                  the season, its fade rule and who is queued
+ *   season wipe &lt;players|everyone&gt; [words]  preview a wipe (words: where ..., only ..., keep ..., items ...; core.season.WipeSpec)
+ *   season turn [name] [keep &lt;sections&gt;]    preview a new season for everyone
+ *   season confirm &lt;code&gt;                   carry out the previewed wipe or turn (60 s, same admin)
+ *   season undo &lt;player&gt;                    put back the player's last wipe this season (they must be online)
+ *   season hall                             last seasons' Hall of Records
+ * </pre>
+ * Nothing happens without the confirm; blocks, vanilla items and vanilla XP are never touched.
+ */
+public final class SeasonCommands {
+    private SeasonCommands() {}
+
+    /** How long a preview's code stands (ms). */
+    private static final long CODE_LIFE = 60_000;
+
+    private record Pending(String admin, long at, Runnable run) {}
+
+    private static final Map<String, Pending> PENDING = new HashMap<>();
+    private static final Random CODES = new Random();
+
+    public static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("season").requires(s -> s.hasPermission(3))
+                .executes(SeasonCommands::status)
+                .then(Commands.literal("wipe")
+                        .then(Commands.literal("everyone")
+                                .executes(c -> wipe(c, null, ""))
+                                .then(Commands.argument("words", StringArgumentType.greedyString())
+                                        .executes(c -> wipe(c, null, StringArgumentType.getString(c, "words")))))
+                        .then(Commands.argument("players", GameProfileArgument.gameProfile())
+                                .executes(c -> wipe(c, GameProfileArgument.getGameProfiles(c, "players"), ""))
+                                .then(Commands.argument("words", StringArgumentType.greedyString())
+                                        .executes(c -> wipe(c, GameProfileArgument.getGameProfiles(c, "players"), StringArgumentType.getString(c, "words"))))))
+                .then(Commands.literal("turn")
+                        .executes(c -> turn(c, ""))
+                        .then(Commands.argument("words", StringArgumentType.greedyString())
+                                .executes(c -> turn(c, StringArgumentType.getString(c, "words")))))
+                .then(Commands.literal("confirm")
+                        .then(Commands.argument("code", StringArgumentType.word()).executes(SeasonCommands::confirm)))
+                .then(Commands.literal("undo")
+                        .then(Commands.argument("player", GameProfileArgument.gameProfile()).executes(SeasonCommands::undo)))
+                .then(Commands.literal("hall").executes(SeasonCommands::hall));
+    }
+
+    private static void say(CommandContext<CommandSourceStack> c, String line) {
+        c.getSource().sendSuccess(() -> Component.literal(line), false);
+    }
+
+    private static int fail(CommandContext<CommandSourceStack> c, String why) {
+        c.getSource().sendFailure(Component.literal(why));
+        return 0;
+    }
+
+    private static int status(CommandContext<CommandSourceStack> c) {
+        SeasonData d = SeasonData.of(c.getSource().getServer());
+        say(c, d.season() == 0 ? "No season has turned yet (season 0)." : "Season " + d.season() + ": " + d.name()
+                + (d.fadeBelow() > 0 ? "; relics and artifacts made before season " + d.fadeBelow() + " fade on sight" : ""));
+        say(c, d.known().size() + " players known; " + d.queued().size() + " wipes queued for offline players");
+        d.queued().forEach((id, q) -> say(c, "  " + name(c.getSource().getServer(), id) + ": " + (q.spec().isEmpty() ? "everything" : q.spec()) + " (by " + q.by() + ")"));
+        return d.season();
+    }
+
+    private static String name(MinecraftServer server, UUID id) {
+        SeasonData.Known k = SeasonData.of(server).known().get(id);
+        if (k != null) return k.name();
+        return server.getProfileCache() == null ? id.toString()
+                : server.getProfileCache().get(id).map(GameProfile::getName).orElse(id.toString());
+    }
+
+    // --- wipe -----------------------------------------------------------------------------------------------------------
+
+    private static int wipe(CommandContext<CommandSourceStack> c, Collection<GameProfile> named, String words) {
+        WipeSpec spec;
+        try {
+            spec = WipeSpec.parse(words);
+        } catch (IllegalArgumentException e) {
+            return fail(c, e.getMessage());
+        }
+        MinecraftServer server = c.getSource().getServer();
+        List<GameProfile> who = new ArrayList<>();
+        if (named != null) who.addAll(named);
+        else for (UUID id : SeasonProfiles.everyone(server)) who.add(new GameProfile(id, name(server, id)));
+        List<ServerPlayer> online = new ArrayList<>();
+        List<GameProfile> offline = new ArrayList<>();
+        say(c, "Season wipe preview: " + spec.describe());
+        for (GameProfile g : who) {
+            ServerPlayer p = server.getPlayerList().getPlayer(g.getId());
+            if (p != null) {
+                if (!spec.where().test(SeasonProfiles.of(p))) continue;
+                SeasonWipe.Tally t = SeasonWipe.plan(p, spec);
+                if (t.empty()) continue;
+                online.add(p);
+                say(c, "  " + t.line());
+            } else {
+                if (!spec.where().test(SeasonProfiles.of(server, g))) continue;
+                offline.add(g);
+                say(c, "  " + g.getName() + ": offline, queued for their next login");
+            }
+        }
+        if (online.isEmpty() && offline.isEmpty()) return fail(c, "Nobody matches; nothing to wipe.");
+        String admin = c.getSource().getTextName();
+        String code = code(admin, () -> {
+            for (ServerPlayer p : online) if (!p.hasDisconnected()) SeasonWipe.apply(p, spec, admin);
+            for (GameProfile g : offline) {
+                SeasonService.queue(server, g.getId(), spec, admin);
+                SeasonLog.write(server, "queued " + (spec.encode().isEmpty() ? "everything" : spec.encode()) + " for " + g.getName() + " by " + admin);
+            }
+            c.getSource().sendSuccess(() -> Component.literal("Wiped " + online.size() + " online, queued " + offline.size()
+                    + " offline. /relicforge season undo <player> puts one back.").withStyle(ChatFormatting.GOLD), true);
+        });
+        prompt(c, code, online.size() + offline.size() + " player(s)");
+        return online.size() + offline.size();
+    }
+
+    // --- turn -----------------------------------------------------------------------------------------------------------
+
+    private static int turn(CommandContext<CommandSourceStack> c, String words) {
+        String name = words;
+        Set<WipeSection> kept = EnumSet.noneOf(WipeSection.class);
+        int k = (" " + words.toLowerCase(Locale.ROOT) + " ").indexOf(" keep ");
+        if (k >= 0) {
+            name = words.substring(0, Math.max(0, k)).trim();
+            for (String s : words.substring(Math.min(words.length(), k + 5)).trim().split("[,\\s]+")) {
+                if (s.isEmpty()) continue;
+                WipeSection ws = WipeSection.byId(s);
+                if (ws == null) return fail(c, "No section '" + s + "'");
+                kept.add(ws);
+            }
+        }
+        MinecraftServer server = c.getSource().getServer();
+        SeasonData d = SeasonData.of(server);
+        WipeSpec spec = SeasonService.turnSpec(kept);
+        String title = name.isBlank() ? "Season " + com.jams.relicforge.core.leaf.Leaves.roman(d.season() + 1) : name.trim();
+        say(c, "Season turn preview: " + title + " (season " + (d.season() + 1) + ")");
+        say(c, "  everyone loses " + spec.describe() + "; offline players as they next log in");
+        say(c, "  the Blight starts over (every Hive comes down, it waits for a Mutant), the Archivist sleeps, calamities and Transcendent places are free");
+        if (spec.has(WipeSection.RELICS) || spec.has(WipeSection.ARTIFACTS))
+            say(c, "  relics and artifacts made before it fade into keepsakes wherever they're next seen; blocks and builds stay");
+        say(c, "  take a world backup first: a turn can't be undone as a whole (each player's part can, with season undo)");
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) say(c, "  " + SeasonWipe.plan(p, spec).line());
+        String admin = c.getSource().getTextName();
+        String code = code(admin, () -> {
+            List<SeasonWipe.Tally> done = SeasonService.turn(server, title, spec, admin);
+            c.getSource().sendSuccess(() -> Component.literal(title + " has begun. " + done.size() + " online wiped; the rest on login.")
+                    .withStyle(ChatFormatting.GOLD), true);
+        });
+        prompt(c, code, "the whole server");
+        return 1;
+    }
+
+    // --- confirm, undo, hall ---------------------------------------------------------------------------------------------
+
+    private static String code(String admin, Runnable run) {
+        long now = System.currentTimeMillis();
+        PENDING.values().removeIf(p -> now - p.at() > CODE_LIFE);
+        String code;
+        do {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < 4; i++) b.append((char) ('a' + CODES.nextInt(26)));
+            code = b.toString();
+        } while (PENDING.containsKey(code));
+        PENDING.put(code, new Pending(admin, now, run));
+        return code;
+    }
+
+    private static void prompt(CommandContext<CommandSourceStack> c, String code, String what) {
+        c.getSource().sendSuccess(() -> Component.literal("Nothing has happened yet. To wipe " + what + ", within 60 s: /relicforge season confirm " + code)
+                .withStyle(ChatFormatting.YELLOW), false);
+    }
+
+    private static int confirm(CommandContext<CommandSourceStack> c) {
+        String code = StringArgumentType.getString(c, "code").toLowerCase(Locale.ROOT);
+        Pending p = PENDING.get(code);
+        if (p == null || System.currentTimeMillis() - p.at() > CODE_LIFE) {
+            PENDING.remove(code);
+            return fail(c, "No such preview, or it's over 60 s old: run it again.");
+        }
+        if (!p.admin().equals(c.getSource().getTextName())) return fail(c, "That preview was " + p.admin() + "'s.");
+        PENDING.remove(code);
+        p.run().run();
+        return 1;
+    }
+
+    private static int undo(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        int n = 0;
+        for (GameProfile g : GameProfileArgument.getGameProfiles(c, "player")) {
+            ServerPlayer p = c.getSource().getServer().getPlayerList().getPlayer(g.getId());
+            if (p == null) {
+                fail(c, g.getName() + " has to be online to be put back.");
+                continue;
+            }
+            if (SeasonWipe.undo(p, c.getSource().getTextName())) {
+                n++;
+                say(c, g.getName() + ": the last wipe is put back (items taken from their pack come back through Owed).");
+            } else fail(c, g.getName() + " has no wipe this season to put back.");
+        }
+        return n;
+    }
+
+    private static int hall(CommandContext<CommandSourceStack> c) {
+        List<SeasonData.Hall> halls = SeasonData.of(c.getSource().getServer()).halls();
+        if (halls.isEmpty()) return fail(c, "No season has closed yet.");
+        for (SeasonData.Hall h : halls) {
+            say(c, h.name() + " (season " + h.season() + "):");
+            for (String l : h.lines()) say(c, "  " + l.replace('|', ' '));
+        }
+        return halls.size();
+    }
+}

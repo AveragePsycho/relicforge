@@ -39,6 +39,19 @@ import net.minecraft.server.level.ServerPlayer;
 public final class InsideCommands {
     private InsideCommands() {}
 
+    /** A season turn (season soft wipe, Q7 B): inside the Archivist as new, as "reset". */
+    public static void seasonReset(MinecraftServer server) {
+        InsideState s = InsideState.of(server);
+        s.reset();
+        s.publish();
+        ServerLevel level = Inside.level(server);
+        if (level != null) {
+            for (int d = 0; d < RingPlan.DISTRICTS; d++) InsideWork.restampDistrict(level, d);
+            for (int d = 0; d < StacksPlan.DISTRICTS; d++) InsideWork.restampDistrictTwo(level, d);
+        }
+        Inside.syncAll(server, true);
+    }
+
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("inside")
                 .executes(InsideCommands::describe)

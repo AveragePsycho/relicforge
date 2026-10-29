@@ -134,6 +134,17 @@ public final class LedgerData {
         }
         t.put("Transcended", tr);
         t.put("Leaves", leaves(d.leaves()));
+        ListTag hs = new ListTag();
+        for (LedgerView.Hall h : d.halls()) {
+            CompoundTag e = new CompoundTag();
+            e.putString("Name", h.name());
+            e.putInt("Season", h.season());
+            ListTag ls = new ListTag();
+            for (String l : h.lines()) ls.add(net.minecraft.nbt.StringTag.valueOf(l));
+            e.put("Lines", ls);
+            hs.add(e);
+        }
+        t.put("Halls", hs);
         return t;
     }
 
@@ -288,7 +299,19 @@ public final class LedgerData {
                 t.contains("Deepest") ? new LedgerView.AnnexRecord(t.getCompound("Deepest").getInt("Tier"), 0,
                         t.getCompound("Deepest").getString("Party"), t.getCompound("Deepest").getLong("Day")) : null, bs,
                 research(t.getCompound("Research"))).withJournal(journal(t.getCompound("Journal"))).withTranscended(transcended(t))
-                .withLeaves(leaves(t.getCompound("Leaves")));
+                .withLeaves(leaves(t.getCompound("Leaves"))).withHalls(halls(t));
+    }
+
+    /** Seasons: the closed seasons' Halls of Records. */
+    private static List<LedgerView.Hall> halls(CompoundTag t) {
+        List<LedgerView.Hall> out = new ArrayList<>();
+        for (Tag x : t.getList("Halls", Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) x;
+            List<String> lines = new ArrayList<>();
+            for (Tag l : e.getList("Lines", Tag.TAG_STRING)) lines.add(l.getAsString());
+            out.add(new LedgerView.Hall(e.getString("Name"), e.getInt("Season"), lines));
+        }
+        return out;
     }
 
     private static List<LedgerView.Transcended> transcended(CompoundTag t) {

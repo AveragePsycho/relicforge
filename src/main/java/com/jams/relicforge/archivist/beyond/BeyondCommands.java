@@ -33,6 +33,14 @@ import net.minecraft.world.phys.Vec3;
 public final class BeyondCommands {
     private BeyondCommands() {}
 
+    /** A season turn (season soft wipe, Q7 B): the dark beyond the wall as new, as "reset". */
+    public static void seasonReset(MinecraftServer server) {
+        for (int i = 0; i < BeyondMap.ANCHORS; i++) Beyond.setCut(server, i, false);
+        BeyondState.of(server).reset();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) Beyond.setShare(p, 0);
+        Beyond.syncAll(server);
+    }
+
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("beyond")
                 .executes(BeyondCommands::describe)

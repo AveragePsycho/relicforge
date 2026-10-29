@@ -11432,7 +11432,47 @@ Not playtested.
   long; tell: a dark trail), **Tainted Air** (every 2 s the reader's afflictions on a foe within 16 settle on every foe
   within 5; all their ticks x0.6; tell: ash). `AfflictionService.spread/carries` copy stacks and lingering damage.
 
-## rf616: the Margin, step 4e (Spirit's and Resolve's Rubrics and Seals: all 48 now work)
+## rf616: seasons (soft wipe and season turn; Jams 2026-10-29, all A but Q7 B; Claude Doc "Relicforge seasonal soft-wipe design")
+
+Not playtested. Admin command `/relicforge season` (permission level 3) takes Relicforge progress back to the start
+while blocks, builds, vanilla items and vanilla XP stay.
+- **Commands (`season/SeasonCommands`)**: `season` (status, queued), `season wipe <players|everyone> [words]`,
+  `season turn [name] [keep <sections>]`, `season confirm <code>` (every wipe/turn is a preview first; the code lasts
+  60 s and only works for the admin who ran it), `season undo <player>` (online), `season hall`.
+  Words (`core.season.WipeSpec`, pure, `SeasonSpecTest`): `where level>=40 and power>=70 pages>=1 peak>=60 owns>=fabled
+  played>=10h seen<30d`, `only <sections>`, `keep <sections>`, `items rank>=fabled kind=relic,artifact`.
+  Power is `core.pvp.Standing.total()` (PvpKills.standing). Sections (`core.season.WipeSection`): level, leaf (pages,
+  Paths, Echoes and the Margin, which lives in the Leaf tag), relics, artifacts, materials (also the Pocket's size),
+  research, ledger (book + mid-game spine), rites, knowledge, backrooms, advancements (relicforge: only).
+- **The wipe (`season/SeasonWipe`)**: Spatial Core (Stats tag edited, then `core.load`), Pocket piles, inventory/armour/
+  offhand/cursor/ender chest, Owed, Lost Belongings, boss Offerings, the player's own data keys (`core.season.PlayerKeys`:
+  every key starting "relic" or named there, except KEEP: the way home, guide given, waymark, travel and timers), their
+  parts of ResearchData/Ledger/Spine/PvpData/ArchivistState journal/StrainBook (`seasonTake`/`seasonGive` on each),
+  Grove plants of taken relics (struck off, they go as they load), relicforge advancements criterion by criterion.
+  Items are sorted by `season/SeasonItems` (blocks, the Smith's Guide and Forge Tongs are never taken).
+  Snapshot first: `<world>/relicforge/seasons/<season>/<uuid>-<n>.nbt`; `undo` loads it back (pack items come back
+  through Owed). Log: `<world>/relicforge/seasons/log.txt` + console. Never edits playerdata .dat files.
+- **Offline players (`season/SeasonService`)**: a wipe is queued in `SeasonData` and taken on login at HIGHEST
+  priority (the filter is read again then). Filters on offline players read `SeasonData.Known` (kept at login/logout)
+  or, for one not seen since, their .dat read-only.
+- **Season turn**: closes the season into the Hall of Records (top peaks, research Firsts reopened, Transcended,
+  Unmade), Q7 B Blight fresh start (`Hives.seasonFreshStart`: every Hive collapsed silently in every dimension,
+  Convergences ended / Spires unmade, relocked until a Mutant falls), Archivist asleep (`ArchivistState.reset(all)` +
+  `FightCommands/BeyondCommands/InsideCommands.seasonReset`), Singular Mythics and Transcended freed; then everyone
+  online is wiped with a short scene (`SeasonScene`: ash, page turn, banner, no chat) and the rest on login.
+- **Fading (`season/Fading`, `SeasonStamp`)**: RelicNbt/ArtifactNbt/EmblemNbt.toStack stamp `RelicforgeSeason`
+  (only once a season has turned). After a turn, pieces stamped below it fade when seen (player inventories, opened
+  containers incl. other mods' backpacks, item entities, frames, stands and mobs' gear as they load): the genome moves
+  under `RelicforgeFaded`, the name becomes "Faded <name>" in grey. Stackables are never stamped, so stashed shards and
+  materials in chests survive a turn. A turn that kept relics or artifacts doesn't fade that kind.
+- **Seen by players**: Smith's Guide read pages keyed by season and wipe count (`SeasonPacket`, protocol 116,
+  `GuideReads.season`), the Ledger's new **Hall** tab (`LedgerView.Tab.HALL`, `LedgerView.Hall`), and a ✧ by the
+  name in the tab list per earlier season played (`SeasonMarks`).
+- **Guard**: `SeasonKeysTest` fails on a SavedData class missing from `core.season.SeasonStores` and on a String
+  constant in a getPersistentData file that `PlayerKeys` hasn't sorted (or listed as not a player's): add new stores there.
+- Not done: undo can't bring back Grove plants or a turn's world reset (take a world backup before a turn).
+
+## rf617: the Margin, step 4e (Spirit's and Resolve's Rubrics and Seals: all 48 now work)
 
 Not playtested.
 - **One Well**: Mana and Stamina kept at the same fill, as one pool of their sum, refilling at the slower of the two

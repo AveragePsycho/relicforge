@@ -38,6 +38,15 @@ import net.minecraft.server.level.ServerPlayer;
 public final class FightCommands {
     private FightCommands() {}
 
+    /** A season turn (season soft wipe, Q7 B): the opening's records and the Godbox forgotten, as "forget" and "godbox reset". */
+    public static void seasonReset(net.minecraft.server.MinecraftServer server) {
+        FightData.of(server).reset();
+        Arms.clear();
+        Takings.clear();
+        Bleeds.clear();
+        Rewinding.reset(server);
+    }
+
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("archivist")
                 .then(Commands.literal("opening").executes(FightCommands::describe)

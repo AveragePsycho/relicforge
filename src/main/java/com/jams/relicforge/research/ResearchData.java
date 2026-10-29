@@ -42,6 +42,30 @@ public final class ResearchData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(ResearchData::load, ResearchData::new, NAME);
     }
 
+    /** Season wipe: takes {@code id}'s dossier out as it saves (empty with none). Server Firsts stay, as history. */
+    public CompoundTag seasonTake(UUID id) {
+        Dossier d = dossiers.remove(id);
+        if (d == null) return new CompoundTag();
+        setDirty();
+        return write(d);
+    }
+
+    /** Season undo: puts back a dossier {@link #seasonTake} took. */
+    public void seasonGive(UUID id, CompoundTag t) {
+        if (t.isEmpty()) return;
+        dossiers.put(id, read(t));
+        setDirty();
+    }
+
+    /** Season turn (Q12 A): every First opens again; the names go to the Hall of Records first. */
+    public List<First> seasonOpenFirsts() {
+        List<First> was = List.copyOf(firsts);
+        firsts.clear();
+        firstSignatures.clear();
+        setDirty();
+        return was;
+    }
+
     public Dossier dossier(UUID id) {
         return dossiers.computeIfAbsent(id, k -> new Dossier());
     }

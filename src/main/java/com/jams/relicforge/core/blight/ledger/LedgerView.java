@@ -33,13 +33,19 @@ public final class LedgerView {
             LIST_W = 164, SIDE_X = 186, SIDE_W = 244, BUTTON_Y = H - 26;
 
     /** rf418: JOURNAL (the Archivist's journal, as scraps) shows only once a player has had an entry. */
-    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX, RESEARCH, TITLES, JOURNAL, TRANSCENDED, PAGES }
+    public enum Tab { BOARD, CONTRACTS, UNMADE, ANNEX, RESEARCH, TITLES, JOURNAL, TRANSCENDED, PAGES, HALL }
 
     /** New Leaf: the Pages tab shows a fresh page to turn, or the pages turned over. */
     public enum LeafFilter { TURN, PAGES, MARGIN }
 
     /** Transcendent: a relic raised past Mythic, its bearer, everyone there, and the day (shows only once there is one). */
     public record Transcended(String relic, String bearer, List<String> chorus, long day) {}
+
+    /**
+     * Seasons: one closed season's Hall of Records (shows only once a season has closed). Each line is
+     * "peak|name|level|pages", "first|player|title", "transcended|bearer|relic" or "unmade|party|Hegemon".
+     */
+    public record Hall(String name, int season, List<String> lines) {}
 
     /** rf398: the Titles page shows the reader's own titles, or the server's Firsts. */
     public enum TitleFilter { MINE, FIRSTS }
@@ -74,12 +80,20 @@ public final class LedgerView {
     public record Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
                        List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
                        List<Badge> badges, ResearchPage research, JournalPage journal, List<Transcended> transcended,
-                       com.jams.relicforge.core.leaf.LeafPage leaves) {
+                       com.jams.relicforge.core.leaf.LeafPage leaves, List<Hall> halls) {
         public Data {
+            if (halls == null) halls = List.of();
             if (research == null) research = ResearchPage.EMPTY;
             if (journal == null) journal = JournalPage.EMPTY;
             if (transcended == null) transcended = List.of();
             if (leaves == null) leaves = com.jams.relicforge.core.leaf.LeafPage.EMPTY;
+        }
+
+        public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
+                    List<Unmade> unmade, String dim, double x, double z, String source, List<AnnexRecord> annex, AnnexRecord deepest,
+                    List<Badge> badges, ResearchPage research, JournalPage journal, List<Transcended> transcended,
+                    com.jams.relicforge.core.leaf.LeafPage leaves) {
+            this(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, transcended, leaves, null);
         }
 
         public Data(int renown, List<Board.Offer> offers, List<Contract> contracts, String tracked, Map<String, String> names,
@@ -118,27 +132,32 @@ public final class LedgerView {
 
         /** The same book with the row of name badges (rf292). */
         public Data withBadges(List<Badge> badges) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges), research, journal, transcended, leaves);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, List.copyOf(badges), research, journal, transcended, leaves, halls);
         }
 
         /** The same book with the reader's research and titles (rf398). */
         public Data withResearch(ResearchPage r) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, r, journal, transcended, leaves);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, r, journal, transcended, leaves, halls);
         }
 
         /** The same book with the Archivist's journal and the Kernel it wants (rf418). */
         public Data withJournal(JournalPage j) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, j, transcended, leaves);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, j, transcended, leaves, halls);
         }
 
         /** The same book with the Transcended (Transcendent). */
         public Data withTranscended(List<Transcended> t) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, List.copyOf(t), leaves);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, List.copyOf(t), leaves, halls);
+        }
+
+        /** The same book with the closed seasons' Halls of Records. */
+        public Data withHalls(List<Hall> h) {
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, transcended, leaves, List.copyOf(h));
         }
 
         /** The same book with the reader's New Leaf pages. */
         public Data withLeaves(com.jams.relicforge.core.leaf.LeafPage l) {
-            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, transcended, l);
+            return new Data(renown, offers, contracts, tracked, names, unmade, dim, x, z, source, annex, deepest, badges, research, journal, transcended, l, halls);
         }
     }
 
@@ -251,6 +270,7 @@ public final class LedgerView {
             case JOURNAL -> data.journal().scraps().size();
             case TRANSCENDED -> data.transcended().size();
             case PAGES -> leafFilter == LeafFilter.TURN ? com.jams.relicforge.core.leaf.Path.values().length : data.leaves().pages().size();
+            case HALL -> data.halls().size();
         };
     }
 
@@ -399,6 +419,7 @@ public final class LedgerView {
             case JOURNAL -> drawJournal(c, ox, oy, mx, my);
             case TRANSCENDED -> drawTranscended(c, ox, oy, mx, my);
             case PAGES -> drawPages(c, ox, oy, mx, my);
+            case HALL -> drawHall(c, ox, oy, mx, my);
         }
     }
 
@@ -1111,6 +1132,7 @@ public final class LedgerView {
         if (!data.journal().any()) l.remove(Tab.JOURNAL);
         if (data.transcended().isEmpty()) l.remove(Tab.TRANSCENDED);
         if (!data.leaves().any()) l.remove(Tab.PAGES);
+        if (data.halls().isEmpty()) l.remove(Tab.HALL);
         return l;
     }
 
@@ -1126,6 +1148,7 @@ public final class LedgerView {
                 : t == Tab.TITLES ? data.research().titles().size() : t == Tab.JOURNAL ? data.journal().scraps().size()
                 : t == Tab.TRANSCENDED ? data.transcended().size()
                 : t == Tab.PAGES ? data.leaves().leaves() + "/" + com.jams.relicforge.core.leaf.Leaves.MAX
+                : t == Tab.HALL ? data.halls().size()
                 : legend() ? data.annex().size() : "-";
     }
 
@@ -1349,6 +1372,42 @@ public final class LedgerView {
         c.scaled("ledger.relicforge.transcended.chorus", sx + 2, yy, 0.75f, INK_DARK);
         yy += 10;
         c.paragraph("=" + String.join(", ", t.chorus()), sx + 2, yy, sw - 4, INK_DARK, 0.75f);
+    }
+
+    // --- Seasons: the Hall of Records ----------------------------------------------------------------------------------
+
+    /** Newest season first: its name and number down the list, its records on the side. */
+    private void drawHall(Canvas c, int ox, int oy, int mx, int my) {
+        List<Hall> all = data.halls();
+        for (int i = scroll; i < Math.min(all.size(), scroll + visible()); i++) {
+            Hall h = all.get(all.size() - 1 - i);
+            drawRowFrame(c, ox, oy, i, mx, my);
+            int ry = oy + listY() + (i - scroll) * ROW;
+            c.fill(ox + LIST_X + 4, ry + 4, ox + LIST_X + 9, ry + 9, 0xFF8C7B5E);
+            fit(c, "=" + h.name(), ox + LIST_X + 12, ry + 3, LIST_W - 16, INK);
+            fit(c, "ledger.relicforge.hall.season", ox + LIST_X + 12, ry + 10, LIST_W - 16, 0xFF5A4A36, 0.75f, h.season());
+        }
+        drawScroll(c, ox, oy);
+        Hall h = all.get(all.size() - 1 - Math.min(selected, all.size() - 1));
+        int sx = ox + SIDE_X + 2, sy = oy + LIST_Y;
+        c.text("=" + h.name(), sx + 2, sy + 2, INK_DARK);
+        int yy = sy + 14, bottom = oy + H - 14;
+        String last = "";
+        for (String line : h.lines()) {
+            String[] f = line.split("\\|", -1);
+            if (f.length < 3) continue;
+            if (!f[0].equals(last)) {
+                if (yy > bottom) break;
+                yy += last.isEmpty() ? 0 : 3;
+                c.scaled("ledger.relicforge.hall.head." + f[0], sx + 2, yy, 0.75f, MUTED);
+                yy += 9;
+                last = f[0];
+            }
+            if (yy > bottom) break;
+            Object[] args = f.length > 3 ? new Object[] {f[1], f[2], f[3]} : new Object[] {f[1], f[2]};
+            c.scaled("ledger.relicforge.hall." + f[0], sx + 6, yy, 0.7f, INK_DARK, args);
+            yy += 8;
+        }
     }
 
     // --- New Leaf: the Pages ----------------------------------------------------------------------------------------

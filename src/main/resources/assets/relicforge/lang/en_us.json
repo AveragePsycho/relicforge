@@ -12848,5 +12848,17 @@
   "margin.relicforge.seal.wild_swing": "Wild Swing",
   "margin.relicforge.seal.wild_swing.desc": "Damage rolls anywhere from half to 1.8 times.",
   "margin.relicforge.seal.wild_swing.cost": "No steady damage at all.",
-  "leaf.relicforge.filter.margin": "Margin"
+  "leaf.relicforge.filter.margin": "Margin",
+  "item.relicforge.faded": "Faded %s",
+  "season.relicforge.turn.line": "The forge forgets. Begin again.",
+  "ledger.relicforge.tab.hall": "Hall (%s)",
+  "ledger.relicforge.hall.season": "Season %s",
+  "ledger.relicforge.hall.head.peak": "Highest",
+  "ledger.relicforge.hall.head.first": "Firsts",
+  "ledger.relicforge.hall.head.transcended": "Transcended",
+  "ledger.relicforge.hall.head.unmade": "Unmade",
+  "ledger.relicforge.hall.peak": "%s, level %s (%s pages)",
+  "ledger.relicforge.hall.first": "%s: %s",
+  "ledger.relicforge.hall.transcended": "%s raised %s",
+  "ledger.relicforge.hall.unmade": "%s unmade %s"
 }

@@ -35,6 +35,13 @@ public final class SingularMythics extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(SingularMythics::load, SingularMythics::new, NAME);
     }
 
+    /** A season turn (season soft wipe, Q7 B): every calamity is free for the next relic forged with it. */
+    public static void seasonClear(MinecraftServer server) {
+        SingularMythics s = of(server);
+        s.owners.clear();
+        s.setDirty();
+    }
+
     private static SingularMythics load(CompoundTag tag) {
         SingularMythics s = new SingularMythics();
         for (String k : tag.getAllKeys()) s.owners.put(k, tag.getLong(k));

@@ -30,6 +30,14 @@ public final class OfferingsData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(OfferingsData::load, OfferingsData::new, NAME);
     }
 
+    /** Season wipe: takes the offered relics waiting for {@code owner} that {@code goes}, and hands them back. */
+    public List<ItemStack> seasonTake(UUID owner, java.util.function.Predicate<ItemStack> goes) {
+        List<ItemStack> out = new ArrayList<>();
+        held.removeIf(h -> h.owner().equals(owner) && goes.test(h.stack()) && out.add(h.stack()));
+        if (!out.isEmpty()) setDirty();
+        return out;
+    }
+
     public boolean empty() {
         return held.isEmpty();
     }
