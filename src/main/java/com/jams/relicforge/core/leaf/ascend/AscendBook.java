@@ -24,6 +24,8 @@ public final class AscendBook {
     private final List<String> borrowed = new ArrayList<>();
     /** Unbound's Every Page: the Echo lent for this run ("" for none). */
     private String lent = "";
+    /** The crewmate bound to this run (Bonded), as a UUID string, or "". */
+    private String bond = "";
 
     /** The nodes taken this run, in the order taken. */
     public List<String> taken() {
@@ -92,6 +94,14 @@ public final class AscendBook {
         lent = echo == null ? "" : echo;
     }
 
+    public String bond() {
+        return bond;
+    }
+
+    public void bond(String id) {
+        bond = id == null ? "" : id;
+    }
+
     void borrow(String id, boolean on) {
         if (on && !borrowed.contains(id)) borrowed.add(id);
         if (!on) borrowed.remove(id);
@@ -120,6 +130,7 @@ public final class AscendBook {
         counters.clear();
         borrowed.clear();
         lent = "";
+        bond = "";
     }
 
     /** Blank again (the test command). */
@@ -152,5 +163,6 @@ public final class AscendBook {
 
     public void copyFrom(AscendBook o) {
         restore(o.taken, o.progress, o.done, o.capstones, o.counters, o.borrowed, o.lent);
+        bond = o.bond;
     }
 }

@@ -222,6 +222,12 @@ public final class Ledger extends SavedData {
         hud(p, l);
     }
 
+    /** The contracts {@code p} has taken (New Leaf's Contractor). */
+    public static List<Contract> contracts(ServerPlayer p) {
+        Book b = of(p.server).books.get(p.getUUID());
+        return b == null ? List.of() : List.copyOf(b.contracts);
+    }
+
     public static int renown(ServerPlayer p) {
         Book b = of(p.server).books.get(p.getUUID());
         return b == null ? 0 : b.renown;
@@ -483,7 +489,8 @@ public final class Ledger extends SavedData {
         b.contracts.removeIf(x -> x.offer().key().equals(c.offer().key()));
         b.masks.remove(c.offer().key());
         if (c.offer().key().equals(b.tracked)) b.tracked = b.contracts.isEmpty() ? null : b.contracts.get(0).offer().key();
-        Pay pay = c.pay();
+        // New Leaf's Ascendancies: Contractor's double pay.
+        Pay pay = com.jams.relicforge.leaf.ascend.AscendHooks.pay(p, c.pay());
         int was = Renown.rank(b.renown);
         b.renown += pay.renown();
         setDirty();
@@ -505,6 +512,7 @@ public final class Ledger extends SavedData {
             com.jams.relicforge.research.Research.titlesChanged(p); // more title slots
         }
         com.jams.relicforge.research.Milestones.contract(p, c, pay);
+        com.jams.relicforge.leaf.ascend.AscendHooks.contract(p, c, pay);
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/contract");
         if (c.modifiers().stream().anyMatch(m -> m.risk)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "ledger/risky_contract");
         if (c.offer().kind() == QuestKind.SURVEY) {
@@ -523,7 +531,9 @@ public final class Ledger extends SavedData {
 
     /** A Hold's Sovereign fell: everyone on its floors. */
     static void dethroned(MinecraftServer server, Holds.Hold hold) {
-        credit(withCrews(Holds.below(server, hold)), QuestKind.DETHRONE, hold.hive, 1);
+        List<ServerPlayer> below = Holds.below(server, hold);
+        com.jams.relicforge.leaf.ascend.AscendHooks.dethroned(below);
+        credit(withCrews(below), QuestKind.DETHRONE, hold.hive, 1);
     }
 
     /** A Hegemon fell in its Crucible: everyone in it, and the Unmade gets its name. */

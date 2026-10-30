@@ -234,6 +234,55 @@ public final class AscendTrees {
                 List.of(rule("bone_ward"), stats("soul_jar", Stats.MAX_MANA, 15), rule("grave_bargain"),
                         when("lich_mind", Cond.LOW_HEALTH, Stats.COOLDOWN_RECOVERY, 0.10), rule("phylactery")),
                 trial("rev_rise", 5), trial("rev_rise_kill", 1), trial("rev_boss", 1), trial("rev_low", 60));
+        // Staff: housekeeping, security, management.
+        tree(Path.STAFF, List.of("housekeeping", "security", "management"),
+                List.of(stats("name_badge", Stats.MOVE_SPEED, 0.04), stats("uniform", Stats.ARMOR, 2), stats("clipboard", Stats.COOLDOWN_RECOVERY, 0.04)),
+                List.of(stats("fresh_linens", Stats.HEALTH_REGEN, 0.3), rule("master_list"), when("spotless", Cond.IN_BACKROOMS, Stats.RESISTANCE, 0.05),
+                        rule("night_porter"), rule("turn_down")),
+                List.of(stats("patrol", Stats.KNOCKBACK_RES, 0.2), rule("keycard"), rule("riot_gear"), rule("blight_watch"), rule("lockdown")),
+                List.of(stats("chain_of_command", Stats.MAX_MANA, 10), rule("overtime_pay"),
+                        when("quarterly", Cond.RECENT_KILL, Stats.ELEMENT_POWER, 0.06, Stats.PHYSICAL_POWER, 0.06), rule("memo"), rule("middle_manager")),
+                trial("staff_calm", 600), trial("staff_head", 1), trial("staff_blight", 50), trial("staff_floors", 4));
+        // Oathbound: the penitent, the zealot, the knight.
+        tree(Path.OATHBOUND, List.of("penitent", "zealot", "knight"),
+                List.of(stats("steadfast", Stats.TOUGHNESS, 0.04), stats("pious", Stats.STATUS_RESIST, 0.06), stats("oath_ink", Stats.MAX_MANA, 10)),
+                List.of(stats("contrition", Stats.HEALTH_REGEN, 0.3), rule("scourge"), when("vigil", Cond.NIGHT, Stats.ELEMENT_POWER, 0.06, Stats.PHYSICAL_POWER, 0.06),
+                        rule("penance"), rule("hair_shirt")),
+                List.of(stats("fervour", Stats.ATTACK_SPEED, 0.05), rule("witness"), when("zeal", Cond.RECENT_KILL, Stats.CRIT_CHANCE, 0.05), rule("banner"),
+                        rule("crusade")),
+                List.of(stats("squire", Stats.ARMOR, 2), rule("chivalry"), when("honour_bound", Cond.HIGH_HEALTH, Stats.CRIT_DAMAGE, 0.12), rule("sworn_blade"),
+                        rule("unbroken_word")),
+                trial("oath_kept", 3), trial("oath_stacks", 8), trial("oath_streak", 3), trial("oath_boss", 1));
+        // Contractor: the fixer, the broker, the enforcer.
+        tree(Path.CONTRACTOR, List.of("fixer", "broker", "enforcer"),
+                List.of(stats("fine_print", Stats.CRIT_CHANCE, 0.03), stats("hard_bargain", Stats.ELEMENT_POWER, 0.04, Stats.PHYSICAL_POWER, 0.04),
+                        stats("on_the_clock", Stats.MOVE_SPEED, 0.04)),
+                List.of(stats("quiet_work", Stats.ARMOR_PEN, 0.05), rule("no_witnesses"), rule("tidy_up"), stats("professional", Stats.COOLDOWN_RECOVERY, 0.05),
+                        rule("clean_job")),
+                List.of(stats("middleman", Stats.MANA_REGEN, 0.2), rule("commission"), when("networking", Cond.NEAR_CREW, Stats.TOUGHNESS, 0.05), rule("retainer"),
+                        rule("subcontract")),
+                List.of(stats("muscle", Stats.PHYSICAL_POWER, 0.05), rule("collections"), when("strongarm", Cond.RECENT_HIT_TAKEN, Stats.PHYSICAL_POWER, 0.08),
+                        rule("intimidation"), rule("hostile_takeover")),
+                trial("con_done", 5), trial("con_risky", 1), trial("con_clean", 1), trial("con_dethrone", 1));
+        // Bonded: the shield, the blood, the soul.
+        tree(Path.BONDED, List.of("shield_bond", "blood_bond", "soul_bond"),
+                List.of(stats("kin_ties", Stats.TOUGHNESS, 0.04), stats("twin_step", Stats.MOVE_SPEED, 0.04), stats("shared_breath", Stats.STAMINA_REGEN, 0.2)),
+                List.of(rule("interpose"), stats("shared_plate", Stats.ARMOR, 2), when("bulwark_pair", Cond.NEAR_CREW, Stats.TOUGHNESS, 0.06),
+                        stats("guard_stance", Stats.KNOCKBACK_RES, 0.2), rule("take_the_blow")),
+                List.of(rule("lifeline"), stats("pulse_link", Stats.HEALTH_REGEN, 0.3), rule("loving_cup"), rule("last_breath"), rule("one_pulse")),
+                List.of(rule("shared_sight"), when("kindred", Cond.NEAR_CREW, Stats.ELEMENT_POWER, 0.06, Stats.PHYSICAL_POWER, 0.06), rule("mirror_ink"),
+                        rule("soul_tether"), rule("one_soul")),
+                trial("bond_head", 1), trial("bond_revive", 2), trial("bond_travel", 2000), trial("bond_hold", 1));
+        // Scrivener: the calligrapher, the rubricator, the copyist.
+        tree(Path.SCRIVENER, List.of("calligrapher", "rubricator", "copyist"),
+                List.of(stats("quill_hand", Stats.MAX_MANA, 10), stats("ink_stained", Stats.MANA_REGEN, 0.2), stats("ruled_lines", Stats.ARMOR, 2)),
+                List.of(stats("fine_nib", Stats.CRIT_CHANCE, 0.04), rule("light_hand"), when("steady_line", Cond.STILL, Stats.ELEMENT_POWER, 0.08), rule("blotting"),
+                        rule("clean_line")),
+                List.of(rule("red_ink"), stats("gilt", Stats.ELEMENT_POWER, 0.05), when("illuminated", Cond.HIGH_HEALTH, Stats.CRIT_DAMAGE, 0.12), rule("heavy_stroke"),
+                        rule("grand_hand")),
+                List.of(stats("tracing", Stats.COOLDOWN_RECOVERY, 0.05), rule("margin_note"), when("duplicate", Cond.RECENT_CAST, Stats.ELEMENT_POWER, 0.06),
+                        rule("carbon"), rule("fair_copy")),
+                trial("scriv_fires", 300), trial("scriv_kills", 50), trial("scriv_full", 1), trial("scriv_boss", 1));
     }
 
     /** The Path's Ascendancy, or null while it is unwritten. */

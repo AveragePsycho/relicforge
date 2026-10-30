@@ -275,6 +275,7 @@ public final class PlayerStats {
         for (String k : a.borrowed()) borrowed.add(StringTag.valueOf(k));
         t.put("Borrowed", borrowed);
         t.putString("Lent", a.lent());
+        if (!a.bond().isEmpty()) t.putString("Bond", a.bond());
         return t;
     }
 
@@ -287,6 +288,7 @@ public final class PlayerStats {
         for (String k : co.getAllKeys()) tallies.put(k, co.getInt(k));
         a.restore(strings(t, "Taken"), along, new java.util.LinkedHashSet<>(strings(t, "Done")), new java.util.LinkedHashSet<>(strings(t, "Capstones")), tallies,
                 strings(t, "Borrowed"), t.getString("Lent"));
+        a.bond(t.getString("Bond"));
     }
 
     private static java.util.List<String> strings(CompoundTag t, String key) {

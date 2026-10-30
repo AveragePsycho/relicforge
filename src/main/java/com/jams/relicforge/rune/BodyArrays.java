@@ -1,6 +1,7 @@
 package com.jams.relicforge.rune;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.leaf.ascend.AscendHooks;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.PayloadApplier;
 import com.jams.relicforge.cast.Visuals;
@@ -316,17 +317,25 @@ public final class BodyArrays {
         Sense sense = new Sense(level, e, b, s, p, now, health, burning);
         if (!s.clock.resting(now) && ArrayClock.holds(p, sense::holds)) {
             double blood = BodyRunes.bloodCost(p);
-            boolean canPay = ground == Ground.FLESH ? BodyRunes.canBleed(e.getHealth(), blood) : s.array.charge + 1e-9 >= p.cost();
+            // New Leaf, Scrivener: a worn array costs less (or nothing), and a dry piece draws on its wearer's Mana.
+            double cost = ground == Ground.ARMOUR ? p.cost() * AscendHooks.arrayCost(e) : p.cost();
+            boolean charged = s.array.charge + 1e-9 >= cost;
+            boolean inked = ground == Ground.ARMOUR && !charged && AscendHooks.arrayCanDraw(e, cost);
+            boolean canPay = ground == Ground.FLESH ? BodyRunes.canBleed(e.getHealth(), blood) : charged || inked;
             boolean fires = s.clock.trigger(now, p, canPay ? p.cost() : 0);
             // Taken (it rests now) even when "every" lets this one pass, so one blow counts once.
             if (s.clock.resting(now)) s.took = now;
             if (fires) {
                 if (ground == Ground.FLESH) bleed(level, e, blood);
-                else pay(e, i, s, p.cost());
+                else if (charged) pay(e, i, s, cost);
+                else AscendHooks.arrayDraw(e, cost);
                 s.kept = sense.gather();
             }
         }
-        for (int n = s.clock.due(now); n > 0; n--) fire(level, e, i, s, p, sense);
+        for (int n = s.clock.due(now); n > 0; n--) {
+            fire(level, e, i, s, p, sense);
+            if (ground == Ground.ARMOUR && AscendHooks.arrayCopies(e)) fire(level, e, i, s, p, sense);
+        }
         if (s.clock.idle()) s.kept = null;
     }
 
@@ -358,7 +367,7 @@ public final class BodyArrays {
         RelicGenome g = a.genome();
         Vec3 chest = sense.at;
         boolean fired = false;
-        double power = p.mods().power();
+        double power = p.mods().power() * (i == FLESH ? 1 : AscendHooks.arrayPower(e));
         for (Program.Step step : p.actions()) {
             RuneTypes.Type type = RuneTypes.get(Clause.WHAT, step.type());
             if (type != null && !type.targets()) {
@@ -407,6 +416,7 @@ public final class BodyArrays {
             }
         }
         if (!fired) return;
+        if (i != FLESH) AscendHooks.arrayFired(e, targets);
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), BodyRunePacket.fired(e.getId(), i, a.color));
         if (i == FLESH) {
             RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 0.9f, 1.2f);

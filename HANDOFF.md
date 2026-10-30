@@ -11670,3 +11670,35 @@ list got a second page (`new_leaf_more`): a 21-row grid ran off the first.
   fire; heals halved. Grave: Chill Touch, Shallow Grave (4 min), Cold Hands. Wraith: Haunt, Restless (45%), Unseen
   Rise. Lich: Bone Ward, Grave Bargain, Phylactery (crouch-use the ground empty-handed out of a fight; rise there, same
   world). Trials: rise 5 times, an elite just after rising, a boss after rising in its fight, a minute under a fifth.
+
+## rf623: the Margin, step 5f (the last five Paths with their Illuminations: Staff, Oathbound, Contractor, Bonded, Scrivener)
+
+Not playtested. Every one of the 26 Paths now has its tree. Same layout as rf622 (rule and tree in one `leaf.ascend`
+class: `AscendStaff`, `AscendOath`, `AscendContract`, `AscendBond`, `AscendScriv`). Blightborn's followers moved into a
+shared `AscendFollow` (keep at heel, go for what the walker strikes, never target players, released when the place
+lapses; Middle Manager uses it too). Second Pulse was left as it was (it already helps a falling crewmate).
+- **Staff**: Facsimiles and Backrooms creatures (not bosses, not blighted) cancel targeting the walker unless it struck
+  that creature or struck any of them within 10 s (`STAFF_GRUDGE`); a bell tolls when cover blows. Blighted creatures
+  deal x1.25. Housekeeping: Master List, Night Porter, Turn-Down (in the Backrooms cover never blows). Security:
+  Keycard (Lost's Pass Card door code, `AscendLost.use`), Riot Gear, Blight Watch (walker-only particles), Lockdown
+  (crouch-use a door: 5 min, no mob griefing or creature blasts within 8). Management: Overtime Pay, Memo, Middle
+  Manager (crouch-use one: it follows). Trials: 600 s in the Backrooms (streak, reset by striking), a Head, 50 blighted
+  kills, 4 floors.
+- **Oathbound**: core `Vows` (all run tallies). Crouch-use a Ledger board bare-handed (`LedgerBoardBlock.use` ->
+  `AscendOath.swear`) to swear the day's vow (rolled from player + overworld day): slay 30, slay 3 relic-bearers,
+  finish a contract, walk 2000, don't die, drink no dose. Doing-vows keep when done and break if the day ends first;
+  keeping-from vows keep only if the walker was online when the day turned. +4% dealt per kept vow, max 10; death
+  clears them; a broken vow bars the next day. The Illumination panel shows the vow, progress and stacks. Penitent:
+  Scourge, Penance, Hair Shirt. Zealot: Witness, Banner, Crusade (20). Knight: Chivalry, Sworn Blade, Unbroken Word.
+- **Contractor**: `Ledger.fulfil` pay x2 (`AscendHooks.pay`), relic hits x0.75 with no contract (`Ledger.contracts`).
+  Fixer: No Witnesses, Tidy Up, Clean Job (unhurt since `Contract.taken`: a Discovery satchel). Broker: Commission,
+  Retainer, Subcontract. Enforcer: Collections, Intimidation, Hostile Takeover. `Ledger.dethroned` calls
+  `AscendHooks.dethroned` (con_dethrone, bond_hold).
+- **Bonded**: the roster's "bond at the page turn" became crouch-use a crewmate bare-handed (`AscendBook.bond`, saved as
+  "Bond", cleared by a new page). Together (24) x1.25 dealt, apart x0.75. Shield-Bond: Interpose, Take the Blow.
+  Blood-Bond: Lifeline, Loving Cup, Last Breath (`CrewDowned.interact` x2), One Pulse. Soul-Bond: Shared Sight, Mirror
+  Ink, Soul Tether, One Soul. Revives counted via `AscendHooks.revived` from `CrewDowned.revive`.
+- **Scrivener**: the roster's "writ Slates" don't exist as items, so worn arrays (armour awling) are the relics:
+  `BodyArrays.run/fire` ask `AscendHooks.array*` for cost, a Mana draw when a piece is dry (0.1 Mana per charge),
+  power (x1.5) and Fair Copy's second firing. Last two slots dark in `SpatialCore.leafMask`. Calligrapher: Light Hand,
+  Blotting, Clean Line. Rubricator: Red Ink, Heavy Stroke, Grand Hand (x2). Copyist: Margin Note, Carbon, Fair Copy.

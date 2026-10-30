@@ -38,6 +38,7 @@ public final class AscendHooks {
             case BLIGHTBORN -> AscendBlight.relicHit(p, ctx, target);
             case GLASSWORK -> AscendGlass.relicHit(p, ctx, target);
             case SKYBORN -> AscendSky.relicHit(p, ctx, target);
+            case CONTRACTOR -> AscendContract.relicHit(p, ctx, target);
             case UNBOUND -> AscendUnbound.relicHit(p, ctx, target) * borrowed(p, ctx, target);
             default -> 1;
         };
@@ -58,6 +59,63 @@ public final class AscendHooks {
         AscendHollow.found(p, finding, earned, grown);
     }
 
+    /** What a finished Ledger contract pays {@code p} (Contractor: double). */
+    public static com.jams.relicforge.core.blight.ledger.Pay pay(ServerPlayer p, com.jams.relicforge.core.blight.ledger.Pay pay) {
+        return AscendContract.pay(p, pay);
+    }
+
+    /** A Ledger contract finished by {@code p}, paid {@code pay}. */
+    public static void contract(ServerPlayer p, com.jams.relicforge.core.blight.ledger.Contract c, com.jams.relicforge.core.blight.ledger.Pay pay) {
+        AscendContract.done(p, c, pay);
+        AscendOath.contract(p);
+    }
+
+    /** A Hold's Sovereign fell with {@code below} on its floors. */
+    public static void dethroned(java.util.List<ServerPlayer> below) {
+        AscendContract.dethroned(below);
+        AscendBond.dethroned(below);
+    }
+
+    /** How much faster {@code by} raises {@code downed} (Bonded's Last Breath). */
+    public static int reviveSpeed(ServerPlayer by, ServerPlayer downed) {
+        return AscendBond.reviveSpeed(by, downed);
+    }
+
+    /** {@code p} raised from downed by {@code by}. */
+    public static void revived(ServerPlayer p, ServerPlayer by) {
+        AscendBond.revived(p, by);
+    }
+
+    // ---- worn arrays (Scrivener) -------------------------------------------------------------------------------------
+
+    /** What a worn array's firing costs its wearer, of its charge. */
+    public static double arrayCost(LivingEntity wearer) {
+        return AscendScriv.costBy(wearer);
+    }
+
+    /** Whether a dry worn array can draw {@code cost} (in charge) from its wearer's Mana; and the draw. */
+    public static boolean arrayCanDraw(LivingEntity wearer, double cost) {
+        return AscendScriv.canDraw(wearer, cost);
+    }
+
+    public static void arrayDraw(LivingEntity wearer, double cost) {
+        AscendScriv.draw(wearer, cost);
+    }
+
+    /** What a worn array's firing hits with, and whether it fires again. */
+    public static double arrayPower(LivingEntity wearer) {
+        return AscendScriv.power(wearer);
+    }
+
+    public static boolean arrayCopies(LivingEntity wearer) {
+        return AscendScriv.copies(wearer);
+    }
+
+    /** A worn array fired at {@code targets}. */
+    public static void arrayFired(LivingEntity wearer, java.util.List<LivingEntity> targets) {
+        AscendScriv.fired(wearer, targets);
+    }
+
     /** A player's relic went off (a real cast, not an echo). */
     public static void cast(ServerPlayer p, CastContext ctx) {
         Path path = NewLeaf.path(p);
@@ -71,6 +129,7 @@ public final class AscendHooks {
     public static void drank(ServerPlayer p, com.jams.relicforge.core.alchemy.Brew brew) {
         AscendBlood.drank(p);
         AscendAlch.drank(p, brew);
+        AscendOath.drank(p);
     }
 
     /** A player's relic crit on {@code target}. */
@@ -78,6 +137,8 @@ public final class AscendHooks {
         Path path = NewLeaf.path(p);
         if (path == Path.BLOODCASTER) AscendBlood.crit(p, ctx, target);
         else if (path == Path.IRON_HANDS) AscendIron.crit(p, ctx, target);
+        else if (path == Path.BONDED) AscendBond.crit(p, ctx, target);
+        else if (path == Path.SCRIVENER) AscendScriv.crit(p, ctx, target);
     }
 
     /** Cast levels the Ascendancy adds to {@code g} (Few Relics' Devotion and Common Touch). */

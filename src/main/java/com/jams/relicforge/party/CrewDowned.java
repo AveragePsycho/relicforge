@@ -228,7 +228,7 @@ public final class CrewDowned {
             d.reviver = by.getUUID();
             d.held = 0;
         } else {
-            d.held += (int) (now - d.lastHeld);
+            d.held += (int) (now - d.lastHeld) * com.jams.relicforge.leaf.ascend.AscendHooks.reviveSpeed(by, target);
         }
         d.lastHeld = now;
         if (d.held >= CrewRules.REVIVE_TICKS) revive(target, by);
@@ -239,6 +239,7 @@ public final class CrewDowned {
     private static void revive(ServerPlayer p, ServerPlayer by) {
         DOWN.remove(p.getUUID());
         com.jams.relicforge.advancement.CodeAdvancements.award(by, "workshop/revive");
+        com.jams.relicforge.leaf.ascend.AscendHooks.revived(p, by);
         p.setForcedPose(null);
         p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         p.setHealth((float) Math.max(1, p.getMaxHealth() * CrewRules.REVIVE_HEALTH));

@@ -128,7 +128,8 @@ public final class AscendLost {
         if (!(event.getEntity() instanceof ServerPlayer p) || !(p.level() instanceof ServerLevel level) || !Backrooms.inside(level)) return;
         if (!p.isCrouching() || !p.getMainHandItem().isEmpty() || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
         boolean master = has(p, "master_key");
-        if (!master && !has(p, "pass_card")) return;
+        // Staff's Keycard turns them in as a Pass Card does.
+        if (!master && !has(p, "pass_card") && !AscendKit.has(p, Path.STAFF, "keycard")) return;
         BlockState state = level.getBlockState(event.getPos());
         if (!StaffKey.turnsIn(level, state)) return;
         Live l = LIVE.of(p);

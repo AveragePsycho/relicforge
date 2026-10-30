@@ -569,6 +569,9 @@ public final class SpatialCore {
         long m = 0;
         // The Margin's Hollow Core: no Emblems; an emblem's seats sit dark.
         if (marginKeys.contains("hollow_core")) for (int s = 0; s < SLOTS; s++) if (emblems[s] != null) m |= Seats.slotMask(s);
+        // Scrivener: the last slots sit dark (the worn arrays are the relics).
+        if (stats.leaf().walks(com.jams.relicforge.core.leaf.Path.SCRIVENER))
+            for (int s = SLOTS - com.jams.relicforge.core.leaf.PathRules.SCRIV_DARK; s < SLOTS; s++) m |= Seats.slotMask(s);
         if (!stats.leaf().walks(com.jams.relicforge.core.leaf.Path.FEW_RELICS)) return m;
         // The Ascendancy's Fourth Hand: the fourth slot stays lit while it holds only Common relics.
         boolean fourth = stats.leaf().ascend().has("fourth_hand") && commonsOnly(FEW_SLOTS);

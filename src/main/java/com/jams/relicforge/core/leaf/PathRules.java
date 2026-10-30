@@ -67,6 +67,19 @@ public final class PathRules {
     /** Revenant: how often death can be refused (ticks), the health risen with, and healing received. */
     public static final int REVENANT_EVERY = 20 * 60 * 5;
     public static final double REVENANT_RISE = 0.3, REVENANT_HEAL = 0.5;
+    /** Staff: how long striking one of the staff's creatures blows your cover (ticks); what blighted creatures deal you. */
+    public static final int STAFF_GRUDGE = 200;
+    public static final double STAFF_BLIGHT_TAKEN = 1.25;
+    /** Oathbound: what each kept vow's stack adds to what you deal, and how many stack. */
+    public static final double OATH_STACK = 0.04;
+    public static final int OATH_STACKS = 10;
+    /** Contractor: a contract's pay, and relic hits with no contract taken. */
+    public static final double CONTRACT_PAY = 2.0, CONTRACT_IDLE = 0.75;
+    /** Bonded: how near counts as together, and what you deal together and apart. */
+    public static final double BOND_RANGE = 24, BOND_NEAR = 1.25, BOND_FAR = 0.75;
+    /** Scrivener: worn arrays' power, Mana a dry piece draws per point of charge, and the slots kept dark. */
+    public static final double SCRIV_POWER = 1.5, SCRIV_MANA_PER_CHARGE = 0.1;
+    public static final int SCRIV_DARK = 2;
 
     /** Phantom Arms: what conjured weapons add after {@code kills} kills with them ({@code per}: kills a step). */
     public static double phantomGrowth(int kills, int per, double max) {

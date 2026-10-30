@@ -213,6 +213,21 @@ final class AscendPage {
                 }
                 y += 4;
             }
+            // Oathbound: the vow standing sworn today, how far along, and the vows kept.
+            if (tree != null && tree.path() == Path.OATHBOUND) {
+                com.jams.relicforge.core.leaf.ascend.Vows.Kind vow = com.jams.relicforge.core.leaf.ascend.Vows.sworn(b);
+                boolean vowKept = com.jams.relicforge.core.leaf.ascend.Vows.kept(b);
+                if (vow == null) c.scaled("ascend.relicforge.vow_none", x, y, 0.75f, MarginView.MUTED);
+                else c.scaled(vowKept ? "ascend.relicforge.vow_kept" : "ascend.relicforge.vow_sworn", x, y, 0.75f, vowKept ? MarginView.GOOD : MarginView.BRASS,
+                        c.words("ascend.relicforge.vow." + vow.id()));
+                y += 9;
+                if (vow != null && !vow.abstain && !vowKept) {
+                    c.scaled("ascend.relicforge.vow_progress", x + 2, y, 0.75f, MarginView.TEXT, com.jams.relicforge.core.leaf.ascend.Vows.progress(b), vow.goal);
+                    y += 9;
+                }
+                c.scaled("ascend.relicforge.vow_stacks", x, y, 0.75f, MarginView.TEXT, com.jams.relicforge.core.leaf.ascend.Vows.stacks(b));
+                y += 13;
+            }
             c.paragraph("ascend.relicforge.page_help", x, y, w, MarginView.MUTED, 0.6f);
             return;
         }

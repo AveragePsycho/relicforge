@@ -49,7 +49,17 @@ public enum Path {
     /** No fall hurts; you glide; strong in the air, weak on the ground. */
     SKYBORN(0xFF9CC8F0),
     /** Death leaves you rising where you fell, now and then; healing halved. */
-    REVENANT(0xFF6A8A7A);
+    REVENANT(0xFF6A8A7A),
+    /** Facsimiles and the Backrooms' creatures take you for staff until you strike one; the Blight hits you harder. */
+    STAFF(0xFFB89A5A),
+    /** A vow sworn each day at a Ledger board; kept vows stack power, a broken one costs a day. */
+    OATHBOUND(0xFFD8C890),
+    /** Ledger contracts pay double; with none taken, relics land weaker. */
+    CONTRACTOR(0xFF8A9A6A),
+    /** Bound to one crewmate: stronger together, weaker apart. */
+    BONDED(0xFFD87A8A),
+    /** Worn arrays fire as relics do, drawing Mana when their charge runs dry; two slots sit dark. */
+    SCRIVENER(0xFF5A6AA8);
 
     /** The ink colour of this Path's tracery and its page's heading (0xAARRGGBB). */
     public final int ink;

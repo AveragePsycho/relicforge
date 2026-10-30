@@ -7,6 +7,7 @@ import com.jams.relicforge.core.leaf.ascend.AscendNode;
 import com.jams.relicforge.core.leaf.ascend.AscendTree;
 import com.jams.relicforge.core.leaf.ascend.AscendTrees;
 import com.jams.relicforge.core.leaf.ascend.Ascends;
+import com.jams.relicforge.core.leaf.ascend.Vows;
 import com.jams.relicforge.core.leaf.margin.MarginContent;
 import com.jams.relicforge.core.stats.Stats;
 import org.junit.jupiter.api.Test;
@@ -181,5 +182,53 @@ class AscendTest {
         assertEquals(cap, com.jams.relicforge.core.leaf.margin.Margins.keystones(leaf.margin(), 1));
         leaf.turn(Path.BLOODCASTER, null, 0, 2);
         assertFalse(leaf.has(com.jams.relicforge.core.leaf.Echo.LIGHT_STEP));
+    }
+
+    @Test
+    void vowsKeepStackAndABrokenOneBarsTheNextDay() {
+        AscendBook b = new AscendBook();
+        java.util.UUID me = new java.util.UUID(7, 11);
+        assertNull(Vows.sworn(b));
+        assertEquals(Vows.Swear.OK, Vows.swear(b, me, 10));
+        Vows.Kind k = Vows.sworn(b);
+        assertEquals(Vows.today(me, 10), k);
+        assertEquals(Vows.Swear.ALREADY, Vows.swear(b, me, 10));
+        Vows.keep(b, 10);
+        assertTrue(Vows.kept(b));
+        assertEquals(1, Vows.stacks(b));
+        Vows.clearVow(b);
+        assertEquals(Vows.Swear.OK, Vows.swear(b, me, 11));
+        assertEquals(2, Vows.keep(b, 10), "two days running");
+        Vows.clearVow(b);
+        assertEquals(Vows.Swear.OK, Vows.swear(b, me, 12));
+        Vows.breakVow(b, true);
+        assertNull(Vows.sworn(b));
+        assertEquals(2, Vows.stacks(b), "a broken vow keeps what was kept");
+        assertEquals(Vows.Swear.BARRED, Vows.swear(b, me, 13));
+        assertEquals(Vows.Swear.OK, Vows.swear(b, me, 14));
+        Vows.Kind hunt = Vows.Kind.HUNT;
+        Vows.clearVow(b);
+        // A vow to do something keeps the moment it's done; only the vow sworn moves.
+        for (long d = 20; d < 80; d++) {
+            Vows.clearVow(b);
+            Vows.swear(b, me, d);
+            if (Vows.sworn(b) != hunt) continue;
+            assertFalse(Vows.advance(b, Vows.Kind.ELITES, 99));
+            assertFalse(Vows.advance(b, hunt, hunt.goal - 1));
+            assertTrue(Vows.advance(b, hunt, 1));
+            return;
+        }
+        fail("no day in sixty asked for a hunt");
+    }
+
+    @Test
+    void aBondGoesWithThePageButSurvivesACopy() {
+        AscendBook b = new AscendBook();
+        b.bond("x");
+        AscendBook c = new AscendBook();
+        c.copyFrom(b);
+        assertEquals("x", c.bond());
+        b.newRun();
+        assertEquals("", b.bond());
     }
 }
