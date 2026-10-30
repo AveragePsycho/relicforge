@@ -11709,7 +11709,16 @@ Not playtested. A Gloss's proc line on the Margin panel wraps (it was one scaled
 `Margins.rubsOut(b, key, level, pages)`: ink not yet lit by a level (past `inked`) erases free, like pencil, on both
 the screen and `MarginService.erase`.
 
-## rf625: New Leaf depth step 6a/6b: Inkstones and Erasure Slips
+## rf625: Pressure Cores in the Resonant upgrade (Jams 2026-10-30)
+
+- Jams asked what Pressure Cores were for (only the Breach Engine's plant key) and chose to make them an ingredient in
+  plant-tier upgrades. The Nether-tier upgrade is Tempered to Resonant (every forge and lab station; Resonant opens
+  Mythic forging): `WorkshopService.tryUpgrade` now also takes `RESONANT_CORES` (1) Pressure Core from the inventory
+  (not the Sub-space Pocket), refused with `upgrade.need_core` (action bar + thunk). Eleven stations = eleven Cores.
+  Stations already Resonant are untouched.
+- Text: station plaque, guide recipe (Core icon added to the Resonant step), `upgrades.how` (shortened to fit), tier and
+  shard ledger tips, Athanor help, Resonant advancement. GuideTest and WorkshopTest pass. Not checked in game.
+## rf626: New Leaf depth step 6a/6b: Inkstones and Erasure Slips
 
 Not playtested. `core.leaf.margin.Inkstone`: plain stones roll 1-3 stats by rank (Common to Mythic, `BASE` x `SCALE`);
 nine named ones (never below Rare) bend the web within `Inkstone.REACH` of their Well: Stray Thread (write anything near

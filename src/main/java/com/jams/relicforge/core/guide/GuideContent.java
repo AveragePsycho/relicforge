@@ -208,7 +208,7 @@ final class GuideContent {
                         step(null, Icon.block("forge_anvil", "tempered"), "workshop.relicforge.tier.tempered",
                                 List.of(Icon.block("forge_anvil", "crude"), Icon.of("minecraft:diamond"), Icon.shard("common", 2))),
                         step(null, Icon.block("forge_anvil", "resonant"), "workshop.relicforge.tier.resonant",
-                                List.of(Icon.block("forge_anvil", "tempered"), Icon.of("minecraft:netherite_ingot"), Icon.shard("rare", 3))))),
+                                List.of(Icon.block("forge_anvil", "tempered"), Icon.of("minecraft:netherite_ingot"), Icon.shard("rare", 3), Icon.of("pressure_core"))))),
                         cap("upgrades", "how"))
                 .page(RepairDemo::new, cap("repair", "anvil"));
 

@@ -173,10 +173,14 @@ public final class WorkshopService {
 
     /** A Resonant upgrade takes this many Rare-or-better shards. */
     public static final int RESONANT_SHARDS = 3;
+    /** rf625 (Jams 2026-10-30): and this many Pressure Cores from the Plenum, so Mythic forging goes through the plant. */
+    public static final int RESONANT_CORES = 1;
+
+    private static final Predicate<ItemStack> CORE = s -> s.is(com.jams.relicforge.plenum.PlenumRegistry.PRESSURE_CORE.get());
 
     /**
      * A diamond (with two relic shards from the inventory) tempers a Crude block; a netherite ingot
-     * (with 3 Rare shards) makes a Tempered one Resonant. True if the held item was one
+     * (with 3 Rare shards and a Pressure Core) makes a Tempered one Resonant. True if the held item was one
      * of those, whether or not the upgrade went through.
      */
     public static boolean tryUpgrade(ServerPlayer player, BlockPos pos, BlockState state) {
@@ -202,9 +206,14 @@ public final class WorkshopService {
                     : "message.relicforge.workshop.upgrade.need_fabled"));
             return true;
         }
+        if (netherite && !player.isCreative() && count(player.getInventory(), CORE) < RESONANT_CORES) {
+            refuse(player, Component.translatable("message.relicforge.workshop.upgrade.need_core"));
+            return true;
+        }
         if (!player.isCreative()) {
             held.shrink(1);
             takeLowestShards(player.getInventory(), shard, need);
+            if (netherite) take(player.getInventory(), CORE, RESONANT_CORES);
         }
         StationTier next = diamond ? StationTier.TEMPERED : StationTier.RESONANT;
         level.setBlock(pos, state.setValue(StationTier.PROPERTY, next), 3);
