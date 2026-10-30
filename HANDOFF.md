@@ -11702,3 +11702,9 @@ lapses; Middle Manager uses it too). Second Pulse was left as it was (it already
   `BodyArrays.run/fire` ask `AscendHooks.array*` for cost, a Mana draw when a piece is dry (0.1 Mana per charge),
   power (x1.5) and Fair Copy's second firing. Last two slots dark in `SpatialCore.leafMask`. Calligrapher: Light Hand,
   Blotting, Clean Line. Rubricator: Red Ink, Heavy Stroke, Grand Hand (x2). Copyist: Margin Note, Carbon, Fair Copy.
+
+## rf624: Margin fixes from Jams's first look at rf623
+
+Not playtested. A Gloss's proc line on the Margin panel wraps (it was one scaled line running off the panel).
+`Margins.rubsOut(b, key, level, pages)`: ink not yet lit by a level (past `inked`) erases free, like pencil, on both
+the screen and `MarginService.erase`.

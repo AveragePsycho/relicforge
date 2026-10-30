@@ -114,6 +114,18 @@ class MarginTest {
     }
 
     @Test
+    void inkNoLevelHasLitYetRubsOutFree() {
+        MarginBook b = new MarginBook();
+        Margins.open(b, 0, 1);
+        Margins.write(WEB, b, "s.might.spine.2", 1);
+        Margins.write(WEB, b, "s.might.c0.road.0", 1);
+        assertFalse(Margins.rubsOut(b, "s.might.spine.2", 5, 1), "lit at level 5");
+        assertFalse(Margins.rubsOut(b, "s.might.c0.road.0", 5, 1));
+        assertTrue(Margins.rubsOut(b, "s.might.c0.road.0", 1, 1), "written but a level short of lit");
+        assertFalse(Margins.rubsOut(b, "s.might.spine.2", 1, 1));
+    }
+
+    @Test
     void keystonesAreCappedByPage() {
         MarginBook b = new MarginBook();
         Margins.open(b, 0, 2);

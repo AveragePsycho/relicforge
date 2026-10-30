@@ -163,9 +163,9 @@ public final class Margins {
         return level <= 1 || (atBoard && b.freeEraseDay() != day);
     }
 
-    /** Whether erasing {@code key} costs nothing at all: pencil rubs out. */
-    public static boolean rubsOut(MarginBook b, String key) {
-        return b.pencilled(key);
+    /** Whether erasing {@code key} costs nothing at all: pencil rubs out, and so does ink not yet lit by a level. */
+    public static boolean rubsOut(MarginBook b, String key, int level, int pages) {
+        return b.pencilled(key) || b.plan().indexOf(key) >= inked(b, level, pages);
     }
 
     /** Spends the day's free Erasure (when it wasn't free for being level 1). */

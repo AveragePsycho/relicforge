@@ -81,8 +81,8 @@ public final class MarginService {
             PlayerStats st = core.stats();
             MarginBook b = book(st);
             long day = p.server.overworld().getDayTime() / 24000L;
-            // Pencil rubs out for nothing.
-            boolean pencil = Margins.rubsOut(b, key);
+            // Pencil (and ink a level hasn't lit yet) rubs out for nothing.
+            boolean pencil = Margins.rubsOut(b, key, st.level(), pages(st));
             boolean free = pencil || Margins.freeErase(b, st.level(), day, atBoard);
             if (!free && !slip) return Margins.Result.NO_SLOT;
             Margins.Result r = Margins.erase(web(), b, key);

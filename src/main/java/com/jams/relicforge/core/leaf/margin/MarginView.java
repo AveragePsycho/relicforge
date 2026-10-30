@@ -519,8 +519,9 @@ public final class MarginView {
                     y = stats(c, g.stats(), x, y);
                     if (g.proc() != MarginContent.Proc.NONE) {
                         String v = g.value() < 1 ? StatFormat.num(g.value() * 100) + "%" : StatFormat.num(g.value());
-                        c.scaled("margin.relicforge.proc." + g.proc().name().toLowerCase(Locale.ROOT), x, y, 0.75f, TEXT, v);
-                        y += 9;
+                        // Wrapped: a proc's line runs longer than the panel is wide.
+                        String said = c.words("margin.relicforge.proc." + g.proc().name().toLowerCase(Locale.ROOT)).replace("%s", v);
+                        y += c.paragraph(com.jams.relicforge.core.guide.Canvas.literal(said), x, y, w, TEXT, 0.75f);
                     }
                     if (g.crew()) {
                         y += c.paragraph("margin.relicforge.crew", x, y, w, GOOD, 0.75f);
@@ -834,7 +835,7 @@ public final class MarginView {
     private Action erase(MarginNode n) {
         MarginBook b = data.book();
         if (!b.planned(n.key())) return null;
-        boolean pencil = Margins.rubsOut(b, n.key());
+        boolean pencil = Margins.rubsOut(b, n.key(), data.level(), data.pages());
         boolean free = pencil || data.freeErase() || data.level() <= 1;
         if (!free && data.slips() <= 0) return refuse(n);
         if (Margins.erase(web, b, n.key()) != Margins.Result.OK) return refuse(n);
