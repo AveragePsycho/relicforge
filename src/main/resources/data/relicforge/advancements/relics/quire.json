@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:quire"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.quire.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.quire.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "relicforge:relics/margin_ink",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

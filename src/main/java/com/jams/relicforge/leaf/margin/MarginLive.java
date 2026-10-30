@@ -44,6 +44,8 @@ public final class MarginLive {
 
     /** How often the conditions are looked at. */
     static final int EVERY = 4;
+    /** How often the Margin's advancements are looked at (ticks; a multiple of {@link #EVERY}). */
+    static final int DEEDS_EVERY = 100;
     /** How long "just after" lasts: a kill or a cast, and a hit taken. */
     static final int RECENT = 100, RECENT_HIT = 80;
     /** A heavy hit: this share of max health in one blow. */
@@ -66,6 +68,7 @@ public final class MarginLive {
         final java.util.ArrayDeque<Object[]> recent = new java.util.ArrayDeque<>();
         final java.util.ArrayDeque<double[]> spent = new java.util.ArrayDeque<>();
         String last;
+        final Set<String> awarded = new java.util.HashSet<>();
     }
 
     private static final Map<UUID, Live> LIVE = new HashMap<>();
@@ -99,6 +102,12 @@ public final class MarginLive {
             SpatialCore.get(o).ifPresent(core -> crew.addAll(Margins.crewGlosses(MarginService.web(), MarginService.book(core.stats()), MarginService.lit(core.stats()))));
         }
         Live l = live(p);
+        // The Margin's advancements (step 7), looked at now and then; each awarded once a session at most.
+        if (p.tickCount % DEEDS_EVERY == 0 && MarginService.pages(st) > 0) {
+            Set<String> deeds = new TreeSet<>(Margins.deeds(MarginService.web(), MarginService.book(st), MarginService.lit(st)));
+            if (!com.jams.relicforge.leaf.ascend.AscendService.book(st).taken().isEmpty()) deeds.add("relics/illumination");
+            for (String d : deeds) if (l.awarded.add(d)) com.jams.relicforge.advancement.CodeAdvancements.award(p, d);
+        }
         // A lit Forbidden Margin Inkstone lends its Crown.
         com.jams.relicforge.leaf.ascend.AscendService.forbidden(p, MarginService.pages(st) <= 0 ? ""
                 : Margins.forbidden(MarginService.web(), MarginService.book(st), MarginService.lit(st)));

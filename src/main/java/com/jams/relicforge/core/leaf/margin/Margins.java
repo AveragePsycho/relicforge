@@ -436,6 +436,38 @@ public final class Margins {
         return "";
     }
 
+    // ---- deeds -------------------------------------------------------------------------------------------------------
+
+    /**
+     * The Margin's advancements (step 7) this book has earned with {@code lit}: "relics/margin_ink" (a place lit),
+     * "relics/rubric" (a Rubric or Seal lit), "relics/gutter" (the Gutter open), "relics/inkstone" and
+     * "relics/named_inkstone" (a lit Well holding one), "relics/quire" (one stitched) and "relics/large_quire" (all
+     * three of a Large one's Glosses lit).
+     */
+    public static Set<String> deeds(MarginWeb web, MarginBook b, List<String> lit) {
+        Set<String> out = new java.util.TreeSet<>();
+        if (!lit.isEmpty()) out.add("relics/margin_ink");
+        if (b.opened(GUTTER)) out.add("relics/gutter");
+        Map<String, Integer> large = new java.util.HashMap<>();
+        for (String k : lit) {
+            MarginNode n = web.node(k);
+            if (n == null) continue;
+            if (n.kind().keystone()) out.add("relics/rubric");
+            if (n.kind() == MarginNode.Kind.WELL) {
+                Inkstone st = stone(b, k);
+                if (st != null) out.add(st.plain() ? "relics/inkstone" : "relics/named_inkstone");
+            }
+            if (n.kind() == MarginNode.Kind.GRAFT_GLOSS) {
+                Quire q = quire(b, bindingOf(n));
+                if (q != null && q.size() == Quire.LARGE) large.merge(bindingOf(n), 1, Integer::sum);
+            }
+        }
+        if (out.contains("relics/named_inkstone")) out.add("relics/inkstone");
+        for (String k : b.sockets().keySet()) if (quire(b, k) != null) out.add("relics/quire");
+        if (large.containsValue(3)) out.add("relics/large_quire");
+        return out;
+    }
+
     // ---- Quires ------------------------------------------------------------------------------------------------------
 
     /** The Quire stitched in Binding {@code key}, or null. */

@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:inkstone"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.named_inkstone.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.named_inkstone.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:relics/inkstone",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

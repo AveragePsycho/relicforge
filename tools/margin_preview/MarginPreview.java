@@ -51,6 +51,25 @@ public class MarginPreview {
         il.ascending(true);
         il.focusAscend("arterial");
         shot(il, out, "illumination", null, 0.5, null, null);
+
+        // Step 6: a Large Quire stitched in Might's Binding, two of its Glosses written; a named stone in Might's Well.
+        MarginBook qb = new MarginBook();
+        Margins.open(qb, 0, 5);
+        write(web, qb, "b.might", 5, true);
+        com.jams.relicforge.core.leaf.margin.Quire q = new com.jams.relicforge.core.leaf.margin.Quire(
+                com.jams.relicforge.core.relic.Rarity.FABLED, 3, "storm", java.util.List.of("thunderhead", "static_skin", "eye_of_the_storm"));
+        Margins.stitch(web, qb, "b.might", q);
+        Margins.socket(web, qb, "w.might", new com.jams.relicforge.core.leaf.margin.Inkstone(com.jams.relicforge.core.relic.Rarity.RARE,
+                "margin_note", "", java.util.Map.of()));
+        write(web, qb, "q.might.n0", 5, true);
+        write(web, qb, "q.might.n1", 5, false);
+        com.jams.relicforge.core.leaf.margin.Quire carried = new com.jams.relicforge.core.leaf.margin.Quire(
+                com.jams.relicforge.core.relic.Rarity.RARE, 2, "night", java.util.List.of("moonlit", "lone_wolf"));
+        MarginView.Data qd = new MarginView.Data(qb, 12, 5, inks, true, true, 2, null, null,
+                java.util.List.of(MarginView.Data.stoneEntry(5, carried.encode())));
+        shot(new MarginView(qd), out, "quire", "q.might.1", 0.75, "b.might", null);
+        shot(new MarginView(qd), out, "quire_gloss", "q.might.1", 0.75, "q.might.n0", null);
+        shot(new MarginView(qd), out, "well", "w.might", 0.75, "w.might", null);
     }
 
     static void write(MarginWeb web, MarginBook b, String key, int pages, boolean board) {

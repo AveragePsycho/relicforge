@@ -11749,3 +11749,15 @@ taking a Quire out rubs out every place written on its grafts (they were its not
 Well; a Binding with grafts written can't be erased (CUTS_OFF). Drops: `Quires.drop` from `MarginDrops` (bosses 50%
 per page turner who saw it, relic-bearers 1.5%), size and rank better from bigger bosses. Tests: QuireTest,
 MarginViewTest.aQuiresPlacesAreDrawnAndNamed.
+
+## rf628: New Leaf depth step 7: guide, advancements, previews
+
+Not playtested. Origins by page were already in (`Margins.rimIncipits`, Gutter at page V). Smith's Guide: a "The Margin"
+section at the end of the Ledger chapter, written in by `relics/new_leaf`: `MarginSketch` (the real web round Might's
+Incipit, a road written then lit one place per level), the place kinds (EntryGrid), the Illumination (EntryGrid), and
+`QuireSketch` (Small/Medium/Large Quires grafting on past a Binding, a stone in the Large one's Well). No list of named
+Inkstones or Quire families: what rolls is left to be found. Eight advancements under `relics/new_leaf` (generator
+tools/gen_advancements.py): margin_ink, rubric, gutter, illumination, inkstone, named_inkstone, quire, large_quire,
+granted from `MarginLive` every 100 ticks via `Margins.deeds` (illumination from the Ascend book's taken nodes). The
+generator had stale text for `resonant` and `workshop/forged_fabled` (would have reverted rf625's lang); fixed at the
+source. Previews: tools/margin_preview/render.sh now also draws quire.png, quire_gloss.png, well.png.

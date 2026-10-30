@@ -135,4 +135,19 @@ class QuireTest {
         assertEquals(List.of(quire(1)), Margins.orphanQuires(WEB, b));
         assertTrue(b.sockets().isEmpty());
     }
+
+    @Test
+    void theMarginsDeedsFollowWhatIsLit() {
+        MarginBook b = toBinding();
+        assertEquals(Set.of(), Margins.deeds(WEB, b, List.of()), "nothing lit, nothing earned");
+        Margins.socket(WEB, b, "w.might", new Inkstone(Rarity.RARE, "blot", "", Map.of()));
+        Margins.stitch(WEB, b, "b.might", quire(3));
+        Set<String> d = Margins.deeds(WEB, b, b.plan());
+        assertTrue(d.containsAll(Set.of("relics/margin_ink", "relics/inkstone", "relics/named_inkstone", "relics/quire")), d.toString());
+        assertFalse(d.contains("relics/large_quire"));
+        for (String n : List.of("q.might.n0", "q.might.n1", "q.might.n2"))
+            for (String k : Margins.road(WEB, b, n)) assertEquals(Margins.Result.OK, Margins.write(WEB, b, k, 5));
+        assertTrue(Margins.deeds(WEB, b, b.plan()).contains("relics/large_quire"));
+        assertFalse(Margins.deeds(WEB, b, b.plan().subList(0, b.plan().size() - 1)).contains("relics/large_quire"), "the last one still dark");
+    }
 }

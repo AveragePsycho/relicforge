@@ -90,7 +90,7 @@ final class GuideContent {
     // Guide pass (2026-10-27, Q1 A): each chapter keeps a teaser page open and writes the rest in on first contact.
     private static final String RUNEWORKS = adv("runeworks"), ATHANOR = adv("athanor"), FINDING = "relicforge:ledger/finding",
             BLIGHT_MOB = "relicforge:ledger/blight_mob", LEVEL_50 = "relicforge:relics/level_50", MARTIAL = "relicforge:relics/martial",
-            INTERSTICE = "relicforge:interstice/root";
+            INTERSTICE = "relicforge:interstice/root", NEW_LEAF = "relicforge:relics/new_leaf";
 
     private static String adv(String id) {
         return "relicforge:main/" + id;
@@ -432,7 +432,15 @@ final class GuideContent {
                         List.of("unbound", "bloodcaster", "bare_soul", "few_relics", "iron_hands", "feral", "warden_of_beasts", "smith_born", "alchemist", "hunted", "lost", "blightborn", "afterimage", "tidebound", "duelist", "hollow")), cap("ledger", "new_leaf"), LEVEL_50)
                 .page(() -> entries("guide.relicforge.ui.leaf", 2, 0xFFB57BEA, "leaf.relicforge.path.",
                         List.of("hearthbound", "phantom_arms", "glasswork", "skyborn", "revenant", "staff", "oathbound", "contractor", "bonded",
-                                "scrivener")), cap("ledger", "new_leaf_more"), LEVEL_50);
+                                "scrivener")), cap("ledger", "new_leaf_more"), LEVEL_50)
+                // New Leaf depth pass step 7: the Margin, written in once a page has been turned.
+                .section("guide.relicforge.section.ledger.margin")
+                .page(com.jams.relicforge.core.guide.visual.MarginSketch::new, cap("ledger", "margin"), NEW_LEAF)
+                .page(() -> entries("guide.relicforge.ui.margin_kinds", 2, 0xFFB0303A, "margin.relicforge.kind.",
+                        List.of("stroke", "gloss", "hand", "rubric", "seal", "well", "binding", "incipit")), cap("ledger", "margin_kinds"), NEW_LEAF)
+                .page(() -> entries("guide.relicforge.ui.illumination", 1, 0xFFE8C77A, "guide.relicforge.ui.illumination.",
+                        List.of("crowns", "marks", "trials", "crew", "per_run")), cap("ledger", "illumination"), NEW_LEAF)
+                .page(com.jams.relicforge.core.guide.visual.QuireSketch::new, cap("ledger", "quires"), NEW_LEAF);
 
         book.addChapter("annex", Icon.of("breach_key"))
                 .page(() -> new CraftGrid(List.of(

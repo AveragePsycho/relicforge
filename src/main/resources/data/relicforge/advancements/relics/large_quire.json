@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:quire"
+    },
+    "title": {
+      "translate": "advancements.relicforge.relics.large_quire.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.relics.large_quire.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "relicforge:relics/quire",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
