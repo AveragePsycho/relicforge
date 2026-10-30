@@ -38,7 +38,7 @@ public final class ClaimsCompat {
         try {
             Object api = Class.forName(API).getMethod("get", MinecraftServer.class).invoke(null, server);
             Object manager = call(api, "getServerClaimsManager");
-            Object info = manager.getClass().getMethod("getPlayerInfo", UUID.class).invoke(manager, player);
+            Object info = method(manager.getClass(), "getPlayerInfo", UUID.class).invoke(manager, player);
             Map<String, Set<Long>> out = new LinkedHashMap<>();
             if (info != null) walk(info, null, out, 0);
             return out;
@@ -71,8 +71,29 @@ public final class ClaimsCompat {
     }
 
     private static Object call(Object o, String name) throws ReflectiveOperationException {
-        Method m = o.getClass().getMethod(name);
+        return method(o.getClass(), name).invoke(o);
+    }
+
+    /**
+     * {@code name} as declared on a public type {@code c} is or implements (OPAC's api interfaces), so the call never
+     * goes through one of its internal classes; checked against open-parties-and-claims-forge-1.20.1-0.33.0.
+     */
+    private static Method method(Class<?> c, String name, Class<?>... args) throws NoSuchMethodException {
+        java.util.ArrayDeque<Class<?>> todo = new java.util.ArrayDeque<>();
+        todo.add(c);
+        while (!todo.isEmpty()) {
+            Class<?> k = todo.poll();
+            if (java.lang.reflect.Modifier.isPublic(k.getModifiers())) {
+                try {
+                    return k.getMethod(name, args);
+                } catch (NoSuchMethodException ignored) {
+                }
+            }
+            if (k.getSuperclass() != null) todo.add(k.getSuperclass());
+            todo.addAll(java.util.Arrays.asList(k.getInterfaces()));
+        }
+        Method m = c.getMethod(name, args);
         m.setAccessible(true);
-        return m.invoke(o);
+        return m;
     }
 }

@@ -11775,7 +11775,7 @@ source. Previews: tools/margin_preview/render.sh now also draws quire.png, quire
 
 - `season wipe <who> [words] claims`: also purges the wiped players' Open Parties and Claims claims. Chunks are read
   through OPAC's server API by reflection (compat/ClaimsCompat: OpenPACServerAPI.get(server).getServerClaimsManager()
-  .getPlayerInfo(uuid), then getStream() levels down to ChunkPos, walked by shape). NOT checked against a real OPAC jar
+  checked by javap against open-parties-and-claims-forge-1.20.1-0.33.0 (Jams 2026-10-30; methods looked up on its public api interfaces).
   (none reachable from the sandbox): the preview line "claims: N chunks" shows whether it reads; "claims can't be read"
   plus a log warning means the reflection names need fixing.
 - season/ClaimPurge: pending chunks saved in SeasonData.purges; every 10 ticks each level goes through up to 4 loaded
