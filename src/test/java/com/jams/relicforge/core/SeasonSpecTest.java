@@ -74,4 +74,13 @@ public class SeasonSpecTest {
         assertThrows(IllegalArgumentException.class, () -> WipeSpec.parse("items rank>=legendary"));
         assertThrows(IllegalArgumentException.class, () -> WipeSpec.parse("where seen<soon"));
     }
+
+    @Test
+    void prestigeIsPages() {
+        WipeSpec s = WipeSpec.parse("where prestige>=1");
+        assertTrue(s.where().test(p(5, 5, 1, Ranks.NONE, 0)));
+        assertFalse(s.where().test(p(60, 60, 0, Ranks.NONE, 0)), "never prestiged, however high");
+        assertEquals(s.encode(), WipeSpec.parse(s.encode()).encode());
+        assertTrue(WipeSpec.parse("where leaves>=2").where().test(p(1, 1, 2, Ranks.NONE, 0)));
+    }
 }

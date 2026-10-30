@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * Which players a wipe takes, all conditions together: {@code level>=40}, {@code power>=70}, {@code pages>=1},
  * {@code peak>=60}, {@code owns>=fabled}, {@code played>=10h}, {@code seen<30d}. No conditions takes everyone named.
- * Pure.
+ * {@code prestige} and {@code leaves} are other names for {@code pages} (New Leaf pages turned). Pure.
  */
 public record PlayerFilter(List<Cond> conds) {
     public static final PlayerFilter ANY = new PlayerFilter(List.of());
@@ -18,6 +18,7 @@ public record PlayerFilter(List<Cond> conds) {
 
     public PlayerFilter with(String cond) {
         Cond c = Cond.parse(cond);
+        if (c.field().equals("prestige") || c.field().equals("leaves")) c = new Cond("pages", c.op(), c.value());
         if (!FIELDS.contains(c.field())) throw new IllegalArgumentException("Players are picked by " + String.join(", ", FIELDS) + ", not '" + c.field() + "'");
         want(c); // fails early on a bad value
         List<Cond> l = new ArrayList<>(conds);

@@ -32,6 +32,7 @@ import java.util.UUID;
  *   season                                  the season, its fade rule and who is queued
  *   season wipe &lt;players|everyone&gt; [words]  preview a wipe (words: where ..., only ..., keep ..., items ...; core.season.WipeSpec)
  *   season turn [name] [keep &lt;sections&gt;]    preview a new season for everyone
+ *   season blight                           preview the Blight starting over on its own (no season turn, nobody wiped)
  *   season confirm &lt;code&gt;                   carry out the previewed wipe or turn (60 s, same admin)
  *   season undo &lt;player&gt;                    put back the player's last wipe this season (they must be online)
  *   season hall                             last seasons' Hall of Records
@@ -65,6 +66,7 @@ public final class SeasonCommands {
                         .executes(c -> turn(c, ""))
                         .then(Commands.argument("words", StringArgumentType.greedyString())
                                 .executes(c -> turn(c, StringArgumentType.getString(c, "words")))))
+                .then(Commands.literal("blight").executes(SeasonCommands::blight))
                 .then(Commands.literal("confirm")
                         .then(Commands.argument("code", StringArgumentType.word()).executes(SeasonCommands::confirm)))
                 .then(Commands.literal("undo")
@@ -175,6 +177,25 @@ public final class SeasonCommands {
                     .withStyle(ChatFormatting.GOLD), true);
         });
         prompt(c, code, "the whole server");
+        return 1;
+    }
+
+    // --- blight ---------------------------------------------------------------------------------------------------------
+
+    /** The turn's Blight fresh start alone: every Hive down quietly, the Blight waiting for a Mutant again. */
+    private static int blight(CommandContext<CommandSourceStack> c) {
+        MinecraftServer server = c.getSource().getServer();
+        say(c, "Blight reset preview: every Hive in every dimension comes down quietly (Holds and roots with it, nothing dropped),");
+        say(c, "  Convergences end, and the Blight waits for a Mutant to fall again. Players, items and the season stay as they are.");
+        say(c, "  take a world backup first: this can't be undone");
+        String admin = c.getSource().getTextName();
+        String code = code(admin, () -> {
+            int downed = com.jams.relicforge.blight.Hives.seasonFreshStart(server);
+            SeasonLog.write(server, "Blight reset by " + admin + " (" + downed + " Hives brought down)");
+            c.getSource().sendSuccess(() -> Component.literal("The Blight starts over: " + downed + " Hives brought down.")
+                    .withStyle(ChatFormatting.GOLD), true);
+        });
+        prompt(c, code, "the Blight");
         return 1;
     }
 

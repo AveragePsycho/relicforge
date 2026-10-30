@@ -11761,3 +11761,12 @@ tools/gen_advancements.py): margin_ink, rubric, gutter, illumination, inkstone, 
 granted from `MarginLive` every 100 ticks via `Margins.deeds` (illumination from the Ascend book's taken nodes). The
 generator had stale text for `resonant` and `workshop/forged_fabled` (would have reverted rf625's lang); fixed at the
 source. Previews: tools/margin_preview/render.sh now also draws quire.png, quire_gloss.png, well.png.
+
+## rf629: seasons, Blight reset on its own + prestige filter alias
+
+- `/relicforge season blight`: the season turn's Blight fresh start alone (every Hive down quietly, Convergences end,
+  Blight relocked until a Mutant falls), behind the usual preview + `confirm <code>`. No players wiped, season unchanged.
+  Logged to seasons/log.txt. Not undoable.
+- Wipe filters take `prestige` / `leaves` as other names for `pages` (New Leaf pages): `where prestige>=1`.
+- Jams's ask (wipe everyone who prestiged and the Blight, nobody else): `season wipe everyone where prestige>=1`, then
+  `season blight`, each with its confirm. Not playtested.
