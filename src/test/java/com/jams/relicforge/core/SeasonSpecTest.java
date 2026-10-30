@@ -83,4 +83,15 @@ public class SeasonSpecTest {
         assertEquals(s.encode(), WipeSpec.parse(s.encode()).encode());
         assertTrue(WipeSpec.parse("where leaves>=2").where().test(p(1, 1, 2, Ranks.NONE, 0)));
     }
+
+    @Test
+    void claimsWord() {
+        WipeSpec s = WipeSpec.parse("where prestige>=1 claims only relics");
+        assertTrue(s.claims());
+        assertTrue(s.purgesClaims());
+        assertEquals(EnumSet.of(WipeSection.RELICS), s.sections(), "a word after claims starts its own mode");
+        assertEquals(s, WipeSpec.parse(s.encode()));
+        assertFalse(WipeSpec.parse("claims only level").purgesClaims(), "no item section: nothing to purge");
+        assertFalse(WipeSpec.parse("").claims());
+    }
 }

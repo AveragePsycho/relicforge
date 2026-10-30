@@ -47,6 +47,8 @@ public final class SeasonData extends SavedData {
     final Map<UUID, TreeSet<Integer>> played = new HashMap<>();
     final Map<UUID, Known> known = new HashMap<>();
     final List<Hall> halls = new ArrayList<>();
+    /** Claim purges still going (season.ClaimPurge), by player. */
+    final Map<UUID, ClaimPurge.Purge> purges = new LinkedHashMap<>();
 
     public static SeasonData of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(SeasonData::load, SeasonData::new, NAME);
@@ -80,6 +82,10 @@ public final class SeasonData extends SavedData {
 
     public Map<UUID, Known> known() {
         return Map.copyOf(known);
+    }
+
+    public Map<UUID, ClaimPurge.Purge> purges() {
+        return Map.copyOf(purges);
     }
 
     public Map<UUID, Queued> queued() {
@@ -124,6 +130,18 @@ public final class SeasonData extends SavedData {
             List<String> lines = new ArrayList<>();
             for (Tag l : h.getList("Lines", Tag.TAG_STRING)) lines.add(l.getAsString());
             d.halls.add(new Hall(h.getInt("Season"), h.getString("Name"), h.getLong("Closed"), lines));
+        }
+        CompoundTag pu = t.getCompound("Purges");
+        for (String k : pu.getAllKeys()) {
+            CompoundTag e = pu.getCompound(k);
+            Map<String, java.util.Set<Long>> chunks = new LinkedHashMap<>();
+            CompoundTag c = e.getCompound("Chunks");
+            for (String dim : c.getAllKeys()) {
+                java.util.Set<Long> set = new java.util.HashSet<>();
+                for (long l : c.getLongArray(dim)) set.add(l);
+                if (!set.isEmpty()) chunks.put(dim, set);
+            }
+            if (!chunks.isEmpty()) d.purges.put(UUID.fromString(k), new ClaimPurge.Purge(e.getString("Name"), e.getString("Spec"), e.getString("By"), chunks));
         }
         return d;
     }
@@ -180,6 +198,18 @@ public final class SeasonData extends SavedData {
             hs.add(e);
         }
         t.put("Halls", hs);
+        CompoundTag pu = new CompoundTag();
+        purges.forEach((k, v) -> {
+            CompoundTag e = new CompoundTag();
+            e.putString("Name", v.name());
+            e.putString("Spec", v.spec());
+            e.putString("By", v.by());
+            CompoundTag c = new CompoundTag();
+            v.chunks().forEach((dim, set) -> c.putLongArray(dim, set.stream().mapToLong(Long::longValue).toArray()));
+            e.put("Chunks", c);
+            pu.put(k.toString(), e);
+        });
+        t.put("Purges", pu);
         return t;
     }
 }

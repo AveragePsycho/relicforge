@@ -358,6 +358,8 @@ public final class SeasonWipe {
             if (a == null) continue;
             for (Tag c : adv.getList(k, Tag.TAG_STRING)) p.getAdvancements().award(a, c.getAsString());
         }
+        int purged = ClaimPurge.undo(server, id);
+        if (purged > 0) SeasonLog.write(server, "gave back " + purged + " claim-purged stack(s) to " + p.getGameProfile().getName());
         p.refreshTabListName();
         if (!f.renameTo(new File(f.getParentFile(), f.getName() + ".undone"))) f.delete();
         SeasonData d = SeasonData.of(server);

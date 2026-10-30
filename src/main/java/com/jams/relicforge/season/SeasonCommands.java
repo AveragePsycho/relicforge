@@ -30,7 +30,7 @@ import java.util.UUID;
  * /relicforge season (season soft wipe; admins at permission level 3):
  * <pre>
  *   season                                  the season, its fade rule and who is queued
- *   season wipe &lt;players|everyone&gt; [words]  preview a wipe (words: where ..., only ..., keep ..., items ...; core.season.WipeSpec)
+ *   season wipe &lt;players|everyone&gt; [words]  preview a wipe (words: where ..., only ..., keep ..., items ..., claims; core.season.WipeSpec)
  *   season turn [name] [keep &lt;sections&gt;]    preview a new season for everyone
  *   season blight                           preview the Blight starting over on its own (no season turn, nobody wiped)
  *   season confirm &lt;code&gt;                   carry out the previewed wipe or turn (60 s, same admin)
@@ -89,6 +89,7 @@ public final class SeasonCommands {
                 + (d.fadeBelow() > 0 ? "; relics and artifacts made before season " + d.fadeBelow() + " fade on sight" : ""));
         say(c, d.known().size() + " players known; " + d.queued().size() + " wipes queued for offline players");
         d.queued().forEach((id, q) -> say(c, "  " + name(c.getSource().getServer(), id) + ": " + (q.spec().isEmpty() ? "everything" : q.spec()) + " (by " + q.by() + ")"));
+        d.purges().forEach((id, pu) -> say(c, "  claim purge for " + pu.name() + ": " + pu.left() + " chunk(s) not loaded yet"));
         return d.season();
     }
 
@@ -120,19 +121,26 @@ public final class SeasonCommands {
             if (p != null) {
                 if (!spec.where().test(SeasonProfiles.of(p))) continue;
                 SeasonWipe.Tally t = SeasonWipe.plan(p, spec);
-                if (t.empty()) continue;
+                String claims = claimLine(server, g, spec);
+                if (t.empty() && claims.isEmpty()) continue;
                 online.add(p);
-                say(c, "  " + t.line());
+                say(c, "  " + t.line() + claims);
             } else {
                 if (!spec.where().test(SeasonProfiles.of(server, g))) continue;
                 offline.add(g);
-                say(c, "  " + g.getName() + ": offline, queued for their next login");
+                say(c, "  " + g.getName() + ": offline, queued for their next login" + claimLine(server, g, spec));
             }
         }
         if (online.isEmpty() && offline.isEmpty()) return fail(c, "Nobody matches; nothing to wipe.");
+        if (spec.purgesClaims() && !com.jams.relicforge.compat.ClaimsCompat.loaded())
+            return fail(c, "'claims' needs Open Parties and Claims, which isn't installed.");
         String admin = c.getSource().getTextName();
         String code = code(admin, () -> {
             for (ServerPlayer p : online) if (!p.hasDisconnected()) SeasonWipe.apply(p, spec, admin);
+            if (spec.purgesClaims()) {
+                for (ServerPlayer p : online) ClaimPurge.start(server, p.getUUID(), p.getGameProfile().getName(), spec, admin);
+                for (GameProfile g : offline) ClaimPurge.start(server, g.getId(), g.getName(), spec, admin);
+            }
             for (GameProfile g : offline) {
                 SeasonService.queue(server, g.getId(), spec, admin);
                 SeasonLog.write(server, "queued " + (spec.encode().isEmpty() ? "everything" : spec.encode()) + " for " + g.getName() + " by " + admin);
@@ -142,6 +150,17 @@ public final class SeasonCommands {
         });
         prompt(c, code, online.size() + offline.size() + " player(s)");
         return online.size() + offline.size();
+    }
+
+    /** The preview's word on a player's claims: how many chunks the purge will go through. */
+    private static String claimLine(MinecraftServer server, GameProfile g, WipeSpec spec) {
+        if (!spec.purgesClaims()) return "";
+        Map<String, Set<Long>> claims = ClaimPurge.claims(server, g.getId());
+        if (claims == null) return "; claims can't be read";
+        int n = 0;
+        for (Set<Long> s : claims.values()) n += s.size();
+        return n == 0 ? "; no claims" : "; claims: " + n + " chunk" + (n == 1 ? "" : "s") + " in " + claims.size()
+                + " dimension" + (claims.size() == 1 ? "" : "s") + " (loaded ones now, the rest as they load)";
     }
 
     // --- turn -----------------------------------------------------------------------------------------------------------

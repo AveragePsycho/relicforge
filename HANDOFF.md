@@ -11770,3 +11770,18 @@ source. Previews: tools/margin_preview/render.sh now also draws quire.png, quire
 - Wipe filters take `prestige` / `leaves` as other names for `pages` (New Leaf pages): `where prestige>=1`.
 - Jams's ask (wipe everyone who prestiged and the Blight, nobody else): `season wipe everyone where prestige>=1`, then
   `season blight`, each with its confirm. Not playtested.
+
+## rf630: seasons, claim purge (`claims` on a wipe; Jams 2026-10-30 "loaded now, rest as they load")
+
+- `season wipe <who> [words] claims`: also purges the wiped players' Open Parties and Claims claims. Chunks are read
+  through OPAC's server API by reflection (compat/ClaimsCompat: OpenPACServerAPI.get(server).getServerClaimsManager()
+  .getPlayerInfo(uuid), then getStream() levels down to ChunkPos, walked by shape). NOT checked against a real OPAC jar
+  (none reachable from the sandbox): the preview line "claims: N chunks" shows whether it reads; "claims can't be read"
+  plus a log warning means the reflection names need fixing.
+- season/ClaimPurge: pending chunks saved in SeasonData.purges; every 10 ticks each level goes through up to 4 loaded
+  chunks (entities loaded) of the queue, so loaded ones go within seconds and the rest as they next load. Containers
+  (vanilla Container, else a modifiable item handler), shulker/BlockEntityTag contents, frames, armour stands/mobs,
+  chest carts/boats, ground items. Relics/artifacts/emblems the spec takes fade into keepsakes in place; shards and
+  materials go. Taken stacks kept in seasons/<season>/<uuid>-claims.nbt; `season undo` stops the purge and gives them
+  back through Owed (keepsakes stay). Party members' items in the claims are purged too. `season` lists purges going.
+- Sophisticated Backpacks contents (kept outside the item) are not reached. Not playtested.
