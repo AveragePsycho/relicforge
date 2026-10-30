@@ -84,14 +84,89 @@ public final class MarginService {
             // Pencil (and ink a level hasn't lit yet) rubs out for nothing.
             boolean pencil = Margins.rubsOut(b, key, st.level(), pages(st));
             boolean free = pencil || Margins.freeErase(b, st.level(), day, atBoard);
-            if (!free && !slip) return Margins.Result.NO_SLOT;
+            boolean slipped = !free && (slip || slips(p) > 0);
+            if (!free && !slipped) return Margins.Result.NO_SLOT;
             Margins.Result r = Margins.erase(web(), b, key);
             if (r == Margins.Result.OK) {
                 if (free && !pencil && st.level() > 1) Margins.spendFreeErase(b, day);
+                // An Erasure Slip carried pays for one that isn't free (scraped away: the slip crumbles).
+                if (slipped && !slip) spendSlip(p);
+                returnOrphans(p, b);
                 st.markDirty();
             }
             return r;
         }).orElse(Margins.Result.CLOSED);
+    }
+
+    /**
+     * Sets the Inkstone in inventory slot {@code slot} in Well {@code key} (-1: takes the one there out), at a board.
+     * A stone already there comes back to the reader, as does any a loosened road no longer reaches.
+     */
+    public static Margins.Result socket(ServerPlayer p, String key, int slot, boolean atBoard) {
+        if (!atBoard) return Margins.Result.NO_SLOT;
+        return SpatialCore.get(p).map(core -> {
+            PlayerStats st = core.stats();
+            MarginBook b = book(st);
+            com.jams.relicforge.core.leaf.margin.Inkstone in = null;
+            net.minecraft.world.item.ItemStack stack = net.minecraft.world.item.ItemStack.EMPTY;
+            if (slot >= 0) {
+                if (slot >= p.getInventory().getContainerSize()) return Margins.Result.UNKNOWN;
+                stack = p.getInventory().getItem(slot);
+                in = InkstoneItem.stone(stack);
+                if (in == null) return Margins.Result.UNKNOWN;
+            }
+            com.jams.relicforge.core.leaf.margin.Inkstone was = Margins.stone(b, key);
+            if (in == null && was == null) return Margins.Result.NOT_WRITTEN;
+            Margins.Result r = Margins.socket(web(), b, key, in);
+            if (r != Margins.Result.OK) return r;
+            if (in != null) stack.shrink(1);
+            if (was != null) give(p, was);
+            returnOrphans(p, b);
+            st.markDirty();
+            p.level().playSound(null, p.blockPosition(), in != null ? net.minecraft.sounds.SoundEvents.AMETHYST_CLUSTER_PLACE
+                    : net.minecraft.sounds.SoundEvents.AMETHYST_CLUSTER_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 0.7f);
+            return r;
+        }).orElse(Margins.Result.CLOSED);
+    }
+
+    static void give(ServerPlayer p, com.jams.relicforge.core.leaf.margin.Inkstone stone) {
+        net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(p, InkstoneItem.of(stone));
+    }
+
+    /** Stones set in Wells no longer written go back to the reader. */
+    static void returnOrphans(ServerPlayer p, MarginBook b) {
+        for (com.jams.relicforge.core.leaf.margin.Inkstone o : Margins.orphans(web(), b)) give(p, o);
+    }
+
+    /** The Inkstones the reader carries, by inventory slot ("slot:stone"). */
+    public static List<String> stones(ServerPlayer p) {
+        List<String> out = new java.util.ArrayList<>();
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            com.jams.relicforge.core.leaf.margin.Inkstone st = InkstoneItem.stone(inv.getItem(i));
+            if (st != null) out.add(com.jams.relicforge.core.leaf.margin.MarginView.Data.stoneEntry(i, st.encode()));
+        }
+        return out;
+    }
+
+    /** Erasure Slips the reader carries. */
+    public static int slips(ServerPlayer p) {
+        int n = 0;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++)
+            if (inv.getItem(i).is(com.jams.relicforge.registry.ModItems.ERASURE_SLIP.get())) n += inv.getItem(i).getCount();
+        return n;
+    }
+
+    /** Spends one Erasure Slip; false if the reader has none. */
+    static boolean spendSlip(ServerPlayer p) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++)
+            if (inv.getItem(i).is(com.jams.relicforge.registry.ModItems.ERASURE_SLIP.get())) {
+                inv.getItem(i).shrink(1);
+                return true;
+            }
+        return false;
     }
 
     /** At a board: every pencilled place is inked in. */

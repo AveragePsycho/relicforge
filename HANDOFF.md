@@ -11708,3 +11708,19 @@ lapses; Middle Manager uses it too). Second Pulse was left as it was (it already
 Not playtested. A Gloss's proc line on the Margin panel wraps (it was one scaled line running off the panel).
 `Margins.rubsOut(b, key, level, pages)`: ink not yet lit by a level (past `inked`) erases free, like pencil, on both
 the screen and `MarginService.erase`.
+
+## rf625: New Leaf depth step 6a/6b: Inkstones and Erasure Slips
+
+Not playtested. `core.leaf.margin.Inkstone`: plain stones roll 1-3 stats by rank (Common to Mythic, `BASE` x `SCALE`);
+nine named ones (never below Rare) bend the web within `Inkstone.REACH` of their Well: Stray Thread (write anything near
+it without a road), Spilled Ink (Strokes near x1.5), Palimpsest (Glosses near always on), Margin Note (Glosses near
+x1.5), Blot (Strokes near nothing, Glosses near x2), Forbidden Margin (a rolled Crown from `Ascends.BORROWABLE`, any
+Path; `AscendService.forbidden`), Way Around (a rolled Rubric's place and its neighbours reachable), Looking-Glass Ink
+(copies the best other lit plain stone), Watching Ink (its stats only with crew near). Rules in `Margins` (`touches`
+-> `loosened`, `steadyStats`, `conditional(web, b, lit)`, `socket`, `orphans`); stones live in `MarginBook.sockets`
+(Well key -> encoded) and only count while their Well is lit. Set at a Ledger board from the Well's panel row
+(`MarginView.Action.Kind.SOCKET`, `MarginService.socket`); an unplanned Well hands its stone back. Erasure Slips
+(`erasure_slip`) are spent from the inventory for an erasure that isn't free. Drops (`leaf.margin.MarginDrops`): only
+page turners; bosses give every page turner within 48 an Inkstone (better from Hegemons) and a slip, relic-bearing
+elites 4% stone / 2% slip. Hold/Annex chests are worldgen-filled and can't be gated by page, so boss drops stand in.
+Items: `InkstoneItem` (rank tint layer 1), models from `tools/gen_margin_items.py`. PROTOCOL 118. Tests: InkstoneTest.

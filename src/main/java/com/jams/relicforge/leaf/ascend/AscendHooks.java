@@ -175,5 +175,6 @@ public final class AscendHooks {
     @SubscribeEvent
     public static void left(PlayerEvent.PlayerLoggedOutEvent event) {
         for (AscendKit.States<?> s : AscendKit.ALL) s.drop(event.getEntity().getUUID());
+        AscendService.forbidden(event.getEntity(), "");
     }
 }

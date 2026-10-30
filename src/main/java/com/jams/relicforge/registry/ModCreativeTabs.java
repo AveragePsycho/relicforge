@@ -157,6 +157,10 @@ public final class ModCreativeTabs {
                     output.accept(satchel);
                 }
                 output.accept(com.jams.relicforge.research.ResearchSlipItem.create(com.jams.relicforge.core.research.Grade.FINDING));
+                for (com.jams.relicforge.core.relic.Rarity r : com.jams.relicforge.core.relic.Rarity.values())
+                    output.accept(com.jams.relicforge.leaf.margin.InkstoneItem.of(com.jams.relicforge.core.leaf.margin.Inkstone.plain(r,
+                            new com.jams.relicforge.core.random.SeededRandom(r.ordinal() + 7))));
+                output.accept(ModItems.ERASURE_SLIP.get());
                 output.accept(ModItems.BREACH_GATE.get());
                 output.accept(ModItems.BREACH_KEY.get());
                 output.accept(com.jams.relicforge.blight.annex.KeyImprintItem.of(com.jams.relicforge.blight.annex.KeyImprintItem.ADD));

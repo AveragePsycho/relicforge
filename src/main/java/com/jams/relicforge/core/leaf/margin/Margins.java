@@ -251,6 +251,7 @@ public final class Margins {
 
     /** Whether place {@code index} touches an open Incipit or one of {@code written}. */
     static boolean touches(MarginWeb web, MarginBook b, int index, Set<String> written) {
+        if (loosened(web, b, web.node(index), written)) return true;
         for (int a : web.adjacent(index)) {
             MarginNode n = web.node(a);
             if (n.kind() == MarginNode.Kind.INCIPIT) {
@@ -270,16 +271,26 @@ public final class Margins {
         Map<String, Double> out = new LinkedHashMap<>();
         // The Blank Page: Strokes give double, Glosses nothing.
         boolean blank = keystonesLit(web, lit).contains("blank_page");
+        List<Set_> named = namedLit(web, b, lit);
         for (String k : lit) {
             MarginNode n = web.node(k);
             if (n == null) continue;
             switch (n.kind()) {
-                case STROKE -> n.stats().forEach((s, v) -> out.merge(s, blank ? v * 2 : v, Double::sum));
+                case STROKE -> {
+                    double f = (blank ? 2 : 1) * strokeBy(named, n);
+                    if (f > 0) n.stats().forEach((s, v) -> out.merge(s, v * f, Double::sum));
+                }
                 case GLOSS -> {
                     if (blank) continue;
                     MarginContent.Gloss g = MarginContent.gloss(n.id());
-                    if (g != null && g.when() == MarginContent.Cond.ALWAYS && !g.crew())
-                        g.stats().forEach((s, v) -> out.merge(s, v, Double::sum));
+                    // Palimpsest: a Gloss within its reach holds all the time.
+                    boolean always = g != null && (g.when() == MarginContent.Cond.ALWAYS || near(named, n, "palimpsest"));
+                    double f = glossBy(named, n);
+                    if (g != null && always && !g.crew()) g.stats().forEach((s, v) -> out.merge(s, v * f, Double::sum));
+                }
+                case WELL -> {
+                    Inkstone st = shown(web, b, lit, k);
+                    if (st != null && !st.is("watching_ink")) st.mods().forEach((s, v) -> out.merge(s, v, Double::sum));
                 }
                 case HAND -> {
                     int c = b.hand(k);
@@ -298,15 +309,155 @@ public final class Margins {
 
     /** The lit Glosses whose stats hold only sometimes, or go to the crew too. */
     public static List<MarginContent.Gloss> conditional(MarginWeb web, List<String> lit) {
+        return conditional(web, new MarginBook(), lit);
+    }
+
+    /** As above, with what the book's Inkstones do to them (and Watching Ink's stats, which hold near a crewmate). */
+    public static List<MarginContent.Gloss> conditional(MarginWeb web, MarginBook b, List<String> lit) {
         List<MarginContent.Gloss> out = new ArrayList<>();
         if (keystonesLit(web, lit).contains("blank_page")) return out;
+        List<Set_> named = namedLit(web, b, lit);
         for (String k : lit) {
             MarginNode n = web.node(k);
-            if (n == null || n.kind() != MarginNode.Kind.GLOSS) continue;
+            if (n == null) continue;
+            if (n.kind() == MarginNode.Kind.WELL) {
+                Inkstone st = shown(web, b, lit, k);
+                if (st != null && st.is("watching_ink") && !st.mods().isEmpty())
+                    out.add(new MarginContent.Gloss("watching_ink", MarginContent.Cond.NEAR_CREW, st.mods(), MarginContent.Proc.NONE, 0, false));
+                continue;
+            }
+            if (n.kind() != MarginNode.Kind.GLOSS) continue;
             MarginContent.Gloss g = MarginContent.gloss(n.id());
-            if (g != null && (g.when() != MarginContent.Cond.ALWAYS || g.crew() || g.proc() != MarginContent.Proc.NONE)) out.add(g);
+            if (g == null) continue;
+            boolean always = g.when() == MarginContent.Cond.ALWAYS || near(named, n, "palimpsest");
+            if (always && !g.crew() && g.proc() == MarginContent.Proc.NONE) continue;
+            double f = glossBy(named, n);
+            if (f != 1 || always != (g.when() == MarginContent.Cond.ALWAYS)) {
+                Map<String, Double> scaled = new LinkedHashMap<>();
+                // A Palimpsested Gloss's stats are already counted steadily; only its crew share and proc stay here.
+                if (!always || g.crew()) g.stats().forEach((st, v) -> scaled.put(st, v * f));
+                g = new MarginContent.Gloss(g.id(), always ? MarginContent.Cond.ALWAYS : g.when(), scaled, g.proc(), g.value(), g.crew());
+            }
+            out.add(g);
         }
         return out;
+    }
+
+    // ---- Inkstones ---------------------------------------------------------------------------------------------------
+
+    /** A Well holding a named stone, and that stone. */
+    record Set_(MarginNode well, Inkstone stone) {}
+
+    /** The stone set in Well {@code key}, or null. */
+    public static Inkstone stone(MarginBook b, String key) {
+        return Inkstone.decode(b.sockets().get(key));
+    }
+
+    /** Whether {@code a} lies within a named stone's reach of {@code b}. */
+    public static boolean within(MarginNode a, MarginNode b) {
+        double dx = a.x() - b.x(), dy = a.y() - b.y();
+        return dx * dx + dy * dy <= Inkstone.REACH * Inkstone.REACH;
+    }
+
+    /** The named stones in the Wells of {@code where}. */
+    static List<Set_> named(MarginWeb web, MarginBook b, java.util.Collection<String> where) {
+        List<Set_> out = new ArrayList<>();
+        if (b.sockets().isEmpty()) return out;
+        for (Map.Entry<String, String> e : b.sockets().entrySet()) {
+            MarginNode w = web.node(e.getKey());
+            if (w == null || w.kind() != MarginNode.Kind.WELL || !where.contains(e.getKey())) continue;
+            Inkstone st = Inkstone.decode(e.getValue());
+            if (st != null && !st.plain()) out.add(new Set_(w, st));
+        }
+        return out;
+    }
+
+    static List<Set_> namedLit(MarginWeb web, MarginBook b, List<String> lit) {
+        return named(web, b, new HashSet<>(lit));
+    }
+
+    static boolean near(List<Set_> named, MarginNode n, String id) {
+        for (Set_ s : named) if (s.stone.is(id) && within(s.well, n)) return true;
+        return false;
+    }
+
+    /** What a lit Stroke gives, times: Spilled Ink half again, a Blot nothing. */
+    static double strokeBy(List<Set_> named, MarginNode n) {
+        if (near(named, n, "blot")) return 0;
+        return near(named, n, "spilled_ink") ? 1.5 : 1;
+    }
+
+    /** What a lit Gloss gives, times: Margin Note half again, a Blot twice. */
+    static double glossBy(List<Set_> named, MarginNode n) {
+        double f = 1;
+        if (near(named, n, "margin_note")) f *= 1.5;
+        if (near(named, n, "blot")) f *= 2;
+        return f;
+    }
+
+    /**
+     * The stone Well {@code key} shows while lit: its own, or (Looking-Glass Ink) a copy of the best plain stone lit
+     * in another Well.
+     */
+    static Inkstone shown(MarginWeb web, MarginBook b, List<String> lit, String key) {
+        Inkstone st = stone(b, key);
+        if (st == null || !st.is("looking_glass_ink")) return st;
+        Inkstone best = null;
+        for (String k : lit) {
+            if (k.equals(key)) continue;
+            MarginNode n = web.node(k);
+            Inkstone o = n != null && n.kind() == MarginNode.Kind.WELL ? stone(b, k) : null;
+            if (o != null && o.plain() && (best == null || o.rank().ordinal() > best.rank().ordinal()
+                    || (o.rank() == best.rank() && o.mods().size() > best.mods().size())))
+                best = o;
+        }
+        return best;
+    }
+
+    /**
+     * Whether a named stone in a written Well lets {@code n} be written with no road to it: Stray Thread (anything within
+     * its reach) and Way Around (its Rubric, and anything within reach of that Rubric).
+     */
+    static boolean loosened(MarginWeb web, MarginBook b, MarginNode n, Set<String> written) {
+        if (n == null || b.sockets().isEmpty()) return false;
+        for (Set_ s : named(web, b, written)) {
+            if (s.stone.is("stray_thread") && within(s.well, n)) return true;
+            if (s.stone.is("way_around")) {
+                MarginNode r = web.node("r." + s.stone.arg());
+                if (r != null && (r == n || within(r, n))) return true;
+            }
+        }
+        return false;
+    }
+
+    /** The Crown a lit Forbidden Margin lends, or "". */
+    public static String forbidden(MarginWeb web, MarginBook b, List<String> lit) {
+        for (Set_ s : namedLit(web, b, lit)) if (s.stone.is("forbidden_margin")) return s.stone.arg();
+        return "";
+    }
+
+    /** Takes out (and returns) every stone set in a Well that is no longer written. */
+    public static List<Inkstone> orphans(MarginWeb web, MarginBook b) {
+        List<Inkstone> out = new ArrayList<>();
+        for (String k : new ArrayList<>(b.sockets().keySet())) {
+            if (b.planned(k)) continue;
+            Inkstone st = stone(b, k);
+            b.socket(k, null);
+            if (st != null) out.add(st);
+        }
+        return out;
+    }
+
+    /** Sets {@code stone} in written Well {@code key} (null takes it out). */
+    public static Result socket(MarginWeb web, MarginBook b, String key, Inkstone stone) {
+        MarginNode n = web.node(key);
+        if (n == null || n.kind() != MarginNode.Kind.WELL) return Result.UNKNOWN;
+        if (!b.planned(key)) return Result.NOT_WRITTEN;
+        b.socket(key, stone == null ? null : stone.encode());
+        // A stone that loosened the road may leave places cut off: they go (the caller hands back what they held).
+        List<String> order = joinedOrder(web, b, b.plan());
+        if (order.size() != b.plan().size()) b.replan(order);
+        return Result.OK;
     }
 
     /**

@@ -26,27 +26,39 @@ import java.util.Set;
 public final class MarginView {
     /** Everything the screen needs: the book, and where its reader stands. */
     public record Data(MarginBook book, int level, int pages, int[] pageInks, boolean atBoard, boolean freeErase, int slips,
-                       com.jams.relicforge.core.leaf.ascend.AscendBook ascend, String path) {
+                       com.jams.relicforge.core.leaf.ascend.AscendBook ascend, String path, List<String> stones) {
         public Data {
             pageInks = pageInks == null ? new int[0] : pageInks.clone();
             if (ascend == null) ascend = new com.jams.relicforge.core.leaf.ascend.AscendBook();
+            stones = stones == null ? List.of() : List.copyOf(stones);
+        }
+
+        public Data(MarginBook book, int level, int pages, int[] pageInks, boolean atBoard, boolean freeErase, int slips,
+                    com.jams.relicforge.core.leaf.ascend.AscendBook ascend, String path) {
+            this(book, level, pages, pageInks, atBoard, freeErase, slips, ascend, path, null);
         }
 
         public Data(MarginBook book, int level, int pages, int[] pageInks, boolean atBoard, boolean freeErase, int slips) {
-            this(book, level, pages, pageInks, atBoard, freeErase, slips, null, null);
+            this(book, level, pages, pageInks, atBoard, freeErase, slips, null, null, null);
         }
 
         Data erased(boolean freeErase, int slips) {
-            return new Data(book, level, pages, pageInks, atBoard, freeErase, slips, ascend, path);
+            return new Data(book, level, pages, pageInks, atBoard, freeErase, slips, ascend, path, stones);
+        }
+
+        /** The reader's Inkstones and Quires carried ("slot:stone"), by inventory slot. */
+        public static String stoneEntry(int slot, String stone) {
+            return slot + ":" + stone;
         }
     }
 
     /**
      * What a press asked the server for. OPEN: an Incipit (value its sector); WRITE: keys in order; ERASE; HAND (value
-     * the choice); TAKE: an Ascendancy node, with a Mark.
+     * the choice); TAKE: an Ascendancy node, with a Mark; SOCKET: a stone (value its inventory slot, -1 to take it out)
+     * set in the Well or Binding named.
      */
     public record Action(Kind kind, List<String> keys, int value) {
-        public enum Kind { OPEN, WRITE, ERASE, HAND, TAKE }
+        public enum Kind { OPEN, WRITE, ERASE, HAND, TAKE, SOCKET }
     }
 
     /** A sound for the screen to play. */
@@ -482,6 +494,7 @@ public final class MarginView {
         c.fill(x, y, x + w, y + 1, WALNUT_EDGE);
         y += 5;
         handTop = -1;
+        wellRows.clear();
         if (shown >= 0) drawFocus(c, web.node(shown), x, y, w, ox, oy, mx, my, lit);
         int fy = oy + h - 24;
         if (!search.isEmpty()) {
@@ -534,7 +547,8 @@ public final class MarginView {
                 y += c.paragraph(base + ".desc", x, y, w, TEXT, 0.75f) + 2;
                 y += c.paragraph(base + ".cost", x, y, w, BAD, 0.75f) + 2;
             }
-            case WELL, BINDING -> y += c.paragraph(nameKey(n) + ".desc", x, y, w, MUTED, 0.75f) + 2;
+            case WELL -> y = drawWell(c, n, x, y, w, ox, oy, mx, my);
+            case BINDING -> y += c.paragraph(nameKey(n) + ".desc", x, y, w, MUTED, 0.75f) + 2;
             case INCIPIT -> y += c.paragraph("margin.relicforge.incipit.desc", x, y, w, MUTED, 0.75f) + 2;
         }
         y += 3;
@@ -570,6 +584,56 @@ public final class MarginView {
             y += 9;
         }
         return y;
+    }
+
+    /** The Well panel's rows: their top (in view coordinates) and what a press there sets (an inventory slot, -1 out). */
+    private final List<int[]> wellRows = new ArrayList<>();
+    static final int WELL_ROW = 10;
+
+    /** A stone's lines: name (rank-coloured by the client's words), what a named one does, its stats. */
+    static int stoneLines(Canvas c, Inkstone st, int x, int y, int w, int colour) {
+        y += c.paragraph(st.nameKey(), x, y, w, colour, 0.8f) + 1;
+        if (!st.plain()) {
+            String arg = st.arg().isEmpty() ? "" : c.words(st.is("forbidden_margin") ? "ascend.relicforge.node." + st.arg() : "margin.relicforge.rubric." + st.arg());
+            y += c.paragraph(Canvas.literal(c.words(st.nameKey() + ".desc").replace("%s", arg)), x, y, w, TEXT, 0.7f) + 1;
+        }
+        for (Map.Entry<String, Double> e : st.mods().entrySet()) {
+            c.scaled("margin.relicforge.stat_line", x, y, 0.7f, TEXT, StatFormat.amount(e.getKey(), e.getValue()), c.words("stat.relicforge." + e.getKey()));
+            y += 8;
+        }
+        return y;
+    }
+
+    /** A Well: the stone set in it, and (written, at a board) the stones carried to set, or take it out. */
+    private int drawWell(Canvas c, MarginNode n, int x, int y, int w, int ox, int oy, double mx, double my) {
+        MarginBook b = data.book();
+        Inkstone st = Margins.stone(b, n.key());
+        if (st == null) y += c.paragraph(nameKey(n) + ".desc", x, y, w, MUTED, 0.75f) + 2;
+        else y = stoneLines(c, st, x, y, w, BRASS) + 2;
+        if (!b.planned(n.key())) return y;
+        focus = n.index();
+        if (!data.atBoard()) return y + c.paragraph("margin.relicforge.well.at_board", x, y, w, MUTED, 0.7f) + 2;
+        y += 2;
+        if (st != null) y = wellRow(c, "margin.relicforge.well.take_out", -1, x, y, w, ox, oy, mx, my, MUTED);
+        int any = 0;
+        for (String e : data.stones()) {
+            int colon = e.indexOf(':');
+            Inkstone o = colon > 0 ? Inkstone.decode(e.substring(colon + 1)) : null;
+            if (o == null) continue;
+            any++;
+            y = wellRow(c, o.nameKey(), Integer.parseInt(e.substring(0, colon)), x, y, w, ox, oy, mx, my, TEXT);
+        }
+        if (any == 0) y += c.paragraph("margin.relicforge.well.none", x, y, w, MUTED, 0.7f) + 2;
+        return y + 2;
+    }
+
+    private int wellRow(Canvas c, String key, int value, int x, int y, int w, int ox, int oy, double mx, double my, int colour) {
+        boolean over = mx >= x - ox - 2 && mx < x - ox + w + 2 && my >= y - oy - 1 && my < y - oy + WELL_ROW - 1;
+        if (over) c.fill(x - 2, y - 1, x + w + 2, y + WELL_ROW - 1, 0xFF33281C);
+        c.fill(x, y + 2, x + 3, y + 5, value < 0 ? MUTED : BRASS);
+        c.scaled(key, x + 6, y, 0.7f, colour);
+        wellRows.add(new int[] {y - oy, value});
+        return y + WELL_ROW;
     }
 
     private int drawHand(Canvas c, MarginNode n, int x, int y, int w, int ox, int oy, double mx, double my, boolean written) {
@@ -795,6 +859,14 @@ public final class MarginView {
     }
 
     private Action pressPanel(double x, double y) {
+        if (focus >= 0 && web.node(focus).kind() == MarginNode.Kind.WELL) {
+            for (int[] r : wellRows)
+                if (y >= r[0] - 1 && y < r[0] + WELL_ROW - 1) {
+                    cues.add(Cue.PICK);
+                    return new Action(Action.Kind.SOCKET, List.of(web.node(focus).key()), r[1]);
+                }
+            return null;
+        }
         if (handTop < 0 || focus < 0) return null;
         MarginNode n = web.node(focus);
         if (n.kind() != MarginNode.Kind.HAND || !data.book().planned(n.key())) return null;

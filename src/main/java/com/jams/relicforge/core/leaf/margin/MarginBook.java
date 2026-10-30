@@ -152,11 +152,12 @@ public final class MarginBook {
         clear();
         for (int s : opened) if (s >= 0 && s <= 6) open(s);
         MarginWeb web = MarginWeb.standard();
+        // Sockets first: a stone can loosen where the plan may run (Stray Thread, Way Around).
+        sockets.putAll(socketed);
         List<String> keep = new ArrayList<>();
         for (String k : written) if (web.node(k) != null && !keep.contains(k)) keep.add(k);
         plan.addAll(Margins.joinedOrder(web, this, keep));
         for (Map.Entry<String, Integer> e : chosen.entrySet()) if (web.node(e.getKey()) != null) hands.put(e.getKey(), e.getValue());
-        sockets.putAll(socketed);
         for (String k : pencilled) if (plan.contains(k)) pencil.add(k);
         for (Map.Entry<String, Integer> e : inked.entrySet()) if (plan.contains(e.getKey())) inkedOn.put(e.getKey(), e.getValue());
         freeEraseDay = eraseDay;

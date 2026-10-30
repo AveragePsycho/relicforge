@@ -39,8 +39,8 @@ public final class MarginNet {
             int[] inks = new int[pages.size()];
             for (int i = 0; i < inks.length; i++) inks[i] = pages.get(i).path().ink;
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new MarginOpenPacket(PlayerStats.saveMargin(MarginService.book(st)),
-                    st.level(), MarginService.pages(st), inks, board, MarginService.freeErase(p, st, board), 0, at, source, open,
-                    PlayerStats.saveAscend(st.leaf().ascend()), st.leaf().path() == null ? "" : st.leaf().path().id()));
+                    st.level(), MarginService.pages(st), inks, board, MarginService.freeErase(p, st, board), MarginService.slips(p), at, source, open,
+                    PlayerStats.saveAscend(st.leaf().ascend()), st.leaf().path() == null ? "" : st.leaf().path().id(), MarginService.stones(p)));
         });
     }
 
@@ -57,6 +57,9 @@ public final class MarginNet {
             }
             case HAND -> {
                 if (!keys.isEmpty()) MarginService.choose(p, keys.get(0), value, board);
+            }
+            case SOCKET -> {
+                if (!keys.isEmpty()) MarginService.socket(p, keys.get(0), value, board);
             }
             case TAKE -> {
                 if (!keys.isEmpty()) com.jams.relicforge.leaf.ascend.AscendService.take(p, keys.get(0));

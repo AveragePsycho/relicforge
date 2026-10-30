@@ -78,7 +78,7 @@ public final class MarginLive {
     private static List<MarginContent.Gloss> lit(PlayerStats st) {
         if (MarginService.pages(st) <= 0) return List.of();
         List<MarginContent.Gloss> ascend = com.jams.relicforge.leaf.ascend.AscendService.conditional(st);
-        List<MarginContent.Gloss> margin = Margins.conditional(MarginService.web(), MarginService.lit(st));
+        List<MarginContent.Gloss> margin = Margins.conditional(MarginService.web(), MarginService.book(st), MarginService.lit(st));
         if (ascend.isEmpty()) return margin;
         List<MarginContent.Gloss> out = new java.util.ArrayList<>(margin);
         out.addAll(ascend); // the Ascendancy's taken nodes that hold only sometimes (step 5)
@@ -99,6 +99,9 @@ public final class MarginLive {
             SpatialCore.get(o).ifPresent(core -> crew.addAll(Margins.crewGlosses(MarginService.web(), MarginService.lit(core.stats()))));
         }
         Live l = live(p);
+        // A lit Forbidden Margin Inkstone lends its Crown.
+        com.jams.relicforge.leaf.ascend.AscendService.forbidden(p, MarginService.pages(st) <= 0 ? ""
+                : Margins.forbidden(MarginService.web(), MarginService.book(st), MarginService.lit(st)));
         // The Rubrics and Seals lit: onto the core (cast profiles, dark seats) and to the client (sprinting).
         Set<String> keys = MarginService.pages(st) <= 0 ? Set.of() : Margins.keystonesLit(MarginService.web(), MarginService.lit(st));
         SpatialCore.get(p).ifPresent(core -> {

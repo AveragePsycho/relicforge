@@ -54,9 +54,26 @@ public final class AscendService {
         return t != null && t.node(id) != null && b.has(id);
     }
 
-    /** Whether {@code p} walks Unbound wearing kept Crown {@code id} (Borrowed Crown, Palimpsest Soul). */
+    /** The Crown each reader's lit Forbidden Margin Inkstone lends (set by the Margin's tick). */
+    private static final java.util.Map<java.util.UUID, String> FORBIDDEN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void forbidden(Player p, String crown) {
+        if (crown == null || crown.isEmpty()) FORBIDDEN.remove(p.getUUID());
+        else FORBIDDEN.put(p.getUUID(), crown);
+    }
+
+    /** Whether a lit Forbidden Margin lends {@code p} Crown {@code id}. */
+    public static boolean forbids(Player p, String id) {
+        return !FORBIDDEN.isEmpty() && id.equals(FORBIDDEN.get(p.getUUID()));
+    }
+
+    /**
+     * Whether {@code p} walks Unbound wearing kept Crown {@code id} (Borrowed Crown, Palimpsest Soul), or a Forbidden
+     * Margin lends it.
+     */
     public static boolean borrows(Player p, String id) {
         if (!(p instanceof ServerPlayer sp)) return false;
+        if (forbids(p, id)) return true;
         return SpatialCore.get(sp).map(core -> {
             PlayerStats st = core.stats();
             return st.leaf().path() == Path.UNBOUND && !book(st).borrowed().isEmpty() && Ascends.borrowing(book(st)).contains(id);

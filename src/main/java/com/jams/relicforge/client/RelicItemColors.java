@@ -53,6 +53,8 @@ public final class RelicItemColors {
         // Research satchels and slips (rf398): the wax seal takes the grade's colour.
         event.register((stack, tint) -> tint != 1 ? -1 : com.jams.relicforge.research.ResearchSatchelItem.grade(stack).colour,
                 ModItems.RESEARCH_SATCHEL.get(), ModItems.RESEARCH_SLIP.get());
+        // Inkstones (New Leaf step 6): the bead in the stone's rank colour.
+        event.register(com.jams.relicforge.leaf.margin.InkstoneItem::tint, ModItems.INKSTONE.get());
         // The Breach Gate (part 5): the seal's light in the Annex's blue.
         event.register((stack, tint) -> tint != 0 ? -1 : com.jams.relicforge.core.blight.Aspect.ANNEX.colour,
                 com.jams.relicforge.registry.ModItems.BREACH_GATE.get());

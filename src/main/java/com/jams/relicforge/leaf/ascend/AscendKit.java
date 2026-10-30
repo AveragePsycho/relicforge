@@ -26,7 +26,7 @@ final class AscendKit {
     /** Whether {@code p} walks {@code path} with place {@code id} taken this run. */
     static boolean has(Player p, Path path, String id) {
         if (!(p instanceof ServerPlayer sp)) return false;
-        if (NewLeaf.walks(sp, path)) return AscendService.has(sp, id);
+        if (NewLeaf.walks(sp, path)) return AscendService.has(sp, id) || AscendService.forbids(sp, id);
         return AscendService.borrows(sp, id) && holds(path, id);
     }
 
@@ -38,9 +38,11 @@ final class AscendKit {
     /** Whether {@code p} walks {@code path}, or wears one of its Crowns borrowed (Unbound): its rules should run for them. */
     static boolean reaches(Player p, Path path) {
         if (walks(p, path)) return true;
-        if (!walks(p, Path.UNBOUND)) return false;
         var t = com.jams.relicforge.core.leaf.ascend.AscendTrees.tree(path);
         if (t == null) return false;
+        // A Forbidden Margin Inkstone lends one Crown to any Path.
+        for (var n : t.nodes()) if (n.capstone() && AscendService.forbids(p, n.id())) return true;
+        if (!walks(p, Path.UNBOUND)) return false;
         for (var n : t.nodes()) if (n.capstone() && AscendService.borrows(p, n.id())) return true;
         return false;
     }
