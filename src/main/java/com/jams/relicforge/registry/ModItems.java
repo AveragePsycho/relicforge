@@ -425,6 +425,9 @@ public final class ModItems {
             () -> new com.jams.relicforge.leaf.margin.InkstoneItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> ERASURE_SLIP = ITEMS.register("erasure_slip",
             () -> new Item(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    /** New Leaf step 6c: Quires stitched in the Margin's Bindings. */
+    public static final RegistryObject<Item> QUIRE = ITEMS.register("quire",
+            () -> new com.jams.relicforge.leaf.margin.QuireItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<BlockItem> BLIGHT_VENT = ITEMS.register("blight_vent", () -> new BlockItem(ModBlocks.BLIGHT_VENT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_LENS = ITEMS.register("blight_lens", () -> new BlockItem(ModBlocks.BLIGHT_LENS.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> BLIGHT_WARD = ITEMS.register("blight_ward", () -> new BlockItem(ModBlocks.BLIGHT_WARD.get(), new Item.Properties()));

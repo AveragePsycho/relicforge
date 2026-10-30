@@ -53,7 +53,7 @@ public final class QuireContent {
                 g("undertow_grip", Cond.IN_WATER, false, Stats.PHYSICAL_POWER, 0.12, Stats.KNOCKBACK_RES, 0.2),
                 g("pearl_diver", Cond.DEEP_WATER, false, Stats.MAX_MANA, 15.0, Stats.MANA_REGEN, 0.4),
                 g("saltblood", Cond.ALWAYS, false, Stats.HEALTH_REGEN, 0.2, Stats.STATUS_RESIST, 0.05),
-                g("riptide", Cond.IN_WATER, false, Stats.MOVE_SPEED, 0.08, Stats.ATTACK_SPEED, 0.06),
+                g("rip_current", Cond.IN_WATER, false, Stats.MOVE_SPEED, 0.08, Stats.ATTACK_SPEED, 0.06),
                 g("brine_ward", Cond.IN_WATER, false, Stats.TOUGHNESS, 0.1, Stats.RESISTANCE, 0.04),
                 g("fathom_line", Cond.DEEP_WATER, false, Stats.ELEMENT_POWER, 0.14, Stats.CRIT_CHANCE, 0.04),
                 g("tidepool", Cond.STILL, false, Stats.MANA_REGEN, 0.35, Stats.HEALTH_REGEN, 0.25),
@@ -85,13 +85,13 @@ public final class QuireContent {
         STROKE.put("martial", Map.of(Stats.PHYSICAL_POWER, 0.012));
         NOTABLES.put("martial", List.of(
                 g("iron_knuckles", Cond.ALWAYS, false, Stats.MELEE_DAMAGE, 0.08, Stats.ARMOR_PEN, 0.04),
-                g("second_breath", Cond.LOW_HEALTH, false, Stats.STAMINA_REGEN, 0.5, Stats.TOUGHNESS, 0.06),
+                g("deep_breath", Cond.LOW_HEALTH, false, Stats.STAMINA_REGEN, 0.5, Stats.TOUGHNESS, 0.06),
                 g("counterweight", Cond.RECENT_HIT_TAKEN, false, Stats.MELEE_DAMAGE, 0.15, Stats.KNOCKBACK_RES, 0.15),
                 g("footwork", Cond.SPRINTING, false, Stats.ATTACK_SPEED, 0.08, Stats.MOVE_SPEED, 0.04),
                 g("long_form", Cond.ALWAYS, false, Stats.MAX_STAMINA, 10.0, Stats.STAMINA_REGEN, 0.1),
                 g("pressure_point", Cond.FULL_HEALTH, false, Stats.CRIT_CHANCE, 0.06, Stats.ARMOR_PEN, 0.08),
                 g("rooted_stance", Cond.STILL, false, Stats.PHYSICAL_POWER, 0.12, Stats.KNOCKBACK_RES, 0.25),
-                g("flurry", Cond.RECENT_KILL, false, Stats.ATTACK_SPEED, 0.1, Stats.MELEE_DAMAGE, 0.08),
+                g("whirl", Cond.RECENT_KILL, false, Stats.ATTACK_SPEED, 0.1, Stats.MELEE_DAMAGE, 0.08),
                 g("breaker", Cond.ALWAYS, false, Stats.ARMOR_PEN, 0.08, Stats.PHYSICAL_POWER, 0.03),
                 g("iron_shirt", Cond.RECENT_HIT_TAKEN, false, Stats.ARMOR, 3.0, Stats.TOUGHNESS, 0.06),
                 g("tiger_claw", Cond.ALWAYS, false, Stats.CRIT_DAMAGE, 0.1, Stats.MELEE_DAMAGE, 0.04),
@@ -137,7 +137,7 @@ public final class QuireContent {
         NOTABLES.put("forge", List.of(
                 g("anvil_back", Cond.ALWAYS, false, Stats.ARMOR, 2.0, Stats.KNOCKBACK_RES, 0.1),
                 g("quenched", Cond.FULL_HEALTH, false, Stats.TOUGHNESS, 0.08, Stats.ARMOR, 2.0),
-                g("shield_wall", Cond.SHIELD, false, Stats.TOUGHNESS, 0.12, Stats.KNOCKBACK_RES, 0.3),
+                g("phalanx", Cond.SHIELD, false, Stats.TOUGHNESS, 0.12, Stats.KNOCKBACK_RES, 0.3),
                 g("riveted_q", Cond.ALWAYS, false, Stats.ARMOR, 1.5, Stats.RESISTANCE, 0.02),
                 g("ward_smith", Cond.WARDED, false, Stats.TOUGHNESS, 0.1, Stats.PHYSICAL_POWER, 0.06),
                 g("forge_heat", Cond.RECENT_HIT_TAKEN, false, Stats.PHYSICAL_POWER, 0.12, Stats.MELEE_DAMAGE, 0.08),
@@ -148,11 +148,11 @@ public final class QuireContent {
                 g("heavy_plate", Cond.ALWAYS, false, Stats.ARMOR, 3.0, Stats.MOVE_SPEED, -0.02),
                 g("cooling_rack", Cond.OUT_OF_COMBAT, false, Stats.HEALTH_REGEN, 0.4, Stats.ARMOR, 1.0),
                 g("master_smith", Cond.ALWAYS, false, Stats.TOUGHNESS, 0.04, Stats.PHYSICAL_POWER, 0.04),
-                g("banked_coals", Cond.LOW_HEALTH, false, Stats.ARMOR, 4.0, Stats.TOUGHNESS, 0.08),
+                g("ember_bed", Cond.LOW_HEALTH, false, Stats.ARMOR, 4.0, Stats.TOUGHNESS, 0.08),
                 g("chainmail_q", Cond.ALWAYS, false, Stats.KNOCKBACK_RES, 0.15, Stats.ARMOR, 1.0)));
         STROKE.put("backrooms", Map.of(Stats.MOVE_SPEED, 0.008));
         NOTABLES.put("backrooms", List.of(
-                g("fluorescent", Cond.IN_BACKROOMS, false, Stats.CRIT_CHANCE, 0.06, Stats.MOVE_SPEED, 0.05),
+                g("buzzing_tubes", Cond.IN_BACKROOMS, false, Stats.CRIT_CHANCE, 0.06, Stats.MOVE_SPEED, 0.05),
                 g("carpet_burn", Cond.IN_BACKROOMS, false, Stats.PHYSICAL_POWER, 0.12, Stats.MELEE_DAMAGE, 0.08),
                 g("hum", Cond.IN_BACKROOMS, false, Stats.STATUS_RESIST, 0.12, Stats.TOUGHNESS, 0.06),
                 g("wet_carpet", Cond.IN_BACKROOMS, false, Stats.HEALTH_REGEN, 0.4, Stats.HEALING_POWER, 0.08),
@@ -191,7 +191,7 @@ public final class QuireContent {
                 g("campfire", Cond.NEAR_CREW, true, Stats.HEALTH_REGEN, 0.25, Stats.STAMINA_REGEN, 0.1),
                 g("watch_my_back", Cond.NEAR_CREW, false, Stats.CRIT_CHANCE, 0.06, Stats.CRIT_DAMAGE, 0.12),
                 g("shared_load", Cond.NEAR_CREW, true, Stats.MAX_STAMINA, 8.0, Stats.MAX_MANA, 8.0),
-                g("rally", Cond.LOW_HEALTH, false, Stats.TOUGHNESS, 0.1, Stats.HEALTH_REGEN, 0.4),
+                g("rallying_cry", Cond.LOW_HEALTH, false, Stats.TOUGHNESS, 0.1, Stats.HEALTH_REGEN, 0.4),
                 g("banner_bearer", Cond.NEAR_CREW, true, Stats.STATUS_RESIST, 0.06, Stats.RESISTANCE, 0.02),
                 g("pack_tactics", Cond.NEAR_CREW, false, Stats.MELEE_DAMAGE, 0.12, Stats.ATTACK_SPEED, 0.06),
                 g("brothers_keeper", Cond.NEAR_CREW, false, Stats.HEALING_POWER, 0.15, Stats.TOUGHNESS, 0.05),

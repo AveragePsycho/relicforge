@@ -102,6 +102,34 @@ class MarginViewTest {
         assertTrue(missing.isEmpty(), "missing lang: " + missing);
     }
 
+    /** A Quire stitched in a Binding: its places drawn and named, and Quires carried offered at a board. */
+    @Test
+    void aQuiresPlacesAreDrawnAndNamed() throws Exception {
+        Set<String> lang = lang();
+        MarginBook b = new MarginBook();
+        Margins.open(b, 0, 5);
+        for (String k : Margins.road(WEB, b, "b.might")) Margins.write(WEB, b, k, 5);
+        var q = new com.jams.relicforge.core.leaf.margin.Quire(com.jams.relicforge.core.relic.Rarity.FABLED, 3, "kin",
+                List.of("one_crew", "hearth_tales", "call_and_answer"));
+        Margins.stitch(WEB, b, "b.might", q);
+        for (String k : Margins.road(WEB, b, "q.might.n0")) Margins.write(WEB, b, k, 5);
+        MarginView v = new MarginView(new MarginView.Data(b, 30, 5, new int[] {0xFFB0303A}, true, true, 0, null, null,
+                List.of(MarginView.Data.stoneEntry(4, q.encode()))));
+        Words c = new Words();
+        for (MarginNode n : WEB.nodes()) {
+            if (MarginWeb.graftNeed(n.key()) == 0 && !n.key().equals("b.might")) continue;
+            v.lookAt(n.key(), 1.0);
+            v.focus(n.key());
+            v.draw(c, 0, 0, W, H, -1, -1, 0);
+        }
+        assertTrue(c.keys.contains("quire.relicforge.notable.one_crew"), "the notable is named on the page");
+        assertTrue(c.keys.contains("margin.relicforge.binding.take_out"));
+        Set<String> missing = new java.util.TreeSet<>();
+        for (String k : c.keys) if (!k.startsWith("=") && !lang.contains(k)) missing.add(k);
+        for (String k : c.asked) if (!lang.contains(k)) missing.add(k);
+        assertTrue(missing.isEmpty(), "missing lang: " + missing);
+    }
+
     /** Jams: the Margin speaks the mod's words, not Path of Exile's (no hexes, leech, max health or Vaal anything). */
     @Test
     void theMarginUsesOnlyTheModsOwnWords() throws Exception {

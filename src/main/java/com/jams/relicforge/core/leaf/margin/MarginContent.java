@@ -230,10 +230,10 @@ public final class MarginContent {
         return GLOSSES[s][c][i];
     }
 
-    /** The Gloss with this id, or null. */
+    /** The Gloss with this id (a Quire's notables too), or null. */
     public static Gloss gloss(String id) {
         for (Gloss[][] sector : GLOSSES) for (Gloss[] cluster : sector) for (Gloss g : cluster) if (g.id().equals(id)) return g;
-        return null;
+        return QuireContent.notable(id); // a Quire's notable (a crewmate's crew one, say)
     }
 
     /** Every Gloss, sector by sector. */

@@ -177,8 +177,8 @@ public final class MarginView {
     private double half(MarginNode n) {
         double s = size();
         return s * switch (n.kind()) {
-            case STROKE -> 2.5;
-            case GLOSS, HAND -> 5;
+            case STROKE, GRAFT -> 2.5;
+            case GLOSS, HAND, GRAFT_GLOSS -> 5;
             case RUBRIC, SEAL -> 7;
             case WELL, BINDING -> 5.5;
             case INCIPIT -> 10;
@@ -191,6 +191,7 @@ public final class MarginView {
         int best = -1;
         double bestD = Double.MAX_VALUE;
         for (MarginNode n : web.nodes()) {
+            if (!here(n)) continue;
             double d = Math.hypot(sx(n) - x, sy(n) - y);
             if (d <= Math.max(half(n) + 2, 5) && d < bestD) {
                 best = n.index();
@@ -198,6 +199,11 @@ public final class MarginView {
             }
         }
         return best;
+    }
+
+    /** Whether a place is on the page (a Quire's are only while one big enough is stitched in). */
+    private boolean here(MarginNode n) {
+        return MarginWeb.graftNeed(n.key()) == 0 || Margins.present(web, data.book(), n);
     }
 
     // ---- state of a place --------------------------------------------------------------------------------------------
@@ -291,6 +297,7 @@ public final class MarginView {
             for (int bi : web.adjacent(a.index())) {
                 if (bi < a.index()) continue;
                 MarginNode b = web.node(bi);
+                if (!here(a) || !here(b)) continue;
                 double x0 = ox + sx(a), y0 = oy + sy(a), x1 = ox + sx(b), y1 = oy + sy(b);
                 if (Math.max(x0, x1) < ox + PANEL_W || Math.min(y0, y1) > oy + lastH || Math.max(y0, y1) < oy || Math.min(x0, x1) > ox + lastW) continue;
                 State sa = state(a, lit), sb = state(b, lit);
@@ -334,6 +341,7 @@ public final class MarginView {
 
     private void drawPlaces(Canvas c, int ox, int oy, int lit, int hover, float pt) {
         for (MarginNode n : web.nodes()) {
+            if (!here(n)) continue;
             double cx = ox + sx(n), cy = oy + sy(n), r = half(n);
             if (cx + r < ox + PANEL_W || cx - r > ox + lastW || cy + r < oy || cy - r > oy + lastH) continue;
             Integer shake = shaking.get(n.index());
@@ -343,8 +351,8 @@ public final class MarginView {
             if (n.index() == hover || n.index() == focus) Draw.ring(c, cx, cy, r + 2.5, HOVER, 1);
             switch (n.kind()) {
                 case INCIPIT -> drawIncipit(c, n, cx, cy, r, st == State.LIT);
-                case STROKE -> square(c, cx, cy, r, st, n);
-                case GLOSS -> diamond(c, cx, cy, r, st, n);
+                case STROKE, GRAFT -> square(c, cx, cy, r, st, n);
+                case GLOSS, GRAFT_GLOSS -> diamond(c, cx, cy, r, st, n);
                 case HAND -> {
                     square(c, cx, cy, r, st, n);
                     Draw.ring(c, cx, cy, r + 1.5, st == State.FAR ? FAINT : written(st) ? ink(n) : REACH, 1);
@@ -450,10 +458,10 @@ public final class MarginView {
         if (zoom < 0.8) return;
         float sc = 0.5f;
         for (MarginNode n : web.nodes()) {
-            if (n.kind() == MarginNode.Kind.STROKE || n.kind() == MarginNode.Kind.INCIPIT) continue;
+            if (n.kind() == MarginNode.Kind.STROKE || n.kind() == MarginNode.Kind.GRAFT || n.kind() == MarginNode.Kind.INCIPIT || !here(n)) continue;
             double cx = ox + sx(n), cy = oy + sy(n) + half(n) + 3;
             if (cx < ox + PANEL_W + 20 || cx > ox + lastW - 20 || cy < oy || cy > oy + lastH - 6) continue;
-            String key = nameKey(n);
+            String key = label(n);
             c.scaled(key, (float) (cx - c.width(key) * sc / 2), (float) cy, sc, n.kind() == MarginNode.Kind.RUBRIC ? RED : INK);
         }
     }
@@ -518,13 +526,13 @@ public final class MarginView {
     private void drawFocus(Canvas c, MarginNode n, int x, int y, int w, int ox, int oy, double mx, double my, int lit) {
         State st = state(n, lit);
         int head = n.kind() == MarginNode.Kind.RUBRIC ? RED : n.kind() == MarginNode.Kind.SEAL ? WAX_HI : BRASS;
-        y += c.paragraph(nameKey(n), x, y, w, head, 0.9f) + 1;
+        y += c.paragraph(label(n), x, y, w, head, 0.9f) + 1;
         line(c, "margin.relicforge.kind." + n.kind().name().toLowerCase(Locale.ROOT), x, y, MUTED);
         y += 10;
         switch (n.kind()) {
-            case STROKE -> y = stats(c, n.stats(), x, y);
-            case GLOSS -> {
-                MarginContent.Gloss g = MarginContent.gloss(n.id());
+            case STROKE, GRAFT -> y = stats(c, Margins.strokeStats(data.book(), n), x, y);
+            case GLOSS, GRAFT_GLOSS -> {
+                MarginContent.Gloss g = Margins.glossAt(data.book(), n);
                 if (g != null) {
                     if (g.when() != MarginContent.Cond.ALWAYS) {
                         y += c.paragraph("margin.relicforge.when." + g.when().name().toLowerCase(Locale.ROOT), x, y, w, MUTED, 0.75f);
@@ -548,7 +556,7 @@ public final class MarginView {
                 y += c.paragraph(base + ".cost", x, y, w, BAD, 0.75f) + 2;
             }
             case WELL -> y = drawWell(c, n, x, y, w, ox, oy, mx, my);
-            case BINDING -> y += c.paragraph(nameKey(n) + ".desc", x, y, w, MUTED, 0.75f) + 2;
+            case BINDING -> y = drawBinding(c, n, x, y, w, ox, oy, mx, my);
             case INCIPIT -> y += c.paragraph("margin.relicforge.incipit.desc", x, y, w, MUTED, 0.75f) + 2;
         }
         y += 3;
@@ -627,6 +635,47 @@ public final class MarginView {
         return y + 2;
     }
 
+    /** A Quire's lines: its name, family and rank, and its notables. */
+    static int quireLines(Canvas c, Quire q, int x, int y, int w, int colour) {
+        y += c.paragraph(q.nameKey(), x, y, w, colour, 0.8f) + 1;
+        c.scaled("quire.relicforge.line", x, y, 0.7f, TEXT, c.words("quire.relicforge.family." + q.family()), c.words("rarity.relicforge." + q.rank().id()));
+        y += 9;
+        Map<String, Double> per = q.stroke();
+        for (Map.Entry<String, Double> e : per.entrySet()) {
+            c.scaled("quire.relicforge.stroke_line", x, y, 0.7f, TEXT, StatFormat.amount(e.getKey(), e.getValue()), c.words("stat.relicforge." + e.getKey()));
+            y += 8;
+        }
+        for (String id : q.notables()) {
+            c.scaled("quire.relicforge.notable." + id, x, y, 0.7f, BRASS);
+            y += 8;
+        }
+        return y;
+    }
+
+    /** A Binding: the Quire stitched in it, and (written, at a board) the Quires carried to stitch, or take it out. */
+    private int drawBinding(Canvas c, MarginNode n, int x, int y, int w, int ox, int oy, double mx, double my) {
+        MarginBook b = data.book();
+        Quire q = Margins.quire(b, n.key());
+        if (q == null) y += c.paragraph(nameKey(n) + ".desc", x, y, w, MUTED, 0.75f) + 2;
+        else y = quireLines(c, q, x, y, w, BRASS) + 2;
+        if (!b.planned(n.key())) return y;
+        focus = n.index();
+        if (!data.atBoard()) return y + c.paragraph("margin.relicforge.binding.at_board", x, y, w, MUTED, 0.7f) + 2;
+        y += 2;
+        if (q != null) y = wellRow(c, "margin.relicforge.binding.take_out", -1, x, y, w, ox, oy, mx, my, MUTED);
+        int any = 0;
+        for (String e : data.stones()) {
+            int colon = e.indexOf(':');
+            Quire o = colon > 0 ? Quire.decode(e.substring(colon + 1)) : null;
+            if (o == null) continue;
+            any++;
+            y = wellRow(c, Canvas.literal(c.words(o.nameKey()) + " · " + c.words("quire.relicforge.family." + o.family())),
+                    Integer.parseInt(e.substring(0, colon)), x, y, w, ox, oy, mx, my, TEXT);
+        }
+        if (any == 0) y += c.paragraph("margin.relicforge.binding.none", x, y, w, MUTED, 0.7f) + 2;
+        return y + 2;
+    }
+
     private int wellRow(Canvas c, String key, int value, int x, int y, int w, int ox, int oy, double mx, double my, int colour) {
         boolean over = mx >= x - ox - 2 && mx < x - ox + w + 2 && my >= y - oy - 1 && my < y - oy + WELL_ROW - 1;
         if (over) c.fill(x - 2, y - 1, x + w + 2, y + WELL_ROW - 1, 0xFF33281C);
@@ -675,10 +724,11 @@ public final class MarginView {
         String q = search.toLowerCase(Locale.ROOT);
         Set<Integer> out = new HashSet<>();
         for (MarginNode n : web.nodes()) {
-            StringBuilder hay = new StringBuilder(c.words(nameKey(n)));
-            for (String st : n.stats().keySet()) hay.append(' ').append(c.words("stat.relicforge." + st));
-            if (n.kind() == MarginNode.Kind.GLOSS) {
-                MarginContent.Gloss g = MarginContent.gloss(n.id());
+            if (!here(n)) continue;
+            StringBuilder hay = new StringBuilder(c.words(label(n)));
+            for (String st : Margins.strokeStats(data.book(), n).keySet()) hay.append(' ').append(c.words("stat.relicforge." + st));
+            if (n.kind() == MarginNode.Kind.GLOSS || n.kind() == MarginNode.Kind.GRAFT_GLOSS) {
+                MarginContent.Gloss g = Margins.glossAt(data.book(), n);
                 if (g != null) for (String st : g.stats().keySet()) hay.append(' ').append(c.words("stat.relicforge." + st));
             }
             if (n.kind().keystone()) hay.append(' ').append(c.words(nameKey(n) + ".desc"));
@@ -810,6 +860,7 @@ public final class MarginView {
             int i = at(x, y);
             if (i >= 0 && i != quillAt) {
                 MarginNode n = web.node(i);
+                // (at() only finds places on the page: a Quire's missing ones can't be drawn into.)
                 MarginBook b = data.book();
                 if (b.planned(n.key()) || (n.kind() == MarginNode.Kind.INCIPIT && b.opened(sector(n)))) quillAt = i;
                 else if (web.joined(quillAt, i) && n.kind() != MarginNode.Kind.SEAL && n.kind() != MarginNode.Kind.INCIPIT) {
@@ -859,7 +910,7 @@ public final class MarginView {
     }
 
     private Action pressPanel(double x, double y) {
-        if (focus >= 0 && web.node(focus).kind() == MarginNode.Kind.WELL) {
+        if (focus >= 0 && (web.node(focus).kind() == MarginNode.Kind.WELL || web.node(focus).kind() == MarginNode.Kind.BINDING)) {
             for (int[] r : wellRows)
                 if (y >= r[0] - 1 && y < r[0] + WELL_ROW - 1) {
                     cues.add(Cue.PICK);
@@ -931,8 +982,9 @@ public final class MarginView {
     /** The lang key naming a place. */
     public static String nameKey(MarginNode n) {
         return switch (n.kind()) {
-            case STROKE -> "margin.relicforge.stroke";
+            case STROKE, GRAFT -> "margin.relicforge.stroke";
             case GLOSS -> "margin.relicforge.gloss." + n.id();
+            case GRAFT_GLOSS -> "margin.relicforge.graft_gloss";
             case HAND -> "margin.relicforge.hand." + n.id();
             case RUBRIC -> "margin.relicforge.rubric." + n.id();
             case SEAL -> "margin.relicforge.seal." + n.id();
@@ -940,6 +992,15 @@ public final class MarginView {
             case BINDING -> "margin.relicforge.binding";
             case INCIPIT -> "margin.relicforge.incipit." + n.id();
         };
+    }
+
+    /** The lang key naming a place as this book has it: a Quire's notable by its own name. */
+    String label(MarginNode n) {
+        if (n.kind() == MarginNode.Kind.GRAFT_GLOSS) {
+            MarginContent.Gloss g = Margins.glossAt(data.book(), n);
+            if (g != null) return "quire.relicforge.notable." + g.id();
+        }
+        return nameKey(n);
     }
 
     // For tests and previews.

@@ -108,7 +108,7 @@ public final class Margins {
     public static Result check(MarginWeb web, MarginBook b, String key, int pages) {
         if (pages <= 0) return Result.CLOSED;
         MarginNode n = web.node(key);
-        if (n == null || n.kind() == MarginNode.Kind.INCIPIT) return Result.UNKNOWN;
+        if (n == null || n.kind() == MarginNode.Kind.INCIPIT || !present(web, b, n)) return Result.UNKNOWN;
         if (b.planned(key)) return Result.ALREADY;
         if (b.plan().size() >= ink(pages)) return Result.NO_INK;
         if (!touches(web, b, n.index(), new HashSet<>(b.plan()))) return Result.NOT_JOINED;
@@ -216,7 +216,7 @@ public final class Margins {
      */
     public static List<String> road(MarginWeb web, MarginBook b, String key) {
         MarginNode target = web.node(key);
-        if (target == null || target.kind() == MarginNode.Kind.INCIPIT) return null;
+        if (target == null || target.kind() == MarginNode.Kind.INCIPIT || !present(web, b, target)) return null;
         if (b.planned(key)) return List.of();
         int n = web.nodes().size();
         int[] from = new int[n];
@@ -224,7 +224,7 @@ public final class Margins {
         java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
         Set<String> written = new HashSet<>(b.plan());
         for (MarginNode m : web.nodes()) {
-            if (m.kind() == MarginNode.Kind.INCIPIT || written.contains(m.key())) continue;
+            if (m.kind() == MarginNode.Kind.INCIPIT || written.contains(m.key()) || !present(web, b, m)) continue;
             if (touches(web, b, m.index(), written)) {
                 from[m.index()] = -1;
                 queue.add(m.index());
@@ -236,7 +236,7 @@ public final class Margins {
             if (web.node(i).kind().keystone()) continue;
             for (int a : web.adjacent(i)) {
                 MarginNode m = web.node(a);
-                if (from[a] != -2 || written.contains(m.key())) continue;
+                if (from[a] != -2 || written.contains(m.key()) || !present(web, b, m)) continue;
                 if (m.kind() == MarginNode.Kind.INCIPIT && b.opened(m.sector() < 0 ? GUTTER : m.sector())) continue;
                 from[a] = i;
                 queue.add(a);
@@ -276,13 +276,13 @@ public final class Margins {
             MarginNode n = web.node(k);
             if (n == null) continue;
             switch (n.kind()) {
-                case STROKE -> {
+                case STROKE, GRAFT -> {
                     double f = (blank ? 2 : 1) * strokeBy(named, n);
-                    if (f > 0) n.stats().forEach((s, v) -> out.merge(s, v * f, Double::sum));
+                    if (f > 0) strokeStats(b, n).forEach((s, v) -> out.merge(s, v * f, Double::sum));
                 }
-                case GLOSS -> {
+                case GLOSS, GRAFT_GLOSS -> {
                     if (blank) continue;
-                    MarginContent.Gloss g = MarginContent.gloss(n.id());
+                    MarginContent.Gloss g = glossAt(b, n);
                     // Palimpsest: a Gloss within its reach holds all the time.
                     boolean always = g != null && (g.when() == MarginContent.Cond.ALWAYS || near(named, n, "palimpsest"));
                     double f = glossBy(named, n);
@@ -326,8 +326,8 @@ public final class Margins {
                     out.add(new MarginContent.Gloss("watching_ink", MarginContent.Cond.NEAR_CREW, st.mods(), MarginContent.Proc.NONE, 0, false));
                 continue;
             }
-            if (n.kind() != MarginNode.Kind.GLOSS) continue;
-            MarginContent.Gloss g = MarginContent.gloss(n.id());
+            if (n.kind() != MarginNode.Kind.GLOSS && n.kind() != MarginNode.Kind.GRAFT_GLOSS) continue;
+            MarginContent.Gloss g = glossAt(b, n);
             if (g == null) continue;
             boolean always = g.when() == MarginContent.Cond.ALWAYS || near(named, n, "palimpsest");
             if (always && !g.crew() && g.proc() == MarginContent.Proc.NONE) continue;
@@ -436,11 +436,79 @@ public final class Margins {
         return "";
     }
 
+    // ---- Quires ------------------------------------------------------------------------------------------------------
+
+    /** The Quire stitched in Binding {@code key}, or null. */
+    public static Quire quire(MarginBook b, String key) {
+        return Quire.decode(b.sockets().get(key));
+    }
+
+    /** The Binding a Quire place hangs from. */
+    public static String bindingOf(MarginNode n) {
+        return "b." + MarginContent.SECTORS[n.sector()];
+    }
+
+    /** Whether place {@code n} is on the page: always, unless it is a Quire's and no Quire big enough grafts it on. */
+    public static boolean present(MarginWeb web, MarginBook b, MarginNode n) {
+        int need = MarginWeb.graftNeed(n.key());
+        if (need == 0) return true;
+        Quire q = quire(b, bindingOf(n));
+        return q != null && q.size() >= need;
+    }
+
+    /** What a Stroke (or a Quire's grafted one) gives when lit. */
+    public static Map<String, Double> strokeStats(MarginBook b, MarginNode n) {
+        if (n.kind() != MarginNode.Kind.GRAFT) return n.stats();
+        Quire q = quire(b, bindingOf(n));
+        return q == null ? Map.of() : q.stroke();
+    }
+
+    /** The Gloss at {@code n}: its own, or the notable a Quire grafts there; null if neither. */
+    public static MarginContent.Gloss glossAt(MarginBook b, MarginNode n) {
+        if (n.kind() == MarginNode.Kind.GLOSS) return MarginContent.gloss(n.id());
+        if (n.kind() != MarginNode.Kind.GRAFT_GLOSS) return null;
+        Quire q = quire(b, bindingOf(n));
+        return q == null ? null : q.notable(MarginWeb.graftNotable(n.key()));
+    }
+
+    /**
+     * Stitches {@code quire} in written Binding {@code key} (null takes it out). Whatever was written on the old one's
+     * places goes (they were its notables, not the new one's); the caller hands back the stones set in its Well.
+     */
+    public static Result stitch(MarginWeb web, MarginBook b, String key, Quire quire) {
+        MarginNode n = web.node(key);
+        if (n == null || n.kind() != MarginNode.Kind.BINDING) return Result.UNKNOWN;
+        if (!b.planned(key)) return Result.NOT_WRITTEN;
+        String sec = MarginContent.SECTORS[n.sector()];
+        List<String> kept = new ArrayList<>();
+        for (String k : b.plan()) {
+            MarginNode m = web.node(k);
+            if (m == null || MarginWeb.graftNeed(k) == 0 || m.sector() != n.sector()) kept.add(k);
+        }
+        b.socket(key, quire == null ? null : quire.encode());
+        List<String> order = joinedOrder(web, b, kept);
+        if (!order.equals(b.plan())) b.replan(order);
+        return Result.OK;
+    }
+
+    /** Takes out (and returns) every Quire stitched in a Binding that is no longer written. */
+    public static List<Quire> orphanQuires(MarginWeb web, MarginBook b) {
+        List<Quire> out = new ArrayList<>();
+        for (String k : new ArrayList<>(b.sockets().keySet())) {
+            if (b.planned(k)) continue;
+            Quire q = quire(b, k);
+            if (q == null) continue;
+            b.socket(k, null);
+            out.add(q);
+        }
+        return out;
+    }
+
     /** Takes out (and returns) every stone set in a Well that is no longer written. */
     public static List<Inkstone> orphans(MarginWeb web, MarginBook b) {
         List<Inkstone> out = new ArrayList<>();
         for (String k : new ArrayList<>(b.sockets().keySet())) {
-            if (b.planned(k)) continue;
+            if (b.planned(k) || quire(b, k) != null) continue;
             Inkstone st = stone(b, k);
             b.socket(k, null);
             if (st != null) out.add(st);
@@ -481,8 +549,13 @@ public final class Margins {
 
     /** The ids of the lit crew Glosses (shared with crewmates near). */
     public static Set<String> crewGlosses(MarginWeb web, List<String> lit) {
+        return crewGlosses(web, new MarginBook(), lit);
+    }
+
+    /** As above, a Quire's notables counted. */
+    public static Set<String> crewGlosses(MarginWeb web, MarginBook b, List<String> lit) {
         Set<String> out = new java.util.TreeSet<>();
-        for (MarginContent.Gloss g : conditional(web, lit)) if (g.crew()) out.add(g.id());
+        for (MarginContent.Gloss g : conditional(web, b, lit)) if (g.crew()) out.add(g.id());
         return out;
     }
 

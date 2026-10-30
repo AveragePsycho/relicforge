@@ -34,9 +34,11 @@ class MarginTest {
         assertEquals(12, count.get(MarginNode.Kind.HAND));
         assertEquals(24, count.get(MarginNode.Kind.RUBRIC));
         assertEquals(24, count.get(MarginNode.Kind.SEAL));
-        assertEquals(10, count.get(MarginNode.Kind.WELL));
+        assertEquals(16, count.get(MarginNode.Kind.WELL)); // ten, and one on each Large Quire
         assertEquals(6, count.get(MarginNode.Kind.BINDING));
-        assertTrue(WEB.nodes().size() >= 500 && WEB.nodes().size() <= 600, "size " + WEB.nodes().size());
+        assertEquals(48, count.get(MarginNode.Kind.GRAFT));
+        assertEquals(18, count.get(MarginNode.Kind.GRAFT_GLOSS));
+        assertTrue(WEB.nodes().size() >= 560 && WEB.nodes().size() <= 640, "size " + WEB.nodes().size());
         for (MarginContent.Gloss g : MarginContent.glosses()) assertNotNull(WEB.node("g." + g.id()), g.id());
         assertEquals(96, new HashSet<>(MarginContent.glosses().stream().map(MarginContent.Gloss::id).toList()).size());
         for (MarginContent.Gloss g : MarginContent.glosses())
@@ -55,9 +57,14 @@ class MarginTest {
             for (int a : WEB.adjacent(i)) q.add(a);
         }
         assertEquals(WEB.nodes().size(), seen.size());
-        // Rubrics, Seals and Bindings are ends of roads.
-        for (MarginNode n : WEB.nodes())
-            if (n.kind().keystone() || n.kind() == MarginNode.Kind.BINDING) assertEquals(1, WEB.adjacent(n.index()).length, n.key());
+        // Rubrics and Seals are ends of roads; a Binding leads on only to its Quire's places.
+        for (MarginNode n : WEB.nodes()) {
+            if (n.kind().keystone()) assertEquals(1, WEB.adjacent(n.index()).length, n.key());
+            if (n.kind() == MarginNode.Kind.BINDING) {
+                assertEquals(2, WEB.adjacent(n.index()).length, n.key());
+                assertTrue(java.util.Arrays.stream(WEB.adjacent(n.index())).anyMatch(a -> WEB.node(a).kind() == MarginNode.Kind.GRAFT), n.key());
+            }
+        }
     }
 
     @Test

@@ -104,6 +104,8 @@ public final class MarginService {
      */
     public static Margins.Result socket(ServerPlayer p, String key, int slot, boolean atBoard) {
         if (!atBoard) return Margins.Result.NO_SLOT;
+        var node = web().node(key);
+        if (node != null && node.kind() == com.jams.relicforge.core.leaf.margin.MarginNode.Kind.BINDING) return stitch(p, key, slot);
         return SpatialCore.get(p).map(core -> {
             PlayerStats st = core.stats();
             MarginBook b = book(st);
@@ -129,22 +131,56 @@ public final class MarginService {
         }).orElse(Margins.Result.CLOSED);
     }
 
+    /**
+     * Stitches the Quire in inventory slot {@code slot} in Binding {@code key} (-1: takes the one there out). The old
+     * one comes back, its places are rubbed out (they were its notables) and a stone set in its Well comes back too.
+     */
+    private static Margins.Result stitch(ServerPlayer p, String key, int slot) {
+        return SpatialCore.get(p).map(core -> {
+            PlayerStats st = core.stats();
+            MarginBook b = book(st);
+            com.jams.relicforge.core.leaf.margin.Quire in = null;
+            net.minecraft.world.item.ItemStack stack = net.minecraft.world.item.ItemStack.EMPTY;
+            if (slot >= 0) {
+                if (slot >= p.getInventory().getContainerSize()) return Margins.Result.UNKNOWN;
+                stack = p.getInventory().getItem(slot);
+                in = QuireItem.quire(stack);
+                if (in == null) return Margins.Result.UNKNOWN;
+            }
+            com.jams.relicforge.core.leaf.margin.Quire was = Margins.quire(b, key);
+            if (in == null && was == null) return Margins.Result.NOT_WRITTEN;
+            Margins.Result r = Margins.stitch(web(), b, key, in);
+            if (r != Margins.Result.OK) return r;
+            if (in != null) stack.shrink(1);
+            if (was != null) net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(p, QuireItem.of(was));
+            returnOrphans(p, b);
+            st.markDirty();
+            p.level().playSound(null, p.blockPosition(), in != null ? net.minecraft.sounds.SoundEvents.BOOK_PUT
+                    : net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 0.8f);
+            return r;
+        }).orElse(Margins.Result.CLOSED);
+    }
+
     static void give(ServerPlayer p, com.jams.relicforge.core.leaf.margin.Inkstone stone) {
         net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(p, InkstoneItem.of(stone));
     }
 
     /** Stones set in Wells no longer written go back to the reader. */
     static void returnOrphans(ServerPlayer p, MarginBook b) {
+        for (com.jams.relicforge.core.leaf.margin.Quire q : Margins.orphanQuires(web(), b))
+            net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(p, QuireItem.of(q));
         for (com.jams.relicforge.core.leaf.margin.Inkstone o : Margins.orphans(web(), b)) give(p, o);
     }
 
-    /** The Inkstones the reader carries, by inventory slot ("slot:stone"). */
+    /** The Inkstones and Quires the reader carries, by inventory slot ("slot:stone"). */
     public static List<String> stones(ServerPlayer p) {
         List<String> out = new java.util.ArrayList<>();
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             com.jams.relicforge.core.leaf.margin.Inkstone st = InkstoneItem.stone(inv.getItem(i));
             if (st != null) out.add(com.jams.relicforge.core.leaf.margin.MarginView.Data.stoneEntry(i, st.encode()));
+            com.jams.relicforge.core.leaf.margin.Quire q = QuireItem.quire(inv.getItem(i));
+            if (q != null) out.add(com.jams.relicforge.core.leaf.margin.MarginView.Data.stoneEntry(i, q.encode()));
         }
         return out;
     }

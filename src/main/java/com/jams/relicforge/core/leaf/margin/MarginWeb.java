@@ -11,7 +11,8 @@ import java.util.Map;
  * attribute, clockwise from the top. In each: a spine from the hub ring out to the sector's Incipit, two Seal roads off
  * either side of the spine, four clusters of four Glosses past the Incipit (a Hand between each pair), a Rubric at the
  * end of each cluster's road, a road out along the axis through the sector's Well to its Binding, and a link to the
- * next sector's first cluster. The hub ring round the Gutter joins the sectors and holds four more Wells.
+ * next sector's first cluster. The hub ring round the Gutter joins the sectors and holds four more Wells. Past each
+ * Binding lie the twelve places a Quire stitched there can graft on (keys "q.might.0", "q.might.n1", "w.q.might").
  *
  * <p>Pure and deterministic: the same web every time, so plans saved by key stay valid. Keys are positional
  * ("s.might.c2.e" is the entry Stroke of Might's third cluster) so a change elsewhere doesn't move them.
@@ -57,6 +58,27 @@ public final class MarginWeb {
     /** The Incipit key of sector {@code s} (6: the Gutter). */
     public static String incipit(int s) {
         return "incipit." + (s >= 0 && s < 6 ? MarginContent.SECTORS[s] : "gutter");
+    }
+
+    /**
+     * How big a Quire place {@code key} needs in its Binding (1 Small, 2 Medium, 3 Large), or 0 when it isn't a Quire's
+     * place at all.
+     */
+    public static int graftNeed(String key) {
+        if (key == null) return 0;
+        if (key.startsWith("w.q.")) return Quire.LARGE;
+        if (!key.startsWith("q.")) return 0;
+        return switch (key.substring(key.lastIndexOf('.') + 1)) {
+            case "0", "1", "2", "n0" -> Quire.SMALL;
+            case "3", "4", "5", "n1" -> Quire.MEDIUM;
+            default -> Quire.LARGE;
+        };
+    }
+
+    /** The notable a Quire place holds (0-2), or -1. */
+    public static int graftNotable(String key) {
+        int dot = key.lastIndexOf('.');
+        return key.startsWith("q.") && key.startsWith("n", dot + 1) ? key.charAt(dot + 2) - '0' : -1;
     }
 
     private static MarginWeb standard;
@@ -206,6 +228,34 @@ public final class MarginWeb {
             int bw2 = b.road(well, k + ".bind2", s, ax, 720, 0, 780, 0);
             int binding = b.add("b." + sec, MarginNode.Kind.BINDING, s, 840, ax, 0);
             b.link(bw2, binding);
+            // Beyond the Binding, the places a Quire grafts on: a spoke out (Small), a branch either side of it (Medium
+            // the left, Large the right too) and a Well where the branches meet (Large).
+            String q = "q." + sec + ".";
+            int q0 = b.add(q + "0", MarginNode.Kind.GRAFT, s, 890, ax, 0);
+            int q1 = b.add(q + "1", MarginNode.Kind.GRAFT, s, 935, ax, 0);
+            int q2 = b.add(q + "2", MarginNode.Kind.GRAFT, s, 980, ax, 0);
+            int n0 = b.add(q + "n0", MarginNode.Kind.GRAFT_GLOSS, s, 1025, ax, 0);
+            b.link(binding, q0);
+            b.link(q0, q1);
+            b.link(q1, q2);
+            b.link(q2, n0);
+            int q3 = b.add(q + "3", MarginNode.Kind.GRAFT, s, 960, ax, -4);
+            int q4 = b.add(q + "4", MarginNode.Kind.GRAFT, s, 1000, ax, -5);
+            int q5 = b.add(q + "5", MarginNode.Kind.GRAFT, s, 1040, ax, -5.5);
+            int n1 = b.add(q + "n1", MarginNode.Kind.GRAFT_GLOSS, s, 1080, ax, -5);
+            b.link(q1, q3);
+            b.link(q3, q4);
+            b.link(q4, q5);
+            b.link(q5, n1);
+            int q6 = b.add(q + "6", MarginNode.Kind.GRAFT, s, 960, ax, 4);
+            int q7 = b.add(q + "7", MarginNode.Kind.GRAFT, s, 1010, ax, 5);
+            int n2 = b.add(q + "n2", MarginNode.Kind.GRAFT_GLOSS, s, 1060, ax, 5.5);
+            int qw = b.add("w.q." + sec, MarginNode.Kind.WELL, s, 1090, ax, 0);
+            b.link(q1, q6);
+            b.link(q6, q7);
+            b.link(q7, n2);
+            b.link(n0, qw);
+            b.link(n2, qw);
         }
         // Each sector's last cluster joins the next sector's first along the rim.
         for (int s = 0; s < 6; s++) {

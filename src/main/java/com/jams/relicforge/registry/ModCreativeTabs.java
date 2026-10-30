@@ -161,6 +161,9 @@ public final class ModCreativeTabs {
                     output.accept(com.jams.relicforge.leaf.margin.InkstoneItem.of(com.jams.relicforge.core.leaf.margin.Inkstone.plain(r,
                             new com.jams.relicforge.core.random.SeededRandom(r.ordinal() + 7))));
                 output.accept(ModItems.ERASURE_SLIP.get());
+                for (int size = 1; size <= 3; size++)
+                    output.accept(com.jams.relicforge.leaf.margin.QuireItem.of(com.jams.relicforge.core.leaf.margin.Quire.of(
+                            com.jams.relicforge.core.relic.Rarity.values()[size + 1], size, "storm", new com.jams.relicforge.core.random.SeededRandom(size))));
                 output.accept(ModItems.BREACH_GATE.get());
                 output.accept(ModItems.BREACH_KEY.get());
                 output.accept(com.jams.relicforge.blight.annex.KeyImprintItem.of(com.jams.relicforge.blight.annex.KeyImprintItem.ADD));

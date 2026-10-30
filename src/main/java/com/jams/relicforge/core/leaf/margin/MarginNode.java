@@ -4,7 +4,8 @@ import java.util.Map;
 
 /**
  * One place on the Margin (New Leaf depth pass, 2026-10-29, Jams all A): a Stroke on the road, a Gloss, a Hand, a
- * Rubric, a Seal, a Well (Inkstone socket), a Binding (Quire socket) or an Incipit (where a player starts writing).
+ * Rubric, a Seal, a Well (Inkstone socket), a Binding (Quire socket), an Incipit (where a player starts writing), or a
+ * place a Quire grafts on beyond its Binding.
  *
  * @param index  its place in {@link MarginWeb#nodes()}
  * @param key    stable save key ("s.might.spine.2", "g.iron_palm", "r.one_well", "incipit.might")
@@ -16,7 +17,9 @@ import java.util.Map;
  */
 public record MarginNode(int index, String key, Kind kind, int sector, double x, double y, Map<String, Double> stats) {
     public enum Kind {
-        INCIPIT, STROKE, GLOSS, HAND, RUBRIC, SEAL, WELL, BINDING;
+        INCIPIT, STROKE, GLOSS, HAND, RUBRIC, SEAL, WELL, BINDING,
+        /** A Quire's grafted Stroke and notable Gloss: there only while a Quire big enough is stitched in their Binding. */
+        GRAFT, GRAFT_GLOSS;
 
         /** Rubrics and Seals: rule changes, held under the page's keystone cap. */
         public boolean keystone() {

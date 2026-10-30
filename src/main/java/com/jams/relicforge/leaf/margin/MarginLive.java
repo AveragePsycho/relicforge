@@ -92,11 +92,11 @@ public final class MarginLive {
     public static void tick(ServerPlayer p, PlayerStats st) {
         if (p.tickCount % EVERY != 0) return;
         List<MarginContent.Gloss> glosses = lit(st);
-        Set<String> crew = new TreeSet<>(Margins.crewGlosses(MarginService.web(), MarginService.lit(st)));
+        Set<String> crew = new TreeSet<>(Margins.crewGlosses(MarginService.web(), MarginService.book(st), MarginService.lit(st)));
         // Crewmates near give theirs (one of each, however many hold it).
         for (ServerPlayer o : com.jams.relicforge.party.Crews.near(p, p.position(), MarginContent.CREW_RANGE)) {
             if (o == p) continue;
-            SpatialCore.get(o).ifPresent(core -> crew.addAll(Margins.crewGlosses(MarginService.web(), MarginService.lit(core.stats()))));
+            SpatialCore.get(o).ifPresent(core -> crew.addAll(Margins.crewGlosses(MarginService.web(), MarginService.book(core.stats()), MarginService.lit(core.stats()))));
         }
         Live l = live(p);
         // A lit Forbidden Margin Inkstone lends its Crown.
