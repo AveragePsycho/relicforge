@@ -7,6 +7,7 @@ import com.jams.relicforge.entity.RelicProjectile;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -721,10 +722,30 @@ public final class Targeting {
         if (e instanceof com.jams.relicforge.entity.Doppelganger d && !d.foe() && d.ownerId().map(caster.getUUID()::equals).orElse(false)) return false;
         // Nor its Manifest spirit, which is part of it.
         if (com.jams.relicforge.manifest.ManifestService.serves(e, caster)) return false;
+        // Nor anyone's tamed pet (wolf, cat, parrot, tamed horse) whose owner it would spare: always its own, and another
+        // player's wherever PvP spares that player. Auras and other area powers used to cut down the caster's own dogs.
+        if (sparedPet(caster, e)) return false;
         if (ctx.profile().enemiesOnly()) {
             if (caster.isAlliedTo(e)) return false;
             if (e instanceof TamableAnimal pet && pet.isOwnedBy(caster)) return false;
         }
         return true;
+    }
+
+    /**
+     * A player's tamed pet that a power by {@code caster} must leave alone: the caster's own (or, for a pet or summon
+     * casting, its player's), or one whose owner {@link com.jams.relicforge.support.Allies#pvp} spares (an offline
+     * owner's too, unless the caster is a creature with no player behind it). Hostile creatures someone owns aren't pets.
+     */
+    public static boolean sparedPet(LivingEntity caster, LivingEntity e) {
+        if (!(e instanceof net.minecraft.world.entity.OwnableEntity o) || e instanceof net.minecraft.world.entity.monster.Enemy) return false;
+        java.util.UUID owner = o.getOwnerUUID();
+        if (owner == null) return false;
+        if (owner.equals(caster.getUUID())) return true;
+        Player by = caster instanceof Player p ? p : com.jams.relicforge.pvp.PvpZones.playerBehind(caster);
+        if (by == null) return false;
+        if (owner.equals(by.getUUID())) return true;
+        Player keeper = caster.level().getPlayerByUUID(owner);
+        return keeper == null || !com.jams.relicforge.support.Allies.pvp(by, keeper);
     }
 }

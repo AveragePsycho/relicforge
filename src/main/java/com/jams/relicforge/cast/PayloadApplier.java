@@ -98,6 +98,8 @@ public final class PayloadApplier {
         if (com.jams.relicforge.glass.GlassService.apart(ctx, target)) return 0; // Looking-Glass: across the glass nothing lands
         // A player PvP spares takes nothing of a hit: no damage, stacks, wear, controls or riders (the blow alone was refused).
         if (!com.jams.relicforge.support.Allies.pvp(ctx.caster(), target)) return 0;
+        // Nor does a tamed pet its owner's side spares (Targeting.sparedPet): a stray shot or splash leaves your dog be.
+        if (Targeting.sparedPet(ctx.caster(), target)) return 0;
         LivingEntity caster = ctx.caster();
         EffectProfile fx = ctx.effects();
         List<String> payloads = ctx.genome().payloads();
