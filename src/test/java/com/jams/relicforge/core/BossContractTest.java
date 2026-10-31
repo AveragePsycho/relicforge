@@ -46,7 +46,8 @@ class BossContractTest {
     private static BodyPool bodies;
 
     static Stream<BossSheet> sheets() {
-        return BossSheet.ALL.values().stream().sorted(Comparator.comparing(BossSheet::level));
+        // Plan 3: the Research Floor's Head of Security keeps the same contract, though it isn't a Backrooms level's.
+        return Stream.concat(BossSheet.ALL.values().stream(), BossSheet.OTHERS.values().stream()).sorted(Comparator.comparing(BossSheet::level));
     }
 
     /** The bosses built of parts (the Leviathan rolls its own body: LeviathanTest). */
@@ -164,7 +165,9 @@ class BossContractTest {
     /** Ordinary parts a boss borrows: the Attendant's car rides on hand-legs, the Floorwalker is a mannequin. */
     private static final Set<String> BORROWED = Set.of("legs:hand_feet", "skin:mannequin");
     /** A level's fixtures its boss doesn't wear: the Floorwalker's puppets' clothes (Puppets). */
-    private static final Set<String> NOT_THE_BOSSES = Set.of("price_tag", "rack_garment");
+    private static final Set<String> NOT_THE_BOSSES = Set.of("price_tag", "rack_garment",
+            // plan 3: the Research Floor's defenders' kit (core.secret.DefenderBodies)
+            "power_cell", "sensor_mast", "chest_plate", "shoulder_lamp");
 
     /** Every part it can wear is its level's: tagged with it, its fixtures all of the level's, its head and legs never on an ordinary body. */
     @ParameterizedTest
@@ -181,6 +184,7 @@ class BossContractTest {
                 case "head" -> BodyPart.Slot.HEAD;
                 case "legs" -> BodyPart.Slot.LEG;
                 case "skin" -> BodyPart.Slot.SKIN;
+                case "arm" -> BodyPart.Slot.ARM;
                 default -> BodyPart.Slot.FIXTURE;
             };
             BodyPart part = pool.get(slot, BossSheet.id(p)).orElseThrow(() -> new AssertionError("no part " + p));

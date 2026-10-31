@@ -1,0 +1,102 @@
+{
+ "weight": 1,
+ "provides": [
+  "level:research_floor",
+  "shutter"
+ ],
+ "stats": {
+  "armor": 5,
+  "health": 10
+ },
+ "affinity": [
+  "shield",
+  "rampart",
+  "element:force"
+ ],
+ "attach": [
+  "chest"
+ ],
+ "bones": [
+  {
+   "name": "fixture",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -5.2,
+      0,
+      -4.6
+     ],
+     "to": [
+      5.2,
+      1.2,
+      4.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -4.8,
+      1.2,
+      -4.2
+     ],
+     "to": [
+      4.8,
+      2.0,
+      4.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -4.8,
+      2.0,
+      -4.2
+     ],
+     "to": [
+      4.8,
+      2.4,
+      -3.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_hazard"
+    },
+    {
+     "from": [
+      -4.8,
+      2.0,
+      3.2
+     ],
+     "to": [
+      4.8,
+      2.4,
+      4.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_hazard"
+    },
+    {
+     "from": [
+      -0.4,
+      2.0,
+      -3.2
+     ],
+     "to": [
+      0.4,
+      2.3,
+      3.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    }
+   ]
+  }
+ ]
+}

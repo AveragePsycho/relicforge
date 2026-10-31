@@ -1,0 +1,179 @@
+{
+ "weight": 1,
+ "provides": [
+  "level:research_floor",
+  "robot",
+  "scanner",
+  "eyes"
+ ],
+ "requires_any": [
+  "level:research_floor"
+ ],
+ "excludes": [
+  "sea"
+ ],
+ "affinity": [
+  "mark",
+  "flare",
+  "element:lightning"
+ ],
+ "bones": [
+  {
+   "name": "neck",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.2
+   ],
+   "role": "neck",
+   "cubes": [
+    {
+     "from": [
+      -1.1,
+      0,
+      -1.1
+     ],
+     "to": [
+      1.1,
+      1.5,
+      1.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -1.5,
+      0.6,
+      -1.5
+     ],
+     "to": [
+      1.5,
+      1.2,
+      1.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [
+    0,
+    1.5,
+    0
+   ],
+   "role": "head",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      0,
+      -3.6
+     ],
+     "to": [
+      3.6,
+      2.8,
+      3.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -3.0,
+      2.8,
+      -3.0
+     ],
+     "to": [
+      3.0,
+      5.0,
+      3.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_plate"
+    },
+    {
+     "from": [
+      -2.0,
+      5.0,
+      -2.0
+     ],
+     "to": [
+      2.0,
+      5.8,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_plate"
+    },
+    {
+     "from": [
+      -2.8,
+      1.0,
+      -3.85
+     ],
+     "to": [
+      2.8,
+      1.9,
+      -3.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_visor",
+     "glow": true
+    },
+    {
+     "from": [
+      -3.85,
+      1.0,
+      -2.8
+     ],
+     "to": [
+      -3.6,
+      1.9,
+      2.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_visor",
+     "glow": true
+    },
+    {
+     "from": [
+      3.6,
+      1.0,
+      -2.8
+     ],
+     "to": [
+      3.85,
+      1.9,
+      2.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_visor",
+     "glow": true
+    }
+   ]
+  }
+ ],
+ "sockets": {
+  "crown": {
+   "bone": "head",
+   "pos": [
+    0,
+    5.8,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

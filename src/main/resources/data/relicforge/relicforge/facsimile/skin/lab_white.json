@@ -1,0 +1,23 @@
+{
+ "weight": 1,
+ "provides": [
+  "level:research_floor"
+ ],
+ "requires_any": [
+  "level:research_floor"
+ ],
+ "excludes": [
+  "sea"
+ ],
+ "affinity": [
+  "element:lightning"
+ ],
+ "skin": {
+  "material": "skin_mannequin",
+  "tints": [
+   "#f2f4f6",
+   "#e6e9ec",
+   "#dfe3e6"
+  ]
+ }
+}

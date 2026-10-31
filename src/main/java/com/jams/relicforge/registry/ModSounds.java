@@ -93,7 +93,7 @@ public final class ModSounds {
 
     /** Each Department Head's role (core.backrooms.boss.BossSheet.role) and the kinds of its voice; each kind has a "_layer". */
     public static final List<String> HEAD_ROLES = List.of("custodian", "attendant", "foreman", "lifeguard", "floorwalker",
-            "night_manager", "principal", "archivist", "leviathan");
+            "night_manager", "principal", "archivist", "leviathan", "head_of_security");
     public static final List<String> HEAD_KINDS = List.of("ambient", "ambient_layer", "hurt", "hurt_layer", "death", "death_layer");
 
     /** {@code relicforge:department_head.<role>.<kind>}, by "role.kind". */

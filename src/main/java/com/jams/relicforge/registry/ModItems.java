@@ -165,6 +165,10 @@ public final class ModItems {
     public static final RegistryObject<com.jams.relicforge.item.RequisitionItem> REQUISITION_SCHOOL = ITEMS.register("requisition_school",
             () -> new com.jams.relicforge.item.RequisitionItem("school", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
+    /** Plan 3: the Head of Security's keycard (its material; swiped in the Security hall it wakes the Head early). */
+    public static final RegistryObject<Item> SECURITY_KEYCARD = ITEMS.register("security_keycard",
+            () -> new com.jams.relicforge.secret.SecurityKeycardItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE)));
+
     /** Abyss step 6: the Leviathan's baleen, the Abyss's Requisition, and its jaw (its trophy). */
     public static final RegistryObject<Item> LEVIATHAN_BALEEN = ITEMS.register("leviathan_baleen",
             () -> new com.jams.relicforge.item.BossMaterialItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));

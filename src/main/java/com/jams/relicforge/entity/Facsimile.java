@@ -336,6 +336,8 @@ public class Facsimile extends Monster {
         });
         goalSelector.addGoal(5, new com.jams.relicforge.plenum.Stokers.WorkGoal(this));
         goalSelector.addGoal(5, new com.jams.relicforge.interstice.Splicers.SpliceGoal(this));
+        goalSelector.addGoal(1, new com.jams.relicforge.secret.Security.PostGoal(this));   // (a defender: its dock, a sentry's post)
+        goalSelector.addGoal(1, new com.jams.relicforge.secret.Security.SentryGoal(this));
     }
 
     // --- the Plenum's staff (Nether step 2, plenum.Stokers) ----------------------------------------
@@ -369,6 +371,38 @@ public class Facsimile extends Monster {
         dressFor(com.jams.relicforge.interstice.Splicers.TAG, seed);
     }
 
+    // --- the Research Floor's defenders (plan 3, secret.Security): docked and dark until the alarm ------------
+
+    @Nullable
+    private com.jams.relicforge.core.secret.DefenderBodies.Role defender;
+    private int dock = -1;
+
+    /** Its kind if it's one of the Research Floor's defenders, else null. */
+    @Nullable
+    public com.jams.relicforge.core.secret.DefenderBodies.Role defender() {
+        return defender;
+    }
+
+    /** The dock it belongs to (an index into ResearchPlan.docks), or -1. */
+    public int dock() {
+        return dock;
+    }
+
+    /** Makes it a defender of {@code role} belonging to {@code dock}, before it's in the world: its whole body is built. */
+    public void makeDefender(com.jams.relicforge.core.secret.DefenderBodies.Role role, long seed, int dock) {
+        this.defender = role;
+        this.dock = dock;
+        setPersistenceRequired();
+        BodyPool pool = RelicContent.bodies();
+        if (!pool.complete()) return;
+        setBody(com.jams.relicforge.core.secret.DefenderBodies.body(pool, role, seed));
+        BodyStats s = stats();
+        if (s != null) {
+            applyStats(s);
+            setHealth(getMaxHealth());
+        }
+    }
+
     private void dressFor(String tag, long seed) {
         BodyGenome g = genome();
         if (g == null || !variant().isEmpty()) return;
@@ -382,8 +416,9 @@ public class Facsimile extends Monster {
         }
     }
 
-    /** Staff (a Stoker or a Splicer) left alone: it doesn't go looking for players. */
+    /** Staff (a Stoker or a Splicer) left alone, or a defender with no alarm on: it doesn't go looking for players. */
     public boolean calmStoker() {
+        if (defender != null) return level().getGameTime() >= provokedUntil && !com.jams.relicforge.secret.Security.roused(level());
         return (stoker || splicer) && level().getGameTime() >= provokedUntil;
     }
 
@@ -781,6 +816,11 @@ public class Facsimile extends Monster {
             if (splicer) tag.putBoolean("Splicer", true);
             tag.putLong("Provoked", provokedUntil);
         }
+        if (defender != null) {
+            tag.putString("Defender", defender.id());
+            tag.putInt("Dock", dock);
+            tag.putLong("Provoked", provokedUntil);
+        }
         if (clinging()) tag.putBoolean("Clinging", true);
         if (seaForm != SeaForm.FISH) tag.putString("SeaForm", seaForm.id());
         if (abyssBorn) tag.putBoolean("AbyssBorn", true);
@@ -820,6 +860,8 @@ public class Facsimile extends Monster {
         stoker = tag.getBoolean("Stoker");
         splicer = tag.getBoolean("Splicer");
         provokedUntil = tag.getLong("Provoked");
+        defender = com.jams.relicforge.core.secret.DefenderBodies.Role.of(tag.getString("Defender"));
+        dock = tag.contains("Dock") ? tag.getInt("Dock") : -1;
         seaForm = SeaForm.of(tag.getString("SeaForm"));
         abyssBorn = tag.getBoolean("AbyssBorn");
         school = tag.hasUUID("School") ? tag.getUUID("School") : null;

@@ -39,7 +39,7 @@ public final class SeasonStores {
                 "backrooms/Scavenge", "blight/HomePoints", "covenant/CovenantService", "effect/BorrowedBlocks",
                 "effect/LentBlocks", "interstice/IntersticeData", "loot/ChunkRelicBudget", "party/Crews", "plenum/MainsData",
                 "plenum/Piglins", "realm/PlacedBlocks", "realm/RealmSavedData", "realm/RealmService", "realm/RoomLinks",
-                "realm/Seeps", "secret/ResearchFloor", "rite/WaygateSavedData", "ritual/RitualService", "rune/DemesneData", "rune/InscriptionData",
+                "realm/Seeps", "secret/ResearchFloor", "secret/Security", "rite/WaygateSavedData", "ritual/RitualService", "rune/DemesneData", "rune/InscriptionData",
                 "rune/WorksBuilt", "rune/WorksData", "rune/WorksOwners", "rune/WritScores", "warband/WarbandHolds",
                 "warband/WarbandService", "season/SeasonData");
     }

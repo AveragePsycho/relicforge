@@ -29,9 +29,13 @@ _tex = {}
 
 def block_texture(tid):
     """A block texture by id (relicforge:block/name): its first 16 by 16 frame."""
-    name = tid.split(':', 1)[1].split('/', 1)[1]
+    ns, path = tid.split(':', 1)
+    name = path.split('/', 1)[1]
+    if ns == 'minecraft':   # plan 3: vanilla textures, unzipped by tools/research_preview/render.sh
+        name = 'minecraft/' + name
     if name not in _tex:
-        im = Image.open(f'{BLOCK}/{name}.png').convert('RGBA')
+        src = f'build/research_preview/vanilla/assets/minecraft/textures/block/{name[10:]}.png' if ns == 'minecraft' else f'{BLOCK}/{name}.png'
+        im = Image.open(src).convert('RGBA')
         _tex[name] = im.crop((0, 0, im.size[0], im.size[0]))
     return _tex[name]
 
@@ -244,13 +248,16 @@ def part_alone(slot, pid):
 def main():
     args = sys.argv[1:]
     level = 'lobby'
-    if args and args[0] in ('lobby', 'parkade', 'mall', 'school'):
+    if args and args[0] in ('lobby', 'parkade', 'mall', 'school', 'research'):
         level = args.pop(0)
     if level == 'parkade':
         parkade(args[0] if args else os.path.join(P.OUT, 'parkade_boss.png'))
         return
     if level == 'mall':   # rf289
         mall(args[0] if args else os.path.join(P.OUT, 'mall_boss.png'))
+        return
+    if level == 'research':   # plan 3
+        research(args[0] if args else os.path.join(P.OUT, 'research_security.png'))
         return
     if level == 'school':   # rf291
         school(args[0] if args else os.path.join(P.OUT, 'school_boss.png'))
@@ -420,6 +427,64 @@ def school(out):
         sheet.paste(p, ((i % 2) * 560, (i // 2) * 520))
     for i, p in enumerate(small):
         sheet.paste(p, ((i % 4) * 280, 1040 + (i // 4) * 260))
+    sheet.save(out)
+    print('wrote', out)
+
+
+# --- plan 3: the Research Floor's defenders and its Head of Security ---------------------------------------------------
+
+LAB = 'skin_mannequin'
+
+
+def defender(plan, head, arms, legs, fixtures):
+    def build(sc):
+        assemble(sc, plan, 'slender', head, arms, legs, fixtures, skin=LAB)
+    return build
+
+
+def head_of_security(crown='blast_shutter', stage=0):
+    """The Head as mostly rolled: a hunched frame, the security head, a blast shutter for a chest, a baton; its stages
+    put on the hall's turrets, its alarm lamps and its floodlights."""
+    fx = [('chest', crown)] if crown != 'searchlight' else [('back', 'searchlight')]
+    if crown == 'arc_coils':
+        fx = [('back', 'arc_coils')]
+    if stage >= 1:
+        fx.append(('side_l', 'turret_pod'))
+    if stage >= 2:
+        fx.append(('nape', 'alarm_beacon'))
+    def build(sc):
+        assemble(sc, 'hunched', 'slender', 'security_head', ('riot_shield', 'stun_baton'), ('piston_leg', 'piston_leg'), fx, skin=LAB)
+    return build
+
+
+def research(out):
+    """The four defenders, the Head of Security (three crowns and a stage-2 body), then its parts alone."""
+    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
+    bg = (34, 38, 44)
+    rows = [
+        panel(defender('upright', 'visor_helm', ('stun_baton', 'riot_shield'), ('strut_leg', 'strut_leg'),
+                       (('back', 'power_cell'), ('side_l', 'shoulder_lamp'))), 'Sentinel', size=(280, 340), yaw=35, pitch=10, bg=bg),
+        panel(defender('crawler', 'scanner_dome', ('clamp_arm', 'clamp_arm'), ('piston_leg', 'piston_leg'),
+                       (('back', 'sensor_mast'),)), 'Seeker', size=(280, 340), yaw=35, pitch=18, bg=bg),
+        panel(defender('upright', 'sentry_lens', ('arc_emitter', 'arc_emitter'), ('strut_leg', 'strut_leg'),
+                       (('back', 'sensor_mast'), ('chest', 'chest_plate'))), 'Sentry', size=(280, 340), yaw=35, pitch=10, bg=bg),
+        panel(defender('hunched', 'visor_helm', ('riot_shield', 'riot_shield'), ('piston_leg', 'piston_leg'),
+                       (('chest', 'chest_plate'), ('back', 'power_cell'))), 'Warden', size=(280, 340), yaw=35, pitch=10, bg=bg),
+    ]
+    big = [panel(head_of_security(), 'The Head of Security', size=(560, 520), yaw=35, pitch=12, bg=bg),
+           panel(head_of_security(stage=2), 'stage 2: turret, alarm beacon (behind)', size=(560, 520), yaw=-150, pitch=16, bg=bg),
+           panel(head_of_security('searchlight'), 'searchlight crown', size=(560, 520), yaw=-140, pitch=14, bg=bg),
+           panel(head_of_security('arc_coils', 1), 'arc coils crown', size=(560, 520), yaw=-150, pitch=14, bg=bg)]
+    parts = [('head', 'security_head'), ('fixture', 'blast_shutter'), ('fixture', 'searchlight'), ('fixture', 'arc_coils'),
+             ('fixture', 'turret_pod'), ('fixture', 'alarm_beacon'), ('arm', 'stun_baton'), ('arm', 'riot_shield')]
+    small = [panel(part_alone(slot, pid), pid, size=(280, 260), yaw=35, bg=bg) for slot, pid in parts]
+    sheet = Image.new('RGBA', (1120, 340 + 1040 + 520), (16, 16, 20, 255))
+    for i, p in enumerate(rows):
+        sheet.paste(p, (i * 280, 0))
+    for i, p in enumerate(big):
+        sheet.paste(p, ((i % 2) * 560, 340 + (i // 2) * 520))
+    for i, p in enumerate(small):
+        sheet.paste(p, ((i % 4) * 280, 1380 + (i // 4) * 260))
     sheet.save(out)
     print('wrote', out)
 

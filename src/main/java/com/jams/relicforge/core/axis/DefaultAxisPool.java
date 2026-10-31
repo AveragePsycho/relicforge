@@ -1285,7 +1285,45 @@ public final class DefaultAxisPool {
                 none(), tags("self_only"), List.of("Ashen", "Cindered"),
                 List.of(fx("damage", "share", 0.6), fx("mob_effect", "effect", "minecraft:wither", "seconds", 5, "amplifier", 1)),
                 List.of(), "").withOrigin(Provenance.ASHEN));
+        researchFloor(pool);   // plan 3: the Head of Security's own; last, so every earlier entry keeps its order
         return pool;
+    }
+
+    /**
+     * Plan 3: the Research Floor's five (the Head of Security's own, origin "relicforge:research_floor"), Rare at least.
+     * They only roll on a relic the Head gives, or one forged from it.
+     */
+    private static void researchFloor(AxisPool pool) {
+        // Searchlight: a narrow cone of light, long.
+        pool.add(new AxisEntry("searchlight", AxisType.DELIVERY, 4, Rarity.RARE, tags("area"), none(), none(),
+                List.of("Searchlight", "Floodlit", "Sweep"))
+                .withSettings(DeliverySpec.of("cone", "", "angle", 50, "range", 14, "cooldown", 4)).withOrigin(Provenance.RESEARCH_FLOOR));
+        // Arc relay: it jumps from one to the next, short hops.
+        pool.add(new AxisEntry("arc_relay", AxisType.DELIVERY, 4, Rarity.RARE, tags("projectile", "multi"), none(), none(),
+                List.of("Arc Relay", "Jumper", "Relay"))
+                .withSettings(DeliverySpec.of("chain", "", "hop", 6, "targets", 4, "cooldown", 4, "cost", 1.3)).withOrigin(Provenance.RESEARCH_FLOOR));
+        // Lockdown: held in place inside a pen of iron bars (lent: they go back by themselves).
+        pool.add(new AxisEntry("lockdown", AxisType.PAYLOAD, 5, Rarity.RARE, tags("control", "earthwork"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Lockdown", "Penned"),
+                List.of(fx("root", "seconds", 2.5),
+                        fx("set_block", "block", "minecraft:iron_bars", "shape", "ring", "radius", 2, "height", 3, "seconds", 4)), List.of(),
+                "What it hits is rooted for 2.5 s inside a pen of iron bars 2 blocks round it, 3 high (into open air only), "
+                        + "which go back after 4 s.").withOrigin(Provenance.RESEARCH_FLOOR));
+        // Flagged: lit up and marked for everyone, and slowed.
+        pool.add(new AxisEntry("flagged", AxisType.PAYLOAD, 5, Rarity.RARE, tags("debuff"), none(),
+                tags("self_only", "toggle", "channel"), List.of("Flagged", "Tagged", "Watchlisted"),
+                List.of(fx("mob_effect", "effect", "minecraft:glowing", "seconds", 8, "amplifier", 0),
+                        fx("mark", "seconds", 6),
+                        fx("mob_effect", "effect", "minecraft:slowness", "seconds", 3, "amplifier", 0)), List.of(), "")
+                .withOrigin(Provenance.RESEARCH_FLOOR));
+        // The Alarm: every fourth cast sets it off. Everything round you is lit up and thrown out of step.
+        pool.add(new AxisEntry("the_alarm", AxisType.MOTIF, 4, Rarity.RARE, none(), none(), none(),
+                List.of("of the Alarm", "of the Klaxon"), List.of(),
+                List.of(MotifRule.of("cast", ordered("every", 4),
+                        fx("area", "radius", 10, "target", "self", "effects", List.of(
+                                fx("mob_effect", "effect", "minecraft:glowing", "seconds", 6, "amplifier", 0), fx("confuse", "seconds", 1))))),
+                "Every 4th cast of this relic sets off the alarm: everything within 10 blocks of you but your allies and pets is lit "
+                        + "up for 6 s and confused for 1 s.").withOrigin(Provenance.RESEARCH_FLOOR));
     }
 
     /**

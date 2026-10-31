@@ -1,0 +1,88 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:research_floor",
+  "cell",
+  "kit"
+ ],
+ "stats": {
+  "health": 4
+ },
+ "affinity": [
+  "chain",
+  "element:lightning"
+ ],
+ "attach": [
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "fixture",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -2.6,
+      0,
+      -2.0
+     ],
+     "to": [
+      2.6,
+      1.0,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -2.2,
+      1.0,
+      -1.6
+     ],
+     "to": [
+      2.2,
+      6.6,
+      1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_grille"
+    },
+    {
+     "from": [
+      -1.6,
+      1.4,
+      -1.7
+     ],
+     "to": [
+      1.6,
+      6.2,
+      1.7
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_core",
+     "glow": true
+    },
+    {
+     "from": [
+      -2.6,
+      6.6,
+      -2.0
+     ],
+     "to": [
+      2.6,
+      7.4,
+      2.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    }
+   ]
+  }
+ ]
+}

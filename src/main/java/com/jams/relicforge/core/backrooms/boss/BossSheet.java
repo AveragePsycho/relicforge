@@ -258,6 +258,40 @@ public record BossSheet(String level, String role, String origin, double health,
         public static final java.util.List<String> ALL = java.util.List.of(LUNGE, COIL, DIVE, CALL, SUCTION, LIGHTS_OUT, TEAR, SWALLOW);
     }
 
+    /**
+     * Plan 3 (Jams 2026-10-31): the Research Floor's Head of Security, asleep in its cradle over the Security hall
+     * (secret.Security wakes it). Not a Backrooms level's Head, so not in {@link #ALL} (no Requisition, no Fixtures piece,
+     * no lair): {@link #of} finds it apart. A Mutant's body stripped to plating, a security head always, in lab white; its
+     * crowns are what it mostly is: a blast shutter for a chest (listed twice, the default), a searchlight, or arc coils.
+     * 560 health, attack x1.25, Rare relics, four parts and four moves to start. Its material is the Security Keycard
+     * (which also wakes it early).
+     */
+    public static final BossSheet RESEARCH_FLOOR = new BossSheet("research_floor", "head_of_security", "relicforge:research_floor", 560, 1.25,
+            Rarity.RARE, 4,
+            List.of("head:security_head+skin:lab_white+fixture:blast_shutter", "head:security_head+skin:lab_white+fixture:blast_shutter",
+                    "head:security_head+skin:lab_white+fixture:searchlight", "head:security_head+skin:lab_white+fixture:arc_coils"),
+            List.of("fixture:blast_shutter", "fixture:searchlight", "fixture:arc_coils", "fixture:turret_pod", "fixture:alarm_beacon",
+                    "legs:piston_leg", "arm:stun_baton"),
+            Map.of("head:security_head", SecurityMoves.LOCKDOWN, "fixture:blast_shutter", SecurityMoves.LOCKDOWN,
+                    "fixture:searchlight", SecurityMoves.SWEEP, "fixture:arc_coils", SecurityMoves.ARC, "arm:stun_baton", SecurityMoves.ARC,
+                    "fixture:turret_pod", SecurityMoves.SUPPRESS, "fixture:alarm_beacon", SecurityMoves.DEPLOY,
+                    "legs:piston_leg", SecurityMoves.DEPLOY),
+            SecurityMoves.LOCKDOWN,
+            // The hall's turrets (its iron), the alarm lamps, the floodlights, then the monitor screens.
+            List.of("fixture:turret_pod", "fixture:alarm_beacon", "fixture:searchlight", "fixture:arc_coils"),
+            "relicforge:security_keycard", "the Head of Security of Wing %s");
+
+    /** The Head of Security's moves (plan 3). */
+    public static final class SecurityMoves {
+        private SecurityMoves() {}
+
+        public static final String LOCKDOWN = "lockdown", SWEEP = "sweep", ARC = "arc", SUPPRESS = "suppress", DEPLOY = "deploy";
+        public static final List<String> ALL = List.of(LOCKDOWN, SWEEP, ARC, SUPPRESS, DEPLOY);
+    }
+
+    /** Heads that aren't a Backrooms level's (plan 3: the Research Floor's), found by {@link #of} but kept out of {@link #ALL}. */
+    public static final Map<String, BossSheet> OTHERS = Map.of("research_floor", RESEARCH_FLOOR);
+
     /** Every level's sheet, by level id (rf282: one per level as each is built). */
     public static final Map<String, BossSheet> ALL = Map.of(
             "lobby", LOBBY,
@@ -273,7 +307,8 @@ public record BossSheet(String level, String role, String origin, double health,
 
     /** The level's sheet, or null if its boss isn't built yet. */
     public static BossSheet of(String level) {
-        return ALL.get(level);
+        BossSheet s = ALL.get(level);
+        return s != null ? s : OTHERS.get(level);
     }
 
     /**

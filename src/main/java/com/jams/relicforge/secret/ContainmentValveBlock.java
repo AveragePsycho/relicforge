@@ -88,6 +88,7 @@ public class ContainmentValveBlock extends BaseEntityBlock {
             return InteractionResult.CONSUME;
         }
         v.turns++;
+        Security.rouse(server, pos, sp);   // plan 3: the building won't stand for it
         level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.6f, 0.4f + v.turns * 0.05f);
         server.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 2 + v.turns, 0.3, 0.2, 0.3, 0.01);
         if (v.turns >= TURNS) {

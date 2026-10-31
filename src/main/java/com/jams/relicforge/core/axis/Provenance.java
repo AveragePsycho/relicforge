@@ -31,6 +31,8 @@ public final class Provenance {
     public static final String LIBRARY = "relicforge:library";
     /** rf291: the School: the Principal's own entries. */
     public static final String SCHOOL = "relicforge:school";
+    /** Plan 3: the Research Floor: the Head of Security's own entries. */
+    public static final String RESEARCH_FLOOR = "relicforge:research_floor";
     /** Abyss step 6: the Abyss: the Leviathan's own entries. */
     public static final String ABYSS = "relicforge:abyss";
     /** Nether/End step 8: what the Wither burns into an Ashen relic (core.rank.Evolutions). */

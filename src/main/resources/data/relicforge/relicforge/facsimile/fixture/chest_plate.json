@@ -1,0 +1,75 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:research_floor",
+  "plate",
+  "kit"
+ ],
+ "stats": {
+  "armor": 2,
+  "health": 2
+ },
+ "affinity": [
+  "rampart",
+  "element:force"
+ ],
+ "attach": [
+  "chest",
+  "belly"
+ ],
+ "bones": [
+  {
+   "name": "fixture",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -3.6,
+      0,
+      -2.6
+     ],
+     "to": [
+      3.6,
+      1.1,
+      2.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_plate"
+    },
+    {
+     "from": [
+      -3.0,
+      1.1,
+      -0.5
+     ],
+     "to": [
+      3.0,
+      1.5,
+      0.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_hazard"
+    },
+    {
+     "from": [
+      -3.8,
+      0,
+      2.6
+     ],
+     "to": [
+      3.8,
+      0.9,
+      3.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    }
+   ]
+  }
+ ]
+}

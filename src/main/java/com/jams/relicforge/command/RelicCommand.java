@@ -373,6 +373,9 @@ public final class RelicCommand {
                 .then(Commands.literal("secrets").executes(RelicCommand::secrets)
                         .then(Commands.literal("roll").executes(RelicCommand::secretsRoll))
                         .then(Commands.literal("floor").executes(RelicCommand::secretsFloor))
+                        .then(Commands.literal("security")
+                                .then(Commands.literal("alarm").executes(c -> secretsSecurity(c, false)))
+                                .then(Commands.literal("boss").executes(c -> secretsSecurity(c, true))))
                         .then(Commands.literal("offplan").executes(RelicCommand::secretsOffPlanHere)
                                 .then(Commands.argument("depth", IntegerArgumentType.integer(1, 10000))
                                         .executes(c -> secretsOffPlan(c, IntegerArgumentType.getInteger(c, "depth")))))
@@ -1632,6 +1635,18 @@ public final class RelicCommand {
             return 0;
         }
         com.jams.relicforge.dimension.DimensionTravel.send(p, com.jams.relicforge.secret.ResearchFloor.LEVEL, at.getValue(), 180);
+        return 1;
+    }
+
+    /** Plan 3: sounds the Research Floor's alarm where you stand (boss: and wakes the Head of Security, rested or not). */
+    private static int secretsSecurity(CommandContext<CommandSourceStack> c, boolean boss) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        if (!com.jams.relicforge.secret.Security.command(p, boss)) {
+            c.getSource().sendFailure(Component.literal(boss ? "Not on the Research Floor, or the Head of Security is already up"
+                    : "Not on the Research Floor"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal(boss ? "Alarm on, the Head of Security woken" : "Alarm on"), true);
         return 1;
     }
 
