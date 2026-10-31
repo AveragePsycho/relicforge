@@ -66,6 +66,30 @@ public final class DeepRules {
     /** Variants searched for a canon relic; they start past the table's three candidates. */
     public static final int CANON_TRIES = 400, CANON_FIRST = 3;
 
+    /**
+     * Picks for a recipe from digits: digit {@code d} names the {@code d}-th id of {@code ids} in name order (counting from
+     * one, round again past the end); a repeat takes the next one along, so every pick is different.
+     */
+    public static List<String> picks(int[] digits, List<String> ids) {
+        List<String> sorted = new ArrayList<>(ids);
+        Collections.sort(sorted);
+        List<String> out = new ArrayList<>();
+        if (sorted.isEmpty()) return out;
+        for (int d : digits) {
+            int i = Math.floorMod(d - 1, sorted.size());
+            for (int t = 0; t < sorted.size() && out.contains(sorted.get(i)); t++) i = (i + 1) % sorted.size();
+            if (!out.contains(sorted.get(i))) out.add(sorted.get(i));
+        }
+        return out;
+    }
+
+    /** Whether {@code want} appears in {@code made} in its order (other things may come between). */
+    public static boolean inOrder(List<String> made, List<String> want) {
+        int i = 0;
+        for (String m : made) if (i < want.size() && m.equals(want.get(i))) i++;
+        return !want.isEmpty() && i == want.size();
+    }
+
     /** The last page's lines (lang keys {@code item.relicforge.torn_page.last.1..N}). */
     public static final int LAST_LINES = 6;
 }

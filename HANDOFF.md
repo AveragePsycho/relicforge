@@ -12129,3 +12129,16 @@ Jams 2026-10-31: "build what's left". Not playtested.
   - `thin_wall` (THIN_PLACE): two wallpaper blocks replacing the wall behind the spot. Lines only take at
     `SealRules.thinHour` (`timeOfDay`: dawn 23000-5000 ...); open, a bare hand rides you onto Off-Plan floor 1, and
     `OffPlan.leave` brings you back out of the same wall.
+
+## rf651: secrets, every seal has a site (unwritten glyphs, named alloy, hidden brew)
+
+Not playtested. `SealRules.Site` FURNACE / ATHANOR / TABLE: crouch with a bare hand on a Bellows Furnace, an Athanor
+or an Inscription Table for the panel (`DeepSeals.site`/`onRightClick`). Rewards:
+- **Unwritten glyphs**: everyone there gets a Writ Leaf for every lost word of this world's grand writs
+  (`WritLeaves.all`), the words no guide shows.
+- **Named alloy**: `DeepRules.picks` turns ALLOY_WORD's two digits into two artifact materials (n-th in id order).
+  Once open, an artifact forged with both in its clutch comes out one quality grade finer (`DeepSeals.alloy`, called
+  in `WorkshopService.finish` after `alloyed`).
+- **Hidden brew**: BREW_ORDER's first three digits pick three reagents; a brew sealed with them in that order (others
+  may come between, `DeepRules.inOrder`) gives twice the flasks (`DeepSeals.brew` in `LabService.finish`).
+Known gap for the tactile pass: the digits mean nothing to players yet (clues should show the items themselves).

@@ -76,6 +76,9 @@ public final class DeepSeals {
     @Nullable
     static SealRules.Site site(Level level, BlockPos pos, BlockState s) {
         if (s.is(ModBlocks.FORGE_ANVIL.get())) return SealRules.Site.ANVIL;
+        if (s.is(ModBlocks.BELLOWS_FURNACE.get())) return SealRules.Site.FURNACE;
+        if (s.is(ModBlocks.ATHANOR.get())) return SealRules.Site.ATHANOR;
+        if (s.is(ModBlocks.INSCRIPTION_TABLE.get())) return SealRules.Site.TABLE;
         if (s.is(ModBlocks.BREACH_GATE.get()) && !level.dimension().equals(Breaches.ANNEX)) return SealRules.Site.BREACH_GATE;
         if (s.is(ModBlocks.BLIGHT_SPECIMEN.get()) && level.dimension().equals(Breaches.ANNEX)) return SealRules.Site.INDEX;
         if (s.is(ModBlocks.PREMISES_WALL.get()) && level.dimension() == Level.OVERWORLD && Dome.wall()
@@ -123,7 +126,8 @@ public final class DeepSeals {
         SealRules.Site site = site(level, pos, level.getBlockState(pos));
         if (site == null || site == SealRules.Site.BREACH_GATE) return;   // the gate asks from its own use
         boolean shut = Seals.shut(p.server, site);
-        if (site == SealRules.Site.ANVIL && !p.isShiftKeyDown()) return;   // the anvil's own work comes first
+        boolean station = site == SealRules.Site.ANVIL || site == SealRules.Site.FURNACE || site == SealRules.Site.ATHANOR || site == SealRules.Site.TABLE;
+        if (station && !p.isShiftKeyDown()) return;   // the station's own work comes first
         if (shut) Seals.panel(p, pos, site);
         else if (site == SealRules.Site.HATCH && rolledOpen(p.server, SealKind.SKY_HATCH) && Dome.wall()) hatch(p, pos);
         else return;
@@ -198,6 +202,13 @@ public final class DeepSeals {
                 level.sendParticles(ParticleTypes.ENCHANT, c.x, c.y + 0.6, c.z, 30, 0.4, 0.3, 0.4, 0.4);
             }
             case THE_AUTHOR -> author(level, at, there);
+            case UNWRITTEN_GLYPHS -> {
+                // The glyphs no guide shows: every lost word of this world's grand writs, on Leaves, for whoever stood there.
+                level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0f, 0.5f);
+                for (ServerPlayer o : there)
+                    for (ItemStack leaf : com.jams.relicforge.rune.WritLeaves.all(level)) if (!o.getInventory().add(leaf)) o.drop(leaf, false);
+            }
+            case NAMED_ALLOY, HIDDEN_BREW -> level.playSound(null, at, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 1.0f, 0.6f);
             default -> {
             }
         }
@@ -239,6 +250,62 @@ public final class DeepSeals {
             if (s.kind() != SealKind.ARCHIVIST_NAME || !d.opened().containsKey(s.id())) continue;
             ArchivistState.cutAnchor(server, DeepRules.anchor(d.roll(), s.id(), ArchivistState.ANCHORS));
         }
+    }
+
+    // --- unlisted recipes ------------------------------------------------------------------------------
+
+    /** The first open seal of {@code kind}'s Fact of {@code fact}: its line, or null. */
+    @Nullable
+    static int[] openLine(MinecraftServer server, SealKind kind, FactKind fact) {
+        if (WorldSecrets.off(server)) return null;
+        SecretWeb w = WorldSecrets.web(server);
+        Set<Integer> open = WorldSecrets.openSeals(server);
+        for (SecretWeb.Seal s : w.seals) {
+            if (s.kind() != kind || !open.contains(s.id())) continue;
+            for (int f : s.facts()) if (w.facts.get(f).kind() == fact) return w.facts.get(f).line();
+        }
+        return null;
+    }
+
+    /** The two materials of this world's unlisted alloy, or an empty list. */
+    static List<String> alloyPair(MinecraftServer server) {
+        int[] l = openLine(server, SealKind.NAMED_ALLOY, FactKind.ALLOY_WORD);
+        if (l == null) return List.of();
+        List<String> ids = new ArrayList<>();
+        for (var m : RelicContent.artifacts().materials()) ids.add(m.id());
+        return DeepRules.picks(new int[] {l[0], l[1]}, ids);
+    }
+
+    /**
+     * An artifact {@code p} just forged from {@code clutch}: with the unlisted alloy's two materials in it (the named alloy
+     * seal open), it comes out a grade finer. A low bell at the anvil is all that says so.
+     */
+    public static com.jams.relicforge.core.artifact.ArtifactGenome alloy(ServerPlayer p, com.jams.relicforge.core.artifact.ArtifactGenome a,
+                                                                        java.util.Map<String, Integer> clutch, BlockPos at) {
+        List<String> pair = alloyPair(p.server);
+        if (pair.size() < 2 || !clutch.keySet().containsAll(pair)) return a;
+        com.jams.relicforge.core.artifact.Quality[] qs = com.jams.relicforge.core.artifact.Quality.values();
+        int q = a.quality().ordinal();
+        if (q + 1 >= qs.length) return a;
+        p.serverLevel().playSound(null, at, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.6f, 0.7f);
+        return a.withQuality(qs[q + 1]);
+    }
+
+    /** This world's hidden brew: three reagents in order, or an empty list. */
+    static List<String> brewOrder(MinecraftServer server) {
+        int[] l = openLine(server, SealKind.HIDDEN_BREW, FactKind.BREW_ORDER);
+        if (l == null) return List.of();
+        List<String> ids = new ArrayList<>();
+        for (var r : RelicContent.reagents().all()) ids.add(r.id());
+        return DeepRules.picks(new int[] {l[0], l[1], l[2]}, ids);
+    }
+
+    /** A brew sealed with the hidden brew's reagents in its order (the seal open): twice the flasks. */
+    public static void brew(ServerPlayer p, List<String> reagents, ItemStack flasks, BlockPos at) {
+        List<String> want = brewOrder(p.server);
+        if (want.isEmpty() || !DeepRules.inOrder(reagents, want)) return;
+        flasks.setCount(Math.min(flasks.getMaxStackSize(), flasks.getCount() * 2));
+        p.serverLevel().playSound(null, at, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.8f, 0.6f);
     }
 
     // --- canon ---------------------------------------------------------------------------------------

@@ -957,6 +957,7 @@ public final class WorkshopService {
                     a = a.withElement(element);
                 }
                 a = gen.alloyed(a, w.clutch, w.melts); // rf490
+                a = com.jams.relicforge.secret.DeepSeals.alloy(player, a, w.clutch, at); // secrets: the unlisted alloy
                 a = gen.forge(a, w.picks, w.strengths, w.weaves, w.overs, o.flaws());
                 result = ArtifactNbt.toStack(a);
                 name = result.getHoverName();

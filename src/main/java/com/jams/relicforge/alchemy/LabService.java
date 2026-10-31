@@ -460,6 +460,7 @@ public final class LabService {
         Brewing.Outcome o = Brewing.grade(s);
         ItemStack flasks = FlaskItem.of(brew, level.getGameTime());
         flasks.setCount(Math.min(flasks.getMaxStackSize(), Brewing.flasks(s)));
+        com.jams.relicforge.secret.DeepSeals.brew(player, s.reagents, flasks, at);   // secrets: the hidden brew
         player.setItemInHand(hand, flasks);
         com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/first_brew");
         if (brew.form() == Form.SPLASH) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/splash_oil", "splash");

@@ -19,11 +19,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The last seal sites: the Staff Lounge's vendor, a Head's portrait, a thin wall. */
 class SealSitesTest {
     @Test
-    void everySealButThePuzzleOnesHasASite() {
-        for (SealKind k : SealKind.values()) {
-            if (k == SealKind.UNWRITTEN_GLYPHS || k == SealKind.NAMED_ALLOY || k == SealKind.HIDDEN_BREW) continue;
-            assertNotNull(SealRules.site(k), k.name());
-        }
+    void everySealHasASite() {
+        for (SealKind k : SealKind.values()) assertNotNull(SealRules.site(k), k.name());
+    }
+
+    @Test
+    void recipePicksAreDistinctAndOrdered() {
+        List<String> ids = List.of("tin", "copper", "iron", "gold");
+        assertEquals(List.of("copper", "gold"), com.jams.relicforge.core.secret.DeepRules.picks(new int[] {1, 2}, ids));
+        assertEquals(List.of("copper", "gold"), com.jams.relicforge.core.secret.DeepRules.picks(new int[] {1, 1}, ids));
+        assertEquals(3, com.jams.relicforge.core.secret.DeepRules.picks(new int[] {9, 9, 9}, ids).size());
+        assertTrue(com.jams.relicforge.core.secret.DeepRules.inOrder(List.of("a", "x", "b", "c"), List.of("a", "b", "c")));
+        assertTrue(!com.jams.relicforge.core.secret.DeepRules.inOrder(List.of("b", "a", "c"), List.of("a", "b", "c")));
     }
 
     @Test

@@ -55,7 +55,13 @@ public final class SealRules {
         /** A Department Head's portrait, hung in its own level: its weakness. */
         HEAD,
         /** A wall in one level that is thin (knocked at its hour): a thin place. */
-        THIN
+        THIN,
+        /** A Bellows Furnace, crouched at: a named alloy. */
+        FURNACE,
+        /** An Athanor, crouched at: a hidden brew. */
+        ATHANOR,
+        /** An Inscription Table, crouched at: the unwritten glyphs. */
+        TABLE
     }
 
     /** Where a seal is answered, or null for one with no site built yet (it can't open yet). */
@@ -73,6 +79,9 @@ public final class SealRules {
             case THE_AUTHOR -> Site.INDEX;
             case HEAD_WEAKNESS -> Site.HEAD;
             case THIN_PLACE -> Site.THIN;
+            case NAMED_ALLOY -> Site.FURNACE;
+            case HIDDEN_BREW -> Site.ATHANOR;
+            case UNWRITTEN_GLYPHS -> Site.TABLE;
             default -> null;
         };
     }

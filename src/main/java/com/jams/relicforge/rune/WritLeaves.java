@@ -86,6 +86,25 @@ public final class WritLeaves {
         t.putString("Word", l.word());
     }
 
+    /** Secrets (the unwritten glyphs): a Leaf for every one of this world's lost words. */
+    public static List<ItemStack> all(ServerLevel level) {
+        List<ItemStack> out = new ArrayList<>();
+        long seed = level.getServer().overworld().getSeed();
+        for (ModuleKind k : ModuleKind.values()) {
+            if (!k.grand()) continue;
+            for (GrandWrits.Lost l : GrandWrits.lost(k, seed, RelicContent.writs())) {
+                ItemStack st = blank();
+                CompoundTag t = st.getOrCreateTag();
+                t.putString("Kind", k.id);
+                t.putInt("Writ", l.writ());
+                t.putInt("Chamber", l.chamber());
+                t.putString("Word", l.word());
+                out.add(st);
+            }
+        }
+        return out;
+    }
+
     /** Where this world's lost chambers are, as the guide needs them: "kind:writ.chamber,..." between ";" (never the words). */
     static String places(MinecraftServer server) {
         long seed = server.overworld().getSeed();
