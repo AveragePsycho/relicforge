@@ -12216,7 +12216,7 @@ set the wall/floor placing pass handles (`PLACED`), and `SealRules.paged` the To
   specimen case near a player.
 - Network protocol 121 (SkyGlyphsPacket, Facsimile synced data).
 
-## rf655: secrets, Incident Boards join up to 4x3, pin holes
+## rf656: secrets, Incident Boards join up to 4x3, pin holes
 
 - `core/secret/BoardJoin` (pure, `BoardJoinTest`): boards on one wall facing one way join into groups up to 4 across
   and 3 high. A row's run is cut into fours from its left end, a column's into threes from its bottom, so every board
