@@ -69,8 +69,9 @@ public class IncidentBoardScreen extends Screen {
 
     @Override
     protected void init() {
-        w = Math.min(width - 16, 460);
-        h = Math.min(height - 16, 280);
+        // rf655: a joined board's cork is as many boards wide and high as the wall.
+        w = Math.min(width - 16, 340 + 120 * (data.cols() - 1));
+        h = Math.min(height - 16, 220 + 60 * (data.rows() - 1));
         left = (width - w) / 2;
         top = (height - h) / 2;
         cx0 = left + STRIP + 8;
@@ -187,6 +188,11 @@ public class IncidentBoardScreen extends Screen {
             int head = data.brass().contains(p.id) ? BRASS : RED;
             g.fill(x + CW / 2 - 2, y + 1, x + CW / 2 + 2, y + 5, 0xFF301010);
             g.fill(x + CW / 2 - 1, y + 2, x + CW / 2 + 1, y + 4, head);
+            // A pin hole beside a card naming somewhere nobody on the board has been: where a card is missing.
+            if (data.holes().contains(p.id)) {
+                g.fill(x + CW + 3, y + CH / 2 - 2, x + CW + 6, y + CH / 2 + 1, 0xFF2A1A0C);
+                g.fill(x + CW + 4, y + CH / 2 - 1, x + CW + 5, y + CH / 2, 0xFF120A04);
+            }
         }
         g.disableScissor();
         if (dragCard >= 0 && dragCard < data.casebook().size())

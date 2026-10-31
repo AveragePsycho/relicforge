@@ -12202,3 +12202,18 @@ set the wall/floor placing pass handles (`PLACED`), and `SealRules.paged` the To
 - INDEX (`Carriers.index`): in the Annex, an Index clue goes up as a label plate on a wall within 3 blocks of a
   specimen case near a player.
 - Network protocol 121 (SkyGlyphsPacket, Facsimile synced data).
+
+## rf655: secrets, Incident Boards join up to 4x3, pin holes
+
+- `core/secret/BoardJoin` (pure, `BoardJoinTest`): boards on one wall facing one way join into groups up to 4 across
+  and 3 high. A row's run is cut into fours from its left end, a column's into threes from its bottom, so every board
+  of a group finds the same anchor (bottom left); a board whose group isn't a whole rectangle stays single.
+- `IncidentBoardBlock.group/anchor/cell` map that onto the wall (right = facing's counter-clockwise).
+  `IncidentBoards.join` moves anything pinned on a group's other boards onto the anchor (`Board.absorb`, keeping its
+  place on the wall); it runs when a board is placed and when one is opened. The screen always opens the anchor's
+  board and is wider/taller for bigger groups (`BoardPacket.cols/rows`). In the world the anchor draws the whole
+  wall's pins and thread (`IncidentBoardRenderer`, render box inflated).
+- Taking down the board holding the pins moves them onto the anchor of a neighbouring board (`onRemove`).
+- Pin holes (S6 A): `Board.holes` marks cards whose Fact names a Backrooms level that nobody named on the board
+  (pinners and finders) has stood in; the screen draws a small hole beside them. Off under the cryptic rule.
+  `secret/BoardVisits` (SavedData `relicforge_board_visits`, KEPT) records levels by player name every 5 s.

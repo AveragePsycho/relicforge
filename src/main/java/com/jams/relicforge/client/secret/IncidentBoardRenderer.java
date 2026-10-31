@@ -29,8 +29,12 @@ public class IncidentBoardRenderer implements BlockEntityRenderer<IncidentBoardB
     @Override
     public void render(IncidentBoardBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Board b = be.board();
-        if (b.pins.isEmpty()) return;
+        if (b.pins.isEmpty() || be.getLevel() == null) return;
         Direction face = be.getBlockState().getValue(IncidentBoardBlock.FACING);
+        // rf655: a joined board's anchor draws the whole wall; the others draw nothing of their own.
+        int[] g = IncidentBoardBlock.group(be.getLevel(), be.getBlockPos(), be.getBlockState());
+        if (g[0] != 0 || g[1] != 0) g = new int[] {0, 0, 1, 1};
+        float spanX = g[2] - 1 + 2 * HALF, spanY = g[3] - 1 + 2 * HALF, top = g[3] - 1 + HALF;
         pose.pushPose();
         // Into the cork's frame: origin at its middle, x to the viewer's right, y up, z out of the cork.
         pose.translate(0.5, 0.5, 0.5);
@@ -40,7 +44,7 @@ public class IncidentBoardRenderer implements BlockEntityRenderer<IncidentBoardB
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
         int nx = face.getStepX(), nz = face.getStepZ();
         for (Board.Pin p : b.pins) {
-            float x = x(p), y = y(p);
+            float x = x(p, spanX), y = y(p, spanY, top);
             int c = p.isNote() ? 0xFFF4E37A : colour(p.card.kind());
             quad(vc, m, x, y - CH, x + CW, y, LIFT, 0xFF3A2614, light, nx, nz, 0.008f);
             quad(vc, m, x, y - CH, x + CW, y, LIFT * 2, c, light, nx, nz, 0);
@@ -49,18 +53,23 @@ public class IncidentBoardRenderer implements BlockEntityRenderer<IncidentBoardB
         for (int[] t : b.threads) {
             Board.Pin a = b.find(t[0]), c = b.find(t[1]);
             if (a == null || c == null) continue;
-            line(vc, m, x(a) + CW / 2, y(a) - 0.018f, x(c) + CW / 2, y(c) - 0.018f, light, nx, nz);
+            line(vc, m, x(a, spanX) + CW / 2, y(a, spanY, top) - 0.018f, x(c, spanX) + CW / 2, y(c, spanY, top) - 0.018f, light, nx, nz);
         }
         pose.popPose();
     }
 
     /** A pin's top left on the cork (x right, y up). */
-    private static float x(Board.Pin p) {
-        return -HALF + p.x * (2 * HALF - CW);
+    private static float x(Board.Pin p, float span) {
+        return -HALF + p.x * (span - CW);
     }
 
-    private static float y(Board.Pin p) {
-        return HALF - p.y * (2 * HALF - CH);
+    private static float y(Board.Pin p, float span, float top) {
+        return top - p.y * (span - CH);
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen(IncidentBoardBlockEntity be) {
+        return true;
     }
 
     private static int colour(Evidence.Kind k) {

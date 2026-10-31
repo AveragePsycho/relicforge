@@ -33,7 +33,38 @@ public final class IncidentBoards {
     /** Farthest a viewer may stand from the board. */
     static final double REACH = 8;
 
-    public static void open(ServerPlayer p, IncidentBoardBlockEntity be) {
+    /**
+     * Boards joining (rf655): the anchor of the group the board at {@code pos} is part of, with anything pinned on the
+     * group's other boards (pinned before they joined) moved onto it, where it was on the wall.
+     */
+    public static IncidentBoardBlockEntity join(net.minecraft.world.level.Level level, BlockPos pos) {
+        net.minecraft.world.level.block.state.BlockState st = level.getBlockState(pos);
+        if (!(st.getBlock() instanceof IncidentBoardBlock)) return null;
+        net.minecraft.core.Direction facing = st.getValue(IncidentBoardBlock.FACING);
+        int[] g = IncidentBoardBlock.group(level, pos, st);
+        BlockPos anchorPos = IncidentBoardBlock.cell(pos, facing, g[0], g[1]);
+        if (!(level.getBlockEntity(anchorPos) instanceof IncidentBoardBlockEntity anchor)) return null;
+        boolean changed = false;
+        for (int i = 0; i < g[2]; i++)
+            for (int j = 0; j < g[3]; j++) {
+                if (i == 0 && j == 0) continue;
+                if (!(level.getBlockEntity(IncidentBoardBlock.cell(anchorPos, facing, i, j)) instanceof IncidentBoardBlockEntity m)) continue;
+                if (m.board.pins.isEmpty() && m.board.drawer.isEmpty()) continue;
+                anchor.board.absorb(m.board, i, g[3] - 1 - j, g[2], g[3], System.currentTimeMillis());
+                if (anchor.owner == null) {
+                    anchor.owner = m.owner;
+                    anchor.ownerName = m.ownerName;
+                }
+                m.changed();
+                changed = true;
+            }
+        if (changed) anchor.changed();
+        return anchor;
+    }
+
+    public static void open(ServerPlayer p, IncidentBoardBlockEntity clicked) {
+        IncidentBoardBlockEntity be = join(clicked.getLevel(), clicked.getBlockPos());
+        if (be == null) be = clicked;
         int roll = WorldSecrets.of(p.server).roll();
         boolean changed = be.board.season(roll) | be.board.expire(System.currentTimeMillis());
         if (changed) be.changed();
@@ -67,8 +98,12 @@ public final class IncidentBoards {
             int seal = web.facts.get(web.clues.get(pin.card.clue()).fact()).seal();
             if (seal < 64) pencilled |= 1L << seal;
         }
+        int[] g = IncidentBoardBlock.group(be.getLevel(), be.getBlockPos(), be.getBlockState());
+        boolean anchored = g[0] == 0 && g[1] == 0;
+        Set<Integer> holes = b.holes(web, roll, BoardVisits.of(p.server)::been);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new BoardPacket(be.getBlockPos(), roll, crew(p, be), be.ownerName,
-                b, taut, brass, web.seals.size(), inked, pencilled, torn, Casebook.cards(p)));
+                b, taut, brass, web.seals.size(), inked, pencilled, torn, Casebook.cards(p),
+                anchored ? g[2] : 1, anchored ? g[3] : 1, holes));
     }
 
     /** Everyone with this board open gets it again. */

@@ -33,6 +33,12 @@ public class IncidentBoardBlockEntity extends BlockEntity {
         return board;
     }
 
+    /** A joined board's anchor draws the whole wall's cork (rf655). */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(4);
+    }
+
     /** Saved, and sent on to whoever is looking at the board in the world. */
     void changed() {
         setChanged();

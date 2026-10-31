@@ -208,7 +208,7 @@ public final class SealRules {
 
     /** The first Backrooms level a Fact's line names, or null. */
     @Nullable
-    static String level(SecretWeb.Fact f) {
+    public static String level(SecretWeb.Fact f) {
         for (int t : f.line()) {
             if (FactKind.raw(t)) continue;
             int o = t - Word.LOBBY.ordinal();

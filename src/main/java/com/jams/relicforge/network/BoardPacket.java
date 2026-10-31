@@ -20,7 +20,8 @@ import java.util.function.Supplier;
  * pencilled in near a pinned clue, which are torn: a broken cell), whether they may unpin and cut, and their own Casebook to pin from.
  */
 public record BoardPacket(BlockPos pos, int roll, boolean crew, String owner, Board board, boolean[] taut, Set<Integer> brass,
-                          int rooms, long inkedRooms, long pencilled, long torn, List<Evidence> casebook) {
+                          int rooms, long inkedRooms, long pencilled, long torn, List<Evidence> casebook,
+                          int cols, int rows, Set<Integer> holes) {
 
     public static void encode(BoardPacket m, FriendlyByteBuf buf) {
         buf.writeBlockPos(m.pos);
@@ -47,6 +48,10 @@ public record BoardPacket(BlockPos pos, int roll, boolean crew, String owner, Bo
         buf.writeLong(m.pencilled);
         buf.writeLong(m.torn);
         CasebookPacket.writeCards(m.casebook, buf);
+        buf.writeVarInt(m.cols);
+        buf.writeVarInt(m.rows);
+        buf.writeVarInt(m.holes.size());
+        for (int id : m.holes) buf.writeVarInt(id);
     }
 
     public static BoardPacket decode(FriendlyByteBuf buf) {
@@ -73,7 +78,12 @@ public record BoardPacket(BlockPos pos, int roll, boolean crew, String owner, Bo
         for (int i = 0; i < bn; i++) brass.add(buf.readVarInt());
         int rooms = buf.readVarInt();
         long inked = buf.readLong(), pencilled = buf.readLong(), torn = buf.readLong();
-        return new BoardPacket(pos, roll, crew, owner, b, taut, brass, rooms, inked, pencilled, torn, CasebookPacket.readCards(buf));
+        List<Evidence> casebook = CasebookPacket.readCards(buf);
+        int cols = Math.max(1, Math.min(buf.readVarInt(), 4)), rows = Math.max(1, Math.min(buf.readVarInt(), 3));
+        int hn = Math.min(buf.readVarInt(), 512);
+        Set<Integer> holes = new HashSet<>();
+        for (int i = 0; i < hn; i++) holes.add(buf.readVarInt());
+        return new BoardPacket(pos, roll, crew, owner, b, taut, brass, rooms, inked, pencilled, torn, casebook, cols, rows, holes);
     }
 
     private static void pin(Board.Pin p, FriendlyByteBuf buf) {

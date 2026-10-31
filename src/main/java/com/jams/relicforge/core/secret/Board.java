@@ -164,6 +164,61 @@ public final class Board {
         return glyph >= 0 && glyph < inked.length && inked[glyph] ? Word.values()[guess[glyph]] : null;
     }
 
+    /**
+     * Boards joining (rf655): takes in everything on {@code o}, a board that now sits at column {@code col} and row
+     * {@code rowFromTop} of a joined board {@code cols} x {@code rows} with this one; its pins keep their place on the
+     * wall. Pins past {@link #MOST_PINS} go in the drawer. The Key keeps what either had inked.
+     */
+    public void absorb(Board o, int col, int rowFromTop, int cols, int rows, long now) {
+        Map<Integer, Integer> ids = new HashMap<>();
+        for (Pin p : o.pins) {
+            float x = (col + p.x) / Math.max(1, cols), y = (rowFromTop + p.y) / Math.max(1, rows);
+            Pin q = new Pin(nextId++, p.card, p.note, p.by, clamp(x), clamp(y));
+            if (pins.size() < MOST_PINS) {
+                pins.add(q);
+                ids.put(p.id, q.id);
+            } else drawer.add(new Drawn(q, now));
+        }
+        for (int[] t : o.threads) {
+            Integer a = ids.get(t[0]), b = ids.get(t[1]);
+            if (a != null && b != null) thread(a, b);
+        }
+        for (Drawn d : o.drawer) drawer.add(new Drawn(new Pin(nextId++, d.pin().card, d.pin().note, d.pin().by, d.pin().x, d.pin().y), d.at()));
+        while (drawer.size() > MOST_DRAWN) drawer.remove(0);
+        if (o.keyRoll == keyRoll)
+            for (int g = 0; g < inked.length; g++)
+                if (o.inked[g] && !inked[g]) {
+                    inked[g] = true;
+                    guess[g] = o.guess[g];
+                }
+        o.pins.clear();
+        o.threads.clear();
+        o.drawer.clear();
+    }
+
+    /**
+     * Pin holes (S6 A): cards of this secret whose Fact names a Backrooms level nobody on the board (whoever pinned a
+     * card or found one) has been to. {@code been} says whether a name has been to a level.
+     */
+    public Set<Integer> holes(SecretWeb web, int roll, java.util.function.BiPredicate<String, String> been) {
+        Set<Integer> out = new HashSet<>();
+        if (!web.tuning.pinHoles) return out;
+        Set<String> names = new HashSet<>();
+        for (Pin p : pins) {
+            if (!p.by.isEmpty()) names.add(p.by);
+            if (p.card != null && !p.card.finder().isEmpty()) names.add(p.card.finder());
+        }
+        for (Pin p : pins) {
+            if (!live(p, roll) || p.card.clue() >= web.clues.size()) continue;
+            String level = SealRules.level(web.facts.get(web.clues.get(p.card.clue()).fact()));
+            if (level == null) continue;
+            boolean any = false;
+            for (String n : names) any |= been.test(n, level);
+            if (!any) out.add(p.id);
+        }
+        return out;
+    }
+
     /** Whether a card is a clue of the current secret. */
     private static boolean live(Pin p, int roll) {
         return p != null && p.card != null && p.card.clue() >= 0 && p.card.roll() == roll;
