@@ -313,7 +313,7 @@ public final class BackroomsShuffle {
     public static void onLevelLoad(LevelEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         BackroomsLevels.Def d = BackroomsLevels.of(level);
-        if (d == null) return;
+        if (d == null || d == BackroomsLevels.OFF_PLAN) return;   // secrets step 5: the Off-Plan floors hold still
         State s = level.getDataStorage().computeIfAbsent(State::load, State::new, State.NAME);
         LevelPlan plan = BackroomsLevels.plan(level);
         if (plan != null) {

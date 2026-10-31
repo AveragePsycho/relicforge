@@ -11894,3 +11894,27 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
 - Commands: `/relicforge secrets floor` (go there), `secrets release`, `secrets contain`.
 - Caveat: until clue carriers exist (step 6), a NEW world's Blight stays contained unless opened by command/valve or a
   game rule. Not playtested.
+
+## rf638: secrets step 5a, the Off-Plan floors
+
+- `core/backrooms/OffPlanLevel` (pure, `OffPlanLevelTest`): one dimension (`relicforge:off_plan`, a Backrooms Def that
+  never shuffles) holding every floor, B1 down with no bottom. Each lift trip gets a 1024-block slot of its own.
+  A floor = 3x3 whole regions of 2 real levels (3 from B4), alternating, each drawn by its own plan at a far region and
+  an unseen epoch (all storeys), with one-storey seam halls between and round them in the nearest piece's materials
+  (pillars every 8, lights every 4). The Pool Rooms draw one block lower so every ground floor meets the seams.
+  Mutations, one more every third floor: LONG_HALLS (15-wide seams), FLOODED_SEAMS, DARK_ROOMS, FLICKER.
+  Every 5th floor is a boss floor: the middle piece is a lair region of one of its levels (never the Lobby), arena kept.
+  All rolled from the world secret's seed + depth.
+- `secret/OffPlan` (SavedData `relicforge_off_plan`, WORLD): slots (depth, secret, boss state), Crew checkpoints
+  (deepest boss floor cleared; season turn clears them). Riders = everyone within 4.5 of the lift. Floor lifts: the
+  entry one goes back up (`relicforge_offplan_from`, PlayerKeys KEEP), the far one goes on down; on a boss floor it
+  knocks until the boss is down, then goes up (the trip ends). Boss: a real Department Head of the lair's level,
+  summoned when someone walks into the arena (re-called if missing 10 s). Kill: checkpoint for everyone on the floor
+  + `Milestones.offPlan` (Verb.DESCEND, a first clear is a Finding).
+- `secret/ServiceLiftBlock` (Staff Lift doors, darker, a brass dial; same marker BE). Placed in ~1 in 18 Lobby border
+  doorways (`StaffLifts.beside`, four blocks before the doorway) and in the Research Floor's testing wing door
+  (ResearchPlan SERVICE_LIFT, floor VERSION 2 rebuilds once). Dead (a knock) until the OFF_PLAN_DOOR seal is open;
+  then `client/secret/LiftDialScreen` (House Script "down"+digits, no text; `LiftDialPacket`/`LiftRidePacket`).
+- Commands: `/relicforge secrets offplan` (where am I / checkpoint), `secrets offplan <depth>` (ride down alone).
+- Not yet: Acting Heads (next), depth-climbing rewards, the code-gated Backrooms door (step 6 seals), upside-down
+  rooms / Escher folds / wrap mutations, reusing old slots. Not playtested.

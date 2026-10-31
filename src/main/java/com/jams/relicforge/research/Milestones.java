@@ -48,4 +48,14 @@ public final class Milestones {
         Research.observe(p, new Deed(Verb.BREACH, "breach:" + tier, "a tier " + tier + " Breach", (30 + 20 * tier) * (1 + 0.2 * risks), -1,
                 Research.level(p), qs, tags, party, 1));
     }
+
+    /** Secrets step 5: an Off-Plan boss floor cleared (a first clear is a Finding; the deeper, the more it's worth). */
+    public static void offPlan(ServerPlayer p, int depth, int party) {
+        Set<Qualifier> qs = EnumSet.noneOf(Qualifier.class);
+        Set<String> tags = new LinkedHashSet<>(Set.of("backrooms", "off_plan"));
+        ResearchEvents.snapshot(p, qs, tags, false);
+        if (party == 1) qs.add(Qualifier.SOLO);
+        Research.observe(p, new Deed(Verb.DESCEND, "off_plan:" + depth, "B" + depth + " of the Off-Plan floors", 40 + 8 * depth, -1,
+                Research.level(p), qs, tags, party, 1));
+    }
 }

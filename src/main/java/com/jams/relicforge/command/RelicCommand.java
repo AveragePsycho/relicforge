@@ -373,6 +373,9 @@ public final class RelicCommand {
                 .then(Commands.literal("secrets").executes(RelicCommand::secrets)
                         .then(Commands.literal("roll").executes(RelicCommand::secretsRoll))
                         .then(Commands.literal("floor").executes(RelicCommand::secretsFloor))
+                        .then(Commands.literal("offplan").executes(RelicCommand::secretsOffPlanHere)
+                                .then(Commands.argument("depth", IntegerArgumentType.integer(1, 10000))
+                                        .executes(c -> secretsOffPlan(c, IntegerArgumentType.getInteger(c, "depth")))))
                         .then(Commands.literal("release").executes(c -> secretsRelease(c, true)))
                         .then(Commands.literal("contain").executes(c -> secretsRelease(c, false)))
                         .then(Commands.literal("clue").then(Commands.argument("clue", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
@@ -1629,6 +1632,33 @@ public final class RelicCommand {
             return 0;
         }
         com.jams.relicforge.dimension.DimensionTravel.send(p, com.jams.relicforge.secret.ResearchFloor.LEVEL, at.getValue(), 180);
+        return 1;
+    }
+
+    /** Rides you down to an Off-Plan floor (a trip of your own; the lift back up brings you back here). */
+    private static int secretsOffPlan(CommandContext<CommandSourceStack> c, int depth) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        net.minecraft.nbt.CompoundTag from = new net.minecraft.nbt.CompoundTag();
+        from.putString("Dim", p.level().dimension().location().toString());
+        from.putLong("Pos", p.blockPosition().south().asLong());
+        int slot = com.jams.relicforge.secret.OffPlan.ride(p.server, depth, java.util.List.of(p), p.level().dimension() == com.jams.relicforge.secret.OffPlan.level() ? null : from);
+        if (slot < 0) {
+            c.getSource().sendFailure(Component.literal("The Off-Plan dimension isn't loaded"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("B" + depth + " in slot " + slot), false);
+        return 1;
+    }
+
+    /** Which Off-Plan floor you're on, what it's stitched from, and its mutations. */
+    private static int secretsOffPlanHere(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        var plan = com.jams.relicforge.backrooms.BackroomsLevels.plan(com.jams.relicforge.backrooms.BackroomsLevels.OFF_PLAN.id());
+        String line = p.level().dimension() == com.jams.relicforge.secret.OffPlan.level() && plan != null
+                ? plan.describe(p.getBlockX(), p.getBlockY(), p.getBlockZ(), com.jams.relicforge.core.backrooms.Epochs.NONE)
+                : "Not on an Off-Plan floor. Checkpoint: B" + com.jams.relicforge.secret.OffPlan.checkpoint(p)
+                        + (com.jams.relicforge.secret.OffPlan.reachable(p.server) ? "; the service lifts run" : "; the service lifts are dead (seal shut)");
+        c.getSource().sendSuccess(() -> Component.literal(line), false);
         return 1;
     }
 

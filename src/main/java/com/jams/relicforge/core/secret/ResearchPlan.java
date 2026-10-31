@@ -33,7 +33,9 @@ public final class ResearchPlan {
         /** A lab cart left in a corridor. */
         CART,
         /** The testing wing's sealed door; a Staff Lift door (lower and upper half); a cell's release valve. */
-        TESTING_DOOR, LIFT, LIFT_TOP, VALVE
+        TESTING_DOOR, LIFT, LIFT_TOP, VALVE,
+        /** Step 5: the service lift in the testing wing door, down to the Off-Plan floors (lower and upper half). */
+        SERVICE_LIFT, SERVICE_LIFT_TOP
     }
 
     /** What a cell holds. */
@@ -71,6 +73,8 @@ public final class ResearchPlan {
         set(testing[0], FLOOR + 3, 2, Kind.TESTING_DOOR);
         set(testing[0] - 1, FLOOR + 3, 2, Kind.TESTING_DOOR);
         for (int y = FLOOR + 1; y <= FLOOR + 3; y++) for (int x = testing[0] - 1; x <= testing[0]; x++) set(x, y, 3, Kind.AIR);
+        set(testing[0], FLOOR + 1, 2, Kind.SERVICE_LIFT);
+        set(testing[0], FLOOR + 2, 2, Kind.SERVICE_LIFT_TOP);
         set(lift[0], lift[1], lift[2], Kind.LIFT);
         set(lift[0], lift[1] + 1, lift[2], Kind.LIFT_TOP);
         // West: the Records room, then the office.

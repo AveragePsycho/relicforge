@@ -61,6 +61,12 @@ public final class BackroomsLevels {
     public static final Def LIBRARY = add("library", key("library"), LibraryLevel::new, 28);
     /** The Abyss (backrooms/abyss/abyss-design.md): the Premises' reservoir, through the Pool Rooms' deep-end drains. */
     public static final Def ABYSS = add("abyss", key("abyss"), com.jams.relicforge.core.backrooms.AbyssLevel::new, com.jams.relicforge.core.backrooms.AbyssLevel.FOG);
+    /**
+     * Secrets step 5: the Off-Plan floors, stitched from the levels above (core.backrooms.OffPlanLevel). They never
+     * shuffle; each lift trip gets a slot of its own (secret.OffPlan).
+     */
+    public static final Def OFF_PLAN = add("off_plan", key("off_plan"),
+            s -> new com.jams.relicforge.core.backrooms.OffPlanLevel(BackroomsLevels::plan, com.jams.relicforge.secret.OffPlan::slotInfo), 30);
 
     private static Def add(String id, ResourceKey<Level> key, LongFunction<LevelPlan> plan, float fog) {
         Def d = new Def(id, key, plan, fog);

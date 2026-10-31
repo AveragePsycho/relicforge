@@ -124,7 +124,7 @@ public final class ResearchFloor {
 
     /** Whether the floor has been built in this world (and which version of the plan). */
     static final class Built extends SavedData {
-        static final int VERSION = 1;
+        static final int VERSION = 2;   // 2: step 5's service lift in the testing wing door
         int version;
 
         @Override
@@ -200,6 +200,9 @@ public final class ResearchFloor {
             case TESTING_DOOR -> Blocks.NETHERITE_BLOCK.defaultBlockState();
             case LIFT -> ModBlocks.STAFF_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.NORTH);
             case LIFT_TOP -> ModBlocks.STAFF_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.NORTH)
+                    .setValue(StaffLiftBlock.HALF, DoubleBlockHalf.UPPER);
+            case SERVICE_LIFT -> ModBlocks.SERVICE_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.SOUTH);
+            case SERVICE_LIFT_TOP -> ModBlocks.SERVICE_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.SOUTH)
                     .setValue(StaffLiftBlock.HALF, DoubleBlockHalf.UPPER);
             case VALVE -> ModBlocks.CONTAINMENT_VALVE.get().defaultBlockState().setValue(ContainmentValveBlock.FACING, Direction.WEST);
         };

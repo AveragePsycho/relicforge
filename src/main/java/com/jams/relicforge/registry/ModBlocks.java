@@ -436,6 +436,10 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.secret.StaffLiftBlock> STAFF_LIFT = BLOCKS.register("staff_lift",
             () -> new com.jams.relicforge.secret.StaffLiftBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()));
+    /** Secrets step 5: the service lift down to the Off-Plan floors. */
+    public static final RegistryObject<com.jams.relicforge.secret.ServiceLiftBlock> SERVICE_LIFT = BLOCKS.register("service_lift",
+            () -> new com.jams.relicforge.secret.ServiceLiftBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()));
     public static final RegistryObject<com.jams.relicforge.secret.ContainmentValveBlock> CONTAINMENT_VALVE = BLOCKS.register("containment_valve",
             () -> new com.jams.relicforge.secret.ContainmentValveBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noLootTable()));

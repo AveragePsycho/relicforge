@@ -487,6 +487,13 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(BoardActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(BoardActionPacket::encode).decoder(BoardActionPacket::decode)
                 .consumerMainThread(BoardActionPacket::handle).add();
+        // Secrets step 5: a service lift's dial, and the floor it was turned to.
+        CHANNEL.messageBuilder(LiftDialPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LiftDialPacket::encode).decoder(LiftDialPacket::decode)
+                .consumerMainThread(LiftDialPacket::handle).add();
+        CHANNEL.messageBuilder(LiftRidePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(LiftRidePacket::encode).decoder(LiftRidePacket::decode)
+                .consumerMainThread(LiftRidePacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

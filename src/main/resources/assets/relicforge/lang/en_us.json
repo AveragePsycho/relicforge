@@ -14320,5 +14320,7 @@
   "block.relicforge.staff_lift": "Staff Lift",
   "block.relicforge.containment_valve": "Release Valve",
   "block.relicforge.records_cabinet": "Records Cabinet",
-  "biome.relicforge.research_floor": "Research Floor"
+  "biome.relicforge.research_floor": "Research Floor",
+  "biome.relicforge.off_plan": "Off-Plan",
+  "block.relicforge.service_lift": "Service Lift"
 }

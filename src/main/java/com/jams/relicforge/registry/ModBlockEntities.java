@@ -72,7 +72,7 @@ public final class ModBlockEntities {
     /** Secrets step 4: a Staff Lift (a marker, so Backrooms rebuilds step round it) and a cell's release valve. */
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.secret.StaffLiftBlockEntity>> STAFF_LIFT =
             BLOCK_ENTITIES.register("staff_lift", () -> BlockEntityType.Builder.of(com.jams.relicforge.secret.StaffLiftBlockEntity::new,
-                    ModBlocks.STAFF_LIFT.get()).build(null));
+                    ModBlocks.STAFF_LIFT.get(), ModBlocks.SERVICE_LIFT.get()).build(null));
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.secret.ContainmentValveBlockEntity>> CONTAINMENT_VALVE =
             BLOCK_ENTITIES.register("containment_valve", () -> BlockEntityType.Builder.of(com.jams.relicforge.secret.ContainmentValveBlockEntity::new,
                     ModBlocks.CONTAINMENT_VALVE.get()).build(null));
