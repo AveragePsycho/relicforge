@@ -383,6 +383,11 @@ public final class RelicCommand {
                         .then(Commands.literal("answer").then(Commands.argument("fact", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                 .executes(c -> secretsAnswer(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "fact")))))
                         .then(Commands.literal("place").executes(RelicCommand::secretsPlace))
+                        .then(Commands.literal("echoes").executes(c -> {
+                            int n = com.jams.relicforge.secret.Echoes.replay(c.getSource().getPlayerOrException());
+                            c.getSource().sendSuccess(() -> Component.literal(n + " echo(es) replayed"), false);
+                            return n;
+                        }))
                         .then(Commands.literal("open").then(Commands.argument("seal", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                 .executes(c -> secretsOpen(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "seal"))))))
                 .then(Commands.literal("backrooms")

@@ -101,6 +101,7 @@ public final class Casebook {
         CompoundTag d = p.getPersistentData();
         if (d.getBoolean(GIVEN)) return;
         d.putBoolean(GIVEN, true);
+        com.jams.relicforge.advancement.CodeAdvancements.award(p, "incidents/root");   // step 9: the building's file on you
         ItemStack book = new ItemStack(ModItems.CASEBOOK.get());
         if (!p.getInventory().add(book)) p.drop(book, false);
     }
@@ -116,8 +117,27 @@ public final class Casebook {
         if (clue < 0 || clue >= w.clues.size()) return false;
         SecretWeb.Clue c = w.clues.get(clue);
         int[] glyphs = shown != null && shown.length == w.glyphs(c).length ? shown : w.glyphs(c);
+        boolean firsthand = true;
+        for (Evidence e : cards(p)) if (e.clue() == clue && e.roll() == WorldSecrets.of(p.server).roll() && e.firsthand()) firsthand = false;
+        if (firsthand) finding(p, w, c);
         return witness(p, new Evidence(Evidence.of(c.carrier()), clue, WorldSecrets.of(p.server).roll(), glyphs,
                 c.carrier().name().toLowerCase(java.util.Locale.ROOT), true, ""));
+    }
+
+    /**
+     * Step 9 (S10 A): firsthand still matters. A clue seen with your own eyes is a small Finding; one whose seal is
+     * already open (walking the trail behind those who opened it) is a bigger one, "unseal".
+     */
+    private static void finding(ServerPlayer p, SecretWeb w, SecretWeb.Clue c) {
+        SecretWeb.Seal seal = w.seals.get(w.facts.get(c.fact()).seal());
+        boolean open = WorldSecrets.openSeals(p.server).contains(seal.id());
+        String kind = seal.kind().name().toLowerCase(java.util.Locale.ROOT);
+        java.util.Set<com.jams.relicforge.core.research.Qualifier> qs = java.util.EnumSet.noneOf(com.jams.relicforge.core.research.Qualifier.class);
+        java.util.Set<String> tags = new java.util.LinkedHashSet<>(java.util.Set.of("secret"));
+        com.jams.relicforge.research.ResearchEvents.snapshot(p, qs, tags, false);
+        com.jams.relicforge.research.Research.observe(p, new com.jams.relicforge.core.research.Deed(com.jams.relicforge.core.research.Verb.ACHIEVE,
+                open ? "unseal:" + kind : "clue:" + kind, open ? "a seal's trail, walked" : "a clue of the building",
+                open ? 20 + 10 * seal.kind().layer : 6 + 4 * seal.kind().layer, -1, com.jams.relicforge.research.Research.level(p), qs, tags, 1, 1));
     }
 
     // --- NBT and the wire --------------------------------------------------------------------------

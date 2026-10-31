@@ -113,6 +113,8 @@ public final class Seals {
             return;
         }
         WorldSecrets.answer(server, f);
+        // Step 9: noted for its Echo.
+        Echoes.act(p, w.facts.get(f).seal(), knocked ? com.jams.relicforge.core.secret.Echo.Kind.KNOCK : com.jams.relicforge.core.secret.Echo.Kind.PANEL, entered);
         level.playSound(null, lower, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1.0f, 0.5f);
         SecretWeb.Seal seal = w.seals.get(w.facts.get(f).seal());
         if (SealRules.complete(seal, WorldSecrets.answered(server))) open(server, seal, level, lower);
@@ -125,6 +127,7 @@ public final class Seals {
         Set<String> names = new LinkedHashSet<>();
         for (ServerPlayer o : there) names.add(o.getGameProfile().getName());
         if (!WorldSecrets.openSeal(server, seal.id(), String.join(", ", names))) return;
+        Echoes.record(server, seal.kind().name(), seal.id(), level, at, there, List.of());
         for (ServerPlayer o : server.getPlayerList().getPlayers()) {
             o.playNotifySound(SoundEvents.IRON_DOOR_OPEN, SoundSource.AMBIENT, 0.6f, 0.3f);
             o.playNotifySound(SoundEvents.BELL_RESONATE, SoundSource.AMBIENT, 0.4f, 0.5f);
@@ -135,6 +138,7 @@ public final class Seals {
             Set<Qualifier> qs = EnumSet.noneOf(Qualifier.class);
             Set<String> tags = new LinkedHashSet<>(Set.of("secret"));
             com.jams.relicforge.research.ResearchEvents.snapshot(o, qs, tags, false);
+            com.jams.relicforge.advancement.CodeAdvancements.award(o, "incidents/" + kind);   // step 9: the Incidents divider
             com.jams.relicforge.research.Research.observe(o, new Deed(Verb.ACHIEVE, "seal:" + kind, "a seal of the building",
                     40 + 30 * seal.kind().layer, -1, com.jams.relicforge.research.Research.level(o), qs, tags, there.size(), 1));
         }

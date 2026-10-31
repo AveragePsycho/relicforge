@@ -31,8 +31,8 @@ RED_PEN = 0xC0302A
 COFFEE = (104, 62, 30)
 BOARD = 0x5B2C27
 # Divider colours, in BinderArt.DIVIDERS order: workshop, relics, cornerstones, field, personnel, ledger, beyond, plenum,
-# interstice (Nether/End step 7).
-DIVIDERS = [0xE8C987, 0x9CC7E0, 0xBBA6D9, 0xA8D5A2, 0xE6D36A, 0xE39A86, 0xD8D2C4, 0xD9844A, 0xB7C3CF]
+# interstice (Nether/End step 7), incidents (secrets step 9).
+DIVIDERS = [0xE8C987, 0x9CC7E0, 0xBBA6D9, 0xA8D5A2, 0xE6D36A, 0xE39A86, 0xD8D2C4, 0xD9844A, 0xB7C3CF, 0x8F8AA8]
 
 
 def rgba(c, a=255):
@@ -310,6 +310,15 @@ def paper_tracing():
     c.save('bg_interstice.png')
 
 
+def paper_carbon():
+    """Incidents (secrets step 9): a carbon copy of an incident form, pale violet, typed rules and a blacked-out field."""
+    c = Canvas(32, 32, rgba(0xE4E1EC)); noise(c, 29, 12, dark=(60, 50, 90))
+    for y in (7, 15, 23, 31): c.fill(0, y, 32, y + 1, 0x7A70A0, 70)
+    c.fill(3, 10, 19, 13, 0x2A2438, 150)  # a redaction bar
+    c.fill(22, 2, 23, 32, 0x7A70A0, 40)
+    c.save('bg_incidents.png')
+
+
 # ---------------------------------------------------------------------------------------------------------- stains
 def coffee_ring(img, cx, cy, R, seed, strength=1.0, gaps=1, scale=4):
     """A cup ring: a darker rim (the coffee-ring effect), a faint wash inside, a wobble and a gap where the cup lifted."""
@@ -419,5 +428,5 @@ def doodles():
 if __name__ == '__main__':
     frames(); board(); stains(); dividers(); toast(); doodles()
     paper_graph(); paper_ruled(); paper_cork(); paper_kraft(); paper_memo(); paper_ledger(); paper_vellum()
-    paper_blueprint(); paper_tracing()
+    paper_blueprint(); paper_tracing(); paper_carbon()
     print('binder textures written to', OUT)

@@ -22,7 +22,7 @@ import java.util.Set;
  */
 public final class BinderBook {
     /** The dividers in colour order (dividers.png columns, BinderArt.PAPERS). */
-    public static final List<String> DIVIDERS = List.of("workshop", "relics", "cornerstones", "field", "personnel", "ledger", "beyond", "plenum", "interstice");
+    public static final List<String> DIVIDERS = List.of("workshop", "relics", "cornerstones", "field", "personnel", "ledger", "beyond", "plenum", "interstice", "incidents");
     private static final ResourceLocation FILE = new ResourceLocation(RelicForge.MODID, "binder.json");
 
     private final Map<ResourceLocation, String> dividers;

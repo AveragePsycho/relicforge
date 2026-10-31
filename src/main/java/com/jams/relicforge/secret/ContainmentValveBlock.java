@@ -99,8 +99,17 @@ public class ContainmentValveBlock extends BaseEntityBlock {
         if (v.turns >= TURNS) {
             v.turns = 0;
             java.util.Set<String> hands = new java.util.LinkedHashSet<>();
-            for (ServerPlayer o : server.players()) if (!o.isSpectator() && o.distanceToSqr(pos.getCenter()) < NEAR * NEAR) hands.add(o.getGameProfile().getName());
-            if (!Containment.release(server.getServer(), v.cell, String.join(", ", hands))) level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 0.5f);
+            java.util.List<ServerPlayer> there = new java.util.ArrayList<>();
+            for (ServerPlayer o : server.players()) if (!o.isSpectator() && o.distanceToSqr(pos.getCenter()) < NEAR * NEAR) {
+                hands.add(o.getGameProfile().getName());
+                there.add(o);
+            }
+            boolean freed = Containment.release(server.getServer(), v.cell, String.join(", ", hands));
+            // Step 9: the hands on the wheel, replayed at this hour.
+            if (freed) for (ServerPlayer o : there) com.jams.relicforge.advancement.CodeAdvancements.award(o, "incidents/release");
+            if (freed) Echoes.record(server.getServer(), "RELEASE", -1, server, pos, there,
+                    java.util.List.of(new com.jams.relicforge.core.secret.Echo.Act(com.jams.relicforge.core.secret.Echo.Kind.VALVE, 0, new int[0])));
+            if (!freed) level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 0.5f);
         }
         return InteractionResult.CONSUME;
     }

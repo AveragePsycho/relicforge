@@ -494,14 +494,38 @@ for _head, (_lvl, _title, _icon) in HEADS.items():
                                        f'Defeat {HEAD_NAMES[_head]} in {LEVEL_NAMES[_lvl]}.', {'kill': head_kill(_lvl)})
 TREE.update(NEW)
 
+# Secrets step 9: the Incidents divider, one page per kind of seal (core.secret.SealKind), granted to whoever stands
+# there when it gives (secret.Seals.open), and the outbreak to the hands on the valve. Redacted until earned; the binder
+# draws the redaction in this world's House Script (client/advancement/BinderScreen, IncidentGlyphs).
+INCIDENTS = {
+    'research_door': ('minecraft:iron_door', 'goal', 'Staff Only Beyond This Point', 'Be there when the Staff Lift first runs.'),
+    'off_plan_door': ('minecraft:chain', 'goal', 'Not on the Plan', 'Be there when the service lifts first run.'),
+    'staff_lounge': ('minecraft:oak_door', 'task', 'Break Room', 'Be there when the door with no handle opens.'),
+    'sky_hatch': ('minecraft:glass_pane', 'goal', 'Maintenance Access', 'Be there when the hatch in the sky opens.'),
+    'breach_word': ('minecraft:name_tag', 'challenge', 'The Word for It', 'Be there when the Breach learns the world\'s word.'),
+    'archivist_name': ('minecraft:writable_book', 'challenge', 'Called by Name', 'Be there when the Archivist\'s name is cut.'),
+    'head_weakness': ('minecraft:bell', 'task', 'Weak Spot', 'Be there when a Department Head\'s weakness is learnt.'),
+    'thin_place': ('minecraft:cobweb', 'task', 'Thin Walls', 'Be there when a thin place opens.'),
+    'canon_recipe': ('relicforge:relic', 'challenge', 'By the Book', 'Be there when a canon recipe is found.'),
+    'unwritten_glyphs': ('minecraft:ink_sac', 'challenge', 'Unwritten', 'Be there when the unwritten glyphs are read.'),
+    'named_alloy': ('minecraft:iron_ingot', 'goal', 'Off the Books', 'Be there when an unlisted alloy is named.'),
+    'hidden_brew': ('minecraft:potion', 'goal', 'House Blend', 'Be there when an unlisted brew is named.'),
+    'the_author': ('minecraft:written_book', 'challenge', 'The Author', 'Be there when the pages are signed.'),
+    'hive_cell': ('minecraft:glass', 'goal', 'Specimen', 'Be there when the Hive culture\'s cell is unsealed.'),
+    'release': ('relicforge:blight_comb', 'challenge', 'Outbreak', 'Have a hand on the wheel when a cell is let out.'),
+}
+TREE['incidents/root'] = t(None, 'relicforge:casebook', 'task', 'Incidents', 'The building has started a file on you.')
+for _k, (_icon, _frame, _title, _desc) in INCIDENTS.items():
+    TREE[f'incidents/{_k}'] = t('incidents/root', _icon, _frame, _title, _desc)
+
 # Each divider's paper, which the binder screen draws (client/advancement/BinderArt); the JSON background is its 16x16 _tile.
 ROOTS = {'main/root': 'workshop', 'main/relic': 'relics', 'cornerstones/root': 'cornerstones', 'main/facsimile': 'field',
          'main/backrooms': 'personnel', 'main/ichor': 'ledger', 'main/the_wall': 'beyond', 'plenum/root': 'plenum',
-         'interstice/root': 'interstice'}
+         'interstice/root': 'interstice', 'incidents/root': 'incidents'}
 # Shown as a redacted bar in the binder until earned (the Beyond the Wall pages and the jokes); see BinderScreen.
 # Earned without a toast or a chat line (rf531: a page's unlock the player shouldn't be told about).
 QUIET = {'workshop/out_of_tune', 'ledger/awoken'}
-REDACTED = {k for k in TREE if k.startswith('beyond/') or k in ('workshop/ink_blot', 'relics/no_refunds', 'personnel/nap',
+REDACTED = {k for k in TREE if k.startswith('beyond/') or k.startswith('incidents/') and k != 'incidents/root' or k in ('workshop/ink_blot', 'relics/no_refunds', 'personnel/nap',
                                                                   'relics/transcendent', 'relics/paragon')}
 
 
@@ -520,7 +544,7 @@ def lang_key(path):
 
 
 # P4 (audit 2026-10-25, Q24 A): the binder redacts these until earned, so chat must not name them to the whole server.
-SECRET = ('beyond/', 'personnel/')
+SECRET = ('beyond/', 'personnel/', 'incidents/')
 
 
 def tree():

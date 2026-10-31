@@ -12006,3 +12006,27 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
     ring search (`site()`'s own rules still apply).
 - `/relicforge secrets place` also prints the reactions' state. Not built: "a mimic sits where the sign was", Rosetta
   words on plain pages, Torn Page maps of your village. Not playtested.
+
+## rf644: secrets step 9, Echoes and the Incidents divider
+
+- `core/secret/Echo` (pure, `EchoTest`): an Echo's acts (PANEL glyphs, KNOCK groups, VALVE) become beats (arrive, key,
+  lever, knock, turn, open, leave) with fixed timings; plays when the overworld day time is within 1000 ticks after the
+  hour it was done, to players within 32.
+- `secret/Echoes` (SavedData "relicforge_echoes", SeasonStores KEPT: it does its own season turn): `Seals.tryAnswer`
+  notes each right answer by who did it; `Seals.open` makes the Echo from those acts + up to 4 players there (offsets
+  kept 1.2-3 blocks from the site, their skin texture property kept); the Hive valve's release records a RELEASE echo
+  (everyone hauls). Replayed once a day per player (`EchoPacket`); `/relicforge secrets echoes` replays all in your
+  level now. Season turn (S26 A): this season's go faint ("last"), last season's go; a new one of the same kind
+  replaces a faint one.
+- `client/secret/EchoReplay`: pale translucent player models (their skin: online PlayerInfo, else the sent profile
+  via SkinManager, else default) facing the site, right arm swinging on each key/knock/turn; the keyed glyphs flare
+  over the site; sounds as done (button clicks pitched by glyph, trapdoor clunk, iron door knocks, grindstone,
+  iron door opening). Faint at 0.4 alpha, last season 0.15.
+- Findings (S10 A): `Casebook.witnessClue` gives a firsthand clue a small Finding ("clue:<kind>"), bigger "unseal:<kind>"
+  if its seal is already open.
+- Incidents divider: `tools/gen_advancements.py` INCIDENTS (root + one per SealKind + release), all redacted, code
+  granted (root on the first Casebook, a seal's page to those there when it opens, release to the hands on the wheel);
+  `tools/gen_binder_textures.py` paper_carbon + a tenth tab colour. `core/secret/Incidents` words per page; the server
+  sends `IncidentGlyphsPacket` (this world's glyphs) on login and season turn; `BinderScreen` draws each page's line
+  under it (ink until earned, pencil after), so earned titles teach the script.
+- Protocol 120. Not playtested.

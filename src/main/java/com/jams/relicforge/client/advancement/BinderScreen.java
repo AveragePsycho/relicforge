@@ -303,6 +303,9 @@ public class BinderScreen extends AdvancementsScreen {
             boolean d = done(a), red = !d && book.redacted(a);
             BinderArt.frame(g, a.getDisplay().getFrame(), red, d, x + 3, y);
             if (!red) BinderArt.icon(g, a.getDisplay().getIcon(), x + 8, y + 5, d);
+            // Secrets step 9: an Incidents page's line in House Script under it, pencil once earned, blacked out before.
+            int[] line = IncidentGlyphs.of(a.getId().getPath());
+            if (line != null) IncidentGlyphs.draw(g, line, x + 16, y + 27, d ? BinderArt.PENCIL : BinderArt.DARK_INK);
         }
         g.disableScissor();
     }
