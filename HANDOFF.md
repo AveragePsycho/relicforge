@@ -12104,3 +12104,9 @@ Not playtested.
 - The claim purge does the same for boxes and backpacks found in claims (placed backpacks were already reached as
   block-entity item handlers; backpack items inside containers now too). Placed boxes/backpacks outside a player's
   claims can't be tied to them and are left. Not playtested.
+
+## rf649: Research Floor polish (Jams 2026-10-31)
+- Riot shield about a block wide and 1.5 tall (gen_research_staff.py); the atrium gallery floor reaches out over the
+  column line; the lab carts (cauldrons) are gone; `set` never puts a STRIP into air, so no lights in doorways; the office
+  has a rug, bookcases, a meeting table with seats (SEAT_N/SEAT_S), plants, a desk lamp and terminal, ceiling beams, and
+  its cabinets against the west wall facing the room. Built VERSION 4 (floors rebuild once). Not playtested.
