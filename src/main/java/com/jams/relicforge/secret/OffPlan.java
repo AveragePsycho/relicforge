@@ -317,7 +317,10 @@ public final class OffPlan extends SavedData {
         }
     }
 
-    /** The floor's boss, at the far side of its arena from {@code p}. A real Department Head for now (Acting Heads: next). */
+    /**
+     * The floor's boss, at the far side of its arena from {@code p}: an Acting Head, its own level the lair's, covering
+     * the floor's other levels (core.backrooms.boss.ActingHead).
+     */
     static void summon(ServerLevel level, int slot, Slot s, OffPlanLevel.Floor f, int[] o, ServerPlayer p) {
         BossSheet sheet = BossSheet.of(f.bossSource);
         if (sheet == null) sheet = BossSheet.LOBBY;
@@ -325,7 +328,9 @@ public final class OffPlan extends SavedData {
         int[] world = {o[0] + a[0], a[1], o[1] + a[2], o[0] + a[3], a[4], o[1] + a[5]};
         Vec3 at = spot(level, world, p);
         long seed = Seeds.combine(f.seed, Seeds.ofString("boss"));
-        DepartmentHead h = DepartmentHead.summon(level, at, sheet, seed, world, null, p);
+        com.jams.relicforge.core.backrooms.boss.ActingHead.Roll acting =
+                com.jams.relicforge.core.backrooms.boss.ActingHead.roll(seed, sheet.level(), f.sources);
+        DepartmentHead h = DepartmentHead.summon(level, at, sheet, seed, world, null, p, acting, f.depth);
         if (h == null) return;
         s.boss = 1;
         s.bossId = h.getUUID();

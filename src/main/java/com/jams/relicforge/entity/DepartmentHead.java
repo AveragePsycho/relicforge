@@ -125,6 +125,15 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     private int emptyFor, kiteFor;
     /** Polish package 10: its voice's later layers, {ticks left, sound, volume, pitch}. */
     private final List<Object[]> voiceLater = new ArrayList<>();
+    /** Secrets step 5: an Acting Head's roll (the levels it covers, its twist), or null for a level's own Head. */
+    @Nullable
+    private com.jams.relicforge.core.backrooms.boss.ActingHead.Roll acting;
+    @Nullable
+    private com.jams.relicforge.entity.boss.ActingRoom actingRoom;
+    /** The Off-Plan floor it holds (0: none): deeper, better relics. */
+    private int depth;
+    /** {@link com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk#ECHO}: the move it's about to tell a second time is the echo. */
+    private boolean echoing;
 
     public DepartmentHead(EntityType<? extends DepartmentHead> type, Level level) {
         super(type, level);
@@ -159,6 +168,17 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     @Nullable
     public static DepartmentHead summon(ServerLevel sl, Vec3 at, BossSheet sheet, long seed, @Nullable int[] arena,
                                         @Nullable int[] lair, @Nullable Player target) {
+        return summon(sl, at, sheet, seed, arena, lair, target, null, 0);
+    }
+
+    /**
+     * Secrets step 5: an Acting Head ({@code acting}, its own level's sheet as {@code sheet}) holding Off-Plan floor
+     * {@code depth}: its grafted parts in place of the sheet's, its covered levels' room moves, its twist.
+     */
+    @Nullable
+    public static DepartmentHead summon(ServerLevel sl, Vec3 at, BossSheet sheet, long seed, @Nullable int[] arena,
+                                        @Nullable int[] lair, @Nullable Player target,
+                                        @Nullable com.jams.relicforge.core.backrooms.boss.ActingHead.Roll acting, int depth) {
         DepartmentHead h = ModEntities.DEPARTMENT_HEAD.get().create(sl);
         if (h == null) return null;
         h.level = sheet.level();
@@ -166,7 +186,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         h.seed = seed;
         h.number = sheet.titleNumber(seed);
         h.parts.clear();
-        h.parts.addAll(sheet.startParts(seed));
+        h.parts.addAll(acting != null ? acting.parts() : sheet.startParts(seed));
+        h.acting = acting;
+        h.depth = depth;
         h.lair = lair;
         h.home = BlockPos.containing(at);
         h.arena = arena != null ? arena : around(h.home);
@@ -226,12 +248,29 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     @Override
     public Component title() {
+        if (acting != null) return Component.literal(titleText());
         return Component.translatable("entity.relicforge.department_head." + sheet().role(), number);
     }
 
     /** The title as the provenance line on its relics keeps it. */
     public String titleText() {
+        if (acting != null) return com.jams.relicforge.core.backrooms.boss.ActingHead.title(acting);
         return String.format(java.util.Locale.ROOT, sheet().title(), number);
+    }
+
+    /** Secrets step 5: its Acting Head roll, or null. */
+    @Nullable
+    public com.jams.relicforge.core.backrooms.boss.ActingHead.Roll acting() {
+        return acting;
+    }
+
+    /**
+     * The rank its relics roll at: its sheet's, and on an Off-Plan floor a chance (2% a floor, at most 60%) of one rank
+     * better, rolled once for each relic.
+     */
+    com.jams.relicforge.core.relic.Rarity relicRank(double roll) {
+        com.jams.relicforge.core.relic.Rarity r = sheet().relic();
+        return depth > 0 && roll < Math.min(0.6, depth * 0.02) ? r.promoted() : r;
     }
 
     public List<String> parts() {
@@ -256,6 +295,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         BodyStats s = super.computeStats(pool, g, a);
         BossSheet sheet = sheet();
         double health = s.health() * sheet.health() / Mutant.BASE_HEALTH;
+        if (acting != null && acting.quirk() == com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.OVERTIME) health *= 1.15;
         return new BodyStats(health, s.speed(), s.armor(), s.attack() * sheet.attackScale(), s.knockbackResistance(),
                 s.followRange(), s.affinity(), s.width(), s.height(), s.eyeHeight(), s.moves());
     }
@@ -264,7 +304,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     @Override
     protected List<Rarity> startRelics() {
-        return List.of(sheet().relic(), sheet().relic());
+        return List.of(relicRank(getRandom().nextDouble()), relicRank(getRandom().nextDouble()));
     }
 
     /** Nothing awakens in it: it changes by taking from the room. */
@@ -278,9 +318,15 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         return roll(rarity, seed, s.affinity());
     }
 
-    /** A relic of its level's provenance (at least one of the level's own entries on it). */
+    /** A relic of its level's provenance (at least one of the level's own entries on it); an Acting Head's, any it covers. */
     RelicGenome roll(Rarity rarity, long seed, Set<String> affinity) {
-        return RelicContent.generator().generate(rarity, seed, affinity, sheet().origin());
+        String origin = sheet().origin();
+        if (acting != null) {
+            List<String> levels = acting.levels();
+            BossSheet s = BossSheet.of(levels.get(Math.floorMod(seed, levels.size())));
+            if (s != null) origin = s.origin();
+        }
+        return RelicContent.generator().generate(rarity, seed, affinity, origin);
     }
 
     @Override
@@ -294,7 +340,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     protected BodyGenome mutateBody(BodyPool pool, BodyGenome g, long seed, int stage) {
         List<String> has = new ArrayList<>(parts);
         for (int tries = 0; tries < 4; tries++) {
-            String p = sheet().pull(has, stage);
+            String p = acting != null ? com.jams.relicforge.core.backrooms.boss.ActingHead.pull(acting, has, stage) : sheet().pull(has, stage);
             if (p == null) break;
             BodyGenome next = BossBodies.wear(pool, g, p, Seeds.combine(seed, Seeds.ofString(p)));
             if (next != null) {
@@ -417,7 +463,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     }
 
     public RoomMoves room() {
-        return RoomMoves.of(level);
+        if (acting == null) return RoomMoves.of(level);
+        if (actingRoom == null) actingRoom = new com.jams.relicforge.entity.boss.ActingRoom(acting);
+        return actingRoom;
     }
 
     /** rf282: what its level's room moves keep on it from tick to tick (a level's RoomMoves is one for every boss). Saved. */
@@ -475,7 +523,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     }
 
     public Set<String> roomMoves() {
-        return sheet().moves(parts);
+        return acting != null ? com.jams.relicforge.core.backrooms.boss.ActingHead.moves(acting, parts) : sheet().moves(parts);
     }
 
     /** rf485: how it reads the fight it's in (rf489: the shared reader, fight.BossFights). */
@@ -570,7 +618,18 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
                 room().land(this, sl, roomMove, target);
                 lastMove = roomMove;
                 roomMove = null;
+                // Secrets step 5, ECHO: the same move again, its own tell first, straight after (once).
+                if (acting != null && acting.quirk() == com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.ECHO && !echoing
+                        && room().ready(this, lastMove, target)) {
+                    echoing = true;
+                    roomMove = lastMove;
+                    roomTicks = room().tellTicks(roomMove);
+                    room().startTell(this, sl, roomMove);
+                    return;
+                }
+                echoing = false;
                 int gap = GAP_MIN + getRandom().nextInt(GAP_MAX - GAP_MIN + 1);
+                if (acting != null && acting.quirk() == com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.OVERTIME) gap /= 2;
                 roomGap = (int) (gap * (1 - 0.25 * stage()));
             } else {
                 getNavigation().stop();
@@ -904,7 +963,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             RelicGenome g;
             if (firsts.contains(e.getKey())) {
                 g = first && !own.isEmpty() ? own.get(rng.nextInt(own.size()))
-                        : roll(sheet().relic(), rng.nextLong(), s == null ? Set.of() : s.affinity());
+                        : roll(relicRank(rng.nextDouble()), rng.nextLong(), s == null ? Set.of() : s.affinity());
             } else {
                 // A rematch: one relic, to whoever hurt it most, a rank under its own most of the time.
                 if (!first) continue;
@@ -968,6 +1027,16 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         for (Map.Entry<UUID, Float> e : damage.entrySet()) dmg.putFloat(e.getKey().toString(), e.getValue());
         tag.put("Damage", dmg);
         tag.put("RoomData", roomData);
+        if (acting != null) {
+            CompoundTag a = new CompoundTag();
+            ListTag covers = new ListTag();
+            for (String c : acting.covers()) covers.add(StringTag.valueOf(c));
+            a.put("Covers", covers);
+            if (acting.stolen() != null) a.putString("Stolen", acting.stolen());
+            a.putString("Quirk", acting.quirk().name());
+            tag.put("Acting", a);
+        }
+        if (depth > 0) tag.putInt("OffPlanDepth", depth);
     }
 
     @Override
@@ -984,6 +1053,22 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (lair != null && lair.length != 3) lair = null;
         home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
         roomData = tag.getCompound("RoomData");
+        depth = tag.getInt("OffPlanDepth");
+        acting = null;
+        actingRoom = null;
+        if (tag.contains("Acting")) {
+            CompoundTag a = tag.getCompound("Acting");
+            List<String> covers = new ArrayList<>();
+            for (Tag t : a.getList("Covers", Tag.TAG_STRING)) covers.add(t.getAsString());
+            com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk q;
+            try {
+                q = com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.valueOf(a.getString("Quirk"));
+            } catch (IllegalArgumentException e) {
+                q = com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.ECHO;
+            }
+            acting = new com.jams.relicforge.core.backrooms.boss.ActingHead.Roll(level, List.copyOf(covers),
+                    a.contains("Stolen") ? a.getString("Stolen") : null, List.copyOf(parts), q);
+        }
         // rf489: rf485 kept its fight here; it lives in its persistent data now.
         if (tag.contains("Fight") && !getPersistentData().contains("relicforge_fight")) getPersistentData().put("relicforge_fight", tag.getCompound("Fight"));
         damage.clear();

@@ -11918,3 +11918,20 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
 - Commands: `/relicforge secrets offplan` (where am I / checkpoint), `secrets offplan <depth>` (ride down alone).
 - Not yet: Acting Heads (next), depth-climbing rewards, the code-gated Backrooms door (step 6 seals), upside-down
   rooms / Escher folds / wrap mutations, reusing old slots. Not playtested.
+
+## rf639: secrets step 5b, Acting Heads
+
+- `core/backrooms/boss/ActingHead` (pure, `ActingHeadTest` over 2,400 rolls): an Off-Plan boss floor's boss is the lair
+  level's Head (`primary`) covering 1-2 of the floor's other levels. Parts: its own start parts plus 1-2 fixtures
+  grafted from each covered level. Moves: its own level's as usual, plus each graft's move where it travels.
+  Guard rails (`rails`): a covered move needs a tell (a `BossCues` "level.move" cue) and must not be `ROOM_BOUND`
+  (needs its own room's doors, mannequins, shelves, forms, cars or water); at most `BUDGET` 7 moves; every covered
+  level brings one; rerolled until it passes. Quirks: ECHO (each room move told and landed twice), STOLEN_STAGE (its
+  stages pull a third level's fittings and moves), OVERTIME (half the rest between moves, +15% health). Title "the
+  Acting Head of Pools and Parking".
+- `entity/boss/ActingRoom`: a RoomMoves that hands each move to its own level's room (own tell, own landing), each
+  part's fittings to its level's, ticks/stages/goodbyes to all. Room data keys don't collide between levels.
+- `DepartmentHead`: `summon(..., acting, depth)`, saved as "Acting" (Covers, Stolen, Quirk) + "OffPlanDepth". Its relics
+  roll with origins from any department it covers, a chance of one rank up of 2% a floor (max 60%).
+- `OffPlan.summon` calls Acting Heads now. Top-down maps of sample floors: /mnt/project-files/secrets/off-plan/.
+- Not yet: the GIF harness for Acting Head rolls, the twin-bodies / arena-flip quirks. Not playtested.
