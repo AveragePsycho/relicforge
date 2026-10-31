@@ -55,6 +55,8 @@ public final class Clues extends SavedData {
      *  every clue anyone has pinned, and the shared-clock tick of the last new one. */
     final Map<Integer, Spot> framed = new HashMap<>();
     final Set<Integer> loud = new java.util.HashSet<>(), tidied = new java.util.HashSet<>(), pinnedEver = new java.util.HashSet<>();
+    /** The carriers pass: Facsimile clues worn on a badge by one now (freed when it dies or is gone). */
+    final Set<Integer> worn = new java.util.HashSet<>();
     long lastPin;
 
     record Spot(ResourceLocation dim, BlockPos pos) {}
@@ -80,6 +82,7 @@ public final class Clues extends SavedData {
         loud.clear();
         tidied.clear();
         pinnedEver.clear();
+        worn.clear();
         lastPin = WorldSecrets.clock(server).ticks;
         setDirty();
     }
@@ -126,6 +129,11 @@ public final class Clues extends SavedData {
             if (!eager && !rng.nextBoolean()) continue;   // not every pass, not every player
             // Step 8: out in the world, a page pinned up somewhere that happened to someone.
             if (Haunting.frame(level, p, rng, eager)) {
+                set++;
+                continue;
+            }
+            // The carriers pass: an Index label beside a specimen case in the Annex.
+            if (Carriers.index(level, p, rng)) {
                 set++;
                 continue;
             }
@@ -295,7 +303,7 @@ public final class Clues extends SavedData {
         SecretWeb w = WorldSecrets.web(server);
         Set<Integer> open = WorldSecrets.openSeals(server);
         List<SecretWeb.Clue> pages = new ArrayList<>();
-        for (SecretWeb.Clue c : w.clues) if (!SealRules.placed(c) && SealRules.reachable(w, c, open)) pages.add(c);
+        for (SecretWeb.Clue c : w.clues) if (SealRules.paged(c) && SealRules.reachable(w, c, open)) pages.add(c);
         if (pages.isEmpty()) return null;
         // Housekeeping's loud clues come first: a Fact is never lost.
         List<SecretWeb.Clue> loudPages = new ArrayList<>();
@@ -342,12 +350,14 @@ public final class Clues extends SavedData {
         tag.putIntArray("Tidied", tidied.stream().mapToInt(Integer::intValue).toArray());
         tag.putIntArray("Pinned", pinnedEver.stream().mapToInt(Integer::intValue).toArray());
         tag.putLong("LastPin", lastPin);
+        tag.putIntArray("Worn", worn.stream().mapToInt(Integer::intValue).toArray());
         return tag;
     }
 
     static Clues load(CompoundTag tag) {
         Clues d = new Clues();
         d.roll = tag.getInt("Roll");
+        for (int c : tag.getIntArray("Worn")) d.worn.add(c);
         for (Tag x : tag.getList("Spots", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) x;
             ResourceLocation dim = ResourceLocation.tryParse(t.getString("Dim"));

@@ -22,7 +22,8 @@ public final class IncidentGlyphs {
 
     /** The line for an incidents/ page, or null. */
     static int[] of(String path) {
-        return path.startsWith("incidents/") ? GLYPHS.get(path.substring("incidents/".length())) : null;
+        if (path.startsWith("incidents/")) return GLYPHS.get(path.substring("incidents/".length()));
+        return GLYPHS.get("@" + path);   // the carriers pass: a Binder clue's bar under an ordinary page
     }
 
     /** The line centred under a page's frame at (cx, y): small stencilled glyphs, each 6 x 8. */

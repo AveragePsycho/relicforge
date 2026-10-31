@@ -140,6 +140,8 @@ public final class Seals {
         if (!WorldSecrets.openSeal(server, seal.id(), String.join(", ", names))) return;
         Echoes.record(server, seal.kind().name(), seal.id(), level, at, there, List.of());
         DeepSeals.opened(server, seal, level, at, there);   // step 10
+        Echoes.sendIncidents(server, null);   // the carriers pass: Binder bars behind this seal can show now
+        SkyGlyphs.send(server, null);         // and sky lines
         for (ServerPlayer o : server.getPlayerList().getPlayers()) {
             o.playNotifySound(SoundEvents.IRON_DOOR_OPEN, SoundSource.AMBIENT, 0.6f, 0.3f);
             o.playNotifySound(SoundEvents.BELL_RESONATE, SoundSource.AMBIENT, 0.4f, 0.5f);

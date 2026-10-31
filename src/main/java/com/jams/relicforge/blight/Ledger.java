@@ -354,7 +354,7 @@ public final class Ledger extends SavedData {
         LedgerErrands.looked(p, at);
         com.jams.relicforge.archivist.Prelude.opened(p, at); // rf418
         l.read(p.server);
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new LedgerOpenPacket(LedgerData.book(l.data(p, at, source)), true));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new LedgerOpenPacket(com.jams.relicforge.secret.Carriers.ledger(p, LedgerData.book(l.data(p, at, source))), true));
     }
 
     private LedgerView.Data data(ServerPlayer p, BlockPos at, String source) {
