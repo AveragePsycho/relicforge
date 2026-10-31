@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class IncidentBoardBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    /** rf662: joined to the board on that side (same group), so the frame there gives way to cork. Left/right as the viewer sees it. */
+    /** rf663: joined to the board on that side (same group), so the frame there gives way to cork. Left/right as the viewer sees it. */
     public static final BooleanProperty UP = BooleanProperty.create("up"), DOWN = BooleanProperty.create("down"),
             LEFT = BooleanProperty.create("left"), RIGHT = BooleanProperty.create("right");
     private static final VoxelShape NORTH = Block.box(0, 0, 14, 16, 16, 16), SOUTH = Block.box(0, 0, 0, 16, 16, 2),
@@ -87,7 +87,7 @@ public class IncidentBoardBlock extends BaseEntityBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof IncidentBoardBlockEntity be) {
-            seams(level, pos);   // boards hung before rf662 learn their seams when used
+            seams(level, pos);   // boards hung before rf663 learn their seams when used
             IncidentBoards.open(sp, be);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -150,7 +150,7 @@ public class IncidentBoardBlock extends BaseEntityBlock {
     static final int SEAM_WALK = 96;
 
     /**
-     * rf662: sets the joined sides of every board on the wall connected to {@code start}, so a group draws as one board
+     * rf663: sets the joined sides of every board on the wall connected to {@code start}, so a group draws as one board
      * (frame round the outside only). Runs are cut from their ends, so a change can move seams far along a run.
      */
     public static void seams(Level level, BlockPos start) {

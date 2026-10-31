@@ -12286,12 +12286,31 @@ For solo op testing (Jams 2026-10-31). `secret/TestKit`:
 - Both set every level's clock to the hour the clue or seal keeps (lamps, sky lines, hour/thin/sleep Facts):
   `TestKit.dayTime` = middle of the `SealRules.timeOfDay` bucket. Ids come from `/relicforge secrets roll`.
 Doesn't witness anything: you still have to look/act. Not playtested.
+## rf661: Hotel dumbwaiters have an inside
 
-## rf662: joined Incident Boards draw as one board
+Jams 2026-10-31: an open dumbwaiter hatch showed bare wallpaper. Two faults in `hotel_dumbwaiter_open`
+(`tools/gen_backrooms_levels.py` rf172): the outer cube's `north="paper"` override beat its `skip=("north",)`, so
+wallpaper sat across the hatch; and the shaft box behind it had only outward faces, invisible from inside. Now
+`dumbwaiter_inside()` builds the shaft from thin panels that face inward (`hotel_dumbwaiter_shaft`: sooty boards with
+two guide rails at the back; dark sides and top) and a car in it: board floor, corner posts, a shelf, crossbars, the
+covered tray under the shelf, plates and a teapot on it, a hemp rope (`hotel_dumbwaiter_rope`) up to a pulley, the
+counterweight rope down the back. Gotcha for `box()`: a face named in `**over` comes back even if it's in `skip`.
+Not playtested.
+## rf662: Backrooms doors have no see-through slot round the upper half
+
+Jams 2026-10-31 (Hotel, "all backroom doors"): the wallpaper on a door's upper half looked set back from the dark
+casing, with a gap you could see through to the floor. `office_door_upper_*` (`tools/gen_backrooms.py`; every level's
+door parents it: hotel, elevator, school, library, stairwell, boiler, pool) set its wall body at z 2 for the deeper
+glass, the lower half at z 1, and nothing filled z 1..2 outside the leaf: a 1 px slot down both sides and across the
+top behind the casing, and through it the lower half's culled top. Three filler strips (wall `edge` texture, culled
+like the body) close it. Before/after: /mnt/project-files/backrooms/door-slot/before_after.png. Guest room doors
+(`hotel_room_door`) are a separate model and were fine. Not playtested.
+
+## rf663: joined Incident Boards draw as one board
 
 Jams (2026-10-31 playtest): boards joined mechanically (rf656) but each kept its own frame. `IncidentBoardBlock` has
 `up`/`down`/`left`/`right` (left/right as the viewer sees it) = joined to that neighbour in the same `BoardJoin` group.
 `seams(level, pos)` walks the connected wall (up to 96 boards) and sets them on place, on removal (from each
-neighbour) and on use (boards hung before rf662). The blockstate is a multipart: cork centre, four edge strips and four
+neighbour) and on use (boards hung before rf663). The blockstate is a multipart: cork centre, four edge strips and four
 corners, each a frame piece when unjoined and a thin cork piece when joined (a corner is cork only when both its sides
 are joined). Cork uses default UVs, so its texture runs on across blocks. Item model unchanged. Not playtested.

@@ -18,7 +18,9 @@
     "leather": "relicforge:block/hotel_leather",
     "pot": "relicforge:block/hotel_marble",
     "rope": "relicforge:block/hotel_tufted",
-    "carpet": "relicforge:block/hotel_carpet_0"
+    "carpet": "relicforge:block/hotel_carpet_0",
+    "shaft": "relicforge:block/hotel_dumbwaiter_shaft",
+    "hemp": "relicforge:block/hotel_dumbwaiter_rope"
   },
   "elements": [
     {

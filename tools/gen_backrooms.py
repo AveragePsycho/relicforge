@@ -638,7 +638,13 @@ def main():
                        el([5, 10, 1], [11, 14, 2], dict(lf, down="leaf")),
                        el([0, 0, -0.5], [2, 14, 1], cas),
                        el([14, 0, -0.5], [16, 14, 1], cas),
-                       el([0, 14, -0.5], [16, 16, 1], dict(cas, up=("casing", None, 1), down="casing"))]
+                       el([0, 14, -0.5], [16, 16, 1], dict(cas, up=("casing", None, 1), down="casing")),
+                       # The wall behind the casing, out to the leaf's plane (z 1, like the lower half): without it
+                       # the glass's extra pixel of depth left a see-through slot down both sides and across the
+                       # top, the wallpaper looking set back from the casing (Jams 2026-10-31).
+                       el([0, 0, 1], [2, 16, 2], {"west": ("edge", None, 1), "up": ("edge", None, 1)}),
+                       el([14, 0, 1], [16, 16, 2], {"east": ("edge", None, 1), "up": ("edge", None, 1)}),
+                       el([2, 14, 1], [14, 16, 2], {"up": ("edge", None, 1)})]
             model(name, {"parent": "minecraft:block/block", "textures": t, "elements": els})
             for facing in ("north", "east", "south", "west"):
                 for exit_ in ("true", "false"):
