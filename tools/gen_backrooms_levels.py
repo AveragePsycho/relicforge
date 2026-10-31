@@ -2463,6 +2463,23 @@ def dumbwaiter_front(x, y):
     return hotel_wall(0)(x, y)
 
 
+def dumbwaiter_shaft(x, y):
+    """rf661: inside the dumbwaiter's shaft, unpainted boards gone dark with kitchen soot, two steel guide rails up them."""
+    c = shade((70, 48, 32), 0.7 + 0.12 * h(x // 4, y // 5, 790) + 0.05 * h(x, y, 791))
+    if x % 4 == 3:
+        c = shade(c, 0.7)  # the gaps between the boards
+    if x in (2, 13):
+        return shade((128, 130, 132), 0.8 + 0.12 * h(x, y, 792))
+    if x in (1, 3, 12, 14):
+        return shade((60, 62, 66), 0.9)
+    return c
+
+
+def dumbwaiter_rope(x, y):
+    """Hemp rope, twisted: diagonal strands."""
+    return shade((168, 138, 92), 0.8 + 0.18 * ((x + y) % 4 == 0) + 0.06 * h(x, y, 793))
+
+
 def frond(x, y):
     """A palm frond seen flat: a midrib up the middle, leaflets either side, browning at the tips."""
     import math
@@ -2514,14 +2531,16 @@ def desk_front(x, y):
 
 
 def rf172_assets():
-    for name, fn in (("hotel_dumbwaiter", dumbwaiter_front), ("hotel_frond", frond), ("hotel_leather", leather),
+    for name, fn in (("hotel_dumbwaiter", dumbwaiter_front), ("hotel_dumbwaiter_shaft", dumbwaiter_shaft),
+                     ("hotel_dumbwaiter_rope", dumbwaiter_rope), ("hotel_frond", frond), ("hotel_leather", leather),
                      ("hotel_pigeonholes", pigeonholes), ("hotel_ledger", ledger), ("hotel_desk_front", desk_front)):
         tex(name, fn)
     T = {"particle": rf + "hotel_walnut", "wood": rf + "hotel_walnut", "paper": rf + "hotel_wall_0", "front": rf + "hotel_dumbwaiter",
          "brass": rf + "hotel_brass", "dark": rf + "machine_dark", "silver": rf + "machine_steel", "marble": rf + "hotel_marble",
          "desk": rf + "hotel_desk_front", "keys": rf + "hotel_pigeonholes", "ledger": rf + "hotel_ledger", "velvet": rf + "hotel_tufted",
          "seat": rf + "hotel_velvet", "frond": rf + "hotel_frond", "leather": rf + "hotel_leather", "pot": rf + "hotel_marble",
-         "rope": rf + "hotel_tufted", "carpet": rf + "hotel_carpet_0"}
+         "rope": rf + "hotel_tufted", "carpet": rf + "hotel_carpet_0", "shaft": rf + "hotel_dumbwaiter_shaft",
+         "hemp": rf + "hotel_dumbwaiter_rope"}
     B, W = "brass", "wood"
 
     def hm(name, boxes, cutout=False):
@@ -2529,16 +2548,43 @@ def rf172_assets():
         if cutout:
             data["render_type"] = "minecraft:cutout"
         model(name, data)
-    # The dumbwaiter: the wall block itself, its hatch on the north face; open, the shaft behind with a tray in it.
+    # The dumbwaiter: the wall block itself, its hatch on the north face; open, the shaft behind with the car in it.
+    def dumbwaiter_inside():
+        """rf661 (Jams: the open hatch showed bare wallpaper; the old shaft box had only outward faces, so from the
+        hatch you looked straight through it). The hole is x 2-14, y 3-13, the shaft runs back to z 15. Its walls are
+        thin panels showing only their inner face: sooty boards and guide rails at the back, dark sides and top. In it
+        the car: a board floor, a shelf across the middle, corner posts and a crossbar; under the shelf the covered
+        tray, on it a stack of plates and a teapot; the hemp rope runs up from the crossbar to a pulley in the top
+        of the shaft, the counterweight's rope down the back."""
+        D, S = "dark", "silver"
+        return [box((2, 3, 14.5), (14, 13, 15), "shaft", skip=("south", "east", "west", "up", "down")),
+                box((2, 3, 1), (2.5, 13, 15), D, skip=("north", "south", "west", "up", "down")),
+                box((13.5, 3, 1), (14, 13, 15), D, skip=("north", "south", "east", "up", "down")),
+                box((2, 12.5, 1), (14, 13, 15), D, skip=("north", "south", "east", "west", "up")),
+                # The car: floor, posts at its four corners, the shelf, the crossbar its rope hangs from.
+                box((2.5, 3, 1.5), (13.5, 4, 14.5), W, skip=("down",)),
+                box((2.5, 4, 1.5), (3.5, 10, 2.5), W), box((12.5, 4, 1.5), (13.5, 10, 2.5), W),
+                box((2.5, 4, 13.5), (3.5, 10, 14.5), W), box((12.5, 4, 13.5), (13.5, 10, 14.5), W),
+                box((3.5, 7, 2), (12.5, 7.75, 14), W),
+                box((2.5, 10, 1.5), (13.5, 10.75, 2.5), W), box((2.5, 10, 13.5), (13.5, 10.75, 14.5), W),
+                box((7.25, 10, 2.5), (8.75, 10.75, 13.5), W),
+                # Under the shelf, the covered tray.
+                box((4, 4, 4), (12, 4.5, 11), S), box((5.5, 4.5, 5), (10.5, 6, 10), S), box((7.5, 6, 7), (8.5, 6.5, 8), S),
+                # On the shelf, plates and a teapot.
+                box((4.5, 7.75, 5), (8, 8.75, 9), "marble"),
+                box((9, 7.75, 6), (11.5, 9.5, 9), B), box((11.5, 8.5, 7), (12.25, 9, 7.75), B), box((9.75, 9.5, 7), (10.75, 10, 8), B),
+                # The rope up to the pulley, the pulley on its axle, the counterweight's rope down the back.
+                box((7.5, 10.75, 7.5), (8.5, 11.5, 8.5), "hemp"), box((7.75, 11.5, 7.75), (8.25, 12.5, 8.25), "hemp"),
+                box((6.5, 11.5, 7), (9.5, 12.5, 9), D), box((7.75, 11.75, 6.5), (8.25, 12.25, 9.5), S),
+                box((10.5, 3, 13.75), (11, 12.5, 14.25), "hemp")]
+
     hm("hotel_dumbwaiter", [box((0, 0, 0), (16, 16, 16), "paper", north="front")])
-    hm("hotel_dumbwaiter_open", [box((0, 0, 0), (16, 16, 16), "paper", north="paper", skip=("north",)),
+    hm("hotel_dumbwaiter_open", [box((0, 0, 0), (16, 16, 16), "paper", skip=("north",)),
                                 box((0, 0, 0), (16, 3, 1), "paper"), box((0, 13, 0), (16, 16, 1), "paper"),
                                 box((0, 3, 0), (2, 13, 1), "paper"), box((14, 3, 0), (16, 13, 1), "paper"),
                                 box((1, 2, -0.5), (15, 3, 0.5), B), box((1, 13, -0.5), (15, 14, 0.5), B),
                                 box((1, 3, -0.5), (2, 13, 0.5), B), box((14, 3, -0.5), (15, 13, 0.5), B),
-                                box((2, 3, 1), (14, 13, 15), "dark", skip=("north",)),
-                                box((3, 4, 2), (13, 4.5, 12), "silver"),
-                                box((5, 4.5, 4), (11, 8, 10), "silver"), box((7.5, 8, 6.5), (8.5, 9, 7.5), "silver")])
+                                *dumbwaiter_inside()])
     # The reception desk: walnut front (the north face), a marble top proud of it; with the bell and the register.
     desk = [box((0, 0, 1.5), (16, 14, 16), W, north="desk"), box((0, 14, 0), (16, 16, 16), "marble")]
     hm("hotel_reception", desk)

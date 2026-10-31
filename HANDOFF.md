@@ -12286,3 +12286,13 @@ For solo op testing (Jams 2026-10-31). `secret/TestKit`:
 - Both set every level's clock to the hour the clue or seal keeps (lamps, sky lines, hour/thin/sleep Facts):
   `TestKit.dayTime` = middle of the `SealRules.timeOfDay` bucket. Ids come from `/relicforge secrets roll`.
 Doesn't witness anything: you still have to look/act. Not playtested.
+## rf661: Hotel dumbwaiters have an inside
+
+Jams 2026-10-31: an open dumbwaiter hatch showed bare wallpaper. Two faults in `hotel_dumbwaiter_open`
+(`tools/gen_backrooms_levels.py` rf172): the outer cube's `north="paper"` override beat its `skip=("north",)`, so
+wallpaper sat across the hatch; and the shaft box behind it had only outward faces, invisible from inside. Now
+`dumbwaiter_inside()` builds the shaft from thin panels that face inward (`hotel_dumbwaiter_shaft`: sooty boards with
+two guide rails at the back; dark sides and top) and a car in it: board floor, corner posts, a shelf, crossbars, the
+covered tray under the shelf, plates and a teapot on it, a hemp rope (`hotel_dumbwaiter_rope`) up to a pulley, the
+counterweight rope down the back. Gotcha for `box()`: a face named in `**over` comes back even if it's in `skip`.
+Not playtested.
