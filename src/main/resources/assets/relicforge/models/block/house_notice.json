@@ -1,0 +1,77 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "relicforge:block/house_notice",
+    "plate": "relicforge:block/house_notice"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        4,
+        15
+      ],
+      "to": [
+        13,
+        12,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#plate",
+          "uv": [
+            3,
+            4,
+            13,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#plate",
+          "uv": [
+            3,
+            4,
+            13,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#plate",
+          "uv": [
+            0,
+            4,
+            1,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#plate",
+          "uv": [
+            0,
+            4,
+            1,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#plate",
+          "uv": [
+            3,
+            0,
+            13,
+            1
+          ]
+        },
+        "down": {
+          "texture": "#plate",
+          "uv": [
+            3,
+            0,
+            13,
+            1
+          ]
+        }
+      }
+    }
+  ]
+}

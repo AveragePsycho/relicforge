@@ -36,6 +36,19 @@ public class TornPageItem extends Item {
         return st;
     }
 
+    /** Secrets step 6: a page torn from the building's own files, a clue of the world's secret on it. */
+    public static ItemStack clue(int clue, int roll) {
+        ItemStack st = new ItemStack(ModItems.TORN_PAGE.get());
+        st.getOrCreateTag().putInt("Clue", clue);
+        st.getOrCreateTag().putInt("Roll", roll);
+        return st;
+    }
+
+    /** The clue a page carries, or -1 for an Encroachment page. */
+    public static int clue(ItemStack st) {
+        return st.hasTag() && st.getTag().contains("Clue") ? st.getTag().getInt("Clue") : -1;
+    }
+
     public static int page(ItemStack st) {
         return TornPageSet.clamp(st.hasTag() ? st.getTag().getInt("Page") : 1);
     }
@@ -43,6 +56,13 @@ public class TornPageItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack st = player.getItemInHand(hand);
+        if (clue(st) >= 0) {
+            // A clue page is kept: read it again whenever (an old season's page is only a keepsake).
+            if (player instanceof ServerPlayer sp && st.getTag().getInt("Roll") == com.jams.relicforge.secret.WorldSecrets.of(sp.server).roll()
+                    && com.jams.relicforge.secret.Casebook.witnessClue(sp, clue(st)))
+                level.playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.8f, 1.1f);
+            return InteractionResultHolder.sidedSuccess(st, level.isClientSide);
+        }
         int n = page(st);
         if (level.isClientSide) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.guide.GuideScreen.openOn(TornPageSet.unlock(n)));
@@ -63,6 +83,10 @@ public class TornPageItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack st, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
+        if (clue(st) >= 0) {
+            tip.add(Component.translatable("item.relicforge.torn_page.clue").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            return;
+        }
         tip.add(Component.translatable("item.relicforge.torn_page.desc").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
     }
 }

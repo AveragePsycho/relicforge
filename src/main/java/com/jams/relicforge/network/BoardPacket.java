@@ -17,10 +17,10 @@ import java.util.function.Supplier;
 /**
  * Secrets step 3: an Incident Board as its viewer sees it: the cork (pins, threads, drawer, Key), the tells worked out
  * on the server (which threads are taut, which pins brass), the Floor Plan (how many rooms, which are inked, which are
- * pencilled in near a pinned clue), whether they may unpin and cut, and their own Casebook to pin from.
+ * pencilled in near a pinned clue, which are torn: a broken cell), whether they may unpin and cut, and their own Casebook to pin from.
  */
 public record BoardPacket(BlockPos pos, int roll, boolean crew, String owner, Board board, boolean[] taut, Set<Integer> brass,
-                          int rooms, long inkedRooms, long pencilled, List<Evidence> casebook) {
+                          int rooms, long inkedRooms, long pencilled, long torn, List<Evidence> casebook) {
 
     public static void encode(BoardPacket m, FriendlyByteBuf buf) {
         buf.writeBlockPos(m.pos);
@@ -45,6 +45,7 @@ public record BoardPacket(BlockPos pos, int roll, boolean crew, String owner, Bo
         buf.writeVarInt(m.rooms);
         buf.writeLong(m.inkedRooms);
         buf.writeLong(m.pencilled);
+        buf.writeLong(m.torn);
         CasebookPacket.writeCards(m.casebook, buf);
     }
 
@@ -71,8 +72,8 @@ public record BoardPacket(BlockPos pos, int roll, boolean crew, String owner, Bo
         Set<Integer> brass = new HashSet<>();
         for (int i = 0; i < bn; i++) brass.add(buf.readVarInt());
         int rooms = buf.readVarInt();
-        long inked = buf.readLong(), pencilled = buf.readLong();
-        return new BoardPacket(pos, roll, crew, owner, b, taut, brass, rooms, inked, pencilled, CasebookPacket.readCards(buf));
+        long inked = buf.readLong(), pencilled = buf.readLong(), torn = buf.readLong();
+        return new BoardPacket(pos, roll, crew, owner, b, taut, brass, rooms, inked, pencilled, torn, CasebookPacket.readCards(buf));
     }
 
     private static void pin(Board.Pin p, FriendlyByteBuf buf) {

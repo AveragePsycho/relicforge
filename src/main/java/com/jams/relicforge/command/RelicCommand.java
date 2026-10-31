@@ -383,6 +383,9 @@ public final class RelicCommand {
                         .then(Commands.literal("contain").executes(c -> secretsRelease(c, false)))
                         .then(Commands.literal("clue").then(Commands.argument("clue", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                 .executes(c -> secretsClue(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "clue")))))
+                        .then(Commands.literal("answer").then(Commands.argument("fact", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
+                                .executes(c -> secretsAnswer(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "fact")))))
+                        .then(Commands.literal("place").executes(RelicCommand::secretsPlace))
                         .then(Commands.literal("open").then(Commands.argument("seal", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                 .executes(c -> secretsOpen(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "seal"))))))
                 .then(Commands.literal("backrooms")
@@ -1687,6 +1690,24 @@ public final class RelicCommand {
         if (!release) com.jams.relicforge.secret.Containment.seasonReset(server);
         c.getSource().sendSuccess(() -> Component.literal(release ? "The Hive culture is out" : "Every cell sealed again"), true);
         return 1;
+    }
+
+    /** Answers a Fact as if keyed at its seal's site (testing); the seal opens if that was its last. */
+    private static int secretsAnswer(CommandContext<CommandSourceStack> c, int fact) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        if (!com.jams.relicforge.secret.Seals.answerForTest(p, fact)) {
+            c.getSource().sendFailure(Component.literal("No fact " + fact));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Fact " + fact + " answered"), true);
+        return 1;
+    }
+
+    /** Sets one waiting clue near every player who can take one (testing). */
+    private static int secretsPlace(CommandContext<CommandSourceStack> c) {
+        int n = com.jams.relicforge.secret.Clues.pass(c.getSource().getServer(), true);
+        c.getSource().sendSuccess(() -> Component.literal(n + " clue(s) set"), true);
+        return n;
     }
 
     /** Opens a seal by id for the whole world (testing). */

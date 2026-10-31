@@ -1,5 +1,5 @@
 {
-  "order": 797,
+  "order": 802,
   "weight": 4,
   "provides": ["boon", "boon:stance"],
   "words": ["Steel Toes", "Toecaps"],

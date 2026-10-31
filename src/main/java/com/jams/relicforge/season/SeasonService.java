@@ -116,6 +116,7 @@ public final class SeasonService {
         com.jams.relicforge.secret.WorldSecrets.seasonReroll(server); // secrets S24 A: the next secret
         com.jams.relicforge.secret.Containment.seasonReset(server);   // every cell sealed again, glass mended
         com.jams.relicforge.secret.OffPlan.seasonReset(server);   // back to B1
+        com.jams.relicforge.secret.Clues.seasonReset(server);   // the new secret's clues go somewhere new
 
         d.season++;
         d.name = name == null || name.isBlank() ? "Season " + Leaves.roman(d.season) : name.trim();
@@ -155,6 +156,8 @@ public final class SeasonService {
         for (ResearchData.First f : ResearchData.of(server).seasonOpenFirsts()) lines.add("first|" + f.player() + "|" + f.title());
         for (TranscendenceData.Transcended t : TranscendenceData.of(server).seasonClear()) lines.add("transcended|" + t.bearerName() + "|" + t.relic());
         for (LedgerView.Unmade u : Ledger.of(server).seasonClearUnmade()) lines.add("unmade|" + u.party() + "|" + u.name());
+        // Secrets step 7: the season's mystery, as history: each seal opened (by whom, how many shared hours in), the outbreak.
+        lines.addAll(com.jams.relicforge.secret.Seals.hallLines(server));
         String name = d.season == 0 ? "Before the seasons" : d.name;
         return new SeasonData.Hall(d.season, name, System.currentTimeMillis(), lines);
     }

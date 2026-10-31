@@ -1,0 +1,21 @@
+{
+  "order": 402,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["control", "earthwork"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Lockdown", "Penned"],
+  "effects": [
+    {"type": "root", "seconds": 2.5},
+    {
+      "type": "set_block",
+      "block": "minecraft:iron_bars",
+      "shape": "ring",
+      "radius": 2,
+      "height": 3,
+      "seconds": 4
+    }
+  ],
+  "description": "What it hits is rooted for 2.5 s inside a pen of iron bars 2 blocks round it, 3 high (into open air only), which go back after 4 s.",
+  "origin": "relicforge:research_floor"
+}

@@ -11935,3 +11935,70 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
   roll with origins from any department it covers, a chance of one rank up of 2% a floor (max 60%).
 - `OffPlan.summon` calls Acting Heads now. Top-down maps of sample floors: /mnt/project-files/secrets/off-plan/.
 - Not yet: the GIF harness for Acting Head rolls, the twin-bodies / arena-flip quirks. Not playtested.
+
+## rf640: secrets step 6, carriers and seals
+
+- `core/secret/SealRules` (pure, `SealRulesTest`): carriers built so far are Torn Pages, Backrooms notices (SIGNAGE) and
+  service bells (SOUND); every other carrier's clues ride the nearest built one (`inGame`) until it's built. Seal sites
+  (`site`): RESEARCH_DOOR at the Staff Lift, OFF_PLAN_DOOR at the service lift, STAFF_LOUNGE at the door with no handle
+  (site not built yet; other seal kinds have no site yet and can't open). A clue behind a seal with no site counts as
+  reachable. A Fact is answered by keying its whole line on the site's House Script panel; KNOCK_PATTERN Facts are
+  knocked on the site instead (groups split by `GROUP_GAP` 14 ticks, pattern ends after `PATTERN_END` 50). `home`: where
+  a placed clue goes (Research Floor / Off-Plan behind those seals, else the first Backrooms level its line names).
+- `secret/Seals`: pressing a shut lift opens `SealPanelScreen` (8x5 glyph keys, entry strip, brass lever, one amber lamp
+  per Fact wanted, lit as answered). Right: iron clunk; wrong: wooden creak; nothing in chat. Last Fact opens the seal:
+  every player hears a far lock give way + bell, a beacon at the site, a Research Finding ("seal:<kind>") for those
+  within 24. `WorldSecrets.answered` saved as "Answered", cleared on reroll.
+- Carriers: `house_notice` (enamel plate on a wall, glyphs drawn by `ClueNoticeRenderer`, scratched-off ones a scuff;
+  read by looking at it within 6) and `house_bell` (brass desk bell; rings its line every ~60 s while someone's within
+  24, one note-block bell strike per glyph, pitch from the glyph; heard within 16). Block entity `clue`, unbreakable.
+- `secret/Clues` (SavedData "relicforge_clues", WORLD fate, reset on season turn): every 30 s, up to 3 players in a
+  level that fits get one waiting clue set 10-32 blocks away (notice on a wall at head height, bell on open floor),
+  saved for the season; gone ones (regrown regions) are freed again. Chests: `Clues.page` adds a clue Torn Page
+  (15% in the Backrooms, 4% elsewhere); reading one files the clue in the Casebook and keeps the page.
+- Commands: `/relicforge secrets answer <fact>`, `/relicforge secrets place`.
+- Not yet: the Staff Lounge door (its site), other carriers (ledger, binder, index, facsimile, mimic, plaques...) and
+  other seal sites. Not playtested.
+
+## rf641: secrets step 7, the Blight seal (the Hive culture's cell)
+
+- `SealKind.HIVE_CELL` (layer 1, main, 2-3 Facts from HOUR/COUNT/WAIT_TIME/ROOM_NUMBER/BELL_SEQUENCE, `most` 0 so never
+  pooled). `SecretWeb.withCells()` appends it after a valid roll from its own random stream ("cells"), so every
+  other seal, Fact and clue keeps its number (live worlds keep their opened/answered ids). About half its clues sit
+  behind the Staff Lift's seal (on the Research Floor), never the last one. `valid()` ignores cell seals for the size
+  rules; `SecretWeb.CELLS` = 1.
+- The Hive cell's release valve is its site (`SealRules.Site.VALVE`): while its seal is shut, pressing the wheel opens
+  the House Script panel (rf640); once answered the wheel turns as before (12 turns, quorum, breadth). A world whose
+  Hive cell is already out (migrated, valve rule, admin) counts the seal open (`WorldSecrets.openSeals`).
+- `core/secret/Breach` (pure, `BreachTest`): the safety valve (S3 C) starts failing at 75% of
+  relicforgeSecretValveHours; `Containment` sends `SkyBreachPacket` (failing 0..1, tear night, origin angle) on login
+  and when failing moves. Failing: up to 48 sky screens crack and seep ichor, slips come up to 7x oftener, and the
+  cell's glass ticks (`ResearchFloor.crack`, glass flecks + drips, only with players on the floor). Release (any way)
+  sets `tearAt` to tonight's dusk (now if already night): the screens die in a wave from one place round the dome
+  (`SkyBreach`, 900 ticks to cross), ichor veins in dead glass, held 10000 ticks, back one by one over 2400.
+  Client preview: `/skyscreen failing|tear` (this client only).
+- Records: `Seals.hallLines` adds "seal|by|name|hour" for each seal opened and "outbreak|by|the Hive culture|hour" to the
+  closing season's Hall of Records. Floor Plan: a broken cell's room is inked with a red tear (`BoardPacket.torn`).
+- Protocol 119 (SealPanelPacket, SealEntryPacket, SkyBreachPacket).
+- Note for the Research Floor makeover thread: `ResearchFloor.crack` uses the same glass line (x 55) as `breakCell`.
+- Not playtested.
+
+## rf642: the grand Research Floor (plan 3), its robot defenders and the Head of Security (Jams 2026-10-31)
+- `core/secret/ResearchPlan` rewritten (112 x 27 x 96, Built VERSION 3: an older floor is cleared and rebuilt, players
+  on it walked back to the lifts): lobby with reception and pillars; glass-roofed atrium (gallery at y8 all round, two
+  grand stairs, specimen column of water over soul sand, hanging light rings, glowing floor inlays); colonnaded
+  concourse to the blast door (service lift wicket beside it); records room; panelled office upstairs (glass wall onto
+  the atrium, the chair kept for the Ledger's boss); containment gallery with catwalk and bars, cells' glass now on
+  `Cell.front()`/`top()` (breakCell, glass and rf641's `crack` all use them); Security hall (monitor wall, four cover
+  pillars, the Head's cradle, red alarm lamps). Walls nobody can see aren't built (`buried`).
+  Offline renders: `tools/research_preview/render.sh` (shot/iso, `-Dalarm=true`, `-Dfigures=`).
+- Defenders: `tools/gen_research_staff.py` (20 parts gated `level:research_floor`, textures block/research/*, the
+  keycard model), `core/secret/DefenderBodies` (Sentinel, Seeker, Sentry, Warden; no growths), `Facsimile.makeDefender`.
+  `secret/Security`: docks (`ResearchPlan.docks`) stand dark (PostGoal) until the alarm (valve turned, defender struck,
+  anyone in the Security hall); 60 s alarm (lamps, klaxon), Sentries charge 1.5 s and fire along sight (pillars are
+  cover), Seekers light players up for everyone. Docks refill 5 min after a loss, only with the alarm off.
+- Boss: `BossSheet.RESEARCH_FLOOR` (in `OTHERS`, not `ALL`: no lair/Requisition/Fixtures), `entity/boss/ResearchRoom`
+  (Lockdown bars with gaps, Sweep cone, Arc between bunched players, Suppress burst, Deploy defenders), stages strip the
+  hall (restored by `ResearchFloor.restore` when it's let go). Wakes on hall entry once rested (30 min) or at once with
+  a Security Keycard (its material). Five origin entries (searchlight, arc_relay, lockdown, flagged, the_alarm).
+  `/relicforge secrets security alarm|boss`. Previews: tools/fixture_preview.py research. Not playtested.

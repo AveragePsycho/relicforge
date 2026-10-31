@@ -68,6 +68,9 @@ public class ChestLootModifier extends LootModifier {
         // Nether/End step 7: a bastion's treasure keeps a Hoard, one relic for each player who opens it (plenum.Piglins).
         if (com.jams.relicforge.plenum.Piglins.hoardTable(table) && e instanceof net.minecraft.server.level.ServerPlayer sp)
             loot.add(com.jams.relicforge.plenum.Piglins.rolled(context.getLevel(), BlockPos.containing(origin), sp));
+        // Secrets step 6: now and then a page torn from the building's files, a clue on it.
+        ItemStack cluePage = com.jams.relicforge.secret.Clues.page(context.getLevel(), context.getRandom());
+        if (cluePage != null) loot.add(cluePage);
         Optional<ChestLoot.Resolved> r = resolve(context.getLevel(), BlockPos.containing(origin), table);
         if (r.isEmpty()) return loot;
         loot.addAll(stacks(r.get(), context.getRandom(), ServerConfig.chestLootMultiplier()));

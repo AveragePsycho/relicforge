@@ -73,6 +73,10 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.secret.StaffLiftBlockEntity>> STAFF_LIFT =
             BLOCK_ENTITIES.register("staff_lift", () -> BlockEntityType.Builder.of(com.jams.relicforge.secret.StaffLiftBlockEntity::new,
                     ModBlocks.STAFF_LIFT.get(), ModBlocks.SERVICE_LIFT.get()).build(null));
+    /** Secrets step 6: a clue carrier (notice or bell). */
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.secret.ClueBlockEntity>> CLUE =
+            BLOCK_ENTITIES.register("clue", () -> BlockEntityType.Builder.of(com.jams.relicforge.secret.ClueBlockEntity::new,
+                    ModBlocks.HOUSE_NOTICE.get(), ModBlocks.HOUSE_BELL.get()).build(null));
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.secret.ContainmentValveBlockEntity>> CONTAINMENT_VALVE =
             BLOCK_ENTITIES.register("containment_valve", () -> BlockEntityType.Builder.of(com.jams.relicforge.secret.ContainmentValveBlockEntity::new,
                     ModBlocks.CONTAINMENT_VALVE.get()).build(null));

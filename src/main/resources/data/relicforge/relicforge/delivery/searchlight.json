@@ -1,0 +1,9 @@
+{
+  "order": 137,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["area"],
+  "words": ["Searchlight", "Floodlit", "Sweep"],
+  "settings": {"shape": "cone", "range": 14, "cooldown": 4, "angle": 50},
+  "origin": "relicforge:research_floor"
+}

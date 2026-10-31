@@ -53,8 +53,14 @@ public final class IncidentBoards {
         boolean[] taut = new boolean[b.threads.size()];
         for (int i = 0; i < taut.length; i++) taut[i] = b.taut(b.threads.get(i), web, roll);
         Set<Integer> brass = b.brass(web, roll);
-        long inked = 0, pencilled = 0;
-        for (SecretWeb.Seal s : web.seals) if (WorldSecrets.open(p.server, s.id()) && s.id() < 64) inked |= 1L << s.id();
+        long inked = 0, pencilled = 0, torn = 0;
+        Set<Integer> open = WorldSecrets.openSeals(p.server);
+        for (SecretWeb.Seal s : web.seals) {
+            if (!open.contains(s.id()) || s.id() >= 64) continue;
+            inked |= 1L << s.id();
+            // Step 7: a broken cell's room is inked as a tear (design: later players see it was opened, and roughly where).
+            if (SecretWeb.cell(s.kind()) && Containment.outCell(p.server) >= 0) torn |= 1L << s.id();
+        }
         // Rooms near a pinned clue get a faint pencil outline.
         for (Board.Pin pin : b.pins) {
             if (pin.card == null || pin.card.clue() < 0 || pin.card.roll() != roll || pin.card.clue() >= web.clues.size()) continue;
@@ -62,7 +68,7 @@ public final class IncidentBoards {
             if (seal < 64) pencilled |= 1L << seal;
         }
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new BoardPacket(be.getBlockPos(), roll, crew(p, be), be.ownerName,
-                b, taut, brass, web.seals.size(), inked, pencilled, Casebook.cards(p)));
+                b, taut, brass, web.seals.size(), inked, pencilled, torn, Casebook.cards(p)));
     }
 
     /** Everyone with this board open gets it again. */
