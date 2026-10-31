@@ -1090,6 +1090,8 @@ public final class Breaches extends SavedData {
             if (Haul.is(s)) lost += s.getCount();
             else own.add(s);
         }
+        // Haul in a backpack (or a bag in it) that goes to the cache: the Annex keeps that too.
+        lost += Haul.keepInside(event.getDrops());
         if (lost > 0) p.sendSystemMessage(Component.translatable("annex.relicforge.haul_lost", lost));
         event.getDrops().removeIf(e -> Haul.is(e.getItem()));
         if (own.isEmpty()) return;

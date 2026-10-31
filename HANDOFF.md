@@ -12050,6 +12050,19 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
   under it (ink until earned, pencil after), so earned titles teach the script.
 - Protocol 120. Not playtested.
 
+## rf645: seasons, `erase` and `stations` (Jams 2026-10-31)
+
+- `erase` (wipe or turn words): pieces taken out in the world vanish instead of fading into keepsakes. On a wipe it
+  affects the claim purge (ClaimPurge.take returns empty); on a turn SeasonData.fadeErase / Fading.erase make stale
+  pieces seen anywhere empty in place (setCount(0)); those can't be undone. Inventories were already taken outright.
+- `stations` on a wipe: implies `claims`; ClaimPurge also takes out every block in tag relicforge:season_stations
+  (Hearth, 5 workshop stations, Athanor, 4 lab stations; a datapack can add more) in the wiped players' claims, with
+  their contents, nothing dropped (block entity removed first so onRemove drops nothing). Undo gives them back as
+  items through Owed.
+- `stations everywhere` on a wipe, or `season sweep start` (no wipe): season/StationSweep sweeps the whole server,
+  chunks round players now and every other chunk the first time it loads (ChunkEvent.Load queue, 4 chunks per 10
+  ticks per level), each chunk once (SeasonData.swept, saved), so stations built afterwards stay. `season sweep stop`
+  ends it; `season` shows it. Not undoable. Not playtested.
 ## rf646: secrets step 10, the deep layer
 
 Design: the world-secrets Claude Doc ("Other seals the roll can pick", build order step 8 "Deep layer"). Five deep seals

@@ -10,12 +10,16 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
 
 /**
  * Haul (part 5, section 4; step 2): everything you pick up in the Annex is marked, and only yours once you get out by
@@ -63,7 +67,7 @@ public final class Haul {
         return false;
     }
 
-    private static boolean nested(Tag t) {
+    private static boolean nested(@javax.annotation.Nullable Tag t) {
         if (t instanceof CompoundTag c) {
             if (c.contains(TAG)) return true;
             for (String k : c.getAllKeys()) if (nested(c.get(k))) return true;
@@ -89,9 +93,156 @@ public final class Haul {
         Inventory inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack s = inv.getItem(i);
+            n += unmarkBag(s, DEPTH);
             if (!is(s) && !holdsHaul(s)) continue;
             n += s.getCount();
             unmark(s);
+        }
+        // A backpack worn in a Curios slot came out with you too.
+        IItemHandler worn = com.jams.relicforge.compat.CuriosCompat.worn(p);
+        if (worn != null) n += unmark(worn, DEPTH);
+        return n;
+    }
+
+    // --- another mod's storage carried in an item (a backpack) ----------------------------------------------------------
+    // Its items aren't in the stack's tag (a backpack keeps them in the world's saved data, by the bag's id), so the
+    // tag walks above never see them: they are reached through the stack's item handler instead. A bag holding haul
+    // isn't made haul itself (that would lose the whole backpack); the haul inside it is what's lost or kept.
+
+    /** How deep bags in bags are looked into. */
+    private static final int DEPTH = 4;
+
+    /** The slots of whatever storage a stack carries (a backpack's), or null. */
+    @javax.annotation.Nullable
+    private static IItemHandler bag(ItemStack s) {
+        if (s.isEmpty()) return null;
+        try {
+            return s.getCapability(ForgeCapabilities.ITEM_HANDLER).resolve().orElse(null);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static int unmarkBag(ItemStack s, int depth) {
+        IItemHandler h = depth <= 0 ? null : bag(s);
+        return h == null ? 0 : unmark(h, depth);
+    }
+
+    /** Takes the mark off everything in {@code h} (and in bags inside it). Returns how many items were haul. */
+    private static int unmark(IItemHandler h, int depth) {
+        int n = 0;
+        try {
+            for (int i = 0; i < h.getSlots(); i++) {
+                ItemStack x = h.getStackInSlot(i);
+                if (x.isEmpty()) continue;
+                n += unmarkBag(x, depth - 1);
+                if (!is(x) && !holdsHaul(x)) continue;
+                n += x.getCount();
+                if (h instanceof IItemHandlerModifiable m) {
+                    ItemStack y = x.copy();
+                    unmark(y);
+                    m.setStackInSlot(i, y);
+                } else {
+                    unmark(x);
+                }
+            }
+        } catch (RuntimeException e) {
+            RelicForge.LOGGER.warn("[Relicforge] Annex haul: couldn't go through a bag's slots", e);
+        }
+        return n;
+    }
+
+    /** Haul crumbles out of {@code h} (and out of bags and boxes inside it). Returns how many items. */
+    private static int crumble(IItemHandler h, int depth) {
+        int n = 0;
+        try {
+            for (int i = 0; i < h.getSlots(); i++) {
+                ItemStack x = h.getStackInSlot(i);
+                if (x.isEmpty()) continue;
+                if (is(x)) {
+                    int c = x.getCount();
+                    if (h instanceof IItemHandlerModifiable m) m.setStackInSlot(i, ItemStack.EMPTY);
+                    else c = h.extractItem(i, c, false).getCount();
+                    n += c;
+                    continue;
+                }
+                n += crumbleBag(x, depth - 1);
+                if (h instanceof IItemHandlerModifiable m && nested(x.getTag())) {
+                    ItemStack y = x.copy();
+                    int c = crumbleTag(y.getTag());
+                    if (c > 0) {
+                        n += c;
+                        m.setStackInSlot(i, y);
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            RelicForge.LOGGER.warn("[Relicforge] Annex haul: couldn't go through a bag's slots", e);
+        }
+        return n;
+    }
+
+    private static int crumbleBag(ItemStack s, int depth) {
+        IItemHandler h = depth <= 0 ? null : bag(s);
+        return h == null ? 0 : crumble(h, depth);
+    }
+
+    /**
+     * Haul packed in a stack's tag (a shulker box's or a bundle's items) taken out of it, in place. Only saved item
+     * stacks are taken (a compound with an id whose own tag carries the mark). Returns how many items.
+     */
+    private static int crumbleTag(@javax.annotation.Nullable Tag t) {
+        int n = 0;
+        if (t instanceof CompoundTag c) {
+            for (String k : java.util.List.copyOf(c.getAllKeys())) {
+                Tag v = c.get(k);
+                if (v instanceof CompoundTag e && savedHaul(e)) {
+                    n += Math.max(1, e.getInt("Count"));
+                    c.remove(k);
+                } else {
+                    n += crumbleTag(v);
+                }
+            }
+        } else if (t instanceof ListTag l) {
+            for (int i = l.size() - 1; i >= 0; i--) {
+                if (l.get(i) instanceof CompoundTag e && savedHaul(e)) {
+                    n += Math.max(1, e.getInt("Count"));
+                    l.remove(i);
+                } else {
+                    n += crumbleTag(l.get(i));
+                }
+            }
+        }
+        return n;
+    }
+
+    private static boolean savedHaul(CompoundTag e) {
+        return e.contains("id", Tag.TAG_STRING) && e.getCompound("tag").contains(TAG);
+    }
+
+    /**
+     * The haul inside a stack that isn't itself haul (in a backpack, a bag in it, a box): crumbled where it sits.
+     * Returns how many items.
+     */
+    private static int crumbleInside(ItemStack s) {
+        if (s.isEmpty()) return 0;
+        int n = crumbleBag(s, DEPTH);
+        CompoundTag t = s.getTag();
+        if (t != null && nested(t)) n += crumbleTag(t);
+        return n;
+    }
+
+    /** Haul packed inside the stacks a creature dropped (its backpack's): the Annex keeps it. Returns how much. */
+    static int keepInside(java.util.Collection<net.minecraft.world.entity.item.ItemEntity> drops) {
+        int n = 0;
+        for (net.minecraft.world.entity.item.ItemEntity e : drops) {
+            ItemStack s = e.getItem();
+            if (is(s)) continue;
+            int c = crumbleInside(s);
+            if (c > 0) {
+                n += c;
+                e.setItem(s);
+            }
         }
         return n;
     }
@@ -101,10 +252,56 @@ public final class Haul {
         int n = 0;
         for (int i = 0; i < c.getContainerSize(); i++) {
             ItemStack s = c.getItem(i);
-            if (!is(s)) continue;
+            if (s.isEmpty()) continue;
+            if (!is(s)) {
+                // Not haul itself, but carrying some (a backpack, a box): that crumbles out of it.
+                int k = crumbleInside(s);
+                if (k > 0) {
+                    n += k;
+                    c.setItem(i, s);
+                }
+                continue;
+            }
             n += s.getCount();
             c.setItem(i, ItemStack.EMPTY);
         }
+        return n;
+    }
+
+    /**
+     * Haul outside the Annex anywhere a player can reach it: on the cursor, and in whatever they have open (a chest, a
+     * backpack's own screen, a placed bag), so haul moved straight from a bag into a chest crumbles there too.
+     */
+    private static int crumbleOpen(ServerPlayer p) {
+        int n = 0;
+        net.minecraft.world.inventory.AbstractContainerMenu menu = p.containerMenu;
+        ItemStack carried = menu.getCarried();
+        if (is(carried)) {
+            n += carried.getCount();
+            menu.setCarried(ItemStack.EMPTY);
+        } else {
+            n += crumbleInside(carried);
+        }
+        for (Slot slot : menu.slots) {
+            if (slot.container == p.getInventory() || slot.container == p.getEnderChestInventory()) continue;
+            ItemStack s = slot.getItem();
+            if (s.isEmpty()) continue;
+            try {
+                if (is(s)) {
+                    n += s.getCount();
+                    slot.set(ItemStack.EMPTY);
+                } else {
+                    int k = crumbleInside(s);
+                    if (k > 0) {
+                        n += k;
+                        slot.set(s);
+                    }
+                }
+            } catch (RuntimeException e) {
+                RelicForge.LOGGER.warn("[Relicforge] Annex haul: couldn't clear a slot of {}", menu.getClass().getName(), e);
+            }
+        }
+        if (n > 0) menu.broadcastChanges();
         return n;
     }
 
@@ -203,7 +400,9 @@ public final class Haul {
             }
             return;
         }
-        int n = crumble(p.getInventory()) + crumble(ender);
+        int n = crumble(p.getInventory()) + crumble(ender) + crumbleOpen(p);
+        IItemHandler worn = com.jams.relicforge.compat.CuriosCompat.worn(p);
+        if (worn != null) n += crumble(worn, DEPTH);
         if (n > 0) p.displayClientMessage(Component.translatable("annex.relicforge.haul_crumbled", n), false);
     }
 }

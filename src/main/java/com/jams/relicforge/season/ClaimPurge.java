@@ -46,7 +46,8 @@ import java.util.UUID;
  * shulker boxes inside them, frames, stands, chest carts and items on the ground lose the Relicforge items the wipe
  * takes: relics, artifacts and emblems fade into keepsakes where they lie, shards and materials go. Everything taken
  * is kept in {@code <uuid>-claims.nbt} beside the wipe snapshots, and season undo gives it back through Owed. Party
- * members' things stored in those claims are purged too. Blocks are never touched.
+ * members' things stored in those claims are purged too. Blocks are never touched, unless the wipe said `stations`:
+ * then the Relicforge crafting stations in the claims go too (StationSweep.clear), and undo gives them back as items.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class ClaimPurge {
@@ -105,6 +106,12 @@ public final class ClaimPurge {
                 if (chunk == null || !level.areEntitiesLoaded(c)) continue;
                 budget--;
                 purge(level, chunk, spec, taken);
+                if (spec.stations() == WipeSpec.CLAIM_STATIONS) for (ItemStack st : StationSweep.clear(level, chunk)) {
+                    CompoundTag e2 = new CompoundTag();
+                    e2.putString("Place", "station");
+                    e2.put("Item", st.save(new CompoundTag()));
+                    taken.add(e2);
+                }
                 ci.remove();
                 d.setDirty();
             }
@@ -187,6 +194,7 @@ public final class ClaimPurge {
             e.putString("Place", "claim");
             e.put("Item", s.copy().save(new CompoundTag()));
             taken.add(e);
+            if (spec.erase()) return ItemStack.EMPTY;
             ItemStack faded = s.copy();
             return Fading.fade(faded) ? faded : ItemStack.EMPTY;
         }

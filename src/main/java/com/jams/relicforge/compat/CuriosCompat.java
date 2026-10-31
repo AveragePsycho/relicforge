@@ -66,6 +66,19 @@ public final class CuriosCompat {
         return out;
     }
 
+    /** The creature's Curios slots as one handler (Annex haul looks in worn backpacks too), or null without Curios. */
+    @javax.annotation.Nullable
+    public static IItemHandler worn(LivingEntity entity) {
+        if (!loaded()) return null;
+        try {
+            return handler(entity);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            broken = true;
+            RelicForge.LOGGER.warn("Curios is installed but its API couldn't be reached; Curios slots won't be looked in", e);
+            return null;
+        }
+    }
+
     /** Everything worn in the creature's Curios slots (not cosmetic ones). */
     private static List<ItemStack> equipped(LivingEntity entity) {
         try {
