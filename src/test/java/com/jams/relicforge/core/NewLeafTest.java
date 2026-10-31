@@ -115,4 +115,28 @@ class NewLeafTest {
                 com.jams.relicforge.core.research.Fund.refilled(0, 10 * com.jams.relicforge.core.research.Fund.DAY, 10, 1.3), 1e-9);
         assertEquals(com.jams.relicforge.core.research.Dossier.slots(0) + 1, com.jams.relicforge.core.research.Dossier.slots(0, 1));
     }
+
+    /** Vanilla attribute math: (base + flats) x (1 + base shares) x (1 + total share). */
+    private static double attr(double flats, double baseShare, double totalShare) {
+        return Math.max(0, (20 + flats) * (1 + baseShare) * (1 + totalShare));
+    }
+
+    @Test
+    void bloodcasterPoolSitsOnHealthWhateverIntellect() {
+        double target = com.jams.relicforge.core.leaf.PathRules.bloodPool(20);
+        assertEquals(57, target, 1e-9);
+        // A Title's +8% Mana (total share) and a 10% relic reserve, at 0 to 50 points of Intellect (+4 Mana each).
+        for (double[] shares : new double[][] {{0, 0}, {0, 0.08}, {0, -0.1}, {0.15, 0.08}}) {
+            for (int intellect = 0; intellect <= 50; intellect += 5) {
+                double flats = intellect * 4.0;
+                double x = com.jams.relicforge.core.leaf.PathRules.bloodOffset(target,
+                        attr(flats, shares[0], shares[1]), attr(flats + 1, shares[0], shares[1]));
+                assertEquals(target, attr(flats + x, shares[0], shares[1]), 1e-6, "intellect " + intellect);
+            }
+        }
+        // The old flat "health minus the rest" fell further short with each point under a Title (the bug).
+        double old0 = attr(0 + (target - attr(0, 0, 0.08)), 0, 0.08), old50 = attr(200 + (target - attr(200, 0, 0.08)), 0, 0.08);
+        assertTrue(old50 < old0 - 10);
+        assertEquals(0, com.jams.relicforge.core.leaf.PathRules.bloodOffset(57, 0, 0), 1e-9);
+    }
 }
