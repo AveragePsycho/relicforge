@@ -146,11 +146,15 @@ PARTS = {
         lit((-0.7, -12.0, -0.7), (0.7, -10.4, 0.7), VISOR),
     ]), stats={"attack": 2.0}, attacks=["slam"]),
     "arm/riot_shield": gated(["shield_arm"], ["shield", "rampart", "element:force"], **arm([
+        # Jams 2026-10-31: a real riot shield, near a block wide and a block and a half tall, rimmed, a visor slot.
         cube((-1.0, -2.0, -1.0), (1.0, 0, 1.0), JOINT),
-        cube((-3.8, -9.5, -2.4), (3.8, 1.5, -1.6)),
-        cube((-3.8, -9.5, -2.5), (3.8, -8.1, -2.4), HAZARD),
-        lit((-2.4, -2.6, -2.55), (2.4, -1.8, -2.4), VISOR),
-        cube((-0.6, -6.0, -1.6), (0.6, -1.0, -1.0), JOINT),
+        cube((-6.5, -18.0, -2.8), (6.5, 4.0, -1.6)),
+        cube((-7.0, -18.4, -3.0), (-6.0, 4.4, -1.4), JOINT),
+        cube((6.0, -18.4, -3.0), (7.0, 4.4, -1.4), JOINT),
+        cube((-5.9, -18.5, -2.95), (5.9, -16.0, -2.8), HAZARD),
+        cube((-5.9, 3.6, -2.95), (5.9, 4.5, -2.8), JOINT),
+        lit((-4.0, -1.0, -2.95), (4.0, 0.6, -2.8), VISOR),
+        cube((-0.8, -8.0, -1.6), (0.8, -1.0, -0.9), JOINT),
     ]), stats={"armor": 3, "health": 4, "attack": 1.0}, attacks=["ram"]),
     "arm/arc_emitter": gated(["emitter"], ["beam", "chain", "element:lightning"], **arm([
         cube((-1.2, -1.6, -1.2), (1.2, 0, 1.2), JOINT),
