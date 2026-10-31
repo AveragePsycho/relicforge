@@ -12257,3 +12257,17 @@ Hotel CELLS 10 -> 9 (60 -> 54 blocks), Mall 8 -> 7 (72 -> 63), School 9 -> 8 (72
 - `PoolBossTest`: a hall may be 3 x MIN_CELL - 1 inside (it always could; the old sample never rolled one).
 - Live worlds relayout on load (rf633 machinery); `BackroomsShuffle.OLD_SPANS` now lists the five's old sizes for
   levels saved before sizes were kept. Not playtested.
+
+## rf660: secrets test kit (`/relicforge secrets goto clue|seal <n>`)
+
+For solo op testing (Jams 2026-10-31). `secret/TestKit`:
+- `goto clue <n>`: placed carriers (notice, bell, flaps, cut stone, lamp, copy-room) stand you two blocks out facing the
+  clue. Not up yet: in its home level it is set up beside you (`Clues.set`); elsewhere the first call takes you to the
+  home level (Backrooms level, Research Floor arrival, Off-Plan B1) and the second sets it. Torn Page clues are handed
+  over; sky clues turn you to face the line (overworld). Badges, Ledger margin, binder and Index are named.
+- `goto seal <n>`: Head portraits and thin walls as clues (`SealSites.pass` in the right level). Furnace/Athanor/
+  Inscription Table/Forge Anvil seals hand you the station (any one is the site). Valve: Research Floor. Lifts and the
+  Lounge door: the Lobby. Hatch, Breach Gate, journal and Index are named.
+- Both set every level's clock to the hour the clue or seal keeps (lamps, sky lines, hour/thin/sleep Facts):
+  `TestKit.dayTime` = middle of the `SealRules.timeOfDay` bucket. Ids come from `/relicforge secrets roll`.
+Doesn't witness anything: you still have to look/act. Not playtested.

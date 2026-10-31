@@ -386,6 +386,11 @@ public final class RelicCommand {
                         .then(Commands.literal("answer").then(Commands.argument("fact", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                 .executes(c -> secretsAnswer(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "fact")))))
                         .then(Commands.literal("place").executes(RelicCommand::secretsPlace))
+                        .then(Commands.literal("goto")
+                                .then(Commands.literal("clue").then(Commands.argument("n", IntegerArgumentType.integer(0))
+                                        .executes(c -> secretsGoto(c, true, IntegerArgumentType.getInteger(c, "n")))))
+                                .then(Commands.literal("seal").then(Commands.argument("n", IntegerArgumentType.integer(0))
+                                        .executes(c -> secretsGoto(c, false, IntegerArgumentType.getInteger(c, "n"))))))
                         .then(Commands.literal("echoes").executes(c -> {
                             int n = com.jams.relicforge.secret.Echoes.replay(c.getSource().getPlayerOrException());
                             c.getSource().sendSuccess(() -> Component.literal(n + " echo(es) replayed"), false);
@@ -1713,6 +1718,18 @@ public final class RelicCommand {
         int n = com.jams.relicforge.secret.Clues.pass(c.getSource().getServer(), true);
         c.getSource().sendSuccess(() -> Component.literal(n + " clue(s) set; " + com.jams.relicforge.secret.Haunting.describe(c.getSource().getServer())), true);
         return n;
+    }
+
+    /** rf660 test kit: to a clue or a seal's site, clocks set to its hour (set up beside you if it isn't up yet). */
+    private static int secretsGoto(CommandContext<CommandSourceStack> c, boolean clue, int n) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        String got = clue ? com.jams.relicforge.secret.TestKit.clue(p, n) : com.jams.relicforge.secret.TestKit.seal(p, n);
+        if (got == null) {
+            c.getSource().sendFailure(Component.literal("No " + (clue ? "clue " : "seal ") + n + " (see /relicforge secrets roll)"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal(got), false);
+        return 1;
     }
 
     /** Opens a seal by id for the whole world (testing). */
