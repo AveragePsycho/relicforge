@@ -39,6 +39,8 @@ public final class SeasonData extends SavedData {
     int fadeBelow;
     /** Which pieces fade ({@link Fading#RELICS}, {@link Fading#ARTIFACTS}): those the season turn took. */
     int fadeKinds;
+    /** The last turn said `erase`: stale pieces vanish instead of fading. */
+    boolean fadeErase;
     String turnSpec = "";
     long turnedAt;
     final Map<UUID, Integer> seasonOf = new HashMap<>();
@@ -102,6 +104,7 @@ public final class SeasonData extends SavedData {
         d.name = t.getString("Name");
         d.fadeBelow = t.getInt("FadeBelow");
         d.fadeKinds = t.getInt("FadeKinds");
+        d.fadeErase = t.getBoolean("FadeErase");
         d.turnSpec = t.getString("TurnSpec");
         d.turnedAt = t.getLong("TurnedAt");
         CompoundTag so = t.getCompound("SeasonOf");
@@ -152,6 +155,7 @@ public final class SeasonData extends SavedData {
         t.putString("Name", name);
         t.putInt("FadeBelow", fadeBelow);
         t.putInt("FadeKinds", fadeKinds);
+        t.putBoolean("FadeErase", fadeErase);
         t.putString("TurnSpec", turnSpec);
         t.putLong("TurnedAt", turnedAt);
         CompoundTag so = new CompoundTag();

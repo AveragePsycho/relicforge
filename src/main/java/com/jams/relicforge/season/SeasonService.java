@@ -44,6 +44,7 @@ public final class SeasonService {
         SeasonStamp.current = d.season;
         Fading.below = d.fadeBelow;
         Fading.kinds = d.fadeKinds;
+        Fading.erase = d.fadeErase;
     }
 
     @SubscribeEvent
@@ -51,6 +52,7 @@ public final class SeasonService {
         SeasonStamp.current = 0;
         Fading.below = 0;
         Fading.kinds = 0;
+        Fading.erase = false;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -125,10 +127,12 @@ public final class SeasonService {
         d.turnedAt = System.currentTimeMillis();
         d.fadeBelow = d.season;
         d.fadeKinds = (spec.has(WipeSection.RELICS) ? Fading.RELICS : 0) | (spec.has(WipeSection.ARTIFACTS) ? Fading.ARTIFACTS : 0);
+        d.fadeErase = spec.erase();
         d.setDirty();
         SeasonStamp.current = d.season;
         Fading.below = d.fadeBelow;
         Fading.kinds = d.fadeKinds;
+        Fading.erase = d.fadeErase;
         SeasonLog.write(server, "turned to " + d.name + " by " + by + " (" + downed + " Hives brought down; wipe: "
                 + (d.turnSpec.isEmpty() ? "everything" : d.turnSpec) + ")");
 
@@ -164,9 +168,9 @@ public final class SeasonService {
     }
 
     /** The sections a turn takes: all of them but {@code kept}. */
-    static WipeSpec turnSpec(Set<WipeSection> kept) {
+    static WipeSpec turnSpec(Set<WipeSection> kept, boolean erase) {
         EnumSet<WipeSection> s = EnumSet.allOf(WipeSection.class);
         s.removeAll(kept);
-        return new WipeSpec(s, com.jams.relicforge.core.season.ItemFilter.ANY, com.jams.relicforge.core.season.PlayerFilter.ANY);
+        return new WipeSpec(s, com.jams.relicforge.core.season.ItemFilter.ANY, com.jams.relicforge.core.season.PlayerFilter.ANY, false, erase);
     }
 }

@@ -187,6 +187,7 @@ public final class ClaimPurge {
             e.putString("Place", "claim");
             e.put("Item", s.copy().save(new CompoundTag()));
             taken.add(e);
+            if (spec.erase()) return ItemStack.EMPTY;
             ItemStack faded = s.copy();
             return Fading.fade(faded) ? faded : ItemStack.EMPTY;
         }

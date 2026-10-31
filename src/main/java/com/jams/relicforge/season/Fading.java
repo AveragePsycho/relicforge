@@ -40,6 +40,8 @@ public final class Fading {
     /** Bits for which pieces fade: relics and emblems, artifacts (a turn that kept one kind leaves it be). */
     public static final int RELICS = 1, ARTIFACTS = 2;
     static volatile int kinds;
+    /** The turn said `erase`: stale pieces vanish where they're seen instead of fading into keepsakes. */
+    static volatile boolean erase;
 
     public static boolean faded(ItemStack stack) {
         CompoundTag t = stack.getTag();
@@ -79,9 +81,12 @@ public final class Fading {
         return true;
     }
 
-    /** Fades {@code stack} if it is stale; true when it did. */
+    /** Fades {@code stack} if it is stale (or, after an `erase` turn, empties it in place); true when it did. */
     public static boolean check(ItemStack stack) {
-        return stale(stack) && fade(stack);
+        if (!stale(stack)) return false;
+        if (!erase) return fade(stack);
+        stack.setCount(0);
+        return true;
     }
 
     @SubscribeEvent

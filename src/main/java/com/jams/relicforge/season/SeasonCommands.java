@@ -31,7 +31,7 @@ import java.util.UUID;
  * <pre>
  *   season                                  the season, its fade rule and who is queued
  *   season wipe &lt;players|everyone&gt; [words]  preview a wipe (words: where ..., only ..., keep ..., items ..., claims; core.season.WipeSpec)
- *   season turn [name] [keep &lt;sections&gt;]    preview a new season for everyone
+ *   season turn [name] [keep &lt;sections&gt;] [erase]  preview a new season for everyone (erase: old pieces vanish, no keepsakes)
  *   season blight                           preview the Blight starting over on its own (no season turn, nobody wiped)
  *   season confirm &lt;code&gt;                   carry out the previewed wipe or turn (60 s, same admin)
  *   season undo &lt;player&gt;                    put back the player's last wipe this season (they must be online)
@@ -166,6 +166,8 @@ public final class SeasonCommands {
     // --- turn -----------------------------------------------------------------------------------------------------------
 
     private static int turn(CommandContext<CommandSourceStack> c, String words) {
+        boolean erase = (" " + words.toLowerCase(Locale.ROOT) + " ").contains(" erase ");
+        if (erase) words = (" " + words + " ").replaceAll("(?i)\\serase\\s", " ").trim();
         String name = words;
         Set<WipeSection> kept = EnumSet.noneOf(WipeSection.class);
         int k = (" " + words.toLowerCase(Locale.ROOT) + " ").indexOf(" keep ");
@@ -180,13 +182,14 @@ public final class SeasonCommands {
         }
         MinecraftServer server = c.getSource().getServer();
         SeasonData d = SeasonData.of(server);
-        WipeSpec spec = SeasonService.turnSpec(kept);
+        WipeSpec spec = SeasonService.turnSpec(kept, erase);
         String title = name.isBlank() ? "Season " + com.jams.relicforge.core.leaf.Leaves.roman(d.season() + 1) : name.trim();
         say(c, "Season turn preview: " + title + " (season " + (d.season() + 1) + ")");
         say(c, "  everyone loses " + spec.describe() + "; offline players as they next log in");
         say(c, "  the Blight starts over (every Hive comes down, it waits for a Mutant), the Archivist sleeps, calamities and Transcendent places are free");
         if (spec.has(WipeSection.RELICS) || spec.has(WipeSection.ARTIFACTS))
-            say(c, "  relics and artifacts made before it fade into keepsakes wherever they're next seen; blocks and builds stay");
+            say(c, erase ? "  relics and artifacts made before it vanish wherever they're next seen (erase: no keepsakes, and season undo can't bring those back); blocks and builds stay"
+                    : "  relics and artifacts made before it fade into keepsakes wherever they're next seen; blocks and builds stay");
         say(c, "  take a world backup first: a turn can't be undone as a whole (each player's part can, with season undo)");
         for (ServerPlayer p : server.getPlayerList().getPlayers()) say(c, "  " + SeasonWipe.plan(p, spec).line());
         String admin = c.getSource().getTextName();

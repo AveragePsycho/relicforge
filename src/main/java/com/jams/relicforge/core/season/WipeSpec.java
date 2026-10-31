@@ -15,10 +15,11 @@ import java.util.Set;
  *   keep advancements                  sections left alone
  *   items rank&gt;=fabled kind=relic      items
  *   claims                             also purge those items from their land claims (season.ClaimPurge)
+ *   erase                              items taken out in the world vanish instead of fading into keepsakes
  * </pre>
  * {@link #encode} writes it back the same way, so a wipe queued for an offline player is kept as its words. Pure.
  */
-public record WipeSpec(Set<WipeSection> sections, ItemFilter items, PlayerFilter where, boolean claims) {
+public record WipeSpec(Set<WipeSection> sections, ItemFilter items, PlayerFilter where, boolean claims, boolean erase) {
     public static final WipeSpec ALL = new WipeSpec(WipeSection.all(), ItemFilter.ANY, PlayerFilter.ANY);
 
     public WipeSpec {
@@ -26,7 +27,7 @@ public record WipeSpec(Set<WipeSection> sections, ItemFilter items, PlayerFilter
     }
 
     public WipeSpec(Set<WipeSection> sections, ItemFilter items, PlayerFilter where) {
-        this(sections, items, where, false);
+        this(sections, items, where, false, false);
     }
 
     /** Whether the claim purge takes anything: it only looks for items, so it needs an item section. */
@@ -48,7 +49,7 @@ public record WipeSpec(Set<WipeSection> sections, ItemFilter items, PlayerFilter
         Set<WipeSection> kept = EnumSet.noneOf(WipeSection.class);
         ItemFilter items = ItemFilter.ANY;
         PlayerFilter where = PlayerFilter.ANY;
-        boolean claims = false;
+        boolean claims = false, erase = false;
         String mode = null;
         for (String raw : words.trim().split("\\s+")) {
             if (raw.isEmpty()) continue;
@@ -67,9 +68,14 @@ public record WipeSpec(Set<WipeSection> sections, ItemFilter items, PlayerFilter
                     mode = null;
                     continue;
                 }
+                case "erase" -> {
+                    erase = true;
+                    mode = null;
+                    continue;
+                }
                 default -> { }
             }
-            if (mode == null) throw new IllegalArgumentException("'" + raw + "': start with where, only, keep, items or claims");
+            if (mode == null) throw new IllegalArgumentException("'" + raw + "': start with where, only, keep, items, claims or erase");
             switch (mode) {
                 case "where" -> where = where.with(w);
                 case "items" -> items = items.with(w);
@@ -87,7 +93,7 @@ public record WipeSpec(Set<WipeSection> sections, ItemFilter items, PlayerFilter
         }
         Set<WipeSection> out = sections == null ? WipeSection.all() : sections;
         out.removeAll(kept);
-        return new WipeSpec(out, items, where, claims);
+        return new WipeSpec(out, items, where, claims, erase);
     }
 
     /** The spec as words {@link #parse} reads back. */
@@ -108,13 +114,14 @@ public record WipeSpec(Set<WipeSection> sections, ItemFilter items, PlayerFilter
             if (items.maxTier() != Ranks.NONE) w.add("rank<=" + Ranks.name(items.maxTier()));
         }
         if (claims) w.add("claims");
+        if (erase) w.add("erase");
         return String.join(" ", w).trim();
     }
 
     public String describe() {
         String s = sections.equals(WipeSection.all()) ? "everything" : String.join(", ", sections.stream().map(WipeSection::id).toList());
         return s + (items.equals(ItemFilter.ANY) ? "" : " (items: " + items.describe() + ")")
-                + (claims ? ", and from their land claims" : "")
+                + (claims ? ", and from their land claims" : "") + (erase ? " (erased, no keepsakes)" : "")
                 + (where.conds().isEmpty() ? "" : ", players where " + where.describe());
     }
 }

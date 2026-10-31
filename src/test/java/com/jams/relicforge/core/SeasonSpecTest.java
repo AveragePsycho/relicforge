@@ -94,4 +94,13 @@ public class SeasonSpecTest {
         assertFalse(WipeSpec.parse("claims only level").purgesClaims(), "no item section: nothing to purge");
         assertFalse(WipeSpec.parse("").claims());
     }
+
+    @Test
+    void eraseWord() {
+        WipeSpec s = WipeSpec.parse("claims erase only relics");
+        assertTrue(s.erase());
+        assertTrue(s.claims());
+        assertEquals(s, WipeSpec.parse(s.encode()));
+        assertFalse(WipeSpec.parse("claims").erase());
+    }
 }
