@@ -12110,7 +12110,7 @@ Not playtested.
   column line; the lab carts (cauldrons) are gone; `set` never puts a STRIP into air, so no lights in doorways; the office
   has a rug, bookcases, a meeting table with seats (SEAT_N/SEAT_S), plants, a desk lamp and terminal, ceiling beams, and
   its cabinets against the west wall facing the room. Built VERSION 4 (floors rebuild once). Not playtested.
-## rf654: the Archive, an endless filing room (Jams 2026-10-31)
+## rf655: the Archive, an endless filing room (Jams 2026-10-31)
 "Move away from the small office aesthetic for the archive... a non Euclidean, endless filing room". Not playtested.
 - `ResearchPlan.records()` is now the Archive (x4..27, z46..76, ceiling 7): Lobby carpet, wallpaper (TRIM base/crown),
   ceiling tiles and fluorescent panels (ARCHIVE_* kinds); five two-thick stacks of records cabinets floor to ceiling
