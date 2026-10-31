@@ -12142,3 +12142,24 @@ or an Inscription Table for the panel (`DeepSeals.site`/`onRightClick`). Rewards
 - **Hidden brew**: BREW_ORDER's first three digits pick three reagents; a brew sealed with them in that order (others
   may come between, `DeepRules.inOrder`) gives twice the flasks (`DeepSeals.brew` in `LabService.finish`).
 Known gap for the tactile pass: the digits mean nothing to players yet (clues should show the items themselves).
+
+## rf652: secrets, tactile pass (Facts that say to do something are done, not keyed)
+
+Jams 2026-10-31: "maximize the in world usage of facts rather than in GUI". A Fact whose line is a deed is now
+answered by doing it out in the world; only written things (names, writ words, region codes, room numbers, counts,
+star lines, shadows, lift calls, missing floors) are still keyed on a seal's panel. Knock patterns and forge
+sequences were already knocked/struck at the site.
+- `core/secret/ActRules` (pure, `ActRulesTest`): `ACTS` and one check per kind. `SealRules.match` skips act Facts, so
+  no panel lamp lights for them.
+- `secret/Acts` (events): bells (vanilla bell or house bell) rung in groups in the right level = BELL_SEQUENCE;
+  knocks on a wall in a Backrooms level facing the line's way at its time of day = THIN_WALL; crouching still 3 s
+  at the spot (bearing from spawn, distance in sixteens, 12-block slack) = PLACE; crouching still by a door at the
+  time of day = HOUR; lying in a bed with its head the line's way at its time = SLEEP_SPOT; crouching still the
+  line's seconds (up to 3 over) then standing = WAIT_TIME; doing the verb (open doors/chests, ring, knock, burn an
+  item, sleep, wait 10 s) the line's count of times in the level within a minute = RITE; standing in a Head's room
+  when it lands the line's move (name order) = HEAD_TELL (`SealSites.landed`); forging with both alloy materials =
+  ALLOY_WORD (`DeepSeals.alloy`); sealing a brew with the reagents in order = BREW_ORDER (`DeepSeals.brew`).
+- An act that lands plays a quiet clunk to the doer only (no text), records an Echo, and opens the seal if it was
+  the last Fact.
+- Gap still open: alloy/brew/rite digits name items by sorted id, which players can't know yet; the carriers step
+  should show the items themselves.

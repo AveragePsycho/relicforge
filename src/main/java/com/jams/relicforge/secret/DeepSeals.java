@@ -282,6 +282,7 @@ public final class DeepSeals {
      */
     public static com.jams.relicforge.core.artifact.ArtifactGenome alloy(ServerPlayer p, com.jams.relicforge.core.artifact.ArtifactGenome a,
                                                                         java.util.Map<String, Integer> clutch, BlockPos at) {
+        Acts.alloyed(p, clutch.keySet(), at);
         List<String> pair = alloyPair(p.server);
         if (pair.size() < 2 || !clutch.keySet().containsAll(pair)) return a;
         com.jams.relicforge.core.artifact.Quality[] qs = com.jams.relicforge.core.artifact.Quality.values();
@@ -302,6 +303,7 @@ public final class DeepSeals {
 
     /** A brew sealed with the hidden brew's reagents in its order (the seal open): twice the flasks. */
     public static void brew(ServerPlayer p, List<String> reagents, ItemStack flasks, BlockPos at) {
+        Acts.brewed(p, reagents, at);
         List<String> want = brewOrder(p.server);
         if (want.isEmpty() || !DeepRules.inOrder(reagents, want)) return;
         flasks.setCount(Math.min(flasks.getMaxStackSize(), flasks.getCount() * 2));

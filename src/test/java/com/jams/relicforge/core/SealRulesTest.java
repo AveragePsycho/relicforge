@@ -35,6 +35,11 @@ class SealRulesTest {
                 if (site == null) continue;
                 for (int f : s.facts()) {
                     SecretWeb.Fact fact = w.facts.get(f);
+                    // Facts done out in the world (the tactile pass) never light a lamp on a panel.
+                    if (com.jams.relicforge.core.secret.ActRules.act(fact.kind())) {
+                        answered.add(f);
+                        continue;
+                    }
                     boolean knock = SealRules.knocked(fact.kind());
                     int[] entered = knock ? SealRules.knocks(fact) : SealRules.answer(w, fact);
                     int got = SealRules.match(w, site, entered, knock, answered, open);

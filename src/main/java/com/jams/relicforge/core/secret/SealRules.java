@@ -145,7 +145,8 @@ public final class SealRules {
             if (site(s.kind()) != site || open.contains(s.id())) continue;
             for (int f : s.facts()) {
                 SecretWeb.Fact fact = w.facts.get(f);
-                if (answered.contains(f) || knocked(fact.kind()) != knocked) continue;
+                // The tactile pass: a Fact that says to do something is only answered by doing it (ActRules).
+                if (answered.contains(f) || knocked(fact.kind()) != knocked || ActRules.act(fact.kind())) continue;
                 int[] want = knocked ? knocks(fact) : answer(w, fact);
                 if (java.util.Arrays.equals(want, entered)) return f;
             }
