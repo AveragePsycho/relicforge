@@ -121,10 +121,30 @@ public final class LeafPaths {
             com.jams.relicforge.juice.Pain.spent(p, (before - p.getHealth()) / Math.max(1f, p.getMaxHealth()));
         }
         double mirror = Math.max(0, (p.getHealth() - 1) * PathRules.BLOOD_MANA_PER_HEALTH);
-        double max = SpatialCore.max(p, ResourceKind.MANA);
+        double max = bloodMax(p);
         pool.set(Math.min(mirror, max), max);
         BLOOD.put(p.getUUID(), pool.current());
         core.markResourcesDirty();
+    }
+
+    /**
+     * Bloodcaster: puts the Mana max exactly on the walker's health ({@link PathRules#bloodPool}) and answers it. The
+     * Path's modifier is solved against whatever else bends Mana: a Title's share of Mana multiplies every flat modifier,
+     * this one included, so a flat "health minus everything else" fell further short with each point of Intellect, and
+     * a relic reserve or a Mana gear piece moved the cap off health too. Intellect's Mana is now simply cancelled (its
+     * element power stays); the cost gate is the health left. Re-solved only when the max has drifted (no churn).
+     */
+    static double bloodMax(ServerPlayer p) {
+        net.minecraft.world.entity.ai.attributes.Attribute attr = ModAttributes.MAX_MANA.get();
+        double target = PathRules.bloodPool(p.getMaxHealth());
+        double now = SpatialCore.max(p, ResourceKind.MANA);
+        if (Math.abs(now - target) < 1e-4) return now;
+        set(p, attr, MANA_MAX, 0, AttributeModifier.Operation.ADDITION);
+        double at0 = SpatialCore.max(p, ResourceKind.MANA);
+        set(p, attr, MANA_MAX, 1, AttributeModifier.Operation.ADDITION);
+        double at1 = SpatialCore.max(p, ResourceKind.MANA);
+        set(p, attr, MANA_MAX, PathRules.bloodOffset(target, at0, at1), AttributeModifier.Operation.ADDITION);
+        return SpatialCore.max(p, ResourceKind.MANA);
     }
 
     /** Bare Soul: armour won't stay on; a ward of Resolve and Vitality regrows (as absorption) once out of the fight. */
@@ -261,12 +281,13 @@ public final class LeafPaths {
     /** Rebuilds the Path's attribute modifiers (none for no Path, or a Path that changes none). */
     private static void apply(ServerPlayer p, SpatialCore core, Path path) {
         // Pools: read with this Path's own modifiers off, then bent.
-        set(p, ModAttributes.MAX_MANA.get(), MANA_MAX, 0, AttributeModifier.Operation.ADDITION);
+        boolean blood = path == Path.BLOODCASTER;
+        if (!blood) set(p, ModAttributes.MAX_MANA.get(), MANA_MAX, 0, AttributeModifier.Operation.ADDITION);
         set(p, ModAttributes.MAX_STAMINA.get(), STAMINA_MAX, 0, AttributeModifier.Operation.ADDITION);
         double mana = SpatialCore.max(p, ResourceKind.MANA);
         double manaMax = 0, staminaMax = 0, manaRegen = 0, staminaRegen = 0;
-        if (path == Path.BLOODCASTER) {
-            manaMax = (p.getMaxHealth() - 1) * PathRules.BLOOD_MANA_PER_HEALTH - mana;
+        if (blood) {
+            bloodMax(p); // sets its own modifier
             manaRegen = -1;
         } else if (path == Path.IRON_HANDS) {
             manaMax = -mana;
@@ -274,7 +295,7 @@ public final class LeafPaths {
         } else if (path == Path.ALCHEMIST) {
             manaRegen = staminaRegen = PathRules.ALCHEMIST_REGEN - 1;
         }
-        set(p, ModAttributes.MAX_MANA.get(), MANA_MAX, manaMax, AttributeModifier.Operation.ADDITION);
+        if (!blood) set(p, ModAttributes.MAX_MANA.get(), MANA_MAX, manaMax, AttributeModifier.Operation.ADDITION);
         set(p, ModAttributes.MAX_STAMINA.get(), STAMINA_MAX, staminaMax, AttributeModifier.Operation.ADDITION);
         set(p, ModAttributes.MANA_REGEN.get(), MANA_REGEN, manaRegen, AttributeModifier.Operation.MULTIPLY_TOTAL);
         set(p, ModAttributes.STAMINA_REGEN.get(), STAMINA_REGEN, staminaRegen, AttributeModifier.Operation.MULTIPLY_TOTAL);
