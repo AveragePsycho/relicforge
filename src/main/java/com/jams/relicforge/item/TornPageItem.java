@@ -85,6 +85,9 @@ public class TornPageItem extends Item {
     public void appendHoverText(ItemStack st, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
         if (clue(st) >= 0) {
             tip.add(Component.translatable("item.relicforge.torn_page.clue").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            // Step 8: a page a Facsimile kept: the name of whoever read it last, on its corner.
+            if (st.getTag().contains("From"))
+                tip.add(Component.translatable("item.relicforge.torn_page.from", st.getTag().getString("From")).withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
         tip.add(Component.translatable("item.relicforge.torn_page.desc").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));

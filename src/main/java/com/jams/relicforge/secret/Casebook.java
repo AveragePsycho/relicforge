@@ -107,10 +107,16 @@ public final class Casebook {
 
     /** A clue of the world's secret, seen. */
     public static boolean witnessClue(ServerPlayer p, int clue) {
+        return witnessClue(p, clue, null);
+    }
+
+    /** As {@link #witnessClue(ServerPlayer, int)}, as written on its carrier (a loud one shows more; null: as rolled). */
+    public static boolean witnessClue(ServerPlayer p, int clue, @javax.annotation.Nullable int[] shown) {
         SecretWeb w = WorldSecrets.web(p.server);
         if (clue < 0 || clue >= w.clues.size()) return false;
         SecretWeb.Clue c = w.clues.get(clue);
-        return witness(p, new Evidence(Evidence.of(c.carrier()), clue, WorldSecrets.of(p.server).roll(), w.glyphs(c),
+        int[] glyphs = shown != null && shown.length == w.glyphs(c).length ? shown : w.glyphs(c);
+        return witness(p, new Evidence(Evidence.of(c.carrier()), clue, WorldSecrets.of(p.server).roll(), glyphs,
                 c.carrier().name().toLowerCase(java.util.Locale.ROOT), true, ""));
     }
 

@@ -155,6 +155,8 @@ public final class IncidentBoards {
         }
         if (!changed) return;
         be.changed();
+        // Step 8: the building notices what's pinned (stall clock, housekeeping).
+        if (m.op() == BoardActionPacket.PIN) Haunting.pinned(p.server, b);
         if (sound != null) p.level().playSound(null, pos, sound, SoundSource.BLOCKS, 0.6f, pitch);
         resend(be);
     }

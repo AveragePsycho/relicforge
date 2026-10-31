@@ -14358,5 +14358,6 @@
   "message.relicforge.skyscreen.failing": "Sky screens: a contained cell failing (this client only)",
   "message.relicforge.skyscreen.tear": "Sky screens: the tear (this client only)",
   "ledger.relicforge.hall.seal": "%2$s, by %1$s (hour %3$s)",
-  "ledger.relicforge.hall.outbreak": "%2$s let out by %1$s (hour %3$s)"
+  "ledger.relicforge.hall.outbreak": "%2$s let out by %1$s (hour %3$s)",
+  "item.relicforge.torn_page.from": "%s, in pencil on the corner"
 }

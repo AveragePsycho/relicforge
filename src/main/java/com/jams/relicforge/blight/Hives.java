@@ -738,6 +738,8 @@ public final class Hives extends SavedData {
     public static void collapse(ServerLevel level, Hive h, ServerPlayer by, boolean silent) {
         Hives hs = of(level);
         if (!hs.hives.remove(h)) return;
+        // Secrets step 8: a Hive brought down is a place the building remembers.
+        if (!silent && by != null) com.jams.relicforge.secret.Haunting.remember(level, h.heart, com.jams.relicforge.core.secret.Reactions.Kind.HIVE);
         Holds.Hold hold = Holds.collapse(level, h.id);
         long now = level.getGameTime();
         int strain = h.strain(now);
@@ -1369,6 +1371,12 @@ public final class Hives extends SavedData {
             // As far out as the loaded ground allows (calm; 48-96 at the old pace). A roll that wins looks round the
             // whole ring before it gives up: one bad column (water, a slope, a bee nest) used to waste the roll.
             BlockPos site = null;
+            // Secrets step 8: the Blight eats evidence: a page pinned up out in the wild is where it roots first.
+            if (rng.nextBoolean())
+                for (BlockPos ev : com.jams.relicforge.secret.Haunting.evidenceNear(level, p.blockPosition(), ring[1])) {
+                    site = site(level, hs, ev.getX(), ev.getZ(), ev.getY());
+                    if (site != null) break;
+                }
             double a0 = rng.nextDouble() * Math.PI * 2;
             for (int i = 0; i < HiveGrowth.SEED_TRIES && site == null; i++) {
                 double a = a0 + i * Math.PI * 2 / HiveGrowth.SEED_TRIES;

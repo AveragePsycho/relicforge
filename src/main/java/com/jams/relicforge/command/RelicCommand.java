@@ -1706,7 +1706,7 @@ public final class RelicCommand {
     /** Sets one waiting clue near every player who can take one (testing). */
     private static int secretsPlace(CommandContext<CommandSourceStack> c) {
         int n = com.jams.relicforge.secret.Clues.pass(c.getSource().getServer(), true);
-        c.getSource().sendSuccess(() -> Component.literal(n + " clue(s) set"), true);
+        c.getSource().sendSuccess(() -> Component.literal(n + " clue(s) set; " + com.jams.relicforge.secret.Haunting.describe(c.getSource().getServer())), true);
         return n;
     }
 

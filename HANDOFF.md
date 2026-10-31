@@ -11983,7 +11983,30 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
 - Note for the Research Floor makeover thread: `ResearchFloor.crack` uses the same glass line (x 55) as `breakCell`.
 - Not playtested.
 
-## rf642: the grand Research Floor (plan 3), its robot defenders and the Head of Security (Jams 2026-10-31)
+## rf642: secrets step 8, the building reacts
+
+- `core/secret/Reactions` (pure, `ReactionsTest`): remembered places (DEATH 3, BED 2, HIVE 2; merged within 8 blocks,
+  32 kept, lightest/oldest out), `nearSolved` (a board with 2 of a Fact's 3 clues pinned), `stalled` (4 shared hours
+  with no new clue pinned), `plain` (a clue's whole line).
+- `secret/Haunting`:
+  - Your places become clues: player deaths and beds slept in (outside the building's floors), Hives brought down
+    (`Hives.collapse`) are remembered in `Clues` (kept across seasons). A Clues pass with a player within 32 of one:
+    25% a reachable Torn Page clue is pinned up in an item frame on a wall there (one per place, each clue once a
+    season).
+  - The dead keep what they knew: a Facsimile (or its part) that kills a player keeps their last clue card of the
+    season (entity data `relicforge_kept_clue`/`_roll`/`_from`); it drops the page when killed, the player's name on
+    its tooltip ("From").
+  - Housekeeping: a PIN on an Incident Board runs `Haunting.pinned`: new clue ids reset the stall clock; each Fact
+    newly near-solved (once a season) makes its unpinned clues loud and blinks out their placed notices/bells (smoke,
+    beacon-off sound) so `Clues` re-places them elsewhere.
+  - Loud or stalled: placed clues are written plain (whole line, `ClueBlockEntity.loud`), loud bells ring 3x as often,
+    cards witnessed off them carry what was shown (`Casebook.witnessClue(p, clue, shown)`); chest clue pages twice as
+    likely while stalled, and loud page clues come first half the time.
+  - The Blight eats evidence: `Hives.seed` tries the nearest wild page site (not near a bed) half the time before its
+    ring search (`site()`'s own rules still apply).
+- `/relicforge secrets place` also prints the reactions' state. Not built: "a mimic sits where the sign was", Rosetta
+  words on plain pages, Torn Page maps of your village. Not playtested.
+## rf643: the grand Research Floor (plan 3), its robot defenders and the Head of Security (Jams 2026-10-31)
 - `core/secret/ResearchPlan` rewritten (112 x 27 x 96, Built VERSION 3: an older floor is cleared and rebuilt, players
   on it walked back to the lifts): lobby with reception and pillars; glass-roofed atrium (gallery at y8 all round, two
   grand stairs, specimen column of water over soul sand, hanging light rings, glowing floor inlays); colonnaded
