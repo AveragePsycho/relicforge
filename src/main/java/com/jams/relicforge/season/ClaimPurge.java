@@ -174,9 +174,13 @@ public final class ClaimPurge {
 
     /** Another mod's storage that isn't a vanilla Container; only one that lets a slot be set is touched. */
     private static void handler(IItemHandler h, WipeSpec spec, ListTag taken) {
+        handler(h, spec, taken, SeasonWipe.DEPTH);
+    }
+
+    private static void handler(IItemHandler h, WipeSpec spec, ListTag taken, int depth) {
         if (!(h instanceof IItemHandlerModifiable m)) return;
         for (int i = 0; i < m.getSlots(); i++) {
-            ItemStack now = take(m.getStackInSlot(i).copy(), spec, taken);
+            ItemStack now = take(m.getStackInSlot(i).copy(), spec, taken, depth);
             if (now != null) m.setStackInSlot(i, now);
         }
     }
@@ -184,9 +188,15 @@ public final class ClaimPurge {
     /**
      * What {@code s} becomes, or null to leave it as it is: a faded copy of a relic, artifact or emblem the wipe takes,
      * nothing for a shard or material it takes, or the same box with its contents gone through (a shulker box, or
-     * anything else carrying BlockEntityTag Items). What's taken is kept in {@code taken}.
+     * anything else carrying BlockEntityTag Items). A backpack's own slots (kept outside the item, reached through its
+     * item handler) are gone through in place, bags in bags {@link SeasonWipe#DEPTH} deep. What's taken is kept in
+     * {@code taken}.
      */
     static ItemStack take(ItemStack s, WipeSpec spec, ListTag taken) {
+        return take(s, spec, taken, SeasonWipe.DEPTH);
+    }
+
+    private static ItemStack take(ItemStack s, WipeSpec spec, ListTag taken, int depth) {
         if (s.isEmpty()) return null;
         SeasonItems.Kind k = SeasonItems.classify(s);
         if (k != null && spec.takes(k.cls(), k.tier())) {
@@ -198,6 +208,10 @@ public final class ClaimPurge {
             ItemStack faded = s.copy();
             return Fading.fade(faded) ? faded : ItemStack.EMPTY;
         }
+        if (depth > 0) {
+            IItemHandler bag = SeasonWipe.bag(s);
+            if (bag != null) handler(bag, spec, taken, depth - 1);
+        }
         ItemStack box = s.copy();
         CompoundTag bet = box.getTagElement("BlockEntityTag");
         if (bet == null || !bet.contains("Items", Tag.TAG_LIST)) return null;
@@ -205,7 +219,7 @@ public final class ClaimPurge {
         boolean any = false;
         for (int i = items.size() - 1; i >= 0; i--) {
             CompoundTag slot = items.getCompound(i);
-            ItemStack now = take(ItemStack.of(slot), spec, taken);
+            ItemStack now = take(ItemStack.of(slot), spec, taken, depth - 1);
             if (now == null) continue;
             any = true;
             if (now.isEmpty()) items.remove(i);

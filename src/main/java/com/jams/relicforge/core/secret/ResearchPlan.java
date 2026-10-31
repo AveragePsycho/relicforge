@@ -66,6 +66,9 @@ public final class ResearchPlan {
         DOCK, DOCK_LIGHT,
         /** The office's panelling. */
         PANEL,
+        /** Jams 2026-10-31: the office's furnishing: its rug and the rug's border, bookcases, meeting chairs (backs north,
+         *  backs south), a potted plant, a lamp on the desk. */
+        RUG, RUG_EDGE, BOOKSHELF, SEAT_N, SEAT_S, PLANT, DESK_LAMP,
         /** The catwalk's grating and its rail. */
         GRATE, BARS,
         /** A shape behind frosted glass; the Hive cell's warm light. */
@@ -162,7 +165,8 @@ public final class ResearchPlan {
         // The gallery ringing it, four wide, at the first floor, with a glass rail; columns under its inner edge.
         int g = 4;
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
-            boolean ring = x < x0 + g || x > x1 - g || z < z0 + g || z > z1 - g;
+            // (Jams 2026-10-31: out to the column line, so the rail stands on it and the columns meet it)
+            boolean ring = x <= x0 + g || x >= x1 - g || z <= z0 + g || z >= z1 - g;
             if (ring) set(x, UPPER, z, Kind.BALCONY);
         }
         for (int x = x0 + g; x <= x1 - g; x++) { set(x, UPPER + 1, z0 + g, Kind.RAIL); set(x, UPPER + 1, z1 - g, Kind.RAIL); }
@@ -204,8 +208,6 @@ public final class ResearchPlan {
         opening(82, 83, 66, 69, FLOOR, FLOOR + 4);
         opening(82, 83, 56, 58, UPPER, UPPER + 3);   // onto the catwalk
         opening(29, 29, 56, 58, UPPER, UPPER + 3);   // into the office
-        set(38, FLOOR + 1, 70, Kind.CART);
-        set(74, FLOOR + 1, 44, Kind.CART);
     }
 
     /** The jar in the middle: an octagon of glass three storeys tall, water bubbling up through it, nothing inside. */
@@ -272,7 +274,6 @@ public final class ResearchPlan {
         for (int x = 50; x <= 61; x++) for (int z = 4; z <= 5; z++) set(x, FLOOR, z, (x + z) % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK);
         for (int z : new int[] {11, 21, 31}) dock(45, z, 1, "concourse");
         for (int z : new int[] {24, 31}) dock(66, z, 3, "concourse");
-        set(52, FLOOR + 1, 26, Kind.CART);
         // The checkpoint east into Security: a short hall, a hazard threshold.
         room(66, 14, 69, 18, FLOOR, 7);
         for (int z = 14; z <= 18; z++) { set(68, FLOOR, z, z % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK); set(69, FLOOR, z, z % 2 == 1 ? Kind.HAZARD : Kind.HAZARD_DARK); }
@@ -301,10 +302,34 @@ public final class ResearchPlan {
             for (int y = UPPER + 1; y < 15; y++) if (at(x, y, z) == Kind.WALL) set(x, y, z, Kind.PANEL);
         for (int z = 48; z <= 66; z++) for (int y = UPPER + 2; y <= 14; y++) if (at(29, y, z) == Kind.PANEL) set(29, y, z, Kind.GLASS);
         for (int y = UPPER + 1; y <= UPPER + 3; y++) for (int z = 56; z <= 58; z++) set(29, y, z, Kind.AIR);
+        // Jams 2026-10-31: furnished. A rug with a border, bookcases along the end walls, the filing cabinets backed
+        // against the west wall (their drawers to the room), a meeting table with its chairs, plants by the window, a
+        // lamp and a terminal on the desk.
+        for (int x = 13; x <= 27; x++) for (int z = 50; z <= 64; z++)
+            set(x, UPPER, z, x == 13 || x == 27 || z == 50 || z == 64 ? Kind.RUG_EDGE : Kind.RUG);
+        for (int x = 12; x <= 27; x++) for (int y = UPPER + 1; y <= UPPER + 3; y++) {
+            if (x == 19 || x == 20) continue;   // a lit panel between the cases
+            set(x, y, 48, Kind.BOOKSHELF);
+            set(x, y, 66, Kind.BOOKSHELF);
+        }
+        for (int x = 19; x <= 20; x++) for (int y = UPPER + 1; y <= UPPER + 3; y++) { set(x, y, 47, Kind.STRIP); set(x, y, 67, Kind.STRIP); }
+        for (int z = 49; z <= 65; z++) {
+            set(10, UPPER + 1, z, Kind.CABINET);
+            set(10, UPPER + 2, z, Kind.CABINET);
+            if (z % 2 == 1) cabinets.add(new int[] {10, UPPER + 1, z});
+        }
+        for (int x = 15; x <= 19; x++) for (int z = 56; z <= 58; z++) set(x, UPPER + 1, z, Kind.DESK);
+        for (int x = 15; x <= 19; x += 2) { set(x, UPPER + 1, 55, Kind.SEAT_N); set(x, UPPER + 1, 59, Kind.SEAT_S); }
         for (int z = 54; z <= 60; z++) set(chair[0] + 1, UPPER + 1, z, Kind.DESK);
+        set(chair[0] + 1, UPPER + 2, 55, Kind.DESK_LAMP);
+        set(chair[0] + 1, UPPER + 2, 59, Kind.SCREEN);
         set(chair[0], chair[1], chair[2], Kind.CHAIR);
-        for (int z = 49; z <= 65; z += 2) { set(11, UPPER + 1, z, Kind.CABINET); set(11, UPPER + 2, z, Kind.CABINET); cabinets.add(new int[] {11, UPPER + 1, z}); }
-        set(27, UPPER + 1, 64, Kind.LECTERN);
+        for (int[] pl : new int[][] {{28, 49}, {28, 54}, {28, 60}, {28, 65}, {12, 49}, {12, 65}}) set(pl[0], UPPER + 1, pl[1], Kind.PLANT);
+        set(27, UPPER + 1, 62, Kind.LECTERN);
+        // Dark beams across the ceiling between the lights, and a cornice of panelling round it.
+        for (int x = 12; x <= 28; x += 4) for (int z = 48; z <= 66; z++) set(x, 15, z, Kind.PANEL);
+        for (int x = 10; x <= 28; x++) { set(x, 14, 48, Kind.PANEL); set(x, 14, 66, Kind.PANEL); }
+        for (int z = 48; z <= 66; z++) set(10, 14, z, Kind.PANEL);
     }
 
     private void containment() {
@@ -496,6 +521,8 @@ public final class ResearchPlan {
     }
 
     private void set(int x, int y, int z, Kind k) {
+        // A lit strip goes on a wall or a column, never across a doorway already cut (Jams 2026-10-31).
+        if (k == Kind.STRIP && at(x, y, z) == Kind.AIR) return;
         if (x >= 0 && x < X && y >= 0 && y < Y && z >= 0 && z < Z) grid[idx(x, y, z)] = k;
     }
 

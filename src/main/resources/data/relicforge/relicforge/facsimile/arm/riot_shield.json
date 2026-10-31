@@ -154,13 +154,13 @@
     },
     {
      "from": [
-      -3.8,
-      -9.5,
-      -2.4
+      -6.5,
+      -18.0,
+      -2.8
      ],
      "to": [
-      3.8,
-      1.5,
+      6.5,
+      4.0,
       -1.6
      ],
      "mat": "dark",
@@ -168,28 +168,70 @@
     },
     {
      "from": [
-      -3.8,
-      -9.5,
-      -2.5
+      -7.0,
+      -18.4,
+      -3.0
      ],
      "to": [
-      3.8,
-      -8.1,
-      -2.4
+      -6.0,
+      4.4,
+      -1.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      6.0,
+      -18.4,
+      -3.0
+     ],
+     "to": [
+      7.0,
+      4.4,
+      -1.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -5.9,
+      -18.5,
+      -2.95
+     ],
+     "to": [
+      5.9,
+      -16.0,
+      -2.8
      ],
      "mat": "dark",
      "tex": "relicforge:block/research/defender_hazard"
     },
     {
      "from": [
-      -2.4,
-      -2.6,
-      -2.55
+      -5.9,
+      3.6,
+      -2.95
      ],
      "to": [
-      2.4,
-      -1.8,
-      -2.4
+      5.9,
+      4.5,
+      -2.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -4.0,
+      -1.0,
+      -2.95
+     ],
+     "to": [
+      4.0,
+      0.6,
+      -2.8
      ],
      "mat": "dark",
      "tex": "relicforge:block/research/defender_visor",
@@ -197,14 +239,14 @@
     },
     {
      "from": [
-      -0.6,
-      -6.0,
+      -0.8,
+      -8.0,
       -1.6
      ],
      "to": [
-      0.6,
+      0.8,
       -1.0,
-      -1.0
+      -0.9
      ],
      "mat": "dark",
      "tex": "relicforge:block/research/defender_joint"

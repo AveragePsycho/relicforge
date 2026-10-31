@@ -124,7 +124,7 @@ public final class ResearchFloor {
 
     /** Whether the floor has been built in this world (and which version of the plan). */
     static final class Built extends SavedData {
-        static final int VERSION = 3;   // 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3)
+        static final int VERSION = 4;   // 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
 
         @Override
@@ -224,7 +224,14 @@ public final class ResearchFloor {
             case DESK -> Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, SlabType.TOP);
             case CHAIR -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST).setValue(StairBlock.HALF, Half.BOTTOM);
             case LECTERN -> Blocks.LECTERN.defaultBlockState();
-            case CART -> Blocks.CAULDRON.defaultBlockState();
+            case CART -> Blocks.AIR.defaultBlockState();   // (the lab carts are gone: Jams 2026-10-31)
+            case RUG -> Blocks.BLUE_WOOL.defaultBlockState();
+            case RUG_EDGE -> Blocks.GRAY_WOOL.defaultBlockState();
+            case BOOKSHELF -> Blocks.BOOKSHELF.defaultBlockState();
+            case SEAT_N -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH).setValue(StairBlock.HALF, Half.BOTTOM);
+            case SEAT_S -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH).setValue(StairBlock.HALF, Half.BOTTOM);
+            case PLANT -> Blocks.POTTED_FERN.defaultBlockState();
+            case DESK_LAMP -> Blocks.LANTERN.defaultBlockState();
             case TESTING_DOOR -> Blocks.NETHERITE_BLOCK.defaultBlockState();
             case LIFT -> ModBlocks.STAFF_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.NORTH);
             case LIFT_TOP -> ModBlocks.STAFF_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.NORTH)

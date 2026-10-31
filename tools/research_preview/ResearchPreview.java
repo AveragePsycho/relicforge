@@ -80,6 +80,12 @@ public class ResearchPreview {
             case HAZARD -> full("v:yellow_concrete");
             case DOCK -> full("v:polished_blackstone");
             case PANEL -> full("v:dark_oak_planks");
+            case RUG -> full("v:blue_wool");
+            case RUG_EDGE -> full("v:gray_wool");
+            case BOOKSHELF -> full("v:bookshelf", "v:oak_planks");
+            case SEAT_N, SEAT_S -> new Look("v:dark_oak_planks", "v:dark_oak_planks", "v:dark_oak_planks", 0, Shape.STAIRS, null);
+            case PLANT -> new Look("v:fern", "v:fern", "v:fern", 0, Shape.CHAIN, new double[] {0.45, 0.7, 0.35});
+            case DESK_LAMP -> new Look("v:lantern", "v:lantern", "v:lantern", 15, Shape.CHAIN, null);
             case GRATE -> new Look("v:iron_trapdoor", "v:iron_trapdoor", "v:iron_trapdoor", 0, Shape.TOP_SLAB, null);
             case BARS -> new Look("v:iron_bars", "v:iron_bars", "v:iron_bars", 0, Shape.BARS, null);
             case HIVE_LIGHT -> new Look("v:ochre_froglight_side", "v:ochre_froglight_top", "v:ochre_froglight_top", 15, Shape.FULL, null);
@@ -161,7 +167,7 @@ public class ResearchPreview {
             case TOP_SLAB -> new double[][] {{0, 0.5, 0, 1, 1, 1}};
             case CHAIN -> new double[][] {{0.4, 0, 0.4, 0.6, 1, 0.6}};
             case PANE, BARS -> pane(x, y, z);
-            case STAIRS -> stairs(P.at(x, y, z) == Kind.CHAIR ? 1 : P.dir(x, y, z));
+            case STAIRS -> stairs(P.at(x, y, z) == Kind.CHAIR ? 1 : P.at(x, y, z) == Kind.SEAT_N ? 0 : P.at(x, y, z) == Kind.SEAT_S ? 2 : P.dir(x, y, z));
         };
     }
 
