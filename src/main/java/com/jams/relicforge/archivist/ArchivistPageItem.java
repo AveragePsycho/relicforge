@@ -44,6 +44,11 @@ public class ArchivistPageItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack st = player.getItemInHand(hand);
         int n = entry(st);
+        // Secrets step 10: crouched over a page, before Act 1, its name can be cut (if the world rolled that seal).
+        if (player.isShiftKeyDown()) {
+            if (player instanceof ServerPlayer sp && com.jams.relicforge.secret.DeepSeals.journal(sp)) return InteractionResultHolder.consume(st);
+            if (level.isClientSide) return InteractionResultHolder.success(st);
+        }
         if (level.isClientSide) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.archivist.prelude.TornPages.read(n));
         } else if (player instanceof ServerPlayer sp) {

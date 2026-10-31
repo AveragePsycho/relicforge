@@ -49,6 +49,8 @@ public class BreachGateBlock extends Block {
         if (!(level instanceof net.minecraft.server.level.ServerLevel sl) || !(player instanceof ServerPlayer p) || level.dimension().equals(Breaches.ANNEX))
             return net.minecraft.world.InteractionResult.PASS;
         if (Breaches.of(sl.getServer()).reopenFor(sl, pos, p)) return net.minecraft.world.InteractionResult.CONSUME;
+        // Secrets step 10: while the world's word isn't cut into the frame, the frame takes it.
+        if (com.jams.relicforge.secret.DeepSeals.gatePanel(p, pos)) return net.minecraft.world.InteractionResult.CONSUME;
         p.displayClientMessage(Component.translatable("annex.relicforge.gate_shut"), true);
         return net.minecraft.world.InteractionResult.CONSUME;
     }

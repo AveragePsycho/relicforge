@@ -398,6 +398,11 @@ public final class Breaches extends SavedData {
     /** Closed regions' cells whose files are still to be deleted. */
     private final List<Integer> closed = new ArrayList<>();
     private int nextCell;
+
+    /** Secrets step 10: whether a Breach has ever been opened in this world (it then counts the Breach word cut). */
+    public boolean everOpened() {
+        return nextCell > 0 || !regions.isEmpty();
+    }
     /** The Ledger's Annex page (step 5): the hardest Breaches cleared in this world, and who cleared them. */
     private List<LedgerView.AnnexRecord> records = new ArrayList<>();
     /** The Ledger's Annex page (step 6): the deepest Underbelly floor reached in this world, and by whom (tier: the floor). */

@@ -14394,5 +14394,11 @@
   "advancements.relicforge.incidents.release.description": "Have a hand on the wheel when a cell is let out.",
   "binder.relicforge.divider.incidents": "Incidents",
   "binder.relicforge.note.incidents.0": "who wrote these up?",
-  "binder.relicforge.note.incidents.1": "same hand every time"
+  "binder.relicforge.note.incidents.1": "same hand every time",
+  "item.relicforge.torn_page.last.1": "if you are reading this you got further than i did. or you are me.",
+  "item.relicforge.torn_page.last.2": "every page was mine. the hands are different because i kept forgetting how i wrote.",
+  "item.relicforge.torn_page.last.3": "the building does not keep staff. it keeps whoever stays long enough.",
+  "item.relicforge.torn_page.last.4": "i stayed. i filed what i found so the next one would find it faster.",
+  "item.relicforge.torn_page.last.5": "the next one was always going to be you.",
+  "item.relicforge.torn_page.last.6": "leave something for them."
 }

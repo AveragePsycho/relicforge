@@ -44,6 +44,18 @@ public class TornPageItem extends Item {
         return st;
     }
 
+    /** Secrets step 10: the last page, left in the author's case in the Annex's Index, signed by whoever stood there. */
+    public static ItemStack last(String by) {
+        ItemStack st = new ItemStack(ModItems.TORN_PAGE.get());
+        st.getOrCreateTag().putBoolean("Last", true);
+        st.getOrCreateTag().putString("From", by);
+        return st;
+    }
+
+    public static boolean last(ItemStack st) {
+        return st.hasTag() && st.getTag().getBoolean("Last");
+    }
+
     /** The clue a page carries, or -1 for an Encroachment page. */
     public static int clue(ItemStack st) {
         return st.hasTag() && st.getTag().contains("Clue") ? st.getTag().getInt("Clue") : -1;
@@ -56,6 +68,10 @@ public class TornPageItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack st = player.getItemInHand(hand);
+        if (last(st)) {
+            level.playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.8f, 0.6f);
+            return InteractionResultHolder.sidedSuccess(st, level.isClientSide);
+        }
         if (clue(st) >= 0) {
             // A clue page is kept: read it again whenever (an old season's page is only a keepsake).
             if (player instanceof ServerPlayer sp && st.getTag().getInt("Roll") == com.jams.relicforge.secret.WorldSecrets.of(sp.server).roll()
@@ -83,6 +99,12 @@ public class TornPageItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack st, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
+        if (last(st)) {
+            for (int i = 1; i <= com.jams.relicforge.core.secret.DeepRules.LAST_LINES; i++)
+                tip.add(Component.translatable("item.relicforge.torn_page.last." + i).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            tip.add(Component.translatable("item.relicforge.torn_page.from", st.getTag().getString("From")).withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
         if (clue(st) >= 0) {
             tip.add(Component.translatable("item.relicforge.torn_page.clue").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
             // Step 8: a page a Facsimile kept: the name of whoever read it last, on its corner.

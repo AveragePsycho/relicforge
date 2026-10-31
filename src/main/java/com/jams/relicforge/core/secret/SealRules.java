@@ -41,7 +41,17 @@ public final class SealRules {
         /** The door with no handle (the Staff Lounge). */
         LOUNGE_DOOR,
         /** The Hive culture's release valve on the Containment gallery. */
-        VALVE
+        VALVE,
+        /** Step 10: the world wall's stonework up under the build limit (the top of a stair pillar): the Sky Hatch. */
+        HATCH,
+        /** Step 10: a shut Breach Gate's frame: the Breach word. */
+        BREACH_GATE,
+        /** Step 10: a page of the Archivist's own journal, before Act 1: its name. */
+        JOURNAL,
+        /** Step 10: a Forge Anvil, struck: a canon recipe. */
+        ANVIL,
+        /** Step 10: a specimen case in the Annex's Index: the author. */
+        INDEX
     }
 
     /** Where a seal is answered, or null for one with no site built yet (it can't open yet). */
@@ -52,6 +62,11 @@ public final class SealRules {
             case OFF_PLAN_DOOR -> Site.SERVICE_LIFT;
             case STAFF_LOUNGE -> Site.LOUNGE_DOOR;
             case HIVE_CELL -> Site.VALVE;
+            case SKY_HATCH -> Site.HATCH;
+            case BREACH_WORD -> Site.BREACH_GATE;
+            case ARCHIVIST_NAME -> Site.JOURNAL;
+            case CANON_RECIPE -> Site.ANVIL;
+            case THE_AUTHOR -> Site.INDEX;
             default -> null;
         };
     }
@@ -65,9 +80,12 @@ public final class SealRules {
         return site(w.seals.get(c.behind()).kind()) == null;
     }
 
-    /** Whether a Fact is answered by knocking rather than on the panel. */
+    /**
+     * Whether a Fact is answered by knocking rather than on the panel. A forging rhythm is struck on the anvil the same
+     * way: a group of one is a light blow, two a middling one, three a heavy one.
+     */
     public static boolean knocked(FactKind k) {
-        return k == FactKind.KNOCK_PATTERN;
+        return k == FactKind.KNOCK_PATTERN || k == FactKind.FORGE_SEQUENCE;
     }
 
     /** A Fact's line as the panel wants it: its glyphs, in order. */
@@ -77,7 +95,7 @@ public final class SealRules {
         return out;
     }
 
-    /** A knock pattern's groups: the counts after the KNOCK word. */
+    /** A knock pattern's groups (the counts after the KNOCK word), or a forging rhythm's blows. */
     public static int[] knocks(SecretWeb.Fact f) {
         List<Integer> out = new ArrayList<>();
         for (int t : f.line()) {

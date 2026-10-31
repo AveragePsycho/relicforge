@@ -911,6 +911,11 @@ public final class WorkshopService {
                 }
             }
             relic = relic(level, stack, w, o.rarity(), variant);
+            // Secrets step 10: a canon rhythm struck first brings the world's canon power out of the same shards.
+            if (relic != null && w.kind != JobKind.FUSION) {
+                Rarity rank = o.rarity();
+                relic = com.jams.relicforge.secret.DeepSeals.canon(player, relic, v -> relic(level, stack, w, rank, v));
+            }
             if (relic != null) {
                 relic = relic.withPotency(Grading.potency(relic.potency(), o));
                 result = RelicNbt.toStack(relic);

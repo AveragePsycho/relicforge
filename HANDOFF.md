@@ -12049,3 +12049,29 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
   sends `IncidentGlyphsPacket` (this world's glyphs) on login and season turn; `BinderScreen` draws each page's line
   under it (ink until earned, pencil after), so earned titles teach the script.
 - Protocol 120. Not playtested.
+
+## rf646: secrets step 10, the deep layer
+
+Design: the world-secrets Claude Doc ("Other seals the roll can pick", build order step 8 "Deep layer"). Five deep seals
+now have a site and do something; the others (Staff Lounge, Head's weakness, thin place, unwritten glyphs, named alloy,
+hidden brew) still have no site, so their clues place as if unsealed and they can't open yet.
+Core (pure, `DeepRulesTest`): `SealRules.Site` gained HATCH, BREACH_GATE, JOURNAL, ANVIL, INDEX; `SealRules.knocked`
+now takes FORGE_SEQUENCE too (struck on the anvil: groups of 1/2/3 are light/middling/heavy blows). `DeepRules`: the
+hatch band (`hatch`: within 24 of the build limit, in the dome wall's band, pillar faces included), `beforeActOne`,
+`anchor` (which anchor the name pre-cuts), `canon` (the world's canon payload, order-independent pick).
+Runtime `secret/DeepSeals` (`Seals.site` falls through to it, `Seals.open` calls `opened`):
+- **Sky Hatch**: bare hand on the wall's stonework near the top (the top of a stair pillar) shows the panel; once open,
+  the same use teleports you onto the roof/gantry (`relicforge_hatch_back` remembers the way down; using the roof
+  underfoot takes you back, or Slow Falling if you came up another way). Counts open on servers with the wall off.
+- **Breach word**: a bare hand on a shut gate with no cache to go back to shows the frame's panel; while it's shut
+  `BreachKeyItem` thunks (key kept). Counts open once `Breaches.everOpened()` (any world that has been to the Annex).
+- **Archivist's name**: crouch-use an Archivist journal page before Act 1 (`HELD` map keys the panel to where you
+  stood). On `ArchivistStageEvent` to OPENING, a really opened name seal cuts `DeepRules.anchor` at once. Counts
+  passed once Act 1 has come.
+- **Canon recipe**: crouch, bare hand on a Forge Anvil for the panel; knocks strike it. Once open, striking the
+  FORGE_SEQUENCE on any anvil readies the striker (`relicforge_canon`/`_roll`); their next non-fusion relic forging
+  (`WorkshopService.finish`) searches variants 3..402 of the same shards for one carrying the canon payload (COMMON-min,
+  weight > 0, no requiresAny), else keeps the plain roll.
+- **The author**: bare hand on a specimen case in the Annex. Opening it puts the nearest opener's effigy in the case and
+  gives everyone there the last page (`TornPageItem.last`, six lowercase lines, signed with the opener's name).
+Not playtested.

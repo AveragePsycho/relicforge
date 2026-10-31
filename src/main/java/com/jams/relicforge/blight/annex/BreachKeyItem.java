@@ -89,6 +89,12 @@ public class BreachKeyItem extends Item {
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.01);
             return InteractionResult.FAIL;
         }
+        // Secrets step 10: the Breach word. Until it's cut into a gate's frame, no key takes; it thunks off, kept.
+        if (com.jams.relicforge.secret.DeepSeals.gateHeld(server.getServer())) {
+            server.playSound(null, pos, net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), net.minecraft.sounds.SoundSource.BLOCKS, 1.2f, 0.4f);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.01);
+            return InteractionResult.FAIL;
+        }
         ItemStack stack = ctx.getItemInHand();
         CompoundTag t = stack.getTag();
         long seed = t != null && t.contains(SEED) ? t.getLong(SEED) : server.getRandom().nextLong();

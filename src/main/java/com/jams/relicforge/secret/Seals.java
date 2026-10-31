@@ -58,7 +58,7 @@ public final class Seals {
                 && v.cell >= 0 && v.cell < com.jams.relicforge.core.secret.ResearchPlan.PLAN.cells.size()
                 && com.jams.relicforge.core.secret.ResearchPlan.PLAN.cells.get(v.cell).specimen() == com.jams.relicforge.core.secret.ResearchPlan.Specimen.HIVE)
             return SealRules.Site.VALVE;
-        return null;
+        return DeepSeals.site(level, pos, s);   // step 10: the deep layer's sites
     }
 
     /** The block a site's state is kept on: a lift's lower half, a valve itself. */
@@ -97,6 +97,7 @@ public final class Seals {
         ServerLevel level = p.serverLevel();
         if (p.distanceToSqr(Vec3.atCenterOf(lower)) > 6 * 6 || glyphs.length == 0 || glyphs.length > 12) return;
         SealRules.Site site = site(level, lower);
+        if (site == null) site = DeepSeals.held(p, lower);   // a panel opened on a journal page
         if (site == null) return;
         tryAnswer(p, lower, site, glyphs, false);
         panel(p, lower, site);
@@ -128,6 +129,7 @@ public final class Seals {
         for (ServerPlayer o : there) names.add(o.getGameProfile().getName());
         if (!WorldSecrets.openSeal(server, seal.id(), String.join(", ", names))) return;
         Echoes.record(server, seal.kind().name(), seal.id(), level, at, there, List.of());
+        DeepSeals.opened(server, seal, level, at, there);   // step 10
         for (ServerPlayer o : server.getPlayerList().getPlayers()) {
             o.playNotifySound(SoundEvents.IRON_DOOR_OPEN, SoundSource.AMBIENT, 0.6f, 0.3f);
             o.playNotifySound(SoundEvents.BELL_RESONATE, SoundSource.AMBIENT, 0.4f, 0.5f);
@@ -157,7 +159,8 @@ public final class Seals {
         BlockState s = p.level().getBlockState(event.getPos());
         BlockPos lower = lower(s, event.getPos());
         SealRules.Site site = site(p.level(), lower);
-        if (site == null || !shut(p.server, site)) return;
+        // Step 10: an anvil is struck even once its canon seal is open (the rhythm readies a canon forging).
+        if (site == null || !shut(p.server, site) && !(site == SealRules.Site.ANVIL && DeepSeals.canonOpen(p.server))) return;
         long now = p.level().getGameTime();
         Knocking k = KNOCKS.get(p.getUUID());
         if (k == null || !k.lower().equals(lower)) {
@@ -166,7 +169,9 @@ public final class Seals {
         }
         if (!k.times().isEmpty() && now - k.times().get(k.times().size() - 1) < 3) return;   // one knock per swing
         k.times().add(now);
-        p.level().playSound(null, site == SealRules.Site.VALVE ? lower : lower.above(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 1.3f);
+        boolean lift = site == SealRules.Site.STAFF_LIFT || site == SealRules.Site.SERVICE_LIFT;
+        if (site == SealRules.Site.ANVIL) p.level().playSound(null, lower, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.25f, 1.6f);
+        else p.level().playSound(null, lift ? lower.above() : lower, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 1.3f);
     }
 
     @SubscribeEvent
@@ -185,7 +190,10 @@ public final class Seals {
             long last = k.times().get(k.times().size() - 1);
             if (p.level().getGameTime() - last < SealRules.PATTERN_END) continue;
             it.remove();
-            if (k.times().size() >= 2) tryAnswer(p, k.lower(), k.site(), SealRules.group(k.times()), true);
+            if (k.times().size() < 2) continue;
+            int[] groups = SealRules.group(k.times());
+            if (shut(server, k.site())) tryAnswer(p, k.lower(), k.site(), groups, true);
+            else if (k.site() == SealRules.Site.ANVIL) DeepSeals.struck(p, k.lower(), groups);
         }
     }
 

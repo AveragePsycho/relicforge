@@ -151,14 +151,15 @@ public final class WorldSecrets extends SavedData {
             for (int i = 0; i < web(server).seals.size(); i++) all.add(i);
             return all;
         }
+        java.util.Set<Integer> out = new java.util.HashSet<>(of(server).opened.keySet());
         // A cell already broken (a live world migrated, the valve failed, an admin let it out) counts its seal open.
         if (Containment.outCell(server) >= 0) {
-            java.util.Set<Integer> out = new java.util.HashSet<>(of(server).opened.keySet());
             for (com.jams.relicforge.core.secret.SecretWeb.Seal s : web(server).seals)
                 if (s.kind() == com.jams.relicforge.core.secret.SealKind.HIVE_CELL) out.add(s.id());
-            return out;
         }
-        return java.util.Collections.unmodifiableSet(of(server).opened.keySet());
+        // Step 10: deep seals a world is already past (no wall for a hatch, the Annex already reached, Act 1 come and gone).
+        DeepSeals.passed(server, web(server), out);
+        return java.util.Collections.unmodifiableSet(out);
     }
 
     public static InvestigationClock clock(MinecraftServer server) {
