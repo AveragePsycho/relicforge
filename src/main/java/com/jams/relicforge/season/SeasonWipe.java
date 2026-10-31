@@ -55,7 +55,7 @@ public final class SeasonWipe {
     /** What a wipe took, or would take: for the admin's preview and the log. */
     public static final class Tally {
         public final String player;
-        public int levelFrom = -1, pages, keys, advancements;
+        public int levelFrom = -1, pages, keys, advancements, effects;
         public boolean research, ledger;
         /** "relic fabled" -> how many. */
         public final Map<String, Long> items = new TreeMap<>();
@@ -70,7 +70,7 @@ public final class SeasonWipe {
         }
 
         public boolean empty() {
-            return levelFrom <= 1 && pages == 0 && keys == 0 && advancements == 0 && !research && !ledger && items.isEmpty();
+            return levelFrom <= 1 && pages == 0 && keys == 0 && advancements == 0 && effects == 0 && !research && !ledger && items.isEmpty();
         }
 
         public String line() {
@@ -82,6 +82,7 @@ public final class SeasonWipe {
             if (ledger) parts.add("Ledger book");
             if (keys > 0) parts.add(keys + " rite/knowledge record" + (keys == 1 ? "" : "s"));
             if (advancements > 0) parts.add(advancements + " advancements");
+            if (effects > 0) parts.add(effects + " effect" + (effects == 1 ? "" : "s"));
             return player + ": " + (parts.isEmpty() ? "nothing to take" : String.join(", ", parts));
         }
     }
@@ -184,6 +185,17 @@ public final class SeasonWipe {
             for (ItemStack s : away) goes(spec, s, "owed", t, taken, seeds);
         }
 
+        // Effects on them: Paths, Ascendancies, Echoes and relics give long or endless ones (Bloodcaster's regeneration)
+        // that nothing takes off once what gave them is gone, so a wipe of any of those clears every effect.
+        ListTag effects = new ListTag();
+        if (spec.has(WipeSection.LEVEL) || spec.has(WipeSection.LEAF) || spec.has(WipeSection.RELICS)) {
+            t.effects = p.getActiveEffects().size();
+            if (!dry) {
+                for (net.minecraft.world.effect.MobEffectInstance e : p.getActiveEffects()) effects.add(e.save(new CompoundTag()));
+                p.removeAllEffects();
+            }
+        }
+
         // Their own data keys (rites, knowledge, Backrooms habits, Ledger errands...).
         CompoundTag root = p.getPersistentData();
         CompoundTag persisted = root.getCompound(Player.PERSISTED_NBT_TAG);
@@ -240,6 +252,7 @@ public final class SeasonWipe {
             snap.put("Keys", keys);
             snap.put("Parts", parts);
             snap.put("Advancements", adv);
+            snap.put("Effects", effects);
             p.refreshTabListName();
         }
         return t;
@@ -357,6 +370,10 @@ public final class SeasonWipe {
             Advancement a = server.getAdvancements().getAdvancement(new net.minecraft.resources.ResourceLocation(k));
             if (a == null) continue;
             for (Tag c : adv.getList(k, Tag.TAG_STRING)) p.getAdvancements().award(a, c.getAsString());
+        }
+        for (Tag x : snap.getList("Effects", Tag.TAG_COMPOUND)) {
+            net.minecraft.world.effect.MobEffectInstance e = net.minecraft.world.effect.MobEffectInstance.load((CompoundTag) x);
+            if (e != null) p.addEffect(e);
         }
         int purged = ClaimPurge.undo(server, id);
         if (purged > 0) SeasonLog.write(server, "gave back " + purged + " claim-purged stack(s) to " + p.getGameProfile().getName());

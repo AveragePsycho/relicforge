@@ -12088,3 +12088,9 @@ Runtime `secret/DeepSeals` (`Seals.site` falls through to it, `Seals.open` calls
 - **The author**: bare hand on a specimen case in the Annex. Opening it puts the nearest opener's effigy in the case and
   gives everyone there the last page (`TornPageItem.last`, six lowercase lines, signed with the opener's name).
 Not playtested.
+
+## rf647: season wipes clear effects
+
+- A wipe taking level, leaf or relics also takes every active effect off the player (Paths/Ascendancies/Echoes/relics
+  give long or endless ones, e.g. Bloodcaster's regeneration, that nothing removed once their source was wiped). They
+  go into the snapshot ("Effects") and season undo puts them back. The preview counts them. Not playtested.
