@@ -51,26 +51,59 @@ public class RegionPlaqueRenderer implements BlockEntityRenderer<RegionPlaqueBlo
         BlockState look = be.look();
         boolean alongX = be.getBlockState().getValue(RegionPlaqueBlock.AXIS) == Direction.Axis.X;
         Direction lowFace = alongX ? Direction.WEST : Direction.NORTH;
+        long now = level.getGameTime();
+        if (be.getBlockState().getValue(RegionPlaqueBlock.HANGING)) {
+            // rf664: a small sign on two chains under a flush lintel, the same plate on both faces.
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
+            int here = LevelRenderer.getLightColor(level, pos);
+            hung(pose, vc, lowFace, be.code(false), be.highBefore, be.highFlipped, now, partial, here, level, pos);
+            hung(pose, vc, lowFace.getOpposite(), be.code(true), be.lowBefore, be.lowFlipped, now, partial, here, level, pos);
+            return;
+        }
         int lowLight = LevelRenderer.getLightColor(level, pos.relative(lowFace));
         int highLight = LevelRenderer.getLightColor(level, pos.relative(lowFace.getOpposite()));
         if (!look.isAir() && look.getRenderShape() == RenderShape.MODEL)
             Minecraft.getInstance().getBlockRenderer().renderSingleBlock(look, pose, buffers, Math.max(lowLight, highLight), OverlayTexture.NO_OVERLAY);
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
-        long now = level.getGameTime();
         // Like a sign over a door, each face names the room through the doorway: the one on the far side.
         face(pose, vc, lowFace, be.code(false), be.highBefore, be.highFlipped, now, partial, lowLight, level, pos);
         face(pose, vc, lowFace.getOpposite(), be.code(true), be.lowBefore, be.lowFlipped, now, partial, highLight, level, pos);
     }
 
+    /** Hanging sign: plate scale, how far its centre sits below the block's middle, half its thickness, chain colour. */
+    static final float HANG_SCALE = 0.8f, HANG_DROP = 0.05f, HANG_HALF = 0.04f;
+    static final int CHAIN = 0xFF3A3632;
+
+    /** One face of a hanging sign: its plate (smaller, a little thick) and the two chains up to the lintel. */
+    private static void hung(PoseStack pose, VertexConsumer vc, Direction face, int code, int before, long flipped,
+                             long now, float partial, int light, Level level, BlockPos pos) {
+        pose.pushPose();
+        pose.translate(0.5, 0.5, 0.5);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-face.toYRot()));
+        Matrix4f m = pose.last().pose();
+        int nx = face.getStepX(), nz = face.getStepZ();
+        float top = -HANG_DROP + PH * HANG_SCALE / 2, cx = PW * HANG_SCALE * 0.35f, cw = 0.025f;
+        for (float x : new float[] {-cx, cx}) quad(vc, m, x - cw, top, x + cw, 0.5f, HANG_HALF * 0.5f, CHAIN, light, nx, nz);
+        pose.popPose();
+        plate(pose, vc, face, code, before, flipped, now, partial, light, level, pos, HANG_HALF, -HANG_DROP, HANG_SCALE);
+    }
+
     /** One face's plate and glyphs. */
     private static void face(PoseStack pose, VertexConsumer vc, Direction face, int code, int before, long flipped,
                              long now, float partial, int light, Level level, BlockPos pos) {
+        plate(pose, vc, face, code, before, flipped, now, partial, light, level, pos, 0.5f, 0, 1);
+    }
+
+    /** A plate and its glyphs on {@code face}, {@code out} from the block's middle, raised {@code dy}, scaled. */
+    private static void plate(PoseStack pose, VertexConsumer vc, Direction face, int code, int before, long flipped,
+                              long now, float partial, int light, Level level, BlockPos pos, float out, float dy, float scale) {
         if (code < 0) return;
         pose.pushPose();
         // Into the face's own frame: origin at the face's middle, x to the viewer's right, y up, z out of the wall.
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-face.toYRot()));
-        pose.translate(0, 0, 0.5);
+        pose.translate(0, dy, out);
+        pose.scale(scale, scale, 1);
         Matrix4f m = pose.last().pose();
         int nx = face.getStepX(), nz = face.getStepZ();
         quad(vc, m, -PW / 2, -PH / 2, PW / 2, PH / 2, LIFT, PLATE, light, nx, nz);

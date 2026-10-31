@@ -103,8 +103,11 @@ public class ClueNoticeRenderer implements BlockEntityRenderer<ClueBlockEntity> 
                 continue;
             }
             glyph(vc, m, g, x0, y0, cw, ch, ink, light, nx, nz);
-            if (!flapping && i < items.length && !items[i].isEmpty())
+            if (!flapping && i < items.length && !items[i].isEmpty()) {
                 item(pose, buffers, items[i], x0 + cw / 2, -ph / 2 + (ph - rowH) / 2, Math.min(cw, (ph - rowH) * 0.8f), light, be);
+                // An item's render can end the batch our buffer belongs to (rf665 crash): fetch it again.
+                vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
+            }
         }
         pose.popPose();
     }

@@ -12314,3 +12314,18 @@ Jams (2026-10-31 playtest): boards joined mechanically (rf656) but each kept its
 neighbour) and on use (boards hung before rf663). The blockstate is a multipart: cork centre, four edge strips and four
 corners, each a frame piece when unjoined and a thin cork piece when joined (a corner is cork only when both its sides
 are joined). Cork uses default UVs, so its texture runs on across blocks. Item model unchanged. Not playtested.
+
+## rf664: hanging region plaques under flush lintels
+
+Jams (2026-10-31 playtest): some region plaques sat flush with the ceiling (buried in a Parkade ceiling, or a lone
+block stuck to a School corridor ceiling). `RegionPlaques.flush` = a face of the lintel is covered, or the ceiling runs
+level with its top on either side; then the lintel stays and a `hanging=true` plaque goes in the air under it (no
+collision, no light block, small shape). The renderer draws it as a smaller plate (x0.8) on both faces with two chains
+up to the lintel. `rehang` turns old flush plaques back into their wall and hangs one under them as chunks load.
+Hanging plaques count as passable for doorway finding. Not playtested.
+
+## rf665: clue notice crash fix
+
+`ClueNoticeRenderer` drew a recipe item (rf653) through the ItemRenderer and went on writing glyphs to the buffer it
+fetched before; the item's render could end that batch ("BufferBuilder not started"). The buffer is fetched again after
+each item. Rule: after any ItemRenderer/BlockRenderer call inside a renderer, fetch your VertexConsumer again.

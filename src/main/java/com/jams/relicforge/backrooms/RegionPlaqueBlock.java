@@ -14,7 +14,11 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A region plaque (secrets step 1, S22 A): the wall block over a doorway in a border between two Backrooms regions,
@@ -25,15 +29,21 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
  */
 public class RegionPlaqueBlock extends BaseEntityBlock {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
+    /**
+     * rf664: a small sign hung on two chains under the lintel instead of the lintel itself, for doorways whose lintel sits
+     * flush with the ceiling (the plate would be buried or read as a block stuck to the ceiling). Nothing to bump into.
+     */
+    public static final BooleanProperty HANGING = BlockStateProperties.HANGING;
+    private static final VoxelShape HANG_X = Block.box(7, 5, 2, 9, 16, 14), HANG_Z = Block.box(2, 5, 7, 14, 16, 9);
 
     public RegionPlaqueBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X));
+        registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.X).setValue(HANGING, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(AXIS);
+        builder.add(AXIS, HANGING);
     }
 
     @Override
@@ -45,7 +55,25 @@ public class RegionPlaqueBlock extends BaseEntityBlock {
     @Override
     @SuppressWarnings("deprecation")
     public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
-        return 15;
+        return state.getValue(HANGING) ? 0 : 15;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        if (!state.getValue(HANGING)) return Shapes.block();
+        return state.getValue(AXIS) == Direction.Axis.X ? HANG_X : HANG_Z;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return state.getValue(HANGING) ? Shapes.empty() : Shapes.block();
+    }
+
+    @Override
+    public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(HANGING);
     }
 
     /**

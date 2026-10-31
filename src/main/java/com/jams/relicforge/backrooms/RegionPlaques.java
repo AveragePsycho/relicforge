@@ -33,7 +33,9 @@ public final class RegionPlaques {
         if (!VisibleShifts.shifts(level)) return;
         ChunkPos cp = chunk.getPos();
         level.getServer().tell(new TickTask(level.getServer().getTickCount(), () -> {
-            if (level.hasChunk(cp.x, cp.z)) place(level, cp);
+            if (!level.hasChunk(cp.x, cp.z)) return;
+            rehang(level, level.getChunk(cp.x, cp.z));
+            place(level, cp);
         }));
     }
 
@@ -78,7 +80,7 @@ public final class RegionPlaques {
                     // walls either side of the run, so it's a doorway and not open plan
                     if (wall(level, pos(at, y, first - 1, alongZ)) && wall(level, pos(at, y, along, alongZ))) {
                         BlockPos lintel = lintel(level, pos(at, y, mid, alongZ), pos(at, y, first - 1, alongZ));
-                        if (lintel != null && plaque(level, lintel, alongZ)) n++;
+                        if (lintel != null && (flush(level, lintel, alongZ) ? hang(level, lintel.below(), alongZ) : plaque(level, lintel, alongZ))) n++;
                         // Secrets step 4: now and then a Staff Lift in the wall beside a Lobby doorway.
                         if (lintel != null) com.jams.relicforge.secret.StaffLifts.beside(level, at, y, first, alongZ);
                     }
@@ -116,12 +118,49 @@ public final class RegionPlaques {
 
     private static boolean passable(ServerLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
-        return s.isAir() || s.is(BlockTags.DOORS) || s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock;
+        return s.isAir() || hanging(s) || s.is(BlockTags.DOORS) || s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock;
     }
 
     private static boolean wall(ServerLevel level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         return s.isSolidRender(level, p) || s.is(ModBlocks.REGION_PLAQUE.get());
+    }
+
+    private static boolean hanging(BlockState s) {
+        return s.is(ModBlocks.REGION_PLAQUE.get()) && s.getValue(RegionPlaqueBlock.HANGING);
+    }
+
+    /**
+     * rf664: whether a lintel sits flush with the ceiling: a face of it is covered, or the ceiling runs on level with its
+     * top on either side. A plate there would be buried or read as a block stuck to the ceiling, so it hangs instead.
+     */
+    static boolean flush(ServerLevel level, BlockPos lintel, boolean alongZ) {
+        for (Direction face : alongZ ? new Direction[] {Direction.WEST, Direction.EAST} : new Direction[] {Direction.NORTH, Direction.SOUTH}) {
+            BlockPos side = lintel.relative(face);
+            if (!passable(level, side) || wall(level, side.above())) return true;
+        }
+        return false;
+    }
+
+    /** Hangs a small plaque at {@code p} (the air under a flush lintel); false if there's no room or one hangs there. */
+    private static boolean hang(ServerLevel level, BlockPos p, boolean alongZ) {
+        if (!level.getBlockState(p).isAir()) return false;
+        level.setBlock(p, ModBlocks.REGION_PLAQUE.get().defaultBlockState().setValue(RegionPlaqueBlock.HANGING, true)
+                .setValue(RegionPlaqueBlock.AXIS, alongZ ? Direction.Axis.X : Direction.Axis.Z), Block.UPDATE_CLIENTS);
+        return true;
+    }
+
+    /** rf664: plaques set into flush lintels before hanging ones existed give the wall back and hang under it. */
+    static void rehang(ServerLevel level, LevelChunk chunk) {
+        for (BlockPos p : new java.util.ArrayList<>(chunk.getBlockEntities().keySet())) {
+            BlockState s = level.getBlockState(p);
+            if (!s.is(ModBlocks.REGION_PLAQUE.get()) || s.getValue(RegionPlaqueBlock.HANGING)) continue;
+            if (!(level.getBlockEntity(p) instanceof RegionPlaqueBlockEntity be) || be.look().isAir()) continue;
+            boolean alongZ = s.getValue(RegionPlaqueBlock.AXIS) == Direction.Axis.X;
+            if (!flush(level, p, alongZ) || !level.getBlockState(p.below()).isAir()) continue;
+            level.setBlock(p, be.look(), Block.UPDATE_CLIENTS);
+            hang(level, p.below(), alongZ);
+        }
     }
 
     /** Swaps the lintel at {@code p} for a plaque; false if it isn't a plain full wall block (or is one already). */
