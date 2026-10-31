@@ -12258,6 +12258,21 @@ Hotel CELLS 10 -> 9 (60 -> 54 blocks), Mall 8 -> 7 (72 -> 63), School 9 -> 8 (72
 - Live worlds relayout on load (rf633 machinery); `BackroomsShuffle.OLD_SPANS` now lists the five's old sizes for
   levels saved before sizes were kept. Not playtested.
 
+## rf659: wild rune traps disarmable again; a broken trap fails its Disarm contract
+
+Jams 2026-10-31: wild (worldgen, rf148) traps showed "Someone else carved this face" and could not be disarmed.
+The slate page only let a face's own carver scrape or unfocus, and a wild trap's carver is `Inscription.WILD`, so
+nobody could ever take one apart (the Ledger Disarm errand could never be met).
+- `SlatePanel.State.wild` (+ `asWild()`, `mayDisarm()`): at a wild trap anyone holding an awl may Scrape its runes and
+  Unfocus (pry out) its relic; nobody may carve into it, set a relic in it or pour Mana into it. No "not yours" line.
+  `SlatePanel.apply` now refuses carve/focus for non-owners and scrape/unfocus without leave (server side too).
+- Scraping a wild trap skips the claim/build probe (`mayCarve`): it is the world's, not a build. Scrape now marks a
+  wild trap with `InscriptionData.changed` (it used `setDirty`, which missed the wild save).
+- Disarm credit: prying out the relic (as before) or scraping its last rune. The board only offers traps still armed
+  (relic set, runes left).
+- `LedgerErrands.trapLost`: an armed wild trap's stone broken, blasted or replaced (`InscriptionService.lose`) tears
+  up every open Disarm contract on it, whoever broke it; holders get an action-bar line and a page-tear sound
+  (`ledger.relicforge.trap_broken`), not chat. `SlateTest.aWildTrapIsNobodysAndAnyAwlMayDisarmIt`. Not playtested.
 ## rf660: secrets test kit (`/relicforge secrets goto clue|seal <n>`)
 
 For solo op testing (Jams 2026-10-31). `secret/TestKit`:

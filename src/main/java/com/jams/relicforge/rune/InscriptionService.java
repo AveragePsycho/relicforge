@@ -275,8 +275,10 @@ public final class InscriptionService {
         // A hidden array shows its carver only; to anyone else the face looks bare.
         // A wild array (rf148) has no carver to hide it from: whoever finds the face with an awl reads it.
         boolean hidden = ins != null && !mine && !ins.wild() && ins.compiled().program() != null && ins.compiled().program().mods().hidden();
-        return new SlatePanel.State(block, ins == null || hidden ? List.of() : ins.strokes, awl, held != null, mine, focus,
+        SlatePanel.State st = new SlatePanel.State(block, ins == null || hidden ? List.of() : ins.strokes, awl, held != null, mine, focus,
                 focus == null ? null : Txt.lit(ins.focus.getHoverName().getString()), ins == null ? 0 : ins.charge, mana, candidates);
+        // A wild trap is nobody's: anyone with an awl may take it apart (it used to read as someone else's and lock).
+        return ins != null && ins.wild() ? st.asWild() : st;
     }
 
     private static void change(ServerPlayer player, ServerLevel level, BlockPos pos, Direction face, SlatePanel.Change c, Map<String, String> view) {
@@ -336,7 +338,9 @@ public final class InscriptionService {
                 if (role == com.jams.relicforge.core.rune.works.Works.Role.MODULE) com.jams.relicforge.advancement.CodeAdvancements.award(player, "runeworks");
             }
             case SlatePanel.SCRAPE -> {
-                if (ins == null || ins.strokes.isEmpty() || !mayCarve(player, level, pos)) return;
+                if (ins == null || ins.strokes.isEmpty()) return;
+                // A wild trap is the world's, not a claim's or a build: scraping one disarms it wherever it was cut.
+                if (ins.wild() ? held == null || player.isSpectator() : !mayCarve(player, level, pos)) return;
                 // Scraping can finish a keystone too (its stray last rune gone): the module cap holds here as well.
                 if (ins.worksRole() != com.jams.relicforge.core.rune.works.Works.Role.MODULE && ins.strokes.size() > 1) {
                     var rest = com.jams.relicforge.core.rune.ArrayCompiler.compile(ins.strokes.subList(0, ins.strokes.size() - 1),
@@ -359,12 +363,14 @@ public final class InscriptionService {
                 }
                 ins.strokes.remove(ins.strokes.size() - 1);
                 ins.changed();
+                // Its last rune scraped off, a wild trap is as disarmed as one whose relic came out.
+                if (ins.wild() && ins.strokes.isEmpty()) com.jams.relicforge.blight.LedgerErrands.disarmed(player, level, pos);
                 if (ins.module != null && ins.worksRole() != com.jams.relicforge.core.rune.works.Works.Role.MODULE) {
                     WorksRuntime.spill(level, pos, ins);
                     ins.module = null;
                 }
                 if (ins.empty()) data.remove(pos, face);
-                else data.setDirty();
+                else data.changed(ins);
                 level.playSound(null, pos, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 1f, 0.7f);
                 sync(level, pos, face);
             }
@@ -657,13 +663,17 @@ public final class InscriptionService {
     /** Takes every carving off this block (it's gone, or changed into something else). */
     public static void lose(ServerLevel level, BlockPos pos) {
         List<InscriptionData.Face> lost = InscriptionData.get(level).removeAll(pos);
+        boolean trap = false;
         for (InscriptionData.Face f : lost) {
+            trap |= f.inscription().wild() && !f.inscription().focus.isEmpty() && !f.inscription().strokes.isEmpty();
             WorksRuntime.spill(level, pos, f.inscription());
             // A wild trap's relic comes out only by awl (rf158): break or blast its stone and the relic is lost with it.
             if (!f.inscription().focus.isEmpty() && !f.inscription().wild()) Block.popResource(level, pos, f.inscription().focus);
             sync(level, pos, f.face());
             ArrayRuntime.front(level, pos, f.face());
         }
+        // A wild trap broken or blasted instead of disarmed: whoever was sent to disarm it has failed.
+        if (trap) com.jams.relicforge.blight.LedgerErrands.trapLost(level, pos);
         WritService.lose(level, pos);
     }
 }
