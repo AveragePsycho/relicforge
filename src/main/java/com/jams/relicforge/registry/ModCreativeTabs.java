@@ -110,6 +110,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FORMAL_COMPLAINT.get());   // rf485
                 for (var pr : ModItems.PROVISIONS.values()) output.accept(pr.get());   // audit D
                 output.accept(ModItems.STAFF_MEMO.get());
+                output.accept(ModItems.CASEBOOK.get());        // secrets step 3
+                output.accept(ModItems.INCIDENT_BOARD.get());
                 output.accept(ModItems.REQUISITION_LOBBY.get());
                 output.accept(ModItems.CEILING_TILE_SCRAP.get());
                 output.accept(ModItems.REQUISITION_PARKADE.get());

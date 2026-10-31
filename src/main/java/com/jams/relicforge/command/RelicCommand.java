@@ -372,6 +372,8 @@ public final class RelicCommand {
                 // secrets step 3: the world's secret (admins only; never shown to players)
                 .then(Commands.literal("secrets").executes(RelicCommand::secrets)
                         .then(Commands.literal("roll").executes(RelicCommand::secretsRoll))
+                        .then(Commands.literal("clue").then(Commands.argument("clue", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
+                                .executes(c -> secretsClue(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "clue")))))
                         .then(Commands.literal("open").then(Commands.argument("seal", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                 .executes(c -> secretsOpen(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "seal"))))))
                 .then(Commands.literal("backrooms")
@@ -1601,6 +1603,17 @@ public final class RelicCommand {
             String shown = seal && d.opened().containsKey(Integer.parseInt(l.split(" ")[1])) ? l + " OPEN" : l;
             c.getSource().sendSuccess(() -> Component.literal(shown).withStyle(seal ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.GRAY), false);
         }
+        return 1;
+    }
+
+    /** Puts a clue of the world's secret in your Casebook as if you'd seen it (testing the board). */
+    private static int secretsClue(CommandContext<CommandSourceStack> c, int clue) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        if (!com.jams.relicforge.secret.Casebook.witnessClue(p, clue)) {
+            c.getSource().sendFailure(Component.literal("No such clue, or you have it already"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Clue " + clue + " is in your Casebook"), false);
         return 1;
     }
 

@@ -1,0 +1,145 @@
+package com.jams.relicforge.client.secret;
+
+import com.jams.relicforge.core.secret.Board;
+import com.jams.relicforge.core.secret.Evidence;
+import com.jams.relicforge.core.secret.HouseScript;
+import com.jams.relicforge.core.secret.Word;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Secrets step 3: evidence cards and House Script glyphs drawn flat in the GUI, blocky like the rest of the mod. A card
+ * is drawn the way it was seen (a page, a plate, a sketch, a stave, a patch of sky, a polaroid) with its glyphs, a smudge
+ * where its clue hides a word, and, on a board, the inked words pencilled under the glyphs they've been worked out for.
+ */
+public final class CardArt {
+    private CardArt() {}
+
+    public static final int INK = 0xFF2A2420, CREAM = 0xFFE8DDBF, SMUDGE = 0x90706458, YELLOWED = 0xFFD8C27E;
+
+    /** Glyph {@code g} with its nodes {@code s} apart from (x, y), strokes {@code t} thick. */
+    public static void glyph(GuiGraphics g, int glyph, int x, int y, int s, int t, int colour) {
+        for (int[] k : HouseScript.strokes(glyph)) {
+            int ax = x + k[0] * s, ay = y + k[1] * s, bx = x + k[2] * s, by = y + k[3] * s;
+            g.fill(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx) + t, Math.max(ay, by) + t, colour);
+        }
+    }
+
+    /** Blends {@code a} toward {@code b} by {@code f}. */
+    public static int mix(int a, int b, float f) {
+        int r = (int) ((a >> 16 & 0xFF) * (1 - f) + (b >> 16 & 0xFF) * f), gg = (int) ((a >> 8 & 0xFF) * (1 - f) + (b >> 8 & 0xFF) * f);
+        int bl = (int) ((a & 0xFF) * (1 - f) + (b & 0xFF) * f);
+        return a & 0xFF000000 | r << 16 | gg << 8 | bl;
+    }
+
+    private static int paper(Evidence.Kind k) {
+        return switch (k) {
+            case PAGE -> CREAM;
+            case SIGN -> 0xFF2E2C28;
+            case PLACE -> 0xFFC8D6AE;
+            case SOUND -> 0xFFD3DFE8;
+            case SKY -> 0xFF1D2338;
+            case FACE -> 0xFFF2F0EA;
+        };
+    }
+
+    private static int ink(Evidence.Kind k) {
+        return switch (k) {
+            case SIGN -> 0xFFE8DDB0;
+            case SKY -> 0xFF7FE0E8;
+            default -> INK;
+        };
+    }
+
+    /**
+     * Card {@code e} in the box (x, y, w, h). {@code roll}: the current secret (an older card is yellowed);
+     * {@code board}: whose inked Key to pencil words from, or null.
+     */
+    public static void card(GuiGraphics g, Font font, Evidence e, int x, int y, int w, int h, int roll, Board board, boolean big) {
+        boolean old = e.roll() != roll;
+        int paper = paper(e.kind()), ink = ink(e.kind());
+        if (old) {
+            paper = mix(paper, YELLOWED, 0.55f);
+            ink = mix(ink, 0xFF7A6440, 0.4f);
+        }
+        g.fill(x + 1, y + 1, x + w + 1, y + h + 1, 0x50000000);   // shadow on the cork
+        if (e.kind() == Evidence.Kind.FACE) {
+            g.fill(x, y, x + w, y + h, paper);
+            g.fill(x + 2, y + 2, x + w - 2, y + h - h / 4, old ? 0xFF7A6E58 : 0xFF5A5E66);
+        } else {
+            g.fill(x, y, x + w, y + h, paper);
+        }
+        if (e.kind() == Evidence.Kind.PAGE) for (int i = 0; i < w; i += 3) g.fill(x + i, y, x + i + 2, y + 1 + (i * 7 % 3 == 0 ? 1 : 0), 0xFFB8AC90);
+        if (e.kind() == Evidence.Kind.SOUND) for (int i = 1; i <= 4; i++) g.fill(x + 2, y + i * h / 5, x + w - 2, y + i * h / 5 + 1, 0x60405060);
+        if (e.kind() == Evidence.Kind.PLACE) for (int i = 0; i < 5; i++) g.fill(x + 3 + i * w / 6, y + h - 4 - (i * 5 % 4), x + 5 + i * w / 6, y + h - 2, 0xFF6E8A50);
+        if (!e.firsthand()) for (int i = 0; i < w; i += 4) {   // secondhand: a dashed edge
+            g.fill(x + i, y, x + i + 2, y + 1, 0xFF8A2A2A);
+            g.fill(x + i, y + h - 1, x + i + 2, y + h, 0xFF8A2A2A);
+        }
+        int[] gl = e.glyphs();
+        if (gl.length > 0) {
+            // The glyphs in a row (two if they won't fit), each 3 nodes, a node's worth apart.
+            int n = gl.length, rows = 1, per = n;
+            int s = Math.max(1, Math.min((w - 6) / (per * 3), (h - 8) / 3));
+            if (s < 2 && n > 3) {
+                rows = 2;
+                per = (n + 1) / 2;
+                s = Math.max(1, Math.min((w - 6) / (per * 3), (h - 8) / 7));
+            }
+            int t = Math.max(1, s / 2), cell = s * 3;
+            for (int i = 0; i < n; i++) {
+                int row = i / per, col = i % per;
+                int rowN = row == rows - 1 ? n - per * row : per;
+                int gx = x + (w - rowN * cell + s) / 2 + col * cell, gy = y + (rows == 1 ? (h - 2 * s) / 2 - (big ? 4 : 1) : 3 + row * (2 * s + 6));
+                if (gl[i] < 0) {
+                    g.fill(gx - 1, gy - 1, gx + 2 * s + t + 1, gy + 2 * s + t + 1, SMUDGE);
+                    continue;
+                }
+                glyph(g, gl[i], gx, gy, s, t, ink);
+                Word known = board == null ? null : board.inkedWord(gl[i]);
+                if (known != null && big) small(g, font, known.english(), gx + s, gy + 2 * s + t + 2, 0xFF5A5040);
+            }
+        } else {
+            String label = label(e);
+            if (big) g.drawCenteredString(font, label, x + w / 2, y + h / 2 - 4, ink);
+            else small(g, font, label, x + w / 2, y + h / 2 - 2, ink);
+        }
+        if (big && !e.finder().isEmpty()) small(g, font, e.finder() + (e.firsthand() ? "" : " (" + Component.translatable("relicforge.secret.card.secondhand").getString() + ")"),
+                x + w / 2, y + h - 6, mix(ink, paper, 0.35f));
+    }
+
+    /** What a card that isn't a clue says. */
+    static String label(Evidence e) {
+        String l = e.label();
+        if (l.startsWith("torn_page:")) return Component.translatable("relicforge.secret.card.page", l.substring(10)).getString();
+        if (l.startsWith("plaque:")) return Component.translatable("relicforge.secret.card.plaque", l.substring(7).replace('_', ' ')).getString();
+        return l;
+    }
+
+    /** Text at half size, centred on x. */
+    public static void small(GuiGraphics g, Font font, String s, int x, int y, int colour) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(0.5f, 0.5f, 1);
+        g.drawString(font, s, -font.width(s) / 2, 0, colour, false);
+        g.pose().popPose();
+    }
+
+    /** A sticky note in the box. */
+    public static void note(GuiGraphics g, Font font, Board.Pin p, int x, int y, int w, int h, boolean big) {
+        g.fill(x + 1, y + 1, x + w + 1, y + h + 1, 0x50000000);
+        g.fill(x, y, x + w, y + h, 0xFFF4E37A);
+        g.fill(x, y, x + w, y + 2, 0xFFE6D060);
+        if (!big) {
+            small(g, font, p.note.length() > 10 ? p.note.substring(0, 9) + "…" : p.note, x + w / 2, y + h / 2 - 2, 0xFF403820);
+            return;
+        }
+        int ly = y + 4;
+        for (var line : font.split(Component.literal(p.note), w - 6)) {
+            g.drawString(font, line, x + 3, ly, 0xFF403820, false);
+            ly += 9;
+        }
+        small(g, font, p.by, x + w / 2, y + h - 6, 0xFF806830);
+    }
+}

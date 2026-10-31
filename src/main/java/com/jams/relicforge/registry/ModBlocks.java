@@ -425,6 +425,12 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.RegionPlaqueBlock> REGION_PLAQUE = BLOCKS.register("region_plaque",
             () -> new com.jams.relicforge.backrooms.RegionPlaqueBlock(backrooms(MapColor.COLOR_YELLOW, SoundType.STONE).noOcclusion()));
 
+    // --- secrets step 3: the cork board players pin their Casebook cards to. ---
+
+    public static final RegistryObject<com.jams.relicforge.secret.IncidentBoardBlock> INCIDENT_BOARD = BLOCKS.register("incident_board",
+            () -> new com.jams.relicforge.secret.IncidentBoardBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN).strength(1.0f).sound(SoundType.WOOD).noOcclusion()));
+
     // --- rf172: the Hotel's lobbies, lounges, atriums and dumbwaiters. ---
 
     public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> HUNG_CHANDELIER = BLOCKS.register("hung_chandelier",

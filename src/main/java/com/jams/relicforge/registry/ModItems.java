@@ -443,6 +443,11 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> BLIGHT_SLEEPER = ITEMS.register("blight_sleeper", () -> new BlockItem(ModBlocks.BLIGHT_SLEEPER.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> MORTAR = ITEMS.register("mortar", () -> new BlockItem(ModBlocks.MORTAR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> CRUCIBLE = ITEMS.register("crucible", () -> new BlockItem(ModBlocks.CRUCIBLE.get(), new Item.Properties()));
+    /** Secrets step 3: the self-filling Casebook, and the Incident Board its cards go up on. */
+    public static final RegistryObject<com.jams.relicforge.item.CasebookItem> CASEBOOK = ITEMS.register("casebook",
+            () -> new com.jams.relicforge.item.CasebookItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<BlockItem> INCIDENT_BOARD = ITEMS.register("incident_board",
+            () -> new BlockItem(ModBlocks.INCIDENT_BOARD.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> ALEMBIC = ITEMS.register("alembic", () -> new BlockItem(ModBlocks.ALEMBIC.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> SEALING_BENCH = ITEMS.register("sealing_bench",
             () -> new BlockItem(ModBlocks.SEALING_BENCH.get(), new Item.Properties()));

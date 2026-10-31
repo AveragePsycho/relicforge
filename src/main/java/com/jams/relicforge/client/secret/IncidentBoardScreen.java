@@ -1,0 +1,472 @@
+package com.jams.relicforge.client.secret;
+
+import com.jams.relicforge.core.secret.Board;
+import com.jams.relicforge.core.secret.Evidence;
+import com.jams.relicforge.core.secret.HouseScript;
+import com.jams.relicforge.core.secret.Word;
+import com.jams.relicforge.network.BoardActionPacket;
+import com.jams.relicforge.network.BoardPacket;
+import com.jams.relicforge.network.ModNetwork;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/**
+ * Secrets step 3: an Incident Board's cork screen (secrets design, "The board"). Four sheets:
+ *
+ * <ul>
+ *   <li><b>Cork</b>: drag a card from your Casebook (left) onto the cork to pin a copy; drag a pin to move it; shift-drag
+ *       from one pin to another for red thread; right-click a pin to take it down (the board's Crew), right-click a thread
+ *       to cut it; ctrl-click a pin to copy it into your Casebook (secondhand). Write a note below and press Enter.</li>
+ *   <li><b>Key</b>: every glyph and the board's guess for it. Click to try the next word, right-click the one before.
+ *       Three right at once ink in for good, and every card on the board shows the inked words.</li>
+ *   <li><b>Floor Plan</b>: the Premises' rooms, inked as their seals open, pencilled in near a pinned clue.</li>
+ *   <li><b>Drawer</b>: what was taken down, for the Crew to put back.</li>
+ * </ul>
+ *
+ * Its only tells: a thread between two clues of one Fact pulls taut, and every clue of a Fact strung together turns its
+ * pins brass. No text says "right".
+ */
+public class IncidentBoardScreen extends Screen {
+    static final int CW = 34, CH = 24, STRIP = 50, TAB = 14;
+    static final int CORK = 0, KEY = 1, PLAN = 2, DRAWER = 3;
+    static final int RED = 0xFFB02424, BRASS = 0xFFD2A62C;
+
+    private BoardPacket data;
+    private int sheet = CORK;
+    private int left, top, w, h;
+    /** The cork's box. */
+    private int cx0, cy0, cx1, cy1;
+    private int stripScroll;
+    private EditBox note;
+
+    /** What's being dragged: a Casebook card (index), a pin (id), or thread from a pin (id). */
+    private int dragCard = -1, dragPin = -1, threadFrom = -1;
+    private double dragDx, dragDy;
+    private boolean closed;
+
+    public static void receive(BoardPacket msg) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof IncidentBoardScreen s && s.data.pos().equals(msg.pos())) {
+            s.data = msg;
+            return;
+        }
+        // Not over another screen, and not again just after it was shut (a late update).
+        if (mc.screen != null && !(mc.screen instanceof IncidentBoardScreen)) return;
+        if (msg.pos().equals(lastClosed) && System.currentTimeMillis() - closedAt < 1000) return;
+        mc.setScreen(new IncidentBoardScreen(msg));
+    }
+
+    private static net.minecraft.core.BlockPos lastClosed;
+    private static long closedAt;
+
+    private IncidentBoardScreen(BoardPacket data) {
+        super(Component.translatable("relicforge.secret.board.title"));
+        this.data = data;
+    }
+
+    @Override
+    protected void init() {
+        w = Math.min(width - 16, 460);
+        h = Math.min(height - 16, 280);
+        left = (width - w) / 2;
+        top = (height - h) / 2;
+        cx0 = left + STRIP + 8;
+        cy0 = top + TAB + 4;
+        cx1 = left + w - 6;
+        cy1 = top + h - 22;
+        note = new EditBox(font, cx0, cy1 + 4, Math.max(60, cx1 - cx0 - 2), 14, Component.translatable("relicforge.secret.board.note"));
+        note.setMaxLength(Board.NOTE_LENGTH);
+        note.setHint(Component.translatable("relicforge.secret.board.note"));
+        addRenderableWidget(note);
+    }
+
+    private void send(int op, int a, int b, float x, float y) {
+        ModNetwork.CHANNEL.sendToServer(BoardActionPacket.of(data.pos(), op, a, b, x, y));
+    }
+
+    // --- drawing -----------------------------------------------------------------------------------
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        renderBackground(g);
+        // Frame and tabs.
+        g.fill(left - 3, top - 3, left + w + 3, top + h + 3, 0xFF5A3C24);
+        g.fill(left, top, left + w, top + h, 0xFF6E4A2E);
+        String[] tabs = {"cork", "key", "plan", "drawer"};
+        int tx = cx0;
+        for (int i = 0; i < tabs.length; i++) {
+            Component c = Component.translatable("relicforge.secret.board.tab." + tabs[i]);
+            int tw = font.width(c) + 10;
+            g.fill(tx, top + 2, tx + tw, top + TAB, i == sheet ? 0xFFC89A62 : 0xFF8A6440);
+            g.drawString(font, c, tx + 5, top + 4, i == sheet ? 0xFF2A1C10 : 0xFFE0C8A0, false);
+            tx += tw + 3;
+        }
+        drawStrip(g, mx, my);
+        note.visible = sheet == CORK;
+        switch (sheet) {
+            case KEY -> drawKey(g, mx, my);
+            case PLAN -> drawPlan(g);
+            case DRAWER -> drawDrawer(g, mx, my);
+            default -> drawCork(g, mx, my);
+        }
+        super.render(g, mx, my, pt);
+    }
+
+    /** The left strip: your Casebook, newest first, to drag from. */
+    private void drawStrip(GuiGraphics g, int mx, int my) {
+        g.fill(left + 4, top + TAB + 4, left + STRIP + 4, top + h - 6, 0xFF3E2A1A);
+        CardArt.small(g, font, Component.translatable("relicforge.secret.board.casebook").getString(), left + 4 + STRIP / 2, top + TAB + 6, 0xFFD8C8A8);
+        g.enableScissor(left + 4, top + TAB + 12, left + STRIP + 4, top + h - 6);
+        int n = data.casebook().size();
+        for (int i = 0; i < n; i++) {
+            int idx = n - 1 - i;
+            int x = left + 4 + (STRIP - CW) / 2, y = top + TAB + 14 + i * (CH + 4) - stripScroll;
+            if (y + CH < top + TAB + 12 || y > top + h) continue;
+            CardArt.card(g, font, data.casebook().get(idx), x, y, CW, CH, data.roll(), data.board(), false);
+        }
+        g.disableScissor();
+        if (n == 0) CardArt.small(g, font, Component.translatable("relicforge.secret.board.empty").getString(), left + 4 + STRIP / 2, top + TAB + 20, 0xFF9A8870);
+    }
+
+    /** Which Casebook card is under the mouse in the strip, or -1. */
+    private int stripAt(double mx, double my) {
+        if (mx < left + 4 || mx > left + STRIP + 4 || my < top + TAB + 12 || my > top + h - 6) return -1;
+        int i = (int) Math.floor((my - (top + TAB + 14) + stripScroll) / (CH + 4));
+        int n = data.casebook().size();
+        return i >= 0 && i < n ? n - 1 - i : -1;
+    }
+
+    private int px(Board.Pin p) {
+        return cx0 + Math.round(p.x * (cx1 - cx0 - CW));
+    }
+
+    private int py(Board.Pin p) {
+        return cy0 + Math.round(p.y * (cy1 - cy0 - CH));
+    }
+
+    private void drawCork(GuiGraphics g, int mx, int my) {
+        // Cork: a warm base speckled in blocks.
+        g.fill(cx0, cy0, cx1, cy1, 0xFFB0804E);
+        for (int y = cy0; y < cy1; y += 4)
+            for (int x = cx0; x < cx1; x += 4) {
+                int hsh = (x * 73856093 ^ y * 19349663) >>> 3;
+                if ((hsh & 7) == 0) g.fill(x, y, Math.min(cx1, x + 2), Math.min(cy1, y + 2), 0xFF8E6238);
+                else if ((hsh & 15) == 1) g.fill(x, y, Math.min(cx1, x + 2), Math.min(cy1, y + 2), 0xFFC4945E);
+            }
+        Board b = data.board();
+        g.enableScissor(cx0, cy0, cx1, cy1);
+        // Cards and notes.
+        Board.Pin hover = null;
+        for (Board.Pin p : b.pins) {
+            int x = px(p), y = py(p);
+            if (p.id == dragPin) {
+                x = (int) (mx - dragDx);
+                y = (int) (my - dragDy);
+            }
+            if (p.isNote()) CardArt.note(g, font, p, x, y, CW, CH, false);
+            else CardArt.card(g, font, p.card, x, y, CW, CH, data.roll(), b, false);
+            if (mx >= x && mx < x + CW && my >= y && my < y + CH && dragPin < 0 && dragCard < 0) hover = p;
+        }
+        // Threads over the cards, pin to pin: taut ones straight, slack ones sagging.
+        for (int i = 0; i < b.threads.size(); i++) {
+            Board.Pin a = b.find(b.threads.get(i)[0]), c = b.find(b.threads.get(i)[1]);
+            if (a == null || c == null) continue;
+            boolean taut = i < data.taut().length && data.taut()[i];
+            thread(g, px(a) + CW / 2, py(a) + 3, px(c) + CW / 2, py(c) + 3, taut);
+        }
+        if (threadFrom >= 0) {
+            Board.Pin a = b.find(threadFrom);
+            if (a != null) thread(g, px(a) + CW / 2, py(a) + 3, mx, my, false);
+        }
+        // Pin heads: brass on a Fact strung whole.
+        for (Board.Pin p : b.pins) {
+            int x = p.id == dragPin ? (int) (mx - dragDx) : px(p), y = p.id == dragPin ? (int) (my - dragDy) : py(p);
+            int head = data.brass().contains(p.id) ? BRASS : RED;
+            g.fill(x + CW / 2 - 2, y + 1, x + CW / 2 + 2, y + 5, 0xFF301010);
+            g.fill(x + CW / 2 - 1, y + 2, x + CW / 2 + 1, y + 4, head);
+        }
+        g.disableScissor();
+        if (dragCard >= 0 && dragCard < data.casebook().size())
+            CardArt.card(g, font, data.casebook().get(dragCard), (int) (mx - CW / 2.0), (int) (my - CH / 2.0), CW, CH, data.roll(), b, false);
+        // Close up of what's under the mouse.
+        int si = stripAt(mx, my);
+        if (hover != null || si >= 0 && dragCard < 0) {
+            int bw = 150, bh = 100, bx = Math.min(width - bw - 4, mx + 12), by = Math.min(height - bh - 4, my + 4);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 300);
+            if (hover != null && hover.isNote()) CardArt.note(g, font, hover, bx, by, bw, bh / 2 + 10, true);
+            else CardArt.card(g, font, hover != null ? hover.card : data.casebook().get(si), bx, by, bw, bh, data.roll(), b, true);
+            g.pose().popPose();
+        }
+    }
+
+    /** A red thread from (x0, y0) to (x1, y1): straight when taut, a sag in the middle when slack. */
+    private static void thread(GuiGraphics g, int x0, int y0, int x1, int y1, boolean taut) {
+        double len = Math.hypot(x1 - x0, y1 - y0);
+        int steps = Math.max(2, (int) len);
+        double sag = taut ? 0 : Math.min(18, len * 0.12);
+        for (int i = 0; i <= steps; i++) {
+            double t = i / (double) steps;
+            int x = (int) Math.round(x0 + (x1 - x0) * t), y = (int) Math.round(y0 + (y1 - y0) * t + sag * 4 * t * (1 - t));
+            g.fill(x, y, x + 1, y + 1, taut ? 0xFFD02020 : 0xFF9A2020);
+        }
+    }
+
+    /** The thread under (mx, my) on the cork: its index, or -1. */
+    private int threadAt(double mx, double my) {
+        Board b = data.board();
+        for (int i = 0; i < b.threads.size(); i++) {
+            Board.Pin a = b.find(b.threads.get(i)[0]), c = b.find(b.threads.get(i)[1]);
+            if (a == null || c == null) continue;
+            boolean taut = i < data.taut().length && data.taut()[i];
+            double x0 = px(a) + CW / 2.0, y0 = py(a) + 3, x1 = px(c) + CW / 2.0, y1 = py(c) + 3;
+            double len = Math.hypot(x1 - x0, y1 - y0), sag = taut ? 0 : Math.min(18, len * 0.12);
+            for (int k = 0; k <= 20; k++) {
+                double t = k / 20.0, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t);
+                if (Math.hypot(mx - x, my - y) < 3) return i;
+            }
+        }
+        return -1;
+    }
+
+    private Board.Pin pinAt(double mx, double my) {
+        Board b = data.board();
+        for (int i = b.pins.size() - 1; i >= 0; i--) {
+            Board.Pin p = b.pins.get(i);
+            int x = px(p), y = py(p);
+            if (mx >= x && mx < x + CW && my >= y && my < y + CH) return p;
+        }
+        return null;
+    }
+
+    // The Key: 40 glyphs in 8 columns, each with the board's guess beneath.
+    private static final int KCOLS = 8;
+
+    private int[] keyCell(int i) {
+        int cw = (cx1 - cx0) / KCOLS, ch = (cy1 - cy0) / 5;
+        return new int[] {cx0 + (i % KCOLS) * cw, cy0 + (i / KCOLS) * ch, cw, ch};
+    }
+
+    private void drawKey(GuiGraphics g, int mx, int my) {
+        g.fill(cx0, cy0, cx1, cy1, 0xFFEDE4CC);
+        Board b = data.board();
+        for (int i = 0; i < HouseScript.COUNT; i++) {
+            int[] c = keyCell(i);
+            boolean ink = b.inked[i];
+            boolean over = mx >= c[0] && mx < c[0] + c[2] && my >= c[1] && my < c[1] + c[3];
+            g.fill(c[0] + 1, c[1] + 1, c[0] + c[2] - 1, c[1] + c[3] - 1, ink ? 0xFFD8CCB0 : over ? 0xFFF8F0DC : 0xFFF2EAD4);
+            int s = Math.max(3, Math.min(c[2], c[3]) / 6);
+            CardArt.glyph(g, i, c[0] + c[2] / 2 - s, c[1] + 4, s, Math.max(1, s / 2), ink ? 0xFF102040 : CardArt.INK);
+            String word = b.guess[i] >= 0 ? Word.values()[b.guess[i]].english() : "?";
+            int col = ink ? 0xFF102860 : b.guess[i] >= 0 ? 0xFF706050 : 0xFFB0A090;
+            CardArt.small(g, font, word, c[0] + c[2] / 2, c[1] + c[3] - 9, col);
+        }
+    }
+
+    /** The Floor Plan: a blueprint of the Premises, one room per seal. */
+    private void drawPlan(GuiGraphics g) {
+        g.fill(cx0, cy0, cx1, cy1, 0xFF1E3A66);
+        for (int x = cx0; x < cx1; x += 8) g.fill(x, cy0, x + 1, cy1, 0x30FFFFFF);
+        for (int y = cy0; y < cy1; y += 8) g.fill(cx0, y, cx1, y + 1, 0x30FFFFFF);
+        int n = data.rooms(), cols = 4, rows = (n + cols - 1) / cols;
+        int rw = (cx1 - cx0 - 30) / cols, rh = (cy1 - cy0 - 30) / Math.max(1, rows);
+        for (int i = 0; i < n; i++) {
+            // Rooms of rough sizes, from the seal's number, so the plan has a shape without saying anything.
+            int x = cx0 + 15 + (i % cols) * rw, y = cy0 + 15 + (i / cols) * rh;
+            int ww = rw - 6 - (i * 37 % 3) * 4, hh = rh - 6 - (i * 53 % 3) * 4;
+            boolean inked = (data.inkedRooms() >> i & 1) != 0, pencil = (data.pencilled() >> i & 1) != 0;
+            if (inked) {
+                g.fill(x, y, x + ww, y + hh, 0xFF0C1830);
+                outline(g, x, y, ww, hh, 0xFFE0ECFF, 1);
+            } else if (pencil) {
+                outline(g, x, y, ww, hh, 0x90C8D8F0, 2);
+            }
+        }
+    }
+
+    private static void outline(GuiGraphics g, int x, int y, int w, int h, int c, int dash) {
+        for (int i = 0; i < w; i += dash * 2 - (dash == 1 ? 1 : 0)) {
+            g.fill(x + i, y, x + i + dash, y + 1, c);
+            g.fill(x + i, y + h - 1, x + i + dash, y + h, c);
+        }
+        for (int i = 0; i < h; i += dash * 2 - (dash == 1 ? 1 : 0)) {
+            g.fill(x, y + i, x + 1, y + i + dash, c);
+            g.fill(x + w - 1, y + i, x + w, y + i + dash, c);
+        }
+    }
+
+    private void drawDrawer(GuiGraphics g, int mx, int my) {
+        g.fill(cx0, cy0, cx1, cy1, 0xFF4A3220);
+        Board b = data.board();
+        if (b.drawer.isEmpty()) CardArt.small(g, font, Component.translatable("relicforge.secret.board.empty").getString(), (cx0 + cx1) / 2, (cy0 + cy1) / 2, 0xFFB0A080);
+        int cols = Math.max(1, (cx1 - cx0 - 8) / (CW + 8));
+        for (int i = 0; i < b.drawer.size(); i++) {
+            Board.Pin p = b.drawer.get(i).pin();
+            int x = cx0 + 6 + (i % cols) * (CW + 8), y = cy0 + 6 + (i / cols) * (CH + 8);
+            if (p.isNote()) CardArt.note(g, font, p, x, y, CW, CH, false);
+            else CardArt.card(g, font, p.card, x, y, CW, CH, data.roll(), b, false);
+            if (data.crew() && mx >= x && mx < x + CW && my >= y && my < y + CH) g.fill(x, y, x + CW, y + CH, 0x40FFFFFF);
+        }
+    }
+
+    private int drawerAt(double mx, double my) {
+        int cols = Math.max(1, (cx1 - cx0 - 8) / (CW + 8));
+        for (int i = 0; i < data.board().drawer.size(); i++) {
+            int x = cx0 + 6 + (i % cols) * (CW + 8), y = cy0 + 6 + (i / cols) * (CH + 8);
+            if (mx >= x && mx < x + CW && my >= y && my < y + CH) return i;
+        }
+        return -1;
+    }
+
+    // --- input -------------------------------------------------------------------------------------
+
+    private boolean onCork(double mx, double my) {
+        return mx >= cx0 && mx < cx1 && my >= cy0 && my < cy1;
+    }
+
+    private float fx(double mx) {
+        return (float) ((mx - cx0) / Math.max(1, cx1 - cx0 - CW));
+    }
+
+    private float fy(double my) {
+        return (float) ((my - cy0) / Math.max(1, cy1 - cy0 - CH));
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        // Tabs.
+        if (my >= top + 2 && my < top + TAB) {
+            int tx = cx0;
+            String[] tabs = {"cork", "key", "plan", "drawer"};
+            for (int i = 0; i < tabs.length; i++) {
+                int tw = font.width(Component.translatable("relicforge.secret.board.tab." + tabs[i])) + 10;
+                if (mx >= tx && mx < tx + tw) {
+                    sheet = i;
+                    return true;
+                }
+                tx += tw + 3;
+            }
+        }
+        if (super.mouseClicked(mx, my, button)) return true;
+        if (sheet == KEY) {
+            for (int i = 0; i < HouseScript.COUNT; i++) {
+                int[] c = keyCell(i);
+                if (mx < c[0] || mx >= c[0] + c[2] || my < c[1] || my >= c[1] + c[3] || data.board().inked[i]) continue;
+                int n = Word.values().length + 1, cur = data.board().guess[i] + 1;   // 0 = blank
+                int next = Math.floorMod(cur + (button == 1 ? -1 : 1), n) - 1;
+                data.board().guess[i] = next;   // shown at once; the server's answer follows
+                send(BoardActionPacket.GUESS, i, next, 0, 0);
+                return true;
+            }
+            return false;
+        }
+        if (sheet == DRAWER) {
+            int i = drawerAt(mx, my);
+            if (i >= 0 && data.crew()) send(BoardActionPacket.RESTORE, i, 0, 0, 0);
+            return i >= 0;
+        }
+        if (sheet != CORK) return false;
+        int si = stripAt(mx, my);
+        if (si >= 0 && button == 0) {
+            dragCard = si;
+            return true;
+        }
+        if (!onCork(mx, my)) return false;
+        Board.Pin p = pinAt(mx, my);
+        if (button == 1) {
+            if (p != null && data.crew()) {
+                send(BoardActionPacket.UNPIN, p.id, 0, 0, 0);
+                return true;
+            }
+            int t = threadAt(mx, my);
+            if (t >= 0 && data.crew()) {
+                int[] th = data.board().threads.get(t);
+                send(BoardActionPacket.CUT, th[0], th[1], 0, 0);
+                return true;
+            }
+            return false;
+        }
+        if (p == null) return false;
+        if (hasControlDown()) {
+            send(BoardActionPacket.COPY, p.id, 0, 0, 0);
+            return true;
+        }
+        if (hasShiftDown()) {
+            threadFrom = p.id;
+            return true;
+        }
+        dragPin = p.id;
+        dragDx = mx - px(p);
+        dragDy = my - py(p);
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (dragCard >= 0) {
+            if (onCork(mx, my)) send(BoardActionPacket.PIN, dragCard, 0, fx(mx - CW / 2.0), fy(my - CH / 2.0));
+            dragCard = -1;
+            return true;
+        }
+        if (dragPin >= 0) {
+            Board.Pin p = data.board().find(dragPin);
+            if (p != null && onCork(mx, my)) {
+                float x = fx(mx - dragDx), y = fy(my - dragDy);
+                data.board().move(p.id, x, y);   // stays where it was dropped while the server agrees
+                send(BoardActionPacket.MOVE, p.id, 0, x, y);
+            }
+            dragPin = -1;
+            return true;
+        }
+        if (threadFrom >= 0) {
+            Board.Pin to = pinAt(mx, my);
+            if (to != null && to.id != threadFrom) send(BoardActionPacket.THREAD, threadFrom, to.id, 0, 0);
+            threadFrom = -1;
+            return true;
+        }
+        return super.mouseReleased(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double delta) {
+        if (mx < cx0) {
+            int most = Math.max(0, data.casebook().size() * (CH + 4) - (h - TAB - 20));
+            stripScroll = (int) Math.max(0, Math.min(most, stripScroll - delta * 16));
+            return true;
+        }
+        return super.mouseScrolled(mx, my, delta);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (note.isFocused() && (key == 257 || key == 335)) {   // Enter: pin the note somewhere near the middle
+            String text = note.getValue().strip();
+            if (!text.isEmpty()) {
+                int n = data.board().pins.size();
+                ModNetwork.CHANNEL.sendToServer(new BoardActionPacket(data.pos(), BoardActionPacket.NOTE, 0, 0,
+                        0.4f + (n * 37 % 20) / 100f, 0.4f + (n * 53 % 20) / 100f, text));
+                note.setValue("");
+            }
+            return true;
+        }
+        if (note.isFocused() && key != 256) return note.keyPressed(key, scan, mods) || true;
+        return super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    public void removed() {
+        if (closed) return;
+        closed = true;
+        lastClosed = data.pos();
+        closedAt = System.currentTimeMillis();
+        ModNetwork.CHANNEL.sendToServer(BoardActionPacket.of(data.pos(), BoardActionPacket.CLOSE, 0, 0, 0, 0));
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+}

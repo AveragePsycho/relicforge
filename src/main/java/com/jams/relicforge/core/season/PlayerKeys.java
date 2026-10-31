@@ -64,7 +64,8 @@ public final class PlayerKeys {
                 "relicforge_warden_shards");
         put(WipeSection.KNOWLEDGE, "ArchivistHand", "RelicforgeAlloys", "RelicforgeSundriesSeen", "RelicforgeGlyphsCut",
                 "relicforge:brewed", "relicforge_brews", "relicforge_encroachment_found", "relicforge_runes_drawn",
-                "relicforge_forgings", "relicforge_resonant_stations", "relicforge_index_specimens");
+                "relicforge_forgings", "relicforge_resonant_stations", "relicforge_index_specimens",
+                "relicforge_casebook", "relicforge_casebook_given");
         put(WipeSection.BACKROOMS, "relicforge_habits", "relicforge_first_hit", "relicforge_adapt", "relicforge_overtime");
         put(WipeSection.RITES, "relicforge.scrying", "RelicCovenant", "RelicCovenantAt", "RelicCovenantOut", "RelicforgeSpirit",
                 "RelicforgeTrialMark", "relicforge_covenant_pending", "RelicDreams", "RelicDreamt", "RelicDreamVisit",

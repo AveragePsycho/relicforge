@@ -1,0 +1,47 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "cork": "relicforge:block/incident_board_cork",
+    "frame": "relicforge:block/incident_board_frame",
+    "particle": "relicforge:block/incident_board_cork"
+  },
+  "elements": [
+    {
+      "from": [1, 1, 15], "to": [15, 15, 16],
+      "faces": {
+        "north": {"uv": [1, 1, 15, 15], "texture": "#cork"},
+        "south": {"uv": [1, 1, 15, 15], "texture": "#frame"}
+      }
+    },
+    {
+      "from": [0, 0, 14], "to": [16, 1, 16],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 1], "texture": "#frame"}, "south": {"uv": [0, 0, 16, 1], "texture": "#frame"},
+        "up": {"uv": [0, 0, 16, 2], "texture": "#frame"}, "down": {"uv": [0, 0, 16, 2], "texture": "#frame"},
+        "east": {"uv": [0, 0, 2, 1], "texture": "#frame"}, "west": {"uv": [0, 0, 2, 1], "texture": "#frame"}
+      }
+    },
+    {
+      "from": [0, 15, 14], "to": [16, 16, 16],
+      "faces": {
+        "north": {"uv": [0, 0, 16, 1], "texture": "#frame"}, "south": {"uv": [0, 0, 16, 1], "texture": "#frame"},
+        "up": {"uv": [0, 0, 16, 2], "texture": "#frame"}, "down": {"uv": [0, 0, 16, 2], "texture": "#frame"},
+        "east": {"uv": [0, 0, 2, 1], "texture": "#frame"}, "west": {"uv": [0, 0, 2, 1], "texture": "#frame"}
+      }
+    },
+    {
+      "from": [0, 1, 14], "to": [1, 15, 16],
+      "faces": {
+        "north": {"uv": [0, 1, 1, 15], "texture": "#frame"}, "south": {"uv": [0, 1, 1, 15], "texture": "#frame"},
+        "east": {"uv": [0, 1, 2, 15], "texture": "#frame"}, "west": {"uv": [0, 1, 2, 15], "texture": "#frame"}
+      }
+    },
+    {
+      "from": [15, 1, 14], "to": [16, 15, 16],
+      "faces": {
+        "north": {"uv": [15, 1, 16, 15], "texture": "#frame"}, "south": {"uv": [15, 1, 16, 15], "texture": "#frame"},
+        "east": {"uv": [0, 1, 2, 15], "texture": "#frame"}, "west": {"uv": [0, 1, 2, 15], "texture": "#frame"}
+      }
+    }
+  ]
+}

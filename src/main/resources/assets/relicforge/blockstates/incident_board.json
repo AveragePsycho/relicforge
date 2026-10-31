@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "relicforge:block/incident_board"},
+    "facing=east": {"model": "relicforge:block/incident_board", "y": 90},
+    "facing=south": {"model": "relicforge:block/incident_board", "y": 180},
+    "facing=west": {"model": "relicforge:block/incident_board", "y": 270}
+  }
+}

@@ -14301,5 +14301,20 @@
   "advancements.relicforge.relics.quire.title": "Stitched In",
   "advancements.relicforge.relics.quire.description": "Stitch a Quire into a Binding.",
   "advancements.relicforge.relics.large_quire.title": "Bound Volume",
-  "advancements.relicforge.relics.large_quire.description": "Light all three Glosses of a Large Quire."
+  "advancements.relicforge.relics.large_quire.description": "Light all three Glosses of a Large Quire.",
+  "item.relicforge.casebook": "Casebook",
+  "item.relicforge.casebook.desc": "It fills itself with what you've seen. It never says what any of it means.",
+  "block.relicforge.incident_board": "Incident Board",
+  "relicforge.secret.board.title": "Incident Board",
+  "relicforge.secret.board.tab.cork": "Cork",
+  "relicforge.secret.board.tab.key": "Key",
+  "relicforge.secret.board.tab.plan": "Floor Plan",
+  "relicforge.secret.board.tab.drawer": "Drawer",
+  "relicforge.secret.board.casebook": "Your Casebook",
+  "relicforge.secret.board.note": "Note",
+  "relicforge.secret.board.empty": "Nothing yet.",
+  "relicforge.secret.casebook.title": "Casebook",
+  "relicforge.secret.card.secondhand": "secondhand",
+  "relicforge.secret.card.page": "Torn Page %s",
+  "relicforge.secret.card.plaque": "Plaque, %s"
 }

@@ -65,6 +65,10 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.backrooms.RegionPlaqueBlockEntity>> REGION_PLAQUE =
             BLOCK_ENTITIES.register("region_plaque", () -> BlockEntityType.Builder.of(com.jams.relicforge.backrooms.RegionPlaqueBlockEntity::new,
                     ModBlocks.REGION_PLAQUE.get()).build(null));
+    /** An Incident Board (secrets step 3): its pins, threads, drawer and Key. */
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.secret.IncidentBoardBlockEntity>> INCIDENT_BOARD =
+            BLOCK_ENTITIES.register("incident_board", () -> BlockEntityType.Builder.of(com.jams.relicforge.secret.IncidentBoardBlockEntity::new,
+                    ModBlocks.INCIDENT_BOARD.get()).build(null));
     /** A death cache in the Annex (part 5, step 2): a fallen player's things. */
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.annex.AnnexCacheBlockEntity>> ANNEX_CACHE =
             BLOCK_ENTITIES.register("annex_cache", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.annex.AnnexCacheBlockEntity::new,

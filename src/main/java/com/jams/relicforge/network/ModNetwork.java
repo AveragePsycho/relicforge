@@ -477,6 +477,16 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(ShiftPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(ShiftPacket::encode).decoder(ShiftPacket::decode)
                 .consumerMainThread(ShiftPacket::handle).add();
+        // Secrets step 3: the Casebook's cards; an Incident Board's cork, and what's done at it.
+        CHANNEL.messageBuilder(CasebookPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(CasebookPacket::encode).decoder(CasebookPacket::decode)
+                .consumerMainThread(CasebookPacket::handle).add();
+        CHANNEL.messageBuilder(BoardPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(BoardPacket::encode).decoder(BoardPacket::decode)
+                .consumerMainThread(BoardPacket::handle).add();
+        CHANNEL.messageBuilder(BoardActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BoardActionPacket::encode).decoder(BoardActionPacket::decode)
+                .consumerMainThread(BoardActionPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

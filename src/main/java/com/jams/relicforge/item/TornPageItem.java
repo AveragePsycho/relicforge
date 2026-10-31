@@ -50,6 +50,10 @@ public class TornPageItem extends Item {
             String id = TornPageSet.ADVANCEMENT, criterion = TornPageSet.criterion(n);
             if (!com.jams.relicforge.advancement.CodeAdvancements.has(sp, id, criterion)) {
                 com.jams.relicforge.advancement.CodeAdvancements.award(sp, id, criterion);
+                // secrets step 3: the page goes in the Casebook too, as read
+                com.jams.relicforge.secret.Casebook.witness(sp, new com.jams.relicforge.core.secret.Evidence(
+                        com.jams.relicforge.core.secret.Evidence.Kind.PAGE, -1, com.jams.relicforge.secret.WorldSecrets.of(sp.server).roll(),
+                        new int[0], "torn_page:" + n, true, ""));
                 level.playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.8f, 0.8f);
                 if (!player.getAbilities().instabuild) st.shrink(1);
             }

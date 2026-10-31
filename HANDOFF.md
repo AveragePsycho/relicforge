@@ -11853,3 +11853,22 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
   worlds). Season turn -> `seasonReroll` (next roll, seals shut, clock zero). Game rules `relicforgeSecrets` (0-3,
   default 2) and `relicforgeSecretValveHours` (S3 C, default 0 = never; not wired yet).
 - `/relicforge secrets` (summary), `secrets roll` (spoilers), `secrets open <seal>`. Nothing player-facing yet.
+
+## rf636: secrets step 3b, Casebook and Incident Board
+
+- `core/secret/Evidence` (card: kind PAGE/SIGN/PLACE/SOUND/SKY/FACE, clue or -1, roll, glyphs with -1 = hidden word,
+  label, firsthand, finder). `secret/Casebook`: cards in player data `relicforge_casebook` (+ `_given`; PlayerKeys
+  KNOWLEDGE), 400 max, 24 per non-clue label; first card hands over a Casebook item; a pencil scratch is the only tell.
+  Captured so far: region plaques you look straight at within 7 blocks (the face you see), Torn Pages as read, and
+  `Casebook.witnessClue` for step 4's carriers (`/relicforge secrets clue <id>` to test).
+- `item/CasebookItem` (book + charcoal) opens `client/secret/CasebookScreen` (two-page spreads, hover to enlarge).
+- `core/secret/Board` (pure, `IncidentBoardTest`): pins (cards or sticky notes, positions as cork fractions), threads,
+  drawer (3 real days), Key with three-right-at-once inking (`INK_AT_ONCE`), taut threads (two clues of one Fact,
+  not cryptic), brass pins (every clue of a Fact pinned and strung, through any pins), `season(roll)` clears the Key.
+- `secret/IncidentBoardBlock` (+BE, wall-hung, facing; sticks + paper + red dye), `IncidentBoards` (server: open,
+  S8 A permissions: anyone pins/moves/strings/notes/guesses, the placer's Crew or an op unpins/cuts/restores; ctrl-click
+  copies a pin into your Casebook secondhand), `BoardPacket`/`BoardActionPacket`/`CasebookPacket`.
+  `client/secret/IncidentBoardScreen`: Cork, Key, Floor Plan (rooms inked as seals open, pencilled near pinned clues),
+  Drawer. `IncidentBoardRenderer` draws the pins and thread on the cork in the world. `CardArt` draws cards and glyphs.
+- Not yet: boards joining up to 4x3, pin holes, Echoes, the S3 valve (rule exists), real clue carriers (step 4 order:
+  Research Floor next). Not playtested.

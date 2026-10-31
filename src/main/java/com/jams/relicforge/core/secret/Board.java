@@ -1,0 +1,216 @@
+package com.jams.relicforge.core.secret;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * An Incident Board's contents (secrets design, "The board"): pinned cards and sticky notes on the cork, red thread
+ * between them, the drawer of unpinned pins, and the Key (players' guess for each glyph; three right at once ink in for
+ * good, S7 A). The board never says "correct": its tells are a thread pulled taut between two clues of one Fact, and
+ * brass pins once every clue of a Fact is strung together (S6 A). Positions are fractions of the cork (0-1). Pure.
+ */
+public final class Board {
+    /** Most pins (cards and notes) one board holds; most threads; most pins in the drawer. */
+    public static final int MOST_PINS = 96, MOST_THREADS = 160, MOST_DRAWN = 48;
+    /** Longest sticky note. */
+    public static final int NOTE_LENGTH = 60;
+    /** Right guesses that must stand at once to ink in. */
+    public static final int INK_AT_ONCE = 3;
+    /** How long an unpinned pin waits in the drawer (real milliseconds): three days. */
+    public static final long DRAWER_KEEP = 3L * 24 * 3600 * 1000;
+
+    /** A pin: a card (or, with no card, a sticky note), who put it up, where. */
+    public static final class Pin {
+        public final int id;
+        public final Evidence card;
+        public final String note;
+        public final String by;
+        public float x, y;
+
+        public Pin(int id, Evidence card, String note, String by, float x, float y) {
+            this.id = id;
+            this.card = card;
+            this.note = note == null ? "" : note;
+            this.by = by == null ? "" : by;
+            this.x = clamp(x);
+            this.y = clamp(y);
+        }
+
+        public boolean isNote() {
+            return card == null;
+        }
+    }
+
+    /** An unpinned pin and when (real time) it went in the drawer. */
+    public record Drawn(Pin pin, long at) {}
+
+    public final List<Pin> pins = new ArrayList<>();
+    /** Threads as pairs of pin ids, smaller first. */
+    public final List<int[]> threads = new ArrayList<>();
+    public final List<Drawn> drawer = new ArrayList<>();
+    /** The guessed word (ordinal) for each glyph, -1 for none; which are inked. */
+    public final int[] guess = new int[HouseScript.COUNT];
+    public final boolean[] inked = new boolean[HouseScript.COUNT];
+    /** The secret the Key and its inked glyphs belong to. */
+    public int keyRoll;
+    public int nextId = 1;
+
+    public Board() {
+        Arrays.fill(guess, -1);
+    }
+
+    static float clamp(float v) {
+        return Float.isNaN(v) ? 0.5f : Math.max(0, Math.min(1, v));
+    }
+
+    public Pin find(int id) {
+        for (Pin p : pins) if (p.id == id) return p;
+        return null;
+    }
+
+    /** Pins a card or a note; null when the board is full or the note empty. */
+    public Pin pin(Evidence card, String note, String by, float x, float y) {
+        if (pins.size() >= MOST_PINS) return null;
+        if (card == null) {
+            note = note == null ? "" : note.strip();
+            if (note.isEmpty()) return null;
+            if (note.length() > NOTE_LENGTH) note = note.substring(0, NOTE_LENGTH);
+        }
+        Pin p = new Pin(nextId++, card, card == null ? note : "", by, x, y);
+        pins.add(p);
+        return p;
+    }
+
+    public boolean move(int id, float x, float y) {
+        Pin p = find(id);
+        if (p == null) return false;
+        p.x = clamp(x);
+        p.y = clamp(y);
+        return true;
+    }
+
+    /** Takes a pin down into the drawer, its threads cut. */
+    public boolean unpin(int id, long now) {
+        Pin p = find(id);
+        if (p == null) return false;
+        pins.remove(p);
+        threads.removeIf(t -> t[0] == id || t[1] == id);
+        drawer.add(new Drawn(p, now));
+        while (drawer.size() > MOST_DRAWN) drawer.remove(0);
+        return true;
+    }
+
+    /** Puts the {@code i}th pin in the drawer back where it was. */
+    public boolean restore(int i) {
+        if (i < 0 || i >= drawer.size() || pins.size() >= MOST_PINS) return false;
+        pins.add(drawer.remove(i).pin());
+        return true;
+    }
+
+    /** Drawer pins older than {@link #DRAWER_KEEP} go for good. */
+    public boolean expire(long now) {
+        return drawer.removeIf(d -> now - d.at() > DRAWER_KEEP);
+    }
+
+    public boolean thread(int a, int b) {
+        if (a == b || find(a) == null || find(b) == null || threads.size() >= MOST_THREADS || threaded(a, b)) return false;
+        threads.add(new int[] {Math.min(a, b), Math.max(a, b)});
+        return true;
+    }
+
+    public boolean cut(int a, int b) {
+        int lo = Math.min(a, b), hi = Math.max(a, b);
+        return threads.removeIf(t -> t[0] == lo && t[1] == hi);
+    }
+
+    public boolean threaded(int a, int b) {
+        int lo = Math.min(a, b), hi = Math.max(a, b);
+        for (int[] t : threads) if (t[0] == lo && t[1] == hi) return true;
+        return false;
+    }
+
+    /** A new secret (a season turn): the Key starts over. Old cards stay pinned, yellowed. */
+    public boolean season(int roll) {
+        if (keyRoll == roll) return false;
+        keyRoll = roll;
+        Arrays.fill(guess, -1);
+        Arrays.fill(inked, false);
+        return true;
+    }
+
+    /**
+     * Someone writes {@code word} (an ordinal, -1 to rub out) as their guess for {@code glyph}. If {@link #INK_AT_ONCE}
+     * or more guesses on the sheet are now right and not yet inked, they all ink in. Returns how many inked.
+     */
+    public int guess(int glyph, int word, Script script) {
+        if (glyph < 0 || glyph >= guess.length || inked[glyph]) return 0;
+        guess[glyph] = word < 0 || word >= Word.values().length ? -1 : word;
+        List<Integer> right = new ArrayList<>();
+        for (int g = 0; g < guess.length; g++) if (!inked[g] && guess[g] >= 0 && script.word(g).ordinal() == guess[g]) right.add(g);
+        if (right.size() < INK_AT_ONCE) return 0;
+        for (int g : right) inked[g] = true;
+        return right.size();
+    }
+
+    /** The word under an inked glyph, or null. */
+    public Word inkedWord(int glyph) {
+        return glyph >= 0 && glyph < inked.length && inked[glyph] ? Word.values()[guess[glyph]] : null;
+    }
+
+    /** Whether a card is a clue of the current secret. */
+    private static boolean live(Pin p, int roll) {
+        return p != null && p.card != null && p.card.clue() >= 0 && p.card.roll() == roll;
+    }
+
+    /** The one real hint (S6 A): a thread between two clues of the same Fact pulls taut. */
+    public boolean taut(int[] thread, SecretWeb web, int roll) {
+        if (!web.tuning.tautThreads) return false;
+        Pin a = find(thread[0]), b = find(thread[1]);
+        if (!live(a, roll) || !live(b, roll) || a.card.clue() >= web.clues.size() || b.card.clue() >= web.clues.size()) return false;
+        return a.card.clue() != b.card.clue() && web.clues.get(a.card.clue()).fact() == web.clues.get(b.card.clue()).fact();
+    }
+
+    /** Pins that turn brass: clues of a Fact whose every clue is pinned and strung together, one way or another. */
+    public Set<Integer> brass(SecretWeb web, int roll) {
+        Map<Integer, List<Integer>> byFact = new HashMap<>();
+        Map<Integer, List<Integer>> links = new HashMap<>();
+        for (int[] t : threads) {
+            links.computeIfAbsent(t[0], k -> new ArrayList<>()).add(t[1]);
+            links.computeIfAbsent(t[1], k -> new ArrayList<>()).add(t[0]);
+        }
+        for (Pin p : pins) {
+            if (!live(p, roll) || p.card.clue() >= web.clues.size()) continue;
+            byFact.computeIfAbsent(web.clues.get(p.card.clue()).fact(), k -> new ArrayList<>()).add(p.id);
+        }
+        Set<Integer> out = new HashSet<>();
+        for (Map.Entry<Integer, List<Integer>> e : byFact.entrySet()) {
+            int[] clues = web.facts.get(e.getKey()).clues();
+            // every clue of it on the board...
+            Set<Integer> have = new HashSet<>();
+            for (int id : e.getValue()) have.add(find(id).card.clue());
+            boolean all = true;
+            for (int c : clues) all &= have.contains(c);
+            if (!all) continue;
+            // ...and one pin of each joined to the first, through any pins at all
+            Set<Integer> reached = new HashSet<>();
+            Deque<Integer> q = new ArrayDeque<>();
+            int start = e.getValue().get(0);
+            q.add(start);
+            reached.add(start);
+            while (!q.isEmpty()) for (int n : links.getOrDefault(q.poll(), List.of())) if (reached.add(n)) q.add(n);
+            Set<Integer> joined = new HashSet<>();
+            for (int id : e.getValue()) if (reached.contains(id)) joined.add(find(id).card.clue());
+            boolean strung = true;
+            for (int c : clues) strung &= joined.contains(c);
+            if (strung) for (int id : e.getValue()) if (reached.contains(id)) out.add(id);
+        }
+        return out;
+    }
+}

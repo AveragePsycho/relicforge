@@ -1,0 +1,159 @@
+package com.jams.relicforge.secret;
+
+import com.jams.relicforge.core.secret.Evidence;
+import com.jams.relicforge.core.secret.SecretWeb;
+import com.jams.relicforge.registry.ModItems;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A player's Casebook (secrets design, "The Casebook"): the evidence cards they have seen, kept in their player data
+ * (seasons: the "what a player has learned" section, PlayerKeys KNOWLEDGE). It fills itself; the only tell is the soft
+ * scratch of a pencil and, the first time, the notebook turning up in their pack.
+ */
+public final class Casebook {
+    private Casebook() {}
+
+    static final String KEY = "relicforge_casebook";
+    /** Whether they have been handed their first Casebook. */
+    static final String GIVEN = "relicforge_casebook_given";
+    /** Most cards one Casebook keeps (the oldest yellowed ones go first). */
+    static final int MOST = 400;
+    /** Most cards of one label that aren't clues (one level's plaques, say). */
+    static final int PER_LABEL = 24;
+
+    public static List<Evidence> cards(ServerPlayer p) {
+        List<Evidence> out = new ArrayList<>();
+        for (Tag t : p.getPersistentData().getList(KEY, Tag.TAG_COMPOUND)) out.add(read((CompoundTag) t));
+        return out;
+    }
+
+    private static void save(ServerPlayer p, List<Evidence> cards) {
+        ListTag l = new ListTag();
+        for (Evidence e : cards) l.add(write(e));
+        p.getPersistentData().put(KEY, l);
+    }
+
+    /**
+     * {@code p} saw {@code e} with their own eyes: a new card, or a secondhand one made firsthand. False if they already
+     * had it firsthand.
+     */
+    public static boolean witness(ServerPlayer p, Evidence e) {
+        Evidence seen = e.firsthand(p.getGameProfile().getName());
+        return add(p, seen, true);
+    }
+
+    /** {@code p} copied {@code e} off a board: secondhand, unless they have it already. */
+    public static boolean copy(ServerPlayer p, Evidence e) {
+        return add(p, e.secondhand(), false);
+    }
+
+    private static boolean add(ServerPlayer p, Evidence e, boolean firsthand) {
+        List<Evidence> cards = cards(p);
+        String k = e.key();
+        for (int i = 0; i < cards.size(); i++) {
+            Evidence c = cards.get(i);
+            if (!c.key().equals(k)) continue;
+            if (c.firsthand() || !firsthand) return false;
+            cards.set(i, e);
+            save(p, cards);
+            scratch(p);
+            return true;
+        }
+        cards.add(e);
+        // Plain evidence (plaques, pages) keeps only the newest few of each label, so plaques can't bury the clues.
+        if (e.clue() < 0) {
+            int same = 0;
+            for (Evidence c : cards) if (c.clue() < 0 && c.label().equals(e.label())) same++;
+            for (int i = 0; i < cards.size() && same > PER_LABEL; i++) {
+                if (cards.get(i).clue() < 0 && cards.get(i).label().equals(e.label())) { cards.remove(i--); same--; }
+            }
+        }
+        int roll = WorldSecrets.of(p.server).roll();
+        while (cards.size() > MOST) {
+            int old = -1;
+            for (int i = 0; i < cards.size() && old < 0; i++) if (cards.get(i).roll() != roll) old = i;
+            cards.remove(Math.max(0, old));
+        }
+        save(p, cards);
+        scratch(p);
+        hand(p);
+        return true;
+    }
+
+    /** The one tell a card went in: a pencil scratching, to them alone. */
+    private static void scratch(ServerPlayer p) {
+        p.playNotifySound(SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 0.35f, 1.6f);
+    }
+
+    /** Their first card puts a Casebook in their pack (once; a lost one is crafted). */
+    private static void hand(ServerPlayer p) {
+        CompoundTag d = p.getPersistentData();
+        if (d.getBoolean(GIVEN)) return;
+        d.putBoolean(GIVEN, true);
+        ItemStack book = new ItemStack(ModItems.CASEBOOK.get());
+        if (!p.getInventory().add(book)) p.drop(book, false);
+    }
+
+    /** A clue of the world's secret, seen. */
+    public static boolean witnessClue(ServerPlayer p, int clue) {
+        SecretWeb w = WorldSecrets.web(p.server);
+        if (clue < 0 || clue >= w.clues.size()) return false;
+        SecretWeb.Clue c = w.clues.get(clue);
+        return witness(p, new Evidence(Evidence.of(c.carrier()), clue, WorldSecrets.of(p.server).roll(), w.glyphs(c),
+                c.carrier().name().toLowerCase(java.util.Locale.ROOT), true, ""));
+    }
+
+    // --- NBT and the wire --------------------------------------------------------------------------
+
+    public static CompoundTag write(Evidence e) {
+        CompoundTag t = new CompoundTag();
+        t.putString("Kind", e.kind().name());
+        t.putInt("Clue", e.clue());
+        t.putInt("Roll", e.roll());
+        t.putIntArray("Glyphs", e.glyphs());
+        t.putString("Label", e.label());
+        t.putBoolean("First", e.firsthand());
+        t.putString("Finder", e.finder());
+        return t;
+    }
+
+    public static Evidence read(CompoundTag t) {
+        Evidence.Kind k;
+        try {
+            k = Evidence.Kind.valueOf(t.getString("Kind"));
+        } catch (IllegalArgumentException ex) {
+            k = Evidence.Kind.PAGE;
+        }
+        return new Evidence(k, t.getInt("Clue"), t.getInt("Roll"), t.getIntArray("Glyphs"), t.getString("Label"),
+                t.getBoolean("First"), t.getString("Finder"));
+    }
+
+    public static void encode(Evidence e, FriendlyByteBuf buf) {
+        buf.writeByte(e.kind().ordinal());
+        buf.writeVarInt(e.clue() + 1);
+        buf.writeVarInt(e.roll());
+        buf.writeVarIntArray(e.glyphs());
+        buf.writeUtf(e.label(), 64);
+        buf.writeBoolean(e.firsthand());
+        buf.writeUtf(e.finder(), 32);
+    }
+
+    public static Evidence decode(FriendlyByteBuf buf) {
+        Evidence.Kind k = Evidence.Kind.values()[Math.floorMod(buf.readByte(), Evidence.Kind.values().length)];
+        int clue = buf.readVarInt() - 1, roll = buf.readVarInt();
+        int[] g = buf.readVarIntArray(32);
+        String label = buf.readUtf(64);
+        boolean first = buf.readBoolean();
+        return new Evidence(k, clue, roll, g, label, first, buf.readUtf(32));
+    }
+}

@@ -61,6 +61,9 @@ public final class ClientRegistration {
         // Secrets step 1: a region plaque, its wall and both faces' split-flap codes.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.REGION_PLAQUE.get(),
                 com.jams.relicforge.client.backrooms.RegionPlaqueRenderer::new);
+        // Secrets step 3: an Incident Board's pinned cards and red thread on its cork.
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.INCIDENT_BOARD.get(),
+                com.jams.relicforge.client.secret.IncidentBoardRenderer::new);
         // The Blight's rotors (rf205): the ring turns.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.HEGEMON_MODEL.get(),
                 com.jams.relicforge.client.blight.ModelRenderer::new);

@@ -56,6 +56,7 @@ class KeepsakeTest {
             for (Path p : files.toList()) {
                 if (p.getFileName().toString().startsWith("blight_")) continue; // the Blight's plain blocks have no tier
                 if (p.getFileName().toString().equals("ledger_board.json")) continue; // nor has the Ledger board (rf228)
+                if (p.getFileName().toString().equals("incident_board.json")) continue; // nor the Incident Board (secrets step 3)
                 if (p.getFileName().toString().equals("breach_gate.json")) continue; // nor the Annex's Breach Gate (part 5)
                 if (p.getFileName().toString().equals("ward_lantern.json")) continue; // nor the Annex's Ward Lantern (part 5)
                 if (java.util.Set.of("mainsteel_plate.json", "mainsteel_band.json", "heat_seam.json", "main_hatch.json", "main_gauge.json")

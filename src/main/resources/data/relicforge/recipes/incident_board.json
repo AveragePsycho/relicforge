@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SRS",
+    "SPS",
+    "SSS"
+  ],
+  "key": {
+    "S": {"item": "minecraft:stick"},
+    "R": {"item": "minecraft:red_dye"},
+    "P": {"item": "minecraft:paper"}
+  },
+  "result": {"item": "relicforge:incident_board"}
+}

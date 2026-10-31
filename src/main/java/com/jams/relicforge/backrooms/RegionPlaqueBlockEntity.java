@@ -59,11 +59,32 @@ public class RegionPlaqueBlockEntity extends BlockEntity {
         boolean alongX = state.getValue(RegionPlaqueBlock.AXIS) == Direction.Axis.X;
         int lowX = alongX ? pos.getX() - 1 : pos.getX(), lowZ = alongX ? pos.getZ() : pos.getZ() - 1;
         int lo = code(server, d, plan, lowX, lowZ), hi = code(server, d, plan, pos.getX(), pos.getZ());
-        if (lo == be.low && hi == be.high) return;
-        be.low = lo;
-        be.high = hi;
-        be.setChanged();
-        server.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+        if (lo != be.low || hi != be.high) {
+            be.low = lo;
+            be.high = hi;
+            be.setChanged();
+            server.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+        }
+        witness(server, pos, alongX, be, d);
+    }
+
+    /** Within this many blocks, looking at a plaque puts its code in your Casebook (secrets step 3). */
+    static final double READ = 7;
+
+    /** Anyone near looking straight at a face gets that face's code as a card: the code they read, nothing more. */
+    private static void witness(ServerLevel level, BlockPos pos, boolean alongX, RegionPlaqueBlockEntity be, BackroomsLevels.Def d) {
+        net.minecraft.world.phys.Vec3 c = net.minecraft.world.phys.Vec3.atCenterOf(pos);
+        for (net.minecraft.server.level.ServerPlayer p : level.players()) {
+            if (p.isSpectator() || p.distanceToSqr(c) > READ * READ) continue;
+            net.minecraft.world.phys.Vec3 to = c.subtract(p.getEyePosition()).normalize();
+            if (p.getLookAngle().dot(to) < 0.97) continue;
+            boolean lowSide = alongX ? p.getX() < pos.getX() + 0.5 : p.getZ() < pos.getZ() + 0.5;
+            int code = be.code(!lowSide);   // a face names the room through the doorway (RegionPlaqueRenderer)
+            if (code < 0) continue;
+            com.jams.relicforge.secret.Casebook.witness(p, new com.jams.relicforge.core.secret.Evidence(
+                    com.jams.relicforge.core.secret.Evidence.Kind.SIGN, -1, com.jams.relicforge.secret.WorldSecrets.of(level.getServer()).roll(),
+                    RegionCodes.unpack(code), "plaque:" + d.id(), true, ""));
+        }
     }
 
     /** The code of the region holding (x, z), packed. */
