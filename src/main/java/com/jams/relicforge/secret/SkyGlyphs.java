@@ -77,10 +77,10 @@ public final class SkyGlyphs {
         if (out.isEmpty()) return;
         List<SecretWeb.Clue> clues = new ArrayList<>();
         List<SkyGlyphsPacket.Line> lines = lines(server, clues);
-        int now = SealRules.timeOfDay(server.overworld().getDayTime());
+        long dayTime = server.overworld().getDayTime();
         for (int i = 0; i < lines.size(); i++) {
             SkyGlyphsPacket.Line l = lines.get(i);
-            if (l.hour() != now) continue;
+            if (!com.jams.relicforge.core.secret.SkyRules.showing(com.jams.relicforge.core.secret.SkyRules.seed(l.yaw(), l.elevation()), l.hour(), dayTime)) continue;
             Vec3 d = dir(l.yaw(), l.elevation());
             for (ServerPlayer p : out) {
                 if (p.getLookAngle().dot(d) < LOOK || !p.level().canSeeSky(BlockPos.containing(p.getEyePosition()))) continue;

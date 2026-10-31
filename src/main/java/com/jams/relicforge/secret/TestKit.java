@@ -103,6 +103,12 @@ public final class TestKit {
                 float yaw = Math.floorMod(roll * 61 + id * 137, 360);
                 float elevation = 30 + Math.floorMod(roll * 7 + id * 29, 35);
                 p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), yaw, -elevation);
+                // rf666: a sky line shows for a short spell once a day; set the clocks into today's.
+                int hour = SealRules.clueHour(w, c), seed = com.jams.relicforge.core.secret.SkyRules.seed(yaw, elevation);
+                for (ServerLevel l : server.getAllLevels()) {
+                    l.setDayTime(com.jams.relicforge.core.secret.SkyRules.next(seed, hour, l.getDayTime()) + com.jams.relicforge.core.secret.SkyRules.SHOW / 4);
+                }
+                time = "; time set to its spell (" + com.jams.relicforge.core.secret.SkyRules.SHOW / 20 + " s)";
                 return name + ": you're facing it on the sky (needs open sky overhead)" + time;
             }
             case FACSIMILE -> {

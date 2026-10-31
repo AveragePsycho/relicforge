@@ -12329,3 +12329,19 @@ Hanging plaques count as passable for doorway finding. Not playtested.
 `ClueNoticeRenderer` drew a recipe item (rf653) through the ItemRenderer and went on writing glyphs to the buffer it
 fetched before; the item's render could end that batch ("BufferBuilder not started"). The buffer is fetched again after
 each item. Rule: after any ItemRenderer/BlockRenderer call inside a renderer, fetch your VertexConsumer again.
+
+## rf666: sky clues on the dome's own screens, and rarer
+
+Jams (2026-10-31 playtest): a sky clue was up almost all the time and floated as its own panel that didn't tile with
+the dome's screens.
+- When: `core/secret/SkyRules`. A line keeps its hour but shows once a day for `SHOW` = 900 ticks (45 s), at a time
+  rolled per line and per day inside that hour (kept `EDGE` 300 ticks from its ends). The seed is the line's
+  yaw/elevation (rolled per line already), so the packet didn't change. Server witnessing (`SkyGlyphs`) and the client
+  both use `SkyRules.showing`. `/relicforge secrets goto clue` on a sky clue sets the clocks into the next spell
+  (`SkyRules.next`). `SkyRulesTest`.
+- Where: `client/sky/SkyGlyphScreens`, called in `SkyScreens.draw`'s colour pass. The screen (ring, seg) whose middle
+  is nearest the line's direction from the viewer goes dark and the glyphs are laid on it with `flat()`, mapped from
+  the viewer's right/up onto the screen's angle/radius axes, so they read left to right and upright from where you
+  stand. The old floating panel (`SkyGlyphRender.afterSky`) only draws when the screens didn't this tick (indoor sky
+  off, shader packs).
+Not playtested.

@@ -610,6 +610,7 @@ public final class SkyScreens {
         Events.drawRefresh(b, pose, 0, now);
         Events.drawRepair(b, pose, 0, now, p);
         SkyBreach.draw(b, pose, 0, now);   // secrets step 7: the Hive cell failing, the tear
+        if (SkyGlyphScreens.draw(b, pose, level, now)) com.jams.relicforge.client.secret.SkyGlyphRender.onScreens = level.getGameTime();   // rf666
         if (glitch != null && glitch.latticeOn(now)) SkyStrain.drawLattice(b, pose, 0, now - glitch.at, level);
         if (glitch != null && glitch.black(now)) blackout(b, pose, 0);
         BufferUploader.drawWithShader(b.end());

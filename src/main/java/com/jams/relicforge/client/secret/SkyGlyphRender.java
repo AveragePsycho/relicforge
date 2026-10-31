@@ -3,6 +3,7 @@ package com.jams.relicforge.client.secret;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.secret.HouseScript;
 import com.jams.relicforge.core.secret.SealRules;
+import com.jams.relicforge.core.secret.SkyRules;
 import com.jams.relicforge.network.SkyGlyphsPacket;
 import com.jams.relicforge.secret.SkyGlyphs;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -42,21 +43,38 @@ public final class SkyGlyphRender {
     /** How far out the panel is drawn, and one glyph's cell there. */
     static final float DIST = 100, CELL = 4.2f;
 
+    /** rf666: the game tick the dome's screens last drew the lines on themselves (then the floating panel isn't needed). */
+    public static long onScreens = Long.MIN_VALUE;
+
+    /** The lines showing now (each only for its short spell in its hour, {@link SkyRules}). */
+    public static List<SkyGlyphsPacket.Line> showing(ClientLevel level) {
+        if (lines.isEmpty() || level.dimension() != Level.OVERWORLD) return List.of();
+        List<SkyGlyphsPacket.Line> out = new java.util.ArrayList<>();
+        for (SkyGlyphsPacket.Line l : lines)
+            if (l.glyphs().length > 0 && SkyRules.showing(SkyRules.seed(l.yaw(), l.elevation()), l.hour(), level.getDayTime())) out.add(l);
+        return out;
+    }
+
+    /** It drops out now and then, like the other screens' faults. */
+    public static boolean droppedOut(long t, int li) {
+        return Math.floorMod(t / 3 + li * 7, 13) == 0;
+    }
+
+    /** With no dome screens (indoor sky off, or a shader pack's sky): the line on a panel of its own. */
     @SubscribeEvent
     public static void afterSky(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY || lines.isEmpty()) return;
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || level.dimension() != Level.OVERWORLD) return;
-        int now = SealRules.timeOfDay(level.getDayTime());
         long t = level.getGameTime();
+        if (onScreens >= t - 1) return;
+        List<SkyGlyphsPacket.Line> lines = showing(level);
         Matrix4f m = event.getPoseStack().last().pose();
         BufferBuilder b = Tesselator.getInstance().getBuilder();
         boolean any = false;
         for (int li = 0; li < lines.size(); li++) {
             SkyGlyphsPacket.Line l = lines.get(li);
-            if (l.hour() != now || l.glyphs().length == 0) continue;
-            // It drops out now and then, like the other screens' faults.
-            if (Math.floorMod(t / 3 + li * 7, 13) == 0) continue;
+            if (droppedOut(t, li)) continue;
             if (!any) {
                 b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
                 any = true;
