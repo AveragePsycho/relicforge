@@ -56,6 +56,9 @@ public final class WorldSecrets extends SavedData {
     /** Open seals by id: when (shared hours, in ticks) and who. */
     final Map<Integer, Opened> opened = new HashMap<>();
     final InvestigationClock clock = new InvestigationClock();
+    /** Step 4: a copy of every card anyone has seen, for the Research Floor's filing cabinets (newest last). */
+    final java.util.List<com.jams.relicforge.core.secret.Evidence> records = new java.util.ArrayList<>();
+    static final int RECORDS = 400;
 
     /** A seal opened: at what point on the clock, by whom (names, for the Hall of Records). */
     public record Opened(long ticks, String by) {}
@@ -109,6 +112,21 @@ public final class WorldSecrets extends SavedData {
         if (w.seals.get(id).kind().main) d.clock.mainOpened();
         d.setDirty();
         return true;
+    }
+
+    /** The filing cabinets' copies of everyone's cards. */
+    public static java.util.List<com.jams.relicforge.core.secret.Evidence> records(MinecraftServer server) {
+        return java.util.List.copyOf(of(server).records);
+    }
+
+    /** A card someone saw goes in the files too (once per sighting, oldest out first). */
+    static void record(MinecraftServer server, com.jams.relicforge.core.secret.Evidence e) {
+        WorldSecrets d = of(server);
+        String k = e.key();
+        for (com.jams.relicforge.core.secret.Evidence r : d.records) if (r.key().equals(k)) return;
+        d.records.add(e);
+        while (d.records.size() > RECORDS) d.records.remove(0);
+        d.setDirty();
     }
 
     public static InvestigationClock clock(MinecraftServer server) {
@@ -209,6 +227,9 @@ public final class WorldSecrets extends SavedData {
             hands.add(t);
         }
         tag.put("Hands", hands);
+        ListTag recs = new ListTag();
+        for (com.jams.relicforge.core.secret.Evidence e : records) recs.add(Casebook.write(e));
+        tag.put("Records", recs);
         return tag;
     }
 
@@ -231,6 +252,7 @@ public final class WorldSecrets extends SavedData {
             h.sinceMain = c.getLong("SinceMain");
             d.clock.hands.put(c.getUUID("Id"), h);
         }
+        for (Tag t : tag.getList("Records", Tag.TAG_COMPOUND)) d.records.add(Casebook.read((CompoundTag) t));
         return d;
     }
 }

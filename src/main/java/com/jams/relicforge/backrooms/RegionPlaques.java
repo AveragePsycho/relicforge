@@ -79,6 +79,8 @@ public final class RegionPlaques {
                     if (wall(level, pos(at, y, first - 1, alongZ)) && wall(level, pos(at, y, along, alongZ))) {
                         BlockPos lintel = lintel(level, pos(at, y, mid, alongZ), pos(at, y, first - 1, alongZ));
                         if (lintel != null && plaque(level, lintel, alongZ)) n++;
+                        // Secrets step 4: now and then a Staff Lift in the wall beside a Lobby doorway.
+                        if (lintel != null) com.jams.relicforge.secret.StaffLifts.beside(level, at, y, first, alongZ);
                     }
                 }
                 run = 0;

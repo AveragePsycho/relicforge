@@ -11872,3 +11872,25 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
   Drawer. `IncidentBoardRenderer` draws the pins and thread on the cork in the world. `CardArt` draws cards and glyphs.
 - Not yet: boards joining up to 4x3, pin holes, Echoes, the S3 valve (rule exists), real clue carriers (step 4 order:
   Research Floor next). Not playtested.
+
+## rf637: secrets step 4, Research Floor and Containment
+
+- `core/secret/ResearchPlan` (pure, `ResearchPlanTest` walks every room): one fixed 80x8x58 floor. Lift lobby south,
+  corridor north to the sealed testing wing door (step 5), Records room west (specimen tag signs, filing cabinets),
+  the empty office (desk, chair, lectern), the Containment gallery east with six cells behind glass: cell 0 the Hive
+  culture, cell 1 the Reservoir sample (Abyss hook), four frosted. Valves on the gallery side of cells 0 and 1.
+- `secret/ResearchFloor`: dimension `relicforge:research_floor` (flat void, own type and biome), built once
+  (`Built` SavedData, VERSION 1, KEPT), unbreakable outside creative. Tags refresh every minute from Research findings.
+  `enter`/`leave` keep the way back in `relicforge_research_from` (PlayerKeys KEEP).
+- `secret/StaffLiftBlock` (+marker BE so Backrooms rebuilds leave it): `StaffLifts.beside` puts one beside about one
+  Lobby doorway in 14, in the border wall. Shut seal = an iron knock; the RESEARCH_DOOR seal open = you go up.
+- `secret/RecordsCabinetBlock`: opens the world's records (`WorldSecrets.records`, a copy of every firsthand card, 400).
+- `secret/Containment` (WORLD): which cell is out. The Blight (`Hives.unlocked`, `SpineThreads`) now only wakes once
+  the Hive cell is open. One outbreak at a time; season turn reseals and mends. Live worlds whose Blight already woke
+  start with the cell broken (migration on server start). `relicforgeSecrets 0` counts the Hive as out;
+  `relicforgeSecretValveHours` > 0 breaks it by itself after that many shared hours.
+- `secret/ContainmentValveBlock` (+BE): 12 turns, 10+ ticks apart (a 3 s pause resets), quorum within 12 blocks and the
+  breadth rule, or it creaks and springs back. Release: cell glass breaks, a far-off wither groan for everyone, no line.
+- Commands: `/relicforge secrets floor` (go there), `secrets release`, `secrets contain`.
+- Caveat: until clue carriers exist (step 6), a NEW world's Blight stays contained unless opened by command/valve or a
+  game rule. Not playtested.

@@ -372,6 +372,9 @@ public final class RelicCommand {
                 // secrets step 3: the world's secret (admins only; never shown to players)
                 .then(Commands.literal("secrets").executes(RelicCommand::secrets)
                         .then(Commands.literal("roll").executes(RelicCommand::secretsRoll))
+                        .then(Commands.literal("floor").executes(RelicCommand::secretsFloor))
+                        .then(Commands.literal("release").executes(c -> secretsRelease(c, true)))
+                        .then(Commands.literal("contain").executes(c -> secretsRelease(c, false)))
                         .then(Commands.literal("clue").then(Commands.argument("clue", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                 .executes(c -> secretsClue(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "clue")))))
                         .then(Commands.literal("open").then(Commands.argument("seal", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
@@ -1614,6 +1617,30 @@ public final class RelicCommand {
             return 0;
         }
         c.getSource().sendSuccess(() -> Component.literal("Clue " + clue + " is in your Casebook"), false);
+        return 1;
+    }
+
+    /** Takes you to the Research Floor (built if it isn't yet). */
+    private static int secretsFloor(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        var at = com.jams.relicforge.secret.ResearchFloor.arrival(p.server);
+        if (at == null) {
+            c.getSource().sendFailure(Component.literal("The Research Floor dimension isn't loaded"));
+            return 0;
+        }
+        com.jams.relicforge.dimension.DimensionTravel.send(p, com.jams.relicforge.secret.ResearchFloor.LEVEL, at.getValue(), 180);
+        return 1;
+    }
+
+    /** Lets the Hive culture out (as the valve would, with no quorum asked), or seals every cell again (testing). */
+    private static int secretsRelease(CommandContext<CommandSourceStack> c, boolean release) {
+        net.minecraft.server.MinecraftServer server = c.getSource().getServer();
+        if (release ? !com.jams.relicforge.secret.Containment.release(server, 0) : false) {
+            c.getSource().sendFailure(Component.literal("Something is out already"));
+            return 0;
+        }
+        if (!release) com.jams.relicforge.secret.Containment.seasonReset(server);
+        c.getSource().sendSuccess(() -> Component.literal(release ? "The Hive culture is out" : "Every cell sealed again"), true);
         return 1;
     }
 

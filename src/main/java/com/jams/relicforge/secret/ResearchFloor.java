@@ -1,0 +1,307 @@
+package com.jams.relicforge.secret;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.research.Dossier;
+import com.jams.relicforge.core.research.Finding;
+import com.jams.relicforge.core.secret.ResearchPlan;
+import com.jams.relicforge.core.secret.ResearchPlan.Kind;
+import com.jams.relicforge.core.secret.SealKind;
+import com.jams.relicforge.core.secret.SecretWeb;
+import com.jams.relicforge.dimension.DimensionTravel;
+import com.jams.relicforge.registry.ModBlocks;
+import com.jams.relicforge.research.ResearchData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The Research Floor (secrets step 4, design "The Research Floor and Containment"): its own quiet dimension, built once
+ * from {@link ResearchPlan} the first time anyone arrives, and never shuffled or broken (the building holds it still).
+ * Reached by a Staff Lift in the Lobby's border walls once the world's Research seal is open; the lift on the floor
+ * takes you back to the one you came by. The specimen tags in the Records room name players' latest Findings, the
+ * filing cabinets hold copies of every card anyone has seen ({@link WorldSecrets#records}).
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class ResearchFloor {
+    private ResearchFloor() {}
+
+    public static final ResourceKey<Level> LEVEL = ResourceKey.create(Registries.DIMENSION, RelicForge.id("research_floor"));
+    /** Where the plan's corner stands in the dimension. */
+    public static final BlockPos ORIGIN = new BlockPos(-40, 63, -29);
+    /** Where a player came from (dimension and position), to go back by the lift. */
+    static final String FROM = "relicforge_research_from";
+
+    static {
+        DimensionTravel.register(LEVEL, p -> Vec3.atBottomCenterOf(world(ResearchPlan.PLAN.arrival)));
+    }
+
+    /** The plan's local position in the world. */
+    public static BlockPos world(int[] local) {
+        return ORIGIN.offset(local[0], local[1], local[2]);
+    }
+
+    public static boolean is(Level level) {
+        return level.dimension() == LEVEL;
+    }
+
+    /** The id of the world's Research seal (the first big seal), or -1. */
+    public static int seal(MinecraftServer server) {
+        SecretWeb w = WorldSecrets.web(server);
+        for (SecretWeb.Seal s : w.seals) if (s.kind() == SealKind.RESEARCH_DOOR) return s.id();
+        return -1;
+    }
+
+    /** Whether the lifts go down: the Research seal is open. */
+    public static boolean reachable(MinecraftServer server) {
+        int s = seal(server);
+        return s >= 0 && WorldSecrets.open(server, s);
+    }
+
+    // --- coming and going --------------------------------------------------------------------------
+
+    /** {@code p} takes the Staff Lift at {@code lift} down to the floor. */
+    public static void enter(ServerPlayer p, BlockPos lift) {
+        ServerLevel to = p.server.getLevel(LEVEL);
+        if (to == null) return;
+        build(to);
+        CompoundTag from = new CompoundTag();
+        from.putString("Dim", p.level().dimension().location().toString());
+        from.putLong("Pos", lift.asLong());
+        p.getPersistentData().put(FROM, from);
+        DimensionTravel.soon(p, () -> DimensionTravel.send(p, LEVEL, Vec3.atBottomCenterOf(world(ResearchPlan.PLAN.arrival)), 180), "staff lift");
+        p.level().playSound(null, lift, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.6f, 1.2f);
+    }
+
+    /** {@code p} takes the lift back up: out of the lift they came in by (or home, if that's gone). */
+    public static void leave(ServerPlayer p) {
+        CompoundTag from = p.getPersistentData().getCompound(FROM);
+        ResourceKey<Level> dim = from.contains("Dim")
+                ? ResourceKey.create(Registries.DIMENSION, new net.minecraft.resources.ResourceLocation(from.getString("Dim"))) : null;
+        ServerLevel back = dim == null ? null : p.server.getLevel(dim);
+        if (back == null) {
+            DimensionTravel.soon(p, () -> DimensionTravel.returnHome(p), "staff lift");
+            return;
+        }
+        BlockPos lift = BlockPos.of(from.getLong("Pos"));
+        BlockState st = back.getBlockState(lift);
+        Direction out = st.hasProperty(StaffLiftBlock.FACING) ? st.getValue(StaffLiftBlock.FACING) : Direction.NORTH;
+        Vec3 at = Vec3.atBottomCenterOf(lift.relative(out));
+        DimensionTravel.soon(p, () -> DimensionTravel.send(p, dim, at, out.toYRot()), "staff lift");
+    }
+
+    // --- building ----------------------------------------------------------------------------------
+
+    /** Whether the floor has been built in this world (and which version of the plan). */
+    static final class Built extends SavedData {
+        static final int VERSION = 1;
+        int version;
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            tag.putInt("Version", version);
+            return tag;
+        }
+
+        static Built load(CompoundTag tag) {
+            Built b = new Built();
+            b.version = tag.getInt("Version");
+            return b;
+        }
+    }
+
+    static Built built(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(Built::load, Built::new, "relicforge_research_floor");
+    }
+
+    /** Builds the floor if it isn't yet (or is an older plan), then mends or breaks the cells as Containment says. */
+    public static void build(ServerLevel level) {
+        Built b = built(level);
+        if (b.version != Built.VERSION) {
+            ResearchPlan plan = ResearchPlan.PLAN;
+            for (int y = 0; y < ResearchPlan.Y; y++)
+                for (int z = 0; z < ResearchPlan.Z; z++)
+                    for (int x = 0; x < ResearchPlan.X; x++) {
+                        BlockState s = state(plan, x, y, z);
+                        if (s != null) level.setBlock(ORIGIN.offset(x, y, z), s, Block.UPDATE_CLIENTS);
+                    }
+            for (ResearchPlan.Cell c : plan.cells) {
+                if (c.valve() == null) continue;
+                if (level.getBlockEntity(world(c.valve())) instanceof ContainmentValveBlockEntity v) v.cell = c.index();
+            }
+            b.version = Built.VERSION;
+            b.setDirty();
+            tags(level);
+        }
+        Containment d = Containment.of(level.getServer());
+        if (d.mend) {
+            d.mend = false;
+            d.setDirty();
+            for (ResearchPlan.Cell c : ResearchPlan.PLAN.cells) glass(level, c, true);
+        }
+        if (d.out >= 0 && d.broken) glass(level, ResearchPlan.PLAN.cells.get(d.out), false);
+    }
+
+    /** The block a plan kind stands for (null: leave it as it is). */
+    static BlockState state(ResearchPlan plan, int x, int y, int z) {
+        Kind k = plan.at(x, y, z);
+        return switch (k) {
+            case VOID -> null;
+            case AIR -> Blocks.AIR.defaultBlockState();
+            case FLOOR -> Blocks.QUARTZ_BRICKS.defaultBlockState();
+            case TRIM, BASE -> Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
+            case WALL -> Blocks.WHITE_CONCRETE.defaultBlockState();
+            case CEILING -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
+            case LIGHT -> Blocks.SEA_LANTERN.defaultBlockState();
+            case GLASS, CELL_GLASS -> Blocks.GLASS.defaultBlockState();
+            case FROSTED -> Blocks.WHITE_STAINED_GLASS.defaultBlockState();
+            case FRAME -> Blocks.IRON_BLOCK.defaultBlockState();
+            case CELL_FLOOR -> Blocks.BLACK_CONCRETE.defaultBlockState();
+            case HIVE -> y == ResearchPlan.FLOOR ? ModBlocks.BLIGHT_COMB.get().defaultBlockState() : ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
+            case HIVE_SPECIMEN -> ModBlocks.BLIGHT_SPECIMEN.get().defaultBlockState();
+            case WATER -> Blocks.WATER.defaultBlockState();
+            case TANK_FLOOR -> Blocks.DARK_PRISMARINE.defaultBlockState();
+            case CABINET -> ModBlocks.RECORDS_CABINET.get().defaultBlockState().setValue(RecordsCabinetBlock.FACING, open(plan, x, y, z));
+            case TAG -> Blocks.BIRCH_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.EAST);
+            case DESK -> Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, SlabType.TOP);
+            case CHAIR -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH).setValue(StairBlock.HALF, Half.BOTTOM);
+            case LECTERN -> Blocks.LECTERN.defaultBlockState();
+            case CART -> Blocks.CAULDRON.defaultBlockState();
+            case TESTING_DOOR -> Blocks.NETHERITE_BLOCK.defaultBlockState();
+            case LIFT -> ModBlocks.STAFF_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.NORTH);
+            case LIFT_TOP -> ModBlocks.STAFF_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.NORTH)
+                    .setValue(StaffLiftBlock.HALF, DoubleBlockHalf.UPPER);
+            case VALVE -> ModBlocks.CONTAINMENT_VALVE.get().defaultBlockState().setValue(ContainmentValveBlock.FACING, Direction.WEST);
+        };
+    }
+
+    /** The way a cabinet's drawers face: toward the open floor beside it. */
+    private static Direction open(ResearchPlan plan, int x, int y, int z) {
+        for (Direction d : new Direction[] {Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.NORTH})
+            if (plan.at(x + d.getStepX(), y, z + d.getStepZ()) == Kind.AIR) return d;
+        return Direction.SOUTH;
+    }
+
+    /** A cell's front: glass ({@code whole}) or shattered on the floor in front. */
+    static void glass(ServerLevel level, ResearchPlan.Cell c, boolean whole) {
+        if (c.specimen() == ResearchPlan.Specimen.FROSTED) return;
+        for (int z = c.z0(); z <= c.z1(); z++)
+            for (int y = ResearchPlan.FLOOR + 1; y < ResearchPlan.CEILING - 1; y++) {
+                BlockPos p = ORIGIN.offset(55, y, z);
+                if (whole) level.setBlock(p, Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
+                else if (level.getBlockState(p).is(Blocks.GLASS)) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+    }
+
+    /** The Hive culture is out: its glass goes, loud, for whoever is on the floor. */
+    static void breakCell(MinecraftServer server, int cell) {
+        ServerLevel level = server.getLevel(LEVEL);
+        if (level == null || built(level).version == 0) return;
+        ResearchPlan.Cell c = ResearchPlan.PLAN.cells.get(cell);
+        for (int z = c.z0(); z <= c.z1(); z++) level.levelEvent(2001, ORIGIN.offset(55, ResearchPlan.FLOOR + 2, z), Block.getId(Blocks.GLASS.defaultBlockState()));
+        glass(level, c, false);
+        level.playSound(null, ORIGIN.offset(55, ResearchPlan.FLOOR + 2, (c.z0() + c.z1()) / 2), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 2f, 0.5f);
+    }
+
+    /** A season turn: the glass is mended where the floor is loaded, or the next time it's built. */
+    static void mendCells(MinecraftServer server) {
+        ServerLevel level = server.getLevel(LEVEL);
+        if (level == null || built(level).version == 0) return;
+        Containment d = Containment.of(server);
+        d.mend = false;
+        d.setDirty();
+        for (ResearchPlan.Cell c : ResearchPlan.PLAN.cells) glass(level, c, true);
+    }
+
+    // --- the specimen tags -------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !is(level)) return;
+        if (level.getGameTime() % 1200 == 0 && !level.players().isEmpty()) tags(level);
+    }
+
+    /** The tags on the Records room wall: each names someone and the last thing the building noted about them. */
+    static void tags(ServerLevel level) {
+        ResearchData rd = ResearchData.of(level.getServer());
+        List<String[]> lines = new ArrayList<>();
+        for (UUID id : rd.players()) {
+            Dossier d = rd.peek(id);
+            if (d == null || d.findings.isEmpty()) continue;
+            Finding f = d.findings.get(d.findings.size() - 1);
+            String name = level.getServer().getProfileCache() == null ? "" : level.getServer().getProfileCache().get(id).map(g -> g.getName()).orElse("");
+            if (name.isEmpty()) continue;
+            lines.add(new String[] {"SPECIMEN", name, cut(f.verb().name().toLowerCase(java.util.Locale.ROOT) + " " + f.subject()), "day " + f.day()});
+        }
+        List<ResearchPlan.Tag> tags = ResearchPlan.PLAN.tags;
+        for (int i = 0; i < tags.size(); i++) {
+            ResearchPlan.Tag t = tags.get(i);
+            BlockPos p = ORIGIN.offset(t.x(), t.y(), t.z());
+            if (!(level.getBlockEntity(p) instanceof SignBlockEntity sign)) continue;
+            String[] l = i < lines.size() ? lines.get(i) : new String[] {"SPECIMEN", "", "", ""};
+            SignText text = new SignText();
+            for (int k = 0; k < 4; k++) text = text.setMessage(k, Component.literal(l[k]));
+            sign.setText(text, true);
+            sign.setWaxed(true);
+            sign.setChanged();
+            level.sendBlockUpdated(p, sign.getBlockState(), sign.getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private static String cut(String s) {
+        s = s.replace('_', ' ');
+        return s.length() > 15 ? s.substring(0, 15) : s;
+    }
+
+    // --- held still --------------------------------------------------------------------------------
+
+    /** Nobody breaks or builds on the Research Floor but in creative. */
+    @SubscribeEvent
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (event.getLevel() instanceof Level level && is(level) && !event.getPlayer().isCreative()) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getLevel() instanceof Level level && is(level) && !(event.getEntity() instanceof Player p && p.isCreative()))
+            event.setCanceled(true);
+    }
+
+    /** For the op command: where the floor's arrival is, building it if need be. */
+    public static Map.Entry<ServerLevel, Vec3> arrival(MinecraftServer server) {
+        ServerLevel level = server.getLevel(LEVEL);
+        if (level == null) return null;
+        build(level);
+        return Map.entry(level, Vec3.atBottomCenterOf(world(ResearchPlan.PLAN.arrival)));
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "relicforge:research_floor",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "relicforge:research_floor",
+      "features": false,
+      "lakes": false,
+      "layers": [],
+      "structure_overrides": []
+    }
+  }
+}

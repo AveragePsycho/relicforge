@@ -431,6 +431,18 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.secret.IncidentBoardBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BROWN).strength(1.0f).sound(SoundType.WOOD).noOcclusion()));
 
+    // --- secrets step 4: the Staff Lift to the Research Floor, Containment's release valves, the filing cabinets. ---
+
+    public static final RegistryObject<com.jams.relicforge.secret.StaffLiftBlock> STAFF_LIFT = BLOCKS.register("staff_lift",
+            () -> new com.jams.relicforge.secret.StaffLiftBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.secret.ContainmentValveBlock> CONTAINMENT_VALVE = BLOCKS.register("containment_valve",
+            () -> new com.jams.relicforge.secret.ContainmentValveBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.secret.RecordsCabinetBlock> RECORDS_CABINET = BLOCKS.register("records_cabinet",
+            () -> new com.jams.relicforge.secret.RecordsCabinetBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()));
+
     // --- rf172: the Hotel's lobbies, lounges, atriums and dumbwaiters. ---
 
     public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> HUNG_CHANDELIER = BLOCKS.register("hung_chandelier",

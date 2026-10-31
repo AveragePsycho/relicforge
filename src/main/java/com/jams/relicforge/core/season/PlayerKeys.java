@@ -20,7 +20,7 @@ public final class PlayerKeys {
     /** Never wiped: where to go back to, a book already given, travel in progress, short-lived timers. */
     public static final Set<String> KEEP = Set.of("RelicforgeReturn", "relicforge_guide_given", "relicforge.waymark",
             "relicforge_lantern", "RelicforgeSlip", "RelicforgeControlOwner", "RelicforgeControlFrom",
-            "relicforge_blight_marked", "relicforge_blight_shoved", "relicforge_blight_reel_free");
+            "relicforge_blight_marked", "relicforge_blight_shoved", "relicforge_blight_reel_free", "relicforge_research_from");
     /** Kept, by start (keys built from a prefix). */
     public static final List<String> KEEP_PREFIXES = List.of("relicforge_resist_grace_");
 

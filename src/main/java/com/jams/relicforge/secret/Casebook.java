@@ -87,6 +87,7 @@ public final class Casebook {
         save(p, cards);
         scratch(p);
         hand(p);
+        if (firsthand) WorldSecrets.record(p.server, e);
         return true;
     }
 

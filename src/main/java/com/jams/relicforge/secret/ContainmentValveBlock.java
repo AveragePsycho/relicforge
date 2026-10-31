@@ -1,0 +1,104 @@
+package com.jams.relicforge.secret;
+
+import com.jams.relicforge.core.secret.InvestigationClock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * A cell's release valve on the Containment gallery (secrets step 4). Letting a specimen out is a long, deliberate act
+ * and a group moment (design, "Main seals need hands"): the wheel takes {@link #TURNS} turns, a turn every second or so,
+ * and it only gives while the quorum stands within {@link #NEAR} blocks and the breadth rule is met (S28 A). Otherwise it
+ * creaks a little way and springs back. One outbreak at a time: with another specimen out it won't move at all. No line
+ * ever says why.
+ */
+public class ContainmentValveBlock extends BaseEntityBlock {
+    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final int TURNS = 12, NEAR = 12;
+    /** Ticks a turn may wait for the next before the wheel springs back. */
+    static final int LET_GO = 60;
+    private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 14, 14);
+
+    public ContainmentValveBlock(Properties p) {
+        super(p);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.WEST));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(FACING);
+    }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return SHAPE;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer sp)
+                || !(level.getBlockEntity(pos) instanceof ContainmentValveBlockEntity v)) return InteractionResult.SUCCESS;
+        long now = level.getGameTime();
+        if (now - v.lastTurn < 10) return InteractionResult.CONSUME;
+        if (now - v.lastTurn > LET_GO) v.turns = 0;
+        v.lastTurn = now;
+        int out = Containment.outCell(server.getServer());
+        if (v.cell < 0 || out >= 0) {
+            // Seized: nothing moves while anything is out (or, its own cell, it's already open).
+            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 0.5f);
+            return InteractionResult.CONSUME;
+        }
+        InvestigationClock clock = WorldSecrets.clock(server.getServer());
+        long day = WorldSecrets.today();
+        int quorum = InvestigationClock.quorum(clock.roster(day));
+        int near = 0;
+        for (ServerPlayer o : server.players()) if (!o.isSpectator() && o.distanceToSqr(pos.getCenter()) < NEAR * NEAR) near++;
+        if (near < quorum || !clock.breadth(day) || sp.isSpectator()) {
+            // A creak, a little give, and back it comes.
+            level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.7f, 0.5f);
+            v.turns = 0;
+            return InteractionResult.CONSUME;
+        }
+        v.turns++;
+        level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.6f, 0.4f + v.turns * 0.05f);
+        server.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 2 + v.turns, 0.3, 0.2, 0.3, 0.01);
+        if (v.turns >= TURNS) {
+            v.turns = 0;
+            if (!Containment.release(server.getServer(), v.cell)) level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 0.5f);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new ContainmentValveBlockEntity(pos, state);
+    }
+}

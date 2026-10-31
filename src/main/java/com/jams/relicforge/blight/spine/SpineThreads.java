@@ -158,6 +158,7 @@ public final class SpineThreads {
     }
 
     static void awaken(List<ServerPlayer> present, Vec3 at, ServerLevel level) {
+        if (!com.jams.relicforge.secret.Containment.blightOut(level.getServer())) return; // secrets step 4: still under glass
         List<ServerPlayer> fresh = Spine.reach(present, Step.AWOKEN);
         if (fresh.isEmpty()) return;
         if (level.dimension() != Level.OVERWORLD) return; // their thread goes up when they're next in the overworld
@@ -234,6 +235,7 @@ public final class SpineThreads {
         Set<Step> done = Spine.steps(p);
         if (!done.contains(Step.AWOKEN)) {
             if (Spine.level(p) < HiveGrowth.UNLOCK_LEVEL) return false;
+            if (!com.jams.relicforge.secret.Containment.blightOut(level.getServer())) return false; // secrets step 4
             // Someone who already worked the Blight before the spine existed: they're past the start, no thread.
             if (com.jams.relicforge.blight.Ledger.renown(p) > 0) {
                 Spine.reach(List.of(p), Step.AWOKEN);

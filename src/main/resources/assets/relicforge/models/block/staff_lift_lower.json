@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "relicforge:block/staff_lift_lower",
+    "side": "relicforge:block/staff_lift_side",
+    "top": "relicforge:block/staff_lift_side",
+    "particle": "relicforge:block/staff_lift_side"
+  }
+}

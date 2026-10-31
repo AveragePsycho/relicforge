@@ -388,7 +388,13 @@ public final class Hives extends SavedData {
     }
 
     public static boolean unlocked(ServerLevel any) {
-        return of(any.getServer().overworld()).unlocked;
+        // Secrets step 4: the Blight is the Hive culture in Containment; it takes hold only once players let it out.
+        return of(any.getServer().overworld()).unlocked && com.jams.relicforge.secret.Containment.blightOut(any.getServer());
+    }
+
+    /** The world's own unlock flag, whatever Containment says ({@code raw}: for Containment's live-world check). */
+    public static boolean unlocked(ServerLevel any, boolean raw) {
+        return raw ? of(any.getServer().overworld()).unlocked : unlocked(any);
     }
 
     /**

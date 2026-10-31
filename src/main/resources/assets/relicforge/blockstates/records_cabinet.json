@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "relicforge:block/records_cabinet"},
+    "facing=east": {"model": "relicforge:block/records_cabinet", "y": 90},
+    "facing=south": {"model": "relicforge:block/records_cabinet", "y": 180},
+    "facing=west": {"model": "relicforge:block/records_cabinet", "y": 270}
+  }
+}

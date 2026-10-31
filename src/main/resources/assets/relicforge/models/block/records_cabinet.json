@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "relicforge:block/records_cabinet_front",
+    "side": "relicforge:block/records_cabinet_side",
+    "top": "relicforge:block/records_cabinet_side",
+    "particle": "relicforge:block/records_cabinet_side"
+  }
+}

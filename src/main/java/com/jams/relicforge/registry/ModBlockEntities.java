@@ -69,6 +69,13 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.secret.IncidentBoardBlockEntity>> INCIDENT_BOARD =
             BLOCK_ENTITIES.register("incident_board", () -> BlockEntityType.Builder.of(com.jams.relicforge.secret.IncidentBoardBlockEntity::new,
                     ModBlocks.INCIDENT_BOARD.get()).build(null));
+    /** Secrets step 4: a Staff Lift (a marker, so Backrooms rebuilds step round it) and a cell's release valve. */
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.secret.StaffLiftBlockEntity>> STAFF_LIFT =
+            BLOCK_ENTITIES.register("staff_lift", () -> BlockEntityType.Builder.of(com.jams.relicforge.secret.StaffLiftBlockEntity::new,
+                    ModBlocks.STAFF_LIFT.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.secret.ContainmentValveBlockEntity>> CONTAINMENT_VALVE =
+            BLOCK_ENTITIES.register("containment_valve", () -> BlockEntityType.Builder.of(com.jams.relicforge.secret.ContainmentValveBlockEntity::new,
+                    ModBlocks.CONTAINMENT_VALVE.get()).build(null));
     /** A death cache in the Annex (part 5, step 2): a fallen player's things. */
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.annex.AnnexCacheBlockEntity>> ANNEX_CACHE =
             BLOCK_ENTITIES.register("annex_cache", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.annex.AnnexCacheBlockEntity::new,

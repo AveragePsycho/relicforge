@@ -14316,5 +14316,9 @@
   "relicforge.secret.casebook.title": "Casebook",
   "relicforge.secret.card.secondhand": "secondhand",
   "relicforge.secret.card.page": "Torn Page %s",
-  "relicforge.secret.card.plaque": "Plaque, %s"
+  "relicforge.secret.card.plaque": "Plaque, %s",
+  "block.relicforge.staff_lift": "Staff Lift",
+  "block.relicforge.containment_valve": "Release Valve",
+  "block.relicforge.records_cabinet": "Records Cabinet",
+  "biome.relicforge.research_floor": "Research Floor"
 }
