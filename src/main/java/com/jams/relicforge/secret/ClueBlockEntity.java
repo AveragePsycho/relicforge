@@ -26,6 +26,8 @@ public class ClueBlockEntity extends BlockEntity {
     /** A bell: game time it next rings, and where in its pattern it is (-1 not ringing). */
     long nextRing;
     int ringing = -1;
+    /** Step 8: made louder by housekeeping or a stalled server (its whole line; a bell rings oftener). */
+    boolean loud;
 
     public ClueBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CLUE.get(), pos, state);
@@ -63,7 +65,8 @@ public class ClueBlockEntity extends BlockEntity {
             if (now < nextRing || now % 20 != 0) return;
             if (sl.getNearestPlayer(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 24, false) == null) return;
             ringing = 0;
-            nextRing = now + RING_EVERY + sl.getRandom().nextInt(400);
+            int every = loud ? RING_EVERY / com.jams.relicforge.core.secret.Reactions.LOUD_RING : RING_EVERY;
+            nextRing = now + every + sl.getRandom().nextInt(400);
             setChanged();
         }
         if ((now % STRIKE) != 0) return;
@@ -83,13 +86,14 @@ public class ClueBlockEntity extends BlockEntity {
 
     void witness(ServerPlayer p) {
         if (roll != WorldSecrets.of(p.server).roll()) return;   // an old season's clue: a keepsake now
-        Casebook.witnessClue(p, clue);
+        Casebook.witnessClue(p, clue, glyphs);
     }
 
-    void set(int clue, int roll, int[] glyphs) {
+    void set(int clue, int roll, int[] glyphs, boolean loud) {
         this.clue = clue;
         this.roll = roll;
         this.glyphs = glyphs;
+        this.loud = loud;
         setChanged();
     }
 
@@ -100,6 +104,7 @@ public class ClueBlockEntity extends BlockEntity {
         tag.putInt("Roll", roll);
         tag.putIntArray("Glyphs", glyphs);
         tag.putLong("NextRing", nextRing);
+        tag.putBoolean("Loud", loud);
     }
 
     @Override
@@ -109,6 +114,7 @@ public class ClueBlockEntity extends BlockEntity {
         roll = tag.getInt("Roll");
         glyphs = tag.getIntArray("Glyphs");
         nextRing = tag.getLong("NextRing");
+        loud = tag.getBoolean("Loud");
     }
 
     @Override

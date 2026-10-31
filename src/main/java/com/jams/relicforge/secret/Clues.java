@@ -49,6 +49,13 @@ public final class Clues extends SavedData {
     final Map<Integer, Spot> spots = new HashMap<>();
     /** The season they were set for. */
     int roll;
+    /** Step 8: places that happened to players (kept across seasons). */
+    List<com.jams.relicforge.core.secret.Reactions.Place> places = new ArrayList<>();
+    /** Step 8, this season: clues pinned up in frames at those places (and where), clues housekeeping made loud, Facts tidied,
+     *  every clue anyone has pinned, and the shared-clock tick of the last new one. */
+    final Map<Integer, Spot> framed = new HashMap<>();
+    final Set<Integer> loud = new java.util.HashSet<>(), tidied = new java.util.HashSet<>(), pinnedEver = new java.util.HashSet<>();
+    long lastPin;
 
     record Spot(ResourceLocation dim, BlockPos pos) {}
 
@@ -57,17 +64,34 @@ public final class Clues extends SavedData {
         int roll = WorldSecrets.of(server).roll();
         if (d.roll != roll) {
             d.roll = roll;
-            d.spots.clear();
-            d.setDirty();
+            d.newSeason(server);
         }
         return d;
     }
 
     /** Season turn: the old clues stay where they are as keepsakes; the new secret's go somewhere new. */
     public static void seasonReset(MinecraftServer server) {
-        Clues d = of(server);
-        d.spots.clear();
-        d.setDirty();
+        of(server).newSeason(server);
+    }
+
+    void newSeason(MinecraftServer server) {
+        spots.clear();
+        framed.clear();
+        loud.clear();
+        tidied.clear();
+        pinnedEver.clear();
+        lastPin = WorldSecrets.clock(server).ticks;
+        setDirty();
+    }
+
+    /** Step 8: whether the server has gone four shared hours with no new clue pinned. */
+    static boolean stalled(MinecraftServer server) {
+        return com.jams.relicforge.core.secret.Reactions.stalled(WorldSecrets.clock(server).ticks, of(server).lastPin);
+    }
+
+    /** How a clue is written now: plain (its whole line) once housekeeping made it loud or the server stalled. */
+    static boolean loud(MinecraftServer server, int clue) {
+        return of(server).loud.contains(clue) || stalled(server);
     }
 
     /** The level a clue's home names, or whether a level will do for a clue with none. */
@@ -100,6 +124,11 @@ public final class Clues extends SavedData {
             if (set >= PER_PASS && !eager) break;
             if (p.isSpectator() || !(p.level() instanceof ServerLevel level)) continue;
             if (!eager && !rng.nextBoolean()) continue;   // not every pass, not every player
+            // Step 8: out in the world, a page pinned up somewhere that happened to someone.
+            if (Haunting.frame(level, p, rng, eager)) {
+                set++;
+                continue;
+            }
             d.check(level);
             List<SecretWeb.Clue> want = new ArrayList<>();
             for (SecretWeb.Clue c : w.clues) {
@@ -120,7 +149,8 @@ public final class Clues extends SavedData {
                         .setValue(ClueBlock.FACING, Direction.Plane.HORIZONTAL.getRandomDirection(rng)), Block.UPDATE_ALL);
             }
             if (!(level.getBlockEntity(at) instanceof ClueBlockEntity be)) continue;
-            be.set(c.id(), WorldSecrets.of(server).roll(), w.glyphs(c));
+            boolean louder = loud(server, c.id());
+            be.set(c.id(), WorldSecrets.of(server).roll(), louder ? com.jams.relicforge.core.secret.Reactions.plain(w, c) : w.glyphs(c), louder);
             level.sendBlockUpdated(at, level.getBlockState(at), level.getBlockState(at), Block.UPDATE_CLIENTS);
             d.spots.put(c.id(), new Spot(level.dimension().location(), at.immutable()));
             d.setDirty();
@@ -199,12 +229,17 @@ public final class Clues extends SavedData {
         MinecraftServer server = level.getServer();
         if (WorldSecrets.off(server)) return null;
         boolean backrooms = BackroomsLevels.is(level) || level.dimension() == ResearchFloor.LEVEL || level.dimension() == OffPlan.level();
-        if (rng.nextDouble() >= (backrooms ? PAGE_BACKROOMS : PAGE_ELSEWHERE)) return null;
+        double odds = (backrooms ? PAGE_BACKROOMS : PAGE_ELSEWHERE) * (stalled(server) ? com.jams.relicforge.core.secret.Reactions.STALLED_PAGES : 1);
+        if (rng.nextDouble() >= odds) return null;
         SecretWeb w = WorldSecrets.web(server);
         Set<Integer> open = WorldSecrets.openSeals(server);
         List<SecretWeb.Clue> pages = new ArrayList<>();
         for (SecretWeb.Clue c : w.clues) if (!SealRules.placed(c) && SealRules.reachable(w, c, open)) pages.add(c);
         if (pages.isEmpty()) return null;
+        // Housekeeping's loud clues come first: a Fact is never lost.
+        List<SecretWeb.Clue> loudPages = new ArrayList<>();
+        for (SecretWeb.Clue c : pages) if (of(server).loud.contains(c.id())) loudPages.add(c);
+        if (!loudPages.isEmpty() && rng.nextBoolean()) pages = loudPages;
         SecretWeb.Clue c = pages.get(rng.nextInt(pages.size()));
         return TornPageItem.clue(c.id(), WorldSecrets.of(server).roll());
     }
@@ -223,6 +258,29 @@ public final class Clues extends SavedData {
             l.add(t);
         }
         tag.put("Spots", l);
+        ListTag pl = new ListTag();
+        for (com.jams.relicforge.core.secret.Reactions.Place p : places) {
+            CompoundTag t = new CompoundTag();
+            t.putString("Dim", p.dim());
+            t.putIntArray("At", new int[] {p.x(), p.y(), p.z()});
+            t.putString("Kind", p.kind().name());
+            t.putLong("When", p.at());
+            pl.add(t);
+        }
+        tag.put("Places", pl);
+        ListTag fl = new ListTag();
+        for (Map.Entry<Integer, Spot> e : framed.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putInt("Clue", e.getKey());
+            t.putString("Dim", e.getValue().dim().toString());
+            t.putLong("Pos", e.getValue().pos().asLong());
+            fl.add(t);
+        }
+        tag.put("Framed", fl);
+        tag.putIntArray("Loud", loud.stream().mapToInt(Integer::intValue).toArray());
+        tag.putIntArray("Tidied", tidied.stream().mapToInt(Integer::intValue).toArray());
+        tag.putIntArray("Pinned", pinnedEver.stream().mapToInt(Integer::intValue).toArray());
+        tag.putLong("LastPin", lastPin);
         return tag;
     }
 
@@ -234,6 +292,25 @@ public final class Clues extends SavedData {
             ResourceLocation dim = ResourceLocation.tryParse(t.getString("Dim"));
             if (dim != null) d.spots.put(t.getInt("Clue"), new Spot(dim, BlockPos.of(t.getLong("Pos"))));
         }
+        for (Tag x : tag.getList("Places", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) x;
+            int[] at = t.getIntArray("At");
+            if (at.length != 3) continue;
+            try {
+                d.places.add(new com.jams.relicforge.core.secret.Reactions.Place(t.getString("Dim"), at[0], at[1], at[2],
+                        com.jams.relicforge.core.secret.Reactions.Kind.valueOf(t.getString("Kind")), t.getLong("When")));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        for (Tag x : tag.getList("Framed", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) x;
+            ResourceLocation dim = ResourceLocation.tryParse(t.getString("Dim"));
+            if (dim != null) d.framed.put(t.getInt("Clue"), new Spot(dim, BlockPos.of(t.getLong("Pos"))));
+        }
+        for (int i : tag.getIntArray("Loud")) d.loud.add(i);
+        for (int i : tag.getIntArray("Tidied")) d.tidied.add(i);
+        for (int i : tag.getIntArray("Pinned")) d.pinnedEver.add(i);
+        d.lastPin = tag.getLong("LastPin");
         return d;
     }
 }
