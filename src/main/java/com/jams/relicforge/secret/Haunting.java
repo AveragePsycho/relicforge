@@ -140,7 +140,7 @@ public final class Haunting {
         Set<Integer> open = WorldSecrets.openSeals(server);
         List<SecretWeb.Clue> pages = new ArrayList<>();
         for (SecretWeb.Clue c : w.clues)
-            if (!SealRules.placed(c) && !d.framed.containsKey(c.id()) && SealRules.reachable(w, c, open)) pages.add(c);
+            if (SealRules.paged(c) && !d.framed.containsKey(c.id()) && SealRules.reachable(w, c, open)) pages.add(c);
         if (pages.isEmpty()) return false;
         BlockPos center = new BlockPos(best.x(), best.y(), best.z());
         for (int t = 0; t < 40; t++) {

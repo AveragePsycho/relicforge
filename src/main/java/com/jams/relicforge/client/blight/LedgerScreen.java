@@ -83,6 +83,19 @@ public class LedgerScreen extends Screen {
         return false;
     }
 
+    /** The carriers pass: someone else's pencil down the outer margin, a glyph at a time, a little crooked. */
+    private void margin(GuiGraphics g) {
+        int[] line = ClientLedger.margin;
+        for (int i = 0; i < line.length; i++) {
+            if (line[i] < 0) continue;
+            int x0 = px + LedgerView.W - 13 + (i % 2), y0 = py + 22 + i * 12;
+            for (int[] s : com.jams.relicforge.core.secret.HouseScript.strokes(line[i])) {
+                int ax = x0 + s[0] * 3, ay = y0 + (2 - s[1]) * 4, bx = x0 + s[2] * 3, by = y0 + (2 - s[3]) * 4;
+                g.fill(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx) + 1, Math.max(ay, by) + 1, 0xC0603A2A);
+            }
+        }
+    }
+
     @Override
     public void render(GuiGraphics g, int rawX, int rawY, float partialTick) {
         renderBackground(g);
@@ -91,6 +104,7 @@ public class LedgerScreen extends Screen {
         double mx = rawX / uiScale, my = rawY / uiScale;
         GuiCanvas canvas = new GuiCanvas(g, mx, my, uiScale);
         view.draw(canvas, px, py, mx, my, partialTick);
+        margin(g);
         canvas.drawTooltip((int) Math.ceil(width / uiScale));
         g.pose().popPose();
     }

@@ -14,8 +14,12 @@ public final class ClientLedger {
     static Contract tracked;
     static String trackedName;
 
+    /** The carriers pass: a line in the margin in a second hand (House Script glyphs), or empty. */
+    static int[] margin = new int[0];
+
     public static void book(LedgerOpenPacket msg) {
         Minecraft mc = Minecraft.getInstance();
+        if (msg.open()) margin = msg.book().getIntArray("Margin");
         var book = LedgerData.book(msg.book());
         var data = book.withResearch(com.jams.relicforge.client.research.ClientResearch.words(book.research()));
         if (mc.screen instanceof LedgerScreen s) s.update(data);

@@ -106,11 +106,14 @@ public final class Echoes extends SavedData {
         d.setDirty();
         SEEN.clear();
         sendIncidents(server, null);   // the new secret's script
+        SkyGlyphs.send(server, null);   // the carriers pass: the new secret's sky lines
     }
 
     /** Step 9: the Incidents divider's redactions in this world's script, to one player (or everyone). */
     public static void sendIncidents(MinecraftServer server, @javax.annotation.Nullable ServerPlayer to) {
-        var msg = new com.jams.relicforge.network.IncidentGlyphsPacket(com.jams.relicforge.core.secret.Incidents.glyphs(WorldSecrets.web(server).script));
+        java.util.Map<String, int[]> glyphs = new java.util.LinkedHashMap<>(com.jams.relicforge.core.secret.Incidents.glyphs(WorldSecrets.web(server).script));
+        glyphs.putAll(Carriers.binderGlyphs(server));   // the carriers pass: Binder clues' bars under ordinary pages
+        var msg = new com.jams.relicforge.network.IncidentGlyphsPacket(glyphs);
         if (to != null) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), msg);
         else ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), msg);
     }

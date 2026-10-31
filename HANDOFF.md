@@ -12195,3 +12195,23 @@ Four more carriers are drawn as themselves (`SealRules.BUILT`); clues rolled ont
 - `ClueBlock` takes a `Look` (NOTICE, BELL, FLAPS, STONE, LAMP); all share the CLUE block entity and
   `ClueNoticeRenderer`. Placement moved into `Clues.set`.
 - Still riding others: FACSIMILE (bell), SKY (notice), LEDGER/BINDER/INDEX (Torn Page).
+
+## rf654: secrets carriers part 2 (Facsimile badges, sky lines, Ledger margins, binder bars, Index labels)
+
+Every carrier is now built (`SealRules.BUILT` = all); nothing rides a stand-in any more. `SealRules.placed` is now the
+set the wall/floor placing pass handles (`PLACED`), and `SealRules.paged` the Torn Page ones.
+- FACSIMILE (`secret/Badges`): a plain Facsimile joining its clue's level may (30%) put on that clue's name badge
+  (persistent data `relicforge_badge_*`, synced as `Facsimile.BADGE`, drawn by `client/secret/BadgeRender` on its
+  front). One wearer per clue (`Clues.worn`); freed when the wearer is destroyed. Looking at it within 5 blocks reads
+  it; killing it drops the clue's Torn Page.
+- SKY (`secret/SkyGlyphs`, `SkyGlyphsPacket`, `client/secret/SkyGlyphRender`): at its hour (`clueHour`) a dark panel
+  with the line shows on the overworld sky at a fixed bearing/height per clue, flickering. Looking straight at it
+  (cos >= 0.985) under open sky reads it. Sent at login, season turn and on any seal opening.
+- LEDGER (`Carriers.ledger`): the Ledger book carries a "Margin" line (one Ledger clue per day per player), drawn
+  in faded pencil down the right margin by `LedgerScreen.margin`; opening the book reads it.
+- BINDER (`Carriers.binderPages`): each Binder clue sits under one ordinary binder page (picked by roll + clue id),
+  sent with the Incidents glyphs as "@path"; blacked out until the page is earned, pencil after. Earning the page
+  (or logging in with it earned) reads it.
+- INDEX (`Carriers.index`): in the Annex, an Index clue goes up as a label plate on a wall within 3 blocks of a
+  specimen case near a player.
+- Network protocol 121 (SkyGlyphsPacket, Facsimile synced data).

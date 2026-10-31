@@ -20,8 +20,7 @@ public final class SealRules {
     private SealRules() {}
 
     /** The carriers drawn in game now. */
-    public static final Set<Carrier> BUILT = Set.of(Carrier.TORN_PAGE, Carrier.SIGNAGE, Carrier.SOUND,
-            Carrier.PLAQUE, Carrier.WRIT_WALL, Carrier.LIGHT, Carrier.MIMIC);
+    public static final Set<Carrier> BUILT = java.util.EnumSet.allOf(Carrier.class);   // the carriers pass (rf653-654): every one
 
     /** What a clue rides on in game: its own carrier if built, else the nearest one that is. */
     public static Carrier inGame(Carrier c) {
@@ -263,7 +262,16 @@ public final class SealRules {
         return Math.floorMod(c.id() * 7 + 3, 4);
     }
 
+    /** Carriers set into a wall or floor near players by the placing pass. */
+    public static final Set<Carrier> PLACED = Set.of(Carrier.SIGNAGE, Carrier.SOUND, Carrier.PLAQUE, Carrier.WRIT_WALL, Carrier.LIGHT, Carrier.MIMIC);
+
+    /** Whether a clue is set into the world by the placing pass (the rest ride pages, Facsimiles, the sky, books). */
     public static boolean placed(SecretWeb.Clue c) {
-        return inGame(c.carrier()) != Carrier.TORN_PAGE;
+        return PLACED.contains(inGame(c.carrier()));
+    }
+
+    /** Whether a clue turns up on a Torn Page. */
+    public static boolean paged(SecretWeb.Clue c) {
+        return inGame(c.carrier()) == Carrier.TORN_PAGE;
     }
 }

@@ -97,6 +97,8 @@ import java.util.UUID;
  */
 public class Facsimile extends Monster {
     private static final EntityDataAccessor<String> BODY = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.STRING);
+    /** Secrets carriers (rf654): a name badge's House Script glyphs, comma-separated (-1 scratched off); "" for none. */
+    private static final EntityDataAccessor<String> BADGE = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.STRING);
     /**
      * Bit 0: holding still (a quirk froze it). Bit 1: winding up a relic. Bit 2: rushing. Bit 3: mutating.
      * Bit 4: emerging. Bit 5: climbing a wall ({@link #CLIMBING}). Bit 6: clinging to a ceiling ({@link #CLINGING}).
@@ -277,10 +279,31 @@ public class Facsimile extends Monster {
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0);
     }
 
+    /** Secrets carriers: the name badge it wears (glyphs), empty for none. */
+    public int[] badge() {
+        String b = entityData.get(BADGE);
+        if (b.isEmpty()) return new int[0];
+        String[] parts = b.split(",");
+        int[] out = new int[parts.length];
+        try {
+            for (int i = 0; i < parts.length; i++) out[i] = Integer.parseInt(parts[i]);
+        } catch (NumberFormatException e) {
+            return new int[0];
+        }
+        return out;
+    }
+
+    public void setBadge(int[] glyphs) {
+        StringBuilder b = new StringBuilder();
+        for (int g : glyphs) b.append(b.length() == 0 ? "" : ",").append(g);
+        entityData.set(BADGE, b.toString());
+    }
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(BODY, "");
+        entityData.define(BADGE, "");
         entityData.define(STATE, (byte) 0);
         entityData.define(TARGET, -1);
         entityData.define(MOVE, (byte) 0);
