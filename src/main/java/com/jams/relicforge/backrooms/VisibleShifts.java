@@ -128,6 +128,15 @@ public final class VisibleShifts {
     private static final Map<String, List<Shift>> ACTIVE = new HashMap<>();
     /** When each level last had a lair dealt (game time). */
     private static final Map<String, Long> LAST_LAIR = new HashMap<>();
+    /** S20 (rf657): lairs dealt in sight, by level (region and epoch keys), so their doors shut behind whoever goes in. Not saved. */
+    private static final Map<String, java.util.Set<Long>> DEALT_LAIRS = new HashMap<>();
+
+    /** Whether the lair at a region and epoch of {@code level} was dealt in sight (S20: its doors shut behind you). */
+    public static boolean dealtLair(ServerLevel level, int rx, int rz, int epoch) {
+        BackroomsLevels.Def d = BackroomsLevels.of(level);
+        java.util.Set<Long> s = d == null ? null : DEALT_LAIRS.get(d.id());
+        return s != null && s.contains(BossLairs.key(rx, rz, epoch));
+    }
     /** Closed lairs waiting to fold away, by level: region key to {when closed, the lair's epoch}. */
     private static final Map<String, Map<Long, long[]>> FOLDS = new HashMap<>();
     /** When each player's next shift is due (game time). */
@@ -286,7 +295,12 @@ public final class VisibleShifts {
         boolean dealt = false;
         if (deal != Deal.NONE) {
             dealt = !Backrooms.lobby(level) || BackroomsMimics.deal(level, p, rx, rz, BackroomsShuffle.movedOn(s, best).epoch(rx, rz), deal == Deal.LAIR);
-            if (dealt && deal == Deal.LAIR) LAST_LAIR.put(BackroomsLevels.of(level).id(), level.getGameTime());
+            if (dealt && deal == Deal.LAIR) {
+                LAST_LAIR.put(BackroomsLevels.of(level).id(), level.getGameTime());
+                java.util.Set<Long> keys = DEALT_LAIRS.computeIfAbsent(BackroomsLevels.of(level).id(), x -> new java.util.HashSet<>());
+                if (keys.size() > 256) keys.clear();
+                keys.add(BossLairs.key(rx, rz, BackroomsShuffle.movedOn(s, best).epoch(rx, rz)));
+            }
         }
         int x0 = rx * span, z0 = rz * span, x1 = x0 + span, z1 = z0 + span;
         // The watcher's storey: the floor under their feet and the ceiling over their head, in their own column.

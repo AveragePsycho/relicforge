@@ -12230,3 +12230,15 @@ set the wall/floor placing pass handles (`PLACED`), and `SealRules.paged` the To
 - Pin holes (S6 A): `Board.holes` marks cards whose Fact names a Backrooms level that nobody named on the board
   (pinners and finders) has stood in; the screen draws a small hole beside them. Off under the cryptic rule.
   `secret/BoardVisits` (SavedData `relicforge_board_visits`, KEPT) records levels by player name every 5 s.
+
+## rf657: S20 A, a dealt lair's doors shut behind you, staff exit after the first stage
+
+- `VisibleShifts.dealtLair(level, rx, rz, epoch)`: lairs dealt in sight (Lobby promises and other levels' sought
+  lairs) are remembered by region/epoch (not saved: after a restart a dealt lair fights like a found one).
+- `backrooms/LairDoors`: when a dealt lair's Head rises (`BossLairs.enter`), Crew-mates within 24 blocks outside are
+  pulled in beside whoever came in, anyone standing in a doorway is stepped inside, and every doorway block in the
+  arena's edge (open, with open floor beyond) becomes `lair_shutter` (unbreakable steel), iron-door sounds. An arena
+  with more than 900 such blocks is open plan and isn't shut. Positions kept in `BossLairs.Lair.shut` (saved).
+- After the Head's first stage (`DepartmentHead.afterMutate` -> `BossLairs.staged`), the doorway farthest from it
+  rolls up: the staff exit. Its death (`closed`), being taken away (`gone`), a fight reset (`reset`) or the lair's
+  epoch moving on opens the rest; unloaded shutters roll up when next loaded (5 s check). Not the Abyss.

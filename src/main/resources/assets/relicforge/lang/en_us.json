@@ -14407,5 +14407,6 @@
   "block.relicforge.thin_wall": "Wallpaper",
   "block.relicforge.house_flaps": "Flap Board",
   "block.relicforge.cut_stone": "Cut Stone",
-  "block.relicforge.stencil_lamp": "Wall Lamp"
+  "block.relicforge.stencil_lamp": "Wall Lamp",
+  "block.relicforge.lair_shutter": "Shutter"
 }

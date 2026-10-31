@@ -49,6 +49,9 @@ public final class BossLairs extends SavedData {
         /** When the first entry found its boss missing (not saved), or -1 while it's been found. */
         long missingSince = -1, lastMiss;
         boolean closed;
+        /** S20 (rf657): the doorways shut behind a dealt lair's fighters (shutter blocks), and whether its staff exit is open. */
+        long[] shut = new long[0];
+        boolean exit;
 
         Lair(int rx, int rz, int epoch) {
             this.rx = rx;
@@ -101,7 +104,18 @@ public final class BossLairs extends SavedData {
         if (d == null || plan == null) return;
         BossSheet sheet = BossSheet.of(plan.id());
         Epochs epochs = BackroomsLevels.epochs(plan.id());
-        if (level.getGameTime() % 1200 == 0 && d.lairs.values().removeIf(l -> epochs.epoch(l.rx, l.rz) > l.epoch)) d.setDirty();
+        if (level.getGameTime() % 1200 == 0 && d.lairs.values().removeIf(l -> {
+            boolean gone = epochs.epoch(l.rx, l.rz) > l.epoch;
+            if (gone) LairDoors.open(level, l);
+            return gone;
+        })) d.setDirty();
+        // S20 (rf657): doors left shut by a lair whose fight is over (unloaded when it ended) roll up once they're about.
+        if (level.getGameTime() % 100 == 0)
+            for (Lair l : d.lairs.values())
+                if (l.shut.length > 0 && (l.closed || l.boss == null)) {
+                    LairDoors.open(level, l);
+                    d.setDirty();
+                }
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || player.isCreative() || level.getDifficulty() == Difficulty.PEACEFUL) continue;
             int rx = plan.regionOf(player.getBlockX()), rz = plan.regionOf(player.getBlockZ());
@@ -171,6 +185,8 @@ public final class BossLairs extends SavedData {
         l.seen = level.getGameTime();
         l.missingSince = -1;
         l.at(h);
+        // S20 A (rf657): in a lair dealt in sight, the doors shut behind them.
+        if (sheet != BossSheet.ABYSS && VisibleShifts.dealtLair(level, rx, rz, epoch)) LairDoors.shut(level, l, arena, player, h);
         setDirty();
         for (ServerPlayer p : level.players()) {
             if (p.distanceToSqr(at) < 64 * 64) {
@@ -343,6 +359,7 @@ public final class BossLairs extends SavedData {
         Lair l = d.lairs.get(key(lair[0], lair[1], lair[2]));
         if (l == null || l.closed || !boss.equals(l.boss)) return;
         l.boss = null;
+        LairDoors.open(level, l);
         d.setDirty();
     }
 
@@ -353,6 +370,7 @@ public final class BossLairs extends SavedData {
         Lair l = d.lairs.computeIfAbsent(key(lair[0], lair[1], lair[2]), k -> new Lair(lair[0], lair[1], lair[2]));
         l.closed = true;
         l.boss = null;
+        LairDoors.open(level, l);
         d.setDirty();
         VisibleShifts.foldAway(level, lair[0], lair[1], lair[2]); // secrets step 2: folds away in sight once left
     }
@@ -369,6 +387,29 @@ public final class BossLairs extends SavedData {
             p.playNotifySound(com.jams.relicforge.registry.ModSounds.HEAD_DEFEAT_LAYER.get(), net.minecraft.sounds.SoundSource.HOSTILE, 0.9f, 1.0f);
             p.displayClientMessage(line, true);
         }
+    }
+
+    /** S20 (rf657): the lair {@code lair} of a boss: null if none is kept. */
+    @Nullable
+    static Lair lair(ServerLevel level, int[] lair) {
+        BossLairs d = get(level);
+        return d == null || lair == null ? null : d.lairs.get(key(lair[0], lair[1], lair[2]));
+    }
+
+    /** S20: its boss's first stage is down: the staff exit opens. */
+    public static void staged(ServerLevel level, int[] lair, net.minecraft.world.entity.Mob h, int stage) {
+        Lair l = lair(level, lair);
+        if (l == null || stage < 1 || l.exit || l.shut.length == 0) return;
+        LairDoors.exit(level, l, h);
+        get(level).setDirty();
+    }
+
+    /** S20: the fight reset (everyone fell or left): the doors open again. */
+    public static void reset(ServerLevel level, int[] lair) {
+        Lair l = lair(level, lair);
+        if (l == null || l.shut.length == 0) return;
+        LairDoors.open(level, l);
+        get(level).setDirty();
     }
 
     /** Whether a living boss's lair is in the box (a region of the level): if so, it holds still. */
@@ -398,6 +439,8 @@ public final class BossLairs extends SavedData {
             if (l.boss != null) t.putUUID("Boss", l.boss);
             if (l.boss != null && l.lastPos != Long.MIN_VALUE) t.putLong("LastPos", l.lastPos);
             t.putBoolean("Closed", l.closed);
+            if (l.shut.length > 0) t.putLongArray("Shut", l.shut);
+            t.putBoolean("Exit", l.exit);
             list.add(t);
         }
         tag.put("Lairs", list);
@@ -412,6 +455,8 @@ public final class BossLairs extends SavedData {
             if (c.hasUUID("Boss")) l.boss = c.getUUID("Boss");
             if (c.contains("LastPos", Tag.TAG_LONG)) l.lastPos = c.getLong("LastPos");
             l.closed = c.getBoolean("Closed");
+            l.shut = c.getLongArray("Shut");
+            l.exit = c.getBoolean("Exit");
             d.lairs.put(key(l.rx, l.rz, l.epoch), l);
         }
         return d;

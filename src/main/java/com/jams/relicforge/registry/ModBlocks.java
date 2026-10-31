@@ -461,6 +461,10 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.secret.ClueBlock> HOUSE_BELL = BLOCKS.register("house_bell",
             () -> new com.jams.relicforge.secret.ClueBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.GOLD).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noLootTable(), com.jams.relicforge.secret.ClueBlock.Look.BELL));
+    /** S20 (rf657): a steel shutter rolled down over a dealt lair's doorway. */
+    public static final RegistryObject<Block> LAIR_SHUTTER = BLOCKS.register("lair_shutter",
+            () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()));
     /** The carriers pass (rf653): a split-flap board, a cut stone and a stencil lamp. */
     public static final RegistryObject<com.jams.relicforge.secret.ClueBlock> HOUSE_FLAPS = BLOCKS.register("house_flaps",
             () -> new com.jams.relicforge.secret.ClueBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()

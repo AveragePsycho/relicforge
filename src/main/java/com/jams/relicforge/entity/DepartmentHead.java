@@ -364,6 +364,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         pull(sl, part);
         room().onStage(this, sl, stage);
         roomGap = Math.min(roomGap, 40);
+        com.jams.relicforge.backrooms.BossLairs.staged(sl, lair, this, stage);   // S20: the staff exit
     }
 
     private void pull(ServerLevel sl, String part) {
@@ -707,6 +708,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
      */
     private void reset(ServerLevel sl) {
         fight().end(sl, "reset", damage);   // rf485: the report, and it forgets the fight
+        com.jams.relicforge.backrooms.BossLairs.reset(sl, lair);   // S20: the doors open again
         setTarget(null);
         roomMove = null;
         roomGap = 100;
