@@ -138,6 +138,31 @@ class SlateTest {
     }
 
     @Test
+    void aWildTrapIsNobodysAndAnyAwlMayDisarmIt() throws Exception {
+        RuneBook book = RuneTest.shipped();
+        List<Stroke> carved = List.of(rune(book, "ward"));
+        SlatePanel.State wild = new SlatePanel.State("minecraft:stone", carved, PLAIN, true, false,
+                new com.jams.relicforge.core.rune.Focus(Set.of(), 1), Txt.lit("Ember Knot"), 40, 100,
+                List.of(new SlatePanel.Candidate(3, Txt.lit("Spare")))).asWild();
+        Page page = SlatePanel.page(wild, book, new HashMap<>());
+        Panel p = panel(page);
+        assertNull(new PanelAction(SlatePanel.PAGE, SlatePanel.SCRAPE, "").check(p), "scrape its runes");
+        assertNull(new PanelAction(SlatePanel.PAGE, SlatePanel.UNFOCUS, "").check(p), "pry out its relic");
+        assertFalse(page.body().find(SlatePanel.SLATE).enabled(), "never carve into it");
+        assertFalse(page.body().find(SlatePanel.POUR).enabled());
+        Map<String, String> view = new HashMap<>();
+        assertEquals(SlatePanel.SCRAPE, SlatePanel.apply(wild, book, new PanelAction(SlatePanel.PAGE, SlatePanel.SCRAPE, ""), view).what());
+        assertEquals(SlatePanel.UNFOCUS, SlatePanel.apply(wild, book, new PanelAction(SlatePanel.PAGE, SlatePanel.UNFOCUS, ""), view).what());
+        assertNull(SlatePanel.apply(wild, book, new PanelAction(SlatePanel.PAGE, SlatePanel.CARVE, ""), view));
+        // No awl in hand: it stays shut.
+        SlatePanel.State bare = new SlatePanel.State("minecraft:stone", carved, PLAIN, false, false,
+                wild.focus(), wild.focusName(), 40, 100, List.of()).asWild();
+        Panel q = panel(SlatePanel.page(bare, book, new HashMap<>()));
+        assertNotNull(new PanelAction(SlatePanel.PAGE, SlatePanel.SCRAPE, "").check(q));
+        assertNotNull(new PanelAction(SlatePanel.PAGE, SlatePanel.UNFOCUS, "").check(q));
+    }
+
+    @Test
     void anAwlStopsAtItsRuneLimit() throws Exception {
         RuneBook book = RuneTest.shipped();
         Map<String, String> view = new HashMap<>();

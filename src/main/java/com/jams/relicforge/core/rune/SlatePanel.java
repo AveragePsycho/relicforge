@@ -50,18 +50,35 @@ public final class SlatePanel {
      * @param candidates relics in the pack that could be set
      * @param ground     what it's carved into (armour and flesh have their own runes and limits)
      * @param health     for flesh: the body's health now and its most before the runes' tax (0 elsewhere)
+     * @param wild       a wild trap (rf148): the world carved it, so nobody owns it; anyone with an awl may disarm it
+     *                   (scrape its runes, pry out its relic) but never carve into it or set a relic of their own
      */
     public record State(String block, List<Stroke> carved, Awl awl, boolean holding, boolean mine, Focus focus, Map<String, Object> focusName,
-                        double charge, double mana, List<Candidate> candidates, Ground ground, double health, double maxHealth) {
+                        double charge, double mana, List<Candidate> candidates, Ground ground, double health, double maxHealth, boolean wild) {
         public State {
             carved = List.copyOf(carved);
             candidates = List.copyOf(candidates);
+        }
+
+        public State(String block, List<Stroke> carved, Awl awl, boolean holding, boolean mine, Focus focus, Map<String, Object> focusName,
+                     double charge, double mana, List<Candidate> candidates, Ground ground, double health, double maxHealth) {
+            this(block, carved, awl, holding, mine, focus, focusName, charge, mana, candidates, ground, health, maxHealth, false);
         }
 
         /** A block face's. */
         public State(String block, List<Stroke> carved, Awl awl, boolean holding, boolean mine, Focus focus, Map<String, Object> focusName,
                      double charge, double mana, List<Candidate> candidates) {
             this(block, carved, awl, holding, mine, focus, focusName, charge, mana, candidates, Ground.FACE, 0, 0);
+        }
+
+        /** The same face, read as a wild trap's. */
+        public State asWild() {
+            return new State(block, carved, awl, holding, false, focus, focusName, charge, mana, candidates, ground, health, maxHealth, true);
+        }
+
+        /** May take this face apart: its own carver, or anyone with an awl at a wild trap. */
+        public boolean mayDisarm() {
+            return mine || wild && holding;
         }
 
         public double maxCharge() {
@@ -137,7 +154,7 @@ public final class SlatePanel {
                 reads.add(Widgets.text(Txt.colored(p.stroke() >= 0 ? Txt.of("panel.relicforge.slate.at", p.stroke() + 1, why) : why, BAD)));
             }
         }
-        if (!s.mine()) reads.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.not_yours"), MUTED)));
+        if (!s.mine() && !s.wild()) reads.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.not_yours"), MUTED)));
         String carveWhy = carveProblem(s, draft, book);
         if (carveWhy != null && carveWhy.startsWith("flesh_")) reads.add(Widgets.text(Txt.colored(Txt.of("rune.relicforge.error." + carveWhy), BAD)));
         reads.add(Widgets.row(
@@ -146,7 +163,7 @@ public final class SlatePanel {
         reads.add(Widgets.row(
                 Widgets.button(CARVE, Txt.of(s.ground() == Ground.FLESH ? "panel.relicforge.slate.cut" : "panel.relicforge.slate.carve", draft.size()),
                         edit && carveWhy == null).with("style", "primary"),
-                Widgets.button(SCRAPE, Txt.of("panel.relicforge.slate.scrape"), edit && !s.carved().isEmpty())
+                Widgets.button(SCRAPE, Txt.of("panel.relicforge.slate.scrape"), s.holding() && s.mayDisarm() && !s.carved().isEmpty())
                         .with("style", "danger").with("confirm", true)));
         col.add(Widgets.row(new double[] {1, 1.1}, slate, Widgets.column(reads)));
 
@@ -155,7 +172,7 @@ public final class SlatePanel {
         socket.add(Widgets.heading(Txt.of("panel.relicforge.slate.focus")));
         if (s.focus() != null) {
             socket.add(Widgets.text(s.focusName()));
-            socket.add(Widgets.button(UNFOCUS, Txt.of("panel.relicforge.slate.unfocus"), s.mine()));
+            socket.add(Widgets.button(UNFOCUS, Txt.of("panel.relicforge.slate.unfocus"), s.mayDisarm()));
         } else if (s.candidates().isEmpty()) {
             socket.add(Widgets.text(Txt.colored(Txt.of("panel.relicforge.slate.no_relics"), MUTED)));
         } else {
@@ -176,7 +193,7 @@ public final class SlatePanel {
             charge.add(Widgets.gauge(Txt.of("panel.relicforge.slate.charge_of", Math.round(s.charge()), Math.round(s.maxCharge())),
                     s.charge(), s.maxCharge(), CHARGE));
             charge.add(Widgets.button(POUR, Txt.of("panel.relicforge.slate.pour", POUR_AMOUNT),
-                    !s.carved().isEmpty() && s.mana() >= 1 && s.charge() < s.maxCharge() - 1e-6));
+                    !s.wild() && !s.carved().isEmpty() && s.mana() >= 1 && s.charge() < s.maxCharge() - 1e-6));
         }
         col.add(Widgets.row(Widgets.column(socket), Widgets.column(charge)));
         return new Page(PAGE, Txt.of("panel.relicforge.slate"), Widgets.column(col));
@@ -206,11 +223,11 @@ public final class SlatePanel {
                 clearDraft(view);
                 yield null;
             }
-            case CARVE -> carveProblem(s, draft, book) == null ? new Change(CARVE, "") : null;
-            case SCRAPE -> s.carved().isEmpty() ? null : new Change(SCRAPE, "");
-            case FOCUS -> s.focus() == null ? new Change(FOCUS, action.value()) : null;
-            case UNFOCUS -> s.focus() != null ? new Change(UNFOCUS, "") : null;
-            case POUR -> s.ground() == Ground.FLESH ? null : new Change(POUR, "");
+            case CARVE -> s.mine() && carveProblem(s, draft, book) == null ? new Change(CARVE, "") : null;
+            case SCRAPE -> s.carved().isEmpty() || !s.holding() || !s.mayDisarm() ? null : new Change(SCRAPE, "");
+            case FOCUS -> s.focus() == null && s.mine() ? new Change(FOCUS, action.value()) : null;
+            case UNFOCUS -> s.focus() != null && s.mayDisarm() ? new Change(UNFOCUS, "") : null;
+            case POUR -> s.ground() == Ground.FLESH || s.wild() ? null : new Change(POUR, "");
             default -> null;
         };
     }

@@ -94,7 +94,8 @@ public final class LedgerErrands {
         if (data.isEmpty()) return;
         List<InscriptionData.Face> near = new ArrayList<>();
         for (InscriptionData.Face f : data.all()) {
-            if (!f.inscription().wild() || f.inscription().focus.isEmpty()) continue;
+            // Still armed: its relic set and its runes not yet scraped away.
+            if (!f.inscription().wild() || f.inscription().focus.isEmpty() || f.inscription().strokes.isEmpty()) continue;
             for (ServerPlayer p : level.players()) {
                 if (p.blockPosition().closerThan(f.pos(), TRAP_NEAR)) {
                     near.add(f);
@@ -231,6 +232,39 @@ public final class LedgerErrands {
         long id = Errands.trapId(dim(level.dimension()), pos.getX(), pos.getY(), pos.getZ());
         credit(p, QuestKind.DISARM, c -> c.offer().target() == id, 1);
         Ledger.of(p.server).stale();
+    }
+
+    /**
+     * A wild rune trap's stone broken or blasted with the trap still armed (Jams 2026-10-31): every open Disarm contract
+     * on it fails, whoever or whatever broke it. Its holders feel the page tear; nothing is spelled out in chat.
+     */
+    public static void trapLost(ServerLevel level, BlockPos pos) {
+        MinecraftServer server = level.getServer();
+        long id = Errands.trapId(dim(level.dimension()), pos.getX(), pos.getY(), pos.getZ());
+        Ledger l = Ledger.of(server);
+        boolean any = false;
+        for (Map.Entry<java.util.UUID, Ledger.Book> e : l.books.entrySet()) {
+            Ledger.Book b = e.getValue();
+            boolean torn = false;
+            for (Contract c : List.copyOf(b.contracts)) {
+                if (c.done() || c.offer().kind() != QuestKind.DISARM || c.offer().target() != id) continue;
+                b.contracts.remove(c);
+                b.masks.remove(c.offer().key());
+                if (c.offer().key().equals(b.tracked)) b.tracked = null;
+                torn = true;
+            }
+            if (!torn) continue;
+            any = true;
+            ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+            if (p == null) continue;
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("ledger.relicforge.trap_broken",
+                    net.minecraft.network.chat.Component.translatable(com.jams.relicforge.core.blight.ledger.LedgerView.kindKey(QuestKind.DISARM)))
+                    .withStyle(net.minecraft.ChatFormatting.GRAY), true);
+            p.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.6f);
+            Ledger.hud(p, l);
+        }
+        if (any) l.setDirty();
+        l.stale();
     }
 
     /**

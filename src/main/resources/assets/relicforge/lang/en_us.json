@@ -5061,6 +5061,7 @@
   "ledger.relicforge.lapsed": "Contract lapsed: %s (its target is gone).",
   "ledger.relicforge.torn": "Contract torn up: %s (you died).",
   "ledger.relicforge.rushed_out": "Contract torn up: %s (out of time).",
+  "ledger.relicforge.trap_broken": "Contract torn up: %s (the trap's stone broke).",
   "ledger.relicforge.abandoned": "Contract abandoned: %s.",
   "ledger.relicforge.hud": "%s %s/%s · %s",
   "ledger.relicforge.witnessed": "You have seen it: %s, a %s.",
