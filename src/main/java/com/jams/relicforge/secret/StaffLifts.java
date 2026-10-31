@@ -34,6 +34,9 @@ public final class StaffLifts {
         // Step 5: a service lift down to the Off-Plan floors, four blocks before about one doorway in SERVICE_ONE_IN.
         long g = Seeds.mix(Seeds.combine(Seeds.combine(level.getSeed(), Seeds.ofString("service_lift")), Seeds.combine(Seeds.combine(at, y), first)));
         if (Math.floorMod(g, SERVICE_ONE_IN) == 0) place(level, at, y, first - 4, alongZ, ModBlocks.SERVICE_LIFT.get());
+        // The Staff Lounge's door with no handle, six blocks before about one doorway in Lounge.ONE_IN (worlds that rolled it).
+        long l = Seeds.mix(Seeds.combine(Seeds.combine(level.getSeed(), Seeds.ofString("lounge_door")), Seeds.combine(Seeds.combine(at, y), first)));
+        if (Math.floorMod(l, Lounge.ONE_IN) == 0 && Lounge.rolled(level.getServer())) place(level, at, y, first - 6, alongZ, ModBlocks.LOUNGE_DOOR.get());
     }
 
     /** A lift's lower half at {@code along} on the border line, if the wall there will take one. */

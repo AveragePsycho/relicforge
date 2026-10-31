@@ -14400,5 +14400,9 @@
   "item.relicforge.torn_page.last.3": "the building does not keep staff. it keeps whoever stays long enough.",
   "item.relicforge.torn_page.last.4": "i stayed. i filed what i found so the next one would find it faster.",
   "item.relicforge.torn_page.last.5": "the next one was always going to be you.",
-  "item.relicforge.torn_page.last.6": "leave something for them."
+  "item.relicforge.torn_page.last.6": "leave something for them.",
+  "block.relicforge.lounge_door": "Door",
+  "block.relicforge.lounge_vendor": "Vending Counter",
+  "block.relicforge.head_portrait": "Portrait",
+  "block.relicforge.thin_wall": "Wallpaper"
 }

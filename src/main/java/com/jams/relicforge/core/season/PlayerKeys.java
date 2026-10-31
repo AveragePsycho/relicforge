@@ -21,7 +21,7 @@ public final class PlayerKeys {
     public static final Set<String> KEEP = Set.of("RelicforgeReturn", "relicforge_guide_given", "relicforge.waymark",
             "relicforge_lantern", "RelicforgeSlip", "RelicforgeControlOwner", "RelicforgeControlFrom",
             "relicforge_blight_marked", "relicforge_blight_shoved", "relicforge_blight_reel_free", "relicforge_research_from",
-            "relicforge_offplan_from", "relicforge_hatch_back");
+            "relicforge_offplan_from", "relicforge_hatch_back", "relicforge_lounge_from");
     /** Kept, by start (keys built from a prefix). */
     public static final List<String> KEEP_PREFIXES = List.of("relicforge_resist_grace_");
 
@@ -49,7 +49,7 @@ public final class PlayerKeys {
             "relicforge_chunk_budget", "relicforge_death_drop", "relicforge_fight", "relicforge_heads_let_go",
             "relicforge_incinerator", "relicforge_knot", "relicforge_lent_saddle", "relicforge_mob_level",
             "relicforge_offerings", "relicforge_offerings_looked", "relicforge_overtime_shift", "relicforge_tear",
-            "relicforge_warband_fallen");
+            "relicforge_warband_fallen", "relicforge_open_until");
 
     private static final Map<String, WipeSection> SORTED = new HashMap<>();
 
@@ -67,7 +67,7 @@ public final class PlayerKeys {
                 "relicforge:brewed", "relicforge_brews", "relicforge_encroachment_found", "relicforge_runes_drawn",
                 "relicforge_forgings", "relicforge_resonant_stations", "relicforge_index_specimens",
                 "relicforge_casebook", "relicforge_casebook_given", "relicforge_canon", "relicforge_canon_roll");
-        put(WipeSection.BACKROOMS, "relicforge_habits", "relicforge_first_hit", "relicforge_adapt", "relicforge_overtime");
+        put(WipeSection.BACKROOMS, "relicforge_lounge_bought", "relicforge_habits", "relicforge_first_hit", "relicforge_adapt", "relicforge_overtime");
         put(WipeSection.RITES, "relicforge.scrying", "RelicCovenant", "RelicCovenantAt", "RelicCovenantOut", "RelicforgeSpirit",
                 "RelicforgeTrialMark", "relicforge_covenant_pending", "RelicDreams", "RelicDreamt", "RelicDreamVisit",
                 "relicforge_dream_fear", "RelicFortune", "RelicforgeWishboneReady", "RelicGlass", "RelicOssuary", "RelicPact",

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "relicforge:block/lounge_vendor_front",
+    "side": "relicforge:block/lounge_vendor_side",
+    "top": "relicforge:block/lounge_vendor_side",
+    "particle": "relicforge:block/lounge_vendor_side"
+  }
+}

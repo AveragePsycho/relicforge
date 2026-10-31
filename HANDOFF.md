@@ -12088,3 +12088,23 @@ Runtime `secret/DeepSeals` (`Seals.site` falls through to it, `Seals.open` calls
 - **The author**: bare hand on a specimen case in the Annex. Opening it puts the nearest opener's effigy in the case and
   gives everyone there the last page (`TornPageItem.last`, six lowercase lines, signed with the opener's name).
 Not playtested.
+
+## rf650: secrets, the last placed seal sites (Staff Lounge, a Head's weakness, a thin place)
+
+Jams 2026-10-31: "build what's left". Not playtested.
+- **Staff Lounge** (`secret/Lounge`, `LoungeDoorBlock`, `LoungeVendorBlock`, `core/secret/LoungeRules`): worlds that
+  rolled the seal get a handle-less `lounge_door` in Lobby border walls (`StaffLifts.beside`, one doorway in 36, six
+  blocks before it; shares the Staff Lift marker block entity). Shut = the seal's panel/knocks; open = a small quiet
+  room built once on the Research Floor's level at 300,63,0 (saved `relicforge_lounge`, KEPT); its inside door goes back
+  out the one you came in (`relicforge_lounge_from`, KEEP). The `lounge_vendor` opens a lampless panel: one glyph that
+  is a sold word (bell, door, open, sleep, burn, wait, sky, floor, wall, ring, knock) buys its ware once a real day
+  (`relicforge_lounge_bought`, BACKROOMS wipe).
+- **Sites set into levels** (`secret/SealSites`, saved `relicforge_seal_sites`, WORLD, re-placed per roll): every 400
+  ticks, a player standing in the level a seal's site belongs in (`SealRules.siteLevel`) gets it on a wall near them.
+  - `head_portrait` (HEAD_WEAKNESS): panel/knocks. Open: `SealRules.weakness` (HEAD_TELL's level, move digit, 2 + open
+    digit seconds); `DepartmentHead` calls `SealSites.landed` after a room move lands and `SealSites.hurt` in
+    `actuallyHurt`: the sorted room move at that index leaves it open, x1.75 damage (shield-break sound). Acting
+    (Off-Plan) Heads are left alone.
+  - `thin_wall` (THIN_PLACE): two wallpaper blocks replacing the wall behind the spot. Lines only take at
+    `SealRules.thinHour` (`timeOfDay`: dawn 23000-5000 ...); open, a bare hand rides you onto Off-Plan floor 1, and
+    `OffPlan.leave` brings you back out of the same wall.

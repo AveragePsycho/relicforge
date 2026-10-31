@@ -54,6 +54,9 @@ public final class Seals {
         BlockState s = level.getBlockState(pos);
         if (s.is(ModBlocks.STAFF_LIFT.get())) return SealRules.Site.STAFF_LIFT;
         if (s.is(ModBlocks.SERVICE_LIFT.get())) return SealRules.Site.SERVICE_LIFT;
+        if (s.is(ModBlocks.LOUNGE_DOOR.get()) && !Lounge.inside(level, pos)) return SealRules.Site.LOUNGE_DOOR;
+        if (s.is(ModBlocks.HEAD_PORTRAIT.get())) return SealRules.Site.HEAD;
+        if (s.is(ModBlocks.THIN_WALL.get())) return SealRules.Site.THIN;
         if (s.is(ModBlocks.CONTAINMENT_VALVE.get()) && level.getBlockEntity(pos) instanceof ContainmentValveBlockEntity v
                 && v.cell >= 0 && v.cell < com.jams.relicforge.core.secret.ResearchPlan.PLAN.cells.size()
                 && com.jams.relicforge.core.secret.ResearchPlan.PLAN.cells.get(v.cell).specimen() == com.jams.relicforge.core.secret.ResearchPlan.Specimen.HIVE)
@@ -96,6 +99,11 @@ public final class Seals {
     public static void entered(ServerPlayer p, BlockPos lower, int[] glyphs) {
         ServerLevel level = p.serverLevel();
         if (p.distanceToSqr(Vec3.atCenterOf(lower)) > 6 * 6 || glyphs.length == 0 || glyphs.length > 12) return;
+        if (level.getBlockState(lower).is(ModBlocks.LOUNGE_VENDOR.get())) {   // the Staff Lounge's vendor takes words
+            Lounge.buy(p, lower, glyphs);
+            Lounge.vendor(p, lower);
+            return;
+        }
         SealRules.Site site = site(level, lower);
         if (site == null) site = DeepSeals.held(p, lower);   // a panel opened on a journal page
         if (site == null) return;
@@ -109,6 +117,8 @@ public final class Seals {
         SecretWeb w = WorldSecrets.web(server);
         ServerLevel level = p.serverLevel();
         int f = SealRules.match(w, site, entered, knocked, WorldSecrets.answered(server), WorldSecrets.openSeals(server));
+        // A thin wall is only thin at its hour.
+        if (site == SealRules.Site.THIN && !SealSites.thinNow(server, level, lower)) f = -1;
         if (f < 0) {
             level.playSound(null, lower, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 0.6f, 0.5f);
             return;
@@ -158,6 +168,7 @@ public final class Seals {
         if (!(event.getEntity() instanceof ServerPlayer p) || event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) return;
         BlockState s = p.level().getBlockState(event.getPos());
         BlockPos lower = lower(s, event.getPos());
+        if (s.is(ModBlocks.THIN_WALL.get()) && p.level().getBlockState(lower.below()).is(ModBlocks.THIN_WALL.get())) lower = lower.below();
         SealRules.Site site = site(p.level(), lower);
         // Step 10: an anvil is struck even once its canon seal is open (the rhythm readies a canon forging).
         if (site == null || !shut(p.server, site) && !(site == SealRules.Site.ANVIL && DeepSeals.canonOpen(p.server))) return;
@@ -169,7 +180,7 @@ public final class Seals {
         }
         if (!k.times().isEmpty() && now - k.times().get(k.times().size() - 1) < 3) return;   // one knock per swing
         k.times().add(now);
-        boolean lift = site == SealRules.Site.STAFF_LIFT || site == SealRules.Site.SERVICE_LIFT;
+        boolean lift = site == SealRules.Site.STAFF_LIFT || site == SealRules.Site.SERVICE_LIFT || site == SealRules.Site.LOUNGE_DOOR;
         if (site == SealRules.Site.ANVIL) p.level().playSound(null, lower, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.25f, 1.6f);
         else p.level().playSound(null, lift ? lower.above() : lower, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 1.3f);
     }

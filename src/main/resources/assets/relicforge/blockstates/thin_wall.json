@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "relicforge:block/thin_wall"
+    },
+    "facing=east": {
+      "model": "relicforge:block/thin_wall",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "relicforge:block/thin_wall",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "relicforge:block/thin_wall",
+      "y": 270
+    }
+  }
+}

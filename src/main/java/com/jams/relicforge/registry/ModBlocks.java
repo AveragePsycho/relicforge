@@ -440,6 +440,20 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.secret.ServiceLiftBlock> SERVICE_LIFT = BLOCKS.register("service_lift",
             () -> new com.jams.relicforge.secret.ServiceLiftBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()));
+    /** Secrets: the Staff Lounge's handle-less door and its vending counter. */
+    public static final RegistryObject<com.jams.relicforge.secret.LoungeDoorBlock> LOUNGE_DOOR = BLOCKS.register("lounge_door",
+            () -> new com.jams.relicforge.secret.LoungeDoorBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(-1f, 3600000f).sound(SoundType.WOOD).noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.secret.LoungeVendorBlock> LOUNGE_VENDOR = BLOCKS.register("lounge_vendor",
+            () -> new com.jams.relicforge.secret.LoungeVendorBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).lightLevel(s -> 7).noLootTable()));
+    /** Secrets: a Department Head's portrait (its weakness seal) and a thin place's wall. */
+    public static final RegistryObject<com.jams.relicforge.secret.HeadPortraitBlock> HEAD_PORTRAIT = BLOCKS.register("head_portrait",
+            () -> new com.jams.relicforge.secret.HeadPortraitBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD).strength(-1f, 3600000f).sound(SoundType.WOOD).noOcclusion().noCollission().noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.secret.ThinWallBlock> THIN_WALL = BLOCKS.register("thin_wall",
+            () -> new com.jams.relicforge.secret.ThinWallBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SAND).strength(-1f, 3600000f).sound(SoundType.WOOL).noLootTable()));
     /** Secrets step 6: clue carriers, a House Script notice plate (on a wall) and a brass desk bell (on a floor). */
     public static final RegistryObject<com.jams.relicforge.secret.ClueBlock> HOUSE_NOTICE = BLOCKS.register("house_notice",
             () -> new com.jams.relicforge.secret.ClueBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()

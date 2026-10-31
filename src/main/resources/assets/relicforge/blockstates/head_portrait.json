@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "relicforge:block/head_portrait"
+    },
+    "facing=east": {
+      "model": "relicforge:block/head_portrait",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "relicforge:block/head_portrait",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "relicforge:block/head_portrait",
+      "y": 270
+    }
+  }
+}

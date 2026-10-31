@@ -621,6 +621,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (roomMove != null) {
             if (--roomTicks <= 0) {
                 room().land(this, sl, roomMove, target);
+                com.jams.relicforge.secret.SealSites.landed(this, roomMove);   // secrets: a Head's weakness
                 lastMove = roomMove;
                 roomMove = null;
                 // Secrets step 5, ECHO: the same move again, its own tell first, straight after (once).
@@ -835,6 +836,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     protected void actuallyHurt(DamageSource source, float amount) {
         // rf289: the Floorwalker's puppets shield it. (rf485/rf489: its hardening, plating and stage lines are fight.BossFights's.)
         if (level() instanceof ServerLevel) amount = room().hurt(this, source, amount);
+        if (level() instanceof ServerLevel) amount = com.jams.relicforge.secret.SealSites.hurt(this, amount);   // open after its tell
         float before = getHealth();
         super.actuallyHurt(source, amount);
         if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);

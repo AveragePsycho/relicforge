@@ -51,7 +51,11 @@ public final class SealRules {
         /** Step 10: a Forge Anvil, struck: a canon recipe. */
         ANVIL,
         /** Step 10: a specimen case in the Annex's Index: the author. */
-        INDEX
+        INDEX,
+        /** A Department Head's portrait, hung in its own level: its weakness. */
+        HEAD,
+        /** A wall in one level that is thin (knocked at its hour): a thin place. */
+        THIN
     }
 
     /** Where a seal is answered, or null for one with no site built yet (it can't open yet). */
@@ -67,6 +71,8 @@ public final class SealRules {
             case ARCHIVIST_NAME -> Site.JOURNAL;
             case CANON_RECIPE -> Site.ANVIL;
             case THE_AUTHOR -> Site.INDEX;
+            case HEAD_WEAKNESS -> Site.HEAD;
+            case THIN_PLACE -> Site.THIN;
             default -> null;
         };
     }
@@ -172,6 +178,67 @@ public final class SealRules {
             if (o >= 0 && o < Word.LEVEL_IDS.length) return Word.LEVEL_IDS[o];
         }
         return null;
+    }
+
+    /**
+     * The Backrooms level a placed site (a Head's portrait, a thin wall) stands in: the level its {@code prefer} Fact names,
+     * else the first level any of its Facts names, else the Lobby.
+     */
+    public static String siteLevel(SecretWeb w, SecretWeb.Seal s, FactKind prefer) {
+        String any = null;
+        for (int f : s.facts()) {
+            SecretWeb.Fact fact = w.facts.get(f);
+            String l = level(fact);
+            if (l == null) continue;
+            if (fact.kind() == prefer) return l;
+            if (any == null) any = l;
+        }
+        return any != null ? any : Word.LEVEL_IDS[0];
+    }
+
+    /** The first Backrooms level a Fact's line names, or null. */
+    @Nullable
+    static String level(SecretWeb.Fact f) {
+        for (int t : f.line()) {
+            if (FactKind.raw(t)) continue;
+            int o = t - Word.LOBBY.ordinal();
+            if (o >= 0 && o < Word.LEVEL_IDS.length) return Word.LEVEL_IDS[o];
+        }
+        return null;
+    }
+
+    /** A Head's weakness: the level of the Head, which of its room moves (by index in name order) leaves it open, for how long. */
+    public record Weakness(String level, int move, int seconds) {}
+
+    /** What a weakness seal lays bare, from its HEAD_TELL Fact (the move's digit, then the open time's). */
+    public static Weakness weakness(SecretWeb w, SecretWeb.Seal s) {
+        String level = siteLevel(w, s, FactKind.HEAD_TELL);
+        for (int f : s.facts()) {
+            SecretWeb.Fact fact = w.facts.get(f);
+            if (fact.kind() != FactKind.HEAD_TELL) continue;
+            int[] l = fact.line();
+            return new Weakness(level, Word.values()[l[1]].ordinal(), 2 + Word.values()[l[3]].ordinal());
+        }
+        return new Weakness(level, 0, 3);
+    }
+
+    /** Extra damage a Head takes while open. */
+    public static final float OPEN_DAMAGE = 1.75f;
+
+    /** The time of day (0 dawn .. 3 midnight) a thin place's wall is thin, from its THIN_WALL Fact; -1 for any time. */
+    public static int thinHour(SecretWeb w, SecretWeb.Seal s) {
+        for (int f : s.facts()) {
+            SecretWeb.Fact fact = w.facts.get(f);
+            if (fact.kind() != FactKind.THIN_WALL) continue;
+            return fact.line()[3] - Word.DAWN.ordinal();
+        }
+        return -1;
+    }
+
+    /** The time of day (0 dawn .. 3 midnight) a day time (0-23999) falls in: dawn 0-6000 round sunrise, and so on. */
+    public static int timeOfDay(long dayTime) {
+        long t = Math.floorMod(dayTime + 1000, 24000);   // dawn from 23000
+        return (int) (t / 6000);
     }
 
     /** Whether a clue is set into the world (a notice or a bell) rather than turning up in a chest. */

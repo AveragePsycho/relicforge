@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "relicforge:block/lounge_vendor"},
+    "facing=east": {"model": "relicforge:block/lounge_vendor", "y": 90},
+    "facing=south": {"model": "relicforge:block/lounge_vendor", "y": 180},
+    "facing=west": {"model": "relicforge:block/lounge_vendor", "y": 270}
+  }
+}
