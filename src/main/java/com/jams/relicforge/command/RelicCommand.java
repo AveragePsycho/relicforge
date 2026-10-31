@@ -369,6 +369,11 @@ public final class RelicCommand {
                                 .then(Commands.argument("front", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 3))
                                         .executes(c -> com.jams.relicforge.interstice.IntersticeCommands.plating(c,
                                                 com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "front"))))))
+                // secrets step 3: the world's secret (admins only; never shown to players)
+                .then(Commands.literal("secrets").executes(RelicCommand::secrets)
+                        .then(Commands.literal("roll").executes(RelicCommand::secretsRoll))
+                        .then(Commands.literal("open").then(Commands.argument("seal", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
+                                .executes(c -> secretsOpen(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "seal"))))))
                 .then(Commands.literal("backrooms")
                         .executes(RelicCommand::backrooms)
                         .then(Commands.literal("leave").executes(RelicCommand::backroomsLeave))
@@ -1567,6 +1572,46 @@ public final class RelicCommand {
             return 0;
         }
         c.getSource().sendSuccess(() -> Component.literal("The Backrooms shift"), false);
+        return 1;
+    }
+
+    /** The world's secret at a glance: which roll, how hard, seals open, the shared-hours clock. */
+    private static int secrets(CommandContext<CommandSourceStack> c) {
+        net.minecraft.server.MinecraftServer server = c.getSource().getServer();
+        com.jams.relicforge.secret.WorldSecrets d = com.jams.relicforge.secret.WorldSecrets.of(server);
+        com.jams.relicforge.core.secret.SecretWeb w = com.jams.relicforge.secret.WorldSecrets.web(server);
+        com.jams.relicforge.core.secret.InvestigationClock k = d.clock(server);
+        long day = com.jams.relicforge.secret.WorldSecrets.today();
+        int roster = k.roster(day);
+        String line = "Secret #" + d.roll() + " (" + d.tuning().name().toLowerCase() + (com.jams.relicforge.secret.WorldSecrets.off(server) ? ", rule off: all open" : "")
+                + "): " + d.opened().size() + "/" + w.seals.size() + " seals open, " + w.facts.size() + " facts, " + w.clues.size() + " clues. Clock "
+                + String.format(java.util.Locale.ROOT, "%.1f", k.hours()) + " shared h; roster " + roster + ", " + k.contributors(day)
+                + " added an hour since the last main seal (breadth " + (k.breadth(day) ? "met" : "not met") + "), quorum "
+                + com.jams.relicforge.core.secret.InvestigationClock.quorum(roster) + ".";
+        c.getSource().sendSuccess(() -> Component.literal(line), false);
+        return 1;
+    }
+
+    /** The whole roll, seal by seal (spoilers: for admins testing). */
+    private static int secretsRoll(CommandContext<CommandSourceStack> c) {
+        net.minecraft.server.MinecraftServer server = c.getSource().getServer();
+        com.jams.relicforge.secret.WorldSecrets d = com.jams.relicforge.secret.WorldSecrets.of(server);
+        for (String l : com.jams.relicforge.secret.WorldSecrets.web(server).describe()) {
+            boolean seal = l.startsWith("seal ");
+            String shown = seal && d.opened().containsKey(Integer.parseInt(l.split(" ")[1])) ? l + " OPEN" : l;
+            c.getSource().sendSuccess(() -> Component.literal(shown).withStyle(seal ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.GRAY), false);
+        }
+        return 1;
+    }
+
+    /** Opens a seal by id for the whole world (testing). */
+    private static int secretsOpen(CommandContext<CommandSourceStack> c, int seal) {
+        String by = c.getSource().getTextName();
+        if (!com.jams.relicforge.secret.WorldSecrets.openSeal(c.getSource().getServer(), seal, by)) {
+            c.getSource().sendFailure(Component.literal("No such seal, or it's already open"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Opened seal " + seal), true);
         return 1;
     }
 

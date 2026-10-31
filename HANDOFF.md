@@ -11837,3 +11837,19 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
   it shifts in front of the nearest player within 40 blocks (gives up after 5 min, the quiet shuffle takes it).
 - `/relicforge backrooms shift [mimic|lair]` forces a deal.
 - Deferred: S20 A (doors shut behind you in a dealt lair, staff exit after the first stage). Not playtested.
+
+## rf635: secrets step 3a, the world's secret rolls (core/secret, secret/WorldSecrets)
+
+- `core/secret`: `Word` (the 40-word vocabulary: numerals, directions, up/down, times, 8 levels, 6 verbs, 5 nouns, NOT),
+  `Script` (per-world glyph<->word shuffle), `Carrier` (12 clue carriers), `FactKind` (21 templates; a Fact is a line of
+  tokens, Word ordinals or `RAW + glyph`), `SealKind` (13 seal kinds, layer, main path, facts range, templates),
+  `Tuning` (game rule: off/gentle 4 clues/standard 3/cryptic 2; two always enough), `SecretWeb` (12 seals, 30-40 Facts,
+  clues on distinct carriers, some behind earlier seals or needing an earlier Fact; `solve()` walks it in waves, a roll
+  that fails is rolled again; clue j hides tokens t % clues == j so any two show the whole line), `InvestigationClock`
+  (shared hours: 3 h/player/real day cap, 14-day roster, breadth = half the roster added an hour since the last main
+  seal, quorum 1/2/3). `SecretWebTest` rolls 6000 seeds.
+- `secret/WorldSecrets` SavedData (fate WORLD): roll number, tuning, opened seals, the clock (ticks for non-idle players,
+  idle = 5 min still). Secret seed = world seed + roll; region plaque codes now roll from it too (codes flip once on old
+  worlds). Season turn -> `seasonReroll` (next roll, seals shut, clock zero). Game rules `relicforgeSecrets` (0-3,
+  default 2) and `relicforgeSecretValveHours` (S3 C, default 0 = never; not wired yet).
+- `/relicforge secrets` (summary), `secrets roll` (spoilers), `secrets open <seal>`. Nothing player-facing yet.

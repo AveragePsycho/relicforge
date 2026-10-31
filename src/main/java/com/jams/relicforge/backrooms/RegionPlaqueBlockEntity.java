@@ -70,7 +70,7 @@ public class RegionPlaqueBlockEntity extends BlockEntity {
     static int code(ServerLevel level, BackroomsLevels.Def d, LevelPlan plan, int x, int z) {
         int rx = plan.regionOf(x), rz = plan.regionOf(z);
         int epoch = BackroomsShuffle.epochs(d.id()).epoch(rx, rz);
-        return RegionCodes.pack(RegionCodes.code(level.getSeed(), d.id(), rx, rz, epoch));
+        return RegionCodes.pack(RegionCodes.code(com.jams.relicforge.secret.WorldSecrets.seed(level.getServer()), d.id(), rx, rz, epoch));
     }
 
     @Override

@@ -113,6 +113,7 @@ public final class SeasonService {
         com.jams.relicforge.archivist.beyond.BeyondCommands.seasonReset(server);
         com.jams.relicforge.archivist.inside.InsideCommands.seasonReset(server);
         SingularMythics.seasonClear(server);
+        com.jams.relicforge.secret.WorldSecrets.seasonReroll(server); // secrets S24 A: the next secret
 
         d.season++;
         d.name = name == null || name.isBlank() ? "Season " + Leaves.roman(d.season) : name.trim();
