@@ -1,0 +1,9 @@
+{
+  "order": 138,
+  "weight": 4,
+  "min_rarity": "rare",
+  "provides": ["multi", "projectile"],
+  "words": ["Arc Relay", "Jumper", "Relay"],
+  "settings": {"shape": "chain", "cooldown": 4, "cost": 1.3, "targets": 4, "hop": 6},
+  "origin": "relicforge:research_floor"
+}

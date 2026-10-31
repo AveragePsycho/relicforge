@@ -157,7 +157,8 @@ public final class MoveBook {
 
     /** The element each Backrooms level's Department Head lends its copied moves. */
     static final Map<String, String> HEAD_ELEMENTS = Map.of("lobby", "radiance", "pool_rooms", "water", "parkade", "metal",
-            "boiler_rooms", "fire", "hotel", "shadow", "mall", "psychic", "library", "sound", "school", "force");
+            "boiler_rooms", "fire", "hotel", "shadow", "mall", "psychic", "library", "sound", "school", "force",
+            "research_floor", "lightning");
 
     /**
      * A Department Head's room move. Most share an id with the relic entry the boss drops: a delivery of that id is

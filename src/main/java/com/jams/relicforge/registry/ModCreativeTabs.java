@@ -128,6 +128,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LOCKER_KEY.get());
                 output.accept(ModItems.REQUISITION_LIBRARY.get());
                 output.accept(ModItems.LIBRARY_CARD.get());
+                output.accept(ModItems.SECURITY_KEYCARD.get());
                 output.accept(ModItems.ARCHIVIST_PAGE.get());
                 output.accept(ModItems.REQUISITION_ABYSS.get());
                 output.accept(ModItems.LEVIATHAN_BALEEN.get());

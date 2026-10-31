@@ -233,6 +233,18 @@ public final class BossCues {
         say("abyss.spit", l("entity.player.splash.high_speed", 1.0, 0.5), l("entity.ravager.stunned", 0.7, 0.5, 2));
         say("abyss.roar", l("entity.warden.roar", 1.0, 0.5), l("entity.elder_guardian.curse", 1.0, 0.5), l("block.bell.resonate", 0.5, 0.5, 6));
         say("abyss.valve", l("block.iron_door.close", 1.0, 0.5), l("block.bubble_column.upwards_ambient", 0.6, 0.5, 2));
+
+        // --- the Research Floor: the Head of Security (plan 3) ------------------------------------------------------
+        say("research.lockdown", l("block.note_block.didgeridoo", 1.0, 0.6), l("block.beacon.deactivate", 0.7, 0.8, 4), l("block.note_block.didgeridoo", 0.9, 0.75, 10));
+        say("research.lockdown_land", l("block.iron_door.close", 1.0, 0.5), l("block.anvil.land", 0.6, 0.6, 1), l("block.chain.place", 0.7, 0.5, 3));
+        say("research.sweep", l("block.beacon.power_select", 1.0, 1.2), l("block.lever.click", 0.6, 0.6, 2), l("block.beacon.ambient", 0.6, 1.4, 6));
+        say("research.sweep_land", l("block.beacon.activate", 1.0, 1.4), l("entity.guardian.attack", 0.7, 1.2, 1));
+        say("research.arc", l("block.respawn_anchor.charge", 1.0, 1.2), l("block.amethyst_block.resonate", 0.6, 1.6, 4), l("block.beacon.ambient", 0.6, 1.8, 8));
+        say("research.arc_land", l("entity.lightning_bolt.impact", 0.9, 1.4), l("block.respawn_anchor.deplete", 0.6, 1.4, 1));
+        say("research.suppress", l("block.iron_trapdoor.open", 1.0, 0.6), l("block.piston.contract", 0.6, 1.2, 3), l("item.crossbow.loading_middle", 0.7, 0.8, 8));
+        beat("research.suppress_shot", l("item.crossbow.shoot", 0.9, 1.4), l("block.dispenser.dispense", 0.6, 1.6));
+        say("research.deploy", l("block.note_block.bit", 1.0, 0.7), l("block.note_block.bit", 0.9, 1.0, 4), l("block.note_block.bit", 0.9, 0.7, 8));
+        say("research.deploy_land", l("block.beacon.activate", 0.9, 1.6), l("block.piston.extend", 0.7, 0.8, 1), l("entity.iron_golem.repair", 0.7, 1.2, 3));
     }
 
     public static Cue get(String id) {

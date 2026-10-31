@@ -112,6 +112,11 @@ final class BossFixture {
             case "hotel" -> inArena(new HotelLevel(5), 16, 2);
             case "library" -> inArena(new LibraryLevel(5), 16, 2);
             case "school" -> inArena(new SchoolLevel(5), 16, 2);
+            // Plan 3: the Research Floor's Security hall (not a Backrooms level): under the cradle ring, half the hall across.
+            case "research_floor" -> {
+                int[] h = com.jams.relicforge.core.secret.ResearchPlan.PLAN.hall;
+                yield new Room(12, (h[5] - h[2] - 1) / 2.0);
+            }
             default -> throw new AssertionError("no room for " + sheet.level());
         };
     }

@@ -12006,6 +12006,25 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
     ring search (`site()`'s own rules still apply).
 - `/relicforge secrets place` also prints the reactions' state. Not built: "a mimic sits where the sign was", Rosetta
   words on plain pages, Torn Page maps of your village. Not playtested.
+## rf643: the grand Research Floor (plan 3), its robot defenders and the Head of Security (Jams 2026-10-31)
+- `core/secret/ResearchPlan` rewritten (112 x 27 x 96, Built VERSION 3: an older floor is cleared and rebuilt, players
+  on it walked back to the lifts): lobby with reception and pillars; glass-roofed atrium (gallery at y8 all round, two
+  grand stairs, specimen column of water over soul sand, hanging light rings, glowing floor inlays); colonnaded
+  concourse to the blast door (service lift wicket beside it); records room; panelled office upstairs (glass wall onto
+  the atrium, the chair kept for the Ledger's boss); containment gallery with catwalk and bars, cells' glass now on
+  `Cell.front()`/`top()` (breakCell, glass and rf641's `crack` all use them); Security hall (monitor wall, four cover
+  pillars, the Head's cradle, red alarm lamps). Walls nobody can see aren't built (`buried`).
+  Offline renders: `tools/research_preview/render.sh` (shot/iso, `-Dalarm=true`, `-Dfigures=`).
+- Defenders: `tools/gen_research_staff.py` (20 parts gated `level:research_floor`, textures block/research/*, the
+  keycard model), `core/secret/DefenderBodies` (Sentinel, Seeker, Sentry, Warden; no growths), `Facsimile.makeDefender`.
+  `secret/Security`: docks (`ResearchPlan.docks`) stand dark (PostGoal) until the alarm (valve turned, defender struck,
+  anyone in the Security hall); 60 s alarm (lamps, klaxon), Sentries charge 1.5 s and fire along sight (pillars are
+  cover), Seekers light players up for everyone. Docks refill 5 min after a loss, only with the alarm off.
+- Boss: `BossSheet.RESEARCH_FLOOR` (in `OTHERS`, not `ALL`: no lair/Requisition/Fixtures), `entity/boss/ResearchRoom`
+  (Lockdown bars with gaps, Sweep cone, Arc between bunched players, Suppress burst, Deploy defenders), stages strip the
+  hall (restored by `ResearchFloor.restore` when it's let go). Wakes on hall entry once rested (30 min) or at once with
+  a Security Keycard (its material). Five origin entries (searchlight, arc_relay, lockdown, flagged, the_alarm).
+  `/relicforge secrets security alarm|boss`. Previews: tools/fixture_preview.py research. Not playtested.
 
 ## rf644: secrets step 9, Echoes and the Incidents divider
 

@@ -1,0 +1,14 @@
+{
+  "order": 403,
+  "weight": 5,
+  "min_rarity": "rare",
+  "provides": ["debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "words": ["Flagged", "Tagged", "Watchlisted"],
+  "effects": [
+    {"type": "mob_effect", "effect": "minecraft:glowing", "seconds": 8, "amplifier": 0},
+    {"type": "mark", "seconds": 6},
+    {"type": "mob_effect", "effect": "minecraft:slowness", "seconds": 3, "amplifier": 0}
+  ],
+  "origin": "relicforge:research_floor"
+}

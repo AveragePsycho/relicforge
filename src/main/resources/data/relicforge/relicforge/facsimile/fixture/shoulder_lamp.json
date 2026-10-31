@@ -1,0 +1,75 @@
+{
+ "weight": 10,
+ "provides": [
+  "level:research_floor",
+  "lamp",
+  "kit"
+ ],
+ "stats": {
+  "health": 1
+ },
+ "affinity": [
+  "beam",
+  "element:light"
+ ],
+ "attach": [
+  "side_l",
+  "side_r"
+ ],
+ "bones": [
+  {
+   "name": "fixture",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -1.8,
+      0,
+      -1.8
+     ],
+     "to": [
+      1.8,
+      1.4,
+      1.8
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -1.4,
+      1.4,
+      -2.2
+     ],
+     "to": [
+      1.4,
+      3.4,
+      1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_plate"
+    },
+    {
+     "from": [
+      -1.0,
+      1.8,
+      -2.5
+     ],
+     "to": [
+      1.0,
+      3.0,
+      -2.2
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_visor",
+     "glow": true
+    }
+   ]
+  }
+ ]
+}

@@ -37,6 +37,21 @@ public final class PathRules {
     public static final double TIDE_WET_COST = 0.75, TIDE_LAND_SPEED = -0.15, TIDE_SWIM_SPEED = 1.0;
     /** Bloodcaster: Mana is health at this rate (Mana per point of health), and heals land twice. */
     public static final double BLOOD_MANA_PER_HEALTH = 3.0, BLOOD_HEAL = 2.0;
+
+    /** Bloodcaster: the Mana pool's max at {@code maxHealth} (all but the last point of health, in Mana). */
+    public static double bloodPool(double maxHealth) {
+        return Math.max(0, (maxHealth - 1) * BLOOD_MANA_PER_HEALTH);
+    }
+
+    /**
+     * Bloodcaster: the flat Mana modifier that puts the max on {@code target}, given the max read with the modifier at 0
+     * ({@code at0}) and at 1 ({@code at1}). The max is linear in a flat modifier (shares of Mana scale it), so the slope
+     * between the two reads solves it exactly. With nothing left to scale (a share of -100%), the modifier stays 0.
+     */
+    public static double bloodOffset(double target, double at0, double at1) {
+        double slope = at1 - at0;
+        return slope > 1e-6 ? (target - at0) / slope : 0;
+    }
     /** Alchemist: pools regenerate at this rate; a dose gives back this share of each pool and strengthens the next casts. */
     public static final double ALCHEMIST_REGEN = 0.5, ALCHEMIST_DOSE_REFILL = 0.35;
     public static final int ALCHEMIST_EMPOWER_TICKS = 200;

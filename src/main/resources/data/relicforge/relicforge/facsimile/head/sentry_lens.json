@@ -1,0 +1,192 @@
+{
+ "weight": 1,
+ "provides": [
+  "level:research_floor",
+  "robot",
+  "lens",
+  "eyes"
+ ],
+ "requires_any": [
+  "level:research_floor"
+ ],
+ "excludes": [
+  "sea"
+ ],
+ "affinity": [
+  "beam",
+  "mark",
+  "element:lightning"
+ ],
+ "bones": [
+  {
+   "name": "neck",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.2
+   ],
+   "role": "neck",
+   "cubes": [
+    {
+     "from": [
+      -1.1,
+      0,
+      -1.1
+     ],
+     "to": [
+      1.1,
+      2.5,
+      1.1
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -1.5,
+      0.6,
+      -1.5
+     ],
+     "to": [
+      1.5,
+      1.2,
+      1.5
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [
+    0,
+    2.5,
+    0
+   ],
+   "role": "head",
+   "cubes": [
+    {
+     "from": [
+      -3.2,
+      0,
+      -3.0
+     ],
+     "to": [
+      3.2,
+      6.2,
+      3.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_plate"
+    },
+    {
+     "from": [
+      -2.3,
+      0.9,
+      -3.4
+     ],
+     "to": [
+      2.3,
+      5.3,
+      -3.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -1.6,
+      1.6,
+      -3.7
+     ],
+     "to": [
+      1.6,
+      4.6,
+      -3.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_lens",
+     "glow": true
+    },
+    {
+     "from": [
+      -3.5,
+      1.2,
+      -1.6
+     ],
+     "to": [
+      -3.2,
+      4.6,
+      1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_grille"
+    },
+    {
+     "from": [
+      3.2,
+      1.2,
+      -1.6
+     ],
+     "to": [
+      3.5,
+      4.6,
+      1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_grille"
+    },
+    {
+     "from": [
+      -0.4,
+      6.2,
+      -0.4
+     ],
+     "to": [
+      0.4,
+      8.0,
+      0.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -0.6,
+      8.0,
+      -0.6
+     ],
+     "to": [
+      0.6,
+      8.8,
+      0.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_lens",
+     "glow": true
+    }
+   ]
+  }
+ ],
+ "sockets": {
+  "crown": {
+   "bone": "head",
+   "pos": [
+    0,
+    8.8,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

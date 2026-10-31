@@ -1,0 +1,25 @@
+{
+  "order": 583,
+  "weight": 4,
+  "min_rarity": "rare",
+  "words": ["of the Alarm", "of the Klaxon"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"every": 4},
+      "do": [
+        {
+          "type": "area",
+          "radius": 10,
+          "target": "self",
+          "effects": [
+            {"type": "mob_effect", "effect": "minecraft:glowing", "seconds": 6, "amplifier": 0},
+            {"type": "confuse", "seconds": 1}
+          ]
+        }
+      ]
+    }
+  ],
+  "description": "Every 4th cast of this relic sets off the alarm: everything within 10 blocks of you but your allies and pets is lit up for 6 s and confused for 1 s.",
+  "origin": "relicforge:research_floor"
+}

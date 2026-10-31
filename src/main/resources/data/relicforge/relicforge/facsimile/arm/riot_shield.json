@@ -1,0 +1,223 @@
+{
+ "weight": 1,
+ "provides": [
+  "level:research_floor",
+  "robot",
+  "shield_arm"
+ ],
+ "requires_any": [
+  "level:research_floor"
+ ],
+ "excludes": [
+  "sea"
+ ],
+ "affinity": [
+  "shield",
+  "rampart",
+  "element:force"
+ ],
+ "bones": [
+  {
+   "name": "upper",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    -5
+   ],
+   "stretch": [
+    1.0,
+    1.2
+   ],
+   "role": "upper",
+   "cubes": [
+    {
+     "from": [
+      -1.0,
+      -10,
+      -1.0
+     ],
+     "to": [
+      1.0,
+      0,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -1.9,
+      -3.2,
+      -1.7
+     ],
+     "to": [
+      1.9,
+      0.5,
+      1.7
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_plate"
+    },
+    {
+     "from": [
+      -1.3,
+      -9,
+      -1.3
+     ],
+     "to": [
+      1.3,
+      -7.6,
+      1.3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    }
+   ]
+  },
+  {
+   "name": "lower",
+   "parent": "upper",
+   "pivot": [
+    0,
+    -10,
+    0
+   ],
+   "rot": [
+    12,
+    0,
+    0
+   ],
+   "stretch": [
+    1.0,
+    1.2
+   ],
+   "role": "lower",
+   "cubes": [
+    {
+     "from": [
+      -1.35,
+      -8,
+      -1.35
+     ],
+     "to": [
+      1.35,
+      0,
+      1.35
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_plate"
+    },
+    {
+     "from": [
+      -1.45,
+      -7.4,
+      -1.45
+     ],
+     "to": [
+      1.45,
+      -6.6,
+      1.45
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    }
+   ]
+  },
+  {
+   "name": "hand",
+   "parent": "lower",
+   "pivot": [
+    0,
+    -8,
+    0
+   ],
+   "role": "end",
+   "cubes": [
+    {
+     "from": [
+      -1.0,
+      -2.0,
+      -1.0
+     ],
+     "to": [
+      1.0,
+      0,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -3.8,
+      -9.5,
+      -2.4
+     ],
+     "to": [
+      3.8,
+      1.5,
+      -1.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_plate"
+    },
+    {
+     "from": [
+      -3.8,
+      -9.5,
+      -2.5
+     ],
+     "to": [
+      3.8,
+      -8.1,
+      -2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_hazard"
+    },
+    {
+     "from": [
+      -2.4,
+      -2.6,
+      -2.55
+     ],
+     "to": [
+      2.4,
+      -1.8,
+      -2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_visor",
+     "glow": true
+    },
+    {
+     "from": [
+      -0.6,
+      -6.0,
+      -1.6
+     ],
+     "to": [
+      0.6,
+      -1.0,
+      -1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    }
+   ]
+  }
+ ],
+ "stats": {
+  "armor": 3,
+  "health": 4,
+  "attack": 1.0
+ },
+ "attacks": [
+  "ram"
+ ]
+}

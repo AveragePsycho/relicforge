@@ -286,7 +286,12 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         BossBodies.Rolled r = BossBodies.roll(pool, sheet(), parts, rolls++ == 0 ? seed : Seeds.combine(seed, rolls));
         parts.clear();
         parts.addAll(r.parts());
-        return r.body();
+        BodyGenome g = r.body();
+        // Plan 3: the Head of Security is plating over a frame, nothing grown on it.
+        if (sheet() == BossSheet.RESEARCH_FLOOR && g != null)
+            g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                    List.of(), g.skin(), "stutter", List.of(), g.scale(), g.tint(), g.fixtures());
+        return g;
     }
 
     /** Its level's health and attack ladder (design section 5) in place of the Mutant's. */

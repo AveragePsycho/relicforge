@@ -1,0 +1,148 @@
+{
+ "weight": 1,
+ "provides": [
+  "level:research_floor",
+  "coils"
+ ],
+ "stats": {
+  "health": 6,
+  "attack": 1
+ },
+ "affinity": [
+  "chain",
+  "element:lightning"
+ ],
+ "attach": [
+  "back"
+ ],
+ "bones": [
+  {
+   "name": "fixture",
+   "pivot": [
+    0,
+    0,
+    0
+   ],
+   "role": "growth",
+   "cubes": [
+    {
+     "from": [
+      -4.4,
+      0,
+      -2.4
+     ],
+     "to": [
+      4.4,
+      1.4,
+      2.4
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -3.8,
+      1.4,
+      -0.6
+     ],
+     "to": [
+      -2.6,
+      10.0,
+      0.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      2.6,
+      1.4,
+      -0.6
+     ],
+     "to": [
+      3.8,
+      10.0,
+      0.6
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_joint"
+    },
+    {
+     "from": [
+      -4.2,
+      3.0,
+      -1.0
+     ],
+     "to": [
+      -2.2,
+      4.0,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_core",
+     "glow": true
+    },
+    {
+     "from": [
+      -4.2,
+      6.0,
+      -1.0
+     ],
+     "to": [
+      -2.2,
+      7.0,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_core",
+     "glow": true
+    },
+    {
+     "from": [
+      2.2,
+      3.0,
+      -1.0
+     ],
+     "to": [
+      4.2,
+      4.0,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_core",
+     "glow": true
+    },
+    {
+     "from": [
+      2.2,
+      6.0,
+      -1.0
+     ],
+     "to": [
+      4.2,
+      7.0,
+      1.0
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_core",
+     "glow": true
+    },
+    {
+     "from": [
+      -3.6,
+      9.4,
+      -0.3
+     ],
+     "to": [
+      3.6,
+      9.9,
+      0.3
+     ],
+     "mat": "dark",
+     "tex": "relicforge:block/research/defender_core",
+     "glow": true
+    }
+   ]
+  }
+ ]
+}

@@ -8,34 +8,48 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Secrets step 4: the Research Floor can be walked from the lift to every room, valve, cabinet and tag. */
+/**
+ * Secrets step 4 and plan 3 (the grand floor): the Research Floor can be walked from the lift to every room, valve,
+ * cabinet, tag and dock, up the stairs to the gallery, the office and the catwalk; nobody walks into a cell.
+ */
 class ResearchPlanTest {
     static final ResearchPlan P = ResearchPlan.PLAN;
-    static final int Y = ResearchPlan.FLOOR + 1;
 
-    static boolean[][] reach() {
-        boolean[][] seen = new boolean[ResearchPlan.X][ResearchPlan.Z];
+    /** Every standable (x, y, z) a walker can reach from the arrival: a step sideways, up or down one block. */
+    static boolean[][][] reach() {
+        boolean[][][] seen = new boolean[ResearchPlan.X][ResearchPlan.Y][ResearchPlan.Z];
         Deque<int[]> q = new ArrayDeque<>();
-        q.add(new int[] {P.arrival[0], P.arrival[2]});
-        seen[P.arrival[0]][P.arrival[2]] = true;
+        q.add(P.arrival.clone());
+        seen[P.arrival[0]][P.arrival[1]][P.arrival[2]] = true;
         while (!q.isEmpty()) {
             int[] c = q.poll();
             for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                int x = c[0] + d[0], z = c[1] + d[1];
-                if (x < 0 || z < 0 || x >= ResearchPlan.X || z >= ResearchPlan.Z || seen[x][z] || !P.standable(x, Y, z)) continue;
-                seen[x][z] = true;
-                q.add(new int[] {x, z});
+                for (int dy = -1; dy <= 1; dy++) {
+                    int x = c[0] + d[0], y = c[1] + dy, z = c[2] + d[1];
+                    if (x < 0 || z < 0 || y < 1 || x >= ResearchPlan.X || z >= ResearchPlan.Z || y >= ResearchPlan.Y - 1) continue;
+                    if (seen[x][y][z] || !P.standable(x, y, z)) continue;
+                    // A step up needs headroom over where you stand.
+                    if (dy == 1 && !(P.at(c[0], c[1] + 2, c[2]) == Kind.AIR || P.at(c[0], c[1] + 2, c[2]) == Kind.TAG)) continue;
+                    seen[x][y][z] = true;
+                    q.add(new int[] {x, y, z});
+                }
             }
         }
         return seen;
     }
 
-    static boolean besideReached(boolean[][] r, int x, int z) {
+    static final boolean[][][] R = reach();
+
+    static boolean besideReached(int x, int y, int z) {
         for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
             int a = x + d[0], b = z + d[1];
-            if (a >= 0 && b >= 0 && a < ResearchPlan.X && b < ResearchPlan.Z && r[a][b]) return true;
+            for (int dy = -1; dy <= 0; dy++) {
+                int yy = y + dy;
+                if (a >= 0 && b >= 0 && yy >= 0 && a < ResearchPlan.X && b < ResearchPlan.Z && yy < ResearchPlan.Y && R[a][yy][b]) return true;
+            }
         }
         return false;
     }
@@ -43,22 +57,53 @@ class ResearchPlanTest {
     @Test
     void everythingCanBeWalkedTo() {
         assertTrue(P.standable(P.arrival[0], P.arrival[1], P.arrival[2]), "arrival");
-        boolean[][] r = reach();
-        assertTrue(besideReached(r, P.lift[0], P.lift[2]), "the lift back");
-        assertTrue(besideReached(r, P.testing[0], 2), "the testing wing door");
-        assertTrue(besideReached(r, P.chair[0], P.chair[2]), "the office chair");
+        assertTrue(besideReached(P.lift[0], P.lift[1], P.lift[2]), "the lift back");
+        assertEquals(Kind.SERVICE_LIFT, P.at(P.serviceLift[0], P.serviceLift[1], P.serviceLift[2]));
+        assertTrue(besideReached(P.serviceLift[0], P.serviceLift[1], P.serviceLift[2]), "the service lift");
+        assertTrue(besideReached(P.chair[0], P.chair[1], P.chair[2]), "the office chair, upstairs");
+        assertEquals(Kind.CHAIR, P.at(P.chair[0], P.chair[1], P.chair[2]));
         for (ResearchPlan.Cell c : P.cells) {
             if (c.valve() == null) continue;
             assertEquals(Kind.VALVE, P.at(c.valve()[0], c.valve()[1], c.valve()[2]));
-            assertTrue(besideReached(r, c.valve()[0], c.valve()[2]), "valve of cell " + c.index());
-            assertTrue(P.at(55, Y, (c.z0() + c.z1()) / 2) == Kind.CELL_GLASS, "cell " + c.index() + " behind glass");
+            assertTrue(besideReached(c.valve()[0], c.valve()[1], c.valve()[2]), "valve of cell " + c.index());
+            assertEquals(Kind.CELL_GLASS, P.at(c.front(), ResearchPlan.FLOOR + 2, (c.z0() + c.z1()) / 2), "cell " + c.index() + " behind glass");
+            assertEquals(Kind.CELL_GLASS, P.at(c.front(), c.top(), (c.z0() + c.z1()) / 2), "glass up to its top");
         }
-        for (int[] cab : P.cabinets) assertTrue(besideReached(r, cab[0], cab[2]), "cabinet at " + cab[0] + "," + cab[2]);
+        for (int[] cab : P.cabinets) assertTrue(besideReached(cab[0], cab[1], cab[2]), "cabinet at " + cab[0] + "," + cab[1] + "," + cab[2]);
         for (ResearchPlan.Tag t : P.tags) {
-            assertTrue(r[t.x()][t.z()] || besideReached(r, t.x(), t.z()), "tag");
+            assertTrue(besideReached(t.x(), t.y() - 1, t.z()) || R[t.x()][t.y() - 1][t.z()], "tag");
             assertEquals(Kind.WALL, P.at(t.x() - 1, t.y(), t.z()), "a tag hangs on a wall");
         }
+        for (ResearchPlan.Dock d : P.docks) {
+            assertTrue(R[d.x()][d.y()][d.z()], "dock " + d);
+            assertEquals(Kind.DOCK, P.at(d.x(), d.y() - 1, d.z()), "dock pad " + d);
+        }
         // Nobody can walk into a cell.
-        for (ResearchPlan.Cell c : P.cells) assertTrue(!r[(c.x0() + c.x1()) / 2][(c.z0() + c.z1()) / 2], "cell " + c.index() + " is shut");
+        for (ResearchPlan.Cell c : P.cells)
+            for (int x = c.x0(); x <= c.x1(); x++) for (int z = c.z0(); z <= c.z1(); z++) for (int y = 0; y < ResearchPlan.Y; y++)
+                assertFalse(R[x][y][z], "cell " + c.index() + " is shut");
+    }
+
+    @Test
+    void theGrandRoomsAreThere() {
+        int[] a = P.atrium;
+        // Up the stairs: the gallery all round the atrium, the catwalk and the office.
+        assertTrue(R[a[0] + 1][ResearchPlan.UPPER + 1][(a[1] + a[3]) / 2], "west gallery");
+        assertTrue(R[a[2] - 1][ResearchPlan.UPPER + 1][(a[1] + a[3]) / 2], "east gallery");
+        assertTrue(R[90][ResearchPlan.UPPER + 1][40], "the catwalk");
+        // The atrium is tall, the jar in its middle full of water over its bubbling base.
+        assertEquals(Kind.SKY_GLASS, P.at(a[0] + 1, 24, a[1] + 1));
+        assertEquals(Kind.BUBBLER, P.at(P.column[0], ResearchPlan.FLOOR, P.column[1]));
+        assertEquals(Kind.WATER, P.at(P.column[0], 20, P.column[1]));
+        // Security: the hall can be reached through the checkpoint, its docks and its cradle are there.
+        int[] h = P.hall;
+        assertTrue(R[P.cradle[0]][P.cradle[1]][P.cradle[2]], "under the cradle");
+        assertEquals(Kind.ALARM, P.at(P.cradle[0], h[4] - 2, P.cradle[2]));
+        assertTrue(P.docks.stream().filter(d -> d.zone().equals("security")).count() >= 4);
+        assertTrue(P.docks.size() >= 12, "docks: " + P.docks.size());
+        assertTrue(P.alarms.size() >= 20);
+        // Walls nobody can see are left out of the build.
+        assertTrue(P.buried(0, 13, 0) || P.at(0, 13, 0) != Kind.WALL);
+        assertFalse(P.buried(a[0] - 1, 5, a[1] + 5), "a wall facing the atrium is built");
     }
 }

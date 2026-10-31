@@ -124,7 +124,7 @@ public final class ResearchFloor {
 
     /** Whether the floor has been built in this world (and which version of the plan). */
     static final class Built extends SavedData {
-        static final int VERSION = 2;   // 2: step 5's service lift in the testing wing door
+        static final int VERSION = 3;   // 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3)
         int version;
 
         @Override
@@ -149,11 +149,16 @@ public final class ResearchFloor {
         Built b = built(level);
         if (b.version != Built.VERSION) {
             ResearchPlan plan = ResearchPlan.PLAN;
+            boolean rebuild = b.version > 0;
+            BlockState air = Blocks.AIR.defaultBlockState();
             for (int y = 0; y < ResearchPlan.Y; y++)
                 for (int z = 0; z < ResearchPlan.Z; z++)
                     for (int x = 0; x < ResearchPlan.X; x++) {
+                        BlockPos at = ORIGIN.offset(x, y, z);
                         BlockState s = state(plan, x, y, z);
-                        if (s != null) level.setBlock(ORIGIN.offset(x, y, z), s, Block.UPDATE_CLIENTS);
+                        if (s == null && rebuild) s = air;   // an older plan's leftovers
+                        if (s == null || s.isAir() && level.getBlockState(at).isAir()) continue;   // (most of it is air already)
+                        level.setBlock(at, s, Block.UPDATE_CLIENTS);
                     }
             for (ResearchPlan.Cell c : plan.cells) {
                 if (c.valve() == null) continue;
@@ -162,6 +167,9 @@ public final class ResearchFloor {
             b.version = Built.VERSION;
             b.setDirty();
             tags(level);
+            // Anyone left standing on an older plan is walked back to the lifts.
+            if (rebuild) for (ServerPlayer p : List.copyOf(level.players()))
+                p.teleportTo(level, Vec3.atBottomCenterOf(world(plan.arrival)).x, world(plan.arrival).getY(), Vec3.atBottomCenterOf(world(plan.arrival)).z, 180, 0);
         }
         Containment d = Containment.of(level.getServer());
         if (d.mend) {
@@ -173,8 +181,28 @@ public final class ResearchFloor {
     }
 
     /** The block a plan kind stands for (null: leave it as it is). */
+    /**
+     * Plan 3: puts a box of the floor (plan-local {x0, y0, z0, x1, y1, z1}) back as the plan has it, where it isn't
+     * (the Security hall after the Head of Security stripped it). Block entities (valves, cabinets, tags) are left be.
+     */
+    public static void restore(ServerLevel level, int[] box) {
+        ResearchPlan plan = ResearchPlan.PLAN;
+        for (int y = Math.max(0, box[1] - 1); y <= Math.min(ResearchPlan.Y - 1, box[4] + 1); y++)
+            for (int z = Math.max(0, box[2]); z <= Math.min(ResearchPlan.Z - 1, box[5]); z++)
+                for (int x = Math.max(0, box[0]); x <= Math.min(ResearchPlan.X - 1, box[3]); x++) {
+                    BlockPos at = ORIGIN.offset(x, y, z);
+                    if (!level.isLoaded(at) || level.getBlockEntity(at) != null) continue;
+                    BlockState s = state(plan, x, y, z);
+                    if (s == null) continue;
+                    BlockState now = level.getBlockState(at);
+                    if (now.getBlock() == s.getBlock()) continue;   // (a lamp lit or not, bars joined: as good as)
+                    level.setBlock(at, s, Block.UPDATE_CLIENTS);
+                }
+    }
+
     static BlockState state(ResearchPlan plan, int x, int y, int z) {
         Kind k = plan.at(x, y, z);
+        if (plan.buried(x, y, z)) return null;
         return switch (k) {
             case VOID -> null;
             case AIR -> Blocks.AIR.defaultBlockState();
@@ -194,7 +222,7 @@ public final class ResearchFloor {
             case CABINET -> ModBlocks.RECORDS_CABINET.get().defaultBlockState().setValue(RecordsCabinetBlock.FACING, open(plan, x, y, z));
             case TAG -> Blocks.BIRCH_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.EAST);
             case DESK -> Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, SlabType.TOP);
-            case CHAIR -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH).setValue(StairBlock.HALF, Half.BOTTOM);
+            case CHAIR -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST).setValue(StairBlock.HALF, Half.BOTTOM);
             case LECTERN -> Blocks.LECTERN.defaultBlockState();
             case CART -> Blocks.CAULDRON.defaultBlockState();
             case TESTING_DOOR -> Blocks.NETHERITE_BLOCK.defaultBlockState();
@@ -205,6 +233,38 @@ public final class ResearchFloor {
             case SERVICE_LIFT_TOP -> ModBlocks.SERVICE_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.SOUTH)
                     .setValue(StaffLiftBlock.HALF, DoubleBlockHalf.UPPER);
             case VALVE -> ModBlocks.CONTAINMENT_VALVE.get().defaultBlockState().setValue(ContainmentValveBlock.FACING, Direction.WEST);
+            // Plan 3, the grand floor.
+            case PILLAR -> Blocks.QUARTZ_PILLAR.defaultBlockState();
+            case STRIP, ROOF_LIGHT, SCREEN_BACK, DOCK_LIGHT -> Blocks.SEA_LANTERN.defaultBlockState();
+            case FRIEZE -> Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState();
+            case INLAY -> Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState();
+            case GLOW_INLAY -> Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
+            case GLOW_RED -> Blocks.RED_STAINED_GLASS.defaultBlockState();
+            case BALCONY, SUPPORT, BEAM, CAP -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
+            case RAIL -> Blocks.WHITE_STAINED_GLASS_PANE.defaultBlockState();
+            case STAIRS -> Blocks.QUARTZ_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.from2DDataValue((plan.dir(x, y, z) + 2) % 4))
+                    .setValue(StairBlock.HALF, Half.BOTTOM);
+            case SKY_GLASS -> Blocks.WHITE_STAINED_GLASS.defaultBlockState();
+            case COLUMN_GLASS -> Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
+            case BUBBLER -> Blocks.SOUL_SAND.defaultBlockState();
+            case PLINTH -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+            case CHAIN -> Blocks.CHAIN.defaultBlockState();
+            case RING_LIGHT -> Blocks.SEA_LANTERN.defaultBlockState();
+            case BLAST -> Blocks.NETHERITE_BLOCK.defaultBlockState();
+            case SEAM, CRADLE -> Blocks.IRON_BLOCK.defaultBlockState();
+            case HAZARD -> Blocks.YELLOW_CONCRETE.defaultBlockState();
+            case HAZARD_DARK -> Blocks.BLACK_CONCRETE.defaultBlockState();
+            case DOCK -> Blocks.POLISHED_BLACKSTONE.defaultBlockState();
+            case PANEL -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
+            case GRATE -> Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(net.minecraft.world.level.block.TrapDoorBlock.HALF, Half.TOP);
+            case BARS -> Blocks.IRON_BARS.defaultBlockState();
+            case SILHOUETTE -> Blocks.BLACK_CONCRETE.defaultBlockState();
+            case HIVE_LIGHT -> Blocks.OCHRE_FROGLIGHT.defaultBlockState();
+            case SEC_FLOOR -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+            case SEC_WALL -> Blocks.GRAY_CONCRETE.defaultBlockState();
+            case SCREEN -> Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
+            case SCREEN_RED -> Blocks.RED_STAINED_GLASS.defaultBlockState();
+            case ALARM -> Blocks.REDSTONE_LAMP.defaultBlockState();
         };
     }
 
@@ -219,8 +279,8 @@ public final class ResearchFloor {
     static void glass(ServerLevel level, ResearchPlan.Cell c, boolean whole) {
         if (c.specimen() == ResearchPlan.Specimen.FROSTED) return;
         for (int z = c.z0(); z <= c.z1(); z++)
-            for (int y = ResearchPlan.FLOOR + 1; y < ResearchPlan.CEILING - 1; y++) {
-                BlockPos p = ORIGIN.offset(55, y, z);
+            for (int y = ResearchPlan.FLOOR + 1; y <= c.top(); y++) {
+                BlockPos p = ORIGIN.offset(c.front(), y, z);
                 if (whole) level.setBlock(p, Blocks.GLASS.defaultBlockState(), Block.UPDATE_ALL);
                 else if (level.getBlockState(p).is(Blocks.GLASS)) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             }
@@ -231,9 +291,10 @@ public final class ResearchFloor {
         ServerLevel level = server.getLevel(LEVEL);
         if (level == null || built(level).version == 0) return;
         ResearchPlan.Cell c = ResearchPlan.PLAN.cells.get(cell);
-        for (int z = c.z0(); z <= c.z1(); z++) level.levelEvent(2001, ORIGIN.offset(55, ResearchPlan.FLOOR + 2, z), Block.getId(Blocks.GLASS.defaultBlockState()));
+        for (int z = c.z0(); z <= c.z1(); z++) for (int y = ResearchPlan.FLOOR + 2; y <= c.top(); y += 3)
+            level.levelEvent(2001, ORIGIN.offset(c.front(), y, z), Block.getId(Blocks.GLASS.defaultBlockState()));
         glass(level, c, false);
-        level.playSound(null, ORIGIN.offset(55, ResearchPlan.FLOOR + 2, (c.z0() + c.z1()) / 2), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 2f, 0.5f);
+        level.playSound(null, ORIGIN.offset(c.front(), ResearchPlan.FLOOR + 2, (c.z0() + c.z1()) / 2), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 2f, 0.5f);
     }
 
     /**
@@ -245,7 +306,7 @@ public final class ResearchFloor {
         if (level == null || level.players().isEmpty() || built(level).version == 0) return;
         ResearchPlan.Cell c = ResearchPlan.PLAN.cells.get(cell);
         var rng = level.getRandom();
-        BlockPos at = ORIGIN.offset(55, ResearchPlan.FLOOR + 1 + rng.nextInt(3), c.z0() + rng.nextInt(c.z1() - c.z0() + 1));
+        BlockPos at = ORIGIN.offset(c.front(), ResearchPlan.FLOOR + 1 + rng.nextInt(Math.max(1, c.top() - ResearchPlan.FLOOR)), c.z0() + rng.nextInt(c.z1() - c.z0() + 1));
         level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
                 Blocks.GLASS.defaultBlockState()), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 2 + (int) (failing * 6), 0.1, 0.3, 0.3, 0.02);
         level.playSound(null, at, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.4f + failing * 0.6f, 0.5f + rng.nextFloat() * 0.2f);
