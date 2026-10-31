@@ -32,6 +32,7 @@ import java.util.UUID;
  *   season                                  the season, its fade rule and who is queued
  *   season wipe &lt;players|everyone&gt; [words]  preview a wipe (words: where ..., only ..., keep ..., items ..., claims; core.season.WipeSpec)
  *   season turn [name] [keep &lt;sections&gt;] [erase]  preview a new season for everyone (erase: old pieces vanish, no keepsakes)
+ *   season sweep start|stop                 clear every crafting station on the server as chunks load (no wipe), or end it
  *   season blight                           preview the Blight starting over on its own (no season turn, nobody wiped)
  *   season confirm &lt;code&gt;                   carry out the previewed wipe or turn (60 s, same admin)
  *   season undo &lt;player&gt;                    put back the player's last wipe this season (they must be online)
@@ -67,6 +68,24 @@ public final class SeasonCommands {
                         .then(Commands.argument("words", StringArgumentType.greedyString())
                                 .executes(c -> turn(c, StringArgumentType.getString(c, "words")))))
                 .then(Commands.literal("blight").executes(SeasonCommands::blight))
+                .then(Commands.literal("sweep").then(Commands.literal("start").executes(c -> {
+                    say(c, "Station sweep preview: every Relicforge crafting station on the server comes out with what's in it, nothing dropped:");
+                    say(c, "  loaded chunks now, the rest as they first load; stations built after the sweep reaches a chunk stay. Nobody is wiped.");
+                    say(c, "  take a world backup first: this can't be undone");
+                    String admin = c.getSource().getTextName();
+                    MinecraftServer server = c.getSource().getServer();
+                    prompt(c, code(admin, () -> {
+                        StationSweep.start(server, admin);
+                        c.getSource().sendSuccess(() -> Component.literal("The station sweep has started.").withStyle(ChatFormatting.GOLD), true);
+                    }), "every crafting station");
+                    return 1;
+                })).then(Commands.literal("stop").executes(c -> {
+                    if (StationSweep.stop(c.getSource().getServer())) {
+                        say(c, "The station sweep has stopped.");
+                        return 1;
+                    }
+                    return fail(c, "No station sweep is going.");
+                })))
                 .then(Commands.literal("confirm")
                         .then(Commands.argument("code", StringArgumentType.word()).executes(SeasonCommands::confirm)))
                 .then(Commands.literal("undo")
@@ -89,6 +108,7 @@ public final class SeasonCommands {
                 + (d.fadeBelow() > 0 ? "; relics and artifacts made before season " + d.fadeBelow() + " fade on sight" : ""));
         say(c, d.known().size() + " players known; " + d.queued().size() + " wipes queued for offline players");
         d.queued().forEach((id, q) -> say(c, "  " + name(c.getSource().getServer(), id) + ": " + (q.spec().isEmpty() ? "everything" : q.spec()) + " (by " + q.by() + ")"));
+        if (d.sweepBy != null) say(c, "  station sweep going (by " + d.sweepBy + "), " + StationSweep.count(d) + " chunks through");
         d.purges().forEach((id, pu) -> say(c, "  claim purge for " + pu.name() + ": " + pu.left() + " chunk(s) not loaded yet"));
         return d.season();
     }
@@ -131,12 +151,15 @@ public final class SeasonCommands {
                 say(c, "  " + g.getName() + ": offline, queued for their next login" + claimLine(server, g, spec));
             }
         }
-        if (online.isEmpty() && offline.isEmpty()) return fail(c, "Nobody matches; nothing to wipe.");
+        if (spec.stations() == WipeSpec.ALL_STATIONS)
+            say(c, "  every Relicforge crafting station on the server comes out with what's in it, nothing dropped: loaded chunks now, the rest as they first load (season sweep stop ends it); this can't be undone");
+        if (online.isEmpty() && offline.isEmpty() && spec.stations() != WipeSpec.ALL_STATIONS) return fail(c, "Nobody matches; nothing to wipe.");
         if (spec.purgesClaims() && !com.jams.relicforge.compat.ClaimsCompat.loaded())
             return fail(c, "'claims' needs Open Parties and Claims, which isn't installed.");
         String admin = c.getSource().getTextName();
         String code = code(admin, () -> {
             for (ServerPlayer p : online) if (!p.hasDisconnected()) SeasonWipe.apply(p, spec, admin);
+            if (spec.stations() == WipeSpec.ALL_STATIONS) StationSweep.start(server, admin);
             if (spec.purgesClaims()) {
                 for (ServerPlayer p : online) ClaimPurge.start(server, p.getUUID(), p.getGameProfile().getName(), spec, admin);
                 for (GameProfile g : offline) ClaimPurge.start(server, g.getId(), g.getName(), spec, admin);

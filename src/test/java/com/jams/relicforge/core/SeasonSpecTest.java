@@ -103,4 +103,18 @@ public class SeasonSpecTest {
         assertEquals(s, WipeSpec.parse(s.encode()));
         assertFalse(WipeSpec.parse("claims").erase());
     }
+
+    @Test
+    void stationsWords() {
+        WipeSpec c = WipeSpec.parse("only level stations");
+        assertEquals(WipeSpec.CLAIM_STATIONS, c.stations());
+        assertTrue(c.claims(), "stations in claims walks the claims");
+        assertTrue(c.purgesClaims(), "stations alone is something to purge");
+        assertEquals(c, WipeSpec.parse(c.encode()));
+        WipeSpec a = WipeSpec.parse("stations everywhere erase");
+        assertEquals(WipeSpec.ALL_STATIONS, a.stations());
+        assertFalse(a.claims());
+        assertEquals(a, WipeSpec.parse(a.encode()));
+        assertThrows(IllegalArgumentException.class, () -> WipeSpec.parse("everywhere"));
+    }
 }

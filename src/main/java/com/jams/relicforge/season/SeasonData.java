@@ -49,6 +49,9 @@ public final class SeasonData extends SavedData {
     final Map<UUID, TreeSet<Integer>> played = new HashMap<>();
     final Map<UUID, Known> known = new HashMap<>();
     final List<Hall> halls = new ArrayList<>();
+    /** Who started the station sweep going now (season.StationSweep), or null; and the chunks it has been through. */
+    String sweepBy;
+    final Map<String, java.util.Set<Long>> swept = new HashMap<>();
     /** Claim purges still going (season.ClaimPurge), by player. */
     final Map<UUID, ClaimPurge.Purge> purges = new LinkedHashMap<>();
 
@@ -134,6 +137,13 @@ public final class SeasonData extends SavedData {
             for (Tag l : h.getList("Lines", Tag.TAG_STRING)) lines.add(l.getAsString());
             d.halls.add(new Hall(h.getInt("Season"), h.getString("Name"), h.getLong("Closed"), lines));
         }
+        if (t.contains("SweepBy")) d.sweepBy = t.getString("SweepBy");
+        CompoundTag sw = t.getCompound("Swept");
+        for (String dim : sw.getAllKeys()) {
+            java.util.Set<Long> set = new java.util.HashSet<>();
+            for (long l : sw.getLongArray(dim)) set.add(l);
+            d.swept.put(dim, set);
+        }
         CompoundTag pu = t.getCompound("Purges");
         for (String k : pu.getAllKeys()) {
             CompoundTag e = pu.getCompound(k);
@@ -202,6 +212,10 @@ public final class SeasonData extends SavedData {
             hs.add(e);
         }
         t.put("Halls", hs);
+        if (sweepBy != null) t.putString("SweepBy", sweepBy);
+        CompoundTag sw = new CompoundTag();
+        swept.forEach((dim, set) -> sw.putLongArray(dim, set.stream().mapToLong(Long::longValue).toArray()));
+        t.put("Swept", sw);
         CompoundTag pu = new CompoundTag();
         purges.forEach((k, v) -> {
             CompoundTag e = new CompoundTag();

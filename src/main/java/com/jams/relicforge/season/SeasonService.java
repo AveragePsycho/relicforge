@@ -171,6 +171,6 @@ public final class SeasonService {
     static WipeSpec turnSpec(Set<WipeSection> kept, boolean erase) {
         EnumSet<WipeSection> s = EnumSet.allOf(WipeSection.class);
         s.removeAll(kept);
-        return new WipeSpec(s, com.jams.relicforge.core.season.ItemFilter.ANY, com.jams.relicforge.core.season.PlayerFilter.ANY, false, erase);
+        return new WipeSpec(s, com.jams.relicforge.core.season.ItemFilter.ANY, com.jams.relicforge.core.season.PlayerFilter.ANY, false, erase, WipeSpec.NO_STATIONS);
     }
 }

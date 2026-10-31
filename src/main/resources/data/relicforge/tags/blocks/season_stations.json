@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "relicforge:relic_forge",
+    "relicforge:bellows_furnace",
+    "relicforge:forge_anvil",
+    "relicforge:resonance_altar",
+    "relicforge:inscription_table",
+    "relicforge:quench_trough",
+    "relicforge:athanor",
+    "relicforge:mortar",
+    "relicforge:crucible",
+    "relicforge:alembic",
+    "relicforge:sealing_bench"
+  ]
+}
