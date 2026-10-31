@@ -12296,3 +12296,12 @@ two guide rails at the back; dark sides and top) and a car in it: board floor, c
 covered tray under the shelf, plates and a teapot on it, a hemp rope (`hotel_dumbwaiter_rope`) up to a pulley, the
 counterweight rope down the back. Gotcha for `box()`: a face named in `**over` comes back even if it's in `skip`.
 Not playtested.
+## rf662: Backrooms doors have no see-through slot round the upper half
+
+Jams 2026-10-31 (Hotel, "all backroom doors"): the wallpaper on a door's upper half looked set back from the dark
+casing, with a gap you could see through to the floor. `office_door_upper_*` (`tools/gen_backrooms.py`; every level's
+door parents it: hotel, elevator, school, library, stairwell, boiler, pool) set its wall body at z 2 for the deeper
+glass, the lower half at z 1, and nothing filled z 1..2 outside the leaf: a 1 px slot down both sides and across the
+top behind the casing, and through it the lower half's culled top. Three filler strips (wall `edge` texture, culled
+like the body) close it. Before/after: /mnt/project-files/backrooms/door-slot/before_after.png. Guest room doors
+(`hotel_room_door`) are a separate model and were fine. Not playtested.
