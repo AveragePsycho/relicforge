@@ -116,6 +116,7 @@ public final class SeasonService {
         com.jams.relicforge.secret.WorldSecrets.seasonReroll(server); // secrets S24 A: the next secret
         com.jams.relicforge.secret.Containment.seasonReset(server);   // every cell sealed again, glass mended
         com.jams.relicforge.secret.OffPlan.seasonReset(server);   // back to B1
+        com.jams.relicforge.secret.Clues.seasonReset(server);   // the new secret's clues go somewhere new
 
         d.season++;
         d.name = name == null || name.isBlank() ? "Season " + Leaves.roman(d.season) : name.trim();

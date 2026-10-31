@@ -494,6 +494,13 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(LiftRidePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(LiftRidePacket::encode).decoder(LiftRidePacket::decode)
                 .consumerMainThread(LiftRidePacket::handle).add();
+        // Secrets step 6: a seal site's panel, and the line keyed in on it.
+        CHANNEL.messageBuilder(SealPanelPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SealPanelPacket::encode).decoder(SealPanelPacket::decode)
+                .consumerMainThread(SealPanelPacket::handle).add();
+        CHANNEL.messageBuilder(SealEntryPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(SealEntryPacket::encode).decoder(SealEntryPacket::decode)
+                .consumerMainThread(SealEntryPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

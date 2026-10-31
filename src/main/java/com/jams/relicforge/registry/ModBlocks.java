@@ -440,6 +440,13 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.secret.ServiceLiftBlock> SERVICE_LIFT = BLOCKS.register("service_lift",
             () -> new com.jams.relicforge.secret.ServiceLiftBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()));
+    /** Secrets step 6: clue carriers, a House Script notice plate (on a wall) and a brass desk bell (on a floor). */
+    public static final RegistryObject<com.jams.relicforge.secret.ClueBlock> HOUSE_NOTICE = BLOCKS.register("house_notice",
+            () -> new com.jams.relicforge.secret.ClueBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noCollission().noLootTable(), false));
+    public static final RegistryObject<com.jams.relicforge.secret.ClueBlock> HOUSE_BELL = BLOCKS.register("house_bell",
+            () -> new com.jams.relicforge.secret.ClueBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noLootTable(), true));
     public static final RegistryObject<com.jams.relicforge.secret.ContainmentValveBlock> CONTAINMENT_VALVE = BLOCKS.register("containment_valve",
             () -> new com.jams.relicforge.secret.ContainmentValveBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noLootTable()));

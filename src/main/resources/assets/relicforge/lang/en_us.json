@@ -14322,5 +14322,8 @@
   "block.relicforge.records_cabinet": "Records Cabinet",
   "biome.relicforge.research_floor": "Research Floor",
   "biome.relicforge.off_plan": "Off-Plan",
-  "block.relicforge.service_lift": "Service Lift"
+  "block.relicforge.service_lift": "Service Lift",
+  "block.relicforge.house_notice": "House Notice",
+  "block.relicforge.house_bell": "Service Bell",
+  "item.relicforge.torn_page.clue": "Typed on the building's own letterhead."
 }

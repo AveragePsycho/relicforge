@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "relicforge:block/house_notice"
+    },
+    "facing=east": {
+      "model": "relicforge:block/house_notice",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "relicforge:block/house_notice",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "relicforge:block/house_notice",
+      "y": 270
+    }
+  }
+}

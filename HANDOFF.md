@@ -11935,3 +11935,27 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
   roll with origins from any department it covers, a chance of one rank up of 2% a floor (max 60%).
 - `OffPlan.summon` calls Acting Heads now. Top-down maps of sample floors: /mnt/project-files/secrets/off-plan/.
 - Not yet: the GIF harness for Acting Head rolls, the twin-bodies / arena-flip quirks. Not playtested.
+
+## rf640: secrets step 6, carriers and seals
+
+- `core/secret/SealRules` (pure, `SealRulesTest`): carriers built so far are Torn Pages, Backrooms notices (SIGNAGE) and
+  service bells (SOUND); every other carrier's clues ride the nearest built one (`inGame`) until it's built. Seal sites
+  (`site`): RESEARCH_DOOR at the Staff Lift, OFF_PLAN_DOOR at the service lift, STAFF_LOUNGE at the door with no handle
+  (site not built yet; other seal kinds have no site yet and can't open). A clue behind a seal with no site counts as
+  reachable. A Fact is answered by keying its whole line on the site's House Script panel; KNOCK_PATTERN Facts are
+  knocked on the site instead (groups split by `GROUP_GAP` 14 ticks, pattern ends after `PATTERN_END` 50). `home`: where
+  a placed clue goes (Research Floor / Off-Plan behind those seals, else the first Backrooms level its line names).
+- `secret/Seals`: pressing a shut lift opens `SealPanelScreen` (8x5 glyph keys, entry strip, brass lever, one amber lamp
+  per Fact wanted, lit as answered). Right: iron clunk; wrong: wooden creak; nothing in chat. Last Fact opens the seal:
+  every player hears a far lock give way + bell, a beacon at the site, a Research Finding ("seal:<kind>") for those
+  within 24. `WorldSecrets.answered` saved as "Answered", cleared on reroll.
+- Carriers: `house_notice` (enamel plate on a wall, glyphs drawn by `ClueNoticeRenderer`, scratched-off ones a scuff;
+  read by looking at it within 6) and `house_bell` (brass desk bell; rings its line every ~60 s while someone's within
+  24, one note-block bell strike per glyph, pitch from the glyph; heard within 16). Block entity `clue`, unbreakable.
+- `secret/Clues` (SavedData "relicforge_clues", WORLD fate, reset on season turn): every 30 s, up to 3 players in a
+  level that fits get one waiting clue set 10-32 blocks away (notice on a wall at head height, bell on open floor),
+  saved for the season; gone ones (regrown regions) are freed again. Chests: `Clues.page` adds a clue Torn Page
+  (15% in the Backrooms, 4% elsewhere); reading one files the clue in the Casebook and keeps the page.
+- Commands: `/relicforge secrets answer <fact>`, `/relicforge secrets place`.
+- Not yet: the Staff Lounge door (its site), other carriers (ledger, binder, index, facsimile, mimic, plaques...) and
+  other seal sites. Not playtested.

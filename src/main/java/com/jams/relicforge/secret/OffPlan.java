@@ -149,7 +149,8 @@ public final class OffPlan extends SavedData {
             return;
         }
         if (!reachable(p.server)) {
-            knock(level, lower);
+            // Step 6: the shut lift is the Off-Plan seal's site: its House Script panel.
+            Seals.panel(p, lower, com.jams.relicforge.core.secret.SealRules.Site.SERVICE_LIFT);
             return;
         }
         dial(p, lower);

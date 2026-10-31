@@ -59,7 +59,8 @@ public class StaffLiftBlock extends BaseEntityBlock {
         } else if (ResearchFloor.reachable(sp.server)) {
             ResearchFloor.enter(sp, lower);
         } else {
-            level.playSound(null, pos, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f);
+            // Step 6: the shut lift is the Research seal's site: its House Script panel.
+            Seals.panel(sp, lower, com.jams.relicforge.core.secret.SealRules.Site.STAFF_LIFT);
         }
         return InteractionResult.CONSUME;
     }

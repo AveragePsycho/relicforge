@@ -56,6 +56,8 @@ public final class WorldSecrets extends SavedData {
     /** Open seals by id: when (shared hours, in ticks) and who. */
     final Map<Integer, Opened> opened = new HashMap<>();
     final InvestigationClock clock = new InvestigationClock();
+    /** Step 6: Facts answered at their seal's site (a seal opens once all of its are). */
+    final java.util.Set<Integer> answered = new java.util.HashSet<>();
     /** Step 4: a copy of every card anyone has seen, for the Research Floor's filing cabinets (newest last). */
     final java.util.List<com.jams.relicforge.core.secret.Evidence> records = new java.util.ArrayList<>();
     static final int RECORDS = 400;
@@ -129,6 +131,29 @@ public final class WorldSecrets extends SavedData {
         d.setDirty();
     }
 
+    /** The Facts answered so far. */
+    public static java.util.Set<Integer> answered(MinecraftServer server) {
+        return java.util.Collections.unmodifiableSet(of(server).answered);
+    }
+
+    /** A Fact answered at its seal's site. False if it already was. */
+    static boolean answer(MinecraftServer server, int fact) {
+        WorldSecrets d = of(server);
+        if (!d.answered.add(fact)) return false;
+        d.setDirty();
+        return true;
+    }
+
+    /** The open seals' ids. */
+    public static java.util.Set<Integer> openSeals(MinecraftServer server) {
+        if (off(server)) {
+            java.util.Set<Integer> all = new java.util.HashSet<>();
+            for (int i = 0; i < web(server).seals.size(); i++) all.add(i);
+            return all;
+        }
+        return java.util.Collections.unmodifiableSet(of(server).opened.keySet());
+    }
+
     public static InvestigationClock clock(MinecraftServer server) {
         return of(server).clock;
     }
@@ -159,6 +184,7 @@ public final class WorldSecrets extends SavedData {
         d.roll++;
         d.tuning = Tuning.of(server.getGameRules().getInt(RULE));
         d.opened.clear();
+        d.answered.clear();
         d.clock.ticks = 0;
         d.clock.hands.clear();
         d.web = null;
@@ -230,6 +256,7 @@ public final class WorldSecrets extends SavedData {
         ListTag recs = new ListTag();
         for (com.jams.relicforge.core.secret.Evidence e : records) recs.add(Casebook.write(e));
         tag.put("Records", recs);
+        tag.putIntArray("Answered", answered.stream().mapToInt(Integer::intValue).toArray());
         return tag;
     }
 
@@ -253,6 +280,7 @@ public final class WorldSecrets extends SavedData {
             d.clock.hands.put(c.getUUID("Id"), h);
         }
         for (Tag t : tag.getList("Records", Tag.TAG_COMPOUND)) d.records.add(Casebook.read((CompoundTag) t));
+        for (int f : tag.getIntArray("Answered")) d.answered.add(f);
         return d;
     }
 }
