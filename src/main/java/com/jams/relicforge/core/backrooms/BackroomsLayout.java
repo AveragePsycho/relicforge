@@ -274,6 +274,8 @@ public final class BackroomsLayout implements LevelPlan {
             Piece pc = new com.jams.relicforge.core.backrooms.pieces.MimicRoom(made);
             if (pc.span() <= FLOORS) {
                 int floor = rm.nextInt(FLOORS - pc.span() + 1);
+                int dealt = mimics.floor(rx, rz, epoch);
+                if (dealt >= 0) floor = Math.min(dealt, FLOORS - pc.span()); // secrets step 2: on the watcher's storey
                 Placed pl = fit(pc, rx, rz, epoch, floor, cx, cz, rm.fork("fit"));
                 if (pl != null) {
                     for (int f = floor; f < floor + pc.span(); f++) out[f] = pl;
@@ -287,8 +289,11 @@ public final class BackroomsLayout implements LevelPlan {
         if (!mimic && lair(rx, rz, epoch)) {
             SeededRandom rl = new SeededRandom(regionSeed(rx, rz, epoch, 0, "lair"));
             Piece pc = new com.jams.relicforge.core.backrooms.pieces.UnfinishedRoom();
+            int dealt = mimics.floor(rx, rz, epoch);
             for (int tries = 0; tries < 4 && !lair; tries++) {
                 int floor = rl.nextInt(FLOORS - pc.span() + 1);
+                // secrets step 2: a dealt lair tries the watcher's storey first (the storey under it if it's the top)
+                if (tries == 0 && dealt >= 0) floor = Math.min(dealt, FLOORS - pc.span());
                 Placed pl = fit(pc, rx, rz, epoch, floor, cx, cz, rl.fork("fit" + tries));
                 if (pl != null) {
                     for (int f = floor; f < floor + pc.span(); f++) out[f] = pl;
@@ -330,6 +335,7 @@ public final class BackroomsLayout implements LevelPlan {
      * a region apart and rare, and after a kill the room shuffles away and may come back as a fresh lair later.
      */
     public boolean lair(int rx, int rz, int epoch) {
+        if (mimics.lair(rx, rz, epoch)) return true; // secrets step 2: dealt to someone in sight
         int gx = Math.floorDiv(rx, LAIR_GROUP), gz = Math.floorDiv(rz, LAIR_GROUP);
         SeededRandom g = new SeededRandom(Seeds.combine(Seeds.combine(seed, Seeds.ofString("lair")), Seeds.combine(gx, gz)));
         int pick = g.nextInt(LAIR_GROUP * LAIR_GROUP);

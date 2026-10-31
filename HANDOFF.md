@@ -11822,3 +11822,18 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
   on the old grid is redrawn as it loads (`ALL_STALE` stamp; chunk stamps now carry "Span"). Player blocks stay;
   anyone in a new wall is set down somewhere open. Plaques left off the new border lines come down in the redraw
   (`RegionPlaques.onBorder`). Not playtested.
+
+## rf634: secrets step 2, the Backrooms deals copies and lairs in front of you (S19 A)
+
+- `VisibleShifts.Deal` (NONE/MIMIC/LAIR). A director shift rolls `roll()`: 15% a lair if `lairMay` (not Peaceful or
+  creative, 30 min since the level's last dealt lair, no open lair within 2 regions, no Crew-mate in the level more than
+  48 blocks off), else 30% a copy (Lobby only). `start()` deals before the diff, so what rises in sight is the deal.
+- Lobby: `BackroomsMimics.deal` adds a `Promise` for the region's next epoch (`BackroomsShuffle.movedOn`), carrying the
+  watcher's storey (`floor`) and a `lair` flag (mimic null for a lair; saved as "Floor"/"Lair"). `Mimics.floor/lair`
+  (defaults -1/false) tell `BackroomsLayout.place()`: copies go on that storey, a dealt region is a lair (`lair()`
+  returns true), its Unfinished Room tries that storey first. Test `MimicTest.dealtCopiesAndLairsStandOnTheWatchersStorey`.
+- Other levels: lairs can't be dealt, so `begin` prefers the neighbour whose next epoch has a `lairArena`; none -> no deal.
+- Refurbishment fold: `BossLairs.closed` -> `VisibleShifts.foldAway`; 5 s later, once nobody is in or beside the region,
+  it shifts in front of the nearest player within 40 blocks (gives up after 5 min, the quiet shuffle takes it).
+- `/relicforge backrooms shift [mimic|lair]` forces a deal.
+- Deferred: S20 A (doors shut behind you in a dealt lair, staff exit after the first stage). Not playtested.

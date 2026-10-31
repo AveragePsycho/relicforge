@@ -354,6 +354,7 @@ public final class BossLairs extends SavedData {
         l.closed = true;
         l.boss = null;
         d.setDirty();
+        VisibleShifts.foldAway(level, lair[0], lair[1], lair[2]); // secrets step 2: folds away in sight once left
     }
 
     /**

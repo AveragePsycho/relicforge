@@ -59,7 +59,15 @@ public final class BackroomsMimics {
     /** Chance the copy is someone else's; chance a copy holds something when you first walk in. */
     static final double OTHERS = 0.15, LURE = 0.4;
 
-    record Promise(int rx, int rz, int epoch, Mimic mimic) {
+    /**
+     * A copy promised to a region at an epoch; secrets step 2: or a lair dealt there ({@code lair}, {@code mimic} null),
+     * and the storey it goes on ({@code floor}, -1 anywhere), so a dealt piece stands on its watcher's storey.
+     */
+    record Promise(int rx, int rz, int epoch, Mimic mimic, int floor, boolean lair) {
+        Promise(int rx, int rz, int epoch, Mimic mimic) {
+            this(rx, rz, epoch, mimic, -1, false);
+        }
+
         long key() {
             return key(rx, rz, epoch);
         }
@@ -70,8 +78,26 @@ public final class BackroomsMimics {
     }
 
     /** What the generator sees: replaced whole on every change, so any thread can read it. */
-    private static volatile Map<Long, Mimic> view = Map.of();
-    public static final Mimics SOURCE = (rx, rz, epoch) -> view.get(Promise.key(rx, rz, epoch));
+    private static volatile Map<Long, Promise> view = Map.of();
+    public static final Mimics SOURCE = new Mimics() {
+        @Override
+        public Mimic at(int rx, int rz, int epoch) {
+            Promise p = view.get(Promise.key(rx, rz, epoch));
+            return p == null ? null : p.mimic();
+        }
+
+        @Override
+        public int floor(int rx, int rz, int epoch) {
+            Promise p = view.get(Promise.key(rx, rz, epoch));
+            return p == null ? -1 : p.floor();
+        }
+
+        @Override
+        public boolean lair(int rx, int rz, int epoch) {
+            Promise p = view.get(Promise.key(rx, rz, epoch));
+            return p != null && p.lair();
+        }
+    };
 
     static final class Data extends SavedData {
         static final String NAME = "relicforge_backrooms_mimics";
@@ -85,7 +111,9 @@ public final class BackroomsMimics {
                 t.putInt("RX", p.rx());
                 t.putInt("RZ", p.rz());
                 t.putInt("Epoch", p.epoch());
-                t.put("Copy", HauntTracker.write(p.mimic()));
+                if (p.mimic() != null) t.put("Copy", HauntTracker.write(p.mimic()));
+                t.putInt("Floor", p.floor());
+                t.putBoolean("Lair", p.lair());
                 l.add(t);
             }
             tag.put("Promises", l);
@@ -96,15 +124,17 @@ public final class BackroomsMimics {
             Data d = new Data();
             for (Tag t : tag.getList("Promises", Tag.TAG_COMPOUND)) {
                 CompoundTag c = (CompoundTag) t;
-                Mimic m = HauntTracker.read(c.getCompound("Copy"));
-                if (m != null) d.promises.add(new Promise(c.getInt("RX"), c.getInt("RZ"), c.getInt("Epoch"), m));
+                Mimic m = c.contains("Copy") ? HauntTracker.read(c.getCompound("Copy")) : null;
+                boolean lair = c.getBoolean("Lair");
+                int floor = c.contains("Floor") ? c.getInt("Floor") : -1;
+                if (m != null || lair) d.promises.add(new Promise(c.getInt("RX"), c.getInt("RZ"), c.getInt("Epoch"), m, floor, lair));
             }
             return d;
         }
 
         void publish() {
-            Map<Long, Mimic> m = new HashMap<>();
-            for (Promise p : promises) m.put(p.key(), p.mimic());
+            Map<Long, Promise> m = new HashMap<>();
+            for (Promise p : promises) m.put(p.key(), p);
             view = Map.copyOf(m);
             setDirty();
         }
@@ -182,6 +212,25 @@ public final class BackroomsMimics {
             return p;
         }
         return null;
+    }
+
+    /**
+     * Secrets step 2: deals region (rx, rz)'s next epoch to {@code player}, who is about to watch it shift in: a copy
+     * of one of their haunts (now and then someone else's), or with {@code lair} a Department Head's lair, on their
+     * storey. False if there's no copy to give. The region must not have been drawn at {@code epoch} yet.
+     */
+    static boolean deal(ServerLevel level, ServerPlayer player, int rx, int rz, int epoch, boolean lair) {
+        BackroomsLayout layout = Backrooms.layout();
+        Data d = data(level);
+        if (layout == null || d == null) return false;
+        Mimic m = lair ? null : pick(level, player, level.getRandom(), false);
+        if (!lair && m == null) return false;
+        // Only what was promised to that epoch or later: a copy standing there now stays till the region moves on.
+        d.promises.removeIf(p -> p.rx() == rx && p.rz() == rz && p.epoch() >= epoch);
+        d.promises.add(new Promise(rx, rz, epoch, m, BackroomsLayout.floorOf(player.getBlockY()), lair));
+        d.publish();
+        layout.forget(rx, rz, epoch);
+        return true;
     }
 
     /** Mostly one of the player's own copies (the hotter, the likelier); now and then anyone's. */

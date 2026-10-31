@@ -117,4 +117,30 @@ class MimicTest {
             }
         }
     }
+
+    /** Secrets step 2: a copy dealt to someone watching lands on their storey; a dealt lair is a lair, on it too. */
+    @Test
+    void dealtCopiesAndLairsStandOnTheWatchersStorey() {
+        Mimic mm = bedroom();
+        for (long seed = 1; seed <= 3; seed++) {
+            for (int storey = 0; storey < BackroomsLayout.FLOORS; storey++) {
+                final int f = storey;
+                BackroomsLayout l = new BackroomsLayout(seed);
+                l.mimics(new com.jams.relicforge.core.backrooms.Mimics() {
+                    public Mimic at(int rx, int rz, int ep) { return rx == 0 && rz == 0 && ep == 1 ? mm : null; }
+                    public int floor(int rx, int rz, int ep) { return (rx == 0 || rx == 1) && rz == 0 && ep == 1 ? f : -1; }
+                    public boolean lair(int rx, int rz, int ep) { return rx == 1 && rz == 0 && ep == 1; }
+                });
+                BackroomsLayout.Placed copy = null, lair = null;
+                for (BackroomsLayout.Placed q : l.placements(0, 0, 1)) if (q != null && q.piece() instanceof MimicRoom) copy = q;
+                assertNotNull(copy, "seed " + seed + " storey " + f + ": copy not placed");
+                assertTrue(copy.covers(Math.min(f, BackroomsLayout.FLOORS - copy.piece().span())), "seed " + seed + " storey " + f + ": copy elsewhere");
+                assertTrue(l.lair(1, 0, 1), "a dealt lair is a lair");
+                for (BackroomsLayout.Placed q : l.placements(1, 0, 1))
+                    if (q != null && q.piece() instanceof com.jams.relicforge.core.backrooms.pieces.UnfinishedRoom) lair = q;
+                assertNotNull(lair, "seed " + seed + " storey " + f + ": lair not placed");
+                assertNotNull(l.lairArena(1, 0, 1), "seed " + seed + ": a dealt lair has its arena");
+            }
+        }
+    }
 }

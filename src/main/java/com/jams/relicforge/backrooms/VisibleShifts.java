@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,6 +48,12 @@ import java.util.UUID;
  * walled in; if someone steps in during the warning the shift is called off. Builds and living Department Heads still
  * pin their regions. Only blocks on the watcher's storey move in sight (at most {@link #MOST}); the rest of the region
  * just changes at the settle, behind floors and ceilings. The quiet out-of-sight shuffle carries on as before.
+ *
+ * <p>Secrets step 2 (S19 A, "the Backrooms deals"): now and then what comes in is meant for the watcher. In the Lobby a
+ * copy of one of their haunts ({@link Deal#MIMIC}) or a Department Head's Unfinished Room ({@link Deal#LAIR}) is dealt to
+ * the region's next epoch, on their storey, so they watch it assemble; in the other levels the director leans toward the
+ * neighbour whose next layout holds a lair. A lair whose Head has died folds away in sight once everyone has stepped out
+ * ({@link #foldAway}).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class VisibleShifts {
@@ -103,13 +111,34 @@ public final class VisibleShifts {
         }
     }
 
+    /** What a shift deals its watcher, besides the room just moving on. */
+    public enum Deal { NONE, MIMIC, LAIR }
+
+    /** Odds a director's shift deals a lair, else a copy (S19 A: lairs rare, copies now and then). */
+    static final double LAIR_DEAL = 0.15, MIMIC_DEAL = 0.30;
+    /** Ticks between dealt lairs in one level. */
+    static final long LAIR_GAP = 36000;
+    /** No lair is dealt while an open one is this many regions from the watcher. */
+    static final int LAIR_RINGS = 2;
+    /** A Crew-mate in the level farther than this from the watcher: no lair (the Crew isn't split by one). */
+    static final double CREW_NEAR = 48;
+    /** Ticks a closed lair waits to fold away before the director gives up and leaves it to the quiet shuffle. */
+    static final long FOLD_WAIT = 100, FOLD_GIVE_UP = 6000;
+
     private static final Map<String, List<Shift>> ACTIVE = new HashMap<>();
+    /** When each level last had a lair dealt (game time). */
+    private static final Map<String, Long> LAST_LAIR = new HashMap<>();
+    /** Closed lairs waiting to fold away, by level: region key to {when closed, the lair's epoch}. */
+    private static final Map<String, Map<Long, long[]>> FOLDS = new HashMap<>();
     /** When each player's next shift is due (game time). */
     private static final Map<UUID, Long> NEXT = new HashMap<>();
 
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level && BackroomsLevels.of(level) != null) ACTIVE.remove(BackroomsLevels.of(level).id());
+        if (event.getLevel() instanceof ServerLevel level && BackroomsLevels.of(level) != null) {
+            ACTIVE.remove(BackroomsLevels.of(level).id());
+            FOLDS.remove(BackroomsLevels.of(level).id());
+        }
     }
 
     /** Whether shifts happen in this level at all: every Backrooms level but the Abyss (water doesn't sink into floors). */
@@ -129,6 +158,7 @@ public final class VisibleShifts {
             if (active.isEmpty()) ACTIVE.remove(id);
         }
         if (now % 20 != 0 || !ServerConfig.VISIBLE_SHIFTS.get()) return;
+        folds(level, id, now);
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
             Long due = NEXT.get(p.getUUID());
@@ -157,6 +187,11 @@ public final class VisibleShifts {
      * if there's none that may move (someone in it, built in, a lair, not loaded, or nothing in it would change).
      */
     public static String begin(ServerLevel level, ServerPlayer p, boolean force) {
+        return begin(level, p, force, force ? Deal.NONE : roll(level, p));
+    }
+
+    /** {@link #begin}, dealing {@code deal} to {@code p} if it can (the op command picks one). */
+    public static String begin(ServerLevel level, ServerPlayer p, boolean force, Deal deal) {
         BackroomsShuffle.State s = BackroomsShuffle.state(level);
         LevelPlan plan = BackroomsLevels.plan(level);
         if (s == null || plan == null || !shifts(level)) return null;
@@ -165,9 +200,11 @@ public final class VisibleShifts {
         Vec3 look = p.getLookAngle();
         double lx = look.x, lz = look.z, ll = Math.sqrt(lx * lx + lz * lz);
         if (ll < 1e-3) { lx = 1; lz = 0; ll = 1; }
-        long best = 0;
-        double bestDot = force ? -2 : 0.2;
-        boolean found = false;
+        long best = 0, lairBest = 0;
+        double bestDot = force ? -2 : 0.2, lairDot = bestDot;
+        boolean found = false, lairFound = false;
+        // Outside the Lobby a lair can't be dealt, only found: the neighbour whose next layout holds one.
+        boolean seekLair = deal == Deal.LAIR && !Backrooms.lobby(level);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dz == 0) continue;
@@ -178,10 +215,38 @@ public final class VisibleShifts {
                 double cx = (x0 + x1) / 2.0 - p.getX(), cz = (z0 + z1) / 2.0 - p.getZ(), cl = Math.sqrt(cx * cx + cz * cz);
                 double dot = (cx * lx + cz * lz) / (cl * ll);
                 if (dot > bestDot) { bestDot = dot; best = k; found = true; }
+                if (seekLair && dot > lairDot && plan.lairArena(rx, rz, BackroomsShuffle.movedOn(s, k).epoch(rx, rz)) != null) {
+                    lairDot = dot;
+                    lairBest = k;
+                    lairFound = true;
+                }
             }
         }
         if (!found) return null;
-        return start(level, p, best);
+        if (seekLair) {
+            if (lairFound) best = lairBest;
+            else deal = Deal.NONE;
+        }
+        return start(level, p, best, deal);
+    }
+
+    /** What a director's shift deals {@code p}: a lair (rarely, see {@link #lairMay}), a copy (Lobby only), or nothing. */
+    static Deal roll(ServerLevel level, ServerPlayer p) {
+        RandomSource r = level.getRandom();
+        if (r.nextDouble() < LAIR_DEAL && lairMay(level, p)) return Deal.LAIR;
+        if (Backrooms.lobby(level) && r.nextDouble() < MIMIC_DEAL) return Deal.MIMIC;
+        return Deal.NONE;
+    }
+
+    /** Whether a lair may be dealt to {@code p}: a fight can happen, none dealt lately, none open near, the Crew together. */
+    static boolean lairMay(ServerLevel level, ServerPlayer p) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL || p.isCreative()) return false;
+        Long last = LAST_LAIR.get(BackroomsLevels.of(level).id());
+        if (last != null && level.getGameTime() - last < LAIR_GAP) return false;
+        for (ServerPlayer m : com.jams.relicforge.party.Crews.mates(p))
+            if (m.level() == level && !m.isSpectator() && m.distanceTo(p) > CREW_NEAR) return false;
+        BossLairs.Found open = BossLairs.nearest(level, p.getBlockX(), p.getBlockZ(), LAIR_RINGS);
+        return open == null || open.closed();
     }
 
     /** Ticks of Overtime one turn of the plaque costs the one who turns it (S21 A: slow, paid in Overtime). */
@@ -201,18 +266,28 @@ public final class VisibleShifts {
         if (active != null) for (Shift sh : active) if (sh.region == k) return false;
         int span = plan.span(), x0 = rx * span, z0 = rz * span;
         if (!free(level, x0, z0, x0 + span, z0 + span) || BackroomsShuffle.pinned(level, plan, k) || !loaded(s, x0, z0, x0 + span, z0 + span)) return false;
-        if (start(level, p, k) == null) return false;
+        if (start(level, p, k, Deal.NONE) == null) return false;
         if (!p.isCreative()) OvertimeClock.set(p, OvertimeClock.ticks(p) + STEER_COST);
         return true;
     }
 
-    /** Starts region {@code k} shifting in {@code p}'s sight; what moves, or null if nothing would. Checks done. */
-    private static String start(ServerLevel level, ServerPlayer p, long k) {
+    /**
+     * Starts region {@code k} shifting in {@code p}'s sight, dealing {@code deal} to its next epoch first; what moves, or
+     * null if nothing would. Checks done.
+     */
+    private static String start(ServerLevel level, ServerPlayer p, long k, Deal deal) {
         BackroomsShuffle.State s = BackroomsShuffle.state(level);
         LevelPlan plan = BackroomsLevels.plan(level);
         int span = plan.span(), h = plan.height();
         long best = k;
         int rx = BackroomsShuffle.rx(best), rz = BackroomsShuffle.rz(best);
+        // The deal goes in before the diff, so what rises in sight is what was dealt. In the Lobby it's a promise to the
+        // region's next epoch; elsewhere the lair was already in it (begin picked that neighbour).
+        boolean dealt = false;
+        if (deal != Deal.NONE) {
+            dealt = !Backrooms.lobby(level) || BackroomsMimics.deal(level, p, rx, rz, BackroomsShuffle.movedOn(s, best).epoch(rx, rz), deal == Deal.LAIR);
+            if (dealt && deal == Deal.LAIR) LAST_LAIR.put(BackroomsLevels.of(level).id(), level.getGameTime());
+        }
         int x0 = rx * span, z0 = rz * span, x1 = x0 + span, z1 = z0 + span;
         // The watcher's storey: the floor under their feet and the ceiling over their head, in their own column.
         int floor = p.getBlockY() - 1, ceiling = p.getBlockY() + 1;
@@ -230,7 +305,48 @@ public final class VisibleShifts {
         for (ServerPlayer w : audience(level, shift))
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> w), ShiftPacket.warn(x0, z0, x1, z1, floor, ceiling, dust));
         level.playSound(null, shift.midX(), floor + 2, shift.midZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.AMBIENT, 2.5f, 0.45f);
-        return "region " + rx + ", " + rz + ": " + moves.size() + " blocks move in sight";
+        return "region " + rx + ", " + rz + ": " + moves.size() + " blocks move in sight"
+                + (dealt ? ", dealing " + (deal == Deal.LAIR ? "a lair" : "a copy") : "");
+    }
+
+    /**
+     * A lair's Head has died ({@link BossLairs#closed}): the Unfinished Room folds away in front of whoever is near once
+     * everyone has stepped out of it, instead of waiting for the quiet shuffle.
+     */
+    static void foldAway(ServerLevel level, int rx, int rz, int epoch) {
+        if (!shifts(level)) return;
+        FOLDS.computeIfAbsent(BackroomsLevels.of(level).id(), id -> new HashMap<>())
+                .put(BackroomsShuffle.key(rx, rz), new long[] {level.getGameTime(), epoch});
+    }
+
+    /** Folds the closed lairs that can go now: empty, loaded, someone near to see it. */
+    private static void folds(ServerLevel level, String id, long now) {
+        Map<Long, long[]> waiting = FOLDS.get(id);
+        if (waiting == null) return;
+        BackroomsShuffle.State s = BackroomsShuffle.state(level);
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (s == null || plan == null) return;
+        int span = plan.span();
+        waiting.entrySet().removeIf(e -> {
+            long k = e.getKey(), at = e.getValue()[0];
+            int rx = BackroomsShuffle.rx(k), rz = BackroomsShuffle.rz(k);
+            if (now - at > FOLD_GIVE_UP || s.epochs.epoch(rx, rz) != (int) e.getValue()[1]) return true;
+            if (now - at < FOLD_WAIT) return false;
+            int x0 = rx * span, z0 = rz * span;
+            if (!free(level, x0, z0, x0 + span, z0 + span) || BackroomsShuffle.pinned(level, plan, k) || !loaded(s, x0, z0, x0 + span, z0 + span))
+                return false;
+            List<Shift> active = ACTIVE.get(id);
+            if (active != null) for (Shift sh : active) if (sh.region == k) return false;
+            ServerPlayer watcher = null;
+            double bestD = (double) SIGHT * SIGHT;
+            for (ServerPlayer o : level.players()) {
+                if (o.isSpectator()) continue;
+                double dx = Math.max(0, Math.max(x0 - o.getX(), o.getX() - x0 - span)), dz = Math.max(0, Math.max(z0 - o.getZ(), o.getZ() - z0 - span));
+                if (dx * dx + dz * dz < bestD) { bestD = dx * dx + dz * dz; watcher = o; }
+            }
+            return watcher != null && start(level, watcher, k, Deal.NONE) != null;
+        });
+        if (waiting.isEmpty()) FOLDS.remove(id);
     }
 
     /** Nobody (but spectators) in the box or within {@link #CLEAR} of it. */

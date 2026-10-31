@@ -374,7 +374,9 @@ public final class RelicCommand {
                         .then(Commands.literal("leave").executes(RelicCommand::backroomsLeave))
                         .then(Commands.literal("shuffle").executes(RelicCommand::backroomsShuffle))
                         // secrets step 1: the neighbouring region you face rebuilds in sight now (backrooms.VisibleShifts)
-                        .then(Commands.literal("shift").executes(RelicCommand::backroomsShift))
+                        .then(Commands.literal("shift").executes(c -> backroomsShift(c, com.jams.relicforge.backrooms.VisibleShifts.Deal.NONE))
+                                .then(Commands.literal("mimic").executes(c -> backroomsShift(c, com.jams.relicforge.backrooms.VisibleShifts.Deal.MIMIC)))
+                                .then(Commands.literal("lair").executes(c -> backroomsShift(c, com.jams.relicforge.backrooms.VisibleShifts.Deal.LAIR))))
                         .then(Commands.literal("haunt").executes(RelicCommand::backroomsHaunt))
                         .then(Commands.literal("mimic").executes(RelicCommand::backroomsMimic))
                         .then(Commands.literal("seepage").executes(RelicCommand::backroomsSeepage))
@@ -1568,9 +1570,9 @@ public final class RelicCommand {
         return 1;
     }
 
-    private static int backroomsShift(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+    private static int backroomsShift(CommandContext<CommandSourceStack> c, com.jams.relicforge.backrooms.VisibleShifts.Deal deal) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
-        String got = com.jams.relicforge.backrooms.VisibleShifts.begin(player.serverLevel(), player, true);
+        String got = com.jams.relicforge.backrooms.VisibleShifts.begin(player.serverLevel(), player, true, deal);
         if (got == null) {
             c.getSource().sendFailure(Component.literal("No neighbouring region can shift now (not the Backrooms, someone in it, built in, a lair, not loaded, or nothing would change)"));
             return 0;
