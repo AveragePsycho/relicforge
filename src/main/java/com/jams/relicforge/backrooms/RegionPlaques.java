@@ -67,16 +67,33 @@ public final class RegionPlaques {
                     run++;
                     continue;
                 }
-                if (run > 0 && run <= 4) {
+                if (run > 0 && run <= 9) {
                     int first = along - run, mid = first + (run - 1) / 2;
                     // walls either side of the run, so it's a doorway and not open plan
-                    if (wall(level, pos(at, y, first - 1, alongZ)) && wall(level, pos(at, y, along, alongZ))
-                            && plaque(level, pos(at, y + 2, mid, alongZ), alongZ)) n++;
+                    if (wall(level, pos(at, y, first - 1, alongZ)) && wall(level, pos(at, y, along, alongZ))) {
+                        BlockPos lintel = lintel(level, pos(at, y, mid, alongZ), pos(at, y, first - 1, alongZ));
+                        if (lintel != null && plaque(level, lintel, alongZ)) n++;
+                    }
                 }
                 run = 0;
             }
         }
         return n;
+    }
+
+    /**
+     * The lintel over a doorway whose feet are at {@code feet}: the first solid block above the opening (doorways run two
+     * to five blocks tall, up to nine wide), and only if it's the same wall as the jamb beside the doorway at that height. A doorway
+     * open to the ceiling has no lintel (the block over it is ceiling, not wall) and gets no plaque.
+     */
+    private static BlockPos lintel(ServerLevel level, BlockPos feet, BlockPos jamb) {
+        for (int up = 2; up <= 5; up++) {
+            BlockPos p = feet.above(up);
+            if (passable(level, p)) continue;
+            BlockState s = level.getBlockState(p), beside = level.getBlockState(jamb.above(up));
+            return s.getBlock() == beside.getBlock() && wall(level, p) ? p : null;
+        }
+        return null;
     }
 
     private static BlockPos pos(int at, int y, int along, boolean alongZ) {
