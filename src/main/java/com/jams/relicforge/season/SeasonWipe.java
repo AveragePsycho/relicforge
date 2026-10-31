@@ -170,7 +170,12 @@ public final class SeasonWipe {
         takeFrom(spec, p.getInventory(), "inventory", t, dry ? null : taken, seeds);
         takeFrom(spec, p.getEnderChestInventory(), "ender", t, dry ? null : taken, seeds);
         ItemStack carried = p.containerMenu.getCarried();
-        if (goes(spec, carried, "cursor", t, dry ? null : taken, seeds) && !dry) p.containerMenu.setCarried(ItemStack.EMPTY);
+        if (goes(spec, carried, "cursor", t, dry ? null : taken, seeds)) {
+            if (!dry) p.containerMenu.setCarried(ItemStack.EMPTY);
+        } else inside(spec, carried, t, dry ? null : taken, seeds, DEPTH);
+        // Backpacks worn in Curios slots.
+        net.minecraftforge.items.IItemHandler worn = com.jams.relicforge.compat.CuriosCompat.worn(p);
+        if (worn != null) bagSlots(spec, worn, t, dry ? null : taken, seeds, DEPTH);
         if (!dry) {
             p.getInventory().setChanged();
             p.containerMenu.broadcastChanges();
@@ -261,9 +266,90 @@ public final class SeasonWipe {
     private static void takeFrom(WipeSpec spec, Container c, String place, Tally t, ListTag taken, Set<Long> seeds) {
         for (int i = 0; i < c.getContainerSize(); i++) {
             ItemStack s = c.getItem(i);
-            if (goes(spec, s, place, t, taken, seeds) && taken != null) c.setItem(i, ItemStack.EMPTY);
+            if (goes(spec, s, place, t, taken, seeds)) {
+                if (taken != null) c.setItem(i, ItemStack.EMPTY);
+            } else inside(spec, s, t, taken, seeds, DEPTH);
         }
         if (taken != null) c.setChanged();
+    }
+
+    // --- what's packed inside a carried stack (Jams 2026-10-31) -----------------------------------------------------------
+    // A shulker box's or bundle's items are in the stack's tag; a backpack's (Sophisticated Backpacks) are kept by the
+    // bag's id outside the item and reached through its item handler, as blight/annex/Haul does. Bags in bags too.
+
+    /** How deep boxes and bags inside one another are looked into. */
+    static final int DEPTH = 4;
+
+    /** The slots of whatever storage a stack carries (a backpack's), or null. */
+    static net.minecraftforge.items.IItemHandler bag(ItemStack s) {
+        if (s.isEmpty()) return null;
+        try {
+            return s.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER).resolve().orElse(null);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Takes what goes out of {@code s}'s contents, in place (counted only when {@code taken} is null). */
+    private static void inside(WipeSpec spec, ItemStack s, Tally t, ListTag taken, Set<Long> seeds, int depth) {
+        if (s.isEmpty() || depth <= 0) return;
+        net.minecraftforge.items.IItemHandler h = bag(s);
+        if (h != null) bagSlots(spec, h, t, taken, seeds, depth);
+        CompoundTag tag = s.getTag();
+        if (tag == null) return;
+        boolean changed = tagItems(spec, tag, t, taken, seeds, depth);
+        CompoundTag bet = tag.getCompound("BlockEntityTag");
+        if (tag.contains("BlockEntityTag", Tag.TAG_COMPOUND)) changed |= tagItems(spec, bet, t, taken, seeds, depth);
+        if (changed) s.setTag(tag);
+    }
+
+    /** A box's or bundle's "Items" list in {@code holder}: what goes is taken out of it, the rest looked inside. */
+    private static boolean tagItems(WipeSpec spec, CompoundTag holder, Tally t, ListTag taken, Set<Long> seeds, int depth) {
+        if (!holder.contains("Items", Tag.TAG_LIST)) return false;
+        ListTag items = holder.getList("Items", Tag.TAG_COMPOUND);
+        boolean changed = false;
+        for (int i = items.size() - 1; i >= 0; i--) {
+            CompoundTag e = items.getCompound(i);
+            ItemStack x = ItemStack.of(e);
+            if (goes(spec, x, "bag", t, taken, seeds)) {
+                if (taken != null) {
+                    items.remove(i);
+                    changed = true;
+                }
+                continue;
+            }
+            CompoundTag before = x.getTag() == null ? null : x.getTag().copy();
+            inside(spec, x, t, taken, seeds, depth - 1);
+            if (taken != null && !java.util.Objects.equals(before, x.getTag())) {
+                CompoundTag saved = x.save(new CompoundTag());
+                if (e.contains("Slot")) saved.putByte("Slot", e.getByte("Slot"));
+                items.set(i, saved);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private static void bagSlots(WipeSpec spec, net.minecraftforge.items.IItemHandler h, Tally t, ListTag taken, Set<Long> seeds, int depth) {
+        try {
+            for (int i = 0; i < h.getSlots(); i++) {
+                ItemStack x = h.getStackInSlot(i);
+                if (x.isEmpty()) continue;
+                if (goes(spec, x, "bag", t, taken, seeds)) {
+                    if (taken == null) continue;
+                    if (h instanceof net.minecraftforge.items.IItemHandlerModifiable m) m.setStackInSlot(i, ItemStack.EMPTY);
+                    else h.extractItem(i, x.getCount(), false);
+                    continue;
+                }
+                ItemStack y = x.copy();
+                CompoundTag before = y.getTag() == null ? null : y.getTag().copy();
+                inside(spec, y, t, taken, seeds, depth - 1);
+                if (taken != null && !java.util.Objects.equals(before, y.getTag()) && h instanceof net.minecraftforge.items.IItemHandlerModifiable m)
+                    m.setStackInSlot(i, y);
+            }
+        } catch (RuntimeException e) {
+            RelicForge.LOGGER.warn("[Relicforge] season: couldn't go through a bag's slots", e);
+        }
     }
 
     /** Whether {@code s} goes; counted, and kept in {@code taken} (when there is one) with where it was. */

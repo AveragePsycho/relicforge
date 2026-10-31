@@ -12094,3 +12094,13 @@ Not playtested.
 - A wipe taking level, leaf or relics also takes every active effect off the player (Paths/Ascendancies/Echoes/relics
   give long or endless ones, e.g. Bloodcaster's regeneration, that nothing removed once their source was wiped). They
   go into the snapshot ("Effects") and season undo puts them back. The preview counts them. Not playtested.
+
+## rf648: season wipes reach into boxes and backpacks
+
+- A wipe takes Relicforge items out of shulker boxes, bundles and backpacks the player carries (inventory, ender
+  chest, cursor, Curios slots via CuriosCompat.worn), bags in bags 4 deep (SeasonWipe.DEPTH): tag "Items" lists and
+  BlockEntityTag Items edited in place, Sophisticated-style backpacks through the stack's ITEM_HANDLER cap (as
+  blight/annex/Haul). Taken items go in the snapshot as Place "bag"; undo gives them back through Owed.
+- The claim purge does the same for boxes and backpacks found in claims (placed backpacks were already reached as
+  block-entity item handlers; backpack items inside containers now too). Placed boxes/backpacks outside a player's
+  claims can't be tied to them and are left. Not playtested.
