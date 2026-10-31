@@ -39,6 +39,11 @@ public final class Containment extends SavedData {
     boolean broken;
     /** Cells whose glass needs mending next time the floor is loaded (after a season turn). */
     boolean mend;
+    /** Step 7: when the night of the tear starts (game time; -1 none), who let it out, at what point on the clock. */
+    long tearAt = -1, releasedTicks;
+    String releasedBy = "";
+    /** The failing last told to the screens (step 7), so they're only told again when it moves. */
+    float told = -1;
 
     public static Containment of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(Containment::load, Containment::new, NAME);
@@ -67,12 +72,22 @@ public final class Containment extends SavedData {
      * nothing that can get out yet. The Hive culture is the only one built: the Reservoir sample is a hook for the Abyss.
      */
     public static boolean release(MinecraftServer server, int cell) {
+        return release(server, cell, "");
+    }
+
+    /** As {@link #release(MinecraftServer, int)}, naming who turned the valve (empty: it gave by itself). */
+    public static boolean release(MinecraftServer server, int cell, String by) {
         Containment d = of(server);
         if (d.out >= 0 || cell < 0 || cell >= ResearchPlan.PLAN.cells.size()) return false;
         if (ResearchPlan.PLAN.cells.get(cell).specimen() != ResearchPlan.Specimen.HIVE) return false;
         d.out = cell;
         d.broken = true;
+        // Step 7: the sky tears tonight.
+        d.tearAt = com.jams.relicforge.core.secret.Breach.tearStart(server.overworld().getGameTime(), server.overworld().getDayTime());
+        d.releasedBy = by;
+        d.releasedTicks = WorldSecrets.clock(server).ticks;
         d.setDirty();
+        sync(server, null);
         ResearchFloor.breakCell(server, cell);
         // The tell, everywhere at once: something far off giving way. No line.
         for (ServerPlayer p : server.getPlayerList().getPlayers())
@@ -86,6 +101,9 @@ public final class Containment extends SavedData {
         d.out = -1;
         d.broken = false;
         d.mend = true;
+        d.tearAt = -1;
+        d.releasedBy = "";
+        d.told = -1;
         d.setDirty();
         ResearchFloor.mendCells(server);
     }
@@ -110,8 +128,45 @@ public final class Containment extends SavedData {
         if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 1200 != 0) return;
         MinecraftServer server = event.getServer();
         int hours = server.getGameRules().getInt(WorldSecrets.VALVE_HOURS);
-        if (hours <= 0 || of(server).out >= 0) return;
-        if (WorldSecrets.clock(server).hours() >= hours) release(server, 0);
+        Containment d = of(server);
+        if (d.out >= 0) return;
+        // Step 7: for days before it gives, it fails: the screens seep, the glass ticks.
+        float f = failing(server);
+        if (Math.abs(f - d.told) >= 0.01f) {
+            d.told = f;
+            sync(server, null);
+        }
+        if (f > 0 && server.overworld().getRandom().nextFloat() < f) ResearchFloor.crack(server, 0, f);
+        if (hours > 0 && WorldSecrets.clock(server).hours() >= hours) release(server, 0);
+    }
+
+    /** How far the Hive cell has failed (0..1): only with the valve's rule set and nothing out. */
+    public static float failing(MinecraftServer server) {
+        if (WorldSecrets.off(server) || of(server).out >= 0) return 0;
+        return com.jams.relicforge.core.secret.Breach.failing(WorldSecrets.clock(server).hours(),
+                server.getGameRules().getInt(WorldSecrets.VALVE_HOURS));
+    }
+
+    /** Tells one player's screens (or everyone's, {@code to} null) how far the cell has failed and when the tear is. */
+    static void sync(MinecraftServer server, @javax.annotation.Nullable ServerPlayer to) {
+        Containment d = of(server);
+        var msg = new com.jams.relicforge.network.SkyBreachPacket(failing(server), d.tearAt,
+                com.jams.relicforge.core.secret.Breach.origin(WorldSecrets.seed(server)));
+        if (to != null) com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> to), msg);
+        else com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.ALL.noArg(), msg);
+    }
+
+    @SubscribeEvent
+    public static void onLogin(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) sync(p.server, p);
+    }
+
+    /** For the Hall of Records: who let the Hive culture out, how many shared hours in; null if nothing's out. */
+    @javax.annotation.Nullable
+    public static String[] released(MinecraftServer server) {
+        Containment d = of(server);
+        if (d.out < 0) return null;
+        return new String[] {d.releasedBy, String.valueOf(d.releasedTicks / 72000)};
     }
 
     @Override
@@ -120,6 +175,9 @@ public final class Containment extends SavedData {
         tag.putBoolean("Migrated", migrated);
         tag.putBoolean("Broken", broken);
         tag.putBoolean("Mend", mend);
+        tag.putLong("TearAt", tearAt);
+        tag.putLong("ReleasedTicks", releasedTicks);
+        tag.putString("ReleasedBy", releasedBy);
         return tag;
     }
 
@@ -129,6 +187,9 @@ public final class Containment extends SavedData {
         d.migrated = tag.getBoolean("Migrated");
         d.broken = tag.getBoolean("Broken");
         d.mend = tag.getBoolean("Mend");
+        d.tearAt = tag.contains("TearAt") ? tag.getLong("TearAt") : -1;
+        d.releasedTicks = tag.getLong("ReleasedTicks");
+        d.releasedBy = tag.getString("ReleasedBy");
         return d;
     }
 }

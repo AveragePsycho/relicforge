@@ -53,8 +53,10 @@ class SecretWebTest {
             for (long seed = 0; seed < 1500; seed++) {
                 SecretWeb w = SecretWeb.roll(seed * 7919 + t.ordinal(), t);
                 assertTrue(w.valid());
-                assertEquals(SecretWeb.SEALS, w.seals.size());
-                assertTrue(w.facts.size() >= SecretWeb.MIN_FACTS && w.facts.size() <= SecretWeb.MAX_FACTS, "facts " + w.facts.size());
+                assertEquals(SecretWeb.SEALS + SecretWeb.CELLS, w.seals.size());
+                assertEquals(SealKind.HIVE_CELL, w.seals.get(w.seals.size() - 1).kind(), "the Hive cell's seal comes last");
+                int cellFacts = w.seals.get(w.seals.size() - 1).facts().length;
+                assertTrue(w.facts.size() - cellFacts >= SecretWeb.MIN_FACTS && w.facts.size() - cellFacts <= SecretWeb.MAX_FACTS, "facts " + w.facts.size());
                 assertTrue(w.solve().all());
                 for (SecretWeb.Fact f : w.facts) {
                     assertEquals(t.clues, f.clues().length);

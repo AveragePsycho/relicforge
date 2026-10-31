@@ -13129,6 +13129,8 @@
   "ledger.relicforge.hall.head.first": "Firsts",
   "ledger.relicforge.hall.head.transcended": "Transcended",
   "ledger.relicforge.hall.head.unmade": "Unmade",
+  "ledger.relicforge.hall.head.seal": "Seals opened",
+  "ledger.relicforge.hall.head.outbreak": "Outbreak",
   "ledger.relicforge.hall.peak": "%s, level %s (%s pages)",
   "ledger.relicforge.hall.first": "%s: %s",
   "ledger.relicforge.hall.transcended": "%s raised %s",
@@ -14325,5 +14327,9 @@
   "block.relicforge.service_lift": "Service Lift",
   "block.relicforge.house_notice": "House Notice",
   "block.relicforge.house_bell": "Service Bell",
-  "item.relicforge.torn_page.clue": "Typed on the building's own letterhead."
+  "item.relicforge.torn_page.clue": "Typed on the building's own letterhead.",
+  "message.relicforge.skyscreen.failing": "Sky screens: a contained cell failing (this client only)",
+  "message.relicforge.skyscreen.tear": "Sky screens: the tear (this client only)",
+  "ledger.relicforge.hall.seal": "%2$s, by %1$s (hour %3$s)",
+  "ledger.relicforge.hall.outbreak": "%2$s let out by %1$s (hour %3$s)"
 }

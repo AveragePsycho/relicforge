@@ -48,12 +48,22 @@ public final class Seals {
     /** Players within this of the site share the Finding when it opens. */
     static final double THERE = 24;
 
-    /** The site a block is, or null. */
+    /** The site a block is, or null. A release valve is one only for the Hive culture's cell. */
     @Nullable
-    static SealRules.Site site(BlockState s) {
+    static SealRules.Site site(net.minecraft.world.level.Level level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
         if (s.is(ModBlocks.STAFF_LIFT.get())) return SealRules.Site.STAFF_LIFT;
         if (s.is(ModBlocks.SERVICE_LIFT.get())) return SealRules.Site.SERVICE_LIFT;
+        if (s.is(ModBlocks.CONTAINMENT_VALVE.get()) && level.getBlockEntity(pos) instanceof ContainmentValveBlockEntity v
+                && v.cell >= 0 && v.cell < com.jams.relicforge.core.secret.ResearchPlan.PLAN.cells.size()
+                && com.jams.relicforge.core.secret.ResearchPlan.PLAN.cells.get(v.cell).specimen() == com.jams.relicforge.core.secret.ResearchPlan.Specimen.HIVE)
+            return SealRules.Site.VALVE;
         return null;
+    }
+
+    /** The block a site's state is kept on: a lift's lower half, a valve itself. */
+    static BlockPos lower(BlockState s, BlockPos pos) {
+        return s.hasProperty(StaffLiftBlock.HALF) && s.getValue(StaffLiftBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
     }
 
     /** Whether a site still has a shut seal answered at it. */
@@ -86,7 +96,7 @@ public final class Seals {
     public static void entered(ServerPlayer p, BlockPos lower, int[] glyphs) {
         ServerLevel level = p.serverLevel();
         if (p.distanceToSqr(Vec3.atCenterOf(lower)) > 6 * 6 || glyphs.length == 0 || glyphs.length > 12) return;
-        SealRules.Site site = site(level.getBlockState(lower));
+        SealRules.Site site = site(level, lower);
         if (site == null) return;
         tryAnswer(p, lower, site, glyphs, false);
         panel(p, lower, site);
@@ -141,9 +151,9 @@ public final class Seals {
     public static void onLeftClick(PlayerInteractEvent.LeftClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START) return;
         BlockState s = p.level().getBlockState(event.getPos());
-        SealRules.Site site = site(s);
+        BlockPos lower = lower(s, event.getPos());
+        SealRules.Site site = site(p.level(), lower);
         if (site == null || !shut(p.server, site)) return;
-        BlockPos lower = s.getValue(StaffLiftBlock.HALF) == DoubleBlockHalf.UPPER ? event.getPos().below() : event.getPos();
         long now = p.level().getGameTime();
         Knocking k = KNOCKS.get(p.getUUID());
         if (k == null || !k.lower().equals(lower)) {
@@ -152,7 +162,7 @@ public final class Seals {
         }
         if (!k.times().isEmpty() && now - k.times().get(k.times().size() - 1) < 3) return;   // one knock per swing
         k.times().add(now);
-        p.level().playSound(null, lower.above(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 1.3f);
+        p.level().playSound(null, site == SealRules.Site.VALVE ? lower : lower.above(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 1.3f);
     }
 
     @SubscribeEvent
@@ -173,6 +183,43 @@ public final class Seals {
             it.remove();
             if (k.times().size() >= 2) tryAnswer(p, k.lower(), k.site(), SealRules.group(k.times()), true);
         }
+    }
+
+    /** What the Hall of Records calls each seal (history only: shown after its season is over). */
+    static String hallName(com.jams.relicforge.core.secret.SealKind k) {
+        return switch (k) {
+            case RESEARCH_DOOR -> "the Staff Lift";
+            case OFF_PLAN_DOOR -> "the service lift";
+            case STAFF_LOUNGE -> "the Staff Lounge";
+            case SKY_HATCH -> "the Sky Hatch";
+            case BREACH_WORD -> "the Breach word";
+            case ARCHIVIST_NAME -> "the Archivist's name";
+            case HEAD_WEAKNESS -> "a Head's weakness";
+            case THIN_PLACE -> "a thin place";
+            case CANON_RECIPE -> "a canon recipe";
+            case UNWRITTEN_GLYPHS -> "the unwritten glyphs";
+            case NAMED_ALLOY -> "a named alloy";
+            case HIDDEN_BREW -> "a hidden brew";
+            case THE_AUTHOR -> "the author";
+            case HIVE_CELL -> "the Hive culture's cell";
+        };
+    }
+
+    /** The closing season's seals for its Hall of Records: "seal|by|seal|hour" in the order opened, then "outbreak|...". */
+    public static List<String> hallLines(MinecraftServer server) {
+        List<String> out = new ArrayList<>();
+        WorldSecrets d = WorldSecrets.of(server);
+        SecretWeb w = WorldSecrets.web(server);
+        List<Map.Entry<Integer, WorldSecrets.Opened>> opened = new ArrayList<>(d.opened().entrySet());
+        opened.sort(java.util.Comparator.comparingLong(e -> e.getValue().ticks()));
+        for (Map.Entry<Integer, WorldSecrets.Opened> e : opened) {
+            if (e.getKey() < 0 || e.getKey() >= w.seals.size()) continue;
+            String by = e.getValue().by().isEmpty() ? "?" : e.getValue().by().replace("|", "");
+            out.add("seal|" + by + "|" + hallName(w.seals.get(e.getKey()).kind()) + "|" + e.getValue().ticks() / 72000);
+        }
+        String[] r = Containment.released(server);
+        if (r != null) out.add("outbreak|" + (r[0].isEmpty() ? "no one" : r[0].replace("|", "")) + "|the Hive culture|" + r[1]);
+        return out;
     }
 
     /** For the admin command: a Fact answered as if at its site. */

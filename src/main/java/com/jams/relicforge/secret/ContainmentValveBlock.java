@@ -66,6 +66,12 @@ public class ContainmentValveBlock extends BaseEntityBlock {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer sp)
                 || !(level.getBlockEntity(pos) instanceof ContainmentValveBlockEntity v)) return InteractionResult.SUCCESS;
+        // Secrets step 7: the Hive culture's cell is a seal; till its Facts are keyed in here, the wheel is a panel.
+        if (Seals.site(level, pos) == com.jams.relicforge.core.secret.SealRules.Site.VALVE && Containment.outCell(server.getServer()) < 0
+                && Seals.shut(server.getServer(), com.jams.relicforge.core.secret.SealRules.Site.VALVE)) {
+            Seals.panel(sp, pos, com.jams.relicforge.core.secret.SealRules.Site.VALVE);
+            return InteractionResult.CONSUME;
+        }
         long now = level.getGameTime();
         if (now - v.lastTurn < 10) return InteractionResult.CONSUME;
         if (now - v.lastTurn > LET_GO) v.turns = 0;
@@ -92,7 +98,9 @@ public class ContainmentValveBlock extends BaseEntityBlock {
         server.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 2 + v.turns, 0.3, 0.2, 0.3, 0.01);
         if (v.turns >= TURNS) {
             v.turns = 0;
-            if (!Containment.release(server.getServer(), v.cell)) level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 0.5f);
+            java.util.Set<String> hands = new java.util.LinkedHashSet<>();
+            for (ServerPlayer o : server.players()) if (!o.isSpectator() && o.distanceToSqr(pos.getCenter()) < NEAR * NEAR) hands.add(o.getGameProfile().getName());
+            if (!Containment.release(server.getServer(), v.cell, String.join(", ", hands))) level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 0.5f);
         }
         return InteractionResult.CONSUME;
     }

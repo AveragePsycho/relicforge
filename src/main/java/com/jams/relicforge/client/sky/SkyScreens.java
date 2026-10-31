@@ -609,6 +609,7 @@ public final class SkyScreens {
         if (pattern) testPattern(b, pose, 0);
         Events.drawRefresh(b, pose, 0, now);
         Events.drawRepair(b, pose, 0, now, p);
+        SkyBreach.draw(b, pose, 0, now);   // secrets step 7: the Hive cell failing, the tear
         if (glitch != null && glitch.latticeOn(now)) SkyStrain.drawLattice(b, pose, 0, now - glitch.at, level);
         if (glitch != null && glitch.black(now)) blackout(b, pose, 0);
         BufferUploader.drawWithShader(b.end());
@@ -878,7 +879,7 @@ public final class SkyScreens {
             if (TornSky.busy()) return; // the finale has the sky
             net.minecraft.world.phys.Vec3 eye = camera.getPosition();
             long place = SkyStrain.place(eye.x, eye.z);
-            float strained = SkyStrain.rate(level), small = (float) Math.sqrt(strained);
+            float strained = SkyStrain.rate(level) * SkyBreach.rate(), small = (float) Math.sqrt(strained);
             if (SkyStrain.roll(now, place, 1) < REFRESH_CHANCE * small) refresh(now, SkyStrain.roll(now, place, 2));
             if (now - repairAt > REPAIR_TICKS && SkyStrain.roll(now, place, 3) < REPAIR_CHANCE * small) repair(now, camera);
             if (glitch == null && SkyStrain.roll(now, place, 4) < GLITCH_CHANCE * strained) glitch(now, false);
@@ -1014,14 +1015,16 @@ public final class SkyScreens {
             Events.tick(mc.level, mc.gameRenderer.getMainCamera());
         }
 
-        /** {@code /skyscreen glitch|lattice|repair|refresh}: show the screens' slips on demand (ops only, rf313). */
+        /** {@code /skyscreen glitch|lattice|repair|refresh|failing|tear}: show the screens' slips on demand (ops only, rf313). */
         @SubscribeEvent
         public static void commands(RegisterClientCommandsEvent event) {
             event.getDispatcher().register(Commands.literal("skyscreen").requires(s -> s.hasPermission(2))
                     .then(Commands.literal("glitch").executes(ctx -> run("glitch")))
                     .then(Commands.literal("lattice").executes(ctx -> run("lattice")))
                     .then(Commands.literal("repair").executes(ctx -> run("repair")))
-                    .then(Commands.literal("refresh").executes(ctx -> run("refresh"))));
+                    .then(Commands.literal("refresh").executes(ctx -> run("refresh")))
+                    .then(Commands.literal("failing").executes(ctx -> run("failing")))
+                    .then(Commands.literal("tear").executes(ctx -> run("tear"))));
         }
 
         private static int run(String what) {
@@ -1032,6 +1035,8 @@ public final class SkyScreens {
                 case "glitch" -> Events.glitch(now, false);
                 case "lattice" -> Events.glitch(now, true);
                 case "repair" -> Events.repair(now, mc.gameRenderer.getMainCamera());
+                case "failing" -> SkyBreach.preview((long) now, false);
+                case "tear" -> SkyBreach.preview((long) now, true);
                 default -> Events.refresh(now);
             }
             if (mc.player != null) mc.player.displayClientMessage(Component.translatable("message.relicforge.skyscreen." + what), true);

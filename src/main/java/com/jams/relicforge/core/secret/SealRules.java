@@ -39,7 +39,9 @@ public final class SealRules {
         /** The service lifts in the Lobby's walls and the Research Floor's testing wing door. */
         SERVICE_LIFT,
         /** The door with no handle (the Staff Lounge). */
-        LOUNGE_DOOR
+        LOUNGE_DOOR,
+        /** The Hive culture's release valve on the Containment gallery. */
+        VALVE
     }
 
     /** Where a seal is answered, or null for one with no site built yet (it can't open yet). */
@@ -49,6 +51,7 @@ public final class SealRules {
             case RESEARCH_DOOR -> Site.STAFF_LIFT;
             case OFF_PLAN_DOOR -> Site.SERVICE_LIFT;
             case STAFF_LOUNGE -> Site.LOUNGE_DOOR;
+            case HIVE_CELL -> Site.VALVE;
             default -> null;
         };
     }

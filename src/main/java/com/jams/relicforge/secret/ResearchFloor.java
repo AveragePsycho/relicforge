@@ -236,6 +236,23 @@ public final class ResearchFloor {
         level.playSound(null, ORIGIN.offset(55, ResearchPlan.FLOOR + 2, (c.z0() + c.z1()) / 2), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 2f, 0.5f);
     }
 
+    /**
+     * Step 7: a failing cell's glass ticks (the safety valve's slow give): a fleck of glass and a dry tick somewhere along
+     * its pane, now and then a bead of ichor running down the inside. Only where someone's on the floor to see it.
+     */
+    static void crack(MinecraftServer server, int cell, float failing) {
+        ServerLevel level = server.getLevel(LEVEL);
+        if (level == null || level.players().isEmpty() || built(level).version == 0) return;
+        ResearchPlan.Cell c = ResearchPlan.PLAN.cells.get(cell);
+        var rng = level.getRandom();
+        BlockPos at = ORIGIN.offset(55, ResearchPlan.FLOOR + 1 + rng.nextInt(3), c.z0() + rng.nextInt(c.z1() - c.z0() + 1));
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                Blocks.GLASS.defaultBlockState()), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 2 + (int) (failing * 6), 0.1, 0.3, 0.3, 0.02);
+        level.playSound(null, at, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.4f + failing * 0.6f, 0.5f + rng.nextFloat() * 0.2f);
+        if (rng.nextFloat() < failing)
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.DRIPPING_DRIPSTONE_WATER, at.getX() + 0.7, at.getY() + 0.9, at.getZ() + 0.5, 3, 0.1, 0.1, 0.3, 0);
+    }
+
     /** A season turn: the glass is mended where the floor is loaded, or the next time it's built. */
     static void mendCells(MinecraftServer server) {
         ServerLevel level = server.getLevel(LEVEL);

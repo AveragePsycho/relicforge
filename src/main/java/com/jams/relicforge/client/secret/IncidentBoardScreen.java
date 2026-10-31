@@ -281,9 +281,25 @@ public class IncidentBoardScreen extends Screen {
             if (inked) {
                 g.fill(x, y, x + ww, y + hh, 0xFF0C1830);
                 outline(g, x, y, ww, hh, 0xFFE0ECFF, 1);
+                if ((data.torn() >> i & 1) != 0) tear(g, x, y, ww, hh, i);
             } else if (pencil) {
                 outline(g, x, y, ww, hh, 0x90C8D8F0, 2);
             }
+        }
+    }
+
+    /** A broken cell's room: its wall burst open and a jagged split across it, in red ink. */
+    private static void tear(GuiGraphics g, int x, int y, int w, int h, int seed) {
+        int c = 0xFFD04A3A, px = x + w / 3, py = y;
+        g.fill(x + w / 3 - 2, y, x + w / 3 + 4, y + 1, 0xFF0C1830);   // the gap in the wall
+        for (int k = 0; k < 8 && py < y + h - 1; k++) {
+            int nx = Math.max(x + 1, Math.min(x + w - 2, px + ((seed * 31 + k * 17) % 7) - 3)), ny = Math.min(y + h - 1, py + h / 8 + 1);
+            for (int t = 0; t <= 4; t++) {
+                int ax = px + (nx - px) * t / 4, ay = py + (ny - py) * t / 4;
+                g.fill(ax, ay, ax + 1, ay + 2, c);
+            }
+            px = nx;
+            py = ny;
         }
     }
 

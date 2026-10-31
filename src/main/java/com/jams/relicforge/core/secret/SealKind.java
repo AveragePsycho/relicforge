@@ -33,7 +33,13 @@ public enum SealKind {
     /** A brew the guide never lists. */
     HIDDEN_BREW(2, false, 1, 2, 2, BREW_ORDER, RITE),
     /** Who wrote the Torn Pages: the true ending. */
-    THE_AUTHOR(3, false, 1, 3, 4, NAME, PLACE, SLEEP_SPOT, SHADOW, WRIT_WORD);
+    THE_AUTHOR(3, false, 1, 3, 4, NAME, PLACE, SLEEP_SPOT, SHADOW, WRIT_WORD),
+    /**
+     * Secrets step 7: the Hive culture's cell on the Research Floor (the Blight seal). Answered at its release valve; the
+     * wheel only turns once it's open. Never in the pool ({@code most} 0): {@link SecretWeb} adds it after the roll, so
+     * the other seals keep their numbers in live worlds.
+     */
+    HIVE_CELL(1, true, 0, 2, 3, HOUR, COUNT, WAIT_TIME, ROOM_NUMBER, BELL_SEQUENCE);
 
     public final int layer;
     public final boolean main;

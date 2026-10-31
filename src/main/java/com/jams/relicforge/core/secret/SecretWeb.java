@@ -62,7 +62,7 @@ public final class SecretWeb {
         Script script = Script.roll(Seeds.combine(seed, Seeds.ofString("script")));
         for (int attempt = 0; attempt < 256; attempt++) {
             SecretWeb w = tryRoll(seed, tuning, script, attempt);
-            if (w.valid()) return w;
+            if (w.valid()) return w.withCells();
         }
         throw new IllegalStateException("no solvable secret for seed " + seed);
     }
@@ -133,6 +133,49 @@ public final class SecretWeb {
         return new SecretWeb(seed, tuning, script, seals, facts, clues, attempt);
     }
 
+    /** The Containment cells' seals added after the roll (the Hive culture's), numbered after the rest. */
+    public static final int CELLS = 1;
+    /** Odds a cell Fact's clue lies on the Research Floor itself (behind the Staff Lift's seal). */
+    static final double CELL_INSIDE = 0.5;
+
+    /**
+     * This web with the cells' seals on the end: their own random stream, so the seals before them, their Facts and clues
+     * are exactly as before (live worlds keep their opened and answered numbers).
+     */
+    SecretWeb withCells() {
+        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("cells")));
+        List<Seal> ss = new ArrayList<>(seals);
+        List<Fact> fs = new ArrayList<>(facts);
+        List<Clue> cs = new ArrayList<>(clues);
+        int research = -1;
+        for (Seal s : seals) if (s.kind() == SealKind.RESEARCH_DOOR) research = s.id();
+        SealKind k = SealKind.HIVE_CELL;
+        int sid = ss.size(), n = k.minFacts + r.nextInt(k.maxFacts - k.minFacts + 1);
+        int[] ids = new int[n];
+        for (int j = 0; j < n; j++) {
+            FactKind fk = k.facts[r.nextInt(k.facts.length)];
+            int id = fs.size();
+            ids[j] = id;
+            List<Carrier> kinds = new ArrayList<>(Arrays.asList(fk.carriers));
+            for (int i = kinds.size() - 1; i > 0; i--) Collections.swap(kinds, i, r.nextInt(i + 1));
+            int[] cl = new int[tuning.clues];
+            for (int c = 0; c < tuning.clues; c++) {
+                // The last clue is never inside: a Fact must be workable from outside before the Staff Lift opens too.
+                int behind = research >= 0 && c < tuning.clues - 1 && r.chance(CELL_INSIDE) ? research : -1;
+                cl[c] = cs.size();
+                cs.add(new Clue(cs.size(), id, c, kinds.get(c % kinds.size()), behind, -1));
+            }
+            fs.add(new Fact(id, fk, sid, fk.roll(r), cl));
+        }
+        ss.add(new Seal(sid, k, ids));
+        return new SecretWeb(seed, tuning, script, ss, fs, cs, rerolls);
+    }
+
+    /** Whether a seal is a Containment cell's (added after the roll). */
+    public static boolean cell(SealKind k) {
+        return k == SealKind.HIVE_CELL;
+    }
+
     /** How many Facts the seals so far check (all of them earlier than the next seal's). */
     private static int firstFactOf(List<Seal> seals) {
         int n = 0;
@@ -182,7 +225,10 @@ public final class SecretWeb {
 
     /** Solvable, the right size, every Fact on two kinds of carrier or more, the main path in its order. */
     public boolean valid() {
-        if (seals.size() != SEALS || facts.size() < MIN_FACTS || facts.size() > MAX_FACTS) return false;
+        int cellSeals = 0, cellFacts = 0;
+        for (Seal seal : seals) if (cell(seal.kind())) { cellSeals++; cellFacts += seal.facts().length; }
+        int base = facts.size() - cellFacts;
+        if (seals.size() - cellSeals != SEALS || base < MIN_FACTS || base > MAX_FACTS) return false;
         for (Fact f : facts) {
             EnumSet<Carrier> kinds = EnumSet.noneOf(Carrier.class);
             for (int c : f.clues()) kinds.add(clues.get(c).carrier());

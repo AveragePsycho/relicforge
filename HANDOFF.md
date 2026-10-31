@@ -11959,3 +11959,26 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
 - Commands: `/relicforge secrets answer <fact>`, `/relicforge secrets place`.
 - Not yet: the Staff Lounge door (its site), other carriers (ledger, binder, index, facsimile, mimic, plaques...) and
   other seal sites. Not playtested.
+
+## rf641: secrets step 7, the Blight seal (the Hive culture's cell)
+
+- `SealKind.HIVE_CELL` (layer 1, main, 2-3 Facts from HOUR/COUNT/WAIT_TIME/ROOM_NUMBER/BELL_SEQUENCE, `most` 0 so never
+  pooled). `SecretWeb.withCells()` appends it after a valid roll from its own random stream ("cells"), so every
+  other seal, Fact and clue keeps its number (live worlds keep their opened/answered ids). About half its clues sit
+  behind the Staff Lift's seal (on the Research Floor), never the last one. `valid()` ignores cell seals for the size
+  rules; `SecretWeb.CELLS` = 1.
+- The Hive cell's release valve is its site (`SealRules.Site.VALVE`): while its seal is shut, pressing the wheel opens
+  the House Script panel (rf640); once answered the wheel turns as before (12 turns, quorum, breadth). A world whose
+  Hive cell is already out (migrated, valve rule, admin) counts the seal open (`WorldSecrets.openSeals`).
+- `core/secret/Breach` (pure, `BreachTest`): the safety valve (S3 C) starts failing at 75% of
+  relicforgeSecretValveHours; `Containment` sends `SkyBreachPacket` (failing 0..1, tear night, origin angle) on login
+  and when failing moves. Failing: up to 48 sky screens crack and seep ichor, slips come up to 7x oftener, and the
+  cell's glass ticks (`ResearchFloor.crack`, glass flecks + drips, only with players on the floor). Release (any way)
+  sets `tearAt` to tonight's dusk (now if already night): the screens die in a wave from one place round the dome
+  (`SkyBreach`, 900 ticks to cross), ichor veins in dead glass, held 10000 ticks, back one by one over 2400.
+  Client preview: `/skyscreen failing|tear` (this client only).
+- Records: `Seals.hallLines` adds "seal|by|name|hour" for each seal opened and "outbreak|by|the Hive culture|hour" to the
+  closing season's Hall of Records. Floor Plan: a broken cell's room is inked with a red tear (`BoardPacket.torn`).
+- Protocol 119 (SealPanelPacket, SealEntryPacket, SkyBreachPacket).
+- Note for the Research Floor makeover thread: `ResearchFloor.crack` uses the same glass line (x 55) as `breakCell`.
+- Not playtested.
