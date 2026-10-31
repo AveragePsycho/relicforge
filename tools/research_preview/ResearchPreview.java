@@ -90,6 +90,10 @@ public class ResearchPreview {
             case BARS -> new Look("v:iron_bars", "v:iron_bars", "v:iron_bars", 0, Shape.BARS, null);
             case HIVE_LIGHT -> new Look("v:ochre_froglight_side", "v:ochre_froglight_top", "v:ochre_froglight_top", 15, Shape.FULL, null);
             case SEC_WALL -> full("v:gray_concrete");
+            case ARCHIVE_FLOOR -> full("m:backrooms_carpet");
+            case ARCHIVE_WALL -> full(y == 2 ? "m:backrooms_wallpaper_0_base" : "m:backrooms_wallpaper_0");
+            case ARCHIVE_CEIL -> full("m:backrooms_ceiling");
+            case ARCHIVE_LIGHT, ARCHIVE_FLICKER -> lamp("m:fluorescent_lens_on");
             case ALARM -> ALARM_ON ? lamp("v:redstone_lamp_on") : full("v:redstone_lamp");
         };
     }

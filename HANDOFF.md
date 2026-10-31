@@ -12110,6 +12110,19 @@ Not playtested.
   column line; the lab carts (cauldrons) are gone; `set` never puts a STRIP into air, so no lights in doorways; the office
   has a rug, bookcases, a meeting table with seats (SEAT_N/SEAT_S), plants, a desk lamp and terminal, ceiling beams, and
   its cabinets against the west wall facing the room. Built VERSION 4 (floors rebuild once). Not playtested.
+## rf655: the Archive, an endless filing room (Jams 2026-10-31)
+"Move away from the small office aesthetic for the archive... a non Euclidean, endless filing room". Not playtested.
+- `ResearchPlan.records()` is now the Archive (x4..27, z46..76, ceiling 7): Lobby carpet, wallpaper (TRIM base/crown),
+  ceiling tiles and fluorescent panels (ARCHIVE_* kinds); five two-thick stacks of records cabinets floor to ceiling
+  (z46..70), a plain tag aisle west (specimen tags on the papered wall) and a door aisle east, a cross aisle south.
+- Folds: the four middle aisles (x 9/13/17/21) fold. North of `ARCHIVE_TURN` (62) you are moved `ARCHIVE_FOLD` (8)
+  south and one aisle east (the last back to the first): `ResearchPlan.archiveFold`, run from the level tick in
+  `ResearchFloor.archive` (relative teleport, the rf500 Lobby pattern). Lights every 8 so the panel you passed is the one
+  ahead again; `ResearchPlanTest.theArchiveFoldsSeamlessly` checks the aisles repeat block for block.
+- `client/secret/ArchiveFog`: a dusty fog closes to 15 blocks inside the room (eases in over 4) so the far wall never
+  shows; the offline preview has no fog. Drawers down a fold's far stretch are not in `cabinets` (nobody reaches them).
+- Built VERSION 5 (floors rebuild once). Previews: /mnt/project-files/secrets/research-floor/archive_*.png.
+
 ## rf650: secrets, the last placed seal sites (Staff Lounge, a Head's weakness, a thin place)
 
 Jams 2026-10-31: "build what's left". Not playtested.

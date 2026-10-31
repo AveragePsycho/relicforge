@@ -69,6 +69,9 @@ public final class ResearchPlan {
         /** Jams 2026-10-31: the office's furnishing: its rug and the rug's border, bookcases, meeting chairs (backs north,
          *  backs south), a potted plant, a lamp on the desk. */
         RUG, RUG_EDGE, BOOKSHELF, SEAT_N, SEAT_S, PLANT, DESK_LAMP,
+        /** The Archive (Jams 2026-10-31): the Lobby's carpet, wallpaper and ceiling tiles, its fluorescent panels (one
+         *  flickering). */
+        ARCHIVE_FLOOR, ARCHIVE_WALL, ARCHIVE_CEIL, ARCHIVE_LIGHT, ARCHIVE_FLICKER,
         /** The catwalk's grating and its rail. */
         GRATE, BARS,
         /** A shape behind frosted glass; the Hive cell's warm light. */
@@ -91,6 +94,13 @@ public final class ResearchPlan {
 
     /** A defender's dock (its feet), the way it faces out ({@code yaw}, degrees as Minecraft's), and which part of the floor. */
     public record Dock(int x, int y, int z, float yaw, String zone) {}
+
+    /** The Archive's folds: anyone in a middle aisle north of this z is moved {@link #ARCHIVE_FOLD} south (and one aisle over). */
+    /** The Archive's room, local {x0, y0, z0, x1, y1, z1} (its haze, client.secret.ArchiveFog). */
+    public static final double[] ARCHIVE_BOX = {4, FLOOR, 46, 28, 8, 77};
+    public static final int ARCHIVE_TURN = 62, ARCHIVE_FOLD = 8, ARCHIVE_STACK_END = 70;
+    /** Each folding aisle of the Archive: its two x columns and the x shift to the aisle it hands you to. */
+    public final List<int[]> archiveFolds = new ArrayList<>();
 
     private final Kind[] grid = new Kind[X * Y * Z];
     /** The way a step of the stairs climbs (0 north, 1 east, 2 south, 3 west). */
@@ -280,19 +290,50 @@ public final class ResearchPlan {
         for (int y = FLOOR + 1; y <= 5; y++) for (int z = 14; z <= 18; z++) if (y == 5 || z == 14 || z == 18) set(66, y, z, Kind.SEAM);
     }
 
+    /**
+     * The Archive (Jams 2026-10-31: "a non-Euclidean, endless filing room"), where the Records room was: low, carpeted
+     * and papered like the Lobby, filing stacks floor to ceiling in long aisles, fluorescent panels over them and dark at
+     * the far end. Walk up one of the four middle aisles past {@link #ARCHIVE_TURN} and you're folded back a stretch and
+     * one aisle over ({@link #archiveFolds}): the stacks go on, and the way back is always shorter than the way in. The
+     * west aisle (the specimen tags) and the east one (the door) are plain.
+     */
     private void records() {
-        room(4, 46, 27, 76, FLOOR, 7);
-        for (int z = 48; z <= 74; z += 2) tags.add(new Tag(4, FLOOR + 2, z, 0));
-        for (int z : new int[] {51, 55, 65, 69, 73}) {
-            for (int x = 8; x <= 23; x++) {
-                if (x == 14 || x == 15 || x == 16) continue;
-                set(x, FLOOR + 1, z, Kind.CABINET);
-                set(x, FLOOR + 2, z, Kind.CABINET);
-                cabinets.add(new int[] {x, FLOOR + 1, z});
-            }
+        int x0 = 4, z0 = 46, x1 = 27, z1 = 76;
+        room(x0, z0, x1, z1, FLOOR, 7);
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            set(x, FLOOR, z, Kind.ARCHIVE_FLOOR);
+            set(x, 7, z, Kind.ARCHIVE_CEIL);
         }
-        for (int x = 9; x <= 22; x += 6) for (int z = 59; z <= 61; z++) set(x, FLOOR + 1, z, Kind.DESK);
-        set(26, FLOOR + 1, 48, Kind.LECTERN);
+        // Wallpaper on every wall face the room sees (the specimen tags hang on the west wall's).
+        for (int y = FLOOR + 1; y < 7; y++) {
+            for (int x = x0; x <= x1; x++) { paper(x, y, z0 - 1); paper(x, y, z1 + 1); }
+            for (int z = z0; z <= z1; z++) { paper(x0 - 1, y, z); paper(x1 + 1, y, z); }
+        }
+        for (int z = 48; z <= 74; z += 2) tags.add(new Tag(x0, FLOOR + 2, z, 0));
+        // The stacks: two cabinets thick, floor to ceiling, from the north wall to the cross aisle at the south end.
+        for (int sx = 7; sx <= 23; sx += 4)
+            for (int x = sx; x <= sx + 1; x++)
+                for (int z = z0; z <= ARCHIVE_STACK_END; z++) {
+                    for (int y = FLOOR + 1; y <= 6; y++) set(x, y, z, Kind.CABINET);
+                    // Only drawers you can stand at: none down a folding aisle's far stretch, which nobody reaches.
+                    boolean folded = (x % 4 == 0 && x < 24 || x % 4 == 3 && x > 7) && z < ARCHIVE_TURN;
+                    if ((z - z0) % 3 == 1 && !folded) cabinets.add(new int[] {x, FLOOR + 1, z});
+                }
+        // Lights: over the folding aisles every eight, the whole way (so a fold is seamless: the panel you just passed
+        // is the one ahead of you again, and the fog hides the far wall); over the plain aisles and the cross aisle,
+        // every four.
+        for (int ax = 9; ax <= 21; ax += 4)
+            for (int z = z0; z <= ARCHIVE_STACK_END; z++)
+                if (Math.floorMod(z - ARCHIVE_TURN - 1, ARCHIVE_FOLD) == 0) { set(ax, 7, z, Kind.ARCHIVE_LIGHT); set(ax + 1, 7, z, Kind.ARCHIVE_LIGHT); }
+        for (int z = z0 + 2; z <= z1; z += 4) { set(5, 7, z, (z / 4) % 3 == 0 ? Kind.ARCHIVE_FLICKER : Kind.ARCHIVE_LIGHT); set(26, 7, z, Kind.ARCHIVE_LIGHT); }
+        for (int x = 8; x <= 24; x += 4) set(x, 7, 74, x == 16 ? Kind.ARCHIVE_FLICKER : Kind.ARCHIVE_LIGHT);
+        // The folds: each middle aisle hands you on to the next, east, the last to the first.
+        for (int ax = 9; ax <= 21; ax += 4) archiveFolds.add(new int[] {ax, ax + 1, ax == 21 ? -12 : 4});
+    }
+
+    /** Wallpaper on a wall block (only where there's wall). */
+    private void paper(int x, int y, int z) {
+        if (at(x, y, z) == Kind.WALL) set(x, y, z, Kind.ARCHIVE_WALL);
     }
 
     private void office() {
@@ -524,6 +565,16 @@ public final class ResearchPlan {
         // A lit strip goes on a wall or a column, never across a doorway already cut (Jams 2026-10-31).
         if (k == Kind.STRIP && at(x, y, z) == Kind.AIR) return;
         if (x >= 0 && x < X && y >= 0 && y < Y && z >= 0 && z < Z) grid[idx(x, y, z)] = k;
+    }
+
+    /**
+     * The Archive's fold at a plan-local position, as {dx, dz}, or null: in a folding aisle, on its floor, north of
+     * {@link #ARCHIVE_TURN}.
+     */
+    public int[] archiveFold(double x, double y, double z) {
+        if (z >= ARCHIVE_TURN || z < 46 || y < FLOOR + 1 || y >= 7) return null;
+        for (int[] f : archiveFolds) if (x >= f[0] && x < f[1] + 1) return new int[] {f[2], ARCHIVE_FOLD};
+        return null;
     }
 
     /** What's at a local position (VOID outside). */

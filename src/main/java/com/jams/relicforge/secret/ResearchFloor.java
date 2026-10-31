@@ -124,7 +124,7 @@ public final class ResearchFloor {
 
     /** Whether the floor has been built in this world (and which version of the plan). */
     static final class Built extends SavedData {
-        static final int VERSION = 4;   // 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 5;   // 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
 
         @Override
@@ -232,6 +232,15 @@ public final class ResearchFloor {
             case SEAT_S -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH).setValue(StairBlock.HALF, Half.BOTTOM);
             case PLANT -> Blocks.POTTED_FERN.defaultBlockState();
             case DESK_LAMP -> Blocks.LANTERN.defaultBlockState();
+            // The Archive (Jams 2026-10-31): the Lobby's carpet, paper, tiles and panels.
+            case ARCHIVE_FLOOR -> ModBlocks.BACKROOMS_CARPET.get().defaultBlockState();
+            case ARCHIVE_CEIL -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
+            case ARCHIVE_WALL -> ModBlocks.BACKROOMS_WALLPAPER.get().defaultBlockState()
+                    .setValue(com.jams.relicforge.backrooms.WallpaperBlock.AXIS, plan.at(x, y, z + 1) == Kind.AIR || plan.at(x, y, z - 1) == Kind.AIR ? Direction.Axis.X : Direction.Axis.Z)
+                    .setValue(com.jams.relicforge.backrooms.WallpaperBlock.TRIM, y == ResearchPlan.FLOOR + 1 ? com.jams.relicforge.backrooms.WallpaperBlock.Trim.BASE
+                            : y == 6 ? com.jams.relicforge.backrooms.WallpaperBlock.Trim.CROWN : com.jams.relicforge.backrooms.WallpaperBlock.Trim.NONE);
+            case ARCHIVE_LIGHT, ARCHIVE_FLICKER -> ModBlocks.FLUORESCENT_PANEL.get().defaultBlockState()
+                    .setValue(com.jams.relicforge.backrooms.FluorescentPanelBlock.FLICKERS, k == Kind.ARCHIVE_FLICKER);
             case TESTING_DOOR -> Blocks.NETHERITE_BLOCK.defaultBlockState();
             case LIFT -> ModBlocks.STAFF_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.NORTH);
             case LIFT_TOP -> ModBlocks.STAFF_LIFT.get().defaultBlockState().setValue(StaffLiftBlock.FACING, Direction.NORTH)
@@ -337,6 +346,23 @@ public final class ResearchFloor {
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !is(level)) return;
         if (level.getGameTime() % 1200 == 0 && !level.players().isEmpty()) tags(level);
+        archive(level);
+    }
+
+    /**
+     * The Archive's folds: up a middle aisle past its turn and you're a stretch back and one aisle over, moved from the
+     * level's tick the way the Lobby's folds are (rf500: never from the player's own tick), as a relative shift so the
+     * client keeps its speed and view.
+     */
+    static void archive(ServerLevel level) {
+        for (ServerPlayer player : level.players()) {
+            if (player.isSpectator()) continue;
+            int[] f = ResearchPlan.PLAN.archiveFold(player.getX() - ORIGIN.getX(), player.getY() - ORIGIN.getY(), player.getZ() - ORIGIN.getZ());
+            if (f == null) continue;
+            if (player.isPassenger()) player.stopRiding();
+            player.connection.teleport(player.getX() + f[0], player.getY(), player.getZ() + f[1], player.getYRot(), player.getXRot(),
+                    java.util.EnumSet.allOf(net.minecraft.world.entity.RelativeMovement.class));
+        }
     }
 
     /** The tags on the Records room wall: each names someone and the last thing the building noted about them. */

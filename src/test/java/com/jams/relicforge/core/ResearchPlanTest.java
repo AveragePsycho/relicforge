@@ -9,6 +9,8 @@ import java.util.Deque;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -72,7 +74,7 @@ class ResearchPlanTest {
         for (int[] cab : P.cabinets) assertTrue(besideReached(cab[0], cab[1], cab[2]), "cabinet at " + cab[0] + "," + cab[1] + "," + cab[2]);
         for (ResearchPlan.Tag t : P.tags) {
             assertTrue(besideReached(t.x(), t.y() - 1, t.z()) || R[t.x()][t.y() - 1][t.z()], "tag");
-            assertEquals(Kind.WALL, P.at(t.x() - 1, t.y(), t.z()), "a tag hangs on a wall");
+            assertTrue(P.at(t.x() - 1, t.y(), t.z()) == Kind.WALL || P.at(t.x() - 1, t.y(), t.z()) == Kind.ARCHIVE_WALL, "a tag hangs on a wall");
         }
         for (ResearchPlan.Dock d : P.docks) {
             assertTrue(R[d.x()][d.y()][d.z()], "dock " + d);
@@ -105,5 +107,34 @@ class ResearchPlanTest {
         // Walls nobody can see are left out of the build.
         assertTrue(P.buried(0, 13, 0) || P.at(0, 13, 0) != Kind.WALL);
         assertFalse(P.buried(a[0] - 1, 5, a[1] + 5), "a wall facing the atrium is built");
+    }
+
+    /**
+     * The Archive folds seamlessly: around each middle aisle, everything from the north wall to the turn is the same as
+     * a fold on (one aisle over, a stretch south), so stepping through moves nothing you can see; you land past the
+     * turn, never in another fold; and you can always walk back out to the cross aisle.
+     */
+    @Test
+    void theArchiveFoldsSeamlessly() {
+        assertEquals(4, P.archiveFolds.size());
+        for (int[] f : P.archiveFolds) {
+            int ax = f[0], dx = f[2], dz = ResearchPlan.ARCHIVE_FOLD;
+            for (int x = ax - 2; x <= ax + 3; x++) for (int y = ResearchPlan.FLOOR; y <= 7; y++)
+                for (int z = 46; z + dz <= ResearchPlan.ARCHIVE_STACK_END; z++)
+                    assertEquals(P.at(x, y, z), P.at(x + dx, y, z + dz), "fold of aisle " + ax + " at " + x + "," + y + "," + z);
+            for (double z = ResearchPlan.ARCHIVE_TURN - ResearchPlan.ARCHIVE_FOLD + 0.2; z < ResearchPlan.ARCHIVE_TURN; z += 0.5) {
+                int[] m = P.archiveFold(ax + 1.0, ResearchPlan.FLOOR + 1, z);
+                assertNotNull(m, "folds at z " + z);
+                assertNull(P.archiveFold(ax + 1.0 + m[0], ResearchPlan.FLOOR + 1, z + m[1]), "lands clear of a fold");
+            }
+            assertNull(P.archiveFold(ax + 1.0, ResearchPlan.FLOOR + 1, ResearchPlan.ARCHIVE_TURN + 0.5), "past the turn: no fold");
+            assertTrue(R[ax][ResearchPlan.FLOOR + 1][ResearchPlan.ARCHIVE_TURN], "aisle " + ax + " reached from the door");
+        }
+        assertNull(P.archiveFold(5.5, ResearchPlan.FLOOR + 1, 50), "the tag aisle doesn't fold");
+        assertNull(P.archiveFold(26, ResearchPlan.FLOOR + 1, 50), "the door aisle doesn't fold");
+        assertEquals(Kind.ARCHIVE_FLOOR, P.at(15, ResearchPlan.FLOOR, 60));
+        assertEquals(Kind.ARCHIVE_WALL, P.at(15, 3, 45));
+        assertEquals(Kind.CABINET, P.at(12, 6, 50));
+        assertTrue(P.cabinets.size() >= 30, "drawers: " + P.cabinets.size());
     }
 }
