@@ -12242,3 +12242,18 @@ set the wall/floor placing pass handles (`PLACED`), and `SealRules.paged` the To
 - After the Head's first stage (`DepartmentHead.afterMutate` -> `BossLairs.staged`), the doorway farthest from it
   rolls up: the staff exit. Its death (`closed`), being taken away (`gone`), a fight reset (`reset`) or the lair's
   epoch moving on opens the rest; unloaded shutters roll up when next loaded (5 s check). Not the Abyss.
+
+## rf658: Hotel, Mall, School, Pool Rooms and Library regions one cell smaller (arenas reworked)
+
+The rf633 follow-up: these five kept their size because one cell less broke their Department Head arenas. Now:
+Hotel CELLS 10 -> 9 (60 -> 54 blocks), Mall 8 -> 7 (72 -> 63), School 9 -> 8 (72 -> 64), Pool Rooms 8 -> 7
+(64 -> 56), Library 8 -> 7 (72 -> 63).
+- Lair rooms (School gym, Pool and Library halls, Mall and Hotel atria) that the stair flights crowd out get one last
+  try up against the region's near (west/north) edge (`ring -1` in each `lair*` finder), never the far edge, whose wall
+  is the next region's. Every lair still has its room.
+- Hotel: a lair atrium's lobby keeps its west/south/east walls (an OPEN maze edge there becomes a DOOR), no guest room
+  is put against them, and each ring door stands at the middle of its cell's wall or the nearest plain wall to it
+  (a doorway or lift door may hold the middle), clear of the corridor's side walls. Room Service keeps 2+ doors.
+- `PoolBossTest`: a hall may be 3 x MIN_CELL - 1 inside (it always could; the old sample never rolled one).
+- Live worlds relayout on load (rf633 machinery); `BackroomsShuffle.OLD_SPANS` now lists the five's old sizes for
+  levels saved before sizes were kept. Not playtested.

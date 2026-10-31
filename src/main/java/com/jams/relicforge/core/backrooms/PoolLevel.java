@@ -22,7 +22,7 @@ import java.util.List;
  * standing in the water, a stair climbing out of the water into the ceiling, or a springboard.
  */
 public final class PoolLevel extends GridLevel {
-    public static final int CELLS = 8, CELL = 8, MIN_CELL = 6, MAX_CELL = 11, FLOORS = 3, STOREY = 10, HEIGHT = 32;
+    public static final int CELLS = 7, CELL = 8, MIN_CELL = 6, MAX_CELL = 11, FLOORS = 3, STOREY = 10, HEIGHT = 32;
     static final int STAIR_WIDTH = 2, STAIR_RUN = 10, STAIR_OPEN = 5;
     /** An arch: three wide, open five blocks up, its haunches the sixth. */
     static final int ARCH = 3, ARCH_HIGH = 5;
@@ -130,6 +130,7 @@ public final class PoolLevel extends GridLevel {
         Span s = span(rx, rz, epoch, fl, w, d, FLOORS, lair ? 1 : HALLS, "hall");
         if (s == null && lair) s = lairHall(rx, rz, epoch, fl, 1);
         if (s == null && lair) s = lairHall(rx, rz, epoch, fl, 0);
+        if (s == null && lair) s = lairHall(rx, rz, epoch, fl, -1);   // rf658: smaller regions, the border ring too
         return s;
     }
 
@@ -138,9 +139,12 @@ public final class PoolLevel extends GridLevel {
      * turn from a seeded start, kept {@code ring} cells clear of the flights (the roll keeps one; none only at the last).
      */
     private Span lairHall(int rx, int rz, int epoch, Flight[] fl, int ring) {
-        int places = CELLS - 4, start = rand(rx, rz, epoch, 0, "lair hall").nextInt(places * places);
+        // ring -1: up against the region's near (west, north) edge as well (rf658), touching nothing; never the far one,
+        // whose wall is the next region's.
+        int edge = ring < 0 ? 0 : 1, places = CELLS - 3 - edge, start = rand(rx, rz, epoch, 0, "lair hall").nextInt(places * places);
+        ring = Math.max(0, ring);
         for (int i = 0; i < places * places; i++) {
-            int p = (start + i) % (places * places), x0 = 1 + p % places, z0 = 1 + p / places;
+            int p = (start + i) % (places * places), x0 = edge + p % places, z0 = edge + p / places;
             boolean clash = false;
             for (Flight f : fl) {
                 if (f == null) continue;

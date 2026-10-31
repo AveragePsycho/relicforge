@@ -66,7 +66,8 @@ class PoolBossTest {
                     checked++;
                     Epochs e = at(ep);
                     int w = a[3] - a[0] - 1, d = a[5] - a[2] - 1;
-                    assertTrue(w >= 18 && w <= 46 && d >= 18 && d <= 46, "a hall three or four cells a side: " + w + " x " + d);
+                    int least = 3 * PoolLevel.MIN_CELL - 1;   // three of the narrowest cells, inside the walls
+                    assertTrue(w >= least && w <= 46 && d >= least && d <= 46, "a hall three or four cells a side: " + w + " x " + d);
                     assertEquals(level.base(1), a[1], "the deck");
                     assertEquals(level.height() - 2, a[4], "the skylit ceiling");
                     assertEquals(rx, level.regionOf(a[0]));

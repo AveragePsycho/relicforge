@@ -28,7 +28,7 @@ import java.util.List;
  * stairs join each storey to the next in every region.
  */
 public final class HotelLevel extends GridLevel {
-    public static final int CELLS = 10, CELL = 6, MIN_CELL = 5, MAX_CELL = 8, FLOORS = 4, STOREY = 6, HEIGHT = 26;
+    public static final int CELLS = 9, CELL = 6, MIN_CELL = 5, MAX_CELL = 8, FLOORS = 4, STOREY = 6, HEIGHT = 26;
     static final int STAIR_WIDTH = 2, STAIR_RUN = 6, STAIR_OPEN = 1;
     static final int BALCONY = 2;
     /** The share of dead ends that are guest rooms (rf161). */
@@ -99,6 +99,16 @@ public final class HotelLevel extends GridLevel {
         Edge[][] m = maze(rand(rx, rz, epoch, floor, "edges"), new MazeSpec(mood.braid, mood.open, rooms, forced));
         // Generation step 3: a few crooked runs of cells opened into odd rooms, clear of the big rooms and the stairs.
         crooked(m, rand(rx, rz, epoch, floor, "crooked"), 2, rooms, up, down);
+        // rf658: a lair atrium's lobby keeps its west, south and east walls (a doorway, not a gap), so the Night Manager's
+        // ring doors have wall to stand in however the maze fell in a smaller region.
+        if (atrium != null && floor == atrium.floor() && lair(rx, rz, epoch)) {
+            for (int lz = atrium.cz0(); lz < atrium.cz1(); lz++) {
+                if (atrium.cx0() > 0 && m[0][atrium.cx0() + lz * CELLS] == Edge.OPEN) m[0][atrium.cx0() + lz * CELLS] = Edge.DOOR;
+                if (atrium.cx1() < CELLS && m[0][atrium.cx1() + lz * CELLS] == Edge.OPEN) m[0][atrium.cx1() + lz * CELLS] = Edge.DOOR;
+            }
+            for (int lx = atrium.cx0(); lx < atrium.cx1(); lx++)
+                if (atrium.cz1() < CELLS && m[1][lx + atrium.cz1() * CELLS] == Edge.OPEN) m[1][lx + atrium.cz1() * CELLS] = Edge.DOOR;
+        }
         return new Storey(m[0], m[1], mood, up, down, ballroom, atrium != null, lounge, epoch);
     }
 
@@ -368,14 +378,18 @@ public final class HotelLevel extends GridLevel {
         Span s = span(rx, rz, epoch, fl, 3, 3, FLOORS, lair ? 1 : ATRIUMS, "atrium");
         if (s == null && lair) s = lairAtrium(rx, rz, epoch, fl, 1);
         if (s == null && lair) s = lairAtrium(rx, rz, epoch, fl, 0);
+        if (s == null && lair) s = lairAtrium(rx, rz, epoch, fl, -1);   // rf658: smaller regions, the border ring too
         return s;
     }
 
     /** A lair's atrium where the roll found none: every place tried in turn, kept {@code ring} cells clear of the flights. */
     private Span lairAtrium(int rx, int rz, int epoch, Flight[] fl, int ring) {
-        int places = CELLS - 4, start = rand(rx, rz, epoch, 0, "lair atrium").nextInt(places * places);
+        // ring -1: up against the region's near (west, north) edge as well (rf658), touching nothing; never the far one,
+        // whose wall is the next region's.
+        int edge = ring < 0 ? 0 : 1, places = CELLS - 3 - edge, start = rand(rx, rz, epoch, 0, "lair atrium").nextInt(places * places);
+        ring = Math.max(0, ring);
         for (int i = 0; i < places * places; i++) {
-            int p = (start + i) % (places * places), x0 = 1 + p % places, z0 = 1 + p / places;
+            int p = (start + i) % (places * places), x0 = edge + p % places, z0 = edge + p / places;
             boolean clash = false;
             for (Flight f : fl) {
                 if (f == null) continue;
@@ -412,7 +426,15 @@ public final class HotelLevel extends GridLevel {
         int lx = Math.floorMod(ax[0], CELLS), lz = Math.floorMod(az[0], CELLS);
         boolean alongZ = part == Part.WALL_Z;
         int pos = alongZ ? az[1] : ax[1], len = alongZ ? az[2] : ax[2];
-        if (pos != len / 2) return -1;
+        // rf658: the middle of the cell's length, or the nearest plain wall to it (a doorway or a lift may have the middle).
+        int at = -1;
+        for (int k = 0; k < len && at < 0; k++) {
+            int q = len / 2 + ((k & 1) == 0 ? k / 2 : -(k + 1) / 2);
+            if (q < 2 || q > len - 3) continue;   // clear of the corridor's side walls behind it
+            int[] bx2 = alongZ ? ax : new int[] {ax[0], q, ax[2]}, bz2 = alongZ ? new int[] {az[0], q, az[2]} : az;
+            if (wallLine(cache, st, f, bx2, bz2, part) == 1) at = q;
+        }
+        if (pos != at) return -1;
         int side, bx = ax[0], bz = az[0];
         if (alongZ && lz >= s.cz0() && lz < s.cz1() && lx == s.cx0()) {
             side = Tile.E;
@@ -462,6 +484,10 @@ public final class HotelLevel extends GridLevel {
         if (st.lounge() != null && st.lounge().in(lx, lz)) return -1;
         if (st.up() != null && st.up().touches(lx, lz) || st.down() != null && st.down().touches(lx, lz)) return -1;
         if (hash(st.epoch(), cx, cz, f, 101) >= ROOMS) return -1;
+        // rf658: no guest room against a lair atrium's lobby (west, south or east): that wall is for its ring doors.
+        if (ball != null && st.atrium() && f == ball.floor() && lair(rx, rz, st.epoch())
+                && (lz >= ball.cz0() && lz < ball.cz1() && (lx == ball.cx0() - 1 || lx == ball.cx1()) || lx >= ball.cx0() && lx < ball.cx1() && lz == ball.cz1()))
+            return -1;
         int e = deadEnd(cache, f, cx, cz);
         if (e < 0) return -1;
         // Its doorway must open onto plain corridor (not a stairwell's rails, not over the ballroom's drop).

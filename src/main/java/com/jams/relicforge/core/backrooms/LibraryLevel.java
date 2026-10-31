@@ -18,7 +18,7 @@ import java.util.List;
  * the Archivist's) the circulation desk, catalogues either side of it, the lectern, globes and the long tables.
  */
 public final class LibraryLevel extends GridLevel {
-    public static final int CELLS = 8, CELL = 9, MIN_CELL = 7, MAX_CELL = 12, FLOORS = 2, STOREY = 9, HEIGHT = 20;
+    public static final int CELLS = 7, CELL = 9, MIN_CELL = 7, MAX_CELL = 12, FLOORS = 2, STOREY = 9, HEIGHT = 20;
     static final int STAIR_WIDTH = 2, STAIR_RUN = 9, STAIR_OPEN = 4;
     static final int GALLERY = 2;
 
@@ -370,15 +370,17 @@ public final class LibraryLevel extends GridLevel {
     Span hall(int rx, int rz, int epoch, Flight[] fl) {
         boolean lair = lair(rx, rz, epoch);
         Span s = span(rx, rz, epoch, fl, 3, 3, FLOORS, lair ? 1 : 0.7, "hall");
-        for (int ring = 1; s == null && lair && ring >= 0; ring--) s = lairHall(rx, rz, epoch, fl, ring);
+        // rf658: ring -1 is up against the region's edge as well (smaller regions), touching nothing.
+        for (int ring = 1; s == null && lair && ring >= -1; ring--) s = lairHall(rx, rz, epoch, fl, ring);
         return s;
     }
 
     /** A lair's hall where the roll found none: every place tried in turn, kept {@code ring} cells clear of the flights. */
     private Span lairHall(int rx, int rz, int epoch, Flight[] fl, int ring) {
-        int places = CELLS - 4, start = rand(rx, rz, epoch, 0, "lair hall").nextInt(places * places);
+        int edge = ring < 0 ? 0 : 1, places = CELLS - 3 - edge, start = rand(rx, rz, epoch, 0, "lair hall").nextInt(places * places);
+        ring = Math.max(0, ring);
         for (int i = 0; i < places * places; i++) {
-            int p = (start + i) % (places * places), x0 = 1 + p % places, z0 = 1 + p / places;
+            int p = (start + i) % (places * places), x0 = edge + p % places, z0 = edge + p / places;
             boolean clash = false;
             for (Flight f : fl) {
                 if (f == null) continue;

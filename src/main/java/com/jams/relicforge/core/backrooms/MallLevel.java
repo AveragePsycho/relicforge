@@ -29,7 +29,7 @@ import java.util.List;
  * each storey to the next in every region.
  */
 public final class MallLevel extends GridLevel {
-    public static final int CELLS = 8, CELL = 9, MIN_CELL = 7, MAX_CELL = 12, FLOORS = 3, STOREY = 7, HEIGHT = 24;
+    public static final int CELLS = 7, CELL = 9, MIN_CELL = 7, MAX_CELL = 12, FLOORS = 3, STOREY = 7, HEIGHT = 24;
     static final int STAIR_WIDTH = 2, STAIR_RUN = 7, STAIR_OPEN = 2;
     /** The atrium's galleries: how far they stand out from its walls. */
     public static final int GALLERY = 2;
@@ -95,6 +95,7 @@ public final class MallLevel extends GridLevel {
         Span s = span(rx, rz, epoch, fl, w, d, storeys, lair ? 1 : 0.75, "atrium");
         if (s == null && lair) s = lairAtrium(rx, rz, epoch, fl, w, d, 1);
         if (s == null && lair) s = lairAtrium(rx, rz, epoch, fl, w, d, 0);
+        if (s == null && lair) s = lairAtrium(rx, rz, epoch, fl, w, d, -1);   // rf658: smaller regions, the border ring too
         return s;
     }
 
@@ -111,9 +112,13 @@ public final class MallLevel extends GridLevel {
 
     /** A lair's atrium where the roll found none: every place tried in turn, kept {@code ring} cells clear of the flights. */
     private Span lairAtrium(int rx, int rz, int epoch, Flight[] fl, int w, int d, int ring) {
-        int px = CELLS - w - 1, pz = CELLS - d - 1, start = rand(rx, rz, epoch, 0, "lair atrium").nextInt(px * pz);
+        // ring -1: up against the region's near (west, north) edge as well (rf658), touching nothing; never the far one,
+        // whose wall is the next region's.
+        int edge = ring < 0 ? 0 : 1;
+        ring = Math.max(0, ring);
+        int px = CELLS - w - edge, pz = CELLS - d - edge, start = rand(rx, rz, epoch, 0, "lair atrium").nextInt(px * pz);
         for (int i = 0; i < px * pz; i++) {
-            int p = (start + i) % (px * pz), x0 = 1 + p % px, z0 = 1 + p / px;
+            int p = (start + i) % (px * pz), x0 = edge + p % px, z0 = edge + p / px;
             boolean clash = false;
             for (Flight f : fl) {
                 if (f == null) continue;

@@ -183,7 +183,8 @@ public final class BackroomsShuffle {
      * rf633 (Jams 2026-10-31, "regions a touch smaller"): each level's region size before it changed, for levels saved
      * before the size was kept. Levels not listed kept theirs.
      */
-    static final Map<String, Integer> OLD_SPANS = Map.of("lobby", 72, "boiler_rooms", 60, "parkade", 80);
+    static final Map<String, Integer> OLD_SPANS = Map.of("lobby", 72, "boiler_rooms", 60, "parkade", 80,
+            "hotel", 60, "mall", 72, "school", 72, "pool_rooms", 64, "library", 72);   // rf658: the five shrunk too
 
     /** A chunk stamp meaning "drawn on another region grid": every region it touches is stale. */
     static final long[] ALL_STALE = {Long.MIN_VALUE};
