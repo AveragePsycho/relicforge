@@ -11808,3 +11808,17 @@ Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. No
   when it changes. Rebuilds skip it (block entity). Steering (S21 A): using a plaque shifts the room beyond in sight,
   one code step, costing `VisibleShifts.STEER_COST` (1 min) of Overtime; refused = a dull knock (stand 3 back from the
   doorway: the room must be clear). Lift panels/payphones/switchboards as steering dressing: later.
+
+## rf632-rf633: region plaques fixed, smaller regions (Jams playtest 2026-10-31)
+
+- rf632: no plaques showed in game. Backrooms doorways are three tall, so the lintel is the first wall above the opening
+  (same block as the jamb beside it), not two up; up to nine wide and five tall now.
+- rf633: Jams "regions a touch smaller, players rarely find a seam". Lobby REGION 12 -> 10 (72 -> 60 blocks), Boiler
+  Rooms CELLS 12 -> 10 (60 -> 50), Parkade 8 -> 7 (80 -> 70). Hotel, Mall, School, Pool Rooms and Library unchanged: one
+  cell less each breaks their Department Head arenas (HotelBossTest atrium doors, Pool/Library hall, School gym, Mall
+  grid); a third smaller breaks Lobby set pieces (endless_hall) and every arena. Those five need arena work first.
+- Live worlds: `BackroomsShuffle.State.span` (saved, `OLD_SPANS` for levels saved before it) differs from the plan's ->
+  `relayout`: every region jumps 1000 epochs (no saved lair/copy/stamp matches), all MODERN generation, every chunk drawn
+  on the old grid is redrawn as it loads (`ALL_STALE` stamp; chunk stamps now carry "Span"). Player blocks stay;
+  anyone in a new wall is set down somewhere open. Plaques left off the new border lines come down in the redraw
+  (`RegionPlaques.onBorder`). Not playtested.

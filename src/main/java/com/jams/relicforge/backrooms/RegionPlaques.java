@@ -37,6 +37,12 @@ public final class RegionPlaques {
         }));
     }
 
+    /** Whether a plaque at {@code pos} stands on a border line of its axis (rf633: a relayout can leave one off it). */
+    static boolean onBorder(LevelPlan plan, BlockPos pos, BlockState plaque) {
+        boolean alongZ = plaque.getValue(RegionPlaqueBlock.AXIS) == Direction.Axis.X;
+        return Math.floorMod(alongZ ? pos.getX() : pos.getZ(), plan.span()) == 0;
+    }
+
     /** Plaques over every doorway on the border lines through one chunk; how many were put up. */
     public static int place(ServerLevel level, ChunkPos cp) {
         LevelPlan plan = BackroomsLevels.plan(level);

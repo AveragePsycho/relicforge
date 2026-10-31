@@ -33,7 +33,7 @@ public final class BackroomsLayout implements LevelPlan {
     /** Average blocks per cell, wall line included, and the narrowest and widest a cell gets. */
     public static final int CELL = 6, MIN_CELL = 4, MAX_CELL = 9;
     /** Cells per region side. */
-    public static final int REGION = 12;
+    public static final int REGION = 10;
     /** Blocks per region side. */
     public static final int SPAN = CELL * REGION;
     /** Storeys, blocks per storey (carpet, four of air, ceiling) and the dimension's height. */

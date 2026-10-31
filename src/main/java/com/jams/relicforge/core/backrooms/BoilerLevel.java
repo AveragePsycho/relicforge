@@ -26,7 +26,7 @@ import java.util.List;
  * the next in every region. It's hot down here (the game side drains your hunger a little).
  */
 public final class BoilerLevel extends GridLevel {
-    public static final int CELLS = 12, CELL = 5, MIN_CELL = 4, MAX_CELL = 7, FLOORS = 5, STOREY = 6, HEIGHT = 32;
+    public static final int CELLS = 10, CELL = 5, MIN_CELL = 4, MAX_CELL = 7, FLOORS = 5, STOREY = 6, HEIGHT = 32;
     static final int STAIR_WIDTH = 2, STAIR_RUN = 6, STAIR_OPEN = 1;
     /** A hall's cell rectangle (square, cells a side) and the catwalk's width round its top. */
     static final int HALL = 3, CATWALK = 2;

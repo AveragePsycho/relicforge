@@ -113,6 +113,12 @@ public final class BackroomsShuffle {
          */
         int legacyGlobal = 0;
         final Map<Long, Integer> legacyLocal = new ConcurrentHashMap<>();
+        /**
+         * rf633: the region size the level was laid out with (0: a level made just now; -1: saved before it was kept, so
+         * the size it had then, {@link #OLD_SPANS}). When the plan's size differs, the level is laid out again once
+         * ({@link #relayout}).
+         */
+        int span = 0;
 
         final Epochs epochs = (rx, rz) -> {
             long k = key(rx, rz);
@@ -140,6 +146,7 @@ public final class BackroomsShuffle {
             i = 0;
             for (Map.Entry<Long, Integer> e : legacyLocal.entrySet()) { g[i++] = e.getKey(); g[i++] = e.getValue(); }
             tag.put("LegacyLocal", new LongArrayTag(g));
+            tag.putInt("Span", span);
             return tag;
         }
 
@@ -167,8 +174,35 @@ public final class BackroomsShuffle {
                 s.legacyLocal.putAll(s.local);
                 s.setDirty();
             }
+            s.span = tag.contains("Span") ? tag.getInt("Span") : -1;
             return s;
         }
+    }
+
+    /**
+     * rf633 (Jams 2026-10-31, "regions a touch smaller"): each level's region size before it changed, for levels saved
+     * before the size was kept. Levels not listed kept theirs.
+     */
+    static final Map<String, Integer> OLD_SPANS = Map.of("lobby", 72, "boiler_rooms", 60, "parkade", 80);
+
+    /** A chunk stamp meaning "drawn on another region grid": every region it touches is stale. */
+    static final long[] ALL_STALE = {Long.MIN_VALUE};
+
+    /**
+     * rf633: the level's regions changed size since it was laid out. Every region moves on to an epoch no lair, copy or
+     * stamp has seen (so nothing saved against the old grid matches the new one), everything is drawn with the newest
+     * generation, and every chunk drawn on the old grid is redrawn as it loads ({@link #ALL_STALE}). Players' blocks stay
+     * where they are, as through any shuffle; anyone caught in a new wall is set down somewhere open.
+     */
+    static void relayout(State s, int span) {
+        s.global += 1000;
+        s.local.clear();
+        s.warm.clear();
+        s.legacyGlobal = -1;
+        s.legacyLocal.clear();
+        for (Map.Entry<Long, long[]> e : s.stamps.entrySet()) e.setValue(ALL_STALE);
+        s.span = span;
+        s.setDirty();
     }
 
     private static final Map<String, State> STATES = new ConcurrentHashMap<>();
@@ -243,6 +277,10 @@ public final class BackroomsShuffle {
         List<Long> out = new ArrayList<>();
         for (long[] r : regionsOf(plan, cp.x, cp.z)) {
             long k = key((int) r[0], (int) r[1]);
+            if (pairs == ALL_STALE) {
+                out.add(k);
+                continue;
+            }
             int built = 0;
             if (pairs != null) for (int i = 0; i + 1 < pairs.length; i += 2) if (pairs[i] == k) { built = (int) pairs[i + 1]; break; }
             if (built != s.epochs.epoch((int) r[0], (int) r[1])) out.add(k);
@@ -277,6 +315,19 @@ public final class BackroomsShuffle {
         BackroomsLevels.Def d = BackroomsLevels.of(level);
         if (d == null) return;
         State s = level.getDataStorage().computeIfAbsent(State::load, State::new, State.NAME);
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (plan != null) {
+            int was = s.span == -1 ? OLD_SPANS.getOrDefault(d.id(), plan.span()) : s.span;
+            if (was == 0) {
+                s.span = plan.span();
+                s.setDirty();
+            } else if (was != plan.span()) {
+                relayout(s, plan.span());
+            } else if (s.span != was) {
+                s.span = was;
+                s.setDirty();
+            }
+        }
         STATES.put(d.id(), s);
     }
 
@@ -299,6 +350,7 @@ public final class BackroomsShuffle {
         CompoundTag t = new CompoundTag();
         t.putString("Level", d.id());
         t.putLongArray("Regions", pairs);
+        if (s.span > 0) t.putInt("Span", s.span); // rf633: the grid it was drawn on
         event.getData().put(TAG, t);
         // rf318: a chunk that isn't loaded as a whole chunk (an unloading one, or a half-generated one, which never gets
         // load or unload events) has its stamp in its save data now, and reading it back restores it.
@@ -309,8 +361,13 @@ public final class BackroomsShuffle {
     public static void onChunkRead(ChunkDataEvent.Load event) {
         if (!event.getData().contains(TAG, Tag.TAG_COMPOUND)) return;
         CompoundTag t = event.getData().getCompound(TAG);
-        State s = STATES.get(t.getString("Level"));
-        if (s != null) s.stamps.put(event.getChunk().getPos().toLong(), t.getLongArray("Regions"));
+        String level = t.getString("Level");
+        State s = STATES.get(level);
+        if (s == null) return;
+        // rf633: drawn on another region grid (saved before the size was kept: the old size), so all of it is stale.
+        int drawnOn = t.contains("Span") ? t.getInt("Span") : OLD_SPANS.getOrDefault(level, s.span);
+        long[] pairs = t.getLongArray("Regions");
+        s.stamps.put(event.getChunk().getPos().toLong(), drawnOn != s.span || pairs.length == 1 && pairs[0] == Long.MIN_VALUE ? ALL_STALE : pairs);
     }
 
     @SubscribeEvent
@@ -545,7 +602,9 @@ public final class BackroomsShuffle {
                     pos.set(x0 + dx, y, z0 + dz);
                     BlockState want = BackroomsPalette.state(tiles[dx + 16 * (dz + 16 * y)]);
                     BlockState have = level.getBlockState(pos);
-                    if (have == want || placed.placed(pos) || level.getBlockEntity(pos) != null) continue;
+                    if (have == want || placed.placed(pos)) continue;
+                    // rf633: a region plaque left off the border lines by a relayout comes down with the old rooms
+                    if (level.getBlockEntity(pos) != null && !(have.getBlock() instanceof RegionPlaqueBlock && !RegionPlaques.onBorder(plan, pos, have))) continue;
                     level.setBlock(pos, want, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 }
             }

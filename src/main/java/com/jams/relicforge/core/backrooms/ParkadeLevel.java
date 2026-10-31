@@ -27,7 +27,7 @@ import java.util.List;
  * roof and the Attendant's lair are left as they were.
  */
 public final class ParkadeLevel extends GridLevel {
-    public static final int CELLS = 8, CELL = 10, FLOORS = 7, STOREY = 5, HEIGHT = 128;
+    public static final int CELLS = 7, CELL = 10, FLOORS = 7, STOREY = 5, HEIGHT = 128;
     /** The roof: the top deck. Its fog hangs further off than the decks' below. */
     public static final int ROOF = FLOORS - 1, ROOF_Y = ROOF * STOREY;
     public static final float ROOF_FOG = 64;
