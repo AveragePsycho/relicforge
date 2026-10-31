@@ -14404,5 +14404,8 @@
   "block.relicforge.lounge_door": "Door",
   "block.relicforge.lounge_vendor": "Vending Counter",
   "block.relicforge.head_portrait": "Portrait",
-  "block.relicforge.thin_wall": "Wallpaper"
+  "block.relicforge.thin_wall": "Wallpaper",
+  "block.relicforge.house_flaps": "Flap Board",
+  "block.relicforge.cut_stone": "Cut Stone",
+  "block.relicforge.stencil_lamp": "Wall Lamp"
 }

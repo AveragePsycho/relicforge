@@ -133,30 +133,91 @@ public final class Clues extends SavedData {
             List<SecretWeb.Clue> want = new ArrayList<>();
             for (SecretWeb.Clue c : w.clues) {
                 if (!SealRules.placed(c) || d.spots.containsKey(c.id()) || !SealRules.reachable(w, c, open)) continue;
+                // A copy-room clue waits to be found in a copy (now and then, for a home with none, on a wall instead).
+                if (c.carrier() == Carrier.MIMIC && BackroomsLevels.of(level) != null && rng.nextDouble() >= MIMIC_ELSEWHERE) continue;
                 if (fits(level, SealRules.home(w, c))) want.add(c);
             }
             if (want.isEmpty()) continue;
             SecretWeb.Clue c = want.get(rng.nextInt(want.size()));
-            boolean bell = SealRules.inGame(c.carrier()) == Carrier.SOUND;
-            BlockPos at = bell ? floorSpot(level, p, rng) : wallSpot(level, p, rng);
-            if (at == null) continue;
-            if (!bell) {
-                Direction facing = facing(level, at);
-                if (facing == null) continue;
-                level.setBlock(at, ModBlocks.HOUSE_NOTICE.get().defaultBlockState().setValue(ClueBlock.FACING, facing), Block.UPDATE_ALL);
-            } else {
-                level.setBlock(at, ModBlocks.HOUSE_BELL.get().defaultBlockState()
-                        .setValue(ClueBlock.FACING, Direction.Plane.HORIZONTAL.getRandomDirection(rng)), Block.UPDATE_ALL);
-            }
-            if (!(level.getBlockEntity(at) instanceof ClueBlockEntity be)) continue;
-            boolean louder = loud(server, c.id());
-            be.set(c.id(), WorldSecrets.of(server).roll(), louder ? com.jams.relicforge.core.secret.Reactions.plain(w, c) : w.glyphs(c), louder);
-            level.sendBlockUpdated(at, level.getBlockState(at), level.getBlockState(at), Block.UPDATE_CLIENTS);
-            d.spots.put(c.id(), new Spot(level.dimension().location(), at.immutable()));
-            d.setDirty();
-            set++;
+            if (set(server, d, w, level, c, p, rng, null)) set++;
         }
         return set;
+    }
+
+    /** Odds, each pass, that a MIMIC clue still waiting for a copy room goes up on a wall instead. */
+    static final double MIMIC_ELSEWHERE = 0.1;
+
+    /**
+     * Sets clue {@code c} up near {@code p} on its carrier: a notice or flaps on a wall, a bell on a floor, a cut stone in
+     * a wall, a stencil lamp beside a floor. {@code room} (a mimic copy's box, min and max) keeps it inside there.
+     */
+    static boolean set(MinecraftServer server, Clues d, SecretWeb w, ServerLevel level, SecretWeb.Clue c, ServerPlayer p,
+                       RandomSource rng, @Nullable BlockPos[] room) {
+        Carrier carrier = SealRules.inGame(c.carrier());
+        boolean bell = carrier == Carrier.SOUND;
+        BlockPos at = room != null ? inside(level, room, rng, bell) : bell ? floorSpot(level, p, rng) : wallSpot(level, p, rng);
+        if (at == null) return false;
+        if (bell) {
+            level.setBlock(at, ModBlocks.HOUSE_BELL.get().defaultBlockState()
+                    .setValue(ClueBlock.FACING, Direction.Plane.HORIZONTAL.getRandomDirection(rng)), Block.UPDATE_ALL);
+        } else {
+            Direction facing = facing(level, at);
+            if (facing == null) return false;
+            switch (carrier) {
+                case PLAQUE -> level.setBlock(at, ModBlocks.HOUSE_FLAPS.get().defaultBlockState().setValue(ClueBlock.FACING, facing), Block.UPDATE_ALL);
+                case LIGHT -> level.setBlock(at, ModBlocks.STENCIL_LAMP.get().defaultBlockState().setValue(ClueBlock.FACING, facing), Block.UPDATE_ALL);
+                case WRIT_WALL -> {
+                    // The wall block behind the spot, cut.
+                    BlockPos wall = at.relative(facing.getOpposite());
+                    if (level.getBlockEntity(wall) != null || !level.getBlockState(wall).isCollisionShapeFullBlock(level, wall)) return false;
+                    at = wall;
+                    level.setBlock(at, ModBlocks.CUT_STONE.get().defaultBlockState().setValue(ClueBlock.FACING, facing), Block.UPDATE_ALL);
+                }
+                default -> level.setBlock(at, ModBlocks.HOUSE_NOTICE.get().defaultBlockState().setValue(ClueBlock.FACING, facing), Block.UPDATE_ALL);
+            }
+        }
+        if (!(level.getBlockEntity(at) instanceof ClueBlockEntity be)) return false;
+        boolean louder = loud(server, c.id());
+        be.set(c.id(), WorldSecrets.of(server).roll(), louder ? com.jams.relicforge.core.secret.Reactions.plain(w, c) : w.glyphs(c), louder);
+        be.dress(carrier == Carrier.LIGHT ? SealRules.clueHour(w, c) : -1, CarrierItems.of(server, w, c));
+        level.sendBlockUpdated(at, level.getBlockState(at), level.getBlockState(at), Block.UPDATE_CLIENTS);
+        d.spots.put(c.id(), new Spot(level.dimension().location(), at.immutable()));
+        d.setDirty();
+        return true;
+    }
+
+    /**
+     * {@code p} just walked into a copy of somewhere (a mimic room, {@code min}..{@code max}): a MIMIC clue for this level,
+     * if one waits, goes up in there, the one thing theirs doesn't have.
+     */
+    public static void inMimic(ServerLevel level, ServerPlayer p, BlockPos min, BlockPos max) {
+        MinecraftServer server = level.getServer();
+        if (WorldSecrets.off(server)) return;
+        SecretWeb w = WorldSecrets.web(server);
+        Set<Integer> open = WorldSecrets.openSeals(server);
+        Clues d = of(server);
+        RandomSource rng = level.getRandom();
+        for (SecretWeb.Clue c : w.clues) {
+            if (c.carrier() != Carrier.MIMIC || d.spots.containsKey(c.id()) || !SealRules.reachable(w, c, open)) continue;
+            if (!fits(level, SealRules.home(w, c))) continue;
+            if (set(server, d, w, level, c, p, rng, new BlockPos[] {min, max})) return;
+        }
+    }
+
+    /** A spot inside a box: open floor for a bell, else air at head height against a wall. */
+    @Nullable
+    static BlockPos inside(ServerLevel level, BlockPos[] box, RandomSource rng, boolean floor) {
+        BlockPos a = box[0], b = box[1];
+        for (int t = 0; t < 48; t++) {
+            BlockPos at = new BlockPos(a.getX() + rng.nextInt(Math.max(1, b.getX() - a.getX() + 1)), a.getY() + rng.nextInt(Math.max(1, b.getY() - a.getY() + 1)),
+                    a.getZ() + rng.nextInt(Math.max(1, b.getZ() - a.getZ() + 1)));
+            if (!level.isLoaded(at) || !level.getBlockState(at).isAir()) continue;
+            if (floor) {
+                if (level.getBlockState(at.above()).isAir() && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) return at;
+            } else if (level.getBlockState(at.below()).isAir() && level.getBlockState(at.below(2)).isFaceSturdy(level, at.below(2), Direction.UP)
+                    && facing(level, at) != null) return at;
+        }
+        return null;
     }
 
     /** A set clue gone (a Backrooms region regrown over it, a wall knocked out from under it) is free to go again. */

@@ -12176,3 +12176,22 @@ sequences were already knocked/struck at the site.
   the last Fact.
 - Gap still open: alloy/brew/rite digits name items by sorted id, which players can't know yet; the carriers step
   should show the items themselves.
+
+## rf653: secrets carriers part 1 (flap boards, cut stone, stencil lamps, copy rooms, recipe items)
+
+Four more carriers are drawn as themselves (`SealRules.BUILT`); clues rolled onto them stop riding a notice or bell.
+- PLAQUE: `house_flaps`, a split-flap board on a wall. Every 20 s it clatters (a click, its flaps shuffle a moment)
+  and settles back on the line. Read by looking at it, as a notice.
+- WRIT_WALL: `cut_stone`, a wall block replaced by smooth stone with the line cut into its face.
+- LIGHT: `stencil_lamp` (`StencilLampBlock`, LIT). Dark except at its hour (`SealRules.clueHour`: the Fact's own
+  time word, else one from the clue id); lit, it throws the line in warm light on the floor two blocks out
+  (`ClueBlockEntity.throwAt`), and looking at that patch reads it.
+- MIMIC: no block of its own. A MIMIC clue waits for someone to walk into a copy room in its level
+  (`BackroomsMimics.visit` -> `Clues.inMimic`) and goes up in there as a notice; 1 pass in 10 it goes on a hall wall
+  instead so a level without copies isn't stuck.
+- Recipe items: `CarrierItems` gives each glyph of an ALLOY_WORD (materials' repair items) or BREW_ORDER (reagent
+  items) line the thing it stands for, drawn small under the glyph on any block carrier. This closes the rf651/652
+  gap for block carriers; Torn Pages still show glyphs only.
+- `ClueBlock` takes a `Look` (NOTICE, BELL, FLAPS, STONE, LAMP); all share the CLUE block entity and
+  `ClueNoticeRenderer`. Placement moved into `Clues.set`.
+- Still riding others: FACSIMILE (bell), SKY (notice), LEDGER/BINDER/INDEX (Torn Page).
