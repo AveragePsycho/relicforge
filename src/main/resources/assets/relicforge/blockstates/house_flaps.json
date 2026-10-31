@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "relicforge:block/house_flaps"
+    },
+    "facing=east": {
+      "model": "relicforge:block/house_flaps",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "relicforge:block/house_flaps",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "relicforge:block/house_flaps",
+      "y": 270
+    }
+  }
+}

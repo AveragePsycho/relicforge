@@ -20,14 +20,15 @@ public final class SealRules {
     private SealRules() {}
 
     /** The carriers drawn in game now. */
-    public static final Set<Carrier> BUILT = Set.of(Carrier.TORN_PAGE, Carrier.SIGNAGE, Carrier.SOUND);
+    public static final Set<Carrier> BUILT = Set.of(Carrier.TORN_PAGE, Carrier.SIGNAGE, Carrier.SOUND,
+            Carrier.PLAQUE, Carrier.WRIT_WALL, Carrier.LIGHT, Carrier.MIMIC);
 
     /** What a clue rides on in game: its own carrier if built, else the nearest one that is. */
     public static Carrier inGame(Carrier c) {
         if (BUILT.contains(c)) return c;
         return switch (c) {
             case LEDGER, BINDER, INDEX -> Carrier.TORN_PAGE;
-            case FACSIMILE, MIMIC -> Carrier.SOUND;
+            case FACSIMILE -> Carrier.SOUND;
             default -> Carrier.SIGNAGE;
         };
     }
@@ -252,6 +253,16 @@ public final class SealRules {
     }
 
     /** Whether a clue is set into the world (a notice or a bell) rather than turning up in a chest. */
+    /** The time of day (0 dawn .. 3 midnight) a clue that keeps hours shows at: its Fact's own time word, else one of its own. */
+    public static int clueHour(SecretWeb w, SecretWeb.Clue c) {
+        for (int t : w.facts.get(c.fact()).line()) {
+            if (FactKind.raw(t)) continue;
+            int o = t - Word.DAWN.ordinal();
+            if (o >= 0 && o < 4) return o;
+        }
+        return Math.floorMod(c.id() * 7 + 3, 4);
+    }
+
     public static boolean placed(SecretWeb.Clue c) {
         return inGame(c.carrier()) != Carrier.TORN_PAGE;
     }

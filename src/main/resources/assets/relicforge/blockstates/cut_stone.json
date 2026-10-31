@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "relicforge:block/cut_stone"
+    },
+    "facing=east": {
+      "model": "relicforge:block/cut_stone"
+    },
+    "facing=south": {
+      "model": "relicforge:block/cut_stone"
+    },
+    "facing=west": {
+      "model": "relicforge:block/cut_stone"
+    }
+  }
+}

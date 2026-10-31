@@ -457,10 +457,21 @@ public final class ModBlocks {
     /** Secrets step 6: clue carriers, a House Script notice plate (on a wall) and a brass desk bell (on a floor). */
     public static final RegistryObject<com.jams.relicforge.secret.ClueBlock> HOUSE_NOTICE = BLOCKS.register("house_notice",
             () -> new com.jams.relicforge.secret.ClueBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.SNOW).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noCollission().noLootTable(), false));
+                    .mapColor(MapColor.SNOW).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noCollission().noLootTable(), com.jams.relicforge.secret.ClueBlock.Look.NOTICE));
     public static final RegistryObject<com.jams.relicforge.secret.ClueBlock> HOUSE_BELL = BLOCKS.register("house_bell",
             () -> new com.jams.relicforge.secret.ClueBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.GOLD).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noLootTable(), true));
+                    .mapColor(MapColor.GOLD).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noLootTable(), com.jams.relicforge.secret.ClueBlock.Look.BELL));
+    /** The carriers pass (rf653): a split-flap board, a cut stone and a stencil lamp. */
+    public static final RegistryObject<com.jams.relicforge.secret.ClueBlock> HOUSE_FLAPS = BLOCKS.register("house_flaps",
+            () -> new com.jams.relicforge.secret.ClueBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noCollission().noLootTable(), com.jams.relicforge.secret.ClueBlock.Look.FLAPS));
+    public static final RegistryObject<com.jams.relicforge.secret.ClueBlock> CUT_STONE = BLOCKS.register("cut_stone",
+            () -> new com.jams.relicforge.secret.ClueBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE).strength(-1f, 3600000f).sound(SoundType.STONE).noLootTable(), com.jams.relicforge.secret.ClueBlock.Look.STONE));
+    public static final RegistryObject<com.jams.relicforge.secret.StencilLampBlock> STENCIL_LAMP = BLOCKS.register("stencil_lamp",
+            () -> new com.jams.relicforge.secret.StencilLampBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD).strength(-1f, 3600000f).sound(SoundType.LANTERN).noOcclusion().noCollission().noLootTable()
+                    .lightLevel(st -> st.getValue(com.jams.relicforge.secret.StencilLampBlock.LIT) ? 9 : 0)));
     public static final RegistryObject<com.jams.relicforge.secret.ContainmentValveBlock> CONTAINMENT_VALVE = BLOCKS.register("containment_valve",
             () -> new com.jams.relicforge.secret.ContainmentValveBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noLootTable()));

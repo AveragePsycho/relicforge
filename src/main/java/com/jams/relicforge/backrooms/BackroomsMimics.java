@@ -282,6 +282,10 @@ public final class BackroomsMimics {
             long key = Promise.key(rx, rz, epochs.epoch(rx, rz));
             if (!VISITED.computeIfAbsent(key, k -> new HashSet<>()).add(player.getUUID())) continue;
             Mimic m = room.mimic();
+            // Secrets carriers (rf653): a copy-room clue goes up in here, the one thing theirs doesn't have.
+            int[] o = room.origin(pl.ctx());
+            com.jams.relicforge.secret.Clues.inMimic(level, player, new BlockPos(o[0], o[1], o[2]),
+                    new BlockPos(o[0] + m.sx - 1, o[1] + m.sy - 1, o[2] + m.sz - 1));
             // No line (audit BR4 A): the room itself is the tell.
             if (level.getDifficulty() != Difficulty.PEACEFUL && level.getRandom().nextDouble() < LURE) lure(level, pl, room, player);
         }

@@ -28,6 +28,10 @@ public class ClueBlockEntity extends BlockEntity {
     int ringing = -1;
     /** Step 8: made louder by housekeeping or a stalled server (its whole line; a bell rings oftener). */
     boolean loud;
+    /** The carriers pass: a stencil lamp's hour (0 dawn .. 3 midnight), -1 for none. */
+    int hour = -1;
+    /** The carriers pass: what a glyph stands for, drawn under it ("" for nothing): a recipe's materials or reagents. */
+    String[] items = new String[0];
 
     public ClueBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CLUE.get(), pos, state);
@@ -37,6 +41,27 @@ public class ClueBlockEntity extends BlockEntity {
         return glyphs;
     }
 
+    public int hour() {
+        return hour;
+    }
+
+    public String[] items() {
+        return items;
+    }
+
+    /** Where a lamp throws its line: the floor two blocks out in front of it (the top of that floor block). */
+    public static Vec3 throwAt(BlockPos pos, net.minecraft.core.Direction facing) {
+        BlockPos f = pos.relative(facing, 2);
+        return new Vec3(f.getX() + 0.5, pos.getY() - 1 + 0.02, f.getZ() + 0.5);
+    }
+
+    /** A flap board clatters (shuffles its flaps and settles back) every so often: ticks between, how long. */
+    public static final int FLAP_EVERY = 400, FLAP_FOR = 14;
+
+    public static boolean flapping(BlockPos pos, long time) {
+        return Math.floorMod(time + (pos.asLong() * 31), FLAP_EVERY) < FLAP_FOR;
+    }
+
     /** Reading distance for a notice, hearing distance for a bell. */
     static final double READ = 6, HEAR = 16;
     /** Ticks between a bell's patterns, while someone is about; between strikes. */
@@ -44,14 +69,22 @@ public class ClueBlockEntity extends BlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, ClueBlockEntity be) {
         if (!(level instanceof ServerLevel sl) || be.clue < 0) return;
-        boolean bell = state.getBlock() instanceof ClueBlock b && b.bell;
+        if (!(state.getBlock() instanceof ClueBlock b)) return;
         long now = level.getGameTime();
-        if (bell) {
+        if (b.bell) {
             be.ring(sl, pos, now);
             return;
         }
+        if (b.look == ClueBlock.Look.FLAPS && Math.floorMod(now + pos.asLong() * 31, FLAP_EVERY) == 0
+                && sl.getNearestPlayer(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 16, false) != null)
+            sl.playSound(null, pos, SoundEvents.WOODEN_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5f, 1.6f);
         if (now % 20 != (pos.asLong() & 0xF)) return;
+        if (b.look == ClueBlock.Look.LAMP) {
+            be.lamp(sl, pos, state);
+            return;
+        }
         Vec3 c = Vec3.atCenterOf(pos);
+        if (b.look == ClueBlock.Look.STONE) c = c.add(Vec3.atLowerCornerOf(state.getValue(ClueBlock.FACING).getNormal()).scale(0.5));
         for (ServerPlayer p : sl.players()) {
             if (p.isSpectator() || p.distanceToSqr(c) > READ * READ) continue;
             if (p.getLookAngle().dot(c.subtract(p.getEyePosition()).normalize()) < 0.95) continue;
@@ -84,6 +117,19 @@ public class ClueBlockEntity extends BlockEntity {
         ringing++;
     }
 
+    /** A lamp lights at its hour and goes dark after; lit, whoever looks at its line on the floor has read it. */
+    void lamp(ServerLevel sl, BlockPos pos, BlockState state) {
+        boolean lit = hour < 0 || com.jams.relicforge.core.secret.SealRules.timeOfDay(sl.getDayTime()) == hour;
+        if (state.getValue(StencilLampBlock.LIT) != lit) sl.setBlock(pos, state.setValue(StencilLampBlock.LIT, lit), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        if (!lit) return;
+        Vec3 c = throwAt(pos, state.getValue(ClueBlock.FACING));
+        for (ServerPlayer p : sl.players()) {
+            if (p.isSpectator() || p.distanceToSqr(c) > READ * READ) continue;
+            if (p.getLookAngle().dot(c.subtract(p.getEyePosition()).normalize()) < 0.93) continue;
+            witness(p);
+        }
+    }
+
     void witness(ServerPlayer p) {
         if (roll != WorldSecrets.of(p.server).roll()) return;   // an old season's clue: a keepsake now
         Casebook.witnessClue(p, clue, glyphs);
@@ -97,6 +143,25 @@ public class ClueBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    void dress(int hour, String[] items) {
+        this.hour = hour;
+        this.items = items;
+        setChanged();
+    }
+
+    static net.minecraft.nbt.ListTag strings(String[] a) {
+        net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+        for (String x : a) l.add(net.minecraft.nbt.StringTag.valueOf(x));
+        return l;
+    }
+
+    static String[] strings(CompoundTag tag) {
+        net.minecraft.nbt.ListTag l = tag.getList("Items", net.minecraft.nbt.Tag.TAG_STRING);
+        String[] out = new String[l.size()];
+        for (int i = 0; i < out.length; i++) out[i] = l.getString(i);
+        return out;
+    }
+
     @Override
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
@@ -105,6 +170,8 @@ public class ClueBlockEntity extends BlockEntity {
         tag.putIntArray("Glyphs", glyphs);
         tag.putLong("NextRing", nextRing);
         tag.putBoolean("Loud", loud);
+        tag.putInt("Hour", hour);
+        tag.put("Items", strings(items));
     }
 
     @Override
@@ -115,12 +182,16 @@ public class ClueBlockEntity extends BlockEntity {
         glyphs = tag.getIntArray("Glyphs");
         nextRing = tag.getLong("NextRing");
         loud = tag.getBoolean("Loud");
+        hour = tag.contains("Hour") ? tag.getInt("Hour") : -1;
+        items = strings(tag);
     }
 
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag t = new CompoundTag();
         t.putIntArray("Glyphs", glyphs);
+        t.putInt("Hour", hour);
+        t.put("Items", strings(items));
         return t;
     }
 
