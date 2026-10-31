@@ -1,8 +1,851 @@
 {
-  "variants": {
-    "facing=north": {"model": "relicforge:block/incident_board"},
-    "facing=east": {"model": "relicforge:block/incident_board", "y": 90},
-    "facing=south": {"model": "relicforge:block/incident_board", "y": 180},
-    "facing=west": {"model": "relicforge:block/incident_board", "y": 270}
-  }
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_center"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_cork"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_cork"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_right_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_right_cork"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_left_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_left_cork"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_cork"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_cork"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_cork"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_cork"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_frame"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_center",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_cork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_cork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_right_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_right_cork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_left_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_left_cork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_cork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_cork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_cork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_cork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_frame",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_center",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_cork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_cork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_right_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_right_cork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_left_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_left_cork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_cork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_cork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_cork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_cork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_frame",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_center",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_cork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_cork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_right_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_right_cork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_left_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_left_cork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_cork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_right_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_cork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_down_left_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_cork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_right_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "left": "true"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_cork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_frame",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "left": "false"
+      },
+      "apply": {
+        "model": "relicforge:block/incident_board_up_left_frame",
+        "y": 270
+      }
+    }
+  ]
 }

@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "cork": "relicforge:block/incident_board_cork",
+    "frame": "relicforge:block/incident_board_frame",
+    "particle": "relicforge:block/incident_board_cork"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        15
+      ],
+      "to": [
+        15,
+        1,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cork"
+        },
+        "south": {
+          "texture": "#frame"
+        }
+      }
+    }
+  ]
+}

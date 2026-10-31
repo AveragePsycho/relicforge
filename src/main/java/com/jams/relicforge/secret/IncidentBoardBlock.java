@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -31,17 +32,21 @@ import org.jetbrains.annotations.Nullable;
  */
 public class IncidentBoardBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    /** rf662: joined to the board on that side (same group), so the frame there gives way to cork. Left/right as the viewer sees it. */
+    public static final BooleanProperty UP = BooleanProperty.create("up"), DOWN = BooleanProperty.create("down"),
+            LEFT = BooleanProperty.create("left"), RIGHT = BooleanProperty.create("right");
     private static final VoxelShape NORTH = Block.box(0, 0, 14, 16, 16, 16), SOUTH = Block.box(0, 0, 0, 16, 16, 2),
             WEST = Block.box(14, 0, 0, 16, 16, 16), EAST = Block.box(0, 0, 0, 2, 16, 16);
 
     public IncidentBoardBlock(Properties p) {
         super(p);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)
+                .setValue(UP, false).setValue(DOWN, false).setValue(LEFT, false).setValue(RIGHT, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(FACING);
+        b.add(FACING, UP, DOWN, LEFT, RIGHT);
     }
 
     @Override
@@ -74,13 +79,17 @@ public class IncidentBoardBlock extends BaseEntityBlock {
             be.changed();
             IncidentBoards.join(level, pos);   // rf655: joins the boards beside it
         }
+        if (!level.isClientSide) seams(level, pos);
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof IncidentBoardBlockEntity be) IncidentBoards.open(sp, be);
+        if (player instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof IncidentBoardBlockEntity be) {
+            seams(level, pos);   // boards hung before rf662 learn their seams when used
+            IncidentBoards.open(sp, be);
+        }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
@@ -122,8 +131,10 @@ public class IncidentBoardBlock extends BaseEntityBlock {
             held.absorb(be.board, 0, 0, 1, 1, System.currentTimeMillis());
         }
         super.onRemove(state, level, pos, now, moved);
-        if (held == null) return;
         Direction facing = state.getValue(FACING);
+        if (!level.isClientSide && !now.is(this))
+            for (BlockPos n : new BlockPos[] {pos.relative(right(facing)), pos.relative(right(facing).getOpposite()), pos.above(), pos.below()}) seams(level, n);
+        if (held == null) return;
         for (BlockPos n : new BlockPos[] {pos.relative(right(facing)), pos.relative(right(facing).getOpposite()), pos.above(), pos.below()}) {
             BlockState ns = level.getBlockState(n);
             if (!(ns.getBlock() instanceof IncidentBoardBlock) || ns.getValue(FACING) != facing) continue;
@@ -131,6 +142,35 @@ public class IncidentBoardBlock extends BaseEntityBlock {
                 to.board.absorb(held, 0, 0, 1, 1, System.currentTimeMillis());
                 to.changed();
                 return;
+            }
+        }
+    }
+
+    /** How many boards one seam pass may walk (a wall of them, joined or not). */
+    static final int SEAM_WALK = 96;
+
+    /**
+     * rf662: sets the joined sides of every board on the wall connected to {@code start}, so a group draws as one board
+     * (frame round the outside only). Runs are cut from their ends, so a change can move seams far along a run.
+     */
+    public static void seams(Level level, BlockPos start) {
+        BlockState first = level.getBlockState(start);
+        if (!(first.getBlock() instanceof IncidentBoardBlock)) return;
+        Direction facing = first.getValue(FACING);
+        java.util.ArrayDeque<BlockPos> todo = new java.util.ArrayDeque<>();
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        todo.add(start.immutable());
+        seen.add(start.immutable());
+        while (!todo.isEmpty() && seen.size() <= SEAM_WALK) {
+            BlockPos at = todo.poll();
+            BlockState s = level.getBlockState(at);
+            int[] g = group(level, at, s);
+            int i = -g[0], j = -g[1];
+            BlockState want = s.setValue(LEFT, i > 0).setValue(RIGHT, i < g[2] - 1).setValue(DOWN, j > 0).setValue(UP, j < g[3] - 1);
+            if (want != s) level.setBlock(at, want, Block.UPDATE_CLIENTS);
+            for (BlockPos n : new BlockPos[] {at.relative(right(facing)), at.relative(right(facing).getOpposite()), at.above(), at.below()}) {
+                BlockState ns = level.getBlockState(n);
+                if (ns.getBlock() instanceof IncidentBoardBlock && ns.getValue(FACING) == facing && seen.add(n.immutable())) todo.add(n.immutable());
             }
         }
     }

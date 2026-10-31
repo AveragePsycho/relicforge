@@ -12286,3 +12286,12 @@ For solo op testing (Jams 2026-10-31). `secret/TestKit`:
 - Both set every level's clock to the hour the clue or seal keeps (lamps, sky lines, hour/thin/sleep Facts):
   `TestKit.dayTime` = middle of the `SealRules.timeOfDay` bucket. Ids come from `/relicforge secrets roll`.
 Doesn't witness anything: you still have to look/act. Not playtested.
+
+## rf662: joined Incident Boards draw as one board
+
+Jams (2026-10-31 playtest): boards joined mechanically (rf656) but each kept its own frame. `IncidentBoardBlock` has
+`up`/`down`/`left`/`right` (left/right as the viewer sees it) = joined to that neighbour in the same `BoardJoin` group.
+`seams(level, pos)` walks the connected wall (up to 96 boards) and sets them on place, on removal (from each
+neighbour) and on use (boards hung before rf662). The blockstate is a multipart: cork centre, four edge strips and four
+corners, each a frame piece when unjoined and a thin cork piece when joined (a corner is cork only when both its sides
+are joined). Cork uses default UVs, so its texture runs on across blocks. Item model unchanged. Not playtested.
