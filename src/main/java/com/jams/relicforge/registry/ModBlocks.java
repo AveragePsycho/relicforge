@@ -420,6 +420,11 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.LostPropertyBlock> LOST_PROPERTY = BLOCKS.register("lost_property",
             () -> new com.jams.relicforge.backrooms.LostPropertyBlock(backrooms(MapColor.WOOD, SoundType.WOOD)));
 
+    // --- secrets step 1: the plaque over a doorway between two regions, each face showing its region's code. ---
+
+    public static final RegistryObject<com.jams.relicforge.backrooms.RegionPlaqueBlock> REGION_PLAQUE = BLOCKS.register("region_plaque",
+            () -> new com.jams.relicforge.backrooms.RegionPlaqueBlock(backrooms(MapColor.COLOR_YELLOW, SoundType.STONE).noOcclusion()));
+
     // --- rf172: the Hotel's lobbies, lounges, atriums and dumbwaiters. ---
 
     public static final RegistryObject<com.jams.relicforge.backrooms.FluorescentPanelBlock> HUNG_CHANDELIER = BLOCKS.register("hung_chandelier",

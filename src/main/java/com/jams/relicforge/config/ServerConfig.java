@@ -57,6 +57,12 @@ public final class ServerConfig {
             .translation("relicforge.configgui.backrooms.distantHorizonsGeneration")
             .define("distantHorizonsGeneration", false);
 
+    public static final ForgeConfigSpec.BooleanValue VISIBLE_SHIFTS = BUILDER
+            .comment("Every few minutes, while a player is calm, a room beside them rebuilds itself in sight: the lights go out,",
+                    "walls sink and rise, and the region's plaque flips to its new code. Off: the Backrooms only shuffle out of sight.")
+            .translation("relicforge.configgui.backrooms.visibleShifts")
+            .define("visibleShifts", true);
+
     static { BUILDER.pop(); }
 
     // ---- The Annex ----

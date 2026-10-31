@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "relicforge:block/region_plaque"
+    },
+    "axis=z": {
+      "model": "relicforge:block/region_plaque"
+    }
+  }
+}

@@ -11785,3 +11785,26 @@ source. Previews: tools/margin_preview/render.sh now also draws quire.png, quire
   materials go. Taken stacks kept in seasons/<season>/<uuid>-claims.nbt; `season undo` stops the purge and gives them
   back through Owed (keepsakes stay). Party members' items in the claims are purged too. `season` lists purges going.
 - Sophisticated Backpacks contents (kept outside the item) are not reached. Not playtested.
+
+## rf631: secrets step 1, the Backrooms shift in sight + region codes (Jams 2026-10-31, S23 A)
+
+Design: Claude Doc "Relicforge Secrets: world-unique puzzle web" (https://claude.ai/artifact/PVC6PhEMWusCnzWmqoJXi3),
+Jams answered all A but S3 C and S4 B. This is build step 1 of the S23 order. Not playtested.
+- `backrooms/VisibleShifts`: every 2-5 min per calm player (not hurt for 15 s, not in a lair, nothing moving near), the
+  neighbouring region they face best rebuilds in sight: warning 20 ticks (panels between them and it go out in a wave,
+  ceiling dust, hum drop), move 40 ticks (blocks on their storey within 40 of them, at most 3000, go to air and the
+  client draws ghosts sinking into the floor / lifting into the ceiling and new ones rising / lowering, wave far side
+  first), settle (`BackroomsShuffle.moveOnNow`: epoch +1 and the chunks redrawn that tick, lights back). The room moves,
+  not you: no player in the region or within 2 of it (checked again at the move; someone stepping in calls it off).
+  Builds/lairs/Outposts still pin. Not in the Abyss. Server config `backrooms.visibleShifts` (default on). Op:
+  `/relicforge backrooms shift` (any neighbour, no facing needed). Client: `client/backrooms/ShiftClient`, `ShiftPacket`.
+- `core/secret/HouseScript`: the House Script, a NEW alphabet (S4 B), 40 stencil glyphs as 12-bit stroke masks on a 3x3
+  lattice (no mirror/flip duplicates). Meanings per world come later (step 3).
+- `core/backrooms/RegionCodes`: a region's code = 3 glyphs; each level rolls one cycle per slot, a shuffle moves each
+  slot one step (same steps in every region, learnable). `RegionCodesTest`.
+- `region_plaque` block (`RegionPlaqueBlock` + BE + `client/backrooms/RegionPlaqueRenderer`): replaces the lintel over
+  every doorway in a region border (`RegionPlaques`, on chunk load, old chunks too), draws the wall it replaced, and on
+  each face a split-flap plate with the code of the room THROUGH the doorway (like a sign over a door); flaps clatter
+  when it changes. Rebuilds skip it (block entity). Steering (S21 A): using a plaque shifts the room beyond in sight,
+  one code step, costing `VisibleShifts.STEER_COST` (1 min) of Overtime; refused = a dull knock (stand 3 back from the
+  doorway: the room must be clear). Lift panels/payphones/switchboards as steering dressing: later.

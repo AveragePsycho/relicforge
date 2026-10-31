@@ -1,0 +1,112 @@
+package com.jams.relicforge.backrooms;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.backrooms.LevelPlan;
+import com.jams.relicforge.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraftforge.event.level.ChunkEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * Puts a {@link RegionPlaqueBlock} over every doorway in the borders between Backrooms regions (secrets step 1, S22 A).
+ * When a chunk loads, the border lines through it are walked storey by storey; a doorway is a run of open columns in
+ * the border wall (air, or a door) with wall either side, and its plaque replaces the lintel over its middle. Borders
+ * never move, so a doorway found once is there for good, and a lintel that is already a plaque is left alone; old
+ * chunks get theirs the first time they load. The Abyss has no walls to speak of and gets none.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class RegionPlaques {
+    private RegionPlaques() {}
+
+    @SubscribeEvent
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getChunk() instanceof LevelChunk chunk)) return;
+        if (!VisibleShifts.shifts(level)) return;
+        ChunkPos cp = chunk.getPos();
+        level.getServer().tell(new TickTask(level.getServer().getTickCount(), () -> {
+            if (level.hasChunk(cp.x, cp.z)) place(level, cp);
+        }));
+    }
+
+    /** Plaques over every doorway on the border lines through one chunk; how many were put up. */
+    public static int place(ServerLevel level, ChunkPos cp) {
+        LevelPlan plan = BackroomsLevels.plan(level);
+        if (plan == null) return 0;
+        int span = plan.span(), n = 0;
+        for (int i = 0; i < 16; i++) {
+            int x = cp.getMinBlockX() + i;
+            if (Math.floorMod(x, span) == 0) n += line(level, plan, x, cp.getMinBlockZ(), true);
+            int z = cp.getMinBlockZ() + i;
+            if (Math.floorMod(z, span) == 0) n += line(level, plan, z, cp.getMinBlockX(), false);
+        }
+        return n;
+    }
+
+    /**
+     * One border line's 16 blocks in a chunk: {@code at} is the line's x (alongZ, a border between regions west and
+     * east) or z; {@code from} where the chunk starts along it.
+     */
+    private static int line(ServerLevel level, LevelPlan plan, int at, int from, boolean alongZ) {
+        int h = plan.height(), span = plan.span(), n = 0;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int y = 1; y < h - 3; y++) {
+            int run = 0;
+            for (int i = 0; i <= 16; i++) {
+                int along = from + i;
+                boolean open = i < 16 && Math.floorMod(along, span) != 0 && doorway(level, m, at, y, along, alongZ);
+                if (open) {
+                    run++;
+                    continue;
+                }
+                if (run > 0 && run <= 4) {
+                    int first = along - run, mid = first + (run - 1) / 2;
+                    // walls either side of the run, so it's a doorway and not open plan
+                    if (wall(level, pos(at, y, first - 1, alongZ)) && wall(level, pos(at, y, along, alongZ))
+                            && plaque(level, pos(at, y + 2, mid, alongZ), alongZ)) n++;
+                }
+                run = 0;
+            }
+        }
+        return n;
+    }
+
+    private static BlockPos pos(int at, int y, int along, boolean alongZ) {
+        return alongZ ? new BlockPos(at, y, along) : new BlockPos(along, y, at);
+    }
+
+    /** Feet and head open (air or a door) over a solid floor. */
+    private static boolean doorway(ServerLevel level, BlockPos.MutableBlockPos m, int at, int y, int along, boolean alongZ) {
+        BlockPos feet = pos(at, y, along, alongZ);
+        return passable(level, feet) && passable(level, feet.above()) && wall(level, feet.below());
+    }
+
+    private static boolean passable(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        return s.isAir() || s.is(BlockTags.DOORS) || s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock;
+    }
+
+    private static boolean wall(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        return s.isSolidRender(level, p) || s.is(ModBlocks.REGION_PLAQUE.get());
+    }
+
+    /** Swaps the lintel at {@code p} for a plaque; false if it isn't a plain full wall block (or is one already). */
+    private static boolean plaque(ServerLevel level, BlockPos p, boolean alongZ) {
+        BlockState was = level.getBlockState(p);
+        if (was.is(ModBlocks.REGION_PLAQUE.get()) || !was.isSolidRender(level, p) || level.getBlockEntity(p) != null) return false;
+        BlockState plaque = ModBlocks.REGION_PLAQUE.get().defaultBlockState()
+                .setValue(RegionPlaqueBlock.AXIS, alongZ ? Direction.Axis.X : Direction.Axis.Z);
+        level.setBlock(p, plaque, Block.UPDATE_CLIENTS);
+        if (level.getBlockEntity(p) instanceof RegionPlaqueBlockEntity be) be.setLook(was);
+        return true;
+    }
+}

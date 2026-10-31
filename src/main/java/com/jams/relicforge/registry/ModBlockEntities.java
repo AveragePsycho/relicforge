@@ -61,6 +61,10 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.BlightRotorBlockEntity>> BLIGHT_ROTOR =
             BLOCK_ENTITIES.register("blight_rotor", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.BlightRotorBlockEntity::new,
                     ModBlocks.BLIGHT_ROTOR.get()).build(null));
+    /** A region plaque over a Backrooms border doorway (secrets step 1): the wall it stands in for and both codes. */
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.backrooms.RegionPlaqueBlockEntity>> REGION_PLAQUE =
+            BLOCK_ENTITIES.register("region_plaque", () -> BlockEntityType.Builder.of(com.jams.relicforge.backrooms.RegionPlaqueBlockEntity::new,
+                    ModBlocks.REGION_PLAQUE.get()).build(null));
     /** A death cache in the Annex (part 5, step 2): a fallen player's things. */
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.annex.AnnexCacheBlockEntity>> ANNEX_CACHE =
             BLOCK_ENTITIES.register("annex_cache", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.annex.AnnexCacheBlockEntity::new,

@@ -250,9 +250,23 @@ public final class BackroomsShuffle {
         return out;
     }
 
-    private static State state(ServerLevel level) {
+    static State state(ServerLevel level) {
         BackroomsLevels.Def d = BackroomsLevels.of(level);
         return d == null ? null : STATES.get(d.id());
+    }
+
+    /**
+     * The level's epochs as they'd be with region {@code region} moved on once (and nothing else): what a visible shift
+     * ({@link VisibleShifts}) draws before it lets the region move on for real.
+     */
+    static Epochs movedOn(State s, long region) {
+        int rx0 = rx(region), rz0 = rz(region);
+        return (rx, rz) -> {
+            if (rx != rx0 || rz != rz0) return s.epochs.epoch(rx, rz);
+            long k = key(rx, rz);
+            int raw = s.global + s.local.getOrDefault(k, 0) + 1;
+            return raw > s.legacyGlobal + s.legacyLocal.getOrDefault(k, 0) ? raw | Epochs.MODERN : raw;
+        };
     }
 
     // --- loading ------------------------------------------------------------------------------------
@@ -461,6 +475,25 @@ public final class BackroomsShuffle {
         s.setDirty();
         queueRegion(level, s, plan, k);
         return s.epochs.epoch(rx, rz);
+    }
+
+    /**
+     * A visible shift's last beat: region {@code region} moves on now and its loaded chunks are redrawn this tick (not
+     * queued), so the new rooms stand the moment the client's ghosts settle into them.
+     */
+    static void moveOnNow(ServerLevel level, State s, LevelPlan plan, long region) {
+        s.warm.remove(region);
+        s.local.merge(region, 1, Integer::sum);
+        s.setDirty();
+        int x0 = rx(region) * plan.span(), z0 = rz(region) * plan.span();
+        for (int cx = x0 >> 4; cx <= (x0 + plan.span()) >> 4; cx++) {
+            for (int cz = z0 >> 4; cz <= (z0 + plan.span()) >> 4; cz++) {
+                long chunk = ChunkPos.asLong(cx, cz);
+                if (!s.loaded.contains(chunk)) continue;
+                if (s.queued.remove(chunk)) s.pending.remove(chunk);
+                rebuild(level, s, plan, chunk);
+            }
+        }
     }
 
     /** For the op command: a big shift now. */

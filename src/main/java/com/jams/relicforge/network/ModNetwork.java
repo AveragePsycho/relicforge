@@ -473,6 +473,10 @@ public final class ModNetwork {
         CHANNEL.messageBuilder(SeasonPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(SeasonPacket::encode).decoder(SeasonPacket::decode)
                 .consumerMainThread(SeasonPacket::handle).add();
+        // The Backrooms shifting in sight (backrooms.VisibleShifts): the warning's dust, then the blocks on the move.
+        CHANNEL.messageBuilder(ShiftPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(ShiftPacket::encode).decoder(ShiftPacket::decode)
+                .consumerMainThread(ShiftPacket::handle).add();
     }
 
     public static void sendContents(ServerPlayer player, SpatialCore core) {

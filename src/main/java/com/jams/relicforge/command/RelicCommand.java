@@ -373,6 +373,8 @@ public final class RelicCommand {
                         .executes(RelicCommand::backrooms)
                         .then(Commands.literal("leave").executes(RelicCommand::backroomsLeave))
                         .then(Commands.literal("shuffle").executes(RelicCommand::backroomsShuffle))
+                        // secrets step 1: the neighbouring region you face rebuilds in sight now (backrooms.VisibleShifts)
+                        .then(Commands.literal("shift").executes(RelicCommand::backroomsShift))
                         .then(Commands.literal("haunt").executes(RelicCommand::backroomsHaunt))
                         .then(Commands.literal("mimic").executes(RelicCommand::backroomsMimic))
                         .then(Commands.literal("seepage").executes(RelicCommand::backroomsSeepage))
@@ -1563,6 +1565,17 @@ public final class RelicCommand {
             return 0;
         }
         c.getSource().sendSuccess(() -> Component.literal("The Backrooms shift"), false);
+        return 1;
+    }
+
+    private static int backroomsShift(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer player = c.getSource().getPlayerOrException();
+        String got = com.jams.relicforge.backrooms.VisibleShifts.begin(player.serverLevel(), player, true);
+        if (got == null) {
+            c.getSource().sendFailure(Component.literal("No neighbouring region can shift now (not the Backrooms, someone in it, built in, a lair, not loaded, or nothing would change)"));
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.literal("Shifting " + got), false);
         return 1;
     }
 
