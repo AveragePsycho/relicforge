@@ -280,7 +280,7 @@ public final class SecretWeb {
                 StringBuilder b = new StringBuilder("  fact " + f + " " + fact.kind().name().toLowerCase() + ": " + english(fact.line()) + " [");
                 for (int c : fact.clues()) {
                     Clue cl = clues.get(c);
-                    b.append(' ').append(cl.carrier().name().toLowerCase());
+                    b.append(" #").append(c).append(' ').append(cl.carrier().name().toLowerCase());
                     if (cl.behind() >= 0) b.append(" behind ").append(cl.behind());
                     if (cl.needs() >= 0) b.append(" needs ").append(cl.needs());
                 }

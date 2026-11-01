@@ -71,7 +71,7 @@ public final class TestKit {
         if (id < 0 || id >= w.clues.size()) return null;
         SecretWeb.Clue c = w.clues.get(id);
         Carrier carrier = SealRules.inGame(c.carrier());
-        String name = "Clue " + id + " (" + carrier.name().toLowerCase(Locale.ROOT) + ", fact " + c.fact() + ")";
+        String name = "Clue " + id + " (" + carrier.name().toLowerCase(Locale.ROOT) + ", fact " + c.fact() + " of seal " + w.facts.get(c.fact()).seal() + ")";
         boolean hours = carrier == Carrier.LIGHT || carrier == Carrier.SKY;
         String time = hours ? setHour(server, SealRules.clueHour(w, c)) : "";
 
