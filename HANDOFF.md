@@ -12590,3 +12590,18 @@ Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll onl
   spot over there (80% attack, 2.5 reach).
 - Crouching against the glass `THROUGH_TICKS` steps you through; alone, it swaps your half every `SWAP_TICKS` (40 s).
 - Committee members and night bodies whose Head has gone for 10 s now discard themselves (`orphanFor`). Not playtested.
+
+## rf684: strange side 4b-2, SB6 the Lift Operator
+
+- **SB6 the Lift Operator** (Unfinished B20+): its arena is a lift car that never stops. Runtime in
+  `strange/LiftOperator` (never saved). The shaft streams past (ash up the walls, hum, chain clanks). Every
+  `STOP_TICKS` (20 s) a bell and two iron door panels part on one wall onto a floor (`stop(seed, n)`, never the same
+  twice running): FLOODED (a water sheet; slowed and hurt standing on the floor), HOT (smoke then magma tiles that burn),
+  DARK (Darkness pulses, blinks of Blindness), DRAUGHT (dragged to the doors; at them, hurt and thrown back in). The doors
+  shut at `DOORS_SHUT`.
+- The counterweight: from `PASS_FROM` for `PASS_TICKS` the Operator comes down through the car (seen, hittable),
+  swinging at whoever is near; its ink shadow marks the floor and anyone under it as it lands takes 120% of its attack.
+  The rest of the time it waits unseen up the shaft (invisible, no gravity, refuses blows). With nobody to fight it
+  steps out (`rest`).
+- Any invisible Department Head (Vacancy, Operator up its shaft) is now not pickable, pushable or collidable.
+  Not playtested.

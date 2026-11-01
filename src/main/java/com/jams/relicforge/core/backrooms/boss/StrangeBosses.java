@@ -31,7 +31,9 @@ public final class StrangeBosses {
         /** SB5: drawn in chalk on its floor; its lines rise into walls, and it can only be hit in a room it has closed. */
         FLOOR_PLAN(OffPlanLevel.UNFINISHED_FROM, true),
         /** SB4: one room at two hours behind a glass wall; a blow shows up on the other half's body later. */
-        NIGHT_SHIFT(OffPlanLevel.UNFINISHED_FROM, true);
+        NIGHT_SHIFT(OffPlanLevel.UNFINISHED_FROM, true),
+        /** SB6: fought in a lift car that never stops; doors open on a floor's hazard, and it lives in the counterweight. */
+        LIFT_OPERATOR(OffPlanLevel.UNFINISHED_FROM, true);
 
         /** The shallowest Off-Plan floor it holds. */
         public final int from;
@@ -283,5 +285,35 @@ public final class StrangeBosses {
     public static double[] mirror(int[] glass, double x, double z) {
         double plane = glass[1] + 0.5;
         return glass[0] == 0 ? new double[] {2 * plane - x, z} : new double[] {x, 2 * plane - z};
+    }
+
+    // --- SB6, the Lift Operator ------------------------------------------------------------------------
+
+    /** One stop of its ride, ticks: the doors open on a floor at 0 and close at {@link #DOORS_SHUT}. */
+    public static final int STOP_TICKS = 400, DOORS_SHUT = 200;
+    /** The counterweight passes the car from {@link #PASS_FROM}, taking {@link #PASS_TICKS} to go through. */
+    public static final int PASS_FROM = 220, PASS_TICKS = 110;
+    /** What being under it as it reaches the floor costs, of its attack, and its reach. */
+    public static final double CRUSH_SHARE = 1.2, CRUSH_REACH = 2.0;
+
+    /** What a floor the doors open on brings into the car. */
+    public enum Stop {
+        /** Water across the floor: slow, and it hurts to stand in it. */
+        FLOODED,
+        /** Tiles of the floor go hot after a puff of smoke. */
+        HOT,
+        /** The lights fail. */
+        DARK,
+        /** A draught through the open doors drags everyone to them. */
+        DRAUGHT
+    }
+
+    /** The floor the doors open on at stop {@code n}: never the same twice running. */
+    public static Stop stop(long seed, int n) {
+        Stop[] all = Stop.values();
+        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("lift_stop:" + n)));
+        int at = r.nextInt(all.length);
+        if (n > 0 && all[at] == stop(seed, n - 1)) at = (at + 1 + r.nextInt(all.length - 1)) % all.length;
+        return all[at];
     }
 }

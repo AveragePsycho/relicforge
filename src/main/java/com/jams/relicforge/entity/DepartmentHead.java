@@ -167,6 +167,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** Strange side SB4: the Night Shift's glass and held wounds (the day Head's), and its night body; whether this is it. */
     @Nullable private com.jams.relicforge.strange.NightShift nightShift;
     @Nullable private UUID night;
+    /** Strange side SB6: the Lift Operator's ride (its stops, its doors, the counterweight's pass); never saved. */
+    @Nullable private com.jams.relicforge.strange.LiftOperator liftOperator;
     private boolean isNight;
     private static boolean makingNight;
     /** Strange side: ticks a member or night body has been without the Head it sits with (it goes, in time). */
@@ -319,6 +321,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY) return "the Vacancy";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN) return "the Floor Plan";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT) return "the Night Shift";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LIFT_OPERATOR) return "the Lift Operator";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN) return "the Rerun of " + String.format(java.util.Locale.ROOT, sheet().title(), number);
         if (acting != null) return com.jams.relicforge.core.backrooms.boss.ActingHead.title(acting);
         return String.format(java.util.Locale.ROOT, sheet().title(), number);
@@ -719,6 +722,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             kiteFor = 0;
         }
         if (!fighting) {
+            if (liftOperator != null) liftOperator.rest();   // SB6: out of the shaft, back in its car
             leash(sl);
             roomMove = null;
             return;
@@ -837,6 +841,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (vacancy != null) vacancy.clear();
         vacancy = null;   // SB1: put up again from the stage it settles on
         if (floorPlan != null) floorPlan.clear(sl);
+        if (liftOperator != null) liftOperator.rest();
         if (nightShift != null) nightShift.clear(sl);
         if (night != null && sl.getEntity(night) instanceof DepartmentHead n) n.discard();
         night = null;
@@ -953,6 +958,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (!level().isClientSide() && room().immuneTo(this, source)) return false;   // rf466
         // Strange side SB1: there's nobody there to hit; only its lights going out hurt it.
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        // Strange side SB6: only while the counterweight goes through the car.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LIFT_OPERATOR && !level().isClientSide() && liftOperator != null && !liftOperator.passing()
+                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         // Strange side SB5: only inside a room it has closed, from inside it; otherwise the blow goes through chalk.
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN && level() instanceof ServerLevel fsl && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && (floorPlan == null || !floorPlan.hits(source.getEntity()))) {
@@ -1192,6 +1200,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             getNavigation().stop();
             vacancy().tick(sl);
         }
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LIFT_OPERATOR) {
+            if (liftOperator == null) liftOperator = new com.jams.relicforge.strange.LiftOperator(this);
+            liftOperator.tick(sl);
+        }
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN) {
             if (floorPlan == null) floorPlan = new com.jams.relicforge.strange.FloorPlan(this);
             floorPlan.tick(sl);
@@ -1294,7 +1306,26 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** SB1: it's nowhere to be found to stand still and let its room fight; it never swings. */
     @Override
     public boolean stilled() {
-        return super.stilled() || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY;
+        return super.stilled() || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LIFT_OPERATOR && isNoGravity();
+    }
+
+    /**
+     * Strange side SB1/SB6: unseen, it's nowhere to be touched (the Vacancy, the Operator up its shaft): no crosshair on
+     * it, no bumping into it. (Only the strange ones go unseen: the flag is what the client has to go on.)
+     */
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !isInvisible();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return super.isPushable() && !isInvisible();
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return super.canBeCollidedWith() && !isInvisible();
     }
 
     @Override
@@ -1564,6 +1595,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         clearCards();
         if (vacancy != null) vacancy.clear();
         if (floorPlan != null && level() instanceof ServerLevel fpl) floorPlan.clear(fpl);
+        if (liftOperator != null) liftOperator.clear();
         if (nightShift != null && level() instanceof ServerLevel nsl) {
             nightShift.clear(nsl);
             if (nsl.getEntity(night != null ? night : getUUID()) instanceof DepartmentHead n && n != this) n.discard();
@@ -1579,6 +1611,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         clearCards();
         if (vacancy != null) vacancy.clear();
         if (floorPlan != null && level() instanceof ServerLevel fpl) floorPlan.clear(fpl);
+        if (liftOperator != null) liftOperator.clear();
         if (nightShift != null && level() instanceof ServerLevel nsl) {
             nightShift.clear(nsl);
             if (nsl.getEntity(night != null ? night : getUUID()) instanceof DepartmentHead n && n != this) n.discard();

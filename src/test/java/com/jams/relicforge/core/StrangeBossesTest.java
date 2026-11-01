@@ -122,4 +122,18 @@ class StrangeBossesTest {
         assertEquals(1, StrangeBosses.glass(tall)[0]);
         assertTrue(StrangeBosses.hazardGap(2) < StrangeBosses.hazardGap(0));
     }
+
+    @Test
+    void theLiftNeverStopsOnTheSameFloorTwiceRunning() {
+        java.util.Set<StrangeBosses.Stop> seen = java.util.EnumSet.noneOf(StrangeBosses.Stop.class);
+        for (long seed = 1; seed <= 5; seed++) {
+            for (int n = 1; n < 40; n++) {
+                assertNotEquals(StrangeBosses.stop(seed, n - 1), StrangeBosses.stop(seed, n));
+                seen.add(StrangeBosses.stop(seed, n));
+            }
+        }
+        assertEquals(StrangeBosses.Stop.values().length, seen.size(), "every floor turns up");
+        assertTrue(StrangeBosses.DOORS_SHUT < StrangeBosses.PASS_FROM && StrangeBosses.PASS_FROM + StrangeBosses.PASS_TICKS <= StrangeBosses.STOP_TICKS,
+                "the counterweight passes between the doors shutting and the next stop");
+    }
 }
