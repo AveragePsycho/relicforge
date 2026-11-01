@@ -18,14 +18,16 @@ public final class ServerConfig {
     static { BUILDER.comment("The Backrooms: how players fall out of the world into it.").push("backrooms"); }
 
     public static final ForgeConfigSpec.BooleanValue BACKROOMS_ENTRY = BUILDER
-            .comment("Players can fall into the Backrooms by accident (noclipping through walls, falling into the void,",
-                    "being dragged off by a Facsimile). Off stops every accidental way in; /relicforge backrooms still works,",
-                    "and anyone already inside can still find the way out.")
+            .comment("Players can fall into the Backrooms by accident (falling into the void, drowning deep at sea,",
+                    "being dragged off by a Facsimile, seepage doors). Suffocating in a wall never takes anyone in.",
+                    "Off stops every accidental way in; /relicforge backrooms still works, and anyone already inside",
+                    "can still find the way out.")
             .translation("relicforge.configgui.backrooms.entry")
             .define("entry", true);
 
     public static final ForgeConfigSpec.DoubleValue NOCLIP_CHANCE = BUILDER
-            .comment("Chance to noclip into the Backrooms each time a player takes suffocation damage in a wall (every half second).")
+            .comment("Base noclip chance: drowning deep in the ocean rolls a quarter of this each hurt to come to in the Abyss.",
+                    "(Suffocating in a wall no longer noclips anyone, 2026-11-01.)")
             .translation("relicforge.configgui.backrooms.noclipChance")
             .defineInRange("noclipChance", 0.06, 0.0, 1.0);
 
@@ -38,12 +40,6 @@ public final class ServerConfig {
             .comment("Chance a player killed by a Facsimile is dragged into the Backrooms instead of dying.")
             .translation("relicforge.configgui.backrooms.dragOnKillChance")
             .defineInRange("dragOnKillChance", 0.25, 0.0, 1.0);
-
-    public static final ForgeConfigSpec.BooleanValue NETHER_CEILING_NOCLIP = BUILDER
-            .comment("Suffocating inside the Nether's bedrock ceiling rolls the noclip chance into the Boiler Rooms (only that:",
-                    "walking on the roof is untouched). Needs entry on.")
-            .translation("relicforge.configgui.backrooms.netherCeilingNoclip")
-            .define("netherCeilingNoclip", true);
 
     public static final ForgeConfigSpec.DoubleValue DRAG_ON_GRAB_CHANCE = BUILDER
             .comment("Chance per squeeze that a Facsimile holding a player drags them into the Backrooms.")
@@ -331,7 +327,7 @@ public final class ServerConfig {
             .defineInRange("arrivalGrace", 15, 0, 600);
 
     public static final ForgeConfigSpec.IntValue PVP_ACCIDENT_GRACE = BUILDER
-            .comment("Seconds of that grace for someone who fell in by accident (a noclip, the void, a drag, seepage), if longer.")
+            .comment("Seconds of that grace for someone who fell in by accident (the void, a drag, seepage), if longer.")
             .translation("relicforge.configgui.pvp.accidentGrace")
             .defineInRange("accidentGrace", 60, 0, 600);
 
@@ -538,7 +534,6 @@ public final class ServerConfig {
     public static boolean plenumStokers() { return get(PLENUM_STOKERS, true); }
     public static boolean plenumBlowdowns() { return get(PLENUM_BLOWDOWNS, true); }
     public static boolean plenumRoots() { return get(PLENUM_ROOTS, true); }
-    public static boolean netherCeilingNoclip() { return get(NETHER_CEILING_NOCLIP, true); }
     public static int transcendentPerPlayer() { return get(TRANSCENDENT_PER_PLAYER, 1); }
     public static double transcendAssaultPace() { return get(TRANSCEND_ASSAULT_PACE, 1.0); }
 

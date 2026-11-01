@@ -96,7 +96,7 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 **Server config**, per world in `serverconfig/relicforge-server.toml` (ship defaults for a modpack in
 `defaultconfigs/relicforge-server.toml`). Code: `config/ServerConfig.java`.
 - `backrooms.entry` (true): accidental falls into the Backrooms. Off stops all of them; `/relicforge backrooms` still works.
-- `backrooms.noclipChance` (0.06 per suffocation hurt), `voidChance` (0.10 per void hurt),
+- `backrooms.noclipChance` (0.06; only deep drowning rolls a quarter of it into the Abyss: suffocation no longer noclips anyone, 2026-11-01), `voidChance` (0.10 per void hurt),
   `dragOnKillChance` (0.25 per Facsimile kill), `dragOnGrabChance` (0.06 per grab squeeze).
 - `annex.enabled` (true): Breaches open into the Annex.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).

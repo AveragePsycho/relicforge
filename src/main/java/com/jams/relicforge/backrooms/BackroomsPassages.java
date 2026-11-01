@@ -34,14 +34,11 @@ import java.util.Map;
  * leads to is fixed by where it is; which door over there it pairs with is found the first time someone
  * goes through. A shuffle can take either door away; the next time someone tries the one that's left,
  * it pairs afresh.
- *
- * <p>Noclipping inside the Backrooms (suffocating in a wall) works the same way without a door: you slip
- * through into a neighbouring level, somewhere.
  */
 public final class BackroomsPassages {
     private BackroomsPassages() {}
 
-    /** Where each level's passage doors (and its noclips) lead. */
+    /** Where each level's passage doors lead. */
     private static final Map<String, String[]> EXITS = Map.of(
             "lobby", new String[] {"parkade", "boiler_rooms", "pool_rooms", "mall", "hotel", "school", "library"},
             "parkade", new String[] {"lobby", "boiler_rooms", "mall", "hotel"},
@@ -105,17 +102,8 @@ public final class BackroomsPassages {
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
     }
 
-    /** Noclipping in the Backrooms: through the wall into a neighbouring level, wherever you land. */
-    public static boolean noclip(ServerPlayer player) {
-        BackroomsLevels.Def from = BackroomsLevels.of(player.level());
-        if (from == null) return false;
-        String[] to = EXITS.get(from.id());
-        if (to == null) return false;
-        return hop(player, def(to[player.getRandom().nextInt(to.length)]));
-    }
-
     /**
-     * Into level {@code def} from another level, wherever its arrivals put you (a noclip's landing; a tagged Staff Key's
+     * Into level {@code def} from another level, wherever its arrivals put you (a tagged Staff Key's
      * door onto its own floor). The way home already saved stands.
      */
     public static boolean hop(ServerPlayer player, @Nullable BackroomsLevels.Def def) {
