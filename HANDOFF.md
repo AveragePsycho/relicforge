@@ -12533,3 +12533,17 @@ Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll onl
   (`ownRelics`, "UnderstudyOwn") and it starts bare; every 30 s it copies the up relic (selected, else first castable)
   of whoever hurt it most in that window into its bearer slot; from stage 2 everyone's (up to 4). Tell: page turn,
   mirror shimmer, end-rod motes. Its own relics come back before loot (`restoreOwn`), so copies never drop. Not playtested.
+
+## rf680: strange side 4b, SB8 the Rerun and SB2 the Committee
+
+- **SB8 the Rerun** (Misfiled B10+): the Head the summoning player last helped beat (`StrangeBosses.LAST_HEAD` on the
+  player, written in `DepartmentHead.die` for ordinary Heads; else the floor's own), no Acting roll, its own room's
+  moves, skin tinted `RERUN_TINT`. Every move's tell starts with a faint ring round each player in the room
+  (`outline`); when the move lands, anyone still in a ring takes 90% of its attack (`strikeOutlines`).
+- **SB2 the Committee** (Misfiled B10+): the Chair seats `seats(players)` (3-5) as the fight starts: Heads of other
+  levels (`members`, never the mall) at 45% of its health in a row beside it (`chair` set: no bar, loot or XP). They
+  never pick moves themselves; when nobody is moving the Chair calls a vote: each sitting member holds up a wool card
+  (`card(move)`: one colour per move, every fight) for one of its moves (away from its own room only moves that
+  travel), and the motion `carried` (most votes, a tie to the healthier side) is made by its proposer. The bar is the
+  whole table's health; the Chair keeps one health until the others have fallen. Reset sends the members away.
+- Not playtested.

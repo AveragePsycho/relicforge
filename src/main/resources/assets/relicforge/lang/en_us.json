@@ -14439,5 +14439,7 @@
   "explain.relicforge.if.depth_above": "you're more than %s strata down (deep under the ground, in the Backrooms, farthest on the lower Off-Plan floors)",
   "explain.relicforge.if.crew_odd": "an odd number of your Crew, you included, are within %s blocks",
   "tooltip.relicforge.unread": "%s of %s read",
-  "boss.relicforge.strange.understudy": "The Understudy"
+  "boss.relicforge.strange.understudy": "The Understudy",
+  "boss.relicforge.strange.rerun": "The Rerun of %s",
+  "boss.relicforge.strange.committee": "The Committee"
 }

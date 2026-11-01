@@ -29,4 +29,19 @@ class StrangeBossesTest {
             TestLang.assertHas("boss.relicforge.strange." + k.id());
         }
     }
+
+    @Test
+    void theCommitteeVotes() {
+        assertEquals(3, StrangeBosses.seats(1));
+        assertEquals(4, StrangeBosses.seats(4));
+        assertEquals(5, StrangeBosses.seats(9));
+        java.util.List<String> m = StrangeBosses.members(7, "lobby", 5);
+        assertEquals(4, m.size());
+        assertFalse(m.contains("lobby"));
+        assertEquals(4, new java.util.HashSet<>(m).size(), "each a different level");
+        assertEquals("b", StrangeBosses.carried(java.util.Map.of(0, "a", 1, "b", 2, "b"), java.util.Map.of(0, 9.0, 1, 1.0, 2, 1.0)));
+        assertEquals("a", StrangeBosses.carried(java.util.Map.of(0, "a", 1, "b"), java.util.Map.of(0, 9.0, 1, 1.0)), "a tie: the healthier side");
+        assertNull(StrangeBosses.carried(java.util.Map.of(), java.util.Map.of()));
+        assertEquals(StrangeBosses.card("x"), StrangeBosses.card("x"));
+    }
 }

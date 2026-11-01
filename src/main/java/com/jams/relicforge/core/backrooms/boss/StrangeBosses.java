@@ -21,7 +21,11 @@ public final class StrangeBosses {
 
     public enum Kind {
         /** SB3: a bare mannequin that copies the relic of whoever hurts it most, and late on the whole Crew's. */
-        UNDERSTUDY(OffPlanLevel.MISFILED, true);
+        UNDERSTUDY(OffPlanLevel.MISFILED, true),
+        /** SB8: the last Department Head the Crew beat, washed out, every move drawn first as outlines to step out of. */
+        RERUN(OffPlanLevel.MISFILED, true),
+        /** SB2: three to five Heads of different levels at one table; each round they vote, and the majority's move goes. */
+        COMMITTEE(OffPlanLevel.MISFILED, true);
 
         /** The shallowest Off-Plan floor it holds. */
         public final int from;
@@ -65,4 +69,68 @@ public final class StrangeBosses {
     public static final int ENSEMBLE_STAGE = 2;
     /** At most this many parts at once. */
     public static final int MAX_PARTS = 4;
+
+    // --- SB2, the Committee ----------------------------------------------------------------------------
+
+    /** Seats: one per player in the fight, at least three, at most five. */
+    public static int seats(int players) {
+        return Math.max(3, Math.min(5, players));
+    }
+
+    /** Each other member's share of the Chair's health. */
+    public static final double MEMBER_HEALTH = 0.45;
+    /** Ticks between the end of one motion and the next vote; how long the cards stay up. */
+    public static final int VOTE_GAP = 100, CARDS_UP = 50;
+
+    /** The levels of the other {@code n - 1} members beside a Chair of {@code chair}: each a different one, never the mall. */
+    public static List<String> members(long seed, String chair, int n) {
+        List<String> pool = new ArrayList<>(ActingHead.LEVELS);
+        pool.remove(chair);
+        pool.remove("mall");   // the Floorwalker hangs from its own track: it can't sit at a table
+        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("committee")));
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < n - 1 && !pool.isEmpty(); i++) out.add(pool.remove(r.nextInt(pool.size())));
+        return out;
+    }
+
+    /**
+     * The motion carried: the move most of {@code votes} (voter index to move) name; a tie goes to the move whose
+     * voters hold the most health between them ({@code health} by voter index). Null with no votes.
+     */
+    @Nullable
+    public static String carried(java.util.Map<Integer, String> votes, java.util.Map<Integer, Double> health) {
+        java.util.Map<String, Integer> count = new java.util.LinkedHashMap<>();
+        java.util.Map<String, Double> weight = new java.util.HashMap<>();
+        for (var e : votes.entrySet()) {
+            count.merge(e.getValue(), 1, Integer::sum);
+            weight.merge(e.getValue(), health.getOrDefault(e.getKey(), 0.0), Double::sum);
+        }
+        String best = null;
+        for (String m : count.keySet()) {
+            if (best == null || count.get(m) > count.get(best) || count.get(m).equals(count.get(best)) && weight.get(m) > weight.get(best)) best = m;
+        }
+        return best;
+    }
+
+    /** The colour of the card a move is voted with (a wool colour, 0-15): the same move, the same card, every fight. */
+    public static int card(String move) {
+        return Math.floorMod(Seeds.ofString("card:" + move), 16);
+    }
+
+    // --- SB8, the Rerun --------------------------------------------------------------------------------
+
+    /** On a player: the level of the last Department Head they helped beat. */
+    public static final String LAST_HEAD = "relicforge_last_head";
+    /** Its cold wash (a skin tint). */
+    public static final int RERUN_TINT = 0x9AB4FF;
+    /** An outline's reach, blocks, and what standing in one costs, of its attack. */
+    public static final double OUTLINE_RADIUS = 2.0, OUTLINE_SHARE = 0.9;
+
+    /**
+     * The Head a Rerun replays for whoever called it up: the one they last beat, else
+     * the floor's own ({@code fallback}).
+     */
+    public static String rerunOf(@Nullable String last, String fallback) {
+        return last != null && !last.isEmpty() && BossSheet.of(last) != null ? last : fallback;
+    }
 }
