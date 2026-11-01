@@ -143,6 +143,16 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     private boolean twinChild;
     private int refusedAt;
     private static boolean makingTwin;
+    /** Strange side step 4b: the strange boss it plays (core.backrooms.boss.StrangeBosses), or null for a Head. */
+    @Nullable
+    private com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind strange;
+    @Nullable
+    private static com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind nextStrange;
+    /** SB3, the Understudy: its own relics, put away while it wears the parts it copied (back for its loot). */
+    @Nullable
+    private ListTag ownRelics;
+    private final Map<UUID, Float> recent = new HashMap<>();
+    private int learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
     /** Strange side SB0, ARENA_FLIP: its arena is upside down, and it walks the ceiling (the old floor). */
     private boolean flipped;
     private int ceilingSwing;
@@ -193,6 +203,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
                                         @Nullable com.jams.relicforge.core.backrooms.boss.ActingHead.Roll acting, int depth) {
         DepartmentHead h = ModEntities.DEPARTMENT_HEAD.get().create(sl);
         if (h == null) return null;
+        h.strange = nextStrange;
         h.level = sheet.level();
         h.levelSet = true;
         h.seed = seed;
@@ -275,12 +286,14 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     @Override
     public Component title() {
+        if (strange != null) return Component.translatable("boss.relicforge.strange." + strange.id());
         if (acting != null) return Component.literal(titleText());
         return Component.translatable("entity.relicforge.department_head." + sheet().role(), number);
     }
 
     /** The title as the provenance line on its relics keeps it. */
     public String titleText() {
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.UNDERSTUDY) return "the Understudy";
         if (acting != null) return com.jams.relicforge.core.backrooms.boss.ActingHead.title(acting);
         return String.format(java.util.Locale.ROOT, sheet().title(), number);
     }
@@ -309,6 +322,12 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** A Mutant's body (from the lair's seed) wearing the level's fittings. */
     @Override
     protected BodyGenome rollBody(BodyPool pool, long ignored) {
+        // SB3: the Understudy is a bare mannequin, a size up from the Floorwalker's.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.UNDERSTUDY) {
+            BodyGenome m = BossBodies.puppet(pool, seed);
+            return new BodyGenome(m.seed(), m.plan(), m.torso(), m.segments(), m.head(), m.armL(), m.armR(), m.legL(), m.legR(),
+                    m.growths(), m.skin(), m.gait(), m.quirks(), 1.25, m.tint(), m.fixtures());
+        }
         // Strange side SB0, MISFILED: it wears another level's Head's body over its own moves (the parts stay its own).
         if (acting != null && acting.quirk() == com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.MISFILED && BossSheet.of(acting.stolen()) != null) {
             BossSheet looks = BossSheet.of(acting.stolen());
@@ -640,7 +659,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (com.jams.relicforge.fight.BossFights.busy(this)) return;   // rf485: an answer being told: its room waits
         if (twinChild) return;   // strange side: the second twin only fights; the first keeps the room
         if (flipped) ceilingWalk(sl);
-        room().tick(this, sl);
+        if (strange == null) room().tick(this, sl);
         LivingEntity target = getTarget();
         boolean fighting = target != null && target.isAlive();
         // Kited out of its room: it lets them go after a moment and goes home, rather than chasing them out of it.
@@ -656,6 +675,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (!fighting) {
             leash(sl);
             roomMove = null;
+            return;
+        }
+        if (strange != null) {
+            strangeTick(sl, target);
             return;
         }
         if (roomMove != null) {
@@ -748,6 +771,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     private void reset(ServerLevel sl) {
         fight().end(sl, "reset", damage);   // rf485: the report, and it forgets the fight
         if (flipped) flip(sl, false);   // strange side: the room the right way up again
+        restoreOwn();
+        recent.clear();
+        learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
         com.jams.relicforge.backrooms.BossLairs.reset(sl, lair);   // S20: the doors open again
         setTarget(null);
         roomMove = null;
@@ -880,6 +906,94 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     @Override
     public int getExperienceReward() {
         return twinChild ? 0 : super.getExperienceReward();
+    }
+
+    // --- strange side step 4b: the strange bosses ------------------------------------------------------
+
+    /** As {@link #summon(ServerLevel, Vec3, BossSheet, long, int[], int[], Player, com.jams.relicforge.core.backrooms.boss.ActingHead.Roll, int)}, playing {@code kind}. */
+    @Nullable
+    public static DepartmentHead summonStrange(ServerLevel sl, Vec3 at, BossSheet sheet, long seed, @Nullable int[] arena, @Nullable Player target,
+                                               com.jams.relicforge.core.backrooms.boss.ActingHead.Roll acting, int depth, com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind kind) {
+        nextStrange = kind;
+        try {
+            return summon(sl, at, sheet, seed, arena, null, target, acting, depth);
+        } finally {
+            nextStrange = null;
+        }
+    }
+
+    @Nullable
+    public com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind strange() {
+        return strange;
+    }
+
+    /** A strange boss's part in the fight, in place of the room moves. */
+    private void strangeTick(ServerLevel sl, LivingEntity target) {
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.UNDERSTUDY) understudy(sl);
+    }
+
+    /**
+     * SB3: it starts bare (its own relics put away), and every {@link com.jams.relicforge.core.backrooms.boss.StrangeBosses#LEARN_TICKS}
+     * it takes the part of whoever hurt it most since: a copy of the relic they have up. From its
+     * {@link com.jams.relicforge.core.backrooms.boss.StrangeBosses#ENSEMBLE_STAGE} it takes everyone's who hurt it at once.
+     * Spread the damage and it learns little; one carry and it plays them back.
+     */
+    private void understudy(ServerLevel sl) {
+        RelicBearer b = RelicBearer.get(this).orElse(null);
+        if (b == null) return;
+        if (ownRelics == null) {
+            ownRelics = new ListTag();
+            for (int i = 0; i < b.count(); i++) ownRelics.add(b.relic(i).save(new CompoundTag()));
+            b.clear();
+            com.jams.relicforge.bearer.BearerEvents.armed(this, b);
+        }
+        if (--learnIn > 0) return;
+        learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
+        List<Map.Entry<UUID, Float>> by = new ArrayList<>(recent.entrySet());
+        recent.clear();
+        by.sort((x, y) -> Float.compare(y.getValue(), x.getValue()));
+        int take = stage() >= com.jams.relicforge.core.backrooms.boss.StrangeBosses.ENSEMBLE_STAGE
+                ? com.jams.relicforge.core.backrooms.boss.StrangeBosses.MAX_PARTS : 1;
+        List<RelicGenome> parts = new ArrayList<>();
+        for (Map.Entry<UUID, Float> e : by) {
+            if (parts.size() >= take) break;
+            if (!(sl.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p) || !inRoom(p, OUTSIDE)) continue;
+            RelicGenome g = upRelic(p);
+            if (g != null && com.jams.relicforge.bearer.BearerService.usable(this, g)) parts.add(g);
+        }
+        if (parts.isEmpty()) return;
+        b.clear();
+        for (RelicGenome g : parts) b.add(com.jams.relicforge.item.RelicNbt.toStack(g));
+        com.jams.relicforge.bearer.BearerEvents.armed(this, b);
+        // The tell: a page turned, a mirror's shimmer, white motes off its blank face.
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.6f, 0.7f);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.HOSTILE, 1.2f, 0.8f);
+        sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + getBbHeight() * 0.8, getZ(), 24, 0.4, 0.4, 0.4, 0.05);
+    }
+
+    /** The relic a player has up: the one selected, or else the first they can cast. */
+    @Nullable
+    private static RelicGenome upRelic(ServerPlayer p) {
+        com.jams.relicforge.spatial.SpatialCore core = com.jams.relicforge.spatial.SpatialCore.get(p).orElse(null);
+        if (core == null) return null;
+        RelicGenome g = core.genome(core.selected());
+        if (g != null && !g.isPassive() && !g.isReactive()) return g;
+        for (int s = 0; s < com.jams.relicforge.spatial.SpatialCore.SEATS; s++) {
+            g = core.genome(s);
+            if (g != null && !g.isPassive() && !g.isReactive()) return g;
+        }
+        return null;
+    }
+
+    /** SB3: its own relics back in its hands (the copies gone). */
+    private void restoreOwn() {
+        if (ownRelics == null) return;
+        RelicBearer b = RelicBearer.get(this).orElse(null);
+        if (b == null) return;
+        b.clear();
+        for (Tag t : ownRelics) b.add(ItemStack.of((CompoundTag) t));
+        ownRelics = null;
+        com.jams.relicforge.bearer.BearerEvents.armed(this, b);
     }
 
     // --- strange side SB0: twins and the room turned over -------------------------------------------
@@ -1017,7 +1131,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (level() instanceof ServerLevel) amount = com.jams.relicforge.secret.SealSites.hurt(this, amount);   // open after its tell
         float before = getHealth();
         super.actuallyHurt(source, amount);
-        if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);
+        if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) {
+            damage.merge(p.getUUID(), before - getHealth(), Float::sum);
+            if (strange != null) recent.merge(p.getUUID(), before - getHealth(), Float::sum);
+        }
         // Strange side SB0, TWINS: one health between the two bodies.
         DepartmentHead o = level() instanceof ServerLevel ? twin() : null;
         if (o != null && o.isAlive() && o.getHealth() > getHealth()) {
@@ -1111,6 +1228,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         if (twinChild) return;   // strange side: the first twin drops for both
+        restoreOwn();   // SB3: never a copy of anyone's relic, only its own
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (!recentlyHit || !(level() instanceof ServerLevel sl)) return;
         spawnAtLocation(BossKeepsakeItem.badge(title(), sheet().level(), sl.getServer()));
@@ -1255,6 +1373,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (twin != null) tag.putUUID("Twin", twin);
         if (twinChild) tag.putBoolean("TwinChild", true);
         if (flipped) tag.putBoolean("ArenaFlipped", true);
+        if (strange != null) tag.putString("Strange", strange.id());
+        if (ownRelics != null) tag.put("UnderstudyOwn", ownRelics);
     }
 
     @Override
@@ -1275,6 +1395,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
         twinChild = tag.getBoolean("TwinChild");
         flipped = tag.getBoolean("ArenaFlipped");
+        strange = com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.of(tag.getString("Strange"));
+        ownRelics = tag.contains("UnderstudyOwn") ? tag.getList("UnderstudyOwn", Tag.TAG_COMPOUND) : null;
         acting = null;
         actingRoom = null;
         if (tag.contains("Acting")) {

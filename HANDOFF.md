@@ -12520,3 +12520,16 @@ Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll onl
 - **Misfiled**: `Roll.stolen` names the level whose Head's body it wears (`rollBody`); its parts and moves, and so its
   tells, stay its own. `Roll.levels()` leaves the look out.
 - Not playtested.
+
+## rf679: strange side step 4b begins, strange bosses frame + SB3 the Understudy
+
+- `core/backrooms/boss/StrangeBosses`: `Kind` (stratum `from`, `built`), `pick(seed, depth)`: a version 2 slot's boss
+  floor from a kind's stratum on holds it 40% of the time instead of its Acting Head ("strange_boss" stream). Only
+  `built` kinds spawn; add the rest there one at a time.
+- Each is a `DepartmentHead` with `strange` set (`summonStrange`, saved as "Strange"): it keeps the frame (room, bar,
+  stages, loot, lift, Acting quirks) but skips the room moves for `strangeTick`. Its name is
+  `boss.relicforge.strange.<id>`.
+- **SB3 the Understudy** (Misfiled B10+): a mannequin (scale 1.25). Its own rolled relics are put away
+  (`ownRelics`, "UnderstudyOwn") and it starts bare; every 30 s it copies the up relic (selected, else first castable)
+  of whoever hurt it most in that window into its bearer slot; from stage 2 everyone's (up to 4). Tell: page turn,
+  mirror shimmer, end-rod motes. Its own relics come back before loot (`restoreOwn`), so copies never drop. Not playtested.

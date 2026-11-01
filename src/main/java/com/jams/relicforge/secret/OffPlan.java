@@ -386,7 +386,11 @@ public final class OffPlan extends SavedData {
                 com.jams.relicforge.core.backrooms.boss.ActingHead.roll(seed, sheet.level(), f.sources);
         // Strange side SB0: a version 2 slot's Misfiled floors and deeper may hold a stranger one.
         if (s.version >= 2) acting = com.jams.relicforge.core.backrooms.boss.ActingHead.strange(acting, seed, f.depth);
-        DepartmentHead h = DepartmentHead.summon(level, at, sheet, seed, world, null, p, acting, f.depth);
+        // Strange side step 4b: a version 2 slot's deeper boss floors may hold a strange boss instead.
+        com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind kind = s.version >= 2
+                ? com.jams.relicforge.core.backrooms.boss.StrangeBosses.pick(seed, f.depth) : null;
+        DepartmentHead h = kind != null ? DepartmentHead.summonStrange(level, at, sheet, seed, world, p, acting, f.depth, kind)
+                : DepartmentHead.summon(level, at, sheet, seed, world, null, p, acting, f.depth);
         if (h == null) return;
         s.boss = 1;
         s.bossId = h.getUUID();
