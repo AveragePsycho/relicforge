@@ -217,7 +217,7 @@ public final class SealSites extends SavedData {
         List<String> moves = new ArrayList<>(head.roomMoves());
         if (moves.isEmpty()) return;
         java.util.Collections.sort(moves);
-        if (moves.contains(move)) Acts.headLanded(head, head.levelId(), moves.indexOf(move));
+        if (moves.contains(move)) Acts.headLanded(head, head.levelId(), moves.indexOf(move), moves.size());
         for (SecretWeb.Seal s : w.seals) {
             if (s.kind() != SealKind.HEAD_WEAKNESS || !open.contains(s.id())) continue;
             SealRules.Weakness k = SealRules.weakness(w, s);

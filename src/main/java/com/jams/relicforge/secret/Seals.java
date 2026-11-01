@@ -77,7 +77,8 @@ public final class Seals {
     /** {@code p} pressed a shut site at {@code lower}: its panel. */
     public static void panel(ServerPlayer p, BlockPos lower, SealRules.Site site) {
         int[] lamps = lamps(p.server, site);
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SealPanelPacket(lower, lamps[0], lamps[1]));
+        boolean keys = SealRules.keys(WorldSecrets.web(p.server), site, WorldSecrets.answered(p.server), WorldSecrets.openSeals(p.server));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SealPanelPacket(lower, lamps[0], lamps[1], keys));
         p.serverLevel().playSound(null, lower, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 0.6f);
     }
 

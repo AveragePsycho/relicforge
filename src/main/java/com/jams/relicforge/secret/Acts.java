@@ -322,10 +322,10 @@ public final class Acts {
     // --- told by other systems -----------------------------------------------------------------------
 
     /** A Department Head of {@code level} landed the room move at {@code move} (name order): its tell, for those in its room. */
-    static void headLanded(com.jams.relicforge.entity.DepartmentHead head, String level, int move) {
+    static void headLanded(com.jams.relicforge.entity.DepartmentHead head, String level, int move, int moves) {
         if (!(head.level() instanceof ServerLevel sl) || !live(sl.getServer())) return;
         for (SecretWeb.Fact f : waiting(sl.getServer(), FactKind.HEAD_TELL)) {
-            if (!ActRules.headTell(f.line(), level, move)) continue;
+            if (!ActRules.headTell(f.line(), level, move, moves)) continue;
             for (ServerPlayer p : sl.players())
                 if (!p.isSpectator() && head.inRoom(p, 0)) {
                     answer(p, f, head.blockPosition(), Echo.Kind.PANEL, new int[] {move});

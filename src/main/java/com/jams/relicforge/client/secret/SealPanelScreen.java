@@ -19,7 +19,7 @@ import java.util.List;
  * Secrets step 6: a shut seal site's panel. A steel plate with a key for every House Script glyph (in the script's own
  * order, which tells nobody anything), a strip that shows what's been keyed, a lever to send it, and a row of lamps: one
  * for each Fact the site still wants, lit as they're answered. No words anywhere. Backspace or right-click takes the
- * last glyph off; Enter or the lever sends.
+ * last glyph off; Enter or the lever sends. Where nothing still wanted is keyed (rf675) it's the plate and lamps alone.
  */
 public class SealPanelScreen extends Screen {
     static final int PLATE = 0xFF34373A, RIM = 0xFF1C1E20, KEY = 0xFF26282A, KEY_HOVER = 0xFF3E4246, INK = 0xFFD9CCA4,
@@ -47,11 +47,17 @@ public class SealPanelScreen extends Screen {
         return (HouseScript.COUNT + COLS - 1) / COLS;
     }
 
+    boolean keys() {
+        return panel.keys();
+    }
+
     int w() {
+        if (!keys()) return Math.max(60, panel.lamps() * 12 + 24);
         return COLS * (K + GAP) - GAP + 24;
     }
 
     int h() {
+        if (!keys()) return 24;
         return 34 + 22 + rows() * (K + GAP) + 12;
     }
 
@@ -65,6 +71,7 @@ public class SealPanelScreen extends Screen {
 
     /** The glyph key under (mx, my), -2 the lever, or -1. */
     int at(double mx, double my) {
+        if (!keys()) return -1;
         int kx = x0() + 12, ky = y0() + 56;
         for (int g = 0; g < HouseScript.COUNT; g++) {
             int x = kx + (g % COLS) * (K + GAP), y = ky + (g / COLS) * (K + GAP);
@@ -87,6 +94,10 @@ public class SealPanelScreen extends Screen {
             int x = lx + i * (lw + lg);
             g.fill(x - 1, y0 + 7, x + lw + 1, y0 + 17, RIM);
             g.fill(x, y0 + 8, x + lw, y0 + 16, i < panel.lit() ? AMBER : DARK_LAMP);
+        }
+        if (!keys()) {
+            super.render(g, mx, my, pt);
+            return;
         }
         // The strip: what's keyed.
         int sx = x0 + 12, sy = y0 + 26, sw = w - 44;
@@ -144,7 +155,7 @@ public class SealPanelScreen extends Screen {
     }
 
     void send() {
-        if (keyed.isEmpty()) return;
+        if (keyed.isEmpty() || !keys()) return;
         ModNetwork.CHANNEL.sendToServer(new SealEntryPacket(panel.pos(), keyed.stream().mapToInt(Integer::intValue).toArray()));
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 1.0f, 0.6f));
         keyed.clear();

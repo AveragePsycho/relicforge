@@ -111,9 +111,12 @@ public final class ActRules {
         return level(line[3]).equals(level) && seconds >= want && seconds <= want + WAIT_SLACK;
     }
 
-    /** A Head's tell: its level and the move (by index in name order) landed. */
-    public static boolean headTell(int[] line, String level, int move) {
-        return level(line[0]).equals(level) && digit(line[1]) == move;
+    /**
+     * A Head's tell: its level and the move (by index in name order, of {@code moves}) landed. The tell's digit counts
+     * round the Head's own moves, as its weakness does (audit rf675: a Head with three moves told "3" was never answerable).
+     */
+    public static boolean headTell(int[] line, String level, int move, int moves) {
+        return moves > 0 && level(line[0]).equals(level) && Math.floorMod(digit(line[1]), moves) == move;
     }
 
     /** The Facts of shut seals that an act of {@code kind} might answer, not yet answered. */

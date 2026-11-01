@@ -110,6 +110,43 @@ public final class SealRules {
         return out;
     }
 
+    /** Whether a Fact is keyed on a panel (not done out in the world, not knocked). */
+    public static boolean typed(FactKind k) {
+        return !knocked(k) && !ActRules.act(k);
+    }
+
+    /**
+     * The audit (rf675): the part of a keyed Fact's line that is its answer, the rest saying where to look ("in the Hotel,
+     * door ...") or being words round it. {first index, end index} into the line. Never under {@link #MIN_KEYED} glyphs,
+     * so no answer falls to trying every key.
+     */
+    public static int[] answerSpan(FactKind k, int length) {
+        return switch (k) {
+            case REGION_CODE -> new int[] {1, length};             // level, then the code
+            case ROOM_NUMBER, COUNT -> new int[] {2, length};      // level, DOOR, then the digits
+            case MISSING_FLOOR -> new int[] {1, 3};                // level, FLOOR and the digit, NOT OPEN
+            case LIFT_CALL -> new int[] {1, length};               // level, then UP/DOWN and the floors
+            case STAR_LINE -> new int[] {0, Math.max(0, length - 1)};   // the digits, then the hour to look
+            case SHADOW -> new int[] {Math.max(0, length - 2), length}; // hour, way, then WALL and the glyph
+            default -> new int[] {0, length};                      // names and words: all of it
+        };
+    }
+
+    public static final int MIN_KEYED = 2;
+
+    /** A keyed Fact's answer as the panel takes it: only the glyphs of {@link #answerSpan}. */
+    public static int[] keyed(SecretWeb w, SecretWeb.Fact f) {
+        int[] all = answer(w, f), span = answerSpan(f.kind(), all.length);
+        return java.util.Arrays.copyOfRange(all, span[0], span[1]);
+    }
+
+    /** Whether any Fact still wanted at {@code site} is keyed (else its panel is lamps only). */
+    public static boolean keys(SecretWeb w, Site site, Set<Integer> answered, Set<Integer> open) {
+        for (SecretWeb.Seal s : at(w, site, open))
+            for (int f : s.facts()) if (!answered.contains(f) && typed(w.facts.get(f).kind())) return true;
+        return false;
+    }
+
     /** A knock pattern's groups (the counts after the KNOCK word), or a forging rhythm's blows. */
     public static int[] knocks(SecretWeb.Fact f) {
         List<Integer> out = new ArrayList<>();
@@ -147,8 +184,8 @@ public final class SealRules {
                 SecretWeb.Fact fact = w.facts.get(f);
                 // The tactile pass: a Fact that says to do something is only answered by doing it (ActRules).
                 if (answered.contains(f) || knocked(fact.kind()) != knocked || ActRules.act(fact.kind())) continue;
-                int[] want = knocked ? knocks(fact) : answer(w, fact);
-                if (java.util.Arrays.equals(want, entered)) return f;
+                if (knocked ? java.util.Arrays.equals(knocks(fact), entered)
+                        : java.util.Arrays.equals(answer(w, fact), entered) || java.util.Arrays.equals(keyed(w, fact), entered)) return f;
             }
         }
         return -1;
