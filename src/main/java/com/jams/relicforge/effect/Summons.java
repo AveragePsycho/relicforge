@@ -106,19 +106,21 @@ public final class Summons {
         return s == null ? null : s.owner;
     }
 
-    public static void summon(CastContext ctx, EffectSpec e, Vec3 point, int ticks) {
+    /** Calls up what {@code e} names; the creatures that arrived (strange side: Head Count dazes its twin). */
+    public static java.util.List<LivingEntity> summon(CastContext ctx, EffectSpec e, Vec3 point, int ticks) {
+        java.util.List<LivingEntity> out = new java.util.ArrayList<>();
         ServerLevel level = ctx.level();
         String id = e.str("entity", "");
         ResourceLocation rl = ResourceLocation.tryParse(id);
         EntityType<?> type = rl == null ? null : ForgeRegistries.ENTITY_TYPES.getValue(rl);
         if (type == null || !ForgeRegistries.ENTITY_TYPES.containsKey(rl)) {
             if (WARNED.add(id)) RelicForge.LOGGER.warn("Unknown entity {} in a relic's summon", id);
-            return;
+            return out;
         }
         // Never a player, a boss, anything the world wouldn't let a spawn egg make, or a thing that breaks into items.
         if (type == EntityType.PLAYER || type.is(Tags.EntityTypes.BOSSES) || !type.canSummon()) {
             if (WARNED.add(id)) RelicForge.LOGGER.warn("Relics can't summon {}", id);
-            return;
+            return out;
         }
         LivingEntity caster = ctx.caster();
         Vec3 centre = e.target().equals("self") ? caster.position() : point;
@@ -130,10 +132,10 @@ public final class Summons {
             Vec3 at = count == 1 && !e.target().equals("self") ? centre
                     : centre.add(Math.cos(a) * SPREAD, 0, Math.sin(a) * SPREAD);
             Entity made = type.create(level);
-            if (made == null) return;
+            if (made == null) return out;
             if (dropsItself(made)) {
                 if (WARNED.add(id)) RelicForge.LOGGER.warn("Relics can't summon {} (it would leave real items behind)", id);
-                return;
+                return out;
             }
             Vec3 stand = standing(level, made, at);
             made.moveTo(stand.x, stand.y, stand.z, caster.getYRot() + (float) Math.toDegrees(a), 0);
@@ -145,7 +147,10 @@ public final class Summons {
                 mob.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(stand)), MobSpawnType.MOB_SUMMONED, null, null);
             }
             if (!level.addFreshEntity(made)) continue;
-            if (made instanceof LivingEntity living) bind(ctx, living, life, taunt);
+            if (made instanceof LivingEntity living) {
+                bind(ctx, living, life, taunt);
+                out.add(living);
+            }
             else if (!(made instanceof LightningBolt)) {
                 made.getPersistentData().putBoolean(THING, true); // never comes back from a save
                 RelicScheduler.later(life, () -> {
@@ -155,6 +160,7 @@ public final class Summons {
             Visuals.summon(level, ctx.genome(), stand.add(0, made.getBbHeight() / 2, 0), true);
         }
         RelicSounds.play(level, centre.x, centre.y, centre.z, SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.PLAYERS, 0.7f, 1.2f);
+        return out;
     }
 
     /**

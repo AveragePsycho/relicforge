@@ -276,7 +276,12 @@ public final class Primitives {
             // the Ravenous Edge's devour, the Ritualist's anoint, Starchart's starmark
             "cinder", "encase", "intrude", "call_to_arms", "devour", "anoint", "starmark",
             // cornerstones 42, 43, 45, 49: a lock of hair for Hexcraft, a knot of fate, a clay seed, a qi strike
-            "take_lock", "fate_knot", "clay_seed", "qi_strike");
+            "take_lock", "fate_knot", "clay_seed", "qi_strike",
+            // strange side step 3 (the Off-Plan floors' odd payloads): redact [seconds] makes what it hits a black box nothing
+            // targets and that targets nothing; fall_up [seconds] has it fall up, then back; wrong_number [share] lands the hit
+            // on whatever is fighting a random Crew-mate; head_count [seconds] stands a twin of it among its own side that
+            // turns on them; fold_over moves it to the mirror point on the caster's far side
+            "redact", "fall_up", "wrong_number", "head_count", "fold_over");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;
@@ -306,7 +311,11 @@ public final class Primitives {
     public static final List<String> MOTIF_ACTIONS = List.of("power", "hit_power", "crescendo", "cost_to_health", "refund",
             "cycle_element", "afterimage", "rewind", "sacrifice_thrall",
             // rf291: the Library's Quiet Study (a silent cast)
-            "quiet");
+            "quiet",
+            // strange side step 3: wraparound (a shot out of range comes back in from the caster's far side), misfile (the cast
+            // borrows another carried relic's element), house_rule [max, seconds, lockout] (a rule kept for power) and
+            // unread [casts] (the relic's numbers fill in as it is cast)
+            "wraparound", "misfile", "house_rule", "unread");
 
     /**
      * Every trigger a rule can name. Relic motifs run on cast, hit, crit, kill, stacks_applied,

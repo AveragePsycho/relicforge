@@ -1,0 +1,15 @@
+{
+  "order": 595,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the House Rule", "of Standing Orders"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "house_rule", "max": 0.5, "seconds": 60, "lockout": 10}
+      ]
+    }
+  ],
+  "origin": "relicforge:off_plan"
+}

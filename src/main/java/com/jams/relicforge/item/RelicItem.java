@@ -165,7 +165,7 @@ public class RelicItem extends Item {
                     floorLines(stack, g, level, from.isEmpty(), tooltip);
                     purposeLine(g, tooltip);
                     quietLine(stack, g, tooltip); // rf494
-                    explain(g, tooltip);
+                    explain(g, tooltip, com.jams.relicforge.strange.Unread.read(stack));
                 },
                 () -> tooltip.add(Component.translatable("tooltip.relicforge.blank").withStyle(ChatFormatting.DARK_GRAY)));
     }
@@ -255,6 +255,14 @@ public class RelicItem extends Item {
 
     /** Shift shows what the relic actually does, with its real numbers; otherwise a hint. */
     public static void explain(RelicGenome g, List<Component> tooltip) {
+        explain(g, tooltip, Integer.MAX_VALUE);
+    }
+
+    /**
+     * As above, for a relic cast {@code read} times: an Unread one (strange side, RM15) shows only that share of its
+     * lines, the rest blacked out, until it has been cast its motif's full count.
+     */
+    public static void explain(RelicGenome g, List<Component> tooltip, int read) {
         Boolean shift = DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> ClientHooks::shiftDown);
         if (shift == null || !shift) {
             tooltip.add(Component.translatable("tooltip.relicforge.explain_hint").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
@@ -263,9 +271,20 @@ public class RelicItem extends Item {
         tooltip.add(Component.translatable("tooltip.relicforge.explain_header").withStyle(ChatFormatting.WHITE, ChatFormatting.UNDERLINE));
         // rf239: numbers that grow with level are shown at the holder's own.
         Integer level = DistExecutor.unsafeCallWhenOn(Dist.CLIENT, () -> ClientHooks::level);
-        for (PowerExplainer.Line line : PowerExplainer.explain(g, RelicContent.pool(), level == null ? 1 : level)) {
+        List<PowerExplainer.Line> lines = PowerExplainer.explain(g, RelicContent.pool(), level == null ? 1 : level);
+        int full = com.jams.relicforge.strange.Unread.casts(g);
+        int shown = full <= 0 || read >= full ? lines.size() : lines.size() * Math.max(0, read) / full;
+        if (shown < lines.size()) tooltip.add(Component.translatable("tooltip.relicforge.unread", Math.max(0, read), full)
+                .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        for (int i = 0; i < lines.size(); i++) {
+            PowerExplainer.Line line = lines.get(i);
             Object[] args = line.args().stream().map(RelicItem::argument).toArray();
-            wrap(tooltip, Component.translatable(line.key(), args).getString(), "• ", colour(line.section()));
+            String text = Component.translatable(line.key(), args).getString();
+            if (i >= shown) {
+                wrap(tooltip, "\u2588".repeat(Math.max(4, Math.min(36, text.length() / 2))), "• ", ChatFormatting.DARK_GRAY);
+                continue;
+            }
+            wrap(tooltip, text, "• ", colour(line.section()));
         }
         explainSignature(g, tooltip);
         explainRank(g, tooltip);

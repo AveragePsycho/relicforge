@@ -67,6 +67,12 @@ public final class FloorStock {
     public static final Floor SCHOOL = add("school", 0x3F8A4A, Set.of("force", "wind"), "substitute", "lunch_money");
     public static final Floor LIBRARY = add("library", 0xB8A443, Set.of("psychic", "earth"), "index_card", "on_loan");
 
+    /**
+     * Strange side step 3: the Off-Plan floors' odd stock (core.axis.Provenance#OFF_PLAN), carried by Facsimiles on a
+     * Misfiled floor or deeper. Kept out of {@link #all()} and {@link #ofOrigin}: it is no Backrooms level's stock.
+     */
+    public static final Floor OFF_PLAN = new Floor("off_plan", Provenance.OFF_PLAN, 0x2B2B30, Set.of("void", "psychic"), List.of());
+
     private static Floor add(String level, int colour, Set<String> affinity, String... finds) {
         Floor f = new Floor(level, Provenance.floorOf("relicforge:" + level), colour, affinity, List.of(finds));
         BY_LEVEL.put(level, f);

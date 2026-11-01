@@ -331,6 +331,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             BossSheet s = BossSheet.of(levels.get(Math.floorMod(seed, levels.size())));
             if (s != null) origin = s.origin();
         }
+        // Strange side step 3 (X9A): an Acting Head from the Misfiled floors down gives the Off-Plan's odd stock half the time.
+        if (depth >= com.jams.relicforge.core.backrooms.OffPlanLevel.MISFILED && new com.jams.relicforge.core.random.SeededRandom(seed).fork("off_plan").chance(0.5))
+            origin = com.jams.relicforge.core.axis.Provenance.OFF_PLAN;
         return RelicContent.generator().generate(rarity, seed, affinity, origin);
     }
 

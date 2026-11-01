@@ -166,6 +166,10 @@ public final class MotifRuntime {
                         }
                     }
                     case "cycle_element" -> out = out.withGenome(attuned(out.genome(), t.casts));
+                    // Strange side step 3: Misfiled borrows another relic's element, a House Rule pays for being kept.
+                    case "misfile" -> out = out.withGenome(misfiled(out.genome(), p, t.casts));
+                    case "house_rule" -> power *= com.jams.relicforge.strange.HouseRules.power(ctx, a);
+                    case "wraparound", "unread" -> {} // read by the shot (entity.RelicProjectile) and the cast count (CastingService)
                     case "afterimage" -> afterimage(ctx, (int) a.num("delay", 30), a.num("power", 0.6));
                     case "rewind" -> rewind(ctx, (int) a.num("delay", 60));
                     case "refund" -> {
@@ -217,6 +221,25 @@ public final class MotifRuntime {
             for (EffectSpec a : r.actions()) power *= a.num("multiplier", 1);
         }
         return power == 1 ? ctx : ctx.withIntensity(ctx.intensity() * power);
+    }
+
+    /**
+     * Strange side (RM11 Misfiled): the cast leads with the element of another relic the caster has on (each cast the
+     * next of them in turn), the relic's own elements after it. Alone, or with nothing else elemental on, it is itself.
+     */
+    static RelicGenome misfiled(RelicGenome g, LivingEntity caster, int casts) {
+        List<String> borrowed = new ArrayList<>();
+        for (RelicGenome o : com.jams.relicforge.effect.SignatureService.equipped(caster)) {
+            if (o.seed() != g.seed() && !o.elements().isEmpty() && !borrowed.contains(o.elements().get(0))) borrowed.add(o.elements().get(0));
+        }
+        if (borrowed.isEmpty()) return g;
+        String lead = borrowed.get(Math.floorMod(casts - 1, borrowed.size()));
+        List<String> e = new ArrayList<>();
+        e.add(lead);
+        for (String own : g.elements()) if (!own.equals(lead)) e.add(own);
+        return new RelicGenome(g.seed(), g.rarity(), g.level(), g.potency(), g.delivery(), g.form(), g.payloads(), g.motifs(),
+                g.modifiers(), e, g.dormant(), g.lineage(), g.name(), com.jams.relicforge.core.role.Roles.DEFAULT, "", "",
+                g.signature()).withRank(g.rank());
     }
 
     /** Elements in turn: the nth cast leads with element n (wrapping). */
@@ -334,7 +357,7 @@ public final class MotifRuntime {
 
     /** Actions that only mean something to the motif runtime itself (never applied to a target). */
     private static final java.util.Set<String> MOTIF_ONLY = java.util.Set.of("hit_power", "power", "crescendo", "cycle_element",
-            "afterimage", "rewind", "cost_to_health", "refund", "sacrifice_thrall", "quiet");
+            "afterimage", "rewind", "cost_to_health", "refund", "sacrifice_thrall", "quiet", "wraparound", "misfile", "house_rule", "unread");
 
     private static final java.util.Map<java.util.UUID, java.util.Map<MotifRule, Long>> READY = new java.util.HashMap<>();
 
@@ -366,7 +389,8 @@ public final class MotifRuntime {
                     case "afterimage" -> {
                         if (r.when().equals("kill") && !ctx.echo()) afterimage(ctx, (int) a.num("delay", 30), a.num("power", 0.6));
                     }
-                    case "hit_power", "power", "crescendo", "cycle_element", "rewind", "cost_to_health", "sacrifice_thrall", "quiet" -> {}
+                    case "hit_power", "power", "crescendo", "cycle_element", "rewind", "cost_to_health", "sacrifice_thrall", "quiet",
+                         "wraparound", "misfile", "house_rule", "unread" -> {}
                     case "refund" -> refund(ctx, t, a.num("share", 0.5));
                     default -> {
                         EffectPrimitives.apply(ctx, a, target, target.position());

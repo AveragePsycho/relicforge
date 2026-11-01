@@ -1,0 +1,12 @@
+{
+  "order": 409,
+  "weight": 4,
+  "provides": ["control", "earthwork"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "damage", "share": 0.2},
+    {"type": "root", "seconds": 1},
+    {"type": "quicksand", "radius": 1.2, "seconds": 3}
+  ],
+  "origin": "relicforge:off_plan"
+}

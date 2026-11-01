@@ -105,6 +105,13 @@ public final class OffPlan extends SavedData {
         return SLOTS.get(slot);
     }
 
+    /** Strange side step 3: whether {@code pos} in {@code level} is on an Off-Plan floor Misfiled or deeper (B10 on). */
+    public static boolean misfiledAt(Level level, net.minecraft.core.BlockPos pos) {
+        if (!level.dimension().equals(level())) return false;
+        OffPlanLevel.SlotInfo info = slotInfo(OffPlanLevel.slotOf(pos.getX(), pos.getZ()));
+        return info != null && info.depth() >= OffPlanLevel.MISFILED;
+    }
+
     @Nullable
     static OffPlanLevel plan() {
         return BackroomsLevels.plan(BackroomsLevels.OFF_PLAN.id()) instanceof OffPlanLevel l ? l : null;

@@ -1,0 +1,15 @@
+{
+  "order": 599,
+  "weight": 3,
+  "words": ["of the Quorum", "of the Odd Vote"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"crew_odd": 16},
+      "do": [
+        {"type": "power", "multiplier": 1.4}
+      ]
+    }
+  ],
+  "origin": "relicforge:off_plan"
+}

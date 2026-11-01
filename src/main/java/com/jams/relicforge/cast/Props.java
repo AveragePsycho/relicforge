@@ -49,6 +49,23 @@ public final class Props {
         return spawn(level, t, at) instanceof Display.BlockDisplay d ? d : null;
     }
 
+    /**
+     * Strange side (RM1 Redact): a block stretched to a {@code sx} by {@code sy} by {@code sz} box standing on {@code at}
+     * (centred across, its floor {@code lift} blocks under the point: a rider's seat is above its mount's feet).
+     */
+    @Nullable
+    public static Display.BlockDisplay box(ServerLevel level, Vec3 at, BlockState state, float sx, float sy, float sz, float lift) {
+        CompoundTag t = base("minecraft:block_display", false);
+        t.put("block_state", NbtUtils.writeBlockState(state));
+        CompoundTag f = new CompoundTag();
+        f.put("translation", floats(-sx / 2, -lift, -sz / 2));
+        f.put("left_rotation", floats(0, 0, 0, 1));
+        f.put("scale", floats(sx, sy, sz));
+        f.put("right_rotation", floats(0, 0, 0, 1));
+        t.put(Display.TAG_TRANSFORMATION, f);
+        return spawn(level, t, at) instanceof Display.BlockDisplay d ? d : null;
+    }
+
     /** An item drawn at {@code at} as it is in a hand frame ("fixed"), scaled and turned. */
     @Nullable
     public static Display.ItemDisplay item(ServerLevel level, Vec3 at, ItemStack stack, float scale, Quaternionf turn, boolean glow) {

@@ -12477,3 +12477,28 @@ side", https://claude.ai/artifact/VbFmHj19Lf6NLehEXcgLXi; Jams answered X1-X10 a
   `Floor.entry/exit/arrival/arena` include `base`; `Patch.wx/wz` don't.
 - **Checkpoints** (X10 A): the dial offers the deepest checkpoint of anyone riding (`OffPlan.rideCheckpoint`).
 - Protocol 123 (QuietFloorPacket). Not built yet: CLOCKWORK (needs a live piece rebuild), GW9-GW13, Redacted House Rules. Not playtested.
+
+## rf677: strange side step 3, the Off-Plan floors' odd payloads and motifs (RM1-RM16)
+
+Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll only on the new origin
+`Provenance.OFF_PLAN` ("relicforge:off_plan"). Entries in `core/axis/OffPlanEntries` (added last to the pool).
+
+- **Who carries them.** Facsimiles on an Off-Plan floor B10 or deeper get `FloorStock.OFF_PLAN` as their floor stock
+  (`OffPlan.misfiledAt`); it is deliberately not in `FloorStock.all()`/`ofOrigin` (no Lost Property, provisions or
+  memos). Acting Heads at depth >= `OffPlanLevel.MISFILED` roll the origin half the time (`DepartmentHead.roll`).
+  `MotifRuntime.home` already gives them the home bonus on any Off-Plan floor (the level id is "off_plan").
+- **Payloads:** redact (new effect: `strange/Redactions`, a black concrete block display rides the mob, targeting
+  turned away both ways via `LivingChangeTargetEvent`; players are never boxed), upside_down (`fall_up`: levitation 3),
+  scale_model (shrunk + root 5 s, damage lands 5 s on), wrong_number (damage lands on the nearest foe of a random
+  Crew-mate in the dimension, else the target), head_count (a summoned twin of the mob, stunned 3 s, then the
+  caster's; `Summons.summon` now returns what it made), trapdoor (small quicksand), fold_over (mirror point through the
+  caster, needs room and line of sight), instant_replay (chalk outline + a small cloud).
+- **Motifs:** wraparound (action read in `RelicProjectile.wrapAround`: once a shot, out of range, it comes back in at
+  the mirror point and flies on), strata (new condition `depth_above`, `World.depth()`: sea level down a stratum per
+  32 blocks, Backrooms 4, Off-Plan 6 + floor), misfiled (`MotifRuntime.misfiled`: leads with another equipped relic's
+  element), house_rule (`strange/HouseRules`: rule by seed, no sprinting / no looking back / no standing still; kept,
+  power climbs to +50% over 60 s; broken, a bass note and a 10 s cooldown), rerun (every 3rd cast +20% and a self
+  heal), unfinished (`later` gained "stay": the second hit only if the target stayed within 1.5 blocks), unread
+  (`strange/Unread`: casts counted on the relic stack, tag RelicforgeReadCasts; `RelicItem.explain(g, tooltip, read)`
+  blacks out the unread share of lines), quorum (new condition `crew_odd`: odd Crew count, you included, within 16).
+- Tests: `OffPlanEntriesTest`. Not playtested.

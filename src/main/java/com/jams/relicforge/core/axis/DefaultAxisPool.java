@@ -1286,6 +1286,7 @@ public final class DefaultAxisPool {
                 List.of(fx("damage", "share", 0.6), fx("mob_effect", "effect", "minecraft:wither", "seconds", 5, "amplifier", 1)),
                 List.of(), "").withOrigin(Provenance.ASHEN));
         researchFloor(pool);   // plan 3: the Head of Security's own; last, so every earlier entry keeps its order
+        OffPlanEntries.add(pool);   // strange side step 3: the Off-Plan floors' odd entries; after everything else
         return pool;
     }
 

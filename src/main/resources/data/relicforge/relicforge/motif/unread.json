@@ -1,0 +1,15 @@
+{
+  "order": 598,
+  "weight": 3,
+  "words": ["Unread", "of the Sealed File"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "unread", "casts": 25},
+        {"type": "power", "multiplier": 1.15}
+      ]
+    }
+  ],
+  "origin": "relicforge:off_plan"
+}

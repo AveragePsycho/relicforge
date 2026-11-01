@@ -1,5 +1,5 @@
 {
-  "order": 405,
+  "order": 413,
   "weight": 7,
   "requires_any": ["channel", "construct", "terrain", "zone"],
   "excludes": ["sneak_move"],

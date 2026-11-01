@@ -21,6 +21,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -79,6 +80,8 @@ public class RelicProjectile extends Projectile {
     /** A fragment of another shot's burst: part of that cast, so no ground effects or fragments of its own (saved). */
     private boolean fragment;
     private int life;
+    /** Strange side (RM9 Wraparound): whether it has already come back in from the caster's far side (once a shot). */
+    private boolean wrapped;
     /** Creatures passed through so far: each costs the spec's falloff. */
     private int passed;
     private int bouncesLeft;
@@ -340,8 +343,36 @@ public class RelicProjectile extends Projectile {
         }
     }
 
+    /**
+     * Strange side (RM9 Wraparound): out of range, a shot of a Wraparound relic comes back in at the mirror point on the
+     * caster's far side (as far off, at the height it flew), still flying the same way, once. Not into a wall, and not
+     * where the world isn't loaded.
+     */
+    private boolean wrapAround(CastContext ctx) {
+        boolean wraps = ctx.effects().rules().stream().anyMatch(r -> r.actions().stream().anyMatch(a -> a.type().equals("wraparound")));
+        if (!wraps) return false;
+        wrapped = true;
+        LivingEntity owner = ctx.caster();
+        if (owner.isRemoved() || owner.level() != level()) return false;
+        Vec3 to = new Vec3(2 * owner.getX() - getX(), getY(), 2 * owner.getZ() - getZ());
+        BlockPos at = BlockPos.containing(to);
+        if (!level().hasChunkAt(at) || !level().noCollision(this, getBoundingBox().move(to.subtract(position())))) return false;
+        com.jams.relicforge.effect.RelicSounds.play(level(), getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.CHORUS_FRUIT_TELEPORT,
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.4f, 1.6f);
+        setPos(to.x, to.y, to.z);
+        xo = to.x;
+        yo = to.y;
+        zo = to.z;
+        life = 0;
+        struck.clear();
+        com.jams.relicforge.effect.RelicSounds.play(level(), to.x, to.y, to.z, net.minecraft.sounds.SoundEvents.CHORUS_FRUIT_TELEPORT,
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.4f, 1.8f);
+        return true;
+    }
+
     private void fly(CastContext ctx) {
         if (life > spec.lifeTicks()) {
+            if (!spec.returns() && !wrapped && wrapAround(ctx)) return;
             if (spec.returns()) turnHome(ctx);
             else discard(); // a shot that never found anything fades out of its own trail
             return;
@@ -689,6 +720,8 @@ public class RelicProjectile extends Projectile {
 
     /** Client side: the Lodestone trail, styled from the synced genome. */
     private void trail(Vec3 motion) {
+        // A shot that jumped (strange side: a Wraparound coming in from the far side) starts its ribbon over.
+        if (!trailPoints.isEmpty() && trailPoints.peekLast().distanceToSqr(position()) > 64) trailPoints.clear();
         trailPoints.addLast(position());
         while (trailPoints.size() > TRAIL_LENGTH) trailPoints.removeFirst();
         if (clientGenome == null) {

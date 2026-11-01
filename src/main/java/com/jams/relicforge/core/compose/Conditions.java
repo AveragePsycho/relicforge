@@ -34,6 +34,9 @@ import java.util.regex.Pattern;
  *       {@code {"rage": 50}} (core.resource.ResourceRules); every one named must hold</li>
  *   <li>{@code foes_within} (rf261): a foe of the caster's (a monster, or anything hunting them) within this many
  *       blocks; allies, pets and peaceful animals don't count</li>
+ *   <li>{@code depth_above} (strange side, RM10): how far down the caster is, in strata ({@link World#depth()})</li>
+ *   <li>{@code crew_odd} (strange side, RM16): an odd number of the caster's Crew, the caster included, stand within
+ *       this many blocks</li>
  * </ul>
  *
  * A rule that asks about the target only holds when there is one: the creature hit, killed or
@@ -55,11 +58,20 @@ public final class Conditions {
     public static final Set<String> WORLD = Set.of("day", "dusk", "night", "dawn", "clear", "rain", "snow", "thunder",
             "full_moon", "new_moon", "open_sky", "underground", "plant");
 
+    /** Strata (RM10): the depth of anywhere in the Backrooms, and the depth an Off-Plan floor's number is added to. */
+    public static final double BACKROOMS_DEPTH = 4, OFF_PLAN_DEPTH = 6;
+
+    /** Strata (RM10): the depth of an ordinary world height {@code y} (a stratum per 32 blocks under sea level). */
+    public static double depthOf(double y) {
+        return Math.max(0, (63 - y) / 32);
+    }
+
     /** Every key an {@code "if"} may hold; anything else is a typo a datapack is told about. */
     public static final Set<String> KEYS = Set.of("chance", "every", "health_below", "health_above", "still_for", "stacks",
             "seconds", "cooldown", "target", "target_health_below", "target_health_above", "target_effect", "target_stacks",
             "distance_below", "distance_above", "self", "self_effect", "world", "biome", "dimension", "light_below",
-            "light_above", "y_below", "y_above", "resource_above", "resource_below", "foes_within", "idle_for");
+            "light_above", "y_below", "y_above", "resource_above", "resource_below", "foes_within", "idle_for",
+            "depth_above", "crew_odd");
 
     /** Keys that need a target to hold. */
     public static final Set<String> TARGET_KEYS = Set.of("target", "target_health_below", "target_health_above", "target_effect",
@@ -119,6 +131,19 @@ public final class Conditions {
             return false;
         }
 
+        /**
+         * Strange side (RM10): how far down the caster is, in strata: under sea level a stratum per 32 blocks, anywhere in
+         * the Backrooms {@link #BACKROOMS_DEPTH}, an Off-Plan floor {@link #OFF_PLAN_DEPTH} plus its number. NaN unknown.
+         */
+        default double depth() {
+            return Double.NaN;
+        }
+
+        /** Strange side (RM16): how many of the caster's Crew, the caster included, are within {@code radius} blocks. */
+        default int crewWithin(double radius) {
+            return 1;
+        }
+
         World UNKNOWN = new World() {
             public boolean is(String word) { return false; }
             public boolean inBiome(String idOrTag) { return false; }
@@ -151,6 +176,8 @@ public final class Conditions {
                 case "y_below" -> world.y() < num(v);
                 case "y_above" -> world.y() > num(v);
                 case "foes_within" -> world.foesWithin(num(v));
+                case "depth_above" -> world.depth() > num(v);
+                case "crew_odd" -> world.crewWithin(num(v)) % 2 == 1;
                 case "resource_above" -> resources(v, self, true);
                 case "resource_below" -> resources(v, self, false);
                 default -> true; // the caster-only checks, done by MotifRule

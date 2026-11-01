@@ -1,0 +1,15 @@
+{
+  "order": 592,
+  "weight": 4,
+  "requires_any": ["missile", "projectile"],
+  "words": ["Wraparound", "of the Far Wall"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "wraparound"}
+      ]
+    }
+  ],
+  "origin": "relicforge:off_plan"
+}

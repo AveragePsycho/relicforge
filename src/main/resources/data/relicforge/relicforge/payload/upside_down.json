@@ -1,0 +1,11 @@
+{
+  "order": 405,
+  "weight": 4,
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "damage", "share": 0.25},
+    {"type": "fall_up", "seconds": 2.5}
+  ],
+  "origin": "relicforge:off_plan"
+}
