@@ -262,8 +262,9 @@ public final class TestKit {
     /** What to do for one Fact. */
     static String factText(MinecraftServer server, SecretWeb w, SecretWeb.Fact f) {
         int[] l = f.line();
-        String keyed = "at the site, press it for its panel and key the line " + SecretWeb.english(l) + " (glyphs "
-                + java.util.Arrays.toString(SealRules.answer(w, f)) + ")";
+        int[] span = SealRules.answerSpan(f.kind(), l.length);
+        String keyed = "at the site, press it for its panel and key " + SecretWeb.english(java.util.Arrays.copyOfRange(l, span[0], span[1]))
+                + " (glyphs " + java.util.Arrays.toString(SealRules.keyed(w, f)) + "; the whole line " + SecretWeb.english(l) + " works too)";
         try {
             return switch (f.kind()) {
                 case BELL_SEQUENCE -> {
