@@ -142,4 +142,51 @@ class OffPlanLevelTest {
             for (OffPlanLevel.Patch p : shallow.patches) assertNull(shallow.bar(p), "Unfinished floors have none");
         }
     }
+
+    /** Strange side OP2e: Clockwork floors from B10, never wrapping; a shifted piece is drawn from another region. */
+    @Test
+    void clockworkPiecesShift() {
+        int clockwork = 0;
+        OffPlanLevel.Floor found = null;
+        long foundSeed = 0;
+        int foundDepth = 0;
+        for (long s = 1; s <= 12; s++) {
+            for (int d = 1; d <= 26; d++) {
+                OffPlanLevel.Floor f = OffPlanLevel.roll(s, d, OffPlanLevel.VERSION, P);
+                if (!f.mutations.contains(OffPlanLevel.Mutation.CLOCKWORK)) continue;
+                clockwork++;
+                assertTrue(d >= OffPlanLevel.MISFILED, "Misfiled and deeper only");
+                assertFalse(f.wraps(), "never on a wrapping floor");
+                if (found == null && !f.boss) {
+                    found = f;
+                    foundSeed = s;
+                    foundDepth = d;
+                }
+            }
+            assertFalse(OffPlanLevel.roll(s, 12, 1, P).mutations.contains(OffPlanLevel.Mutation.CLOCKWORK), "old slots never");
+        }
+        assertTrue(clockwork > 5, "clockwork floors: " + clockwork);
+        OffPlanLevel.SlotInfo info = new OffPlanLevel.SlotInfo(foundDepth, foundSeed, OffPlanLevel.VERSION);
+        OffPlanLevel level = new OffPlanLevel(P, slot -> slot == 0 ? info : null);
+        OffPlanLevel.Floor f = level.floor(0);
+        OffPlanLevel.Patch p = f.patches.get(0);
+        int[] before = column(level, f, p);
+        var was = OffPlanLevel.SHIFTS;
+        try {
+            OffPlanLevel.SHIFTS = (slot, index) -> index == p.index() ? 1 : 0;
+            int[] after = column(level, f, p);
+            assertFalse(java.util.Arrays.equals(before, after), "the shifted piece is drawn otherwise");
+        } finally {
+            OffPlanLevel.SHIFTS = was;
+        }
+    }
+
+    /** Every tile of a piece's window at y 1 and 2, in order. */
+    static int[] column(OffPlanLevel level, OffPlanLevel.Floor f, OffPlanLevel.Patch p) {
+        int[] out = new int[p.size() * p.size() * 2];
+        int i = 0;
+        for (int x = 0; x < p.size(); x++) for (int z = 0; z < p.size(); z++) for (int y = 1; y <= 2; y++)
+            out[i++] = level.tile(f.base + p.wx() + x, y, f.base + p.wz() + z, Epochs.NONE);
+        return out;
+    }
 }

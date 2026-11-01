@@ -12666,3 +12666,13 @@ Jams (2026-11-01): more canon powers per world, and more knocks in a combination
   (`Floor.bar`, never within 2 of the arrival or lifts) drawn as `Tile.REDACTED` (black concrete). `strange/BlackBars`:
   stand within 1.5 of a bar's edge and it lifts a row a tick from your side (`OffPlanLevel.UNBARRED` draws what was
   under it; only black blocks are replaced). Not playtested.
+
+## rf689: strange side 5c, Clockwork floors (OP2e)
+
+- `Mutation.CLOCKWORK`: version 2 floors from B10, 30%, from a stream of its own (no other roll moves), never on a
+  wrapping (WRAP/ESCHER) floor. `OffPlanLevel.SHIFTS` (set by `secret/OffPlan` from its `CLOCK` map; each slot saves
+  `Shifts` per piece index) moves a piece's region epoch on, in both plain and warped (`piece(f, p, epoch)`) drawing.
+- `strange/Clockwork`: every `CLOCK_TICKS` (90 s) with someone on the floor, a piece nobody is within 2 of (never the
+  arena's, nor the arrival's or a lift's) shifts: the hum drops (a low tone), 3 s later a piston thud, `OffPlan.shift`,
+  and the piece is redrawn a row at a time over 4 s (only differing blocks set; anyone caught in a wall steps up).
+  A Redacted piece's black bar comes back with the shift. Not playtested.

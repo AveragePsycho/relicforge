@@ -78,8 +78,20 @@ public final class OffPlanLevel implements LevelPlan {
         /** Every sound but footsteps muffled (the client's QuietFloor). */
         QUIET,
         /** The far lift doesn't always go down: one ride in three lands on an earlier floor. */
-        WRONG_LIFT
+        WRONG_LIFT,
+        /** OP2e: every {@link #CLOCK_TICKS} one piece is redrawn as another of its level's regions, in a visible shift. */
+        CLOCKWORK
     }
+
+    /** OP2e: how often a Clockwork floor shifts a piece, ticks; how many Misfiled-or-deeper floors are Clockwork. */
+    public static final int CLOCK_TICKS = 1800;
+    static final double CLOCKWORK_CHANCE = 0.3;
+
+    /**
+     * OP2e: how many times piece {@code index} of the floor in {@code slot} has shifted (the runtime's count, kept with
+     * the slot; 0 until it shifts). Set by the server; a piece's region epoch is moved on by it.
+     */
+    public static volatile java.util.function.IntBinaryOperator SHIFTS = (slot, index) -> 0;
 
     /** The mutations a floor rolled before the strange side, in their old order (old floors roll from this list). */
     static final List<Mutation> ORIGINAL = List.of(Mutation.LONG_HALLS, Mutation.FLOODED_SEAMS, Mutation.DARK_ROOMS, Mutation.FLICKER);
@@ -339,6 +351,10 @@ public final class OffPlanLevel implements LevelPlan {
                 if (m == Mutation.ESCHER) strange.remove(Mutation.WRAP);
             }
         }
+        // OP2e: Clockwork from a stream of its own, so no floor's other rolls change (and it changes nothing until it shifts).
+        // (Never on a wrapping floor: its far copies would fall out of step.)
+        if (stratum != Stratum.ANNEXED && !mutations.contains(Mutation.WRAP) && !mutations.contains(Mutation.ESCHER) && new SeededRandom(Seeds.combine(seed, Seeds.ofString("clockwork"))).chance(CLOCKWORK_CHANCE))
+            mutations.add(Mutation.CLOCKWORK);
         int seam = mutations.contains(Mutation.LONG_HALLS) ? LONG_SEAM : SEAM;
         String bossSource = boss ? (sources.get(0).equals("lobby") ? sources.get(1) : sources.get(0)) : null;
         int rot = r.nextInt(n);
@@ -448,7 +464,7 @@ public final class OffPlanLevel implements LevelPlan {
                 // Where this copy's corner sits: the slot's, plus the floor's base, plus the copy's shift.
                 int[] at = {x - c[0], z - c[1]};
                 if (!done.add(Seeds.combine(Seeds.combine(slot, p.index()), Seeds.combine(at[0], at[1])))) continue;
-                window(f, p, at, Math.max(x0, at[0] + p.wx()), Math.max(z0, at[1] + p.wz()),
+                window(slot, f, p, at, Math.max(x0, at[0] + p.wx()), Math.max(z0, at[1] + p.wz()),
                         Math.min(x0 + sizeX, at[0] + p.wx() + p.size()), Math.min(z0 + sizeZ, at[1] + p.wz() + p.size()), out);
             }
         }
@@ -459,7 +475,9 @@ public final class OffPlanLevel implements LevelPlan {
     }
 
     /** A window's part of a box (world x/z from {@code ax..bx-1}, {@code az..bz-1}), drawn by its own level. */
-    private void window(Floor f, Patch p, int[] o, int ax, int az, int bx, int bz, Out drawn) {
+    private void window(int slot, Floor f, Patch p, int[] o, int ax, int az, int bx, int bz, Out drawn) {
+        // OP2e: a Clockwork floor's shifted piece is drawn from a later region of its level.
+        int epoch = p.epoch() + (f.mutations.contains(Mutation.CLOCKWORK) ? SHIFTS.applyAsInt(slot, p.index()) : 0);
         // Strange side step 5: a Redacted piece's black bar, drawn solid black over whatever is there.
         int[] bar = UNBARRED.get() ? null : f.bar(p);
         int bx0 = o[0] + p.wx(), bz0 = o[1] + p.wz();
@@ -467,14 +485,14 @@ public final class OffPlanLevel implements LevelPlan {
         LevelPlan plan = plans.apply(p.source());
         if (!p.warps().isEmpty()) {
             int wx = o[0] + p.wx(), wz = o[1] + p.wz();
-            piece(f, p).draw(ax - wx, az - wz, bx - wx, bz - wz,
+            piece(f, p, epoch).draw(ax - wx, az - wz, bx - wx, bz - wz,
                     (x, y, z, t) -> out.set(x + wx, y, z + wz, lamp(t, p.lamp())));
             return;
         }
         int span = plan.span();
         int sx = p.rx() * span + (ax - o[0] - p.wx()), sz = p.rz() * span + (az - o[1] - p.wz());
         int dx = ax - sx, dz = az - sz, drop = drop(p.source());
-        plan.fill(sx, sz, bx - ax, bz - az, (rx, rz) -> p.epoch(), (x, y, z, t) -> {
+        plan.fill(sx, sz, bx - ax, bz - az, (rx, rz) -> epoch, (x, y, z, t) -> {
             int ly = y - drop;
             if (ly >= 0 && ly < HEIGHT) out.set(x + dx, ly, z + dz, lamp(t, p.lamp()));
         });
@@ -492,11 +510,16 @@ public final class OffPlanLevel implements LevelPlan {
 
     /** A warped patch's piece. */
     public Warps.Piece piece(Floor f, Patch p) {
-        long key = Seeds.combine(f.seed, p.index());
+        return piece(f, p, p.epoch());
+    }
+
+    /** As {@link #piece(Floor, Patch)}, drawn from region epoch {@code epoch} (a Clockwork shift). */
+    public Warps.Piece piece(Floor f, Patch p, int epoch) {
+        long key = Seeds.combine(Seeds.combine(f.seed, p.index()), epoch);
         Warps.Piece w = pieces.get(key);
         if (w != null) return w;
         if (pieces.size() > 64) pieces.clear();
-        w = new Warps.Piece(plans.apply(p.source()), p.rx(), p.rz(), p.epoch(), drop(p.source()), p.size(), HEIGHT, p.warps(), plans);
+        w = new Warps.Piece(plans.apply(p.source()), p.rx(), p.rz(), epoch, drop(p.source()), p.size(), HEIGHT, p.warps(), plans);
         pieces.put(key, w);
         return w;
     }
