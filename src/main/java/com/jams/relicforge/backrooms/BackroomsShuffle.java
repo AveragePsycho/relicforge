@@ -566,6 +566,20 @@ public final class BackroomsShuffle {
     // --- redrawing ----------------------------------------------------------------------------------
 
     /**
+     * Whether a redraw leaves the block at {@code pos} where it is: a block entity stays (a player's chest, a lift), but
+     * what the building hung on its own walls comes down with them (rf668): clue notices, bells, flaps and lamps, Head
+     * portraits, House Signs, and region plaques a relayout left off the border lines (rf633). Their keepers put them
+     * up again in the new rooms.
+     */
+    public static boolean keeps(ServerLevel level, LevelPlan plan, BlockPos pos, BlockState have) {
+        if (level.getBlockEntity(pos) == null) return false;
+        net.minecraft.world.level.block.Block b = have.getBlock();
+        if (b instanceof RegionPlaqueBlock) return RegionPlaques.onBorder(plan, pos, have);
+        return !(b instanceof com.jams.relicforge.secret.HouseSignBlock || b instanceof com.jams.relicforge.secret.ClueBlock
+                || b instanceof com.jams.relicforge.secret.HeadPortraitBlock);
+    }
+
+    /**
      * Redraws a loaded chunk's columns that belong to regions that moved on. Players' blocks stay put;
      * whatever was standing in a column that's now wall is set down on the nearest open floor.
      */
@@ -605,8 +619,7 @@ public final class BackroomsShuffle {
                     BlockState have = level.getBlockState(pos);
                     if (have == want || placed.placed(pos)) continue;
                     // rf633: a region plaque left off the border lines by a relayout comes down with the old rooms
-                    if (level.getBlockEntity(pos) != null && !(have.getBlock() instanceof RegionPlaqueBlock && !RegionPlaques.onBorder(plan, pos, have))
-                            && !(have.getBlock() instanceof com.jams.relicforge.secret.HouseSignBlock)) continue;   // rf667: signs come down with their walls
+                    if (keeps(level, plan, pos, have)) continue;
                     level.setBlock(pos, want, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 }
             }

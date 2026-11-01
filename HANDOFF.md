@@ -12365,3 +12365,12 @@ the world's script when sent (season turns rewrite them; clients never get the w
 6-7. PLACARD: 10x10 pictogram (knock, wait, burn, sleep, open, ring) over its verb; crossed out (red ring and
    slash) over NOT + verb. Which ones a level hangs: `Signage.placard` (Library: no burning, Hotel: sleep...), 16%.
 Not playtested.
+
+## rf668: clues and signs come down with the rooms they hung in
+
+Jams (2026-11-01 playtest): after a reshuffle, placards and clue notices floated where the old walls had been. Both
+redraws (`BackroomsShuffle.rebuild` and the visible shift in `VisibleShifts`) kept any block with a block entity.
+`BackroomsShuffle.keeps` now decides: block entities stay (chests, lifts, on-border plaques), but ClueBlocks (notices,
+bells, flaps, cut stone, lamps), Head portraits and House Signs are redrawn over with the new rooms. Clues and Head
+portraits go back up through `Clues.check`/`SealSites.standing` (their spots are found missing) and signs through
+`HouseSigns.decorate` (called by the rebuild). Not playtested.

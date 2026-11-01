@@ -415,7 +415,7 @@ public final class VisibleShifts {
                             pos.set(x, y, z);
                             BlockState want = BackroomsPalette.state(tiles[dx + 16 * (dz + 16 * y)]);
                             BlockState have = level.getBlockState(pos);
-                            if (have == want || placed.placed(pos) || level.getBlockEntity(pos) != null) continue;
+                            if (have == want || placed.placed(pos) || BackroomsShuffle.keeps(level, plan, pos, have)) continue;
                             int up = ceiling - y, down = y - floor;
                             out.add(new Moving(pos.immutable(), want, up < down ? up : -down, (int) Math.round(d * 1000)));
                             far = Math.max(far, d);
@@ -499,7 +499,7 @@ public final class VisibleShifts {
             List<BlockState> from = new ArrayList<>();
             for (Moving mv : s.moves) {
                 BlockState have = level.getBlockState(mv.pos());
-                if (have == mv.to() || level.getBlockEntity(mv.pos()) != null) continue;
+                if (have == mv.to() || BackroomsShuffle.keeps(level, plan, mv.pos(), have)) continue;
                 moves.add(mv);
                 from.add(have);
             }
