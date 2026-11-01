@@ -78,4 +78,21 @@ public enum HouseRule {
 
     /** At most this many things a floor brings for broken rules are up at once. */
     public static final int BROUGHT_CAP = 4;
+
+    // --- SB9, the Tenant ------------------------------------------------------------------------------
+
+    /** How many Redacted floors have a Tenant keeping their rule. */
+    public static final double TENANT_CHANCE = 0.5;
+    /** Its furniture: carry this many pieces out of its piece and it leaves the floor for good. */
+    public static final int FURNITURE = 5;
+
+    /** Whether the Redacted floor of {@code seed} has a Tenant. */
+    public static boolean tenant(long seed) {
+        return new SeededRandom(Seeds.combine(seed, Seeds.ofString("tenant"))).chance(TENANT_CHANCE);
+    }
+
+    /** Which of a floor's {@code pieces} pieces the Tenant lives in. */
+    public static int tenantPiece(long seed, int pieces) {
+        return new SeededRandom(Seeds.combine(seed, Seeds.ofString("tenant_piece"))).nextInt(Math.max(1, pieces));
+    }
 }

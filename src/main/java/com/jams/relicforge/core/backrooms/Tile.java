@@ -509,6 +509,9 @@ public final class Tile {
     /** Directions for variants. North is -z, east +x. */
     public static final int N = 0, E = 1, S = 2, W = 3, UP = 4, DOWN = 5;
 
+    /** Strange side: a black bar over part of a Redacted floor (filler, drawn black until someone stands at its edge). */
+    public static final int REDACTED = FILLER | (1 << 8);
+
     public static int of(int kind, int variant) {
         return kind | (variant << 8);
     }

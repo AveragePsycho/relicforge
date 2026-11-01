@@ -12652,3 +12652,17 @@ Jams (2026-11-01): more canon powers per world, and more knocks in a combination
     item) keeps a few steps off the Crew; hurt, or alone with someone for 10 s, it `reveal`s (a wrong voice, then
     melee). Unknown impostors (a restart, the floor left) discard themselves.
 - Leaving a rule floor alive (lift, home) files a Casebook card `house_rule:<id>` (CardArt label + lang). Not playtested.
+
+## rf688: strange side 5b, SB9 the Tenant and Redacted black bars
+
+- **SB9 the Tenant** (`strange/Tenants`): half the Redacted floors (`HouseRule.tenant(seed)`) have one, living in one
+  piece (`tenantPiece`) with five pieces of furniture (block displays + `Props.hitbox`, tags `relicforge_tenant_piece`
+  / `relicforge_tenant_slot:<slot>`). It's a Facsimile tagged `relicforge_tenant` (persistent; adopted again after a
+  restart): damage is zeroed and staggers it, death is cancelled. A broken rule draws it (teleports out of sight behind
+  the breaker and hunts them) in place of `FloorRules.bring`; moving a door draws it too. Hit or use a piece to carry it
+  overhead (slowness, no sprint, one at a time); carried out of its piece it's gone for good (`OffPlan.evict`, saved as
+  the slot's `Evicted`); its blow on a carrier puts the piece back. All five out: it leaves the floor for good.
+- **Black bars**: on a version 2 Redacted floor (not a boss floor) 40% of pieces have a band 4-7 wide across them
+  (`Floor.bar`, never within 2 of the arrival or lifts) drawn as `Tile.REDACTED` (black concrete). `strange/BlackBars`:
+  stand within 1.5 of a bar's edge and it lifts a row a tick from your side (`OffPlanLevel.UNBARRED` draws what was
+  under it; only black blocks are replaced). Not playtested.

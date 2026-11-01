@@ -107,4 +107,39 @@ class OffPlanLevelTest {
         assertEquals(1, OffPlanLevel.slotOf(OffPlanLevel.SLOT + 3, 3));
         assertEquals(OffPlanLevel.ROW, OffPlanLevel.slotOf(3, OffPlanLevel.SLOT + 3));
     }
+
+    /** Strange side step 5: Redacted floors black out bands of some pieces (never the lifts' arrival), and only those. */
+    @Test
+    void redactedFloorsHaveBlackBars() {
+        int bars = 0;
+        for (long s = 1; s <= 4; s++) {
+            for (int d : new int[] {31, 32, 33, 34, 36}) {
+                OffPlanLevel.SlotInfo info = new OffPlanLevel.SlotInfo(d, s, OffPlanLevel.VERSION);
+                OffPlanLevel level = new OffPlanLevel(P, slot -> slot == 0 ? info : null);
+                OffPlanLevel.Floor f = level.floor(0);
+                assertEquals(OffPlanLevel.Stratum.REDACTED, f.stratum);
+                for (OffPlanLevel.Patch p : f.patches) {
+                    int[] bar = f.bar(p);
+                    if (bar == null) continue;
+                    bars++;
+                    assertTrue(bar[1] >= 2 && bar[2] <= p.size() - 2 && bar[2] - bar[1] >= 4, "a band inside the piece");
+                    int x = bar[0] == 0 ? p.size() / 2 : (bar[1] + bar[2]) / 2, z = bar[0] == 0 ? (bar[1] + bar[2]) / 2 : p.size() / 2;
+                    int lx = f.base + p.wx() + x, lz = f.base + p.wz() + z;
+                    assertEquals(Tile.REDACTED, level.tile(lx, 1, lz, Epochs.NONE), "drawn black");
+                    OffPlanLevel.UNBARRED.set(true);
+                    try {
+                        assertNotEquals(Tile.REDACTED, level.tile(lx, 1, lz, Epochs.NONE), "and as it was without it");
+                    } finally {
+                        OffPlanLevel.UNBARRED.set(false);
+                    }
+                }
+                assertNotEquals(Tile.REDACTED, level.tile(f.arrival[0], 1, f.arrival[2], Epochs.NONE));
+            }
+        }
+        assertTrue(bars > 5, "bars: " + bars);
+        for (long s = 1; s <= 3; s++) {
+            OffPlanLevel.Floor shallow = OffPlanLevel.roll(s, 22, OffPlanLevel.VERSION, P);
+            for (OffPlanLevel.Patch p : shallow.patches) assertNull(shallow.bar(p), "Unfinished floors have none");
+        }
+    }
 }

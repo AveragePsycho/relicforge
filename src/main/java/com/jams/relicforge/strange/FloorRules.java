@@ -171,8 +171,9 @@ public final class FloorRules {
 
     // --- what a broken rule brings -----------------------------------------------------------------
 
-    /** One of the floor's own, out of sight behind {@code p}, already hunting them. */
+    /** One of the floor's own, out of sight behind {@code p}, already hunting them (its Tenant, if it has one). */
     static void bring(ServerLevel level, FloorState fs, ServerPlayer p) {
+        if (Tenants.draw(level, p)) return;   // SB9: a floor with a Tenant sends it instead
         if (fs.brought.size() >= HouseRule.BROUGHT_CAP) return;
         Vec3 back = p.getLookAngle().multiply(-1, 0, -1).normalize();
         for (int tries = 0; tries < 8; tries++) {
@@ -318,6 +319,7 @@ public final class FloorRules {
                 for (int y = 1; y < OffPlanLevel.HEIGHT - 2 && land == null; y++) land = stand(level, x, y, z);
             }
             if (land == null) continue;
+            Tenants.drawLater(sh.who);
             for (ServerPlayer q : taken) {
                 q.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 30, 0, false, false));
                 q.teleportTo(land.getX() + 0.5 + (q == sh.who ? 0 : level.getRandom().nextDouble() - 0.5), land.getY(), land.getZ() + 0.5);

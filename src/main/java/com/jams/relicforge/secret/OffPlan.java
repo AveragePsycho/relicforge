@@ -89,6 +89,8 @@ public final class OffPlan extends SavedData {
         @Nullable UUID bossId;
         /** Ticks the boss has been missing while someone stood in its arena. */
         int missing;
+        /** Strange side SB9: pieces of the Tenant's furniture carried out (all of them: it has left the floor). */
+        int evicted;
     }
 
     public static ResourceKey<Level> level() {
@@ -118,6 +120,28 @@ public final class OffPlan extends SavedData {
         if (!level.dimension().equals(level())) return null;
         OffPlanLevel plan = plan();
         return plan == null ? null : plan.floor(OffPlanLevel.slotOf((int) Math.floor(x), (int) Math.floor(z)));
+    }
+
+    /** Strange side SB9: how many pieces of the Tenant's furniture have been carried off floor {@code slot}. */
+    public static int evicted(MinecraftServer server, int slot) {
+        Slot s = of(server).slots.get(slot);
+        return s == null ? 0 : s.evicted;
+    }
+
+    /** One more piece of it carried out; how many now. */
+    public static int evict(MinecraftServer server, int slot) {
+        OffPlan d = of(server);
+        Slot s = d.slots.get(slot);
+        if (s == null) return 0;
+        s.evicted++;
+        d.setDirty();
+        return s.evicted;
+    }
+
+    /** The Off-Plan's layout (null before the server has one). */
+    @Nullable
+    public static OffPlanLevel layout() {
+        return plan();
     }
 
     @Nullable
@@ -468,6 +492,7 @@ public final class OffPlan extends SavedData {
             t.putInt("Boss", s.boss);
             t.putInt("Version", s.version);
             if (s.bossId != null) t.putUUID("BossId", s.bossId);
+            if (s.evicted > 0) t.putInt("Evicted", s.evicted);
             list.add(t);
         }
         tag.put("Slots", list);
@@ -488,6 +513,7 @@ public final class OffPlan extends SavedData {
             s.boss = c.getInt("Boss");
             s.version = c.contains("Version") ? c.getInt("Version") : 1;
             if (c.hasUUID("BossId")) s.bossId = c.getUUID("BossId");
+            s.evicted = c.getInt("Evicted");
             d.slots.put(c.getInt("Slot"), s);
             SLOTS.put(c.getInt("Slot"), new OffPlanLevel.SlotInfo(s.depth, s.secret, s.version));
         }

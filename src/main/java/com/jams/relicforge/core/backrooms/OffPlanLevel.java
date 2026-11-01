@@ -168,6 +168,36 @@ public final class OffPlanLevel implements LevelPlan {
             return base > 0;
         }
 
+        /** Strange side step 5: how many of a Redacted floor's pieces have a black bar across them. */
+        public static final double BARRED = 0.4;
+
+        /**
+         * Piece {@code p}'s black bar, or null: a band across the piece's window (window-local), {axis (0: across x, a
+         * run of z; 1: across z, a run of x), from, to (exclusive)}. Only Redacted floors, never a boss floor.
+         */
+        @Nullable
+        public int[] bar(Patch p) {
+            if (stratum != Stratum.REDACTED || boss || p.size() < 12) return null;
+            SeededRandom r = new SeededRandom(Seeds.combine(Seeds.combine(seed, p.index()), Seeds.ofString("black_bar")));
+            if (!r.chance(BARRED)) return null;
+            int thick = 4 + r.nextInt(4), from = 2 + r.nextInt(Math.max(1, p.size() - 4 - thick));
+            int[] bar = {r.nextInt(2), from, from + thick};
+            // Never over where anyone steps out of a lift, or the lifts themselves.
+            for (int[] at : new int[][] {arrival, entry, exit}) {
+                int x = at[0] - base - p.wx(), z = at[2] - base - p.wz();
+                if (x < -2 || z < -2 || x > p.size() + 2 || z > p.size() + 2) continue;
+                int v = bar[0] == 0 ? z : x;
+                if (v >= bar[1] - 2 && v < bar[2] + 2) return null;
+            }
+            return bar;
+        }
+
+        /** Whether window-local column (x, z) is under {@code bar}. */
+        public static boolean barred(int[] bar, int x, int z) {
+            int v = bar[0] == 0 ? z : x;
+            return v >= bar[1] && v < bar[2];
+        }
+
         /**
          * Slot-local column (x, z) to the floor's own (from its square's corner): itself, or on a wrapping floor the
          * column it copies. Null when it's outside the floor and its copies.
@@ -429,7 +459,11 @@ public final class OffPlanLevel implements LevelPlan {
     }
 
     /** A window's part of a box (world x/z from {@code ax..bx-1}, {@code az..bz-1}), drawn by its own level. */
-    private void window(Floor f, Patch p, int[] o, int ax, int az, int bx, int bz, Out out) {
+    private void window(Floor f, Patch p, int[] o, int ax, int az, int bx, int bz, Out drawn) {
+        // Strange side step 5: a Redacted piece's black bar, drawn solid black over whatever is there.
+        int[] bar = UNBARRED.get() ? null : f.bar(p);
+        int bx0 = o[0] + p.wx(), bz0 = o[1] + p.wz();
+        Out out = bar == null ? drawn : (x, y, z, t) -> drawn.set(x, y, z, Floor.barred(bar, x - bx0, z - bz0) ? Tile.REDACTED : t);
         LevelPlan plan = plans.apply(p.source());
         if (!p.warps().isEmpty()) {
             int wx = o[0] + p.wx(), wz = o[1] + p.wz();
@@ -449,6 +483,9 @@ public final class OffPlanLevel implements LevelPlan {
             for (int z = az; z < bz; z++)
                 for (int y = plan.height() - drop; y < HEIGHT; y++) out.set(x, y, z, Tile.FILLER);
     }
+
+    /** Set while a black bar is drawn back in (strange.BlackBars): what's under it, without it. */
+    public static final ThreadLocal<Boolean> UNBARRED = ThreadLocal.withInitial(() -> false);
 
     /** Warped pieces by floor seed and index, so each one's passages are worked out once. */
     private final Map<Long, Warps.Piece> pieces = new ConcurrentHashMap<>();

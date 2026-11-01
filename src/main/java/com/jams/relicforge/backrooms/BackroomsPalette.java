@@ -104,7 +104,7 @@ public final class BackroomsPalette {
             case Tile.CARPET -> ModBlocks.BACKROOMS_CARPET.get().defaultBlockState().setValue(BackroomsCarpetBlock.DAMP, Math.min(2, v));
             case Tile.CEILING -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState()
                     .setValue(CeilingTileBlock.TILE, CeilingTileBlock.Kind.values()[Math.min(3, v)]);
-            case Tile.FILLER -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
+            case Tile.FILLER -> v == 1 ? Blocks.BLACK_CONCRETE.defaultBlockState() : ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
             case Tile.WATER -> Blocks.WATER.defaultBlockState();
             case Tile.PARTITION -> ModBlocks.CUBICLE_PARTITION.get().defaultBlockState()
                     .setValue(CubiclePartitionBlock.NORTH, (v & 1) != 0).setValue(CubiclePartitionBlock.EAST, (v & 2) != 0)
