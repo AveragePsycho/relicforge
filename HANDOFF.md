@@ -12389,3 +12389,10 @@ its clue ids and what to do (`factText`): acts spelled out (level, time of day w
 spawn-relative coordinates for a Place, the alloy's materials and brew's reagents by id), knock/forge patterns with the
 timing gaps, and for written Facts the line to key on the site's panel with its glyph ids. Answered Facts show
 "[done]" in grey. `secrets roll` also lists clue ids (`#n`) since the previous commit. Spoilers, ops only.
+
+## rf671: stacked cards on Incident Boards no longer flicker
+
+Jams (2026-11-01 playtest): overlapping notes z-fought. `IncidentBoardRenderer` drew every card at the same depth.
+Each pin now gets a layer: one above the highest earlier pin it overlaps (with the shadow's margin), `LAYER` = 4 lifts
+(0.008) apart, later pins on top; cards that overlap nothing stay flat. Threads draw above the highest layer.
+Not playtested.

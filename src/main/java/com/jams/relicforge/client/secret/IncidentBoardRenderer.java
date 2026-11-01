@@ -23,6 +23,8 @@ import org.joml.Matrix4f;
 public class IncidentBoardRenderer implements BlockEntityRenderer<IncidentBoardBlockEntity> {
     /** The cork's half size on the face, a card's size, and how far things stand off the cork. */
     static final float HALF = 7 / 16f, CW = 0.16f, CH = 0.11f, LIFT = 0.002f;
+    /** rf671: depth between overlapping cards (three of the card's own layers fit under it). */
+    static final float LAYER = LIFT * 4;
 
     public IncidentBoardRenderer(BlockEntityRendererProvider.Context ctx) {}
 
@@ -43,17 +45,32 @@ public class IncidentBoardRenderer implements BlockEntityRenderer<IncidentBoardB
         Matrix4f m = pose.last().pose();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
         int nx = face.getStepX(), nz = face.getStepZ();
-        for (Board.Pin p : b.pins) {
-            float x = x(p, spanX), y = y(p, spanY, top);
-            int c = p.isNote() ? 0xFFF4E37A : colour(p.card.kind());
-            quad(vc, m, x, y - CH, x + CW, y, LIFT, 0xFF3A2614, light, nx, nz, 0.008f);
-            quad(vc, m, x, y - CH, x + CW, y, LIFT * 2, c, light, nx, nz, 0);
-            quad(vc, m, x + CW / 2 - 0.012f, y - 0.03f, x + CW / 2 + 0.012f, y - 0.006f, LIFT * 5, 0xFFB02424, light, nx, nz, 0);
+        // rf671: overlapping cards each get their own layer (later pins on top), so stacked notes never share a depth
+        // and flicker; a card that overlaps nothing stays flat on the cork.
+        int n = b.pins.size(), most = 0;
+        int[] layer = new int[n];
+        float[] px = new float[n], py = new float[n];
+        for (int i = 0; i < n; i++) {
+            Board.Pin p = b.pins.get(i);
+            px[i] = x(p, spanX);
+            py[i] = y(p, spanY, top);
+            for (int j = 0; j < i; j++)
+                if (Math.abs(px[i] - px[j]) < CW + 0.016f && Math.abs(py[i] - py[j]) < CH + 0.016f) layer[i] = Math.max(layer[i], layer[j] + 1);
+            most = Math.max(most, layer[i]);
         }
+        for (int i = 0; i < n; i++) {
+            Board.Pin p = b.pins.get(i);
+            float x = px[i], y = py[i], z = LAYER * layer[i];
+            int c = p.isNote() ? 0xFFF4E37A : colour(p.card.kind());
+            quad(vc, m, x, y - CH, x + CW, y, z + LIFT, 0xFF3A2614, light, nx, nz, 0.008f);
+            quad(vc, m, x, y - CH, x + CW, y, z + LIFT * 2, c, light, nx, nz, 0);
+            quad(vc, m, x + CW / 2 - 0.012f, y - 0.03f, x + CW / 2 + 0.012f, y - 0.006f, z + LIFT * 3, 0xFFB02424, light, nx, nz, 0);
+        }
+        float threadZ = LAYER * (most + 1);
         for (int[] t : b.threads) {
             Board.Pin a = b.find(t[0]), c = b.find(t[1]);
             if (a == null || c == null) continue;
-            line(vc, m, x(a, spanX) + CW / 2, y(a, spanY, top) - 0.018f, x(c, spanX) + CW / 2, y(c, spanY, top) - 0.018f, light, nx, nz);
+            line(vc, m, x(a, spanX) + CW / 2, y(a, spanY, top) - 0.018f, x(c, spanX) + CW / 2, y(c, spanY, top) - 0.018f, light, nx, nz, threadZ);
         }
         pose.popPose();
     }
@@ -84,12 +101,12 @@ public class IncidentBoardRenderer implements BlockEntityRenderer<IncidentBoardB
     }
 
     /** Red thread: a thin strip from a to b. */
-    private static void line(VertexConsumer vc, Matrix4f m, float ax, float ay, float bx, float by, int light, int nx, int nz) {
+    private static void line(VertexConsumer vc, Matrix4f m, float ax, float ay, float bx, float by, int light, int nx, int nz, float base) {
         float dx = bx - ax, dy = by - ay, len = (float) Math.sqrt(dx * dx + dy * dy);
         if (len < 1e-4f) return;
         float ox = -dy / len * 0.004f, oy = dx / len * 0.004f;
         int r = 0xB0, g = 0x22, bl = 0x22, z = 0;
-        float zz = LIFT * 4;
+        float zz = base + LIFT * 4;
         vc.vertex(m, ax - ox, ay - oy, zz).color(r, g, bl, 255).uv(0, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nx, 0, nz).endVertex();
         vc.vertex(m, bx - ox, by - oy, zz).color(r, g, bl, 255).uv(1, 1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nx, 0, nz).endVertex();
         vc.vertex(m, bx + ox, by + oy, zz).color(r, g, bl, 255).uv(1, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nx, 0, nz).endVertex();
