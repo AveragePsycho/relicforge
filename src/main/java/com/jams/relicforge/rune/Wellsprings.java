@@ -45,7 +45,7 @@ import java.util.Set;
  * it; the time of day and the moon swell and ebb it. What it draws goes onto the networks its shaft is on, so a short
  * line down to Cisterns banks it (a long loop loses its share to the conduits). Two on the same line within
  * {@link #SHARE_RADIUS} split it. Clashing pillars steam: more flow, but now and then a pillar's relic cracks off its
- * frame. A sneaking player holding an awl feels the nearest line (dowsing).
+ * frame. A sneaking player with an awl in the main hand feels the nearest line (dowsing).
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 final class Wellsprings {
@@ -278,7 +278,8 @@ final class Wellsprings {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p) || p.tickCount % 20 != 0) return;
         if (!p.isShiftKeyDown() || p.isSpectator() || !GrandWorks.enabled(ModuleKind.WELLSPRING)) return;
-        if (!(p.getMainHandItem().getItem() instanceof ArtifactAwlItem) && !(p.getOffhandItem().getItem() instanceof ArtifactAwlItem)) return;
+        // The main hand's awl dowses: an off-hand awl is there to cut your own flesh (BodySlates.openOwnFlesh).
+        if (!(p.getMainHandItem().getItem() instanceof ArtifactAwlItem)) return;
         Ley.Spot s = spot(p.serverLevel(), p.getX(), p.getZ());
         double strength = Math.round(s.strength() * 100);
         if (s.on()) {
