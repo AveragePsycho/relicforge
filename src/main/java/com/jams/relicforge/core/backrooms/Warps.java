@@ -45,13 +45,34 @@ public final class Warps {
         SCALE_UP(true), SCALE_DOWN(true), STRETCH(true), MEANDER(true), MIRROR(true), FLIP(true),
         SPLICE(false), MATERIALS(false), INTERLEAVE(false),
         /** OP1's Unfinished stratum: laid over whatever else the piece has (not a family of its own). */
-        UNFINISHED(false);
+        UNFINISHED(false),
+        // ---- GW9-GW13, Redacted pieces (version 3 slots): one at most, laid over the rest ----
+        /** GW9: tiles gone, and shafts through every storey onto a puddle on the ground storey's black floor. */
+        ERODED(false),
+        /** GW10: the Abyss leaking up: water over the ground storey's floor, its furniture sunk, air bladders under the ceiling. */
+        TIDE(false),
+        /** GW11: a cleared room round a table holding the whole floor as a model ({@link OffPlanLevel} draws the model). */
+        RECURSION(false),
+        /** GW12: no ceiling: a grass floor, one oak, office walls standing open to a low painted sky. */
+        OUTSIDE(false),
+        /** GW13: a Plenum Main misfiled through the piece, running wall to wall overhead. */
+        GRAFT(false);
 
         /** Whether it moves where blocks are read from (a space warp), rather than what is read (a tile warp). */
         public final boolean space;
 
         Kind(boolean space) {
             this.space = space;
+        }
+
+        /** Whether it goes over the piece's other warps (Unfinished, GW9-GW13) rather than being one of them. */
+        public boolean overlay() {
+            return compareTo(UNFINISHED) >= 0;
+        }
+
+        /** GW9-GW13. */
+        public boolean odd() {
+            return compareTo(ERODED) >= 0;
         }
     }
 
@@ -69,6 +90,13 @@ public final class Warps {
             };
         }
     }
+
+    /** The odd overlays a Redacted piece can carry (GW9-GW13). */
+    public static final List<Kind> ODD = List.of(Kind.ERODED, Kind.TIDE, Kind.RECURSION, Kind.OUTSIDE, Kind.GRAFT);
+    /** GW11: the floor model's side (each piece three cells, the seams one), and the cleared room round its table. */
+    public static final int MODEL = OffPlanLevel.SIDE * 4 + 1, MODEL_ROOM = MODEL + 4;
+    /** GW9: how much of an eroded piece is shafts, and how much more has tiles gone. */
+    static final double SHAFT = 0.68, CRUMBLE = 0.52;
 
     /** Most passages cut in from a doorway. */
     public static final int CARVE = 14;
@@ -112,7 +140,7 @@ public final class Warps {
     public static final class Piece {
         final LevelPlan plan;
         final int rx, rz, epoch, drop, size, height;
-        final Warp space, tile, unfinished;
+        final Warp space, tile, unfinished, odd;
         final Function<String, LevelPlan> plans;
 
         public Piece(LevelPlan plan, int rx, int rz, int epoch, int drop, int size, int height, List<Warp> warps,
@@ -124,15 +152,17 @@ public final class Warps {
             this.drop = drop;
             this.size = size;
             this.height = height;
-            Warp s = null, t = null, u = null;
+            Warp s = null, t = null, u = null, o = null;
             for (Warp w : warps) {
                 if (w.kind() == Kind.UNFINISHED) u = w;
+                else if (w.kind().odd()) o = w;
                 else if (w.kind().space) s = w;
                 else t = w;
             }
             this.space = s;
             this.tile = t;
             this.unfinished = u;
+            this.odd = o;
             this.plans = plans;
         }
 
@@ -290,6 +320,7 @@ public final class Warps {
                         out[i * d + k][y] = t;
                     }
                     if (unfinished != null) unfinish(out[i * d + k], lx, lz);
+                    if (odd != null) odd(out[i * d + k], lx, lz);
                 }
             }
             return out;
@@ -320,6 +351,70 @@ public final class Warps {
                     if (ly >= 1 && ly > top && ly < storey - 1) col[y] = Tile.AIR;
                     else if (screed || top < storey) col[y] = Tile.CONCRETE;
                 }
+            }
+        }
+
+        /** GW9-GW13 over a warped column (after Unfinished). The ground storey's floor is never opened. */
+        void odd(int[] col, int lx, int lz) {
+            long seed = odd.seed();
+            int storey = storey(plan.id()), top = col.length - 1, c = size / 2;
+            switch (odd.kind()) {
+                case ERODED -> {
+                    double e = noise(seed, lx, lz, 7);
+                    if (e > SHAFT) {
+                        // A shaft through every storey, onto a puddle over the nothing.
+                        for (int y = 1; y < top; y++) col[y] = Tile.AIR;
+                        col[0] = Tile.REDACTED;
+                        col[1] = Tile.of(Tile.WATER, 0);
+                    } else if (e > CRUMBLE) {
+                        for (int y = 1; y < top; y++)
+                            if (!Tile.open(col[y]) && plain(col[y]) && hash(seed, lx, y, lz) < 0.35) col[y] = Tile.AIR;
+                    }
+                }
+                case TIDE -> {
+                    int level = 1 + (int) ((seed >>> 7) & 3) % 3;
+                    if (hash(seed ^ 0x51L, lx, 0, lz) < 0.12) col[0] = Tile.of(Tile.SILT, 0);
+                    for (int y = 1; y <= level && y < top; y++) {
+                        int t = col[y];
+                        if (Tile.kind(t) == Tile.AIR) col[y] = Tile.of(Tile.WATER, 0);
+                        else if (Tile.kind(t) != Tile.WATER && (Tile.open(t) || !plain(t))) col[y] = Tile.sunk(t);
+                    }
+                    int under = storey - 2;
+                    if (under > level && Tile.kind(col[under]) == Tile.AIR && !Tile.open(col[storey - 1]) && hash(seed ^ 0xb1L, lx, 0, lz) < 0.03)
+                        col[under] = Tile.of(Tile.AIR_BLADDER, 0);
+                }
+                case RECURSION -> {
+                    int r = MODEL_ROOM / 2, m = MODEL / 2;
+                    if (Math.abs(lx - c) > r || Math.abs(lz - c) > r) return;
+                    if (Tile.open(col[0])) col[0] = OffPlanLevel.looks(plan.id()).floor();
+                    for (int y = 1; y < storey - 1 && y < top; y++) col[y] = Tile.AIR;
+                    // The table: knee high; OffPlanLevel lays the floor's model on it.
+                    if (Math.abs(lx - c) <= m && Math.abs(lz - c) <= m) col[1] = Tile.CONCRETE;
+                }
+                case OUTSIDE -> {
+                    col[0] = Tile.GRASS;
+                    int dx = lx - c, dz = lz - c;
+                    double r = Math.sqrt(dx * dx + dz * dz) / Math.max(1, c);
+                    // A low dome, pale lights set in it.
+                    int sky = Math.min(top, storey + 3 + (int) Math.round(6 * Math.max(0, 1 - r * r)));
+                    for (int y = storey - 1; y < top; y++) col[y] = y < sky ? Tile.AIR : Tile.FILLER;
+                    col[sky] = Math.floorMod(lx, 4) == 0 && Math.floorMod(lz, 4) == 0 ? Tile.SKY_LIGHT : Tile.SKY;
+                    // One oak in a clearing.
+                    int ax = Math.abs(dx), az = Math.abs(dz);
+                    if (ax <= 3 && az <= 3) for (int y = 1; y < storey - 1; y++) col[y] = Tile.AIR;
+                    if (dx == 0 && dz == 0) for (int y = 1; y <= 5 && y < sky; y++) col[y] = Tile.LOG;
+                    else if (ax <= 2 && az <= 2)
+                        for (int y = 4; y <= 6 && y < sky; y++) if (y < 6 || ax + az <= 2) col[y] = Tile.LEAVES;
+                }
+                case GRAFT -> {
+                    int u = (odd.axis() == 0 ? lz : lx) - c, v = odd.axis() == 0 ? lx : lz;
+                    for (int y = storey - 3; y <= storey + 3 && y < top; y++) {
+                        if (y < 3) continue; // never down into head height
+                        double dist = Math.hypot(u, y - storey);
+                        if (dist <= 2.6) col[y] = Math.floorMod(v, 8) == 0 ? Tile.MAIN_BAND : Tile.MAIN;
+                    }
+                }
+                default -> {}
             }
         }
 
@@ -382,7 +477,7 @@ public final class Warps {
         public synchronized BitSet carved() {
             if (carved != null) return carved;
             BitSet cut = new BitSet(size * size);
-            if (space == null && tile == null && unfinished == null) return carved = cut;
+            if (space == null && tile == null && unfinished == null && odd == null) return carved = cut;
             int[][] ground = warped(0, 0, size, size, height); // whole columns: unfinish reads the block above
             Box id = box(plan, rx, rz, 0, 0, size, size, epoch);
             int span = plan.span();
@@ -490,6 +585,11 @@ public final class Warps {
 
     static int nudge(long seed, int x, int z) {
         return (int) Math.round((noise(seed, x, z, MEANDER_WAVE) * 2 - 1) * MEANDER_REACH);
+    }
+
+    /** A per-block hash, 0 to 1. */
+    static double hash(long seed, int x, int y, int z) {
+        return (Seeds.mix(Seeds.combine(Seeds.combine(seed, y), Seeds.combine(x, z))) >>> 11) * 0x1.0p-53;
     }
 
     /** The splice mask: true where the other level shows. */

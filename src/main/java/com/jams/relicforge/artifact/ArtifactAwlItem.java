@@ -2,6 +2,8 @@ package com.jams.relicforge.artifact;
 
 import com.google.common.collect.Multimap;
 import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.rune.Awl;
+import com.jams.relicforge.core.rune.BodyRunes;
 import com.jams.relicforge.rune.BodySlates;
 import com.jams.relicforge.rune.InscriptionService;
 import net.minecraft.network.chat.Component;
@@ -27,8 +29,8 @@ import java.util.List;
 
 /**
  * Awls (rf90): an artifact tool that mines stone slowly and, used on a block face, opens its slate to carve runes into it
- * (rune.InscriptionService). Used in the air with armour in the off hand it carves the armour; used on a creature, or in
- * the air while sneaking, it cuts flesh (rune.BodySlates).
+ * (rune.InscriptionService). Used in the air with armour in the off hand it carves the armour; used on a creature it cuts
+ * flesh; a Sanguine awl in the off hand, used while sneaking, cuts your own (rune.BodySlates).
  */
 public class ArtifactAwlItem extends PickaxeItem implements ArtifactItem {
     private final ArtifactKind kind;
@@ -58,9 +60,14 @@ public class ArtifactAwlItem extends PickaxeItem implements ArtifactItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (hand != InteractionHand.MAIN_HAND) return InteractionResultHolder.pass(stack);
-        boolean offArmour = player.getOffhandItem().getItem() instanceof net.minecraft.world.item.ArmorItem;
-        if (!offArmour && !player.isShiftKeyDown()) return InteractionResultHolder.pass(stack);
+        if (hand == InteractionHand.OFF_HAND) {
+            // Your own flesh: a Sanguine awl in the off hand, sneaking. The main hand's sneak is left to dowsing.
+            Awl awl = InscriptionService.awlOf(stack);
+            if (!player.isShiftKeyDown() || awl == null || !BodyRunes.cutsFlesh(awl)) return InteractionResultHolder.pass(stack);
+            if (player instanceof ServerPlayer sp && !BodySlates.openOwnFlesh(sp)) return InteractionResultHolder.pass(stack);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+        if (!(player.getOffhandItem().getItem() instanceof net.minecraft.world.item.ArmorItem)) return InteractionResultHolder.pass(stack);
         if (player instanceof ServerPlayer sp && !BodySlates.openFromAir(sp)) return InteractionResultHolder.pass(stack);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

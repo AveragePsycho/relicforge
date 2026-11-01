@@ -4913,7 +4913,7 @@
   "tooltip.relicforge.worn.charge": "Charge %s / %s (pour Mana in with an awl)",
   "message.relicforge.rune.flesh_not_yours": "You may only cut your own flesh, your pets', your thralls', or an unowned animal's",
   "panel.relicforge.flesh.yours": "Your Flesh",
-  "guide.relicforge.page.runes.bodies": "An awl carves armour held in your off hand; it fires when you are struck or hurt. A Sanguine awl cuts flesh: it bleeds you and costs most health, but hits harder.",
+  "guide.relicforge.page.runes.bodies": "An awl carves armour held in your off hand; it fires when you are struck or hurt. A Sanguine awl cuts flesh (a creature it is used on, or your own: hold it in your off hand and sneak-use): it bleeds you and costs most health, but hits harder.",
   "guide.relicforge.ui.rune.armour": "Armour",
   "guide.relicforge.ui.rune.flesh": "Flesh",
   "block.relicforge.blight_heart": "Hive Heart",
@@ -14447,5 +14447,10 @@
   "boss.relicforge.strange.floor_plan": "The Floor Plan",
   "boss.relicforge.strange.night_shift": "The Night Shift",
   "boss.relicforge.strange.lift_operator": "The Lift Operator",
-  "boss.relicforge.strange.lost_and_found": "The Lost and Found"
+  "boss.relicforge.strange.lost_and_found": "The Lost and Found",
+  "relicforge.secret.card.house_rule.no_running": "No running in the halls",
+  "relicforge.secret.card.house_rule.dont_look_back": "Don't look back",
+  "relicforge.secret.card.house_rule.doors_as_found": "Leave doors as you found them",
+  "relicforge.secret.card.house_rule.quiet_hours": "Quiet hours are observed",
+  "relicforge.secret.card.house_rule.head_count": "Head count: one too many"
 }

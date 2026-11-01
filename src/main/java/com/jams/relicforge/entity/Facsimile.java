@@ -974,6 +974,22 @@ public class Facsimile extends Monster {
         return true;
     }
 
+    private int ruleStillAt = -100;
+    private boolean ruleStill;
+
+    /**
+     * Strange side OP3, DONT_LOOK_BACK: on such a floor what hunts moves only while it's watched (the freeze turned
+     * inside out). Server only; looked again every few ticks.
+     */
+    private boolean ruleStill() {
+        if (level().isClientSide()) return false;
+        if (tickCount - ruleStillAt >= 5 || tickCount < ruleStillAt) {
+            ruleStillAt = tickCount;
+            ruleStill = com.jams.relicforge.strange.FloorRules.stillUnwatched(this, false) && !watchedByAnyone(48);
+        }
+        return ruleStill;
+    }
+
     /** Held still by something other than a quirk: mutating or emerging. */
     public boolean stilled() {
         return mutating() || emerging();
@@ -2810,7 +2826,7 @@ public class Facsimile extends Monster {
 
         @Override
         public boolean canUse() {
-            return holding() || stilled();
+            return holding() || stilled() || ruleStill();
         }
 
         @Override

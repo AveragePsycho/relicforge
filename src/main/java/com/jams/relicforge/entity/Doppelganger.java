@@ -17,6 +17,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.monster.Enemy;
@@ -56,6 +58,11 @@ public class Doppelganger extends PathfinderMob {
     private int ownerless;
     /** A spirit that fights its owner (a duel for a release stage) rather than beside them. */
     private boolean foe;
+    /**
+     * Strange side OP3, HEAD_COUNT: one more of the Crew than there should be (strange.FloorRules), wearing someone's
+     * skin and name; it keeps near and only shows what it is when hurt or alone with somebody.
+     */
+    private boolean impostor, revealed;
 
     public Doppelganger(EntityType<? extends Doppelganger> type, Level level) {
         super(type, level);
@@ -149,6 +156,38 @@ public class Doppelganger extends PathfinderMob {
         goalSelector.addGoal(5, new RandomLookAroundGoal(this));
     }
 
+    /** Strange side HEAD_COUNT: it becomes the extra one, in {@code copy}'s skin and name. */
+    public void makeImpostor(Player copy) {
+        entityData.set(OWNER, Optional.of(copy.getUUID()));
+        impostor = true;
+        foe = true;
+        setCustomName(copy.getName());
+        setCustomNameVisible(true);
+        goalSelector.removeAllGoals(g -> true);
+        targetSelector.removeAllGoals(g -> true);
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(3, new MingleGoal());
+        goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(this, Player.class, 12, 0.8f));
+        goalSelector.addGoal(5, new RandomLookAroundGoal(this));
+    }
+
+    /** It stops pretending: a wrong voice, and it goes for whoever is nearest. */
+    public void reveal() {
+        if (!impostor || revealed) return;
+        revealed = true;
+        playSound(net.minecraft.sounds.SoundEvents.WARDEN_NEARBY_CLOSER, 1.4f, 1.4f);
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.35, true));
+        targetSelector.addGoal(1, new net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<>(this, Player.class, false));
+    }
+
+    public boolean impostor() {
+        return impostor;
+    }
+
+    public boolean revealed() {
+        return revealed;
+    }
+
     /** Its spirit light, or 0 for an ordinary double. */
     public int spirit() {
         return entityData.get(SPIRIT);
@@ -164,6 +203,7 @@ public class Doppelganger extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (impostor && !level().isClientSide() && source.getEntity() instanceof Player) reveal();
         if (!decoy() || level().isClientSide()) return super.hurt(source, amount);
         if (isInvulnerableTo(source)) return false;
         // Only a blow or a shot finds it out; it doesn't burn, drown or fall.
@@ -205,6 +245,11 @@ public class Doppelganger extends PathfinderMob {
     public void tick() {
         super.tick();
         if (level().isClientSide()) return;
+        if (impostor) {
+            // Only its floor keeps it: one it doesn't know of (a restart, the floor left behind) goes.
+            if (!com.jams.relicforge.strange.FloorRules.knows(this)) discard();
+            return;
+        }
         if (foe) {
             // A duelling spirit (or a Transcendence Trial's Reflection) answers only to its trial: once that's over (or lost to a restart) it goes back in.
             if (--left <= 0 || !com.jams.relicforge.release.SpiritTrials.known(getUUID()) && !com.jams.relicforge.rune.Reflections.known(getUUID())
@@ -266,6 +311,7 @@ public class Doppelganger extends PathfinderMob {
             tag.putBoolean("SpiritFoe", foe);
         }
         ownerId().ifPresent(id -> tag.putUUID("Owner", id));
+        if (impostor) tag.putBoolean("Impostor", true);
     }
 
     @Override
@@ -277,6 +323,32 @@ public class Doppelganger extends PathfinderMob {
         if (tag.contains("DecoyHits")) makeDecoy(tag.getInt("DecoyHits"));
         if (tag.contains("SpiritRgb")) makeSpirit(tag.getInt("SpiritRgb"), tag.getBoolean("SpiritFoe"));
         if (tag.hasUUID("Owner")) entityData.set(OWNER, Optional.of(tag.getUUID("Owner")));
+        impostor = tag.getBoolean("Impostor");
+    }
+
+    /** HEAD_COUNT: it keeps a few steps off the nearest of them, as a Crew-mate would, never quite with them. */
+    private final class MingleGoal extends Goal {
+        MingleGoal() {
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return !revealed;
+        }
+
+        @Override
+        public void tick() {
+            if (tickCount % 10 != 0) return;
+            Player near = level().getNearestPlayer(Doppelganger.this, 48);
+            if (near == null) return;
+            double d = distanceTo(near);
+            if (d > 9) getNavigation().moveTo(near, 1.0);
+            else if (d < 4) {
+                Vec3 away = position().subtract(near.position()).normalize().scale(4);
+                getNavigation().moveTo(getX() + away.x, getY(), getZ() + away.z, 0.9);
+            } else getNavigation().stop();
+        }
     }
 
     /** Stays within a few blocks of its owner when it has nothing to fight. */

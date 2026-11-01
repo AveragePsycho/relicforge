@@ -46,7 +46,8 @@ class WarpsTest {
             for (int d = OffPlanLevel.MISFILED; d < 32; d += 2)
                 for (OffPlanLevel.Patch p : OffPlanLevel.roll(s, d, OffPlanLevel.VERSION, OffPlanLevelTest.P).patches) {
                     long space = p.warps().stream().filter(w -> w.kind().space).count();
-                    long tile = p.warps().stream().filter(w -> !w.kind().space && w.kind() != Warps.Kind.UNFINISHED).count();
+                    long tile = p.warps().stream().filter(w -> !w.kind().space && !w.kind().overlay()).count();
+                    assertTrue(p.warps().stream().filter(w -> w.kind().odd()).count() <= 1, "one odd overlay at most");
                     assertTrue(space <= 1 && tile <= 1, "one of each family at most");
                     p.warps().forEach(w -> seen.add(w.kind()));
                 }
@@ -153,5 +154,90 @@ class WarpsTest {
             }
         }
         assertTrue(found > 0, "some floor wraps");
+    }
+
+    /** GW9-GW13: only version 3 Redacted floors carry them, never the arena, one model a floor, and the rest rolls as it did. */
+    @Test
+    void oddOverlaysOnlyOnNewRedactedSlots() {
+        int odd = 0;
+        for (long s = 1; s <= 12; s++) {
+            for (int d : new int[] {22, 27, 31, 32, 33, 35, 38}) {
+                OffPlanLevel.Floor old = OffPlanLevel.roll(s, d, 2, OffPlanLevelTest.P);
+                OffPlanLevel.Floor now = OffPlanLevel.roll(s, d, OffPlanLevel.VERSION, OffPlanLevelTest.P);
+                assertTrue(old.patches.stream().flatMap(p -> p.warps().stream()).noneMatch(w -> w.kind().odd()), "a version 2 slot has none");
+                assertEquals(old.mutations, now.mutations);
+                long models = 0;
+                for (int i = 0; i < now.patches.size(); i++) {
+                    OffPlanLevel.Patch a = old.patches.get(i), b = now.patches.get(i);
+                    assertEquals(a.epoch(), b.epoch());
+                    assertEquals(a.warps(), b.warps().stream().filter(w -> !w.kind().odd()).toList(), "the other warps roll as before");
+                    long here = b.warps().stream().filter(w -> w.kind().odd()).count();
+                    if (here > 0) assertEquals(OffPlanLevel.Stratum.REDACTED, now.stratum);
+                    odd += here;
+                    models += b.warps().stream().filter(w -> w.kind() == Warps.Kind.RECURSION).count();
+                }
+                assertTrue(models <= 1, "one model a floor");
+                if (now.boss) assertTrue(now.patches.get(OffPlanLevel.SIDE * OffPlanLevel.SIDE / 2).warps().isEmpty());
+            }
+        }
+        assertTrue(odd > 20, "Redacted pieces carry them: " + odd);
+    }
+
+    /** Each odd overlay draws as it says, and never opens the ground storey's floor. */
+    @Test
+    void oddOverlaysDraw() {
+        Set<Warps.Kind> drawn = EnumSet.noneOf(Warps.Kind.class);
+        for (long s = 1; s <= 40 && drawn.size() < Warps.ODD.size(); s++) {
+            for (int d : new int[] {31, 32, 33, 34, 36, 37}) {
+                OffPlanLevel.SlotInfo info = new OffPlanLevel.SlotInfo(d, s, OffPlanLevel.VERSION);
+                OffPlanLevel level = new OffPlanLevel(OffPlanLevelTest.P, slot -> slot == 0 ? info : null);
+                OffPlanLevel.Floor f = level.floor(0);
+                for (OffPlanLevel.Patch p : f.patches) {
+                    Warps.Kind k = p.warps().stream().map(Warps.Warp::kind).filter(Warps.Kind::odd).findFirst().orElse(null);
+                    if (k == null || !drawn.add(k)) continue;
+                    int n = p.size(), x0 = f.base + p.wx(), z0 = f.base + p.wz();
+                    int[][][] t = new int[n][OffPlanLevel.HEIGHT][n];
+                    level.fill(x0, z0, n, n, Epochs.NONE, (x, y, z, c) -> t[x - x0][y][z - z0] = c);
+                    for (int x = 1; x < n - 1; x++)
+                        for (int z = 1; z < n - 1; z++) assertFalse(Tile.open(t[x][0][z]), k + ": the ground storey's floor is never a hole");
+                    int c = n / 2;
+                    switch (k) {
+                        case OUTSIDE -> {
+                            assertEquals(Tile.GRASS, t[c + 1][0][c], "grass underfoot");
+                            assertEquals(Tile.LOG, t[c][1][c], "an oak in the middle");
+                        }
+                        case RECURSION -> {
+                            int walls = 0;
+                            int[] mb = OffPlanLevel.modelBox(p);
+                            for (int x = 0; x < mb[2]; x++)
+                                for (int z = 0; z < mb[2]; z++) if (!Tile.open(t[mb[0] + x][2][mb[1] + z])) walls++;
+                            assertTrue(walls > 0 && walls < mb[2] * mb[2], "the model shows walls and rooms: " + walls);
+                        }
+                        case GRAFT -> {
+                            int main = 0;
+                            for (int x = 1; x < n - 1; x++)
+                                for (int z = 1; z < n - 1; z++)
+                                    for (int y = 0; y < OffPlanLevel.HEIGHT; y++) if (t[x][y][z] == Tile.MAIN || t[x][y][z] == Tile.MAIN_BAND) {
+                                        main++;
+                                        assertTrue(y >= 3, "the Main stays over head height");
+                                    }
+                            assertTrue(main > n * 10, "the Main runs through the piece");
+                        }
+                        case TIDE -> {
+                            int wet = 0;
+                            for (int x = 1; x < n - 1; x++) for (int z = 1; z < n - 1; z++) if (Tile.kind(t[x][1][z]) == Tile.WATER) wet++;
+                            assertTrue(wet > n, "water over the floor");
+                        }
+                        case ERODED -> {
+                            int shafts = 0;
+                            for (int x = 1; x < n - 1; x++) for (int z = 1; z < n - 1; z++) if (t[x][0][z] == Tile.REDACTED) shafts++;
+                            assertTrue(shafts > 0, "shafts onto the nothing");
+                        }
+                        default -> {}
+                    }
+                }
+            }
+        }
+        assertEquals(EnumSet.copyOf(Warps.ODD), drawn);
     }
 }

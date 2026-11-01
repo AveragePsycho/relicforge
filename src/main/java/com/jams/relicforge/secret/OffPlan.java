@@ -71,6 +71,28 @@ public final class OffPlan extends SavedData {
     /** Riders: everyone within this many blocks of the lift when it goes. */
     static final double RIDE = 4.5;
 
+    /** Strange side OP2e: each Clockwork piece's shifts, for the chunk generator's threads. */
+    static final Map<Long, Integer> CLOCK = new ConcurrentHashMap<>();
+
+    static long clockKey(int slot, int index) {
+        return ((long) slot << 8) | (index & 0xFF);
+    }
+
+    static {
+        OffPlanLevel.SHIFTS = (slot, index) -> CLOCK.getOrDefault(clockKey(slot, index), 0);
+    }
+
+    /** One more shift of piece {@code index} on floor {@code slot}; how many now. */
+    public static int shift(MinecraftServer server, int slot, int index) {
+        OffPlan d = of(server);
+        Slot s = d.slots.get(slot);
+        if (s == null) return 0;
+        int n = s.shifts.merge(index, 1, Integer::sum);
+        CLOCK.put(clockKey(slot, index), n);
+        d.setDirty();
+        return n;
+    }
+
     /** What each slot holds, for the chunk generator's threads. */
     static final Map<Integer, OffPlanLevel.SlotInfo> SLOTS = new ConcurrentHashMap<>();
 
@@ -89,6 +111,10 @@ public final class OffPlan extends SavedData {
         @Nullable UUID bossId;
         /** Ticks the boss has been missing while someone stood in its arena. */
         int missing;
+        /** Strange side SB9: pieces of the Tenant's furniture carried out (all of them: it has left the floor). */
+        int evicted;
+        /** Strange side OP2e: how many times each piece (by index) of a Clockwork floor has shifted. */
+        final Map<Integer, Integer> shifts = new HashMap<>();
     }
 
     public static ResourceKey<Level> level() {
@@ -110,6 +136,36 @@ public final class OffPlan extends SavedData {
         if (!level.dimension().equals(level())) return false;
         OffPlanLevel.SlotInfo info = slotInfo(OffPlanLevel.slotOf(pos.getX(), pos.getZ()));
         return info != null && info.depth() >= OffPlanLevel.MISFILED;
+    }
+
+    /** Strange side step 5: the Off-Plan floor under block column (x, z) of {@code level}, or null (not Off-Plan, no floor). */
+    @Nullable
+    public static OffPlanLevel.Floor floorAt(Level level, double x, double z) {
+        if (!level.dimension().equals(level())) return null;
+        OffPlanLevel plan = plan();
+        return plan == null ? null : plan.floor(OffPlanLevel.slotOf((int) Math.floor(x), (int) Math.floor(z)));
+    }
+
+    /** Strange side SB9: how many pieces of the Tenant's furniture have been carried off floor {@code slot}. */
+    public static int evicted(MinecraftServer server, int slot) {
+        Slot s = of(server).slots.get(slot);
+        return s == null ? 0 : s.evicted;
+    }
+
+    /** One more piece of it carried out; how many now. */
+    public static int evict(MinecraftServer server, int slot) {
+        OffPlan d = of(server);
+        Slot s = d.slots.get(slot);
+        if (s == null) return 0;
+        s.evicted++;
+        d.setDirty();
+        return s.evicted;
+    }
+
+    /** The Off-Plan's layout (null before the server has one). */
+    @Nullable
+    public static OffPlanLevel layout() {
+        return plan();
     }
 
     @Nullable
@@ -460,6 +516,12 @@ public final class OffPlan extends SavedData {
             t.putInt("Boss", s.boss);
             t.putInt("Version", s.version);
             if (s.bossId != null) t.putUUID("BossId", s.bossId);
+            if (s.evicted > 0) t.putInt("Evicted", s.evicted);
+            if (!s.shifts.isEmpty()) {
+                CompoundTag sh = new CompoundTag();
+                s.shifts.forEach((i, n) -> sh.putInt(Integer.toString(i), n));
+                t.put("Shifts", sh);
+            }
             list.add(t);
         }
         tag.put("Slots", list);
@@ -480,6 +542,15 @@ public final class OffPlan extends SavedData {
             s.boss = c.getInt("Boss");
             s.version = c.contains("Version") ? c.getInt("Version") : 1;
             if (c.hasUUID("BossId")) s.bossId = c.getUUID("BossId");
+            s.evicted = c.getInt("Evicted");
+            CompoundTag sh = c.getCompound("Shifts");
+            for (String k : sh.getAllKeys()) {
+                try {
+                    s.shifts.put(Integer.parseInt(k), sh.getInt(k));
+                    CLOCK.put(clockKey(c.getInt("Slot"), Integer.parseInt(k)), sh.getInt(k));
+                } catch (NumberFormatException ignored) {
+                }
+            }
             d.slots.put(c.getInt("Slot"), s);
             SLOTS.put(c.getInt("Slot"), new OffPlanLevel.SlotInfo(s.depth, s.secret, s.version));
         }
@@ -492,6 +563,7 @@ public final class OffPlan extends SavedData {
     @SubscribeEvent
     public static void onServerStarting(net.minecraftforge.event.server.ServerStartingEvent event) {
         SLOTS.clear();
+        CLOCK.clear();
         of(event.getServer());
     }
 }
