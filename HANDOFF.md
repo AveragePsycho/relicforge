@@ -12563,3 +12563,14 @@ Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll onl
   and doors open on the wall by anyone within `slamReach(stage)` (2.5 + stage: the walls close in) and shut on them a
   second later (60% attack + slowness).
 - `Props.onJoin` now drops saved prop Interaction entities too. Not playtested.
+
+## rf682: strange side 4b-2, SB5 the Floor Plan
+
+- **SB5 the Floor Plan** (Unfinished B20+): a Head tinted chalk white (`CHALK_TINT`). Runtime in `strange/FloorPlan`
+  (never saved). After `drawGap(stage)` it draws a square room (`roomSide` 5-8, a cell smaller a stage; `room` slides it
+  inside the arena) round a player and steps in across from them. Lines (thin white display boxes) go down
+  `DRAW_SPEED` cells a tick; `RISE_TICKS` after each is drawn it rises `WALL_HEIGHT` blocks of calcite (quiet
+  `LentBlocks`, so they always go back), throwing anyone standing on it inward for 70% of its attack. Walking a line
+  before it rises scuffs it out; crouching against a standing wall for `RUB_TICKS` rubs that column out.
+- It refuses every blow (chalk dust, a brush sound) unless its room is closed (every wall cell up) round it and the
+  blow comes from inside. Walls stand `WALL_TICKS`, then fall and the next room is drawn. Not playtested.

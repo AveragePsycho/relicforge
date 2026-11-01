@@ -80,4 +80,27 @@ class StrangeBossesTest {
             assertTrue(round / n > 10);
         }
     }
+
+    @Test
+    void theFloorPlanDrawsClosedSquaresInsideItsArena() {
+        int[] a = {0, 0, 0, 23, 6, 15};
+        for (int stage = 0; stage <= 2; stage++) {
+            for (long seed = 1; seed <= 30; seed++) {
+                int side = StrangeBosses.roomSide(seed, stage);
+                assertTrue(side >= 4 && side <= 8, "side " + side);
+                int[] r = StrangeBosses.room(a, (int) (seed % 24), (int) (seed % 16), side);
+                assertTrue(r[0] >= 0 && r[1] >= 0 && r[2] <= 23 && r[3] <= 15, "inside the arena");
+                assertEquals(side - 1, r[2] - r[0]);
+                var walls = StrangeBosses.walls(r);
+                assertEquals(4 * (side - 1), walls.size(), "every wall cell once");
+                java.util.Set<Long> seen = new java.util.HashSet<>();
+                for (int[] w : walls) {
+                    assertTrue(seen.add(((long) w[0] << 32) | (w[1] & 0xffffffffL)));
+                    assertFalse(StrangeBosses.within(r, w[0] + 0.5, w[1] + 0.5), "a wall isn't inside");
+                }
+                assertTrue(StrangeBosses.within(r, r[0] + 1.5, r[1] + 1.5));
+            }
+        }
+        assertTrue(StrangeBosses.drawGap(2) < StrangeBosses.drawGap(0));
+    }
 }

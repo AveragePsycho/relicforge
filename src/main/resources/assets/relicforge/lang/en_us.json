@@ -14442,5 +14442,6 @@
   "boss.relicforge.strange.understudy": "The Understudy",
   "boss.relicforge.strange.rerun": "The Rerun of %s",
   "boss.relicforge.strange.committee": "The Committee",
-  "boss.relicforge.strange.vacancy": "The Vacancy"
+  "boss.relicforge.strange.vacancy": "The Vacancy",
+  "boss.relicforge.strange.floor_plan": "The Floor Plan"
 }

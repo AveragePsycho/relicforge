@@ -27,7 +27,9 @@ public final class StrangeBosses {
         /** SB2: three to five Heads of different levels at one table; each round they vote, and the majority's move goes. */
         COMMITTEE(OffPlanLevel.MISFILED, true),
         /** SB1: a room that is missing; the room is the boss. Its fixtures are its weak points: put out all its lights. */
-        VACANCY(OffPlanLevel.UNFINISHED_FROM, true);
+        VACANCY(OffPlanLevel.UNFINISHED_FROM, true),
+        /** SB5: drawn in chalk on its floor; its lines rise into walls, and it can only be hit in a room it has closed. */
+        FLOOR_PLAN(OffPlanLevel.UNFINISHED_FROM, true);
 
         /** The shallowest Off-Plan floor it holds. */
         public final int from;
@@ -192,5 +194,53 @@ public final class StrangeBosses {
             else out.add(new double[] {x0, z1 - (t - w), 270});                 // the west wall, facing east
         }
         return out;
+    }
+
+    // --- SB5, the Floor Plan ---------------------------------------------------------------------------
+
+    /** Its chalk wash (a skin tint). */
+    public static final int CHALK_TINT = 0xE8EEF5;
+    /** Cells drawn a tick; ticks from a line being drawn to it rising; how long its walls stand; how tall they are. */
+    public static final int DRAW_SPEED = 3, RISE_TICKS = 20, WALL_TICKS = 220, WALL_HEIGHT = 3;
+    /** Ticks between one room falling and the next being drawn (shorter a stage). */
+    public static int drawGap(int stage) {
+        return Math.max(20, 60 - 15 * Math.max(0, stage));
+    }
+
+    /** A room's side, cells: from five to eight, a cell smaller a stage (tighter quarters). */
+    public static int roomSide(long seed, int stage) {
+        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("floor_plan")));
+        return Math.max(4, 5 + r.nextInt(4) - Math.max(0, stage));
+    }
+
+    /** What standing on a line as it rises costs, of its attack. */
+    public static final double RISE_SHARE = 0.7;
+    /** Ticks a player crouches against a standing wall to rub out its column. */
+    public static final int RUB_TICKS = 16;
+
+    /**
+     * The room it draws round a player at {@code x, z}: a square of {@code side} cells (walls included) centred on them,
+     * slid to stay inside {@code arena}; inclusive {x0, z0, x1, z1}.
+     */
+    public static int[] room(int[] arena, int x, int z, int side) {
+        int w = Math.min(side, arena[3] - arena[0] + 1), d = Math.min(side, arena[5] - arena[2] + 1);
+        int x0 = Math.max(arena[0], Math.min(arena[3] - w + 1, x - w / 2));
+        int z0 = Math.max(arena[2], Math.min(arena[5] - d + 1, z - d / 2));
+        return new int[] {x0, z0, x0 + w - 1, z0 + d - 1};
+    }
+
+    /** A room's walls, cell by cell ({x, z}), drawn round from its corner. */
+    public static List<int[]> walls(int[] room) {
+        List<int[]> out = new ArrayList<>();
+        for (int x = room[0]; x <= room[2]; x++) out.add(new int[] {x, room[1]});
+        for (int z = room[1] + 1; z <= room[3]; z++) out.add(new int[] {room[2], z});
+        for (int x = room[2] - 1; x >= room[0]; x--) out.add(new int[] {x, room[3]});
+        for (int z = room[3] - 1; z > room[1]; z--) out.add(new int[] {room[0], z});
+        return out;
+    }
+
+    /** Whether {@code x, z} (block coordinates) is inside a room, off its walls. */
+    public static boolean within(int[] room, double x, double z) {
+        return x >= room[0] + 1 && x < room[2] && z >= room[1] + 1 && z < room[3];
     }
 }

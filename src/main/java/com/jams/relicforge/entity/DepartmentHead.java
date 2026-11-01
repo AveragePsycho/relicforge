@@ -162,6 +162,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     private int learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
     /** Strange side SB1: the Vacancy's room (its fixtures and what it throws), while it plays one; never saved. */
     @Nullable private com.jams.relicforge.strange.Vacancy vacancy;
+    /** Strange side SB5: the Floor Plan's drawing (its lines and walls), while it plays one; never saved. */
+    @Nullable private com.jams.relicforge.strange.FloorPlan floorPlan;
     /** Strange side SB0, ARENA_FLIP: its arena is upside down, and it walks the ceiling (the old floor). */
     private boolean flipped;
     private int ceilingSwing;
@@ -307,6 +309,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.UNDERSTUDY) return "the Understudy";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE) return "the Committee";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY) return "the Vacancy";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN) return "the Floor Plan";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN) return "the Rerun of " + String.format(java.util.Locale.ROOT, sheet().title(), number);
         if (acting != null) return com.jams.relicforge.core.backrooms.boss.ActingHead.title(acting);
         return String.format(java.util.Locale.ROOT, sheet().title(), number);
@@ -356,6 +359,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN && g != null)
             g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
                     g.growths(), g.skin(), g.gait(), g.quirks(), g.scale(), com.jams.relicforge.core.backrooms.boss.StrangeBosses.RERUN_TINT, g.fixtures());
+        // SB5: the Floor Plan is drawn in chalk.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN && g != null)
+            g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                    g.growths(), g.skin(), g.gait(), g.quirks(), g.scale(), com.jams.relicforge.core.backrooms.boss.StrangeBosses.CHALK_TINT, g.fixtures());
         // Plan 3: the Head of Security is plating over a frame, nothing grown on it.
         if (sheet() == BossSheet.RESEARCH_FLOOR && g != null)
             g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
@@ -803,6 +810,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         restoreOwn();
         if (vacancy != null) vacancy.clear();
         vacancy = null;   // SB1: put up again from the stage it settles on
+        if (floorPlan != null) floorPlan.clear(sl);
         recent.clear();
         learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
         com.jams.relicforge.backrooms.BossLairs.reset(sl, lair);   // S20: the doors open again
@@ -916,6 +924,16 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (!level().isClientSide() && room().immuneTo(this, source)) return false;   // rf466
         // Strange side SB1: there's nobody there to hit; only its lights going out hurt it.
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        // Strange side SB5: only inside a room it has closed, from inside it; otherwise the blow goes through chalk.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN && level() instanceof ServerLevel fsl && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && (floorPlan == null || !floorPlan.hits(source.getEntity()))) {
+            if (tickCount - refusedAt > 10) {
+                refusedAt = tickCount;
+                fsl.sendParticles(ParticleTypes.WHITE_ASH, getX(), getY() + getBbHeight() / 2, getZ(), 16, 0.3, 0.5, 0.3, 0.01);
+                fsl.playSound(null, getX(), getY() + getBbHeight() / 2, getZ(), SoundEvents.BRUSH_GENERIC, SoundSource.HOSTILE, 1.0f, 1.5f);
+            }
+            return false;
+        }
         // Strange side SB0, TWINS: a blow only lands while somebody has their eye on the other one.
         if (level() instanceof ServerLevel sl && twin != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             DepartmentHead o = twin();
@@ -1143,6 +1161,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             setInvisible(true);
             getNavigation().stop();
             vacancy().tick(sl);
+        }
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN) {
+            if (floorPlan == null) floorPlan = new com.jams.relicforge.strange.FloorPlan(this);
+            floorPlan.tick(sl);
         }
     }
 
@@ -1450,6 +1472,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (reason.shouldDestroy() && flipped && level() instanceof ServerLevel sl) flip(sl, false);
         clearCards();
         if (vacancy != null) vacancy.clear();
+        if (floorPlan != null && level() instanceof ServerLevel fpl) floorPlan.clear(fpl);
         if (reason.shouldDestroy() && !isDeadOrDying() && lair != null && level() instanceof ServerLevel sl) BossLairs.gone(sl, lair, getUUID());
         if (reason.shouldDestroy() && level() instanceof ServerLevel sl) room().gone(this, sl);
         bossEvent().removeAllPlayers();
@@ -1460,6 +1483,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     public void die(DamageSource source) {
         clearCards();
         if (vacancy != null) vacancy.clear();
+        if (floorPlan != null && level() instanceof ServerLevel fpl) floorPlan.clear(fpl);
         if (chair != null) {
             // A member: out of the vote. Nothing of its own to drop; the floor is the Chair's.
             super.die(source);
