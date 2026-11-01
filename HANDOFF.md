@@ -12421,3 +12421,32 @@ are whole slabs (faces both ways), the floor included. Not playtested.
   The lie-down counts as the sleep: `Acts.slept` checks SLEEP_SPOT (head direction, level, hour) and adds a SLEEP rite.
 - `HotelFurnitureBlock.isBed` (bed pieces) and `getBedDirection` (head = opposite FACING, the headboard side) so the
   sleeper stays down and lies the right way. Not playtested.
+
+## rf675: strange side steps 1-2, generator warps, Off-Plan strata and new mutations
+
+Jams 2026-11-01 asked for a thread on everything too odd for the main mod (design: Claude Doc "Relicforge: the strange
+side", https://claude.ai/artifact/VbFmHj19Lf6NLehEXcgLXi; Jams answered X1-X10 all A). Previews in
+`/mnt/project-files/strange/` (`tools/strange_preview/render.sh <out> <seed> <depth>...`, top-down ground storey).
+
+- **Slot version.** `OffPlanLevel.VERSION` = 2; `SlotInfo(depth, secret, version)`, saved as "Version" on each `OffPlan`
+  slot (missing = 1). Version 1 slots roll exactly as before; everything new rolls from its own seeded streams
+  ("warps", "strange_mutations") so the old part of a v2 roll is identical too. Rule: new Off-Plan generation must
+  gate on the version and never draw from the floor's main `r` stream.
+- **Strata** (`OffPlanLevel.Stratum`): ANNEXED B1-9 (unchanged), MISFILED B10-19 (75% of pieces warped, never the
+  arena), UNFINISHED B20-29 (+ the UNFINISHED overlay), REDACTED B30+ (drawn as Unfinished until step 5 adds House Rules).
+- **Warps** (`core/backrooms/Warps`, pure, `WarpsTest`): a piece has at most one space warp (SCALE_UP, SCALE_DOWN,
+  STRETCH, MEANDER, MIRROR, FLIP) and one tile warp (SPLICE, MATERIALS, INTERLEAVE), plus UNFINISHED. `Warps.Piece`
+  reads its plan through boxes; non-plain tiles (doors, stairs, furniture, cars: anything multi-block or facing) survive
+  only where the warp is a plain shift round them, else air; the ground floor never gets a hole. The window's border ring
+  is drawn unwarped and a passage is cut in from each ground doorway (`carved`, up to 14) so every piece meets the seams.
+  Pieces cached per floor seed in `OffPlanLevel.piece`.
+- **New mutations** (v2, B10+; one, then one more every fourth floor; WRAP/ESCHER exclusive): WRAP and ESCHER (the
+  floor sits at `Floor.base` = size in the slot with copies all round, `Floor.canonical` maps to the floor's own
+  square, `foldAt` moves anyone 2 blocks past an edge by one floor (ESCHER adds a shear of one piece east); outer wall
+  kept only round the lifts), UPSIDE_DOWN (2-3 pieces FLIP: ground storey ceiling-down, lamps up, doors flipped,
+  furniture gone, doorways kept walkable), STACKED (every piece INTERLEAVEs another level above its ground storey),
+  QUIET (`QuietFloorPacket` from `OffPlan.quiet`, client `client/secret/QuietFloor` plays all but footsteps/UI/music at
+  20%), WRONG_LIFT (the far lift goes 1-4 floors back up one ride in three; an anvil groan).
+  `Floor.entry/exit/arrival/arena` include `base`; `Patch.wx/wz` don't.
+- **Checkpoints** (X10 A): the dial offers the deepest checkpoint of anyone riding (`OffPlan.rideCheckpoint`).
+- Protocol 122 (QuietFloorPacket). Not built yet: CLOCKWORK (needs a live piece rebuild), GW9-GW13, Redacted House Rules. Not playtested.

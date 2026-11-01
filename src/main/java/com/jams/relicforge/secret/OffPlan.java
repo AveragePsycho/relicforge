@@ -42,8 +42,10 @@ import net.minecraftforge.network.PacketDistributor;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -82,6 +84,8 @@ public final class OffPlan extends SavedData {
         int depth;
         long secret;
         int boss;
+        /** The floor roll's version ({@link OffPlanLevel#VERSION}; 1 for slots saved before the strange side). */
+        int version = OffPlanLevel.VERSION;
         @Nullable UUID bossId;
         /** Ticks the boss has been missing while someone stood in its arena. */
         int missing;
@@ -145,7 +149,13 @@ public final class OffPlan extends SavedData {
                 else knock(level, lower);
                 return;
             }
-            ride(p.server, f.depth + 1, riders(p, lower), null);
+            int next = f.depth + 1;
+            // Strange side OP2g: a Wrong Lift floor's far lift goes back up one ride in three. Its tell: the car groans.
+            if (f.mutations.contains(OffPlanLevel.Mutation.WRONG_LIFT) && f.depth > 1 && level.getRandom().nextInt(3) == 0) {
+                next = Math.max(1, f.depth - 1 - level.getRandom().nextInt(4));
+                level.playSound(null, lower, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.25f, 0.5f);
+            }
+            ride(p.server, next, riders(p, lower), null);
             return;
         }
         if (!reachable(p.server)) {
@@ -163,7 +173,7 @@ public final class OffPlan extends SavedData {
     /** The dial: B1, and the floor after the deepest boss floor this player's Crew has cleared. In the House Script. */
     static void dial(ServerPlayer p, BlockPos lower) {
         List<Integer> depths = new ArrayList<>(List.of(1));
-        int cp = checkpoint(p);
+        int cp = rideCheckpoint(p, lower);
         if (cp > 0) depths.add(cp + 1);
         SecretWeb w = WorldSecrets.web(p.server);
         List<int[]> glyphs = new ArrayList<>();
@@ -186,7 +196,7 @@ public final class OffPlan extends SavedData {
         ServerLevel level = p.serverLevel();
         if (p.distanceToSqr(Vec3.atCenterOf(lower)) > 6 * 6 || !level.getBlockState(lower).is(ModBlocks.SERVICE_LIFT.get())) return;
         if (level.dimension() == level() || !reachable(p.server)) return;
-        int cp = checkpoint(p);
+        int cp = rideCheckpoint(p, lower);
         if (depth != 1 && (cp <= 0 || depth != cp + 1)) return;
         CompoundTag from = new CompoundTag();
         from.putString("Dim", level.dimension().location().toString());
@@ -218,7 +228,7 @@ public final class OffPlan extends SavedData {
         s.depth = Math.max(1, depth);
         s.secret = WorldSecrets.seed(server);
         d.slots.put(slot, s);
-        SLOTS.put(slot, new OffPlanLevel.SlotInfo(s.depth, s.secret));
+        SLOTS.put(slot, new OffPlanLevel.SlotInfo(s.depth, s.secret, s.version));
         d.setDirty();
         OffPlanLevel.Floor f = plan.floor(slot);
         if (f == null) return -1;
@@ -277,6 +287,16 @@ public final class OffPlan extends SavedData {
         return Math.max(d.checkpoints.getOrDefault(key(p), 0), d.checkpoints.getOrDefault("player:" + p.getUUID(), 0));
     }
 
+    /**
+     * Strange side OP4 (X10 A): the deepest checkpoint held by anyone riding, so a veteran can take a newcomer straight
+     * down. The newcomer earns their own only by being on a boss floor when its Head falls.
+     */
+    static int rideCheckpoint(ServerPlayer p, BlockPos lower) {
+        int cp = 0;
+        for (ServerPlayer r : riders(p, lower)) cp = Math.max(cp, checkpoint(r));
+        return cp;
+    }
+
     /** Season turn: back to B1 for everyone; the floors reroll with the new secret. */
     public static void seasonReset(MinecraftServer server) {
         OffPlan d = of(server);
@@ -286,12 +306,38 @@ public final class OffPlan extends SavedData {
 
     // --- boss floors -----------------------------------------------------------------------------------------
 
+    /** Who was last told their floor is quiet (strange side OP2f). */
+    static final Set<UUID> QUIET = new HashSet<>();
+
+    /** A rejoining client starts loud again, so the server forgets what it told them. */
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        QUIET.remove(event.getEntity().getUUID());
+    }
+
+    /** Tells each player whether the floor they're on is a Quiet floor, when that changes (leaving counts). */
+    static void quiet(ServerLevel level, OffPlanLevel plan) {
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            boolean q = false;
+            if (p.level() == level) {
+                OffPlanLevel.Floor f = plan.floor(OffPlanLevel.slotOf(p.getBlockX(), p.getBlockZ()));
+                q = f != null && f.mutations.contains(OffPlanLevel.Mutation.QUIET);
+            }
+            if (q == QUIET.contains(p.getUUID())) continue;
+            if (q) QUIET.add(p.getUUID());
+            else QUIET.remove(p.getUUID());
+            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new com.jams.relicforge.network.QuietFloorPacket(q));
+        }
+    }
+
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.dimension() != level()) return;
-        if (level.getGameTime() % 20 != 0 || level.players().isEmpty()) return;
+        if (level.getGameTime() % 20 != 0) return;
         OffPlanLevel plan = plan();
         if (plan == null) return;
+        quiet(level, plan);
+        if (level.players().isEmpty()) return;
         OffPlan d = of(level.getServer());
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
@@ -392,6 +438,7 @@ public final class OffPlan extends SavedData {
             t.putInt("Depth", s.depth);
             t.putLong("Secret", s.secret);
             t.putInt("Boss", s.boss);
+            t.putInt("Version", s.version);
             if (s.bossId != null) t.putUUID("BossId", s.bossId);
             list.add(t);
         }
@@ -411,9 +458,10 @@ public final class OffPlan extends SavedData {
             s.depth = c.getInt("Depth");
             s.secret = c.getLong("Secret");
             s.boss = c.getInt("Boss");
+            s.version = c.contains("Version") ? c.getInt("Version") : 1;
             if (c.hasUUID("BossId")) s.bossId = c.getUUID("BossId");
             d.slots.put(c.getInt("Slot"), s);
-            SLOTS.put(c.getInt("Slot"), new OffPlanLevel.SlotInfo(s.depth, s.secret));
+            SLOTS.put(c.getInt("Slot"), new OffPlanLevel.SlotInfo(s.depth, s.secret, s.version));
         }
         CompoundTag cps = tag.getCompound("Checkpoints");
         for (String k : cps.getAllKeys()) d.checkpoints.put(k, cps.getInt(k));
