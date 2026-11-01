@@ -47,4 +47,21 @@ public final class HouseScript {
             for (int c = 0; c < NODES; c++) if ((m >> (6 + r * 3 + c) & 1) != 0) out[n++] = new int[] {c, r, c, r + 1};
         return out;
     }
+
+    /** Audit Q4 A (rf675): glyph {@code i} as a character of the {@code relicforge:house} font (U+E000 on). */
+    public static final char FIRST_CHAR = '\uE000';
+
+    /** Glyphs as text in the House font. */
+    public static String chars(int... glyphs) {
+        StringBuilder b = new StringBuilder();
+        for (int g : glyphs) b.append((char) (FIRST_CHAR + Math.floorMod(g, COUNT)));
+        return b.toString();
+    }
+
+    /** How many House font characters {@code s} starts with. */
+    public static int leading(String s) {
+        int n = 0;
+        while (n < s.length() && s.charAt(n) >= FIRST_CHAR && s.charAt(n) < FIRST_CHAR + COUNT) n++;
+        return n;
+    }
 }

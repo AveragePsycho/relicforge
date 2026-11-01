@@ -217,12 +217,14 @@ public final class SealSites extends SavedData {
         List<String> moves = new ArrayList<>(head.roomMoves());
         if (moves.isEmpty()) return;
         java.util.Collections.sort(moves);
-        if (moves.contains(move)) Acts.headLanded(head, head.levelId(), moves.indexOf(move), moves.size());
+        if (!moves.contains(move)) return;
+        Acts.headLanded(head, head.levelId(), moves.indexOf(move), moves.size());
         for (SecretWeb.Seal s : w.seals) {
             if (s.kind() != SealKind.HEAD_WEAKNESS || !open.contains(s.id())) continue;
             SealRules.Weakness k = SealRules.weakness(w, s);
-            if (!k.level().equals(head.levelId()) || !moves.get(Math.floorMod(k.move(), moves.size())).equals(move)) continue;
-            head.getPersistentData().putLong(OPEN_UNTIL, sl.getGameTime() + 20L * k.seconds());
+            int seconds = k.level().equals(head.levelId()) ? k.opens(moves.indexOf(move), moves.size()) : 0;
+            if (seconds <= 0) continue;
+            head.getPersistentData().putLong(OPEN_UNTIL, sl.getGameTime() + 20L * seconds);
             sl.playSound(null, head.blockPosition(), SoundEvents.SHIELD_BREAK, SoundSource.HOSTILE, 0.8f, 0.6f);
             return;
         }

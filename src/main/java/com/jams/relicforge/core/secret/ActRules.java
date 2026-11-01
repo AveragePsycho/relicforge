@@ -19,6 +19,7 @@ import java.util.Set;
  *   <li>Wait time: crouch still that many seconds in that level, then stand.</li>
  *   <li>Head tell: be in the Head's room when it lands that move.</li>
  *   <li>Alloy word, brew order: make the recipe.</li>
+ *   <li>Lift call (audit Q6 A): call the floors in order on a lift's call plate in that level, up or down as it says.</li>
  *   <li>Knock pattern, forge sequence: knocked or struck at the site, as before.</li>
  * </ul>
  */
@@ -27,7 +28,8 @@ public final class ActRules {
 
     /** Facts answered by an act out in the world (never on a panel). */
     public static final Set<FactKind> ACTS = EnumSet.of(FactKind.BELL_SEQUENCE, FactKind.THIN_WALL, FactKind.PLACE, FactKind.RITE,
-            FactKind.HOUR, FactKind.SLEEP_SPOT, FactKind.WAIT_TIME, FactKind.HEAD_TELL, FactKind.ALLOY_WORD, FactKind.BREW_ORDER);
+            FactKind.HOUR, FactKind.SLEEP_SPOT, FactKind.WAIT_TIME, FactKind.HEAD_TELL, FactKind.ALLOY_WORD, FactKind.BREW_ORDER,
+            FactKind.LIFT_CALL);
 
     public static boolean act(FactKind k) {
         return ACTS.contains(k);
@@ -117,6 +119,13 @@ public final class ActRules {
      */
     public static boolean headTell(int[] line, String level, int move, int moves) {
         return moves > 0 && level(line[0]).equals(level) && Math.floorMod(digit(line[1]), moves) == move;
+    }
+
+    /** A lift call: in {@code level}, {@code called} keyed on a call plate (UP or DOWN, then floors), as the line says. */
+    public static boolean liftCall(int[] line, String level, int[] called) {
+        if (!level(line[0]).equals(level) || called.length != line.length - 1) return false;
+        for (int i = 1; i < line.length; i++) if (called[i - 1] != line[i]) return false;
+        return true;
     }
 
     /** The Facts of shut seals that an act of {@code kind} might answer, not yet answered. */

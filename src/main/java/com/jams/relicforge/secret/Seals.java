@@ -105,6 +105,10 @@ public final class Seals {
             Lounge.vendor(p, lower);
             return;
         }
+        if (level.getBlockEntity(lower) instanceof HouseSignBlockEntity hs && hs.kind == com.jams.relicforge.core.secret.Signage.Kind.CALL) {
+            Acts.called(p, lower, glyphs);   // a lift's call plate (audit Q6 A)
+            return;
+        }
         SealRules.Site site = site(level, lower);
         if (site == null) site = DeepSeals.held(p, lower);   // a panel opened on a journal page
         if (site == null) return;

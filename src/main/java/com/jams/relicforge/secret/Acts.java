@@ -334,6 +334,25 @@ public final class Acts {
         }
     }
 
+    /**
+     * {@code p} keyed {@code glyphs} on a lift's call plate at {@code at} (audit Q6 A): a lift call in this level, called in
+     * that order, is answered. The lift itself never comes; a far-off chime is all.
+     */
+    static void called(ServerPlayer p, BlockPos at, int[] glyphs) {
+        p.serverLevel().playSound(null, at, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.5f, 0.7f);
+        if (!live(p.server)) return;
+        String level = levelId(p.level());
+        if (level == null) return;
+        var script = WorldSecrets.web(p.server).script;
+        int[] words = new int[glyphs.length];
+        for (int i = 0; i < glyphs.length; i++) {
+            Word w = script.word(glyphs[i]);
+            words[i] = w == null ? -1 : w.ordinal();
+        }
+        for (SecretWeb.Fact f : waiting(p.server, FactKind.LIFT_CALL))
+            if (ActRules.liftCall(f.line(), level, words)) answer(p, f, at, Echo.Kind.PANEL, new int[0]);
+    }
+
     /** {@code p} forged an artifact from {@code clutch}: an alloy word whose two materials are in it is answered. */
     static void alloyed(ServerPlayer p, Set<String> clutch, BlockPos at) {
         if (!live(p.server)) return;

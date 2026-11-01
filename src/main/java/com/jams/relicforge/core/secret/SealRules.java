@@ -255,7 +255,19 @@ public final class SealRules {
     }
 
     /** A Head's weakness: the level of the Head, which of its room moves (by index in name order) leaves it open, for how long. */
-    public record Weakness(String level, int move, int seconds) {}
+    /**
+     * {@code not} (audit Q1 A): the tell said NOT, so every move but that one leaves the Head open, each for half as
+     * long ({@link #opens}).
+     */
+    public record Weakness(String level, int move, int seconds, boolean not) {
+        /** Whether landing move {@code landed} (of {@code moves}) leaves it open, and for how many seconds (0: not). */
+        public int opens(int landed, int moves) {
+            if (moves <= 0) return 0;
+            boolean named = Math.floorMod(move, moves) == landed;
+            if (!not) return named ? seconds : 0;
+            return named ? 0 : Math.max(1, seconds / 2);
+        }
+    }
 
     /** What a weakness seal lays bare, from its HEAD_TELL Fact (the move's digit, then the open time's). */
     public static Weakness weakness(SecretWeb w, SecretWeb.Seal s) {
@@ -264,9 +276,9 @@ public final class SealRules {
             SecretWeb.Fact fact = w.facts.get(f);
             if (fact.kind() != FactKind.HEAD_TELL) continue;
             int[] l = fact.line();
-            return new Weakness(level, Word.values()[l[1]].ordinal(), 2 + Word.values()[l[3]].ordinal());
+            return new Weakness(level, Word.values()[l[1]].ordinal(), 2 + Word.values()[l[3]].ordinal(), l[2] == Word.NOT.ordinal());
         }
-        return new Weakness(level, 0, 3);
+        return new Weakness(level, 0, 3, false);
     }
 
     /** Extra damage a Head takes while open. */

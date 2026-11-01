@@ -43,8 +43,20 @@ public class SealPanelScreen extends Screen {
         Minecraft.getInstance().setScreen(new SealPanelScreen(p));
     }
 
+    /** The glyphs it has keys for, in glyph order. */
+    int[] keyset() {
+        if (panel.only().length > 0) {
+            int[] k = panel.only().clone();
+            java.util.Arrays.sort(k);
+            return k;
+        }
+        int[] all = new int[HouseScript.COUNT];
+        for (int i = 0; i < all.length; i++) all[i] = i;
+        return all;
+    }
+
     int rows() {
-        return (HouseScript.COUNT + COLS - 1) / COLS;
+        return (keyset().length + COLS - 1) / COLS;
     }
 
     boolean keys() {
@@ -73,9 +85,10 @@ public class SealPanelScreen extends Screen {
     int at(double mx, double my) {
         if (!keys()) return -1;
         int kx = x0() + 12, ky = y0() + 56;
-        for (int g = 0; g < HouseScript.COUNT; g++) {
-            int x = kx + (g % COLS) * (K + GAP), y = ky + (g / COLS) * (K + GAP);
-            if (mx >= x && mx < x + K && my >= y && my < y + K) return g;
+        int[] ks = keyset();
+        for (int i = 0; i < ks.length; i++) {
+            int x = kx + (i % COLS) * (K + GAP), y = ky + (i / COLS) * (K + GAP);
+            if (mx >= x && mx < x + K && my >= y && my < y + K) return ks[i];
         }
         int lx = x0() + w() - 24, ly = y0() + 30;
         if (mx >= lx && mx < lx + 14 && my >= ly && my < ly + 20) return -2;
@@ -110,8 +123,9 @@ public class SealPanelScreen extends Screen {
         g.fill(lvx + 2, lvy, lvx + 12, lvy + 5, BRASS);
         // The keys.
         int kx = x0 + 12, ky = y0 + 56;
-        for (int gl = 0; gl < HouseScript.COUNT; gl++) {
-            int x = kx + (gl % COLS) * (K + GAP), y = ky + (gl / COLS) * (K + GAP);
+        int[] ks = keyset();
+        for (int i = 0; i < ks.length; i++) {
+            int gl = ks[i], x = kx + (i % COLS) * (K + GAP), y = ky + (i / COLS) * (K + GAP);
             g.fill(x, y, x + K, y + K, gl == hover ? KEY_HOVER : KEY);
             CardArt.glyph(g, gl, x + 5, y + 5, 5, 2, INK);
         }

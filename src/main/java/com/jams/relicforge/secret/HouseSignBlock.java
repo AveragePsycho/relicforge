@@ -56,6 +56,26 @@ public class HouseSignBlock extends BaseEntityBlock {
         return RenderShape.ENTITYBLOCK_ANIMATED;
     }
 
+    /** A lift's call plate (audit Q6 A): its few keys, up, down and the floors. Every other sign is only read. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public net.minecraft.world.InteractionResult use(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                                                     net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand,
+                                                     net.minecraft.world.phys.BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof HouseSignBlockEntity be) || be.kind != com.jams.relicforge.core.secret.Signage.Kind.CALL)
+            return net.minecraft.world.InteractionResult.PASS;
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp && hand == net.minecraft.world.InteractionHand.MAIN_HAND) {
+            var script = WorldSecrets.web(sp.server).script;
+            var keys = com.jams.relicforge.core.secret.Signage.CALL_KEYS;
+            int[] only = new int[keys.length];
+            for (int i = 0; i < keys.length; i++) only[i] = script.glyph(keys[i]);
+            com.jams.relicforge.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> sp),
+                    new com.jams.relicforge.network.SealPanelPacket(pos, 0, 0, true, only));
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.STONE_BUTTON_CLICK_ON, net.minecraft.sounds.SoundSource.BLOCKS, 0.5f, 1.4f);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new HouseSignBlockEntity(pos, state);

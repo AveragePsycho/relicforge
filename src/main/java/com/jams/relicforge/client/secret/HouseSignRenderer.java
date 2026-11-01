@@ -84,6 +84,13 @@ public class HouseSignRenderer implements BlockEntityRenderer<HouseSignBlockEnti
                 textColor = 0x141414;
                 textScale = 0.025f;
             }
+            case CALL -> {
+                d.plate(-0.13f, -0.22f, 0.13f, 0.22f, 0xFF6E5A30, 0xFFB89A5A);
+                ring(d, 0, 0.09f, 0.075f, 0.02f, 0xFF2A2418);
+                ring(d, 0, -0.09f, 0.075f, 0.02f, 0xFF2A2418);
+                arrow(d, 0, 0.09f, 2, 0xFF2A2418);
+                arrow(d, 0, -0.09f, 3, 0xFF2A2418);
+            }
             case PLACARD -> {
                 d.plate(-0.25f, -0.35f, 0.25f, 0.35f, 0xFF101010, 0xFFF2F0E8);
                 boolean[][] pic = Signage.pictogram(Word.values()[Math.floorMod(be.arg, Word.values().length)]);

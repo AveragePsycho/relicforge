@@ -295,7 +295,13 @@ public final class TestKit {
                 case WAIT_TIME -> "in the " + word(l[3]) + ", crouch still " + (digit(l[1]) * 10 + digit(l[2])) + " s (up to "
                         + com.jams.relicforge.core.secret.ActRules.WAIT_SLACK + " s more), then stand";
                 case HEAD_TELL -> "be in the " + word(l[0]) + " Department Head's room when it lands move #" + digit(l[1])
-                        + " of its room moves in name order (counted from 0; which moves it has depends on its parts)";
+                        + " of its room moves in name order (counted from 0, round its own moves; which moves it has depends on its parts)"
+                        + (l[2] == Word.NOT.ordinal() ? "; once open, every OTHER move leaves it open, for half as long" : "");
+                case LIFT_CALL -> {
+                    StringBuilder g = new StringBuilder(word(l[1]));
+                    for (int i = 2; i < l.length; i++) g.append(", ").append(digit(l[i]));
+                    yield "in the " + word(l[0]) + ", press a lift's call plate (by a lift door) and key " + g + " then pull its lever";
+                }
                 case ALLOY_WORD -> {
                     List<String> ids = new java.util.ArrayList<>();
                     for (var m : com.jams.relicforge.RelicContent.artifacts().materials()) ids.add(m.id());

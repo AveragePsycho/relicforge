@@ -227,6 +227,19 @@ public final class ClientRegistration {
             MenuScreens.register(ModMenus.CORE.get(), CoreScreen::new);
             MenuScreens.register(ModMenus.POCKET.get(), com.jams.relicforge.client.pocket.PocketScreen::new);
             MenuScreens.register(ModMenus.ATHANOR.get(), com.jams.relicforge.client.alchemy.AthanorScreen::new);
+            // Audit Q5 A (rf675): a held clock reads true in the Backrooms (their sky is fixed, so vanilla's spins), since
+            // half the secrets there keep an hour.
+            var clockTime = new net.minecraft.resources.ResourceLocation("time");
+            var vanillaClock = net.minecraft.client.renderer.item.ItemProperties.getProperty(net.minecraft.world.item.Items.CLOCK, clockTime);
+            net.minecraft.client.renderer.item.ItemProperties.register(net.minecraft.world.item.Items.CLOCK, clockTime,
+                    (net.minecraft.client.renderer.item.ClampedItemPropertyFunction) (stack, level, entity, seed) -> {
+                        net.minecraft.world.level.Level l = level != null ? level : entity != null ? entity.level() : null;
+                        if (l == null || !com.jams.relicforge.backrooms.BackroomsLevels.is(l))
+                            return vanillaClock == null ? 0f : vanillaClock.call(stack, level, entity, seed);
+                        double d = net.minecraft.util.Mth.frac(l.getDayTime() / 24000.0 - 0.25);
+                        double e = 0.5 - Math.cos(d * Math.PI) / 2.0;
+                        return (float) ((d * 2.0 + e) / 3.0);
+                    });
             // A flask's model by its form (rf108): draught 0, splash 0.5, oil 1.
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.FLASK.get(), RelicForge.id("form"),
                     (stack, level, entity, seed) -> com.jams.relicforge.alchemy.BrewNbt.fromStack(stack)

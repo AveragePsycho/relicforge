@@ -110,6 +110,6 @@ public final class Reactions {
 
     /** A clue as a loud or plain carrier writes it: its Fact's whole line, nothing scratched off. */
     public static int[] plain(SecretWeb w, SecretWeb.Clue c) {
-        return SealRules.answer(w, w.facts.get(c.fact()));
+        return w.written(w.facts.get(c.fact()));
     }
 }
