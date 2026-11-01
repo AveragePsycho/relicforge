@@ -20,7 +20,8 @@ import net.minecraft.network.chat.Component;
  *   <li><b>Cork</b>: drag a card from your Casebook (left) onto the cork to pin a copy; drag a pin to move it; shift-drag
  *       from one pin to another for red thread; right-click a pin to take it down (the board's Crew), right-click a thread
  *       to cut it; ctrl-click a pin to copy it into your Casebook (secondhand). Write a note below and press Enter.</li>
- *   <li><b>Key</b>: every glyph and the board's guess for it. Click to try the next word, right-click the one before.
+ *   <li><b>Key</b>: every glyph and the board's guess for it. Click a glyph to drop down every word and pick one
+ *       (rf672; words guessed for other glyphs show faint), right-click to clear it.
  *       Three right at once ink in for good, and every card on the board shows the inked words.</li>
  *   <li><b>Floor Plan</b>: the Premises' rooms, inked as their seals open, pencilled in near a pinned clue.</li>
  *   <li><b>Drawer</b>: what was taken down, for the Crew to put back.</li>
@@ -108,7 +109,10 @@ public class IncidentBoardScreen extends Screen {
         drawStrip(g, mx, my);
         note.visible = sheet == CORK;
         switch (sheet) {
-            case KEY -> drawKey(g, mx, my);
+            case KEY -> {
+                drawKey(g, mx, my);
+                if (picking >= 0) drawPick(g, mx, my);
+            }
             case PLAN -> drawPlan(g);
             case DRAWER -> drawDrawer(g, mx, my);
             default -> drawCork(g, mx, my);
@@ -272,6 +276,53 @@ public class IncidentBoardScreen extends Screen {
         }
     }
 
+    // rf672: the Key's dropdown. Picking a word for glyph {@link #picking}: a blank, then every word in the script's
+    // order (numerals, ways, times, places, verbs, things, not), in columns under the glyph's cell.
+    private int picking = -1;
+    private static final int PICK_COLS = 5, PICK_W = 54, PICK_H = 11;
+
+    /** The dropdown's box {x, y, w, h}, under the glyph's cell, kept on the sheet. */
+    private int[] pickBox() {
+        int n = Word.values().length + 1, rows = (n + PICK_COLS - 1) / PICK_COLS;
+        int w = PICK_COLS * PICK_W + 4, hh = rows * PICK_H + 4;
+        int[] c = keyCell(picking);
+        int x = Math.max(cx0, Math.min(cx1 - w, c[0] + c[2] / 2 - w / 2));
+        int y = c[1] + c[3];
+        if (y + hh > cy1) y = Math.max(cy0, c[1] - hh);
+        return new int[] {x, y, w, hh};
+    }
+
+    /** Which entry of the dropdown is under the mouse: -1 blank, a Word ordinal, or -2 for none. */
+    private int pickAt(double mx, double my) {
+        int[] b = pickBox();
+        if (mx < b[0] + 2 || mx >= b[0] + b[2] - 2 || my < b[1] + 2 || my >= b[1] + b[3] - 2) return -2;
+        int col = (int) ((mx - b[0] - 2) / PICK_W), row = (int) ((my - b[1] - 2) / PICK_H), i = row * PICK_COLS + col;
+        return i <= Word.values().length ? i - 1 : -2;
+    }
+
+    private void drawPick(GuiGraphics g, int mx, int my) {
+        int[] b = pickBox();
+        Board board = data.board();
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200);
+        g.fill(b[0] - 1, b[1] - 1, b[0] + b[2] + 1, b[1] + b[3] + 1, 0xFF3A2614);
+        g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], 0xFFF8F0DC);
+        java.util.Set<Integer> used = new java.util.HashSet<>();
+        for (int i = 0; i < HouseScript.COUNT; i++) if (i != picking && board.guess[i] >= 0) used.add(board.guess[i]);
+        int over = pickAt(mx, my);
+        for (int i = 0; i <= Word.values().length; i++) {
+            int word = i - 1;
+            int x = b[0] + 2 + (i % PICK_COLS) * PICK_W, y = b[1] + 2 + (i / PICK_COLS) * PICK_H;
+            boolean cur = board.guess[picking] == word;
+            if (word == over) g.fill(x, y, x + PICK_W - 1, y + PICK_H - 1, 0xFFE8D8B0);
+            else if (cur) g.fill(x, y, x + PICK_W - 1, y + PICK_H - 1, 0xFFEADFC4);
+            String label = word < 0 ? "-" : Word.values()[word].english();
+            int col = word >= 0 && used.contains(word) ? 0xFFB8AA90 : cur ? 0xFF102860 : 0xFF3A2C1E;
+            g.drawString(font, label, x + 3, y + 2, col, false);
+        }
+        g.pose().popPose();
+    }
+
     /** The Floor Plan: a blueprint of the Premises, one room per seal. */
     private void drawPlan(GuiGraphics g) {
         g.fill(cx0, cy0, cx1, cy1, 0xFF1E3A66);
@@ -357,10 +408,17 @@ public class IncidentBoardScreen extends Screen {
         return (float) ((my - cy0) / Math.max(1, cy1 - cy0 - CH));
     }
 
+    /** Sets the board's guess for glyph {@code i} (-1 blank): shown at once, the server's answer follows. */
+    private void guess(int i, int word) {
+        data.board().guess[i] = word;
+        send(BoardActionPacket.GUESS, i, word, 0, 0);
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         // Tabs.
         if (my >= top + 2 && my < top + TAB) {
+            picking = -1;
             int tx = cx0;
             String[] tabs = {"cork", "key", "plan", "drawer"};
             for (int i = 0; i < tabs.length; i++) {
@@ -374,13 +432,17 @@ public class IncidentBoardScreen extends Screen {
         }
         if (super.mouseClicked(mx, my, button)) return true;
         if (sheet == KEY) {
+            if (picking >= 0) {
+                int word = pickAt(mx, my);
+                if (word != -2 && button == 0) guess(picking, word);
+                picking = -1;
+                return true;
+            }
             for (int i = 0; i < HouseScript.COUNT; i++) {
                 int[] c = keyCell(i);
                 if (mx < c[0] || mx >= c[0] + c[2] || my < c[1] || my >= c[1] + c[3] || data.board().inked[i]) continue;
-                int n = Word.values().length + 1, cur = data.board().guess[i] + 1;   // 0 = blank
-                int next = Math.floorMod(cur + (button == 1 ? -1 : 1), n) - 1;
-                data.board().guess[i] = next;   // shown at once; the server's answer follows
-                send(BoardActionPacket.GUESS, i, next, 0, 0);
+                if (button == 1) guess(i, -1);
+                else picking = i;
                 return true;
             }
             return false;
@@ -475,6 +537,10 @@ public class IncidentBoardScreen extends Screen {
             return true;
         }
         if (note.isFocused() && key != 256) return note.keyPressed(key, scan, mods) || true;
+        if (key == 256 && picking >= 0) {   // Escape shuts the dropdown, not the board
+            picking = -1;
+            return true;
+        }
         return super.keyPressed(key, scan, mods);
     }
 

@@ -386,6 +386,21 @@ public final class RelicCommand {
                         .then(Commands.literal("answer").then(Commands.argument("fact", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                 .executes(c -> secretsAnswer(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "fact")))))
                         .then(Commands.literal("place").executes(RelicCommand::secretsPlace))
+                        .then(Commands.literal("how").then(Commands.argument("seal", IntegerArgumentType.integer(0))
+                                .executes(c -> {
+                                    int n = IntegerArgumentType.getInteger(c, "seal");
+                                    var lines = com.jams.relicforge.secret.TestKit.how(c.getSource().getServer(), n);
+                                    if (lines == null) {
+                                        c.getSource().sendFailure(Component.literal("No seal " + n + " (see /relicforge secrets roll)"));
+                                        return 0;
+                                    }
+                                    for (int i = 0; i < lines.size(); i++) {
+                                        String line = lines.get(i);
+                                        var style = i == 0 ? net.minecraft.ChatFormatting.GOLD : line.startsWith("[done]") ? net.minecraft.ChatFormatting.DARK_GRAY : net.minecraft.ChatFormatting.GRAY;
+                                        c.getSource().sendSuccess(() -> Component.literal(line).withStyle(style), false);
+                                    }
+                                    return lines.size();
+                                })))
                         .then(Commands.literal("goto")
                                 .then(Commands.literal("clue").then(Commands.argument("n", IntegerArgumentType.integer(0))
                                         .executes(c -> secretsGoto(c, true, IntegerArgumentType.getInteger(c, "n")))))

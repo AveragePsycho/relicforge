@@ -12381,3 +12381,26 @@ Jams (2026-11-01 playtest): rf664's hanging plaques were see-through from the si
 chains were flat quads per face that didn't meet the plate. `RegionPlaqueRenderer.hangingBody` now draws the plate as a
 closed box and each chain as a square rod from the box's top up into the lintel, once per block; the faces' flaps sit on
 the box. Not playtested.
+
+## rf670: `/relicforge secrets how <seal>` (plain-English walkthrough)
+
+For testing (Jams 2026-11-01). `TestKit.how` prints the seal's kind, its site (`siteText`), then one line per Fact with
+its clue ids and what to do (`factText`): acts spelled out (level, time of day with its day-time range, facing, counts,
+spawn-relative coordinates for a Place, the alloy's materials and brew's reagents by id), knock/forge patterns with the
+timing gaps, and for written Facts the line to key on the site's panel with its glyph ids. Answered Facts show
+"[done]" in grey. `secrets roll` also lists clue ids (`#n`) since the previous commit. Spoilers, ops only.
+
+## rf671: stacked cards on Incident Boards no longer flicker
+
+Jams (2026-11-01 playtest): overlapping notes z-fought. `IncidentBoardRenderer` drew every card at the same depth.
+Each pin now gets a layer: one above the highest earlier pin it overlaps (with the shadow's margin), `LAYER` = 4 lifts
+(0.008) apart, later pins on top; cards that overlap nothing stay flat. Threads draw above the highest layer.
+Not playtested.
+
+## rf672: Incident Board Key dropdown
+
+Jams (2026-11-01): pick a glyph's "translated" word from a dropdown instead of clicking through all 40.
+`IncidentBoardScreen`: left-click a Key cell opens a grid dropdown under it (blank, then every Word in enum order:
+numerals, ways, times, places, verbs, things, not; 5 columns), clamped to the sheet; click a word to set it, click
+outside or Escape to close; right-click a cell clears it. Words already guessed for other glyphs show faint; the
+current guess is highlighted. Same GUESS packet as before. Not playtested.
