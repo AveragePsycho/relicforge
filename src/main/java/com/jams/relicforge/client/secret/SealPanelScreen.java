@@ -19,7 +19,7 @@ import java.util.List;
  * Secrets step 6: a shut seal site's panel. A steel plate with a key for every House Script glyph (in the script's own
  * order, which tells nobody anything), a strip that shows what's been keyed, a lever to send it, and a row of lamps: one
  * for each Fact the site still wants, lit as they're answered. No words anywhere. Backspace or right-click takes the
- * last glyph off; Enter or the lever sends.
+ * last glyph off; Enter or the lever sends. Where nothing still wanted is keyed (rf675) it's the plate and lamps alone.
  */
 public class SealPanelScreen extends Screen {
     static final int PLATE = 0xFF34373A, RIM = 0xFF1C1E20, KEY = 0xFF26282A, KEY_HOVER = 0xFF3E4246, INK = 0xFFD9CCA4,
@@ -43,15 +43,33 @@ public class SealPanelScreen extends Screen {
         Minecraft.getInstance().setScreen(new SealPanelScreen(p));
     }
 
+    /** The glyphs it has keys for, in glyph order. */
+    int[] keyset() {
+        if (panel.only().length > 0) {
+            int[] k = panel.only().clone();
+            java.util.Arrays.sort(k);
+            return k;
+        }
+        int[] all = new int[HouseScript.COUNT];
+        for (int i = 0; i < all.length; i++) all[i] = i;
+        return all;
+    }
+
     int rows() {
-        return (HouseScript.COUNT + COLS - 1) / COLS;
+        return (keyset().length + COLS - 1) / COLS;
+    }
+
+    boolean keys() {
+        return panel.keys();
     }
 
     int w() {
+        if (!keys()) return Math.max(60, panel.lamps() * 12 + 24);
         return COLS * (K + GAP) - GAP + 24;
     }
 
     int h() {
+        if (!keys()) return 24;
         return 34 + 22 + rows() * (K + GAP) + 12;
     }
 
@@ -65,10 +83,12 @@ public class SealPanelScreen extends Screen {
 
     /** The glyph key under (mx, my), -2 the lever, or -1. */
     int at(double mx, double my) {
+        if (!keys()) return -1;
         int kx = x0() + 12, ky = y0() + 56;
-        for (int g = 0; g < HouseScript.COUNT; g++) {
-            int x = kx + (g % COLS) * (K + GAP), y = ky + (g / COLS) * (K + GAP);
-            if (mx >= x && mx < x + K && my >= y && my < y + K) return g;
+        int[] ks = keyset();
+        for (int i = 0; i < ks.length; i++) {
+            int x = kx + (i % COLS) * (K + GAP), y = ky + (i / COLS) * (K + GAP);
+            if (mx >= x && mx < x + K && my >= y && my < y + K) return ks[i];
         }
         int lx = x0() + w() - 24, ly = y0() + 30;
         if (mx >= lx && mx < lx + 14 && my >= ly && my < ly + 20) return -2;
@@ -88,6 +108,10 @@ public class SealPanelScreen extends Screen {
             g.fill(x - 1, y0 + 7, x + lw + 1, y0 + 17, RIM);
             g.fill(x, y0 + 8, x + lw, y0 + 16, i < panel.lit() ? AMBER : DARK_LAMP);
         }
+        if (!keys()) {
+            super.render(g, mx, my, pt);
+            return;
+        }
         // The strip: what's keyed.
         int sx = x0 + 12, sy = y0 + 26, sw = w - 44;
         g.fill(sx, sy, sx + sw, sy + 24, STRIP);
@@ -99,8 +123,9 @@ public class SealPanelScreen extends Screen {
         g.fill(lvx + 2, lvy, lvx + 12, lvy + 5, BRASS);
         // The keys.
         int kx = x0 + 12, ky = y0 + 56;
-        for (int gl = 0; gl < HouseScript.COUNT; gl++) {
-            int x = kx + (gl % COLS) * (K + GAP), y = ky + (gl / COLS) * (K + GAP);
+        int[] ks = keyset();
+        for (int i = 0; i < ks.length; i++) {
+            int gl = ks[i], x = kx + (i % COLS) * (K + GAP), y = ky + (i / COLS) * (K + GAP);
             g.fill(x, y, x + K, y + K, gl == hover ? KEY_HOVER : KEY);
             CardArt.glyph(g, gl, x + 5, y + 5, 5, 2, INK);
         }
@@ -144,7 +169,7 @@ public class SealPanelScreen extends Screen {
     }
 
     void send() {
-        if (keyed.isEmpty()) return;
+        if (keyed.isEmpty() || !keys()) return;
         ModNetwork.CHANNEL.sendToServer(new SealEntryPacket(panel.pos(), keyed.stream().mapToInt(Integer::intValue).toArray()));
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK, 1.0f, 0.6f));
         keyed.clear();

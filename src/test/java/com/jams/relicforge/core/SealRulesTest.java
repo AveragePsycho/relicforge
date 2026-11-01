@@ -61,6 +61,42 @@ class SealRulesTest {
     }
 
     @Test
+    void panelsTakeJustTheAnswer() {
+        for (long seed = 0; seed < 60; seed++) {
+            SecretWeb w = SecretWeb.roll(seed * 17 + 2, Tuning.STANDARD);
+            for (SecretWeb.Seal s : w.seals) {
+                SealRules.Site site = SealRules.site(s.kind());
+                if (site == null) continue;
+                Set<Integer> answered = new HashSet<>();
+                for (int f : s.facts()) {
+                    SecretWeb.Fact fact = w.facts.get(f);
+                    if (!SealRules.typed(fact.kind())) continue;
+                    int[] k = SealRules.keyed(w, fact);
+                    assertTrue(k.length >= SealRules.MIN_KEYED, fact.kind() + " keys " + k.length);
+                    int got = SealRules.match(w, site, k, false, answered, Set.of());
+                    assertTrue(got >= 0, "seed " + seed + " fact " + f);
+                    answered.add(got);
+                }
+            }
+        }
+    }
+
+    @Test
+    void sitesWithOnlyActsHaveNoKeys() {
+        for (long seed = 0; seed < 60; seed++) {
+            SecretWeb w = SecretWeb.roll(seed, Tuning.STANDARD);
+            for (SealRules.Site site : SealRules.Site.values()) {
+                boolean typed = false;
+                for (SecretWeb.Seal s : SealRules.at(w, site, Set.of()))
+                    for (int f : s.facts()) typed |= SealRules.typed(w.facts.get(f).kind());
+                assertEquals(typed, SealRules.keys(w, site, Set.of(), Set.of()));
+            }
+            for (SealRules.Site site : new SealRules.Site[] {SealRules.Site.THIN, SealRules.Site.ANVIL, SealRules.Site.FURNACE, SealRules.Site.ATHANOR})
+                assertTrue(!SealRules.keys(w, site, Set.of(), Set.of()), site.name());
+        }
+    }
+
+    @Test
     void wrongLinesOpenNothing() {
         SecretWeb w = SecretWeb.roll(7, Tuning.STANDARD);
         for (SealRules.Site site : SealRules.Site.values())

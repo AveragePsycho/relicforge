@@ -127,7 +127,7 @@ public final class Lounge {
 
     /** The vendor's panel: no lamps, only keys. */
     public static void vendor(ServerPlayer p, BlockPos pos) {
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SealPanelPacket(pos, 0, 0));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SealPanelPacket(pos, 0, 0, true));
         p.serverLevel().playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 1.1f);
     }
 

@@ -20,7 +20,12 @@ import java.util.List;
 public final class Signage {
     private Signage() {}
 
-    public enum Kind { NUMBER, LEVEL, CLOCK, ARROW, WORD, FLOOR, PLACARD }
+    public enum Kind { NUMBER, LEVEL, CLOCK, ARROW, WORD, FLOOR, PLACARD,
+        /** Audit Q6 A: a lift's call plate (up and down), pressed to call floors in order. */
+        CALL }
+
+    /** What a call plate keys: up, down and the floors it has (0-7), in the order the script's glyphs fall. */
+    public static final Word[] CALL_KEYS = {Word.UP, Word.DOWN, Word.ZERO, Word.ONE, Word.TWO, Word.THREE, Word.FOUR, Word.FIVE, Word.SIX, Word.SEVEN};
 
     /** A number's digits as numeral words. */
     public static Word[] digits(int n) {

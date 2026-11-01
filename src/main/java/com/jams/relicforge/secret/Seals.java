@@ -76,8 +76,13 @@ public final class Seals {
 
     /** {@code p} pressed a shut site at {@code lower}: its panel. */
     public static void panel(ServerPlayer p, BlockPos lower, SealRules.Site site) {
+        if (Sampler.is(p.level())) {   // the Sampler's stations (rf675)
+            Sampler.panel(p, lower);
+            return;
+        }
         int[] lamps = lamps(p.server, site);
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SealPanelPacket(lower, lamps[0], lamps[1]));
+        boolean keys = SealRules.keys(WorldSecrets.web(p.server), site, WorldSecrets.answered(p.server), WorldSecrets.openSeals(p.server));
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SealPanelPacket(lower, lamps[0], lamps[1], keys));
         p.serverLevel().playSound(null, lower, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 0.6f);
     }
 
@@ -102,6 +107,15 @@ public final class Seals {
         if (level.getBlockState(lower).is(ModBlocks.LOUNGE_VENDOR.get())) {   // the Staff Lounge's vendor takes words
             Lounge.buy(p, lower, glyphs);
             Lounge.vendor(p, lower);
+            return;
+        }
+        if (level.getBlockEntity(lower) instanceof HouseSignBlockEntity hs && hs.kind == com.jams.relicforge.core.secret.Signage.Kind.CALL) {
+            Acts.called(p, lower, glyphs);   // a lift's call plate (audit Q6 A)
+            return;
+        }
+        if (Sampler.is(level)) {
+            Sampler.tryAnswer(p, lower, glyphs, false);
+            Sampler.panel(p, lower);
             return;
         }
         SealRules.Site site = site(level, lower);
@@ -173,7 +187,8 @@ public final class Seals {
         if (s.is(ModBlocks.THIN_WALL.get()) && p.level().getBlockState(lower.below()).is(ModBlocks.THIN_WALL.get())) lower = lower.below();
         SealRules.Site site = site(p.level(), lower);
         // Step 10: an anvil is struck even once its canon seal is open (the rhythm readies a canon forging).
-        if (site == null || !shut(p.server, site) && !(site == SealRules.Site.ANVIL && DeepSeals.canonOpen(p.server))) return;
+        if (Sampler.is(p.level()) ? site == null || !Sampler.knockable(p.serverLevel(), lower)
+                : site == null || !shut(p.server, site) && !(site == SealRules.Site.ANVIL && DeepSeals.canonOpen(p.server))) return;
         long now = p.level().getGameTime();
         Knocking k = KNOCKS.get(p.getUUID());
         if (k == null || !k.lower().equals(lower)) {
@@ -205,7 +220,8 @@ public final class Seals {
             it.remove();
             if (k.times().size() < 2) continue;
             int[] groups = SealRules.group(k.times());
-            if (shut(server, k.site())) tryAnswer(p, k.lower(), k.site(), groups, true);
+            if (Sampler.is(p.level())) Sampler.tryAnswer(p, k.lower(), groups, true);
+            else if (shut(server, k.site())) tryAnswer(p, k.lower(), k.site(), groups, true);
             else if (k.site() == SealRules.Site.ANVIL) DeepSeals.struck(p, k.lower(), groups);
         }
     }

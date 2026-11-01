@@ -289,7 +289,13 @@ public final class DeepSeals {
         int q = a.quality().ordinal();
         if (q + 1 >= qs.length) return a;
         p.serverLevel().playSound(null, at, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.6f, 0.7f);
-        return a.withQuality(qs[q + 1]);
+        a = a.withQuality(qs[q + 1]);
+        // Audit Q4 A: it's called what the alloy word calls it, in the script's own letters.
+        int[] l = openLine(p.server, SealKind.NAMED_ALLOY, FactKind.ALLOY_WORD);
+        if (l != null && l.length >= 4 && FactKind.raw(l[2]) && FactKind.raw(l[3])
+                && com.jams.relicforge.core.secret.HouseScript.leading(a.name()) == 0)
+            a = a.withName(com.jams.relicforge.core.secret.HouseScript.chars(l[2] - FactKind.RAW, l[3] - FactKind.RAW) + " " + a.name());
+        return a;
     }
 
     /** This world's hidden brew: three reagents in order, or an empty list. */

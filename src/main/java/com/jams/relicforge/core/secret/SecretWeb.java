@@ -252,10 +252,18 @@ public final class SecretWeb {
 
     /** Clue {@code c} as written: its Fact's line in glyphs, -1 where a token is hidden from it. */
     public int[] glyphs(Clue c) {
-        int[] line = facts.get(c.fact()).line();
-        int[] out = new int[line.length];
-        for (int t = 0; t < line.length; t++) out[t] = shows(c, t) ? FactKind.glyph(script, line[t]) : -1;
-        return out;
+        Fact f = facts.get(c.fact());
+        int[] line = f.line();
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (int t = 0; t < line.length; t++) if (!f.kind().silent(t)) out.add(shows(c, t) ? FactKind.glyph(script, line[t]) : -1);
+        return out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** A Fact's whole line as a carrier writes it, in glyphs: its silent tokens left out (audit rf675). */
+    public int[] written(Fact f) {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (int t = 0; t < f.line().length; t++) if (!f.kind().silent(t)) out.add(FactKind.glyph(script, f.line()[t]));
+        return out.stream().mapToInt(Integer::intValue).toArray();
     }
 
     /** A Fact's line in English, for the admin readout. */

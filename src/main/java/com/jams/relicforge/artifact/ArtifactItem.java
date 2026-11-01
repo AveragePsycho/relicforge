@@ -83,7 +83,14 @@ public interface ArtifactItem {
     /** The generated name in its rarity's colour. */
     @Nullable
     static Component name(ItemStack stack) {
-        return ArtifactNbt.fromStack(stack).<Component>map(g -> Component.literal(g.name()).withStyle(RelicItem.color(g.rarity()))).orElse(null);
+        return ArtifactNbt.fromStack(stack).<Component>map(g -> {
+            // An unlisted alloy's piece (audit Q4 A) leads with its name in the House Script's own letters.
+            int n = com.jams.relicforge.core.secret.HouseScript.leading(g.name());
+            if (n == 0) return Component.literal(g.name()).withStyle(RelicItem.color(g.rarity()));
+            return Component.empty().withStyle(RelicItem.color(g.rarity()))
+                    .append(Component.literal(g.name().substring(0, n)).withStyle(st -> st.withFont(com.jams.relicforge.RelicForge.id("house"))))
+                    .append(Component.literal(g.name().substring(n)));
+        }).orElse(null);
     }
 
     static int maxDamage(ItemStack stack, int fallback) {

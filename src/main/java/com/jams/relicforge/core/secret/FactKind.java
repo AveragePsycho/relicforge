@@ -44,7 +44,11 @@ public enum FactKind {
     /** Do something with something somewhere: burn a page in the third furnace. */
     RITE(2, TORN_PAGE, LEDGER, FACSIMILE, SIGNAGE) {
         int[] roll(SeededRandom r) {
-            return new int[] {w(Word.verb(r.nextInt(6))), w(Word.digit(r.nextInt(10))), w(Word.level(r.nextInt(8))), w(Word.digit(1 + r.nextInt(5)))};
+            Word verb = Word.verb(r.nextInt(6));
+            int digit = r.nextInt(10), level = r.nextInt(8);
+            // Audit Q2 A: a bell's rite rolls where there are bells (the Lobby, the Hotel, the School).
+            if (verb == Word.RING) level = BELL_LEVELS[level % BELL_LEVELS.length];
+            return new int[] {w(verb), w(Word.digit(digit)), w(Word.level(level)), w(Word.digit(1 + r.nextInt(5)))};
         }
     },
     /** A word to cut on a writ: three to five glyphs. */
@@ -148,13 +152,29 @@ public enum FactKind {
             return new int[] {w(Word.WAIT), w(Word.digit(1 + r.nextInt(9))), w(Word.digit(r.nextInt(10))), w(Word.level(r.nextInt(8)))};
         }
     },
-    /** Floors called on a lift panel in order. */
+    /** Floors called on a lift's call plate in order, in one level (audit Q6 A: done there, not keyed). */
     LIFT_CALL(1, SIGNAGE, TORN_PAGE, SOUND, PLAQUE) {
         int[] roll(SeededRandom r) {
             return new int[] {w(Word.level(r.nextInt(8))), w(r.chance(0.5) ? Word.UP : Word.DOWN),
                     w(Word.digit(r.nextInt(8))), w(Word.digit(r.nextInt(8))), w(Word.digit(r.nextInt(8)))};
         }
     };
+
+    /** The levels with bells to ring (level word indexes): the Lobby, the Hotel, the School. */
+    static final int[] BELL_LEVELS = {0, 1, 3};
+
+    /**
+     * Audit rf675 (Q2 A, Q3 A): tokens a line still rolls (so every world keeps its numbers) that no check reads and no
+     * carrier shows: a rite's "which one", a brew's wait, a place's landmark.
+     */
+    public boolean silent(int index) {
+        return switch (this) {
+            case RITE -> index == 1;
+            case BREW_ORDER -> index >= 3;
+            case PLACE -> index == 3;
+            default -> false;
+        };
+    }
 
     /** Tokens at or above this are bare glyphs ({@code RAW + glyph}), below it Word ordinals. */
     public static final int RAW = 1000;

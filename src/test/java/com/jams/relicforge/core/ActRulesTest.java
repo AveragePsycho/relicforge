@@ -77,8 +77,11 @@ class ActRulesTest {
                         assertFalse(ActRules.waited(l, lv(l[3]), s + ActRules.WAIT_SLACK + 1));
                     }
                     case HEAD_TELL -> {
-                        assertTrue(ActRules.headTell(l, lv(l[0]), l[1]));
-                        assertFalse(ActRules.headTell(l, lv(l[0]), l[1] + 1));
+                        assertTrue(ActRules.headTell(l, lv(l[0]), l[1], 4));
+                        assertFalse(ActRules.headTell(l, lv(l[0]), (l[1] + 1) % 4, 4));
+                        // A Head with fewer moves: the digit counts round them (audit rf675).
+                        assertTrue(ActRules.headTell(l, lv(l[0]), l[1] % 3, 3));
+                        assertFalse(ActRules.headTell(l, lv(l[0]), l[1], 0));
                     }
                     default -> {
                         continue;
@@ -104,6 +107,6 @@ class ActRulesTest {
             boolean written = k == FactKind.NAME || k == FactKind.WRIT_WORD || k == FactKind.REGION_CODE || k == FactKind.ROOM_NUMBER;
             if (written) assertFalse(ActRules.act(k), k.name());
         }
-        assertEquals(10, ActRules.ACTS.size());
+        assertEquals(11, ActRules.ACTS.size());   // + lift call (audit Q6 A)
     }
 }

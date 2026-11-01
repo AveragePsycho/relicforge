@@ -8,16 +8,27 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Secrets step 6: a seal site's House Script panel: its lamps (one per Fact wanted there, how many lit). */
-public record SealPanelPacket(BlockPos pos, int lamps, int lit) {
+/**
+ * Secrets step 6: a seal site's House Script panel: its lamps (one per Fact wanted there, how many lit). {@code keys}
+ * (audit rf675): whether anything still wanted there is keyed; without, the panel is its lamps only. {@code only}: the
+ * glyphs it has keys for (a lift's call plate), empty for all.
+ */
+public record SealPanelPacket(BlockPos pos, int lamps, int lit, boolean keys, int[] only) {
+    /** A panel with every glyph's key. */
+    public SealPanelPacket(BlockPos pos, int lamps, int lit, boolean keys) {
+        this(pos, lamps, lit, keys, new int[0]);
+    }
+
     public static void encode(SealPanelPacket m, FriendlyByteBuf buf) {
         buf.writeBlockPos(m.pos);
         buf.writeVarInt(m.lamps);
         buf.writeVarInt(m.lit);
+        buf.writeBoolean(m.keys);
+        buf.writeVarIntArray(m.only);   // a call plate's few keys (empty: all of them)
     }
 
     public static SealPanelPacket decode(FriendlyByteBuf buf) {
-        return new SealPanelPacket(buf.readBlockPos(), Math.min(buf.readVarInt(), 64), buf.readVarInt());
+        return new SealPanelPacket(buf.readBlockPos(), Math.min(buf.readVarInt(), 64), buf.readVarInt(), buf.readBoolean(), buf.readVarIntArray(64));
     }
 
     public static void handle(SealPanelPacket msg, Supplier<NetworkEvent.Context> ctx) {

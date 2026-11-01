@@ -41,7 +41,7 @@ public final class HouseSigns {
     private HouseSigns() {}
 
     /** Per chunk: odds of a directory sign, a clock, a compass arrow and a placard. */
-    static final double LEVEL = 0.18, CLOCK = 0.1, ARROW = 0.14, PLACARD = 0.16;
+    static final double LEVEL = 0.18, CLOCK = 0.1, ARROW = 0.14, PLACARD = 0.16, CALL = 0.08;
     /** Most number plates one chunk takes (a corridor of doors). */
     static final int MOST_NUMBERS = 4;
 
@@ -66,7 +66,7 @@ public final class HouseSigns {
         Random rng = new Random(Seeds.mix(Seeds.combine(Seeds.combine(level.getSeed(), Seeds.ofString("house_sign:" + id)), cp.toLong())));
         int h = Math.min(plan.height(), level.getMaxBuildHeight() - 1);
         int x0 = cp.getMinBlockX(), z0 = cp.getMinBlockZ(), numbers = 0;
-        boolean pillarMarked = false;
+        boolean pillarMarked = false, called = false;
         List<BlockPos> fronts = new ArrayList<>();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int y = Math.max(level.getMinBuildHeight(), 1); y < h; y++)
@@ -80,6 +80,9 @@ public final class HouseSigns {
                         if (roomNumber(level, p, s.getValue(DoorBlock.FACING))) numbers++;
                     } else if (s.getBlock() instanceof StaffLiftBlock && s.getValue(StaffLiftBlock.HALF) == DoubleBlockHalf.LOWER) {
                         lift(level, p, s.getValue(StaffLiftBlock.FACING), !s.is(ModBlocks.SERVICE_LIFT.get()));
+                    } else if (s.is(ModBlocks.ELEVATOR_DOOR.get()) && s.hasProperty(DoorBlock.HALF) && s.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER
+                            && !called) {
+                        called = callPlate(level, p, s.getValue(DoorBlock.FACING));
                     } else if (s.is(ModBlocks.LOUNGE_DOOR.get())) {
                         if (!is(level, p.below(), ModBlocks.LOUNGE_DOOR.get()) && s.hasProperty(StaffLiftBlock.FACING))
                             word(level, p.above(2), s.getValue(StaffLiftBlock.FACING), Word.DOOR);
@@ -99,6 +102,8 @@ public final class HouseSigns {
             Direction points = right ? f.getCounterClockWise() : f.getClockWise();   // the viewer's right, as boards count it
             return put(level, at, f, Signage.Kind.ARROW, new Word[] {compass(points)}, "", right ? 1 : 0, false);
         });
+        // A call plate on a bare wall, for a lift that isn't there (audit Q6 A: every level can take a lift call).
+        if (!called && rng.nextDouble() < CALL) generic(level, chunk, rng, (at, f) -> put(level, at, f, Signage.Kind.CALL, new Word[0], "", 0, false));
         if (rng.nextDouble() < PLACARD) {
             int[] pl = Signage.placard(id, rng.nextDouble());
             Word verb = Word.values()[pl[0]];
@@ -192,16 +197,28 @@ public final class HouseSigns {
         return false;
     }
 
-    /** A Staff Lift (up) or service lift (down): an arrow beside it and DOOR stencilled over it. */
+    /** A Staff Lift (up) or service lift (down): an arrow beside it, its call plate on the other side, DOOR over it. */
     static void lift(ServerLevel level, BlockPos lower, Direction facing, boolean up) {
+        boolean arrow = false;
         for (Direction along : new Direction[] {facing.getClockWise(), facing.getCounterClockWise()}) {
             BlockPos wall = lower.above().relative(along), at = wall.relative(facing);
-            if (solid(level, wall) && air(level, at)) {
-                put(level, at, facing, Signage.Kind.ARROW, new Word[] {up ? Word.UP : Word.DOWN}, "", up ? 2 : 3, false);
-                break;
-            }
+            if (!solid(level, wall) || !air(level, at)) continue;
+            if (!arrow) arrow = put(level, at, facing, Signage.Kind.ARROW, new Word[] {up ? Word.UP : Word.DOWN}, "", up ? 2 : 3, false);
+            else if (put(level, at, facing, Signage.Kind.CALL, new Word[0], "", 0, false)) break;
         }
         word(level, lower.above(2), facing, Word.DOOR);
+    }
+
+    /** A lift's call plate beside a lift door (audit Q6 A), at hand height. */
+    static boolean callPlate(ServerLevel level, BlockPos lower, Direction facing) {
+        for (Direction along : new Direction[] {facing.getClockWise(), facing.getCounterClockWise()}) {
+            BlockPos wall = lower.above().relative(along).relative(facing.getOpposite()), at = wall.relative(facing);
+            if (solid(level, wall) && air(level, at) && put(level, at, facing, Signage.Kind.CALL, new Word[0], "", 0, false)) return true;
+            wall = lower.above().relative(along);
+            at = wall.relative(facing);
+            if (solid(level, wall) && air(level, at) && put(level, at, facing, Signage.Kind.CALL, new Word[0], "", 0, false)) return true;
+        }
+        return false;
     }
 
     /** A noun stencilled on the wall block {@code wall}, facing {@code facing}. */

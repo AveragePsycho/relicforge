@@ -78,7 +78,9 @@ public class HouseSignBlockEntity extends BlockEntity {
         if (level instanceof ServerLevel sl) {
             Script script = WorldSecrets.web(sl.getServer()).script;
             int[] g = new int[words.length];
-            for (int i = 0; i < words.length; i++) g[i] = script.glyph(Word.values()[Math.floorMod(words[i], Word.values().length)]);
+            for (int i = 0; i < words.length; i++)   // a word, or (the Sampler's lines) a bare glyph past FactKind.RAW
+                g[i] = com.jams.relicforge.core.secret.FactKind.raw(words[i]) ? words[i] - com.jams.relicforge.core.secret.FactKind.RAW
+                        : script.glyph(Word.values()[Math.floorMod(words[i], Word.values().length)]);
             tag.putIntArray("Glyphs", g);
         }
         return tag;

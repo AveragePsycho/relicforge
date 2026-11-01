@@ -262,8 +262,9 @@ public final class TestKit {
     /** What to do for one Fact. */
     static String factText(MinecraftServer server, SecretWeb w, SecretWeb.Fact f) {
         int[] l = f.line();
-        String keyed = "at the site, press it for its panel and key the line " + SecretWeb.english(l) + " (glyphs "
-                + java.util.Arrays.toString(SealRules.answer(w, f)) + ")";
+        int[] span = SealRules.answerSpan(f.kind(), l.length);
+        String keyed = "at the site, press it for its panel and key " + SecretWeb.english(java.util.Arrays.copyOfRange(l, span[0], span[1]))
+                + " (glyphs " + java.util.Arrays.toString(SealRules.keyed(w, f)) + "; the whole line " + SecretWeb.english(l) + " works too)";
         try {
             return switch (f.kind()) {
                 case BELL_SEQUENCE -> {
@@ -295,7 +296,13 @@ public final class TestKit {
                 case WAIT_TIME -> "in the " + word(l[3]) + ", crouch still " + (digit(l[1]) * 10 + digit(l[2])) + " s (up to "
                         + com.jams.relicforge.core.secret.ActRules.WAIT_SLACK + " s more), then stand";
                 case HEAD_TELL -> "be in the " + word(l[0]) + " Department Head's room when it lands move #" + digit(l[1])
-                        + " of its room moves in name order (counted from 0; which moves it has depends on its parts)";
+                        + " of its room moves in name order (counted from 0, round its own moves; which moves it has depends on its parts)"
+                        + (l[2] == Word.NOT.ordinal() ? "; once open, every OTHER move leaves it open, for half as long" : "");
+                case LIFT_CALL -> {
+                    StringBuilder g = new StringBuilder(word(l[1]));
+                    for (int i = 2; i < l.length; i++) g.append(", ").append(digit(l[i]));
+                    yield "in the " + word(l[0]) + ", press a lift's call plate (by a lift door) and key " + g + " then pull its lever";
+                }
                 case ALLOY_WORD -> {
                     List<String> ids = new java.util.ArrayList<>();
                     for (var m : com.jams.relicforge.RelicContent.artifacts().materials()) ids.add(m.id());

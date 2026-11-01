@@ -12422,7 +12422,34 @@ are whole slabs (faces both ways), the floor included. Not playtested.
 - `HotelFurnitureBlock.isBed` (bed pieces) and `getBedDirection` (head = opposite FACING, the headboard side) so the
   sleeper stays down and lies the right way. Not playtested.
 
-## rf675: strange side steps 1-2, generator warps, Off-Plan strata and new mutations
+## rf675: secrets puzzle audit + the Sampler test dimension
+
+Jams (2026-11-01): audit the puzzle design for gaps and unnecessary input fields, and add a test "sampler" dimension.
+Audit doc (Claude Doc): https://claude.ai/artifact/63Hh7p4vEhV7FzeaavVZsh. Jams answered Q1-Q6 "All A". Not playtested.
+- Lamps-only panels: `SealPanelPacket.keys` (protocol 122) is false when nothing still wanted at a site is keyed
+  (`SealRules.keys/typed`): thin place, canon recipe, named alloy and hidden brew never show keys now.
+- Keyed answers only: `SealRules.answerSpan/keyed` (region code: the 3 code glyphs; room number/count: the digits;
+  missing floor: FLOOR + digit; star line: digits; shadow: WALL + glyph; names/words: all). Never under
+  `MIN_KEYED` = 2 glyphs. The whole line is still accepted.
+- Head tells count round the Head's own moves (`ActRules.headTell(..., moves)`); a tell for move 3 on a 3-move Head
+  was unanswerable. Q1 A: NOT tells (`Weakness.not`, `Weakness.opens`): every other move opens it for half the time.
+- Q2/Q3 A: `FactKind.silent(index)` tokens still roll (worlds keep their numbers) but no carrier shows them
+  (`SecretWeb.glyphs/written`): a rite's "which one", a brew's wait, a place's landmark. RING rites roll only in the
+  Lobby/Hotel/School (`FactKind.BELL_LEVELS`; existing worlds re-read, which may move a ring rite's level).
+- Q4 A: a piece forged with the unlisted alloy (seal open) is named with the alloy word's two glyphs in the new
+  `relicforge:house` font (U+E000+glyph, `HouseScript.chars/leading`, `textures/font/house_script.png`), drawn by
+  `ArtifactItem.name`.
+- Q5 A: a held clock reads true in Backrooms levels and the Sampler (ClientRegistration wraps vanilla's "time").
+- Q6 A: LIFT_CALL is an act: House Sign kind CALL (a lift's call plate) by Staff/service lifts, Hotel elevator doors
+  and on bare walls (`HouseSigns.CALL` 0.08); pressing it opens a panel with only UP, DOWN and 0-7
+  (`SealPanelPacket.only`); `Acts.called` checks `ActRules.liftCall`.
+- The Sampler (`secret/Sampler`, `core/secret/Samples`, dimension `relicforge:sampler`, void, real day cycle):
+  `/relicforge secrets sampler` builds it and lists the 14 stations (board, code, room, name, knock, anvil, bell, thin
+  wall, hour, bed, wait, rite, place, lift call); `reset` puts the lamps out, `hour <dawn|noon|dusk|midnight>`,
+  `list`. Samples are negative-id Facts; in there `Acts.levelId` is "lobby", `Acts.waiting(p, ...)` returns the
+  samples, `Acts.answer` lights `Sampler.solve`; `Seals.panel/entered/onLeftClick` and `StaffLiftBlock.use` hand
+  off to the Sampler. Head tells, alloys and brews aren't sampled (use goto/how). Tests: PuzzleAuditTest, SamplesTest.
+## rf676: strange side steps 1-2, generator warps, Off-Plan strata and new mutations
 
 Jams 2026-11-01 asked for a thread on everything too odd for the main mod (design: Claude Doc "Relicforge: the strange
 side", https://claude.ai/artifact/VbFmHj19Lf6NLehEXcgLXi; Jams answered X1-X10 all A). Previews in
@@ -12449,4 +12476,4 @@ side", https://claude.ai/artifact/VbFmHj19Lf6NLehEXcgLXi; Jams answered X1-X10 a
   20%), WRONG_LIFT (the far lift goes 1-4 floors back up one ride in three; an anvil groan).
   `Floor.entry/exit/arrival/arena` include `base`; `Patch.wx/wz` don't.
 - **Checkpoints** (X10 A): the dial offers the deepest checkpoint of anyone riding (`OffPlan.rideCheckpoint`).
-- Protocol 122 (QuietFloorPacket). Not built yet: CLOCKWORK (needs a live piece rebuild), GW9-GW13, Redacted House Rules. Not playtested.
+- Protocol 123 (QuietFloorPacket). Not built yet: CLOCKWORK (needs a live piece rebuild), GW9-GW13, Redacted House Rules. Not playtested.
