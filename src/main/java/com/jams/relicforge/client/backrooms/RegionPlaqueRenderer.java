@@ -56,6 +56,7 @@ public class RegionPlaqueRenderer implements BlockEntityRenderer<RegionPlaqueBlo
             // rf664: a small sign on two chains under a flush lintel, the same plate on both faces.
             VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
             int here = LevelRenderer.getLightColor(level, pos);
+            hangingBody(pose, vc, alongX, here);
             hung(pose, vc, lowFace, be.code(false), be.highBefore, be.highFlipped, now, partial, here, level, pos);
             hung(pose, vc, lowFace.getOpposite(), be.code(true), be.lowBefore, be.lowFlipped, now, partial, here, level, pos);
             return;
@@ -77,15 +78,41 @@ public class RegionPlaqueRenderer implements BlockEntityRenderer<RegionPlaqueBlo
     /** One face of a hanging sign: its plate (smaller, a little thick) and the two chains up to the lintel. */
     private static void hung(PoseStack pose, VertexConsumer vc, Direction face, int code, int before, long flipped,
                              long now, float partial, int light, Level level, BlockPos pos) {
+        plate(pose, vc, face, code, before, flipped, now, partial, light, level, pos, HANG_HALF, -HANG_DROP, HANG_SCALE);
+    }
+
+    /**
+     * rf669: a hanging sign's solid body (a closed box, so it isn't see-through from the side or below) and its two
+     * chains as square rods from the box's top up into the lintel. Drawn once, in the block's own frame.
+     */
+    private static void hangingBody(PoseStack pose, VertexConsumer vc, boolean alongX, int light) {
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
-        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-face.toYRot()));
+        if (alongX) pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90));   // the plate's faces look along x
         Matrix4f m = pose.last().pose();
-        int nx = face.getStepX(), nz = face.getStepZ();
-        float top = -HANG_DROP + PH * HANG_SCALE / 2, cx = PW * HANG_SCALE * 0.35f, cw = 0.025f;
-        for (float x : new float[] {-cx, cx}) quad(vc, m, x - cw, top, x + cw, 0.5f, HANG_HALF * 0.5f, CHAIN, light, nx, nz);
+        float hw = PW * HANG_SCALE / 2, hh = PH * HANG_SCALE / 2, top = -HANG_DROP + hh, bottom = -HANG_DROP - hh;
+        box(vc, m, -hw, bottom, -HANG_HALF, hw, top, HANG_HALF, PLATE, light);
+        float cx = hw * 0.7f, cw = 0.018f;
+        for (float x : new float[] {-cx, cx}) box(vc, m, x - cw, top, -cw, x + cw, 0.5f, cw, CHAIN, light);
         pose.popPose();
-        plate(pose, vc, face, code, before, flipped, now, partial, light, level, pos, HANG_HALF, -HANG_DROP, HANG_SCALE);
+    }
+
+    /** A closed box, every face drawn (no culling), each face's normal outward. */
+    private static void box(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int argb, int light) {
+        float[][][] faces = {
+                {{x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}, {x0, y1, z1}, {0, 0, 1}},
+                {{x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, {0, 0, -1}},
+                {{x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}, {x1, y1, z1}, {1, 0, 0}},
+                {{x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}, {x0, y1, z0}, {-1, 0, 0}},
+                {{x0, y1, z1}, {x1, y1, z1}, {x1, y1, z0}, {x0, y1, z0}, {0, 1, 0}},
+                {{x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, {0, -1, 0}},
+        };
+        int a = argb >>> 24, r = argb >> 16 & 0xFF, g = argb >> 8 & 0xFF, b = argb & 0xFF;
+        for (float[][] f : faces) {
+            for (int i = 0; i < 4; i++)
+                vc.vertex(m, f[i][0], f[i][1], f[i][2]).color(r, g, b, a).uv(0, 0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
+                        .normal(f[4][0], f[4][1], f[4][2]).endVertex();
+        }
     }
 
     /** One face's plate and glyphs. */

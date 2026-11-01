@@ -12374,3 +12374,10 @@ redraws (`BackroomsShuffle.rebuild` and the visible shift in `VisibleShifts`) ke
 bells, flaps, cut stone, lamps), Head portraits and House Signs are redrawn over with the new rooms. Clues and Head
 portraits go back up through `Clues.check`/`SealSites.standing` (their spots are found missing) and signs through
 `HouseSigns.decorate` (called by the rebuild). Not playtested.
+
+## rf669: hanging region plaques solid, chains joined
+
+Jams (2026-11-01 playtest): rf664's hanging plaques were see-through from the side (two flat faces 0.08 apart) and the
+chains were flat quads per face that didn't meet the plate. `RegionPlaqueRenderer.hangingBody` now draws the plate as a
+closed box and each chain as a square rod from the box's top up into the lintel, once per block; the faces' flaps sit on
+the box. Not playtested.
