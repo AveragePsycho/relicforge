@@ -12396,3 +12396,11 @@ Jams (2026-11-01 playtest): overlapping notes z-fought. `IncidentBoardRenderer` 
 Each pin now gets a layer: one above the highest earlier pin it overlaps (with the shadow's margin), `LAYER` = 4 lifts
 (0.008) apart, later pins on top; cards that overlap nothing stay flat. Threads draw above the highest layer.
 Not playtested.
+
+## rf672: Incident Board Key dropdown
+
+Jams (2026-11-01): pick a glyph's "translated" word from a dropdown instead of clicking through all 40.
+`IncidentBoardScreen`: left-click a Key cell opens a grid dropdown under it (blank, then every Word in enum order:
+numerals, ways, times, places, verbs, things, not; 5 columns), clamped to the sheet; click a word to set it, click
+outside or Escape to close; right-click a cell clears it. Words already guessed for other glyphs show faint; the
+current guess is highlighted. Same GUESS packet as before. Not playtested.
