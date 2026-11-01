@@ -48,8 +48,8 @@ import java.util.Map;
 /**
  * Carving into armour and flesh (armour and flesh awling): the slates of the armour piece in the off hand
  * ("worn:") and of a living body ("flesh:&lt;entity id&gt;"), on the same slate page a block face has
- * ({@link SlatePanel}, told its {@link Ground}). Any awl cuts armour; flesh needs one of the Sanguine, and
- * only your own body, your pets and thralls, or an animal nobody else owns.
+ * ({@link SlatePanel}, told its {@link Ground}). Any awl cuts armour; flesh needs one of the Sanguine (your own body: in the
+ * off hand, sneaking), and only your own body, your pets and thralls, or an animal nobody else owns.
  */
 public final class BodySlates {
     private BodySlates() {}
@@ -65,7 +65,7 @@ public final class BodySlates {
 
     // --- opening ------------------------------------------------------------------------------------
 
-    /** An awl used in the air: the off hand's armour piece, or (sneaking, with a Sanguine awl) your own flesh. False: neither. */
+    /** An awl used in the air: the off hand's armour piece. False: no awl in hand or no armour in the off hand. */
     public static boolean openFromAir(ServerPlayer player) {
         Awl awl = InscriptionService.heldAwl(player);
         if (awl == null) return false;
@@ -74,8 +74,29 @@ public final class BodySlates {
             if (s != null) Panels.open(player, s);
             return true;
         }
-        if (player.isShiftKeyDown()) return openFlesh(player, player);
         return false;
+    }
+
+    /**
+     * Your own flesh's slate: a Sanguine awl in the off hand, used while sneaking. The main hand's sneak stays the
+     * awl's own (ley dowsing, grooves), so cutting yourself never fights it. False: no Sanguine awl in the off hand.
+     */
+    public static boolean openOwnFlesh(ServerPlayer player) {
+        Awl awl = InscriptionService.awlOf(player.getOffhandItem());
+        if (awl == null || !BodyRunes.cutsFlesh(awl)) return false;
+        Panels.Subject s = flesh(player, FLESH + player.getId());
+        if (s != null) Panels.open(player, s);
+        return true;
+    }
+
+    /** The awl that cuts {@code target}: your own flesh is cut with the off hand's (Sanguine) awl, anything else with the main hand's. */
+    @Nullable
+    private static Awl fleshAwl(ServerPlayer player, LivingEntity target) {
+        return target == player ? InscriptionService.awlOf(player.getOffhandItem()) : InscriptionService.heldAwl(player);
+    }
+
+    private static InteractionHand fleshHand(ServerPlayer player, LivingEntity target) {
+        return target == player ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
     }
 
     /** An awl used on a creature (or on yourself): its flesh's slate. */
@@ -259,7 +280,7 @@ public final class BodySlates {
 
     private static SlatePanel.State fleshState(ServerPlayer player, LivingEntity target) {
         BodyArray a = BodyArrays.flesh(target);
-        Awl held = InscriptionService.heldAwl(player);
+        Awl held = fleshAwl(player, target);
         Awl awl = held != null ? held : a != null ? a.awl : new Awl(0, 0, java.util.Set.of());
         boolean mine = a == null || a.owner.equals(player.getUUID());
         Focus focus = a == null ? null : a.focusInfo();
@@ -271,7 +292,7 @@ public final class BodySlates {
     private static void changeFlesh(ServerPlayer player, LivingEntity target, SlatePanel.Change c, Map<String, String> view) {
         ServerLevel level = player.serverLevel();
         BodyArray a = BodyArrays.flesh(target);
-        Awl held = InscriptionService.heldAwl(player);
+        Awl held = fleshAwl(player, target);
         if (a != null && !a.owner.equals(player.getUUID())) return;
         switch (c.what()) {
             case "crumble" -> {
@@ -291,7 +312,8 @@ public final class BodySlates {
                 target.setHealth((float) Math.max(BodyRunes.MIN_HEALTH, before - cut));
                 BodyArrays.putFlesh(target, a);
                 com.jams.relicforge.juice.Pain.spent(target, (before - target.getHealth()) / Math.max(1f, target.getMaxHealth()));
-                player.getMainHandItem().hurtAndBreak(draft.size(), player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
+                InteractionHand hand = fleshHand(player, target);
+                player.getItemInHand(hand).hurtAndBreak(draft.size(), player, p -> p.broadcastBreakEvent(hand));
                 sound(target, SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, 1f, 0.7f);
                 sound(target, SoundEvents.HONEY_BLOCK_BREAK, 0.6f, 0.6f);
                 bleed(level, target, 14);
