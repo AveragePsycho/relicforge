@@ -64,6 +64,10 @@ public final class DeepSeals {
 
     /** Persistent data: a readied canon forging (seal id and the roll it was struck in); the hatch's way back down. */
     static final String CANON = "relicforge_canon", CANON_ROLL = "relicforge_canon_roll", HATCH_BACK = "relicforge_hatch_back";
+    /** The canon book's page readied, and the next page to show on the relic it makes (Jams 2026-11-01). */
+    static final String CANON_PAGE = "relicforge_canon_page", CANON_NEXT = "relicforge_canon_next", CANON_NEXT_SEAL = "relicforge_canon_next_seal";
+    /** On a canon relic: the next page's rhythm, as House Script glyphs. */
+    public static final String CANON_TAG = "RelicforgeCanonNext";
     /** How far from the way back down the roof still leads there. */
     static final int BACK_NEAR = 64;
 
@@ -330,11 +334,11 @@ public final class DeepSeals {
         Set<Integer> open = WorldSecrets.openSeals(server);
         for (SecretWeb.Seal s : w.seals) {
             if (s.kind() != SealKind.CANON_RECIPE || !open.contains(s.id())) continue;
-            for (int f : s.facts()) {
-                SecretWeb.Fact fact = w.facts.get(f);
-                if (fact.kind() != FactKind.FORGE_SEQUENCE || !Arrays.equals(SealRules.knocks(fact), blows)) continue;
+            int page = DeepRules.page(book(server, s.id()), blows);
+            if (page >= 0) {
                 p.getPersistentData().putInt(CANON, s.id());
                 p.getPersistentData().putInt(CANON_ROLL, WorldSecrets.of(server).roll());
+                p.getPersistentData().putInt(CANON_PAGE, page);
                 ServerLevel level = p.serverLevel();
                 Vec3 c = Vec3.atCenterOf(at);
                 level.playSound(null, at, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.5f, 1.4f);
@@ -344,13 +348,35 @@ public final class DeepSeals {
         }
     }
 
-    /** The world's canon power for canon seal {@code seal}: one any relic can roll. */
-    @Nullable
-    static String canonPayload(MinecraftServer server, int seal) {
+    /** Canon seal {@code seal}'s book: its pages' rhythms and powers (ones any relic can roll); empty for none. */
+    static List<DeepRules.Canon> book(MinecraftServer server, int seal) {
+        SecretWeb w = WorldSecrets.web(server);
+        if (seal < 0 || seal >= w.seals.size()) return List.of();
+        int[] first = null;
+        for (int f : w.seals.get(seal).facts()) if (w.facts.get(f).kind() == FactKind.FORGE_SEQUENCE) first = SealRules.knocks(w.facts.get(f));
+        if (first == null) return List.of();
         List<String> ids = new ArrayList<>();
         for (AxisEntry e : RelicContent.pool().entries(AxisType.PAYLOAD))
             if (e.weight() > 0 && e.minRarity() == Rarity.COMMON && e.requiresAny().isEmpty()) ids.add(e.id());
-        return DeepRules.canon(ids, WorldSecrets.of(server).roll(), seal);
+        return DeepRules.canonBook(ids, WorldSecrets.of(server).roll(), seal, first);
+    }
+
+    /**
+     * The relic a canon forging just made: if it carries its page's power, it shows the next page's rhythm in the
+     * House Script (blows as numerals), so the book is read one canon relic at a time.
+     */
+    public static void stamp(ServerPlayer p, net.minecraft.world.item.ItemStack relic) {
+        CompoundTag d = p.getPersistentData();
+        if (!d.contains(CANON_NEXT)) return;
+        int next = d.getInt(CANON_NEXT), seal = d.getInt(CANON_NEXT_SEAL);
+        d.remove(CANON_NEXT);
+        d.remove(CANON_NEXT_SEAL);
+        List<DeepRules.Canon> book = book(p.server, seal);
+        if (next <= 0 || next >= book.size() || relic.isEmpty()) return;
+        var script = WorldSecrets.web(p.server).script;
+        int[] blows = book.get(next).blows(), glyphs = new int[blows.length];
+        for (int i = 0; i < blows.length; i++) glyphs[i] = script.glyph(com.jams.relicforge.core.secret.Word.digit(blows[i]));
+        relic.getOrCreateTag().putIntArray(CANON_TAG, glyphs);
     }
 
     /**
@@ -360,16 +386,23 @@ public final class DeepSeals {
     public static RelicGenome canon(ServerPlayer p, RelicGenome made, IntFunction<RelicGenome> variant) {
         CompoundTag d = p.getPersistentData();
         if (!d.contains(CANON)) return made;
-        int seal = d.getInt(CANON), roll = d.getInt(CANON_ROLL);
+        int seal = d.getInt(CANON), roll = d.getInt(CANON_ROLL), page = d.getInt(CANON_PAGE);
         d.remove(CANON);
         d.remove(CANON_ROLL);
+        d.remove(CANON_PAGE);
         if (roll != WorldSecrets.of(p.server).roll()) return made;
-        String want = canonPayload(p.server, seal);
-        if (want == null || made.payloads().contains(want)) return made;
-        for (int i = 0; i < DeepRules.CANON_TRIES; i++) {
+        List<DeepRules.Canon> book = book(p.server, seal);
+        if (page < 0 || page >= book.size()) return made;
+        String want = book.get(page).payload();
+        RelicGenome out = null;
+        if (made.payloads().contains(want)) out = made;
+        for (int i = 0; out == null && i < DeepRules.CANON_TRIES; i++) {
             RelicGenome g = variant.apply(DeepRules.CANON_FIRST + i);
-            if (g != null && g.payloads().contains(want)) return g;
+            if (g != null && g.payloads().contains(want)) out = g;
         }
-        return made;
+        if (out == null) return made;
+        d.putInt(CANON_NEXT, page + 1);   // stamp() writes the next page on it
+        d.putInt(CANON_NEXT_SEAL, seal);
+        return out;
     }
 }

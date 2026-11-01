@@ -63,6 +63,46 @@ public final class DeepRules {
         return new SeededRandom(Seeds.combine(Seeds.combine(roll, seal), 0x43414E4FL)).pick(sorted);
     }
 
+    /** How many canon powers a canon seal's book holds (Jams 2026-11-01: more than one a world). */
+    public static final int CANON_POWERS = 6;
+
+    /** One page of a canon book: the rhythm struck on an anvil (blows 1 light .. 3 heavy) and the power it brings. */
+    public record Canon(int[] blows, String payload) {}
+
+    /**
+     * A canon seal's book: its first page is the seal's own rhythm ({@code first}) and the power {@link #canon} always
+     * gave it; the rest are rhythms of {@link FactKind#FORGE_BLOWS_MIN} to {@link FactKind#FORGE_BLOWS_MAX} blows, each its
+     * own, with powers of their own. Each canon relic forged shows the next page's rhythm (DeepSeals), so the book is
+     * read a page at a time. Fewer pages if there are fewer powers. Stable for a roll and seal however {@code payloads}
+     * is ordered.
+     */
+    public static List<Canon> canonBook(List<String> payloads, int roll, int seal, int[] first) {
+        List<Canon> out = new ArrayList<>();
+        String head = canon(payloads, roll, seal);
+        if (head == null) return out;
+        out.add(new Canon(first.clone(), head));
+        List<String> rest = new ArrayList<>(payloads);
+        Collections.sort(rest);
+        rest.remove(head);
+        SeededRandom r = new SeededRandom(Seeds.combine(Seeds.combine(roll, seal), 0x424F4F4BL));
+        while (out.size() < CANON_POWERS && !rest.isEmpty()) {
+            String power = rest.remove(r.nextInt(rest.size()));
+            int[] blows;
+            do {
+                blows = new int[FactKind.FORGE_BLOWS_MIN + r.nextInt(FactKind.FORGE_BLOWS_MAX - FactKind.FORGE_BLOWS_MIN + 1)];
+                for (int i = 0; i < blows.length; i++) blows[i] = 1 + r.nextInt(3);
+            } while (page(out, blows) >= 0);
+            out.add(new Canon(blows, power));
+        }
+        return out;
+    }
+
+    /** The page of {@code book} struck by {@code blows}, or -1. */
+    public static int page(List<Canon> book, int[] blows) {
+        for (int i = 0; i < book.size(); i++) if (java.util.Arrays.equals(book.get(i).blows(), blows)) return i;
+        return -1;
+    }
+
     /** Variants searched for a canon relic; they start past the table's three candidates. */
     public static final int CANON_TRIES = 400, CANON_FIRST = 3;
 

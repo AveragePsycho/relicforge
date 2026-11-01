@@ -126,7 +126,7 @@ public final class SecretWeb {
                     cl[c] = clues.size();
                     clues.add(new Clue(clues.size(), id, c, cs.get(c % cs.size()), behind, needs));
                 }
-                facts.add(new Fact(id, fk, s, fk.roll(r), cl));
+                facts.add(new Fact(id, fk, s, FactKind.lengthen(fk, fk.roll(r), Seeds.combine(seed, id)), cl));
             }
             seals.add(new Seal(s, k, fs));
         }
@@ -165,7 +165,7 @@ public final class SecretWeb {
                 cl[c] = cs.size();
                 cs.add(new Clue(cs.size(), id, c, kinds.get(c % kinds.size()), behind, -1));
             }
-            fs.add(new Fact(id, fk, sid, fk.roll(r), cl));
+            fs.add(new Fact(id, fk, sid, FactKind.lengthen(fk, fk.roll(r), Seeds.combine(seed, id)), cl));
         }
         ss.add(new Seal(sid, k, ids));
         return new SecretWeb(seed, tuning, script, ss, fs, cs, rerolls);
