@@ -919,6 +919,7 @@ public final class WorkshopService {
             if (relic != null) {
                 relic = relic.withPotency(Grading.potency(relic.potency(), o));
                 result = RelicNbt.toStack(relic);
+                com.jams.relicforge.secret.DeepSeals.stamp(player, result);   // a canon relic shows the book's next rhythm
                 twin = com.jams.relicforge.rank.TwinBond.forged(relic, result); // rf127: now and then a bonded pair
                 com.jams.relicforge.rank.SingularMythics.forged(player.server, relic); // rf124
                 name = Component.literal(relic.name()).withStyle(RelicItem.color(relic.rarity()));

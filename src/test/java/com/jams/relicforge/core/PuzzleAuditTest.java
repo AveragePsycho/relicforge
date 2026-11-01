@@ -78,4 +78,55 @@ class PuzzleAuditTest {
         assertEquals(2, HouseScript.leading(s));
         assertEquals(0, HouseScript.leading("Ironbrand"));
     }
+
+    @Test
+    void knocksAndRhythmsAreLonger() {
+        int seen = 0;
+        for (long seed = 0; seed < 120; seed++)
+            for (SecretWeb.Fact f : SecretWeb.roll(seed, Tuning.STANDARD).facts) {
+                int n = SealRules.knocks(f).length;
+                if (f.kind() == FactKind.KNOCK_PATTERN) {
+                    assertTrue(n >= FactKind.KNOCK_GROUPS_MIN && n <= FactKind.KNOCK_GROUPS_MAX, "knock groups " + n);
+                    for (int k : SealRules.knocks(f)) assertTrue(k >= 1 && k <= 4);
+                    seen++;
+                } else if (f.kind() == FactKind.FORGE_SEQUENCE) {
+                    assertTrue(n >= FactKind.FORGE_BLOWS_MIN && n <= FactKind.FORGE_BLOWS_MAX, "blows " + n);
+                    for (int k : SealRules.knocks(f)) assertTrue(k >= 1 && k <= 3);
+                    seen++;
+                }
+            }
+        assertTrue(seen > 20);
+    }
+
+    @Test
+    void lengtheningLeavesTheRestOfTheWebAlone() {
+        // Other kinds come back untouched, so every other Fact keeps its line.
+        int[] line = {1, 2, 3};
+        assertSame(line, FactKind.lengthen(FactKind.NAME, line, 5));
+        assertArrayEquals(FactKind.lengthen(FactKind.FORGE_SEQUENCE, new int[] {1, 2, 3, 1}, 9),
+                FactKind.lengthen(FactKind.FORGE_SEQUENCE, new int[] {1, 2, 3, 1}, 9));
+    }
+
+    @Test
+    void canonBooksHoldSeveralPowers() {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (int i = 0; i < 40; i++) ids.add("power_" + i);
+        int[] first = {1, 2, 3, 1, 2, 3, 1};
+        for (int roll = 0; roll < 30; roll++) {
+            var book = com.jams.relicforge.core.secret.DeepRules.canonBook(ids, roll, 3, first);
+            assertEquals(com.jams.relicforge.core.secret.DeepRules.CANON_POWERS, book.size());
+            assertArrayEquals(first, book.get(0).blows());
+            assertEquals(com.jams.relicforge.core.secret.DeepRules.canon(ids, roll, 3), book.get(0).payload());
+            Set<String> powers = new java.util.HashSet<>();
+            for (int i = 0; i < book.size(); i++) {
+                assertTrue(powers.add(book.get(i).payload()));
+                assertEquals(i, com.jams.relicforge.core.secret.DeepRules.page(book, book.get(i).blows()));
+                if (i > 0) assertTrue(book.get(i).blows().length >= FactKind.FORGE_BLOWS_MIN);
+            }
+            java.util.List<String> shuffled = new java.util.ArrayList<>(ids);
+            java.util.Collections.reverse(shuffled);
+            assertEquals(book.get(5).payload(), com.jams.relicforge.core.secret.DeepRules.canonBook(shuffled, roll, 3, first).get(5).payload());
+        }
+        assertEquals(2, com.jams.relicforge.core.secret.DeepRules.canonBook(java.util.List.of("a", "b"), 1, 1, first).size());
+    }
 }

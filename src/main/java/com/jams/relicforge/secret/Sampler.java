@@ -63,7 +63,7 @@ public final class Sampler {
     static final int FLOOR = 64, WALL_Z = -3, GAP = 6;
     static final BlockPos ORIGIN = new BlockPos(0, FLOOR + 1, 4);
     /** Built version: raise to rebuild every Sampler. */
-    static final int VERSION = 1;
+    static final int VERSION = 2;   // 2: longer knock and anvil samples
 
     static {
         DimensionTravel.register(LEVEL, p -> Vec3.atBottomCenterOf(ORIGIN));
@@ -219,8 +219,8 @@ public final class Sampler {
             case "Code" -> new String[] {"CODE", "key the code", "(3 glyphs)", ""};
             case "Room" -> new String[] {"ROOM", "key 4 1 7", "", ""};
             case "Name" -> new String[] {"NAME", "key the name", "(4 glyphs)", ""};
-            case "Knock" -> new String[] {"KNOCK", "hit 2 . 3 . 1", "", ""};
-            case "Anvil" -> new String[] {"ANVIL", "strike 1 . 3 . 2 . 1", "", ""};
+            case "Knock" -> new String[] {"KNOCK", "hit 2.3.1.4.2", "", ""};
+            case "Anvil" -> new String[] {"ANVIL", "strike", "1.3.2.1.2.3.1", ""};
             case "Bell" -> new String[] {"BELL", "ring 3 . 1 . 2", "", ""};
             case "Thin wall" -> new String[] {"THIN WALL", "dusk, face N,", "knock 2+", ""};
             case "Hour" -> new String[] {"HOUR", "noon, crouch 3s", "by the door", ""};

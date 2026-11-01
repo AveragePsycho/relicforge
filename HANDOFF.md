@@ -12619,7 +12619,21 @@ Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll onl
   or kept until they next join.
 - That finishes the Unfinished-stratum bosses. Not playtested.
 
-## rf686: strange side 5a, House Rules on Redacted floors (B30+)
+## rf686: canon books (several canon powers a world) + longer knock patterns and forging rhythms
+
+Jams (2026-11-01): more canon powers per world, and more knocks in a combination. Not playtested.
+- `DeepRules.canonBook` (`CANON_POWERS` = 6): a canon seal's book. Page 1 is the seal's own forging rhythm and the
+  power `canon()` always gave it (so open worlds keep theirs); pages 2-6 have their own 7-9 blow rhythms and distinct
+  Common powers. `DeepSeals.struck` readies whichever page's rhythm was struck (`CANON_PAGE`); `canon()` forges that
+  page's power. A canon relic made from page n shows page n+1's rhythm in House Script numerals on its tooltip
+  (`DeepSeals.stamp`, tag `RelicforgeCanonNext`, `relicforge:house` font), so the book is read one relic at a time
+  and passed round. `/relicforge secrets how <canon seal>` lists every page.
+- `FactKind.lengthen`: knock patterns now 5-6 groups (of 1-4 knocks), forging rhythms 7-9 blows. The extra is drawn
+  from a random of its own (world seed + Fact id), so the web's shared draws and every other Fact stay as they were;
+  live worlds' unanswered knock and forge Facts get longer. The Sampler's knock and anvil samples are longer too
+  (Sampler VERSION 2 rebuilds the room).
+
+## rf687: strange side 5a (committed as "rf686: strange side 5a", renumbered: the canon books took rf686), House Rules on Redacted floors (B30+)
 
 - `core/backrooms/HouseRule` (pure): a version 2 Redacted floor (B30 on) keeps one rule, `roll(floor seed)`:
   NO_RUNNING, DONT_LOOK_BACK, DOORS_AS_FOUND, QUIET_HOURS, HEAD_COUNT. Numbers live there.

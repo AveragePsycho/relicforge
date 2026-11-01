@@ -49,10 +49,10 @@ public final class Samples {
                 "Press the lift and key just the room number 4 1 7. The whole line on the sign works too.");
         add(out, "Name", Use.PANEL, FactKind.NAME, new int[] {raw(3), raw(11), raw(22), raw(36)},
                 "Press the lift and key all 4 glyphs of the name.");
-        add(out, "Knock", Use.KNOCK, FactKind.KNOCK_PATTERN, new int[] {w(Word.KNOCK), w(Word.TWO), w(Word.THREE), w(Word.ONE)},
-                "Hit the lift doors 2, pause, 3, pause, 1 (a pause is 0.7 s or more; 2.5 s quiet ends it).");
-        add(out, "Anvil", Use.ANVIL, FactKind.FORGE_SEQUENCE, new int[] {w(Word.ONE), w(Word.THREE), w(Word.TWO), w(Word.ONE)},
-                "Hit the anvil in groups 1, 3, 2, 1 (light, heavy, medium, light).");
+        add(out, "Knock", Use.KNOCK, FactKind.KNOCK_PATTERN, new int[] {w(Word.KNOCK), w(Word.TWO), w(Word.THREE), w(Word.ONE), w(Word.FOUR), w(Word.TWO)},
+                "Hit the lift doors 2, 3, 1, 4, 2 with a pause between groups (0.7 s or more; 2.5 s quiet ends it).");
+        add(out, "Anvil", Use.ANVIL, FactKind.FORGE_SEQUENCE, new int[] {w(Word.ONE), w(Word.THREE), w(Word.TWO), w(Word.ONE), w(Word.TWO), w(Word.THREE), w(Word.ONE)},
+                "Hit the anvil in groups 1, 3, 2, 1, 2, 3, 1 (1 light, 2 medium, 3 heavy).");
         add(out, "Bell", Use.ACT, FactKind.BELL_SEQUENCE, new int[] {w(Word.LOBBY), w(Word.BELL), w(Word.RING), w(Word.THREE), w(Word.ONE), w(Word.TWO)},
                 "Ring the bell 3, pause, 1, pause, 2.");
         add(out, "Thin wall", Use.ACT, FactKind.THIN_WALL, new int[] {w(Word.LOBBY), w(Word.NORTH), w(Word.WALL), w(Word.DUSK), w(Word.KNOCK)},

@@ -160,6 +160,29 @@ public enum FactKind {
         }
     };
 
+    /** Knock patterns run to this many groups; forging rhythms to this many blows (Jams 2026-11-01: longer combinations). */
+    public static final int KNOCK_GROUPS_MIN = 5, KNOCK_GROUPS_MAX = 6, FORGE_BLOWS_MIN = 7, FORGE_BLOWS_MAX = 9;
+
+    /**
+     * Jams 2026-11-01: longer knock patterns and forging rhythms. The line {@link #roll} made is drawn out to the longer
+     * length from a random of its own ({@code seed}: the world's and the Fact's), so the web's shared draws, and every
+     * other Fact of every world, stay as they were. Other kinds come back as they are.
+     */
+    public static int[] lengthen(FactKind k, int[] line, long seed) {
+        int min, max, top, head;
+        switch (k) {
+            case KNOCK_PATTERN -> { min = KNOCK_GROUPS_MIN; max = KNOCK_GROUPS_MAX; top = 4; head = 1; }
+            case FORGE_SEQUENCE -> { min = FORGE_BLOWS_MIN; max = FORGE_BLOWS_MAX; top = 3; head = 0; }
+            default -> { return line; }
+        }
+        SeededRandom r = new SeededRandom(com.jams.relicforge.core.random.Seeds.combine(seed, 0x4C4F4E47L));
+        int want = head + min + r.nextInt(max - min + 1);
+        if (line.length >= want) return line;
+        int[] out = java.util.Arrays.copyOf(line, want);
+        for (int i = line.length; i < want; i++) out[i] = w(Word.digit(1 + r.nextInt(top)));
+        return out;
+    }
+
     /** The levels with bells to ring (level word indexes): the Lobby, the Hotel, the School. */
     static final int[] BELL_LEVELS = {0, 1, 3};
 

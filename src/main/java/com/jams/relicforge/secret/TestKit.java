@@ -217,6 +217,13 @@ public final class TestKit {
             out.add((answered.contains(f) ? "[done] " : "[ ] ") + "Fact " + f + " (" + fact.kind().name().toLowerCase(Locale.ROOT)
                     + ", clues " + clues + "): " + factText(server, w, fact));
         }
+        if (s.kind() == com.jams.relicforge.core.secret.SealKind.CANON_RECIPE) {
+            // The canon book (Jams 2026-11-01): each page's rhythm at a Forge Anvil once the seal's open, and its power.
+            var book = DeepSeals.book(server, id);
+            for (int i = 0; i < book.size(); i++)
+                out.add("Canon page " + (i + 1) + ": strike " + java.util.Arrays.toString(book.get(i).blows()) + " -> " + book.get(i).payload()
+                        + (i == 0 ? " (the seal's own rhythm)" : " (shown on page " + i + "'s relic)"));
+        }
         return out;
     }
 
