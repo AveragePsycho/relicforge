@@ -791,8 +791,10 @@ public class Facsimile extends Monster {
         com.jams.relicforge.core.bearer.BearerRules.Settings settings = BearerData.config().settings();
         int shift = com.jams.relicforge.backrooms.OvertimeClock.shiftOf(this);
         if (shift > 0) settings = settings.withEliteChance(com.jams.relicforge.core.backrooms.Overtime.eliteChance(shift, settings.eliteChance()));
-        BearerEvents.arm(this, b, new SeededRandom(random.nextLong()), settings, distance, affinity, null,
-                floor == null ? null : com.jams.relicforge.core.backrooms.FloorStock.of(floor.id()));
+        com.jams.relicforge.core.backrooms.FloorStock.Floor stock = floor == null ? null : com.jams.relicforge.core.backrooms.FloorStock.of(floor.id());
+        // Strange side step 3: from the Misfiled floors down, the Off-Plan's own odd stock.
+        if (stock == null && com.jams.relicforge.secret.OffPlan.misfiledAt(level, blockPosition())) stock = com.jams.relicforge.core.backrooms.FloorStock.OFF_PLAN;
+        BearerEvents.arm(this, b, new SeededRandom(random.nextLong()), settings, distance, affinity, null, stock);
     }
 
     @Nullable

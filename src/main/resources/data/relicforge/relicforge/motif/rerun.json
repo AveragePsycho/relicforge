@@ -1,0 +1,17 @@
+{
+  "order": 596,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Rerun", "Played Back"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"every": 3},
+      "do": [
+        {"type": "power", "multiplier": 1.2},
+        {"type": "heal", "share": 0.2, "target": "self"}
+      ]
+    }
+  ],
+  "origin": "relicforge:off_plan"
+}

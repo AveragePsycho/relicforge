@@ -235,6 +235,23 @@ public final class RuleFacts {
             public boolean foesWithin(double radius) {
                 return com.jams.relicforge.support.Allies.nearestFoe(caster, radius) != null;
             }
+
+            // Strange side (RM10): strata, deepest on the Off-Plan floors.
+            public double depth() {
+                if (level.dimension().equals(com.jams.relicforge.secret.OffPlan.level())) {
+                    var info = com.jams.relicforge.secret.OffPlan.slotInfo(
+                            com.jams.relicforge.core.backrooms.OffPlanLevel.slotOf(feet.getX(), feet.getZ()));
+                    return Conditions.OFF_PLAN_DEPTH + (info == null ? 0 : info.depth());
+                }
+                if (com.jams.relicforge.backrooms.BackroomsLevels.is(level)) return Conditions.BACKROOMS_DEPTH;
+                return Conditions.depthOf(caster.getY());
+            }
+
+            // Strange side (RM16): the caster and their Crew-mates near.
+            public int crewWithin(double radius) {
+                if (!(caster instanceof net.minecraft.server.level.ServerPlayer p)) return 1;
+                return com.jams.relicforge.party.Crews.near(p, p.position(), radius).size();
+            }
         };
     }
 }

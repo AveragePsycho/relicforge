@@ -46,7 +46,7 @@ public final class PlayerKeys {
             "relicforge_blight_bud", "relicforge_blight_cells", "relicforge_blight_choir", "relicforge_blight_exposure",
             "relicforge_blight_form", "relicforge_blight_held", "relicforge_blight_home", "relicforge_blight_lull",
             "relicforge_blight_split", "relicforge_blight_stuck", "relicforge_blight_taken", "relicforge_breath",
-            "relicforge_chunk_budget", "relicforge_death_drop", "relicforge_fight", "relicforge_heads_let_go",
+            "relicforge_chunk_budget", "relicforge_lost_and_found", "relicforge_lost_owner", "relicforge_death_drop", "relicforge_fight", "relicforge_heads_let_go",
             "relicforge_incinerator", "relicforge_knot", "relicforge_lent_saddle", "relicforge_mob_level",
             "relicforge_offerings", "relicforge_offerings_looked", "relicforge_overtime_shift", "relicforge_tear",
             "relicforge_warband_fallen", "relicforge_open_until",

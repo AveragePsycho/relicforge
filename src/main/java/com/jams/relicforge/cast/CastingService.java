@@ -324,6 +324,9 @@ public final class CastingService {
         com.jams.relicforge.stealth.Vanish.reveal(player, slot);
         com.jams.relicforge.backrooms.LibraryNoise.cast(player, core.genome(slot)); // rf291: the Archivist hears it
         if (!first) return;
+        // Strange side (RM15): an Unread relic reads a little more with each cast (on its own stack; an emblem's goes back in).
+        com.jams.relicforge.core.relic.RelicGenome read = core.genome(slot);
+        if (read != null && com.jams.relicforge.strange.Unread.cast(core.seatStack(slot), read)) core.markContentsDirty();
         com.jams.relicforge.advancement.CodeAdvancements.award(player, "relics/cast");
         com.jams.relicforge.effect.SignatureService.gainBlessing(player, "cast");
         com.jams.relicforge.effect.TenetService.onCast(player, core, slot); // rf119: bonds' echoes, a caster's legacy

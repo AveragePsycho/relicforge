@@ -36,7 +36,7 @@ class ActingHeadTest {
                 }
             }
         }
-        assertEquals(EnumSet.allOf(ActingHead.Quirk.class), seen);
+        assertEquals(EnumSet.of(ActingHead.Quirk.ECHO, ActingHead.Quirk.STOLEN_STAGE, ActingHead.Quirk.OVERTIME), seen, "the strange quirks come only by ActingHead.strange");
     }
 
     @Test
@@ -53,5 +53,33 @@ class ActingHeadTest {
             for (String l : ActingHead.LEVELS) assertFalse(ActingHead.travels(l, m));
         }
         for (String l : ActingHead.LEVELS) assertFalse(ActingHead.grafts(l).isEmpty(), l + " has a fitting whose move travels");
+    }
+
+    /** Strange side SB0: from the Misfiled floors down, half take a strange quirk; the rest of the roll never moves. */
+    @Test
+    void strangeQuirksOnlyDeep() {
+        Set<ActingHead.Quirk> seen = EnumSet.noneOf(ActingHead.Quirk.class);
+        int strange = 0;
+        for (long seed = 1; seed <= 200; seed++) {
+            ActingHead.Roll r = ActingHead.roll(seed, "lobby", List.of("lobby", "hotel"));
+            assertEquals(r, ActingHead.strange(r, seed, com.jams.relicforge.core.backrooms.OffPlanLevel.MISFILED - 1), "shallow: as rolled");
+            ActingHead.Roll s = ActingHead.strange(r, seed, com.jams.relicforge.core.backrooms.OffPlanLevel.MISFILED);
+            assertEquals(r.parts(), s.parts());
+            assertEquals(r.covers(), s.covers());
+            assertEquals(ActingHead.moves(r, r.parts()), ActingHead.moves(s, s.parts()), "a strange quirk never changes its moves");
+            if (s.quirk() != r.quirk()) strange++;
+            seen.add(s.quirk());
+            if (s.quirk() == ActingHead.Quirk.MISFILED) {
+                assertNotNull(s.stolen());
+                assertFalse(s.stolen().equals(r.primary()) || r.covers().contains(s.stolen()), "a Misfiled body is a level it doesn't draw on");
+                assertEquals(1 + r.covers().size(), s.levels().size(), "it only wears that level");
+            }
+        }
+        assertTrue(strange > 70 && strange < 130, "about half: " + strange);
+        assertTrue(seen.containsAll(EnumSet.of(ActingHead.Quirk.TWINS, ActingHead.Quirk.ARENA_FLIP, ActingHead.Quirk.MISFILED)));
+        for (long seed = 1; seed <= 100; seed++) {
+            ActingHead.Roll r = ActingHead.strange(ActingHead.roll(seed, "mall", List.of("mall", "pool_rooms")), seed, 12);
+            assertNotEquals(ActingHead.Quirk.ARENA_FLIP, r.quirk(), "the Floorwalker hangs already; a pool can't turn over");
+        }
     }
 }

@@ -44,6 +44,17 @@ public final class OffPlanLevel implements LevelPlan {
     public static final List<String> SOURCES = List.of("lobby", "parkade", "boiler_rooms", "pool_rooms", "mall", "hotel", "school", "library");
     /** Floors per boss floor. */
     public static final int BOSS_EVERY = 5;
+    /**
+     * Strange side: the slot version new trips are made at. Version 1 slots (made before the warps) roll exactly as they
+     * always did, so a floor nobody has left yet never changes under them.
+     */
+    public static final int VERSION = 2;
+    /** Strange side OP1: the first Misfiled floor, where pieces start to warp ({@link Warps}). */
+    public static final int MISFILED = 10;
+    /** Strange side OP1: the first Unfinished floor (and SB1, SB4-SB7's shallowest). */
+    public static final int UNFINISHED_FROM = 20;
+    /** Chance a Misfiled piece is warped. */
+    static final double WARPED = 0.75;
 
     /** What stacks on a floor as it goes down. */
     public enum Mutation {
@@ -54,11 +65,51 @@ public final class OffPlanLevel implements LevelPlan {
         /** Some pieces with every light dead. */
         DARK_ROOMS,
         /** Some pieces with every light flickering. */
-        FLICKER
+        FLICKER,
+        // ---- strange side (OP2), version 2 slots from B10 on, rolled from their own stream ----
+        /** The outer wall is gone but round the lifts: walk off one edge and come in from the opposite one. */
+        WRAP,
+        /** As WRAP, but the far side is one piece over: off the north edge, in from the south a piece to the east. */
+        ESCHER,
+        /** Two or three pieces built ceiling-down ({@link Warps.Kind#FLIP}). */
+        UPSIDE_DOWN,
+        /** Every piece's storeys above the ground are another level's ({@link Warps.Kind#INTERLEAVE}). */
+        STACKED,
+        /** Every sound but footsteps muffled (the client's QuietFloor). */
+        QUIET,
+        /** The far lift doesn't always go down: one ride in three lands on an earlier floor. */
+        WRONG_LIFT
+    }
+
+    /** The mutations a floor rolled before the strange side, in their old order (old floors roll from this list). */
+    static final List<Mutation> ORIGINAL = List.of(Mutation.LONG_HALLS, Mutation.FLOODED_SEAMS, Mutation.DARK_ROOMS, Mutation.FLICKER);
+    /** The strange side's mutations. */
+    static final List<Mutation> STRANGE = List.of(Mutation.WRAP, Mutation.ESCHER, Mutation.UPSIDE_DOWN, Mutation.STACKED, Mutation.QUIET,
+            Mutation.WRONG_LIFT);
+
+    /** Strange side OP1: what kind of wrongness a depth has. */
+    public enum Stratum {
+        /** B1-B9: stitched levels, as they always were. */
+        ANNEXED,
+        /** B10-B19: pieces warp ({@link Warps}). */
+        MISFILED,
+        /** B20-B29: warped, and half built ({@link Warps.Piece#unfinished}). */
+        UNFINISHED,
+        /** B30 on: House Rules (strange side step 5); drawn as Unfinished until then. */
+        REDACTED;
+
+        public static Stratum of(int depth, int version) {
+            if (version < 2 || depth < OffPlanLevel.MISFILED) return ANNEXED;
+            return depth < 20 ? MISFILED : depth < 30 ? UNFINISHED : REDACTED;
+        }
     }
 
     /** One piece: which level, which of its regions at which epoch, where its window sits (local), its lights. */
-    public record Patch(int index, String source, int rx, int rz, int epoch, int wx, int wz, int size, int lamp) {}
+    public record Patch(int index, String source, int rx, int rz, int epoch, int wx, int wz, int size, int lamp, List<Warps.Warp> warps) {
+        public Patch(int index, String source, int rx, int rz, int epoch, int wx, int wz, int size, int lamp) {
+            this(index, source, rx, rz, epoch, wx, wz, size, lamp, List.of());
+        }
+    }
 
     /** One rolled floor. Local coordinates run from the slot's corner. */
     public static final class Floor {
@@ -77,9 +128,22 @@ public final class OffPlanLevel implements LevelPlan {
         public final int[] entry, exit;
         /** Where riders step out (feet), in front of the entry lift. */
         public final int[] arrival;
+        /**
+         * Where the floor's own square starts in the slot, on both axes: 0, or {@link #size} on a wrapping floor, whose
+         * copies lie all round it. Every local position above already has it added; {@link Patch} windows do not.
+         */
+        public final int base;
+        /** How far east the far side lies on an Escher floor (0 on a plain WRAP). */
+        public final int shear;
+        public final Stratum stratum;
 
         Floor(int depth, long seed, List<String> sources, List<Patch> patches, Set<Mutation> mutations, int seam, boolean boss,
               @Nullable String bossSource, @Nullable int[] arena) {
+            this(depth, seed, sources, patches, mutations, seam, boss, bossSource, arena, Stratum.ANNEXED);
+        }
+
+        Floor(int depth, long seed, List<String> sources, List<Patch> patches, Set<Mutation> mutations, int seam, boolean boss,
+              @Nullable String bossSource, @Nullable int[] arena, Stratum stratum) {
             this.depth = depth;
             this.seed = seed;
             this.sources = sources;
@@ -89,10 +153,35 @@ public final class OffPlanLevel implements LevelPlan {
             this.size = SIDE * BOX + (SIDE + 1) * seam;
             this.boss = boss;
             this.bossSource = bossSource;
-            this.arena = arena;
-            this.entry = new int[] {3, 1, size - 1};
-            this.exit = new int[] {size - 4, 1, 0};
-            this.arrival = new int[] {3, 1, size - 3};
+            this.stratum = stratum;
+            boolean wraps = mutations.contains(Mutation.WRAP) || mutations.contains(Mutation.ESCHER);
+            this.base = wraps ? size : 0;
+            this.shear = mutations.contains(Mutation.ESCHER) ? BOX + seam : 0;
+            this.arena = arena == null ? null
+                    : new int[] {arena[0] + base, arena[1], arena[2] + base, arena[3] + base, arena[4], arena[5] + base};
+            this.entry = new int[] {base + 3, 1, base + size - 1};
+            this.exit = new int[] {base + size - 4, 1, base};
+            this.arrival = new int[] {base + 3, 1, base + size - 3};
+        }
+
+        public boolean wraps() {
+            return base > 0;
+        }
+
+        /**
+         * Slot-local column (x, z) to the floor's own (from its square's corner): itself, or on a wrapping floor the
+         * column it copies. Null when it's outside the floor and its copies.
+         */
+        @Nullable
+        public int[] canonical(int x, int z) {
+            int lx = x - base, lz = z - base;
+            if (!wraps()) return new int[] {lx, lz};
+            if (lx < -size || lz < -size || lx >= 2 * size || lz >= 2 * size) return null;
+            int kz = Math.floorDiv(lz, size);
+            lz -= kz * size;
+            lx -= kz * shear;
+            lx = Math.floorMod(lx, size);
+            return new int[] {lx, lz};
         }
 
         /** The piece whose box holds (or is nearest) local column (x, z). */
@@ -112,14 +201,25 @@ public final class OffPlanLevel implements LevelPlan {
         /** A line naming it, for the F3 screen and the admin command. */
         public String describe() {
             StringBuilder b = new StringBuilder("B").append(depth).append(" ").append(String.join("+", sources));
+            if (stratum != Stratum.ANNEXED) b.append(" ").append(stratum.name().toLowerCase());
             if (!mutations.isEmpty()) b.append(" ").append(mutations);
             if (boss) b.append(" boss ").append(bossSource);
+            for (Patch p : patches) {
+                if (p.warps().isEmpty()) continue;
+                b.append(" ").append(p.index()).append(":");
+                for (Warps.Warp w : p.warps()) b.append(w.describe()).append(p.warps().indexOf(w) < p.warps().size() - 1 ? "+" : "");
+            }
             return b.toString();
         }
     }
 
     /** The two numbers a slot is rolled from: its depth and the world secret's seed when it was made. */
-    public record SlotInfo(int depth, long secretSeed) {}
+    public record SlotInfo(int depth, long secretSeed, int version) {
+        /** A slot made before the strange side (version 1). */
+        public SlotInfo(int depth, long secretSeed) {
+            this(depth, secretSeed, 1);
+        }
+    }
 
     private final Function<String, LevelPlan> plans;
     private final IntFunction<SlotInfo> slots;
@@ -171,7 +271,7 @@ public final class OffPlanLevel implements LevelPlan {
         if (f != null) return f;
         SlotInfo info = slots.apply(slot);
         if (info == null) return null;
-        f = roll(info.secretSeed(), info.depth(), plans);
+        f = roll(info.secretSeed(), info.depth(), info.version(), plans);
         if (floors.size() > 256) floors.clear();
         floors.put(slot, f);
         return f;
@@ -181,6 +281,11 @@ public final class OffPlanLevel implements LevelPlan {
 
     /** The floor at {@code depth} (1 = B1) for a world secret. */
     public static Floor roll(long secretSeed, int depth, Function<String, LevelPlan> plans) {
+        return roll(secretSeed, depth, 1, plans);
+    }
+
+    /** The floor at {@code depth} for a world secret, as a slot of {@code version} rolls it. */
+    public static Floor roll(long secretSeed, int depth, int version, Function<String, LevelPlan> plans) {
         long seed = Seeds.combine(Seeds.combine(secretSeed, Seeds.ofString("off_plan")), depth);
         SeededRandom r = new SeededRandom(seed);
         boolean boss = depth % BOSS_EVERY == 0;
@@ -190,13 +295,37 @@ public final class OffPlanLevel implements LevelPlan {
         for (int i = 0; i < n; i++) sources.add(pool.remove(r.nextInt(pool.size())));
         // Mutations: one more every third floor, up to all of them.
         Set<Mutation> mutations = EnumSet.noneOf(Mutation.class);
-        List<Mutation> left = new ArrayList<>(List.of(Mutation.values()));
+        List<Mutation> left = new ArrayList<>(ORIGINAL);
         for (int i = 0; i < depth / 3 && !left.isEmpty(); i++) mutations.add(left.remove(r.nextInt(left.size())));
+        Stratum stratum = Stratum.of(depth, version);
+        // Strange side: its mutations from their own stream (one from B10, one more every fourth floor), never both wraps.
+        SeededRandom sr = new SeededRandom(Seeds.combine(seed, Seeds.ofString("strange_mutations")));
+        if (stratum != Stratum.ANNEXED) {
+            List<Mutation> strange = new ArrayList<>(STRANGE);
+            for (int i = 0; i < 1 + (depth - MISFILED) / 4 && !strange.isEmpty(); i++) {
+                Mutation m = strange.remove(sr.nextInt(strange.size()));
+                mutations.add(m);
+                if (m == Mutation.WRAP) strange.remove(Mutation.ESCHER);
+                if (m == Mutation.ESCHER) strange.remove(Mutation.WRAP);
+            }
+        }
         int seam = mutations.contains(Mutation.LONG_HALLS) ? LONG_SEAM : SEAM;
         String bossSource = boss ? (sources.get(0).equals("lobby") ? sources.get(1) : sources.get(0)) : null;
         int rot = r.nextInt(n);
         List<Patch> patches = new ArrayList<>();
         int[] arena = null;
+        // Strange side: warps roll from their own stream, so everything above rolls as it always has.
+        SeededRandom wr = new SeededRandom(Seeds.combine(seed, Seeds.ofString("warps")));
+        boolean misfiled = stratum != Stratum.ANNEXED;
+        // Upside down: two or three pieces (never the arena) flipped.
+        Set<Integer> flipped = new java.util.HashSet<>();
+        if (mutations.contains(Mutation.UPSIDE_DOWN)) {
+            int want = 2 + sr.nextInt(2);
+            while (flipped.size() < want) {
+                int i = sr.nextInt(SIDE * SIDE);
+                if (!(boss && i == SIDE * SIDE / 2)) flipped.add(i);
+            }
+        }
         for (int j = 0; j < SIDE; j++) {
             for (int i = 0; i < SIDE; i++) {
                 int idx = j * SIDE + i;
@@ -220,7 +349,32 @@ public final class OffPlanLevel implements LevelPlan {
                 int lamp = Tile.LAMP_ON;
                 if (!middle && mutations.contains(Mutation.DARK_ROOMS) && r.chance(0.4)) lamp = Tile.LAMP_DEAD;
                 else if (mutations.contains(Mutation.FLICKER) && r.chance(0.5)) lamp = Tile.LAMP_FLICKER;
-                patches.add(new Patch(idx, src, rx, rz, epoch, wx, wz, span + 1, lamp));
+                List<Warps.Warp> warps = List.of();
+                if (misfiled && !middle && wr.chance(WARPED)) warps = Warps.roll(wr, src, SOURCES);
+                if (!middle && (flipped.contains(idx) || mutations.contains(Mutation.STACKED))) {
+                    List<Warps.Warp> w = new ArrayList<>(warps);
+                    if (flipped.contains(idx)) {
+                        w.removeIf(x -> x.kind().space);
+                        w.add(new Warps.Warp(Warps.Kind.FLIP, "", 0, 0, 0, 0, 0, sr.nextLong()));
+                    }
+                    if (mutations.contains(Mutation.STACKED) && w.stream().noneMatch(x -> x.kind() == Warps.Kind.INTERLEAVE)) {
+                        w.removeIf(x -> !x.kind().space);
+                        List<String> others = new ArrayList<>(sources);
+                        others.remove(src);
+                        if (others.isEmpty()) others.addAll(SOURCES);
+                        others.remove(src);
+                        String o = others.get(sr.nextInt(others.size()));
+                        w.add(new Warps.Warp(Warps.Kind.INTERLEAVE, o, 2000 + sr.nextInt(4000), 2000 + sr.nextInt(4000),
+                                Epochs.MODERN | (1 + sr.nextInt(1 << 20)), 0, 0, sr.nextLong()));
+                    }
+                    warps = List.copyOf(w);
+                }
+                if (stratum.compareTo(Stratum.UNFINISHED) >= 0 && !middle) {
+                    List<Warps.Warp> w = new ArrayList<>(warps);
+                    w.add(new Warps.Warp(Warps.Kind.UNFINISHED, "", 0, 0, 0, 0, 0, sr.nextLong()));
+                    warps = List.copyOf(w);
+                }
+                patches.add(new Patch(idx, src, rx, rz, epoch, wx, wz, span + 1, lamp, warps));
                 if (lair != null) {
                     int ox = rx * plan.span(), oz = rz * plan.span();
                     int drop = drop(src);
@@ -228,7 +382,7 @@ public final class OffPlanLevel implements LevelPlan {
                 }
             }
         }
-        return new Floor(depth, seed, List.copyOf(sources), List.copyOf(patches), mutations, seam, boss, bossSource, arena);
+        return new Floor(depth, seed, List.copyOf(sources), List.copyOf(patches), mutations, seam, boss, bossSource, arena, stratum);
     }
 
     // ---- drawing -------------------------------------------------------------------------------------
@@ -245,10 +399,12 @@ public final class OffPlanLevel implements LevelPlan {
                     continue;
                 }
                 int[] o = origin(slot);
-                int lx = x - o[0], lz = z - o[1];
-                if (f.inWindow(lx, lz) == null) column(f, lx, lz, x, z, out);
+                int[] c = f.canonical(x - o[0], z - o[1]);
+                if (c == null) solid(x, z, out);
+                else if (f.inWindow(c[0], c[1]) == null) column(f, c[0], c[1], x, z, out);
             }
         }
+        // Each window (or, on a wrapping floor, each copy of one) in one go from its own level.
         java.util.Set<Long> done = new java.util.HashSet<>();
         for (int x = x0; x < x0 + sizeX; x++) {
             for (int z = z0; z < z0 + sizeZ; z++) {
@@ -256,10 +412,14 @@ public final class OffPlanLevel implements LevelPlan {
                 Floor f = floor(slot);
                 if (f == null) continue;
                 int[] o = origin(slot);
-                Patch p = f.inWindow(x - o[0], z - o[1]);
-                if (p == null || !done.add(Seeds.combine(slot, p.index()))) continue;
-                window(f, p, o, Math.max(x0, o[0] + p.wx()), Math.max(z0, o[1] + p.wz()),
-                        Math.min(x0 + sizeX, o[0] + p.wx() + p.size()), Math.min(z0 + sizeZ, o[1] + p.wz() + p.size()), out);
+                int[] c = f.canonical(x - o[0], z - o[1]);
+                Patch p = c == null ? null : f.inWindow(c[0], c[1]);
+                if (p == null) continue;
+                // Where this copy's corner sits: the slot's, plus the floor's base, plus the copy's shift.
+                int[] at = {x - c[0], z - c[1]};
+                if (!done.add(Seeds.combine(Seeds.combine(slot, p.index()), Seeds.combine(at[0], at[1])))) continue;
+                window(f, p, at, Math.max(x0, at[0] + p.wx()), Math.max(z0, at[1] + p.wz()),
+                        Math.min(x0 + sizeX, at[0] + p.wx() + p.size()), Math.min(z0 + sizeZ, at[1] + p.wz() + p.size()), out);
             }
         }
     }
@@ -271,6 +431,12 @@ public final class OffPlanLevel implements LevelPlan {
     /** A window's part of a box (world x/z from {@code ax..bx-1}, {@code az..bz-1}), drawn by its own level. */
     private void window(Floor f, Patch p, int[] o, int ax, int az, int bx, int bz, Out out) {
         LevelPlan plan = plans.apply(p.source());
+        if (!p.warps().isEmpty()) {
+            int wx = o[0] + p.wx(), wz = o[1] + p.wz();
+            piece(f, p).draw(ax - wx, az - wz, bx - wx, bz - wz,
+                    (x, y, z, t) -> out.set(x + wx, y, z + wz, lamp(t, p.lamp())));
+            return;
+        }
         int span = plan.span();
         int sx = p.rx() * span + (ax - o[0] - p.wx()), sz = p.rz() * span + (az - o[1] - p.wz());
         int dx = ax - sx, dz = az - sz, drop = drop(p.source());
@@ -282,6 +448,20 @@ public final class OffPlanLevel implements LevelPlan {
         for (int x = ax; x < bx; x++)
             for (int z = az; z < bz; z++)
                 for (int y = plan.height() - drop; y < HEIGHT; y++) out.set(x, y, z, Tile.FILLER);
+    }
+
+    /** Warped pieces by floor seed and index, so each one's passages are worked out once. */
+    private final Map<Long, Warps.Piece> pieces = new ConcurrentHashMap<>();
+
+    /** A warped patch's piece. */
+    public Warps.Piece piece(Floor f, Patch p) {
+        long key = Seeds.combine(f.seed, p.index());
+        Warps.Piece w = pieces.get(key);
+        if (w != null) return w;
+        if (pieces.size() > 64) pieces.clear();
+        w = new Warps.Piece(plans.apply(p.source()), p.rx(), p.rz(), p.epoch(), drop(p.source()), p.size(), HEIGHT, p.warps(), plans);
+        pieces.put(key, w);
+        return w;
     }
 
     /** Blocks a level is drawn lower by, so its ground storey's floor is at 0 like the seams' (the Pool Rooms' is at 1). */
@@ -298,7 +478,9 @@ public final class OffPlanLevel implements LevelPlan {
         }
         Patch near = f.nearest(lx, lz);
         Looks look = looks(near.source());
-        boolean wall = lx == 0 || lz == 0 || lx == n - 1 || lz == n - 1 || pillar(f, lx, lz);
+        boolean edge = lx == 0 || lz == 0 || lx == n - 1 || lz == n - 1;
+        // A wrapping floor keeps its outer wall only round the lifts.
+        boolean wall = edge && (!f.wraps() || liftWall(f, lx, lz)) || pillar(f, lx, lz);
         out.set(x, 0, z, look.floor);
         for (int y = 1; y < SEAM_TOP; y++) {
             int t = wall ? look.wall : y == 1 && f.mutations.contains(Mutation.FLOODED_SEAMS) ? Tile.WATER : Tile.AIR;
@@ -315,7 +497,41 @@ public final class OffPlanLevel implements LevelPlan {
         if (lx < 3 || lz < 3 || lx > f.size - 4 || lz > f.size - 4) return false;
         for (int dx = -2; dx <= 2; dx++)
             for (int dz = -2; dz <= 2; dz++) if (f.inWindow(lx + dx, lz + dz) != null) return false;
-        return Math.abs(lx - f.arrival[0]) + Math.abs(lz - f.arrival[2]) > 4 && Math.abs(lx - f.exit[0]) + Math.abs(lz - f.exit[2]) > 4;
+        int b = f.base;
+        return Math.abs(lx + b - f.arrival[0]) + Math.abs(lz + b - f.arrival[2]) > 4 && Math.abs(lx + b - f.exit[0]) + Math.abs(lz + b - f.exit[2]) > 4;
+    }
+
+    /** On a wrapping floor, the stretch of outer wall the lifts are set in (floor-local). */
+    static boolean liftWall(Floor f, int lx, int lz) {
+        int b = f.base;
+        return lz == f.size - 1 && Math.abs(lx + b - f.entry[0]) <= 3 || lz == 0 && Math.abs(lx + b - f.exit[0]) <= 3;
+    }
+
+    // ---- wrapping (strange side OP2a, OP2b) ----------------------------------------------------------
+
+    /** How far past an edge you step before you're moved (the copies beyond look just like what you come to). */
+    static final int WRAP_STEP = 2;
+
+    @Override
+    public boolean hasFolds() {
+        return true;
+    }
+
+    /** On a wrapping floor, past an edge into the copy beyond: moved by one floor (and on an Escher floor, its shear). */
+    @Override
+    public Piece.Fold foldAt(double x, double y, double z, Epochs epochs) {
+        int slot = slotOf((int) Math.floor(x), (int) Math.floor(z));
+        Floor f = floor(slot);
+        if (f == null || !f.wraps()) return null;
+        int[] o = origin(slot);
+        double lx = x - o[0] - f.base, lz = z - o[1] - f.base;
+        int n = f.size;
+        double big = 1e7;
+        if (lz < -WRAP_STEP) return new Piece.Fold(-big, -big, -big, big, big, o[1] + f.base - WRAP_STEP, f.shear, 0, n);
+        if (lz >= n + WRAP_STEP) return new Piece.Fold(-big, -big, o[1] + f.base + n + WRAP_STEP, big, big, big, -f.shear, 0, -n);
+        if (lx < -WRAP_STEP) return new Piece.Fold(-big, -big, -big, o[0] + f.base - WRAP_STEP, big, big, n, 0, 0);
+        if (lx >= n + WRAP_STEP) return new Piece.Fold(o[0] + f.base + n + WRAP_STEP, -big, -big, big, big, big, -n, 0, 0);
+        return null;
     }
 
     /** A seam's floor, wall and ceiling in one level's materials. */
@@ -363,7 +579,8 @@ public final class OffPlanLevel implements LevelPlan {
         Floor f = floor(slot);
         if (f == null) return ID + " (empty slot " + slot + ")";
         int[] o = origin(slot);
-        Patch p = f.inWindow(x - o[0], z - o[1]);
-        return ID + " slot " + slot + " " + f.describe() + (p == null ? " seam" : " in " + p.source());
+        int[] c = f.canonical(x - o[0], z - o[1]);
+        Patch p = c == null ? null : f.inWindow(c[0], c[1]);
+        return ID + " slot " + slot + " " + f.describe() + (p == null ? " seam" : " in " + p.source() + (p.warps().isEmpty() ? "" : " " + p.warps()));
     }
 }

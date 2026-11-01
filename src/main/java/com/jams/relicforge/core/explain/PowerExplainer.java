@@ -1125,7 +1125,7 @@ public final class PowerExplainer {
             case "still_for" -> out.add(Key.of("if.still_for", secs(number(v))));
             case "idle_for" -> out.add(Key.of("if.idle_for", secs(number(v) * 20)));
             case "target_stacks" -> out.add(Key.of("if.target_stacks", String.valueOf((int) Math.round(number(v)))));
-            case "distance_below", "distance_above", "light_below", "light_above", "y_below", "y_above", "foes_within" -> out.add(Key.of("if." + key, num(number(v))));
+            case "distance_below", "distance_above", "light_below", "light_above", "y_below", "y_above", "foes_within", "depth_above", "crew_odd" -> out.add(Key.of("if." + key, num(number(v))));
             case "target", "self" -> {
                 if (!yes.isEmpty()) out.add(Key.of("if." + key, either(yes, PowerExplainer::creatureWord)));
                 if (!no.isEmpty()) out.add(Key.of("if." + key + "_not", either(no, PowerExplainer::creatureWord)));
@@ -1210,6 +1210,11 @@ public final class PowerExplainer {
             case "rewind" -> Key.of("do.rewind", secs(a.num("delay", 60)));
             case "sacrifice_thrall" -> Key.of("do.sacrifice_thrall", pct(a.num("power", 1.5) - 1));
             case "quiet" -> Key.of("do.quiet", secs(a.num("ticks", 40)));   // rf291
+            // Strange side step 3.
+            case "wraparound" -> Key.of("do.wraparound");
+            case "misfile" -> Key.of("do.misfile");
+            case "house_rule" -> Key.of("do.house_rule", secs(a.num("seconds", 60) * 20), pct(a.num("max", 0.5)), secs(a.num("lockout", 10) * 20));
+            case "unread" -> Key.of("do.unread", String.valueOf(a.integer("casts", 25)));
             default -> effectPhrase(a, g, cp, fx);
         };
     }
@@ -1324,7 +1329,8 @@ public final class PowerExplainer {
             case "later" -> {
                 List<EffectSpec> kids = e.children();
                 Key first = kids.isEmpty() ? Key.of("effect.nothing") : effectPhrase(kids.get(0), g, cp, fx);
-                yield Key.of("effect.later", secs(Primitives.seconds(e, 5, sus) * 20), first);
+                yield e.num("stay", 0) > 0 ? Key.of("effect.later.stay", secs(Primitives.seconds(e, 5, sus) * 20), num(e.num("stay", 0)), first)
+                        : Key.of("effect.later", secs(Primitives.seconds(e, 5, sus) * 20), first);
             }
             case "cloud" -> {
                 List<EffectSpec> kids = e.children();
@@ -1376,6 +1382,12 @@ public final class PowerExplainer {
             case "resonate" -> Key.of("effect.resonate", pct(e.num("share", 0.2)));
             case "infest" -> Key.of("effect.infest", secs(e.num("seconds", 6) * 20), String.valueOf(e.integer("motes", 4)));
             case "reflect" -> Key.of("effect.reflect", secs(e.num("seconds", 4) * 20));
+            // Strange side step 3: the Off-Plan floors' odd payloads.
+            case "redact" -> Key.of("effect.redact", secs(e.num("seconds", 6) * 20));
+            case "fall_up" -> Key.of("effect.fall_up", secs(e.num("seconds", 2.5) * 20));
+            case "wrong_number" -> Key.of("effect.wrong_number", num(cp.damage() * e.num("share", 0.6)));
+            case "head_count" -> Key.of("effect.head_count", secs(e.num("seconds", 10) * 20));
+            case "fold_over" -> Key.of("effect.fold_over");
             case "quicksand" -> Key.of("effect.quicksand", num(e.num("radius", 3)), secs(Primitives.seconds(e, 6, sus) * 20),
                     String.valueOf(com.jams.relicforge.core.control.QuicksandRules.depth(g.activeMotifs().contains("deep"))));
             case "duel" -> Key.of("effect.duel", secs(e.num("seconds", 60) * 20));

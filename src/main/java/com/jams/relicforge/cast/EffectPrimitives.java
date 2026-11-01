@@ -473,6 +473,22 @@ public final class EffectPrimitives {
             case "take_lock" -> {
                 if (target != null && target != caster) com.jams.relicforge.hex.HexService.lockOfHair(caster, target);
             }
+            // Strange side step 3: the Off-Plan floors' odd payloads (strange.OddEffects).
+            case "redact" -> {
+                if (target != null && target != caster && !boss(target)) com.jams.relicforge.strange.Redactions.redact(ctx, target, ticks(ctx, e, 6));
+            }
+            case "fall_up" -> {
+                if (target != null && target != caster && !boss(target)) com.jams.relicforge.strange.OddEffects.fallUp(ctx, target, ticks(ctx, e, 2.5));
+            }
+            case "wrong_number" -> {
+                if (target != null && target != caster) com.jams.relicforge.strange.OddEffects.wrongNumber(ctx, target, e.num("share", 0.6) * power);
+            }
+            case "head_count" -> {
+                if (target != null && target != caster && !boss(target)) com.jams.relicforge.strange.OddEffects.headCount(ctx, target, ticks(ctx, e, 10));
+            }
+            case "fold_over" -> {
+                if (target != null && target != caster && !boss(target)) com.jams.relicforge.strange.OddEffects.foldOver(ctx, target);
+            }
             case "fate_knot" -> {
                 if (target != null && target != caster) com.jams.relicforge.fate.FateService.knot(ctx, target, ticks(ctx, e, 8), e.num("share", 0.4));
             }
@@ -667,9 +683,13 @@ public final class EffectPrimitives {
         if (kids.isEmpty()) return;
         LivingEntity caster = ctx.caster();
         ServerLevel level = ctx.level();
+        // Strange side (RM14 Unfinished): "stay", only if it's still about where it stood.
+        double stay = e.num("stay", 0);
+        Vec3 stood = target != null ? target.position() : point;
         com.jams.relicforge.effect.RelicScheduler.later(Math.max(1, ticks(ctx, e, 5)), () -> {
             if (caster.isRemoved() || caster.level() != level) return;
             if (target != null && (!target.isAlive() || target.level() != level)) return;
+            if (stay > 0 && target != null && target.position().distanceToSqr(stood) > stay * stay) return;
             Vec3 at = target != null ? target.position() : point;
             Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.LATER, at, at, 0, 0);
             for (EffectSpec c : kids) {

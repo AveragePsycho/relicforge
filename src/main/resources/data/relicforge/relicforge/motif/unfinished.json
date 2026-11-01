@@ -1,0 +1,24 @@
+{
+  "order": 597,
+  "weight": 4,
+  "requires_any": ["damage"],
+  "excludes": ["channel", "toggle"],
+  "words": ["Unfinished", "of the Chalk Line"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "prop", "prop": "chalk_outline"},
+        {
+          "type": "later",
+          "seconds": 1,
+          "stay": 1.5,
+          "effects": [
+            {"type": "damage", "share": 0.5}
+          ]
+        }
+      ]
+    }
+  ],
+  "origin": "relicforge:off_plan"
+}

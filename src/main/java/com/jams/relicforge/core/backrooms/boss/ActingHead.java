@@ -35,7 +35,46 @@ public final class ActingHead {
         /** Its stages pull fittings off a third level's room it isn't even covering, and their moves with them. */
         STOLEN_STAGE,
         /** Covering too many shifts: half the rest between moves, a little more health. */
-        OVERTIME
+        OVERTIME,
+        /**
+         * Strange side SB0: two bodies, one health; each only takes a blow while the other is being looked at. Only on a
+         * Misfiled floor or deeper ({@link #strange}).
+         */
+        TWINS,
+        /** Strange side SB0: at its second stage its arena turns upside down with everyone in it; it stays the right way up. */
+        ARENA_FLIP,
+        /**
+         * Strange side SB0: its body is another level's Head's ({@link Roll#stolen()} names it), its moves its own: the
+         * tells stay true, so ears beat eyes.
+         */
+        MISFILED
+    }
+
+    /** The quirks every Acting Head may roll; the strange ones come only by {@link #strange}. */
+    static final Quirk[] ORIGINAL = {Quirk.ECHO, Quirk.STOLEN_STAGE, Quirk.OVERTIME};
+    static final Quirk[] STRANGE = {Quirk.TWINS, Quirk.ARENA_FLIP, Quirk.MISFILED};
+    /** How often an Acting Head of a Misfiled floor or deeper takes a strange quirk in place of its own. */
+    public static final double STRANGE_CHANCE = 0.5;
+
+    /**
+     * Strange side SB0: on Off-Plan floor {@code depth} (a version 2 slot), from the Misfiled floors down, half the time
+     * the quirk is a strange one, rolled from its own stream so nothing else about the roll moves. A Misfiled Head's
+     * body comes from a level it doesn't draw on.
+     */
+    public static Roll strange(Roll roll, long seed, int depth) {
+        if (depth < com.jams.relicforge.core.backrooms.OffPlanLevel.MISFILED) return roll;
+        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("strange_quirk")));
+        if (!r.chance(STRANGE_CHANCE)) return roll;
+        Quirk q = STRANGE[r.nextInt(STRANGE.length)];
+        // The Floorwalker already hangs from its track, and a pool's water can't turn over: no flip with either.
+        if (q == Quirk.ARENA_FLIP && (roll.levels().contains("mall") || roll.levels().contains("pool_rooms"))) q = Quirk.TWINS;
+        String looks = null;
+        if (q == Quirk.MISFILED) {
+            List<String> rest = new ArrayList<>();
+            for (String l : LEVELS) if (!l.equals(roll.primary()) && !roll.covers().contains(l)) rest.add(l);
+            looks = rest.get(r.nextInt(rest.size()));
+        }
+        return new Roll(roll.primary(), roll.covers(), looks, roll.parts(), q);
     }
 
     /** At most this many room moves (the cooldown budget). */
@@ -61,12 +100,12 @@ public final class ActingHead {
      * from last), the parts it rises with (its own and the grafts), its twist.
      */
     public record Roll(String primary, List<String> covers, @Nullable String stolen, List<String> parts, Quirk quirk) {
-        /** Every level it draws on, its own first. */
+        /** Every level it draws on, its own first (a Misfiled one's look isn't one: it only wears it). */
         public List<String> levels() {
             List<String> out = new ArrayList<>();
             out.add(primary);
             out.addAll(covers);
-            if (stolen != null) out.add(stolen);
+            if (stolen != null && quirk != Quirk.MISFILED) out.add(stolen);
             return out;
         }
     }
@@ -94,7 +133,7 @@ public final class ActingHead {
         int n = Math.min(pool.size(), r.chance(0.3) ? 2 : 1);
         List<String> covers = new ArrayList<>();
         for (int i = 0; i < n; i++) covers.add(pool.remove(r.nextInt(pool.size())));
-        Quirk quirk = Quirk.values()[r.nextInt(Quirk.values().length)];
+        Quirk quirk = ORIGINAL[r.nextInt(ORIGINAL.length)];
         String stolen = null;
         if (quirk == Quirk.STOLEN_STAGE) {
             List<String> rest = new ArrayList<>();

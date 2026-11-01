@@ -37,6 +37,12 @@ public final class Provenance {
     public static final String ABYSS = "relicforge:abyss";
     /** Nether/End step 8: what the Wither burns into an Ashen relic (core.rank.Evolutions). */
     public static final String ASHEN = "relicforge:ashen";
+    /**
+     * Strange side step 3 (RM1-RM16): the Off-Plan floors' own odd entries. Ordinary Facsimiles on a Misfiled floor or
+     * deeper carry them (core.backrooms.FloorStock#OFF_PLAN), and Acting Heads that deep roll them half the time. Not a
+     * Backrooms floor stock: no Lost Property, provisions or memos of its own.
+     */
+    public static final String OFF_PLAN = "relicforge:off_plan";
 
     /**
      * rf281: the floor stock of a Backrooms level, "relicforge:floor/parkade": the entries the level's ordinary Facsimiles

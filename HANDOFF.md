@@ -12449,6 +12449,175 @@ Audit doc (Claude Doc): https://claude.ai/artifact/63Hh7p4vEhV7FzeaavVZsh. Jams 
   `list`. Samples are negative-id Facts; in there `Acts.levelId` is "lobby", `Acts.waiting(p, ...)` returns the
   samples, `Acts.answer` lights `Sampler.solve`; `Seals.panel/entered/onLeftClick` and `StaffLiftBlock.use` hand
   off to the Sampler. Head tells, alloys and brews aren't sampled (use goto/how). Tests: PuzzleAuditTest, SamplesTest.
+## rf676: strange side steps 1-2, generator warps, Off-Plan strata and new mutations
+
+Jams 2026-11-01 asked for a thread on everything too odd for the main mod (design: Claude Doc "Relicforge: the strange
+side", https://claude.ai/artifact/VbFmHj19Lf6NLehEXcgLXi; Jams answered X1-X10 all A). Previews in
+`/mnt/project-files/strange/` (`tools/strange_preview/render.sh <out> <seed> <depth>...`, top-down ground storey).
+
+- **Slot version.** `OffPlanLevel.VERSION` = 2; `SlotInfo(depth, secret, version)`, saved as "Version" on each `OffPlan`
+  slot (missing = 1). Version 1 slots roll exactly as before; everything new rolls from its own seeded streams
+  ("warps", "strange_mutations") so the old part of a v2 roll is identical too. Rule: new Off-Plan generation must
+  gate on the version and never draw from the floor's main `r` stream.
+- **Strata** (`OffPlanLevel.Stratum`): ANNEXED B1-9 (unchanged), MISFILED B10-19 (75% of pieces warped, never the
+  arena), UNFINISHED B20-29 (+ the UNFINISHED overlay), REDACTED B30+ (drawn as Unfinished until step 5 adds House Rules).
+- **Warps** (`core/backrooms/Warps`, pure, `WarpsTest`): a piece has at most one space warp (SCALE_UP, SCALE_DOWN,
+  STRETCH, MEANDER, MIRROR, FLIP) and one tile warp (SPLICE, MATERIALS, INTERLEAVE), plus UNFINISHED. `Warps.Piece`
+  reads its plan through boxes; non-plain tiles (doors, stairs, furniture, cars: anything multi-block or facing) survive
+  only where the warp is a plain shift round them, else air; the ground floor never gets a hole. The window's border ring
+  is drawn unwarped and a passage is cut in from each ground doorway (`carved`, up to 14) so every piece meets the seams.
+  Pieces cached per floor seed in `OffPlanLevel.piece`.
+- **New mutations** (v2, B10+; one, then one more every fourth floor; WRAP/ESCHER exclusive): WRAP and ESCHER (the
+  floor sits at `Floor.base` = size in the slot with copies all round, `Floor.canonical` maps to the floor's own
+  square, `foldAt` moves anyone 2 blocks past an edge by one floor (ESCHER adds a shear of one piece east); outer wall
+  kept only round the lifts), UPSIDE_DOWN (2-3 pieces FLIP: ground storey ceiling-down, lamps up, doors flipped,
+  furniture gone, doorways kept walkable), STACKED (every piece INTERLEAVEs another level above its ground storey),
+  QUIET (`QuietFloorPacket` from `OffPlan.quiet`, client `client/secret/QuietFloor` plays all but footsteps/UI/music at
+  20%), WRONG_LIFT (the far lift goes 1-4 floors back up one ride in three; an anvil groan).
+  `Floor.entry/exit/arrival/arena` include `base`; `Patch.wx/wz` don't.
+- **Checkpoints** (X10 A): the dial offers the deepest checkpoint of anyone riding (`OffPlan.rideCheckpoint`).
+- Protocol 123 (QuietFloorPacket). Not built yet: CLOCKWORK (needs a live piece rebuild), GW9-GW13, Redacted House Rules. Not playtested.
+
+## rf677: strange side step 3, the Off-Plan floors' odd payloads and motifs (RM1-RM16)
+
+Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll only on the new origin
+`Provenance.OFF_PLAN` ("relicforge:off_plan"). Entries in `core/axis/OffPlanEntries` (added last to the pool).
+
+- **Who carries them.** Facsimiles on an Off-Plan floor B10 or deeper get `FloorStock.OFF_PLAN` as their floor stock
+  (`OffPlan.misfiledAt`); it is deliberately not in `FloorStock.all()`/`ofOrigin` (no Lost Property, provisions or
+  memos). Acting Heads at depth >= `OffPlanLevel.MISFILED` roll the origin half the time (`DepartmentHead.roll`).
+  `MotifRuntime.home` already gives them the home bonus on any Off-Plan floor (the level id is "off_plan").
+- **Payloads:** redact (new effect: `strange/Redactions`, a black concrete block display rides the mob, targeting
+  turned away both ways via `LivingChangeTargetEvent`; players are never boxed), upside_down (`fall_up`: levitation 3),
+  scale_model (shrunk + root 5 s, damage lands 5 s on), wrong_number (damage lands on the nearest foe of a random
+  Crew-mate in the dimension, else the target), head_count (a summoned twin of the mob, stunned 3 s, then the
+  caster's; `Summons.summon` now returns what it made), trapdoor (small quicksand), fold_over (mirror point through the
+  caster, needs room and line of sight), instant_replay (chalk outline + a small cloud).
+- **Motifs:** wraparound (action read in `RelicProjectile.wrapAround`: once a shot, out of range, it comes back in at
+  the mirror point and flies on), strata (new condition `depth_above`, `World.depth()`: sea level down a stratum per
+  32 blocks, Backrooms 4, Off-Plan 6 + floor), misfiled (`MotifRuntime.misfiled`: leads with another equipped relic's
+  element), house_rule (`strange/HouseRules`: rule by seed, no sprinting / no looking back / no standing still; kept,
+  power climbs to +50% over 60 s; broken, a bass note and a 10 s cooldown), rerun (every 3rd cast +20% and a self
+  heal), unfinished (`later` gained "stay": the second hit only if the target stayed within 1.5 blocks), unread
+  (`strange/Unread`: casts counted on the relic stack, tag RelicforgeReadCasts; `RelicItem.explain(g, tooltip, read)`
+  blacks out the unread share of lines), quorum (new condition `crew_odd`: odd Crew count, you included, within 16).
+- Tests: `OffPlanEntriesTest`. Not playtested.
+
+## rf678: strange side step 4a, Acting Head quirks Twins, Arena Flip, Misfiled (SB0)
+
+- `ActingHead.strange(roll, seed, depth)`: on a version 2 slot (`OffPlan.summon`), B10 and deeper, half the Acting
+  Heads swap their quirk for TWINS, ARENA_FLIP or MISFILED, from the "strange_quirk" stream (parts, covers and moves
+  never change; `ORIGINAL` keeps the old quirk roll exactly as it was). No ARENA_FLIP with the mall (it hangs already)
+  or the pool rooms (water).
+- **Twins** (`DepartmentHead.twin/twinChild`): `summon` makes a second Head 3 blocks off; one health (each blow is
+  copied to the other in `actuallyHurt`, the child's damage counts for the first), a blow lands only while a player
+  in the room has the other in view (`watched`; refused blows clank). The child has no bar, no room moves, no loot or
+  XP; either dying takes the other.
+- **Arena Flip** (`flip`): on its first stage change the arena is mirrored floor for ceiling (stairs/slabs/lanterns
+  turned over; block entities, doors, beds and fluids stay). Players stay put (nudged out of solids); the Head hangs
+  from the old floor (`hang(true)`) and crawls over its target (`ceilingWalk`), striking down. Flipped back on death,
+  reset and removal (mirroring is its own undo); saved as ArenaFlipped.
+- **Misfiled**: `Roll.stolen` names the level whose Head's body it wears (`rollBody`); its parts and moves, and so its
+  tells, stay its own. `Roll.levels()` leaves the look out.
+- Not playtested.
+
+## rf679: strange side step 4b begins, strange bosses frame + SB3 the Understudy
+
+- `core/backrooms/boss/StrangeBosses`: `Kind` (stratum `from`, `built`), `pick(seed, depth)`: a version 2 slot's boss
+  floor from a kind's stratum on holds it 40% of the time instead of its Acting Head ("strange_boss" stream). Only
+  `built` kinds spawn; add the rest there one at a time.
+- Each is a `DepartmentHead` with `strange` set (`summonStrange`, saved as "Strange"): it keeps the frame (room, bar,
+  stages, loot, lift, Acting quirks) but skips the room moves for `strangeTick`. Its name is
+  `boss.relicforge.strange.<id>`.
+- **SB3 the Understudy** (Misfiled B10+): a mannequin (scale 1.25). Its own rolled relics are put away
+  (`ownRelics`, "UnderstudyOwn") and it starts bare; every 30 s it copies the up relic (selected, else first castable)
+  of whoever hurt it most in that window into its bearer slot; from stage 2 everyone's (up to 4). Tell: page turn,
+  mirror shimmer, end-rod motes. Its own relics come back before loot (`restoreOwn`), so copies never drop. Not playtested.
+
+## rf680: strange side 4b, SB8 the Rerun and SB2 the Committee
+
+- **SB8 the Rerun** (Misfiled B10+): the Head the summoning player last helped beat (`StrangeBosses.LAST_HEAD` on the
+  player, written in `DepartmentHead.die` for ordinary Heads; else the floor's own), no Acting roll, its own room's
+  moves, skin tinted `RERUN_TINT`. Every move's tell starts with a faint ring round each player in the room
+  (`outline`); when the move lands, anyone still in a ring takes 90% of its attack (`strikeOutlines`).
+- **SB2 the Committee** (Misfiled B10+): the Chair seats `seats(players)` (3-5) as the fight starts: Heads of other
+  levels (`members`, never the mall) at 45% of its health in a row beside it (`chair` set: no bar, loot or XP). They
+  never pick moves themselves; when nobody is moving the Chair calls a vote: each sitting member holds up a wool card
+  (`card(move)`: one colour per move, every fight) for one of its moves (away from its own room only moves that
+  travel), and the motion `carried` (most votes, a tie to the healthier side) is made by its proposer. The bar is the
+  whole table's health; the Chair keeps one health until the others have fallen. Reset sends the members away.
+- Not playtested.
+
+## rf681: strange side 4b-2, SB1 the Vacancy
+
+- **SB1 the Vacancy** (Unfinished B20+, `OffPlanLevel.UNFINISHED_FROM`): the room is the boss. Its Head is invisible,
+  stands still (`stilled`), never swings, casts nothing (its relics stashed, back for loot) and refuses every blow.
+  Runtime in `strange/Vacancy` (held by `DepartmentHead.vacancy()`, never saved: put up again from its stage).
+- Fixtures: `fixtures(players)` (3-6) lamps with a lever/key/thermostat/button under them, spread evenly round the
+  walls (`fixturePlaces`, walked inward to standing room). Each has an interaction hitbox (`Props.hitbox`, tags
+  `relicforge_vacancy` + `relicforge_vacancy_of:<head uuid>`); hit or use it to put it out, and it clicks back on after
+  `relight(players, stage)` ticks (26 s alone, 16 s with a Crew, quicker per stage). Every one out at once is a
+  blackout (`vacancyBlackout`): a third of its health, shared among who switched; Darkness 4 s, the fixtures move; the
+  third ends it (`killFor` the last switcher).
+- While any light is on: furniture rattles on a wall then flies at a player (`throwGap` faster with more lights lit),
+  and doors open on the wall by anyone within `slamReach(stage)` (2.5 + stage: the walls close in) and shut on them a
+  second later (60% attack + slowness).
+- `Props.onJoin` now drops saved prop Interaction entities too. Not playtested.
+
+## rf682: strange side 4b-2, SB5 the Floor Plan
+
+- **SB5 the Floor Plan** (Unfinished B20+): a Head tinted chalk white (`CHALK_TINT`). Runtime in `strange/FloorPlan`
+  (never saved). After `drawGap(stage)` it draws a square room (`roomSide` 5-8, a cell smaller a stage; `room` slides it
+  inside the arena) round a player and steps in across from them. Lines (thin white display boxes) go down
+  `DRAW_SPEED` cells a tick; `RISE_TICKS` after each is drawn it rises `WALL_HEIGHT` blocks of calcite (quiet
+  `LentBlocks`, so they always go back), throwing anyone standing on it inward for 70% of its attack. Walking a line
+  before it rises scuffs it out; crouching against a standing wall for `RUB_TICKS` rubs that column out.
+- It refuses every blow (chalk dust, a brush sound) unless its room is closed (every wall cell up) round it and the
+  blow comes from inside. Walls stand `WALL_TICKS`, then fall and the next room is drawn. Not playtested.
+
+## rf683: strange side 4b-2, SB4 the Night Shift
+
+- **SB4 the Night Shift** (Unfinished B20+): runtime in `strange/NightShift`, held by the day Head (never saved). A
+  pane of glass (quiet `LentBlocks`, re-lent each minute, anyone standing in its line stepped off it) splits the arena
+  across its longer side (`glass`, `half`, `mirror`). The Head keeps one half; its night body (`nightBody`: same sheet,
+  `NIGHT_TINT`, `chair` set so no bar/loot/XP, `isNight`, NBT `Night`/`NightBody`) is called up at its mirror point.
+  Both use their room's own moves (`ownRoom` includes it).
+- Blows on either body don't land: `actuallyHurt` holds them (after armour) and they come due `WOUND_DELAY` (10 s)
+  later on the other body (flinch, red burst, glass knock) through `woundLands`, held on the stage line like any blow;
+  the killing one goes through `killFor`.
+- Hazards cross: every `hazardGap(stage)` each body rings (bell by day, amethyst by night) the mirror of a player across
+  the glass on its own side, with a flame (day) / soul-flame (night) circle; `HAZARD_TELL` later it lands on the real
+  spot over there (80% attack, 2.5 reach).
+- Crouching against the glass `THROUGH_TICKS` steps you through; alone, it swaps your half every `SWAP_TICKS` (40 s).
+- Committee members and night bodies whose Head has gone for 10 s now discard themselves (`orphanFor`). Not playtested.
+
+## rf684: strange side 4b-2, SB6 the Lift Operator
+
+- **SB6 the Lift Operator** (Unfinished B20+): its arena is a lift car that never stops. Runtime in
+  `strange/LiftOperator` (never saved). The shaft streams past (ash up the walls, hum, chain clanks). Every
+  `STOP_TICKS` (20 s) a bell and two iron door panels part on one wall onto a floor (`stop(seed, n)`, never the same
+  twice running): FLOODED (a water sheet; slowed and hurt standing on the floor), HOT (smoke then magma tiles that burn),
+  DARK (Darkness pulses, blinks of Blindness), DRAUGHT (dragged to the doors; at them, hurt and thrown back in). The doors
+  shut at `DOORS_SHUT`.
+- The counterweight: from `PASS_FROM` for `PASS_TICKS` the Operator comes down through the car (seen, hittable),
+  swinging at whoever is near; its ink shadow marks the floor and anyone under it as it lands takes 120% of its attack.
+  The rest of the time it waits unseen up the shaft (invisible, no gravity, refuses blows). With nobody to fight it
+  steps out (`rest`).
+- Any invisible Department Head (Vacancy, Operator up its shaft) is now not pickable, pushable or collidable.
+  Not playtested.
+
+## rf685: strange side 4b-2, SB7 the Lost and Found
+
+- **What the world lost** (`strange/LostAndFound`, overworld SavedData `relicforge_lost_and_found`, season fate WIPED
+  with `seasonTake` in SeasonWipe): a player's things that despawn on the ground (thrown, or dropped dying: death drops
+  are tagged `relicforge_lost_owner` since they carry no thrower) are written down if worth it (unstackable, enchanted,
+  named, a mob head), newest 96 kept. Backrooms deaths still go to Lost Property as before.
+- **SB7 the Lost and Found** (Unfinished B20+): an ordinary Head of its sheet (own room moves) with up to 16 copies of
+  the newest lost things hanging round it (`strange/Clutter`: item displays turning in a ring, wider the more there is;
+  junk of its own with broken tools and skulls on a world that has lost nothing). It throws them (`clutterGap`, 50% of
+  its attack) and they come back. When it falls every lost thing goes home (`returnAll`): into its owner's inventory,
+  or kept until they next join.
+- That finishes the Unfinished-stratum bosses. Not playtested.
 
 ## rf686: canon books (several canon powers a world) + longer knock patterns and forging rhythms
 

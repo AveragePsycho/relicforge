@@ -1,0 +1,10 @@
+{
+  "order": 407,
+  "weight": 3,
+  "provides": ["damage"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "wrong_number", "share": 0.6}
+  ],
+  "origin": "relicforge:off_plan"
+}

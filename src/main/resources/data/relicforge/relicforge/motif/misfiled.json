@@ -1,0 +1,15 @@
+{
+  "order": 594,
+  "weight": 3,
+  "words": ["Misfiled", "of the Wrong Drawer"],
+  "rules": [
+    {
+      "when": "cast",
+      "do": [
+        {"type": "misfile"},
+        {"type": "power", "multiplier": 1.1}
+      ]
+    }
+  ],
+  "origin": "relicforge:off_plan"
+}

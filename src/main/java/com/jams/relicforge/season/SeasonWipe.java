@@ -186,6 +186,7 @@ public final class SeasonWipe {
             };
             List<ItemStack> away = new ArrayList<>(Owed.seasonTake(server, id, wanted));
             away.addAll(LostBelongings.seasonTake(server, id, wanted));
+            away.addAll(com.jams.relicforge.strange.LostAndFound.seasonTake(server, id, wanted));
             away.addAll(OfferingsData.of(server).seasonTake(id, wanted));
             for (ItemStack s : away) goes(spec, s, "owed", t, taken, seeds);
         }

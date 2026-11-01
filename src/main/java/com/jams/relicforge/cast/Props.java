@@ -49,6 +49,23 @@ public final class Props {
         return spawn(level, t, at) instanceof Display.BlockDisplay d ? d : null;
     }
 
+    /**
+     * Strange side (RM1 Redact): a block stretched to a {@code sx} by {@code sy} by {@code sz} box standing on {@code at}
+     * (centred across, its floor {@code lift} blocks under the point: a rider's seat is above its mount's feet).
+     */
+    @Nullable
+    public static Display.BlockDisplay box(ServerLevel level, Vec3 at, BlockState state, float sx, float sy, float sz, float lift) {
+        CompoundTag t = base("minecraft:block_display", false);
+        t.put("block_state", NbtUtils.writeBlockState(state));
+        CompoundTag f = new CompoundTag();
+        f.put("translation", floats(-sx / 2, -lift, -sz / 2));
+        f.put("left_rotation", floats(0, 0, 0, 1));
+        f.put("scale", floats(sx, sy, sz));
+        f.put("right_rotation", floats(0, 0, 0, 1));
+        t.put(Display.TAG_TRANSFORMATION, f);
+        return spawn(level, t, at) instanceof Display.BlockDisplay d ? d : null;
+    }
+
     /** An item drawn at {@code at} as it is in a hand frame ("fixed"), scaled and turned. */
     @Nullable
     public static Display.ItemDisplay item(ServerLevel level, Vec3 at, ItemStack stack, float scale, Quaternionf turn, boolean glow) {
@@ -68,6 +85,25 @@ public final class Props {
         t.putInt("background", 0);
         t.put(Display.TAG_TRANSFORMATION, transform(new Vector3f(), new Quaternionf(), scale));
         return spawn(level, t, at) instanceof Display.TextDisplay d ? d : null;
+    }
+
+    /**
+     * Strange side (SB1): an unseen box {@code w} wide and {@code h} tall standing on {@code at} that players can hit
+     * or use (an interaction entity, swinging their arm at it), carrying the extra {@code tags}. Dropped from saves like
+     * any prop.
+     */
+    @Nullable
+    public static net.minecraft.world.entity.Interaction hitbox(ServerLevel level, Vec3 at, float w, float h, String... tags) {
+        CompoundTag t = new CompoundTag();
+        t.putString("id", "minecraft:interaction");
+        ListTag l = new ListTag();
+        l.add(StringTag.valueOf(TAG));
+        for (String s : tags) l.add(StringTag.valueOf(s));
+        t.put("Tags", l);
+        t.putFloat("width", w);
+        t.putFloat("height", h);
+        t.putBoolean("response", true);
+        return spawn(level, t, at) instanceof net.minecraft.world.entity.Interaction i ? i : null;
     }
 
     /**
@@ -136,6 +172,6 @@ public final class Props {
     /** A prop is the look of something only the running server knows: one coming back from a save has nothing behind it. */
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (event.loadedFromDisk() && event.getEntity() instanceof Display && event.getEntity().getTags().contains(TAG)) event.setCanceled(true);
+        if (event.loadedFromDisk() && (event.getEntity() instanceof Display || event.getEntity() instanceof net.minecraft.world.entity.Interaction) && event.getEntity().getTags().contains(TAG)) event.setCanceled(true);
     }
 }

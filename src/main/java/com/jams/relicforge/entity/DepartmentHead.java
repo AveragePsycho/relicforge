@@ -134,6 +134,50 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     private int depth;
     /** {@link com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk#ECHO}: the move it's about to tell a second time is the echo. */
     private boolean echoing;
+    /**
+     * Strange side SB0, TWINS: the other body (they share one health), and whether this is the second of them (no bar,
+     * no room moves, no loot: the first is the boss).
+     */
+    @Nullable
+    private UUID twin;
+    private boolean twinChild;
+    private int refusedAt;
+    private static boolean makingTwin, seating;
+    /** Strange side step 4b: the strange boss it plays (core.backrooms.boss.StrangeBosses), or null for a Head. */
+    @Nullable
+    private com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind strange;
+    @Nullable
+    private static com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind nextStrange;
+    /** SB3, the Understudy: its own relics, put away while it wears the parts it copied (back for its loot). */
+    @Nullable
+    private ListTag ownRelics;
+    private final Map<UUID, Float> recent = new HashMap<>();
+    /** SB2, the Committee: a member's Chair (null on the Chair itself), and the Chair's members. */
+    @Nullable
+    private UUID chair;
+    private final List<UUID> committee = new ArrayList<>();
+    private int voteIn = 60;
+    private final List<net.minecraft.world.entity.Display.BlockDisplay> cards = new ArrayList<>();
+    private int cardsFor;
+    private int learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
+    /** Strange side SB1: the Vacancy's room (its fixtures and what it throws), while it plays one; never saved. */
+    @Nullable private com.jams.relicforge.strange.Vacancy vacancy;
+    /** Strange side SB5: the Floor Plan's drawing (its lines and walls), while it plays one; never saved. */
+    @Nullable private com.jams.relicforge.strange.FloorPlan floorPlan;
+    /** Strange side SB4: the Night Shift's glass and held wounds (the day Head's), and its night body; whether this is it. */
+    @Nullable private com.jams.relicforge.strange.NightShift nightShift;
+    @Nullable private UUID night;
+    /** Strange side SB6: the Lift Operator's ride (its stops, its doors, the counterweight's pass); never saved. */
+    @Nullable private com.jams.relicforge.strange.LiftOperator liftOperator;
+    /** Strange side SB7: the Lost and Found's clutter (copies of what the world lost); never saved. */
+    @Nullable private com.jams.relicforge.strange.Clutter clutter;
+    private boolean isNight;
+    private static boolean makingNight;
+    /** Strange side: ticks a member or night body has been without the Head it sits with (it goes, in time). */
+    private int orphanFor;
+    /** Strange side SB0, ARENA_FLIP: its arena is upside down, and it walks the ceiling (the old floor). */
+    private boolean flipped;
+    private int ceilingSwing;
 
     public DepartmentHead(EntityType<? extends DepartmentHead> type, Level level) {
         super(type, level);
@@ -181,6 +225,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
                                         @Nullable com.jams.relicforge.core.backrooms.boss.ActingHead.Roll acting, int depth) {
         DepartmentHead h = ModEntities.DEPARTMENT_HEAD.get().create(sl);
         if (h == null) return null;
+        h.strange = nextStrange;
+        h.isNight = makingNight;
         h.level = sheet.level();
         h.levelSet = true;
         h.seed = seed;
@@ -211,7 +257,22 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         com.jams.relicforge.bearer.MobLevels.preset(h, Math.max(0, com.jams.relicforge.bearer.MobLevels.measure(sl, h)));
         sl.addFreshEntity(h);
         if (target != null) h.setTarget(target);
-        h.warnFarAndWide(sl);
+        if (!makingTwin && !seating) h.warnFarAndWide(sl);
+        // Strange side SB0, TWINS: a second body beside it, the same Head, one health between them.
+        if (acting != null && acting.quirk() == com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.TWINS && !makingTwin) {
+            makingTwin = true;
+            try {
+                double a = Math.toRadians(h.getYRot());
+                DepartmentHead c = summon(sl, at.add(Math.cos(a) * 3, 0, Math.sin(a) * 3), sheet, seed, arena, null, target, acting, depth);
+                if (c != null) {
+                    c.twinChild = true;
+                    c.twin = h.getUUID();
+                    h.twin = c.getUUID();
+                }
+            } finally {
+                makingTwin = false;
+            }
+        }
         return h;
     }
 
@@ -248,12 +309,23 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     @Override
     public Component title() {
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN)
+            return Component.translatable("boss.relicforge.strange.rerun", Component.translatable("entity.relicforge.department_head." + sheet().role(), number));
+        if (strange != null) return Component.translatable("boss.relicforge.strange." + strange.id());
         if (acting != null) return Component.literal(titleText());
         return Component.translatable("entity.relicforge.department_head." + sheet().role(), number);
     }
 
     /** The title as the provenance line on its relics keeps it. */
     public String titleText() {
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.UNDERSTUDY) return "the Understudy";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE) return "the Committee";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY) return "the Vacancy";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN) return "the Floor Plan";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT) return "the Night Shift";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LIFT_OPERATOR) return "the Lift Operator";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LOST_AND_FOUND) return "the Lost and Found";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN) return "the Rerun of " + String.format(java.util.Locale.ROOT, sheet().title(), number);
         if (acting != null) return com.jams.relicforge.core.backrooms.boss.ActingHead.title(acting);
         return String.format(java.util.Locale.ROOT, sheet().title(), number);
     }
@@ -282,11 +354,34 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** A Mutant's body (from the lair's seed) wearing the level's fittings. */
     @Override
     protected BodyGenome rollBody(BodyPool pool, long ignored) {
+        // SB3: the Understudy is a bare mannequin, a size up from the Floorwalker's.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.UNDERSTUDY) {
+            BodyGenome m = BossBodies.puppet(pool, seed);
+            return new BodyGenome(m.seed(), m.plan(), m.torso(), m.segments(), m.head(), m.armL(), m.armR(), m.legL(), m.legR(),
+                    m.growths(), m.skin(), m.gait(), m.quirks(), 1.25, m.tint(), m.fixtures());
+        }
+        // Strange side SB0, MISFILED: it wears another level's Head's body over its own moves (the parts stay its own).
+        if (acting != null && acting.quirk() == com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.MISFILED && BossSheet.of(acting.stolen()) != null) {
+            BossSheet looks = BossSheet.of(acting.stolen());
+            return BossBodies.roll(pool, looks, looks.startParts(seed), rolls++ == 0 ? seed : Seeds.combine(seed, rolls)).body();
+        }
         // A lair's boss is the same each time; a reroll (it didn't fit where it rose) takes the next body.
         BossBodies.Rolled r = BossBodies.roll(pool, sheet(), parts, rolls++ == 0 ? seed : Seeds.combine(seed, rolls));
         parts.clear();
         parts.addAll(r.parts());
         BodyGenome g = r.body();
+        // SB8: the Rerun is the Head as it was, washed out cold, like a negative.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN && g != null)
+            g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                    g.growths(), g.skin(), g.gait(), g.quirks(), g.scale(), com.jams.relicforge.core.backrooms.boss.StrangeBosses.RERUN_TINT, g.fixtures());
+        // SB4: the Night Shift's night body is the Head at night.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT && isNight && g != null)
+            g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                    g.growths(), g.skin(), g.gait(), g.quirks(), g.scale(), com.jams.relicforge.core.backrooms.boss.StrangeBosses.NIGHT_TINT, g.fixtures());
+        // SB5: the Floor Plan is drawn in chalk.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN && g != null)
+            g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                    g.growths(), g.skin(), g.gait(), g.quirks(), g.scale(), com.jams.relicforge.core.backrooms.boss.StrangeBosses.CHALK_TINT, g.fixtures());
         // Plan 3: the Head of Security is plating over a frame, nothing grown on it.
         if (sheet() == BossSheet.RESEARCH_FLOOR && g != null)
             g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
@@ -331,6 +426,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             BossSheet s = BossSheet.of(levels.get(Math.floorMod(seed, levels.size())));
             if (s != null) origin = s.origin();
         }
+        // Strange side step 3 (X9A): an Acting Head from the Misfiled floors down gives the Off-Plan's odd stock half the time.
+        if (depth >= com.jams.relicforge.core.backrooms.OffPlanLevel.MISFILED && new com.jams.relicforge.core.random.SeededRandom(seed).fork("off_plan").chance(0.5))
+            origin = com.jams.relicforge.core.axis.Provenance.OFF_PLAN;
         return RelicContent.generator().generate(rarity, seed, affinity, origin);
     }
 
@@ -365,6 +463,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         room().onStage(this, sl, stage);
         roomGap = Math.min(roomGap, 40);
         com.jams.relicforge.backrooms.BossLairs.staged(sl, lair, this, stage);   // S20: the staff exit
+        // Strange side SB0, ARENA_FLIP: at its second stage the room turns over.
+        if (acting != null && acting.quirk() == com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.ARENA_FLIP && !flipped && !twinChild && stage >= 1) flip(sl, true);
     }
 
     private void pull(ServerLevel sl, String part) {
@@ -601,7 +701,17 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (tickCount % 20 == 0 && lair != null) BossLairs.seen(sl, lair, this);
         if (tickCount % 20 == 0 && watchEmpty(sl)) return;
         if (com.jams.relicforge.fight.BossFights.busy(this)) return;   // rf485: an answer being told: its room waits
-        room().tick(this, sl);
+        if (twinChild) return;   // strange side: the second twin only fights; the first keeps the room
+        if (chair != null && tickCount % 20 == 0) {
+            // A Committee member or a night body with no Head to sit with any more goes.
+            orphanFor = sl.getEntity(chair) instanceof DepartmentHead d && d.isAlive() ? 0 : orphanFor + 20;
+            if (orphanFor >= 200) {
+                discard();
+                return;
+            }
+        }
+        if (flipped) ceilingWalk(sl);
+        if (ownRoom()) room().tick(this, sl);
         LivingEntity target = getTarget();
         boolean fighting = target != null && target.isAlive();
         // Kited out of its room: it lets them go after a moment and goes home, rather than chasing them out of it.
@@ -615,13 +725,30 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             kiteFor = 0;
         }
         if (!fighting) {
+            if (liftOperator != null) liftOperator.rest();   // SB6: out of the shaft, back in its car
             leash(sl);
             roomMove = null;
+            return;
+        }
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT && chair == null) {
+            if (nightShift == null) nightShift = new com.jams.relicforge.strange.NightShift(this);
+            nightShift.tick(sl);
+            if (!isAlive()) return;
+        }
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LOST_AND_FOUND) {
+            if (clutter == null) clutter = new com.jams.relicforge.strange.Clutter(this);
+            List<ServerPlayer> in = new ArrayList<>();
+            for (ServerPlayer p : sl.players()) if (p.isAlive() && !p.isSpectator() && inRoom(p, 0)) in.add(p);
+            clutter.tick(sl, in);
+        }
+        if (!ownRoom()) {
+            strangeTick(sl, target);
             return;
         }
         if (roomMove != null) {
             if (--roomTicks <= 0) {
                 room().land(this, sl, roomMove, target);
+                if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN) strikeOutlines(sl);
                 com.jams.relicforge.secret.SealSites.landed(this, roomMove);   // secrets: a Head's weakness
                 lastMove = roomMove;
                 roomMove = null;
@@ -632,6 +759,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
                     roomMove = lastMove;
                     roomTicks = room().tellTicks(roomMove);
                     room().startTell(this, sl, roomMove);
+                    if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN) outline(sl);
                     return;
                 }
                 echoing = false;
@@ -641,7 +769,12 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             } else {
                 getNavigation().stop();
                 room().tell(this, sl, roomMove);
+                if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN && tickCount % 4 == 0) drawOutlines(sl);
             }
+            return;
+        }
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE) {
+            if (chair == null) committee(sl, target);   // the Chair calls the vote; the members only move when it carries
             return;
         }
         if (--roomGap > 0 || move() != null) return;
@@ -652,6 +785,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         roomMove = moves.get(getRandom().nextInt(moves.size()));
         roomTicks = room().tellTicks(roomMove);
         room().startTell(this, sl, roomMove);
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN) outline(sl);
         com.jams.relicforge.rite.MimicryService.witnessHead(this, sheet().level(), sheet().role(), roomMove); // rf443
     }
 
@@ -708,6 +842,22 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
      */
     private void reset(ServerLevel sl) {
         fight().end(sl, "reset", damage);   // rf485: the report, and it forgets the fight
+        if (flipped) flip(sl, false);   // strange side: the room the right way up again
+        for (DepartmentHead m : members(sl)) m.discard();   // SB2: the members go; a new sitting is called next time
+        committee.clear();
+        clearCards();
+        restoreOwn();
+        if (vacancy != null) vacancy.clear();
+        vacancy = null;   // SB1: put up again from the stage it settles on
+        if (floorPlan != null) floorPlan.clear(sl);
+        if (liftOperator != null) liftOperator.rest();
+        if (clutter != null) clutter.clear(sl, false);
+        clutter = null;
+        if (nightShift != null) nightShift.clear(sl);
+        if (night != null && sl.getEntity(night) instanceof DepartmentHead n) n.discard();
+        night = null;
+        recent.clear();
+        learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
         com.jams.relicforge.backrooms.BossLairs.reset(sl, lair);   // S20: the doors open again
         setTarget(null);
         roomMove = null;
@@ -736,7 +886,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     /** Its bar shows to who's in its room (and whoever it's fighting), not to everyone tracking it. */
     private void bar(ServerLevel sl) {
-        if (!isAlive()) {
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE && chair == null && isAlive()) bossEvent().setProgress(committeeHealth(sl));
+        if (!isAlive() || twinChild || chair != null) {
             bossEvent().removeAllPlayers();
             return;
         }
@@ -816,6 +967,32 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide() && room().immuneTo(this, source)) return false;   // rf466
+        // Strange side SB1: there's nobody there to hit; only its lights going out hurt it.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        // Strange side SB6: only while the counterweight goes through the car.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LIFT_OPERATOR && !level().isClientSide() && liftOperator != null && !liftOperator.passing()
+                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        // Strange side SB5: only inside a room it has closed, from inside it; otherwise the blow goes through chalk.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN && level() instanceof ServerLevel fsl && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && (floorPlan == null || !floorPlan.hits(source.getEntity()))) {
+            if (tickCount - refusedAt > 10) {
+                refusedAt = tickCount;
+                fsl.sendParticles(ParticleTypes.WHITE_ASH, getX(), getY() + getBbHeight() / 2, getZ(), 16, 0.3, 0.5, 0.3, 0.01);
+                fsl.playSound(null, getX(), getY() + getBbHeight() / 2, getZ(), SoundEvents.BRUSH_GENERIC, SoundSource.HOSTILE, 1.0f, 1.5f);
+            }
+            return false;
+        }
+        // Strange side SB0, TWINS: a blow only lands while somebody has their eye on the other one.
+        if (level() instanceof ServerLevel sl && twin != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            DepartmentHead o = twin();
+            if (o != null && o.isAlive() && !watched(sl, o)) {
+                if (tickCount - refusedAt > 10) {
+                    refusedAt = tickCount;
+                    sl.playSound(null, getX(), getY() + getBbHeight() / 2, getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.9f, 0.6f);
+                }
+                return false;
+            }
+        }
         if (!level().isClientSide() && source.getEntity() instanceof Player p && !p.isCreative() && !inRoom(p, OUTSIDE)
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (p instanceof ServerPlayer sp && tickCount % 10 == 0) {
@@ -824,6 +1001,531 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             return false;
         }
         return super.hurt(source, amount);
+    }
+
+    @Override
+    public int getExperienceReward() {
+        return twinChild || chair != null ? 0 : super.getExperienceReward();
+    }
+
+    // --- strange side step 4b: the strange bosses ------------------------------------------------------
+
+    /** As {@link #summon(ServerLevel, Vec3, BossSheet, long, int[], int[], Player, com.jams.relicforge.core.backrooms.boss.ActingHead.Roll, int)}, playing {@code kind}. */
+    @Nullable
+    public static DepartmentHead summonStrange(ServerLevel sl, Vec3 at, BossSheet sheet, long seed, @Nullable int[] arena, @Nullable Player target,
+                                               com.jams.relicforge.core.backrooms.boss.ActingHead.Roll acting, int depth, com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind kind) {
+        nextStrange = kind;
+        try {
+            return summon(sl, at, sheet, seed, arena, null, target, acting, depth);
+        } finally {
+            nextStrange = null;
+        }
+    }
+
+    @Nullable
+    public com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind strange() {
+        return strange;
+    }
+
+    /** Whether it fights with its level's room moves (a Head, an Acting Head, the Rerun). */
+    private boolean ownRoom() {
+        return strange == null || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE
+                || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LOST_AND_FOUND;
+    }
+
+    /** SB8: where the move will land, drawn first: a faint ring round everyone in its room as its tell starts. */
+    private final List<Vec3> outlines = new ArrayList<>();
+
+    private void outline(ServerLevel sl) {
+        outlines.clear();
+        for (ServerPlayer p : sl.players()) {
+            if (p.isAlive() && !p.isSpectator() && !p.isCreative() && inRoom(p, BAR_MARGIN)) outlines.add(p.position());
+        }
+        drawOutlines(sl);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.4f, 0.5f);
+    }
+
+    private static final DustParticleOptions OUTLINE = new DustParticleOptions(new org.joml.Vector3f(0.85f, 0.9f, 1f), 0.9f);
+
+    private void drawOutlines(ServerLevel sl) {
+        double r = com.jams.relicforge.core.backrooms.boss.StrangeBosses.OUTLINE_RADIUS;
+        for (Vec3 o : outlines) {
+            for (int i = 0; i < 16; i++) {
+                double a = Math.PI * 2 * i / 16 + tickCount * 0.02;
+                sl.sendParticles(OUTLINE, o.x + Math.cos(a) * r, o.y + 0.1, o.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
+            }
+        }
+    }
+
+    /** SB8: as the move lands, whoever is still standing in an outline takes the hit it drew. */
+    private void strikeOutlines(ServerLevel sl) {
+        double r2 = com.jams.relicforge.core.backrooms.boss.StrangeBosses.OUTLINE_RADIUS * com.jams.relicforge.core.backrooms.boss.StrangeBosses.OUTLINE_RADIUS;
+        for (ServerPlayer p : sl.players()) {
+            if (!p.isAlive() || p.isSpectator()) continue;
+            for (Vec3 o : outlines) {
+                double dx = p.getX() - o.x, dz = p.getZ() - o.z;
+                if (dx * dx + dz * dz > r2 || Math.abs(p.getY() - o.y) > 3) continue;
+                p.invulnerableTime = 0;
+                p.hurt(damageSources().mobAttack(this), (float) (getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) * com.jams.relicforge.core.backrooms.boss.StrangeBosses.OUTLINE_SHARE));
+                break;
+            }
+        }
+        for (Vec3 o : outlines) sl.sendParticles(ParticleTypes.SWEEP_ATTACK, o.x, o.y + 0.5, o.z, 3, 0.8, 0.2, 0.8, 0);
+        outlines.clear();
+    }
+
+    // SB2, the Committee.
+
+    /** The Chair's living members (not itself). */
+    private List<DepartmentHead> members(ServerLevel sl) {
+        List<DepartmentHead> out = new ArrayList<>();
+        for (UUID u : committee) if (sl.getEntity(u) instanceof DepartmentHead d && d.isAlive()) out.add(d);
+        return out;
+    }
+
+    /** The bar: everyone at the table's health together. */
+    private float committeeHealth(ServerLevel sl) {
+        double h = getHealth(), max = getMaxHealth();
+        for (UUID u : committee) {
+            if (sl.getEntity(u) instanceof DepartmentHead d) {
+                max += d.getMaxHealth();
+                if (d.isAlive()) h += d.getHealth();
+            } else {
+                max += getMaxHealth() * com.jams.relicforge.core.backrooms.boss.StrangeBosses.MEMBER_HEALTH;
+            }
+        }
+        return (float) Math.max(0, Math.min(1, h / Math.max(1, max)));
+    }
+
+    /**
+     * SB2: the Chair seats its committee as the fight starts (one seat per player in the room, three to five, each a
+     * Head of a different level at a fraction of its health, in a row like a table), then calls a vote whenever nobody
+     * is moving: each sitting member holds up the card of a move it could make, and the motion carried is made by the
+     * one who proposed it. A Chair down to its last health abstains. Kill the right member and the vote turns.
+     */
+    private void committee(ServerLevel sl, LivingEntity target) {
+        if (committee.isEmpty()) seat(sl, target);
+        if (cardsFor > 0 && --cardsFor == 0) clearCards();
+        List<DepartmentHead> sitting = new ArrayList<>(members(sl));
+        if (getHealth() > 1.5f) sitting.add(0, this);
+        for (DepartmentHead m : sitting) if (m.roomMove != null) return;   // a motion is being carried out
+        if (--voteIn > 0) return;
+        Map<Integer, String> votes = new HashMap<>();
+        Map<Integer, Double> health = new HashMap<>();
+        for (int i = 0; i < sitting.size(); i++) {
+            DepartmentHead m = sitting.get(i);
+            List<String> can = new ArrayList<>();
+            for (String mv : m.roomMoves()) {
+                if (!m.room().ready(m, mv, target)) continue;
+                // Away from its own level's room, only a move that travels.
+                if (!m.level.equals(level) && !com.jams.relicforge.core.backrooms.boss.ActingHead.travels(m.level, mv)) continue;
+                can.add(mv);
+            }
+            if (can.isEmpty()) continue;
+            String vote = can.get(getRandom().nextInt(can.size()));
+            votes.put(i, vote);
+            health.put(i, (double) m.getHealth());
+            m.card(sl, vote);
+        }
+        voteIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.VOTE_GAP;
+        String carried = com.jams.relicforge.core.backrooms.boss.StrangeBosses.carried(votes, health);
+        if (carried == null) return;
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.HOSTILE, 1.8f, 0.6f);
+        for (var e : votes.entrySet()) {
+            if (!e.getValue().equals(carried)) continue;
+            DepartmentHead mover = sitting.get(e.getKey());
+            if (mover.startRoomMove(carried, target)) {
+                voteIn += mover.room().tellTicks(carried);
+                break;
+            }
+        }
+    }
+
+    private void seat(ServerLevel sl, LivingEntity target) {
+        int players = 0;
+        for (ServerPlayer p : sl.players()) if (p.isAlive() && !p.isSpectator() && inRoom(p, BAR_MARGIN)) players++;
+        int n = com.jams.relicforge.core.backrooms.boss.StrangeBosses.seats(players);
+        List<String> levels = com.jams.relicforge.core.backrooms.boss.StrangeBosses.members(seed, level, n);
+        double a = Math.toRadians(getYRot() + 90);
+        for (int i = 0; i < levels.size(); i++) {
+            BossSheet s = BossSheet.of(levels.get(i));
+            if (s == null) continue;
+            int side = i % 2 == 0 ? 1 : -1, step = i / 2 + 1;
+            Vec3 at = position().add(Math.cos(a) * 2.5 * side * step, 0, Math.sin(a) * 2.5 * side * step);
+            seating = true;
+            DepartmentHead m;
+            try {
+                m = summonStrange(sl, at, s, Seeds.combine(seed, i + 1), arena, target instanceof Player pl ? pl : null, null, depth,
+                        com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE);
+            } finally {
+                seating = false;
+            }
+            if (m == null) continue;
+            m.chair = getUUID();
+            m.lair = null;
+            var max = m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+            if (max != null) max.setBaseValue(getMaxHealth() * com.jams.relicforge.core.backrooms.boss.StrangeBosses.MEMBER_HEALTH);
+            m.setHealth(m.getMaxHealth());
+            if (target != null) m.setTarget(target);
+            committee.add(m.getUUID());
+        }
+        voteIn = 60;
+    }
+
+    /** A member's card held up over its head: a block of the move's colour. */
+    private void card(ServerLevel sl, String move) {
+        clearCards();
+        net.minecraft.world.level.block.Block[] wool = {net.minecraft.world.level.block.Blocks.WHITE_WOOL, net.minecraft.world.level.block.Blocks.ORANGE_WOOL,
+                net.minecraft.world.level.block.Blocks.MAGENTA_WOOL, net.minecraft.world.level.block.Blocks.LIGHT_BLUE_WOOL, net.minecraft.world.level.block.Blocks.YELLOW_WOOL,
+                net.minecraft.world.level.block.Blocks.LIME_WOOL, net.minecraft.world.level.block.Blocks.PINK_WOOL, net.minecraft.world.level.block.Blocks.GRAY_WOOL,
+                net.minecraft.world.level.block.Blocks.LIGHT_GRAY_WOOL, net.minecraft.world.level.block.Blocks.CYAN_WOOL, net.minecraft.world.level.block.Blocks.PURPLE_WOOL,
+                net.minecraft.world.level.block.Blocks.BLUE_WOOL, net.minecraft.world.level.block.Blocks.BROWN_WOOL, net.minecraft.world.level.block.Blocks.GREEN_WOOL,
+                net.minecraft.world.level.block.Blocks.RED_WOOL, net.minecraft.world.level.block.Blocks.BLACK_WOOL};
+        BlockState s = wool[com.jams.relicforge.core.backrooms.boss.StrangeBosses.card(move)].defaultBlockState();
+        var d = com.jams.relicforge.cast.Props.box(sl, position(), s, 0.9f, 0.6f, 0.08f, (float) (getPassengersRidingOffset() - getBbHeight() - 0.4));
+        if (d != null) {
+            d.startRiding(this, true);
+            cards.add(d);
+        }
+        cardsFor = com.jams.relicforge.core.backrooms.boss.StrangeBosses.CARDS_UP;
+        // The Chair counts every member's card down with its own.
+        if (chair != null && sl.getEntity(chair) instanceof DepartmentHead c) c.cardsFor = cardsFor;
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 1.0f, 1.2f);
+    }
+
+    private void clearCards() {
+        for (var d : cards) com.jams.relicforge.cast.Props.remove(d);
+        cards.clear();
+        if (level() instanceof ServerLevel sl && chair == null) for (DepartmentHead m : members(sl)) {
+            for (var d : m.cards) com.jams.relicforge.cast.Props.remove(d);
+            m.cards.clear();
+        }
+    }
+
+    /** A strange boss's part in the fight, in place of the room moves. */
+    private void strangeTick(ServerLevel sl, LivingEntity target) {
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.UNDERSTUDY) understudy(sl);
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY) {
+            stashOwn();
+            setInvisible(true);
+            getNavigation().stop();
+            vacancy().tick(sl);
+        }
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LIFT_OPERATOR) {
+            if (liftOperator == null) liftOperator = new com.jams.relicforge.strange.LiftOperator(this);
+            liftOperator.tick(sl);
+        }
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN) {
+            if (floorPlan == null) floorPlan = new com.jams.relicforge.strange.FloorPlan(this);
+            floorPlan.tick(sl);
+        }
+    }
+
+    /** SB4: the day Head's night body, called up across the glass the first time it's asked for. */
+    @Nullable
+    public DepartmentHead nightBody(ServerLevel sl) {
+        if (night != null && sl.getEntity(night) instanceof DepartmentHead n && n.isAlive()) return n;
+        if (night != null && tickCount % 40 != 0) return null;   // gone: tried again now and then, not every tick
+        int[] g = com.jams.relicforge.core.backrooms.boss.StrangeBosses.glass(arena);
+        double[] m = com.jams.relicforge.core.backrooms.boss.StrangeBosses.mirror(g, getX(), getZ());
+        Vec3 at = new Vec3(m[0], getY(), m[1]);
+        for (int y = arena[1]; y < arena[4]; y++) {
+            BlockPos b = BlockPos.containing(m[0], y, m[1]);
+            if (sl.getBlockState(b).isAir() && sl.getBlockState(b.above()).isAir() && !sl.getBlockState(b.below()).isAir()) {
+                at = Vec3.atBottomCenterOf(b);
+                break;
+            }
+        }
+        seating = true;
+        makingNight = true;
+        DepartmentHead n;
+        try {
+            n = summonStrange(sl, at, sheet(), seed, arena, getTarget() instanceof Player pl ? pl : null, acting, depth, strange);
+        } finally {
+            seating = false;
+            makingNight = false;
+        }
+        if (n == null) return null;
+        n.chair = getUUID();
+        n.lair = null;
+        var max = n.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (max != null) max.setBaseValue(getMaxHealth());
+        n.setHealth(n.getMaxHealth());
+        night = n.getUUID();
+        return n;
+    }
+
+    /** SB4: a held wound comes due: off its health, to {@code by}'s share; held on its stage line as any blow is. */
+    public void woundLands(ServerLevel sl, float amount, @Nullable UUID by) {
+        float before = getHealth();
+        double floor = com.jams.relicforge.strange.NightShift.floor(this);
+        float after = (float) com.jams.relicforge.core.fight.FightRead.gate(before, before - amount, floor);
+        if (by != null) damage.merge(by, before - after, Float::sum);
+        if (after <= 0) {
+            if (by != null && sl.getPlayerByUUID(by) instanceof ServerPlayer p) killFor(p);
+            else {
+                setHealth(0);
+                die(damageSources().generic());
+            }
+            return;
+        }
+        setHealth(after);
+    }
+
+    /** SB1: the Vacancy's room, made the first time it's asked for (null for anything else). */
+    @Nullable
+    public com.jams.relicforge.strange.Vacancy vacancy() {
+        if (strange != com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY || isRemoved()) return null;
+        if (vacancy == null) vacancy = new com.jams.relicforge.strange.Vacancy(this);
+        return vacancy;
+    }
+
+    /** SB1: its relics put away (it is a room: it casts nothing), any it wakes later too; back for its loot. */
+    private void stashOwn() {
+        RelicBearer b = RelicBearer.get(this).orElse(null);
+        if (b == null || b.count() == 0) return;
+        if (ownRelics == null) ownRelics = new ListTag();
+        for (int i = 0; i < b.count(); i++) ownRelics.add(b.relic(i).save(new CompoundTag()));
+        b.clear();
+        com.jams.relicforge.bearer.BearerEvents.armed(this, b);
+    }
+
+    /**
+     * SB1: every fixture was out at once ({@code count} times now). The room loses a third of itself, shared among
+     * {@code by} (who put lights out since the last); the last third ends it, for the last of them still here.
+     */
+    public void vacancyBlackout(ServerLevel sl, Set<UUID> by, int count) {
+        float max = getMaxHealth();
+        float to = (float) (max * (1 - (double) count / com.jams.relicforge.core.backrooms.boss.StrangeBosses.BLACKOUTS));
+        float lost = Math.max(0, getHealth() - to);
+        List<ServerPlayer> here = new ArrayList<>();
+        for (UUID u : by) if (sl.getPlayerByUUID(u) instanceof ServerPlayer p) here.add(p);
+        for (ServerPlayer p : here) damage.merge(p.getUUID(), lost / here.size(), Float::sum);
+        if (count >= com.jams.relicforge.core.backrooms.boss.StrangeBosses.BLACKOUTS) {
+            ServerPlayer last = here.isEmpty() ? null : here.get(here.size() - 1);
+            if (last != null) {
+                killFor(last);
+                return;
+            }
+            setHealth(0);
+            die(damageSources().generic());
+            return;
+        }
+        setHealth(Math.max(1, Math.min(getHealth(), to - 0.5f)));
+    }
+
+    /** SB1: it's nowhere to be found to stand still and let its room fight; it never swings. */
+    @Override
+    public boolean stilled() {
+        return super.stilled() || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LIFT_OPERATOR && isNoGravity();
+    }
+
+    /**
+     * Strange side SB1/SB6: unseen, it's nowhere to be touched (the Vacancy, the Operator up its shaft): no crosshair on
+     * it, no bumping into it. (Only the strange ones go unseen: the flag is what the client has to go on.)
+     */
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !isInvisible();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return super.isPushable() && !isInvisible();
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return super.canBeCollidedWith() && !isInvisible();
+    }
+
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        return strange != com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY && super.doHurtTarget(target);
+    }
+
+    /**
+     * SB3: it starts bare (its own relics put away), and every {@link com.jams.relicforge.core.backrooms.boss.StrangeBosses#LEARN_TICKS}
+     * it takes the part of whoever hurt it most since: a copy of the relic they have up. From its
+     * {@link com.jams.relicforge.core.backrooms.boss.StrangeBosses#ENSEMBLE_STAGE} it takes everyone's who hurt it at once.
+     * Spread the damage and it learns little; one carry and it plays them back.
+     */
+    private void understudy(ServerLevel sl) {
+        RelicBearer b = RelicBearer.get(this).orElse(null);
+        if (b == null) return;
+        if (ownRelics == null) {
+            ownRelics = new ListTag();
+            for (int i = 0; i < b.count(); i++) ownRelics.add(b.relic(i).save(new CompoundTag()));
+            b.clear();
+            com.jams.relicforge.bearer.BearerEvents.armed(this, b);
+        }
+        if (--learnIn > 0) return;
+        learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
+        List<Map.Entry<UUID, Float>> by = new ArrayList<>(recent.entrySet());
+        recent.clear();
+        by.sort((x, y) -> Float.compare(y.getValue(), x.getValue()));
+        int take = stage() >= com.jams.relicforge.core.backrooms.boss.StrangeBosses.ENSEMBLE_STAGE
+                ? com.jams.relicforge.core.backrooms.boss.StrangeBosses.MAX_PARTS : 1;
+        List<RelicGenome> parts = new ArrayList<>();
+        for (Map.Entry<UUID, Float> e : by) {
+            if (parts.size() >= take) break;
+            if (!(sl.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p) || !inRoom(p, OUTSIDE)) continue;
+            RelicGenome g = upRelic(p);
+            if (g != null && com.jams.relicforge.bearer.BearerService.usable(this, g)) parts.add(g);
+        }
+        if (parts.isEmpty()) return;
+        b.clear();
+        for (RelicGenome g : parts) b.add(com.jams.relicforge.item.RelicNbt.toStack(g));
+        com.jams.relicforge.bearer.BearerEvents.armed(this, b);
+        // The tell: a page turned, a mirror's shimmer, white motes off its blank face.
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.6f, 0.7f);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.HOSTILE, 1.2f, 0.8f);
+        sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + getBbHeight() * 0.8, getZ(), 24, 0.4, 0.4, 0.4, 0.05);
+    }
+
+    /** The relic a player has up: the one selected, or else the first they can cast. */
+    @Nullable
+    private static RelicGenome upRelic(ServerPlayer p) {
+        com.jams.relicforge.spatial.SpatialCore core = com.jams.relicforge.spatial.SpatialCore.get(p).orElse(null);
+        if (core == null) return null;
+        RelicGenome g = core.genome(core.selected());
+        if (g != null && !g.isPassive() && !g.isReactive()) return g;
+        for (int s = 0; s < com.jams.relicforge.spatial.SpatialCore.SEATS; s++) {
+            g = core.genome(s);
+            if (g != null && !g.isPassive() && !g.isReactive()) return g;
+        }
+        return null;
+    }
+
+    /** SB3: its own relics back in its hands (the copies gone). */
+    private void restoreOwn() {
+        if (ownRelics == null) return;
+        RelicBearer b = RelicBearer.get(this).orElse(null);
+        if (b == null) return;
+        b.clear();
+        for (Tag t : ownRelics) b.add(ItemStack.of((CompoundTag) t));
+        ownRelics = null;
+        com.jams.relicforge.bearer.BearerEvents.armed(this, b);
+    }
+
+    // --- strange side SB0: twins and the room turned over -------------------------------------------
+
+    @Nullable
+    private DepartmentHead twin() {
+        return twin != null && level() instanceof ServerLevel sl && sl.getEntity(twin) instanceof DepartmentHead d ? d : null;
+    }
+
+    /** Whether a player in its room has {@code o} in view: looking at it, nothing in the way. */
+    private boolean watched(ServerLevel sl, DepartmentHead o) {
+        Vec3 c = o.getBoundingBox().getCenter();
+        for (ServerPlayer p : sl.players()) {
+            if (!p.isAlive() || p.isSpectator() || !inRoom(p, BAR_MARGIN)) continue;
+            Vec3 to = c.subtract(p.getEyePosition());
+            double d = to.length();
+            if (d < 1.5) return true;
+            double cone = Math.cos(Math.atan2(o.getBbWidth() * 0.6 + 0.6, d));
+            if (p.getLookAngle().dot(to.scale(1 / d)) >= cone && p.hasLineOfSight(o)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Turns its arena upside down ({@code over}) or back: every column mirrored floor for ceiling, blocks turned over
+     * with it (slabs, stairs, lanterns); anything that holds things or stands two blocks tall, and fluids, stay where they
+     * are. Mirroring twice puts it back as it was. Whoever is in it stays where they are, nudged up out of anything solid
+     * that is now there; it goes up to the ceiling (the old floor) and hangs from it.
+     */
+    private void flip(ServerLevel sl, boolean over) {
+        int[] a = arena;
+        if (a == null || flipped == over) return;
+        flipped = over;
+        BlockPos.MutableBlockPos p0 = new BlockPos.MutableBlockPos(), p1 = new BlockPos.MutableBlockPos();
+        for (int x = a[0]; x <= a[3]; x++)
+            for (int z = a[2]; z <= a[5]; z++)
+                for (int y0 = a[1], y1 = a[4]; y0 < y1; y0++, y1--) {
+                    p0.set(x, y0, z);
+                    p1.set(x, y1, z);
+                    BlockState s0 = sl.getBlockState(p0), s1 = sl.getBlockState(p1);
+                    if (!flips(s0) || !flips(s1) || s0 == s1 && turned(s0) == s0) continue;
+                    sl.setBlock(p0, turned(s1), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    sl.setBlock(p1, turned(s0), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+        AABB box = new AABB(a[0], a[1], a[2], a[3] + 1, a[4] + 1, a[5] + 1);
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive())) {
+            for (int up = 0; up < 4 && !sl.noCollision(e); up++) e.teleportTo(e.getX(), Math.floor(e.getY()) + 1, e.getZ());
+        }
+        hang(over);
+        if (over) {
+            double top = a[4] - getBbHeight() - 0.02;
+            if (sl.noCollision(this, getBoundingBox().move(0, top - getY(), 0))) teleportTo(getX(), top, getZ());
+        }
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.6f, 0.4f);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.HOSTILE, 1.4f, 0.5f);
+    }
+
+    /** Plain blocks the flip may move: nothing with a block entity, no two-block things, no fluids. */
+    private static boolean flips(BlockState s) {
+        return !s.hasBlockEntity() && s.getFluidState().isEmpty()
+                && !s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)
+                && !s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.BED_PART)
+                && !(s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock);
+    }
+
+    /** {@code s} turned over (top for bottom). */
+    private static BlockState turned(BlockState s) {
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HALF)) {
+            var h = s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HALF);
+            s = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HALF,
+                    h == net.minecraft.world.level.block.state.properties.Half.TOP ? net.minecraft.world.level.block.state.properties.Half.BOTTOM
+                            : net.minecraft.world.level.block.state.properties.Half.TOP);
+        }
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SLAB_TYPE)) {
+            var t = s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SLAB_TYPE);
+            if (t != net.minecraft.world.level.block.state.properties.SlabType.DOUBLE)
+                s = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SLAB_TYPE,
+                        t == net.minecraft.world.level.block.state.properties.SlabType.TOP ? net.minecraft.world.level.block.state.properties.SlabType.BOTTOM
+                                : net.minecraft.world.level.block.state.properties.SlabType.TOP);
+        }
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE)) {
+            var f = s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE);
+            if (f != net.minecraft.world.level.block.state.properties.AttachFace.WALL)
+                s = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE,
+                        f == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR ? net.minecraft.world.level.block.state.properties.AttachFace.CEILING
+                                : net.minecraft.world.level.block.state.properties.AttachFace.FLOOR);
+        }
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HANGING))
+            s = s.cycle(net.minecraft.world.level.block.state.properties.BlockStateProperties.HANGING);
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)) {
+            var d = s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+            if (d.getAxis() == net.minecraft.core.Direction.Axis.Y)
+                s = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, d.getOpposite());
+        }
+        return s;
+    }
+
+    /** ARENA_FLIP: hanging from the old floor, it crawls along it over its target and strikes down when it's above them. */
+    private void ceilingWalk(ServerLevel sl) {
+        int[] a = arena;
+        if (a == null || !isAlive()) return;
+        hang(true);
+        getNavigation().stop();
+        double top = a[4] - getBbHeight() - 0.02;
+        LivingEntity t = getTarget();
+        Vec3 want = t != null && t.isAlive() ? t.position() : home != null ? Vec3.atBottomCenterOf(home) : position();
+        double dx = want.x - getX(), dz = want.z - getZ(), d = Math.sqrt(dx * dx + dz * dz);
+        double speed = Math.min(d, getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) * 0.9);
+        double vx = d > 0.4 ? dx / d * speed : 0, vz = d > 0.4 ? dz / d * speed : 0;
+        setDeltaMovement(vx, (top - getY()) * 0.3, vz);
+        if (d > 0.4) {
+            float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            setYRot(yaw);
+            setYBodyRot(yaw);
+        }
+        if (t != null && ++ceilingSwing >= 30 && d < 1.8 + getBbWidth() / 2 && getY() - (t.getY() + t.getBbHeight()) < 3.5) {
+            ceilingSwing = 0;
+            swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            doHurtTarget(t);
+        }
     }
 
     // --- who fought it ---------------------------------------------------------------------------
@@ -839,9 +1541,36 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         // rf289: the Floorwalker's puppets shield it. (rf485/rf489: its hardening, plating and stage lines are fight.BossFights's.)
         if (level() instanceof ServerLevel) amount = room().hurt(this, source, amount);
         if (level() instanceof ServerLevel) amount = com.jams.relicforge.secret.SealSites.hurt(this, amount);   // open after its tell
+        // Strange side SB4: a blow on either body is held, and shows up on the other one later.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT && level() instanceof ServerLevel nsl && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            DepartmentHead day = chair == null ? this : nsl.getEntity(chair) instanceof DepartmentHead d ? d : null;
+            if (day != null) {
+                if (day.nightShift == null) day.nightShift = new com.jams.relicforge.strange.NightShift(day);
+                float held = getDamageAfterMagicAbsorb(source, getDamageAfterArmorAbsorb(source, amount));
+                day.nightShift.wound(held, source.getEntity() instanceof ServerPlayer p ? p.getUUID() : null, isNight);
+            }
+            return;
+        }
         float before = getHealth();
         super.actuallyHurt(source, amount);
-        if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);
+        if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) {
+            damage.merge(p.getUUID(), before - getHealth(), Float::sum);
+            if (strange != null) recent.merge(p.getUUID(), before - getHealth(), Float::sum);
+        }
+        // SB2: the Chair keeps its seat (one health left) until every other member has fallen.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE && chair == null && getHealth() < 1 && level() instanceof ServerLevel csl && !members(csl).isEmpty())
+            setHealth(1);
+        // Strange side SB0, TWINS: one health between the two bodies.
+        DepartmentHead o = level() instanceof ServerLevel ? twin() : null;
+        if (o != null && o.isAlive() && o.getHealth() > getHealth()) {
+            if (source.getEntity() instanceof ServerPlayer p && twinChild && before > getHealth()) o.damage.merge(p.getUUID(), before - getHealth(), Float::sum);
+            if (getHealth() <= 0) {
+                o.setHealth(0);
+                o.die(source);
+            } else {
+                o.setHealth(getHealth());
+            }
+        }
     }
 
     /**
@@ -873,6 +1602,16 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** Taken away without dying (Peaceful, a command): its lair waits for the next one rather than holding still. */
     @Override
     public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && flipped && level() instanceof ServerLevel sl) flip(sl, false);
+        clearCards();
+        if (vacancy != null) vacancy.clear();
+        if (floorPlan != null && level() instanceof ServerLevel fpl) floorPlan.clear(fpl);
+        if (liftOperator != null) liftOperator.clear();
+        if (clutter != null && level() instanceof ServerLevel cl) clutter.clear(cl, isDeadOrDying());
+        if (nightShift != null && level() instanceof ServerLevel nsl) {
+            nightShift.clear(nsl);
+            if (nsl.getEntity(night != null ? night : getUUID()) instanceof DepartmentHead n && n != this) n.discard();
+        }
         if (reason.shouldDestroy() && !isDeadOrDying() && lair != null && level() instanceof ServerLevel sl) BossLairs.gone(sl, lair, getUUID());
         if (reason.shouldDestroy() && level() instanceof ServerLevel sl) room().gone(this, sl);
         bossEvent().removeAllPlayers();
@@ -881,11 +1620,51 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     @Override
     public void die(DamageSource source) {
+        clearCards();
+        if (vacancy != null) vacancy.clear();
+        if (floorPlan != null && level() instanceof ServerLevel fpl) floorPlan.clear(fpl);
+        if (liftOperator != null) liftOperator.clear();
+        if (clutter != null && level() instanceof ServerLevel cl) clutter.clear(cl, isDeadOrDying());
+        if (nightShift != null && level() instanceof ServerLevel nsl) {
+            nightShift.clear(nsl);
+            if (nsl.getEntity(night != null ? night : getUUID()) instanceof DepartmentHead n && n != this) n.discard();
+        }
+        if (chair != null) {
+            // A member: out of the vote. Nothing of its own to drop; the floor is the Chair's.
+            super.die(source);
+            bossEvent().removeAllPlayers();
+            return;
+        }
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE && level() instanceof ServerLevel csl) for (DepartmentHead m : members(csl)) m.discard();
+        if (twinChild) {
+            // The second twin: the first is the boss, and goes with it.
+            super.die(source);
+            bossEvent().removeAllPlayers();
+            DepartmentHead o = level() instanceof ServerLevel ? twin() : null;
+            if (o != null && o.isAlive()) {
+                o.setHealth(0);
+                o.die(source);
+            }
+            return;
+        }
+        if (flipped && level() instanceof ServerLevel sl) flip(sl, false);
+        DepartmentHead other = level() instanceof ServerLevel ? twin() : null;
+        if (other != null && other.isAlive()) {
+            other.setHealth(0);
+            other.die(source);
+        }
         boolean was = dead;
         super.die(source);
         if (level() instanceof ServerLevel sl && lair != null) BossLairs.closed(sl, lair);
         if (level() instanceof ServerLevel sl) room().gone(this, sl);
         if (level() instanceof ServerLevel sl && !was) {
+            // Strange side SB8: the last Head each of them beat, for the Rerun.
+            if (strange == null) for (UUID u : damage.keySet())
+                for (ServerPlayer p : sl.getServer().getPlayerList().getPlayers()) if (p.getUUID().equals(u)) p.getPersistentData().putString(com.jams.relicforge.core.backrooms.boss.StrangeBosses.LAST_HEAD, sheet().level());
+            // Strange side SB7: everything it was made of goes home.
+            if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LOST_AND_FOUND) {
+                com.jams.relicforge.strange.LostAndFound.returnAll(sl.getServer());
+            }
             fight().end(sl, "let go", damage);   // rf485: the fight report
             voice("death", 2.4f);
             BossLairs.defeated(sl, this);
@@ -905,6 +1684,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        if (twinChild || chair != null) return;   // strange side: the first twin, and the Chair, drop for all
+        restoreOwn();   // SB3: never a copy of anyone's relic, only its own
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (!recentlyHit || !(level() instanceof ServerLevel sl)) return;
         spawnAtLocation(BossKeepsakeItem.badge(title(), sheet().level(), sl.getServer()));
@@ -1046,6 +1827,19 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             tag.put("Acting", a);
         }
         if (depth > 0) tag.putInt("OffPlanDepth", depth);
+        if (twin != null) tag.putUUID("Twin", twin);
+        if (twinChild) tag.putBoolean("TwinChild", true);
+        if (flipped) tag.putBoolean("ArenaFlipped", true);
+        if (strange != null) tag.putString("Strange", strange.id());
+        if (ownRelics != null) tag.put("UnderstudyOwn", ownRelics);
+        if (chair != null) tag.putUUID("Chair", chair);
+        if (isNight) tag.putBoolean("Night", true);
+        if (night != null) tag.putUUID("NightBody", night);
+        if (!committee.isEmpty()) {
+            ListTag cm = new ListTag();
+            for (UUID u : committee) cm.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            tag.put("Committee", cm);
+        }
     }
 
     @Override
@@ -1063,6 +1857,16 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
         roomData = tag.getCompound("RoomData");
         depth = tag.getInt("OffPlanDepth");
+        twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
+        twinChild = tag.getBoolean("TwinChild");
+        flipped = tag.getBoolean("ArenaFlipped");
+        strange = com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.of(tag.getString("Strange"));
+        ownRelics = tag.contains("UnderstudyOwn") ? tag.getList("UnderstudyOwn", Tag.TAG_COMPOUND) : null;
+        chair = tag.hasUUID("Chair") ? tag.getUUID("Chair") : null;
+        isNight = tag.getBoolean("Night");
+        night = tag.hasUUID("NightBody") ? tag.getUUID("NightBody") : null;
+        committee.clear();
+        for (Tag t : tag.getList("Committee", Tag.TAG_INT_ARRAY)) committee.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         acting = null;
         actingRoom = null;
         if (tag.contains("Acting")) {
