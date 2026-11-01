@@ -44,4 +44,40 @@ class StrangeBossesTest {
         assertNull(StrangeBosses.carried(java.util.Map.of(), java.util.Map.of()));
         assertEquals(StrangeBosses.card("x"), StrangeBosses.card("x"));
     }
+
+    @Test
+    void theVacancyOnlyBelowTheUnfinished() {
+        for (long seed = 1; seed <= 300; seed++) {
+            assertNotEquals(StrangeBosses.Kind.VACANCY, StrangeBosses.pick(seed, OffPlanLevel.UNFINISHED_FROM - 1));
+        }
+        boolean seen = false;
+        for (long seed = 1; seed <= 300 && !seen; seed++) seen = StrangeBosses.pick(seed, OffPlanLevel.UNFINISHED_FROM) == StrangeBosses.Kind.VACANCY;
+        assertTrue(seen);
+    }
+
+    @Test
+    void theVacancysFixturesSitApartOnItsWalls() {
+        int[] a = {0, 0, 0, 23, 6, 15};
+        assertEquals(3, StrangeBosses.fixtures(1));
+        assertEquals(6, StrangeBosses.fixtures(9));
+        assertTrue(StrangeBosses.relight(1, 0) > StrangeBosses.relight(3, 0), "longer alone");
+        assertTrue(StrangeBosses.relight(3, 2) < StrangeBosses.relight(3, 0), "quicker deeper in");
+        assertTrue(StrangeBosses.throwGap(4, 4, 0) < StrangeBosses.throwGap(1, 4, 0), "more lights, more thrown");
+        assertTrue(StrangeBosses.slamReach(2) > StrangeBosses.slamReach(0), "the walls close in");
+        for (int n = 3; n <= 6; n++) {
+            var at = StrangeBosses.fixturePlaces(a, n, 7L * n);
+            assertEquals(n, at.size());
+            for (double[] p : at) {
+                assertTrue(p[0] >= 0.5 && p[0] <= 23.5 && p[1] >= 0.5 && p[1] <= 15.5, "inside");
+                boolean onWall = Math.abs(p[0] - 0.55) < 1e-6 || Math.abs(p[0] - 23.45) < 1e-6 || Math.abs(p[1] - 0.55) < 1e-6 || Math.abs(p[1] - 15.45) < 1e-6;
+                assertTrue(onWall, "on a wall");
+            }
+            double round = 2 * (22.9 + 14.9);
+            for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) {
+                double d = Math.hypot(at.get(i)[0] - at.get(j)[0], at.get(i)[1] - at.get(j)[1]);
+                assertTrue(d > 3, "apart: " + d);
+            }
+            assertTrue(round / n > 10);
+        }
+    }
 }

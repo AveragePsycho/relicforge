@@ -88,6 +88,25 @@ public final class Props {
     }
 
     /**
+     * Strange side (SB1): an unseen box {@code w} wide and {@code h} tall standing on {@code at} that players can hit
+     * or use (an interaction entity, swinging their arm at it), carrying the extra {@code tags}. Dropped from saves like
+     * any prop.
+     */
+    @Nullable
+    public static net.minecraft.world.entity.Interaction hitbox(ServerLevel level, Vec3 at, float w, float h, String... tags) {
+        CompoundTag t = new CompoundTag();
+        t.putString("id", "minecraft:interaction");
+        ListTag l = new ListTag();
+        l.add(StringTag.valueOf(TAG));
+        for (String s : tags) l.add(StringTag.valueOf(s));
+        t.put("Tags", l);
+        t.putFloat("width", w);
+        t.putFloat("height", h);
+        t.putBoolean("response", true);
+        return spawn(level, t, at) instanceof net.minecraft.world.entity.Interaction i ? i : null;
+    }
+
+    /**
      * Turns a prop to {@code turn} at {@code scale}, eased over {@code ticks} on every client (a crystal slowly spinning).
      * Block props keep themselves centred as they turn.
      */
@@ -153,6 +172,6 @@ public final class Props {
     /** A prop is the look of something only the running server knows: one coming back from a save has nothing behind it. */
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (event.loadedFromDisk() && event.getEntity() instanceof Display && event.getEntity().getTags().contains(TAG)) event.setCanceled(true);
+        if (event.loadedFromDisk() && (event.getEntity() instanceof Display || event.getEntity() instanceof net.minecraft.world.entity.Interaction) && event.getEntity().getTags().contains(TAG)) event.setCanceled(true);
     }
 }

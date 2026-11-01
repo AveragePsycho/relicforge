@@ -12547,3 +12547,19 @@ Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll onl
   travel), and the motion `carried` (most votes, a tie to the healthier side) is made by its proposer. The bar is the
   whole table's health; the Chair keeps one health until the others have fallen. Reset sends the members away.
 - Not playtested.
+
+## rf681: strange side 4b-2, SB1 the Vacancy
+
+- **SB1 the Vacancy** (Unfinished B20+, `OffPlanLevel.UNFINISHED_FROM`): the room is the boss. Its Head is invisible,
+  stands still (`stilled`), never swings, casts nothing (its relics stashed, back for loot) and refuses every blow.
+  Runtime in `strange/Vacancy` (held by `DepartmentHead.vacancy()`, never saved: put up again from its stage).
+- Fixtures: `fixtures(players)` (3-6) lamps with a lever/key/thermostat/button under them, spread evenly round the
+  walls (`fixturePlaces`, walked inward to standing room). Each has an interaction hitbox (`Props.hitbox`, tags
+  `relicforge_vacancy` + `relicforge_vacancy_of:<head uuid>`); hit or use it to put it out, and it clicks back on after
+  `relight(players, stage)` ticks (26 s alone, 16 s with a Crew, quicker per stage). Every one out at once is a
+  blackout (`vacancyBlackout`): a third of its health, shared among who switched; Darkness 4 s, the fixtures move; the
+  third ends it (`killFor` the last switcher).
+- While any light is on: furniture rattles on a wall then flies at a player (`throwGap` faster with more lights lit),
+  and doors open on the wall by anyone within `slamReach(stage)` (2.5 + stage: the walls close in) and shut on them a
+  second later (60% attack + slowness).
+- `Props.onJoin` now drops saved prop Interaction entities too. Not playtested.

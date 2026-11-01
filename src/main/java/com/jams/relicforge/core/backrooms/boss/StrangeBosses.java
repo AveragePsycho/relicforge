@@ -25,7 +25,9 @@ public final class StrangeBosses {
         /** SB8: the last Department Head the Crew beat, washed out, every move drawn first as outlines to step out of. */
         RERUN(OffPlanLevel.MISFILED, true),
         /** SB2: three to five Heads of different levels at one table; each round they vote, and the majority's move goes. */
-        COMMITTEE(OffPlanLevel.MISFILED, true);
+        COMMITTEE(OffPlanLevel.MISFILED, true),
+        /** SB1: a room that is missing; the room is the boss. Its fixtures are its weak points: put out all its lights. */
+        VACANCY(OffPlanLevel.UNFINISHED_FROM, true);
 
         /** The shallowest Off-Plan floor it holds. */
         public final int from;
@@ -132,5 +134,63 @@ public final class StrangeBosses {
      */
     public static String rerunOf(@Nullable String last, String fallback) {
         return last != null && !last.isEmpty() && BossSheet.of(last) != null ? last : fallback;
+    }
+
+    // --- SB1, the Vacancy ------------------------------------------------------------------------------
+
+    /** How many fixtures its walls hold: two more than the players in the fight, at least three, at most six. */
+    public static int fixtures(int players) {
+        return Math.max(3, Math.min(6, players + 2));
+    }
+
+    /** Ticks a fixture stays off before it comes back on: longer alone (one player has to run them all). */
+    public static int relight(int players, int stage) {
+        int base = players <= 1 ? 520 : 320;
+        return (int) (base * (1 - 0.15 * Math.max(0, stage)));
+    }
+
+    /** It loses a third of itself (one stage) each time every fixture is off at once; the third time it is gone. */
+    public static final int BLACKOUTS = 3;
+    /** Ticks the room stays dark after a blackout before its fixtures come back on, somewhere else. */
+    public static final int DARK_TICKS = 60;
+
+    /** A thrown piece of furniture: its tell (it rattles on the wall), its flight, its reach where it lands, its share of an attack. */
+    public static final int THROW_TELL = 16, THROW_FLIGHT = 18;
+    public static final double THROW_REACH = 1.5, THROW_SHARE = 0.8;
+
+    /** Ticks between throws: faster the more of its lights are on, and deeper into the fight. */
+    public static int throwGap(int lit, int of, int stage) {
+        double share = of <= 0 ? 1 : (double) lit / of;
+        return (int) Math.max(20, (90 - 25 * stage) * (1.6 - 0.8 * share));
+    }
+
+    /** Doors slam on whoever stands this close to a wall: the walls close in a step a stage. */
+    public static double slamReach(int stage) {
+        return 2.5 + Math.max(0, stage);
+    }
+
+    /** A slam's tell and gap, ticks, and its share of an attack. */
+    public static final int SLAM_TELL = 20, SLAM_GAP = 140;
+    public static final double SLAM_SHARE = 0.6;
+
+    /**
+     * Where its {@code n} fixtures go round a room {@code arena} (inclusive x0, y0, z0, x1, y1, z1): evenly round its
+     * walls from a seeded start, each {x, z, yaw} on the wall's inner face, facing into the room. They sit far apart,
+     * so one player can't keep them all off.
+     */
+    public static List<double[]> fixturePlaces(int[] arena, int n, long seed) {
+        double x0 = arena[0] + 0.55, z0 = arena[2] + 0.55, x1 = arena[3] + 0.45, z1 = arena[5] + 0.45;
+        double w = x1 - x0, d = z1 - z0, round = 2 * (w + d);
+        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("vacancy")));
+        double start = r.nextDouble() * round;
+        List<double[]> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            double t = (start + round * i / n) % round;
+            if (t < w) out.add(new double[] {x0 + t, z0, 0});                    // the north wall, facing south
+            else if ((t -= w) < d) out.add(new double[] {x1, z0 + t, 90});      // the east wall, facing west
+            else if ((t -= d) < w) out.add(new double[] {x1 - t, z1, 180});     // the south wall, facing north
+            else out.add(new double[] {x0, z1 - (t - w), 270});                 // the west wall, facing east
+        }
+        return out;
     }
 }

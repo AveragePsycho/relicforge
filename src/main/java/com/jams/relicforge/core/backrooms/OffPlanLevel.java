@@ -51,6 +51,8 @@ public final class OffPlanLevel implements LevelPlan {
     public static final int VERSION = 2;
     /** Strange side OP1: the first Misfiled floor, where pieces start to warp ({@link Warps}). */
     public static final int MISFILED = 10;
+    /** Strange side OP1: the first Unfinished floor (and SB1, SB4-SB7's shallowest). */
+    public static final int UNFINISHED_FROM = 20;
     /** Chance a Misfiled piece is warped. */
     static final double WARPED = 0.75;
 

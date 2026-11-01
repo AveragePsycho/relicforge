@@ -160,6 +160,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     private final List<net.minecraft.world.entity.Display.BlockDisplay> cards = new ArrayList<>();
     private int cardsFor;
     private int learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
+    /** Strange side SB1: the Vacancy's room (its fixtures and what it throws), while it plays one; never saved. */
+    @Nullable private com.jams.relicforge.strange.Vacancy vacancy;
     /** Strange side SB0, ARENA_FLIP: its arena is upside down, and it walks the ceiling (the old floor). */
     private boolean flipped;
     private int ceilingSwing;
@@ -304,6 +306,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     public String titleText() {
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.UNDERSTUDY) return "the Understudy";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE) return "the Committee";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY) return "the Vacancy";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN) return "the Rerun of " + String.format(java.util.Locale.ROOT, sheet().title(), number);
         if (acting != null) return com.jams.relicforge.core.backrooms.boss.ActingHead.title(acting);
         return String.format(java.util.Locale.ROOT, sheet().title(), number);
@@ -798,6 +801,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         committee.clear();
         clearCards();
         restoreOwn();
+        if (vacancy != null) vacancy.clear();
+        vacancy = null;   // SB1: put up again from the stage it settles on
         recent.clear();
         learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
         com.jams.relicforge.backrooms.BossLairs.reset(sl, lair);   // S20: the doors open again
@@ -909,6 +914,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide() && room().immuneTo(this, source)) return false;   // rf466
+        // Strange side SB1: there's nobody there to hit; only its lights going out hurt it.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         // Strange side SB0, TWINS: a blow only lands while somebody has their eye on the other one.
         if (level() instanceof ServerLevel sl && twin != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             DepartmentHead o = twin();
@@ -1131,6 +1138,65 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** A strange boss's part in the fight, in place of the room moves. */
     private void strangeTick(ServerLevel sl, LivingEntity target) {
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.UNDERSTUDY) understudy(sl);
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY) {
+            stashOwn();
+            setInvisible(true);
+            getNavigation().stop();
+            vacancy().tick(sl);
+        }
+    }
+
+    /** SB1: the Vacancy's room, made the first time it's asked for (null for anything else). */
+    @Nullable
+    public com.jams.relicforge.strange.Vacancy vacancy() {
+        if (strange != com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY || isRemoved()) return null;
+        if (vacancy == null) vacancy = new com.jams.relicforge.strange.Vacancy(this);
+        return vacancy;
+    }
+
+    /** SB1: its relics put away (it is a room: it casts nothing), any it wakes later too; back for its loot. */
+    private void stashOwn() {
+        RelicBearer b = RelicBearer.get(this).orElse(null);
+        if (b == null || b.count() == 0) return;
+        if (ownRelics == null) ownRelics = new ListTag();
+        for (int i = 0; i < b.count(); i++) ownRelics.add(b.relic(i).save(new CompoundTag()));
+        b.clear();
+        com.jams.relicforge.bearer.BearerEvents.armed(this, b);
+    }
+
+    /**
+     * SB1: every fixture was out at once ({@code count} times now). The room loses a third of itself, shared among
+     * {@code by} (who put lights out since the last); the last third ends it, for the last of them still here.
+     */
+    public void vacancyBlackout(ServerLevel sl, Set<UUID> by, int count) {
+        float max = getMaxHealth();
+        float to = (float) (max * (1 - (double) count / com.jams.relicforge.core.backrooms.boss.StrangeBosses.BLACKOUTS));
+        float lost = Math.max(0, getHealth() - to);
+        List<ServerPlayer> here = new ArrayList<>();
+        for (UUID u : by) if (sl.getPlayerByUUID(u) instanceof ServerPlayer p) here.add(p);
+        for (ServerPlayer p : here) damage.merge(p.getUUID(), lost / here.size(), Float::sum);
+        if (count >= com.jams.relicforge.core.backrooms.boss.StrangeBosses.BLACKOUTS) {
+            ServerPlayer last = here.isEmpty() ? null : here.get(here.size() - 1);
+            if (last != null) {
+                killFor(last);
+                return;
+            }
+            setHealth(0);
+            die(damageSources().generic());
+            return;
+        }
+        setHealth(Math.max(1, Math.min(getHealth(), to - 0.5f)));
+    }
+
+    /** SB1: it's nowhere to be found to stand still and let its room fight; it never swings. */
+    @Override
+    public boolean stilled() {
+        return super.stilled() || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY;
+    }
+
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        return strange != com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY && super.doHurtTarget(target);
     }
 
     /**
@@ -1383,6 +1449,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && flipped && level() instanceof ServerLevel sl) flip(sl, false);
         clearCards();
+        if (vacancy != null) vacancy.clear();
         if (reason.shouldDestroy() && !isDeadOrDying() && lair != null && level() instanceof ServerLevel sl) BossLairs.gone(sl, lair, getUUID());
         if (reason.shouldDestroy() && level() instanceof ServerLevel sl) room().gone(this, sl);
         bossEvent().removeAllPlayers();
@@ -1392,6 +1459,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     @Override
     public void die(DamageSource source) {
         clearCards();
+        if (vacancy != null) vacancy.clear();
         if (chair != null) {
             // A member: out of the vote. Nothing of its own to drop; the floor is the Chair's.
             super.die(source);
