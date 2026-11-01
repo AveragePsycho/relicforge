@@ -47,7 +47,11 @@ public final class BackroomsEvents {
     /** Exhaustion a tick from the boiler rooms' heat (a hunger point every forty seconds or so). */
     static final float HEAT = 0.005f;
 
-    /** Suffocating in a wall or falling into the void: now and then, you noclip out of reality instead. */
+    /**
+     * Falling into the void (or drowning deep at sea): now and then, you come to in the Backrooms instead. Suffocating
+     * in a wall no longer noclips anyone anywhere (Jams 2026-11-01: not interactive enough); the doors, leaks, pillars,
+     * Facsimiles, Slip Stream and the void are the ways in.
+     */
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.isCreative() || player.isSpectator()) return;
@@ -58,9 +62,6 @@ public final class BackroomsEvents {
                 event.setCanceled(true);
                 return;
             }
-            // In here, a wall you're stuck in can let you through into the next level instead (rf150).
-            if (source.is(DamageTypes.IN_WALL) && player.getRandom().nextDouble() < Backrooms.noclip()
-                    && BackroomsPassages.noclip(player)) event.setCanceled(true);
             return;
         }
         if (!Backrooms.accidents()) return;
@@ -73,30 +74,14 @@ public final class BackroomsEvents {
             }
             return;
         }
-        double chance = source.is(DamageTypes.IN_WALL) ? Backrooms.noclip()
-                : source.is(DamageTypes.FELL_OUT_OF_WORLD) ? Backrooms.voidChance() : 0;
-        if (chance <= 0 || player.getRandom().nextDouble() >= chance) return;
-        Backrooms.Cause cause = source.is(DamageTypes.IN_WALL) ? Backrooms.Cause.NOCLIP : Backrooms.Cause.VOID;
+        if (!source.is(DamageTypes.FELL_OUT_OF_WORLD) || player.getRandom().nextDouble() >= Backrooms.voidChance()) return;
         // The void: a share of those falls land on a Strand in the Interstice instead (NE14). Not from the End's own void.
-        if (cause == Backrooms.Cause.VOID && player.level().dimension() != net.minecraft.world.level.Level.END
+        if (player.level().dimension() != net.minecraft.world.level.Level.END
                 && com.jams.relicforge.interstice.Lost.roll(player, com.jams.relicforge.interstice.Lost.VOID_SHARE)) {
             event.setCanceled(true);
             return;
         }
-        // Nether step 2 (NE6): stuck in the Nether's bedrock ceiling, you come through into the Boiler Rooms, the plant's
-        // front of house. Only inside the ceiling: walking on the roof is untouched.
-        if (cause == Backrooms.Cause.NOCLIP && inNetherCeiling(player)) {
-            if (Backrooms.drop(player, cause, BackroomsLevels.BOILER_ROOMS)) event.setCanceled(true);
-            return;
-        }
-        if (Backrooms.drop(player, cause)) event.setCanceled(true);
-    }
-
-    /** Whether a player's head is in the Nether's bedrock ceiling. */
-    static boolean inNetherCeiling(ServerPlayer player) {
-        if (player.level().dimension() != net.minecraft.world.level.Level.NETHER || !com.jams.relicforge.config.ServerConfig.netherCeilingNoclip()) return false;
-        net.minecraft.core.BlockPos eye = net.minecraft.core.BlockPos.containing(player.getEyePosition());
-        return eye.getY() >= 118 && eye.getY() < 128 && player.level().getBlockState(eye).is(net.minecraft.world.level.block.Blocks.BEDROCK);
+        if (Backrooms.drop(player, Backrooms.Cause.VOID)) event.setCanceled(true);
     }
 
     /** Killed by a Facsimile: sometimes, instead, it drags you through the wall into its home. */

@@ -96,7 +96,7 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 **Server config**, per world in `serverconfig/relicforge-server.toml` (ship defaults for a modpack in
 `defaultconfigs/relicforge-server.toml`). Code: `config/ServerConfig.java`.
 - `backrooms.entry` (true): accidental falls into the Backrooms. Off stops all of them; `/relicforge backrooms` still works.
-- `backrooms.noclipChance` (0.06 per suffocation hurt), `voidChance` (0.10 per void hurt),
+- `backrooms.noclipChance` (0.06; only deep drowning rolls a quarter of it into the Abyss: suffocation no longer noclips anyone, 2026-11-01), `voidChance` (0.10 per void hurt),
   `dragOnKillChance` (0.25 per Facsimile kill), `dragOnGrabChance` (0.06 per grab squeeze).
 - `annex.enabled` (true): Breaches open into the Annex.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
@@ -12404,6 +12404,11 @@ Jams (2026-11-01): pick a glyph's "translated" word from a dropdown instead of c
 numerals, ways, times, places, verbs, things, not; 5 columns), clamped to the sheet; click a word to set it, click
 outside or Escape to close; right-click a cell clears it. Words already guessed for other glyphs show faint; the
 current guess is highlighted. Same GUESS packet as before. Not playtested.
+## rf673: dumbwaiter shaft closed all round
+
+Jams 2026-11-01: the back of an open dumbwaiter could be seen through. The shaft had no floor past the car's edges, so
+looking down past it you saw out of the block, and its walls were one-sided panels. Now the shaft walls, top and floor
+are whole slabs (faces both ways), the floor included. Not playtested.
 
 ## rf674: Backrooms beds can be lain in (sleep spots work)
 

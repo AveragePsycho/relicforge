@@ -31,8 +31,8 @@ import javax.annotation.Nullable;
  * The Backrooms (Level 0): its dimension key, its layout, and the ways in.
  *
  * <ul>
- *   <li><b>Noclip</b>: suffocating in a wall, each hurt has a small chance to slip you through it
- *       instead; so does falling into the void.</li>
+ *   <li><b>Void</b>: each void hurt has a small chance to land you in here instead (suffocating in a
+ *       wall no longer does, 2026-11-01).</li>
  *   <li><b>Dragged</b>: a Facsimile that would kill you sometimes drags you in instead, and one holding
  *       you in its grab can pull you through.</li>
  *   <li><b>Out</b>: one of the office doors that actually opens takes you back where you were (a safe
@@ -49,8 +49,8 @@ public final class Backrooms {
             ModDimensions.CHUNK_GENERATORS.register("backrooms", () -> BackroomsChunkGenerator.CODEC);
 
     /**
-     * Chance per suffocation hurt (every half second in a wall), per void hurt, per Facsimile kill, per grab squeeze,
-     * from the server config (rf318; the defaults are 0.06, 0.1, 0.25 and 0.06).
+     * The noclip base chance (drowning deep at sea rolls a share of it into the Abyss), then per void hurt, per
+     * Facsimile kill, per grab squeeze, from the server config (rf318; the defaults are 0.06, 0.1, 0.25 and 0.06).
      */
     public static double noclip() { return ServerConfig.noclipChance(); }
 
@@ -60,7 +60,7 @@ public final class Backrooms {
 
     public static double dragOnGrab() { return ServerConfig.dragOnGrabChance(); }
 
-    /** Whether the accidental ways in (noclip, void, a Facsimile's drag, seepage doors) are on (server config, rf318). */
+    /** Whether the accidental ways in (void, deep drowning, a Facsimile's drag, seepage doors) are on (server config, rf318). */
     public static boolean accidents() { return ServerConfig.backroomsEntry(); }
 
     public enum Cause { NOCLIP, VOID, DRAGGED, COMMAND, SEEPAGE, LOST, STITCH }
