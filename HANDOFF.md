@@ -12404,3 +12404,8 @@ Jams (2026-11-01): pick a glyph's "translated" word from a dropdown instead of c
 numerals, ways, times, places, verbs, things, not; 5 columns), clamped to the sheet; click a word to set it, click
 outside or Escape to close; right-click a cell clears it. Words already guessed for other glyphs show faint; the
 current guess is highlighted. Same GUESS packet as before. Not playtested.
+## rf673: dumbwaiter shaft closed all round
+
+Jams 2026-11-01: the back of an open dumbwaiter could be seen through. The shaft had no floor past the car's edges, so
+looking down past it you saw out of the block, and its walls were one-sided panels. Now the shaft walls, top and floor
+are whole slabs (faces both ways), the floor included. Not playtested.

@@ -2557,10 +2557,11 @@ def rf172_assets():
         tray, on it a stack of plates and a teapot; the hemp rope runs up from the crossbar to a pulley in the top
         of the shaft, the counterweight's rope down the back."""
         D, S = "dark", "silver"
-        return [box((2, 3, 14.5), (14, 13, 15), "shaft", skip=("south", "east", "west", "up", "down")),
-                box((2, 3, 1), (2.5, 13, 15), D, skip=("north", "south", "west", "up", "down")),
-                box((13.5, 3, 1), (14, 13, 15), D, skip=("north", "south", "east", "up", "down")),
-                box((2, 12.5, 1), (14, 13, 15), D, skip=("north", "south", "east", "west", "up")),
+        # rf673 (Jams: the back could be seen through): the shaft is closed on all six sides, the floor too (looking
+        # down past the car you saw out through the empty floor), and each wall is a whole slab, faces both ways.
+        return [box((2, 3, 14.5), (14, 13, 15.5), "shaft"),
+                box((1.5, 3, 1), (2.5, 13, 15.5), D), box((13.5, 3, 1), (14.5, 13, 15.5), D),
+                box((1.5, 12.5, 1), (14.5, 13.5, 15.5), D), box((1.5, 2.5, 1), (14.5, 3, 15.5), D),
                 # The car: floor, posts at its four corners, the shelf, the crossbar its rope hangs from.
                 box((2.5, 3, 1.5), (13.5, 4, 14.5), W, skip=("down",)),
                 box((2.5, 4, 1.5), (3.5, 10, 2.5), W), box((12.5, 4, 1.5), (13.5, 10, 2.5), W),
