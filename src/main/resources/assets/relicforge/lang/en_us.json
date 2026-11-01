@@ -14446,5 +14446,10 @@
   "boss.relicforge.strange.floor_plan": "The Floor Plan",
   "boss.relicforge.strange.night_shift": "The Night Shift",
   "boss.relicforge.strange.lift_operator": "The Lift Operator",
-  "boss.relicforge.strange.lost_and_found": "The Lost and Found"
+  "boss.relicforge.strange.lost_and_found": "The Lost and Found",
+  "relicforge.secret.card.house_rule.no_running": "No running in the halls",
+  "relicforge.secret.card.house_rule.dont_look_back": "Don't look back",
+  "relicforge.secret.card.house_rule.doors_as_found": "Leave doors as you found them",
+  "relicforge.secret.card.house_rule.quiet_hours": "Quiet hours are observed",
+  "relicforge.secret.card.house_rule.head_count": "Head count: one too many"
 }

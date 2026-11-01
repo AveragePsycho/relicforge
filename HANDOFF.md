@@ -12618,3 +12618,23 @@ Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll onl
   its attack) and they come back. When it falls every lost thing goes home (`returnAll`): into its owner's inventory,
   or kept until they next join.
 - That finishes the Unfinished-stratum bosses. Not playtested.
+
+## rf686: strange side 5a, House Rules on Redacted floors (B30+)
+
+- `core/backrooms/HouseRule` (pure): a version 2 Redacted floor (B30 on) keeps one rule, `roll(floor seed)`:
+  NO_RUNNING, DONT_LOOK_BACK, DOORS_AS_FOUND, QUIET_HOURS, HEAD_COUNT. Numbers live there.
+- Runtime `strange/FloorRules` (in memory; `OffPlan.floorAt` is the new public floor lookup). Nothing is said. Every
+  15 s a rule's tell sound plays behind someone (a light burning out, a mannequin knock, a door, a clock tick,
+  breathing). Breaking a rule `bring`s a Facsimile of the floor out of sight behind you, hunting you (cap 4 a floor).
+  - NO_RUNNING: sprinting puts out the nearest lit `FluorescentPanelBlock` within 12 (quiet lent, 10 min, every 2 s at
+    most); every third dark light brings one.
+  - DONT_LOOK_BACK: Facsimiles with a target (not Heads) hold still unless watched (`Facsimile.ruleStill`, through
+    HoldStillGoal; the freeze turned inside out).
+  - DOORS_AS_FOUND: moving a door, trapdoor or gate: 0.6 s later the mover and anyone within 4 of the door land in
+    another piece of the floor (a blink of Blindness, a door slam).
+  - QUIET_HOURS: every 3 min the hum drops (a low tone), then 20 s of amber motes and a low bell; anyone moving more
+    than a shuffle then glows for a minute and brings one.
+  - HEAD_COUNT: once a visit, an impostor `Doppelganger` (`makeImpostor`: a present player's skin, name tag and held
+    item) keeps a few steps off the Crew; hurt, or alone with someone for 10 s, it `reveal`s (a wrong voice, then
+    melee). Unknown impostors (a restart, the floor left) discard themselves.
+- Leaving a rule floor alive (lift, home) files a Casebook card `house_rule:<id>` (CardArt label + lang). Not playtested.

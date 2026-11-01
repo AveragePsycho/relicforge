@@ -113,6 +113,7 @@ public final class CardArt {
     static String label(Evidence e) {
         String l = e.label();
         if (l.startsWith("torn_page:")) return Component.translatable("relicforge.secret.card.page", l.substring(10)).getString();
+        if (l.startsWith("house_rule:")) return Component.translatable("relicforge.secret.card.house_rule." + l.substring(11)).getString();
         if (l.startsWith("plaque:")) return Component.translatable("relicforge.secret.card.plaque", l.substring(7).replace('_', ' ')).getString();
         return l;
     }

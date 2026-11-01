@@ -112,6 +112,14 @@ public final class OffPlan extends SavedData {
         return info != null && info.depth() >= OffPlanLevel.MISFILED;
     }
 
+    /** Strange side step 5: the Off-Plan floor under block column (x, z) of {@code level}, or null (not Off-Plan, no floor). */
+    @Nullable
+    public static OffPlanLevel.Floor floorAt(Level level, double x, double z) {
+        if (!level.dimension().equals(level())) return null;
+        OffPlanLevel plan = plan();
+        return plan == null ? null : plan.floor(OffPlanLevel.slotOf((int) Math.floor(x), (int) Math.floor(z)));
+    }
+
     @Nullable
     static OffPlanLevel plan() {
         return BackroomsLevels.plan(BackroomsLevels.OFF_PLAN.id()) instanceof OffPlanLevel l ? l : null;
