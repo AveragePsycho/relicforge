@@ -164,6 +164,13 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     @Nullable private com.jams.relicforge.strange.Vacancy vacancy;
     /** Strange side SB5: the Floor Plan's drawing (its lines and walls), while it plays one; never saved. */
     @Nullable private com.jams.relicforge.strange.FloorPlan floorPlan;
+    /** Strange side SB4: the Night Shift's glass and held wounds (the day Head's), and its night body; whether this is it. */
+    @Nullable private com.jams.relicforge.strange.NightShift nightShift;
+    @Nullable private UUID night;
+    private boolean isNight;
+    private static boolean makingNight;
+    /** Strange side: ticks a member or night body has been without the Head it sits with (it goes, in time). */
+    private int orphanFor;
     /** Strange side SB0, ARENA_FLIP: its arena is upside down, and it walks the ceiling (the old floor). */
     private boolean flipped;
     private int ceilingSwing;
@@ -215,6 +222,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         DepartmentHead h = ModEntities.DEPARTMENT_HEAD.get().create(sl);
         if (h == null) return null;
         h.strange = nextStrange;
+        h.isNight = makingNight;
         h.level = sheet.level();
         h.levelSet = true;
         h.seed = seed;
@@ -310,6 +318,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE) return "the Committee";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.VACANCY) return "the Vacancy";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN) return "the Floor Plan";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT) return "the Night Shift";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN) return "the Rerun of " + String.format(java.util.Locale.ROOT, sheet().title(), number);
         if (acting != null) return com.jams.relicforge.core.backrooms.boss.ActingHead.title(acting);
         return String.format(java.util.Locale.ROOT, sheet().title(), number);
@@ -359,6 +368,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN && g != null)
             g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
                     g.growths(), g.skin(), g.gait(), g.quirks(), g.scale(), com.jams.relicforge.core.backrooms.boss.StrangeBosses.RERUN_TINT, g.fixtures());
+        // SB4: the Night Shift's night body is the Head at night.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT && isNight && g != null)
+            g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
+                    g.growths(), g.skin(), g.gait(), g.quirks(), g.scale(), com.jams.relicforge.core.backrooms.boss.StrangeBosses.NIGHT_TINT, g.fixtures());
         // SB5: the Floor Plan is drawn in chalk.
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN && g != null)
             g = new BodyGenome(g.seed(), g.plan(), g.torso(), g.segments(), g.head(), g.armL(), g.armR(), g.legL(), g.legR(),
@@ -683,6 +696,14 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (tickCount % 20 == 0 && watchEmpty(sl)) return;
         if (com.jams.relicforge.fight.BossFights.busy(this)) return;   // rf485: an answer being told: its room waits
         if (twinChild) return;   // strange side: the second twin only fights; the first keeps the room
+        if (chair != null && tickCount % 20 == 0) {
+            // A Committee member or a night body with no Head to sit with any more goes.
+            orphanFor = sl.getEntity(chair) instanceof DepartmentHead d && d.isAlive() ? 0 : orphanFor + 20;
+            if (orphanFor >= 200) {
+                discard();
+                return;
+            }
+        }
         if (flipped) ceilingWalk(sl);
         if (ownRoom()) room().tick(this, sl);
         LivingEntity target = getTarget();
@@ -701,6 +722,11 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             leash(sl);
             roomMove = null;
             return;
+        }
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT && chair == null) {
+            if (nightShift == null) nightShift = new com.jams.relicforge.strange.NightShift(this);
+            nightShift.tick(sl);
+            if (!isAlive()) return;
         }
         if (!ownRoom()) {
             strangeTick(sl, target);
@@ -811,6 +837,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (vacancy != null) vacancy.clear();
         vacancy = null;   // SB1: put up again from the stage it settles on
         if (floorPlan != null) floorPlan.clear(sl);
+        if (nightShift != null) nightShift.clear(sl);
+        if (night != null && sl.getEntity(night) instanceof DepartmentHead n) n.discard();
+        night = null;
         recent.clear();
         learnIn = com.jams.relicforge.core.backrooms.boss.StrangeBosses.LEARN_TICKS;
         com.jams.relicforge.backrooms.BossLairs.reset(sl, lair);   // S20: the doors open again
@@ -981,7 +1010,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     /** Whether it fights with its level's room moves (a Head, an Acting Head, the Rerun). */
     private boolean ownRoom() {
-        return strange == null || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE;
+        return strange == null || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE
+                || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT;
     }
 
     /** SB8: where the move will land, drawn first: a faint ring round everyone in its room as its tell starts. */
@@ -1166,6 +1196,57 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             if (floorPlan == null) floorPlan = new com.jams.relicforge.strange.FloorPlan(this);
             floorPlan.tick(sl);
         }
+    }
+
+    /** SB4: the day Head's night body, called up across the glass the first time it's asked for. */
+    @Nullable
+    public DepartmentHead nightBody(ServerLevel sl) {
+        if (night != null && sl.getEntity(night) instanceof DepartmentHead n && n.isAlive()) return n;
+        if (night != null && tickCount % 40 != 0) return null;   // gone: tried again now and then, not every tick
+        int[] g = com.jams.relicforge.core.backrooms.boss.StrangeBosses.glass(arena);
+        double[] m = com.jams.relicforge.core.backrooms.boss.StrangeBosses.mirror(g, getX(), getZ());
+        Vec3 at = new Vec3(m[0], getY(), m[1]);
+        for (int y = arena[1]; y < arena[4]; y++) {
+            BlockPos b = BlockPos.containing(m[0], y, m[1]);
+            if (sl.getBlockState(b).isAir() && sl.getBlockState(b.above()).isAir() && !sl.getBlockState(b.below()).isAir()) {
+                at = Vec3.atBottomCenterOf(b);
+                break;
+            }
+        }
+        seating = true;
+        makingNight = true;
+        DepartmentHead n;
+        try {
+            n = summonStrange(sl, at, sheet(), seed, arena, getTarget() instanceof Player pl ? pl : null, acting, depth, strange);
+        } finally {
+            seating = false;
+            makingNight = false;
+        }
+        if (n == null) return null;
+        n.chair = getUUID();
+        n.lair = null;
+        var max = n.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (max != null) max.setBaseValue(getMaxHealth());
+        n.setHealth(n.getMaxHealth());
+        night = n.getUUID();
+        return n;
+    }
+
+    /** SB4: a held wound comes due: off its health, to {@code by}'s share; held on its stage line as any blow is. */
+    public void woundLands(ServerLevel sl, float amount, @Nullable UUID by) {
+        float before = getHealth();
+        double floor = com.jams.relicforge.strange.NightShift.floor(this);
+        float after = (float) com.jams.relicforge.core.fight.FightRead.gate(before, before - amount, floor);
+        if (by != null) damage.merge(by, before - after, Float::sum);
+        if (after <= 0) {
+            if (by != null && sl.getPlayerByUUID(by) instanceof ServerPlayer p) killFor(p);
+            else {
+                setHealth(0);
+                die(damageSources().generic());
+            }
+            return;
+        }
+        setHealth(after);
     }
 
     /** SB1: the Vacancy's room, made the first time it's asked for (null for anything else). */
@@ -1418,6 +1499,16 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         // rf289: the Floorwalker's puppets shield it. (rf485/rf489: its hardening, plating and stage lines are fight.BossFights's.)
         if (level() instanceof ServerLevel) amount = room().hurt(this, source, amount);
         if (level() instanceof ServerLevel) amount = com.jams.relicforge.secret.SealSites.hurt(this, amount);   // open after its tell
+        // Strange side SB4: a blow on either body is held, and shows up on the other one later.
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT && level() instanceof ServerLevel nsl && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            DepartmentHead day = chair == null ? this : nsl.getEntity(chair) instanceof DepartmentHead d ? d : null;
+            if (day != null) {
+                if (day.nightShift == null) day.nightShift = new com.jams.relicforge.strange.NightShift(day);
+                float held = getDamageAfterMagicAbsorb(source, getDamageAfterArmorAbsorb(source, amount));
+                day.nightShift.wound(held, source.getEntity() instanceof ServerPlayer p ? p.getUUID() : null, isNight);
+            }
+            return;
+        }
         float before = getHealth();
         super.actuallyHurt(source, amount);
         if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) {
@@ -1473,6 +1564,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         clearCards();
         if (vacancy != null) vacancy.clear();
         if (floorPlan != null && level() instanceof ServerLevel fpl) floorPlan.clear(fpl);
+        if (nightShift != null && level() instanceof ServerLevel nsl) {
+            nightShift.clear(nsl);
+            if (nsl.getEntity(night != null ? night : getUUID()) instanceof DepartmentHead n && n != this) n.discard();
+        }
         if (reason.shouldDestroy() && !isDeadOrDying() && lair != null && level() instanceof ServerLevel sl) BossLairs.gone(sl, lair, getUUID());
         if (reason.shouldDestroy() && level() instanceof ServerLevel sl) room().gone(this, sl);
         bossEvent().removeAllPlayers();
@@ -1484,6 +1579,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         clearCards();
         if (vacancy != null) vacancy.clear();
         if (floorPlan != null && level() instanceof ServerLevel fpl) floorPlan.clear(fpl);
+        if (nightShift != null && level() instanceof ServerLevel nsl) {
+            nightShift.clear(nsl);
+            if (nsl.getEntity(night != null ? night : getUUID()) instanceof DepartmentHead n && n != this) n.discard();
+        }
         if (chair != null) {
             // A member: out of the vote. Nothing of its own to drop; the floor is the Chair's.
             super.die(source);
@@ -1684,6 +1783,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (strange != null) tag.putString("Strange", strange.id());
         if (ownRelics != null) tag.put("UnderstudyOwn", ownRelics);
         if (chair != null) tag.putUUID("Chair", chair);
+        if (isNight) tag.putBoolean("Night", true);
+        if (night != null) tag.putUUID("NightBody", night);
         if (!committee.isEmpty()) {
             ListTag cm = new ListTag();
             for (UUID u : committee) cm.add(net.minecraft.nbt.NbtUtils.createUUID(u));
@@ -1712,6 +1813,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         strange = com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.of(tag.getString("Strange"));
         ownRelics = tag.contains("UnderstudyOwn") ? tag.getList("UnderstudyOwn", Tag.TAG_COMPOUND) : null;
         chair = tag.hasUUID("Chair") ? tag.getUUID("Chair") : null;
+        isNight = tag.getBoolean("Night");
+        night = tag.hasUUID("NightBody") ? tag.getUUID("NightBody") : null;
         committee.clear();
         for (Tag t : tag.getList("Committee", Tag.TAG_INT_ARRAY)) committee.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         acting = null;

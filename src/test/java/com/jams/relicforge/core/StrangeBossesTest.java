@@ -103,4 +103,23 @@ class StrangeBossesTest {
         }
         assertTrue(StrangeBosses.drawGap(2) < StrangeBosses.drawGap(0));
     }
+
+    @Test
+    void theNightShiftsGlassSplitsItsRoomInTwoMirroredHalves() {
+        int[] a = {10, 0, 0, 33, 6, 15};
+        int[] g = StrangeBosses.glass(a);
+        assertEquals(0, g[0], "across the longer side");
+        assertEquals(21, g[1]);
+        assertEquals(0, StrangeBosses.half(g, 12.5, 4));
+        assertEquals(1, StrangeBosses.half(g, 30.5, 4));
+        assertEquals(-1, StrangeBosses.half(g, 21.5, 4), "in the pane");
+        double[] m = StrangeBosses.mirror(g, 12.5, 4);
+        assertEquals(1, StrangeBosses.half(g, m[0], m[1]));
+        assertEquals(4, m[1]);
+        double[] back = StrangeBosses.mirror(g, m[0], m[1]);
+        assertEquals(12.5, back[0], 1e-9);
+        int[] tall = {0, 0, 0, 7, 6, 30};
+        assertEquals(1, StrangeBosses.glass(tall)[0]);
+        assertTrue(StrangeBosses.hazardGap(2) < StrangeBosses.hazardGap(0));
+    }
 }

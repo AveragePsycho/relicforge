@@ -29,7 +29,9 @@ public final class StrangeBosses {
         /** SB1: a room that is missing; the room is the boss. Its fixtures are its weak points: put out all its lights. */
         VACANCY(OffPlanLevel.UNFINISHED_FROM, true),
         /** SB5: drawn in chalk on its floor; its lines rise into walls, and it can only be hit in a room it has closed. */
-        FLOOR_PLAN(OffPlanLevel.UNFINISHED_FROM, true);
+        FLOOR_PLAN(OffPlanLevel.UNFINISHED_FROM, true),
+        /** SB4: one room at two hours behind a glass wall; a blow shows up on the other half's body later. */
+        NIGHT_SHIFT(OffPlanLevel.UNFINISHED_FROM, true);
 
         /** The shallowest Off-Plan floor it holds. */
         public final int from;
@@ -242,5 +244,44 @@ public final class StrangeBosses {
     /** Whether {@code x, z} (block coordinates) is inside a room, off its walls. */
     public static boolean within(int[] room, double x, double z) {
         return x >= room[0] + 1 && x < room[2] && z >= room[1] + 1 && z < room[3];
+    }
+
+    // --- SB4, the Night Shift --------------------------------------------------------------------------
+
+    /** Its night body's wash (a skin tint). */
+    public static final int NIGHT_TINT = 0x3A4C8C;
+    /** Ticks from a blow to its showing up on the other half's body. */
+    public static final int WOUND_DELAY = 200;
+    /** Alone, the glass swaps you to the other half this often, ticks. */
+    public static final int SWAP_TICKS = 800;
+    /** Ticks crouched against the glass to step through it. */
+    public static final int THROUGH_TICKS = 40;
+    /** A crossing hazard: its tell, its reach, its share of an attack; and the gap between them (shorter a stage). */
+    public static final int HAZARD_TELL = 30;
+    public static final double HAZARD_REACH = 2.5, HAZARD_SHARE = 0.8;
+
+    public static int hazardGap(int stage) {
+        return Math.max(40, 130 - 30 * Math.max(0, stage));
+    }
+
+    /**
+     * Where the glass stands in a room {@code arena} (inclusive x0, y0, z0, x1, y1, z1): {axis, at}, across its longer
+     * side (axis 0: a wall of constant x, 1: of constant z), at the block column in the middle.
+     */
+    public static int[] glass(int[] arena) {
+        boolean alongX = arena[3] - arena[0] >= arena[5] - arena[2];
+        return alongX ? new int[] {0, (arena[0] + arena[3]) / 2} : new int[] {1, (arena[2] + arena[5]) / 2};
+    }
+
+    /** Which half {@code x, z} is in: 0 the day half (below the glass), 1 the night half, -1 in the glass itself. */
+    public static int half(int[] glass, double x, double z) {
+        double v = glass[0] == 0 ? x : z;
+        return v < glass[1] ? 0 : v >= glass[1] + 1 ? 1 : -1;
+    }
+
+    /** {@code x, z} seen through the glass: the same spot on the other half. */
+    public static double[] mirror(int[] glass, double x, double z) {
+        double plane = glass[1] + 0.5;
+        return glass[0] == 0 ? new double[] {2 * plane - x, z} : new double[] {x, 2 * plane - z};
     }
 }

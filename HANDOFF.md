@@ -12574,3 +12574,19 @@ Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll onl
   before it rises scuffs it out; crouching against a standing wall for `RUB_TICKS` rubs that column out.
 - It refuses every blow (chalk dust, a brush sound) unless its room is closed (every wall cell up) round it and the
   blow comes from inside. Walls stand `WALL_TICKS`, then fall and the next room is drawn. Not playtested.
+
+## rf683: strange side 4b-2, SB4 the Night Shift
+
+- **SB4 the Night Shift** (Unfinished B20+): runtime in `strange/NightShift`, held by the day Head (never saved). A
+  pane of glass (quiet `LentBlocks`, re-lent each minute, anyone standing in its line stepped off it) splits the arena
+  across its longer side (`glass`, `half`, `mirror`). The Head keeps one half; its night body (`nightBody`: same sheet,
+  `NIGHT_TINT`, `chair` set so no bar/loot/XP, `isNight`, NBT `Night`/`NightBody`) is called up at its mirror point.
+  Both use their room's own moves (`ownRoom` includes it).
+- Blows on either body don't land: `actuallyHurt` holds them (after armour) and they come due `WOUND_DELAY` (10 s)
+  later on the other body (flinch, red burst, glass knock) through `woundLands`, held on the stage line like any blow;
+  the killing one goes through `killFor`.
+- Hazards cross: every `hazardGap(stage)` each body rings (bell by day, amethyst by night) the mirror of a player across
+  the glass on its own side, with a flame (day) / soul-flame (night) circle; `HAZARD_TELL` later it lands on the real
+  spot over there (80% attack, 2.5 reach).
+- Crouching against the glass `THROUGH_TICKS` steps you through; alone, it swaps your half every `SWAP_TICKS` (40 s).
+- Committee members and night bodies whose Head has gone for 10 s now discard themselves (`orphanFor`). Not playtested.
