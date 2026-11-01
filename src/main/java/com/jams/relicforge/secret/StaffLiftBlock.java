@@ -53,7 +53,9 @@ public class StaffLiftBlock extends BaseEntityBlock {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
-        if (ResearchFloor.is(level)) {
+        if (Sampler.is(level)) {
+            Seals.panel(sp, lower, com.jams.relicforge.core.secret.SealRules.Site.STAFF_LIFT);   // a Sampler station (rf675)
+        } else if (ResearchFloor.is(level)) {
             ResearchFloor.leave(sp);
             level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.6f, 1.2f);
         } else if (ResearchFloor.reachable(sp.server)) {

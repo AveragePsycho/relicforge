@@ -81,6 +81,7 @@ public final class Acts {
     /** The Backrooms level id {@code level} is, or null. */
     @Nullable
     static String levelId(Level level) {
+        if (Sampler.is(level)) return Word.LEVEL_IDS[0];   // the Sampler (rf675) reads as the Lobby, its samples say LOBBY
         BackroomsLevels.Def d = BackroomsLevels.of(level);
         return d == null ? null : d.id();
     }
@@ -89,12 +90,26 @@ public final class Acts {
         return !WorldSecrets.off(server);
     }
 
+    /** Whether acts count for {@code p}: the secrets are on, or they're in the Sampler. */
+    static boolean live(ServerPlayer p) {
+        return Sampler.is(p.level()) || live(p.server);
+    }
+
+    /** The Facts an act of {@code p}'s might answer: the Sampler's own samples in there, the world's elsewhere. */
+    static List<SecretWeb.Fact> waiting(ServerPlayer p, FactKind kind) {
+        return Sampler.is(p.level()) ? Sampler.waiting(p.server, kind) : waiting(p.server, kind);
+    }
+
     static List<SecretWeb.Fact> waiting(MinecraftServer server, FactKind kind) {
         return ActRules.waiting(WorldSecrets.web(server), kind, WorldSecrets.answered(server), WorldSecrets.openSeals(server));
     }
 
     /** {@code p} did what Fact {@code f} says, at {@code at}: it's answered; the last of its seal's opens it there. */
     static void answer(ServerPlayer p, SecretWeb.Fact f, BlockPos at, Echo.Kind kind, int[] values) {
+        if (f.id() < 0) {   // a Sampler sample
+            Sampler.solve(p, f.id(), at);
+            return;
+        }
         MinecraftServer server = p.server;
         if (WorldSecrets.answered(server).contains(f.id())) return;
         WorldSecrets.answer(server, f.id());
@@ -108,7 +123,7 @@ public final class Acts {
 
     @SubscribeEvent
     public static void onUse(PlayerInteractEvent.RightClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !live(p.server)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || !live(p)) return;
         BlockState s = p.level().getBlockState(event.getPos());
         String level = levelId(p.level());
         Doing d = doing(p);
@@ -128,7 +143,7 @@ public final class Acts {
 
     @SubscribeEvent
     public static void onKnock(PlayerInteractEvent.LeftClickBlock event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START || !live(p.server)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START || !live(p)) return;
         String level = levelId(p.level());
         if (level == null) return;
         BlockState s = p.level().getBlockState(event.getPos());
@@ -160,7 +175,7 @@ public final class Acts {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onBackroomsBed(PlayerInteractEvent.RightClickBlock event) {
         Level world = event.getLevel();
-        if (!BackroomsLevels.is(world)) return;
+        if (!BackroomsLevels.is(world) && !Sampler.is(world)) return;
         BlockPos pos = event.getPos();
         BlockState s = world.getBlockState(pos);
         Direction head;
@@ -187,12 +202,12 @@ public final class Acts {
 
     /** {@code p} lay down in a bed at {@code pos} whose head points {@code head}: sleep spots and SLEEP rites. */
     static void slept(ServerPlayer p, BlockPos pos, Direction head) {
-        if (!live(p.server)) return;
+        if (!live(p)) return;
         String level = levelId(p.level());
         if (level == null) return;
         int time = SealRules.timeOfDay(p.level().getDayTime());
         int facing = dir(head);
-        for (SecretWeb.Fact f : waiting(p.server, FactKind.SLEEP_SPOT))
+        for (SecretWeb.Fact f : waiting(p, FactKind.SLEEP_SPOT))
             if (ActRules.sleep(f.line(), level, facing, time)) answer(p, f, pos, Echo.Kind.PANEL, new int[0]);
         rite(p, Word.SLEEP, level, pos);
     }
@@ -202,7 +217,7 @@ public final class Acts {
     public static void onBurn(EntityLeaveLevelEvent event) {
         if (!(event.getEntity() instanceof ItemEntity ie) || ie.level().isClientSide || ie.getRemovalReason() != Entity.RemovalReason.KILLED) return;
         if (!ie.isOnFire() && !ie.isInLava()) return;
-        if (!(ie.getOwner() instanceof ServerPlayer p) || !live(p.server)) return;
+        if (!(ie.getOwner() instanceof ServerPlayer p) || !live(p)) return;
         rite(p, Word.BURN, levelId(ie.level()), ie.blockPosition());
     }
 
@@ -225,7 +240,7 @@ public final class Acts {
         int[] c = d.rite.get(verb);
         if (c == null || now - c[1] > ActRules.RITE_WINDOW) d.rite.put(verb, c = new int[] {0, (int) now});
         c[0]++;
-        for (SecretWeb.Fact f : waiting(p.server, FactKind.RITE))
+        for (SecretWeb.Fact f : waiting(p, FactKind.RITE))
             if (ActRules.riteVerb(f.line()) == verb && ActRules.rite(f.line(), verb, level, c[0])) answer(p, f, at, Echo.Kind.PANEL, new int[0]);
     }
 
@@ -248,13 +263,13 @@ public final class Acts {
             if (!d.rings.isEmpty() && now - d.rings.get(d.rings.size() - 1) >= SealRules.PATTERN_END) {
                 int[] groups = SealRules.group(d.rings);
                 d.rings.clear();
-                for (SecretWeb.Fact f : waiting(server, FactKind.BELL_SEQUENCE))
+                for (SecretWeb.Fact f : waiting(p, FactKind.BELL_SEQUENCE))
                     if (d.ringLevel != null && ActRules.bell(f.line(), d.ringLevel, groups)) answer(p, f, d.ringAt, Echo.Kind.KNOCK, groups);
             }
             if (!d.knocks.isEmpty() && now - d.knocks.get(d.knocks.size() - 1) >= SealRules.PATTERN_END) {
                 int n = d.knocks.size();
                 d.knocks.clear();
-                for (SecretWeb.Fact f : waiting(server, FactKind.THIN_WALL))
+                for (SecretWeb.Fact f : waiting(p, FactKind.THIN_WALL))
                     if (ActRules.thinWall(f.line(), d.knockLevel, d.knockFacing, d.knockTime, n)) answer(p, f, d.knockAt, Echo.Kind.KNOCK, new int[] {n});
                 for (int i = 0; i < n; i++) rite(p, Word.KNOCK, d.knockLevel, d.knockAt);
             }
@@ -269,7 +284,7 @@ public final class Acts {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer p && p.isShiftKeyDown() && p.tickCount % 20 == 0
-                && live(p.server)) doing(p);   // crouching players are looked at once a second (onServerTick)
+                && live(p)) doing(p);   // crouching players are looked at once a second (onServerTick)
     }
 
     /** Once a second: crouching still counts up; the moment it ends (or reaches {@link ActRules#STILL}) is an act. */
@@ -289,15 +304,15 @@ public final class Acts {
     /** Crouched still for a few seconds: at a spot, or by a door at an hour. */
     static void stillMoment(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
-        if (level.dimension() == Level.OVERWORLD) {
-            BlockPos spawn = level.getSharedSpawnPos();
-            for (SecretWeb.Fact f : waiting(p.server, FactKind.PLACE))
+        if (level.dimension() == Level.OVERWORLD || Sampler.is(level)) {
+            BlockPos spawn = Sampler.is(level) ? Sampler.ORIGIN : level.getSharedSpawnPos();
+            for (SecretWeb.Fact f : waiting(p, FactKind.PLACE))
                 if (ActRules.atPlace(f.line(), p.getBlockX() - spawn.getX(), p.getBlockZ() - spawn.getZ())) answer(p, f, p.blockPosition(), Echo.Kind.PANEL, new int[0]);
         }
         String id = levelId(level);
         if (id == null || !byDoor(level, p.blockPosition())) return;
         int time = SealRules.timeOfDay(level.getDayTime());
-        for (SecretWeb.Fact f : waiting(p.server, FactKind.HOUR))
+        for (SecretWeb.Fact f : waiting(p, FactKind.HOUR))
             if (ActRules.hour(f.line(), id, time)) answer(p, f, p.blockPosition(), Echo.Kind.PANEL, new int[0]);
     }
 
@@ -305,7 +320,7 @@ public final class Acts {
     static void stood(ServerPlayer p, int seconds) {
         String id = levelId(p.level());
         if (id == null) return;
-        for (SecretWeb.Fact f : waiting(p.server, FactKind.WAIT_TIME))
+        for (SecretWeb.Fact f : waiting(p, FactKind.WAIT_TIME))
             if (ActRules.waited(f.line(), id, seconds)) answer(p, f, p.blockPosition(), Echo.Kind.PANEL, new int[] {seconds});
         for (int i = 0; i < seconds / 10; i++) rite(p, Word.WAIT, id, p.blockPosition());
     }
@@ -340,7 +355,7 @@ public final class Acts {
      */
     static void called(ServerPlayer p, BlockPos at, int[] glyphs) {
         p.serverLevel().playSound(null, at, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.5f, 0.7f);
-        if (!live(p.server)) return;
+        if (!live(p)) return;
         String level = levelId(p.level());
         if (level == null) return;
         var script = WorldSecrets.web(p.server).script;
@@ -349,16 +364,16 @@ public final class Acts {
             Word w = script.word(glyphs[i]);
             words[i] = w == null ? -1 : w.ordinal();
         }
-        for (SecretWeb.Fact f : waiting(p.server, FactKind.LIFT_CALL))
+        for (SecretWeb.Fact f : waiting(p, FactKind.LIFT_CALL))
             if (ActRules.liftCall(f.line(), level, words)) answer(p, f, at, Echo.Kind.PANEL, new int[0]);
     }
 
     /** {@code p} forged an artifact from {@code clutch}: an alloy word whose two materials are in it is answered. */
     static void alloyed(ServerPlayer p, Set<String> clutch, BlockPos at) {
-        if (!live(p.server)) return;
+        if (!live(p)) return;
         List<String> ids = new ArrayList<>();
         for (var m : com.jams.relicforge.RelicContent.artifacts().materials()) ids.add(m.id());
-        for (SecretWeb.Fact f : waiting(p.server, FactKind.ALLOY_WORD)) {
+        for (SecretWeb.Fact f : waiting(p, FactKind.ALLOY_WORD)) {
             List<String> pair = com.jams.relicforge.core.secret.DeepRules.picks(new int[] {f.line()[0], f.line()[1]}, ids);
             if (pair.size() == 2 && clutch.containsAll(pair)) answer(p, f, at, Echo.Kind.PANEL, new int[0]);
         }
@@ -366,10 +381,10 @@ public final class Acts {
 
     /** {@code p} sealed a brew of {@code reagents}: a brew order made in its order is answered. */
     static void brewed(ServerPlayer p, List<String> reagents, BlockPos at) {
-        if (!live(p.server)) return;
+        if (!live(p)) return;
         List<String> ids = new ArrayList<>();
         for (var r : com.jams.relicforge.RelicContent.reagents().all()) ids.add(r.id());
-        for (SecretWeb.Fact f : waiting(p.server, FactKind.BREW_ORDER)) {
+        for (SecretWeb.Fact f : waiting(p, FactKind.BREW_ORDER)) {
             List<String> want = com.jams.relicforge.core.secret.DeepRules.picks(new int[] {f.line()[0], f.line()[1], f.line()[2]}, ids);
             if (com.jams.relicforge.core.secret.DeepRules.inOrder(reagents, want)) answer(p, f, at, Echo.Kind.PANEL, new int[0]);
         }

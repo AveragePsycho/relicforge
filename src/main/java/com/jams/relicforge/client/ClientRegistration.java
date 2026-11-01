@@ -234,7 +234,7 @@ public final class ClientRegistration {
             net.minecraft.client.renderer.item.ItemProperties.register(net.minecraft.world.item.Items.CLOCK, clockTime,
                     (net.minecraft.client.renderer.item.ClampedItemPropertyFunction) (stack, level, entity, seed) -> {
                         net.minecraft.world.level.Level l = level != null ? level : entity != null ? entity.level() : null;
-                        if (l == null || !com.jams.relicforge.backrooms.BackroomsLevels.is(l))
+                        if (l == null || !com.jams.relicforge.backrooms.BackroomsLevels.is(l) && !com.jams.relicforge.secret.Sampler.is(l))
                             return vanillaClock == null ? 0f : vanillaClock.call(stack, level, entity, seed);
                         double d = net.minecraft.util.Mth.frac(l.getDayTime() / 24000.0 - 0.25);
                         double e = 0.5 - Math.cos(d * Math.PI) / 2.0;

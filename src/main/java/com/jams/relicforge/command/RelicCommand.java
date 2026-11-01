@@ -406,6 +406,33 @@ public final class RelicCommand {
                                         .executes(c -> secretsGoto(c, true, IntegerArgumentType.getInteger(c, "n")))))
                                 .then(Commands.literal("seal").then(Commands.argument("n", IntegerArgumentType.integer(0))
                                         .executes(c -> secretsGoto(c, false, IntegerArgumentType.getInteger(c, "n"))))))
+                        // The puzzle audit's Sampler (rf675): a room with a station for every way a secret is answered.
+                        .then(Commands.literal("sampler")
+                                .executes(c -> {
+                                    boolean ok = com.jams.relicforge.secret.Sampler.go(c.getSource().getPlayerOrException());
+                                    if (!ok) c.getSource().sendFailure(Component.literal("The Sampler dimension isn't loaded"));
+                                    return ok ? 1 : 0;
+                                })
+                                .then(Commands.literal("reset").executes(c -> {
+                                    com.jams.relicforge.secret.Sampler.reset(c.getSource().getServer());
+                                    c.getSource().sendSuccess(() -> Component.literal("Sampler lamps out"), false);
+                                    return 1;
+                                }))
+                                .then(Commands.literal("list").executes(c -> {
+                                    com.jams.relicforge.secret.Sampler.list(c.getSource().getPlayerOrException());
+                                    return 1;
+                                }))
+                                .then(Commands.literal("hour").then(Commands.argument("time", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.List.of("dawn", "noon", "dusk", "midnight"), b))
+                                        .executes(c -> {
+                                            String t = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "time");
+                                            if (!com.jams.relicforge.secret.Sampler.hour(c.getSource().getServer(), t)) {
+                                                c.getSource().sendFailure(Component.literal("dawn, noon, dusk or midnight"));
+                                                return 0;
+                                            }
+                                            c.getSource().sendSuccess(() -> Component.literal("Time set to " + t), false);
+                                            return 1;
+                                        }))))
                         .then(Commands.literal("echoes").executes(c -> {
                             int n = com.jams.relicforge.secret.Echoes.replay(c.getSource().getPlayerOrException());
                             c.getSource().sendSuccess(() -> Component.literal(n + " echo(es) replayed"), false);
