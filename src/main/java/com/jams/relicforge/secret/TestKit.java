@@ -198,6 +198,126 @@ public final class TestKit {
         }
     }
 
+    // --- how to open a seal (rf670) ------------------------------------------------------------------
+
+    /** Seal {@code id}'s way in, in plain English, a line per Fact (null: no such seal). Spoilers, for testing. */
+    public static List<String> how(MinecraftServer server, int id) {
+        SecretWeb w = WorldSecrets.web(server);
+        if (id < 0 || id >= w.seals.size()) return null;
+        SecretWeb.Seal s = w.seals.get(id);
+        java.util.Set<Integer> answered = WorldSecrets.answered(server);
+        List<String> out = new java.util.ArrayList<>();
+        boolean open = WorldSecrets.openSeals(server).contains(id);
+        out.add("Seal " + id + " (" + s.kind().name().toLowerCase(Locale.ROOT) + ")" + (open ? " is OPEN" : "")
+                + ". Site: " + siteText(w, s) + ". Answer every Fact below:");
+        for (int f : s.facts()) {
+            SecretWeb.Fact fact = w.facts.get(f);
+            StringBuilder clues = new StringBuilder();
+            for (int c : fact.clues()) clues.append(clues.length() == 0 ? "" : ", ").append(c);
+            out.add((answered.contains(f) ? "[done] " : "[ ] ") + "Fact " + f + " (" + fact.kind().name().toLowerCase(Locale.ROOT)
+                    + ", clues " + clues + "): " + factText(server, w, fact));
+        }
+        return out;
+    }
+
+    /** Where a seal's site is. */
+    static String siteText(SecretWeb w, SecretWeb.Seal s) {
+        SealRules.Site site = SealRules.site(s.kind());
+        if (site == null) return "none";
+        return switch (site) {
+            case STAFF_LIFT -> "a Staff Lift set in a Lobby wall beside a doorway";
+            case SERVICE_LIFT -> "a service lift set in a Lobby wall beside a doorway";
+            case LOUNGE_DOOR -> "the door with no handle beside a Lobby doorway";
+            case VALVE -> "the Hive culture's release valve on the Research Floor's Containment gallery";
+            case HATCH -> "the dome wall's stonework up under the build limit (climb a stair pillar)";
+            case BREACH_GATE -> "a shut Breach Gate's frame, outside the Annex";
+            case JOURNAL -> "a page of the Archivist's journal, crouch-used before Act 1";
+            case ANVIL -> "any Forge Anvil";
+            case INDEX -> "a specimen case in the Annex's Index";
+            case HEAD -> "the Head portrait hung in the " + SealSites.level(w, s);
+            case THIN -> "the thin wall in the " + SealSites.level(w, s);
+            case FURNACE -> "any Bellows Furnace (crouch-use it)";
+            case ATHANOR -> "any Athanor (crouch-use it)";
+            case TABLE -> "any Inscription Table (crouch-use it)";
+        };
+    }
+
+    static String word(int token) {
+        return com.jams.relicforge.core.secret.FactKind.english(token).replace('_', ' ');
+    }
+
+    static int digit(int token) {
+        return Word.values()[token].ordinal();
+    }
+
+    static String time(int token) {
+        return word(token) + " (" + switch (token - Word.DAWN.ordinal()) {
+            case 0 -> "day time 23000-5000";
+            case 1 -> "5000-11000";
+            case 2 -> "11000-17000";
+            default -> "17000-23000";
+        } + ")";
+    }
+
+    /** What to do for one Fact. */
+    static String factText(MinecraftServer server, SecretWeb w, SecretWeb.Fact f) {
+        int[] l = f.line();
+        String keyed = "at the site, press it for its panel and key the line " + SecretWeb.english(l) + " (glyphs "
+                + java.util.Arrays.toString(SealRules.answer(w, f)) + ")";
+        try {
+            return switch (f.kind()) {
+                case BELL_SEQUENCE -> {
+                    StringBuilder g = new StringBuilder();
+                    for (int i = 3; i < l.length; i++) g.append(i == 3 ? "" : ", ").append(digit(l[i]));
+                    yield "in the " + word(l[0]) + ", ring a bell in groups of " + g + " strikes, pausing between groups";
+                }
+                case THIN_WALL -> "in the " + word(l[0]) + ", at " + time(l[3]) + ", face " + word(l[1]) + " and knock (hit) a wall at least twice";
+                case PLACE -> {
+                    int[] o = com.jams.relicforge.core.secret.ActRules.place(l);
+                    BlockPos spawn = server.overworld().getSharedSpawnPos();
+                    yield "crouch still " + com.jams.relicforge.core.secret.ActRules.STILL + " s within " + com.jams.relicforge.core.secret.ActRules.PLACE_NEAR
+                            + " blocks of x " + (spawn.getX() + o[0]) + ", z " + (spawn.getZ() + o[1]) + " in the overworld (" + word(l[0]) + " of spawn)";
+                }
+                case RITE -> {
+                    Word verb = com.jams.relicforge.core.secret.ActRules.riteVerb(l);
+                    String how = switch (verb) {
+                        case OPEN -> "open (doors, trapdoors, gates, chests, barrels)";
+                        case RING -> "ring a bell";
+                        case KNOCK -> "knock on a wall";
+                        case BURN -> "throw something into fire or lava";
+                        case SLEEP -> "lie down in a bed";
+                        default -> "crouch still 10 s (each ten seconds counts one)";
+                    };
+                    yield "in the " + word(l[2]) + ", " + how + ", " + Math.max(1, digit(l[3])) + " times within a minute";
+                }
+                case HOUR -> "in the " + word(l[0]) + ", at " + time(l[1]) + ", crouch still " + com.jams.relicforge.core.secret.ActRules.STILL + " s beside a door";
+                case SLEEP_SPOT -> "in the " + word(l[1]) + ", at " + time(l[3]) + ", lie down in a bed whose head points " + word(l[2]);
+                case WAIT_TIME -> "in the " + word(l[3]) + ", crouch still " + (digit(l[1]) * 10 + digit(l[2])) + " s (up to "
+                        + com.jams.relicforge.core.secret.ActRules.WAIT_SLACK + " s more), then stand";
+                case HEAD_TELL -> "be in the " + word(l[0]) + " Department Head's room when it lands move #" + digit(l[1])
+                        + " of its room moves in name order (counted from 0; which moves it has depends on its parts)";
+                case ALLOY_WORD -> {
+                    List<String> ids = new java.util.ArrayList<>();
+                    for (var m : com.jams.relicforge.RelicContent.artifacts().materials()) ids.add(m.id());
+                    yield "forge an artifact with " + String.join(" and ", com.jams.relicforge.core.secret.DeepRules.picks(new int[] {l[0], l[1]}, ids))
+                            + " both in the clutch";
+                }
+                case BREW_ORDER -> {
+                    List<String> ids = new java.util.ArrayList<>();
+                    for (var r : com.jams.relicforge.RelicContent.reagents().all()) ids.add(r.id());
+                    yield "brew and seal " + String.join(", then ", com.jams.relicforge.core.secret.DeepRules.picks(new int[] {l[0], l[1], l[2]}, ids))
+                            + ", in that order";
+                }
+                case KNOCK_PATTERN -> "at the site, hit it in groups of " + java.util.Arrays.toString(SealRules.knocks(f))
+                        + " knocks (a pause of " + SealRules.GROUP_GAP / 20.0 + " s or more between groups, " + SealRules.PATTERN_END / 20.0 + " s quiet to finish)";
+                case FORGE_SEQUENCE -> "at a Forge Anvil, strike " + java.util.Arrays.toString(SealRules.knocks(f)) + " in order (1 light, 2 medium, 3 heavy)";
+                default -> keyed;
+            };
+        } catch (RuntimeException e) {
+            return keyed;
+        }
+    }
+
     // --- getting there -------------------------------------------------------------------------------
 
     static String where(Clues.Spot s) {

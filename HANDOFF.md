@@ -12381,3 +12381,11 @@ Jams (2026-11-01 playtest): rf664's hanging plaques were see-through from the si
 chains were flat quads per face that didn't meet the plate. `RegionPlaqueRenderer.hangingBody` now draws the plate as a
 closed box and each chain as a square rod from the box's top up into the lintel, once per block; the faces' flaps sit on
 the box. Not playtested.
+
+## rf670: `/relicforge secrets how <seal>` (plain-English walkthrough)
+
+For testing (Jams 2026-11-01). `TestKit.how` prints the seal's kind, its site (`siteText`), then one line per Fact with
+its clue ids and what to do (`factText`): acts spelled out (level, time of day with its day-time range, facing, counts,
+spawn-relative coordinates for a Place, the alloy's materials and brew's reagents by id), knock/forge patterns with the
+timing gaps, and for written Facts the line to key on the site's panel with its glyph ids. Answered Facts show
+"[done]" in grey. `secrets roll` also lists clue ids (`#n`) since the previous commit. Spoilers, ops only.
