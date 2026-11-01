@@ -104,7 +104,17 @@ public final class BackroomsPalette {
             case Tile.CARPET -> ModBlocks.BACKROOMS_CARPET.get().defaultBlockState().setValue(BackroomsCarpetBlock.DAMP, Math.min(2, v));
             case Tile.CEILING -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState()
                     .setValue(CeilingTileBlock.TILE, CeilingTileBlock.Kind.values()[Math.min(3, v)]);
-            case Tile.FILLER -> v == 1 ? Blocks.BLACK_CONCRETE.defaultBlockState() : ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
+            case Tile.FILLER -> switch (v) {
+                case 1 -> Blocks.BLACK_CONCRETE.defaultBlockState();
+                case 2 -> Blocks.GRASS_BLOCK.defaultBlockState();
+                case 3 -> Blocks.OAK_LOG.defaultBlockState();
+                case 4 -> Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+                case 5 -> Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState();
+                case 6 -> Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState();
+                case 7 -> Blocks.WAXED_COPPER_BLOCK.defaultBlockState();
+                case 8 -> Blocks.WAXED_OXIDIZED_CUT_COPPER.defaultBlockState();
+                default -> ModBlocks.BACKROOMS_CEILING.get().defaultBlockState();
+            };
             case Tile.WATER -> Blocks.WATER.defaultBlockState();
             case Tile.PARTITION -> ModBlocks.CUBICLE_PARTITION.get().defaultBlockState()
                     .setValue(CubiclePartitionBlock.NORTH, (v & 1) != 0).setValue(CubiclePartitionBlock.EAST, (v & 2) != 0)

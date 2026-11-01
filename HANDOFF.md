@@ -12676,3 +12676,21 @@ Jams (2026-11-01): more canon powers per world, and more knocks in a combination
   arena's, nor the arrival's or a lift's) shifts: the hum drops (a low tone), 3 s later a piston thud, `OffPlan.shift`,
   and the piece is redrawn a row at a time over 4 s (only differing blocks set; anyone caught in a wall steps up).
   A Redacted piece's black bar comes back with the shift. Not playtested.
+
+## rf690: strange side 5c-2, the last warps GW9-GW13
+
+- `OffPlanLevel.VERSION` is now 3 (`ODD_FROM`). On a version 3 Redacted floor 35% of pieces (never the arena) carry one
+  odd overlay (`Warps.ODD`), rolled from an "odd_warps" stream so nothing else moves; version 2 slots draw as before.
+  Overlays go after Unfinished in `Warps.Piece.odd`, and never open the ground storey's floor.
+- **ERODED** (GW9): noise shafts through every storey onto a puddle (water at y 1) over black "nothing" (`Tile.REDACTED`);
+  round them, 35% of plain blocks gone. The puddle is the soft landing for the long fall.
+- **TIDE** (GW10): water 1-3 deep over the ground storey, furniture sunk (`Tile.sunk`), mud patches, air bladders under the ceiling.
+- **RECURSION** (GW11, one a floor): a cleared 17x17 room round a 13x13 knee-high table; `OffPlanLevel.model` lays the
+  whole floor on it (each piece 3x3 cells in its own floor/wall, sampled at head height as drawn now, black bars
+  included). `Clockwork` redraws the model after every shift (`OffPlanLevel.modelBox`).
+- **OUTSIDE** (GW12): no ceiling, grass floor, ground-storey walls standing open, a low light blue dome with pearlescent
+  froglights every 4 blocks, one oak (persistent leaves) in a clearing at the middle.
+- **GRAFT** (GW13): a Plenum Main (waxed copper, oxidized cut copper clamp bands every 8) wall to wall overhead along a
+  rolled axis, centred on the first upper floor, never below y 3.
+- New `Tile` filler variants 2-8 (GRASS, LOG, LEAVES, SKY, SKY_LIGHT, MAIN, MAIN_BAND) in `BackroomsPalette`.
+- Tests: `WarpsTest.oddOverlaysOnlyOnNewRedactedSlots`, `oddOverlaysDraw`. Not playtested.

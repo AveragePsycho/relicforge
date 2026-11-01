@@ -41,13 +41,15 @@ public final class Clockwork {
 
     private static final class Shift {
         final int slot;
+        final OffPlanLevel.Floor floor;
         final int[] window;   // world x0, z0, size
         int warn = WARN, row;
         final int rows;
         double acc;
 
-        Shift(int slot, int[] window) {
+        Shift(int slot, OffPlanLevel.Floor floor, int[] window) {
             this.slot = slot;
+            this.floor = floor;
             this.window = window;
             this.rows = window[2];
         }
@@ -95,7 +97,7 @@ public final class Clockwork {
         if (can.isEmpty()) return;
         OffPlanLevel.Patch p = can.get(level.getRandom().nextInt(can.size()));
         for (ServerPlayer q : on) level.playSound(null, q.getX(), q.getY() + 2, q.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.AMBIENT, 0.7f, 0.5f);
-        SHIFTING.add(new Shift(slot, new int[] {o[0] + f.base + p.wx(), o[1] + f.base + p.wz(), p.size(), p.index()}));
+        SHIFTING.add(new Shift(slot, f, new int[] {o[0] + f.base + p.wx(), o[1] + f.base + p.wz(), p.size(), p.index()}));
     }
 
     /** Whether floor-local point {@code at} (base included) lies in piece {@code p}'s window, or within 2 of it. */
@@ -126,7 +128,15 @@ public final class Clockwork {
             redraw(level, layout, s.window[0], s.window[1] + s.row, s.window[2], 1);
             s.row++;
         }
-        return s.row >= s.rows;
+        if (s.row < s.rows) return false;
+        // GW11: the floor's model, on its table, shifts with it.
+        int[] o = OffPlanLevel.origin(s.slot);
+        for (OffPlanLevel.Patch p : s.floor.patches) {
+            if (p.warps().stream().noneMatch(w -> w.kind() == com.jams.relicforge.core.backrooms.Warps.Kind.RECURSION)) continue;
+            int[] mb = OffPlanLevel.modelBox(p);
+            redraw(level, layout, o[0] + s.floor.base + p.wx() + mb[0], o[1] + s.floor.base + p.wz() + mb[1], mb[2], mb[2]);
+        }
+        return true;
     }
 
     /** A box of the floor drawn again as the layout has it now (only what differs is set). */

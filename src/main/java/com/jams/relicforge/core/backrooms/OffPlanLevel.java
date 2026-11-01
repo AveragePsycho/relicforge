@@ -48,7 +48,11 @@ public final class OffPlanLevel implements LevelPlan {
      * Strange side: the slot version new trips are made at. Version 1 slots (made before the warps) roll exactly as they
      * always did, so a floor nobody has left yet never changes under them.
      */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
+    /** Strange side GW9-GW13: the first slot version whose Redacted pieces carry the odd overlays. */
+    public static final int ODD_FROM = 3;
+    /** How many Redacted pieces carry one. */
+    static final double ODD_CHANCE = 0.35;
     /** Strange side OP1: the first Misfiled floor, where pieces start to warp ({@link Warps}). */
     public static final int MISFILED = 10;
     /** Strange side OP1: the first Unfinished floor (and SB1, SB4-SB7's shallowest). */
@@ -365,6 +369,9 @@ public final class OffPlanLevel implements LevelPlan {
         boolean misfiled = stratum != Stratum.ANNEXED;
         // Upside down: two or three pieces (never the arena) flipped.
         Set<Integer> flipped = new java.util.HashSet<>();
+        // GW9-GW13 from a stream of their own (version 3 slots), so a version 2 floor still rolls as it did.
+        SeededRandom or = new SeededRandom(Seeds.combine(seed, Seeds.ofString("odd_warps")));
+        boolean odds = version >= ODD_FROM && stratum == Stratum.REDACTED, modelled = false;
         if (mutations.contains(Mutation.UPSIDE_DOWN)) {
             int want = 2 + sr.nextInt(2);
             while (flipped.size() < want) {
@@ -418,6 +425,13 @@ public final class OffPlanLevel implements LevelPlan {
                 if (stratum.compareTo(Stratum.UNFINISHED) >= 0 && !middle) {
                     List<Warps.Warp> w = new ArrayList<>(warps);
                     w.add(new Warps.Warp(Warps.Kind.UNFINISHED, "", 0, 0, 0, 0, 0, sr.nextLong()));
+                    if (odds && or.chance(ODD_CHANCE)) {
+                        List<Warps.Kind> ks = new ArrayList<>(Warps.ODD);
+                        if (modelled) ks.remove(Warps.Kind.RECURSION); // one model a floor
+                        Warps.Kind k = ks.get(or.nextInt(ks.size()));
+                        modelled |= k == Warps.Kind.RECURSION;
+                        w.add(new Warps.Warp(k, "", 0, 0, 0, or.nextInt(2), 0, or.nextLong()));
+                    }
                     warps = List.copyOf(w);
                 }
                 patches.add(new Patch(idx, src, rx, rz, epoch, wx, wz, span + 1, lamp, warps));
@@ -487,6 +501,7 @@ public final class OffPlanLevel implements LevelPlan {
             int wx = o[0] + p.wx(), wz = o[1] + p.wz();
             piece(f, p, epoch).draw(ax - wx, az - wz, bx - wx, bz - wz,
                     (x, y, z, t) -> out.set(x + wx, y, z + wz, lamp(t, p.lamp())));
+            if (!MODELLING.get() && p.warps().stream().anyMatch(w -> w.kind() == Warps.Kind.RECURSION)) model(slot, f, p, o, ax, az, bx, bz, out);
             return;
         }
         int span = plan.span();
@@ -500,6 +515,56 @@ public final class OffPlanLevel implements LevelPlan {
         for (int x = ax; x < bx; x++)
             for (int z = az; z < bz; z++)
                 for (int y = plan.height() - drop; y < HEIGHT; y++) out.set(x, y, z, Tile.FILLER);
+    }
+
+    // ---- GW11, the floor's model ----------------------------------------------------------------------
+
+    /** Set while the model samples the floor it stands on (so a model never holds a model). */
+    private static final ThreadLocal<Boolean> MODELLING = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * Piece {@code p}'s model box, window-local: {x0, z0, side}. Each piece is three cells of it (the seams one): a cell is
+     * the piece's own floor where it's open and its wall where it isn't, read at head height, as the floor is drawn now
+     * (a Clockwork shift included).
+     */
+    public static int[] modelBox(Patch p) {
+        int c = p.size() / 2, m = Warps.MODEL / 2;
+        return new int[] {c - m, c - m, Warps.MODEL};
+    }
+
+    private void model(int slot, Floor f, Patch p, int[] o, int ax, int az, int bx, int bz, Out out) {
+        int[] mb = modelBox(p);
+        int mx0 = o[0] + p.wx() + mb[0], mz0 = o[1] + p.wz() + mb[1];
+        if (bx <= mx0 || ax >= mx0 + mb[2] || bz <= mz0 || az >= mz0 + mb[2]) return;
+        MODELLING.set(true);
+        try {
+            for (int x = Math.max(ax, mx0); x < Math.min(bx, mx0 + mb[2]); x++) {
+                for (int z = Math.max(az, mz0); z < Math.min(bz, mz0 + mb[2]); z++) {
+                    int i = x - mx0, k = z - mz0;
+                    int pi = (i - 1) / 4, pk = (k - 1) / 4, ci = (i - 1) % 4, ck = (k - 1) % 4;
+                    // The seam halls: the table's own top.
+                    if (i == 0 || k == 0 || ci == 3 || ck == 3 || pi >= SIDE || pk >= SIDE) continue;
+                    Patch q = f.patches.get(pk * SIDE + pi);
+                    int lx = q.size() * (ci * 2 + 1) / 6, lz = q.size() * (ck * 2 + 1) / 6;
+                    int at = sample(slot, f, q, o, lx, lz, 2);
+                    Looks look = looks(q.source());
+                    out.set(x, 1, z, look.floor());
+                    if (!Tile.open(at)) out.set(x, 2, z, look.wall());
+                }
+            }
+        } finally {
+            MODELLING.set(false);
+        }
+    }
+
+    /** What piece {@code q} holds at window-local (lx, lz), height y, as drawn now. */
+    private int sample(int slot, Floor f, Patch q, int[] o, int lx, int lz, int y) {
+        int[] got = {Tile.FILLER};
+        int x = o[0] + q.wx() + lx, z = o[1] + q.wz() + lz;
+        window(slot, f, q, o, x, z, x + 1, z + 1, (gx, gy, gz, t) -> {
+            if (gy == y) got[0] = t;
+        });
+        return got[0];
     }
 
     /** Set while a black bar is drawn back in (strange.BlackBars): what's under it, without it. */

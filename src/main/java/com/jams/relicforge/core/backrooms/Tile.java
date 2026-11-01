@@ -511,6 +511,13 @@ public final class Tile {
 
     /** Strange side: a black bar over part of a Redacted floor (filler, drawn black until someone stands at its edge). */
     public static final int REDACTED = FILLER | (1 << 8);
+    /**
+     * Strange side GW12-GW13: what an Outside piece is made of (grass, an oak's log and leaves, the painted sky and the
+     * pale lights set in it) and a grafted Plenum Main's plating and its clamp bands. Filler kinds, so nothing in the
+     * levels' rules treats them as anything but solid.
+     */
+    public static final int GRASS = FILLER | (2 << 8), LOG = FILLER | (3 << 8), LEAVES = FILLER | (4 << 8),
+            SKY = FILLER | (5 << 8), SKY_LIGHT = FILLER | (6 << 8), MAIN = FILLER | (7 << 8), MAIN_BAND = FILLER | (8 << 8);
 
     public static int of(int kind, int variant) {
         return kind | (variant << 8);
