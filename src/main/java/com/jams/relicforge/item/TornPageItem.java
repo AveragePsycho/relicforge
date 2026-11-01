@@ -52,6 +52,18 @@ public class TornPageItem extends Item {
         return st;
     }
 
+    /** A page of a canon book (Jams 2026-11-01): a forging rhythm in the House Script, fallen from a boss. */
+    public static ItemStack canon(int[] glyphs, int roll) {
+        ItemStack st = new ItemStack(ModItems.TORN_PAGE.get());
+        st.getOrCreateTag().putIntArray("Canon", glyphs);
+        st.getOrCreateTag().putInt("Roll", roll);
+        return st;
+    }
+
+    public static boolean canon(ItemStack st) {
+        return st.hasTag() && st.getTag().contains("Canon");
+    }
+
     public static boolean last(ItemStack st) {
         return st.hasTag() && st.getTag().getBoolean("Last");
     }
@@ -68,7 +80,7 @@ public class TornPageItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack st = player.getItemInHand(hand);
-        if (last(st)) {
+        if (last(st) || canon(st)) {   // kept: read again whenever
             level.playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.8f, 0.6f);
             return InteractionResultHolder.sidedSuccess(st, level.isClientSide);
         }
@@ -99,6 +111,12 @@ public class TornPageItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack st, @Nullable Level level, List<Component> tip, TooltipFlag flag) {
+        if (canon(st)) {
+            tip.add(Component.translatable("item.relicforge.torn_page.canon").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            tip.add(Component.literal(com.jams.relicforge.core.secret.HouseScript.chars(st.getTag().getIntArray("Canon")))
+                    .withStyle(s -> s.withFont(com.jams.relicforge.RelicForge.id("house")).withColor(ChatFormatting.GOLD)));
+            return;
+        }
         if (last(st)) {
             for (int i = 1; i <= com.jams.relicforge.core.secret.DeepRules.LAST_LINES; i++)
                 tip.add(Component.translatable("item.relicforge.torn_page.last." + i).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));

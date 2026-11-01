@@ -12632,3 +12632,15 @@ Jams (2026-11-01): more canon powers per world, and more knocks in a combination
   from a random of its own (world seed + Fact id), so the web's shared draws and every other Fact stay as they were;
   live worlds' unanswered knock and forge Facts get longer. The Sampler's knock and anvil samples are longer too
   (Sampler VERSION 2 rebuilds the room).
+
+## rf691: canon pages are rare boss drops (no longer on canon relics)
+
+Jams (2026-11-01): the next rhythm on a canon relic's tooltip wasn't it; each canon rhythm should be its own rare
+discovery from boss fights. Replaces rf686's `DeepSeals.stamp` chain (gone, with its tooltip and player keys).
+- `DeepSeals.onBossDeath`: a boss (`EffectPrimitives.boss`) a player brought down, with a canon seal open, drops a
+  canon page 6% of the time while the book has pages nobody has found (pages 2-6; page 1 is the seal's own rhythm),
+  then 1.5% for any page (lost ones come back). Found pages are kept per world in `relicforge_canon_found`
+  (`DeepSeals.CanonFound`, Fate WORLD, cleared when the season's roll changes).
+- The page is a Torn Page (`TornPageItem.canon`, tag `Canon` = House Script glyphs of the blows) with a gold
+  glyph line in the `relicforge:house` font and a smith's-daybook line. Striking it at an anvil readies that page's
+  power as before. `/relicforge secrets how <canon seal>` lists every page. Not playtested.

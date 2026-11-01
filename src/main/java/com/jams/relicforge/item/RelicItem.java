@@ -155,12 +155,6 @@ public class RelicItem extends Item {
                     }
                     com.jams.relicforge.archivist.writing.WritingService.handLine(stack, tooltip); // written with Original Ink
                     describe(stack, g, tooltip, flag.isAdvanced());
-                    // A canon relic: the canon book's next rhythm, in the House Script (Jams 2026-11-01).
-                    if (stack.getTag() != null && stack.getTag().contains(com.jams.relicforge.secret.DeepSeals.CANON_TAG)) {
-                        int[] glyphs = stack.getTag().getIntArray(com.jams.relicforge.secret.DeepSeals.CANON_TAG);
-                        tooltip.add(Component.literal(com.jams.relicforge.core.secret.HouseScript.chars(glyphs))
-                                .withStyle(st -> st.withFont(com.jams.relicforge.RelicForge.id("house")).withColor(ChatFormatting.GOLD)));
-                    }
                     // rf279: where it came from, for a relic given by a Department Head.
                     String from = provenance(stack);
                     if (!from.isEmpty()) {

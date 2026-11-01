@@ -64,10 +64,13 @@ public final class DeepSeals {
 
     /** Persistent data: a readied canon forging (seal id and the roll it was struck in); the hatch's way back down. */
     static final String CANON = "relicforge_canon", CANON_ROLL = "relicforge_canon_roll", HATCH_BACK = "relicforge_hatch_back";
-    /** The canon book's page readied, and the next page to show on the relic it makes (Jams 2026-11-01). */
-    static final String CANON_PAGE = "relicforge_canon_page", CANON_NEXT = "relicforge_canon_next", CANON_NEXT_SEAL = "relicforge_canon_next_seal";
-    /** On a canon relic: the next page's rhythm, as House Script glyphs. */
-    public static final String CANON_TAG = "RelicforgeCanonNext";
+    /** The canon book's page readied (Jams 2026-11-01). */
+    static final String CANON_PAGE = "relicforge_canon_page";
+    /**
+     * A canon page's odds of falling from a boss a player brings down, while the book has pages nobody has found yet
+     * (Jams 2026-11-01: each rhythm past the seal's own is its own rare discovery); a found page's odds after that.
+     */
+    static final double CANON_DROP = 0.06, CANON_DROP_FOUND = 0.015;
     /** How far from the way back down the roof still leads there. */
     static final int BACK_NEAR = 64;
 
@@ -361,22 +364,68 @@ public final class DeepSeals {
         return DeepRules.canonBook(ids, WorldSecrets.of(server).roll(), seal, first);
     }
 
+    /** The pages of every open canon book found so far (seal * 16 + page), kept with the world. */
+    static final class CanonFound extends net.minecraft.world.level.saveddata.SavedData {
+        final Set<Integer> found = new java.util.HashSet<>();
+        int roll;
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            tag.putIntArray("Found", found.stream().mapToInt(Integer::intValue).toArray());
+            tag.putInt("Roll", roll);
+            return tag;
+        }
+
+        static CanonFound load(CompoundTag tag) {
+            CanonFound c = new CanonFound();
+            for (int i : tag.getIntArray("Found")) c.found.add(i);
+            c.roll = tag.getInt("Roll");
+            return c;
+        }
+    }
+
+    static CanonFound found(MinecraftServer server) {
+        CanonFound c = server.overworld().getDataStorage().computeIfAbsent(CanonFound::load, CanonFound::new, "relicforge_canon_found");
+        int roll = WorldSecrets.of(server).roll();
+        if (c.roll != roll) {   // a new season's secret: its books are unread
+            c.found.clear();
+            c.roll = roll;
+            c.setDirty();
+        }
+        return c;
+    }
+
     /**
-     * The relic a canon forging just made: if it carries its page's power, it shows the next page's rhythm in the
-     * House Script (blows as numerals), so the book is read one canon relic at a time.
+     * A boss brought down by a player: now and then a canon page falls from it (an open canon seal's book, a page past
+     * the seal's own), its rhythm in the House Script. Pages nobody has found yet come first; once every page is out, a
+     * lost one can still turn up, more rarely.
      */
-    public static void stamp(ServerPlayer p, net.minecraft.world.item.ItemStack relic) {
-        CompoundTag d = p.getPersistentData();
-        if (!d.contains(CANON_NEXT)) return;
-        int next = d.getInt(CANON_NEXT), seal = d.getInt(CANON_NEXT_SEAL);
-        d.remove(CANON_NEXT);
-        d.remove(CANON_NEXT_SEAL);
-        List<DeepRules.Canon> book = book(p.server, seal);
-        if (next <= 0 || next >= book.size() || relic.isEmpty()) return;
-        var script = WorldSecrets.web(p.server).script;
-        int[] blows = book.get(next).blows(), glyphs = new int[blows.length];
-        for (int i = 0; i < blows.length; i++) glyphs[i] = script.glyph(com.jams.relicforge.core.secret.Word.digit(blows[i]));
-        relic.getOrCreateTag().putIntArray(CANON_TAG, glyphs);
+    @SubscribeEvent
+    public static void onBossDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        net.minecraft.world.entity.LivingEntity e = event.getEntity();
+        if (!(e.level() instanceof ServerLevel level) || !com.jams.relicforge.cast.EffectPrimitives.boss(e)) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer) && !(e.getLastHurtByMob() instanceof ServerPlayer)) return;
+        MinecraftServer server = level.getServer();
+        if (!canonOpen(server)) return;
+        SecretWeb w = WorldSecrets.web(server);
+        Set<Integer> open = WorldSecrets.openSeals(server);
+        CanonFound found = found(server);
+        List<int[]> fresh = new ArrayList<>(), all = new ArrayList<>();
+        for (SecretWeb.Seal s : w.seals) {
+            if (s.kind() != SealKind.CANON_RECIPE || !open.contains(s.id())) continue;
+            List<DeepRules.Canon> book = book(server, s.id());
+            for (int pg = 1; pg < book.size(); pg++) {
+                all.add(new int[] {s.id(), pg});
+                if (!found.found.contains(s.id() * 16 + pg)) fresh.add(new int[] {s.id(), pg});
+            }
+        }
+        List<int[]> from = fresh.isEmpty() ? all : fresh;
+        if (from.isEmpty() || level.random.nextDouble() >= (fresh.isEmpty() ? CANON_DROP_FOUND : CANON_DROP)) return;
+        int[] pick = from.get(level.random.nextInt(from.size()));
+        int[] blows = book(server, pick[0]).get(pick[1]).blows(), glyphs = new int[blows.length];
+        for (int i = 0; i < blows.length; i++) glyphs[i] = w.script.glyph(com.jams.relicforge.core.secret.Word.digit(blows[i]));
+        if (found.found.add(pick[0] * 16 + pick[1])) found.setDirty();
+        e.spawnAtLocation(com.jams.relicforge.item.TornPageItem.canon(glyphs, WorldSecrets.of(server).roll()));
     }
 
     /**
@@ -400,9 +449,6 @@ public final class DeepSeals {
             RelicGenome g = variant.apply(DeepRules.CANON_FIRST + i);
             if (g != null && g.payloads().contains(want)) out = g;
         }
-        if (out == null) return made;
-        d.putInt(CANON_NEXT, page + 1);   // stamp() writes the next page on it
-        d.putInt(CANON_NEXT_SEAL, seal);
-        return out;
+        return out == null ? made : out;
     }
 }

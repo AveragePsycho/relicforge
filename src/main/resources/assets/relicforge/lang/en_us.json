@@ -14355,6 +14355,7 @@
   "block.relicforge.house_notice": "House Notice",
   "block.relicforge.house_bell": "Service Bell",
   "item.relicforge.torn_page.clue": "Typed on the building's own letterhead.",
+  "item.relicforge.torn_page.canon": "Ruled like a smith's daybook. One line, struck hard enough to dent the page.",
   "message.relicforge.skyscreen.failing": "Sky screens: a contained cell failing (this client only)",
   "message.relicforge.skyscreen.tear": "Sky screens: the tear (this client only)",
   "ledger.relicforge.hall.seal": "%2$s, by %1$s (hour %3$s)",

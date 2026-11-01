@@ -36,7 +36,7 @@ public final class PlayerKeys {
             ":ground", "_blight_hives", "_blight_holds", "_ledger", "ledger.relicforge.source.board",
             "apo_essence", "relicforge_blightkin", "apo_lean", "apo_paid", "apo_run", "apo_to", "apo_committed", "apo_next_foe", "bar", "op", "double_or_nothing", "flesh:", "worn:",
             "home:", "lens_wear", "writ", "relicforge.element.",
-            "RelicBossSealed", "RelicforgeApotheosis", "RelicforgeCanonNext", "RelicforgeBolt", "RelicforgeBoltSpares", "RelicforgeBudgetHome",
+            "RelicBossSealed", "RelicforgeApotheosis", "RelicforgeBolt", "RelicforgeBoltSpares", "RelicforgeBudgetHome",
             "RelicforgeBuilder", "RelicforgeGrave", "RelicforgeGuardian", "RelicforgeKept", "RelicforgeKillShare",
             "RelicforgeKillSpent", "RelicforgeLook", "RelicforgeOffered", "RelicforgePacify", "RelicforgePatronFed",
             "RelicforgePuppet", "RelicforgeReflection", "RelicforgeRisen", "RelicforgeSoldier", "RelicforgeSummon",
@@ -68,7 +68,7 @@ public final class PlayerKeys {
                 "relicforge:brewed", "relicforge_brews", "relicforge_encroachment_found", "relicforge_runes_drawn",
                 "relicforge_forgings", "relicforge_resonant_stations", "relicforge_index_specimens",
                 "relicforge_casebook", "relicforge_casebook_given", "relicforge_canon", "relicforge_canon_roll",
-                "relicforge_canon_page", "relicforge_canon_next", "relicforge_canon_next_seal");
+                "relicforge_canon_page");
         put(WipeSection.BACKROOMS, "relicforge_lounge_bought", "relicforge_habits", "relicforge_first_hit", "relicforge_adapt", "relicforge_overtime");
         put(WipeSection.RITES, "relicforge.scrying", "RelicCovenant", "RelicCovenantAt", "RelicCovenantOut", "RelicforgeSpirit",
                 "RelicforgeTrialMark", "relicforge_covenant_pending", "RelicDreams", "RelicDreamt", "RelicDreamVisit",

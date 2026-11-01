@@ -222,7 +222,7 @@ public final class TestKit {
             var book = DeepSeals.book(server, id);
             for (int i = 0; i < book.size(); i++)
                 out.add("Canon page " + (i + 1) + ": strike " + java.util.Arrays.toString(book.get(i).blows()) + " -> " + book.get(i).payload()
-                        + (i == 0 ? " (the seal's own rhythm)" : " (shown on page " + i + "'s relic)"));
+                        + (i == 0 ? " (the seal's own rhythm)" : " (a canon page, a rare boss drop)"));
         }
         return out;
     }
