@@ -1,7 +1,10 @@
 package com.jams.relicforge.secret;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.backrooms.BackroomsFurnitureBlock;
 import com.jams.relicforge.backrooms.BackroomsLevels;
+import com.jams.relicforge.backrooms.HotelFurnitureBlock;
+import com.jams.relicforge.core.backrooms.Tile;
 import com.jams.relicforge.core.secret.ActRules;
 import com.jams.relicforge.core.secret.Echo;
 import com.jams.relicforge.core.secret.FactKind;
@@ -16,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
@@ -27,11 +31,13 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -63,6 +69,7 @@ public final class Acts {
         int still;
         final Map<Word, int[]> rite = new EnumMap<>(Word.class);   // verb -> {count, first tick}
         String riteLevel;
+        long wakeAt = -1;   // lain in a Backrooms bed: got up at this game tick
     }
 
     private static final Map<UUID, Doing> DOING = new HashMap<>();
@@ -139,17 +146,55 @@ public final class Acts {
 
     @SubscribeEvent
     public static void onSleep(PlayerSleepInBedEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !live(p.server)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        BlockState bed = p.level().getBlockState(event.getPos());
+        if (bed.hasProperty(BedBlock.FACING)) slept(p, event.getPos(), bed.getValue(BedBlock.FACING));
+    }
+
+    /**
+     * A bed in a Backrooms level (rf674). The levels' bed_works is false, so a placed bed would blow up before any
+     * sleep event fired, and a hotel bed is furniture: neither could ever be a sleep spot. Here either one is lain
+     * in for a few breaths instead (no spawn set, no blast, nobody asked), and that lying down is the act.
+     * Low priority: the nap advancement and the Annex/pocket bed rules see the press first.
+     */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onBackroomsBed(PlayerInteractEvent.RightClickBlock event) {
+        Level world = event.getLevel();
+        if (!BackroomsLevels.is(world)) return;
+        BlockPos pos = event.getPos();
+        BlockState s = world.getBlockState(pos);
+        Direction head;
+        BlockPos at = pos;
+        if (s.getBlock() instanceof BedBlock) {
+            if (world.dimensionType().bedWorks()) return;
+            head = s.getValue(BedBlock.FACING);
+            if (s.getValue(BedBlock.PART) == BedPart.FOOT) at = pos.relative(head);
+        } else if (s.getBlock() instanceof HotelFurnitureBlock && HotelFurnitureBlock.bed(s)) {
+            head = HotelFurnitureBlock.head(s);
+            if (BackroomsFurnitureBlock.piece(s) >= Tile.FURN_BED_FOOT_L) at = pos.relative(head);
+        } else return;
+        event.setCanceled(true);   // both sides: no blast, no item used on it
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        if (!(event.getEntity() instanceof ServerPlayer p) || p.isSleeping() || p.isSpectator() || p.isShiftKeyDown()) return;
+        if (!world.getBlockState(at).isBed(world, at, p)) at = pos;   // half a bed: lie on what's there
+        p.startSleeping(at);
+        doing(p).wakeAt = p.level().getGameTime() + LIE_DOWN;
+        slept(p, at, head);
+    }
+
+    /** How long a Backrooms bed is lain in before the player gets up again (they can get up sooner). */
+    static final int LIE_DOWN = 60;
+
+    /** {@code p} lay down in a bed at {@code pos} whose head points {@code head}: sleep spots and SLEEP rites. */
+    static void slept(ServerPlayer p, BlockPos pos, Direction head) {
+        if (!live(p.server)) return;
         String level = levelId(p.level());
         if (level == null) return;
-        BlockState bed = p.level().getBlockState(event.getPos());
         int time = SealRules.timeOfDay(p.level().getDayTime());
-        if (bed.hasProperty(BedBlock.FACING)) {
-            int facing = dir(bed.getValue(BedBlock.FACING));
-            for (SecretWeb.Fact f : waiting(p.server, FactKind.SLEEP_SPOT))
-                if (ActRules.sleep(f.line(), level, facing, time)) answer(p, f, event.getPos(), Echo.Kind.PANEL, new int[0]);
-        }
-        rite(p, Word.SLEEP, level, event.getPos());
+        int facing = dir(head);
+        for (SecretWeb.Fact f : waiting(p.server, FactKind.SLEEP_SPOT))
+            if (ActRules.sleep(f.line(), level, facing, time)) answer(p, f, pos, Echo.Kind.PANEL, new int[0]);
+        rite(p, Word.SLEEP, level, pos);
     }
 
     /** A thrown thing burning up: a BURN rite for whoever threw it. */
@@ -212,6 +257,10 @@ public final class Acts {
                 for (SecretWeb.Fact f : waiting(server, FactKind.THIN_WALL))
                     if (ActRules.thinWall(f.line(), d.knockLevel, d.knockFacing, d.knockTime, n)) answer(p, f, d.knockAt, Echo.Kind.KNOCK, new int[] {n});
                 for (int i = 0; i < n; i++) rite(p, Word.KNOCK, d.knockLevel, d.knockAt);
+            }
+            if (d.wakeAt >= 0 && now >= d.wakeAt) {
+                d.wakeAt = -1;
+                if (p.isSleeping()) p.stopSleepInBed(true, false);
             }
             if (server.getTickCount() % 20 == 0) still(p, d);
         }

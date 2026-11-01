@@ -31,6 +31,27 @@ public class HotelFurnitureBlock extends BackroomsFurnitureBlock {
                 Block.box(0, 0, 6, 16, 16, 16));
     }
 
+    /** One of a double bed's four blocks. */
+    public static boolean bed(BlockState state) {
+        return piece(state) <= Tile.FURN_BED_FOOT_R;
+    }
+
+    /** The way a bed's head points: its headboard is at the back, away from the way it faces. */
+    public static Direction head(BlockState state) {
+        return state.getValue(FACING).getOpposite();
+    }
+
+    /** A bed here can be lain in (rf674, Acts): the sleeper stays down and lies head to the headboard. */
+    @Override
+    public boolean isBed(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.entity.Entity sleeper) {
+        return bed(state);
+    }
+
+    @Override
+    public Direction getBedDirection(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        return head(state);
+    }
+
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         if (piece(state) != Tile.FURN_FIREPLACE) return;

@@ -12404,3 +12404,15 @@ Jams (2026-11-01): pick a glyph's "translated" word from a dropdown instead of c
 numerals, ways, times, places, verbs, things, not; 5 columns), clamped to the sheet; click a word to set it, click
 outside or Escape to close; right-click a cell clears it. Words already guessed for other glyphs show faint; the
 current guess is highlighted. Same GUESS packet as before. Not playtested.
+
+## rf674: Backrooms beds can be lain in (sleep spots work)
+
+- Every Backrooms level's dimension type has `bed_works: false`, so a placed bed blew up in `BedBlock.use` before
+  `PlayerSleepInBedEvent` fired, and hotel beds are `HotelFurnitureBlock` furniture. SLEEP_SPOT facts and SLEEP rites
+  could never be answered.
+- `Acts.onBackroomsBed` (RightClickBlock, LOW priority so the nap advancement still fires): in any Backrooms level a vanilla
+  bed or a hotel bed piece is cancelled on both sides (no blast, no spawn set) and the player lies down on its head block
+  (`startSleeping`) for `LIE_DOWN` = 60 ticks, then gets up (`Doing.wakeAt`, onServerTick); they can leave sooner.
+  The lie-down counts as the sleep: `Acts.slept` checks SLEEP_SPOT (head direction, level, hour) and adds a SLEEP rite.
+- `HotelFurnitureBlock.isBed` (bed pieces) and `getBedDirection` (head = opposite FACING, the headboard side) so the
+  sleeper stays down and lies the right way. Not playtested.
