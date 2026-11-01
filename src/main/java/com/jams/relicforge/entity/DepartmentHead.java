@@ -134,6 +134,18 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     private int depth;
     /** {@link com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk#ECHO}: the move it's about to tell a second time is the echo. */
     private boolean echoing;
+    /**
+     * Strange side SB0, TWINS: the other body (they share one health), and whether this is the second of them (no bar,
+     * no room moves, no loot: the first is the boss).
+     */
+    @Nullable
+    private UUID twin;
+    private boolean twinChild;
+    private int refusedAt;
+    private static boolean makingTwin;
+    /** Strange side SB0, ARENA_FLIP: its arena is upside down, and it walks the ceiling (the old floor). */
+    private boolean flipped;
+    private int ceilingSwing;
 
     public DepartmentHead(EntityType<? extends DepartmentHead> type, Level level) {
         super(type, level);
@@ -211,7 +223,22 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         com.jams.relicforge.bearer.MobLevels.preset(h, Math.max(0, com.jams.relicforge.bearer.MobLevels.measure(sl, h)));
         sl.addFreshEntity(h);
         if (target != null) h.setTarget(target);
-        h.warnFarAndWide(sl);
+        if (!makingTwin) h.warnFarAndWide(sl);
+        // Strange side SB0, TWINS: a second body beside it, the same Head, one health between them.
+        if (acting != null && acting.quirk() == com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.TWINS && !makingTwin) {
+            makingTwin = true;
+            try {
+                double a = Math.toRadians(h.getYRot());
+                DepartmentHead c = summon(sl, at.add(Math.cos(a) * 3, 0, Math.sin(a) * 3), sheet, seed, arena, null, target, acting, depth);
+                if (c != null) {
+                    c.twinChild = true;
+                    c.twin = h.getUUID();
+                    h.twin = c.getUUID();
+                }
+            } finally {
+                makingTwin = false;
+            }
+        }
         return h;
     }
 
@@ -282,6 +309,11 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** A Mutant's body (from the lair's seed) wearing the level's fittings. */
     @Override
     protected BodyGenome rollBody(BodyPool pool, long ignored) {
+        // Strange side SB0, MISFILED: it wears another level's Head's body over its own moves (the parts stay its own).
+        if (acting != null && acting.quirk() == com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.MISFILED && BossSheet.of(acting.stolen()) != null) {
+            BossSheet looks = BossSheet.of(acting.stolen());
+            return BossBodies.roll(pool, looks, looks.startParts(seed), rolls++ == 0 ? seed : Seeds.combine(seed, rolls)).body();
+        }
         // A lair's boss is the same each time; a reroll (it didn't fit where it rose) takes the next body.
         BossBodies.Rolled r = BossBodies.roll(pool, sheet(), parts, rolls++ == 0 ? seed : Seeds.combine(seed, rolls));
         parts.clear();
@@ -368,6 +400,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         room().onStage(this, sl, stage);
         roomGap = Math.min(roomGap, 40);
         com.jams.relicforge.backrooms.BossLairs.staged(sl, lair, this, stage);   // S20: the staff exit
+        // Strange side SB0, ARENA_FLIP: at its second stage the room turns over.
+        if (acting != null && acting.quirk() == com.jams.relicforge.core.backrooms.boss.ActingHead.Quirk.ARENA_FLIP && !flipped && !twinChild && stage >= 1) flip(sl, true);
     }
 
     private void pull(ServerLevel sl, String part) {
@@ -604,6 +638,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (tickCount % 20 == 0 && lair != null) BossLairs.seen(sl, lair, this);
         if (tickCount % 20 == 0 && watchEmpty(sl)) return;
         if (com.jams.relicforge.fight.BossFights.busy(this)) return;   // rf485: an answer being told: its room waits
+        if (twinChild) return;   // strange side: the second twin only fights; the first keeps the room
+        if (flipped) ceilingWalk(sl);
         room().tick(this, sl);
         LivingEntity target = getTarget();
         boolean fighting = target != null && target.isAlive();
@@ -711,6 +747,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
      */
     private void reset(ServerLevel sl) {
         fight().end(sl, "reset", damage);   // rf485: the report, and it forgets the fight
+        if (flipped) flip(sl, false);   // strange side: the room the right way up again
         com.jams.relicforge.backrooms.BossLairs.reset(sl, lair);   // S20: the doors open again
         setTarget(null);
         roomMove = null;
@@ -739,7 +776,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     /** Its bar shows to who's in its room (and whoever it's fighting), not to everyone tracking it. */
     private void bar(ServerLevel sl) {
-        if (!isAlive()) {
+        if (!isAlive() || twinChild) {
             bossEvent().removeAllPlayers();
             return;
         }
@@ -819,6 +856,17 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide() && room().immuneTo(this, source)) return false;   // rf466
+        // Strange side SB0, TWINS: a blow only lands while somebody has their eye on the other one.
+        if (level() instanceof ServerLevel sl && twin != null && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            DepartmentHead o = twin();
+            if (o != null && o.isAlive() && !watched(sl, o)) {
+                if (tickCount - refusedAt > 10) {
+                    refusedAt = tickCount;
+                    sl.playSound(null, getX(), getY() + getBbHeight() / 2, getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.9f, 0.6f);
+                }
+                return false;
+            }
+        }
         if (!level().isClientSide() && source.getEntity() instanceof Player p && !p.isCreative() && !inRoom(p, OUTSIDE)
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (p instanceof ServerPlayer sp && tickCount % 10 == 0) {
@@ -827,6 +875,131 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             return false;
         }
         return super.hurt(source, amount);
+    }
+
+    @Override
+    public int getExperienceReward() {
+        return twinChild ? 0 : super.getExperienceReward();
+    }
+
+    // --- strange side SB0: twins and the room turned over -------------------------------------------
+
+    @Nullable
+    private DepartmentHead twin() {
+        return twin != null && level() instanceof ServerLevel sl && sl.getEntity(twin) instanceof DepartmentHead d ? d : null;
+    }
+
+    /** Whether a player in its room has {@code o} in view: looking at it, nothing in the way. */
+    private boolean watched(ServerLevel sl, DepartmentHead o) {
+        Vec3 c = o.getBoundingBox().getCenter();
+        for (ServerPlayer p : sl.players()) {
+            if (!p.isAlive() || p.isSpectator() || !inRoom(p, BAR_MARGIN)) continue;
+            Vec3 to = c.subtract(p.getEyePosition());
+            double d = to.length();
+            if (d < 1.5) return true;
+            double cone = Math.cos(Math.atan2(o.getBbWidth() * 0.6 + 0.6, d));
+            if (p.getLookAngle().dot(to.scale(1 / d)) >= cone && p.hasLineOfSight(o)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Turns its arena upside down ({@code over}) or back: every column mirrored floor for ceiling, blocks turned over
+     * with it (slabs, stairs, lanterns); anything that holds things or stands two blocks tall, and fluids, stay where they
+     * are. Mirroring twice puts it back as it was. Whoever is in it stays where they are, nudged up out of anything solid
+     * that is now there; it goes up to the ceiling (the old floor) and hangs from it.
+     */
+    private void flip(ServerLevel sl, boolean over) {
+        int[] a = arena;
+        if (a == null || flipped == over) return;
+        flipped = over;
+        BlockPos.MutableBlockPos p0 = new BlockPos.MutableBlockPos(), p1 = new BlockPos.MutableBlockPos();
+        for (int x = a[0]; x <= a[3]; x++)
+            for (int z = a[2]; z <= a[5]; z++)
+                for (int y0 = a[1], y1 = a[4]; y0 < y1; y0++, y1--) {
+                    p0.set(x, y0, z);
+                    p1.set(x, y1, z);
+                    BlockState s0 = sl.getBlockState(p0), s1 = sl.getBlockState(p1);
+                    if (!flips(s0) || !flips(s1) || s0 == s1 && turned(s0) == s0) continue;
+                    sl.setBlock(p0, turned(s1), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    sl.setBlock(p1, turned(s0), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+        AABB box = new AABB(a[0], a[1], a[2], a[3] + 1, a[4] + 1, a[5] + 1);
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive())) {
+            for (int up = 0; up < 4 && !sl.noCollision(e); up++) e.teleportTo(e.getX(), Math.floor(e.getY()) + 1, e.getZ());
+        }
+        hang(over);
+        if (over) {
+            double top = a[4] - getBbHeight() - 0.02;
+            if (sl.noCollision(this, getBoundingBox().move(0, top - getY(), 0))) teleportTo(getX(), top, getZ());
+        }
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.6f, 0.4f);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.HOSTILE, 1.4f, 0.5f);
+    }
+
+    /** Plain blocks the flip may move: nothing with a block entity, no two-block things, no fluids. */
+    private static boolean flips(BlockState s) {
+        return !s.hasBlockEntity() && s.getFluidState().isEmpty()
+                && !s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)
+                && !s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.BED_PART)
+                && !(s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock);
+    }
+
+    /** {@code s} turned over (top for bottom). */
+    private static BlockState turned(BlockState s) {
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HALF)) {
+            var h = s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HALF);
+            s = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HALF,
+                    h == net.minecraft.world.level.block.state.properties.Half.TOP ? net.minecraft.world.level.block.state.properties.Half.BOTTOM
+                            : net.minecraft.world.level.block.state.properties.Half.TOP);
+        }
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SLAB_TYPE)) {
+            var t = s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SLAB_TYPE);
+            if (t != net.minecraft.world.level.block.state.properties.SlabType.DOUBLE)
+                s = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SLAB_TYPE,
+                        t == net.minecraft.world.level.block.state.properties.SlabType.TOP ? net.minecraft.world.level.block.state.properties.SlabType.BOTTOM
+                                : net.minecraft.world.level.block.state.properties.SlabType.TOP);
+        }
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE)) {
+            var f = s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE);
+            if (f != net.minecraft.world.level.block.state.properties.AttachFace.WALL)
+                s = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.ATTACH_FACE,
+                        f == net.minecraft.world.level.block.state.properties.AttachFace.FLOOR ? net.minecraft.world.level.block.state.properties.AttachFace.CEILING
+                                : net.minecraft.world.level.block.state.properties.AttachFace.FLOOR);
+        }
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.HANGING))
+            s = s.cycle(net.minecraft.world.level.block.state.properties.BlockStateProperties.HANGING);
+        if (s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING)) {
+            var d = s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING);
+            if (d.getAxis() == net.minecraft.core.Direction.Axis.Y)
+                s = s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, d.getOpposite());
+        }
+        return s;
+    }
+
+    /** ARENA_FLIP: hanging from the old floor, it crawls along it over its target and strikes down when it's above them. */
+    private void ceilingWalk(ServerLevel sl) {
+        int[] a = arena;
+        if (a == null || !isAlive()) return;
+        hang(true);
+        getNavigation().stop();
+        double top = a[4] - getBbHeight() - 0.02;
+        LivingEntity t = getTarget();
+        Vec3 want = t != null && t.isAlive() ? t.position() : home != null ? Vec3.atBottomCenterOf(home) : position();
+        double dx = want.x - getX(), dz = want.z - getZ(), d = Math.sqrt(dx * dx + dz * dz);
+        double speed = Math.min(d, getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) * 0.9);
+        double vx = d > 0.4 ? dx / d * speed : 0, vz = d > 0.4 ? dz / d * speed : 0;
+        setDeltaMovement(vx, (top - getY()) * 0.3, vz);
+        if (d > 0.4) {
+            float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+            setYRot(yaw);
+            setYBodyRot(yaw);
+        }
+        if (t != null && ++ceilingSwing >= 30 && d < 1.8 + getBbWidth() / 2 && getY() - (t.getY() + t.getBbHeight()) < 3.5) {
+            ceilingSwing = 0;
+            swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            doHurtTarget(t);
+        }
     }
 
     // --- who fought it ---------------------------------------------------------------------------
@@ -845,6 +1018,17 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         float before = getHealth();
         super.actuallyHurt(source, amount);
         if (source.getEntity() instanceof ServerPlayer p && before > getHealth()) damage.merge(p.getUUID(), before - getHealth(), Float::sum);
+        // Strange side SB0, TWINS: one health between the two bodies.
+        DepartmentHead o = level() instanceof ServerLevel ? twin() : null;
+        if (o != null && o.isAlive() && o.getHealth() > getHealth()) {
+            if (source.getEntity() instanceof ServerPlayer p && twinChild && before > getHealth()) o.damage.merge(p.getUUID(), before - getHealth(), Float::sum);
+            if (getHealth() <= 0) {
+                o.setHealth(0);
+                o.die(source);
+            } else {
+                o.setHealth(getHealth());
+            }
+        }
     }
 
     /**
@@ -876,6 +1060,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** Taken away without dying (Peaceful, a command): its lair waits for the next one rather than holding still. */
     @Override
     public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && flipped && level() instanceof ServerLevel sl) flip(sl, false);
         if (reason.shouldDestroy() && !isDeadOrDying() && lair != null && level() instanceof ServerLevel sl) BossLairs.gone(sl, lair, getUUID());
         if (reason.shouldDestroy() && level() instanceof ServerLevel sl) room().gone(this, sl);
         bossEvent().removeAllPlayers();
@@ -884,6 +1069,23 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     @Override
     public void die(DamageSource source) {
+        if (twinChild) {
+            // The second twin: the first is the boss, and goes with it.
+            super.die(source);
+            bossEvent().removeAllPlayers();
+            DepartmentHead o = level() instanceof ServerLevel ? twin() : null;
+            if (o != null && o.isAlive()) {
+                o.setHealth(0);
+                o.die(source);
+            }
+            return;
+        }
+        if (flipped && level() instanceof ServerLevel sl) flip(sl, false);
+        DepartmentHead other = level() instanceof ServerLevel ? twin() : null;
+        if (other != null && other.isAlive()) {
+            other.setHealth(0);
+            other.die(source);
+        }
         boolean was = dead;
         super.die(source);
         if (level() instanceof ServerLevel sl && lair != null) BossLairs.closed(sl, lair);
@@ -908,6 +1110,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
 
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        if (twinChild) return;   // strange side: the first twin drops for both
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (!recentlyHit || !(level() instanceof ServerLevel sl)) return;
         spawnAtLocation(BossKeepsakeItem.badge(title(), sheet().level(), sl.getServer()));
@@ -1049,6 +1252,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             tag.put("Acting", a);
         }
         if (depth > 0) tag.putInt("OffPlanDepth", depth);
+        if (twin != null) tag.putUUID("Twin", twin);
+        if (twinChild) tag.putBoolean("TwinChild", true);
+        if (flipped) tag.putBoolean("ArenaFlipped", true);
     }
 
     @Override
@@ -1066,6 +1272,9 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
         roomData = tag.getCompound("RoomData");
         depth = tag.getInt("OffPlanDepth");
+        twin = tag.hasUUID("Twin") ? tag.getUUID("Twin") : null;
+        twinChild = tag.getBoolean("TwinChild");
+        flipped = tag.getBoolean("ArenaFlipped");
         acting = null;
         actingRoom = null;
         if (tag.contains("Acting")) {

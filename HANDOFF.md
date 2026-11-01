@@ -12502,3 +12502,21 @@ Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll onl
   (`strange/Unread`: casts counted on the relic stack, tag RelicforgeReadCasts; `RelicItem.explain(g, tooltip, read)`
   blacks out the unread share of lines), quorum (new condition `crew_odd`: odd Crew count, you included, within 16).
 - Tests: `OffPlanEntriesTest`. Not playtested.
+
+## rf678: strange side step 4a, Acting Head quirks Twins, Arena Flip, Misfiled (SB0)
+
+- `ActingHead.strange(roll, seed, depth)`: on a version 2 slot (`OffPlan.summon`), B10 and deeper, half the Acting
+  Heads swap their quirk for TWINS, ARENA_FLIP or MISFILED, from the "strange_quirk" stream (parts, covers and moves
+  never change; `ORIGINAL` keeps the old quirk roll exactly as it was). No ARENA_FLIP with the mall (it hangs already)
+  or the pool rooms (water).
+- **Twins** (`DepartmentHead.twin/twinChild`): `summon` makes a second Head 3 blocks off; one health (each blow is
+  copied to the other in `actuallyHurt`, the child's damage counts for the first), a blow lands only while a player
+  in the room has the other in view (`watched`; refused blows clank). The child has no bar, no room moves, no loot or
+  XP; either dying takes the other.
+- **Arena Flip** (`flip`): on its first stage change the arena is mirrored floor for ceiling (stairs/slabs/lanterns
+  turned over; block entities, doors, beds and fluids stay). Players stay put (nudged out of solids); the Head hangs
+  from the old floor (`hang(true)`) and crawls over its target (`ceilingWalk`), striking down. Flipped back on death,
+  reset and removal (mirroring is its own undo); saved as ArenaFlipped.
+- **Misfiled**: `Roll.stolen` names the level whose Head's body it wears (`rollBody`); its parts and moves, and so its
+  tells, stay its own. `Roll.levels()` leaves the look out.
+- Not playtested.

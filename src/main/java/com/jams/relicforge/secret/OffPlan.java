@@ -384,6 +384,8 @@ public final class OffPlan extends SavedData {
         long seed = Seeds.combine(f.seed, Seeds.ofString("boss"));
         com.jams.relicforge.core.backrooms.boss.ActingHead.Roll acting =
                 com.jams.relicforge.core.backrooms.boss.ActingHead.roll(seed, sheet.level(), f.sources);
+        // Strange side SB0: a version 2 slot's Misfiled floors and deeper may hold a stranger one.
+        if (s.version >= 2) acting = com.jams.relicforge.core.backrooms.boss.ActingHead.strange(acting, seed, f.depth);
         DepartmentHead h = DepartmentHead.summon(level, at, sheet, seed, world, null, p, acting, f.depth);
         if (h == null) return;
         s.boss = 1;
