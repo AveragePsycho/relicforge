@@ -136,4 +136,13 @@ class StrangeBossesTest {
         assertTrue(StrangeBosses.DOORS_SHUT < StrangeBosses.PASS_FROM && StrangeBosses.PASS_FROM + StrangeBosses.PASS_TICKS <= StrangeBosses.STOP_TICKS,
                 "the counterweight passes between the doors shutting and the next stop");
     }
+
+    @Test
+    void theLostAndFoundGrowsWithWhatIsLost() {
+        assertTrue(StrangeBosses.clutterRadius(16) > StrangeBosses.clutterRadius(0));
+        assertEquals(StrangeBosses.clutterRadius(16), StrangeBosses.clutterRadius(90), 1e-9, "capped at its clutter");
+        assertTrue(StrangeBosses.clutterGap(16, 0) < StrangeBosses.clutterGap(0, 0));
+        assertTrue(StrangeBosses.clutterGap(16, 2) >= 12);
+        assertFalse(StrangeBosses.JUNK.isEmpty());
+    }
 }

@@ -12605,3 +12605,16 @@ Design RM1-RM16 (Claude Doc "Relicforge: the strange side"), X9 A: they roll onl
   steps out (`rest`).
 - Any invisible Department Head (Vacancy, Operator up its shaft) is now not pickable, pushable or collidable.
   Not playtested.
+
+## rf685: strange side 4b-2, SB7 the Lost and Found
+
+- **What the world lost** (`strange/LostAndFound`, overworld SavedData `relicforge_lost_and_found`, season fate WIPED
+  with `seasonTake` in SeasonWipe): a player's things that despawn on the ground (thrown, or dropped dying: death drops
+  are tagged `relicforge_lost_owner` since they carry no thrower) are written down if worth it (unstackable, enchanted,
+  named, a mob head), newest 96 kept. Backrooms deaths still go to Lost Property as before.
+- **SB7 the Lost and Found** (Unfinished B20+): an ordinary Head of its sheet (own room moves) with up to 16 copies of
+  the newest lost things hanging round it (`strange/Clutter`: item displays turning in a ring, wider the more there is;
+  junk of its own with broken tools and skulls on a world that has lost nothing). It throws them (`clutterGap`, 50% of
+  its attack) and they come back. When it falls every lost thing goes home (`returnAll`): into its owner's inventory,
+  or kept until they next join.
+- That finishes the Unfinished-stratum bosses. Not playtested.

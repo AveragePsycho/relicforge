@@ -29,7 +29,7 @@ public final class SeasonStores {
     static {
         put(Fate.WIPED, "backrooms/LostBelongings", "blight/Ledger", "blight/spine/Spine", "evolve/OfferingsData",
                 "grove/GroveSavedData", "party/Owed", "plague/StrainBook", "pvp/PvpData", "research/ResearchData",
-                "archivist/ArchivistState");
+                "archivist/ArchivistState", "strange/LostAndFound");
         put(Fate.WORLD, "archivist/beyond/BeyondState", "archivist/fight/FightData", "archivist/godbox/GodboxState",
                 "archivist/inside/InsideState", "archivist/setpieces/ReturnData", "blight/Convergences", "blight/Crucibles",
                 "blight/DelveSites", "blight/Hives", "blight/Holds", "blight/Roots", "blight/annex/Breaches",

@@ -169,6 +169,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     @Nullable private UUID night;
     /** Strange side SB6: the Lift Operator's ride (its stops, its doors, the counterweight's pass); never saved. */
     @Nullable private com.jams.relicforge.strange.LiftOperator liftOperator;
+    /** Strange side SB7: the Lost and Found's clutter (copies of what the world lost); never saved. */
+    @Nullable private com.jams.relicforge.strange.Clutter clutter;
     private boolean isNight;
     private static boolean makingNight;
     /** Strange side: ticks a member or night body has been without the Head it sits with (it goes, in time). */
@@ -322,6 +324,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.FLOOR_PLAN) return "the Floor Plan";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT) return "the Night Shift";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LIFT_OPERATOR) return "the Lift Operator";
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LOST_AND_FOUND) return "the Lost and Found";
         if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN) return "the Rerun of " + String.format(java.util.Locale.ROOT, sheet().title(), number);
         if (acting != null) return com.jams.relicforge.core.backrooms.boss.ActingHead.title(acting);
         return String.format(java.util.Locale.ROOT, sheet().title(), number);
@@ -732,6 +735,12 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             nightShift.tick(sl);
             if (!isAlive()) return;
         }
+        if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LOST_AND_FOUND) {
+            if (clutter == null) clutter = new com.jams.relicforge.strange.Clutter(this);
+            List<ServerPlayer> in = new ArrayList<>();
+            for (ServerPlayer p : sl.players()) if (p.isAlive() && !p.isSpectator() && inRoom(p, 0)) in.add(p);
+            clutter.tick(sl, in);
+        }
         if (!ownRoom()) {
             strangeTick(sl, target);
             return;
@@ -842,6 +851,8 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         vacancy = null;   // SB1: put up again from the stage it settles on
         if (floorPlan != null) floorPlan.clear(sl);
         if (liftOperator != null) liftOperator.rest();
+        if (clutter != null) clutter.clear(sl, false);
+        clutter = null;
         if (nightShift != null) nightShift.clear(sl);
         if (night != null && sl.getEntity(night) instanceof DepartmentHead n) n.discard();
         night = null;
@@ -1019,7 +1030,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
     /** Whether it fights with its level's room moves (a Head, an Acting Head, the Rerun). */
     private boolean ownRoom() {
         return strange == null || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.RERUN || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.COMMITTEE
-                || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT;
+                || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.NIGHT_SHIFT || strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LOST_AND_FOUND;
     }
 
     /** SB8: where the move will land, drawn first: a faint ring round everyone in its room as its tell starts. */
@@ -1596,6 +1607,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (vacancy != null) vacancy.clear();
         if (floorPlan != null && level() instanceof ServerLevel fpl) floorPlan.clear(fpl);
         if (liftOperator != null) liftOperator.clear();
+        if (clutter != null && level() instanceof ServerLevel cl) clutter.clear(cl, isDeadOrDying());
         if (nightShift != null && level() instanceof ServerLevel nsl) {
             nightShift.clear(nsl);
             if (nsl.getEntity(night != null ? night : getUUID()) instanceof DepartmentHead n && n != this) n.discard();
@@ -1612,6 +1624,7 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
         if (vacancy != null) vacancy.clear();
         if (floorPlan != null && level() instanceof ServerLevel fpl) floorPlan.clear(fpl);
         if (liftOperator != null) liftOperator.clear();
+        if (clutter != null && level() instanceof ServerLevel cl) clutter.clear(cl, isDeadOrDying());
         if (nightShift != null && level() instanceof ServerLevel nsl) {
             nightShift.clear(nsl);
             if (nsl.getEntity(night != null ? night : getUUID()) instanceof DepartmentHead n && n != this) n.discard();
@@ -1648,6 +1661,10 @@ public class DepartmentHead extends MutantFacsimile implements com.jams.relicfor
             // Strange side SB8: the last Head each of them beat, for the Rerun.
             if (strange == null) for (UUID u : damage.keySet())
                 for (ServerPlayer p : sl.getServer().getPlayerList().getPlayers()) if (p.getUUID().equals(u)) p.getPersistentData().putString(com.jams.relicforge.core.backrooms.boss.StrangeBosses.LAST_HEAD, sheet().level());
+            // Strange side SB7: everything it was made of goes home.
+            if (strange == com.jams.relicforge.core.backrooms.boss.StrangeBosses.Kind.LOST_AND_FOUND) {
+                com.jams.relicforge.strange.LostAndFound.returnAll(sl.getServer());
+            }
             fight().end(sl, "let go", damage);   // rf485: the fight report
             voice("death", 2.4f);
             BossLairs.defeated(sl, this);

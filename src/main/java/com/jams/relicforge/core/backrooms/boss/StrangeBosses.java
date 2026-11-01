@@ -33,7 +33,9 @@ public final class StrangeBosses {
         /** SB4: one room at two hours behind a glass wall; a blow shows up on the other half's body later. */
         NIGHT_SHIFT(OffPlanLevel.UNFINISHED_FROM, true),
         /** SB6: fought in a lift car that never stops; doors open on a floor's hazard, and it lives in the counterweight. */
-        LIFT_OPERATOR(OffPlanLevel.UNFINISHED_FROM, true);
+        LIFT_OPERATOR(OffPlanLevel.UNFINISHED_FROM, true),
+        /** SB7: made of what the server lost; it throws it, and its fall sends every piece home. */
+        LOST_AND_FOUND(OffPlanLevel.UNFINISHED_FROM, true);
 
         /** The shallowest Off-Plan floor it holds. */
         public final int from;
@@ -315,5 +317,26 @@ public final class StrangeBosses {
         int at = r.nextInt(all.length);
         if (n > 0 && all[at] == stop(seed, n - 1)) at = (at + 1 + r.nextInt(all.length - 1)) % all.length;
         return all[at];
+    }
+
+    // --- SB7, the Lost and Found -----------------------------------------------------------------------
+
+    /** At most this many lost things hang round it at once (the rest wait their turn as it throws). */
+    public static final int CLUTTER = 16;
+    /** What it hangs round it when the world has lost nothing yet: junk of its own (it goes home to nobody). */
+    public static final List<String> JUNK = List.of("minecraft:wooden_pickaxe", "minecraft:skeleton_skull", "minecraft:leather_boots",
+            "minecraft:fishing_rod", "minecraft:compass", "minecraft:bowl", "minecraft:stone_sword", "minecraft:zombie_head");
+    /** A thrown thing's flight, ticks, reach and share of its attack. */
+    public static final int CLUTTER_FLIGHT = 14;
+    public static final double CLUTTER_REACH = 1.3, CLUTTER_SHARE = 0.5;
+
+    /** Ticks between throws: quicker the more it has hung on it, and a stage in. */
+    public static int clutterGap(int pieces, int stage) {
+        return Math.max(12, 60 - 2 * Math.min(pieces, CLUTTER) - 12 * Math.max(0, stage));
+    }
+
+    /** How far round it its clutter hangs: wider the more it carries. */
+    public static double clutterRadius(int pieces) {
+        return 1.2 + 0.08 * Math.min(pieces, CLUTTER);
     }
 }
