@@ -61,6 +61,9 @@ public final class ClientRegistration {
         // Secrets step 1: a region plaque, its wall and both faces' split-flap codes.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.REGION_PLAQUE.get(),
                 com.jams.relicforge.client.backrooms.RegionPlaqueRenderer::new);
+        // rf667: the Rosetta signage.
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.HOUSE_SIGN.get(),
+                com.jams.relicforge.client.secret.HouseSignRenderer::new);
         // Secrets step 6: a House Script notice's line.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.CLUE.get(),
                 com.jams.relicforge.client.secret.ClueNoticeRenderer::new);

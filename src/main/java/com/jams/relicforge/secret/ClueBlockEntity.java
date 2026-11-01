@@ -32,6 +32,8 @@ public class ClueBlockEntity extends BlockEntity {
     int hour = -1;
     /** The carriers pass: what a glyph stands for, drawn under it ("" for nothing): a recipe's materials or reagents. */
     String[] items = new String[0];
+    /** rf667, client: a bell's BELL stencilled on the floor beside it (-1 none). */
+    public int label = -1;
 
     public ClueBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CLUE.get(), pos, state);
@@ -184,6 +186,7 @@ public class ClueBlockEntity extends BlockEntity {
         loud = tag.getBoolean("Loud");
         hour = tag.contains("Hour") ? tag.getInt("Hour") : -1;
         items = strings(tag);
+        label = tag.contains("Label") ? tag.getInt("Label") : -1;
     }
 
     @Override
@@ -192,6 +195,9 @@ public class ClueBlockEntity extends BlockEntity {
         t.putIntArray("Glyphs", glyphs);
         t.putInt("Hour", hour);
         t.put("Items", strings(items));
+        // rf667: a house bell has its word stencilled by it, written in the world's script as it is now.
+        if (getBlockState().getBlock() instanceof ClueBlock b && b.isBell() && level instanceof net.minecraft.server.level.ServerLevel sl)
+            t.putInt("Label", WorldSecrets.web(sl.getServer()).script.glyph(com.jams.relicforge.core.secret.Word.BELL));
         return t;
     }
 

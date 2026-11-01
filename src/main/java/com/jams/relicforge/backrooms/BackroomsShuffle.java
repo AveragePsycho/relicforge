@@ -605,11 +605,13 @@ public final class BackroomsShuffle {
                     BlockState have = level.getBlockState(pos);
                     if (have == want || placed.placed(pos)) continue;
                     // rf633: a region plaque left off the border lines by a relayout comes down with the old rooms
-                    if (level.getBlockEntity(pos) != null && !(have.getBlock() instanceof RegionPlaqueBlock && !RegionPlaques.onBorder(plan, pos, have))) continue;
+                    if (level.getBlockEntity(pos) != null && !(have.getBlock() instanceof RegionPlaqueBlock && !RegionPlaques.onBorder(plan, pos, have))
+                            && !(have.getBlock() instanceof com.jams.relicforge.secret.HouseSignBlock)) continue;   // rf667: signs come down with their walls
                     level.setBlock(pos, want, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 }
             }
         }
+        com.jams.relicforge.secret.HouseSigns.decorate(level, level.getChunk(cp.x, cp.z));   // rf667: the redrawn rooms get their signs
         // Wild rune traps on stone that moved go with it; the redrawn rooms get fresh ones (rf148).
         com.jams.relicforge.rune.RuneTraps.queue(level, chunk);
         // Whoever is near enough to have loaded it (coming back to rooms that moved on while they were away).

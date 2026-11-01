@@ -425,6 +425,10 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.backrooms.RegionPlaqueBlock> REGION_PLAQUE = BLOCKS.register("region_plaque",
             () -> new com.jams.relicforge.backrooms.RegionPlaqueBlock(backrooms(MapColor.COLOR_YELLOW, SoundType.STONE).noOcclusion()));
 
+    // --- rf667: the Rosetta signage, the building's own signs pairing the House Script with what you can read. ---
+    public static final RegistryObject<com.jams.relicforge.secret.HouseSignBlock> HOUSE_SIGN = BLOCKS.register("house_sign",
+            () -> new com.jams.relicforge.secret.HouseSignBlock(backrooms(MapColor.METAL, SoundType.METAL).noOcclusion().noLootTable()));
+
     // --- secrets step 3: the cork board players pin their Casebook cards to. ---
 
     public static final RegistryObject<com.jams.relicforge.secret.IncidentBoardBlock> INCIDENT_BOARD = BLOCKS.register("incident_board",

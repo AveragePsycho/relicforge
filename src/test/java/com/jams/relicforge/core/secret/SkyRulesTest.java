@@ -11,7 +11,7 @@ class SkyRulesTest {
             int seed = SkyRules.seed(37f * hour + 11, 30f + hour * 7);
             for (long day = 0; day < 20; day++) {
                 int shown = 0;
-                for (long t = day * 24000; t < (day + 1) * 24000; t++) {
+                for (long t = day * 24000 - 1000; t < (day + 1) * 24000 - 1000; t++) {
                     if (!SkyRules.showing(seed, hour, t)) continue;
                     shown++;
                     assertEquals(hour, SealRules.timeOfDay(t), "shows in its own hour");

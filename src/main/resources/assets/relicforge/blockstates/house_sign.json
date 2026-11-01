@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "relicforge:block/house_sign"
+    },
+    "facing=east": {
+      "model": "relicforge:block/house_sign"
+    },
+    "facing=south": {
+      "model": "relicforge:block/house_sign"
+    },
+    "facing=west": {
+      "model": "relicforge:block/house_sign"
+    }
+  }
+}

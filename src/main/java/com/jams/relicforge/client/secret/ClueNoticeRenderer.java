@@ -38,7 +38,11 @@ public class ClueNoticeRenderer implements BlockEntityRenderer<ClueBlockEntity> 
 
     @Override
     public void render(ClueBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        if (!(be.getBlockState().getBlock() instanceof ClueBlock b) || b.isBell()) return;
+        if (!(be.getBlockState().getBlock() instanceof ClueBlock b)) return;
+        if (b.isBell()) {
+            bellLabel(be, pose, buffers, light);
+            return;
+        }
         int[] glyphs = be.glyphs();
         if (glyphs.length == 0) return;
         Direction face = be.getBlockState().getValue(ClueBlock.FACING);
@@ -109,6 +113,22 @@ public class ClueNoticeRenderer implements BlockEntityRenderer<ClueBlockEntity> 
                 vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
             }
         }
+        pose.popPose();
+    }
+
+    /** rf667: BELL stencilled on the floor in front of a house bell, read from the side it faces. */
+    private static void bellLabel(ClueBlockEntity be, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (be.label < 0) return;
+        Direction face = be.getBlockState().getValue(ClueBlock.FACING);
+        pose.pushPose();
+        pose.translate(0.5, 0.01, 0.5);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-face.toYRot()));
+        pose.translate(0, 0, 0.36);
+        pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90));
+        Matrix4f m = pose.last().pose();
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE));
+        float cw = 0.15f, ch = cw / 0.75f;
+        glyph(vc, m, be.label, -cw / 2, -ch / 2, cw, ch, 0xE0D8C890, light, 0, 1);
         pose.popPose();
     }
 

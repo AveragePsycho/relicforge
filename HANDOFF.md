@@ -12345,3 +12345,23 @@ the dome's screens.
   stand. The old floating panel (`SkyGlyphRender.afterSky`) only draws when the screens didn't this tick (indoor sky
   off, shader packs).
 Not playtested.
+
+## rf667: Rosetta signage (House Script beside what players can already read)
+
+Jams (2026-11-01, "Build 1-7"): the early game had nothing pairing glyphs with meanings. `core/secret/Signage` (pure,
+`SignageTest`) + block `house_sign` (`secret/HouseSignBlock`, BE `HouseSignBlockEntity`, client `HouseSignRenderer`),
+put up by `secret/HouseSigns` as Backrooms chunks load (a chunk with a sign is left alone; `BackroomsShuffle` takes
+signs down with their walls and signs the redrawn chunk again). Signs keep Words; `getUpdateTag` writes glyphs from
+the world's script when sent (season turns rewrite them; clients never get the words).
+1. NUMBER: room numbers beside Hotel guest doors (corridor side = longer open run), unit numbers on Mall shopfront
+   headers: brass plate, Arabic over House numerals. Up to 4 a chunk.
+2. LEVEL: directory sign, level name over its word (18% of chunks, levels with a word only).
+3. CLOCK: four time words at the quarters (noon top, dusk right, midnight bottom, dawn left), hand at
+   `Signage.hand(dayTime)`, which sits under the word `SealRules.timeOfDay` gives (10%).
+4. ARROW: compass arrows pointing the real way (14%); UP beside Staff Lifts, DOWN beside service lifts.
+5. Nouns: DOOR over Staff Lifts, service lifts and the Lounge door; BELL stencilled on the floor in front of house
+   bells (`ClueBlockEntity` sends `Label`); FLOOR + numeral with "P<n>" on Parkade pillars. No floor hatches exist,
+   so FLOOR went to the Parkade storey markings; WALL and SKY have no sign yet.
+6-7. PLACARD: 10x10 pictogram (knock, wait, burn, sleep, open, ring) over its verb; crossed out (red ring and
+   slash) over NOT + verb. Which ones a level hangs: `Signage.placard` (Library: no burning, Hotel: sleep...), 16%.
+Not playtested.
