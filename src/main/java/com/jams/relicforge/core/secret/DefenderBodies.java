@@ -21,7 +21,7 @@ import java.util.Locale;
  *       sight once its lens has charged.</li>
  *   <li>{@link Role#WARDEN}: hunched and big, a riot shield on each arm and a plated chest; slow and hard to move.</li>
  * </ul>
- * Plating is fixtures over a plain body, never flesh: no growths, a robot's stutter for a gait. Pure.
+ * Plating is fixtures over a plain body, never flesh: no growths, a servo's even, dead-stopping gait (rf700; the stutter read as lag). Pure.
  */
 public final class DefenderBodies {
     private DefenderBodies() {}
@@ -30,10 +30,10 @@ public final class DefenderBodies {
     public static final String SKIN = "lab_white", TORSO = "slender";
 
     public enum Role {
-        SENTINEL("upright", "visor_helm", "stun_baton", "riot_shield", "strut_leg", "stutter", 1.0, List.of("power_cell"), "shoulder_lamp"),
-        SEEKER("crawler", "scanner_dome", "clamp_arm", "clamp_arm", "piston_leg", "scuttle", 0.95, List.of("sensor_mast"), null),
-        SENTRY("upright", "sentry_lens", "arc_emitter", "arc_emitter", "strut_leg", "stutter", 1.05, List.of("sensor_mast"), "chest_plate"),
-        WARDEN("hunched", "visor_helm", "riot_shield", "riot_shield", "piston_leg", "stutter", 1.25, List.of("chest_plate", "power_cell"), null);
+        SENTINEL("upright", "visor_helm", "stun_baton", "riot_shield", "strut_leg", "servo", 1.0, List.of("power_cell"), "shoulder_lamp"),
+        SEEKER("crawler", "scanner_dome", "clamp_arm", "clamp_arm", "piston_leg", "servo", 0.95, List.of("sensor_mast"), null),
+        SENTRY("upright", "sentry_lens", "arc_emitter", "arc_emitter", "strut_leg", "servo", 1.05, List.of("sensor_mast"), "chest_plate"),
+        WARDEN("hunched", "visor_helm", "riot_shield", "riot_shield", "piston_leg", "servo", 1.25, List.of("chest_plate", "power_cell"), null);
 
         public final String plan, head, armL, armR, leg, gait;
         public final double scale;

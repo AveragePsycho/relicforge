@@ -137,6 +137,9 @@ public final class BodyAnimator {
         String gait = in.gait();
         String family = body.family();
         boolean stutter = gait.equals("stutter");
+        // A machine (the Research Floor's defenders, rf700): smooth, even travel that stops dead at each end of its swing
+        // and holds, never a wobble or a breath. (The old stutter read as lag on a robot, Jams 2026-11-02.)
+        boolean servo = gait.equals("servo");
         double tempo = tempo(body.scale());
         double age = (stutter ? Math.floor(in.age() / 3) * 3 : in.age()) * tempo;
         double swing = in.limbSwing() * tempo;
@@ -192,8 +195,8 @@ public final class BodyAnimator {
                 case LEG -> {
                     double phi = phase + (s < 0 ? 0 : Math.PI);
                     double a = amp * (gait.equals("limp") && s < 0 ? 0.35 : 1);
-                    if (b.chain() == 0) o[0] += a * Math.cos(phi) * DEG;
-                    else if (b.chain() == 1) o[0] -= a * Math.max(0, Math.sin(phi)) * 0.9 * DEG;
+                    if (b.chain() == 0) o[0] += a * wave(servo, Math.cos(phi)) * DEG;
+                    else if (b.chain() == 1) o[0] -= a * Math.max(0, wave(servo, Math.sin(phi))) * 0.9 * DEG;
                     if (in.swimming() && !crabSwim && b.chain() == 0) o[0] += Math.sin(age * 0.28 + (s < 0 ? 0 : Math.PI)) * 22;   // kicking
                     if (flying) flyLeg(o, b, s, beat, fast, power, lies, talons, swooping ? in.phase() : null);
                 }
@@ -208,7 +211,7 @@ public final class BodyAnimator {
                     boolean walksOnIt = !family.equals("biped");
                     double a = amp * (walksOnIt ? 1 : 0.6 * (1 - Math.max(0, Math.min(1, in.steady()))));
                     if (b.chain() == 0) {
-                        o[0] += a * Math.cos(phi) * DEG;
+                        o[0] += a * wave(servo, Math.cos(phi)) * DEG;
                         if (!walksOnIt) {
                             if (in.rushing()) o[0] += 75;                        // reaching for you
                             o[0] += Math.sin(in.attack() * Math.PI) * 95;        // the blow
@@ -218,7 +221,7 @@ public final class BodyAnimator {
                             }
                         }
                     } else if (b.chain() == 1) {
-                        o[0] += a * Math.max(0, Math.sin(phi)) * (walksOnIt ? -0.9 : 0.6) * DEG;
+                        o[0] += a * Math.max(0, wave(servo, Math.sin(phi))) * (walksOnIt ? -0.9 : 0.6) * DEG;
                     }
                     if (flying) {
                         if (walksOnIt) {
@@ -243,7 +246,7 @@ public final class BodyAnimator {
                     }
                 }
                 case TORSO -> {
-                    if (!in.holding()) o[0] += Math.sin(age * 0.08 + (in.seed() & 7)) * 1.2;   // breathing
+                    if (!in.holding() && !servo) o[0] += Math.sin(age * 0.08 + (in.seed() & 7)) * 1.2;   // breathing
                     if (family.equals("many")) o[1] += Math.sin(phase * 0.5 + b.segment()) * 7 * Math.min(1, in.amount() * 2);
                     if (gait.equals("limp") && b.parent() < 0) o[2] += Math.sin(phase) * 7 * Math.min(1, in.amount() * 2);
                     if (gait.equals("drag") && b.parent() < 0) o[0] += Math.sin(phase * 2) * 4 * Math.min(1, in.amount() * 2);
@@ -644,6 +647,11 @@ public final class BodyAnimator {
                 default -> {}
             }
         }
+    }
+
+    /** A swing as a servo drives it: clipped flat at both ends (a hold), evenly across the middle. */
+    static double wave(boolean servo, double v) {
+        return servo ? Math.max(-1, Math.min(1, v * 1.8)) : v;
     }
 
     /** A fish's jaw: working slowly as it breathes, wide for the bite it winds up to, snapping on it; gaping on land. */

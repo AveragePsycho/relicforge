@@ -194,7 +194,9 @@ public final class Security {
         }
         if (now % 200 == 0) {
             // A defender docked on an older floor (or before a re-filing) has no dock any more.
-            for (Facsimile f : defenders(level)) if (f.getPersistentData().getInt(EPOCH) != s.epoch) f.discard();
+            // ...and one built before its kind's gait changed (rf700: servo, not stutter) is rebuilt at its dock.
+            for (Facsimile f : defenders(level))
+                if (f.getPersistentData().getInt(EPOCH) != s.epoch || !f.genome().gait().equals(f.defender().gait)) f.discard();
             restock(level, s, on);
         }
     }

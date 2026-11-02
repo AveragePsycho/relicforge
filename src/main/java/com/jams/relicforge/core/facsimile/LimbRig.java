@@ -477,6 +477,7 @@ public final class LimbRig {
             case "limp" -> d = limb.kind() == BodyAssembly.Kind.LEG && limb.side() < 0 ? d * 2 + 1 : d;
             case "offbeat" -> d = Math.max(2, d - 1 + (int) (unit(roll) * 4));     // never quite the same twice
             case "hive" -> d = 2;                                                   // snapped, never strolled
+            case "servo" -> d = 4;                                                  // every step the same, to the tick
             default -> {}
         }
         return d;
@@ -486,6 +487,7 @@ public final class LimbRig {
         double a = stride * 0.35;
         return switch (gait) {
             case "glide" -> 0;                                                       // the feet never leave the ground
+            case "servo" -> a * 0.5;                                                 // lifted just clear, set down square
             case "scuttle" -> a * 0.6;
             case "limp" -> limb.kind() == BodyAssembly.Kind.LEG && limb.side() < 0 ? 0 : a;   // scraped along
             case "drag" -> limb.kind() == BodyAssembly.Kind.ARM ? a * 1.4 : a;

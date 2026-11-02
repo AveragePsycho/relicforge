@@ -364,6 +364,7 @@ public final class ClientInscriptions {
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             CHUNKS.clear();
+            MESHES.clear();
             muffles = null;
             ClientWrits.clear();
             JOLTS.clear();
@@ -423,8 +424,9 @@ public final class ClientInscriptions {
             for (RenderType t : used) buffers.endBatch(t);
         }
         VertexConsumer blocks = buffers.getBuffer(BLOCKS);
-        List<Face> filled = new ArrayList<>();
+        List<Face> filled = new ArrayList<>(), fills = new ArrayList<>();
         Map<Face, Float> outs = new HashMap<>();
+        Map<Face, Mesh> keep = new java.util.IdentityHashMap<>();
         int camChunkX = ((int) Math.floor(cam.x)) >> 4, camChunkZ = ((int) Math.floor(cam.z)) >> 4, reach = (int) (RANGE / 16) + 1;
         for (Map.Entry<Long, Map<Long, EnumMap<Direction, Face>>> c : CHUNKS.entrySet()) {
             if (Math.abs(ChunkPos.getX(c.getKey()) - camChunkX) > reach || Math.abs(ChunkPos.getZ(c.getKey()) - camChunkZ) > reach) continue;
@@ -448,6 +450,15 @@ public final class ClientInscriptions {
                     float out = JOLTS.isEmpty() ? 0 : jolt(key(f.pos(), f.dir()), now);
                     if (out > 0) outs.put(f, out);
                     double dist = Math.sqrt(toCam.lengthSqr());
+                    // A plain array (no works run to join, not shaken): its cut is built once and drawn from the cache
+                    // (rf700: the Research Floor's thousands of House carvings were rebuilt and reallocated every frame).
+                    if (out <= 0 && f.works() == 0) {
+                        Mesh mesh = mesh(level, f, state, sprite, dist);
+                        keep.put(f, mesh);
+                        mesh.draw(blocks, mesh.groove, last, cam, f, light);
+                        if (mesh.fill != null) fills.add(f);
+                        continue;
+                    }
                     List<double[]> segs = segments(level, f);
                     SEGMENTS.put(f, segs);
                     grooves(blocks, last, cam, f, segs, sprite, light, lift(dist) + out, step(dist));
@@ -456,11 +467,17 @@ public final class ClientInscriptions {
             }
         }
         buffers.endBatch(BLOCKS);
-        if (filled.isEmpty()) {
+        MESHES.clear();
+        MESHES.putAll(keep);
+        if (filled.isEmpty() && fills.isEmpty()) {
             SEGMENTS.clear();
             return;
         }
         VertexConsumer fill = buffers.getBuffer(FILL);
+        for (Face f : fills) {
+            Mesh mesh = MESHES.get(f);
+            mesh.draw(fill, mesh.fill, last, cam, f, LevelRenderer.getLightColor(level, f.pos().relative(f.dir())));
+        }
         for (Face f : filled) {
             Vec3 toCam = cam.subtract(at(f, 0.5, 0.5, 0));
             double dist = Math.sqrt(toCam.lengthSqr());
@@ -470,6 +487,121 @@ public final class ClientInscriptions {
         }
         buffers.endBatch(FILL);
         SEGMENTS.clear();
+    }
+
+    // --- cached cuts (rf700) ----------------------------------------------------------------------------
+
+    /** Each plain face's cut as last drawn: kept while it's drawn, rebuilt when it moves to another distance band. */
+    private static final Map<Face, Mesh> MESHES = new java.util.IdentityHashMap<>();
+
+    /** Past this, a cut is drawn as its floor alone (its two walls are under a pixel by then). */
+    static final double NEAR = 20;
+
+    /**
+     * A face's cut as vertices relative to its block: x, y, z, u, v, and grey (or r, g, b) per vertex, the groove and the
+     * fill apart; for the distance band it was built in (lift and step are set by distance so depth never ties).
+     */
+    static final class Mesh {
+        int band;
+        BlockState state;
+        float[] groove, fill;
+
+        void draw(VertexConsumer vc, float[] v, PoseStack.Pose pose, Vec3 cam, Face f, int light) {
+            Matrix4f m = pose.pose();
+            Matrix3f nm = pose.normal();
+            float nx = f.dir().getStepX(), ny = f.dir().getStepY(), nz = f.dir().getStepZ();
+            float ox = (float) (f.pos().getX() - cam.x), oy = (float) (f.pos().getY() - cam.y), oz = (float) (f.pos().getZ() - cam.z);
+            for (int i = 0; i + 8 <= v.length; i += 8)
+                vc.vertex(m, ox + v[i], oy + v[i + 1], oz + v[i + 2]).color((int) v[i + 5], (int) v[i + 6], (int) v[i + 7], 255).uv(v[i + 3], v[i + 4])
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nm, nx, ny, nz).endVertex();
+        }
+    }
+
+    private static Mesh mesh(ClientLevel level, Face f, BlockState state, TextureAtlasSprite sprite, double dist) {
+        int band = dist > NEAR ? 1000 + (int) (dist / 6) : (int) (dist / 3);
+        Mesh m = MESHES.get(f);
+        if (m != null && m.band == band && m.state == state) return m;
+        m = new Mesh();
+        m.band = band;
+        m.state = state;
+        double mid = dist > NEAR ? (band - 1000) * 6 + 3 : band * 3 + 1.5;
+        List<double[]> segs = segments(level, f);
+        PoseStack.Pose id = new PoseStack().last();
+        Vec3 origin = Vec3.atLowerCornerOf(f.pos());
+        Capture c = new Capture();
+        if (dist > NEAR) grooveLayer(c, id, origin, f, segs, sprite, 0, lift(mid) + 2 * step(mid), 2);
+        else grooves(c, id, origin, f, segs, sprite, 0, lift(mid), step(mid));
+        m.groove = c.done();
+        if (f.fill() > 0.001 && f.color() != 0) {
+            Capture d = new Capture();
+            fillGrooves(d, id, origin, f, segs, 0, lift(mid) + 3 * step(mid), step(mid));
+            m.fill = d.done();
+        }
+        return m;
+    }
+
+    /** Takes down what's drawn into it (an identity pose: the positions come as given). */
+    private static final class Capture implements VertexConsumer {
+        private float[] v = new float[256];
+        private int n, at;
+
+        private void room() {
+            if (n + 8 > v.length) v = java.util.Arrays.copyOf(v, v.length * 2);
+        }
+
+        float[] done() {
+            return java.util.Arrays.copyOf(v, n);
+        }
+
+        @Override
+        public VertexConsumer vertex(double x, double y, double z) {
+            room();
+            at = n;
+            v[n] = (float) x;
+            v[n + 1] = (float) y;
+            v[n + 2] = (float) z;
+            n += 8;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer color(int r, int g, int b, int a) {
+            v[at + 5] = r;
+            v[at + 6] = g;
+            v[at + 7] = b;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv(float u, float w) {
+            v[at + 3] = u;
+            v[at + 4] = w;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer overlayCoords(int u, int w) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer uv2(int u, int w) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer normal(float x, float y, float z) {
+            return this;
+        }
+
+        @Override
+        public void endVertex() {}
+
+        @Override
+        public void defaultColor(int r, int g, int b, int a) {}
+
+        @Override
+        public void unsetDefaultColor() {}
     }
 
     /** Each drawn face's lines this frame. */

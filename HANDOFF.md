@@ -12844,3 +12844,14 @@ Jams crash 2026-11-02: ClassCastException FacsimilePart -> Facsimile in `Securit
 `Level.getEntities(EntityType, box, ...)` also walks part entities, and a FacsimilePart reports its parent's type, so
 the type lookup handed parts back as Facsimiles. Now `getEntitiesOfClass(Facsimile.class, ...)`. Any other type lookup
 of a multipart entity (Facsimile, Leviathan, Sovereign, Hegemon) has the same trap: look up by class.
+
+## rf700: Research Floor performance + robot gait
+Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' stutter read as lag).
+- `client/rune/ClientInscriptions`: plain faces (works() == 0, not jolting) are drawn from a cached `Mesh` (vertices
+  relative to the block, built once per distance band through a capturing VertexConsumer, `MESHES` identity map kept
+  for faces drawn this frame). Past `NEAR` (20 blocks) only the groove's floor layer is built. Works faces and jolts
+  keep the per-frame path. The floor has ~4700 House carvings, so this was rebuilding/allocating every frame.
+- New gait "servo" (BodyAnimator.wave clips the swing flat at both ends, no breathing; LimbRig steps 4 ticks, low lift).
+  All four DefenderBodies roles use it (Seeker was scuttle). Security's 200-tick cull also discards a defender whose
+  genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
+- Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
