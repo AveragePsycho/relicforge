@@ -1,7 +1,34 @@
 {
  "variants": {
-  "": {
-   "model": "relicforge:block/house_alloy"
-  }
+  "": [
+   {
+    "model": "relicforge:block/house_alloy"
+   },
+   {
+    "model": "relicforge:block/house_alloy",
+    "x": 180
+   },
+   {
+    "model": "relicforge:block/house_alloy_1"
+   },
+   {
+    "model": "relicforge:block/house_alloy_1",
+    "x": 180
+   },
+   {
+    "model": "relicforge:block/house_alloy_2"
+   },
+   {
+    "model": "relicforge:block/house_alloy_2",
+    "x": 180
+   },
+   {
+    "model": "relicforge:block/house_alloy_3"
+   },
+   {
+    "model": "relicforge:block/house_alloy_3",
+    "x": 180
+   }
+  ]
  }
 }

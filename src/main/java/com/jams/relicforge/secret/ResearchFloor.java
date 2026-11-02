@@ -131,7 +131,7 @@ public final class ResearchFloor {
      * from, and how far a build in hand has got (the next chunk of {@link #order}, -1 when it's done).
      */
     static final class Built extends SavedData {
-        static final int VERSION = 12;   // 12: the grown maze (alien lab step 2); 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 13;   // 13: cohesion pass (one House palette, room thresholds); 12: the grown maze (alien lab step 2); 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
         long seed;
         int next = -1;
@@ -572,20 +572,20 @@ public final class ResearchFloor {
             case AIR -> Blocks.AIR.defaultBlockState();
             // The alien lab (Jams 2026-11-02, step 1): dark House alloy, raw rock overhead, light in pools.
             case FLOOR -> LabRegistry.ALLOY_FLOOR.get().defaultBlockState();
-            case TRIM, BASE -> LabRegistry.ALLOY_TRIM.get().defaultBlockState();
+            case TRIM, BASE, STRIP -> LabRegistry.ALLOY_TRIM.get().defaultBlockState();   // (strips: lit conduits, not lamp columns)
             case WALL -> LabRegistry.ALLOY.get().defaultBlockState();
             case CEILING, ROCK -> rock(x, y, z);
             case LIGHT -> LabRegistry.LAMP.get().defaultBlockState();
             case GLASS, CELL_GLASS -> Blocks.GLASS.defaultBlockState();
-            case FROSTED -> Blocks.WHITE_STAINED_GLASS.defaultBlockState();
-            case FRAME -> Blocks.IRON_BLOCK.defaultBlockState();
+            case FROSTED, SKY_GLASS -> Blocks.TINTED_GLASS.defaultBlockState();
+            case FRAME, VAULT -> LabRegistry.ALLOY.get().defaultBlockState();
             case CELL_FLOOR -> Blocks.BLACK_CONCRETE.defaultBlockState();
             case HIVE -> y == ResearchPlan.FLOOR ? ModBlocks.BLIGHT_COMB.get().defaultBlockState() : ModBlocks.BLIGHT_CHITIN.get().defaultBlockState();
             case HIVE_SPECIMEN -> ModBlocks.BLIGHT_SPECIMEN.get().defaultBlockState();
             case WATER -> Blocks.WATER.defaultBlockState();
             case TANK_FLOOR -> Blocks.DARK_PRISMARINE.defaultBlockState();
             case CABINET -> ModBlocks.RECORDS_CABINET.get().defaultBlockState().setValue(RecordsCabinetBlock.FACING, open(plan, x, y, z));
-            case TAG -> Blocks.BIRCH_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.EAST);
+            case TAG -> Blocks.WARPED_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.EAST);
             case DESK -> Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, SlabType.TOP);
             case CHAIR -> Blocks.POLISHED_DEEPSLATE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST).setValue(StairBlock.HALF, Half.BOTTOM);
             case LECTERN -> Blocks.LECTERN.defaultBlockState();
@@ -616,25 +616,22 @@ public final class ResearchFloor {
             case VALVE -> ModBlocks.CONTAINMENT_VALVE.get().defaultBlockState().setValue(ContainmentValveBlock.FACING, Direction.WEST);
             // Plan 3, the grand floor.
             case PILLAR, FRIEZE -> LabRegistry.ALLOY_TRIM.get().defaultBlockState();
-            case STRIP, DOCK_LIGHT -> LabRegistry.LAMP.get().defaultBlockState();
-            case ROOF_LIGHT, SCREEN_BACK -> Blocks.SEA_LANTERN.defaultBlockState();
-            case INLAY -> Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState();
+            case DOCK_LIGHT, ROOF_LIGHT, SCREEN_BACK, RING_LIGHT -> LabRegistry.LAMP.get().defaultBlockState();
+            case INLAY -> Blocks.CYAN_TERRACOTTA.defaultBlockState();
             case GLOW_INLAY -> Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
             case GLOW_RED -> Blocks.RED_STAINED_GLASS.defaultBlockState();
             case BALCONY, SUPPORT, BEAM, CAP -> LabRegistry.ALLOY.get().defaultBlockState();
-            case RAIL -> Blocks.WHITE_STAINED_GLASS_PANE.defaultBlockState();
+            case RAIL -> Blocks.CYAN_STAINED_GLASS_PANE.defaultBlockState();
             case STAIRS -> Blocks.POLISHED_DEEPSLATE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.from2DDataValue((plan.dir(x, y, z) + 2) % 4))
                     .setValue(StairBlock.HALF, Half.BOTTOM);
-            case SKY_GLASS -> Blocks.WHITE_STAINED_GLASS.defaultBlockState();
             case COLUMN_GLASS -> Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
             case BUBBLER -> Blocks.SOUL_SAND.defaultBlockState();
             case PLINTH -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
             case CHAIN -> Blocks.CHAIN.defaultBlockState();
-            case RING_LIGHT -> Blocks.SEA_LANTERN.defaultBlockState();
             case BLAST -> Blocks.NETHERITE_BLOCK.defaultBlockState();
-            case SEAM, CRADLE -> Blocks.IRON_BLOCK.defaultBlockState();
-            case HAZARD -> Blocks.YELLOW_CONCRETE.defaultBlockState();
-            case HAZARD_DARK -> Blocks.BLACK_CONCRETE.defaultBlockState();
+            case SEAM, CRADLE -> LabRegistry.ALLOY_TRIM.get().defaultBlockState();
+            case HAZARD -> Blocks.ORANGE_TERRACOTTA.defaultBlockState();   // (the House's amber, not our yellow-and-black)
+            case HAZARD_DARK -> Blocks.POLISHED_BLACKSTONE.defaultBlockState();
             case DOCK -> Blocks.POLISHED_BLACKSTONE.defaultBlockState();
             case PANEL -> Blocks.DEEPSLATE_TILES.defaultBlockState();
             case GRATE -> Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(net.minecraft.world.level.block.TrapDoorBlock.HALF, Half.TOP);

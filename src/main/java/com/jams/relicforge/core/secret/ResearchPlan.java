@@ -89,7 +89,9 @@ public final class ResearchPlan {
          *  conduit junction, lens array, sample rack, console, pressure tank, grinder, hopper chute, conveyor belt. */
         VAT, VAT_TOP, LATHE, LOOM, ASSEMBLER, JUNCTION, LENS, SAMPLES, CONSOLE, TANK, GRINDER, CHUTE, BELT,
         /** Step 2, the maze (core.secret.Maze): raw rock where the House never lined a passage. */
-        ROCK
+        ROCK,
+        /** Step 3 (Jams 2026-11-02): the alloy vault a human room the House kept as an exhibit sits in (never goes raw). */
+        VAULT
     }
 
     /** What a cell holds. */

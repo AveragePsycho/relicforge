@@ -12856,6 +12856,24 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf704: Research Floor alien lab, step 3 (cohesion pass, exhibits)
+Jams 2026-11-02: the floor felt disjointed and the alloy/trim showed faces (pareidolia).
+- Alloy: `tools/gen_lab_blocks.py` draws four plate cuts (house_alloy, _1.._3; blockstate picks one at random, half
+  flipped x180), rivets only in runs of four, no lit pins or symmetric corners; trim is two plates with staggered
+  seams round the glow channel. lab_alloy_dark uses cut 1. The preview picks a cut by position hash.
+- One House palette (`ResearchFloor.state`, preview to match): STRIP is trim (dim conduit) not lamp columns;
+  ROOF_LIGHT/RING_LIGHT/SCREEN_BACK are House lamps (no sea lanterns); SKY_GLASS/FROSTED tinted glass; FRAME alloy;
+  SEAM/CRADLE trim; INLAY cyan terracotta; RAIL cyan panes; HAZARD orange terracotta over polished blackstone; TAG
+  warped signs. Built.VERSION 13.
+- Thresholds (`Maze.threshold`, `lineRound`): each room door reached from the maze gets trim jambs and a lamp in the
+  rock outside; the passages round the node it opens onto are lined. `walls()` only turns WALL raw where solid rock is
+  behind it, so room walls keep alloy on the room side.
+- Exhibits (Jams picked "human rooms kept as exhibits"): the Archive and Office keep their looks inside an alloy vault
+  (new Kind VAULT, never goes raw; trim corners and top band), their ways in get thresholds, the Office a three-wide
+  viewing window per side where a passage runs along it (`Maze.vault`, `window`).
+- Previews: https://claude.ai/artifact/A6U5PP22u1jhT52HQ8kzws. Not playtested.
+- Next: step 4, production lines.
+
 ## rf703: Research Floor alien lab, step 2 (the grown maze)
 Step 2 of 6 from the alien-lab doc (https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR).
 - New `core/secret/Maze`: every socket tile grows its own labyrinth on a 16x16 node grid (pitch 6) through the rock

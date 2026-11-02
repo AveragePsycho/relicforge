@@ -72,7 +72,10 @@ final class Maze {
         m.grow();
         m.carve();
         if (s.wing().fixed()) m.wingWays();
-        for (int[] port : ports) m.connect(port[0], port[1]);
+        // Cohesion (Jams 2026-11-02): a room's way out reaches the maze through a lined throat, framed and lit at its
+        // door, so the rooms grow out of the passages instead of sitting in raw rock.
+        for (int[] port : ports) if (m.connect(port[0], port[1]) && port.length >= 6) m.threshold(port);
+        for (int n : m.attached) m.lineRound(n);
         if (s.wing() == FloorLayout.Wing.DEPARTMENT) m.docks(s.department() == FloorLayout.Department.ROBOTICS ? 6 : 2);
         m.circuits();
         m.walls();
@@ -550,6 +553,8 @@ final class Maze {
             ax = Math.min(ax, x); az = Math.min(az, z); bx = Math.max(bx, x); bz = Math.max(bz, z);
         }
         if (ax > bx) return;
+        // Jams 2026-11-02: the Archive and the Office are human rooms the House kept as exhibits, set in an alloy vault.
+        boolean exhibit = s.wing() == FloorLayout.Wing.ARCHIVE || s.wing() == FloorLayout.Wing.OFFICE;
         int got = 0;
         for (int side : order()) {
             if (got >= 3) break;
@@ -567,9 +572,14 @@ final class Maze {
                 if (h == null) continue;
                 if (!connect(sx, sz)) continue;
                 p.wingDoor(h, side, s);
+                if (exhibit) threshold(new int[] {sx, sz, h[0], h[1], h[2], h[3]});
                 got++;
                 break;
             }
+        }
+        if (exhibit) {
+            vault(ax - 1, az - 1, bx + 1, bz + 1);
+            if (s.wing() == FloorLayout.Wing.OFFICE) for (int side = 0; side < 4; side++) window(ax - 1, az - 1, bx + 1, bz + 1, side);
         }
     }
 
@@ -652,8 +662,84 @@ final class Maze {
             if (o == 0 || lined[o - 1]) continue;
             for (int[] d : FOUR) {
                 int bx = x + d[0], bz = z + d[1];
-                for (int y = DEEP; y <= CEIL + 1; y++) if (p.at(bx, y, bz) == Kind.WALL) p.set(bx, y, bz, Kind.ROCK);
+                // Only solid rock goes raw: a wall with a room behind it keeps its lining on the room's side.
+                for (int y = DEEP; y <= CEIL + 1; y++) {
+                    if (p.at(bx, y, bz) != Kind.WALL) continue;
+                    Kind behind = p.at(bx + d[0], y, bz + d[1]);
+                    if (behind == Kind.WALL || behind == Kind.ROCK || behind == Kind.VOID) p.set(bx, y, bz, Kind.ROCK);
+                }
             }
         }
+    }
+
+    /** The passages round a node a room opens onto are lined (main level only). */
+    private void lineRound(int n) {
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
+            int i = n % N + a, j = n / N + b;
+            if (i < 0 || j < 0 || i >= N || j >= N) continue;
+            int q = node(i, j);
+            if (in[q] && level[q] == 0) lined[q] = true;
+        }
+    }
+
+    /** A room's doorway seen from the maze: trim down both jambs and a lamp in the rock just outside. */
+    private void threshold(int[] port) {
+        int ax0 = port[2], az0 = port[3], ax1 = port[4], az1 = port[5];
+        boolean alongZ = ax1 - ax0 <= az1 - az0;   // the opening's long axis
+        for (int y = FLOOR + 1; y <= FLOOR + 4; y++) {
+            if (alongZ) for (int z = az0; z <= az1; z++) { jamb(ax0 - 1, y, z); jamb(ax1 + 1, y, z); }
+            else for (int x = ax0; x <= ax1; x++) { jamb(x, y, az0 - 1); jamb(x, y, az1 + 1); }
+        }
+        int lx = port[0], lz = port[1];
+        if (p.at(lx, CEIL, lz) == Kind.ROCK || p.at(lx, CEIL, lz) == Kind.CEILING) p.set(lx, CEIL, lz, Kind.LIGHT);
+    }
+
+    private void jamb(int x, int y, int z) {
+        if (p.at(x, y, z) == Kind.WALL || p.at(x, y, z) == Kind.ROCK) p.set(x, y, z, Kind.TRIM);
+    }
+
+    /**
+     * The vault round an exhibit: its rock shell (the ring ax..bx, az..bz, a block out from the room) turned to alloy that
+     * stays lined, trim pillars at its corners and a trim band along its top.
+     */
+    private void vault(int ax, int az, int bx, int bz) {
+        for (int x = ax; x <= bx; x++) for (int z = az; z <= bz; z++) {
+            if (!inTile(x, z) || !(x == ax || x == bx || z == az || z == bz)) continue;
+            boolean corner = (x == ax || x == bx) && (z == az || z == bz);
+            for (int y = FLOOR; y <= CEIL + 1; y++) {
+                if (p.at(x, y, z) != Kind.WALL) continue;
+                p.set(x, y, z, corner || y == CEIL ? Kind.TRIM : Kind.VAULT);
+            }
+        }
+    }
+
+    /**
+     * One viewing window on {@code side} of an exhibit's vault (shell box ax..bx, az..bz) where a passage runs along it:
+     * three wide, two high, glass through the vault and the room's own wall.
+     */
+    private void window(int ax, int az, int bx, int bz, int side) {
+        int len = side % 2 == 0 ? bx - ax : bz - az;
+        int run = 0;
+        for (int k = 2; k < len - 1; k++) {
+            int x = side == 1 ? bx : side == 3 ? ax : ax + k, z = side == 0 ? az : side == 2 ? bz : az + k;
+            int ox = DX[side], oz = DZ[side];   // outward
+            boolean ok = inTile(x + ox, z + oz) && inTile(x - 2 * ox, z - 2 * oz);
+            for (int y = FLOOR + 2; y <= FLOOR + 3 && ok; y++) {
+                ok = ResearchPlan.clear(p.at(x + ox, y, z + oz)) && p.at(x + ox, y, z + oz) != Kind.HOUSE_SIGN
+                        && p.at(x, y, z) == Kind.VAULT && wallish(p.at(x - ox, y, z - oz)) && ResearchPlan.clear(p.at(x - 2 * ox, y, z - 2 * oz));
+            }
+            run = ok ? run + 1 : 0;
+            if (run == 3) {
+                for (int b = 0; b < 3; b++) {
+                    int wx = side % 2 == 0 ? x - b : x, wz = side % 2 == 0 ? z : z - b;
+                    for (int y = FLOOR + 2; y <= FLOOR + 3; y++) { p.set(wx, y, wz, Kind.GLASS); p.set(wx - ox, y, wz - oz, Kind.GLASS); }
+                }
+                return;
+            }
+        }
+    }
+
+    private static boolean wallish(Kind k) {
+        return k == Kind.WALL || k == Kind.PANEL || k == Kind.BOOKSHELF || k == Kind.VAULT;
     }
 }

@@ -79,28 +79,58 @@ def bevel(img, x0, y0, x1, y1, base=ALLOY, hi=1.3, lo=0.62):
         px[x1, y] = rgba(shade(base, lo * 1.05))
 
 
-def alloy(seed=1):
-    """The wall panel: a tall plate with its corners cut (the House's octagons), a hairline seam and two set pins."""
+# Jams 2026-11-02: the first panels (cut corners, two lit pins, one seam) read as faces when tiled. The House's alloy
+# is now laid in staggered plates of different cuts, with no paired lights and nothing symmetric, in four variants the
+# block picks between at random so no grid of the same plate builds up.
+ALLOY_CUTS = (("h", 6), ("v", 10), ("hv", (10, 5)), ("none", None))
+
+
+def plate_edges(px, x0, y0, x1, y1):
+    """One plate's seam (top/left) and soft bevel inside it."""
+    for x in range(x0, x1 + 1):
+        px[x, y0] = rgba(SEAM)
+        if y0 + 1 <= y1:
+            px[x, y0 + 1] = rgba(shade(ALLOY, 1.14))
+    for y in range(y0, y1 + 1):
+        px[x0, y] = rgba(SEAM)
+        if x0 + 1 <= x1 and y > y0:
+            px[x0 + 1, y] = rgba(shade(ALLOY, 1.08))
+    for x in range(x0 + 1, x1 + 1):
+        px[x, y1] = rgba(shade(ALLOY, 0.8))
+    for y in range(y0 + 1, y1 + 1):
+        px[x1, y] = rgba(shade(ALLOY, 0.84))
+
+
+def alloy(seed=1, variant=0):
+    """A wall panel: alloy plates cut one of four ways, a run of rivets along one seam, a scuff or two."""
+    r = random.Random(seed * 31 + variant)
     img = Image.new("RGBA", (16, 16))
-    noise_fill(img, ALLOY, seed, 0.04)
+    noise_fill(img, ALLOY, seed * 7 + variant, 0.045)
     px = img.load()
-    for i in range(16):
-        px[i, 0] = rgba(SEAM)
-        px[0, i] = rgba(SEAM)
-        px[i, 1] = rgba(shade(ALLOY, 1.22))
-        px[1, i] = rgba(shade(ALLOY, 1.15))
-        px[i, 15] = rgba(shade(ALLOY, 0.72))
-        px[15, i] = rgba(shade(ALLOY, 0.76))
-    for k in range(3):   # the cut corners
-        for (cx, cy, dx, dy) in ((1, 1, 1, 1), (15, 1, -1, 1), (1, 15, 1, -1), (15, 15, -1, -1)):
-            for j in range(3 - k):
-                px[cx + dx * j, cy + dy * k] = rgba(SEAM)
-    for y in range(3, 13):
-        px[10, y] = rgba(shade(ALLOY, 0.7))
-        px[11, y] = rgba(shade(ALLOY, 1.12))
-    for (x, y) in ((5, 4), (5, 11)):
-        px[x, y] = rgba(shade(ALLOY, 0.55))
-        px[x + 1, y] = rgba(mix(ALLOY, GLOW, 0.35))
+    cut, at = ALLOY_CUTS[variant % 4]
+    plates = [(0, 0, 15, 15)]
+    if cut == "h":
+        plates = [(0, 0, 15, at - 1), (0, at, 15, 15)]
+    elif cut == "v":
+        plates = [(0, 0, at - 1, 15), (at, 0, 15, 15)]
+    elif cut == "hv":
+        h, v = at
+        plates = [(0, 0, 15, h - 1), (0, h, v - 1, 15), (v, h, 15, 15)]
+    for pl in plates:
+        plate_edges(px, *pl)
+    # Sometimes a run of four rivets along one wide plate's top edge (never a pair: pairs read as eyes).
+    x0, y0, x1, y1 = plates[r.randrange(len(plates))]
+    if x1 - x0 >= 10 and y1 - y0 >= 5 and r.random() < 0.6:
+        start = x0 + 2 + r.randrange((x1 - x0) - 8)
+        for k in range(4):
+            px[start + k * 2, y0 + 3] = rgba(shade(ALLOY, 0.55))
+            px[start + k * 2, y0 + 2] = rgba(shade(ALLOY, 1.2))
+    # Scuffs: faint short diagonal scratches, placed off any centre.
+    for _ in range(1 + r.randrange(2)):
+        sx, sy = r.randrange(2, 13), r.randrange(2, 13)
+        for k in range(r.randrange(2, 4)):
+            if sx + k < 15 and sy + k < 15 and px[sx + k, sy + k][:3] != SEAM:
+                px[sx + k, sy + k] = rgba(shade(ALLOY, 1.1))
     return img
 
 
@@ -131,9 +161,18 @@ def alloy_floor():
 
 
 def trim():
-    """The trim band: alloy with a channel along the middle (the glow strip in the model sits in it)."""
-    img = alloy(7)
+    """The trim band: a plate above and below the channel the glow strip sits in, their seams staggered, no lights."""
+    img = Image.new("RGBA", (16, 16))
+    noise_fill(img, ALLOY, 7, 0.045)
     px = img.load()
+    plate_edges(px, 0, 0, 15, 5)
+    plate_edges(px, 0, 10, 15, 15)
+    for y in range(0, 6):
+        px[11, y] = rgba(SEAM)
+        px[12, y] = rgba(shade(ALLOY, 1.08))
+    for y in range(10, 16):
+        px[4, y] = rgba(SEAM)
+        px[5, y] = rgba(shade(ALLOY, 1.08))
     for x in range(16):
         px[x, 6] = rgba(SEAM)
         px[x, 9] = rgba(SEAM)
@@ -427,8 +466,10 @@ def slate():
 
 
 def all_textures():
+    for v in range(1, 4):
+        save(alloy(1, v), f"house_alloy_{v}")
     for i, name in enumerate(("house_alloy", "lab_alloy_dark")):
-        img = alloy(1 + i)
+        img = alloy(1 + i, 0 if i == 0 else 1)
         if i:
             img = Image.eval(img, lambda v: int(v * 0.72))
             img.putalpha(255)
@@ -526,6 +567,8 @@ def octo(x0, z0, x1, z1, y0, y1, tex, cut=2, faces=("north", "south", "west", "e
 def models():
     # --- the palette ---
     write(f"{ROOT}/models/block/house_alloy.json", {"parent": "minecraft:block/cube_all", "textures": {"all": "relicforge:block/house_alloy"}})
+    for v in range(1, 4):
+        write(f"{ROOT}/models/block/house_alloy_{v}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"relicforge:block/house_alloy_{v}"}})
     write(f"{ROOT}/models/block/house_alloy_floor.json", {"parent": "minecraft:block/cube_column",
           "textures": {"end": "relicforge:block/house_alloy_floor", "side": "relicforge:block/house_alloy"}})
     write(f"{ROOT}/models/block/house_lamp.json", {"parent": "minecraft:block/cube_all", "textures": {"all": "relicforge:block/house_lamp"}})
@@ -697,6 +740,10 @@ def states():
     for name in ("house_alloy", "house_alloy_floor", "house_alloy_trim", "house_lamp"):
         write(f"{ROOT}/blockstates/{name}.json", {"variants": {"": {"model": f"relicforge:block/{name}"}}})
         write(f"{ROOT}/models/item/{name}.json", {"parent": f"relicforge:block/{name}"})
+    # The wall picks one of its four plate cuts at random, sometimes turned over, so no repeat builds up.
+    write(f"{ROOT}/blockstates/house_alloy.json", {"variants": {"": [
+        {"model": f"relicforge:block/house_alloy{s}", **({"x": 180} if flip else {})}
+        for s in ("", "_1", "_2", "_3") for flip in (False, True)]}})
     for name in FACED:
         v = {}
         for f, y in FACING_Y.items():

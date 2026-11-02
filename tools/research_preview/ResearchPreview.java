@@ -49,16 +49,17 @@ public class ResearchPreview {
     static Look lamp(String t) { return new Look(t, t, t, 15, Shape.FULL, null); }
     static Look glass(String t, double r, double g, double b) { return new Look(t, t, t, 0, Shape.FULL, new double[] {r, g, b}); }
 
+    static final String[] ALLOY_CUTS = {"m:house_alloy", "m:house_alloy_1", "m:house_alloy_2", "m:house_alloy_3"};
+
     static Look look(Kind k, int x, int y, int z) {
         return switch (k) {
             case VOID, AIR, TAG -> null;
             // The alien lab (Jams 2026-11-02): House alloy, raw rock overhead, pool lamps.
             case FLOOR -> full("m:house_alloy", "m:house_alloy_floor");
-            case TRIM, BASE, PILLAR, FRIEZE -> model("house_alloy_trim", 3);
-            case WALL, BALCONY, SUPPORT, BEAM, CAP -> full("m:house_alloy");
+            case TRIM, BASE, PILLAR, FRIEZE, STRIP, SEAM, CRADLE -> model("house_alloy_trim", 3);
+            case WALL, BALCONY, SUPPORT, BEAM, CAP, FRAME, VAULT -> full(ALLOY_CUTS[Math.floorMod(x * 73428767 ^ y * 912931 ^ z * 42317861, 4)]);   // (the game picks a cut at random too)
             case CEILING, ROCK -> full(rock(x, y, z));
-            case LIGHT, STRIP, DOCK_LIGHT -> new Look("m:house_lamp", "m:house_lamp", "m:house_lamp", 13, Shape.FULL, null);
-            case ROOF_LIGHT, SCREEN_BACK, RING_LIGHT -> lamp("v:sea_lantern");
+            case LIGHT, DOCK_LIGHT, ROOF_LIGHT, SCREEN_BACK, RING_LIGHT -> new Look("m:house_lamp", "m:house_lamp", "m:house_lamp", 13, Shape.FULL, null);
             case VAT -> model("specimen_vat_lower", 6);
             case VAT_TOP -> model("specimen_vat_upper", 6);
             case LATHE -> model("rune_lathe", 4);
@@ -73,11 +74,11 @@ public class ResearchPreview {
             case CHUTE -> model("hopper_chute", 5);
             case BELT -> model("conveyor_belt", 0);
             case GLASS, CELL_GLASS -> glass("v:glass", 0.95, 0.97, 0.98);
-            case FROSTED, SKY_GLASS -> glass("v:white_stained_glass", 0.92, 0.92, 0.92);
+            case FROSTED, SKY_GLASS -> glass("v:tinted_glass", 0.6, 0.55, 0.65);
             case COLUMN_GLASS, SCREEN -> glass("v:light_blue_stained_glass", 0.55, 0.78, 0.95);
             case SCREEN_RED -> glass("v:red_stained_glass", 0.95, 0.35, 0.3);
-            case FRAME, SEAM, CRADLE -> full("v:iron_block");
-            case CELL_FLOOR, SILHOUETTE, HAZARD_DARK -> full("v:black_concrete");
+            case CELL_FLOOR, SILHOUETTE -> full("v:black_concrete");
+            case HAZARD_DARK -> full("v:polished_blackstone");
             case HIVE -> full("m:blight_chitin", "m:blight_chitin");
             case HIVE_SPECIMEN -> full("m:blight_chitin");
             case WATER -> new Look("v:water_still", "v:water_still", "v:water_still", 0, Shape.WATER, new double[] {0.35, 0.55, 0.85});
@@ -91,15 +92,15 @@ public class ResearchPreview {
             case LIFT, SERVICE_LIFT -> full("m:staff_lift_lower", "m:staff_lift_side");
             case LIFT_TOP, SERVICE_LIFT_TOP -> full("m:staff_lift_upper", "m:staff_lift_side");
             case VALVE -> full("m:containment_valve_steel");
-            case INLAY -> full("v:light_blue_concrete");
+            case INLAY -> full("v:cyan_terracotta");
             case GLOW_INLAY -> glass("v:light_blue_stained_glass", 0.55, 0.78, 0.95);
             case GLOW_RED -> glass("v:red_stained_glass", 0.95, 0.35, 0.3);
-            case RAIL -> new Look("v:white_stained_glass", "v:white_stained_glass_pane_top", "v:white_stained_glass_pane_top", 0, Shape.PANE, new double[] {0.9, 0.9, 0.9});
+            case RAIL -> new Look("v:cyan_stained_glass", "v:cyan_stained_glass_pane_top", "v:cyan_stained_glass_pane_top", 0, Shape.PANE, new double[] {0.3, 0.6, 0.65});
             case STAIRS -> new Look("v:polished_deepslate", "v:polished_deepslate", "v:polished_deepslate", 0, Shape.STAIRS, null);
             case BUBBLER -> full("v:soul_sand");
             case PLINTH, SEC_FLOOR -> full("v:polished_deepslate");
             case CHAIN -> new Look("v:chain", "v:chain", "v:chain", 0, Shape.CHAIN, null);
-            case HAZARD -> full("v:yellow_concrete");
+            case HAZARD -> full("v:orange_terracotta");
             case DOCK -> full("v:polished_blackstone");
             case PANEL -> full("v:deepslate_tiles");
             case RUG -> full("v:blue_wool");
