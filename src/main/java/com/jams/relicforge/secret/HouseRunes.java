@@ -91,6 +91,83 @@ public final class HouseRunes {
             data.put(p, face, ins);
             InscriptionService.sync(level, p, face);
         }
+        for (ResearchPlan.CellWrit cw : ResearchPlan.PLAN.cellWrits) {
+            BlockPos p = writAnchor(cw);
+            if (!level.isLoaded(p) || data.get(p, Direction.UP) != null) continue;
+            Inscription ins = new Inscription(Inscription.HOUSE, HouseArrays.plan(HouseArrays.Role.CIRCUIT, book, cw.cell()).awl());
+            ins.writ = cellWrit(cw, p);
+            ins.changed();
+            data.put(p, Direction.UP, ins);
+            InscriptionService.sync(level, p, Direction.UP);
+        }
+    }
+
+    private static BlockPos writAnchor(ResearchPlan.CellWrit cw) {
+        return ResearchFloor.ORIGIN.offset(cw.x0(), ResearchPlan.FLOOR, cw.z0());
+    }
+
+    /** A cell's writ: a glyph in every cell of the floor before it, its words turned on by the cell (so no two read alike). */
+    static com.jams.relicforge.rune.Writ cellWrit(ResearchPlan.CellWrit cw, BlockPos anchor) {
+        var book = RelicContent.writs();
+        var runes = RelicContent.runes();
+        List<com.jams.relicforge.core.rune.works.WritStencil.Entry> words = new ArrayList<>();
+        for (String w : HouseArrays.CELL_WORDS) {
+            var e = com.jams.relicforge.core.rune.works.WritStencil.palette(List.of(w), com.jams.relicforge.core.rune.works.ModuleKind.WARD,
+                    com.jams.relicforge.core.rune.works.Glyph.GRAND, book, runes);
+            if (!e.isEmpty()) words.add(e.get(0));
+        }
+        com.jams.relicforge.rune.Writ w = com.jams.relicforge.rune.Writ.lang(anchor, Direction.UP);
+        if (words.isEmpty()) return w;
+        BlockPos o = ResearchFloor.ORIGIN;
+        java.util.TreeMap<Long, net.minecraft.core.BlockPos> spots = new java.util.TreeMap<>();
+        List<long[]> cells = new ArrayList<>();
+        for (int a = -16; a <= 16; a++) for (int b = -16; b <= 16; b++) {
+            BlockPos at = w.pos(new com.jams.relicforge.core.rune.works.WritLattice.Spot(a, b));
+            int x = at.getX() - o.getX(), z = at.getZ() - o.getZ();
+            if (at.getY() != anchor.getY() || x < cw.x0() || x > cw.x1() || z < cw.z0() || z > cw.z1()) continue;
+            for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) cells.add(new long[] {2L * b + j, 2L * a + i});
+        }
+        // Reading order: row by row, along each row.
+        cells.sort((x, y) -> x[0] != y[0] ? Long.compare(x[0], y[0]) : Long.compare(x[1], y[1]));
+        int n = cw.cell() * 5;
+        for (long[] c : cells) {
+            w.cells.put(com.jams.relicforge.core.rune.works.WritGrid.key((int) c[1], (int) c[0]), words.get(n++ % words.size()).stroke());
+        }
+        return w;
+    }
+
+    /**
+     * A cell writ as clients draw it (WritService.encodedLang's form): every glyph lit while the cell holds, the last
+     * ones guttering as its valve turns (the turned share of the writ, from the end back), all dark once it's broken.
+     */
+    public static String encodedWrit(ServerLevel level, Inscription ins) {
+        com.jams.relicforge.rune.Writ w = ins.writ;
+        if (w == null || !w.lang || w.empty()) return "";
+        ResearchPlan.CellWrit cw = null;
+        for (ResearchPlan.CellWrit c : ResearchPlan.PLAN.cellWrits) if (writAnchor(c).equals(w.anchor)) cw = c;
+        boolean broken = false;
+        float lit = 0;
+        if (cw != null && ResearchFloor.is(level)) {
+            Containment d = Containment.of(level.getServer());
+            broken = d.out == cw.cell() && d.broken;
+            Float t = TURNING.get(cw.cell());
+            lit = t == null ? 0 : t;
+        }
+        var book = RelicContent.writs();
+        var runes = RelicContent.runes();
+        int size = w.cells.size(), guttering = Math.round(lit * size), i = 0;
+        List<String> out = new ArrayList<>();
+        for (var e : w.cells.entrySet()) {
+            long k = e.getKey();
+            var g = book.glyph(e.getValue(), com.jams.relicforge.core.rune.works.ModuleKind.WARD, runes);
+            int mark = broken || g == null ? com.jams.relicforge.core.rune.works.Writs.DARK
+                    : i >= size - guttering ? com.jams.relicforge.core.rune.works.Writs.GUTTER : com.jams.relicforge.core.rune.works.Writs.LIT;
+            out.add(com.jams.relicforge.core.rune.works.WritScene.encode(com.jams.relicforge.core.rune.works.WritGrid.col(k),
+                    com.jams.relicforge.core.rune.works.WritGrid.row(k), mark,
+                    com.jams.relicforge.core.rune.works.WritPage.look(g, com.jams.relicforge.core.rune.works.Glyph.GRAND), e.getValue()));
+            i++;
+        }
+        return "L#" + w.anchor.asLong() + "#" + w.side.get3DDataValue() + "#" + CALM + "#" + String.join("|", out) + "##";
     }
 
     /** What the House keeps a working carving charged to: a good many firings. */
@@ -186,6 +263,10 @@ public final class HouseRunes {
         if (lit <= 0) TURNING.remove(cell);
         else TURNING.put(cell, lit);
         resync(level, c -> c.role() == HouseArrays.Role.RING && c.cell() == cell);
+        for (ResearchPlan.CellWrit cw : ResearchPlan.PLAN.cellWrits) {
+            BlockPos p = writAnchor(cw);
+            if (cw.cell() == cell && level.isLoaded(p)) InscriptionService.sync(level, p, Direction.UP);
+        }
         upkeep(level);
     }
 

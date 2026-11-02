@@ -148,6 +148,12 @@ class ResearchPlanTest {
         int circuits = 0;
         for (int x = 0; x < ResearchPlan.X; x++) for (int z = 0; z < ResearchPlan.Z; z++) if (P.at(x, ResearchPlan.FLOOR, z) == Kind.RUNE_FLOOR) circuits++;
         assertTrue(circuits > 300, "rune circuits: " + circuits);
+        // Every cell has its writ on open floor before it, clear of the House's carvings.
+        assertEquals(P.cells.size(), P.cellWrits.size());
+        for (ResearchPlan.CellWrit w : P.cellWrits) for (int x = w.x0(); x <= w.x1(); x++) for (int z = w.z0(); z <= w.z1(); z++) {
+            assertEquals(Kind.FLOOR, P.at(x, ResearchPlan.FLOOR, z), "writ floor " + x + "," + z);
+            assertEquals(Kind.AIR, P.at(x, ResearchPlan.FLOOR + 1, z), "over writ " + x + "," + z);
+        }
         for (ResearchPlan.Cell c : P.cells) {
             for (int z = c.z0() - 1; z <= c.z1() + 1; z++) assertEquals(Kind.RUNE_RING, P.at(c.front(), c.top() + 1, z), "ring over cell " + c.index());
             for (int y = ResearchPlan.FLOOR + 1; y <= c.top(); y++) {

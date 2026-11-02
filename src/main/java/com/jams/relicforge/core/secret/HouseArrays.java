@@ -37,6 +37,13 @@ public final class HouseArrays {
         }
     }
 
+    /**
+     * The words the House cuts in a cell's writ (rune.Writ, the writ language), read in order and over again from a
+     * place turned on by the cell, so no two cells' writs read alike. Each is a glyph a Grand frame reads.
+     */
+    public static final List<String> CELL_WORDS = List.of("hush", "vessel", "weigh", "wait", "ring", "gate", "stow", "tally", "less",
+            "shelf", "again", "over", "third", "hand", "skip", "end");
+
     /** The carving for {@code role}, laid out from {@code seed} (a position's), or null if the runes won't fit a slate. */
     public static TrapPlanner.Carving plan(Role role, RuneBook book, long seed) {
         return TrapPlanner.plan(new TrapBlueprint.Part(role.spot, role.runes), book, 0, null, new SeededRandom(seed));

@@ -12740,3 +12740,13 @@ unique blocks"; picked "Working House arrays" (real carvings that run). Not play
   (Security floor always), ring gold rune by rune as the valve turns, plates amber. VERSION 7 (carves once on old saves).
 - Preview: `tools/gen_research_runes.py` now writes stand-in glyphs to build/ only; render.sh compiles with the jars.
 - Next: real writs on the cells, then unstable floor step 2 (layout generator).
+
+## rf694: Research Floor cell writs (writ language)
+Jams 2026-11-02 asked for the floor's runes to use the real awling and writ systems. Not playtested.
+- `ResearchPlan.cellWrits` (record `CellWrit`): the 2 x 6 floor strip (x 88-89) before each cell's front. The House cuts
+  a writ-language `Writ` there (`HouseRunes.cellWrit`, House inscription on the strip's first block, face UP): a glyph in
+  every cell (48), the words `HouseArrays.CELL_WORDS` read from a place turned on by the cell. Drawn by the ordinary
+  `ClientWrits` (cartouches, threads, ligatures).
+- `HouseRunes.encodedWrit` (via `InscriptionService.entry` for House faces) lights it: every glyph lit while the cell
+  holds, the turned share guttering from the end back as its valve turns (`ring` resyncs it), all dark once it's broken.
+- Display only: no module runs it, and the Writ page doesn't open on it (no Works keystone). Preview renderer doesn't draw writs.

@@ -20,4 +20,16 @@ class HouseArraysTest {
                 assertNotNull(c.program());
             }
     }
+
+    @Test
+    void everyCellWordIsAGlyph() throws Exception {
+        var data = QuillTest.data();
+        RuneBook runes = com.jams.relicforge.core.rune.RuneData.load(data).book();
+        var book = com.jams.relicforge.core.rune.works.WritBook.load(data).book();
+        for (String w : HouseArrays.CELL_WORDS) {
+            var e = com.jams.relicforge.core.rune.works.WritStencil.palette(java.util.List.of(w), com.jams.relicforge.core.rune.works.ModuleKind.WARD,
+                    com.jams.relicforge.core.rune.works.Glyph.GRAND, book, runes);
+            assertEquals(1, e.size(), w + " cuts as a glyph");
+        }
+    }
 }

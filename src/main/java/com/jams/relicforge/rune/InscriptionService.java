@@ -598,7 +598,8 @@ public final class InscriptionService {
             }
         }
         return new InscriptionSyncPacket.Entry(pos.asLong(), (byte) face.get3DDataValue(), ins.encoded(), fill, colour,
-                hidden, ins.owner.hashCode(), Turrets.is(level, pos, face, ins), role == null ? 0 : role.code(), size, WritService.encoded(ins),
+                hidden, ins.owner.hashCode(), Turrets.is(level, pos, face, ins), role == null ? 0 : role.code(), size,
+                ins.house() ? com.jams.relicforge.secret.HouseRunes.encodedWrit(level, ins) : WritService.encoded(ins),
                 muffled, lo.asLong(), hi.asLong());
     }
 

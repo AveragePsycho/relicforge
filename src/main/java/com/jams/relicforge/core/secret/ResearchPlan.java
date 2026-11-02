@@ -111,6 +111,13 @@ public final class ResearchPlan {
      */
     public record Carving(int x, int y, int z, int face, HouseArrays.Role role, int cell) {}
 
+    /**
+     * A cell's writ (Jams 2026-11-02, "hooked into the existing rune awling & writ system"): a writ-language writ the
+     * House cut across the floor before the cell's front, x0..x1 by z0..z1 at FLOOR, read on top. It gutters glyph by
+     * glyph as the cell's valve is turned and goes dark when the cell breaks.
+     */
+    public record CellWrit(int cell, int x0, int z0, int x1, int z1) {}
+
     /** A defender's dock (its feet), the way it faces out ({@code yaw}, degrees as Minecraft's), and which part of the floor. */
     public record Dock(int x, int y, int z, float yaw, String zone) {}
 
@@ -130,6 +137,7 @@ public final class ResearchPlan {
     public final List<Dock> docks = new ArrayList<>();
     public final List<HouseSign> signs = new ArrayList<>();
     public final List<Carving> carvings = new ArrayList<>();
+    public final List<CellWrit> cellWrits = new ArrayList<>();
     /** The lintels' blocks (idx), carved as LINTEL rather than BAND. */
     private final java.util.Set<Integer> lintelAt = new java.util.HashSet<>();
     /** Every doorway cut (x0, z0, x1, z1, floor, top): a carved lintel goes over each. */
@@ -446,6 +454,7 @@ public final class ResearchPlan {
             // Jams 2026-11-02: the cell's frame is a ring of carved runes holding it shut (dark once it's broken).
             for (int z = z0 - 1; z <= z1 + 1; z++) for (int y = FLOOR + 1; y <= top + 1; y++) if (at(front, y, z) == Kind.FRAME) set(front, y, z, Kind.RUNE_RING);
             cells.add(new Cell(i, x0, z0, x1, z1, what[i], valve, front, top));
+            cellWrits.add(new CellWrit(i, 88, z0, 89, z1));
         }
         dock(88, 78, 0, "containment");
     }
