@@ -56,17 +56,17 @@ public final class SeasonCommands {
                 .executes(SeasonCommands::status)
                 .then(Commands.literal("wipe")
                         .then(Commands.literal("everyone")
-                                .executes(c -> wipe(c, null, ""))
-                                .then(Commands.argument("words", StringArgumentType.greedyString())
-                                        .executes(c -> wipe(c, null, StringArgumentType.getString(c, "words")))))
+                                .executes(c -> guarded(c, "wipe", x -> wipe(x, null, "")))
+                                .then(Commands.argument("words", StringArgumentType.greedyString()).suggests((c, b) -> words(b, false))
+                                        .executes(c -> guarded(c, "wipe", x -> wipe(x, null, StringArgumentType.getString(x, "words"))))))
                         .then(Commands.argument("players", GameProfileArgument.gameProfile())
-                                .executes(c -> wipe(c, GameProfileArgument.getGameProfiles(c, "players"), ""))
-                                .then(Commands.argument("words", StringArgumentType.greedyString())
-                                        .executes(c -> wipe(c, GameProfileArgument.getGameProfiles(c, "players"), StringArgumentType.getString(c, "words"))))))
+                                .executes(c -> guarded(c, "wipe", x -> wipe(x, GameProfileArgument.getGameProfiles(x, "players"), "")))
+                                .then(Commands.argument("words", StringArgumentType.greedyString()).suggests((c, b) -> words(b, false))
+                                        .executes(c -> guarded(c, "wipe", x -> wipe(x, GameProfileArgument.getGameProfiles(x, "players"), StringArgumentType.getString(x, "words")))))))
                 .then(Commands.literal("turn")
-                        .executes(c -> turn(c, ""))
-                        .then(Commands.argument("words", StringArgumentType.greedyString())
-                                .executes(c -> turn(c, StringArgumentType.getString(c, "words")))))
+                        .executes(c -> guarded(c, "turn", x -> turn(x, "")))
+                        .then(Commands.argument("words", StringArgumentType.greedyString()).suggests((c, b) -> words(b, true))
+                                .executes(c -> guarded(c, "turn", x -> turn(x, StringArgumentType.getString(x, "words"))))))
                 .then(Commands.literal("blight").executes(SeasonCommands::blight))
                 .then(Commands.literal("sweep").then(Commands.literal("start").executes(c -> {
                     say(c, "Station sweep preview: every Relicforge crafting station on the server comes out with what's in it, nothing dropped:");
@@ -76,7 +76,7 @@ public final class SeasonCommands {
                     MinecraftServer server = c.getSource().getServer();
                     prompt(c, code(admin, () -> {
                         StationSweep.start(server, admin);
-                        c.getSource().sendSuccess(() -> Component.literal("The station sweep has started.").withStyle(ChatFormatting.GOLD), true);
+                        done(c, "The station sweep has started.");
                     }), "every crafting station");
                     return 1;
                 })).then(Commands.literal("stop").executes(c -> {
@@ -87,14 +87,68 @@ public final class SeasonCommands {
                     return fail(c, "No station sweep is going.");
                 })))
                 .then(Commands.literal("confirm")
-                        .then(Commands.argument("code", StringArgumentType.word()).executes(SeasonCommands::confirm)))
+                        .then(Commands.argument("code", StringArgumentType.word()).executes(c -> guarded(c, "confirm", SeasonCommands::confirm))))
                 .then(Commands.literal("undo")
-                        .then(Commands.argument("player", GameProfileArgument.gameProfile()).executes(SeasonCommands::undo)))
+                        .then(Commands.argument("player", GameProfileArgument.gameProfile()).executes(c -> guarded(c, "undo", SeasonCommands::undo))))
                 .then(Commands.literal("hall").executes(SeasonCommands::hall));
     }
 
+    /**
+     * A line to whoever ran it. Sent as a system message, not as command feedback: with the sendCommandFeedback game
+     * rule off (common on servers) feedback is hidden and the previews and confirm codes never showed (Jams 2026-11-02).
+     */
     private static void say(CommandContext<CommandSourceStack> c, String line) {
-        c.getSource().sendSuccess(() -> Component.literal(line), false);
+        c.getSource().sendSystemMessage(Component.literal(line));
+    }
+
+    /** A gold line to whoever ran it (what was carried out; seasons/log.txt keeps the record). */
+    private static void done(CommandContext<CommandSourceStack> c, String line) {
+        c.getSource().sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.GOLD));
+    }
+
+    /** Runs a subcommand; anything it throws is said in chat and logged rather than lost. */
+    private static int guarded(CommandContext<CommandSourceStack> c, String what, com.mojang.brigadier.Command<CommandSourceStack> run) {
+        try {
+            return run.run(c);
+        } catch (CommandSyntaxException e) {
+            return fail(c, e.getMessage());
+        } catch (RuntimeException | LinkageError e) {
+            com.jams.relicforge.RelicForge.LOGGER.error("[Relicforge] season {} failed", what, e);
+            return fail(c, "season " + what + " failed: " + e + " (full error in the server log)");
+        }
+    }
+
+    // --- suggestions for the words after wipe / turn ---------------------------------------------------------------
+
+    private static final List<String> WHERE = List.of("level>=40", "power>=70", "prestige>=1", "pages>=1", "peak>=60", "owns>=fabled", "played>=10h", "seen<30d");
+    private static final List<String> ITEMS = List.of("rank>=fabled", "rank<=rare", "kind=relic", "kind=artifact", "kind=emblem", "kind=shard", "kind=material");
+    private static final List<String> WIPE_WORDS = List.of("where", "only", "keep", "items", "claims", "erase", "stations");
+
+    /** Suggests the next word: a keyword, or after where / only / keep / items what goes there. */
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> words(
+            com.mojang.brigadier.suggestion.SuggestionsBuilder b, boolean turn) {
+        String all = b.getRemaining();
+        int cut = all.lastIndexOf(' ') + 1;
+        String done = all.substring(0, cut), last = all.substring(cut).toLowerCase(Locale.ROOT);
+        String[] prev = done.trim().isEmpty() ? new String[0] : done.trim().toLowerCase(Locale.ROOT).split("\\s+");
+        String mode = null;
+        for (String w : prev) {
+            if (WIPE_WORDS.contains(w) || w.equals("and")) mode = w.equals("and") ? mode : w;
+        }
+        List<String> options = new ArrayList<>();
+        if (turn) {
+            options.addAll(List.of("keep", "erase"));
+            if ("keep".equals(mode)) for (WipeSection ws : WipeSection.values()) options.add(ws.id());
+        } else {
+            options.addAll(WIPE_WORDS);
+            if ("where".equals(mode)) options.addAll(WHERE);
+            if ("only".equals(mode) || "keep".equals(mode)) for (WipeSection ws : WipeSection.values()) options.add(ws.id());
+            if ("items".equals(mode)) options.addAll(ITEMS);
+            if (prev.length > 0 && prev[prev.length - 1].equals("stations")) options.add("everywhere");
+        }
+        com.mojang.brigadier.suggestion.SuggestionsBuilder at = b.createOffset(b.getStart() + cut);
+        for (String o : options) if (o.startsWith(last) && !java.util.Arrays.asList(prev).contains(o)) at.suggest(o);
+        return at.buildFuture();
     }
 
     private static int fail(CommandContext<CommandSourceStack> c, String why) {
@@ -136,6 +190,7 @@ public final class SeasonCommands {
         List<ServerPlayer> online = new ArrayList<>();
         List<GameProfile> offline = new ArrayList<>();
         say(c, "Season wipe preview: " + spec.describe());
+        SeasonLog.write(server, "wipe preview by " + c.getSource().getTextName() + ": " + (named == null ? "everyone" : named.stream().map(GameProfile::getName).toList()) + " " + words);
         for (GameProfile g : who) {
             ServerPlayer p = server.getPlayerList().getPlayer(g.getId());
             if (p != null) {
@@ -168,8 +223,8 @@ public final class SeasonCommands {
                 SeasonService.queue(server, g.getId(), spec, admin);
                 SeasonLog.write(server, "queued " + (spec.encode().isEmpty() ? "everything" : spec.encode()) + " for " + g.getName() + " by " + admin);
             }
-            c.getSource().sendSuccess(() -> Component.literal("Wiped " + online.size() + " online, queued " + offline.size()
-                    + " offline. /relicforge season undo <player> puts one back.").withStyle(ChatFormatting.GOLD), true);
+            done(c, "Wiped " + online.size() + " online, queued " + offline.size()
+                    + " offline. /relicforge season undo <player> puts one back.");
         });
         prompt(c, code, online.size() + offline.size() + " player(s)");
         return online.size() + offline.size();
@@ -218,8 +273,7 @@ public final class SeasonCommands {
         String admin = c.getSource().getTextName();
         String code = code(admin, () -> {
             List<SeasonWipe.Tally> done = SeasonService.turn(server, title, spec, admin);
-            c.getSource().sendSuccess(() -> Component.literal(title + " has begun. " + done.size() + " online wiped; the rest on login.")
-                    .withStyle(ChatFormatting.GOLD), true);
+            done(c, title + " has begun. " + done.size() + " online wiped; the rest on login.");
         });
         prompt(c, code, "the whole server");
         return 1;
@@ -237,8 +291,7 @@ public final class SeasonCommands {
         String code = code(admin, () -> {
             int downed = com.jams.relicforge.blight.Hives.seasonFreshStart(server);
             SeasonLog.write(server, "Blight reset by " + admin + " (" + downed + " Hives brought down)");
-            c.getSource().sendSuccess(() -> Component.literal("The Blight starts over: " + downed + " Hives brought down.")
-                    .withStyle(ChatFormatting.GOLD), true);
+            done(c, "The Blight starts over: " + downed + " Hives brought down.");
         });
         prompt(c, code, "the Blight");
         return 1;
@@ -260,8 +313,8 @@ public final class SeasonCommands {
     }
 
     private static void prompt(CommandContext<CommandSourceStack> c, String code, String what) {
-        c.getSource().sendSuccess(() -> Component.literal("Nothing has happened yet. To wipe " + what + ", within 60 s: /relicforge season confirm " + code)
-                .withStyle(ChatFormatting.YELLOW), false);
+        c.getSource().sendSystemMessage(Component.literal("Nothing has happened yet. To wipe " + what + ", within 60 s: /relicforge season confirm " + code)
+                .withStyle(ChatFormatting.YELLOW));
     }
 
     private static int confirm(CommandContext<CommandSourceStack> c) {
