@@ -3,6 +3,7 @@ package com.jams.relicforge.secret;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.research.Dossier;
 import com.jams.relicforge.core.research.Finding;
+import com.jams.relicforge.core.secret.FloorLayout;
 import com.jams.relicforge.core.secret.ResearchPlan;
 import com.jams.relicforge.core.secret.ResearchPlan.Kind;
 import com.jams.relicforge.core.secret.SealKind;
@@ -127,12 +128,22 @@ public final class ResearchFloor {
      * from, and how far a build in hand has got (the next chunk of {@link #order}, -1 when it's done).
      */
     static final class Built extends SavedData {
-        static final int VERSION = 8;   // 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 9;   // 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
         long seed;
         int next = -1;
         /** Whether the build in hand is over an older floor (whose leftovers are cleared). */
         boolean rebuild;
+        /** The layout standing now (step 4): the secret it was laid out from, its shift, each socket's wing and rooms. */
+        long layoutSeed;
+        int shift;
+        int[] wings;
+        long[] rooms;
+        /** The last day the building's shift came round (it comes round once a day, at {@link #REFILE_TIME}). */
+        long day;
+        /** A re-filing in hand: the sockets whose wings are moving (shuttered), and the chunks being rebuilt (of {@link #order}). */
+        int moving;
+        int[] dirty;
 
         @Override
         public CompoundTag save(CompoundTag tag) {
@@ -140,6 +151,15 @@ public final class ResearchFloor {
             tag.putLong("Seed", seed);
             tag.putInt("Next", next);
             tag.putBoolean("Rebuild", rebuild);
+            if (wings != null) {
+                tag.putLong("LayoutSeed", layoutSeed);
+                tag.putInt("Shift", shift);
+                tag.putIntArray("Wings", wings);
+                tag.putLongArray("Rooms", rooms);
+            }
+            tag.putLong("Day", day);
+            tag.putInt("Moving", moving);
+            if (dirty != null) tag.putIntArray("Dirty", dirty);
             return tag;
         }
 
@@ -149,6 +169,15 @@ public final class ResearchFloor {
             b.seed = tag.getLong("Seed");
             b.next = tag.contains("Next") ? tag.getInt("Next") : -1;
             b.rebuild = tag.getBoolean("Rebuild");
+            if (tag.contains("Wings")) {
+                b.layoutSeed = tag.getLong("LayoutSeed");
+                b.shift = tag.getInt("Shift");
+                b.wings = tag.getIntArray("Wings");
+                b.rooms = tag.getLongArray("Rooms");
+            }
+            b.day = tag.getLong("Day");
+            b.moving = tag.getInt("Moving");
+            b.dirty = tag.contains("Dirty") ? tag.getIntArray("Dirty") : null;
             return b;
         }
     }
@@ -160,7 +189,8 @@ public final class ResearchFloor {
     // --- the plan in use -----------------------------------------------------------------------------
 
     private static long planSeed;
-    private static boolean planned;
+    /** What the plan in use was made from (the secret, and the saved layout if there is one). */
+    private static String planKey;
 
     /**
      * The floor laid out from this world's secret (Jams 2026-11-02, the unstable floor): rolled again when the secret
@@ -168,15 +198,24 @@ public final class ResearchFloor {
      */
     public static ResearchPlan plan(MinecraftServer server) {
         long seed = WorldSecrets.seed(server);
-        if (!planned || seed != planSeed) {
-            ResearchPlan.PLAN = ResearchPlan.of(com.jams.relicforge.core.secret.FloorLayout.roll(seed, 0));
+        ServerLevel level = server.getLevel(LEVEL);
+        Built b = level == null ? null : built(level);
+        boolean saved = b != null && b.wings != null && b.layoutSeed == seed;
+        String key = saved ? seed + ":" + b.shift + ":" + java.util.Arrays.toString(b.wings) + ":" + java.util.Arrays.toString(b.rooms) : seed + ":roll";
+        if (!key.equals(planKey)) {
+            FloorLayout l = saved ? FloorLayout.load(seed, b.shift, b.wings, b.rooms) : null;
+            use(l == null ? FloorLayout.roll(seed, 0) : l);
             planSeed = seed;
-            planned = true;
-            signsAt = null;
-            order = null;
-            HouseRunes.forget();
+            planKey = key;
         }
         return ResearchPlan.PLAN;
+    }
+
+    private static void use(FloorLayout l) {
+        ResearchPlan.PLAN = ResearchPlan.of(l);
+        signsAt = null;
+        order = null;
+        HouseRunes.forget();
     }
 
     @SubscribeEvent
@@ -186,7 +225,7 @@ public final class ResearchFloor {
 
     @SubscribeEvent
     public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
-        planned = false;
+        planKey = null;
         ResearchPlan.PLAN = ResearchPlan.FIRST;
         signsAt = null;
         order = null;
@@ -225,7 +264,15 @@ public final class ResearchFloor {
             b.version = Built.VERSION;
             b.seed = planSeed;
             b.next = 0;
+            b.moving = 0;
+            b.dirty = null;
+            b.layoutSeed = planSeed;
+            b.shift = plan.layout.shift;
+            b.wings = plan.layout.wings();
+            b.rooms = plan.layout.roomSeeds();
+            b.day = day(level);
             b.setDirty();
+            planKey = planSeed + ":" + b.shift + ":" + java.util.Arrays.toString(b.wings) + ":" + java.util.Arrays.toString(b.rooms);
             HouseRunes.carve(level, true);
             Security.reset(level);
             step(level, b, plan, budget);
@@ -234,6 +281,10 @@ public final class ResearchFloor {
         } else if (b.next >= 0) step(level, b, plan, budget);
         Containment d = Containment.of(level.getServer());
         if (b.next >= 0) return;   // (the cells are seen to once it's all up)
+        if (due(level, b)) {
+            refile(level, b, plan);
+            return;
+        }
         if (d.mend) {
             d.mend = false;
             d.setDirty();
@@ -245,12 +296,14 @@ public final class ResearchFloor {
     /** Builds up to {@code budget} more chunks of the floor; when the last is up, its tags, cells and carvings. */
     private static void step(ServerLevel level, Built b, ResearchPlan plan, int budget) {
         List<int[]> chunks = order(plan);
+        int total = b.dirty != null ? b.dirty.length : chunks.size();
         BlockState air = Blocks.AIR.defaultBlockState();
-        for (int n = 0; n < budget && b.next >= 0 && b.next < chunks.size(); n++) {
-            int[] c = chunks.get(b.next++);
+        for (int n = 0; n < budget && b.next >= 0 && b.next < total; n++) {
+            int[] c = chunks.get(b.dirty != null ? b.dirty[b.next++] : b.next++);
             for (int y = plan.bottom; y < ResearchPlan.Y; y++)
                 for (int z = Math.max(0, c[1]); z < Math.min(plan.zs, c[1] + 16); z++)
                     for (int x = Math.max(0, c[0]); x < Math.min(plan.xs, c[0] + 16); x++) {
+                        if (b.moving != 0 && shutter(plan, b.moving, x, y, z)) continue;   // (the shutters stay down till it's done)
                         BlockPos at = ORIGIN.offset(x, y, z);
                         BlockState s = state(plan, x, y, z);
                         if (s == null && b.rebuild) s = air;   // an older plan's leftovers
@@ -264,13 +317,164 @@ public final class ResearchFloor {
         }
         // Whatever's built and loaded gets its words and its carvings now.
         signs(level);
-        HouseRunes.carve(level, false);
-        if (b.next >= chunks.size()) {
+        if (b.moving == 0) HouseRunes.carve(level, false);   // (a re-filing's carvings are cut fresh at its end)
+        if (b.next >= total) {
             b.next = -1;
             b.rebuild = false;
+            b.dirty = null;
+            if (b.moving != 0) refiled(level, b, plan);
             tags(level);
         }
         b.setDirty();
+    }
+
+    // --- the building's shift (Jams 2026-11-02, step 4) -------------------------------------------------
+
+    /** The hour of the day the building re-files itself (midnight). */
+    static final long REFILE_TIME = 18000;
+    /** What the shutters at a moving wing's edges are. */
+    static final BlockState SHUTTER = Blocks.WAXED_EXPOSED_CUT_COPPER.defaultBlockState();
+
+    /** The day it is by the building's clock: a new one starts at {@link #REFILE_TIME}. */
+    static long day(ServerLevel level) {
+        return Math.floorDiv(level.getServer().overworld().getDayTime() - REFILE_TIME, 24000L);
+    }
+
+    /** Whether the building's shift has come round, and nothing holds it (the alarm, a Head of Security up). */
+    private static boolean due(ServerLevel level, Built b) {
+        if (b.wings == null || b.next >= 0) return false;
+        long today = day(level);
+        if (today < b.day) {   // (the clock was put back)
+            b.day = today;
+            b.setDirty();
+        }
+        return today > b.day && Security.quiet(level);
+    }
+
+    /** Whether a re-filing in hand is going on (the House's lamps burn amber). */
+    public static boolean refiling(ServerLevel level) {
+        return built(level).moving != 0;
+    }
+
+    /**
+     * The shift: every wing nobody is in moves to a new socket or is rolled again, behind shutters; only the chunks the
+     * new layout changes are rebuilt, a few a tick. Whoever is in a wing stays in it, and their wing stays where it is.
+     */
+    private static void refile(ServerLevel level, Built b, ResearchPlan old) {
+        b.day = day(level);
+        b.setDirty();
+        FloorLayout was = old.layout;
+        if (was == null) return;
+        boolean[] keep = new boolean[8];
+        for (ServerPlayer p : level.players()) {
+            int x = (int) Math.floor(p.getX()) - ORIGIN.getX(), z = (int) Math.floor(p.getZ()) - ORIGIN.getZ();
+            for (FloorLayout.Socket s : was.sockets)
+                if (x >= s.x0() - 1 && x <= s.x0() + FloorLayout.TILE && z >= s.z0() - 1 && z <= s.z0() + FloorLayout.TILE) keep[s.index()] = true;
+        }
+        FloorLayout now = FloorLayout.refile(was, planSeed, was.shift + 1, keep);
+        int moving = 0;
+        for (int s = 0; s < 8; s++) if (was.changed(now, s)) moving |= 1 << s;
+        b.shift = now.shift;
+        b.wings = now.wings();
+        b.rooms = now.roomSeeds();
+        planKey = planSeed + ":" + b.shift + ":" + java.util.Arrays.toString(b.wings) + ":" + java.util.Arrays.toString(b.rooms);
+        use(now);
+        ResearchPlan plan = ResearchPlan.PLAN;
+        b.dirty = dirty(old, plan, order(plan));
+        b.moving = moving;
+        b.next = 0;
+        b.rebuild = true;
+        // The lamps go amber, the chime, the shutters come down; Security stands its old docks down.
+        HouseRunes.alarm(level);
+        chime(level, 0.8f);
+        if (moving != 0) shutters(level, plan, moving, true);
+        Security.reset(level);
+        if (b.dirty.length == 0) {
+            b.next = -1;
+            b.dirty = null;
+            refiled(level, b, plan);
+        }
+    }
+
+    /** The re-filing is done: the shutters go up, the carvings are cut afresh, the lamps go back to their mood. */
+    private static void refiled(ServerLevel level, Built b, ResearchPlan plan) {
+        int moving = b.moving;
+        b.moving = 0;
+        if (moving != 0) shutters(level, plan, moving, false);
+        HouseRunes.carve(level, true);
+        HouseRunes.alarm(level);
+        signs(level);
+        chime(level, 1.2f);
+        b.setDirty();
+    }
+
+    private static void chime(ServerLevel level, float pitch) {
+        for (ServerPlayer p : level.players())
+            level.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.2f, pitch);
+    }
+
+    /** The chunks (indices in {@code order}) where anything differs between the two plans. */
+    static int[] dirty(ResearchPlan a, ResearchPlan b, List<int[]> order) {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 0; i < order.size(); i++) {
+            int[] c = order.get(i);
+            boolean any = false;
+            for (int y = Math.min(a.bottom, b.bottom); y < ResearchPlan.Y && !any; y++)
+                for (int z = Math.max(0, c[1]); z < Math.min(b.zs, c[1] + 16) && !any; z++)
+                    for (int x = Math.max(0, c[0]); x < Math.min(b.xs, c[0] + 16) && !any; x++)
+                        any = a.at(x, y, z) != b.at(x, y, z) || a.buried(x, y, z) != b.buried(x, y, z) || a.dir(x, y, z) != b.dir(x, y, z);
+            if (any) out.add(i);
+        }
+        return out.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** Whether a plan position is on the edge of one of the {@code moving} sockets' tiles (where the shutters come down). */
+    static boolean shutter(ResearchPlan plan, int moving, int x, int y, int z) {
+        if (y < plan.bottom || y > ResearchPlan.FLOOR + 4 || plan.layout == null) return false;
+        for (FloorLayout.Socket s : plan.layout.sockets) {
+            if ((moving & 1 << s.index()) == 0) continue;
+            int x0 = s.x0(), z0 = s.z0(), x1 = x0 + FloorLayout.TILE - 1, z1 = z0 + FloorLayout.TILE - 1;
+            if (x < x0 || x > x1 || z < z0 || z > z1) continue;
+            if (x == x0 || x == x1 || z == z0 || z == z1) return true;
+        }
+        return false;
+    }
+
+    /** The shutters round the moving wings' tiles: down where there's a way through, or up again as the plan has it. */
+    private static void shutters(ServerLevel level, ResearchPlan plan, int moving, boolean down) {
+        for (FloorLayout.Socket s : plan.layout.sockets) {
+            if ((moving & 1 << s.index()) == 0) continue;
+            int x0 = s.x0(), z0 = s.z0(), x1 = x0 + FloorLayout.TILE - 1, z1 = z0 + FloorLayout.TILE - 1;
+            for (int y = plan.bottom; y <= ResearchPlan.FLOOR + 4; y++)
+                for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+                    if (x != x0 && x != x1 && z != z0 && z != z1) continue;
+                    BlockPos at = ORIGIN.offset(x, y, z);
+                    BlockState now = level.getBlockState(at);
+                    if (down) {
+                        if (now.isAir()) level.setBlock(at, SHUTTER, Block.UPDATE_CLIENTS);
+                    } else {
+                        BlockState want = state(plan, x, y, z);
+                        if (want == null) want = Blocks.AIR.defaultBlockState();
+                        if (now != want) level.setBlock(at, want, Block.UPDATE_CLIENTS);
+                    }
+                }
+        }
+        if (down) for (ServerPlayer p : level.players())
+            level.playSound(null, p.blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1f, 0.5f);
+    }
+
+    /** The scale model's lamps: a spark over it for everyone on the floor, where they stand. */
+    static void lamps(ServerLevel level) {
+        int[] m = ResearchPlan.PLAN.model;
+        if (m == null || level.players().isEmpty()) return;
+        var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1f, 0.82f, 0.45f), 0.5f);
+        int n = ResearchPlan.MODEL;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            double fx = (p.getX() - ORIGIN.getX()) / ResearchPlan.MODEL_SCALE, fz = (p.getZ() - ORIGIN.getZ()) / ResearchPlan.MODEL_SCALE;
+            if (fx < 0 || fz < 0 || fx >= n || fz >= n) continue;
+            level.sendParticles(dust, ORIGIN.getX() + m[0] + fx, ORIGIN.getY() + m[1] + 1.15, ORIGIN.getZ() + m[2] + fz, 1, 0, 0, 0, 0);
+        }
     }
 
     /** The block a plan kind stands for (null: leave it as it is). */
@@ -505,6 +709,7 @@ public final class ResearchFloor {
         Built b = built(level);
         if (b.next >= 0 || (b.version > 0 && !level.players().isEmpty() && level.getGameTime() % 100 == 0)) build(level, PER_TICK);
         if (level.getGameTime() % 20 == 0) letGo(level);
+        if (level.getGameTime() % 10 == 0) lamps(level);
         if (level.getGameTime() % 100 == 0 && !level.players().isEmpty()) HouseRunes.upkeep(level);
         archive(level);
     }

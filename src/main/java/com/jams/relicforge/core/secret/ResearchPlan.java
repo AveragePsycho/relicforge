@@ -247,6 +247,8 @@ public final class ResearchPlan {
         coreExits();
         coreAlarms();
         coreSigns();
+        departures(l);
+        model(l);
         arrival = at(ARRIVAL);
         lift = at(LIFT);
         testing = at(TESTING);
@@ -799,6 +801,104 @@ public final class ResearchPlan {
         sign(65, y, 92, 3, "PLACARD", new String[] {"WAIT"}, "", 0, false);
     }
 
+    /**
+     * What a wing is called in the House's words (the same word on its door's plaque and on the departures board, so
+     * it's learnt from where it hangs): {@code [words..., crossed]}.
+     */
+    static String[] wingWords(FloorLayout.Socket s) {
+        return switch (s.wing()) {
+            case CONTAINMENT -> new String[] {"NOT", "OPEN"};
+            case SECURITY -> new String[] {"NOT", "SLEEP"};
+            case ARCHIVE -> new String[] {"LIBRARY"};
+            case OFFICE -> new String[] {"KNOCK"};
+            case SEALED -> new String[] {"WALL"};
+            case DEPARTMENT -> switch (s.department()) {
+                case RUNICS -> new String[] {"RING"};
+                case LINGUISTICS -> new String[] {"SCHOOL"};
+                case ROBOTICS -> new String[] {"BELL"};
+                case BIOLOGY -> new String[] {"POOL"};
+                case PHYSICS -> new String[] {"SKY"};
+                case PLANT -> new String[] {"BOILER"};
+            };
+        };
+    }
+
+    /** The way to socket {@code s} from the Core, as an arrow can point it (a corner: the way along the ring first). */
+    private static int wayTo(FloorLayout.Socket s) {
+        return switch (s.index()) {
+            case 0, 1 -> 0;
+            case 2, 3 -> 1;
+            case 4, 5 -> 2;
+            default -> 3;
+        };
+    }
+
+    /**
+     * The departures board (Jams 2026-11-02, step 4): on the lobby's east wall, a row for each socket, top to bottom:
+     * its number, its wing's word, an arrow the way to it. It's rebuilt with the layout at every re-filing. Beside the
+     * lift, the floor's number this shift.
+     */
+    private void departures(FloorLayout l) {
+        for (FloorLayout.Socket s : l.sockets) {
+            int y = FLOOR + 8 - s.index();
+            int n = s.index() + 1;
+            sign(65, y, 89, 3, "NUMBER", digits(n), Integer.toString(n), 0, false);
+            sign(65, y, 90, 3, "WORD", wingWords(s), "", 0, false);
+            sign(65, y, 91, 3, "ARROW", new String[] {COMPASS[wayTo(s)]}, "", 0, false);
+        }
+        int f = l.floorNumber();
+        sign(LIFT[0] + 2, FLOOR + 3, LIFT[2] - 1, 0, "NUMBER", digits(f), Integer.toString(f), 0, false);
+    }
+
+    /** The scale model's corner in the atrium (builder coordinates) and its size in blocks (one per {@link #MODEL_SCALE}). */
+    public static final int MODEL_X = 37, MODEL_Z = 62, MODEL_SCALE = 25, MODEL = (FloorLayout.SIZE + MODEL_SCALE - 1) / MODEL_SCALE;
+    /** The model's corner in floor coordinates (secret.ResearchFloor lights a lamp on it where each player stands). */
+    public int[] model;
+
+    /**
+     * A scale model of the floor this shift (Jams 2026-11-02, step 4), on a plinth under glass in the atrium: a block
+     * for every {@link #MODEL_SCALE} square, the Core in quartz, each wing in its own material, the streets left low.
+     */
+    private void model(FloorLayout l) {
+        int x0 = MODEL_X, z0 = MODEL_Z, n = MODEL;
+        for (int i = -1; i <= n; i++) for (int j = -1; j <= n; j++) {
+            boolean rim = i < 0 || j < 0 || i == n || j == n;
+            set(x0 + i, FLOOR + 1, z0 + j, rim ? Kind.PLINTH : Kind.SUPPORT);
+            if (rim) { set(x0 + i, FLOOR + 2, z0 + j, Kind.RAIL); set(x0 + i, FLOOR + 3, z0 + j, Kind.RAIL); }
+            if (rim) continue;
+            int px = i * MODEL_SCALE + MODEL_SCALE / 2, pz = j * MODEL_SCALE + MODEL_SCALE / 2;
+            Kind k = modelKind(l, px, pz);
+            if (k != null) set(x0 + i, FLOOR + 2, z0 + j, k);
+        }
+        model = new int[] {x0 + fx, FLOOR + 2 + fy, z0 + fz};
+    }
+
+    private static Kind modelKind(FloorLayout l, int px, int pz) {
+        int pitch = FloorLayout.TILE + FloorLayout.STREET;
+        int col = px / pitch, row = pz / pitch;
+        if (col > 2 || row > 2 || px % pitch >= FloorLayout.TILE || pz % pitch >= FloorLayout.TILE) return null;   // a street
+        if (col == 1 && row == 1) return Kind.PILLAR;
+        for (FloorLayout.Socket s : l.sockets) {
+            if (s.col() != col || s.row() != row) continue;
+            return switch (s.wing()) {
+                case CONTAINMENT -> Kind.INLAY;
+                case SECURITY -> Kind.HAZARD;
+                case ARCHIVE -> Kind.ARCHIVE_FLOOR;
+                case OFFICE -> Kind.PANEL;
+                case SEALED -> Kind.WALL;
+                case DEPARTMENT -> switch (s.department()) {
+                    case RUNICS -> Kind.SEC_FLOOR;
+                    case LINGUISTICS -> Kind.RUG;
+                    case ROBOTICS -> Kind.FRAME;
+                    case BIOLOGY -> Kind.CELL_FLOOR;
+                    case PHYSICS -> Kind.COLUMN_GLASS;
+                    case PLANT -> Kind.TANK_FLOOR;
+                };
+            };
+        }
+        return null;
+    }
+
     /** Containment's: each cell numbered over its glass, NOT OPEN by it (frame: the Containment wing's). */
     private void cellSigns() {
         for (Cell c : cells) {
@@ -908,6 +1008,8 @@ public final class ResearchPlan {
             default -> { x = s.x0() - 1; z = s.z0() + off - 2; face = 3; }
         }
         sign(x, FLOOR + 3, z, face, "NUMBER", digits(n), Integer.toString(n), 0, false);
+        // Its word over it (the same as on the departures board).
+        sign(x, FLOOR + 4, z, face, "WORD", wingWords(s), "", 0, false);
     }
 
     // (package-private: ResearchRooms builds department wings through these)

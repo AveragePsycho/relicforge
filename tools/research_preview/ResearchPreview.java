@@ -26,8 +26,15 @@ import java.util.Map;
  */
 public class ResearchPreview {
     // -Dlayout=<seed>: the unstable floor (core.secret.FloorLayout) rolled from that seed, instead of the first floor.
-    static final ResearchPlan P = System.getProperty("layout") == null ? ResearchPlan.PLAN
-            : ResearchPlan.of(com.jams.relicforge.core.secret.FloorLayout.roll(Long.parseLong(System.getProperty("layout")), 0));
+    // -Dshifts=<n>: then re-filed that many times (the building's shift), nobody inside.
+    static final ResearchPlan P = System.getProperty("layout") == null ? ResearchPlan.PLAN : ResearchPlan.of(layout());
+
+    static com.jams.relicforge.core.secret.FloorLayout layout() {
+        long seed = Long.parseLong(System.getProperty("layout"));
+        var l = com.jams.relicforge.core.secret.FloorLayout.roll(seed, 0);
+        for (int i = 1; i <= Integer.getInteger("shifts", 0); i++) l = com.jams.relicforge.core.secret.FloorLayout.refile(l, seed, i, new boolean[8]);
+        return l;
+    }
     static final Path VANILLA = Path.of(System.getProperty("vanilla", "build/research_preview/vanilla/assets/minecraft/textures/block"));
     static final Path MOD = Path.of("src/main/resources/assets/relicforge/textures/block");
     static final int X = P.xs, Y = ResearchPlan.Y, Z = P.zs, B = P.bottom, H = Y - B;

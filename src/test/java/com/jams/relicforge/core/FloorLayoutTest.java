@@ -133,4 +133,75 @@ class FloorLayoutTest {
         assertEquals(ResearchPlan.X, ResearchPlan.FIRST.xs);
         assertTrue(EnumSet.allOf(FloorLayout.Department.class).size() == 6);
     }
+
+    /** Step 4, the building's shift: kept wings stay exactly as they were, the rest move or re-roll, nothing twice. */
+    @Test
+    void reFilingKeepsOccupiedWingsAndMovesTheRest() {
+        for (long seed = 1; seed <= 120; seed++) {
+            FloorLayout was = FloorLayout.roll(seed * 131, 0);
+            boolean[] keep = new boolean[8];
+            for (int s = 0; s < 8; s++) keep[s] = seed % 3 == 0 ? (seed >> s & 3) == 0 : seed % 9 == s;
+            int free = 0;
+            for (boolean k : keep) if (!k) free++;
+            FloorLayout now = FloorLayout.refile(was, was.seed, 1, keep);
+            assertEquals(1, now.shift);
+            Set<FloorLayout.Department> depts = new HashSet<>();
+            for (FloorLayout.Socket s : now.sockets) {
+                if (keep[s.index()]) assertFalse(was.changed(now, s.index()), "kept socket " + s.index() + " unchanged, seed " + seed);
+                if (s.wing() == FloorLayout.Wing.DEPARTMENT) {
+                    assertTrue(depts.add(s.department()), "no department twice");
+                    packed(s);
+                }
+            }
+            assertTrue(depts.size() >= 2 && depts.size() <= 4, "two to four departments: " + depts.size());
+            for (FloorLayout.Wing w : new FloorLayout.Wing[] {FloorLayout.Wing.CONTAINMENT, FloorLayout.Wing.SECURITY, FloorLayout.Wing.ARCHIVE, FloorLayout.Wing.OFFICE}) {
+                FloorLayout.Socket a = was.socket(w), b = now.socket(w);
+                assertNotNull(b, w + " still docked");
+                if (!keep[a.index()] && free >= 5) assertNotEquals(a.index(), b.index(), w + " moved off its socket, seed " + seed);
+            }
+            // Saved and loaded, the same layout.
+            FloorLayout back = FloorLayout.load(now.seed, now.shift, now.wings(), now.roomSeeds());
+            assertNotNull(back);
+            for (int s = 0; s < 8; s++) assertFalse(now.changed(back, s), "round trip");
+        }
+    }
+
+    /** Whoever is in a kept wing sees nothing change round them; the new floor can still be walked everywhere. */
+    @Test
+    void aKeptWingIsLeftAsItWas() {
+        for (long seed : new long[] {3, 977, 20261102}) {
+            FloorLayout was = FloorLayout.roll(seed, 0);
+            boolean[] keep = new boolean[8];
+            keep[(int) (seed % 8)] = true;
+            FloorLayout now = FloorLayout.refile(was, seed, 1, keep);
+            ResearchPlan a = ResearchPlan.of(was), b = ResearchPlan.of(now);
+            FloorLayout.Socket s = was.sockets.get((int) (seed % 8));
+            for (int y = a.bottom; y < ResearchPlan.Y; y++)
+                for (int x = s.x0(); x < s.x0() + FloorLayout.TILE; x++)
+                    for (int z = s.z0(); z < s.z0() + FloorLayout.TILE; z++) {
+                        if (x >= b.model[0] - 1 && x <= b.model[0] + ResearchPlan.MODEL && z >= b.model[2] - 1 && z <= b.model[2] + ResearchPlan.MODEL) continue;
+                        assertEquals(a.at(x, y, z), b.at(x, y, z), "kept socket " + s.index() + " at " + x + "," + y + "," + z + ", seed " + seed);
+                    }
+            boolean[] r = reach(b);
+            assertTrue(beside(b, r, b.chair), "the office chair after the shift, seed " + seed);
+            for (ResearchPlan.Cell c : b.cells) if (c.valve() != null) assertTrue(beside(b, r, c.valve()), "valve after the shift");
+        }
+    }
+
+    /** The departures board names every socket, the lift shows the floor's number, and the model sits on its plinth. */
+    @Test
+    void theBoardAndTheModel() {
+        FloorLayout l = FloorLayout.roll(41, 3);
+        ResearchPlan p = ResearchPlan.of(l);
+        int words = 0, numbers = 0;
+        for (ResearchPlan.HouseSign sg : p.signs) {
+            if (sg.kind().equals("NUMBER") && sg.text().equals(Integer.toString(l.floorNumber()))) numbers++;
+            if (sg.kind().equals("WORD")) words++;
+        }
+        assertTrue(numbers >= 1, "the lift's floor number");
+        assertTrue(words >= 8, "a word for every socket: " + words);
+        assertNotNull(p.model);
+        assertEquals(Kind.PILLAR, p.at(p.model[0] + 5, p.model[1], p.model[2] + 5), "the Core in the middle of the model");
+        for (int f = 10; f < 99; f++) assertTrue(FloorLayout.roll(f, f).floorNumber() >= 10 && FloorLayout.roll(f, f).floorNumber() <= 98);
+    }
 }

@@ -243,7 +243,8 @@ public final class HouseRunes {
                 Float lit = TURNING.get(c.cell());
                 yield new int[] {lit != null && ringIndex(c) < lit * ringSize(c) ? ACTIVE : CALM, lit == null ? 100 : Math.round(100 * (1 - lit))};
             }
-            default -> new int[] {alarm || ResearchPlan.PLAN.at(c.x(), c.y(), c.z()) == ResearchPlan.Kind.RUNE_RED ? ALARM : CALM, 100};
+            // The building's shift (step 4): every lamp but the rings burns amber while the wings are moving.
+            default -> ResearchFloor.refiling(level) ? new int[] {ACTIVE, 100} : new int[] {alarm || ResearchPlan.PLAN.at(c.x(), c.y(), c.z()) == ResearchPlan.Kind.RUNE_RED ? ALARM : CALM, 100};
         };
     }
 

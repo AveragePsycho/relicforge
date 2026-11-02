@@ -46,7 +46,7 @@ public final class FloorLayout {
      * A socket: its number (0 north, clockwise to 7 north-west), its tile (column, row; the Core is 1, 1), what's in it,
      * its department (null unless a department wing), its rooms, and which sides face a street (0 north .. 3 west).
      */
-    public record Socket(int index, int col, int row, Wing wing, Department department, List<Room> rooms, boolean[] streets) {
+    public record Socket(int index, int col, int row, Wing wing, Department department, List<Room> rooms, boolean[] streets, long roomSeed) {
         /** Its tile's north-west corner, in floor coordinates. */
         public int x0() {
             return col * (TILE + STREET);
@@ -77,30 +77,104 @@ public final class FloorLayout {
 
     /** The layout for the world's secret {@code seed} on shift {@code shift}. */
     public static FloorLayout roll(long seed, int shift) {
+        return refile(null, seed, shift, new boolean[8]);
+    }
+
+    /**
+     * The building's shift (Jams 2026-11-02, step 4): {@code prev}'s wings re-filed for shift {@code shift}, the sockets
+     * in {@code keep} (someone's in them) left exactly as they were. The fixed wings that aren't kept go to other free
+     * sockets; the department wings are rolled again (two to four in all, none twice, any kept one counting).
+     */
+    public static FloorLayout refile(FloorLayout prev, long seed, int shift, boolean[] keep) {
         SeededRandom r = new SeededRandom(seed * 31 + shift * 0x9E3779B97F4A7C15L);
-        List<Integer> free = new ArrayList<>(List.of(0, 1, 2, 3, 4, 5, 6, 7));
-        shuffle(free, r);
         Wing[] at = new Wing[8];
-        for (Wing w : new Wing[] {Wing.CONTAINMENT, Wing.SECURITY, Wing.ARCHIVE, Wing.OFFICE}) at[free.remove(0)] = w;
-        int rolled = 2 + r.nextInt(3);
-        List<Department> pool = new ArrayList<>(List.of(Department.values()));
-        shuffle(pool, r);
         Department[] dept = new Department[8];
+        long[] rooms = new long[8];
+        List<Integer> free = new ArrayList<>();
+        List<Department> pool = new ArrayList<>(List.of(Department.values()));
+        List<Wing> fixed = new ArrayList<>(List.of(Wing.CONTAINMENT, Wing.SECURITY, Wing.ARCHIVE, Wing.OFFICE));
+        int keptDepts = 0;
+        for (int s = 0; s < 8; s++) {
+            Socket was = prev == null ? null : prev.sockets.get(s);
+            if (was != null && keep[s]) {
+                at[s] = was.wing();
+                dept[s] = was.department();
+                rooms[s] = was.roomSeed();
+                fixed.remove(was.wing());
+                if (was.department() != null) { pool.remove(was.department()); keptDepts++; }
+            } else free.add(s);
+        }
+        shuffle(free, r);
+        // A fixed wing doesn't come back to the socket it just left, if there's anywhere else for it.
+        for (Wing w : fixed) {
+            int pick = 0;
+            for (int i = 0; i < free.size(); i++) if (prev == null || prev.sockets.get(free.get(i)).wing() != w) { pick = i; break; }
+            at[free.remove(pick)] = w;
+        }
+        int rolled = Math.max(0, Math.min(free.size(), 2 + r.nextInt(3) - keptDepts));
+        shuffle(pool, r);
         for (int i = 0; i < free.size(); i++) {
             int s = free.get(i);
-            if (i < rolled) {
+            if (i < rolled && i < pool.size()) {
                 at[s] = Wing.DEPARTMENT;
                 dept[s] = pool.get(i);
+                rooms[s] = r.nextLong();
             } else at[s] = Wing.SEALED;
         }
+        return of(seed, shift, at, dept, rooms);
+    }
+
+    /** A layout as saved: each socket's wing, department (or null) and the seed its rooms were packed from. */
+    public static FloorLayout of(long seed, int shift, Wing[] at, Department[] dept, long[] roomSeeds) {
         List<Socket> out = new ArrayList<>();
         for (int s = 0; s < 8; s++) {
             int col = TILES[s][0], row = TILES[s][1];
             boolean[] streets = {row > 0, col < 2, row < 2, col > 0};
-            List<Room> rooms = at[s] == Wing.DEPARTMENT ? rooms(dept[s], new SeededRandom(r.nextLong())) : List.of();
-            out.add(new Socket(s, col, row, at[s], dept[s], rooms, streets));
+            List<Room> rooms = at[s] == Wing.DEPARTMENT && dept[s] != null ? rooms(dept[s], new SeededRandom(roomSeeds[s])) : List.of();
+            out.add(new Socket(s, col, row, at[s], at[s] == Wing.DEPARTMENT ? dept[s] : null, rooms, streets, roomSeeds[s]));
         }
         return new FloorLayout(seed, shift, out);
+    }
+
+    /** Saved as numbers: per socket wing ordinal, department ordinal (-1 for none). */
+    public int[] wings() {
+        int[] out = new int[16];
+        for (Socket s : sockets) {
+            out[s.index() * 2] = s.wing().ordinal();
+            out[s.index() * 2 + 1] = s.department() == null ? -1 : s.department().ordinal();
+        }
+        return out;
+    }
+
+    public long[] roomSeeds() {
+        long[] out = new long[8];
+        for (Socket s : sockets) out[s.index()] = s.roomSeed();
+        return out;
+    }
+
+    /** Back from {@link #wings} and {@link #roomSeeds}, or null if they don't make a layout. */
+    public static FloorLayout load(long seed, int shift, int[] wings, long[] roomSeeds) {
+        if (wings.length != 16 || roomSeeds.length != 8) return null;
+        Wing[] at = new Wing[8];
+        Department[] dept = new Department[8];
+        for (int s = 0; s < 8; s++) {
+            if (wings[s * 2] < 0 || wings[s * 2] >= Wing.values().length) return null;
+            at[s] = Wing.values()[wings[s * 2]];
+            int d = wings[s * 2 + 1];
+            dept[s] = d >= 0 && d < Department.values().length ? Department.values()[d] : null;
+        }
+        return of(seed, shift, at, dept, roomSeeds);
+    }
+
+    /** Whether socket {@code s} differs between this layout and {@code other} (what's in it, or its rooms). */
+    public boolean changed(FloorLayout other, int s) {
+        Socket a = sockets.get(s), b = other.sockets.get(s);
+        return a.wing() != b.wing() || a.department() != b.department() || a.wing() == Wing.DEPARTMENT && a.roomSeed() != b.roomSeed();
+    }
+
+    /** The floor number the lift shows on this shift (10-98, a new one each shift). */
+    public int floorNumber() {
+        return 10 + (int) Math.floorMod(seed * 0x2545F4914F6CDD1DL + shift * 0x9E3779B97F4A7C15L >>> 17, 89L);
     }
 
     private static <T> void shuffle(List<T> list, SeededRandom r) {

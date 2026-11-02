@@ -12789,3 +12789,25 @@ Jams "Go" 2026-11-02. Not playtested.
   under Lobby ceiling tiles (no fixed box) and eases by time.
 - Preview tool handles `bottom` (cut -3 for the plant storey). Previews in secrets/research-floor/unstable/plant_*.png.
 - Still to do (step 4): re-filing on the shift, departures board, lift floor number, scale model; fixed wings are small in their tiles.
+
+## rf697: unstable Research Floor, step 4 (the building's shift: re-filing)
+Jams "on to step 4" 2026-11-02. Not playtested.
+- `FloorLayout.refile(prev, seed, shift, keep[])`: kept sockets stay exactly (wing, department, room seed); fixed wings that
+  aren't kept go to another free socket (not the one they left when there's room); departments re-roll (2-4 in all, kept ones
+  count, none twice); the rest SEALED. `roll(seed, shift)` = refile from nothing (so roll output changed vs rf696).
+  Saved as `wings()` (int[16]) + `roomSeeds()` (long[8]), back via `load`; `changed(other, s)`; `floorNumber()` 10-98.
+- `ResearchFloor.Built` VERSION 9 saves the standing layout (LayoutSeed, Shift, Wings, Rooms), `Day`, and a re-filing in hand
+  (`Moving` socket mask, `Dirty` chunk indices of `order`). `plan(server)` loads the saved layout (falls back to roll(seed,0)).
+- The shift: once a day at `REFILE_TIME` 18000 (midnight, overworld day time), when the build is done and `Security.quiet`
+  (no alarm, no living Head). Sockets with a player in their tile are kept. Only chunks whose plan differs are rebuilt
+  (`dirty`), `PER_TICK` a tick. Moving tiles' edges get shutters (waxed exposed cut copper where air, plan bottom..FLOOR+4)
+  that `step` skips; at the end they go back to the plan, carvings are cut fresh (`carve(true)`), signs rewritten. Chime
+  (note block chime) at start (low) and end (high), iron door clank as shutters drop. `HouseRunes.look`: every non-ring,
+  non-plate lamp amber (ACTIVE) while `ResearchFloor.refiling`. `Security.reset` bumps `State.epoch`; defenders carry
+  `relicforge_dock_epoch` and stale ones are discarded at the 200-tick restock.
+- Core: departures board on the lobby east wall (builder x65, z89-91): per socket a NUMBER, the wing's WORD (`wingWords`:
+  NOT OPEN, NOT SLEEP, LIBRARY, KNOCK, WALL, RING, SCHOOL, BELL, POOL, SKY, BOILER) and an ARROW. The lift's NUMBER sign
+  shows the floor number. Wing plaques carry the same word over their number. Scale model (12x12, 1 block per 25) on a
+  plinth in the atrium (`plan.model`), wing materials per kind; player lamps are amber dust over it every 10 ticks.
+- Preview: `-Dshifts=N` re-files N times. Previews secrets/research-floor/unstable/step4-*.png.
+- Next (step 5, on Jams's go): funky pieces. Known gap: fixed wings are small in their tiles.

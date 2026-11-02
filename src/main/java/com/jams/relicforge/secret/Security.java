@@ -79,6 +79,8 @@ public final class Security {
         int headsLetGo;
         /** When a docked defender or the Head was last looked for and not found, with its chunks' entities all loaded. */
         long missingSince = -1;
+        /** Bumped whenever the docks change (a new floor, a re-filing): a defender from an older one stands down. */
+        int epoch;
 
         @Override
         public CompoundTag save(CompoundTag tag) {
@@ -91,6 +93,7 @@ public final class Security {
             if (head != null) tag.putUUID("Head", head);
             tag.putLong("HeadReady", headReady);
             tag.putInt("HeadsLetGo", headsLetGo);
+            tag.putInt("Epoch", epoch);
             return tag;
         }
 
@@ -105,6 +108,7 @@ public final class Security {
             s.head = tag.hasUUID("Head") ? tag.getUUID("Head") : null;
             s.headReady = tag.getLong("HeadReady");
             s.headsLetGo = tag.getInt("HeadsLetGo");
+            s.epoch = tag.getInt("Epoch");
             return s;
         }
     }
@@ -187,7 +191,11 @@ public final class Security {
             lamps(level, s, false);
             level.playSound(null, ResearchFloor.world(ResearchPlan.PLAN.cradle), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2f, 0.6f);
         }
-        if (now % 200 == 0) restock(level, s, on);
+        if (now % 200 == 0) {
+            // A defender docked on an older floor (or before a re-filing) has no dock any more.
+            for (Facsimile f : defenders(level)) if (f.getPersistentData().getInt(EPOCH) != s.epoch) f.discard();
+            restock(level, s, on);
+        }
     }
 
     /** The klaxon, at the alarm lamp nearest each player (so it's everywhere, and loudest where the trouble is). */
@@ -285,7 +293,21 @@ public final class Security {
      */
     static void reset(ServerLevel level) {
         for (Facsimile f : defenders(level)) f.discard();
-        level.getDataStorage().set("relicforge_research_security", new State());
+        State fresh = new State();
+        fresh.epoch = of(level).epoch + 1;
+        fresh.headsLetGo = of(level).headsLetGo;
+        level.getDataStorage().set("relicforge_research_security", fresh);
+    }
+
+    static final String EPOCH = "relicforge_dock_epoch";
+
+    /** Whether nothing's afoot that holds the building's shift: no alarm, no Head up. */
+    static boolean quiet(ServerLevel level) {
+        State s = of(level);
+        if (s.alarmUntil > level.getGameTime() || s.lit) return false;
+        if (s.head == null) return true;
+        Entity h = level.getEntity(s.head);
+        return h == null || !h.isAlive();
     }
 
     /** A defender for dock {@code index}, standing on its pad facing out. */
@@ -298,6 +320,7 @@ public final class Security {
         f.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, d.yaw(), 0);
         f.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null, null);
         f.makeDefender(DefenderBodies.forDock(d.zone(), index), seed, index);
+        f.getPersistentData().putInt(EPOCH, of(level).epoch);
         f.setYRot(d.yaw());
         f.setYHeadRot(d.yaw());
         f.yBodyRot = d.yaw();
