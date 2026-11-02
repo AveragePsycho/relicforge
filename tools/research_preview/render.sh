@@ -9,11 +9,12 @@ J=${JARS:-/mnt/project-files/build-jars}
 O=build/research_preview
 mkdir -p $O/classes
 if [ ! -d $O/vanilla ]; then (mkdir -p $O/vanilla && cd $O/vanilla && unzip -q -o $J/client-extra.jar 'assets/minecraft/textures/block/*'); fi
-# The carved runes, tinted as the game tints them (calm blue, alarm red).
+# The carved runes (stand-ins for the in-game awl carvings), tinted calm blue or alarm red.
+python3 tools/gen_research_runes.py
 python3 - <<'PY'
 import os
 from PIL import Image
-T = "src/main/resources/assets/relicforge/textures/block/research"
+T = "build/research_preview/runes"
 os.makedirs("build/research_preview/tex", exist_ok=True)
 base = Image.open(f"{T}/rune_stone.png").convert("RGBA")
 for mood, rgb in (("calm", (0x5E, 0xC8, 0xFF)), ("alarm", (0xFF, 0x4A, 0x3A))):
@@ -27,6 +28,6 @@ for mood, rgb in (("calm", (0x5E, 0xC8, 0xFF)), ("alarm", (0xFF, 0x4A, 0x3A))):
         t.save(f"build/research_preview/tex/rune_{mood}_{n}.png")
 PY
 if [ -z "$NOCOMPILE" ]; then
-  javac -nowarn -proc:none -d $O/classes src/main/java/com/jams/relicforge/core/secret/ResearchPlan.java tools/research_preview/ResearchPreview.java
+  javac -nowarn -proc:none -d $O/classes -cp "$(ls $J/jars/*.jar|tr "\n" ":")" -sourcepath src/main/java src/main/java/com/jams/relicforge/core/secret/ResearchPlan.java tools/research_preview/ResearchPreview.java
 fi
 java -Djava.awt.headless=true $JOPTS -cp "$O/classes" ResearchPreview "$@"

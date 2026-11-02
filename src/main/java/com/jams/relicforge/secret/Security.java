@@ -144,7 +144,7 @@ public final class Security {
     private static void lamps(ServerLevel level, State s, boolean on) {
         s.lit = on;
         s.setDirty();
-        ResearchFloor.circuits(level, on);   // Jams 2026-11-02: the floor's rune circuits run red
+        HouseRunes.alarm(level);   // Jams 2026-11-02: the House's circuits and bands run red
         for (int[] a : ResearchPlan.PLAN.alarms) {
             BlockPos p = ResearchFloor.world(a);
             if (!level.isLoaded(p)) continue;

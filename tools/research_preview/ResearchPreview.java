@@ -94,8 +94,10 @@ public class ResearchPreview {
             case ARCHIVE_WALL -> full(y == 2 ? "m:backrooms_wallpaper_0_base" : "m:backrooms_wallpaper_0");
             case ARCHIVE_CEIL -> full("m:backrooms_ceiling");
             case ARCHIVE_LIGHT, ARCHIVE_FLICKER -> lamp("m:fluorescent_lens_on");
-            case RUNE, RUNE_FLOOR, RUNE_RING -> new Look("p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), 7, Shape.FULL, null);
-            case RUNE_RED -> new Look("p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), 7, Shape.FULL, null);
+            case RUNE_PLATE -> full("v:quartz_bricks");   // (a hidden plate: only an awl shows it)
+            case RUNE_FLOOR -> Math.floorMod(x + z, 2) != 0 ? full("v:quartz_bricks") : new Look("p:rune_calm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + z * 5, 8), 7, Shape.FULL, null);
+            case RUNE, RUNE_RING -> new Look("p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), 7, Shape.FULL, null);
+            case RUNE_RED -> Math.floorMod(x + z, 2) != 0 ? full("v:polished_deepslate") : new Look("p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), 7, Shape.FULL, null);
             case HOUSE_SIGN -> null;
             case ALARM -> ALARM_ON ? lamp("v:redstone_lamp_on") : full("v:redstone_lamp");
         };

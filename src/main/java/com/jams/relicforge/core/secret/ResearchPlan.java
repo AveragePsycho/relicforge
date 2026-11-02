@@ -78,10 +78,10 @@ public final class ResearchPlan {
         SILHOUETTE, HIVE_LIGHT,
         /** Security: its dark floor and walls, a monitor (glass over a lamp), a red monitor, the alarm lamps, the cradle. */
         SEC_FLOOR, SEC_WALL, SCREEN, SCREEN_RED, SCREEN_BACK, ALARM, CRADLE,
-        /** Jams 2026-11-02, the building's runes (secret.ResearchRuneBlock): one carved in a wall (bands, lintels); a rune
-         *  circuit in a floor (red while security is roused); the Security hall's floor runes (always red); the ring
-         *  round a cell's glass (dark once the cell is broken). */
-        RUNE, RUNE_FLOOR, RUNE_RED, RUNE_RING,
+        /** Jams 2026-11-02, the building's runes: real awl carvings ({@link #carvings}, core.secret.HouseArrays) in a
+         *  wall block (bands, lintels); in a floor (circuits, red while security is roused); in the Security hall's floor
+         *  (always red); in a cell's steel frame (its ring, dark once the cell is broken); a hidden plate in a floor. */
+        RUNE, RUNE_FLOOR, RUNE_RED, RUNE_RING, RUNE_PLATE,
         /** A House Script sign (secret.HouseSignBlock), its words in {@link #signs}. */
         HOUSE_SIGN
     }
@@ -105,6 +105,12 @@ public final class ResearchPlan {
      */
     public record HouseSign(int x, int y, int z, int face, String kind, String[] words, String text, int arg, boolean crossed) {}
 
+    /**
+     * One of the House's carvings: the block, the face it's cut in (Minecraft's 3D data value: 0 down, 1 up, 2 north,
+     * 3 south, 4 west, 5 east), what it does, and the cell whose ring it is (-1 for none).
+     */
+    public record Carving(int x, int y, int z, int face, HouseArrays.Role role, int cell) {}
+
     /** A defender's dock (its feet), the way it faces out ({@code yaw}, degrees as Minecraft's), and which part of the floor. */
     public record Dock(int x, int y, int z, float yaw, String zone) {}
 
@@ -123,6 +129,9 @@ public final class ResearchPlan {
     public final List<int[]> cabinets = new ArrayList<>();
     public final List<Dock> docks = new ArrayList<>();
     public final List<HouseSign> signs = new ArrayList<>();
+    public final List<Carving> carvings = new ArrayList<>();
+    /** The lintels' blocks (idx), carved as LINTEL rather than BAND. */
+    private final java.util.Set<Integer> lintelAt = new java.util.HashSet<>();
     /** Every doorway cut (x0, z0, x1, z1, floor, top): a carved lintel goes over each. */
     private final List<int[]> openings = new ArrayList<>();
     /** The alarm lamps, lit while security is roused. */
@@ -310,6 +319,8 @@ public final class ResearchPlan {
         room(66, 14, 69, 18, FLOOR, 7);
         for (int z = 14; z <= 18; z++) { set(68, FLOOR, z, z % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK); set(69, FLOOR, z, z % 2 == 1 ? Kind.HAZARD : Kind.HAZARD_DARK); }
         for (int y = FLOOR + 1; y <= 5; y++) for (int z = 14; z <= 18; z++) if (y == 5 || z == 14 || z == 18) set(66, y, z, Kind.SEAM);
+        // Jams 2026-11-02: hidden pressure plates carved across the way in (an awl shows them).
+        for (int z = 15; z <= 17; z += 2) set(67, FLOOR, z, Kind.RUNE_PLATE);
     }
 
     /**
@@ -533,7 +544,10 @@ public final class ResearchPlan {
     private void lintels() {
         for (int[] o : openings) for (int x = o[0]; x <= o[2]; x++) for (int z = o[1]; z <= o[3]; z++) {
             Kind k = at(x, o[5] + 1, z);
-            if (k == Kind.WALL || k == Kind.FRIEZE || k == Kind.SEC_WALL || k == Kind.PANEL || k == Kind.ARCHIVE_WALL) set(x, o[5] + 1, z, Kind.RUNE);
+            if (k == Kind.WALL || k == Kind.FRIEZE || k == Kind.SEC_WALL || k == Kind.PANEL || k == Kind.ARCHIVE_WALL) {
+                set(x, o[5] + 1, z, Kind.RUNE);
+                lintelAt.add(idx(x, o[5] + 1, z));
+            }
         }
     }
 
@@ -613,6 +627,38 @@ public final class ResearchPlan {
         for (int[] t : trim) set(t[0], FLOOR, t[1], Kind.TRIM);
         for (int[] b : base) set(b[0], b[1], b[2], Kind.BASE);
         for (Tag t : tags) set(t.x(), t.y(), t.z(), Kind.TAG);
+        carve();
+    }
+
+    /** Where the House's carvings go: every rune block, cut on the face the room sees (floors on top). */
+    private void carve() {
+        for (int y = 0; y < Y; y++) for (int z = 0; z < Z; z++) for (int x = 0; x < X; x++) {
+            Kind k = at(x, y, z);
+            switch (k) {
+                case RUNE_FLOOR, RUNE_RED -> {
+                    // A circuit is a dotted line: every other block carved, so it reads as a run of words.
+                    if (Math.floorMod(x + z, 2) == 0 && clear(at(x, y + 1, z))) carvings.add(new Carving(x, y, z, 1, HouseArrays.Role.CIRCUIT, -1));
+                }
+                case RUNE_PLATE -> carvings.add(new Carving(x, y, z, 1, HouseArrays.Role.PLATE, -1));
+                case RUNE -> {
+                    int f = openFace(x, y, z);
+                    if (f >= 0) carvings.add(new Carving(x, y, z, f, lintelAt.contains(idx(x, y, z)) ? HouseArrays.Role.LINTEL : HouseArrays.Role.BAND, -1));
+                }
+                case RUNE_RING -> {
+                    int f = openFace(x, y, z), cell = -1;
+                    for (Cell c : cells) if (x == c.front() && z >= c.z0() - 1 && z <= c.z1() + 1) cell = c.index();
+                    if (f >= 0) carvings.add(new Carving(x, y, z, f, HouseArrays.Role.RING, cell));
+                }
+                default -> {}
+            }
+        }
+    }
+
+    /** The face of a block that looks onto open floor (sides first, then underneath, then on top), or -1. */
+    private int openFace(int x, int y, int z) {
+        int[][] d = {{0, 0, -1, 2}, {0, 0, 1, 3}, {-1, 0, 0, 4}, {1, 0, 0, 5}, {0, -1, 0, 0}, {0, 1, 0, 1}};
+        for (int[] e : d) if (at(x + e[0], y + e[1], z + e[2]) == Kind.AIR) return e[3];
+        return -1;
     }
 
     /** A chiselled band at height {@code y} round a room's walls. */

@@ -194,6 +194,8 @@ public final class ArrayRuntime {
     // --- firing --------------------------------------------------------------------------------------
 
     private static void fire(ServerLevel level, InscriptionData data, Sense sense, Inscription ins, Program p) {
+        // The Research Floor's own arrays: a plate stepped on, a watching wall that saw someone, rouse the building.
+        if (ins.house()) com.jams.relicforge.secret.HouseRunes.fired(level, sense.pos, sense.face, sense.pool());
         List<LivingEntity> targets = p.picks()
                 ? ArrayClock.pick(sense.pool().stream()
                         .map(e -> new ArrayClock.Candidate<LivingEntity>(e, Math.sqrt(e.distanceToSqr(sense.at)), e.getHealth())).toList(),
@@ -485,7 +487,7 @@ public final class ArrayRuntime {
         List<LivingEntity> near() {
             if (near != null) return near;
             AABB box = new AABB(at, at).inflate(reach());
-            if (ins.wild() && wildPlayersOnly()) {
+            if ((ins.wild() || ins.house()) && wildPlayersOnly()) {
                 // Most wild traps only ever pick players: walk the level's few players, not every mob nearby.
                 near = new java.util.ArrayList<>();
                 for (Player pl : level.players()) if (pl.getBoundingBox().intersects(box) && counts(pl)) near.add(pl);
@@ -501,7 +503,7 @@ public final class ArrayRuntime {
             if (e instanceof Player pl && pl.isCreative()) return false;
             if (e instanceof Facsimile f && ins.owner.equals(f.thrallOwner())) return false;
             if (e instanceof TamableAnimal pet && ins.owner.equals(pet.getOwnerUUID())) return false;
-            if (ins.wild()) return wildCounts(e);
+            if (ins.wild() || ins.house()) return wildCounts(e);   // (the House is nobody's ally either)
             // A carver's trap spares their whole side, Crew and team too, carver online or not (audit P2).
             if (WorksAllies.ally(level.getServer(), ins.owner, e)) return false;
             boolean pvp = com.jams.relicforge.pvp.PvpZones.pvpIn(level);

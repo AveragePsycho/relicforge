@@ -1,22 +1,16 @@
 #!/usr/bin/env python3
-"""The Research Floor's carved runes (Jams 2026-11-02: "We're missing the runic motifs ... on the research floor").
+"""Rune glyph tiles for the Research Floor's offline preview only (tools/research_preview/render.sh).
 
-One block, relicforge:research_rune: pale cut stone with a rune carved in every face, the cuts lit from inside. Eight
-glyphs (GLYPH 0-7), each its own model; the glow is an unshaded, full-bright overlay tinted by the block's MOOD
-(calm blue, active gold, alarm red, dark), so one texture per glyph serves every mood.
-
-Writes textures/block/research/rune_stone.png, rune_glyph_<n>.png, models/block/research/rune_<n>.json and
-blockstates/research_rune.json. Run from the repo root.
+In game the floor's runes are real awl carvings (secret.HouseRunes, drawn by client.rune.ClientInscriptions); the
+preview has no inscription renderer, so it paints a stand-in glyph on each carved block's texture instead.
+Writes build/research_preview/runes/rune_stone.png and rune_glyph_<n>.png. Run from the repo root.
 """
-import json
 import os
 import random
 
 from PIL import Image
 
-RES = "src/main/resources/assets/relicforge"
-TEX = os.path.join(RES, "textures/block/research")
-MOD = os.path.join(RES, "models/block/research")
+TEX = "build/research_preview/runes"
 
 # The nodes a glyph's strokes run between: a 3 x 3 lattice inside a 1-pixel margin, a little off-square like a cut.
 NODE = [3, 8, 12]
@@ -90,43 +84,11 @@ def glyph(strokes):
     return img
 
 
-def faces(tex, **extra):
-    return {d: dict({"texture": tex, "cullface": d}, **extra) for d in ("down", "up", "north", "south", "west", "east")}
-
-
-def model(n):
-    return {
-        "parent": "block/block",
-        "render_type": "minecraft:cutout",
-        "textures": {
-            "particle": "relicforge:block/research/rune_stone",
-            "stone": "relicforge:block/research/rune_stone",
-            "glyph": f"relicforge:block/research/rune_glyph_{n}",
-        },
-        "elements": [
-            {"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces("#stone")},
-            {"from": [-0.01, -0.01, -0.01], "to": [16.01, 16.01, 16.01], "shade": False,
-             "forge_data": {"block_light": 15, "sky_light": 15},
-             "faces": faces("#glyph", tintindex=0)},
-        ],
-    }
-
-
 def main():
     os.makedirs(TEX, exist_ok=True)
-    os.makedirs(MOD, exist_ok=True)
     stone().save(os.path.join(TEX, "rune_stone.png"))
-    variants = {}
     for n, strokes in enumerate(GLYPHS):
         glyph(strokes).save(os.path.join(TEX, f"rune_glyph_{n}.png"))
-        with open(os.path.join(MOD, f"rune_{n}.json"), "w") as f:
-            json.dump(model(n), f, indent=2)
-            f.write("\n")
-        for mood in ("calm", "active", "alarm", "dark"):
-            variants[f"glyph={n},mood={mood}"] = {"model": f"relicforge:block/research/rune_{n}"}
-    with open(os.path.join(RES, "blockstates/research_rune.json"), "w") as f:
-        json.dump({"variants": variants}, f, indent=2)
-        f.write("\n")
 
 
 if __name__ == "__main__":

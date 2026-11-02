@@ -124,7 +124,7 @@ public final class ResearchFloor {
 
     /** Whether the floor has been built in this world (and which version of the plan). */
     static final class Built extends SavedData {
-        static final int VERSION = 6;   // 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 7;   // 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
 
         @Override
@@ -168,6 +168,7 @@ public final class ResearchFloor {
             b.setDirty();
             tags(level);
             signs(level);
+            HouseRunes.carve(level, true);
             // Anyone left standing on an older plan is walked back to the lifts.
             if (rebuild) for (ServerPlayer p : List.copyOf(level.players()))
                 p.teleportTo(level, Vec3.atBottomCenterOf(world(plan.arrival)).x, world(plan.arrival).getY(), Vec3.atBottomCenterOf(world(plan.arrival)).z, 180, 0);
@@ -200,6 +201,7 @@ public final class ResearchFloor {
                     level.setBlock(at, s, Block.UPDATE_CLIENTS);
                 }
         signs(level);
+        HouseRunes.carve(level, false);   // (cuts lost with their blocks)
     }
 
     static BlockState state(ResearchPlan plan, int x, int y, int z) {
@@ -284,8 +286,11 @@ public final class ResearchFloor {
             case SCREEN_RED -> Blocks.RED_STAINED_GLASS.defaultBlockState();
             case ALARM -> Blocks.REDSTONE_LAMP.defaultBlockState();
             // Jams 2026-11-02: the building's runes and its House Script.
-            case RUNE, RUNE_FLOOR, RUNE_RING -> rune(x, y, z, ResearchRuneBlock.Mood.CALM);
-            case RUNE_RED -> rune(x, y, z, ResearchRuneBlock.Mood.ALARM);
+            // The House's carvings are cut into these (HouseRunes), not part of the block.
+            case RUNE -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
+            case RUNE_FLOOR, RUNE_PLATE -> Blocks.QUARTZ_BRICKS.defaultBlockState();
+            case RUNE_RED -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
+            case RUNE_RING -> Blocks.IRON_BLOCK.defaultBlockState();
             case HOUSE_SIGN -> {
                 ResearchPlan.HouseSign sg = sign(x, y, z);
                 yield sg == null ? Blocks.AIR.defaultBlockState()
@@ -307,18 +312,12 @@ public final class ResearchFloor {
                 v.turns = 0;
                 v.setChanged();
                 Containment d = Containment.of(level.getServer());
-                ring(level, c, d.out == c.index() && d.broken, 0);
+                HouseRunes.ring(level, c.index(), 0);
             }
         }
     }
 
-    static BlockState rune(int x, int y, int z, ResearchRuneBlock.Mood mood) {
-        return ModBlocks.RESEARCH_RUNE.get().defaultBlockState().setValue(ResearchRuneBlock.GLYPH, ResearchRuneBlock.glyphAt(x, y, z))
-                .setValue(ResearchRuneBlock.MOOD, mood);
-    }
-
     private static Map<Long, ResearchPlan.HouseSign> signsAt;
-    private static List<int[]> circuits;
 
     /** The plan's sign at a local position, or null. */
     static ResearchPlan.HouseSign sign(int x, int y, int z) {
@@ -348,44 +347,6 @@ public final class ResearchFloor {
         }
     }
 
-    /** Every rune circuit in the floor (local positions): red while security is roused. */
-    static List<int[]> circuits() {
-        if (circuits == null) {
-            List<int[]> c = new ArrayList<>();
-            ResearchPlan plan = ResearchPlan.PLAN;
-            for (int z = 0; z < ResearchPlan.Z; z++) for (int x = 0; x < ResearchPlan.X; x++)
-                if (plan.at(x, ResearchPlan.FLOOR, z) == Kind.RUNE_FLOOR) c.add(new int[] {x, ResearchPlan.FLOOR, z});
-            circuits = c;
-        }
-        return circuits;
-    }
-
-    /** The building roused or calm again: its circuits run red, or back to blue. */
-    public static void circuits(ServerLevel level, boolean alarm) {
-        ResearchRuneBlock.Mood mood = alarm ? ResearchRuneBlock.Mood.ALARM : ResearchRuneBlock.Mood.CALM;
-        for (int[] c : circuits()) moodAt(level, ORIGIN.offset(c[0], c[1], c[2]), mood);
-    }
-
-    /**
-     * A cell's ring of runes: dark once it's broken, else calm with the first {@code lit} of its runes gone gold (a
-     * valve being turned lights it round, rune by rune, from the top).
-     */
-    public static void ring(ServerLevel level, ResearchPlan.Cell c, boolean broken, float lit) {
-        List<BlockPos> ring = new ArrayList<>();
-        for (int z = c.z0() - 1; z <= c.z1() + 1; z++) ring.add(ORIGIN.offset(c.front(), c.top() + 1, z));
-        for (int y = c.top(); y > ResearchPlan.FLOOR; y--) { ring.add(ORIGIN.offset(c.front(), y, c.z1() + 1)); ring.add(ORIGIN.offset(c.front(), y, c.z0() - 1)); }
-        int gold = Math.round(lit * ring.size());
-        for (int i = 0; i < ring.size(); i++)
-            moodAt(level, ring.get(i), broken ? ResearchRuneBlock.Mood.DARK : i < gold ? ResearchRuneBlock.Mood.ACTIVE : ResearchRuneBlock.Mood.CALM);
-    }
-
-    private static void moodAt(ServerLevel level, BlockPos p, ResearchRuneBlock.Mood mood) {
-        if (!level.isLoaded(p)) return;
-        BlockState st = level.getBlockState(p);
-        if (st.is(ModBlocks.RESEARCH_RUNE.get()) && st.getValue(ResearchRuneBlock.MOOD) != mood)
-            level.setBlock(p, st.setValue(ResearchRuneBlock.MOOD, mood), Block.UPDATE_CLIENTS);
-    }
-
     /** The way a cabinet's drawers face: toward the open floor beside it. */
     private static Direction open(ResearchPlan plan, int x, int y, int z) {
         for (Direction d : new Direction[] {Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.NORTH})
@@ -395,7 +356,7 @@ public final class ResearchFloor {
 
     /** A cell's front: glass ({@code whole}) or shattered on the floor in front. */
     static void glass(ServerLevel level, ResearchPlan.Cell c, boolean whole) {
-        ring(level, c, !whole, 0);
+        HouseRunes.ring(level, c.index(), 0);
         if (c.specimen() == ResearchPlan.Specimen.FROSTED) return;
         for (int z = c.z0(); z <= c.z1(); z++)
             for (int y = ResearchPlan.FLOOR + 1; y <= c.top(); y++) {
@@ -450,6 +411,7 @@ public final class ResearchFloor {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !is(level)) return;
         if (level.getGameTime() % 1200 == 0 && !level.players().isEmpty()) tags(level);
         if (level.getGameTime() % 20 == 0) letGo(level);
+        if (level.getGameTime() % 100 == 0 && !level.players().isEmpty()) HouseRunes.upkeep(level);
         archive(level);
     }
 

@@ -12722,3 +12722,21 @@ Not playtested.
   rune (`ResearchFloor.ring`), `letGo` (level tick) puts it back when the wheel springs back; a broken cell's ring is
   dark (`glass`). Built VERSION 6.
 - Previews: /mnt/project-files/secrets/research-floor/runes_*.png (render.sh tints the runes into build/research_preview/tex).
+
+## rf693: Research Floor runes are real House arrays (replaces rf692's rune block)
+Jams 2026-11-02 on the rf692 previews: "This needs to be hooked into the existing rune awling & writ system, not just
+unique blocks"; picked "Working House arrays" (real carvings that run). Not playtested.
+- `research_rune` block, models and textures removed. The RUNE kinds now place plain stone (quartz / quartz bricks /
+  polished deepslate on the Security floor / iron round the cells) and `ResearchPlan.carvings` (record `Carving`, role
+  from `core/secret/HouseArrays.Role`) lists the faces to carve: CIRCUIT `[hearing, signal]` on alternate floor
+  inlays, BAND/LINTEL `[sight, players, signal]` on friezes/over doorways, RING `[ward, players, slow]` round each
+  cell, PLATE `[pressure, signal, hidden]` at the Security checkpoint. Laid out by `TrapPlanner` like wild traps.
+- `secret/HouseRunes` carves them as owner `Inscription.HOUSE` (awl-readable, rubbings fine; the floor refuses
+  breaking so nobody scrapes them). Working: plates, circuits, rings everywhere; bands/lintels only round the
+  Security hall. `upkeep` (every 100 ticks) tops charge up; a ring's charge drains as its valve turns and is 0 once
+  the cell is broken. `ArrayRuntime.fire` -> `HouseRunes.fired`: a plate or watching band rouses Security on the
+  nearest player. House arrays count as wild for `near`/`counts`.
+- Groove colour/fill come from `HouseRunes.look` via `InscriptionService.entry`: calm blue, red while Security is lit
+  (Security floor always), ring gold rune by rune as the valve turns, plates amber. VERSION 7 (carves once on old saves).
+- Preview: `tools/gen_research_runes.py` now writes stand-in glyphs to build/ only; render.sh compiles with the jars.
+- Next: real writs on the cells, then unstable floor step 2 (layout generator).

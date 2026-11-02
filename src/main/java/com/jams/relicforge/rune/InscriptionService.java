@@ -578,6 +578,12 @@ public final class InscriptionService {
             // A port's size is its numeral (writ language), carved beside its rune.
             if (role.port()) size = WorksRuntime.numeral(ins);
         }
+        // The House's carvings (the Research Floor) are lit in the building's mood, not by charge.
+        if (ins.house()) {
+            int[] look = com.jams.relicforge.secret.HouseRunes.look(level, pos, face);
+            colour = look[0];
+            fill = look[1] / 100f;
+        }
         var r = ins.compiled();
         boolean hidden = r.program() != null && r.program().mods().hidden();
         // A Muffle rune on a module's keystone: clients hear nothing from the box its module fills (its keystone alone till it forms).

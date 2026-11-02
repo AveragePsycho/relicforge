@@ -93,13 +93,13 @@ public class ContainmentValveBlock extends BaseEntityBlock {
             // A creak, a little give, and back it comes.
             level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.7f, 0.5f);
             v.turns = 0;
-            if (v.cell >= 0) ResearchFloor.ring(server, ResearchPlan.PLAN.cells.get(v.cell), false, 0);
+            if (v.cell >= 0) HouseRunes.ring(server, v.cell, 0);
             return InteractionResult.CONSUME;
         }
         v.turns++;
         Security.rouse(server, pos, sp);   // plan 3: the building won't stand for it
         // Jams 2026-11-02: the cell's ring of runes lights round, gold, with every turn.
-        ResearchFloor.ring(server, ResearchPlan.PLAN.cells.get(v.cell), false, Math.min(1f, v.turns / (float) TURNS));
+        HouseRunes.ring(server, v.cell, Math.min(1f, v.turns / (float) TURNS));
         level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.6f, 0.4f + v.turns * 0.05f);
         server.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 2 + v.turns, 0.3, 0.2, 0.3, 0.01);
         if (v.turns >= TURNS) {

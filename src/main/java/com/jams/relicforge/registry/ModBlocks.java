@@ -480,11 +480,6 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.secret.StencilLampBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.GOLD).strength(-1f, 3600000f).sound(SoundType.LANTERN).noOcclusion().noCollission().noLootTable()
                     .lightLevel(st -> st.getValue(com.jams.relicforge.secret.StencilLampBlock.LIT) ? 9 : 0)));
-    /** Jams 2026-11-02: the Research Floor's carved runes (circuits, containment rings, lintels, bands). */
-    public static final RegistryObject<com.jams.relicforge.secret.ResearchRuneBlock> RESEARCH_RUNE = BLOCKS.register("research_rune",
-            () -> new com.jams.relicforge.secret.ResearchRuneBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
-                    .mapColor(MapColor.QUARTZ).strength(-1f, 3600000f).sound(SoundType.STONE).noLootTable()
-                    .lightLevel(com.jams.relicforge.secret.ResearchRuneBlock::light)));
     public static final RegistryObject<com.jams.relicforge.secret.ContainmentValveBlock> CONTAINMENT_VALVE = BLOCKS.register("containment_valve",
             () -> new com.jams.relicforge.secret.ContainmentValveBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noLootTable()));

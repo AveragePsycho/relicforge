@@ -156,6 +156,20 @@ class ResearchPlanTest {
             }
         }
         assertEquals(Kind.RUNE, P.at(55, ResearchPlan.UPPER, 35), "a lintel over the way to the concourse");
+        // Jams 2026-11-02: every rune is a real carving, cut on a face that looks onto open floor; every role is there.
+        java.util.EnumMap<com.jams.relicforge.core.secret.HouseArrays.Role, Integer> roles = new java.util.EnumMap<>(com.jams.relicforge.core.secret.HouseArrays.Role.class);
+        int[][] step = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
+        for (ResearchPlan.Carving c : P.carvings) {
+            int[] d = step[c.face()];
+            Kind front = P.at(c.x() + d[0], c.y() + d[1], c.z() + d[2]);
+            assertTrue(front == Kind.AIR || front == Kind.HOUSE_SIGN || front == Kind.TAG, "carving " + c + " faces " + front);
+            roles.merge(c.role(), 1, Integer::sum);
+            if (c.role() == com.jams.relicforge.core.secret.HouseArrays.Role.RING) assertTrue(c.cell() >= 0, "ring " + c + " knows its cell");
+        }
+        assertEquals(com.jams.relicforge.core.secret.HouseArrays.Role.values().length, roles.size(), "roles: " + roles);
+        assertTrue(P.carvings.size() < 1200, "carvings: " + P.carvings.size());
+        for (ResearchPlan.Carving c : P.carvings) if (c.role() == com.jams.relicforge.core.secret.HouseArrays.Role.PLATE)
+            assertTrue(R[c.x()][c.y() + 1][c.z()], "a plate is walked over: " + c);
         java.util.Set<String> numbers = new java.util.HashSet<>();
         int words = 0;
         for (ResearchPlan.HouseSign sg : P.signs) {

@@ -27,6 +27,8 @@ import java.util.UUID;
 public final class Inscription {
     /** The carver of every wild array (rf148, core.rune.TrapPlanner): the world itself, nobody's ally. */
     public static final UUID WILD = UUID.nameUUIDFromBytes("relicforge:wild_arrays".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    /** The carver of the Research Floor's own arrays (Jams 2026-11-02, core.secret.HouseArrays): the House. */
+    public static final UUID HOUSE = UUID.nameUUIDFromBytes("relicforge:house_arrays".getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
     public final UUID owner;
     public final List<Stroke> strokes = new ArrayList<>();
@@ -119,6 +121,11 @@ public final class Inscription {
     /** Carved by the world (a trap in a ruin), not a player: it hunts players, whatever the PvP setting. */
     public boolean wild() {
         return WILD.equals(owner);
+    }
+
+    /** Carved by the House (the Research Floor's circuits, bands, rings and plates). */
+    public boolean house() {
+        return HOUSE.equals(owner);
     }
 
     public boolean empty() {
