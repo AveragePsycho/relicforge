@@ -77,7 +77,13 @@ public final class ResearchPlan {
         /** A shape behind frosted glass; the Hive cell's warm light. */
         SILHOUETTE, HIVE_LIGHT,
         /** Security: its dark floor and walls, a monitor (glass over a lamp), a red monitor, the alarm lamps, the cradle. */
-        SEC_FLOOR, SEC_WALL, SCREEN, SCREEN_RED, SCREEN_BACK, ALARM, CRADLE
+        SEC_FLOOR, SEC_WALL, SCREEN, SCREEN_RED, SCREEN_BACK, ALARM, CRADLE,
+        /** Jams 2026-11-02, the building's runes (secret.ResearchRuneBlock): one carved in a wall (bands, lintels); a rune
+         *  circuit in a floor (red while security is roused); the Security hall's floor runes (always red); the ring
+         *  round a cell's glass (dark once the cell is broken). */
+        RUNE, RUNE_FLOOR, RUNE_RED, RUNE_RING,
+        /** A House Script sign (secret.HouseSignBlock), its words in {@link #signs}. */
+        HOUSE_SIGN
     }
 
     /** What a cell holds. */
@@ -91,6 +97,13 @@ public final class ResearchPlan {
 
     /** Where a specimen tag hangs: the block in front of the wall, and the way it faces (0 east, 1 west). */
     public record Tag(int x, int y, int z, int facing) {}
+
+    /**
+     * A House Script sign hung in front of a wall: the block it stands in, the way it faces out ({@code face}, 0 north ..
+     * 3 west), its kind and words (core.secret.Signage.Kind and Word names), printed text, arrow or verb arg, crossed.
+     * A PLACARD names only its verb; its words come from Signage.placardWords.
+     */
+    public record HouseSign(int x, int y, int z, int face, String kind, String[] words, String text, int arg, boolean crossed) {}
 
     /** A defender's dock (its feet), the way it faces out ({@code yaw}, degrees as Minecraft's), and which part of the floor. */
     public record Dock(int x, int y, int z, float yaw, String zone) {}
@@ -109,6 +122,9 @@ public final class ResearchPlan {
     public final List<Tag> tags = new ArrayList<>();
     public final List<int[]> cabinets = new ArrayList<>();
     public final List<Dock> docks = new ArrayList<>();
+    public final List<HouseSign> signs = new ArrayList<>();
+    /** Every doorway cut (x0, z0, x1, z1, floor, top): a carved lintel goes over each. */
+    private final List<int[]> openings = new ArrayList<>();
     /** The alarm lamps, lit while security is roused. */
     public final List<int[]> alarms = new ArrayList<>();
     /** Where people arrive (feet), the lift back (lower half), the testing wing door (in front of it, lower middle). */
@@ -126,6 +142,10 @@ public final class ResearchPlan {
     /** The specimen column's centre (x, z) and the atrium's box (x0, z0, x1, z1). */
     public final int[] column = {56, 57}, atrium = {30, 36, 81, 77};
 
+    // (Before PLAN: building it reads them.)
+    private static final String[] COMPASS = {"NORTH", "EAST", "SOUTH", "WEST"};
+    private static final String[] DIGITS = {"ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"};
+
     public static final ResearchPlan PLAN = new ResearchPlan();
 
     private ResearchPlan() {
@@ -139,6 +159,8 @@ public final class ResearchPlan {
         office();
         containment();
         security();
+        lintels();
+        signage();
         finish();
     }
 
@@ -410,6 +432,8 @@ public final class ResearchPlan {
             for (int z = z0; z <= z1; z++) set(90, FLOOR, z, (z % 2 == 0) ? Kind.HAZARD : Kind.HAZARD_DARK);
             int[] valve = what[i] == Specimen.FROSTED ? null : new int[] {front - 1, FLOOR + 1, z1};
             if (valve != null) set(valve[0], valve[1], valve[2], Kind.VALVE);
+            // Jams 2026-11-02: the cell's frame is a ring of carved runes holding it shut (dark once it's broken).
+            for (int z = z0 - 1; z <= z1 + 1; z++) for (int y = FLOOR + 1; y <= top + 1; y++) if (at(front, y, z) == Kind.FRAME) set(front, y, z, Kind.RUNE_RING);
             cells.add(new Cell(i, x0, z0, x1, z1, what[i], valve, front, top));
         }
         dock(88, 78, 0, "containment");
@@ -472,10 +496,11 @@ public final class ResearchPlan {
 
     /** A lit line in the floor: coloured glass over a lamp set in the slab beneath. */
     private void glow(int x, int z, Kind k) {
-        if (at(x, FLOOR, z) != Kind.FLOOR && at(x, FLOOR, z) != Kind.INLAY && at(x, FLOOR, z) != Kind.SEC_FLOOR && at(x, FLOOR, z) != Kind.GLOW_INLAY) return;
+        Kind was = at(x, FLOOR, z);
+        if (was != Kind.FLOOR && was != Kind.INLAY && was != Kind.SEC_FLOOR && was != Kind.RUNE_FLOOR && was != Kind.RUNE_RED) return;
         if (at(x, FLOOR + 1, z) != Kind.AIR) return;
-        set(x, FLOOR, z, k);
-        set(x, 0, z, Kind.LIGHT);
+        // Jams 2026-11-02: the lit lines are rune circuits now, carved and lit from inside.
+        set(x, FLOOR, z, k == Kind.GLOW_RED ? Kind.RUNE_RED : Kind.RUNE_FLOOR);
     }
 
     private void alarm(int x, int y, int z) {
@@ -500,6 +525,71 @@ public final class ResearchPlan {
         }
         float yaw = switch (face) { case 0 -> 180f; case 1 -> 270f; case 2 -> 0f; default -> 90f; };
         docks.add(new Dock(wx + fx, FLOOR + 1, wz + fz, yaw, zone));
+    }
+
+    // --- runes and House Script (Jams 2026-11-02) ---------------------------------------------------
+
+    /** A carved lintel over every doorway: the row of wall over its top, where there's wall. */
+    private void lintels() {
+        for (int[] o : openings) for (int x = o[0]; x <= o[2]; x++) for (int z = o[1]; z <= o[3]; z++) {
+            Kind k = at(x, o[5] + 1, z);
+            if (k == Kind.WALL || k == Kind.FRIEZE || k == Kind.SEC_WALL || k == Kind.PANEL || k == Kind.ARCHIVE_WALL) set(x, o[5] + 1, z, Kind.RUNE);
+        }
+    }
+
+    /**
+     * The floor's signs, in the House's own script beside what anyone can read (the Backrooms' Rosetta signage):
+     * each way out of the atrium numbered, an arrow to its door; the lifts' DOOR and DOWN; the cells numbered over their
+     * glass, NOT OPEN by each; clocks in the lobby and the Security hall; placards (WAIT in the lobby, no burning in the
+     * Archive, no sleeping in Security).
+     */
+    private void signage() {
+        int y = FLOOR + 3;
+        door(1, 49, y, 36, 62, y, 36, 2);   // north, the concourse and the testing wing
+        door(2, 81, y, 49, 81, y, 54, 3);   // east, Containment
+        door(2, 81, y, 65, 81, y, 70, 3);
+        door(3, 65, y, 13, 65, y, 19, 3);   // the checkpoint into Security, from the concourse
+        door(4, 30, y, 62, 30, y, 57, 1);   // west, the Archive
+        sign(lift[0], FLOOR + 3, lift[2] - 1, 0, "WORD", new String[] {"DOOR"}, "", 0, false);
+        sign(lift[0] - 1, FLOOR + 2, lift[2] - 1, 0, "ARROW", new String[] {"DOWN"}, "", 3, false);
+        sign(serviceLift[0], FLOOR + 3, serviceLift[2] + 1, 2, "WORD", new String[] {"DOOR"}, "", 0, false);
+        sign(serviceLift[0] - 1, FLOOR + 2, serviceLift[2] + 1, 2, "ARROW", new String[] {"DOWN"}, "", 3, false);
+        for (Cell c : cells) {
+            int n = c.index() + 1;
+            sign(c.front() - 1, c.top() + 1, (c.z0() + c.z1()) / 2, 3, "NUMBER", digits(n), Integer.toString(n), 0, false);
+            sign(c.front() - 1, FLOOR + 2, c.z1() + 1, 3, "PLACARD", new String[] {"OPEN"}, "", 0, true);
+        }
+        sign(46, FLOOR + 4, 92, 1, "CLOCK", new String[] {"NOON", "DUSK", "MIDNIGHT", "DAWN"}, "", 0, false);
+        sign(86, FLOOR + 5, hall[5], 0, "CLOCK", new String[] {"NOON", "DUSK", "MIDNIGHT", "DAWN"}, "", 0, false);
+        sign(65, y, 92, 3, "PLACARD", new String[] {"WAIT"}, "", 0, false);
+        sign(27, y, 56, 3, "PLACARD", new String[] {"BURN"}, "", 0, true);
+        sign(hall[0], y, 8, 1, "PLACARD", new String[] {"SLEEP"}, "", 0, true);
+    }
+
+    /**
+     * A way out numbered {@code n}: its number on the viewer's left of the door, on the right an arrow pointing back
+     * at it, both facing {@code face}.
+     */
+    private void door(int n, int lx, int ly, int lz, int rx, int ry, int rz, int face) {
+        sign(lx, ly, lz, face, "NUMBER", digits(n), Integer.toString(n), 0, false);
+        // Pointing left as the viewer sees it: anticlockwise of where they look (the sign faces them).
+        sign(rx, ry, rz, face, "ARROW", new String[] {COMPASS[(face + 1) % 4]}, "", 0, false);
+    }
+
+
+    private static String[] digits(int n) {
+        String s = Integer.toString(n);
+        String[] w = new String[s.length()];
+        for (int i = 0; i < w.length; i++) w[i] = DIGITS[s.charAt(i) - '0'];
+        return w;
+    }
+
+    /** Hangs a sign where there's air for it (and a wall behind it), else none. */
+    private void sign(int x, int y, int z, int face, String kind, String[] words, String text, int arg, boolean crossed) {
+        int bx = x - (face == 1 ? 1 : face == 3 ? -1 : 0), bz = z - (face == 2 ? 1 : face == 0 ? -1 : 0);
+        if (at(x, y, z) != Kind.AIR || clear(at(bx, y, bz)) || at(bx, y, bz) == Kind.VOID) return;
+        set(x, y, z, Kind.HOUSE_SIGN);
+        signs.add(new HouseSign(x, y, z, face, kind, words, text, arg, crossed));
     }
 
     // --- finishing ---------------------------------------------------------------------------------
@@ -532,7 +622,8 @@ public final class ResearchPlan {
     }
 
     private void fr(int x, int y, int z) {
-        if (at(x, y, z) == Kind.WALL) set(x, y, z, Kind.FRIEZE);
+        // A band of chiselled quartz with a rune cut in every third block.
+        if (at(x, y, z) == Kind.WALL) set(x, y, z, Math.floorMod(x + z, 3) == 0 ? Kind.RUNE : Kind.FRIEZE);
     }
 
     /** Carves a room's inside (x0..x1, z0..z1): floor at {@code floor}, air over it, ceiling at {@code ceil}. */
@@ -547,6 +638,7 @@ public final class ResearchPlan {
 
     /** A passage through whatever wall is there, x0..x1 by z0..z1, from the floor at {@code floor} up to {@code top}. */
     private void opening(int x0, int x1, int z0, int z1, int floor, int top) {
+        openings.add(new int[] {x0, z0, x1, z1, floor, top});
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
             if (at(x, floor, z) == Kind.WALL || at(x, floor, z) == Kind.FRIEZE) set(x, floor, z, floor > FLOOR ? Kind.BALCONY : Kind.FLOOR);
             for (int y = floor + 1; y <= top; y++) set(x, y, z, Kind.AIR);
@@ -611,6 +703,6 @@ public final class ResearchPlan {
     }
 
     static boolean clear(Kind k) {
-        return k == Kind.AIR || k == Kind.TAG;
+        return k == Kind.AIR || k == Kind.TAG || k == Kind.HOUSE_SIGN;
     }
 }

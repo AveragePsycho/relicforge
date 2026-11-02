@@ -94,6 +94,9 @@ public class ResearchPreview {
             case ARCHIVE_WALL -> full(y == 2 ? "m:backrooms_wallpaper_0_base" : "m:backrooms_wallpaper_0");
             case ARCHIVE_CEIL -> full("m:backrooms_ceiling");
             case ARCHIVE_LIGHT, ARCHIVE_FLICKER -> lamp("m:fluorescent_lens_on");
+            case RUNE, RUNE_FLOOR, RUNE_RING -> new Look("p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), 7, Shape.FULL, null);
+            case RUNE_RED -> new Look("p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), 7, Shape.FULL, null);
+            case HOUSE_SIGN -> null;
             case ALARM -> ALARM_ON ? lamp("v:redstone_lamp_on") : full("v:redstone_lamp");
         };
     }
@@ -141,7 +144,8 @@ public class ResearchPreview {
 
     static BufferedImage tex(String ref) {
         return TEX.computeIfAbsent(ref, r -> {
-            Path p = r.startsWith("m:") ? MOD.resolve(r.substring(2) + ".png") : VANILLA.resolve(r.substring(2) + ".png");
+            Path p = r.startsWith("m:") ? MOD.resolve(r.substring(2) + ".png") : r.startsWith("p:") ? Path.of("build/research_preview/tex", r.substring(2) + ".png")
+                    : VANILLA.resolve(r.substring(2) + ".png");
             try {
                 if (Files.exists(p)) return ImageIO.read(p.toFile());
             } catch (IOException ignored) {

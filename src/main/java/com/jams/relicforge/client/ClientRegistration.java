@@ -140,6 +140,9 @@ public final class ClientRegistration {
                 ModBlocks.BLIGHT_SUMMONS.get(), ModBlocks.BLIGHT_HEART_SEED.get());
         event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.blight.block.BlightBlocks.colour(state),
                 ModBlocks.blightAspected().toArray(net.minecraft.world.level.block.Block[]::new));
+        // The Research Floor's runes: their cuts lit in the building's mood.
+        event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.secret.ResearchRuneBlock.colour(state),
+                ModBlocks.RESEARCH_RUNE.get());
         // The Breach Gate: the seal's look in the Annex's blue.
         event.register((state, level, pos, tintIndex) -> tintIndex != 0 ? -1 : com.jams.relicforge.core.blight.Aspect.ANNEX.colour,
                 ModBlocks.BREACH_GATE.get());

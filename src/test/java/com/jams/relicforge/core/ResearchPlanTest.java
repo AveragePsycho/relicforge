@@ -137,4 +137,39 @@ class ResearchPlanTest {
         assertEquals(Kind.CABINET, P.at(12, 6, 50));
         assertTrue(P.cabinets.size() >= 30, "drawers: " + P.cabinets.size());
     }
+
+    /**
+     * Jams 2026-11-02: the floor wears its runes and its House Script. Rune circuits in the floors, a ring round every
+     * cell's glass, carved lintels over the doorways; and signs that name real words, each on a wall, never in the way:
+     * every cell numbered, every way out of the atrium numbered with an arrow, the lifts' DOOR.
+     */
+    @Test
+    void runesAndHouseScript() {
+        int circuits = 0;
+        for (int x = 0; x < ResearchPlan.X; x++) for (int z = 0; z < ResearchPlan.Z; z++) if (P.at(x, ResearchPlan.FLOOR, z) == Kind.RUNE_FLOOR) circuits++;
+        assertTrue(circuits > 300, "rune circuits: " + circuits);
+        for (ResearchPlan.Cell c : P.cells) {
+            for (int z = c.z0() - 1; z <= c.z1() + 1; z++) assertEquals(Kind.RUNE_RING, P.at(c.front(), c.top() + 1, z), "ring over cell " + c.index());
+            for (int y = ResearchPlan.FLOOR + 1; y <= c.top(); y++) {
+                assertEquals(Kind.RUNE_RING, P.at(c.front(), y, c.z0() - 1), "ring beside cell " + c.index());
+                assertEquals(Kind.RUNE_RING, P.at(c.front(), y, c.z1() + 1), "ring beside cell " + c.index());
+            }
+        }
+        assertEquals(Kind.RUNE, P.at(55, ResearchPlan.UPPER, 35), "a lintel over the way to the concourse");
+        java.util.Set<String> numbers = new java.util.HashSet<>();
+        int words = 0;
+        for (ResearchPlan.HouseSign sg : P.signs) {
+            assertEquals(Kind.HOUSE_SIGN, P.at(sg.x(), sg.y(), sg.z()));
+            int bx = sg.x() - (sg.face() == 1 ? 1 : sg.face() == 3 ? -1 : 0), bz = sg.z() - (sg.face() == 2 ? 1 : sg.face() == 0 ? -1 : 0);
+            Kind behind = P.at(bx, sg.y(), bz);
+            assertTrue(behind != Kind.AIR && behind != Kind.VOID && behind != Kind.GLASS, "sign at " + sg + " hangs on " + behind);
+            com.jams.relicforge.core.secret.Signage.Kind.valueOf(sg.kind());
+            for (String w : sg.words()) com.jams.relicforge.core.secret.Word.valueOf(w);
+            if (sg.kind().equals("NUMBER")) numbers.add(sg.text());
+            if (sg.kind().equals("WORD") && sg.words()[0].equals("DOOR")) words++;
+        }
+        for (int n = 1; n <= 6; n++) assertTrue(numbers.contains(Integer.toString(n)), "number " + n + ": " + numbers);
+        assertEquals(2, words, "DOOR over both lifts");
+        assertTrue(P.signs.size() >= 25, "signs: " + P.signs.size());
+    }
 }

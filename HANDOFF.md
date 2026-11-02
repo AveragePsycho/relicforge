@@ -12705,3 +12705,20 @@ discovery from boss fights. Replaces rf686's `DeepSeals.stamp` chain (gone, with
 - The page is a Torn Page (`TornPageItem.canon`, tag `Canon` = House Script glyphs of the blows) with a gold
   glyph line in the `relicforge:house` font and a smith's-daybook line. Striking it at an anvil readies that page's
   power as before. `/relicforge secrets how <canon seal>` lists every page. Not playtested.
+
+## rf692: Research Floor runes and House Script (unstable floor step 1, Jams 2026-11-02, all A)
+Design: Claude Doc "The Research Floor, unstable" (https://claude.ai/artifact/GrL9ZpfcN3B5gQVmkLyJAp), Jams all A:
+fixed Core + re-filing procedural department wings, ~3x area + plant storey. Step 1 (this) dresses today's floor.
+Not playtested.
+- Block `research_rune` (`secret/ResearchRuneBlock`, GLYPH 0-7, MOOD calm/active/alarm/dark; models + textures from
+  `tools/gen_research_runes.py`: pale cut stone, an unshaded full-bright glyph overlay tinted by MOOD in
+  `ClientRegistration`). Light 7 in every lit mood so mood changes never relight.
+- `ResearchPlan` kinds RUNE (every third frieze block, lintels over every `opening`), RUNE_FLOOR (all the old glowing
+  inlays: rune circuits), RUNE_RED (Security floor), RUNE_RING (each cell's frame), HOUSE_SIGN (`signs`, record
+  `HouseSign`): atrium ways out numbered 1-4 with arrows, lifts DOOR + DOWN, cells numbered 1-6 over their glass with
+  NOT OPEN placards, clocks in the lobby and Security, WAIT (lobby), NOT BURN (Archive), NOT SLEEP (Security).
+  `ResearchFloor.signs` writes their words after a build or `restore`.
+- Moods: `Security.lamps` -> `ResearchFloor.circuits` (red while roused); valve turns light the cell's ring gold rune by
+  rune (`ResearchFloor.ring`), `letGo` (level tick) puts it back when the wheel springs back; a broken cell's ring is
+  dark (`glass`). Built VERSION 6.
+- Previews: /mnt/project-files/secrets/research-floor/runes_*.png (render.sh tints the runes into build/research_preview/tex).
