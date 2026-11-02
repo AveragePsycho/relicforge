@@ -47,8 +47,10 @@ class FloorLayoutTest {
             assertFalse(r.has(r.intoC(), r.intoR()), "door opens out of its room");
             assertEquals(1, Math.abs(r.intoC() - r.doorC()) + Math.abs(r.intoR() - r.doorR()), "door between neighbours");
         }
-        for (int c = 0; c < FloorLayout.CELLS; c++) for (int w = 0; w < FloorLayout.CELLS; w++)
-            assertTrue(FloorLayout.corridor(c, w) || owner[c][w] > 0, "cell " + c + "," + w + " in a room");
+        // (The alien lab, step 2: the rest is left to the maze, but most of the wing is still rooms.)
+        int rooms = 0;
+        for (int c = 0; c < FloorLayout.CELLS; c++) for (int w = 0; w < FloorLayout.CELLS; w++) if (owner[c][w] > 0) rooms++;
+        assertTrue(rooms >= 25, "rooms cover " + rooms + " cells");
     }
 
     @Test

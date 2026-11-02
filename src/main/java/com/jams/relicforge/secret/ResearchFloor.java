@@ -131,7 +131,7 @@ public final class ResearchFloor {
      * from, and how far a build in hand has got (the next chunk of {@link #order}, -1 when it's done).
      */
     static final class Built extends SavedData {
-        static final int VERSION = 11;   // 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 12;   // 12: the grown maze (alien lab step 2); 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
         long seed;
         int next = -1;
@@ -574,7 +574,7 @@ public final class ResearchFloor {
             case FLOOR -> LabRegistry.ALLOY_FLOOR.get().defaultBlockState();
             case TRIM, BASE -> LabRegistry.ALLOY_TRIM.get().defaultBlockState();
             case WALL -> LabRegistry.ALLOY.get().defaultBlockState();
-            case CEILING -> rock(x, y, z);
+            case CEILING, ROCK -> rock(x, y, z);
             case LIGHT -> LabRegistry.LAMP.get().defaultBlockState();
             case GLASS, CELL_GLASS -> Blocks.GLASS.defaultBlockState();
             case FROSTED -> Blocks.WHITE_STAINED_GLASS.defaultBlockState();

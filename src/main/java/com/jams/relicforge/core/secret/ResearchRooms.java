@@ -33,35 +33,20 @@ final class ResearchRooms {
         };
     }
 
-    static void wing(ResearchPlan p, FloorLayout.Socket s) {
+    /** Builds the wing's rooms; returns the far ends of the doorways that open onto the maze (Maze joins them). */
+    static java.util.List<int[]> wing(ResearchPlan p, FloorLayout.Socket s) {
         Department d = s.department();
         SeededRandom r = new SeededRandom(s.index() * 0x51ED27L + s.rooms().size());
-        int t = FloorLayout.TILE, c = FloorLayout.CELL, m = FloorLayout.MARGIN, sp = FloorLayout.SPINE;
+        int m = FloorLayout.MARGIN;
         int wx = s.x0() + m, wz = s.z0() + m;
-        // The cross: five wide down the middle of the spine cells, out to each street the tile has.
-        int cx = wx + sp * c + c / 2, cz = wz + sp * c + c / 2;
-        int xa = s.streets()[3] ? s.x0() : wx, xb = s.streets()[1] ? s.x0() + t - 1 : wx + FloorLayout.CELLS * c - 1;
-        int za = s.streets()[0] ? s.z0() : wz, zb = s.streets()[2] ? s.z0() + t - 1 : wz + FloorLayout.CELLS * c - 1;
-        p.roomAt(xa, cz - 2, xb, cz + 2, FLOOR, LOW);
-        p.roomAt(cx - 2, za, cx + 2, zb, FLOOR, LOW);
-        paint(p, xa, cz - 2, xb, cz + 2, LOW, d);
-        paint(p, cx - 2, za, cx + 2, zb, LOW, d);
-        for (int x = xa; x <= xb; x++) p.glowAt(x, cz, Kind.GLOW_INLAY);
-        for (int z = za; z <= zb; z++) p.glowAt(cx, z, Kind.GLOW_INLAY);
-        p.friezeAt(xa, cz - 2, xb, cz + 2, LOW - 1);
-        p.friezeAt(cx - 2, za, cx + 2, zb, LOW - 1);
-        // Defender docks off the corridors, either side of the cross (Robotics keeps the most).
-        int docks = d == Department.ROBOTICS ? 3 : 1;
-        for (int i = 1; i <= docks; i++) {
-            p.dockAt(cx - 4 - 6 * i, cz + 3, 0, "dept_" + d.name().toLowerCase());
-            p.dockAt(cx + 4 + 6 * i, cz - 3, 2, "dept_" + d.name().toLowerCase());
-        }
-        // Its number by each way in.
-        int off = m + sp * c + c / 2;
-        for (int side = 0; side < 4; side++) if (s.streets()[side]) p.plaqueAt(s, side, off);
+        java.util.List<int[]> ports = new java.util.ArrayList<>();
         // Every room carved and its door cut before any is furnished, so nothing stands in a doorway.
         for (FloorLayout.Room room : s.rooms()) carve(p, d, room, wx, wz);
-        for (FloorLayout.Room room : s.rooms()) door(p, room, wx, wz);
+        // (The alien lab, step 2: no cross of corridors any more; the maze grows round the rooms and joins their doors.)
+        for (FloorLayout.Room room : s.rooms()) {
+            int[] port = door(p, s, room, wx, wz);
+            if (port != null) ports.add(port);
+        }
         for (FloorLayout.Room room : s.rooms()) if (!FloorLayout.specials(d).contains(room.template())) room(p, d, room, wx, wz, r);
         // The funky pieces last (Jams 2026-11-02, step 5), the stair last of all (its way out under the floor goes round
         // the others): each finds its own room under or over the wing, and one that can't is a store after all.
@@ -77,6 +62,7 @@ final class ResearchRooms {
                 if (!built) room(p, d, new FloorLayout.Room(room.c0(), room.r0(), room.c1(), room.r1(), "store",
                         room.doorC(), room.doorR(), room.intoC(), room.intoR()), wx, wz, r);
             }
+        return ports;
     }
 
     /** The department's floor and walls over a carved box (walls only where they're bare wall). */
@@ -252,22 +238,28 @@ final class ResearchRooms {
         }
     }
 
-    /** The room's door: three wide through the wall between its door cell and the cell it opens from. */
-    private static void door(ResearchPlan p, FloorLayout.Room room, int wx, int wz) {
+    /**
+     * The room's door: three wide through the wall between its door cell and the cell it opens from. Returns the middle
+     * of its far end when that's a corridor cell (open to the maze now) and the doorway's box (x0, z0, x1, z1), else
+     * null (it opens into another room).
+     */
+    private static int[] door(ResearchPlan p, FloorLayout.Socket s, FloorLayout.Room room, int wx, int wz) {
         int c = FloorLayout.CELL;
         int dc = room.intoC() - room.doorC(), dr = room.intoR() - room.doorR();
-        boolean corridor = FloorLayout.corridor(room.intoC(), room.intoR());
+        boolean corridor = true;   // (opens onto the maze, unless into another room)
+        for (FloorLayout.Room o : s.rooms()) corridor &= !o.has(room.intoC(), room.intoR());
         int reach = corridor ? 2 : 0;   // a corridor's open strip starts three in from its cell's edge
         if (dc != 0) {
             int edge = wx + (dc > 0 ? room.intoC() : room.doorC()) * c;   // first block of the eastern cell
             int zc = wz + room.doorR() * c + c / 2;
             int a = dc > 0 ? edge - 1 : edge - 1 - reach, b = dc > 0 ? edge + reach : edge;
             p.openingAt(a, b, zc - 1, zc + 1, FLOOR, FLOOR + 3);
-        } else {
-            int edge = wz + (dr > 0 ? room.intoR() : room.doorR()) * c;
-            int xc = wx + room.doorC() * c + c / 2;
-            int a = dr > 0 ? edge - 1 : edge - 1 - reach, b = dr > 0 ? edge + reach : edge;
-            p.openingAt(xc - 1, xc + 1, a, b, FLOOR, FLOOR + 3);
+            return corridor ? new int[] {dc > 0 ? b : a, zc, a, zc - 1, b, zc + 1} : null;
         }
+        int edge = wz + (dr > 0 ? room.intoR() : room.doorR()) * c;
+        int xc = wx + room.doorC() * c + c / 2;
+        int a = dr > 0 ? edge - 1 : edge - 1 - reach, b = dr > 0 ? edge + reach : edge;
+        p.openingAt(xc - 1, xc + 1, a, b, FLOOR, FLOOR + 3);
+        return corridor ? new int[] {xc, dr > 0 ? b : a, xc - 1, a, xc + 1, b} : null;
     }
 }

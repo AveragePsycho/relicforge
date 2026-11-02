@@ -12856,6 +12856,23 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf703: Research Floor alien lab, step 2 (the grown maze)
+Step 2 of 6 from the alien-lab doc (https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR).
+- New `core/secret/Maze`: every socket tile grows its own labyrinth on a 16x16 node grid (pitch 6) through the rock
+  its rooms leave. Survey (nodes clear of rooms/doorways), gates (2 per edge, 3 on the ring, fixed from the layout
+  seed and edge id so a kept tile stays identical through re-filing), sunk blobs (1-2 at FLOOR-4, reached by 3-step
+  stairs or a one-way drop), growing tree from each gate knitted together where trees touch, 9% loops, chambers
+  (tall octagons) at junctions, lined (alloy) passages near gates and a third of the rest, bare rock elsewhere.
+- Streets: only the ring round the Core is left; outer wings meet through 5-wide crossings cut through the rock at
+  their gates (plaques kept). Gates are the doors for doorFold/plaques now.
+- Department wings: FloorLayout leaves ~30% of off-spine cells open (grown from the spine) for the maze; the
+  corridor cross is gone; `ResearchRooms.wing` returns door ports and the maze digs a hall from each room door to the
+  nearest passage (`Maze.connect`). Fixed wings get 2-3 ways dug in (`ResearchPlan.digFrom` + `wingDoor`, Security's
+  first is its checkpoint). Docks sit at maze dead ends (6 for Robotics). Rune circuits run from the ring gates.
+- New Kind ROCK (raw strata, like CEILING). Built.VERSION 12. FloorLayoutTest walks every room/dock/valve/cabinet on
+  10 seeds. Previews: https://claude.ai/artifact/U46P2gmNq7HWy352314d2p. Not playtested.
+- Next: step 3, set pieces in the maze (funky pieces come back as maze rooms).
+
 ## rf702: Research Floor alien lab, step 1 (palette + equipment blocks)
 Jams answered the alien-lab doc "All A" (https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR). Step 1 of 6: the look,
 placed in today's rooms.

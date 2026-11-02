@@ -56,7 +56,7 @@ public class ResearchPreview {
             case FLOOR -> full("m:house_alloy", "m:house_alloy_floor");
             case TRIM, BASE, PILLAR, FRIEZE -> model("house_alloy_trim", 3);
             case WALL, BALCONY, SUPPORT, BEAM, CAP -> full("m:house_alloy");
-            case CEILING -> full(rock(x, y, z));
+            case CEILING, ROCK -> full(rock(x, y, z));
             case LIGHT, STRIP, DOCK_LIGHT -> new Look("m:house_lamp", "m:house_lamp", "m:house_lamp", 13, Shape.FULL, null);
             case ROOF_LIGHT, SCREEN_BACK, RING_LIGHT -> lamp("v:sea_lantern");
             case VAT -> model("specimen_vat_lower", 6);

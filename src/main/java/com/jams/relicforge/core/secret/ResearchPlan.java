@@ -87,7 +87,9 @@ public final class ResearchPlan {
         /** Jams 2026-11-02, the alien lab (secret.lab.LabRegistry): the House's equipment, each facing the open floor
          *  beside it (a belt runs along its line): a specimen vat (lower, upper), rune lathe, glyph loom, assembly cradle,
          *  conduit junction, lens array, sample rack, console, pressure tank, grinder, hopper chute, conveyor belt. */
-        VAT, VAT_TOP, LATHE, LOOM, ASSEMBLER, JUNCTION, LENS, SAMPLES, CONSOLE, TANK, GRINDER, CHUTE, BELT
+        VAT, VAT_TOP, LATHE, LOOM, ASSEMBLER, JUNCTION, LENS, SAMPLES, CONSOLE, TANK, GRINDER, CHUTE, BELT,
+        /** Step 2, the maze (core.secret.Maze): raw rock where the House never lined a passage. */
+        ROCK
     }
 
     /** What a cell holds. */
@@ -290,6 +292,7 @@ public final class ResearchPlan {
         column = new int[] {COLUMN[0] + fx, COLUMN[1] + fz};
         atrium = new int[] {ATRIUM[0] + fx, ATRIUM[1] + fz, ATRIUM[2] + fx, ATRIUM[3] + fz};
         for (FloorLayout.Socket s : l.sockets) {
+            List<int[]> ports = List.of();
             switch (s.wing()) {
                 case CONTAINMENT -> {
                     centre(s, 83, 29, 110, 79, 0);
@@ -322,12 +325,13 @@ public final class ResearchPlan {
                 }
                 case DEPARTMENT -> {
                     frame(0, 0, 0);
-                    ResearchRooms.wing(this, s);
+                    ports = ResearchRooms.wing(this, s);
                 }
                 case SEALED -> {}
             }
             frame(0, 0, 0);
-            if (s.wing().fixed()) wingDoors(s);
+            // Step 2 of the alien lab: every wing's tile is a maze round what's in it (a sealed one is all maze).
+            Maze.build(this, s, ports);
         }
         frame(0, 0, 0);
         lintels();
@@ -699,17 +703,18 @@ public final class ResearchPlan {
      * circuit down the middle, a frieze along them.
      */
     private void streets() {
-        int t = FloorLayout.TILE, w = FloorLayout.STREET, n = FloorLayout.SIZE;
+        // The alien lab, step 2: only the ring round the Core is left of the streets; past it they're rock, crossed at
+        // the maze's gates (core.secret.Maze).
+        int t = FloorLayout.TILE, w = FloorLayout.STREET, lo = t, hi = 2 * t + 2 * w - 1;
         for (int k = 1; k <= 2; k++) {
             int a = k * t + (k - 1) * w, b = a + w - 1;
-            room(a, 0, b, n - 1, FLOOR, FLOOR + 6);
-            room(0, a, n - 1, b, FLOOR, FLOOR + 6);
-            for (int i = 0; i < n; i++) { glow(a + w / 2, i, Kind.GLOW_INLAY); glow(i, a + w / 2, Kind.GLOW_INLAY); }
+            room(a, lo, b, hi, FLOOR, FLOOR + 6);
+            room(lo, a, hi, b, FLOOR, FLOOR + 6);
+            for (int i = lo; i <= hi; i++) { glow(a + w / 2, i, Kind.GLOW_INLAY); glow(i, a + w / 2, Kind.GLOW_INLAY); }
         }
-        // The ends of the streets at the floor's edge are walls; the frieze runs along both sides.
         for (int k = 1; k <= 2; k++) {
             int a = k * t + (k - 1) * w, b = a + w - 1;
-            for (int i = 0; i < n; i++) { fr(a - 1, FLOOR + 5, i); fr(b + 1, FLOOR + 5, i); fr(i, FLOOR + 5, a - 1); fr(i, FLOOR + 5, b + 1); }
+            for (int i = lo; i <= hi; i++) { fr(a - 1, FLOOR + 5, i); fr(b + 1, FLOOR + 5, i); fr(i, FLOOR + 5, a - 1); fr(i, FLOOR + 5, b + 1); }
         }
     }
 
@@ -1011,41 +1016,12 @@ public final class ResearchPlan {
     }
 
     /**
-     * A fixed wing's doors (frame: none): from each street round its tile, a hall three wide dug in through solid wall
-     * until it meets a room, tried from the middle of that side outward. Security's first door is its checkpoint: a
-     * hazard threshold with hidden plates carved across it. Every wing gets at least one door.
+     * The maze's way into a docked wing (core.secret.Maze): dug from (sx, sz) that way until it opens into the wing, as
+     * {@link #dig} does from a street; the hall (x0, z0, x1, z1) or null.
      */
-    private void wingDoors(FloorLayout.Socket s) {
-        int t = FloorLayout.TILE;
-        for (int side = 0; side < 4; side++) {
-            if (!s.streets()[side]) continue;
-            for (int i = 0; i < t / 2 - 3; i++) {
-                int off = t / 2 + (i % 2 == 0 ? i / 2 : -(i / 2 + 1));
-                int[] dug = dig(s, side, off);
-                if (dug == null) continue;
-                if (s.wing() == FloorLayout.Wing.SECURITY && checkpoint == null) checkpoint(dug, side);
-                plaque(s, side, off);
-                break;
-            }
-        }
-    }
-
-    /**
-     * Digs in from the street on {@code side} of socket {@code s}'s tile at {@code off} along that side: returns the
-     * hall dug (x0, z0, x1, z1), or null (and digs nothing) if it would cut through anything but wall first.
-     */
-    private int[] dig(FloorLayout.Socket s, int side, int off) {
-        int t = FloorLayout.TILE;
-        // Start on the street's own edge, step inward.
-        int sx, sz, dx, dz;
-        switch (side) {
-            case 0 -> { sx = s.x0() + off; sz = s.z0(); dx = 0; dz = 1; }
-            case 1 -> { sx = s.x0() + t - 1; sz = s.z0() + off; dx = -1; dz = 0; }
-            case 2 -> { sx = s.x0() + off; sz = s.z0() + t - 1; dx = 0; dz = -1; }
-            default -> { sx = s.x0(); sz = s.z0() + off; dx = 1; dz = 0; }
-        }
-        int px = dz, pz = dx;   // across the hall
-        for (int d = 0; d < t / 2; d++) {
+    int[] digFrom(int sx, int sz, int dx, int dz) {
+        int px = dz, pz = dx;
+        for (int d = 0; d < FloorLayout.TILE / 2; d++) {
             boolean open = true, wall = true;
             for (int w = -1; w <= 1; w++) for (int y = FLOOR + 1; y <= FLOOR + 3; y++) {
                 Kind k = at(sx + dx * d + px * w, y, sz + dz * d + pz * w);
@@ -1053,7 +1029,6 @@ public final class ResearchPlan {
                 if (!diggable(k)) wall = false;
             }
             if (open && d > 0) {
-                // Never a door into a cell.
                 int ox = sx + dx * d, oz = sz + dz * d;
                 for (Cell c : cells) if (ox >= c.x0() - 1 && ox <= c.x1() + 1 && oz >= c.z0() - 1 && oz <= c.z1() + 1) return null;
                 for (int e = 0; e < d; e++) for (int w = -1; w <= 1; w++) {
@@ -1069,6 +1044,11 @@ public final class ResearchPlan {
             if (!wall) return null;
         }
         return null;
+    }
+
+    /** A maze way dug into a docked wing: Security's first is its checkpoint. */
+    void wingDoor(int[] hall, int side, FloorLayout.Socket s) {
+        if (s.wing() == FloorLayout.Wing.SECURITY && checkpoint == null) checkpoint(hall, side);
     }
 
     /** What a wing door may be cut through: wall and what's set in or against it (never cabinets, glass or rooms). */
@@ -1138,7 +1118,7 @@ public final class ResearchPlan {
     /** A lit line in the floor: coloured glass over a lamp set in the slab beneath. */
     private void glow(int x, int z, Kind k) {
         Kind was = at(x, FLOOR, z);
-        if (was != Kind.FLOOR && was != Kind.INLAY && was != Kind.SEC_FLOOR && was != Kind.RUNE_FLOOR && was != Kind.RUNE_RED) return;
+        if (was != Kind.FLOOR && was != Kind.INLAY && was != Kind.SEC_FLOOR && was != Kind.RUNE_FLOOR && was != Kind.RUNE_RED && was != Kind.ROCK) return;
         if (at(x, FLOOR + 1, z) != Kind.AIR) return;
         // Jams 2026-11-02: the lit lines are rune circuits now, carved and lit from inside.
         set(x, FLOOR, z, k == Kind.GLOW_RED ? Kind.RUNE_RED : Kind.RUNE_FLOOR);

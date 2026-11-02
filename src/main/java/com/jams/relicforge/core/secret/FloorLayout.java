@@ -13,8 +13,9 @@ import java.util.List;
  * The eight round it are <b>sockets</b> (four on the sides, four on the corners); the streets round the Core are the ring.
  * <p>Each socket takes a wing for the shift: the four always-docked wings (Containment, Security, Archive, Office), two
  * to four <b>department</b> wings rolled from the world's secret and the shift count, and the rest sealed. A department
- * wing is a grid of {@link #CELLS} x {@link #CELLS} cells of {@link #CELL} blocks: a cross of corridors through the
- * middle, rooms of 1x1 to 3x2 cells packed round it ({@link Room}). Pure.
+ * wing is a grid of {@link #CELLS} x {@link #CELLS} cells of {@link #CELL} blocks: a cross of open cells through the
+ * middle and about a third more grown out from it, left to the maze (core.secret.Maze), with rooms of 1x1 to 3x2 cells
+ * packed round it ({@link Room}). Pure.
  */
 public final class FloorLayout {
     public static final int TILE = 96, STREET = 5, SIZE = 3 * TILE + 2 * STREET;
@@ -229,6 +230,25 @@ public final class FloorLayout {
         // (reachable: the corridor, then each room as it's placed)
         boolean[][] reach = new boolean[CELLS][CELLS];
         for (int c = 0; c < CELLS; c++) for (int w = 0; w < CELLS; w++) if (corridor(c, w)) { used[c][w] = true; reach[c][w] = true; }
+        // The alien lab, step 2: about a third of the wing is left to the maze (core.secret.Maze), grown out from the
+        // spine so every bit of it joins up; the rooms are packed round that.
+        boolean[][] open = new boolean[CELLS][CELLS];
+        for (int c = 0; c < CELLS; c++) for (int w = 0; w < CELLS; w++) open[c][w] = corridor(c, w);
+        for (int left = (CELLS * CELLS - 2 * CELLS + 1) * 3 / 10; left > 0; left--) {
+            List<int[]> edge = new ArrayList<>();
+            for (int c = 0; c < CELLS; c++) for (int w = 0; w < CELLS; w++) {
+                if (used[c][w]) continue;
+                boolean by = false;
+                for (int[] e : new int[][] {{0, -1}, {1, 0}, {0, 1}, {-1, 0}}) {
+                    int nc = c + e[0], nw = w + e[1];
+                    by |= nc >= 0 && nw >= 0 && nc < CELLS && nw < CELLS && open[nc][nw];
+                }
+                if (by) edge.add(new int[] {c, w});
+            }
+            if (edge.isEmpty()) break;
+            int[] e = edge.get(r.nextInt(edge.size()));
+            used[e[0]][e[1]] = reach[e[0]][e[1]] = open[e[0]][e[1]] = true;
+        }
         List<Room> out = new ArrayList<>();
         List<String> pool = templates(d);
         int[][] sizes = {{3, 2}, {2, 3}, {2, 2}, {2, 1}, {1, 2}, {1, 1}};
@@ -240,7 +260,7 @@ public final class FloorLayout {
                 if (size[0] * size[1] > 1 && r.nextInt(3) == 0) continue;   // leave room for the smaller ones, now and then
                 int c0 = s[0], r0 = s[1], c1 = c0 + size[0] - 1, r1 = r0 + size[1] - 1;
                 if (!free(used, c0, r0, c1, r1)) continue;
-                int[] door = door(reach, c0, r0, c1, r1, r);
+                int[] door = door(reach, open, c0, r0, c1, r1, r);
                 if (door == null) continue;
                 for (int c = c0; c <= c1; c++) for (int w = r0; w <= r1; w++) { used[c][w] = true; reach[c][w] = true; }
                 String t = pool.get(size[0] * size[1] == 1 && r.nextInt(2) == 0 ? pool.size() - 1 : r.nextInt(pool.size() - 1));
@@ -248,15 +268,15 @@ public final class FloorLayout {
             }
         }
         // Whatever's left (cut off till its neighbours were placed): one-cell stores, as many passes as it takes.
-        return specials(d, rest(out, used, reach, r));
+        return specials(d, rest(out, used, reach, open, r));
     }
 
-    private static List<Room> rest(List<Room> out, boolean[][] used, boolean[][] reach, SeededRandom r) {
+    private static List<Room> rest(List<Room> out, boolean[][] used, boolean[][] reach, boolean[][] open, SeededRandom r) {
         for (boolean placed = true; placed; ) {
             placed = false;
             for (int c = 0; c < CELLS; c++) for (int w = 0; w < CELLS; w++) {
                 if (used[c][w]) continue;
-                int[] door = door(reach, c, w, c, w, r);
+                int[] door = door(reach, open, c, w, c, w, r);
                 if (door == null) continue;
                 used[c][w] = true;
                 reach[c][w] = true;
@@ -291,15 +311,15 @@ public final class FloorLayout {
         return true;
     }
 
-    /** A door for a room (c0..c1, r0..r1): one of its edge cells and the reachable cell beside it, corridor first. */
-    private static int[] door(boolean[][] reach, int c0, int r0, int c1, int r1, SeededRandom r) {
+    /** A door for a room (c0..c1, r0..r1): one of its edge cells and the reachable cell beside it, maze first. */
+    private static int[] door(boolean[][] reach, boolean[][] open, int c0, int r0, int c1, int r1, SeededRandom r) {
         List<int[]> corridor = new ArrayList<>(), rooms = new ArrayList<>();
         for (int c = c0; c <= c1; c++) for (int w = r0; w <= r1; w++)
             for (int[] d : new int[][] {{0, -1}, {1, 0}, {0, 1}, {-1, 0}}) {
                 int nc = c + d[0], nw = w + d[1];
                 if (nc >= c0 && nc <= c1 && nw >= r0 && nw <= r1) continue;
                 if (nc < 0 || nw < 0 || nc >= CELLS || nw >= CELLS || !reach[nc][nw]) continue;
-                (corridor(nc, nw) ? corridor : rooms).add(new int[] {c, w, nc, nw});
+                (open[nc][nw] ? corridor : rooms).add(new int[] {c, w, nc, nw});
             }
         List<int[]> from = corridor.isEmpty() ? rooms : corridor;
         return from.isEmpty() ? null : from.get(r.nextInt(from.size()));
