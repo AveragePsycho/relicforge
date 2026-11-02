@@ -12771,3 +12771,21 @@ still `ResearchPlan.PLAN` (the first floor) until step 3 builds the new one in c
   -Dspan=1.0" iso <cut> 180 out.png 1600 1600 for a plan view).
 - Open for step 3: fixed wings are small in their 96 tiles (padding/annexes); Containment catwalk has no way up now;
   client ArchiveFog still uses the static ARCHIVE_BOX; Plant should become the lower storey.
+
+## rf696: unstable Research Floor, step 3 (live, built in chunks, plant storey)
+Jams "Go" 2026-11-02. Not playtested.
+- `ResearchPlan.PLAN` is now mutable: `ResearchFloor.plan(server)` sets it to `ResearchPlan.of(FloorLayout.roll(WorldSecrets.seed, 0))`
+  at server start and whenever the secret's seed changes (a season turn re-rolls the floor, per the design). `ResearchPlan.FIRST`
+  is the old fixed floor (its tests use it). Caches reset on change (`HouseRunes.forget`, signs, chunk order).
+- `ResearchFloor.Built` VERSION 8 + seed + `next` chunk: a build goes `PER_TICK` (2) chunks a tick, nearest the arrival first,
+  `ON_ARRIVAL` (24) at once when someone takes the lift; signs/carvings applied to whatever's loaded each step, tags at the end;
+  cells mended/broken only once it's all up. Starting a build walks everyone to the arrival and `Security.reset` (docks empty,
+  loaded defenders discarded). Old saves rebuild once (old leftovers cleared to air as chunks come round).
+- Security: defender AABB uses the plan's size; "entities loaded" is the hall's chunks (Head) and each dock's own chunk.
+  `DefenderBodies.forDock` kinds for `dept_*` zones (Robotics wings have 3 docks a side, the rest 1).
+- Plant storey: `ResearchPlan.bottom` = PLANT - 1 (-9) for laid-out plans; pipe galleries under every street (grate, pipes,
+  lamps), boiler halls under the 4 corner tiles, stairwells down from the west and east streets in the Core's spare corners.
+- Containment wing: a flight up to the catwalk bridge (`plan.catwalk`). Client `ArchiveFog` finds the Archive by Lobby carpet
+  under Lobby ceiling tiles (no fixed box) and eases by time.
+- Preview tool handles `bottom` (cut -3 for the plant storey). Previews in secrets/research-floor/unstable/plant_*.png.
+- Still to do (step 4): re-filing on the shift, departures board, lift floor number, scale model; fixed wings are small in their tiles.

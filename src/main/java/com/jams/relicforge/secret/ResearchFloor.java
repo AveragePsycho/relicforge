@@ -122,20 +122,33 @@ public final class ResearchFloor {
 
     // --- building ----------------------------------------------------------------------------------
 
-    /** Whether the floor has been built in this world (and which version of the plan). */
+    /**
+     * Whether the floor has been built in this world: which version of the plan, the world secret's seed it was laid out
+     * from, and how far a build in hand has got (the next chunk of {@link #order}, -1 when it's done).
+     */
     static final class Built extends SavedData {
-        static final int VERSION = 7;   // 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 8;   // 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
+        long seed;
+        int next = -1;
+        /** Whether the build in hand is over an older floor (whose leftovers are cleared). */
+        boolean rebuild;
 
         @Override
         public CompoundTag save(CompoundTag tag) {
             tag.putInt("Version", version);
+            tag.putLong("Seed", seed);
+            tag.putInt("Next", next);
+            tag.putBoolean("Rebuild", rebuild);
             return tag;
         }
 
         static Built load(CompoundTag tag) {
             Built b = new Built();
             b.version = tag.getInt("Version");
+            b.seed = tag.getLong("Seed");
+            b.next = tag.contains("Next") ? tag.getInt("Next") : -1;
+            b.rebuild = tag.getBoolean("Rebuild");
             return b;
         }
     }
@@ -144,42 +157,120 @@ public final class ResearchFloor {
         return level.getDataStorage().computeIfAbsent(Built::load, Built::new, "relicforge_research_floor");
     }
 
+    // --- the plan in use -----------------------------------------------------------------------------
+
+    private static long planSeed;
+    private static boolean planned;
+
+    /**
+     * The floor laid out from this world's secret (Jams 2026-11-02, the unstable floor): rolled again when the secret
+     * rolls (a season turn), and set as ResearchPlan.PLAN for everything that reads the floor.
+     */
+    public static ResearchPlan plan(MinecraftServer server) {
+        long seed = WorldSecrets.seed(server);
+        if (!planned || seed != planSeed) {
+            ResearchPlan.PLAN = ResearchPlan.of(com.jams.relicforge.core.secret.FloorLayout.roll(seed, 0));
+            planSeed = seed;
+            planned = true;
+            signsAt = null;
+            order = null;
+            HouseRunes.forget();
+        }
+        return ResearchPlan.PLAN;
+    }
+
+    @SubscribeEvent
+    public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
+        plan(event.getServer());
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        planned = false;
+        ResearchPlan.PLAN = ResearchPlan.FIRST;
+        signsAt = null;
+        order = null;
+        HouseRunes.forget();
+    }
+
+    // --- building, a few chunks a tick -----------------------------------------------------------------
+
+    /** The plan's chunks (x, z of each, plan-local block coordinates of its corner), nearest the arrival first. */
+    private static List<int[]> order;
+
+    private static List<int[]> order(ResearchPlan plan) {
+        if (order != null) return order;
+        List<int[]> out = new ArrayList<>();
+        int bx = Math.floorMod(ORIGIN.getX(), 16), bz = Math.floorMod(ORIGIN.getZ(), 16);
+        for (int x = -bx; x < plan.xs; x += 16) for (int z = -bz; z < plan.zs; z += 16) out.add(new int[] {x, z});
+        int ax = plan.arrival[0], az = plan.arrival[2];
+        out.sort(java.util.Comparator.comparingInt(c -> Math.abs(c[0] + 8 - ax) + Math.abs(c[1] + 8 - az)));
+        return order = out;
+    }
+
+    /** Chunks built a tick while a build is in hand; and at once, when someone is on their way down. */
+    static final int PER_TICK = 2, ON_ARRIVAL = 24;
+
     /** Builds the floor if it isn't yet (or is an older plan), then mends or breaks the cells as Containment says. */
     public static void build(ServerLevel level) {
+        build(level, ON_ARRIVAL);
+    }
+
+    static void build(ServerLevel level, int budget) {
+        ResearchPlan plan = plan(level.getServer());
         Built b = built(level);
-        if (b.version != Built.VERSION) {
-            ResearchPlan plan = ResearchPlan.PLAN;
-            boolean rebuild = b.version > 0;
-            BlockState air = Blocks.AIR.defaultBlockState();
-            for (int y = 0; y < ResearchPlan.Y; y++)
-                for (int z = 0; z < ResearchPlan.Z; z++)
-                    for (int x = 0; x < ResearchPlan.X; x++) {
-                        BlockPos at = ORIGIN.offset(x, y, z);
-                        BlockState s = state(plan, x, y, z);
-                        if (s == null && rebuild) s = air;   // an older plan's leftovers
-                        if (s == null || s.isAir() && level.getBlockState(at).isAir()) continue;   // (most of it is air already)
-                        level.setBlock(at, s, Block.UPDATE_CLIENTS);
-                    }
-            for (ResearchPlan.Cell c : plan.cells) {
-                if (c.valve() == null) continue;
-                if (level.getBlockEntity(world(c.valve())) instanceof ContainmentValveBlockEntity v) v.cell = c.index();
-            }
+        if (b.version != Built.VERSION || b.seed != planSeed) {
+            // A new floor (or a new layout of it): start over, the old one's leftovers cleared as the chunks come round.
+            b.rebuild = b.version > 0;
             b.version = Built.VERSION;
+            b.seed = planSeed;
+            b.next = 0;
             b.setDirty();
-            tags(level);
-            signs(level);
             HouseRunes.carve(level, true);
-            // Anyone left standing on an older plan is walked back to the lifts.
-            if (rebuild) for (ServerPlayer p : List.copyOf(level.players()))
+            Security.reset(level);
+            step(level, b, plan, budget);
+            for (ServerPlayer p : List.copyOf(level.players()))
                 p.teleportTo(level, Vec3.atBottomCenterOf(world(plan.arrival)).x, world(plan.arrival).getY(), Vec3.atBottomCenterOf(world(plan.arrival)).z, 180, 0);
-        }
+        } else if (b.next >= 0) step(level, b, plan, budget);
         Containment d = Containment.of(level.getServer());
+        if (b.next >= 0) return;   // (the cells are seen to once it's all up)
         if (d.mend) {
             d.mend = false;
             d.setDirty();
-            for (ResearchPlan.Cell c : ResearchPlan.PLAN.cells) glass(level, c, true);
+            for (ResearchPlan.Cell c : plan.cells) glass(level, c, true);
         }
-        if (d.out >= 0 && d.broken) glass(level, ResearchPlan.PLAN.cells.get(d.out), false);
+        if (d.out >= 0 && d.broken) glass(level, plan.cells.get(d.out), false);
+    }
+
+    /** Builds up to {@code budget} more chunks of the floor; when the last is up, its tags, cells and carvings. */
+    private static void step(ServerLevel level, Built b, ResearchPlan plan, int budget) {
+        List<int[]> chunks = order(plan);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        for (int n = 0; n < budget && b.next >= 0 && b.next < chunks.size(); n++) {
+            int[] c = chunks.get(b.next++);
+            for (int y = plan.bottom; y < ResearchPlan.Y; y++)
+                for (int z = Math.max(0, c[1]); z < Math.min(plan.zs, c[1] + 16); z++)
+                    for (int x = Math.max(0, c[0]); x < Math.min(plan.xs, c[0] + 16); x++) {
+                        BlockPos at = ORIGIN.offset(x, y, z);
+                        BlockState s = state(plan, x, y, z);
+                        if (s == null && b.rebuild) s = air;   // an older plan's leftovers
+                        if (s == null || s.isAir() && level.getBlockState(at).isAir()) continue;   // (most of it is air already)
+                        level.setBlock(at, s, Block.UPDATE_CLIENTS);
+                    }
+            for (ResearchPlan.Cell cell : plan.cells) {
+                if (cell.valve() == null) continue;
+                if (level.getBlockEntity(world(cell.valve())) instanceof ContainmentValveBlockEntity v) v.cell = cell.index();
+            }
+        }
+        // Whatever's built and loaded gets its words and its carvings now.
+        signs(level);
+        HouseRunes.carve(level, false);
+        if (b.next >= chunks.size()) {
+            b.next = -1;
+            b.rebuild = false;
+            tags(level);
+        }
+        b.setDirty();
     }
 
     /** The block a plan kind stands for (null: leave it as it is). */
@@ -190,8 +281,8 @@ public final class ResearchFloor {
     public static void restore(ServerLevel level, int[] box) {
         ResearchPlan plan = ResearchPlan.PLAN;
         for (int y = Math.max(0, box[1] - 1); y <= Math.min(ResearchPlan.Y - 1, box[4] + 1); y++)
-            for (int z = Math.max(0, box[2]); z <= Math.min(ResearchPlan.Z - 1, box[5]); z++)
-                for (int x = Math.max(0, box[0]); x <= Math.min(ResearchPlan.X - 1, box[3]); x++) {
+            for (int z = Math.max(0, box[2]); z <= Math.min(plan.zs - 1, box[5]); z++)
+                for (int x = Math.max(0, box[0]); x <= Math.min(plan.xs - 1, box[3]); x++) {
                     BlockPos at = ORIGIN.offset(x, y, z);
                     if (!level.isLoaded(at) || level.getBlockEntity(at) != null) continue;
                     BlockState s = state(plan, x, y, z);
@@ -410,6 +501,9 @@ public final class ResearchFloor {
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !is(level)) return;
         if (level.getGameTime() % 1200 == 0 && !level.players().isEmpty()) tags(level);
+        // A build in hand goes on a few chunks a tick; a season turn's new layout starts one when someone's here.
+        Built b = built(level);
+        if (b.next >= 0 || (b.version > 0 && !level.players().isEmpty() && level.getGameTime() % 100 == 0)) build(level, PER_TICK);
         if (level.getGameTime() % 20 == 0) letGo(level);
         if (level.getGameTime() % 100 == 0 && !level.players().isEmpty()) HouseRunes.upkeep(level);
         archive(level);

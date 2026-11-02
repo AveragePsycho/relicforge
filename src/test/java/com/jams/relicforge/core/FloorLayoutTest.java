@@ -64,6 +64,12 @@ class FloorLayoutTest {
             assertEquals(Kind.CHAIR, p.at(p.chair[0], p.chair[1], p.chair[2]));
             assertTrue(beside(p, r, p.chair), "the office chair, seed " + seed);
             assertNotNull(p.checkpoint, "Security has its checkpoint");
+            assertTrue(r[idx(p.catwalk[0], p.catwalk[1], p.catwalk[2])], "up onto the catwalk, seed " + seed);
+            // Down to the plant storey: under every street, and in every boiler hall.
+            int mid = FloorLayout.TILE + 2, far = 2 * FloorLayout.TILE + FloorLayout.STREET + 2;
+            assertTrue(r[idx(mid, ResearchPlan.PLANT + 1, 10)] && r[idx(far, ResearchPlan.PLANT + 1, 280)], "the galleries, seed " + seed);
+            for (int[] c : new int[][] {{0, 0}, {2, 0}, {0, 2}, {2, 2}})
+                assertTrue(r[idx(c[0] * (FloorLayout.TILE + FloorLayout.STREET) + 30, ResearchPlan.PLANT + 1, c[1] * (FloorLayout.TILE + FloorLayout.STREET) + 30)], "boiler hall " + c[0] + "," + c[1]);
             assertTrue(r[idx(p.cradle[0], p.cradle[1], p.cradle[2])], "under the Head's cradle, seed " + seed);
             assertEquals(6, p.cells.size());
             for (ResearchPlan.Cell c : p.cells) if (c.valve() != null) {
@@ -86,14 +92,16 @@ class FloorLayoutTest {
         }
     }
 
+    static final int LOW = ResearchPlan.PLANT - 1, H = ResearchPlan.Y - LOW;
+
     static int idx(int x, int y, int z) {
-        return (y * FloorLayout.SIZE + z) * FloorLayout.SIZE + x;
+        return ((y - LOW) * FloorLayout.SIZE + z) * FloorLayout.SIZE + x;
     }
 
     static boolean beside(ResearchPlan p, boolean[] r, int[] at) {
         for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) for (int dy = -1; dy <= 0; dy++) {
             int x = at[0] + d[0], y = at[1] + dy, z = at[2] + d[1];
-            if (x >= 0 && z >= 0 && y >= 0 && x < FloorLayout.SIZE && z < FloorLayout.SIZE && y < ResearchPlan.Y && r[idx(x, y, z)]) return true;
+            if (x >= 0 && z >= 0 && y >= LOW && x < FloorLayout.SIZE && z < FloorLayout.SIZE && y < ResearchPlan.Y && r[idx(x, y, z)]) return true;
         }
         return false;
     }
@@ -101,7 +109,7 @@ class FloorLayoutTest {
     /** Every standable spot a walker reaches from the arrival (steps up or down one). */
     static boolean[] reach(ResearchPlan p) {
         int n = FloorLayout.SIZE;
-        boolean[] seen = new boolean[n * ResearchPlan.Y * n];
+        boolean[] seen = new boolean[n * H * n];
         Deque<int[]> q = new ArrayDeque<>();
         q.add(p.arrival.clone());
         seen[idx(p.arrival[0], p.arrival[1], p.arrival[2])] = true;
@@ -109,7 +117,7 @@ class FloorLayoutTest {
             int[] c = q.poll();
             for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) for (int dy = -1; dy <= 1; dy++) {
                 int x = c[0] + d[0], y = c[1] + dy, z = c[2] + d[1];
-                if (x < 0 || z < 0 || y < 1 || x >= n || z >= n || y >= ResearchPlan.Y - 1) continue;
+                if (x < 0 || z < 0 || y <= LOW || x >= n || z >= n || y >= ResearchPlan.Y - 1) continue;
                 if (seen[idx(x, y, z)] || !p.standable(x, y, z)) continue;
                 if (dy == 1 && !(p.at(c[0], c[1] + 2, c[2]) == Kind.AIR)) continue;
                 seen[idx(x, y, z)] = true;
@@ -121,8 +129,8 @@ class FloorLayoutTest {
 
     @Test
     void theFirstFloorIsUnchanged() {
-        assertNull(ResearchPlan.PLAN.layout);
-        assertEquals(ResearchPlan.X, ResearchPlan.PLAN.xs);
+        assertNull(ResearchPlan.FIRST.layout);
+        assertEquals(ResearchPlan.X, ResearchPlan.FIRST.xs);
         assertTrue(EnumSet.allOf(FloorLayout.Department.class).size() == 6);
     }
 }

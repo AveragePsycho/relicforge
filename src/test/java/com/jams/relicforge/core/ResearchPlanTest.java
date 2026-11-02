@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * cabinet, tag and dock, up the stairs to the gallery, the office and the catwalk; nobody walks into a cell.
  */
 class ResearchPlanTest {
-    static final ResearchPlan P = ResearchPlan.PLAN;
+    static final ResearchPlan P = ResearchPlan.FIRST;
 
     /** Every standable (x, y, z) a walker can reach from the arrival: a step sideways, up or down one block. */
     static boolean[][][] reach() {

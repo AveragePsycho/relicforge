@@ -1,7 +1,7 @@
 package com.jams.relicforge.client.secret;
 
 import com.jams.relicforge.RelicForge;
-import com.jams.relicforge.core.secret.ResearchPlan;
+import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.secret.ResearchFloor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
@@ -21,15 +21,32 @@ public final class ArchiveFog {
     /** How far you see down an aisle, and how many blocks the haze takes to close in. */
     static final float FAR = 15f, EASE = 4f;
 
-    /** 0 outside the Archive, 1 well inside it. */
+    private static float depth;
+    private static long lastNanos;
+
+    /**
+     * 0 outside the Archive, 1 well inside it. The Archive moves from floor to floor now (the unstable floor), so it's
+     * found by what's underfoot: the Lobby's carpet under a tiled ceiling. The haze eases in and out over EASE blocks'
+     * worth of walking time.
+     */
     static float depth(Vec3 cam) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || !ResearchFloor.is(mc.level)) return 0;
-        double x = cam.x - ResearchFloor.ORIGIN.getX(), y = cam.y - ResearchFloor.ORIGIN.getY(), z = cam.z - ResearchFloor.ORIGIN.getZ();
-        double[] box = ResearchPlan.ARCHIVE_BOX;
-        if (y < box[1] || y > box[4]) return 0;
-        double d = Math.min(Math.min(x - box[0], box[3] - x), Math.min(z - box[2], box[5] - z));
-        return (float) Math.max(0, Math.min(1, d / EASE));
+        long now = System.nanoTime();
+        float dt = lastNanos == 0 ? 0 : Math.min(0.25f, (now - lastNanos) / 1e9f);
+        lastNanos = now;
+        boolean in = mc.level != null && ResearchFloor.is(mc.level) && archive(mc, cam);
+        // (walking pace is about four blocks a second: EASE blocks' worth)
+        float rate = 4f / EASE;
+        depth = in ? Math.min(1, depth + dt * rate) : Math.max(0, depth - dt * rate);
+        return depth;
+    }
+
+    private static boolean archive(Minecraft mc, Vec3 cam) {
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(cam);
+        boolean carpet = false, tiles = false;
+        for (int d = 1; d <= 3 && !carpet; d++) carpet = mc.level.getBlockState(at.below(d)).is(ModBlocks.BACKROOMS_CARPET.get());
+        for (int d = 1; d <= 6 && !tiles; d++) tiles = mc.level.getBlockState(at.above(d)).is(ModBlocks.BACKROOMS_CEILING.get());
+        return carpet && tiles;
     }
 
     @SubscribeEvent

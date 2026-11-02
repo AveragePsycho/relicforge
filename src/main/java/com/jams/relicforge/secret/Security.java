@@ -157,7 +157,7 @@ public final class Security {
     /** Every defender loaded on the floor. */
     static List<Facsimile> defenders(ServerLevel level) {
         BlockPos o = ResearchFloor.ORIGIN;
-        AABB box = new AABB(o.getX(), o.getY(), o.getZ(), o.getX() + ResearchPlan.X, o.getY() + ResearchPlan.Y, o.getZ() + ResearchPlan.Z);
+        AABB box = new AABB(o.getX(), o.getY(), o.getZ(), o.getX() + ResearchPlan.PLAN.xs, o.getY() + ResearchPlan.Y, o.getZ() + ResearchPlan.PLAN.zs);
         return level.getEntities(ModEntities.FACSIMILE.get(), box, f -> f.isAlive() && f.defender() != null);
     }
 
@@ -235,11 +235,11 @@ public final class Security {
         List<ResearchPlan.Dock> docks = ResearchPlan.PLAN.docks;
         boolean allLoaded = entitiesLoaded(level);
         boolean missing = false;
-        for (int i = 0; i < docks.size(); i++) {
+        for (int i = 0; i < docks.size() && i < s.docked.length; i++) {
             if (s.docked[i] != null) {
                 Entity e = level.getEntity(s.docked[i]);
                 if (e != null && e.isAlive()) continue;
-                if (!allLoaded) continue;   // it may be in a chunk that isn't in yet
+                if (!entitiesLoaded(level, docks.get(i))) continue;   // it may be in a chunk that isn't in yet
                 missing = true;
                 if (s.missingSince < 0 || now - s.missingSince < 200) continue;
                 s.docked[i] = null;   // gone some way that wasn't a death (a command): the dock fills again
@@ -260,12 +260,32 @@ public final class Security {
         s.setDirty();
     }
 
+    /**
+     * Whether the Security hall's chunks have their entities in (where the Head and most docks are; the unstable floor
+     * is far too big to ask the same of all of it).
+     */
     private static boolean entitiesLoaded(ServerLevel level) {
         BlockPos o = ResearchFloor.ORIGIN;
-        for (int cx = SectionPos.blockToSectionCoord(o.getX()); cx <= SectionPos.blockToSectionCoord(o.getX() + ResearchPlan.X - 1); cx++)
-            for (int cz = SectionPos.blockToSectionCoord(o.getZ()); cz <= SectionPos.blockToSectionCoord(o.getZ() + ResearchPlan.Z - 1); cz++)
+        int[] h = ResearchPlan.PLAN.hall;
+        for (int cx = SectionPos.blockToSectionCoord(o.getX() + h[0]); cx <= SectionPos.blockToSectionCoord(o.getX() + h[3]); cx++)
+            for (int cz = SectionPos.blockToSectionCoord(o.getZ() + h[2]); cz <= SectionPos.blockToSectionCoord(o.getZ() + h[5]); cz++)
                 if (!level.areEntitiesLoaded(ChunkPos.asLong(cx, cz))) return false;
         return true;
+    }
+
+    /** Whether the chunk dock {@code d} stands in has its entities in. */
+    private static boolean entitiesLoaded(ServerLevel level, ResearchPlan.Dock d) {
+        BlockPos at = ResearchFloor.ORIGIN.offset(d.x(), d.y(), d.z());
+        return level.areEntitiesLoaded(ChunkPos.asLong(SectionPos.blockToSectionCoord(at.getX()), SectionPos.blockToSectionCoord(at.getZ())));
+    }
+
+    /**
+     * A new floor (or a new layout of it): the docks start empty and the alarm off; whatever defenders are loaded from
+     * the old one are gone with it (the rest find no dock of theirs and stand down).
+     */
+    static void reset(ServerLevel level) {
+        for (Facsimile f : defenders(level)) f.discard();
+        level.getDataStorage().set("relicforge_research_security", new State());
     }
 
     /** A defender for dock {@code index}, standing on its pad facing out. */

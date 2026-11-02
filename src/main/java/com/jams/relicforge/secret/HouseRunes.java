@@ -53,6 +53,12 @@ public final class HouseRunes {
     private static final Map<Integer, Float> TURNING = new HashMap<>();
     private static Map<Long, ResearchPlan.Carving> byFace;
 
+    /** The plan changed (a new layout): look its carvings up afresh. */
+    static void forget() {
+        byFace = null;
+        TURNING.clear();
+    }
+
     private static long key(int x, int y, int z, int face) {
         return BlockPos.asLong(x, y, z) * 8 + face;
     }

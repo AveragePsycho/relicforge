@@ -30,7 +30,7 @@ public class ResearchPreview {
             : ResearchPlan.of(com.jams.relicforge.core.secret.FloorLayout.roll(Long.parseLong(System.getProperty("layout")), 0));
     static final Path VANILLA = Path.of(System.getProperty("vanilla", "build/research_preview/vanilla/assets/minecraft/textures/block"));
     static final Path MOD = Path.of("src/main/resources/assets/relicforge/textures/block");
-    static final int X = P.xs, Y = ResearchPlan.Y, Z = P.zs;
+    static final int X = P.xs, Y = ResearchPlan.Y, Z = P.zs, B = P.bottom, H = Y - B;
 
     /** How a block looks: textures for its sides, top and bottom; how much light it gives; what shape; see-through tint. */
     record Look(String side, String top, String bottom, int emit, Shape shape, double[] tint) {}
@@ -106,23 +106,23 @@ public class ResearchPreview {
     }
 
     static final boolean ALARM_ON = Boolean.getBoolean("alarm");
-    static final Look[] LOOKS = new Look[X * Y * Z];
-    static final int[] LIGHT = new int[X * Y * Z];
+    static final Look[] LOOKS = new Look[X * H * Z];
+    static final int[] LIGHT = new int[X * H * Z];
 
-    static int idx(int x, int y, int z) { return (y * Z + z) * X + x; }
+    static int idx(int x, int y, int z) { return ((y - B) * Z + z) * X + x; }
 
-    static boolean in(int x, int y, int z) { return x >= 0 && y >= 0 && z >= 0 && x < X && y < Y && z < Z; }
+    static boolean in(int x, int y, int z) { return x >= 0 && y >= B && z >= 0 && x < X && y < Y && z < Z; }
 
     static Look at(int x, int y, int z) { return in(x, y, z) ? LOOKS[idx(x, y, z)] : null; }
 
     static boolean opaque(Look l) { return l != null && l.tint == null && (l.shape == Shape.FULL || l.shape == Shape.LECTERN); }
 
     static void build() {
-        for (int x = 0; x < X; x++) for (int y = 0; y < Y; y++) for (int z = 0; z < Z; z++)
+        for (int x = 0; x < X; x++) for (int y = B; y < Y; y++) for (int z = 0; z < Z; z++)
             LOOKS[idx(x, y, z)] = P.buried(x, y, z) ? null : look(P.at(x, y, z), x, y, z);
         // Block light, flooded out as Minecraft floods it: one less a block, stopped by anything opaque.
         ArrayDeque<int[]> q = new ArrayDeque<>();
-        for (int x = 0; x < X; x++) for (int y = 0; y < Y; y++) for (int z = 0; z < Z; z++) {
+        for (int x = 0; x < X; x++) for (int y = B; y < Y; y++) for (int z = 0; z < Z; z++) {
             Look l = LOOKS[idx(x, y, z)];
             if (l != null && l.emit > 0) { LIGHT[idx(x, y, z)] = l.emit; q.add(new int[] {x, y, z}); }
         }
@@ -274,7 +274,7 @@ public class ResearchPreview {
         double[] trans = {1, 1, 1};
         if (!in((int) Math.floor(ox), (int) Math.floor(oy), (int) Math.floor(oz))) {
             // From outside: start where the ray enters the plan's box.
-            double[] e = hitBox(ox, oy, oz, dx, dy, dz, 0, 0, 0, X, Math.min(Y, cutY + 1), Z);
+            double[] e = hitBox(ox, oy, oz, dx, dy, dz, 0, B, 0, X, Math.min(Y, cutY + 1), Z);
             if (e == null) return acc;
             double s = e[0] + 1e-4;
             ox += dx * s; oy += dy * s; oz += dz * s;
@@ -327,7 +327,7 @@ public class ResearchPreview {
             if (tx < ty && tx < tz) { x += sx; t = tx; tx += tdx; }
             else if (ty < tz) { y += sy; t = ty; ty += tdy; }
             else { z += sz; t = tz; tz += tdz; }
-            if (x < -2 || z < -2 || y < -2 || x > X + 1 || z > Z + 1 || y > Y + 1) break;
+            if (x < -2 || z < -2 || y < B - 2 || x > X + 1 || z > Z + 1 || y > Y + 1) break;
         }
         if (figC != null) for (int i = 0; i < 3; i++) acc[i] += trans[i] * figC[i];
         return acc;

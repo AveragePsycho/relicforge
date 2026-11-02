@@ -69,6 +69,10 @@ public final class DefenderBodies {
             case "lobby" -> Role.SENTINEL;
             case "containment" -> Role.SEEKER;
             case "security" -> index % 3 == 0 ? Role.WARDEN : Role.SENTRY;
+            // The unstable floor's department wings (Jams 2026-11-02): each keeps its own kind; Robotics a mix, and the most.
+            case "dept_runics", "dept_linguistics" -> Role.SEEKER;
+            case "dept_biology", "dept_plant" -> Role.SENTINEL;
+            case "dept_physics" -> index % 2 == 0 ? Role.SENTRY : Role.SEEKER;
             default -> switch (index % 3) { case 0 -> Role.SENTINEL; case 1 -> Role.SENTRY; default -> Role.SEEKER; };
         };
     }

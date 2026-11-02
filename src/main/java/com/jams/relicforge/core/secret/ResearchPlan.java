@@ -159,6 +159,8 @@ public final class ResearchPlan {
     public int[] checkpoint;
     /** The specimen column's centre (x, z) and the atrium's box (x0, z0, x1, z1). */
     public int[] column, atrium;
+    /** A spot on Containment's catwalk (feet). */
+    public int[] catwalk;
 
     // The rooms' builders work in the first floor's own coordinates (plan 3); a frame moves them into a bigger floor.
     private static final int[] ARRIVAL = {56, FLOOR + 1, 90}, LIFT = {56, FLOOR + 1, Z - 1}, TESTING = {56, FLOOR + 1, 4},
@@ -167,6 +169,10 @@ public final class ResearchPlan {
 
     /** This plan's size (x, z): {@link #X} by {@link #Z} for the first floor, FloorLayout.SIZE square for a laid-out one. */
     public final int xs, zs;
+    /** The lowest y it has: 0 for the first floor; the unstable floor's plant storey goes below ({@link #PLANT}). */
+    public final int bottom;
+    /** The plant storey (the unstable floor's lower storey): its floor's y and its ceiling's. */
+    public static final int PLANT = -8, PLANT_CEIL = -1;
     /** The layout it was built from (null for the first floor). */
     public final FloorLayout layout;
     /** Where the builder in hand draws: its own coordinates plus these. */
@@ -178,11 +184,18 @@ public final class ResearchPlan {
     private static final String[] COMPASS = {"NORTH", "EAST", "SOUTH", "WEST"};
     private static final String[] DIGITS = {"ZERO", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"};
 
-    public static final ResearchPlan PLAN = new ResearchPlan();
+    /** The first floor (plan 3, one fixed building), kept for its tests and for worlds that never roll a layout. */
+    public static final ResearchPlan FIRST = new ResearchPlan();
+    /**
+     * The floor this server stands on: the unstable floor rolled from the world's secret (secret.ResearchFloor.plan sets
+     * it when the server starts and again at a season turn), the first floor until then.
+     */
+    public static volatile ResearchPlan PLAN = FIRST;
 
     private ResearchPlan() {
         xs = X;
         zs = Z;
+        bottom = 0;
         layout = null;
         grid = new byte[xs * Y * zs];
         dir = new byte[xs * Y * zs];
@@ -207,6 +220,7 @@ public final class ResearchPlan {
         checkpoint = CHECKPOINT.clone();
         column = COLUMN.clone();
         atrium = ATRIUM.clone();
+        catwalk = new int[] {89, UPPER + 1, 40};
         finish();
     }
 
@@ -217,11 +231,13 @@ public final class ResearchPlan {
 
     private ResearchPlan(FloorLayout l) {
         xs = zs = FloorLayout.SIZE;
+        bottom = PLANT - 1;
         layout = l;
-        grid = new byte[xs * Y * zs];
-        dir = new byte[xs * Y * zs];
-        box(0, 0, 0, xs - 1, Y - 1, zs - 1, Kind.WALL);
+        grid = new byte[xs * (Y - bottom) * zs];
+        dir = new byte[xs * (Y - bottom) * zs];
+        box(0, bottom, 0, xs - 1, Y - 1, zs - 1, Kind.WALL);
         streets();
+        plant();
         // The Core: the first floor's middle (lobby, atrium, concourse), its column in the middle of the tile.
         int core = FloorLayout.core();
         frame(core + FloorLayout.TILE / 2 - COLUMN[0], 0, core);
@@ -242,6 +258,9 @@ public final class ResearchPlan {
                 case CONTAINMENT -> {
                     centre(s, 83, 29, 110, 79, 0);
                     containment();
+                    // The catwalk's bridge used to come off the atrium's gallery: a flight up to it from the hall instead.
+                    stairs(84, 86, 59, 65);
+                    catwalk = at(new int[] {89, UPPER + 1, 40});
                     cellSigns();
                 }
                 case SECURITY -> {
@@ -658,6 +677,93 @@ public final class ResearchPlan {
         }
     }
 
+    /**
+     * The plant storey (Jams 2026-11-02, step 3): under the whole floor, pipe galleries under every street (grated,
+     * piped along both walls, a lamp every six), a boiler hall under each corner tile off the nearest gallery, and two
+     * stairwells down from the ring in the Core's spare corners (north-west off the west street, south-east off the east).
+     */
+    private void plant() {
+        int t = FloorLayout.TILE, w = FloorLayout.STREET, n = FloorLayout.SIZE;
+        for (int k = 1; k <= 2; k++) {
+            int a = k * t + (k - 1) * w, b = a + w - 1;
+            gallery(a, 0, b, n - 1, true);
+            gallery(0, a, n - 1, b, false);
+        }
+        // Boiler halls under the corner tiles, each joined to the gallery beside it.
+        for (int[] c : new int[][] {{0, 0}, {2, 0}, {0, 2}, {2, 2}}) {
+            int x0 = c[0] * (t + w) + 28, z0 = c[1] * (t + w) + 28, x1 = x0 + 39, z1 = z0 + 39;
+            for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+                set(x, PLANT, z, (x + z) % 7 == 0 ? Kind.HAZARD : Kind.SEC_FLOOR);
+                for (int y = PLANT + 1; y < PLANT_CEIL; y++) set(x, y, z, Kind.AIR);
+                set(x, PLANT_CEIL, z, (x - x0) % 6 == 3 && (z - z0) % 6 == 3 ? Kind.LIGHT : Kind.CEILING);
+            }
+            for (int bx = x0 + 5; bx + 3 <= x1 - 4; bx += 10) for (int bz = z0 + 5; bz + 3 <= z1 - 4; bz += 10)
+                for (int x = bx; x <= bx + 3; x++) for (int z = bz; z <= bz + 3; z++) for (int y = PLANT + 1; y < PLANT_CEIL; y++)
+                    set(x, y, z, y == PLANT + 3 && (x == bx || z == bz) ? Kind.ALARM : Kind.FRAME);
+            // A hall out to the gallery on the tile's inner side.
+            int mz = (z0 + z1) / 2, gx = c[0] == 0 ? t : 2 * t + w - 1;
+            for (int x = Math.min(gx, x0); x <= Math.max(gx, x1); x++) for (int z = mz - 1; z <= mz + 1; z++) {
+                if (at(x, PLANT + 1, z) != Kind.WALL) continue;
+                set(x, PLANT, z, Kind.GRATE);
+                for (int y = PLANT + 1; y <= PLANT + 4; y++) set(x, y, z, Kind.AIR);
+            }
+        }
+        int core = FloorLayout.core();
+        stairwell(core, core + 20, 1);
+        stairwell(core + t - 1, core + t - 20, -1);
+    }
+
+    /** A pipe gallery x0..x1 by z0..z1 (along x when {@code alongZ} is false, else along z). */
+    private void gallery(int x0, int z0, int x1, int z1, boolean alongZ) {
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            boolean edge = alongZ ? x == x0 || x == x1 : z == z0 || z == z1;
+            int along = alongZ ? z : x;
+            set(x, PLANT, z, Kind.GRATE);
+            for (int y = PLANT + 1; y < PLANT_CEIL; y++) set(x, y, z, Kind.AIR);
+            if (edge) { set(x, PLANT_CEIL - 1, z, Kind.FRAME); set(x, PLANT_CEIL - 2, z, Kind.FRAME); }
+            boolean mid = alongZ ? x == (x0 + x1) / 2 : z == (z0 + z1) / 2;
+            set(x, PLANT_CEIL, z, mid && along % 6 == 0 ? Kind.LIGHT : Kind.CEILING);
+        }
+    }
+
+    /**
+     * A stairwell from the street at the tile edge {@code ex} (the street on its outer side; {@code s} 1: the street is
+     * west, the stair runs east from it) down to the gallery under that street: a hall in at the ground floor along rows
+     * z0..z0+2, a landing, the flight back the other way along rows z0+4..z0+6, and a hall at the bottom out under the street.
+     */
+    private void stairwell(int ex, int z0, int s) {
+        int drop = FLOOR - PLANT;   // nine
+        // In from the street: x = ex .. ex + 19*s.
+        for (int i = 0; i <= 19; i++) for (int z = z0; z <= z0 + 2; z++) {
+            int x = ex + i * s;
+            set(x, FLOOR, z, Kind.FLOOR);
+            for (int y = FLOOR + 1; y <= FLOOR + 4; y++) set(x, y, z, Kind.AIR);
+            set(x, FLOOR + 5, z, Kind.CEILING);
+        }
+        // The landing joins the hall to the flight.
+        for (int i = 17; i <= 19; i++) for (int z = z0 + 3; z <= z0 + 6; z++) {
+            int x = ex + i * s;
+            set(x, FLOOR, z, Kind.FLOOR);
+            for (int y = FLOOR + 1; y <= FLOOR + 4; y++) set(x, y, z, Kind.AIR);
+        }
+        // Down the flight, back toward the street: step i stands at FLOOR + 1 - i.
+        for (int i = 1; i <= drop; i++) for (int z = z0 + 4; z <= z0 + 6; z++) {
+            int x = ex + (17 - i) * s, stand = FLOOR + 1 - i;
+            if (i < drop) {
+                set(x, stand - 1, z, Kind.STAIRS);
+                dir[idx(x + fx, stand - 1 + fy, z + fz)] = (byte) (s > 0 ? 1 : 3);   // climbing back the way it came
+            } else set(x, stand - 1, z, Kind.GRATE);
+            for (int y = stand; y <= stand + 3 + 1; y++) set(x, y, z, Kind.AIR);
+        }
+        // Along the bottom, out under the street to its gallery.
+        int last = ex + (17 - drop) * s;
+        for (int x = Math.min(last, ex - 3 * s); x <= Math.max(last, ex - 3 * s); x++) for (int z = z0 + 4; z <= z0 + 6; z++) {
+            if (at(x, PLANT + 1, z) == Kind.AIR) continue;
+            set(x, PLANT, z, Kind.GRATE);
+            for (int y = PLANT + 1; y <= PLANT + 4; y++) set(x, y, z, Kind.AIR);
+        }
+    }
+
     /** The Core's ways out to the ring: the atrium's west door and its two east doors run on as halls to the streets. */
     private void coreExits() {
         int core = FloorLayout.core(), t = FloorLayout.TILE;
@@ -1024,7 +1130,7 @@ public final class ResearchPlan {
     }
 
     private int idx(int x, int y, int z) {
-        return (y * zs + z) * xs + x;
+        return ((y - bottom) * zs + z) * xs + x;
     }
 
     void set(int x, int y, int z, Kind k) {
@@ -1033,7 +1139,7 @@ public final class ResearchPlan {
         x += fx;
         y += fy;
         z += fz;
-        if (x >= 0 && x < xs && y >= 0 && y < Y && z >= 0 && z < zs) grid[idx(x, y, z)] = (byte) k.ordinal();
+        if (x >= 0 && x < xs && y >= bottom && y < Y && z >= 0 && z < zs) grid[idx(x, y, z)] = (byte) k.ordinal();
     }
 
     /**
@@ -1053,12 +1159,12 @@ public final class ResearchPlan {
         x += fx;
         y += fy;
         z += fz;
-        return x >= 0 && x < xs && y >= 0 && y < Y && z >= 0 && z < zs ? KINDS[grid[idx(x, y, z)]] : Kind.VOID;
+        return x >= 0 && x < xs && y >= bottom && y < Y && z >= 0 && z < zs ? KINDS[grid[idx(x, y, z)]] : Kind.VOID;
     }
 
     /** The way a step of the stairs at (x, y, z) climbs: 0 north, 1 east, 2 south, 3 west. */
     public int dir(int x, int y, int z) {
-        return x >= 0 && x < xs && y >= 0 && y < Y && z >= 0 && z < zs ? dir[idx(x, y, z)] : 0;
+        return x >= 0 && x < xs && y >= bottom && y < Y && z >= 0 && z < zs ? dir[idx(x, y, z)] : 0;
     }
 
     /** Whether a block is wall nobody can see: every block round it is wall (or outside). Builders leave those unset. */
