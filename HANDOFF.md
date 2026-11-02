@@ -12856,7 +12856,6 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
-<<<<<<< HEAD
 ## rf702: Research Floor alien lab, step 1 (palette + equipment blocks)
 Jams answered the alien-lab doc "All A" (https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR). Step 1 of 6: the look,
 placed in today's rooms.
@@ -12878,7 +12877,7 @@ placed in today's rooms.
 - Preview: ResearchPreview draws the lab models (Shape.MODEL, from lab_models.txt). Renders in
   /mnt/project-files/secrets/research-floor/alien-lab/.
 - Next: step 2, the maze generator (pure layout + walk tests, split levels, shafts).
-=======
+
 ## rf701: season commands talk past sendCommandFeedback, suggest their words
 
 - Jams 2026-11-02: `/relicforge season wipe <name> claims` showed nothing. Previews, confirm codes and results went
@@ -12888,4 +12887,3 @@ placed in today's rooms.
   written to seasons/log.txt.
 - The words after wipe/turn get tab suggestions (keywords; after where/only/keep/items, what goes there; everywhere
   after stations). Not playtested.
->>>>>>> origin/master
