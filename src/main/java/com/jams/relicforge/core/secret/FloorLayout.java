@@ -199,6 +199,27 @@ public final class FloorLayout {
     }
 
     /**
+     * The funky pieces (Jams 2026-11-02, step 5) a department's wing always has, if a room fits: each goes in the first
+     * room big enough, in this order. Physics has them all; Biology keeps a store that's bigger inside.
+     */
+    public static List<String> specials(Department d) {
+        return switch (d) {
+            case PHYSICS -> List.of("penrose", "observation", "turned_lab", "bigger");
+            case BIOLOGY -> List.of("bigger");
+            default -> List.of();
+        };
+    }
+
+    /** Whether a funky piece fits a room {@code w} by {@code h} cells. */
+    public static boolean fits(String template, int w, int h) {
+        return switch (template) {
+            case "bigger" -> w == 1 && h == 1;
+            case "penrose", "observation", "turned_lab" -> w >= 2 && h >= 2;
+            default -> true;
+        };
+    }
+
+    /**
      * Packs a department wing's quadrants with rooms: largest first (3x2, 2x2, 2x1, 1x1, either way round), each where
      * it touches the corridor or a room already reachable, its door on that side. Every cell off the corridor ends in a
      * room.
@@ -227,6 +248,10 @@ public final class FloorLayout {
             }
         }
         // Whatever's left (cut off till its neighbours were placed): one-cell stores, as many passes as it takes.
+        return specials(d, rest(out, used, reach, r));
+    }
+
+    private static List<Room> rest(List<Room> out, boolean[][] used, boolean[][] reach, SeededRandom r) {
         for (boolean placed = true; placed; ) {
             placed = false;
             for (int c = 0; c < CELLS; c++) for (int w = 0; w < CELLS; w++) {
@@ -239,6 +264,25 @@ public final class FloorLayout {
                 placed = true;
             }
         }
+        return out;
+    }
+
+    /** The department's funky pieces put in the first rooms they fit (a room keeps its place, cells and door). */
+    private static List<Room> specials(Department d, List<Room> rooms) {
+        List<Room> out = new ArrayList<>(rooms);
+        boolean[] taken = new boolean[out.size()];
+        for (String t : specials(d))
+            for (int i = 0; i < out.size(); i++) {
+                Room m = out.get(i);
+                if (taken[i] || !fits(t, m.c1() - m.c0() + 1, m.r1() - m.r0() + 1)) continue;
+                // (never a room another opens off: the stair fills its room, the turned lab's floor is a wall)
+                boolean through = false;
+                for (Room o : out) through |= o != m && m.has(o.intoC(), o.intoR());
+                if (through) continue;
+                out.set(i, new Room(m.c0(), m.r0(), m.c1(), m.r1(), t, m.doorC(), m.doorR(), m.intoC(), m.intoR()));
+                taken[i] = true;
+                break;
+            }
         return out;
     }
 

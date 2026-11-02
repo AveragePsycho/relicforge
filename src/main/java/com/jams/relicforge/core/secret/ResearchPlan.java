@@ -118,6 +118,32 @@ public final class ResearchPlan {
      */
     public record CellWrit(int cell, int x0, int z0, int x1, int z1) {}
 
+    /**
+     * A fold (Jams 2026-11-02, step 5, the funky pieces): whoever steps into the box x0..x1, y0..y1, z0..z1 (blocks, feet)
+     * going the way (dx, dz) is handed on, as the Archive and the Lobby fold them: their position about (px, pz) turned
+     * {@code turns} quarter-turns clockwise and set about (qx, qz), {@code dy} up. With no turn it's seamless.
+     */
+    public record Fold(int x0, int y0, int z0, int x1, int y1, int z1, int dx, int dz, double px, double pz, double qx, double qz, double dy, int turns) {
+        public boolean has(double x, double y, double z) {
+            return x >= x0 && x < x1 + 1 && z >= z0 && z < z1 + 1 && y >= y0 && y < y1 + 1;
+        }
+
+        /** Whether someone now at (x, y, z), a moment ago at (lx, ly, lz), has just stepped in going its way. */
+        public boolean takes(double x, double y, double z, double lx, double ly, double lz) {
+            return has(x, y, z) && !has(lx, ly, lz) && (x - lx) * dx + (z - lz) * dz > 0;
+        }
+
+        /** Where (x, y, z) is handed on to. */
+        public double[] to(double x, double y, double z) {
+            double a = x - px, b = z - pz;
+            for (int i = 0; i < Math.floorMod(turns, 4); i++) { double t = a; a = -b; b = t; }
+            return new double[] {qx + a, y + dy, qz + b};
+        }
+    }
+
+    /** A way into a wing from the street: its socket, the side of the tile (0 north .. 3 west), its middle along that side. */
+    public record Door(int socket, int side, int off) {}
+
     /** A defender's dock (its feet), the way it faces out ({@code yaw}, degrees as Minecraft's), and which part of the floor. */
     public record Dock(int x, int y, int z, float yaw, String zone) {}
 
@@ -145,6 +171,9 @@ public final class ResearchPlan {
     private final List<int[]> openings = new ArrayList<>();
     /** The alarm lamps, lit while security is roused. */
     public final List<int[]> alarms = new ArrayList<>();
+    /** The floor's folds (the ring, the bigger-inside stores, the Penrose stairs), and every wing's ways in. */
+    public final List<Fold> folds = new ArrayList<>();
+    public final List<Door> doors = new ArrayList<>();
     /** Where people arrive (feet), the lift back (lower half), the testing wing door (in front of it, lower middle). */
     public int[] arrival, lift, testing;
     /** The service lift in the blast door (lower half). */
@@ -237,6 +266,7 @@ public final class ResearchPlan {
         dir = new byte[xs * (Y - bottom) * zs];
         box(0, bottom, 0, xs - 1, Y - 1, zs - 1, Kind.WALL);
         streets();
+        ring();
         plant();
         // The Core: the first floor's middle (lobby, atrium, concourse), its column in the middle of the tile.
         int core = FloorLayout.core();
@@ -680,6 +710,65 @@ public final class ResearchPlan {
     }
 
     /**
+     * The ring round the Core is shorter one way (Jams 2026-11-02, step 5): going clockwise, east along the north street
+     * into its corner with the east street, you come out of the south-east corner heading south. The east street, and
+     * the socket on it, are skipped. Anticlockwise it's the long way round, as it looks.
+     */
+    private void ring() {
+        int a = FloorLayout.TILE, b = 2 * FloorLayout.TILE + FloorLayout.STREET, w = FloorLayout.STREET;
+        folds.add(new Fold(b, FLOOR + 1, a, b, FLOOR + 3, a + w - 1, 1, 0, b, a, b + w, b, 0, 1));
+    }
+
+    /** The fold from a way into socket {@code from}'s wing to a way into socket {@code to}'s (the lagging door), or null. */
+    public Fold doorFold(int from, int to) {
+        Door a = null, b = null;
+        for (Door d : doors) if (d.socket() == from) for (Door e : doors) if (e.socket() == to && (a == null || e.side() == d.side() && a.side() != b.side())) {
+            a = d;
+            b = e;
+        }
+        if (a == null) return null;
+        FloorLayout.Socket sa = layout.sockets.get(from), sb = layout.sockets.get(to);
+        double[] ma = mouth(sa, a), mb = mouth(sb, b);
+        int[] in = INWARD[a.side()];
+        int x = (int) Math.floor(ma[0]), z = (int) Math.floor(ma[1]);
+        // The first row in from the street, three wide.
+        int x0, z0, x1, z1;
+        if (in[0] == 0) { x0 = x - 1; x1 = x + 1; z0 = z1 = in[1] > 0 ? z : z - 1; }
+        else { z0 = z - 1; z1 = z + 1; x0 = x1 = in[0] > 0 ? x : x - 1; }
+        return new Fold(x0, FLOOR + 1, z0, x1, FLOOR + 3, z1, in[0], in[1], ma[0], ma[1], mb[0], mb[1], 0, Math.floorMod(b.side() - a.side(), 4));
+    }
+
+    /** Which way is in from each side of a tile. */
+    private static final int[][] INWARD = {{0, 1}, {-1, 0}, {0, -1}, {1, 0}};
+
+    /** The middle of a door's mouth on its tile's edge (x, z). */
+    private static double[] mouth(FloorLayout.Socket s, Door d) {
+        int t = FloorLayout.TILE;
+        return switch (d.side()) {
+            case 0 -> new double[] {s.x0() + d.off() + 0.5, s.z0()};
+            case 1 -> new double[] {s.x0() + t, s.z0() + d.off() + 0.5};
+            case 2 -> new double[] {s.x0() + d.off() + 0.5, s.z0() + t};
+            default -> new double[] {s.x0(), s.z0() + d.off() + 0.5};
+        };
+    }
+
+    /** The fold a walker from (lx, ly, lz) to (x, y, z) has just stepped into, or null. */
+    public Fold fold(double x, double y, double z, double lx, double ly, double lz) {
+        for (Fold f : folds) if (f.takes(x, y, z, lx, ly, lz)) return f;
+        return null;
+    }
+
+    void foldAt(Fold f) {
+        folds.add(f);
+    }
+
+    /** A stair step (frame: none) at (x, y, z), climbing {@code way} (0 north .. 3 west). */
+    void stepAt(int x, int y, int z, int way) {
+        set(x, y, z, Kind.STAIRS);
+        if (x >= 0 && x < xs && y >= bottom && y < Y && z >= 0 && z < zs) dir[idx(x, y, z)] = (byte) way;
+    }
+
+    /**
      * The plant storey (Jams 2026-11-02, step 3): under the whole floor, pipe galleries under every street (grated,
      * piped along both walls, a lamp every six), a boiler hall under each corner tile off the nearest gallery, and two
      * stairwells down from the ring in the Core's spare corners (north-west off the west street, south-east off the east).
@@ -999,6 +1088,7 @@ public final class ResearchPlan {
     /** The wing's number by its door, on the street side: its socket's, in House numerals. */
     private void plaque(FloorLayout.Socket s, int side, int off) {
         int t = FloorLayout.TILE, n = s.index() + 1;
+        doors.add(new Door(s.index(), side, off));
         // The block in the street just outside the tile's edge, beside the door; it faces out into the street.
         int x, z, face;
         switch (side) {

@@ -62,7 +62,21 @@ final class ResearchRooms {
         // Every room carved and its door cut before any is furnished, so nothing stands in a doorway.
         for (FloorLayout.Room room : s.rooms()) carve(p, d, room, wx, wz);
         for (FloorLayout.Room room : s.rooms()) door(p, room, wx, wz);
-        for (FloorLayout.Room room : s.rooms()) room(p, d, room, wx, wz, r);
+        for (FloorLayout.Room room : s.rooms()) if (!FloorLayout.specials(d).contains(room.template())) room(p, d, room, wx, wz, r);
+        // The funky pieces last (Jams 2026-11-02, step 5), the stair last of all (its way out under the floor goes round
+        // the others): each finds its own room under or over the wing, and one that can't is a store after all.
+        for (String piece : new String[] {"observation", "turned_lab", "bigger", "penrose"})
+            for (FloorLayout.Room room : s.rooms()) {
+                if (!room.template().equals(piece)) continue;
+                boolean built = switch (piece) {
+                    case "penrose" -> Funky.penrose(p, s, d, room, wx, wz);
+                    case "observation" -> Funky.observation(p, d, room, wx, wz);
+                    case "turned_lab" -> Funky.turned(p, room, wx, wz);
+                    default -> Funky.bigger(p, d, room, wx, wz);
+                };
+                if (!built) room(p, d, new FloorLayout.Room(room.c0(), room.r0(), room.c1(), room.r1(), "store",
+                        room.doorC(), room.doorR(), room.intoC(), room.intoR()), wx, wz, r);
+            }
     }
 
     /** The department's floor and walls over a carved box (walls only where they're bare wall). */
@@ -76,7 +90,7 @@ final class ResearchRooms {
 
     private static boolean tall(FloorLayout.Room room) {
         return switch (room.template()) {
-            case "greenhouse", "column_lab", "boilers", "dead_array" -> true;
+            case "greenhouse", "column_lab", "boilers", "dead_array", "turned_lab" -> true;
             default -> false;
         };
     }

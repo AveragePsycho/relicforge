@@ -128,7 +128,7 @@ public final class ResearchFloor {
      * from, and how far a build in hand has got (the next chunk of {@link #order}, -1 when it's done).
      */
     static final class Built extends SavedData {
-        static final int VERSION = 9;   // 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 10;   // 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
         long seed;
         int next = -1;
@@ -144,6 +144,8 @@ public final class ResearchFloor {
         /** A re-filing in hand: the sockets whose wings are moving (shuttered), and the chunks being rebuilt (of {@link #order}). */
         int moving;
         int[] dirty;
+        /** The lagging door (step 5): a way into socket {@code lagFrom} still opens onto the wing now in {@code lagTo}, once. */
+        int lagFrom = -1, lagTo = -1;
 
         @Override
         public CompoundTag save(CompoundTag tag) {
@@ -160,6 +162,8 @@ public final class ResearchFloor {
             tag.putLong("Day", day);
             tag.putInt("Moving", moving);
             if (dirty != null) tag.putIntArray("Dirty", dirty);
+            tag.putInt("LagFrom", lagFrom);
+            tag.putInt("LagTo", lagTo);
             return tag;
         }
 
@@ -178,6 +182,8 @@ public final class ResearchFloor {
             b.day = tag.getLong("Day");
             b.moving = tag.getInt("Moving");
             b.dirty = tag.contains("Dirty") ? tag.getIntArray("Dirty") : null;
+            b.lagFrom = tag.contains("LagFrom") ? tag.getInt("LagFrom") : -1;
+            b.lagTo = tag.contains("LagTo") ? tag.getInt("LagTo") : -1;
             return b;
         }
     }
@@ -266,6 +272,7 @@ public final class ResearchFloor {
             b.next = 0;
             b.moving = 0;
             b.dirty = null;
+            b.lagFrom = b.lagTo = -1;
             b.layoutSeed = planSeed;
             b.shift = plan.layout.shift;
             b.wings = plan.layout.wings();
@@ -374,6 +381,9 @@ public final class ResearchFloor {
         FloorLayout now = FloorLayout.refile(was, planSeed, was.shift + 1, keep);
         int moving = 0;
         for (int s = 0; s < 8; s++) if (was.changed(now, s)) moving |= 1 << s;
+        int[] lag = lagging(was, now, keep);
+        b.lagFrom = lag[0];
+        b.lagTo = lag[1];
         b.shift = now.shift;
         b.wings = now.wings();
         b.rooms = now.roomSeeds();
@@ -406,6 +416,58 @@ public final class ResearchFloor {
         signs(level);
         chime(level, 1.2f);
         b.setDirty();
+    }
+
+    /**
+     * The lagging door (Jams 2026-11-02, step 5): of the fixed wings that moved, one (by the shift) leaves a way in behind
+     * it, at the socket it left, if something with a door stands there now. {from, to}, or {-1, -1}.
+     */
+    static int[] lagging(FloorLayout was, FloorLayout now, boolean[] keep) {
+        List<int[]> can = new ArrayList<>();
+        for (FloorLayout.Socket s : was.sockets) {
+            if (keep[s.index()] || !s.wing().fixed()) continue;
+            FloorLayout.Socket there = now.socket(s.wing());
+            if (there == null || there.index() == s.index() || now.sockets.get(s.index()).wing() == FloorLayout.Wing.SEALED) continue;
+            can.add(new int[] {s.index(), there.index()});
+        }
+        if (can.isEmpty()) return new int[] {-1, -1};
+        return can.get((int) Math.floorMod(now.seed * 31 + now.shift, (long) can.size()));
+    }
+
+    // --- the funky pieces' folds (Jams 2026-11-02, step 5) ---------------------------------------------
+
+    /** Where each player on the floor was last tick (plan-local), to tell which way they stepped. */
+    private static final Map<UUID, double[]> LAST = new java.util.HashMap<>();
+
+    /** Hands on anyone who has just stepped into a fold: the plan's own, and the lagging door while it lasts. */
+    static void folds(ServerLevel level) {
+        ResearchPlan plan = ResearchPlan.PLAN;
+        Built b = built(level);
+        ResearchPlan.Fold lag = b.lagFrom >= 0 && b.next < 0 && plan.layout != null ? plan.doorFold(b.lagFrom, b.lagTo) : null;
+        java.util.Set<UUID> here = new java.util.HashSet<>();
+        for (ServerPlayer p : level.players()) {
+            here.add(p.getUUID());
+            double x = p.getX() - ORIGIN.getX(), y = p.getY() - ORIGIN.getY(), z = p.getZ() - ORIGIN.getZ();
+            double[] was = LAST.put(p.getUUID(), new double[] {x, y, z});
+            if (was == null || p.isSpectator()) continue;
+            ResearchPlan.Fold f = plan.fold(x, y, z, was[0], was[1], was[2]);
+            if (f == null && lag != null && lag.takes(x, y, z, was[0], was[1], was[2])) {
+                f = lag;
+                b.lagFrom = b.lagTo = -1;   // (one trip)
+                b.setDirty();
+            }
+            if (f == null) continue;
+            double[] to = f.to(x, y, z);
+            LAST.put(p.getUUID(), to);
+            if (p.isPassenger()) p.stopRiding();
+            // (absolute positions; the relative flags only make the client keep its speed and view, as the Archive's folds)
+            double tx = ORIGIN.getX() + to[0], ty = ORIGIN.getY() + to[1], tz = ORIGIN.getZ() + to[2];
+            if (f.turns() == 0)
+                p.connection.teleport(tx, ty, tz, p.getYRot(), p.getXRot(), java.util.EnumSet.allOf(net.minecraft.world.entity.RelativeMovement.class));
+            else p.connection.teleport(tx, ty, tz, p.getYRot() + 90f * f.turns(), p.getXRot(),
+                    java.util.EnumSet.of(net.minecraft.world.entity.RelativeMovement.Y_ROT, net.minecraft.world.entity.RelativeMovement.X_ROT));
+        }
+        LAST.keySet().retainAll(here);
     }
 
     private static void chime(ServerLevel level, float pitch) {
@@ -712,6 +774,7 @@ public final class ResearchFloor {
         if (level.getGameTime() % 10 == 0) lamps(level);
         if (level.getGameTime() % 100 == 0 && !level.players().isEmpty()) HouseRunes.upkeep(level);
         archive(level);
+        if (b.version > 0) folds(level);
     }
 
     /**

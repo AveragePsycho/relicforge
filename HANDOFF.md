@@ -12811,3 +12811,30 @@ Jams "on to step 4" 2026-11-02. Not playtested.
   plinth in the atrium (`plan.model`), wing materials per kind; player lamps are amber dust over it every 10 ticks.
 - Preview: `-Dshifts=N` re-files N times. Previews secrets/research-floor/unstable/step4-*.png.
 - Next (step 5, on Jams's go): funky pieces. Known gap: fixed wings are small in their tiles.
+
+## rf698: unstable Research Floor, step 5 (the funky pieces)
+Jams "On to step 5" 2026-11-02. Not playtested. Built VERSION 10 (floors rebuild once).
+- `ResearchPlan.Fold`: a box (feet) taken going (dx, dz): position turned `turns` quarter-turns cw about (px, pz), set
+  about (qx, qz), `dy` up. `plan.folds` + `plan.fold(x,y,z, last)`; `ResearchFloor.folds(level)` tracks each player's
+  last plan position (LAST) and hands them on: no turn = relative teleport (seamless, keeps speed); with a turn = absolute
+  position, yaw + 90*turns (speed lost).
+- Ring: `ResearchPlan.ring()`: east along the north street into the NE corner → out of the SE corner heading south (the
+  east street skipped). Anticlockwise is normal.
+- Lagging door: at a refile `ResearchFloor.lagging` picks one moved fixed wing (not into SEALED): Built `lagFrom`/`lagTo`.
+  `plan.doorFold(from, to)` (doors recorded per plaque: `plan.doors`, prefers the same side so it's seamless) works once,
+  then clears.
+- Templates (`FloorLayout.specials`: Physics penrose, observation, turned_lab, bigger; Biology bigger), each in the first
+  room that fits (`fits`; never a room another room opens off), built in `core/secret/Funky` after the other rooms
+  (observation, turned, bigger, then penrose); a piece that can't fit is a store.
+  - bigger: 1x1 store; a 31..15-wide hall of cabinets in the plant storey under it (doorway copied), folds dy -9/+9 at
+    the doorway. Store above bare.
+  - penrose: room solid, 1-wide lit tunnel round its edge rising 9 per round (`RISE` = FLOOR - PLANT); top round runs on
+    past the start, seam fold dy -9; the other way the bottom round is the plant floor, hall out (`out`) to the nearest
+    gallery/boiler hall.
+  - observation: lab with glass floor and ceiling windows; gallery over it (stair up the far wall), a copy of the gallery
+    under it (the copy is only seen, never reached).
+  - turned_lab: tall room, desks/lamps/chairs/cabinets stand out of the far wall, lamps on the door wall and real
+    ceiling, plain wall underfoot. No gravity mechanic exists in the mod, so you walk what was its wall.
+- Tests: FunkyPiecesTest (every fold lands standable and is reachable, Penrose reaches the plant, lagging door). Previews
+  secrets/research-floor/unstable/step5-*.png (layout 911).
+- Next (step 6, on Jams's go): previews of every department.
