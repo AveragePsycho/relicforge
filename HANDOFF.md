@@ -12838,3 +12838,9 @@ Jams "On to step 5" 2026-11-02. Not playtested. Built VERSION 10 (floors rebuild
 - Tests: FunkyPiecesTest (every fold lands standable and is reachable, Penrose reaches the plant, lagging door). Previews
   secrets/research-floor/unstable/step5-*.png (layout 911).
 - Next (step 6, on Jams's go): previews of every department.
+
+## rf699: Research Floor crash fix (Security.defenders cast)
+Jams crash 2026-11-02: ClassCastException FacsimilePart -> Facsimile in `Security.defenders` (server tick). Forge's
+`Level.getEntities(EntityType, box, ...)` also walks part entities, and a FacsimilePart reports its parent's type, so
+the type lookup handed parts back as Facsimiles. Now `getEntitiesOfClass(Facsimile.class, ...)`. Any other type lookup
+of a multipart entity (Facsimile, Leviathan, Sovereign, Hegemon) has the same trap: look up by class.

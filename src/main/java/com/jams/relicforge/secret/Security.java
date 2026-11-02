@@ -162,7 +162,8 @@ public final class Security {
     static List<Facsimile> defenders(ServerLevel level) {
         BlockPos o = ResearchFloor.ORIGIN;
         AABB box = new AABB(o.getX(), o.getY(), o.getZ(), o.getX() + ResearchPlan.PLAN.xs, o.getY() + ResearchPlan.Y, o.getZ() + ResearchPlan.PLAN.zs);
-        return level.getEntities(ModEntities.FACSIMILE.get(), box, f -> f.isAlive() && f.defender() != null);
+        // (by class: a Facsimile's hit parts share its entity type, and a type lookup would hand them back as Facsimiles)
+        return level.getEntitiesOfClass(Facsimile.class, box, f -> f.isAlive() && f.defender() != null);
     }
 
     // --- every half second on the floor --------------------------------------------------------------
