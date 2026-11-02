@@ -25,10 +25,12 @@ import java.util.Map;
  * Defenders and the Head of Security can be stood in a shot with -Dfigures=x,y,z,yaw,kind;... (blocky stand-ins).
  */
 public class ResearchPreview {
-    static final ResearchPlan P = ResearchPlan.PLAN;
+    // -Dlayout=<seed>: the unstable floor (core.secret.FloorLayout) rolled from that seed, instead of the first floor.
+    static final ResearchPlan P = System.getProperty("layout") == null ? ResearchPlan.PLAN
+            : ResearchPlan.of(com.jams.relicforge.core.secret.FloorLayout.roll(Long.parseLong(System.getProperty("layout")), 0));
     static final Path VANILLA = Path.of(System.getProperty("vanilla", "build/research_preview/vanilla/assets/minecraft/textures/block"));
     static final Path MOD = Path.of("src/main/resources/assets/relicforge/textures/block");
-    static final int X = ResearchPlan.X, Y = ResearchPlan.Y, Z = ResearchPlan.Z;
+    static final int X = P.xs, Y = ResearchPlan.Y, Z = P.zs;
 
     /** How a block looks: textures for its sides, top and bottom; how much light it gives; what shape; see-through tint. */
     record Look(String side, String top, String bottom, int emit, Shape shape, double[] tint) {}
@@ -453,21 +455,22 @@ public class ResearchPreview {
     static void iso(double cut, double yaw, String out, int w, int h) throws IOException {
         cutY = cut;
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-        double yr = Math.toRadians(yaw), pr = Math.toRadians(35);
+        double yr = Math.toRadians(yaw), pr = Math.toRadians(Double.parseDouble(System.getProperty("pitch", "35")));
         double[] fwd = {-Math.sin(yr) * Math.cos(pr), -Math.sin(pr), Math.cos(yr) * Math.cos(pr)};
         double[] right = {-Math.cos(yr), 0, -Math.sin(yr)};
         double[] up = cross(right, fwd);
         double cx = X / 2.0, cy = 4, cz = Z / 2.0;
-        double span = Math.max(X, Z) * 1.3;
+        double span = Math.max(X, Z) * Double.parseDouble(System.getProperty("span", "1.3"));
         int ss = 2;
         java.util.stream.IntStream.range(0, h).parallel().forEach(j -> {
             for (int i = 0; i < w; i++) {
                 double[] c = {0, 0, 0};
                 for (int a = 0; a < ss; a++) for (int b = 0; b < ss; b++) {
                     double sx = ((i + (a + 0.5) / ss) / w - 0.5) * span, sy = (0.5 - (j + (b + 0.5) / ss) / h) * span * h / w;
-                    double ox = cx + right[0] * sx + up[0] * sy - fwd[0] * 150, oy = cy + right[1] * sx + up[1] * sy - fwd[1] * 150,
-                            oz = cz + right[2] * sx + up[2] * sy - fwd[2] * 150;
-                    double[] r = trace(ox, oy, oz, fwd[0], fwd[1], fwd[2], 400);
+                    double back = Math.max(X, Z) * 1.4;
+                    double ox = cx + right[0] * sx + up[0] * sy - fwd[0] * back, oy = cy + right[1] * sx + up[1] * sy - fwd[1] * back,
+                            oz = cz + right[2] * sx + up[2] * sy - fwd[2] * back;
+                    double[] r = trace(ox, oy, oz, fwd[0], fwd[1], fwd[2], back * 3);
                     if (r[0] + r[1] + r[2] == 0) r = new double[] {0.07, 0.07, 0.09};
                     for (int k = 0; k < 3; k++) c[k] += r[k] / (ss * ss);
                 }

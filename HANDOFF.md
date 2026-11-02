@@ -12750,3 +12750,24 @@ Jams 2026-11-02 asked for the floor's runes to use the real awling and writ syst
 - `HouseRunes.encodedWrit` (via `InscriptionService.entry` for House faces) lights it: every glyph lit while the cell
   holds, the turned share guttering from the end back as its valve turns (`ring` resyncs it), all dark once it's broken.
 - Display only: no module runs it, and the Writ page doesn't open on it (no Works keystone). Preview renderer doesn't draw writs.
+
+## rf695: unstable Research Floor, step 2 (layout generator; not live yet)
+Design: Claude Doc "The Research Floor, unstable" (Jams all A). Pure code + walk tests + previews; the live floor is
+still `ResearchPlan.PLAN` (the first floor) until step 3 builds the new one in chunks.
+- `core/secret/FloorLayout.roll(seed, shift)`: 3 x 3 tiles of 96 with 5-wide streets (SIZE 298), Core in the middle,
+  8 sockets round it: Containment/Security/Archive/Office always, 2-4 distinct departments (RUNICS, LINGUISTICS,
+  ROBOTICS, BIOLOGY, PHYSICS, PLANT), the rest SEALED. Department wings: 8 x 8 cells of 11, a corridor cross on cell
+  row/column 4 out to the tile's streets, rooms 3x2..1x1 packed so each opens on the corridor or a reachable room.
+- `ResearchPlan.of(layout)`: same builders as the first floor, drawn through a frame (offset only, no rotation) into
+  the bigger grid (grid is now byte ordinals; `xs`/`zs` instance sizes). Core = lobby/atrium/concourse with its three
+  atrium doors run out to the ring streets; fixed wings centred in their tiles (Office brought down to the ground),
+  doors dug in from each street through wall/panel/shelving (never into a cell); Security's first door is its
+  checkpoint (hazard + 2 hidden plates). Wing numbers (socket + 1) hang outside each door.
+- `core/secret/ResearchRooms`: department look (floor/wall kinds) and 22 room templates (etching_lab, dead_array,
+  glyph_board, typing_pool, assembly, charging, cold_store, greenhouse, ring_lab, column_lab, boilers, pipe_gallery,
+  pumps, store, ...); furnishing stays two blocks off every wall; doors cut before anything is furnished.
+- Tests: `FloorLayoutTest` (200 rolls packed; 10 floors walked to lift, chair, cradle, valves, cabinets, docks, every room).
+- Previews: /mnt/project-files/secrets/research-floor/unstable/ (render.sh with JOPTS="-Dlayout=<seed> -Dpitch=89.9
+  -Dspan=1.0" iso <cut> 180 out.png 1600 1600 for a plan view).
+- Open for step 3: fixed wings are small in their 96 tiles (padding/annexes); Containment catwalk has no way up now;
+  client ArchiveFog still uses the static ARCHIVE_BOX; Plant should become the lower storey.

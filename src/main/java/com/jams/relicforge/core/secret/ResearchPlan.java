@@ -128,9 +128,10 @@ public final class ResearchPlan {
     /** Each folding aisle of the Archive: its two x columns and the x shift to the aisle it hands you to. */
     public final List<int[]> archiveFolds = new ArrayList<>();
 
-    private final Kind[] grid = new Kind[X * Y * Z];
+    private static final Kind[] KINDS = Kind.values();
+    private final byte[] grid;
     /** The way a step of the stairs climbs (0 north, 1 east, 2 south, 3 west). */
-    private final byte[] dir = new byte[X * Y * Z];
+    private final byte[] dir;
     public final List<Cell> cells = new ArrayList<>();
     public final List<Tag> tags = new ArrayList<>();
     public final List<int[]> cabinets = new ArrayList<>();
@@ -145,19 +146,33 @@ public final class ResearchPlan {
     /** The alarm lamps, lit while security is roused. */
     public final List<int[]> alarms = new ArrayList<>();
     /** Where people arrive (feet), the lift back (lower half), the testing wing door (in front of it, lower middle). */
-    public final int[] arrival = {56, FLOOR + 1, 90}, lift = {56, FLOOR + 1, Z - 1}, testing = {56, FLOOR + 1, 4};
+    public int[] arrival, lift, testing;
     /** The service lift in the blast door (lower half). */
-    public final int[] serviceLift = {56, FLOOR + 1, 3};
+    public int[] serviceLift;
     /** The Ledger boss's chair, behind the office desk, looking out over the atrium. */
-    public final int[] chair = {23, UPPER + 1, 57};
+    public int[] chair;
     /** The Security hall, inclusive: x0, y0 (its floor), z0, x1, y1 (its ceiling), z1. */
-    public final int[] hall = {70, FLOOR, 4, 105, 19, 27};
+    public int[] hall;
     /** Under the Head of Security's cradle (its feet when it drops). */
-    public final int[] cradle = {88, FLOOR + 1, 16};
+    public int[] cradle;
     /** The checkpoint into the Security hall (x0, z0, x1, z1 of its floor): past it, you are where you shouldn't be. */
-    public final int[] checkpoint = {66, 14, 69, 18};
+    public int[] checkpoint;
     /** The specimen column's centre (x, z) and the atrium's box (x0, z0, x1, z1). */
-    public final int[] column = {56, 57}, atrium = {30, 36, 81, 77};
+    public int[] column, atrium;
+
+    // The rooms' builders work in the first floor's own coordinates (plan 3); a frame moves them into a bigger floor.
+    private static final int[] ARRIVAL = {56, FLOOR + 1, 90}, LIFT = {56, FLOOR + 1, Z - 1}, TESTING = {56, FLOOR + 1, 4},
+            SERVICE_LIFT = {56, FLOOR + 1, 3}, CHAIR = {23, UPPER + 1, 57}, HALL = {70, FLOOR, 4, 105, 19, 27}, CRADLE = {88, FLOOR + 1, 16},
+            CHECKPOINT = {66, 14, 69, 18}, COLUMN = {56, 57}, ATRIUM = {30, 36, 81, 77};
+
+    /** This plan's size (x, z): {@link #X} by {@link #Z} for the first floor, FloorLayout.SIZE square for a laid-out one. */
+    public final int xs, zs;
+    /** The layout it was built from (null for the first floor). */
+    public final FloorLayout layout;
+    /** Where the builder in hand draws: its own coordinates plus these. */
+    private int fx, fy, fz;
+    /** The Archive's frame (its fold maths are in the builder's coordinates). */
+    private int ax, ay, az;
 
     // (Before PLAN: building it reads them.)
     private static final String[] COMPASS = {"NORTH", "EAST", "SOUTH", "WEST"};
@@ -166,36 +181,136 @@ public final class ResearchPlan {
     public static final ResearchPlan PLAN = new ResearchPlan();
 
     private ResearchPlan() {
-        Arrays.fill(grid, Kind.VOID);
+        xs = X;
+        zs = Z;
+        layout = null;
+        grid = new byte[xs * Y * zs];
+        dir = new byte[xs * Y * zs];
         // The shell: one big slab of building, solid; rooms carve out of it (state() leaves the buried walls unset).
         box(0, 0, 0, X - 1, Y - 1, Z - 1, Kind.WALL);
         lobby();
-        atrium();
-        concourse();
+        atrium(true);
+        concourse(true);
         records();
         office();
         containment();
-        security();
+        security(true);
         lintels();
         signage();
+        arrival = ARRIVAL.clone();
+        lift = LIFT.clone();
+        testing = TESTING.clone();
+        serviceLift = SERVICE_LIFT.clone();
+        chair = CHAIR.clone();
+        hall = HALL.clone();
+        cradle = CRADLE.clone();
+        checkpoint = CHECKPOINT.clone();
+        column = COLUMN.clone();
+        atrium = ATRIUM.clone();
         finish();
+    }
+
+    /** The unstable floor laid out by {@code layout} (step 2: built whole, no re-filing yet). */
+    public static ResearchPlan of(FloorLayout layout) {
+        return new ResearchPlan(layout);
+    }
+
+    private ResearchPlan(FloorLayout l) {
+        xs = zs = FloorLayout.SIZE;
+        layout = l;
+        grid = new byte[xs * Y * zs];
+        dir = new byte[xs * Y * zs];
+        box(0, 0, 0, xs - 1, Y - 1, zs - 1, Kind.WALL);
+        streets();
+        // The Core: the first floor's middle (lobby, atrium, concourse), its column in the middle of the tile.
+        int core = FloorLayout.core();
+        frame(core + FloorLayout.TILE / 2 - COLUMN[0], 0, core);
+        lobby();
+        atrium(false);
+        concourse(false);
+        coreExits();
+        coreAlarms();
+        coreSigns();
+        arrival = at(ARRIVAL);
+        lift = at(LIFT);
+        testing = at(TESTING);
+        serviceLift = at(SERVICE_LIFT);
+        column = new int[] {COLUMN[0] + fx, COLUMN[1] + fz};
+        atrium = new int[] {ATRIUM[0] + fx, ATRIUM[1] + fz, ATRIUM[2] + fx, ATRIUM[3] + fz};
+        for (FloorLayout.Socket s : l.sockets) {
+            switch (s.wing()) {
+                case CONTAINMENT -> {
+                    centre(s, 83, 29, 110, 79, 0);
+                    containment();
+                    cellSigns();
+                }
+                case SECURITY -> {
+                    centre(s, 69, 3, 106, 28, 0);
+                    security(false);
+                    hall = new int[] {HALL[0] + fx, HALL[1] + fy, HALL[2] + fz, HALL[3] + fx, HALL[4] + fy, HALL[5] + fz};
+                    cradle = at(CRADLE);
+                    securitySigns();
+                }
+                case ARCHIVE -> {
+                    centre(s, 3, 45, 28, 77, 0);
+                    ax = fx;
+                    ay = fy;
+                    az = fz;
+                    records();
+                    archiveSigns();
+                }
+                case OFFICE -> {
+                    // Brought down to the ground: its floor was the gallery's.
+                    centre(s, 9, 47, 29, 67, FLOOR - UPPER);
+                    office();
+                    chair = at(CHAIR);
+                }
+                case DEPARTMENT -> {
+                    frame(0, 0, 0);
+                    ResearchRooms.wing(this, s);
+                }
+                case SEALED -> {}
+            }
+            frame(0, 0, 0);
+            if (s.wing().fixed()) wingDoors(s);
+        }
+        frame(0, 0, 0);
+        lintels();
+        finish();
+    }
+
+    /** Draws from now on with the builder's (x, y, z) at (x + dx, y + dy, z + dz). */
+    private void frame(int dx, int dy, int dz) {
+        fx = dx;
+        fy = dy;
+        fz = dz;
+    }
+
+    /** Frames a first-floor box (x0..x1, z0..z1) into the middle of socket {@code s}'s tile, {@code dy} up. */
+    private void centre(FloorLayout.Socket s, int x0, int z0, int x1, int z1, int dy) {
+        frame(s.x0() + (FloorLayout.TILE - (x1 - x0 + 1)) / 2 - x0, dy, s.z0() + (FloorLayout.TILE - (z1 - z0 + 1)) / 2 - z0);
+    }
+
+    /** A builder's point in floor coordinates. */
+    private int[] at(int[] p) {
+        return new int[] {p[0] + fx, p[1] + fy, p[2] + fz};
     }
 
     // --- the rooms ---------------------------------------------------------------------------------
 
     private void lobby() {
         room(46, 80, 65, 94, FLOOR, 11);
-        set(lift[0], lift[1], lift[2], Kind.LIFT);
-        set(lift[0], lift[1] + 1, lift[2], Kind.LIFT_TOP);
+        set(LIFT[0], LIFT[1], LIFT[2], Kind.LIFT);
+        set(LIFT[0], LIFT[1] + 1, LIFT[2], Kind.LIFT_TOP);
         // A frame of strips round the lift, a frieze round the room.
-        for (int y = FLOOR + 1; y <= FLOOR + 3; y++) { set(lift[0] - 2, y, Z - 1, Kind.STRIP); set(lift[0] + 2, y, Z - 1, Kind.STRIP); }
-        for (int x = lift[0] - 2; x <= lift[0] + 2; x++) set(x, FLOOR + 4, Z - 1, Kind.STRIP);
+        for (int y = FLOOR + 1; y <= FLOOR + 3; y++) { set(LIFT[0] - 2, y, Z - 1, Kind.STRIP); set(LIFT[0] + 2, y, Z - 1, Kind.STRIP); }
+        for (int x = LIFT[0] - 2; x <= LIFT[0] + 2; x++) set(x, FLOOR + 4, Z - 1, Kind.STRIP);
         frieze(46, 80, 65, 94, 9);
         for (int[] c : new int[][] {{49, 84}, {62, 84}, {49, 90}, {62, 90}}) for (int y = FLOOR + 1; y < 11; y++) set(c[0], y, c[1], Kind.PILLAR);
         // The reception desk: a crescent facing whoever steps out of the lift.
         for (int x = 52; x <= 59; x++) set(x, FLOOR + 1, 85, Kind.DESK);
         for (int z = 86; z <= 87; z++) { set(52, FLOOR + 1, z, Kind.DESK); set(59, FLOOR + 1, z, Kind.DESK); }
-        for (int z = 80; z <= 94; z++) glow(lift[0], z, Kind.GLOW_INLAY);
+        for (int z = 80; z <= 94; z++) glow(LIFT[0], z, Kind.GLOW_INLAY);
         for (int[] c : new int[][] {{49, 84}, {62, 84}, {49, 90}, {62, 90}}) set(c[0], 6, c[1], Kind.STRIP);
         // Into the atrium, under the gallery: a wide opening.
         opening(50, 61, 78, 79, FLOOR, FLOOR + 6);
@@ -203,8 +318,8 @@ public final class ResearchPlan {
         dock(66, 86, 3, "lobby");
     }
 
-    private void atrium() {
-        int x0 = atrium[0], z0 = atrium[1], x1 = atrium[2], z1 = atrium[3];
+    private void atrium(boolean first) {
+        int x0 = ATRIUM[0], z0 = ATRIUM[1], x1 = ATRIUM[2], z1 = ATRIUM[3];
         room(x0, z0, x1, z1, FLOOR, 24);
         // The glass roof over the lights: panes in quartz beams every six.
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
@@ -234,7 +349,7 @@ public final class ResearchPlan {
         for (int z = z0 + 7; z <= z1 - 3; z += 8) for (int y = UPPER + 1; y < 24; y++) { set(x0 - 1, y, z, Kind.PILLAR); set(x1 + 1, y, z, Kind.PILLAR); }
         frieze(x0, z0, x1, z1, 23);
         // The floor: inlaid lines from the column to the four doors, a ring round it.
-        int cx = column[0], cz = column[1];
+        int cx = COLUMN[0], cz = COLUMN[1];
         for (int x = x0; x <= x1; x++) glow(x, cz, Kind.GLOW_INLAY);
         for (int z = z0; z <= z1; z++) glow(cx, z, Kind.GLOW_INLAY);
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
@@ -255,6 +370,7 @@ public final class ResearchPlan {
         opening(28, 29, 58, 61, FLOOR, FLOOR + 3);
         opening(82, 83, 50, 53, FLOOR, FLOOR + 4);
         opening(82, 83, 66, 69, FLOOR, FLOOR + 4);
+        if (!first) return;   // (on the unstable floor the catwalk and the office are wings of their own)
         opening(82, 83, 56, 58, UPPER, UPPER + 3);   // onto the catwalk
         opening(29, 29, 56, 58, UPPER, UPPER + 3);   // into the office
     }
@@ -290,7 +406,7 @@ public final class ResearchPlan {
             int z = zBottom - i, y = FLOOR + 1 + i;
             for (int x = xa; x <= xb; x++) {
                 set(x, y, z, Kind.STAIRS);
-                dir[idx(x, y, z)] = 0;
+                dir[idx(x + fx, y + fy, z + fz)] = 0;
                 for (int s = FLOOR + 1; s < y; s++) set(x, s, z, Kind.SUPPORT);
                 set(x, UPPER + 1, zTop, Kind.AIR);   // no rail where the stairs come up
                 if (y == UPPER) for (int s = UPPER + 1; s <= UPPER + 2; s++) set(x, s, z, Kind.AIR);
@@ -304,7 +420,7 @@ public final class ResearchPlan {
         }
     }
 
-    private void concourse() {
+    private void concourse(boolean first) {
         room(46, 4, 65, 34, FLOOR, 15);
         for (int z = 8; z <= 33; z += 5) for (int y = FLOOR + 1; y < 15; y++) { set(48, y, z, Kind.PILLAR); set(63, y, z, Kind.PILLAR); }
         for (int z = 4; z <= 34; z++) { glow(55, z, Kind.GLOW_INLAY); glow(56, z, Kind.GLOW_INLAY); }
@@ -318,11 +434,12 @@ public final class ResearchPlan {
             set(x, y, 3, frame ? ((x + y) % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK)
                     : x == 55 || x == 56 || y == 7 ? Kind.SEAM : Kind.TESTING_DOOR);
         }
-        set(serviceLift[0], serviceLift[1], serviceLift[2], Kind.SERVICE_LIFT);
-        set(serviceLift[0], serviceLift[1] + 1, serviceLift[2], Kind.SERVICE_LIFT_TOP);
+        set(SERVICE_LIFT[0], SERVICE_LIFT[1], SERVICE_LIFT[2], Kind.SERVICE_LIFT);
+        set(SERVICE_LIFT[0], SERVICE_LIFT[1] + 1, SERVICE_LIFT[2], Kind.SERVICE_LIFT_TOP);
         for (int x = 50; x <= 61; x++) for (int z = 4; z <= 5; z++) set(x, FLOOR, z, (x + z) % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK);
         for (int z : new int[] {11, 21, 31}) dock(45, z, 1, "concourse");
         for (int z : new int[] {24, 31}) dock(66, z, 3, "concourse");
+        if (!first) return;   // (Security's checkpoint is at its own wing's door on the unstable floor)
         // The checkpoint east into Security: a short hall, a hazard threshold.
         room(66, 14, 69, 18, FLOOR, 7);
         for (int z = 14; z <= 18; z++) { set(68, FLOOR, z, z % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK); set(69, FLOOR, z, z % 2 == 1 ? Kind.HAZARD : Kind.HAZARD_DARK); }
@@ -350,7 +467,7 @@ public final class ResearchPlan {
             for (int x = x0; x <= x1; x++) { paper(x, y, z0 - 1); paper(x, y, z1 + 1); }
             for (int z = z0; z <= z1; z++) { paper(x0 - 1, y, z); paper(x1 + 1, y, z); }
         }
-        for (int z = 48; z <= 74; z += 2) tags.add(new Tag(x0, FLOOR + 2, z, 0));
+        for (int z = 48; z <= 74; z += 2) tags.add(new Tag(x0 + fx, FLOOR + 2 + fy, z + fz, 0));
         // The stacks: two cabinets thick, floor to ceiling, from the north wall to the cross aisle at the south end.
         for (int sx = 7; sx <= 23; sx += 4)
             for (int x = sx; x <= sx + 1; x++)
@@ -358,7 +475,7 @@ public final class ResearchPlan {
                     for (int y = FLOOR + 1; y <= 6; y++) set(x, y, z, Kind.CABINET);
                     // Only drawers you can stand at: none down a folding aisle's far stretch, which nobody reaches.
                     boolean folded = (x % 4 == 0 && x < 24 || x % 4 == 3 && x > 7) && z < ARCHIVE_TURN;
-                    if ((z - z0) % 3 == 1 && !folded) cabinets.add(new int[] {x, FLOOR + 1, z});
+                    if ((z - z0) % 3 == 1 && !folded) cabinets.add(new int[] {x + fx, FLOOR + 1 + fy, z + fz});
                 }
         // Lights: over the folding aisles every eight, the whole way (so a fold is seamless: the panel you just passed
         // is the one ahead of you again, and the fog hides the far wall); over the plain aisles and the cross aisle,
@@ -369,7 +486,7 @@ public final class ResearchPlan {
         for (int z = z0 + 2; z <= z1; z += 4) { set(5, 7, z, (z / 4) % 3 == 0 ? Kind.ARCHIVE_FLICKER : Kind.ARCHIVE_LIGHT); set(26, 7, z, Kind.ARCHIVE_LIGHT); }
         for (int x = 8; x <= 24; x += 4) set(x, 7, 74, x == 16 ? Kind.ARCHIVE_FLICKER : Kind.ARCHIVE_LIGHT);
         // The folds: each middle aisle hands you on to the next, east, the last to the first.
-        for (int ax = 9; ax <= 21; ax += 4) archiveFolds.add(new int[] {ax, ax + 1, ax == 21 ? -12 : 4});
+        for (int a = 9; a <= 21; a += 4) archiveFolds.add(new int[] {a + fx, a + 1 + fx, a == 21 ? -12 : 4});
     }
 
     /** Wallpaper on a wall block (only where there's wall). */
@@ -398,14 +515,14 @@ public final class ResearchPlan {
         for (int z = 49; z <= 65; z++) {
             set(10, UPPER + 1, z, Kind.CABINET);
             set(10, UPPER + 2, z, Kind.CABINET);
-            if (z % 2 == 1) cabinets.add(new int[] {10, UPPER + 1, z});
+            if (z % 2 == 1) cabinets.add(new int[] {10 + fx, UPPER + 1 + fy, z + fz});
         }
         for (int x = 15; x <= 19; x++) for (int z = 56; z <= 58; z++) set(x, UPPER + 1, z, Kind.DESK);
         for (int x = 15; x <= 19; x += 2) { set(x, UPPER + 1, 55, Kind.SEAT_N); set(x, UPPER + 1, 59, Kind.SEAT_S); }
-        for (int z = 54; z <= 60; z++) set(chair[0] + 1, UPPER + 1, z, Kind.DESK);
-        set(chair[0] + 1, UPPER + 2, 55, Kind.DESK_LAMP);
-        set(chair[0] + 1, UPPER + 2, 59, Kind.SCREEN);
-        set(chair[0], chair[1], chair[2], Kind.CHAIR);
+        for (int z = 54; z <= 60; z++) set(CHAIR[0] + 1, UPPER + 1, z, Kind.DESK);
+        set(CHAIR[0] + 1, UPPER + 2, 55, Kind.DESK_LAMP);
+        set(CHAIR[0] + 1, UPPER + 2, 59, Kind.SCREEN);
+        set(CHAIR[0], CHAIR[1], CHAIR[2], Kind.CHAIR);
         for (int[] pl : new int[][] {{28, 49}, {28, 54}, {28, 60}, {28, 65}, {12, 49}, {12, 65}}) set(pl[0], UPPER + 1, pl[1], Kind.PLANT);
         set(27, UPPER + 1, 62, Kind.LECTERN);
         // Dark beams across the ceiling between the lights, and a cornice of panelling round it.
@@ -451,10 +568,11 @@ public final class ResearchPlan {
             for (int z = z0; z <= z1; z++) set(90, FLOOR, z, (z % 2 == 0) ? Kind.HAZARD : Kind.HAZARD_DARK);
             int[] valve = what[i] == Specimen.FROSTED ? null : new int[] {front - 1, FLOOR + 1, z1};
             if (valve != null) set(valve[0], valve[1], valve[2], Kind.VALVE);
+            int[] v = valve == null ? null : at(valve);
             // Jams 2026-11-02: the cell's frame is a ring of carved runes holding it shut (dark once it's broken).
             for (int z = z0 - 1; z <= z1 + 1; z++) for (int y = FLOOR + 1; y <= top + 1; y++) if (at(front, y, z) == Kind.FRAME) set(front, y, z, Kind.RUNE_RING);
-            cells.add(new Cell(i, x0, z0, x1, z1, what[i], valve, front, top));
-            cellWrits.add(new CellWrit(i, 88, z0, 89, z1));
+            cells.add(new Cell(i, x0 + fx, z0 + fz, x1 + fx, z1 + fz, what[i], v, front + fx, top + fy));
+            cellWrits.add(new CellWrit(i, 88 + fx, z0 + fz, 89 + fx, z1 + fz));
         }
         dock(88, 78, 0, "containment");
     }
@@ -470,8 +588,8 @@ public final class ResearchPlan {
         }
     }
 
-    private void security() {
-        int x0 = hall[0], z0 = hall[2], x1 = hall[3], z1 = hall[5], ceil = hall[4];
+    private void security(boolean first) {
+        int x0 = HALL[0], z0 = HALL[2], x1 = HALL[3], z1 = HALL[5], ceil = HALL[4];
         room(x0, z0, x1, z1, FLOOR, ceil);
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
             set(x, FLOOR, z, Kind.SEC_FLOOR);
@@ -491,7 +609,7 @@ public final class ResearchPlan {
             for (int x = c[0]; x <= c[0] + 1; x++) for (int z = c[1]; z <= c[1] + 1; z++) for (int y = FLOOR + 1; y < ceil; y++)
                 set(x, y, z, (y % 5 == 0) ? Kind.STRIP : Kind.SEC_WALL);
         // The cradle hung over the middle.
-        int cx = cradle[0], cz = cradle[2];
+        int cx = CRADLE[0], cz = CRADLE[2];
         for (int x = cx - 3; x <= cx + 3; x++) for (int z = cz - 3; z <= cz + 3; z++) {
             int m = Math.max(Math.abs(x - cx), Math.abs(z - cz));
             if (m == 3) set(x, 15, z, Kind.CRADLE);
@@ -501,17 +619,218 @@ public final class ResearchPlan {
             if (d >= 2.5 && d < 3.5) set(x, FLOOR, z, (x + z) % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK);
         }
         set(cx, ceil - 2, cz, Kind.ALARM);
-        alarms.add(new int[] {cx, ceil - 2, cz});
+        alarms.add(new int[] {cx + fx, ceil - 2 + fy, cz + fz});
         // Alarm lamps round the walls, in the concourse and the gallery.
         for (int x = x0 + 2; x <= x1 - 2; x += 5) { alarm(x, 11, z1 + 1); }
         for (int z = z0 + 2; z <= z1 - 2; z += 5) { alarm(x0 - 1, 11, z); alarm(x1 + 1, 11, z); }
-        for (int z = 6; z <= 34; z += 7) { alarm(45, 12, z); alarm(66, 12, z); }
-        for (int z = 32; z <= 76; z += 8) alarm(83, 12, z);
+        if (first) coreAlarms();
         dock(x1 + 1, 9, 3, "security");
         dock(x1 + 1, 16, 3, "security");
         dock(x1 + 1, 23, 3, "security");
         dock(74, z1 + 1, 0, "security");
         dock(80, z1 + 1, 0, "security");
+    }
+
+    /** Alarm lamps in the concourse and down the atrium's east wall (the Core's). */
+    private void coreAlarms() {
+        for (int z = 6; z <= 34; z += 7) { alarm(45, 12, z); alarm(66, 12, z); }
+        for (int z = 32; z <= 76; z += 8) alarm(83, 12, z);
+    }
+
+    // --- the unstable floor (Jams 2026-11-02, step 2) -------------------------------------------------
+
+    /**
+     * The streets between the tiles (the ring round the Core and on out to the corners): five wide, six tall, a rune
+     * circuit down the middle, a frieze along them.
+     */
+    private void streets() {
+        int t = FloorLayout.TILE, w = FloorLayout.STREET, n = FloorLayout.SIZE;
+        for (int k = 1; k <= 2; k++) {
+            int a = k * t + (k - 1) * w, b = a + w - 1;
+            room(a, 0, b, n - 1, FLOOR, FLOOR + 6);
+            room(0, a, n - 1, b, FLOOR, FLOOR + 6);
+            for (int i = 0; i < n; i++) { glow(a + w / 2, i, Kind.GLOW_INLAY); glow(i, a + w / 2, Kind.GLOW_INLAY); }
+        }
+        // The ends of the streets at the floor's edge are walls; the frieze runs along both sides.
+        for (int k = 1; k <= 2; k++) {
+            int a = k * t + (k - 1) * w, b = a + w - 1;
+            for (int i = 0; i < n; i++) { fr(a - 1, FLOOR + 5, i); fr(b + 1, FLOOR + 5, i); fr(i, FLOOR + 5, a - 1); fr(i, FLOOR + 5, b + 1); }
+        }
+    }
+
+    /** The Core's ways out to the ring: the atrium's west door and its two east doors run on as halls to the streets. */
+    private void coreExits() {
+        int core = FloorLayout.core(), t = FloorLayout.TILE;
+        // (builder coordinates: the tile's west edge is core - fx, its east edge core + t - 1 - fx)
+        int west = core - fx, east = core + t - 1 - fx;
+        corridor(west - FloorLayout.STREET, 27, 58, 61);
+        corridor(84, east + FloorLayout.STREET, 50, 53);
+        corridor(84, east + FloorLayout.STREET, 66, 69);
+    }
+
+    /** A hall x0..x1 by z0..z1 at the ground floor, five tall, through whatever wall is there. */
+    private void corridor(int x0, int x1, int z0, int z1) {
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            if (at(x, FLOOR + 1, z) != Kind.WALL && at(x, FLOOR + 1, z) != Kind.AIR) continue;
+            if (at(x, FLOOR, z) == Kind.WALL) set(x, FLOOR, z, Kind.FLOOR);
+            for (int y = FLOOR + 1; y <= FLOOR + 4; y++) if (at(x, y, z) == Kind.WALL) set(x, y, z, Kind.AIR);
+            if (at(x, FLOOR + 5, z) == Kind.WALL) set(x, FLOOR + 5, z, Kind.CEILING);
+        }
+    }
+
+    /** The Core's signs: its ways out numbered, the lifts' DOOR and DOWN, the lobby's clock and WAIT. */
+    private void coreSigns() {
+        int y = FLOOR + 3;
+        door(1, 49, y, 36, 62, y, 36, 2);
+        door(2, 81, y, 49, 81, y, 54, 3);
+        door(3, 81, y, 65, 81, y, 70, 3);
+        door(4, 30, y, 62, 30, y, 57, 1);
+        sign(LIFT[0], FLOOR + 3, LIFT[2] - 1, 0, "WORD", new String[] {"DOOR"}, "", 0, false);
+        sign(LIFT[0] - 1, FLOOR + 2, LIFT[2] - 1, 0, "ARROW", new String[] {"DOWN"}, "", 3, false);
+        sign(SERVICE_LIFT[0], FLOOR + 3, SERVICE_LIFT[2] + 1, 2, "WORD", new String[] {"DOOR"}, "", 0, false);
+        sign(SERVICE_LIFT[0] - 1, FLOOR + 2, SERVICE_LIFT[2] + 1, 2, "ARROW", new String[] {"DOWN"}, "", 3, false);
+        sign(46, FLOOR + 4, 92, 1, "CLOCK", new String[] {"NOON", "DUSK", "MIDNIGHT", "DAWN"}, "", 0, false);
+        sign(65, y, 92, 3, "PLACARD", new String[] {"WAIT"}, "", 0, false);
+    }
+
+    /** Containment's: each cell numbered over its glass, NOT OPEN by it (frame: the Containment wing's). */
+    private void cellSigns() {
+        for (Cell c : cells) {
+            int n = c.index() + 1;
+            sign(c.front() - fx - 1, c.top() - fy + 1, (c.z0() + c.z1()) / 2 - fz, 3, "NUMBER", digits(n), Integer.toString(n), 0, false);
+            sign(c.front() - fx - 1, FLOOR + 2, c.z1() - fz + 1, 3, "PLACARD", new String[] {"OPEN"}, "", 0, true);
+        }
+    }
+
+    private void securitySigns() {
+        sign(86, FLOOR + 5, HALL[5], 0, "CLOCK", new String[] {"NOON", "DUSK", "MIDNIGHT", "DAWN"}, "", 0, false);
+        sign(HALL[0], FLOOR + 3, 8, 1, "PLACARD", new String[] {"SLEEP"}, "", 0, true);
+    }
+
+    private void archiveSigns() {
+        sign(27, FLOOR + 3, 56, 3, "PLACARD", new String[] {"BURN"}, "", 0, true);
+    }
+
+    /**
+     * A fixed wing's doors (frame: none): from each street round its tile, a hall three wide dug in through solid wall
+     * until it meets a room, tried from the middle of that side outward. Security's first door is its checkpoint: a
+     * hazard threshold with hidden plates carved across it. Every wing gets at least one door.
+     */
+    private void wingDoors(FloorLayout.Socket s) {
+        int t = FloorLayout.TILE;
+        for (int side = 0; side < 4; side++) {
+            if (!s.streets()[side]) continue;
+            for (int i = 0; i < t / 2 - 3; i++) {
+                int off = t / 2 + (i % 2 == 0 ? i / 2 : -(i / 2 + 1));
+                int[] dug = dig(s, side, off);
+                if (dug == null) continue;
+                if (s.wing() == FloorLayout.Wing.SECURITY && checkpoint == null) checkpoint(dug, side);
+                plaque(s, side, off);
+                break;
+            }
+        }
+    }
+
+    /**
+     * Digs in from the street on {@code side} of socket {@code s}'s tile at {@code off} along that side: returns the
+     * hall dug (x0, z0, x1, z1), or null (and digs nothing) if it would cut through anything but wall first.
+     */
+    private int[] dig(FloorLayout.Socket s, int side, int off) {
+        int t = FloorLayout.TILE;
+        // Start on the street's own edge, step inward.
+        int sx, sz, dx, dz;
+        switch (side) {
+            case 0 -> { sx = s.x0() + off; sz = s.z0(); dx = 0; dz = 1; }
+            case 1 -> { sx = s.x0() + t - 1; sz = s.z0() + off; dx = -1; dz = 0; }
+            case 2 -> { sx = s.x0() + off; sz = s.z0() + t - 1; dx = 0; dz = -1; }
+            default -> { sx = s.x0(); sz = s.z0() + off; dx = 1; dz = 0; }
+        }
+        int px = dz, pz = dx;   // across the hall
+        for (int d = 0; d < t / 2; d++) {
+            boolean open = true, wall = true;
+            for (int w = -1; w <= 1; w++) for (int y = FLOOR + 1; y <= FLOOR + 3; y++) {
+                Kind k = at(sx + dx * d + px * w, y, sz + dz * d + pz * w);
+                if (!clear(k)) open = false;
+                if (!diggable(k)) wall = false;
+            }
+            if (open && d > 0) {
+                // Never a door into a cell.
+                int ox = sx + dx * d, oz = sz + dz * d;
+                for (Cell c : cells) if (ox >= c.x0() - 1 && ox <= c.x1() + 1 && oz >= c.z0() - 1 && oz <= c.z1() + 1) return null;
+                for (int e = 0; e < d; e++) for (int w = -1; w <= 1; w++) {
+                    int x = sx + dx * e + px * w, z = sz + dz * e + pz * w;
+                    set(x, FLOOR, z, Kind.FLOOR);
+                    for (int y = FLOOR + 1; y <= FLOOR + 3; y++) set(x, y, z, Kind.AIR);
+                }
+                int ex = sx + dx * (d - 1), ez = sz + dz * (d - 1);
+                int[] hall = {Math.min(sx, ex) - Math.abs(px), Math.min(sz, ez) - Math.abs(pz), Math.max(sx, ex) + Math.abs(px), Math.max(sz, ez) + Math.abs(pz)};
+                openings.add(new int[] {hall[0], hall[1], hall[2], hall[3], FLOOR, FLOOR + 3});
+                return hall;
+            }
+            if (!wall) return null;
+        }
+        return null;
+    }
+
+    /** What a wing door may be cut through: wall and what's set in or against it (never cabinets, glass or rooms). */
+    private static boolean diggable(Kind k) {
+        return k == Kind.WALL || k == Kind.PANEL || k == Kind.BOOKSHELF || k == Kind.STRIP || k == Kind.SEC_WALL || k == Kind.ARCHIVE_WALL
+                || k == Kind.FRIEZE || k == Kind.RUNE || k == Kind.PILLAR;
+    }
+
+    /** Security's checkpoint: hazard stripes across its door hall, two hidden plates in it. */
+    private void checkpoint(int[] h, int side) {
+        checkpoint = h.clone();
+        for (int x = h[0]; x <= h[2]; x++) for (int z = h[1]; z <= h[3]; z++) {
+            int along = side % 2 == 0 ? z : x;
+            set(x, FLOOR, z, Math.floorMod(along + x + z, 2) == 0 ? Kind.HAZARD : Kind.HAZARD_DARK);
+        }
+        int mx = (h[0] + h[2]) / 2, mz = (h[1] + h[3]) / 2;
+        if (side % 2 == 0) { set(mx - 1, FLOOR, mz, Kind.RUNE_PLATE); set(mx + 1, FLOOR, mz, Kind.RUNE_PLATE); }
+        else { set(mx, FLOOR, mz - 1, Kind.RUNE_PLATE); set(mx, FLOOR, mz + 1, Kind.RUNE_PLATE); }
+    }
+
+    /** The wing's number by its door, on the street side: its socket's, in House numerals. */
+    private void plaque(FloorLayout.Socket s, int side, int off) {
+        int t = FloorLayout.TILE, n = s.index() + 1;
+        // The block in the street just outside the tile's edge, beside the door; it faces out into the street.
+        int x, z, face;
+        switch (side) {
+            case 0 -> { x = s.x0() + off + 2; z = s.z0() - 1; face = 0; }
+            case 1 -> { x = s.x0() + t; z = s.z0() + off + 2; face = 1; }
+            case 2 -> { x = s.x0() + off - 2; z = s.z0() + t; face = 2; }
+            default -> { x = s.x0() - 1; z = s.z0() + off - 2; face = 3; }
+        }
+        sign(x, FLOOR + 3, z, face, "NUMBER", digits(n), Integer.toString(n), 0, false);
+    }
+
+    // (package-private: ResearchRooms builds department wings through these)
+    void roomAt(int x0, int z0, int x1, int z1, int floor, int ceil) {
+        room(x0, z0, x1, z1, floor, ceil);
+    }
+
+    void openingAt(int x0, int x1, int z0, int z1, int floor, int top) {
+        opening(x0, x1, z0, z1, floor, top);
+    }
+
+    void dockAt(int wx, int wz, int face, String zone) {
+        dock(wx, wz, face, zone);
+    }
+
+    void glowAt(int x, int z, Kind k) {
+        glow(x, z, k);
+    }
+
+    void signAt(int x, int y, int z, int face, String kind, String[] words, String text, int arg, boolean crossed) {
+        sign(x, y, z, face, kind, words, text, arg, crossed);
+    }
+
+    void friezeAt(int x0, int z0, int x1, int z1, int y) {
+        frieze(x0, z0, x1, z1, y);
+    }
+
+    void plaqueAt(FloorLayout.Socket s, int side, int off) {
+        plaque(s, side, off);
     }
 
     /** A lit line in the floor: coloured glass over a lamp set in the slab beneath. */
@@ -525,7 +844,7 @@ public final class ResearchPlan {
 
     private void alarm(int x, int y, int z) {
         set(x, y, z, Kind.ALARM);
-        alarms.add(new int[] {x, y, z});
+        alarms.add(new int[] {x + fx, y + fy, z + fz});
     }
 
     /**
@@ -533,18 +852,18 @@ public final class ResearchPlan {
      * {@code face} (0 north .. 3 west) into the room. The defender stands at the alcove's front.
      */
     private void dock(int wx, int wz, int face, String zone) {
-        int fx = face == 1 ? -1 : face == 3 ? 1 : 0, fz = face == 0 ? 1 : face == 2 ? -1 : 0;   // into the wall
-        int sx = fz != 0 ? 1 : 0, sz = fx != 0 ? 1 : 0;   // along it
+        int ix = face == 1 ? -1 : face == 3 ? 1 : 0, iz = face == 0 ? 1 : face == 2 ? -1 : 0;   // into the wall
+        int sx = iz != 0 ? 1 : 0, sz = ix != 0 ? 1 : 0;   // along it
         for (int d = 0; d <= 1; d++) for (int s = -1; s <= 1; s++) {
-            int x = wx + fx * d + sx * s, z = wz + fz * d + sz * s;
+            int x = wx + ix * d + sx * s, z = wz + iz * d + sz * s;
             set(x, FLOOR, z, Kind.DOCK);
             for (int y = FLOOR + 1; y <= FLOOR + 4; y++) set(x, y, z, Kind.AIR);
             set(x, FLOOR + 5, z, Kind.DOCK_LIGHT);
-            int bx = wx + fx * 2 + sx * s, bz = wz + fz * 2 + sz * s;
+            int bx = wx + ix * 2 + sx * s, bz = wz + iz * 2 + sz * s;
             for (int y = FLOOR + 1; y <= FLOOR + 4; y++) set(bx, y, bz, s == 0 ? Kind.DOCK_LIGHT : Kind.SEAM);
         }
         float yaw = switch (face) { case 0 -> 180f; case 1 -> 270f; case 2 -> 0f; default -> 90f; };
-        docks.add(new Dock(wx + fx, FLOOR + 1, wz + fz, yaw, zone));
+        docks.add(new Dock(wx + ix + fx, FLOOR + 1 + fy, wz + iz + fz, yaw, zone));
     }
 
     // --- runes and House Script (Jams 2026-11-02) ---------------------------------------------------
@@ -573,20 +892,20 @@ public final class ResearchPlan {
         door(2, 81, y, 65, 81, y, 70, 3);
         door(3, 65, y, 13, 65, y, 19, 3);   // the checkpoint into Security, from the concourse
         door(4, 30, y, 62, 30, y, 57, 1);   // west, the Archive
-        sign(lift[0], FLOOR + 3, lift[2] - 1, 0, "WORD", new String[] {"DOOR"}, "", 0, false);
-        sign(lift[0] - 1, FLOOR + 2, lift[2] - 1, 0, "ARROW", new String[] {"DOWN"}, "", 3, false);
-        sign(serviceLift[0], FLOOR + 3, serviceLift[2] + 1, 2, "WORD", new String[] {"DOOR"}, "", 0, false);
-        sign(serviceLift[0] - 1, FLOOR + 2, serviceLift[2] + 1, 2, "ARROW", new String[] {"DOWN"}, "", 3, false);
+        sign(LIFT[0], FLOOR + 3, LIFT[2] - 1, 0, "WORD", new String[] {"DOOR"}, "", 0, false);
+        sign(LIFT[0] - 1, FLOOR + 2, LIFT[2] - 1, 0, "ARROW", new String[] {"DOWN"}, "", 3, false);
+        sign(SERVICE_LIFT[0], FLOOR + 3, SERVICE_LIFT[2] + 1, 2, "WORD", new String[] {"DOOR"}, "", 0, false);
+        sign(SERVICE_LIFT[0] - 1, FLOOR + 2, SERVICE_LIFT[2] + 1, 2, "ARROW", new String[] {"DOWN"}, "", 3, false);
         for (Cell c : cells) {
             int n = c.index() + 1;
             sign(c.front() - 1, c.top() + 1, (c.z0() + c.z1()) / 2, 3, "NUMBER", digits(n), Integer.toString(n), 0, false);
             sign(c.front() - 1, FLOOR + 2, c.z1() + 1, 3, "PLACARD", new String[] {"OPEN"}, "", 0, true);
         }
         sign(46, FLOOR + 4, 92, 1, "CLOCK", new String[] {"NOON", "DUSK", "MIDNIGHT", "DAWN"}, "", 0, false);
-        sign(86, FLOOR + 5, hall[5], 0, "CLOCK", new String[] {"NOON", "DUSK", "MIDNIGHT", "DAWN"}, "", 0, false);
+        sign(86, FLOOR + 5, HALL[5], 0, "CLOCK", new String[] {"NOON", "DUSK", "MIDNIGHT", "DAWN"}, "", 0, false);
         sign(65, y, 92, 3, "PLACARD", new String[] {"WAIT"}, "", 0, false);
         sign(27, y, 56, 3, "PLACARD", new String[] {"BURN"}, "", 0, true);
-        sign(hall[0], y, 8, 1, "PLACARD", new String[] {"SLEEP"}, "", 0, true);
+        sign(HALL[0], y, 8, 1, "PLACARD", new String[] {"SLEEP"}, "", 0, true);
     }
 
     /**
@@ -612,7 +931,7 @@ public final class ResearchPlan {
         int bx = x - (face == 1 ? 1 : face == 3 ? -1 : 0), bz = z - (face == 2 ? 1 : face == 0 ? -1 : 0);
         if (at(x, y, z) != Kind.AIR || clear(at(bx, y, bz)) || at(bx, y, bz) == Kind.VOID) return;
         set(x, y, z, Kind.HOUSE_SIGN);
-        signs.add(new HouseSign(x, y, z, face, kind, words, text, arg, crossed));
+        signs.add(new HouseSign(x + fx, y + fy, z + fz, face, kind, words, text, arg, crossed));
     }
 
     // --- finishing ---------------------------------------------------------------------------------
@@ -620,7 +939,7 @@ public final class ResearchPlan {
     /** Trim round the floors, a baseboard along the walls, lights in every flat ceiling every four blocks. */
     private void finish() {
         List<int[]> trim = new ArrayList<>(), base = new ArrayList<>();
-        for (int x = 0; x < X; x++) for (int z = 0; z < Z; z++) {
+        for (int x = 0; x < xs; x++) for (int z = 0; z < zs; z++) {
             if (at(x, FLOOR, z) == Kind.FLOOR && at(x, FLOOR + 1, z) == Kind.AIR) {
                 boolean edge = false;
                 for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
@@ -641,7 +960,7 @@ public final class ResearchPlan {
 
     /** Where the House's carvings go: every rune block, cut on the face the room sees (floors on top). */
     private void carve() {
-        for (int y = 0; y < Y; y++) for (int z = 0; z < Z; z++) for (int x = 0; x < X; x++) {
+        for (int y = 0; y < Y; y++) for (int z = 0; z < zs; z++) for (int x = 0; x < xs; x++) {
             Kind k = at(x, y, z);
             switch (k) {
                 case RUNE_FLOOR, RUNE_RED -> {
@@ -693,7 +1012,7 @@ public final class ResearchPlan {
 
     /** A passage through whatever wall is there, x0..x1 by z0..z1, from the floor at {@code floor} up to {@code top}. */
     private void opening(int x0, int x1, int z0, int z1, int floor, int top) {
-        openings.add(new int[] {x0, z0, x1, z1, floor, top});
+        openings.add(new int[] {x0 + fx, z0 + fz, x1 + fx, z1 + fz, floor + fy, top + fy});
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
             if (at(x, floor, z) == Kind.WALL || at(x, floor, z) == Kind.FRIEZE) set(x, floor, z, floor > FLOOR ? Kind.BALCONY : Kind.FLOOR);
             for (int y = floor + 1; y <= top; y++) set(x, y, z, Kind.AIR);
@@ -704,14 +1023,17 @@ public final class ResearchPlan {
         for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) set(x, y, z, k);
     }
 
-    private static int idx(int x, int y, int z) {
-        return (y * Z + z) * X + x;
+    private int idx(int x, int y, int z) {
+        return (y * zs + z) * xs + x;
     }
 
-    private void set(int x, int y, int z, Kind k) {
+    void set(int x, int y, int z, Kind k) {
         // A lit strip goes on a wall or a column, never across a doorway already cut (Jams 2026-10-31).
         if (k == Kind.STRIP && at(x, y, z) == Kind.AIR) return;
-        if (x >= 0 && x < X && y >= 0 && y < Y && z >= 0 && z < Z) grid[idx(x, y, z)] = k;
+        x += fx;
+        y += fy;
+        z += fz;
+        if (x >= 0 && x < xs && y >= 0 && y < Y && z >= 0 && z < zs) grid[idx(x, y, z)] = (byte) k.ordinal();
     }
 
     /**
@@ -719,6 +1041,8 @@ public final class ResearchPlan {
      * {@link #ARCHIVE_TURN}.
      */
     public int[] archiveFold(double x, double y, double z) {
+        z -= az;
+        y -= ay;
         if (z >= ARCHIVE_TURN || z < 46 || y < FLOOR + 1 || y >= 7) return null;
         for (int[] f : archiveFolds) if (x >= f[0] && x < f[1] + 1) return new int[] {f[2], ARCHIVE_FOLD};
         return null;
@@ -726,12 +1050,15 @@ public final class ResearchPlan {
 
     /** What's at a local position (VOID outside). */
     public Kind at(int x, int y, int z) {
-        return x >= 0 && x < X && y >= 0 && y < Y && z >= 0 && z < Z ? grid[idx(x, y, z)] : Kind.VOID;
+        x += fx;
+        y += fy;
+        z += fz;
+        return x >= 0 && x < xs && y >= 0 && y < Y && z >= 0 && z < zs ? KINDS[grid[idx(x, y, z)]] : Kind.VOID;
     }
 
     /** The way a step of the stairs at (x, y, z) climbs: 0 north, 1 east, 2 south, 3 west. */
     public int dir(int x, int y, int z) {
-        return x >= 0 && x < X && y >= 0 && y < Y && z >= 0 && z < Z ? dir[idx(x, y, z)] : 0;
+        return x >= 0 && x < xs && y >= 0 && y < Y && z >= 0 && z < zs ? dir[idx(x, y, z)] : 0;
     }
 
     /** Whether a block is wall nobody can see: every block round it is wall (or outside). Builders leave those unset. */
