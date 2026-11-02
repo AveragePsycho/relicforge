@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/assembly_cradle"
+  },
+  "facing=east": {
+   "model": "relicforge:block/assembly_cradle",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/assembly_cradle",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/assembly_cradle",
+   "y": 270
+  }
+ }
+}

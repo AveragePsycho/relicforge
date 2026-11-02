@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "end": "relicforge:block/house_alloy_floor",
+  "side": "relicforge:block/house_alloy"
+ }
+}

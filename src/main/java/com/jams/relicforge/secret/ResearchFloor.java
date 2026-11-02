@@ -11,6 +11,9 @@ import com.jams.relicforge.core.secret.SecretWeb;
 import com.jams.relicforge.dimension.DimensionTravel;
 import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.research.ResearchData;
+import com.jams.relicforge.secret.lab.LabBlock;
+import com.jams.relicforge.secret.lab.LabRegistry;
+import com.jams.relicforge.secret.lab.VatBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -128,7 +131,7 @@ public final class ResearchFloor {
      * from, and how far a build in hand has got (the next chunk of {@link #order}, -1 when it's done).
      */
     static final class Built extends SavedData {
-        static final int VERSION = 10;   // 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 11;   // 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
         long seed;
         int next = -1;
@@ -567,11 +570,12 @@ public final class ResearchFloor {
         return switch (k) {
             case VOID -> null;
             case AIR -> Blocks.AIR.defaultBlockState();
-            case FLOOR -> Blocks.QUARTZ_BRICKS.defaultBlockState();
-            case TRIM, BASE -> Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState();
-            case WALL -> Blocks.WHITE_CONCRETE.defaultBlockState();
-            case CEILING -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
-            case LIGHT -> Blocks.SEA_LANTERN.defaultBlockState();
+            // The alien lab (Jams 2026-11-02, step 1): dark House alloy, raw rock overhead, light in pools.
+            case FLOOR -> LabRegistry.ALLOY_FLOOR.get().defaultBlockState();
+            case TRIM, BASE -> LabRegistry.ALLOY_TRIM.get().defaultBlockState();
+            case WALL -> LabRegistry.ALLOY.get().defaultBlockState();
+            case CEILING -> rock(x, y, z);
+            case LIGHT -> LabRegistry.LAMP.get().defaultBlockState();
             case GLASS, CELL_GLASS -> Blocks.GLASS.defaultBlockState();
             case FROSTED -> Blocks.WHITE_STAINED_GLASS.defaultBlockState();
             case FRAME -> Blocks.IRON_BLOCK.defaultBlockState();
@@ -582,15 +586,15 @@ public final class ResearchFloor {
             case TANK_FLOOR -> Blocks.DARK_PRISMARINE.defaultBlockState();
             case CABINET -> ModBlocks.RECORDS_CABINET.get().defaultBlockState().setValue(RecordsCabinetBlock.FACING, open(plan, x, y, z));
             case TAG -> Blocks.BIRCH_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.EAST);
-            case DESK -> Blocks.DARK_OAK_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, SlabType.TOP);
-            case CHAIR -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST).setValue(StairBlock.HALF, Half.BOTTOM);
+            case DESK -> Blocks.POLISHED_DEEPSLATE_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, SlabType.TOP);
+            case CHAIR -> Blocks.POLISHED_DEEPSLATE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.WEST).setValue(StairBlock.HALF, Half.BOTTOM);
             case LECTERN -> Blocks.LECTERN.defaultBlockState();
             case CART -> Blocks.AIR.defaultBlockState();   // (the lab carts are gone: Jams 2026-10-31)
             case RUG -> Blocks.BLUE_WOOL.defaultBlockState();
             case RUG_EDGE -> Blocks.GRAY_WOOL.defaultBlockState();
             case BOOKSHELF -> Blocks.BOOKSHELF.defaultBlockState();
-            case SEAT_N -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH).setValue(StairBlock.HALF, Half.BOTTOM);
-            case SEAT_S -> Blocks.DARK_OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH).setValue(StairBlock.HALF, Half.BOTTOM);
+            case SEAT_N -> Blocks.POLISHED_DEEPSLATE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH).setValue(StairBlock.HALF, Half.BOTTOM);
+            case SEAT_S -> Blocks.POLISHED_DEEPSLATE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH).setValue(StairBlock.HALF, Half.BOTTOM);
             case PLANT -> Blocks.POTTED_FERN.defaultBlockState();
             case DESK_LAMP -> Blocks.LANTERN.defaultBlockState();
             // The Archive (Jams 2026-10-31): the Lobby's carpet, paper, tiles and panels.
@@ -611,15 +615,15 @@ public final class ResearchFloor {
                     .setValue(StaffLiftBlock.HALF, DoubleBlockHalf.UPPER);
             case VALVE -> ModBlocks.CONTAINMENT_VALVE.get().defaultBlockState().setValue(ContainmentValveBlock.FACING, Direction.WEST);
             // Plan 3, the grand floor.
-            case PILLAR -> Blocks.QUARTZ_PILLAR.defaultBlockState();
-            case STRIP, ROOF_LIGHT, SCREEN_BACK, DOCK_LIGHT -> Blocks.SEA_LANTERN.defaultBlockState();
-            case FRIEZE -> Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState();
+            case PILLAR, FRIEZE -> LabRegistry.ALLOY_TRIM.get().defaultBlockState();
+            case STRIP, DOCK_LIGHT -> LabRegistry.LAMP.get().defaultBlockState();
+            case ROOF_LIGHT, SCREEN_BACK -> Blocks.SEA_LANTERN.defaultBlockState();
             case INLAY -> Blocks.LIGHT_BLUE_CONCRETE.defaultBlockState();
             case GLOW_INLAY -> Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
             case GLOW_RED -> Blocks.RED_STAINED_GLASS.defaultBlockState();
-            case BALCONY, SUPPORT, BEAM, CAP -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
+            case BALCONY, SUPPORT, BEAM, CAP -> LabRegistry.ALLOY.get().defaultBlockState();
             case RAIL -> Blocks.WHITE_STAINED_GLASS_PANE.defaultBlockState();
-            case STAIRS -> Blocks.QUARTZ_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.from2DDataValue((plan.dir(x, y, z) + 2) % 4))
+            case STAIRS -> Blocks.POLISHED_DEEPSLATE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.from2DDataValue((plan.dir(x, y, z) + 2) % 4))
                     .setValue(StairBlock.HALF, Half.BOTTOM);
             case SKY_GLASS -> Blocks.WHITE_STAINED_GLASS.defaultBlockState();
             case COLUMN_GLASS -> Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
@@ -632,20 +636,20 @@ public final class ResearchFloor {
             case HAZARD -> Blocks.YELLOW_CONCRETE.defaultBlockState();
             case HAZARD_DARK -> Blocks.BLACK_CONCRETE.defaultBlockState();
             case DOCK -> Blocks.POLISHED_BLACKSTONE.defaultBlockState();
-            case PANEL -> Blocks.DARK_OAK_PLANKS.defaultBlockState();
+            case PANEL -> Blocks.DEEPSLATE_TILES.defaultBlockState();
             case GRATE -> Blocks.IRON_TRAPDOOR.defaultBlockState().setValue(net.minecraft.world.level.block.TrapDoorBlock.HALF, Half.TOP);
             case BARS -> Blocks.IRON_BARS.defaultBlockState();
             case SILHOUETTE -> Blocks.BLACK_CONCRETE.defaultBlockState();
             case HIVE_LIGHT -> Blocks.OCHRE_FROGLIGHT.defaultBlockState();
             case SEC_FLOOR -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
-            case SEC_WALL -> Blocks.GRAY_CONCRETE.defaultBlockState();
+            case SEC_WALL -> Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
             case SCREEN -> Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState();
             case SCREEN_RED -> Blocks.RED_STAINED_GLASS.defaultBlockState();
             case ALARM -> Blocks.REDSTONE_LAMP.defaultBlockState();
             // Jams 2026-11-02: the building's runes and its House Script.
             // The House's carvings are cut into these (HouseRunes), not part of the block.
-            case RUNE -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
-            case RUNE_FLOOR, RUNE_PLATE -> Blocks.QUARTZ_BRICKS.defaultBlockState();
+            case RUNE -> LabRegistry.ALLOY.get().defaultBlockState();
+            case RUNE_FLOOR, RUNE_PLATE -> LabRegistry.ALLOY_FLOOR.get().defaultBlockState();
             case RUNE_RED -> Blocks.POLISHED_DEEPSLATE.defaultBlockState();
             case RUNE_RING -> Blocks.IRON_BLOCK.defaultBlockState();
             case HOUSE_SIGN -> {
@@ -653,7 +657,40 @@ public final class ResearchFloor {
                 yield sg == null ? Blocks.AIR.defaultBlockState()
                         : ModBlocks.HOUSE_SIGN.get().defaultBlockState().setValue(HouseSignBlock.FACING, Direction.from2DDataValue((sg.face() + 2) % 4));
             }
+            case VAT -> LabRegistry.VAT.get().defaultBlockState().setValue(LabBlock.FACING, open(plan, x, y, z));
+            case VAT_TOP -> LabRegistry.VAT.get().defaultBlockState().setValue(LabBlock.FACING, open(plan, x, y - 1, z))
+                    .setValue(VatBlock.HALF, DoubleBlockHalf.UPPER);
+            case LATHE -> faced(LabRegistry.LATHE.get(), plan, x, y, z);
+            case LOOM -> faced(LabRegistry.LOOM.get(), plan, x, y, z);
+            case ASSEMBLER -> faced(LabRegistry.CRADLE.get(), plan, x, y, z);
+            case JUNCTION -> faced(LabRegistry.JUNCTION.get(), plan, x, y, z);
+            case LENS -> faced(LabRegistry.LENS.get(), plan, x, y, z);
+            case SAMPLES -> faced(LabRegistry.RACK.get(), plan, x, y, z);
+            case CONSOLE -> faced(LabRegistry.CONSOLE.get(), plan, x, y, z);
+            case TANK -> faced(LabRegistry.TANK.get(), plan, x, y, z);
+            case GRINDER -> faced(LabRegistry.GRINDER.get(), plan, x, y, z);
+            case CHUTE -> faced(LabRegistry.CHUTE.get(), plan, x, y, z);
+            // A belt runs along its line (north-south in its model).
+            case BELT -> LabRegistry.BELT.get().defaultBlockState().setValue(LabBlock.FACING,
+                    plan.at(x + 1, y, z) == Kind.BELT || plan.at(x - 1, y, z) == Kind.BELT ? Direction.EAST : Direction.NORTH);
         };
+    }
+
+    /** A piece of equipment facing the open floor beside it. */
+    private static BlockState faced(Block b, ResearchPlan plan, int x, int y, int z) {
+        return b.defaultBlockState().setValue(LabBlock.FACING, open(plan, x, y, z));
+    }
+
+    /** The raw rock the House cut its rooms from (Jams 2026-11-02): mostly deepslate, seams of tuff and basalt. */
+    static BlockState rock(int x, int y, int z) {
+        long h = (x * 3129871L) ^ (z * 116129781L) ^ (y * 0x9E3779B9L);
+        h = h * h * 42317861L + h * 11L;
+        int n = (int) Math.floorMod(h >> 16, 20L);
+        // Seams run in bands so the rock reads as strata, not static.
+        int band = Math.floorMod((x + z * 2) / 5 + y, 7);
+        if (band == 0 || n == 0) return Blocks.TUFF.defaultBlockState();
+        if (band == 3 && n < 12) return Blocks.SMOOTH_BASALT.defaultBlockState();
+        return n < 3 ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : Blocks.DEEPSLATE.defaultBlockState();
     }
 
     // --- runes and House Script (Jams 2026-11-02) ------------------------------------------------------

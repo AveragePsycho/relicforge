@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/conveyor_belt"
+  },
+  "facing=east": {
+   "model": "relicforge:block/conveyor_belt",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/conveyor_belt",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/conveyor_belt",
+   "y": 270
+  }
+ }
+}

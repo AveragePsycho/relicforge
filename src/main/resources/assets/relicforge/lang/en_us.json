@@ -14452,5 +14452,21 @@
   "relicforge.secret.card.house_rule.dont_look_back": "Don't look back",
   "relicforge.secret.card.house_rule.doors_as_found": "Leave doors as you found them",
   "relicforge.secret.card.house_rule.quiet_hours": "Quiet hours are observed",
-  "relicforge.secret.card.house_rule.head_count": "Head count: one too many"
+  "relicforge.secret.card.house_rule.head_count": "Head count: one too many",
+  "block.relicforge.house_alloy": "House Alloy",
+  "block.relicforge.house_alloy_floor": "House Alloy Floor",
+  "block.relicforge.house_alloy_trim": "House Alloy Trim",
+  "block.relicforge.house_lamp": "House Lamp",
+  "block.relicforge.specimen_vat": "Specimen Vat",
+  "block.relicforge.rune_lathe": "Rune Lathe",
+  "block.relicforge.glyph_loom": "Glyph Loom",
+  "block.relicforge.assembly_cradle": "Assembly Cradle",
+  "block.relicforge.conduit_junction": "Conduit Junction",
+  "block.relicforge.lens_array": "Lens Array",
+  "block.relicforge.sample_rack": "Sample Rack",
+  "block.relicforge.lab_console": "Lab Console",
+  "block.relicforge.pressure_tank": "Pressure Tank",
+  "block.relicforge.grinder": "Grinder",
+  "block.relicforge.hopper_chute": "Hopper Chute",
+  "block.relicforge.conveyor_belt": "Conveyor Belt"
 }

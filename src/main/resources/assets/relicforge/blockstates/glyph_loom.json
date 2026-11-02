@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/glyph_loom"
+  },
+  "facing=east": {
+   "model": "relicforge:block/glyph_loom",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/glyph_loom",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/glyph_loom",
+   "y": 270
+  }
+ }
+}

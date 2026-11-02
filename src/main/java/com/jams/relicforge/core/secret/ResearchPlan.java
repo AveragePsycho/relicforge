@@ -83,7 +83,11 @@ public final class ResearchPlan {
          *  (always red); in a cell's steel frame (its ring, dark once the cell is broken); a hidden plate in a floor. */
         RUNE, RUNE_FLOOR, RUNE_RED, RUNE_RING, RUNE_PLATE,
         /** A House Script sign (secret.HouseSignBlock), its words in {@link #signs}. */
-        HOUSE_SIGN
+        HOUSE_SIGN,
+        /** Jams 2026-11-02, the alien lab (secret.lab.LabRegistry): the House's equipment, each facing the open floor
+         *  beside it (a belt runs along its line): a specimen vat (lower, upper), rune lathe, glyph loom, assembly cradle,
+         *  conduit junction, lens array, sample rack, console, pressure tank, grinder, hopper chute, conveyor belt. */
+        VAT, VAT_TOP, LATHE, LOOM, ASSEMBLER, JUNCTION, LENS, SAMPLES, CONSOLE, TANK, GRINDER, CHUTE, BELT
     }
 
     /** What a cell holds. */

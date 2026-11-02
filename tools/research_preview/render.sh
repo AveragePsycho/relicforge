@@ -16,7 +16,7 @@ import os
 from PIL import Image
 T = "build/research_preview/runes"
 os.makedirs("build/research_preview/tex", exist_ok=True)
-base = Image.open(f"{T}/rune_stone.png").convert("RGBA")
+base = Image.open("src/main/resources/assets/relicforge/textures/block/house_alloy.png").convert("RGBA")   # (the runes are cut into House alloy)
 for mood, rgb in (("calm", (0x5E, 0xC8, 0xFF)), ("alarm", (0xFF, 0x4A, 0x3A))):
     for n in range(8):
         g = Image.open(f"{T}/rune_glyph_{n}.png").convert("RGBA")

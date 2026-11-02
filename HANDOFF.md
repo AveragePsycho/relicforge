@@ -12855,3 +12855,25 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   All four DefenderBodies roles use it (Seeker was scuttle). Security's 200-tick cull also discards a defender whose
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
+
+## rf702: Research Floor alien lab, step 1 (palette + equipment blocks)
+Jams answered the alien-lab doc "All A" (https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR). Step 1 of 6: the look,
+placed in today's rooms.
+- `secret/lab/LabRegistry` (own registers, registered from RelicForge): House alloy (wall), alloy floor, alloy trim (lit
+  cyan band), House lamp (light 13), and the twelve decorative pieces: specimen vat (2 tall, `VatBlock`), rune lathe,
+  glyph loom, assembly cradle, conduit junction, lens array, sample rack, lab console, pressure tank, grinder, hopper
+  chute, conveyor belt. All unbreakable, no loot, horizontal FACING (`LabBlock`, shapes given facing north).
+- Assets: `tools/gen_lab_blocks.py` (textures incl. animated belt/loom/lathe/vat/pulse/screen/teeth, models via
+  zfight.tidy, blockstates, items, lang; also writes tools/research_preview/lab_models.txt). Contact sheet:
+  `python3 tools/lab_preview.py <out.png>`.
+- Plan kinds VAT..BELT (appended to ResearchPlan.Kind); `ResearchFloor.state()` faces them toward open floor (belts
+  along their line). Palette swap: WALL/BALCONY/CAP/RUNE -> alloy, FLOOR/RUNE_FLOOR -> alloy floor, TRIM/BASE/PILLAR/
+  FRIEZE -> trim, CEILING -> raw rock (`ResearchFloor.rock`: deepslate, tuff and basalt strata), LIGHT/STRIP -> lamp,
+  desks/seats -> polished deepslate, PANEL -> deepslate tiles, SEC_WALL -> blackstone bricks. Built.VERSION 11.
+- Rooms (`ResearchRooms`): etching lab gets lathes, test bench a grid of lens arrays + consoles, drafting/typing pool
+  consoles, glyph board rows of looms, assembly lines (belt, chutes, cradles, grinder) every 5 blocks, cold store vats
+  with junctions over them, jars/parts racks sample racks, charging junction posts, boilers/pumps pressure tanks,
+  pipe galleries junctions.
+- Preview: ResearchPreview draws the lab models (Shape.MODEL, from lab_models.txt). Renders in
+  /mnt/project-files/secrets/research-floor/alien-lab/.
+- Next: step 2, the maze generator (pure layout + walk tests, split levels, shafts).

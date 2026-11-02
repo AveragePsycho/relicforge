@@ -74,6 +74,7 @@ public class RelicForge {
         java.util.Objects.requireNonNull(com.jams.relicforge.transcend.FallenLadderFeature.FALLEN_LADDER); // Transcendent's ruins, on the same register
         com.jams.relicforge.dome.DomeWallFeature.FEATURES.register(modBus); // rf333: the dome's wall
         com.jams.relicforge.plenum.PlenumRegistry.register(modBus); // Nether expansion step 1: the Plenum's Mains
+        com.jams.relicforge.secret.lab.LabRegistry.register(modBus); // the Research Floor's alien lab (step 1)
         ModNetwork.register();
         modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> com.jams.relicforge.compat.DistantHorizonsCompat.init()); // rf341
         com.jams.relicforge.rank.SingularMythics.init(); // rf124: the singular-Mythics game rule

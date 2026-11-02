@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/hopper_chute"
+  },
+  "facing=east": {
+   "model": "relicforge:block/hopper_chute",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/hopper_chute",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/hopper_chute",
+   "y": 270
+  }
+ }
+}

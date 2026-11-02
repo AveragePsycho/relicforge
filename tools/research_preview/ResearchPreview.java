@@ -42,7 +42,7 @@ public class ResearchPreview {
     /** How a block looks: textures for its sides, top and bottom; how much light it gives; what shape; see-through tint. */
     record Look(String side, String top, String bottom, int emit, Shape shape, double[] tint) {}
 
-    enum Shape { FULL, NONE, TOP_SLAB, PANE, CHAIN, STAIRS, BARS, WATER, LECTERN }
+    enum Shape { FULL, NONE, TOP_SLAB, PANE, CHAIN, STAIRS, BARS, WATER, LECTERN, MODEL }
 
     static Look full(String t) { return new Look(t, t, t, 0, Shape.FULL, null); }
     static Look full(String side, String top) { return new Look(side, top, top, 0, Shape.FULL, null); }
@@ -52,11 +52,26 @@ public class ResearchPreview {
     static Look look(Kind k, int x, int y, int z) {
         return switch (k) {
             case VOID, AIR, TAG -> null;
-            case FLOOR -> full("v:quartz_bricks");
-            case TRIM, BASE -> full("v:light_gray_concrete");
-            case WALL -> full("v:white_concrete");
-            case CEILING, BALCONY, SUPPORT, BEAM, CAP -> full("v:quartz_block_bottom");   // (smooth quartz is the quartz block's bottom)
-            case LIGHT, STRIP, ROOF_LIGHT, SCREEN_BACK, DOCK_LIGHT, RING_LIGHT -> lamp("v:sea_lantern");
+            // The alien lab (Jams 2026-11-02): House alloy, raw rock overhead, pool lamps.
+            case FLOOR -> full("m:house_alloy", "m:house_alloy_floor");
+            case TRIM, BASE, PILLAR, FRIEZE -> model("house_alloy_trim", 3);
+            case WALL, BALCONY, SUPPORT, BEAM, CAP -> full("m:house_alloy");
+            case CEILING -> full(rock(x, y, z));
+            case LIGHT, STRIP, DOCK_LIGHT -> new Look("m:house_lamp", "m:house_lamp", "m:house_lamp", 13, Shape.FULL, null);
+            case ROOF_LIGHT, SCREEN_BACK, RING_LIGHT -> lamp("v:sea_lantern");
+            case VAT -> model("specimen_vat_lower", 6);
+            case VAT_TOP -> model("specimen_vat_upper", 6);
+            case LATHE -> model("rune_lathe", 4);
+            case LOOM -> model("glyph_loom", 7);
+            case ASSEMBLER -> model("assembly_cradle", 3);
+            case JUNCTION -> model("conduit_junction", 7);
+            case LENS -> model("lens_array", 9);
+            case SAMPLES -> model("sample_rack", 0);
+            case CONSOLE -> model("lab_console", 6);
+            case TANK -> model("pressure_tank", 0);
+            case GRINDER -> model("grinder", 5);
+            case CHUTE -> model("hopper_chute", 5);
+            case BELT -> model("conveyor_belt", 0);
             case GLASS, CELL_GLASS -> glass("v:glass", 0.95, 0.97, 0.98);
             case FROSTED, SKY_GLASS -> glass("v:white_stained_glass", 0.92, 0.92, 0.92);
             case COLUMN_GLASS, SCREEN -> glass("v:light_blue_stained_glass", 0.55, 0.78, 0.95);
@@ -68,43 +83,41 @@ public class ResearchPreview {
             case WATER -> new Look("v:water_still", "v:water_still", "v:water_still", 0, Shape.WATER, new double[] {0.35, 0.55, 0.85});
             case TANK_FLOOR -> full("v:dark_prismarine");
             case CABINET -> full("m:records_cabinet_side", "m:records_cabinet_side");
-            case DESK -> new Look("v:dark_oak_planks", "v:dark_oak_planks", "v:dark_oak_planks", 0, Shape.TOP_SLAB, null);
-            case CHAIR -> new Look("v:dark_oak_planks", "v:dark_oak_planks", "v:dark_oak_planks", 0, Shape.STAIRS, null);
+            case DESK -> new Look("v:polished_deepslate", "v:polished_deepslate", "v:polished_deepslate", 0, Shape.TOP_SLAB, null);
+            case CHAIR -> new Look("v:polished_deepslate", "v:polished_deepslate", "v:polished_deepslate", 0, Shape.STAIRS, null);
             case LECTERN -> new Look("v:lectern_sides", "v:lectern_top", "v:lectern_base", 0, Shape.LECTERN, null);
             case CART -> full("v:cauldron_side", "v:cauldron_top");
             case TESTING_DOOR, BLAST -> full("v:netherite_block");
             case LIFT, SERVICE_LIFT -> full("m:staff_lift_lower", "m:staff_lift_side");
             case LIFT_TOP, SERVICE_LIFT_TOP -> full("m:staff_lift_upper", "m:staff_lift_side");
             case VALVE -> full("m:containment_valve_steel");
-            case PILLAR -> full("v:quartz_pillar", "v:quartz_pillar_top");
-            case FRIEZE -> full("v:chiseled_quartz_block", "v:chiseled_quartz_block_top");
             case INLAY -> full("v:light_blue_concrete");
             case GLOW_INLAY -> glass("v:light_blue_stained_glass", 0.55, 0.78, 0.95);
             case GLOW_RED -> glass("v:red_stained_glass", 0.95, 0.35, 0.3);
             case RAIL -> new Look("v:white_stained_glass", "v:white_stained_glass_pane_top", "v:white_stained_glass_pane_top", 0, Shape.PANE, new double[] {0.9, 0.9, 0.9});
-            case STAIRS -> new Look("v:quartz_block_side", "v:quartz_block_top", "v:quartz_block_bottom", 0, Shape.STAIRS, null);
+            case STAIRS -> new Look("v:polished_deepslate", "v:polished_deepslate", "v:polished_deepslate", 0, Shape.STAIRS, null);
             case BUBBLER -> full("v:soul_sand");
             case PLINTH, SEC_FLOOR -> full("v:polished_deepslate");
             case CHAIN -> new Look("v:chain", "v:chain", "v:chain", 0, Shape.CHAIN, null);
             case HAZARD -> full("v:yellow_concrete");
             case DOCK -> full("v:polished_blackstone");
-            case PANEL -> full("v:dark_oak_planks");
+            case PANEL -> full("v:deepslate_tiles");
             case RUG -> full("v:blue_wool");
             case RUG_EDGE -> full("v:gray_wool");
             case BOOKSHELF -> full("v:bookshelf", "v:oak_planks");
-            case SEAT_N, SEAT_S -> new Look("v:dark_oak_planks", "v:dark_oak_planks", "v:dark_oak_planks", 0, Shape.STAIRS, null);
+            case SEAT_N, SEAT_S -> new Look("v:polished_deepslate", "v:polished_deepslate", "v:polished_deepslate", 0, Shape.STAIRS, null);
             case PLANT -> new Look("v:fern", "v:fern", "v:fern", 0, Shape.CHAIN, new double[] {0.45, 0.7, 0.35});
             case DESK_LAMP -> new Look("v:lantern", "v:lantern", "v:lantern", 15, Shape.CHAIN, null);
             case GRATE -> new Look("v:iron_trapdoor", "v:iron_trapdoor", "v:iron_trapdoor", 0, Shape.TOP_SLAB, null);
             case BARS -> new Look("v:iron_bars", "v:iron_bars", "v:iron_bars", 0, Shape.BARS, null);
             case HIVE_LIGHT -> new Look("v:ochre_froglight_side", "v:ochre_froglight_top", "v:ochre_froglight_top", 15, Shape.FULL, null);
-            case SEC_WALL -> full("v:gray_concrete");
+            case SEC_WALL -> full("v:polished_blackstone_bricks");
             case ARCHIVE_FLOOR -> full("m:backrooms_carpet");
             case ARCHIVE_WALL -> full(y == 2 ? "m:backrooms_wallpaper_0_base" : "m:backrooms_wallpaper_0");
             case ARCHIVE_CEIL -> full("m:backrooms_ceiling");
             case ARCHIVE_LIGHT, ARCHIVE_FLICKER -> lamp("m:fluorescent_lens_on");
-            case RUNE_PLATE -> full("v:quartz_bricks");   // (a hidden plate: only an awl shows it)
-            case RUNE_FLOOR -> Math.floorMod(x + z, 2) != 0 ? full("v:quartz_bricks") : new Look("p:rune_calm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + z * 5, 8), 7, Shape.FULL, null);
+            case RUNE_PLATE -> full("m:house_alloy", "m:house_alloy_floor");   // (a hidden plate: only an awl shows it)
+            case RUNE_FLOOR -> Math.floorMod(x + z, 2) != 0 ? full("m:house_alloy", "m:house_alloy_floor") : new Look("p:rune_calm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + z * 5, 8), 7, Shape.FULL, null);
             case RUNE, RUNE_RING -> new Look("p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), "p:rune_calm_" + Math.floorMod(x * 7 + y * 3 + z * 5, 8), 7, Shape.FULL, null);
             case RUNE_RED -> Math.floorMod(x + z, 2) != 0 ? full("v:polished_deepslate") : new Look("p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), "p:rune_alarm_" + Math.floorMod(x * 7 + z * 5, 8), 7, Shape.FULL, null);
             case HOUSE_SIGN -> null;
@@ -113,6 +126,76 @@ public class ResearchPreview {
     }
 
     static final boolean ALARM_ON = Boolean.getBoolean("alarm");
+
+    // --- the alien lab's models (tools/gen_lab_blocks.py writes lab_models.txt) ----------------------
+
+    /** A model element: box in pixels, unlit (glows), textures on -x +x -y +y -z +z (null: no face). */
+    record Elem(double[] box, boolean glow, String[] tex) {}
+
+    static final Map<String, java.util.List<Elem>> MODELS = new HashMap<>();
+
+    static {
+        try {
+            java.util.List<Elem> cur = null;
+            for (String line : Files.readAllLines(Path.of("tools/research_preview/lab_models.txt"))) {
+                String[] p = line.trim().split(" ");
+                if (p[0].equals("model")) { cur = new java.util.ArrayList<>(); MODELS.put(p[1], cur); continue; }
+                if (cur == null || p.length < 13) continue;
+                double[] b = new double[6];
+                for (int i = 0; i < 6; i++) b[i] = Double.parseDouble(p[i]);
+                String[] t = new String[6];
+                for (int i = 0; i < 6; i++) t[i] = p[7 + i].equals("-") ? null : p[7 + i];
+                cur.add(new Elem(b, p[6].equals("1"), t));
+            }
+        } catch (IOException e) {
+            System.err.println("no lab models: " + e);
+        }
+    }
+
+    /** A modelled block: the model's name rides in side; emit is its block light. */
+    static Look model(String name, int emit) {
+        return new Look(name, null, null, emit, Shape.MODEL, null);
+    }
+
+    /** As ResearchFloor.rock: deepslate with seams of tuff and basalt. */
+    static String rock(int x, int y, int z) {
+        long h = (x * 3129871L) ^ (z * 116129781L) ^ (y * 0x9E3779B9L);
+        h = h * h * 42317861L + h * 11L;
+        int n = (int) Math.floorMod(h >> 16, 20L);
+        int band = Math.floorMod((x + z * 2) / 5 + y, 7);
+        if (band == 0 || n == 0) return "v:tuff";
+        if (band == 3 && n < 12) return "v:smooth_basalt";
+        return n < 3 ? "v:cobbled_deepslate" : "v:deepslate";
+    }
+
+    /** Quarter turns from north a modelled block is turned (as ResearchFloor.open and its belts). */
+    static int turns(int x, int y, int z) {
+        Kind k = P.at(x, y, z);
+        if (k == Kind.BELT) return P.at(x + 1, y, z) == Kind.BELT || P.at(x - 1, y, z) == Kind.BELT ? 1 : 0;
+        if (k == Kind.VAT_TOP) y--;
+        int[][] ways = {{0, 1, 2}, {1, 0, 1}, {-1, 0, 3}, {0, -1, 0}};   // south, east, west, north (ResearchFloor.open's order)
+        for (int[] w : ways) if (P.at(x + w[0], y, z + w[1]) == Kind.AIR) return w[2];
+        return 2;
+    }
+
+    /** One clockwise quarter turn (looking down) of a point in pixels. */
+    static double[] turn(double x, double z) { return new double[] {16 - z, x}; }
+
+    /** The element's box turned r quarters, in block units. */
+    static double[] turned(double[] b, int r) {
+        double ax = b[0], az = b[2], bx = b[3], bz = b[5];
+        for (int i = 0; i < r; i++) {
+            double[] p = turn(ax, az), q = turn(bx, bz);
+            ax = Math.min(p[0], q[0]); bx = Math.max(p[0], q[0]); az = Math.min(p[1], q[1]); bz = Math.max(p[1], q[1]);
+        }
+        return new double[] {ax / 16, b[1] / 16, az / 16, bx / 16, b[4] / 16, bz / 16};
+    }
+
+    /** A world face (0..5: -x,+x,-y,+y,-z,+z) back in the model's own frame, r quarters turned. */
+    static int modelFace(int face, int r) {
+        for (int i = 0; i < r; i++) face = switch (face) { case 1 -> 4; case 5 -> 1; case 0 -> 5; case 4 -> 0; default -> face; };
+        return face;
+    }
     static final Look[] LOOKS = new Look[X * H * Z];
     static final int[] LIGHT = new int[X * H * Z];
 
@@ -122,7 +205,9 @@ public class ResearchPreview {
 
     static Look at(int x, int y, int z) { return in(x, y, z) ? LOOKS[idx(x, y, z)] : null; }
 
-    static boolean opaque(Look l) { return l != null && l.tint == null && (l.shape == Shape.FULL || l.shape == Shape.LECTERN); }
+    static boolean opaque(Look l) {
+        return l != null && l.tint == null && (l.shape == Shape.FULL || l.shape == Shape.LECTERN || l.shape == Shape.MODEL && l.side.equals("house_alloy_trim"));
+    }
 
     static void build() {
         for (int x = 0; x < X; x++) for (int y = B; y < Y; y++) for (int z = 0; z < Z; z++)
@@ -182,7 +267,7 @@ public class ResearchPreview {
     /** The boxes a shape is made of, in block units. */
     static double[][] boxes(Look l, int x, int y, int z) {
         return switch (l.shape) {
-            case FULL, WATER, LECTERN, NONE -> new double[][] {{0, 0, 0, 1, 1, 1}};
+            case FULL, WATER, LECTERN, NONE, MODEL -> new double[][] {{0, 0, 0, 1, 1, 1}};
             case TOP_SLAB -> new double[][] {{0, 0.5, 0, 1, 1, 1}};
             case CHAIN -> new double[][] {{0.4, 0, 0.4, 0.6, 1, 0.6}};
             case PANE, BARS -> pane(x, y, z);
@@ -343,6 +428,19 @@ public class ResearchPreview {
     /** The nearest hit of the ray on the block's boxes: {t, face (0..5: -x,+x,-y,+y,-z,+z), u, v}. */
     static double[] hitBlock(Look l, int bx, int by, int bz, double ox, double oy, double oz, double dx, double dy, double dz) {
         double[] best = null;
+        if (l.shape == Shape.MODEL) {
+            java.util.List<Elem> els = MODELS.getOrDefault(l.side, java.util.List.of());
+            int r = turns(bx, by, bz);
+            for (int i = 0; i < els.size(); i++) {
+                double[] b = turned(els.get(i).box(), r);
+                double[] h = hitBox(ox, oy, oz, dx, dy, dz, bx + b[0], by + b[1], bz + b[2], bx + b[3], by + b[4], bz + b[5]);
+                if (h == null || (best != null && h[0] >= best[0])) continue;
+                String ft = els.get(i).tex()[modelFace((int) h[1], r)];
+                if (ft == null || ft.equals("m:lab_glass")) continue;   // (vat glass: see through it to the murk)
+                best = new double[] {h[0], h[1], i, r};
+            }
+            return best;
+        }
         for (double[] b : boxes(l, bx, by, bz)) {
             double[] h = hitBox(ox, oy, oz, dx, dy, dz, bx + b[0], by + b[1], bz + b[2], bx + b[3], by + b[4], bz + b[5]);
             if (h != null && (best == null || h[0] < best[0])) best = h;
@@ -377,7 +475,31 @@ public class ResearchPreview {
     static double[] shadeHit(Look l, int bx, int by, int bz, double[] hit, double px, double py, double pz, double dx, double dy, double dz) {
         int face = (int) hit[1];
         String t = face == 3 ? l.top : face == 2 ? l.bottom : l.side;
+        boolean glow = false;
         double u, v;
+        if (l.shape == Shape.MODEL) {
+            Elem e = MODELS.get(l.side).get((int) hit[2]);
+            int r = (int) hit[3];
+            int mf = modelFace(face, r);
+            t = e.tex()[mf];
+            glow = e.glow();
+            // The hit back in the model's frame, in pixels, and Minecraft's default uv for that face.
+            double mx = (px - bx) * 16, my = (py - by) * 16, mz = (pz - bz) * 16;
+            for (int i = 0; i < r; i++) { double nx = mz, nz = 16 - mx; mx = nx; mz = nz; }
+            switch (mf) {
+                case 0 -> { u = mz; v = 16 - my; }
+                case 1 -> { u = 16 - mz; v = 16 - my; }
+                case 4 -> { u = 16 - mx; v = 16 - my; }
+                case 5 -> { u = mx; v = 16 - my; }
+                case 3 -> { u = mx; v = mz; }
+                default -> { u = mx; v = 16 - mz; }
+            }
+            double[] c = sample(t, Math.min(15.99, Math.max(0, u)) / 16, Math.min(15.99, Math.max(0, v)) / 16);
+            if (c == null || c[3] < 0.3) return null;   // (vat glass: see through it)
+            int nx = (int) Math.floor(px - dx * 1e-3), ny = (int) Math.floor(py - dy * 1e-3), nz = (int) Math.floor(pz - dz * 1e-3);
+            double li = glow ? 1.0 : bright(Math.max(smoothLight(nx, ny, nz, face, px, py, pz), in(bx, by, bz) ? LIGHT[idx(bx, by, bz)] * 0.8 : 0)) * faceShade(face);
+            return new double[] {c[0] * li, c[1] * li, c[2] * li};
+        }
         switch (face / 2) {
             case 0 -> { u = pz - Math.floor(pz); v = 1 - (py - Math.floor(py)); }
             case 1 -> { u = px - Math.floor(px); v = pz - Math.floor(pz); }

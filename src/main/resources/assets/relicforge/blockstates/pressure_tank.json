@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/pressure_tank"
+  },
+  "facing=east": {
+   "model": "relicforge:block/pressure_tank",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/pressure_tank",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/pressure_tank",
+   "y": 270
+  }
+ }
+}

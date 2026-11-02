@@ -111,12 +111,16 @@ final class ResearchRooms {
         switch (room.template()) {
             case "etching_lab" -> {
                 // Benches, each a row of half-cut rune blocks.
-                for (int z = iz0; z <= iz1; z += 3) for (int x = ix0; x <= ix1; x++) p.set(x, FLOOR + 1, z, (x + z) % 3 == 0 ? Kind.RUNE : Kind.DESK);
+                for (int z = iz0; z <= iz1; z += 3) for (int x = ix0; x <= ix1; x++) p.set(x, FLOOR + 1, z, (x + z) % 3 == 0 ? Kind.LATHE : (x + z) % 3 == 1 ? Kind.RUNE : Kind.DESK);
             }
             case "test_bench" -> {
                 for (int x = ix0; x <= ix1; x++) { p.glowAt(x, iz0, Kind.GLOW_INLAY); p.glowAt(x, iz1, Kind.GLOW_INLAY); }
                 for (int z = iz0; z <= iz1; z++) { p.glowAt(ix0, z, Kind.GLOW_INLAY); p.glowAt(ix1, z, Kind.GLOW_INLAY); }
-                p.set((ix0 + ix1) / 2, FLOOR + 1, (iz0 + iz1) / 2, Kind.LECTERN);
+                // Lens arrays in a grid inside the lit square, each read from a console beside it.
+                for (int z = iz0 + 2; z <= iz1 - 2; z += 4) for (int x = ix0 + 2; x <= ix1 - 2; x += 4) {
+                    p.set(x, FLOOR + 1, z, Kind.LENS);
+                    if (x + 1 < ix1) p.set(x + 1, FLOOR + 1, z, Kind.CONSOLE);
+                }
             }
             case "dead_array" -> {
                 // A ring of posts, each topped with a cut rune, nothing lit in the middle.
@@ -130,8 +134,7 @@ final class ResearchRooms {
             }
             case "drafting" -> {
                 for (int z = iz0; z <= iz1; z += 3) for (int x = ix0; x <= ix1; x += 3) {
-                    p.set(x, FLOOR + 1, z, Kind.DESK);
-                    p.set(x, FLOOR + 2, z, Kind.DESK_LAMP);
+                    p.set(x, FLOOR + 1, z, Kind.CONSOLE);
                     if (z + 1 <= iz1) p.set(x, FLOOR + 1, z + 1, Kind.SEAT_S);
                 }
             }
@@ -141,47 +144,55 @@ final class ResearchRooms {
                     p.signAt(x, FLOOR + 2, z0, 2, "WORD", new String[] {BOARD_WORDS[r.nextInt(BOARD_WORDS.length)]}, "", 0, false);
                     p.signAt(x, FLOOR + 2, z1, 0, "WORD", new String[] {BOARD_WORDS[r.nextInt(BOARD_WORDS.length)]}, "", 0, false);
                 }
-                for (int x = ix0; x <= ix1; x += 3) p.set(x, FLOOR + 1, (iz0 + iz1) / 2, Kind.LECTERN);
+                for (int z = iz0 + 1; z <= iz1 - 1; z += 4) for (int x = ix0; x <= ix1; x += 2) p.set(x, FLOOR + 1, z, Kind.LOOM);
             }
             case "typing_pool" -> {
-                for (int z = iz0; z <= iz1; z += 2) for (int x = ix0; x <= ix1; x += 2) {
-                    p.set(x, FLOOR + 1, z, Kind.DESK);
-                    p.set(x, FLOOR + 2, z, Kind.SCREEN);
-                }
+                for (int z = iz0; z <= iz1; z += 2) for (int x = ix0; x <= ix1; x += 2) p.set(x, FLOOR + 1, z, Kind.CONSOLE);
             }
             case "assembly" -> {
-                int mz = (iz0 + iz1) / 2;
-                for (int x = ix0; x <= ix1; x++) {
-                    p.set(x, FLOOR + 1, mz, Kind.DESK);
-                    if (x % 3 == 0) p.set(x, FLOOR + 2, mz, Kind.FRAME);
-                    if (mz - 1 >= iz0) p.set(x, FLOOR, mz - 1, x % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK);
-                    if (mz + 1 <= iz1) p.set(x, FLOOR, mz + 1, x % 2 == 1 ? Kind.HAZARD : Kind.HAZARD_DARK);
+                // Lines five apart: a belt fed by chutes from the ceiling, cradles along one side, a grinder at its end.
+                int lines = Math.max(1, (iz1 - iz0 + 1) / 5), first = (iz0 + iz1) / 2 - (lines - 1) * 5 / 2;
+                for (int line = 0; line < lines; line++) {
+                    int mz = first + line * 5;
+                    for (int x = ix0; x <= ix1; x++) {
+                        p.set(x, FLOOR + 1, mz, x == ix1 ? Kind.GRINDER : Kind.BELT);
+                        if (x % 4 == 1 && x < ix1) p.set(x, LOW - 1, mz, Kind.CHUTE);
+                        if (x % 3 == 0 && x < ix1) {
+                            if (mz - 1 >= iz0) p.set(x, FLOOR + 1, mz - 1, Kind.ASSEMBLER);
+                            else if (mz + 1 <= iz1) p.set(x, FLOOR + 1, mz + 1, Kind.ASSEMBLER);
+                        }
+                        if (mz - 1 >= iz0) p.set(x, FLOOR, mz - 1, x % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK);
+                        if (mz + 1 <= iz1) p.set(x, FLOOR, mz + 1, x % 2 == 1 ? Kind.HAZARD : Kind.HAZARD_DARK);
+                    }
                 }
             }
             case "parts_racks" -> {
-                for (int x = ix0; x <= ix1; x += 3) for (int z = iz0; z <= iz1; z++) for (int y = FLOOR + 1; y <= FLOOR + 3; y++) p.set(x, y, z, Kind.CABINET);
+                for (int x = ix0; x <= ix1; x += 3) for (int z = iz0; z <= iz1; z++) for (int y = FLOOR + 1; y <= FLOOR + 3; y++)
+                    p.set(x, y, z, y == FLOOR + 2 && z % 2 == 0 ? Kind.SAMPLES : Kind.CABINET);
             }
             case "charging" -> {
                 // Bays: a pad each between steel posts, a lamp over it.
                 for (int z = iz0; z <= iz1; z += 4) for (int x = ix0; x <= ix1; x += 4) {
                     p.set(x, FLOOR, z, Kind.DOCK);
                     p.set(x, FLOOR + 4, z, Kind.DOCK_LIGHT);
-                    if (x + 1 <= ix1) for (int y = FLOOR + 1; y <= FLOOR + 3; y++) p.set(x + 1, y, z, Kind.FRAME);
+                    if (x + 1 <= ix1) {
+                        for (int y = FLOOR + 1; y <= FLOOR + 2; y++) p.set(x + 1, y, z, Kind.FRAME);
+                        p.set(x + 1, FLOOR + 3, z, Kind.JUNCTION);
+                    }
                 }
             }
             case "cold_store" -> {
                 // Cryo pods: a plinth, glass two high, a cap.
                 for (int z = iz0; z <= iz1; z += 3) for (int x = ix0; x <= ix1; x += 3) {
-                    p.set(x, FLOOR + 1, z, Kind.PLINTH);
-                    p.set(x, FLOOR + 2, z, Kind.COLUMN_GLASS);
-                    p.set(x, FLOOR + 3, z, Kind.COLUMN_GLASS);
-                    p.set(x, FLOOR + 4, z, Kind.CAP);
+                    p.set(x, FLOOR + 1, z, Kind.VAT);
+                    p.set(x, FLOOR + 2, z, Kind.VAT_TOP);
+                    p.set(x, FLOOR + 3, z, Kind.JUNCTION);
                 }
             }
             case "jars" -> {
                 for (int z = iz0; z <= iz1; z += 3) for (int x = ix0; x <= ix1; x++) {
                     p.set(x, FLOOR + 1, z, Kind.DESK);
-                    if (x % 2 == 0) p.set(x, FLOOR + 2, z, Kind.COLUMN_GLASS);
+                    if (x % 2 == 0) p.set(x, FLOOR + 2, z, Kind.SAMPLES);
                 }
             }
             case "greenhouse" -> {
@@ -215,16 +226,17 @@ final class ResearchRooms {
                 for (int z = iz0; z + 2 <= iz1; z += 5) for (int x = ix0; x + 2 <= ix1; x += 5) {
                     for (int a = x; a <= x + 2; a++) for (int b = z; b <= z + 2; b++) for (int y = FLOOR + 1; y <= FLOOR + 5; y++) p.set(a, y, b, Kind.FRAME);
                     for (int y = FLOOR + 6; y < TALL; y++) p.set(x + 1, y, z + 1, Kind.FRAME);
+                    if (x + 3 <= ix1) p.set(x + 3, FLOOR + 1, z + 1, Kind.TANK);
                 }
             }
             case "pipe_gallery" -> {
                 for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) p.set(x, FLOOR, z, Kind.GRATE);
-                for (int z = iz0; z <= iz1; z += 2) for (int x = x0; x <= x1; x++) p.set(x, LOW - 1, z, Kind.FRAME);
+                for (int z = iz0; z <= iz1; z += 2) for (int x = x0; x <= x1; x++) p.set(x, LOW - 1, z, (x - x0) % 5 == 2 ? Kind.JUNCTION : Kind.FRAME);
             }
             case "pumps" -> {
                 for (int z = iz0; z <= iz1; z += 4) for (int x = ix0; x <= ix1; x += 4) {
                     p.set(x, FLOOR, z, Kind.WATER);
-                    p.set(x + 1 <= ix1 ? x + 1 : x, FLOOR + 1, z, Kind.FRAME);
+                    p.set(x + 1 <= ix1 ? x + 1 : x, FLOOR + 1, z, Kind.TANK);
                 }
             }
             default -> {

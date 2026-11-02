@@ -1,0 +1,272 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "alloy": "relicforge:block/house_alloy",
+  "dark": "relicforge:block/lab_alloy_dark",
+  "glow": "relicforge:block/lab_glow",
+  "pulse": "relicforge:block/lab_pulse",
+  "amber": "relicforge:block/lab_amber",
+  "floor": "relicforge:block/house_alloy_floor",
+  "belt": "relicforge:block/lab_belt",
+  "particle": "relicforge:block/house_alloy"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    2,
+    7,
+    16
+   ],
+   "faces": {
+    "west": {
+     "uv": [
+      0.0,
+      9,
+      16.0,
+      16.0
+     ],
+     "texture": "#alloy"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      9,
+      16.0,
+      16.0
+     ],
+     "texture": "#alloy"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      0.0,
+      2,
+      16.0
+     ],
+     "texture": "#alloy"
+    },
+    "north": {
+     "uv": [
+      14,
+      9,
+      16.0,
+      16.0
+     ],
+     "texture": "#alloy"
+    },
+    "south": {
+     "uv": [
+      0.0,
+      9,
+      2,
+      16.0
+     ],
+     "texture": "#alloy"
+    }
+   }
+  },
+  {
+   "from": [
+    14,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    7,
+    16
+   ],
+   "faces": {
+    "west": {
+     "uv": [
+      0.0,
+      9,
+      16.0,
+      16.0
+     ],
+     "texture": "#alloy"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      9,
+      16.0,
+      16.0
+     ],
+     "texture": "#alloy"
+    },
+    "up": {
+     "uv": [
+      14,
+      0.0,
+      16.0,
+      16.0
+     ],
+     "texture": "#alloy"
+    },
+    "north": {
+     "uv": [
+      0.0,
+      9,
+      2,
+      16.0
+     ],
+     "texture": "#alloy"
+    },
+    "south": {
+     "uv": [
+      14,
+      9,
+      16.0,
+      16.0
+     ],
+     "texture": "#alloy"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    5,
+    0
+   ],
+   "to": [
+    14,
+    6,
+    16
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      2,
+      0.0,
+      14,
+      16.0
+     ],
+     "texture": "#belt"
+    },
+    "north": {
+     "uv": [
+      2,
+      10,
+      14,
+      11
+     ],
+     "texture": "#belt"
+    },
+    "south": {
+     "uv": [
+      2,
+      10,
+      14,
+      11
+     ],
+     "texture": "#belt"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    2,
+    1
+   ],
+   "to": [
+    14,
+    5,
+    15
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      11,
+      14,
+      14
+     ],
+     "texture": "#dark"
+    },
+    "south": {
+     "uv": [
+      2,
+      11,
+      14,
+      14
+     ],
+     "texture": "#dark"
+    },
+    "down": {
+     "uv": [
+      2,
+      1,
+      14,
+      15
+     ],
+     "texture": "#dark"
+    }
+   }
+  },
+  {
+   "from": [
+    0.5,
+    7,
+    3
+   ],
+   "to": [
+    1.5,
+    7.01,
+    13
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0.5,
+      3,
+      1.5,
+      13
+     ],
+     "texture": "#pulse"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  },
+  {
+   "from": [
+    14.5,
+    7,
+    3
+   ],
+   "to": [
+    15.5,
+    7.01,
+    13
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      14.5,
+      3,
+      15.5,
+      13
+     ],
+     "texture": "#pulse"
+    }
+   },
+   "shade": false,
+   "forge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   }
+  }
+ ]
+}
