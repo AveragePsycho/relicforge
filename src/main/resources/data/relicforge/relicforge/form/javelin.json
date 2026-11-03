@@ -4,5 +4,6 @@
   "provides": ["missile", "reach"],
   "requires_any": ["hurled"],
   "words": ["Javelin", "Pilum", "Spear"],
-  "projectile": {"look": "spear", "speed": 2.2, "gravity": 0.02}
+  "projectile": {"look": "spear", "speed": 2.2, "gravity": 0.02},
+  "settings": {"sound": "relicforge:form.javelin"}
 }

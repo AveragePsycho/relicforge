@@ -3,5 +3,6 @@
   "weight": 7,
   "provides": ["combo", "melee"],
   "requires_any": ["wielded"],
-  "words": ["Gauntlet", "Fist", "Knuckles"]
+  "words": ["Gauntlet", "Fist", "Knuckles"],
+  "settings": {"sound": "relicforge:form.gauntlet"}
 }

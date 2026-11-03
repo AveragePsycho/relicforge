@@ -3,5 +3,6 @@
   "weight": 7,
   "provides": ["finesse", "melee", "reach"],
   "requires_any": ["wielded"],
-  "words": ["Rapier", "Estoc", "Smallsword"]
+  "words": ["Rapier", "Estoc", "Smallsword"],
+  "settings": {"sound": "relicforge:form.rapier"}
 }

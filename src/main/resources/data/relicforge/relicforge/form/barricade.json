@@ -3,5 +3,6 @@
   "weight": 9,
   "provides": ["bulwark"],
   "requires_any": ["placeable"],
-  "words": ["Barricade", "Palisade", "Bulwark"]
+  "words": ["Barricade", "Palisade", "Bulwark"],
+  "settings": {"sound": "relicforge:form.barricade"}
 }

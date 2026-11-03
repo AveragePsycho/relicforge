@@ -4,5 +4,6 @@
   "provides": ["missile", "projectile", "ranged"],
   "requires_any": ["wielded"],
   "words": ["Bow", "Longbow", "Recurve"],
-  "projectile": {"look": "bolt", "speed": 1.6}
+  "projectile": {"look": "bolt", "speed": 1.6},
+  "settings": {"sound": "relicforge:form.bow"}
 }

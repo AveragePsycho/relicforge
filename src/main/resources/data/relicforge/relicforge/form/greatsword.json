@@ -3,5 +3,6 @@
   "weight": 7,
   "provides": ["heavy", "melee"],
   "requires_any": ["wielded"],
-  "words": ["Greatsword", "Claymore", "Zweihander"]
+  "words": ["Greatsword", "Claymore", "Zweihander"],
+  "settings": {"sound": "relicforge:form.greatsword"}
 }

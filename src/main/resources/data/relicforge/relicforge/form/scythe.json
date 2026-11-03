@@ -3,5 +3,6 @@
   "weight": 6,
   "provides": ["heavy", "melee", "reap"],
   "requires_any": ["wielded"],
-  "words": ["Scythe", "Reaper", "Harvester"]
+  "words": ["Scythe", "Reaper", "Harvester"],
+  "settings": {"sound": "relicforge:form.scythe"}
 }

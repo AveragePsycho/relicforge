@@ -3,5 +3,6 @@
   "weight": 6,
   "provides": ["heavy", "melee", "reach"],
   "requires_any": ["wielded"],
-  "words": ["Halberd", "Poleaxe", "Bardiche"]
+  "words": ["Halberd", "Poleaxe", "Bardiche"],
+  "settings": {"sound": "relicforge:form.halberd"}
 }

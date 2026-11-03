@@ -3,5 +3,6 @@
   "weight": 10,
   "provides": ["pillar"],
   "requires_any": ["placeable"],
-  "words": ["Pillar", "Obelisk", "Column"]
+  "words": ["Pillar", "Obelisk", "Column"],
+  "settings": {"sound": "relicforge:form.pillar"}
 }

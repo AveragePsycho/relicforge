@@ -624,7 +624,7 @@ public final class DefaultAxisPool {
         // Sound, metal, radiance and shadow are at the end of the pool (rf255).
         dataElement(pool, "wind", 6, new ElementSpec("force", "Wind", 0xCFEFE6, "gale", "minecraft:cloud",
                         ElementSpec.roles("body", "wisp", "debris", "puff", "accent", "twinkle", "decal", "ripple"),
-                        "minecraft:entity.phantom.flap", "minecraft:entity.player.attack.sweep", "Gusting", "Windburn", List.of())
+                        "relicforge:element.wind.cast", "relicforge:element.wind.impact", "Gusting", "Windburn", List.of())
                         .with(new ElementSpec.Hit(List.of(fx("launch", "strength", 0.6)), 4, "gust"),
                                 List.of(fx("mob_effect", "effect", "minecraft:jump_boost", "amplifier", 0, "target", "self"))),
                 "Gusting", "Windswept", "Squalling");
@@ -1063,21 +1063,21 @@ public final class DefaultAxisPool {
         // Sound: a blast you feel in your teeth. Its hits daze for a moment.
         dataElement(pool, "sound", 5, new ElementSpec("psychic", "Sound", 0xF0DC9A, "sonic", "minecraft:note",
                         ElementSpec.roles("body", "ripple", "debris", "spark", "accent", "twinkle", "decal", "ripple"),
-                        "minecraft:entity.warden.sonic_charge", "minecraft:block.bell.use", "Resounding", "Ringing", List.of())
+                        "relicforge:element.sound.cast", "relicforge:element.sound.impact", "Resounding", "Ringing", List.of())
                         .with(new ElementSpec.Hit(List.of(fx("stun", "seconds", 0.75)), 6, "peal"),
                                 List.of(fx("resist", "damage", List.of("explosion", "sonic"), "share", 0.25, "target", "self"))),
                 "Resounding", "Thunderous", "Keening");
         // Metal: shrapnel and edges. Its hits strip armour.
         dataElement(pool, "metal", 5, new ElementSpec("earth", "Metal", 0xA9B3BD, "rending", "minecraft:crit",
                         ElementSpec.roles("body", "shard", "debris", "shard", "accent", "spark", "decal", "crack"),
-                        "minecraft:item.armor.equip_iron", "minecraft:block.anvil.place", "Riven", "Shrapnel", List.of())
+                        "relicforge:element.metal.cast", "relicforge:element.metal.impact", "Riven", "Shrapnel", List.of())
                         .with(new ElementSpec.Hit(List.of(fx("shred", "seconds", 4, "amplifier", 0)), 5, "shrapnel"),
                                 List.of(fx("attribute", "attribute", "minecraft:generic.armor", "amount", 2, "target", "self"))),
                 "Ironclad", "Riveted", "Bladed");
         // Radiance: holy light. Its hits leave what they strike shining (seen through walls) and open to the next blow.
         dataElement(pool, "radiance", 5, new ElementSpec("fire", "Radiance", 0xFFF3B0, "radiant", "minecraft:end_rod",
                         ElementSpec.roles("body", "twinkle", "debris", "spark", "accent", "twinkle", "decal", "ripple"),
-                        "minecraft:block.beacon.activate", "minecraft:block.respawn_anchor.charge", "Dazzling", "Glare", List.of())
+                        "relicforge:element.radiance.cast", "relicforge:element.radiance.impact", "Dazzling", "Glare", List.of())
                         .with(new ElementSpec.Hit(List.of(fx("mob_effect", "effect", "minecraft:glowing", "seconds", 6),
                                         fx("vulnerable", "seconds", 2, "amplifier", 0)), 6, "flare"),
                                 List.of(fx("mob_effect", "effect", "minecraft:night_vision", "amplifier", 0, "target", "self"))),
@@ -1085,7 +1085,7 @@ public final class DefaultAxisPool {
         // Shadow: darkness that clings. Its hits sap strength and (on a player) put out the lights. No rider: it rides as void.
         dataElement(pool, "shadow", 5, new ElementSpec("void", "Shadow", 0x4B4266, "umbral", "minecraft:squid_ink",
                         ElementSpec.roles("body", "puff", "debris", "puff", "accent", "rift", "decal", "ripple"),
-                        "minecraft:entity.phantom.swoop", "minecraft:block.sculk_catalyst.bloom", "Umbral", "Gloom", List.of())
+                        "relicforge:element.shadow.cast", "relicforge:element.shadow.impact", "Umbral", "Gloom", List.of())
                         .with(new ElementSpec.Hit(List.of(fx("mob_effect", "effect", "minecraft:weakness", "seconds", 4),
                                         fx("mob_effect", "effect", "minecraft:darkness", "seconds", 3)), 6, "shroud"), List.of()),
                 "Shadowed", "Duskbound", "Lightless");
@@ -2328,7 +2328,8 @@ public final class DefaultAxisPool {
 
     /** Forms require the delivery's kind tag (wielded, hurled, lobbed, placed, placeable). */
     private static void form(AxisPool p, String id, int w, Set<String> requiresAny, Set<String> provides, String... nouns) {
-        p.add(new AxisEntry(id, AxisType.FORM, w, Rarity.COMMON, provides, requiresAny, none(), List.of(nouns)));
+        p.add(new AxisEntry(id, AxisType.FORM, w, Rarity.COMMON, provides, requiresAny, none(), List.of(nouns))
+                .withConjure(FormSpec.of("", "").looking("", "relicforge:form." + id, ""))); // P6: its own sound
     }
 
     /** Roles carry their tag ("role:active"...) and nothing else; they're rolled first. */

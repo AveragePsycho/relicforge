@@ -147,6 +147,11 @@ class FormSpecTest {
             }
         }
         assertFalse(sounds.contains(""), "every data form has a sound");
+        // Polish P6: the built-in forms have their own too (tools/gen_form_sounds.py BUILTIN_SOUNDS).
+        for (String id : FormSpec.BUILT_IN.values().stream().flatMap(List::stream).toList()) {
+            assertEquals("relicforge:form." + id, FormSpec.soundOf(pool, id), id + " has its own sound");
+            BossFixture.assertSubtitled("form." + id);
+        }
         assertEquals("", FormSpec.modelOf(pool, "katana"), "a built-in form keeps its item's model");
         assertEquals("none", FormSpec.spinOf(pool, "javelin"));
         assertEquals("none", ConjuredSpec.of(demo("glyph"), pool).trick(), "a built-in trap has none");

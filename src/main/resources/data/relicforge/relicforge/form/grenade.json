@@ -4,5 +4,6 @@
   "provides": ["missile", "volatile"],
   "requires_any": ["lobbed"],
   "words": ["Grenade", "Bomb", "Petard"],
-  "projectile": {"look": "grenade", "speed": 1, "gravity": 0.06, "splash": 4}
+  "projectile": {"look": "grenade", "speed": 1, "gravity": 0.06, "splash": 4},
+  "settings": {"sound": "relicforge:form.grenade"}
 }

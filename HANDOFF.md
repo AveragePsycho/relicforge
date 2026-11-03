@@ -13115,3 +13115,18 @@ short). sounds.json `element.<id>.cast/impact`, subtitled in the mod's words (`s
 them at pitch 1.0 and falls back to the old vanilla pair (`ElementLook.vanilla`) only if the events are missing; the
 five data elements (metal, radiance, shadow, sound, wind) name them in their JSON, and a data element that names a
 `relicforge:element.*` sound plays it at its own pitch. Test ElementSoundsTest. Not playtested.
+
+## rf719: P6 step 4, form sounds, music picks, Backrooms music heard from the level
+- The 33 built-in conjured forms have their own sounds (`sounds/form/<id>1/2`, tools/gen_form_sounds.py BUILTIN_SOUNDS);
+  `DefaultAxisPool.form` gives each a sound-only FormSpec (`relicforge:form.<id>`), so like/trick are unchanged.
+- Fixed rf718's data elements (wind/sound/metal/radiance/shadow): the Java defaults now name the same own sounds as the
+  shipped JSON (DataPoolTest.shippedDataMatchesTheDefaults was red).
+- Music (tools/music_sources.json): Jams's cue-sheet picks (between = Monplaisir "Staring at the void...", return = xik6
+  "Dark Choral Soundscape 1", Off-Plan = Monplaisir "To run in an elevator...") and new Peel (Anonymous Choir
+  "Caligaverunt Oculi Mei"), Demesne (Monplaisir "Floating Temple"), School/Library (Monplaisir "Level 5"/"Level 1").
+  Second cue sheet for Jams: https://claude.ai/artifact/QuUGgrd7bmEJ3heKc2ijeY
+- Backrooms level music is placed in the level: client/backrooms/LevelScore swaps the music manager's play of any
+  `LevelMusic.PLACED` event for a positional one 18-36 blocks off (LINEAR, attenuation_distance 64, halves behind walls,
+  stops past 72 blocks or on leaving). Files are mono and carry a per-level treatment (gen_open_music.py ROOMS; the
+  synthesised Lobby/Pool/Abyss tracks become `<file>_far.ogg` — rerun gen_open_music.py after gen_dimension_music.py).
+  Guarded by OpenMusicTest.backroomsMusicIsPlayedFromTheLevel. Not playtested.

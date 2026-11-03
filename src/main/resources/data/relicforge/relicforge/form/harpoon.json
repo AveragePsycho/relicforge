@@ -4,5 +4,6 @@
   "provides": ["control", "missile", "tether"],
   "requires_any": ["hurled"],
   "words": ["Harpoon", "Gaff"],
-  "projectile": {"look": "spear", "speed": 2.2, "gravity": 0.02}
+  "projectile": {"look": "spear", "speed": 2.2, "gravity": 0.02},
+  "settings": {"sound": "relicforge:form.harpoon"}
 }

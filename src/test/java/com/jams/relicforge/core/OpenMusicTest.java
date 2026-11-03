@@ -57,4 +57,35 @@ class OpenMusicTest {
             assertTrue(!id.equals("relicforge:music.backrooms"), b + " still plays the Lobby's music");
         }
     }
+
+    /** The channel count in an Ogg Vorbis file's identification header. */
+    static int channels(Path ogg) throws IOException {
+        byte[] b = Files.readAllBytes(ogg);
+        for (int i = 0; i + 11 < b.length; i++) {
+            if (b[i] == 1 && b[i + 1] == 'v' && b[i + 2] == 'o' && b[i + 3] == 'r' && b[i + 4] == 'b' && b[i + 5] == 'i' && b[i + 6] == 's') {
+                return b[i + 11];
+            }
+        }
+        throw new IOException(ogg + " has no Vorbis header");
+    }
+
+    @Test
+    void backroomsMusicIsPlayedFromTheLevel() throws IOException {
+        // Every Backrooms level's music is placed in the level (client LevelScore): mono files, with a reach to carry.
+        JsonObject sounds = json("src/main/resources/assets/relicforge/sounds.json");
+        for (String b : new String[] {"backrooms", "pool_rooms", "hotel", "mall", "school", "parkade", "library", "boiler_rooms",
+                "research_floor", "off_plan", "abyss"}) {
+            JsonObject fx = json("src/main/resources/data/relicforge/worldgen/biome/" + b + ".json").getAsJsonObject("effects");
+            String id = fx.getAsJsonObject("music").getAsJsonObject("sound").get("sound_id").getAsString();
+            assertTrue(com.jams.relicforge.core.backrooms.LevelMusic.PLACED.contains(id.substring("relicforge:".length())),
+                    b + "'s music isn't placed in the level");
+            for (JsonElement e : sounds.getAsJsonObject(id.substring("relicforge:".length())).getAsJsonArray("sounds")) {
+                JsonObject s = e.getAsJsonObject();
+                String file = s.get("name").getAsString().substring("relicforge:".length());
+                assertTrue(s.has("attenuation_distance") && s.get("attenuation_distance").getAsInt() >= 48, file + " needs a reach");
+                Path ogg = Path.of("src/main/resources/assets/relicforge/sounds/" + file + ".ogg");
+                assertTrue(channels(ogg) == 1, file + " must be mono so the game can place it");
+            }
+        }
+    }
 }

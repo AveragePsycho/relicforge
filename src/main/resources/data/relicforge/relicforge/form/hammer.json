@@ -3,5 +3,6 @@
   "weight": 8,
   "provides": ["area", "heavy", "melee", "shockwave"],
   "requires_any": ["wielded"],
-  "words": ["Hammer", "Maul", "Warhammer"]
+  "words": ["Hammer", "Maul", "Warhammer"],
+  "settings": {"sound": "relicforge:form.hammer"}
 }

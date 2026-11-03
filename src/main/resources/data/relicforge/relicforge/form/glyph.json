@@ -3,5 +3,6 @@
   "weight": 10,
   "provides": ["sigil"],
   "requires_any": ["placed"],
-  "words": ["Glyph", "Sigil", "Rune"]
+  "words": ["Glyph", "Sigil", "Rune"],
+  "settings": {"sound": "relicforge:form.glyph"}
 }

@@ -3,5 +3,6 @@
   "weight": 6,
   "provides": ["mobility"],
   "requires_any": ["placeable"],
-  "words": ["Bridge", "Causeway", "Span"]
+  "words": ["Bridge", "Causeway", "Span"],
+  "settings": {"sound": "relicforge:form.bridge"}
 }

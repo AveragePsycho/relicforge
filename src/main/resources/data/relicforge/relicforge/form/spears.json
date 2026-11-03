@@ -3,5 +3,6 @@
   "weight": 6,
   "provides": ["orbit:spears"],
   "requires_any": ["orbiting"],
-  "words": ["Spearwheel", "Lancering", "Pikewheel"]
+  "words": ["Spearwheel", "Lancering", "Pikewheel"],
+  "settings": {"sound": "relicforge:form.spears"}
 }

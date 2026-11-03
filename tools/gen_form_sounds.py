@@ -335,6 +335,81 @@ def write(name, x):
                         os.path.join(OUT, name + ".ogg")], check=True)
 
 
+# ---- P6: the 33 built-in forms (blade .. totem), which until now had only their trick's sound -------------------------
+
+def _swing(rng, dur, lo, hi, centre, width, steel=None, at=0.1, decay=0.25, gain=1.3):
+    t = t_of(dur)
+    x = whoosh(t, rng, lo, hi, centre, width) * gain
+    if steel:
+        x = x + ring(t, steel, decay, rng, start=at) * 0.35
+    return x
+
+
+def _thud(rng, dur, f0, f1, decay, grit=0.0):
+    t = t_of(dur)
+    f = f0 * np.exp(-t * 9) + f1
+    x = np.sin(2 * np.pi * np.cumsum(f) / RATE) * env(t, 0.003, decay) * 1.3
+    if grit:
+        x = x + clicks(t, rng, sorted(rng.uniform(0.0, dur * 0.5, 14)), [700, 1500], 0.01) * grit
+    return x
+
+
+def _stone(rng, dur=0.9):
+    t = t_of(dur)
+    return band(rng.standard_normal(len(t)), 40, 300) * env(t, 0.02, dur * 0.35) * 3.5 + \
+        clicks(t, rng, sorted(rng.uniform(0.02, dur * 0.6, 20)), [600, 1300], 0.015) * 0.4
+
+
+def _glass(rng, dur, freqs, decay=0.3):
+    t = t_of(dur)
+    return ring(t, freqs, decay, rng) * 0.6 + band(rng.standard_normal(len(t)), 4000, 10000) * env(t, 0.001, 0.02) * 0.4
+
+
+def _twang(rng, dur, f):
+    t = t_of(dur)
+    s = np.sin(2 * np.pi * f * t) * env(t, 0.002, 0.12) + 0.4 * np.sin(2 * np.pi * f * 2.01 * t) * env(t, 0.002, 0.08)
+    return s * (1 + 0.3 * np.sin(2 * np.pi * 7 * t)) + whoosh(t, rng, 1500, 6000, 0.05, 0.03) * 0.8
+
+
+BUILTIN_SOUNDS = {
+    "blade": lambda r: _swing(r, 0.55, 600, 4000, 0.1, 0.05, [2210, 4890, 7300], 0.12, 0.18),
+    "blades": lambda r: _swing(r, 0.5, 700, 4500, 0.08, 0.04, [2500, 5200], 0.1, 0.16) + _swing(r, 0.5, 700, 4500, 0.2, 0.04),
+    "dagger": lambda r: _swing(r, 0.4, 1200, 6000, 0.06, 0.025, [3100, 6600], 0.08, 0.06),
+    "rapier": lambda r: _swing(r, 0.45, 1500, 7000, 0.07, 0.02, [3500, 7400], 0.09, 0.2, 1.0),
+    "katana": lambda r: _swing(r, 0.7, 500, 5000, 0.1, 0.035, [1850, 4300, 6900], 0.1, 0.35),
+    "greatsword": lambda r: _swing(r, 0.9, 200, 1400, 0.2, 0.1, [980, 2310, 3700], 0.2, 0.3, 1.5),
+    "greataxe": lambda r: _swing(r, 0.9, 150, 1200, 0.22, 0.11) + _thud(r, 0.9, 80, 40, 0.2) * 0.4,
+    "halberd": lambda r: _swing(r, 0.8, 200, 1600, 0.18, 0.09, [1400, 3300], 0.18, 0.2, 1.4),
+    "scythe": lambda r: _swing(r, 0.9, 300, 2500, 0.24, 0.14, [1650, 3900], 0.25, 0.2, 1.2),
+    "spear": lambda r: _swing(r, 0.5, 400, 3000, 0.08, 0.03, [2000], 0.07, 0.1),
+    "spears": lambda r: _swing(r, 0.55, 400, 3000, 0.07, 0.03) + _swing(r, 0.55, 400, 3000, 0.16, 0.03) * 0.8,
+    "javelin": lambda r: _swing(r, 0.7, 500, 3500, 0.12, 0.08, None, 0, 0, 1.4),
+    "harpoon": lambda r: _swing(r, 0.8, 400, 3000, 0.1, 0.06) + clicks(t_of(0.8), r, sorted(r.uniform(0.15, 0.5, 18)), [2400, 3900], 0.02) * 0.4,
+    "staff": lambda r: _swing(r, 0.7, 150, 1100, 0.15, 0.1, None, 0, 0, 1.5) + _thud(r, 0.7, 200, 120, 0.05) * 0.3,
+    "hammer": lambda r: _thud(r, 0.8, 110, 45, 0.12) + ring(t_of(0.8), [620, 1470, 2310], 0.2, r) * 0.25,
+    "mace": lambda r: _thud(r, 0.7, 130, 55, 0.09) + ring(t_of(0.7), [880, 2040, 3300], 0.25, r, start=0.002) * 0.35,
+    "gauntlet": lambda r: _thud(r, 0.4, 100, 50, 0.06) + ring(t_of(0.4), [1500, 2700], 0.06, r) * 0.25,
+    "claws": lambda r: sum(_swing(r, 0.45, 1500, 7000, 0.04 + 0.06 * k, 0.015, None, 0, 0, 0.9) for k in range(3)),
+    "shield": lambda r: _thud(r, 0.6, 90, 60, 0.08) + ring(t_of(0.6), [520, 1210, 2050], 0.3, r) * 0.4,
+    "chakram": lambda r: band(r.standard_normal(int(0.8 * RATE)), 1500, 6000) * (0.4 + 0.6 * np.abs(np.sin(2 * np.pi * 22 * t_of(0.8)))) * env(t_of(0.8), 0.02, 0.3)
+        + ring(t_of(0.8), [2800, 6200], 0.3, r) * 0.3,
+    "bow": lambda r: _twang(r, 0.6, 165),
+    "boulders": lambda r: _stone(r, 1.0),
+    "pillar": lambda r: _stone(r, 1.2) + _thud(r, 1.2, 70, 35, 0.3) * 0.5,
+    "barricade": lambda r: _stone(r, 0.9) * 0.8 + clicks(t_of(0.9), r, sorted(r.uniform(0.05, 0.5, 10)), [400, 900], 0.03) * 0.6,
+    "bridge": lambda r: _stone(r, 0.9) * 0.6 + clicks(t_of(0.9), r, sorted(r.uniform(0.0, 0.7, 12)), [500, 1100], 0.02) * 0.5,
+    "dome": lambda r: _glass(r, 1.2, [420, 630, 945, 1417], 0.6),
+    "shards": lambda r: _glass(r, 0.7, [3200, 4700, 6900], 0.15) + clicks(t_of(0.7), r, sorted(r.uniform(0.0, 0.3, 14)), [5000, 7600], 0.02) * 0.4,
+    "glyph": lambda r: _glass(r, 1.0, [660, 990, 1320], 0.5) * (1 + 0.5 * np.sin(2 * np.pi * 5 * t_of(1.0))),
+    "totem": lambda r: _thud(r, 1.0, 60, 50, 0.3) * 0.6 + ring(t_of(1.0), [220, 330, 440], 0.5, r) * 0.4,
+    "flask": lambda r: _glass(r, 0.5, [1800, 3500], 0.08) + band(r.standard_normal(int(0.5 * RATE)), 300, 2000) * env(t_of(0.5) - 0.05, 0.01, 0.15) * (t_of(0.5) > 0.05),
+    "grenade": lambda r: clicks(t_of(0.9), r, [0.0, 0.05], [3000, 5000], 0.01) * 0.6
+        + np.concatenate([np.zeros(int(0.3 * RATE)), (band(r.standard_normal(int(0.6 * RATE)), 40, 3000) * env(t_of(0.6), 0.002, 0.15) * 2.5)]),
+    "mine": lambda r: clicks(t_of(0.6), r, [0.0, 0.12], [2600, 4200], 0.015) * 0.8 + np.sin(2 * np.pi * 1400 * t_of(0.6)) * env(t_of(0.6) - 0.2, 0.005, 0.12) * (t_of(0.6) > 0.2) * 0.3,
+    "snare": lambda r: band(r.standard_normal(int(0.6 * RATE)), 700, 4000) * env(t_of(0.6), 0.001, 0.05) * 1.6 + _twang(r, 0.6, 330) * 0.4,
+}
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     only = set(sys.argv[1:])  # names to write; all when none are given
@@ -350,4 +425,8 @@ if __name__ == "__main__":
         if only and name not in only: continue
         for v in range(2):
             write(f"{name}{v + 1}", fn(np.random.default_rng(1700 + i * 7 + v)))
+    for i, (name, fn) in enumerate(BUILTIN_SOUNDS.items()):
+        if only and name not in only: continue
+        for v in range(2):
+            write(f"{name}{v + 1}", fn(np.random.default_rng(2500 + i * 7 + v)))
     print("wrote sounds to", os.path.normpath(OUT))

@@ -20,12 +20,12 @@
   },
   "music.backrooms": {
     "sounds": [
-      {"name": "relicforge:music/backrooms_hold", "stream": true, "volume": 0.7},
-      {"name": "relicforge:music/backrooms_fluorescent", "stream": true, "volume": 0.75}
+      {"name": "relicforge:music/backrooms_hold_far", "stream": true, "attenuation_distance": 64, "volume": 0.7},
+      {"name": "relicforge:music/backrooms_fluorescent_far", "stream": true, "attenuation_distance": 64, "volume": 0.75}
     ]
   },
   "music.pool_rooms": {
-    "sounds": [{"name": "relicforge:music/pool_drift", "stream": true, "volume": 0.75}]
+    "sounds": [{"name": "relicforge:music/pool_drift_far", "stream": true, "attenuation_distance": 64, "volume": 0.75}]
   },
   "music.annex": {
     "sounds": [
@@ -752,7 +752,7 @@
   "boss.layer.entity_elder_guardian_curse": {"sounds": [{"name": "minecraft:entity.elder_guardian.curse", "type": "event"}]},
   "boss.abyss.valve": {"subtitle": "subtitles.relicforge.boss.abyss.valve", "sounds": [{"name": "minecraft:block.iron_door.close", "type": "event"}]},
   "leviathan.call": {"subtitle": "subtitles.relicforge.leviathan.call", "sounds": [{"name": "relicforge:backrooms/leviathan_call_1", "attenuation_distance": 96}, {"name": "relicforge:backrooms/leviathan_call_2", "attenuation_distance": 96}]},
-  "music.abyss": {"sounds": [{"name": "relicforge:music/abyss_reservoir", "stream": true, "volume": 0.75}, {"name": "relicforge:music/abyss_sounding", "stream": true, "volume": 0.7}]},
+  "music.abyss": {"sounds": [{"name": "relicforge:music/abyss_reservoir_far", "stream": true, "attenuation_distance": 64, "volume": 0.75}, {"name": "relicforge:music/abyss_sounding_far", "stream": true, "attenuation_distance": 64, "volume": 0.7}]},
   "juice.writ_tick": {
     "subtitle": "subtitles.relicforge.juice.writ_tick",
     "sounds": ["relicforge:juice/writ_tick"]
@@ -1029,28 +1029,28 @@
     "sounds": [{"name": "relicforge:music/demesne_pad", "stream": true}]
   },
   "music.research_floor": {
-    "sounds": [{"name": "relicforge:music/research_floor", "stream": true}]
+    "sounds": [{"name": "relicforge:music/research_floor", "stream": true, "attenuation_distance": 64}]
   },
   "music.off_plan": {
-    "sounds": [{"name": "relicforge:music/off_plan", "stream": true}]
+    "sounds": [{"name": "relicforge:music/off_plan", "stream": true, "attenuation_distance": 64}]
   },
   "music.hotel": {
-    "sounds": [{"name": "relicforge:music/hotel", "stream": true}]
+    "sounds": [{"name": "relicforge:music/hotel", "stream": true, "attenuation_distance": 64}]
   },
   "music.mall": {
-    "sounds": [{"name": "relicforge:music/mall", "stream": true}]
+    "sounds": [{"name": "relicforge:music/mall", "stream": true, "attenuation_distance": 64}]
   },
   "music.school": {
-    "sounds": [{"name": "relicforge:music/school", "stream": true}]
+    "sounds": [{"name": "relicforge:music/school", "stream": true, "attenuation_distance": 64}]
   },
   "music.parkade": {
-    "sounds": [{"name": "relicforge:music/parkade", "stream": true}]
+    "sounds": [{"name": "relicforge:music/parkade", "stream": true, "attenuation_distance": 64}]
   },
   "music.library": {
-    "sounds": [{"name": "relicforge:music/library", "stream": true}]
+    "sounds": [{"name": "relicforge:music/library", "stream": true, "attenuation_distance": 64}]
   },
   "music.boiler_rooms": {
-    "sounds": [{"name": "relicforge:music/boiler_rooms", "stream": true}]
+    "sounds": [{"name": "relicforge:music/boiler_rooms", "stream": true, "attenuation_distance": 64}]
   },
   "element.fire.cast": {
     "subtitle": "subtitles.relicforge.element.fire.cast",
@@ -1195,5 +1195,137 @@
   "element.wind.impact": {
     "subtitle": "subtitles.relicforge.element.wind.impact",
     "sounds": [{"name": "relicforge:element/wind_impact_1"}, {"name": "relicforge:element/wind_impact_2"}]
+  },
+  "form.barricade": {
+    "subtitle": "subtitles.relicforge.form.barricade",
+    "sounds": ["relicforge:form/barricade1", "relicforge:form/barricade2"]
+  },
+  "form.blade": {
+    "subtitle": "subtitles.relicforge.form.blade",
+    "sounds": ["relicforge:form/blade1", "relicforge:form/blade2"]
+  },
+  "form.blades": {
+    "subtitle": "subtitles.relicforge.form.blades",
+    "sounds": ["relicforge:form/blades1", "relicforge:form/blades2"]
+  },
+  "form.boulders": {
+    "subtitle": "subtitles.relicforge.form.boulders",
+    "sounds": ["relicforge:form/boulders1", "relicforge:form/boulders2"]
+  },
+  "form.bow": {
+    "subtitle": "subtitles.relicforge.form.bow",
+    "sounds": ["relicforge:form/bow1", "relicforge:form/bow2"]
+  },
+  "form.bridge": {
+    "subtitle": "subtitles.relicforge.form.bridge",
+    "sounds": ["relicforge:form/bridge1", "relicforge:form/bridge2"]
+  },
+  "form.chakram": {
+    "subtitle": "subtitles.relicforge.form.chakram",
+    "sounds": ["relicforge:form/chakram1", "relicforge:form/chakram2"]
+  },
+  "form.claws": {
+    "subtitle": "subtitles.relicforge.form.claws",
+    "sounds": ["relicforge:form/claws1", "relicforge:form/claws2"]
+  },
+  "form.dagger": {
+    "subtitle": "subtitles.relicforge.form.dagger",
+    "sounds": ["relicforge:form/dagger1", "relicforge:form/dagger2"]
+  },
+  "form.dome": {
+    "subtitle": "subtitles.relicforge.form.dome",
+    "sounds": ["relicforge:form/dome1", "relicforge:form/dome2"]
+  },
+  "form.flask": {
+    "subtitle": "subtitles.relicforge.form.flask",
+    "sounds": ["relicforge:form/flask1", "relicforge:form/flask2"]
+  },
+  "form.gauntlet": {
+    "subtitle": "subtitles.relicforge.form.gauntlet",
+    "sounds": ["relicforge:form/gauntlet1", "relicforge:form/gauntlet2"]
+  },
+  "form.glyph": {
+    "subtitle": "subtitles.relicforge.form.glyph",
+    "sounds": ["relicforge:form/glyph1", "relicforge:form/glyph2"]
+  },
+  "form.greataxe": {
+    "subtitle": "subtitles.relicforge.form.greataxe",
+    "sounds": ["relicforge:form/greataxe1", "relicforge:form/greataxe2"]
+  },
+  "form.greatsword": {
+    "subtitle": "subtitles.relicforge.form.greatsword",
+    "sounds": ["relicforge:form/greatsword1", "relicforge:form/greatsword2"]
+  },
+  "form.grenade": {
+    "subtitle": "subtitles.relicforge.form.grenade",
+    "sounds": ["relicforge:form/grenade1", "relicforge:form/grenade2"]
+  },
+  "form.halberd": {
+    "subtitle": "subtitles.relicforge.form.halberd",
+    "sounds": ["relicforge:form/halberd1", "relicforge:form/halberd2"]
+  },
+  "form.hammer": {
+    "subtitle": "subtitles.relicforge.form.hammer",
+    "sounds": ["relicforge:form/hammer1", "relicforge:form/hammer2"]
+  },
+  "form.harpoon": {
+    "subtitle": "subtitles.relicforge.form.harpoon",
+    "sounds": ["relicforge:form/harpoon1", "relicforge:form/harpoon2"]
+  },
+  "form.javelin": {
+    "subtitle": "subtitles.relicforge.form.javelin",
+    "sounds": ["relicforge:form/javelin1", "relicforge:form/javelin2"]
+  },
+  "form.katana": {
+    "subtitle": "subtitles.relicforge.form.katana",
+    "sounds": ["relicforge:form/katana1", "relicforge:form/katana2"]
+  },
+  "form.mace": {
+    "subtitle": "subtitles.relicforge.form.mace",
+    "sounds": ["relicforge:form/mace1", "relicforge:form/mace2"]
+  },
+  "form.mine": {
+    "subtitle": "subtitles.relicforge.form.mine",
+    "sounds": ["relicforge:form/mine1", "relicforge:form/mine2"]
+  },
+  "form.pillar": {
+    "subtitle": "subtitles.relicforge.form.pillar",
+    "sounds": ["relicforge:form/pillar1", "relicforge:form/pillar2"]
+  },
+  "form.rapier": {
+    "subtitle": "subtitles.relicforge.form.rapier",
+    "sounds": ["relicforge:form/rapier1", "relicforge:form/rapier2"]
+  },
+  "form.scythe": {
+    "subtitle": "subtitles.relicforge.form.scythe",
+    "sounds": ["relicforge:form/scythe1", "relicforge:form/scythe2"]
+  },
+  "form.shards": {
+    "subtitle": "subtitles.relicforge.form.shards",
+    "sounds": ["relicforge:form/shards1", "relicforge:form/shards2"]
+  },
+  "form.shield": {
+    "subtitle": "subtitles.relicforge.form.shield",
+    "sounds": ["relicforge:form/shield1", "relicforge:form/shield2"]
+  },
+  "form.snare": {
+    "subtitle": "subtitles.relicforge.form.snare",
+    "sounds": ["relicforge:form/snare1", "relicforge:form/snare2"]
+  },
+  "form.spear": {
+    "subtitle": "subtitles.relicforge.form.spear",
+    "sounds": ["relicforge:form/spear1", "relicforge:form/spear2"]
+  },
+  "form.spears": {
+    "subtitle": "subtitles.relicforge.form.spears",
+    "sounds": ["relicforge:form/spears1", "relicforge:form/spears2"]
+  },
+  "form.staff": {
+    "subtitle": "subtitles.relicforge.form.staff",
+    "sounds": ["relicforge:form/staff1", "relicforge:form/staff2"]
+  },
+  "form.totem": {
+    "subtitle": "subtitles.relicforge.form.totem",
+    "sounds": ["relicforge:form/totem1", "relicforge:form/totem2"]
   }
 }

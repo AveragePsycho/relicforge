@@ -3,5 +3,6 @@
   "weight": 6,
   "provides": ["centered", "pulsing"],
   "requires_any": ["placed"],
-  "words": ["Totem", "Idol", "Effigy"]
+  "words": ["Totem", "Idol", "Effigy"],
+  "settings": {"sound": "relicforge:form.totem"}
 }

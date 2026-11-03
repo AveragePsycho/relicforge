@@ -3,5 +3,6 @@
   "weight": 6,
   "provides": ["combo", "melee"],
   "requires_any": ["wielded"],
-  "words": ["Claws", "Talons", "Katars"]
+  "words": ["Claws", "Talons", "Katars"],
+  "settings": {"sound": "relicforge:form.claws"}
 }

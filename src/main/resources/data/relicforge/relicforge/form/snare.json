@@ -3,5 +3,6 @@
   "weight": 8,
   "provides": ["control", "tether"],
   "requires_any": ["placed"],
-  "words": ["Snare", "Gin", "Noose"]
+  "words": ["Snare", "Gin", "Noose"],
+  "settings": {"sound": "relicforge:form.snare"}
 }

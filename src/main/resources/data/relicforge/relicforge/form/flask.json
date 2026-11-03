@@ -4,5 +4,6 @@
   "provides": ["lingering", "missile"],
   "requires_any": ["lobbed"],
   "words": ["Flask", "Cocktail", "Vial"],
-  "projectile": {"look": "flask", "speed": 1.1, "gravity": 0.05, "splash": 3}
+  "projectile": {"look": "flask", "speed": 1.1, "gravity": 0.05, "splash": 3},
+  "settings": {"sound": "relicforge:form.flask"}
 }

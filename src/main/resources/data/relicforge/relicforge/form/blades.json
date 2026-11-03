@@ -3,5 +3,6 @@
   "weight": 8,
   "provides": ["orbit:blades"],
   "requires_any": ["orbiting"],
-  "words": ["Bladering", "Sawring", "Whirlblades"]
+  "words": ["Bladering", "Sawring", "Whirlblades"],
+  "settings": {"sound": "relicforge:form.blades"}
 }

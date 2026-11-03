@@ -3,5 +3,6 @@
   "weight": 6,
   "provides": ["bulwark", "centered"],
   "requires_any": ["placeable"],
-  "words": ["Dome", "Cupola", "Shelter"]
+  "words": ["Dome", "Cupola", "Shelter"],
+  "settings": {"sound": "relicforge:form.dome"}
 }

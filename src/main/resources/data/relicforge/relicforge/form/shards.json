@@ -3,5 +3,6 @@
   "weight": 6,
   "provides": ["orbit:shards"],
   "requires_any": ["orbiting"],
-  "words": ["Shardstorm", "Splinterring", "Glasswhirl"]
+  "words": ["Shardstorm", "Splinterring", "Glasswhirl"],
+  "settings": {"sound": "relicforge:form.shards"}
 }

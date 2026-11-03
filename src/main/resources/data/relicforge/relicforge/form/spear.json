@@ -3,5 +3,6 @@
   "weight": 8,
   "provides": ["melee", "reach"],
   "requires_any": ["wielded"],
-  "words": ["Spear", "Glaive", "Pike"]
+  "words": ["Spear", "Glaive", "Pike"],
+  "settings": {"sound": "relicforge:form.spear"}
 }
