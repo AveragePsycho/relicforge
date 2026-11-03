@@ -83,9 +83,20 @@ public class LedgerScreen extends Screen {
         return false;
     }
 
-    /** The carriers pass: someone else's pencil down the outer margin, a glyph at a time, a little crooked. */
-    private void margin(GuiGraphics g) {
+    /** Whether this opening has told the server the margin line was looked at (once is enough). */
+    private boolean noted;
+
+    /**
+     * The carriers pass: someone else's pencil down the outer margin, a glyph at a time, a little crooked. Jams
+     * 2026-11-03: the line goes in the Casebook only once the mouse is over it.
+     */
+    private void margin(GuiGraphics g, double mx, double my) {
         int[] line = ClientLedger.margin;
+        if (!noted && line.length > 0 && mx >= px + LedgerView.W - 16 && mx < px + LedgerView.W + 2
+                && my >= py + 18 && my < py + 22 + line.length * 12 + 2) {
+            noted = true;
+            ModNetwork.CHANNEL.sendToServer(new LedgerActionPacket(LedgerView.Action.Kind.NOTED.ordinal(), "", 0, net.minecraft.core.BlockPos.ZERO, ""));
+        }
         for (int i = 0; i < line.length; i++) {
             if (line[i] < 0) continue;
             int x0 = px + LedgerView.W - 13 + (i % 2), y0 = py + 22 + i * 12;
@@ -104,7 +115,7 @@ public class LedgerScreen extends Screen {
         double mx = rawX / uiScale, my = rawY / uiScale;
         GuiCanvas canvas = new GuiCanvas(g, mx, my, uiScale);
         view.draw(canvas, px, py, mx, my, partialTick);
-        margin(g);
+        margin(g, mx, my);
         canvas.drawTooltip((int) Math.ceil(width / uiScale));
         g.pose().popPose();
     }

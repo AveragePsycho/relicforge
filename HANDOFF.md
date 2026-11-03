@@ -12954,3 +12954,12 @@ Review doc (Claude Doc): https://claude.ai/artifact/Qf6pugJtK1xVUCVzTkWUtM, Q1-Q
 - Q3 A: service pins: `Casebook.pin` on Seals.open for everyone there (player key relicforge_service_pins, KNOWLEDGE,
   kind*65536+roll, one per kind per secret); `CasebookPacket.pins`, drawn as brass pins with the kind's mark on a
   leather strip over the open Casebook, tooltip names the seal, older seasons tarnished.
+
+## rf707: Casebook model, no tooltip; Ledger margin clue only on hover (Jams 2026-11-03)
+
+- Casebook: 3D item model like the Smith's Guide (tools/gen_item_models.py `casebook`: black-green hardback, red
+  elastic band, index cards sticking out, a pencil under the band; textures notebook/band/card/pencil). Run the
+  generator from the repo root and check git status: it rewrites workshop block models too (revert those). The
+  item's tooltip line and its lang key are gone. Preview: /mnt/project-files/secrets/casebook/casebook_model.png.
+- Ledger margin clue: `Carriers.ledger` only draws the line; it goes in the Casebook when the mouse goes over it
+  (LedgerScreen.margin sends LedgerActionPacket kind NOTED once per opening; `Carriers.ledgerSeen`).

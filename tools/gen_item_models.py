@@ -413,7 +413,31 @@ def cinder_core(x, y, n):
 def flame(x, y, n):
     return mix((255, 236, 140), (255, 104, 30), y / 15)
 
-ITEM_TEX.update(copper=copper, liquid=liquid, cinder=cinder, cinder_core=cinder_core, flame=flame)
+def notebook(x, y, n):
+    # The Casebook's boards: a black-green cloth hard cover, pebbled, its edges rubbed lighter.
+    edge = x in (0, 15) or y in (0, 15)
+    pebble = 6 if (x * 5 + y * 3) % 7 == 0 else 0
+    base = (44, 52, 46) if not edge else (70, 78, 68)
+    return tuple(c + pebble + n(4) for c in base)
+
+def band(x, y, n):
+    # A red elastic band, ribbed.
+    rib = 14 if y % 2 == 0 else 0
+    return 150 + rib + n(6), 36 + n(4), 32 + n(4)
+
+def card(x, y, n):
+    # An index card: pale, a red rule along the top, faint blue lines under it.
+    if y == 3: return 196 + n(4), 70 + n(4), 64 + n(4)
+    if y > 3 and y % 3 == 0: return 186 + n(3), 200 + n(3), 214 + n(3)
+    return 236 + n(4), 230 + n(4), 214 + n(4)
+
+def pencil(x, y, n):
+    # A yellow pencil's flats, the lead at its end.
+    v = (226, 182, 58) if x % 4 else (196, 150, 40)
+    return tuple(c + n(5) for c in v)
+
+ITEM_TEX.update(copper=copper, liquid=liquid, cinder=cinder, cinder_core=cinder_core, flame=flame,
+                notebook=notebook, band=band, card=card, pencil=pencil)
 BLOCK_TEX.update(copper=copper, wax=wax, brew=brew, marble=marble, powder=powder)
 
 for name, fn in ITEM_TEX.items(): paint(ITEX, name, fn)
@@ -990,6 +1014,28 @@ def smiths_guide():
     m.box([8, 4, 11.25], [9, 4.25, 12.75], 'cover')                  # ribbon tail
     return item_json(m, object_display(0.8, (30, -30, 0), 4), 'cover')
 
+def casebook():
+    """The Casebook: a squat hardback notebook lying flat, held shut by a red elastic band, index cards sticking out
+    of its pages, a pencil pushed under the band. Kept with the Smith's Guide's lie and size."""
+    m = Model('item/model')
+    m.box([3.5, 0, 2.5], [12.5, 0.75, 13.5], 'notebook')            # back board
+    m.box([4, 0.75, 3], [12, 3.5, 13], 'page')                       # the block of pages
+    m.box([3.5, 3.5, 2.5], [12.5, 4.25, 13.5], 'notebook')           # front board
+    m.box([3, 0, 2.5], [3.75, 4.25, 13.5], 'notebook')               # spine
+    # Cards stuck in at odd places, proud of the page edge.
+    m.box([12, 1.25, 4], [13.5, 1.6, 6.5], 'card')
+    m.box([12, 2.4, 8.5], [14, 2.75, 10.5], 'card')
+    m.box([6, 1.8, 13], [8.5, 2.15, 14.25], 'card')
+    # The elastic band round the length, over the front board, the back and both ends.
+    m.box([9.5, 4.25, 2.25], [10.5, 4.6, 13.75], 'band')
+    m.box([9.5, -0.35, 2.25], [10.5, 0, 13.75], 'band')
+    m.box([9.5, -0.35, 2.25], [10.5, 4.6, 2.5], 'band')
+    m.box([9.5, -0.35, 13.5], [10.5, 4.6, 13.75], 'band')
+    # A pencil under the band, along the spine side.
+    m.box([5, 4.25, 3], [5.9, 5.15, 12.5], 'pencil')
+    m.box([5.15, 4.4, 12.5], [5.75, 5, 13.5], 'band')                # its rubber end
+    return item_json(m, object_display(0.8, (30, -30, 0), 4), 'notebook')
+
 def forge_flux():
     """A tied cloth pouch of flux, with a little heap spilled beside it."""
     m = Model('item/model')
@@ -1172,7 +1218,7 @@ ITEMS = {
     'facsimile_fang': facsimile_fang, 'facsimile_scale': facsimile_scale, 'facsimile_fluke': facsimile_fluke,
     'facsimile_lure': facsimile_lure, 'facsimile_barbel': facsimile_barbel, 'megalodon_jaw': megalodon_jaw,
     'mutant_carapace': mutant_carapace, 'mutant_heart': mutant_heart, 'workpiece': workpiece,
-    'forge_tongs': forge_tongs, 'smiths_guide': smiths_guide, 'forge_flux': forge_flux, 'phoenix_cinder': phoenix_cinder,
+    'forge_tongs': forge_tongs, 'smiths_guide': smiths_guide, 'casebook': casebook, 'forge_flux': forge_flux, 'phoenix_cinder': phoenix_cinder,
 }
 
 # --- workshop blocks (front = north, -z) --------------------------------------------------------

@@ -168,7 +168,9 @@ public final class LedgerView {
          * {@code key} was read and put down; SEND: the Kernel goes upstairs. TURN (New Leaf): turn a fresh page,
          * {@code key} "path|echo".
          */
-        public enum Kind { ACCEPT, ABANDON, TRACK, WEAR, READ, SEND, TURN, MARGIN }
+        public enum Kind { ACCEPT, ABANDON, TRACK, WEAR, READ, SEND, TURN, MARGIN,
+            /** Jams 2026-11-03: the secrets' pencilled margin line hovered: into the Casebook. */
+            NOTED }
     }
 
     private Data data;

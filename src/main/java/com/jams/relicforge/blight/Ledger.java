@@ -385,6 +385,7 @@ public final class Ledger extends SavedData {
         l.fresh(p.server);
         Book b = l.book(p.getUUID());
         switch (kind) {
+            case NOTED -> com.jams.relicforge.secret.Carriers.ledgerSeen(p);
             case ACCEPT -> {
                 if (!p.blockPosition().closerThan(at, 12)) break; // taken at the board (or Warden) it was opened at
                 Board.Offer o = null;

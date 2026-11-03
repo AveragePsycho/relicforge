@@ -50,17 +50,35 @@ public final class Carriers {
 
     // --- the Ledger ----------------------------------------------------------------------------------
 
-    /** The Ledger opening for {@code p}: today's margin line on the book, and seen. */
+    /**
+     * The Ledger opening for {@code p}: today's margin line on the book. Jams 2026-11-03: it isn't seen till they look
+     * at it (the mouse over the line, {@link #ledgerSeen}).
+     */
     public static CompoundTag ledger(ServerPlayer p, CompoundTag book) {
-        List<SecretWeb.Clue> cs = on(p.server, Carrier.LEDGER);
-        if (cs.isEmpty()) return book;
-        long day = p.serverLevel().getDayTime() / 24000L;
-        SecretWeb.Clue c = cs.get((int) Math.floorMod(day + p.getUUID().getLeastSignificantBits(), (long) cs.size()));
-        int[] glyphs = Clues.loud(p.server, c.id()) ? com.jams.relicforge.core.secret.Reactions.plain(WorldSecrets.web(p.server), c)
-                : WorldSecrets.web(p.server).glyphs(c);
-        book.putIntArray("Margin", glyphs);
-        Casebook.witnessClue(p, c.id(), glyphs);
+        SecretWeb.Clue c = ledgerClue(p);
+        if (c == null) return book;
+        book.putIntArray("Margin", ledgerGlyphs(p, c));
         return book;
+    }
+
+    /** {@code p} looked at the Ledger's margin line (hovered it): it goes in their Casebook. */
+    public static void ledgerSeen(ServerPlayer p) {
+        SecretWeb.Clue c = ledgerClue(p);
+        if (c != null) Casebook.witnessClue(p, c.id(), ledgerGlyphs(p, c));
+    }
+
+    /** Today's margin clue for {@code p}, or null. */
+    @javax.annotation.Nullable
+    static SecretWeb.Clue ledgerClue(ServerPlayer p) {
+        List<SecretWeb.Clue> cs = on(p.server, Carrier.LEDGER);
+        if (cs.isEmpty()) return null;
+        long day = p.serverLevel().getDayTime() / 24000L;
+        return cs.get((int) Math.floorMod(day + p.getUUID().getLeastSignificantBits(), (long) cs.size()));
+    }
+
+    static int[] ledgerGlyphs(ServerPlayer p, SecretWeb.Clue c) {
+        return Clues.loud(p.server, c.id()) ? com.jams.relicforge.core.secret.Reactions.plain(WorldSecrets.web(p.server), c)
+                : WorldSecrets.web(p.server).glyphs(c);
     }
 
     // --- the binder ----------------------------------------------------------------------------------
