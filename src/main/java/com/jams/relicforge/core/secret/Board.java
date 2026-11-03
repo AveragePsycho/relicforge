@@ -209,15 +209,27 @@ public final class Board {
     }
 
     /**
+     * Most wrong guesses that may stand on the sheet (not inked) for anything to ink (Jams 2026-11-03): a sheet filled
+     * with guesses to sweep the script never inks; a few words really worked out still do.
+     */
+    public static final int MOST_WRONG = 2;
+
+    /**
      * Someone writes {@code word} (an ordinal, -1 to rub out) as their guess for {@code glyph}. If {@link #INK_AT_ONCE}
-     * or more guesses on the sheet are now right and not yet inked, they all ink in. Returns how many inked.
+     * or more guesses on the sheet are now right and not yet inked, and no more than {@link #MOST_WRONG} of the rest
+     * are wrong, they all ink in. Returns how many inked.
      */
     public int guess(int glyph, int word, Script script) {
         if (glyph < 0 || glyph >= guess.length || inked[glyph]) return 0;
         guess[glyph] = word < 0 || word >= Word.values().length ? -1 : word;
         List<Integer> right = new ArrayList<>();
-        for (int g = 0; g < guess.length; g++) if (!inked[g] && guess[g] >= 0 && script.word(g).ordinal() == guess[g]) right.add(g);
-        if (right.size() < INK_AT_ONCE) return 0;
+        int wrong = 0;
+        for (int g = 0; g < guess.length; g++) {
+            if (inked[g] || guess[g] < 0) continue;
+            if (script.word(g).ordinal() == guess[g]) right.add(g);
+            else wrong++;
+        }
+        if (right.size() < INK_AT_ONCE || wrong > MOST_WRONG) return 0;
         for (int g : right) inked[g] = true;
         return right.size();
     }

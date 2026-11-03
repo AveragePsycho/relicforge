@@ -12994,3 +12994,8 @@ Review doc (Claude Doc): https://claude.ai/artifact/Qf6pugJtK1xVUCVzTkWUtM, Q1-Q
 - Drawer (crew only, as before): click pins back, right-click TAKE (11) puts it in your Casebook (`Casebook.takeBack`:
   firsthand if it was yours firsthand, unfiled), shift-right-click DISCARD (12) bins it. The client drops the entry at
   once so a quick second click can't hit the next one. Hint line `relicforge.secret.board.drawer_hint`.
+
+## rf710: Key sweep protection (Jams 2026-11-03)
+
+`Board.guess` inks only with INK_AT_ONCE (3)+ right AND at most `Board.MOST_WRONG` (2) wrong guesses standing on the
+sheet (not inked), so filling the sheet and shifting every guess along never inks. Test aSweptSheetNeverInks.

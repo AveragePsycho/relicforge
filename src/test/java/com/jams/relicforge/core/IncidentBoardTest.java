@@ -118,4 +118,25 @@ class IncidentBoardTest {
         assertTrue(b.drawer.isEmpty());
         assertTrue(b.threads.isEmpty());
     }
+
+    /** Jams 2026-11-03: a sheet stuffed with guesses never inks, so sweeping the script cyclically finds nothing. */
+    @Test
+    void aSweptSheetNeverInks() {
+        SecretWeb w = SecretWeb.roll(5, Tuning.STANDARD);
+        Board b = new Board();
+        int n = Word.values().length;
+        for (int shift = 0; shift < n; shift++)
+            for (int g = 0; g < b.guess.length; g++) assertEquals(0, b.guess(g, (g + shift) % n, w.script), "shift " + shift);
+        for (boolean ink : b.inked) assertFalse(ink);
+        // Rubbed back to a few, the right ones ink.
+        java.util.Arrays.fill(b.guess, -1);
+        int[] right = new int[3];
+        for (int i = 0; i < 3; i++) right[i] = i;
+        b.guess(right[0], w.script.word(right[0]).ordinal(), w.script);
+        b.guess(right[1], w.script.word(right[1]).ordinal(), w.script);
+        int wrongWord = (w.script.word(10).ordinal() + 1) % n, wrongWord2 = (w.script.word(11).ordinal() + 1) % n;
+        b.guess(10, wrongWord, w.script);
+        b.guess(11, wrongWord2, w.script);
+        assertEquals(3, b.guess(right[2], w.script.word(right[2]).ordinal(), w.script), "three right, two wrong: inks");
+    }
 }
