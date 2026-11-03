@@ -82,7 +82,11 @@ public final class Seals {
         }
         int[] lamps = lamps(p.server, site);
         boolean keys = SealRules.keys(WorldSecrets.web(p.server), site, WorldSecrets.answered(p.server), WorldSecrets.openSeals(p.server));
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SealPanelPacket(lower, lamps[0], lamps[1], keys));
+        // Final review Q1 A: the stamps of the seals answered here, pressed into the plate.
+        SecretWeb w = WorldSecrets.web(p.server);
+        int[] stamps = SealRules.at(w, site, WorldSecrets.openSeals(p.server)).stream()
+                .mapToInt(s -> com.jams.relicforge.core.secret.SealStamps.stamp(w.seed, s.id())).toArray();
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SealPanelPacket(lower, lamps[0], lamps[1], keys, new int[0], stamps));
         p.serverLevel().playSound(null, lower, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.4f, 0.6f);
     }
 
@@ -168,6 +172,7 @@ public final class Seals {
             Set<String> tags = new LinkedHashSet<>(Set.of("secret"));
             com.jams.relicforge.research.ResearchEvents.snapshot(o, qs, tags, false);
             com.jams.relicforge.advancement.CodeAdvancements.award(o, "incidents/" + kind);   // step 9: the Incidents divider
+            Casebook.pin(o, seal.kind(), WorldSecrets.of(server).roll());   // final review Q3 A: a service pin
             com.jams.relicforge.research.Research.observe(o, new Deed(Verb.ACHIEVE, "seal:" + kind, "a seal of the building",
                     40 + 30 * seal.kind().layer, -1, com.jams.relicforge.research.Research.level(o), qs, tags, there.size(), 1));
         }

@@ -105,8 +105,27 @@ public final class CardArt {
             if (big) g.drawCenteredString(font, label, x + w / 2, y + h / 2 - 4, ink);
             else small(g, font, label, x + w / 2, y + h / 2 - 2, ink);
         }
+        if (e.stamp() >= 0) stamp(g, e.stamp(), x + w - (big ? 14 : 8), y + 2, big ? 2 : 1, mix(STAMP, paper, old ? 0.45f : 0.15f));
         if (big && !e.finder().isEmpty()) small(g, font, e.finder() + (e.firsthand() ? "" : " (" + Component.translatable("relicforge.secret.card.secondhand").getString() + ")"),
                 x + w / 2, y + h - 6, mix(ink, paper, 0.35f));
+    }
+
+    /** Rubber-stamp red: a seal's mark on its clues' cards. */
+    static final int STAMP = 0xFFA8332B;
+
+    /**
+     * Final review Q1 A: seal stamp {@code m} at (x, y), {@code s} pixels a cell, in a square rim, as a rubber stamp
+     * leaves it ({@link com.jams.relicforge.core.secret.SealStamps}).
+     */
+    public static void stamp(GuiGraphics g, int m, int x, int y, int s, int colour) {
+        int n = com.jams.relicforge.core.secret.SealStamps.SIZE, side = (n + 2) * s;
+        g.fill(x, y, x + side, y + s, colour);
+        g.fill(x, y + side - s, x + side, y + side, colour);
+        g.fill(x, y, x + s, y + side, colour);
+        g.fill(x + side - s, y, x + side, y + side, colour);
+        for (int r = 0; r < n; r++)
+            for (int c = 0; c < n; c++)
+                if (com.jams.relicforge.core.secret.SealStamps.inked(m, c, r)) g.fill(x + (c + 1) * s, y + (r + 1) * s, x + (c + 2) * s, y + (r + 2) * s, colour);
     }
 
     /** What a card that isn't a clue says. */

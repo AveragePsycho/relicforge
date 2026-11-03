@@ -18,14 +18,21 @@ public class CasebookScreen extends Screen {
 
     private final int roll;
     private final List<Evidence> cards;
+    /** Final review Q3 A: service pins on the cover (kind x 65536 + roll). */
+    private final int[] pins;
     private int page, left, top;
 
     public static void open(int roll, List<Evidence> cards) {
-        Minecraft.getInstance().setScreen(new CasebookScreen(roll, cards));
+        open(roll, cards, new int[0]);
     }
 
-    private CasebookScreen(int roll, List<Evidence> cards) {
+    public static void open(int roll, List<Evidence> cards, int[] pins) {
+        Minecraft.getInstance().setScreen(new CasebookScreen(roll, cards, pins));
+    }
+
+    private CasebookScreen(int roll, List<Evidence> cards, int[] pins) {
         super(Component.translatable("relicforge.secret.casebook.title"));
+        this.pins = pins;
         this.roll = roll;
         this.cards = new ArrayList<>(cards);
         java.util.Collections.reverse(this.cards);
@@ -68,6 +75,7 @@ public class CasebookScreen extends Screen {
                 if (mx >= x && mx < x + CW && my >= y && my < y + CH) { hover = e; hx = x; hy = y; }
             }
         }
+        int pinHover = pins(g, mx, my);
         String pg = (page + 1) + " / " + pages();
         g.drawCenteredString(font, pg, left + W / 2, top + H + 8, 0xFFD8C8A8);
         if (hover != null) {
@@ -77,7 +85,43 @@ public class CasebookScreen extends Screen {
             CardArt.card(g, font, hover, bx, by, bw, bh, roll, null, true);
             g.pose().popPose();
         }
+        if (pinHover >= 0) {
+            int v = pins[pinHover], kind = v / 65536;
+            var kinds = com.jams.relicforge.core.secret.SealKind.values();
+            if (kind < kinds.length) {
+                Component name = Component.translatable("relicforge.secret.pin." + kinds[kind].name().toLowerCase(java.util.Locale.ROOT));
+                g.renderTooltip(font, v % 65536 == (roll & 0xFFFF) ? name
+                        : Component.translatable("relicforge.secret.pin.tarnished", name), mx, my);
+            }
+        }
         super.render(g, mx, my, pt);
+    }
+
+    /** Pin size and the most drawn on the cover's strip. */
+    static final int PIN = 10, MOST_PINS = 22;
+
+    /**
+     * Final review Q3 A: the service pins along a leather strip over the book, brass with the seal kind's mark in dark
+     * enamel; an older season's tarnished. Returns the one under the mouse, or -1.
+     */
+    private int pins(GuiGraphics g, int mx, int my) {
+        if (pins.length == 0) return -1;
+        int n = Math.min(pins.length, MOST_PINS), y = top - 4 - PIN - 6;
+        g.fill(left + 8, y - 3, left + 8 + n * (PIN + 2) + 4, y + PIN + 3, 0xFF4A3020);
+        int over = -1;
+        for (int i = 0; i < n; i++) {
+            int v = pins[i], x = left + 10 + i * (PIN + 2);
+            boolean old = v % 65536 != (roll & 0xFFFF);
+            int brass = old ? 0xFF7E6A44 : 0xFFC9A24A, enamel = old ? 0xFF3A3328 : 0xFF2A2018;
+            g.fill(x, y, x + PIN, y + PIN, brass);
+            g.fill(x + 1, y + 1, x + PIN - 1, y + PIN - 1, enamel);
+            int m = (v / 65536) % com.jams.relicforge.core.secret.SealStamps.count();
+            for (int r = 0; r < 5; r++)
+                for (int c = 0; c < 5; c++)
+                    if (com.jams.relicforge.core.secret.SealStamps.inked(m, c, r)) g.fill(x + 3 + c, y + 3 + r, x + 4 + c, y + 4 + r, brass);
+            if (mx >= x && mx < x + PIN && my >= y && my < y + PIN) over = i;
+        }
+        return over;
     }
 
     @Override

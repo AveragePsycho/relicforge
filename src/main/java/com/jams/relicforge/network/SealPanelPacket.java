@@ -13,10 +13,15 @@ import java.util.function.Supplier;
  * (audit rf675): whether anything still wanted there is keyed; without, the panel is its lamps only. {@code only}: the
  * glyphs it has keys for (a lift's call plate), empty for all.
  */
-public record SealPanelPacket(BlockPos pos, int lamps, int lit, boolean keys, int[] only) {
+public record SealPanelPacket(BlockPos pos, int lamps, int lit, boolean keys, int[] only, int[] stamps) {
     /** A panel with every glyph's key. */
     public SealPanelPacket(BlockPos pos, int lamps, int lit, boolean keys) {
-        this(pos, lamps, lit, keys, new int[0]);
+        this(pos, lamps, lit, keys, new int[0], new int[0]);
+    }
+
+    /** As the canonical one, with no seal stamps pressed into the plate. */
+    public SealPanelPacket(BlockPos pos, int lamps, int lit, boolean keys, int[] only) {
+        this(pos, lamps, lit, keys, only, new int[0]);
     }
 
     public static void encode(SealPanelPacket m, FriendlyByteBuf buf) {
@@ -25,10 +30,11 @@ public record SealPanelPacket(BlockPos pos, int lamps, int lit, boolean keys, in
         buf.writeVarInt(m.lit);
         buf.writeBoolean(m.keys);
         buf.writeVarIntArray(m.only);   // a call plate's few keys (empty: all of them)
+        buf.writeVarIntArray(m.stamps); // final review Q1 A: the stamps of the seals answered here
     }
 
     public static SealPanelPacket decode(FriendlyByteBuf buf) {
-        return new SealPanelPacket(buf.readBlockPos(), Math.min(buf.readVarInt(), 64), buf.readVarInt(), buf.readBoolean(), buf.readVarIntArray(64));
+        return new SealPanelPacket(buf.readBlockPos(), Math.min(buf.readVarInt(), 64), buf.readVarInt(), buf.readBoolean(), buf.readVarIntArray(64), buf.readVarIntArray(16));
     }
 
     public static void handle(SealPanelPacket msg, Supplier<NetworkEvent.Context> ctx) {

@@ -26,6 +26,8 @@ public final class Casebook {
     static final String KEY = "relicforge_casebook";
     /** Whether they have been handed their first Casebook. */
     static final String GIVEN = "relicforge_casebook_given";
+    /** Final review Q3 A: service pins, one per seal opened with you there: kind ordinal x 65536 + the secret's roll. */
+    static final String PINS = "relicforge_service_pins";
     /** Most cards one Casebook keeps (the oldest yellowed ones go first). */
     static final int MOST = 400;
     /** Most cards of one label that aren't clues (one level's plaques, say). */
@@ -33,7 +35,17 @@ public final class Casebook {
 
     public static List<Evidence> cards(ServerPlayer p) {
         List<Evidence> out = new ArrayList<>();
-        for (Tag t : p.getPersistentData().getList(KEY, Tag.TAG_COMPOUND)) out.add(read((CompoundTag) t));
+        int roll = WorldSecrets.of(p.server).roll();
+        SecretWeb w = null;
+        for (Tag t : p.getPersistentData().getList(KEY, Tag.TAG_COMPOUND)) {
+            Evidence e = read((CompoundTag) t);
+            // Final review Q1 A: a card seen before stamps were drawn takes its seal's stamp (this secret's cards only).
+            if (e.stamp() < 0 && e.clue() >= 0 && e.roll() == roll) {
+                if (w == null) w = WorldSecrets.web(p.server);
+                e = e.stamped(com.jams.relicforge.core.secret.SealStamps.ofClue(w, e.clue()));
+            }
+            out.add(e);
+        }
         return out;
     }
 
@@ -120,8 +132,9 @@ public final class Casebook {
         boolean firsthand = true;
         for (Evidence e : cards(p)) if (e.clue() == clue && e.roll() == WorldSecrets.of(p.server).roll() && e.firsthand()) firsthand = false;
         if (firsthand) finding(p, w, c);
+        SurveyStakes.read(p.server, w, clue);   // final review Q2 A: a Place line's stake goes up
         return witness(p, new Evidence(Evidence.of(c.carrier()), clue, WorldSecrets.of(p.server).roll(), glyphs,
-                c.carrier().name().toLowerCase(java.util.Locale.ROOT), true, ""));
+                c.carrier().name().toLowerCase(java.util.Locale.ROOT), true, "", com.jams.relicforge.core.secret.SealStamps.ofClue(w, clue)));
     }
 
     /**
@@ -165,6 +178,37 @@ public final class Casebook {
                 id, what, worth, -1, com.jams.relicforge.research.Research.level(p), qs, tags, 1, 1));
     }
 
+    /**
+     * Final review Q3 A: {@code p} stood there when {@code kind}'s seal gave under secret {@code roll}: a brass service
+     * pin on the Casebook's cover, kept for good (an older season's is tarnished). One per seal kind per secret.
+     */
+    public static void pin(ServerPlayer p, com.jams.relicforge.core.secret.SealKind kind, int roll) {
+        int v = pinValue(kind.ordinal(), roll);
+        int[] have = pins(p);
+        for (int h : have) if (h == v) return;
+        int[] out = java.util.Arrays.copyOf(have, have.length + 1);
+        out[have.length] = v;
+        p.getPersistentData().putIntArray(PINS, out);
+        p.playNotifySound(SoundEvents.CHAIN_PLACE, SoundSource.PLAYERS, 0.5f, 1.4f);
+    }
+
+    public static int[] pins(ServerPlayer p) {
+        return p.getPersistentData().getIntArray(PINS);
+    }
+
+    /** A pin's stored value; {@link #pinKind}/{@link #pinRoll} take it apart. */
+    public static int pinValue(int kind, int roll) {
+        return kind * 65536 + (roll & 0xFFFF);
+    }
+
+    public static int pinKind(int v) {
+        return v / 65536;
+    }
+
+    public static int pinRoll(int v) {
+        return v % 65536;
+    }
+
     // --- NBT and the wire --------------------------------------------------------------------------
 
     public static CompoundTag write(Evidence e) {
@@ -176,6 +220,7 @@ public final class Casebook {
         t.putString("Label", e.label());
         t.putBoolean("First", e.firsthand());
         t.putString("Finder", e.finder());
+        if (e.stamp() >= 0) t.putInt("Stamp", e.stamp());
         return t;
     }
 
@@ -187,7 +232,7 @@ public final class Casebook {
             k = Evidence.Kind.PAGE;
         }
         return new Evidence(k, t.getInt("Clue"), t.getInt("Roll"), t.getIntArray("Glyphs"), t.getString("Label"),
-                t.getBoolean("First"), t.getString("Finder"));
+                t.getBoolean("First"), t.getString("Finder"), t.contains("Stamp") ? t.getInt("Stamp") : -1);
     }
 
     public static void encode(Evidence e, FriendlyByteBuf buf) {
@@ -198,6 +243,7 @@ public final class Casebook {
         buf.writeUtf(e.label(), 64);
         buf.writeBoolean(e.firsthand());
         buf.writeUtf(e.finder(), 32);
+        buf.writeVarInt(e.stamp() + 1);
     }
 
     public static Evidence decode(FriendlyByteBuf buf) {
@@ -206,6 +252,7 @@ public final class Casebook {
         int[] g = buf.readVarIntArray(32);
         String label = buf.readUtf(64);
         boolean first = buf.readBoolean();
-        return new Evidence(k, clue, roll, g, label, first, buf.readUtf(32));
+        String finder = buf.readUtf(32);
+        return new Evidence(k, clue, roll, g, label, first, finder, buf.readVarInt() - 1);
     }
 }

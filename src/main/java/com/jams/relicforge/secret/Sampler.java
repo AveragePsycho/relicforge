@@ -63,7 +63,7 @@ public final class Sampler {
     static final int FLOOR = 64, WALL_Z = -3, GAP = 6;
     static final BlockPos ORIGIN = new BlockPos(0, FLOOR + 1, 4);
     /** Built version: raise to rebuild every Sampler. */
-    static final int VERSION = 2;   // 2: longer knock and anvil samples
+    static final int VERSION = 3;   // 2: longer knock and anvil samples; 3: the gold block 40 out (tens)
 
     static {
         DimensionTravel.register(LEVEL, p -> Vec3.atBottomCenterOf(ORIGIN));
@@ -122,9 +122,9 @@ public final class Sampler {
         return -1;
     }
 
-    /** Where the Place station's gold block is: 64 blocks east of the arrival (4 sixteens, as its line says). */
+    /** Where the Place station's gold block is: 40 blocks east of the arrival (4 tens, as its line says). */
     static BlockPos gold() {
-        return ORIGIN.east(64).below();
+        return ORIGIN.east(4 * com.jams.relicforge.core.secret.ActRules.PLACE_UNIT).below();
     }
 
     /** Builds the room if it isn't built yet (or is an older version). */
@@ -227,7 +227,7 @@ public final class Sampler {
             case "Bed" -> new String[] {"BED", "midnight,", "lie down", "(head east)"};
             case "Wait" -> new String[] {"WAIT", "crouch 12-15s", "then stand", ""};
             case "Rite" -> new String[] {"RITE", "open 3 times", "in a minute", ""};
-            case "Place" -> new String[] {"PLACE", "crouch 3s on", "the gold block", "64 east of start"};
+            case "Place" -> new String[] {"PLACE", "crouch 3s on", "the gold block", "40 east of start"};
             case "Lift call" -> new String[] {"LIFT CALL", "plate: UP 3 0 7", "then the lever", ""};
             default -> new String[] {st.name().toUpperCase(Locale.ROOT), "", "", ""};
         };

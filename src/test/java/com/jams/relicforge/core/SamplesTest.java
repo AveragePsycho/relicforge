@@ -47,7 +47,7 @@ class SamplesTest {
                         case SLEEP_SPOT -> ActRules.sleep(l, HERE, 1, 3);
                         case WAIT_TIME -> ActRules.waited(l, HERE, 12) && !ActRules.waited(l, HERE, 11);
                         case RITE -> ActRules.rite(l, Word.OPEN, HERE, 3) && !ActRules.rite(l, Word.OPEN, HERE, 2);
-                        case PLACE -> ActRules.atPlace(l, 64, 0) && !ActRules.atPlace(l, 0, 0);
+                        case PLACE -> ActRules.atPlace(l, 40, 0) && !ActRules.atPlace(l, 0, 0);
                         case LIFT_CALL -> ActRules.liftCall(l, HERE, new int[] {Word.UP.ordinal(), Word.THREE.ordinal(), Word.ZERO.ordinal(), Word.SEVEN.ordinal()});
                         default -> false;
                     };

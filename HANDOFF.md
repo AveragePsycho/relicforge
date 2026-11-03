@@ -12938,3 +12938,19 @@ Review doc (Claude Doc): https://claude.ai/artifact/Qf6pugJtK1xVUCVzTkWUtM, Q1-Q
   12 + 8 x layer) and `Casebook.inked` (Key glyphs inked at a board, 8 per glyph, subject per secret so repeats cool).
 - Point 4: two loose guide pages, `TornPage.signs` (BACKROOMS) and `TornPage.halves` (relicforge:incidents/root).
 - Not built (questions): seal stamps on clue cards/panels (Q1), survey stakes for Place lines (Q2), service pins (Q3).
+
+## rf706: secrets final review answers (Jams 2026-11-03: 1A, 2A & B, 3A)
+
+- Q1 A seal stamps: `core/secret/SealStamps` (16 blocky 5x5 marks, distinct under turns; per secret each seal gets a
+  different one, `stamp(seed, seal)`, `ofClue`). `Evidence.stamp` (-1 none; NBT "Stamp", wire varint+1); cards stamped
+  at witness, older cards of this secret backfilled in `Casebook.cards` and pinned cards in `IncidentBoards.send`.
+  Drawn red in the card's top-right (`CardArt.stamp`), and brass in the panel plate's corner (`SealPanelPacket.stamps`).
+  Protocol 124.
+- Q2 B: Place lines count in tens of blocks (`ActRules.PLACE_UNIT` 10; was sixteens), so existing worlds' spots move
+  (100-490 blocks out). Sampler gold block 40 out (VERSION 3).
+- Q2 A: `secret/SurveyStakes` (SavedData relicforge_survey_stakes, WORLD): once anyone reads a clue of a Place line
+  (Casebook.witnessClue; older cards counted at login) a stake goes up at the spot when its ground loads: cobblestone
+  wall, two spruce fences, a red banner. Not on settled chunks. Stays after the answer.
+- Q3 A: service pins: `Casebook.pin` on Seals.open for everyone there (player key relicforge_service_pins, KNOWLEDGE,
+  kind*65536+roll, one per kind per secret); `CasebookPacket.pins`, drawn as brass pins with the kind's mark on a
+  leather strip over the open Casebook, tooltip names the seal, older seasons tarnished.

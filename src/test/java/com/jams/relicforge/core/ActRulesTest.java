@@ -49,7 +49,7 @@ class ActRulesTest {
                         int[] p = ActRules.place(l);
                         assertTrue(ActRules.atPlace(l, p[0] + 5, p[1] - 5));
                         assertFalse(ActRules.atPlace(l, p[0] + 40, p[1]));
-                        assertTrue(Math.abs(p[0]) + Math.abs(p[1]) >= 160, "at least ten sixteens out");
+                        assertTrue(Math.abs(p[0]) + Math.abs(p[1]) >= 100, "at least ten tens out");
                     }
                     case RITE -> {
                         Word verb = ActRules.riteVerb(l);
@@ -96,9 +96,9 @@ class ActRulesTest {
     @Test
     void placeBearings() {
         int[] north = {Word.NORTH.ordinal(), Word.ONE.ordinal(), Word.TWO.ordinal(), Word.ZERO.ordinal()};
-        assertArrayEquals(new int[] {0, -12 * 16}, ActRules.place(north));
+        assertArrayEquals(new int[] {0, -120}, ActRules.place(north));
         int[] west = {Word.WEST.ordinal(), Word.TWO.ordinal(), Word.ZERO.ordinal(), Word.ZERO.ordinal()};
-        assertArrayEquals(new int[] {-20 * 16, 0}, ActRules.place(west));
+        assertArrayEquals(new int[] {-200, 0}, ActRules.place(west));
     }
 
     @Test

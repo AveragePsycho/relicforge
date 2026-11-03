@@ -101,6 +101,9 @@ public class SealPanelScreen extends Screen {
         int x0 = x0(), y0 = y0(), w = w(), h = h();
         g.fill(x0 - 3, y0 - 3, x0 + w + 3, y0 + h + 3, RIM);
         g.fill(x0, y0, x0 + w, y0 + h, PLATE);
+        // Final review Q1 A: the seals' stamps, pressed into the plate's corner.
+        int[] stamps = panel.stamps();
+        for (int i = 0; i < stamps.length; i++) CardArt.stamp(g, stamps[i], x0 + 5 + i * 16, y0 + 5, 2, 0xFF8A7A55);
         // The lamps: one per Fact wanted here.
         int n = panel.lamps(), lw = 8, lg = 4, lx = x0 + (w - (n * (lw + lg) - lg)) / 2;
         for (int i = 0; i < n; i++) {

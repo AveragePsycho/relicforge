@@ -6,7 +6,17 @@ package com.jams.relicforge.core.secret;
  * plaque's code, a Torn Page) has none. {@code roll} is the secret it was seen under: a card from an older season's
  * secret is a yellowed keepsake. Pure.
  */
-public record Evidence(Kind kind, int clue, int roll, int[] glyphs, String label, boolean firsthand, String finder) {
+public record Evidence(Kind kind, int clue, int roll, int[] glyphs, String label, boolean firsthand, String finder, int stamp) {
+    /** A card with no seal stamp ({@link SealStamps}; -1). */
+    public Evidence(Kind kind, int clue, int roll, int[] glyphs, String label, boolean firsthand, String finder) {
+        this(kind, clue, roll, glyphs, label, firsthand, finder, -1);
+    }
+
+    /** The same card with its seal's stamp (final review Q1 A). */
+    public Evidence stamped(int stamp) {
+        return new Evidence(kind, clue, roll, glyphs, label, firsthand, finder, stamp);
+    }
+
     /** How a card is drawn. */
     public enum Kind {
         /** Text as written: a Torn Page, a memo, marginalia, a redaction. */
@@ -42,11 +52,11 @@ public record Evidence(Kind kind, int clue, int roll, int[] glyphs, String label
 
     /** The same card, seen with their own eyes. */
     public Evidence firsthand(String by) {
-        return new Evidence(kind, clue, roll, glyphs, label, true, by);
+        return new Evidence(kind, clue, roll, glyphs, label, true, by, stamp);
     }
 
     /** The same card, copied off a board: secondhand, the finder's name kept. */
     public Evidence secondhand() {
-        return new Evidence(kind, clue, roll, glyphs, label, false, finder);
+        return new Evidence(kind, clue, roll, glyphs, label, false, finder, stamp);
     }
 }

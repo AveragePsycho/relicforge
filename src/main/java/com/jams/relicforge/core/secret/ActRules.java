@@ -12,7 +12,7 @@ import java.util.Set;
  * <ul>
  *   <li>Bell sequence: ring a bell in that level in that pattern (pauses split the groups, as knocks).</li>
  *   <li>Thin wall: knock on a wall in that level, facing that way, at that time of day.</li>
- *   <li>Place: crouch still at the spot (a bearing from spawn and a distance in sixteens).</li>
+ *   <li>Place: crouch still at the spot (a bearing from spawn and a distance in tens of blocks; final review Q2 B).</li>
  *   <li>Rite: do the verb that many times in that level (open, ring, knock, burn, sleep, wait).</li>
  *   <li>Hour: crouch still by a door in that level at that time of day.</li>
  *   <li>Sleep spot: lie down in a bed in that level, its head that way, at that time of day.</li>
@@ -70,9 +70,15 @@ public final class ActRules {
         return knocks >= 2 && level(line[0]).equals(level) && dir(line[1]) == facing && time(line[3]) == time;
     }
 
+    /**
+     * Blocks in one unit of a Place line's distance. Final review Q2 B (Jams 2026-11-03): tens of blocks, the way a
+     * player reads "4 0" east as forty-something; it was sixteens, which nothing taught.
+     */
+    public static final int PLACE_UNIT = 10;
+
     /** The spot a Place Fact names, as an offset from spawn {x, z}. */
     public static int[] place(int[] line) {
-        int d = dir(line[0]), dist = (digit(line[1]) * 10 + digit(line[2])) * 16;
+        int d = dir(line[0]), dist = (digit(line[1]) * 10 + digit(line[2])) * PLACE_UNIT;
         return switch (d) {
             case 0 -> new int[] {0, -dist};
             case 1 -> new int[] {dist, 0};

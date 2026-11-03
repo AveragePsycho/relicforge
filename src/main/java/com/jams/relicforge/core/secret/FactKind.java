@@ -35,7 +35,7 @@ public enum FactKind {
             return raws(r, 3 + r.nextInt(2));
         }
     },
-    /** A real spot near spawn: a bearing, a distance in sixteens, a kind of landmark (picked from terrain later). */
+    /** A real spot near spawn: a bearing and a distance in tens of blocks (a fourth digit, silent on the carriers). */
     PLACE(2, TORN_PAGE, SKY, MIMIC, BINDER, INDEX) {
         int[] roll(SeededRandom r) {
             return new int[] {w(Word.direction(r.nextInt(4))), w(Word.digit(1 + r.nextInt(4))), w(Word.digit(r.nextInt(10))), w(Word.digit(r.nextInt(6)))};

@@ -92,6 +92,14 @@ public final class IncidentBoards {
             // Step 7: a broken cell's room is inked as a tear (design: later players see it was opened, and roughly where).
             if (SecretWeb.cell(s.kind()) && Containment.outCell(p.server) >= 0) torn |= 1L << s.id();
         }
+        // Final review Q1 A: cards pinned before stamps were drawn take their seal's stamp (this secret's only).
+        for (int i = 0; i < b.pins.size(); i++) {
+            Board.Pin pin = b.pins.get(i);
+            if (pin.card == null || pin.card.stamp() >= 0 || pin.card.clue() < 0 || pin.card.roll() != roll) continue;
+            b.pins.set(i, new Board.Pin(pin.id, pin.card.stamped(com.jams.relicforge.core.secret.SealStamps.ofClue(web, pin.card.clue())),
+                    pin.note, pin.by, pin.x, pin.y));
+            be.setChanged();
+        }
         // Rooms near a pinned clue get a faint pencil outline.
         for (Board.Pin pin : b.pins) {
             if (pin.card == null || pin.card.clue() < 0 || pin.card.roll() != roll || pin.card.clue() >= web.clues.size()) continue;
