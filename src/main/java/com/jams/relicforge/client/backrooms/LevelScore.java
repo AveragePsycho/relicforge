@@ -27,6 +27,9 @@ import net.minecraftforge.fml.common.Mod;
  * spot 18-36 blocks off on your floor: walk towards it and it swells, walk away and it's lost behind you, and solid
  * blocks between you and it take it down further. The files are mono and already carry the level's own treatment (the
  * PA horn, the gramophone down the hall, the pipes: tools/gen_open_music.py ROOMS), so the game can place them.
+ * <p>
+ * The levels' own mood sounds ({@code mood.<level>}: a lift chime, a locker, the pipes knocking; tools/gen_level_moods.py)
+ * are placed the same way, nearer: 8-28 blocks off.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
 public final class LevelScore {
@@ -35,6 +38,7 @@ public final class LevelScore {
     static final double NEAR = 18, FAR = 36;
     /** Past this the spot is out of earshot (sounds.json attenuation_distance 64): the track stops. */
     static final double GONE = 72;
+    static final double MOOD_NEAR = 8, MOOD_FAR = 28;
     /** What a wall between you and the spot leaves of it. */
     static final float THROUGH_WALL = 0.5f;
 
@@ -42,17 +46,24 @@ public final class LevelScore {
         return id.getNamespace().equals(RelicForge.MODID) && LevelMusic.PLACED.contains(id.getPath());
     }
 
+    static boolean mood(ResourceLocation id) {
+        return id.getNamespace().equals(RelicForge.MODID) && LevelMusic.mood(id.getPath());
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void play(PlaySoundEvent event) {
         SoundInstance sound = event.getSound();
-        if (sound == null || sound instanceof Placed || sound.getSource() != SoundSource.MUSIC || !placed(sound.getLocation())) return;
+        if (sound == null || sound instanceof Placed) return;
+        boolean music = sound.getSource() == SoundSource.MUSIC && placed(sound.getLocation());
+        if (!music && !mood(sound.getLocation())) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         RandomSource r = mc.level.random;
-        double yaw = r.nextDouble() * Math.PI * 2, d = Mth.lerp(r.nextDouble(), NEAR, FAR);
+        double yaw = r.nextDouble() * Math.PI * 2, d = music ? Mth.lerp(r.nextDouble(), NEAR, FAR) : Mth.lerp(r.nextDouble(), MOOD_NEAR, MOOD_FAR);
         Vec3 eye = mc.player.getEyePosition();
         Vec3 spot = new Vec3(eye.x + Math.cos(yaw) * d, eye.y + r.nextDouble() * 2 - 0.5, eye.z + Math.sin(yaw) * d);
-        event.setSound(new Placed(SoundEvent.createVariableRangeEvent(sound.getLocation()), spot, mc.level.dimension()));
+        event.setSound(new Placed(SoundEvent.createVariableRangeEvent(sound.getLocation()), music ? SoundSource.MUSIC : sound.getSource(),
+                spot, mc.level.dimension()));
     }
 
     static final class Placed extends AbstractTickableSoundInstance {
@@ -60,8 +71,8 @@ public final class LevelScore {
         float wall = 1f;
         int age;
 
-        Placed(SoundEvent e, Vec3 at, ResourceKey<Level> level) {
-            super(e, SoundSource.MUSIC, RandomSource.create());
+        Placed(SoundEvent e, SoundSource source, Vec3 at, ResourceKey<Level> level) {
+            super(e, source, RandomSource.create());
             this.level = level;
             x = at.x;
             y = at.y;

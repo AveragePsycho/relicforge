@@ -1,5 +1,8 @@
 package com.jams.relicforge.backrooms;
 
+import com.jams.relicforge.RelicForge;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,8 +20,16 @@ public class GuestDoorBlock extends DoorBlock {
     public static final IntegerProperty NUMBER = IntegerProperty.create("number", 0, 3);
     public static final BooleanProperty TAG = BooleanProperty.create("tag");
 
+    /** Polish P6: a heavy room door on a closer with a keycard lock, not a farmhouse's oak (tools/gen_level_doors.py). */
+    public static final BlockSetType GUEST = BlockSetType.register(new BlockSetType("relicforge_guest", true,
+            net.minecraft.world.level.block.SoundType.WOOD,
+            SoundEvent.createVariableRangeEvent(RelicForge.id("door.hotel.close")),
+            SoundEvent.createVariableRangeEvent(RelicForge.id("door.hotel.open")),
+            SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundEvents.WOODEN_PRESSURE_PLATE_CLICK_OFF,
+            SoundEvents.WOODEN_PRESSURE_PLATE_CLICK_ON, SoundEvents.WOODEN_BUTTON_CLICK_OFF, SoundEvents.WOODEN_BUTTON_CLICK_ON));
+
     public GuestDoorBlock(Properties properties) {
-        super(properties, BlockSetType.OAK);
+        super(properties, GUEST);
         registerDefaultState(defaultBlockState().setValue(NUMBER, 0).setValue(TAG, false));
     }
 

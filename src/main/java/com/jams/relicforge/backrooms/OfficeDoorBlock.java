@@ -142,7 +142,7 @@ public class OfficeDoorBlock extends Block {
             // Asks Leave / Stay first; the answer comes back as a packet, well clear of this click.
             LeaveConfirm.ask(sp, pos, () -> {
                 if (!level.getBlockState(pos).is(this) || !level.getBlockState(pos).getValue(EXIT)) return;
-                level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.8f);
+                LevelDoors.play(level, pos, true, SoundSource.BLOCKS, 0.8f);
                 com.jams.relicforge.blight.LedgerErrands.escaped(sp); // rf234
                 BlockPos lower = level.getBlockState(pos).getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
                 if (com.jams.relicforge.plenum.PlantDoors.plantDoor(level, lower) && com.jams.relicforge.plenum.PlantDoors.through(sp)) return;

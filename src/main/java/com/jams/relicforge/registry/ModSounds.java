@@ -32,8 +32,10 @@ public final class ModSounds {
             FORM.put(f, SOUNDS.register("form." + f, () -> SoundEvent.createVariableRangeEvent(RelicForge.id("form." + f))));
         }
         com.jams.relicforge.entity.MobVoice.register(SOUNDS);
-        // Polish P6: every element's own cast and impact (client.vfx.ElementLook, tools/gen_element_sounds.py).
-        for (String e : com.jams.relicforge.entity.MobVoice.declared("element.")) {
+        // Polish P6: every element's own cast and impact (client.vfx.ElementLook, tools/gen_element_sounds.py), and every
+        // Backrooms level's own doors (backrooms.LevelDoors, tools/gen_level_doors.py).
+        for (String e : java.util.stream.Stream.concat(com.jams.relicforge.entity.MobVoice.declared("element.").stream(),
+                com.jams.relicforge.entity.MobVoice.declared("door.").stream()).toList()) {
             SOUNDS.register(e, () -> SoundEvent.createVariableRangeEvent(RelicForge.id(e)));
         }
     }

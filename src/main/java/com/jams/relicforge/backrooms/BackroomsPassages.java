@@ -96,9 +96,9 @@ public final class BackroomsPassages {
         if (target == null || d == null) return;
         Direction out = d.getValue(OfficeDoorBlock.FACING);
         BlockPos stand = there.pos().relative(out);
-        level.playSound(null, lower, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.7f);
+        LevelDoors.play(level, lower, true, SoundSource.BLOCKS, 0.8f);
         if (!DimensionTravel.send(player, target.dimension(), new Vec3(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5), out.toYRot())) return;
-        target.playSound(null, there.pos(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.8f, 0.7f);
+        LevelDoors.play(target, there.pos(), false, SoundSource.BLOCKS, 0.8f);
         player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
     }
 

@@ -11,7 +11,7 @@
       "sound_id": "relicforge:backrooms.hotel_hum"
     },
     "mood_sound": {
-      "sound": "minecraft:ambient.cave",
+      "sound": {"sound_id": "relicforge:mood.off_plan"},
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0

@@ -14574,5 +14574,7 @@
   "subtitles.relicforge.form.spear": "Spear thrusts",
   "subtitles.relicforge.form.spears": "Spears thrust",
   "subtitles.relicforge.form.staff": "Staff whirls",
-  "subtitles.relicforge.form.totem": "Totem thrums"
+  "subtitles.relicforge.form.totem": "Totem thrums",
+  "subtitles.relicforge.door.open": "Door opens",
+  "subtitles.relicforge.door.close": "Door closes"
 }

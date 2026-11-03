@@ -518,7 +518,7 @@ public final class VisibleShifts {
         BackroomsShuffle.moveOnNow(level, state, plan, s.region);
         relight(level, s);
         level.playSound(null, s.midX(), s.floor + 2, s.midZ(), SoundEvents.ANVIL_LAND, SoundSource.AMBIENT, 0.7f, 0.45f);
-        level.playSound(null, s.midX(), s.floor + 2, s.midZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.AMBIENT, 1.5f, 0.5f);
+        level.playSound(null, s.midX(), s.floor + 2, s.midZ(), LevelDoors.sound(level, false), SoundSource.AMBIENT, 1.5f, BackroomsLevels.is(level) ? 0.85f : 0.5f);
         return true;
     }
 

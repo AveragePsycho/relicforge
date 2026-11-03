@@ -81,7 +81,7 @@ final class LairDoors {
             level.setBlock(p, ModBlocks.LAIR_SHUTTER.get().defaultBlockState(), Block.UPDATE_ALL);
             shut.add(p.asLong());
             BlockPos ear = new BlockPos(p.getX() >> 3, p.getY() >> 3, p.getZ() >> 3);
-            if (heard.add(ear)) level.playSound(null, p, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0f, 0.5f);
+            if (heard.add(ear)) LevelDoors.play(level, p, false, SoundSource.BLOCKS, 1.0f);
         }
         l.shut = shut.stream().mapToLong(Long::longValue).toArray();
         l.exit = false;
@@ -104,7 +104,7 @@ final class LairDoors {
             for (Direction d : Direction.values()) if (shut.contains(p.relative(d)) && !door.contains(p.relative(d))) todo.add(p.relative(d));
         }
         for (BlockPos p : door) if (level.getBlockState(p).is(ModBlocks.LAIR_SHUTTER.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-        level.playSound(null, far, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.2f, 0.6f);
+        LevelDoors.play(level, far, true, SoundSource.BLOCKS, 1.2f);
         level.playSound(null, far, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.8f, 0.7f);
         l.shut = all.stream().filter(p -> !door.contains(p)).mapToLong(BlockPos::asLong).toArray();
         l.exit = true;
@@ -123,7 +123,7 @@ final class LairDoors {
             if (!level.getBlockState(p).is(ModBlocks.LAIR_SHUTTER.get())) continue;
             level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             BlockPos ear = new BlockPos(p.getX() >> 3, p.getY() >> 3, p.getZ() >> 3);
-            if (heard.add(ear)) level.playSound(null, p, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.6f);
+            if (heard.add(ear)) LevelDoors.play(level, p, true, SoundSource.BLOCKS, 0.8f);
         }
         l.shut = later.stream().mapToLong(Long::longValue).toArray();
         l.exit = false;

@@ -88,4 +88,39 @@ class OpenMusicTest {
             }
         }
     }
+
+    @Test
+    void everyLevelHasItsOwnMood() throws IOException {
+        // No Backrooms level falls back to vanilla's cave mood; its own takes are mono, so the client can place them.
+        JsonObject sounds = json("src/main/resources/assets/relicforge/sounds.json");
+        for (String level : com.jams.relicforge.core.backrooms.LevelMusic.MOOD_LEVELS) {
+            String biome = level.equals("lobby") ? "backrooms" : level;
+            JsonObject mood = json("src/main/resources/data/relicforge/worldgen/biome/" + biome + ".json").getAsJsonObject("effects")
+                    .getAsJsonObject("mood_sound");
+            String id = mood.getAsJsonObject("sound").get("sound_id").getAsString();
+            assertTrue(id.equals("relicforge:mood." + level), biome + " plays " + id);
+            assertTrue(com.jams.relicforge.core.backrooms.LevelMusic.mood("mood." + level), level);
+            for (JsonElement e : sounds.getAsJsonObject("mood." + level).getAsJsonArray("sounds")) {
+                String file = e.getAsJsonObject().get("name").getAsString().substring("relicforge:".length());
+                assertTrue(channels(Path.of("src/main/resources/assets/relicforge/sounds/" + file + ".ogg")) == 1, file + " must be mono");
+            }
+        }
+    }
+
+    @Test
+    void everyLevelHasItsOwnDoors() throws IOException {
+        JsonObject sounds = json("src/main/resources/assets/relicforge/sounds.json");
+        JsonObject lang = json("src/main/resources/assets/relicforge/lang/en_us.json");
+        for (String level : com.jams.relicforge.core.backrooms.LevelMusic.DOOR_LEVELS) {
+            for (String way : new String[] {"open", "close"}) {
+                JsonObject ev = sounds.getAsJsonObject("door." + level + "." + way);
+                assertTrue(ev != null, level + " has no door " + way);
+                assertTrue(lang.has(ev.get("subtitle").getAsString()), level + " door subtitle");
+                for (JsonElement e : ev.getAsJsonArray("sounds")) {
+                    String file = e.getAsString().substring("relicforge:".length());
+                    assertTrue(channels(Path.of("src/main/resources/assets/relicforge/sounds/" + file + ".ogg")) == 1, file + " must be mono");
+                }
+            }
+        }
+    }
 }
