@@ -465,8 +465,7 @@ public final class LeafPaths {
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.isEndConquered() || !(event.getEntity() instanceof ServerPlayer p)) return;
         BLOOD.remove(p.getUUID());
-        // Died in the Backrooms: carried back to that level instead (backrooms.DeathReturn), not the Lobby.
-        if (NewLeaf.walks(p, Path.LOST) && !com.jams.relicforge.backrooms.DeathReturn.returning(p)) WAKE_LOST.add(p.getUUID());
+        if (NewLeaf.walks(p, Path.LOST)) WAKE_LOST.add(p.getUUID());
     }
 
     @SubscribeEvent

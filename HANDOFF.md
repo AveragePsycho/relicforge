@@ -13159,3 +13159,13 @@ every 10-20 s while nobody looks. New subtitled cues (BURST, POUNCE_TELL, POUNCE
 Synced HUNT byte: chase state, scarred, listening, straining (lean pitch shows burst/crouch/winded). Not playtested.
 - rf720: Jams's second-sheet picks: Demesne = Patrick Davies "Hazy Dawn", Library = Monplaisir "Level 2"; Mall swapped to
   Monplaisir "To dream a super market" (options on the cue sheet, clips run through the Mall treatment).
+
+## rf721: Backrooms body walk-back on the next way in, not on respawn (Jams 2026-11-03)
+
+Jams: rf712 put players back down on respawn, "not what I'd intended": they respawn as usual, and the *next entrance*
+into the Backrooms places them within 1000 blocks of the body. `backrooms/DeathReturn` now writes the death level +
+spot to the player's persisted NBT (`RelicforgeBackroomsBody`, survives death/restarts, a later Backrooms death
+replaces it). `PlayerChangedDimensionEvent` from outside every Backrooms level into any of them (drop, door, key,
+drowning, Lost Path wake...) takes it once; at the end of the server tick the player is moved to that level 250-700
+blocks from the body (cap 1000; else open floor by it; else where they came in stands). The way out saved on entry
+stands. LeafPaths' rf712 step-aside removed. Not playtested.

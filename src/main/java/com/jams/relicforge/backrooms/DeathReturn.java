@@ -7,11 +7,11 @@ import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.dimension.DimensionTravel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -27,10 +27,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Dying in the Backrooms doesn't send you home (Jams 2026-11-03): you come round on the same level, somewhere between
- * {@link #MIN} and {@link #MAX} blocks from where you fell, so your body (the Corpse mod keeps it there) can be walked
- * back to. Never on top of it, never further than {@link #LIMIT}. Silent: the usual arrival darkness is the only tell.
- * The way out still leads to the respawn point the death would have used (DimensionTravel saves it on the way back in).
+ * Dying in the Backrooms (Jams 2026-11-03): you respawn as usual, but the next time you come into the Backrooms, by any
+ * way in, you land on the level you died on, somewhere {@link #MIN} to {@link #MAX} blocks from where you fell, so your
+ * body (the Corpse mod keeps it there) can be walked back to. Never on top of it, never further than {@link #LIMIT}.
+ * Kept on the player through deaths and restarts until it's used; a later Backrooms death replaces it. Silent: the
+ * usual arrival darkness is the only tell. The way out still leads to where they came in from.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID)
 public final class DeathReturn {
@@ -42,37 +43,44 @@ public final class DeathReturn {
     public static final int LIMIT = 1000;
     /** Arrival spots tried before settling for open floor by the body itself. */
     private static final int TRIES = 8;
+    /** The persisted tag (copied through death) holding where the body lies. */
+    private static final String BODY = "RelicforgeBackroomsBody";
 
-    /** Where each player fell in the Backrooms: the level and the spot. */
+    /** Where a player fell in the Backrooms: the level and the spot. */
     private record Fell(BackroomsLevels.Def level, BlockPos at) {}
 
-    private static final Map<UUID, Fell> FELL = new HashMap<>();
-    /** Respawned, waiting for the end of the tick to be carried back down. */
+    /** Come into the Backrooms with a body down there, waiting for the end of the tick to be set down near it. */
     private static final Map<UUID, Fell> BACK = new HashMap<>();
-
-    /** Whether {@code p} just died in the Backrooms and is being carried back to their level (the Lost Path steps aside). */
-    public static boolean returning(ServerPlayer p) {
-        return FELL.containsKey(p.getUUID()) || BACK.containsKey(p.getUUID());
-    }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.isSpectator()) return;
         BackroomsLevels.Def d = BackroomsLevels.of(p.level());
         if (d == null) return;
-        FELL.put(p.getUUID(), new Fell(d, p.blockPosition()));
+        CompoundTag t = new CompoundTag();
+        t.putString("Level", d.id());
+        t.putInt("X", p.getBlockX());
+        t.putInt("Y", p.getBlockY());
+        t.putInt("Z", p.getBlockZ());
+        persisted(p).put(BODY, t);
     }
 
+    /** Coming in from outside the Backrooms (any level of it, any way in): the walk back to the body, once. */
     @SubscribeEvent
-    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p)) return;
-        Fell f = FELL.remove(p.getUUID());
-        if (f != null && !event.isEndConquered()) BACK.put(p.getUUID(), f);
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || p.isSpectator()) return;
+        if (BackroomsLevels.of(event.getFrom()) != null || BackroomsLevels.of(event.getTo()) == null) return;
+        CompoundTag data = persisted(p);
+        if (!data.contains(BODY)) return;
+        CompoundTag t = data.getCompound(BODY);
+        data.remove(BODY);
+        BackroomsLevels.Def d = BackroomsLevels.byId(t.getString("Level"));
+        if (d == null || (d == BackroomsLevels.ABYSS && !com.jams.relicforge.config.ServerConfig.abyss())) return;
+        BACK.put(p.getUUID(), new Fell(d, new BlockPos(t.getInt("X"), t.getInt("Y"), t.getInt("Z"))));
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        FELL.remove(event.getEntity().getUUID());
         BACK.remove(event.getEntity().getUUID());
     }
 
@@ -83,21 +91,22 @@ public final class DeathReturn {
         for (Map.Entry<UUID, Fell> e : new ArrayList<>(BACK.entrySet())) {
             BACK.remove(e.getKey());
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
-            if (p == null || !p.isAlive() || p.isSpectator() || p.hasDisconnected()) continue;
+            if (p == null || !p.isAlive() || p.isSpectator() || p.hasDisconnected() || BackroomsLevels.of(p.level()) == null) continue;
             Fell f = e.getValue();
             ServerLevel level = server.getLevel(f.level().key());
             LevelPlan plan = BackroomsLevels.plan(f.level().id());
             if (level == null || plan == null) continue;
             Vec3 at = spot(level, plan, f, Seeds.combine(p.getUUID().getMostSignificantBits(), level.getGameTime()));
-            if (at == null) continue; // nowhere to stand down there: the respawn point stands
+            if (at == null) continue; // nowhere to stand down there: where they came in stands
             level.getChunk((int) Math.floor(at.x) >> 4, (int) Math.floor(at.z) >> 4);
-            com.jams.relicforge.pvp.PvpZones.byAccident(p, true);
-            boolean sent = DimensionTravel.send(p, f.level().key(), at, p.getRandom().nextFloat() * 360f);
-            com.jams.relicforge.pvp.PvpZones.byAccident(p, false);
-            if (!sent) continue;
-            p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false));
-            p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0, false, false));
+            DimensionTravel.send(p, f.level().key(), at, p.getRandom().nextFloat() * 360f);
         }
+    }
+
+    private static CompoundTag persisted(ServerPlayer p) {
+        CompoundTag data = p.getPersistentData();
+        if (!data.contains(Player.PERSISTED_NBT_TAG)) data.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
+        return data.getCompound(Player.PERSISTED_NBT_TAG);
     }
 
     /** A spot on the fallen's level a walk from the body; open floor by the body if no arrival lands in reach. */
