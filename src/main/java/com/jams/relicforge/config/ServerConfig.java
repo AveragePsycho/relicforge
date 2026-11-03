@@ -461,6 +461,18 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // ---- The journey log ----
+    static { BUILDER.comment("The journey log: a server-side record of how each player moves through the mod, for reading a test server's funnel.").push("journey"); }
+
+    public static final ForgeConfigSpec.BooleanValue JOURNEY = BUILDER
+            .comment("Record each player's journey in <world>/relicforge/journey/<uuid>.jsonl: sessions, time per dimension, deaths,",
+                    "and the first time they touch each system. Nothing is shown or sent to players; ops read it with",
+                    "/relicforge journey report. Off: nothing more is written (files already written stay).")
+            .translation("relicforge.configgui.journey.enabled")
+            .define("enabled", true);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
@@ -476,6 +488,8 @@ public final class ServerConfig {
     public static boolean backroomsDhGeneration() { return get(BACKROOMS_DH_GENERATION, false); }
 
     public static boolean annex() { return get(ANNEX, true); }
+
+    public static boolean journey() { return get(JOURNEY, true); }
 
     public static boolean abyss() { return get(ABYSS, true); }
 

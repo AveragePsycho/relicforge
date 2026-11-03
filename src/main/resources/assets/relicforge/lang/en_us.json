@@ -7664,6 +7664,7 @@
   "relicforge.configgui.backrooms.distantHorizonsGeneration": "Distant Horizons generation",
   "relicforge.configgui.backrooms.visibleShifts": "Rooms shift in sight",
   "relicforge.configgui.annex.enabled": "Annex enabled",
+  "relicforge.configgui.journey.enabled": "Journey log",
   "relicforge.configgui.spawning.facsimileSpawnRate": "Facsimile spawn rate",
   "relicforge.configgui.spawning.bearerSpawnMultiplier": "Relic bearer spawn multiplier",
   "relicforge.configgui.spawning.mobLevelScaling": "Mob level scaling",
