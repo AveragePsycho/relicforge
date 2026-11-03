@@ -42,6 +42,11 @@ public final class HouseSigns {
 
     /** Per chunk: odds of a directory sign, a clock, a compass arrow and a placard. */
     static final double LEVEL = 0.18, CLOCK = 0.1, ARROW = 0.14, PLACARD = 0.16, CALL = 0.08;
+    /**
+     * Final review 2: odds of WALL stencilled on a bare wall (load-bearing, as a building marks it). Thin walls and
+     * shadows name a wall and nothing else taught the word; drawn last so every other sign keeps its roll.
+     */
+    static final double WALL_WORD = 0.07;
     /** Most number plates one chunk takes (a corridor of doors). */
     static final int MOST_NUMBERS = 4;
 
@@ -110,6 +115,7 @@ public final class HouseSigns {
             boolean not = pl[1] == 1;
             generic(level, chunk, rng, (at, f) -> put(level, at, f, Signage.Kind.PLACARD, Signage.placardWords(verb, not), "", verb.ordinal(), not));
         }
+        if (rng.nextDouble() < WALL_WORD) generic(level, chunk, rng, (at, f) -> put(level, at, f, Signage.Kind.WORD, new Word[] {Word.WALL}, "", 0, false));
     }
 
     interface Hang {

@@ -495,6 +495,10 @@ final class GuideContent {
                 .page(TornPage::overtime, cap("facsimiles", "torn_overtime"), BACKROOMS)
                 // Backrooms PvP: the other staff, as someone who met them saw it.
                 .page(TornPage::colleagues, cap("facsimiles", "torn_colleagues"), BACKROOMS)
+                // Final review 4: the building's script is worth reading, said by someone who read it; the second page
+                // once a first clue is in the Casebook.
+                .page(TornPage::signs, cap("facsimiles", "torn_signs"), BACKROOMS)
+                .page(TornPage::halves, cap("facsimiles", "torn_halves"), "relicforge:incidents/root")
                 // rf292 (Backrooms bosses, step 5): a staff notice from in there, then what the Smith learned of its staff.
                 .page(TornPage::staff, cap("facsimiles", "torn_staff"), DEPARTMENT_HEAD)
                 .page(TornPage::staffMore, cap("facsimiles", "torn_staff_more"), DEPARTMENT_HEAD)

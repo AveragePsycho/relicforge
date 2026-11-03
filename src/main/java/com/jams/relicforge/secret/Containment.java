@@ -54,6 +54,15 @@ public final class Containment extends SavedData {
         return out(server, ResearchPlan.Specimen.HIVE);
     }
 
+    /**
+     * Whether the Hive culture is under glass (final review 1): the Blight already in the world (a live server sealed
+     * again with {@code /relicforge secrets contain}) sleeps where it stands: Hives neither grow, spawn, spread nor
+     * defend, Convergences and Spine answers wait, Heart Seeds don't take. All of it wakes when the cell is let out.
+     */
+    public static boolean contained(MinecraftServer server) {
+        return !blightOut(server);
+    }
+
     /** Whether {@code specimen} is out. */
     public static boolean out(MinecraftServer server, ResearchPlan.Specimen specimen) {
         if (server == null) return true;

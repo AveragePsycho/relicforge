@@ -140,6 +140,31 @@ public final class Casebook {
                 open ? 20 + 10 * seal.kind().layer : 6 + 4 * seal.kind().layer, -1, com.jams.relicforge.research.Research.level(p), qs, tags, 1, 1));
     }
 
+    /**
+     * Final review 3: the one who works a line out gets something for it, not only whoever stands by when its seal
+     * gives. A Fact answered (keyed, knocked or done) is a Finding for whoever answered it.
+     */
+    public static void answered(ServerPlayer p, SecretWeb w, SecretWeb.Fact f) {
+        SecretWeb.Seal seal = w.seals.get(f.seal());
+        deed(p, "line:" + seal.kind().name().toLowerCase(java.util.Locale.ROOT) + ":" + f.id(), "a line of the building, answered",
+                12 + 8 * seal.kind().layer);
+    }
+
+    /** Final review 3: glyphs inked into a board's Key (three right at once) are a Finding for whoever wrote the last. */
+    public static void inked(ServerPlayer p, int glyphs) {
+        // One subject per secret: a second board's Key inking the same glyphs again pays less each time (the Dossier's repeats).
+        deed(p, "key:" + WorldSecrets.of(p.server).roll(), "the building's script, read",
+                8 * glyphs);
+    }
+
+    private static void deed(ServerPlayer p, String id, String what, int worth) {
+        java.util.Set<com.jams.relicforge.core.research.Qualifier> qs = java.util.EnumSet.noneOf(com.jams.relicforge.core.research.Qualifier.class);
+        java.util.Set<String> tags = new java.util.LinkedHashSet<>(java.util.Set.of("secret"));
+        com.jams.relicforge.research.ResearchEvents.snapshot(p, qs, tags, false);
+        com.jams.relicforge.research.Research.observe(p, new com.jams.relicforge.core.research.Deed(com.jams.relicforge.core.research.Verb.ACHIEVE,
+                id, what, worth, -1, com.jams.relicforge.research.Research.level(p), qs, tags, 1, 1));
+    }
+
     // --- NBT and the wire --------------------------------------------------------------------------
 
     public static CompoundTag write(Evidence e) {

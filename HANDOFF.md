@@ -12922,3 +12922,19 @@ placed in today's rooms.
   written to seasons/log.txt.
 - The words after wipe/turn get tab suggestions (keywords; after where/only/keep/items, what goes there; everywhere
   after stations). Not playtested.
+
+## rf705: secrets final review before the testing server (Jams 2026-11-02)
+
+Review doc (Claude Doc): https://claude.ai/artifact/Qf6pugJtK1xVUCVzTkWUtM, Q1-Q3 waiting on Jams.
+- Point 1, Blight locked on a live server: `Containment.contained(server)` (= the Hive culture under glass). While
+  contained the Blight already in the world sleeps: `Hives.onLevelTick` skips Works/takeovers/beat/defences/flows/echoes
+  and Heart Seed sprouting (a broken Heart still collapses its Hive; watched age stops so strain doesn't jump),
+  `Hives.maySow` refuses, `Convergences.onLevelTick` neither looks nor ticks active ones (UNMADE still fall), `Holds`
+  don't grow, `Roots` neither plate nor drill, `Reprisal` doesn't answer. Wakes on valve release.
+  `/relicforge secrets contain purge`: reseal + every Hive in every dimension collapsed silently. `contain` now says how
+  many Hives sleep. Valve-hours rule must stay 0 on an old world or the cell gives again at once.
+- Point 2: WALL taught by a WORD stencil on bare walls (`HouseSigns.WALL_WORD` 0.07, rolled last so other signs keep theirs).
+- Point 3: `Casebook.answered` (a Finding per Fact answered, keyed/knocked in Seals.tryAnswer or done in Acts.answer,
+  12 + 8 x layer) and `Casebook.inked` (Key glyphs inked at a board, 8 per glyph, subject per secret so repeats cool).
+- Point 4: two loose guide pages, `TornPage.signs` (BACKROOMS) and `TornPage.halves` (relicforge:incidents/root).
+- Not built (questions): seal stamps on clue cards/panels (Q1), survey stakes for Place lines (Q2), service pins (Q3).

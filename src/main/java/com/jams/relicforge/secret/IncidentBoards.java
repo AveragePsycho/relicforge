@@ -174,6 +174,7 @@ public final class IncidentBoards {
                 int inked = b.guess(m.a(), m.b(), WorldSecrets.web(p.server).script);
                 changed = true;
                 if (inked > 0) {
+                    Casebook.inked(p, inked);   // final review 3
                     sound = SoundEvents.AMETHYST_BLOCK_CHIME;
                     pitch = 0.7f;
                 }

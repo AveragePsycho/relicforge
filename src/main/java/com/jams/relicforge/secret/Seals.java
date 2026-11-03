@@ -138,6 +138,7 @@ public final class Seals {
             return;
         }
         WorldSecrets.answer(server, f);
+        Casebook.answered(p, w, w.facts.get(f));   // final review 3
         // Step 9: noted for its Echo.
         Echoes.act(p, w.facts.get(f).seal(), knocked ? com.jams.relicforge.core.secret.Echo.Kind.KNOCK : com.jams.relicforge.core.secret.Echo.Kind.PANEL, entered);
         level.playSound(null, lower, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1.0f, 0.5f);

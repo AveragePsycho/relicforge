@@ -380,7 +380,8 @@ public final class RelicCommand {
                                 .then(Commands.argument("depth", IntegerArgumentType.integer(1, 10000))
                                         .executes(c -> secretsOffPlan(c, IntegerArgumentType.getInteger(c, "depth")))))
                         .then(Commands.literal("release").executes(c -> secretsRelease(c, true)))
-                        .then(Commands.literal("contain").executes(c -> secretsRelease(c, false)))
+                        .then(Commands.literal("contain").executes(c -> secretsRelease(c, false))
+                                .then(Commands.literal("purge").executes(RelicCommand::secretsPurge)))
                         .then(Commands.literal("clue").then(Commands.argument("clue", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
                                 .executes(c -> secretsClue(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "clue")))))
                         .then(Commands.literal("answer").then(Commands.argument("fact", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0))
@@ -1740,8 +1741,34 @@ public final class RelicCommand {
             return 0;
         }
         if (!release) com.jams.relicforge.secret.Containment.seasonReset(server);
-        c.getSource().sendSuccess(() -> Component.literal(release ? "The Hive culture is out" : "Every cell sealed again"), true);
+        int asleep = release ? 0 : hiveCount(server);
+        c.getSource().sendSuccess(() -> Component.literal(release ? "The Hive culture is out" : "Every cell sealed again"
+                + (asleep > 0 ? "; " + asleep + " Hives sleep where they stand until it's let out (contain purge brings them down)" : "")), true);
         return 1;
+    }
+
+    private static int hiveCount(net.minecraft.server.MinecraftServer server) {
+        int n = 0;
+        for (var level : server.getAllLevels()) n += com.jams.relicforge.blight.Hives.of(level).all().size();
+        return n;
+    }
+
+    /**
+     * Final review 1: seals every cell (as contain) and brings down every Hive in every dimension, silently (as the stale
+     * cleanup: nothing drops), for a live server that wants its Blight gone until players let it out again.
+     */
+    private static int secretsPurge(CommandContext<CommandSourceStack> c) {
+        net.minecraft.server.MinecraftServer server = c.getSource().getServer();
+        com.jams.relicforge.secret.Containment.seasonReset(server);
+        int n = 0;
+        for (var level : server.getAllLevels())
+            for (var h : java.util.List.copyOf(com.jams.relicforge.blight.Hives.of(level).all())) {
+                com.jams.relicforge.blight.Hives.collapse(level, h, null, true);
+                n++;
+            }
+        int brought = n;
+        c.getSource().sendSuccess(() -> Component.literal("Every cell sealed again; brought down " + brought + " Hives"), true);
+        return Math.max(1, n);
     }
 
     /** Answers a Fact as if keyed at its seal's site (testing); the seal opens if that was its last. */

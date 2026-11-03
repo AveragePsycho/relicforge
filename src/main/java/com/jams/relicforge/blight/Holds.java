@@ -797,7 +797,7 @@ public final class Holds extends SavedData {
             long now = server.overworld().getGameTime();
             for (Hold hold : List.copyOf(of(server).holds)) {
                 if (hold.collapseAt >= 0) collapsing(server, hold, now);
-                else if (now % 1200 == 0) grow(server, hold, now);
+                else if (now % 1200 == 0 && !com.jams.relicforge.secret.Containment.contained(server)) grow(server, hold, now);
             }
         }
         if (JOBS.isEmpty()) return;

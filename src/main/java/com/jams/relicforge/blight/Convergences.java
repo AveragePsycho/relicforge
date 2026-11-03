@@ -352,11 +352,13 @@ public final class Convergences extends SavedData {
         if (level.dimension().equals(ModDimensions.POCKET) || level.dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)) return;
         long now = level.getGameTime();
         Convergences cs = of(level.getServer());
-        if (now % LOOK_EVERY == LOOK_EVERY / 2 && !level.players().isEmpty()) look(level);
+        // Final review 1: under glass, no Convergence gathers and one under way holds still (an unmade one still falls).
+        boolean asleep = com.jams.relicforge.secret.Containment.contained(level.getServer());
+        if (!asleep && now % LOOK_EVERY == LOOK_EVERY / 2 && !level.players().isEmpty()) look(level);
         for (Convergence c : List.copyOf(cs.all)) {
             if (!c.dim.equals(level.dimension())) continue;
             if (c.stage == UNMADE) fall(level, cs, c, now);
-            else if (c.active()) tick(level, cs, c, now);
+            else if (c.active() && !asleep) tick(level, cs, c, now);
         }
     }
 

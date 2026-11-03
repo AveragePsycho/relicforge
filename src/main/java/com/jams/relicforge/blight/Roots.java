@@ -370,6 +370,7 @@ public final class Roots {
         for (Hives.Hive h : Hives.of(level).all()) {
             if (cured && d.plating.containsKey(h.id)) unplate(level, d, h.id);
             if (!level.isLoaded(h.heart) || !BlightLoad.watched(level, h.heart) || h.sealed(now)) continue;
+            if (com.jams.relicforge.secret.Containment.contained(server)) continue; // final review 1: under glass, asleep
             if (!cured) plate(level, d, h);
             drill(level, d, h, now);
         }

@@ -113,6 +113,7 @@ public final class Acts {
         MinecraftServer server = p.server;
         if (WorldSecrets.answered(server).contains(f.id())) return;
         WorldSecrets.answer(server, f.id());
+        Casebook.answered(p, WorldSecrets.web(server), f);   // final review 3
         Echoes.act(p, f.seal(), kind, values);
         p.playNotifySound(SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.AMBIENT, 0.5f, 0.4f);
         SecretWeb.Seal seal = WorldSecrets.web(server).seals.get(f.seal());

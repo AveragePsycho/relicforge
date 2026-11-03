@@ -925,6 +925,10 @@ public final class Hives extends SavedData {
         long now = level.getGameTime();
         if (level.dimension() == Level.OVERWORLD && now % 20 == 0) BlightLoad.watch(level.getServer());
         hs.undo(level);
+        // Final review 1: while the Hive culture is under glass, the Blight already in the world sleeps where it stands (a
+        // live server contained after its Hives woke): no Works, spawns, spread or defences, and its age doesn't count.
+        // A Heart broken meanwhile still brings its Hive down. It wakes as it was when the cell is let out.
+        boolean asleep = com.jams.relicforge.secret.Containment.contained(level.getServer());
         // Each Hive on its own tick of the cycle (by its id), so they don't all land on one tick (rf212); one far from
         // every player waits (its strain still grows with time) (rf212).
         for (Hive h : List.copyOf(hs.hives)) {
@@ -936,7 +940,7 @@ public final class Hives extends SavedData {
                 if (beat) collapse(level, h, null);
                 continue;
             }
-            if (!BlightLoad.watched(level, h.heart)) continue;
+            if (asleep || !BlightLoad.watched(level, h.heart)) continue;
             // Their Works go up a few blocks at a time.
             if (works) {
                 if (Outposts.is(level)) Outposts.grow(level, hs, h, now); // an outpost lines its room (rf234)
@@ -947,6 +951,7 @@ public final class Hives extends SavedData {
             }
             if (beat) tick(level, hs, h, now);
         }
+        if (asleep) return;
         // Their defences (rf214), every tick while someone is near.
         for (Hive h : List.copyOf(hs.hives)) {
             if (level.isLoaded(h.heart) && BlightLoad.watched(level, h.heart)) {
@@ -967,6 +972,7 @@ public final class Hives extends SavedData {
      */
     public static boolean maySow(ServerLevel level, BlockPos pos) {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !mayRoot(level)) return false;
+        if (com.jams.relicforge.secret.Containment.contained(level.getServer())) return false; // under glass: nothing takes
         if (level.dimension().equals(com.jams.relicforge.dimension.ModDimensions.POCKET)
                 || level.dimension().equals(com.jams.relicforge.blight.annex.Breaches.ANNEX)) return false;
         if (com.jams.relicforge.rune.Wards.sealedQuietly(level, pos) || homeNear(level, pos.getX(), pos.getZ())) return false;

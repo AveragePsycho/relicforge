@@ -68,6 +68,7 @@ public final class Reprisal {
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) return;
         if (level.getGameTime() % EVERY != EVERY / 3) return;
+        if (com.jams.relicforge.secret.Containment.contained(level.getServer())) return; // final review 1: nothing answers under glass
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || p.isCreative()) continue;
             if (Spine.reprisal(p.server, p.getUUID()) < SpineRules.REPRISAL_FULL) continue;
