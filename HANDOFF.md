@@ -13056,3 +13056,30 @@ by the body (`BackroomsShuffle.openNear`), else the normal respawn stands. Arriv
 Death XP: `XpRules.deathLoss` = 10% of the XP earned since the current level (past 60, since the last Paragon level,
 40,000 XP bands); never a level. `StatEvents.playerDeath` (LOWEST, skips cancelled deaths/creative) takes it from
 the dying core before Clone copies it. Silent. Test in XpBalanceTest. Not playtested.
+
+## rf719: Facsimiles close the distance and hunt as a threat (Jams 2026-11-03)
+
+Threat proposal (Claude Doc "Facsimiles: making them more threatening"), Jams: build all but idea 4 (another mod
+does sound mimicry), plus a fix for player speed. Mob ground speed goes with speed² (`core/facsimile/Chase`
+`blocksPerSecond`): base 0.24 walked 2.5 b/s, rushing 5.2, vs a sprint 5.6. `Chase` (ChaseTest): hunting floor 4.2 b/s,
+burst 7.8 b/s when the gap hasn't shrunk 1.2 blocks over 20 ticks (5-28 off, in sight), crouch tell 7 ticks (+ping)
+then a leading pounce (3.5-8 off, clear), winded 70 ticks at -25%, cooldown 120. Pace is a MULTIPLY_TOTAL floor on
+MOVEMENT_SPEED (never slows a fast body). A plain blow on running prey: Slowness I 2 s, sprint cut.
+`entity/FacsimileHunt` (one per Facsimile, `Facsimile.hunt()`, lazily made since goals register in the constructor):
+ChaseGoal (prio 3, runs for where prey is going; a second Facsimile on the same prey flanks to its far side;
+HandsMelee yields while `chaseWanted()`), SearchGoal (4: noise or lost sight -> go, listen, 3 sweeps, then haunt the
+spot for 10 min), AmbushGoal (4: idle in the dark, a corner or a ceiling, breathing), FleeGoal (1: below 25% health,
+40% once a life, not minions/mutants/mimics: flee, hide, feed on animals, heal to 80%, regrow the left arm as another
+arm, come back for whoever hurt it). Torches/lanterns within 3 knocked off (dropped) by stalker/unseen bodies hunting
+unwatched: never in settled chunks, Casters.mayEdit. Imposter: a player of the prey's group (not the prey) synced
+in IMPOSTER; `client/facsimile/ImposterRender` draws that skin past 26 blocks (off inside 22) at light <= 7, arms
+still, head tilted, no name; never your own shape. `entity/FacsimileHearing` (VanillaGameEvent): loud player events
+24 blocks, sprint steps 12. Party gaze (Facsimile.tickHold): stalker/mirror read players within 12 of prey; unseen
+held by one watcher retargets the nearest unwatching player, `straining()` creeps its hands out (Reach.strain) and its
+head round; a striker of a frozen unseen is its first target on release. Stare/scream/unmask (and mimic reveals)
+call idle Facsimiles within 48. Natural spawns with 3+ players near: 50% a pair. Grab/thrash/tether drag the victim
+away from their friends (FacsimileCombat.dragAway, 12 blocks max, no drops > 3, lava, fire, walls). Hold.FORGET 2400:
+stalk progress kept 2 min. Mimics: new `Disguise.Form.WORKSTATION` (copies a station players set down: crafting
+table, furnaces, loom..., only where seen, dark and unsettled), and creep a block or two nearer the nearest player
+every 10-20 s while nobody looks. New subtitled cues (BURST, POUNCE_TELL, POUNCE, WINDED, LISTEN, BREATH, FLEE, FEED).
+Synced HUNT byte: chase state, scarred, listening, straining (lean pitch shows burst/crouch/winded). Not playtested.

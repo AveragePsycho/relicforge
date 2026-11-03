@@ -79,7 +79,13 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
         /** A chorus plant growing out of the end stone. */
         CHORUS,
         /** An end rod stood on the floor. */
-        END_ROD;
+        END_ROD,
+        // 2026-11-03 (threat package, idea 7): what players build.
+        /**
+         * One of the workstations it saw players set down near by (a crafting table, a furnace, a loom...), against a
+         * built wall: one more than there were. Only copied, never made up: with none about, it never takes this form.
+         */
+        WORKSTATION;
 
         private final boolean water;
 
@@ -98,7 +104,8 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
     }
 
     /** The forms a mimic takes on land, and in the water. */
-    public static final Set<Form> LAND = EnumSet.of(Form.PILLAR, Form.WALL, Form.DOOR, Form.ORE_VEIN, Form.CHAIR, Form.STORAGE, Form.TREE),
+    public static final Set<Form> LAND = EnumSet.of(Form.PILLAR, Form.WALL, Form.DOOR, Form.ORE_VEIN, Form.CHAIR, Form.STORAGE, Form.TREE,
+            Form.WORKSTATION),
             WATER = EnumSet.of(Form.BUOY, Form.LIFEBOAT, Form.LAMP, Form.HANGING_CHAIR, Form.AIR_POCKET),
             PLANT = EnumSet.of(Form.VALVE, Form.GAUGE, Form.PIPE, Form.DRUM, Form.MAGMA),
             STRAND = EnumSet.of(Form.BINDING, Form.CHORUS, Form.END_ROD);
@@ -281,6 +288,7 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
             case BINDING -> binding(w, x, y, z, r);
             case CHORUS -> chorus(w, x, y, z, r);
             case END_ROD -> rod(w, x, y, z, r);
+            case WORKSTATION -> station(w, s, x, y, z, r);
         };
     }
 
@@ -607,6 +615,32 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
                 1.5 + (s.stairs.isEmpty() ? 0 : 1));
     }
 
+    /**
+     * Against one built wall, open on the other three sides: one of the workstations it saw about, turned to face the
+     * room, unlit if it was lit. Its flaw: it breathes, it turns to face you, or it's the wrong one (another of the
+     * stations it saw, or a crafting table among furnaces).
+     */
+    private static Disguise station(Surroundings w, Seen s, int x, int y, int z, SeededRandom r) {
+        if (s.stations.isEmpty() || air(w, x, y, z, 2) < 2) return null;
+        int back = -1;
+        for (int d = 0; d < 4; d++) {
+            if (!w.solid(x + DX[d], y, z + DZ[d])) continue;
+            if (back >= 0) return null;
+            back = d;
+        }
+        if (back < 0 || !built(w, x + DX[back], y, z + DZ[back])) return null;
+        Flaw flaw = flaw(r, Flaw.BREATHES, Flaw.TURNS, Flaw.MISMATCH);
+        String seen = top(s.stations).get();
+        String state = flaw == Flaw.MISMATCH
+                ? other(s.stations, seen).orElse(seen.startsWith("minecraft:crafting_table") ? "minecraft:furnace[facing=north,lit=false]" : "minecraft:crafting_table")
+                : seen;
+        state = state.replace("lit=true", "lit=false");
+        String face = DIR[(back + 2) % 4];
+        for (String d : DIR) state = state.replace("facing=" + d, "facing=" + face);
+        int count = s.stations.values().stream().mapToInt(Integer::intValue).sum();
+        return new Disguise(Form.WORKSTATION, x, y, z, List.of(new Shown(0, 0, 0, state)), face, flaw, 2.2 + Math.min(3, count) * 0.3);
+    }
+
     /** On soil under open sky, with room for a trunk and a crown: a young tree of the wood about. */
     private static Disguise tree(Surroundings w, Seen s, int x, int y, int z, SeededRandom r) {
         if (!w.is(x, y - 1, z, "soil") || !w.sky(x, y, z)) return null;
@@ -647,7 +681,7 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
     /** What it noticed around it in one look: the things it might hide among, and what they're made of. */
     private static final class Seen {
         final Map<String, Integer> pillars = new HashMap<>(), doors = new HashMap<>(), stairs = new HashMap<>(),
-                logs = new HashMap<>(), leaves = new HashMap<>(), solids = new HashMap<>();
+                logs = new HashMap<>(), leaves = new HashMap<>(), solids = new HashMap<>(), stations = new HashMap<>();
         int pillarCount, logCount;
 
         static Seen look(Surroundings w) {
@@ -660,6 +694,7 @@ public record Disguise(Form form, int x, int y, int z, List<Shown> blocks, Strin
                         if (w.is(x, y, z, "door")) s.doors.merge(id, 1, Integer::sum);
                         if (w.is(x, y, z, "stairs")) s.stairs.merge(id, 1, Integer::sum);
                         if (w.is(x, y, z, "leaves")) s.leaves.merge(id, 1, Integer::sum);
+                        if (w.is(x, y, z, "station")) s.stations.merge(w.state(x, y, z), 1, Integer::sum);
                         if (w.is(x, y, z, "log")) {
                             s.logs.merge(id, 1, Integer::sum);
                             log = true;

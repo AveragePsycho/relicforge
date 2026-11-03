@@ -47,6 +47,8 @@ public final class Hold {
     public static final int MIRROR_MAX = 100, MIRROR_LURCH = 40;
     public static final int STALK_HOLD_MAX = 80, STALK_SLINK = 60, STALK_COMMIT_RUSH = 60;
     public static final int HURT_BREAK = 60, ANY_HOLD_MAX = 200;
+    /** Out of its sight this long, it forgets its prey: a stalker starts its stalking over. */
+    public static final int FORGET = 2400;
 
     /** Below this share of its health, unseen drops its act. */
     public static final double UNSEEN_HEALTH = 0.75;
@@ -175,10 +177,13 @@ public final class Hold {
             }
         }
         if (!s.hasTarget()) {
-            stalkTicks = 0;
             stalkHeld = 0;
-            // Lost them for long enough: the next hunt starts with stalking again.
-            if (++lostTicks > 600) committed = false;
+            // Lost them for long enough: the next hunt starts with stalking again. (2026-11-03: it remembers for two
+            // minutes, not thirty seconds, and its stalking so far with it: found again, it commits that much sooner.)
+            if (++lostTicks > FORGET) {
+                committed = false;
+                stalkTicks = 0;
+            }
         }
 
         boolean other = breakTicks == 0 && (stareHold || mirrorHold || stalkHold);

@@ -50,6 +50,10 @@ final class FacsimileCombat {
     private final Map<Move, Integer> cooldowns = new EnumMap<>(Move.class);
     /** Cut by a blade: ticks of bleeding left. */
     private final Map<LivingEntity, Integer> bleeding = new HashMap<>();
+    /** Where it took hold (a grab, a thrash, a tether), to drag its victim off from (2026-11-03). */
+    @Nullable
+    private Vec3 dragFrom;
+
     /** Held in its grasp, and how much it's been hurt since it took hold. */
     @Nullable
     private LivingEntity pinned;
@@ -356,6 +360,7 @@ final class FacsimileCombat {
                         f.sounds().play(FacsimileSounds.Cue.THRASH_BITE);
                     }
                     pinned = victim;
+                    dragFrom = f.position();
                     GRASPED.put(victim, f.level().getGameTime() + move.active + 5);
                     hurtSinceGrab = 0;
                     f.swing(InteractionHand.MAIN_HAND);
@@ -406,6 +411,7 @@ final class FacsimileCombat {
                     hurtSinceGrab = 0;
                     victim.hurt(f.damageSources().mobAttack(f), damage * 0.5f);
                     victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false), f);
+                    dragFrom = f.position();
                     f.sounds().play(FacsimileSounds.Cue.TETHER_HOOK);
                     return true;
                 }
@@ -518,6 +524,7 @@ final class FacsimileCombat {
                     if (gap < 1.0 || hurtSinceGrab >= Math.min(24, Math.max(4, f.getMaxHealth() * 0.12))) {
                         return false;
                     }
+                    dragAway(v);
                     Vec3 in = f.position().add(0, f.getBbHeight() * 0.4, 0).subtract(v.position()).normalize();
                     v.setDeltaMovement(in.x * 0.5, Math.max(v.getDeltaMovement().y, 0.08 + in.y * 0.25), in.z * 0.5);
                     v.hurtMarked = true;
@@ -574,6 +581,8 @@ final class FacsimileCombat {
                         f.sounds().play(FacsimileSounds.Cue.GRAB_LET_GO);
                         return false;
                     }
+                    // 2026-11-03 (threat package, idea 3): it doesn't hold you where your friends can reach it: it backs off with you.
+                    if (move == Move.GRAB || move == Move.THRASH) dragAway(v);
                     if (move == Move.THRASH) {
                         // Clamped on, it shakes you: flung one way, then the other, a bite with every shake.
                         Vec3 side = flat(f.getLookAngle());
@@ -648,6 +657,41 @@ final class FacsimileCombat {
                 }
             }
         }
+    }
+
+    /** Furthest it drags a victim from where it took hold, blocks; and how fast, blocks a tick. */
+    static final double DRAG_MAX = 12, DRAG_SPEED = 0.12;
+
+    /**
+     * Holding {@code v}, it backs away with them: away from the victim's friends (the other players near by), or failing
+     * that the way it came, into the dark. Never further than {@link #DRAG_MAX} from where it took hold, never over a
+     * drop of more than three, into lava or fire, or through a wall.
+     */
+    private void dragAway(LivingEntity v) {
+        if (dragFrom == null || f.isInWater() || !f.onGround() || f.position().distanceToSqr(dragFrom) > DRAG_MAX * DRAG_MAX) return;
+        Vec3 friends = Vec3.ZERO;
+        int n = 0;
+        for (net.minecraft.world.entity.player.Player p : f.level().players()) {
+            if (p == v || p.isSpectator() || p.distanceToSqr(f) > 20 * 20) continue;
+            friends = friends.add(p.position());
+            n++;
+        }
+        Vec3 away = n > 0 ? flat(f.position().subtract(friends.scale(1.0 / n))) : flat(f.getLookAngle()).scale(-1);
+        Vec3 step = away.scale(DRAG_SPEED);
+        net.minecraft.core.BlockPos ahead = net.minecraft.core.BlockPos.containing(f.position().add(away.scale(f.getBbWidth() * 0.5 + 0.6)));
+        net.minecraft.world.level.Level level = f.level();
+        if (!level.getBlockState(ahead).getCollisionShape(level, ahead).isEmpty()
+                && !level.getBlockState(ahead.above()).getCollisionShape(level, ahead.above()).isEmpty()) return;   // a wall
+        int drop = 0;
+        net.minecraft.core.BlockPos.MutableBlockPos q = ahead.mutable();
+        while (drop < 4 && level.getBlockState(q.move(0, -1, 0)).getCollisionShape(level, q).isEmpty()) drop++;
+        if (drop >= 4) return;
+        for (net.minecraft.core.BlockPos c : new net.minecraft.core.BlockPos[]{ahead, ahead.below()}) {
+            net.minecraft.world.level.block.state.BlockState st = level.getBlockState(c);
+            if (st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA) || st.is(net.minecraft.tags.BlockTags.FIRE)) return;
+        }
+        Vec3 dv = f.getDeltaMovement();
+        f.setDeltaMovement(step.x, dv.y, step.z);
     }
 
     private static Vec3 flat(Vec3 v) {

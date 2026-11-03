@@ -137,7 +137,7 @@ class HoldTest {
             for (int t = 0; t < 40; t++) h.tick(sense(8, false, false, true, false));
         }
         assertTrue(h.committed(), "short losses don't add up to forgetting");
-        for (int t = 0; t < 700; t++) h.tick(Hold.Sense.NOTHING);
+        for (int t = 0; t < Hold.FORGET + 100; t++) h.tick(Hold.Sense.NOTHING);
         assertFalse(h.committed(), "a long one does");
     }
 
