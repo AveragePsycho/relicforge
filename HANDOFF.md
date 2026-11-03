@@ -47,6 +47,11 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 
 ## How verification works (no Minecraft classpath in the sandbox)
 
+**CI:** `.github/workflows/ci.yml` runs on every push and pull request to master: `gradlew compileJava
+compileTestJava` on Java 17, then `gradlew test` (the core JUnit suite), with the Gradle and ForgeGradle
+caches kept between runs. A failed run uploads the `test-report` artifact. Check the run after you push;
+never skip or disable a test to make it green.
+
 1. **Core tests:** compile the mod and `src/test` against `/mnt/project-files/build-jars/jars/*.jar` plus
    `junit-platform-console-standalone-1.10.2.jar` (`--release 17`), then `java -jar junit-platform-console-standalone-1.10.2.jar
    execute -cp <classes>:src/main/resources:<jars> --scan-classpath` from the repo root (recipe in `build-jars/README.md`).
@@ -13058,6 +13063,20 @@ Death XP: `XpRules.deathLoss` = 10% of the XP earned since the current level (pa
 40,000 XP bands); never a level. `StatEvents.playerDeath` (LOWEST, skips cancelled deaths/creative) takes it from
 the dying core before Clone copies it. Silent. Test in XpBalanceTest. Not playtested.
 
+## rf715: open-licence music, P6 step 1 (Jams 2026-11-03: "use opensource music wherever possible")
+
+14 CC0 / public-domain tracks from the SoundSafari/CC0-1.0-Music collection on GitHub (mirrors FreePD and Free Music
+Archive CC0; the music sites themselves are blocked from the cloud sandbox, raw.githubusercontent.com is not).
+`tools/music_sources.json` lists each track (source path, composer, licence, max length or loop); `tools/gen_open_music.py`
+downloads (cache `tools/.music_cache/`, gitignored), trims, fades, matches loudness (-20 LUFS, hums -26) and writes
+`sounds/music/<name>.ogg`, `sounds/music/CREDITS.md`, and any missing sounds.json event (streamed). Swap a track by
+editing its `source` and rerunning. Biome music: dark_between = Act 2 (`music.archivist_between`) + hum loop
+(`ambient.dark_between_hum`), witness = Act 3 (`music.archivist_return`) + hum (`ambient.witness_hum`), all 7 Demesne
+biomes `music.demesne`, Research Floor, Off-Plan, Hotel, Mall, School, Parkade, Library, Boiler Rooms their own (they all
+played the Lobby's before). Overworld finale: client `client/archivist/FinaleScore` plays `music.archivist_peel` while
+the stage is OPENING and `music.archivist_return` in RETURN, holds off vanilla music, 40 s rest between plays, fades on
+act change. Lobby, Pool Rooms, Abyss, Annex, Pocket keep their synthesised tracks. Picks were made without listening
+(by title, tone, loudness); Jams can swap any. Not playtested.
 ## rf716: Journey log for the testing server (progression review finding 1, Jams Q1 A, 2026-11-03)
 
 Server-side only, no chat, no gameplay change, no per-tick work. `core/journey` (pure, `JourneyTest`):

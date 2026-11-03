@@ -251,6 +251,13 @@ publishing {
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
+    maxHeapSize = '2g'
+    // Print each failure with its full message in the log (CI reads it there).
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat 'full'
+        showStandardStreams = false
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
