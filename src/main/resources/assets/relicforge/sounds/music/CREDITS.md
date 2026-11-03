@@ -17,7 +17,7 @@ synthesised by tools/gen_dimension_music.py.
 | research_floor.ogg | The Research Floor | Hidden Xenolith | John Bartmann | CC0 (Free Music Archive) |
 | off_plan.ogg | The Off-Plan floors | To run in an elevator in a dream in a fiction in space | Monplaisir | CC0 (Free Music Archive) |
 | hotel.ogg | Backrooms: the Hotel | Isolation Waltz | Bryan Teoh | Public domain (FreePD) |
-| mall.ogg | Backrooms: the Mall | To dream a super market | Monplaisir | CC0 (Free Music Archive) |
+| mall.ogg | Backrooms: the Mall | Soundtrack From the Starcourt Mall | FreePD (composer uncredited) | Public domain (FreePD) |
 | school.ogg | Backrooms: the School | Level 5 | Monplaisir | CC0 (Free Music Archive) |
 | parkade.ogg | Backrooms: the Parkade | Murky Midnight | John Bartmann | CC0 (Free Music Archive) |
 | library.ogg | Backrooms: the Library | Level 2 | Monplaisir | CC0 (Free Music Archive) |
