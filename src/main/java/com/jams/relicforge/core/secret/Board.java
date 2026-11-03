@@ -77,9 +77,22 @@ public final class Board {
         return null;
     }
 
-    /** Pins a card or a note; null when the board is full or the note empty. */
+    /** Whether a card with {@code key} ({@link Evidence#key}) is pinned up. */
+    public boolean pinned(String key) {
+        for (Pin p : pins) if (p.card != null && p.card.key().equals(key)) return true;
+        return false;
+    }
+
+    /**
+     * Pins a card or a note; null when the board is full, the note empty, or that card is pinned up already (Jams
+     * 2026-11-03: a board holds each card once). The same card waiting in the drawer comes out of it.
+     */
     public Pin pin(Evidence card, String note, String by, float x, float y) {
         if (pins.size() >= MOST_PINS) return null;
+        if (card != null) {
+            if (pinned(card.key())) return null;
+            drawer.removeIf(d -> d.pin().card != null && d.pin().card.key().equals(card.key()));
+        }
         if (card == null) {
             note = note == null ? "" : note.strip();
             if (note.isEmpty()) return null;
@@ -121,11 +134,47 @@ public final class Board {
         return true;
     }
 
-    /** Puts the {@code i}th pin in the drawer back where it was. */
+    /** Puts the {@code i}th pin in the drawer back where it was (one already pinned up again just leaves the drawer). */
     public boolean restore(int i) {
-        if (i < 0 || i >= drawer.size() || pins.size() >= MOST_PINS) return false;
+        if (i < 0 || i >= drawer.size()) return false;
+        Pin p = drawer.get(i).pin();
+        if (p.card != null && pinned(p.card.key())) {
+            drawer.remove(i);
+            return true;
+        }
+        if (pins.size() >= MOST_PINS) return false;
         pins.add(drawer.remove(i).pin());
         return true;
+    }
+
+    /** Jams 2026-11-03: takes the {@code i}th pin out of the drawer for good (into someone's Casebook, or thrown away). */
+    public Pin take(int i) {
+        if (i < 0 || i >= drawer.size()) return null;
+        return drawer.remove(i).pin();
+    }
+
+    /**
+     * Each card once (Jams 2026-11-03): later pins of a card already pinned come down (threads and all), and drawer
+     * entries of a pinned card, or a second of one in the drawer, go. For boards saved with duplicates. True if any went.
+     */
+    public boolean tidy() {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        boolean any = false;
+        for (int i = 0; i < pins.size(); i++) {
+            Pin p = pins.get(i);
+            if (p.card == null || seen.add(p.card.key())) continue;
+            int id = p.id;
+            pins.remove(i--);
+            threads.removeIf(t -> t[0] == id || t[1] == id);
+            any = true;
+        }
+        for (int i = 0; i < drawer.size(); i++) {
+            Pin p = drawer.get(i).pin();
+            if (p.card == null || seen.add(p.card.key())) continue;
+            drawer.remove(i--);
+            any = true;
+        }
+        return any;
     }
 
     /** Drawer pins older than {@link #DRAWER_KEEP} go for good. */
@@ -210,6 +259,7 @@ public final class Board {
                     inked[g] = true;
                     guess[g] = o.guess[g];
                 }
+        tidy();   // the same card on both boards: once
         o.pins.clear();
         o.threads.clear();
         o.drawer.clear();

@@ -14326,6 +14326,7 @@
   "relicforge.secret.board.casebook": "Your Casebook",
   "relicforge.secret.board.note": "Note",
   "relicforge.secret.board.empty": "Nothing yet.",
+  "relicforge.secret.board.drawer_hint": "Click: pin back up   Right-click: into your Casebook   Shift-right-click: bin it",
   "relicforge.secret.casebook.title": "Casebook",
   "relicforge.secret.pin.research_door": "Service pin: the Staff Lift",
   "relicforge.secret.pin.off_plan_door": "Service pin: the service lift",

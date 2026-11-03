@@ -77,6 +77,17 @@ public final class Casebook {
         return add(p, e.secondhand(), false);
     }
 
+    /**
+     * Jams 2026-11-03: {@code p} took {@code e} out of a board's drawer: back in their Casebook, firsthand if it was
+     * theirs firsthand, else secondhand.
+     */
+    public static void takeBack(ServerPlayer p, Evidence e) {
+        unfile(p, e.key());
+        boolean mine = e.firsthand() && e.finder().equals(p.getGameProfile().getName());
+        if (mine) add(p, e, true);
+        else add(p, e.secondhand(), false);
+    }
+
     /** {@code p} pinned card {@code index} of their Casebook to a board: it leaves the book, remembered as filed. */
     public static void file(ServerPlayer p, int index) {
         List<Evidence> cards = cards(p);

@@ -119,6 +119,7 @@ public class IncidentBoardBlockEntity extends BlockEntity {
         byte[] ink = tag.getByteArray("Inked");
         for (int i = 0; i < board.inked.length; i++) board.inked[i] = i < ink.length && ink[i] != 0;
         board.keyRoll = tag.getInt("KeyRoll");
+        board.tidy();   // Jams 2026-11-03: boards saved holding a card twice keep it once
     }
 
     @Override

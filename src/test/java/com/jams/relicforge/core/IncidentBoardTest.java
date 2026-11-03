@@ -85,4 +85,37 @@ class IncidentBoardTest {
         assertTrue(b.season(1));
         assertNull(b.inkedWord(door), "a new secret, a clean Key");
     }
+
+    /** Jams 2026-11-03: a board holds each card once, and the drawer can be emptied. */
+    @Test
+    void eachCardOnceAndTheDrawerEmpties() {
+        SecretWeb w = SecretWeb.roll(3, Tuning.STANDARD);
+        Board b = new Board();
+        Evidence e = clue(w, 0);
+        Board.Pin a = b.pin(e, null, "a", 0.1f, 0.1f);
+        assertNotNull(a);
+        assertNull(b.pin(e.secondhand(), null, "b", 0.4f, 0.4f), "the same card twice");
+        assertTrue(b.unpin(a.id, 0));
+        assertNotNull(b.pin(e, null, "a", 0.2f, 0.2f), "pinned again from someone's Casebook");
+        assertTrue(b.drawer.isEmpty(), "its drawer copy came out");
+        Board.Pin again = b.find(b.pins.get(0).id);
+        assertTrue(b.unpin(again.id, 0));
+        b.pins.add(new Board.Pin(99, e, "", "x", 0.5f, 0.5f));   // pinned again some other way
+        assertTrue(b.restore(0), "restoring a card that's up again just empties the slot");
+        assertEquals(1, b.pins.size());
+        assertTrue(b.drawer.isEmpty());
+        assertTrue(b.unpin(99, 0));
+        assertNotNull(b.take(0));
+        assertTrue(b.drawer.isEmpty());
+        assertNull(b.take(0));
+        // Boards saved with doubles keep each card once.
+        b.pins.add(new Board.Pin(1, e, "", "x", 0.1f, 0.1f));
+        b.pins.add(new Board.Pin(2, e, "", "x", 0.2f, 0.2f));
+        b.drawer.add(new Board.Drawn(new Board.Pin(3, e, "", "x", 0f, 0f), 0));
+        b.threads.add(new int[] {1, 2});
+        assertTrue(b.tidy());
+        assertEquals(1, b.pins.size());
+        assertTrue(b.drawer.isEmpty());
+        assertTrue(b.threads.isEmpty());
+    }
 }

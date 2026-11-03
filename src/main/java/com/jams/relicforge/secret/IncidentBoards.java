@@ -182,6 +182,19 @@ public final class IncidentBoards {
                 if (!crew) return;
                 changed = b.restore(m.a());
             }
+            case BoardActionPacket.TAKE -> {
+                if (!crew) return;
+                Board.Pin t = b.take(m.a());
+                changed = t != null;
+                if (t != null && t.card != null) Casebook.takeBack(p, t.card);
+                sound = SoundEvents.BOOK_PAGE_TURN;
+            }
+            case BoardActionPacket.DISCARD -> {
+                if (!crew) return;
+                changed = b.take(m.a()) != null;
+                sound = SoundEvents.VILLAGER_WORK_CARTOGRAPHER;
+                pitch = 0.7f;
+            }
             case BoardActionPacket.GUESS -> {
                 int inked = b.guess(m.a(), m.b(), WorldSecrets.web(p.server).script);
                 changed = true;

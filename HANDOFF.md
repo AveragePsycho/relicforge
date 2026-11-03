@@ -12985,3 +12985,12 @@ Review doc (Claude Doc): https://claude.ai/artifact/Qf6pugJtK1xVUCVzTkWUtM, Q1-Q
   each Backrooms death's drops, then handBack gave the whole season's pile back at once. Not caused by the wipe.
 - LostBelongings.keptElsewhere() (mod ids in KEEPERS, now just "corpse"): onDrops keeps nothing, and on server start
   anything still held is dropped once (logged "[Relicforge] Lost Property: dropped N held stack(s)"). Not playtested.
+
+## rf709: Incident Board drawer (Jams 2026-11-03: duplicates, no way to remove)
+
+- A board holds each card once (`Board.pinned(key)`): `pin` refuses a card already up and pulls its copy out of the
+  drawer; `restore` of a card that's up again just empties the slot; `absorb` and `IncidentBoardBlockEntity.load` call
+  `Board.tidy()` (later doubles come down with their threads, drawer copies of pinned cards go).
+- Drawer (crew only, as before): click pins back, right-click TAKE (11) puts it in your Casebook (`Casebook.takeBack`:
+  firsthand if it was yours firsthand, unfiled), shift-right-click DISCARD (12) bins it. The client drops the entry at
+  once so a quick second click can't hit the next one. Hint line `relicforge.secret.board.drawer_hint`.

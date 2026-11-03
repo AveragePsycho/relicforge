@@ -423,6 +423,8 @@ public class IncidentBoardScreen extends Screen {
             else CardArt.card(g, font, p.card, x, y, CW, CH, data.roll(), b, false);
             if (data.crew() && mx >= x && mx < x + CW && my >= y && my < y + CH) g.fill(x, y, x + CW, y + CH, 0x40FFFFFF);
         }
+        if (data.crew() && !b.drawer.isEmpty())
+            CardArt.small(g, font, Component.translatable("relicforge.secret.board.drawer_hint").getString(), (cx0 + cx1) / 2, cy1 - 8, 0xFFB0A080);
     }
 
     private int drawerAt(double mx, double my) {
@@ -497,9 +499,13 @@ public class IncidentBoardScreen extends Screen {
             return false;
         }
         if (sheet == DRAWER) {
+            // Jams 2026-11-03: click pins it back; right-click takes it into your Casebook; shift-right-click bins it.
             int i = drawerAt(mx, my);
-            if (i >= 0 && data.crew()) send(BoardActionPacket.RESTORE, i, 0, 0, 0);
-            return i >= 0;
+            if (i < 0 || !data.crew()) return i >= 0;
+            int op = button == 1 ? (hasShiftDown() ? BoardActionPacket.DISCARD : BoardActionPacket.TAKE) : BoardActionPacket.RESTORE;
+            send(op, i, 0, 0, 0);
+            data.board().drawer.remove(i);   // gone here at once, so a quick second click can't land on the next one
+            return true;
         }
         if (sheet != CORK) return false;
         int si = stripAt(mx, my);
