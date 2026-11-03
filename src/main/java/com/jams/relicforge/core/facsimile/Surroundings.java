@@ -24,7 +24,7 @@ public interface Surroundings {
     /**
      * Whether the block there is of a kind: {@code stone} (rock ore grows in: stone, deepslate and
      * their kin, netherrack), {@code soil} (grass, dirt, moss), {@code log}, {@code leaves},
-     * {@code door}, {@code stairs}.
+     * {@code door}, {@code stairs}, {@code station} (a workstation players set down: a crafting table, a furnace...).
      */
     boolean is(int x, int y, int z, String kind);
 

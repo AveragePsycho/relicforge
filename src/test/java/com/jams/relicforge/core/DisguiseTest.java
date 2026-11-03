@@ -63,6 +63,7 @@ class DisguiseTest {
                 case "leaves" -> b.endsWith("_leaves");
                 case "door" -> b.endsWith("_door");
                 case "stairs" -> b.endsWith("_stairs");
+                case "station" -> b.equals("minecraft:crafting_table") || b.startsWith("minecraft:furnace");
                 default -> false;
             };
         }
@@ -266,5 +267,22 @@ class DisguiseTest {
         Map<Form, Integer> n = new EnumMap<>(Form.class);
         for (long seed = 0; seed < 64; seed++) Disguise.pick(s, seed).ifPresent(d -> n.merge(d.form(), 1, Integer::sum));
         return n;
+    }
+
+    @Test
+    void itOnlyPassesForAWorkstationWhereItSawOne() {
+        for (Scene sc : SCENES) {
+            assertTrue(Disguise.candidates(sc, 4).stream().noneMatch(d -> d.form() == Form.WORKSTATION), "none seen, none made up");
+        }
+        Scene r = room();
+        r.set(-3, 0, 0, "furnace[facing=east,lit=true]");
+        List<Disguise> st = Disguise.candidates(r, 4).stream().filter(d -> d.form() == Form.WORKSTATION).toList();
+        assertFalse(st.isEmpty(), "a furnace by the wall: it can be another");
+        for (Disguise d : st) {
+            String state = d.blocks().get(0).state();
+            assertTrue(state.startsWith("minecraft:furnace") || state.startsWith("minecraft:crafting_table"), state);
+            assertFalse(state.contains("lit=true"), "never lit: " + state);
+            if (state.contains("facing=")) assertTrue(state.contains("facing=" + d.facing()), "faces the room: " + state);
+        }
     }
 }

@@ -63,6 +63,25 @@ final class FacsimileSounds {
         /** Unseen dropping its act: wounded, the statue stops pretending. */
         UNMASK("facsimile.unmask", l(SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.8f, 0.5f, 0), l(SoundEvents.WARDEN_AGITATED, 0.8f, 0.6f, 1),
                 l(SoundEvents.PLAYER_HURT, 0.5f, 0.5f, 4)),
+        // 2026-11-03 (threat package): the chase, hearing, ambush and escape, each with a tell.
+        /** Breaking into its bounding run: knuckles and claws hitting the ground, a ragged intake. */
+        BURST("facsimile.burst", l(SoundEvents.RAVAGER_STEP, 0.6f, 0.75f, 0), l(SoundEvents.WARDEN_SNIFF, 0.6f, 0.6f, 1),
+                l(SoundEvents.BONE_BLOCK_STEP, 0.7f, 0.6f, 3)),
+        /** Crouched to pounce: a low rattle in the chest. */
+        POUNCE_TELL("facsimile.pounce_tell", l(SoundEvents.WARDEN_LISTENING, 0.6f, 0.9f, 0), l(SoundEvents.ZOGLIN_ANGRY, 0.45f, 0.5f, 2)),
+        POUNCE("facsimile.pounce", l(SoundEvents.GOAT_LONG_JUMP, 0.8f, 0.6f, 0), l(SoundEvents.WARDEN_AGITATED, 0.5f, 0.9f, 0)),
+        POUNCE_HIT("facsimile.bite", l(SoundEvents.WARDEN_ATTACK_IMPACT, 0.8f, 0.7f, 0), l(SoundEvents.BONE_BLOCK_BREAK, 0.7f, 0.6f, 1)),
+        /** Spent after a burst: panting, wet. */
+        WINDED("facsimile.winded", l(SoundEvents.WOLF_PANT, 0.6f, 0.5f, 0), l(SoundEvents.HONEY_BLOCK_STEP, 0.35f, 0.55f, 4)),
+        /** Stopped to listen: a click, a sniff. */
+        LISTEN("facsimile.listen", l(SoundEvents.WARDEN_TENDRIL_CLICKS, 0.5f, 0.7f, 0), l(SoundEvents.WARDEN_SNIFF, 0.4f, 0.6f, 6)),
+        /** Waiting in its corner: slow breathing. */
+        BREATH("facsimile.breath", l(SoundEvents.WARDEN_SNIFF, 0.3f, 0.5f, 0), l(SoundEvents.HONEY_BLOCK_SLIDE, 0.2f, 0.5f, 10)),
+        /** Breaking off to run: a hurt shriek going away. */
+        FLEE("facsimile.flee", l(SoundEvents.WARDEN_HURT, 0.6f, 1.1f, 0), l(SoundEvents.PLAYER_HURT, 0.4f, 0.5f, 2),
+                l(SoundEvents.SILVERFISH_HURT, 0.5f, 0.5f, 3)),
+        /** Feeding where it hid. */
+        FEED("facsimile.feed", l(SoundEvents.GENERIC_EAT, 0.8f, 0.5f, 0), l(SoundEvents.HONEY_BLOCK_BREAK, 0.6f, 0.5f, 3)),
         // Its moves: tells first, then the blow.
         BLADE_TELL("facsimile.blade_tell", l(SoundEvents.BONE_BLOCK_PLACE, 0.8f, 0.5f, 0), l(SoundEvents.WARDEN_AGITATED, 0.3f, 1.2f, 0),
                 l(SoundEvents.GRINDSTONE_USE, 0.3f, 0.5f, 4)),

@@ -300,6 +300,12 @@ public class MimicFacsimile extends Facsimile {
         return hit;
     }
 
+    /** Sitting as its disguise (or unfolding out of it), it doesn't chase, search or lie in wait elsewhere. */
+    @Override
+    boolean huntsFreely() {
+        return !shownDisguise();
+    }
+
     // --- ticking ----------------------------------------------------------------------------------
 
     @Override
@@ -361,6 +367,7 @@ public class MimicFacsimile extends Facsimile {
                 return;
             }
         }
+        tickCreep(d);
         if (d.flaw() == Disguise.Flaw.TURNS && --turnCheck <= 0) {
             turnCheck = 40;
             Player p = level().getNearestPlayer(this, 16);
@@ -369,6 +376,44 @@ public class MimicFacsimile extends Facsimile {
                 if (!to.equals(d.facing())) entityData.set(DISGUISE, d.facing(to).toJson());
             }
         }
+    }
+
+    private int creepCheck = 200;
+
+    /**
+     * 2026-11-03 (threat package, idea 7): while nobody is looking, it settles again a block or two nearer whoever is
+     * near by, as the same kind of thing. The pillar by the far wall is in the middle of the room now; nothing was heard.
+     */
+    private void tickCreep(Disguise d) {
+        if (--creepCheck > 0 || home == null || d.form().water()) return;
+        creepCheck = 200 + getRandom().nextInt(200);
+        Player near = null;
+        double bd = 16 * 16;
+        for (Player p : level().players()) {
+            if (p.isSpectator() || p.isCreative()) continue;
+            double dd = p.distanceToSqr(this);
+            if (dd < bd) {
+                bd = dd;
+                near = p;
+            }
+        }
+        if (near == null || bd < (BEHIND + 1) * (BEHIND + 1) || watchedByAnyone()) return;
+        Player prey = near;
+        double from = Math.sqrt(bd);
+        com.jams.relicforge.core.facsimile.Squeeze q = squeeze();
+        boolean nooks = q != null && q.fits(0.98, 0.98);
+        Optional<Disguise> pick = Disguise.pick(new LevelSurroundings(level(), home), getRandom().nextLong(), java.util.EnumSet.of(d.form()),
+                c -> (c.x() != 0 || c.z() != 0) && Math.abs(c.x()) <= 2 && Math.abs(c.z()) <= 2 && Math.abs(c.y()) <= 1
+                        && (nooks || c.form() != Disguise.Form.ORE_VEIN)
+                        && Math.sqrt(prey.distanceToSqr(Vec3.atBottomCenterOf(home.offset(c.x(), c.y(), c.z())))) <= from - 1
+                        && (c.form() != Disguise.Form.WORKSTATION || outskirts(level(), home.offset(c.x(), c.y(), c.z())))
+                        && c.blocks().stream().allMatch(b -> state(b.state()).isPresent()));
+        if (pick.isEmpty()) return;
+        BlockPos to = home.offset(pick.get().x(), pick.get().y(), pick.get().z());
+        BlockPos old = home;
+        home = null;   // (its own cells don't count against the new spot)
+        if (fits(to, pick.get())) settle(to, pick.get());
+        else home = old;
     }
 
     /** Out and about: once nothing has hunted it for a while and nobody is looking, it finds a spot and settles. */
@@ -437,6 +482,7 @@ public class MimicFacsimile extends Facsimile {
             state(b.state()).ifPresent(st -> level().levelEvent(2001, at.offset(b.x(), b.y(), b.z()), Block.getId(st)));
         }
         sounds().play(FacsimileSounds.Cue.UNMASK);
+        FacsimileHunt.call(this);   // its shriek carries: the others come
     }
 
     /** Out: its own body again, stepped out of the nook or doorway if it doesn't fit there, and its first blow lands. */
@@ -628,7 +674,19 @@ public class MimicFacsimile extends Facsimile {
         boolean nooks = q != null && q.fits(0.98, 0.98);
         return Disguise.pick(new LevelSurroundings(level, at), seed, sea ? Disguise.WATER : plant ? Disguise.PLANT : strand ? Disguise.STRAND : FORMS,
                 d -> (nooks || d.form() != Disguise.Form.ORE_VEIN && d.form() != Disguise.Form.MAGMA)
+                        && (d.form() != Disguise.Form.WORKSTATION || outskirts(level, at.offset(d.x(), d.y(), d.z())))
                         && d.blocks().stream().allMatch(b -> b.state().equals(Disguise.POCKET) || state(b.state()).isPresent()));
+    }
+
+    /**
+     * Where a mimic may pass for one of the players' own workstations: in the dark, and not in a settled chunk (a base's
+     * edges, its tunnels and mines; never the middle of a home, 2026-11-03).
+     */
+    private static boolean outskirts(LevelReader level, BlockPos p) {
+        if (level.getMaxLocalRawBrightness(p) > 7) return false;
+        net.minecraft.server.level.ServerLevel sl = level instanceof net.minecraft.server.level.ServerLevel s ? s
+                : level instanceof ServerLevelAccessor a ? a.getLevel() : null;
+        return sl == null || !com.jams.relicforge.realm.PlacedBlocks.get(sl).settled(p);
     }
 
     private static final Map<String, Optional<BlockState>> STATES = new ConcurrentHashMap<>();
@@ -648,6 +706,16 @@ public class MimicFacsimile extends Facsimile {
         BlockState s = level.getBlockState(p);
         return (s.isAir() || s.canBeReplaced()) && s.getFluidState().isEmpty();
     }
+
+    /** What a mimic will copy of what players build (Disguise.Form.WORKSTATION): blocks drawn whole by their model. */
+    static final Set<net.minecraft.world.level.block.Block> STATIONS = Set.of(
+            net.minecraft.world.level.block.Blocks.CRAFTING_TABLE, net.minecraft.world.level.block.Blocks.FURNACE,
+            net.minecraft.world.level.block.Blocks.BLAST_FURNACE, net.minecraft.world.level.block.Blocks.SMOKER,
+            net.minecraft.world.level.block.Blocks.LOOM, net.minecraft.world.level.block.Blocks.CARTOGRAPHY_TABLE,
+            net.minecraft.world.level.block.Blocks.FLETCHING_TABLE, net.minecraft.world.level.block.Blocks.SMITHING_TABLE,
+            net.minecraft.world.level.block.Blocks.STONECUTTER, net.minecraft.world.level.block.Blocks.COMPOSTER,
+            net.minecraft.world.level.block.Blocks.BOOKSHELF, net.minecraft.world.level.block.Blocks.JUKEBOX,
+            net.minecraft.world.level.block.Blocks.NOTE_BLOCK, net.minecraft.world.level.block.Blocks.BARREL);
 
     /** The world around a spot, as the disguise picker sees it, with kinds from block tags. */
     static final class LevelSurroundings implements Surroundings {
@@ -696,6 +764,7 @@ public class MimicFacsimile extends Facsimile {
                 case "leaves" -> s.is(BlockTags.LEAVES);
                 case "door" -> s.is(BlockTags.DOORS);
                 case "stairs" -> s.is(BlockTags.STAIRS);
+                case "station" -> STATIONS.contains(s.getBlock());
                 default -> false;
             };
         }

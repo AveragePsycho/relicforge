@@ -129,13 +129,30 @@ public final class Reach {
      * @param lift how far the body sits above {@code f}'s feet position, blocks (its fit to its legs)
      * @param rig  the stepping, told which limbs are up off the ground (may be null)
      */
+    /** How far a straining hand creeps out each tick held (of the whole reach): about eight seconds to full stretch. */
+    public static final double STRAIN_STEP = 0.006;
+    private boolean strain;
+
+    /** Whether it's held still but straining towards its prey (see {@link #tick}). */
+    public void strain(boolean on) {
+        strain = on;
+    }
+
     public void tick(BodyFrame f, double lift, Aim aim, LimbRig rig) {
         System.arraycopy(w, 0, prevW, 0, w.length);
         System.arraycopy(rear, 0, prevRear, 0, rear.length);
         prevLean = lean;
         prevAt = at;
         prevProgress = progress;
-        if (aim.frozen()) return; // caught mid-reach, it stays caught
+        if (aim.frozen()) {
+            // Caught mid-reach, it stays caught; unless it's straining at someone who isn't looking (2026-11-03): then
+            // its free hands creep out at them, a hair a tick, and never draw back while it's held.
+            if (!strain || aim.at() == null) return;
+            at = aim.at().clone();
+            if (prevAt == null) prevAt = at;
+            for (int i = 0; i < free.size() && i < w.length; i++) w[i] = Math.min(1, w[i] + STRAIN_STEP);
+            return;
+        }
         if (aim.move() != move || aim.phase() != phase) prevProgress = 0;
         move = aim.move();
         phase = aim.move() == null ? FacsimileKit.Phase.NONE : aim.phase();

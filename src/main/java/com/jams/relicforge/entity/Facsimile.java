@@ -111,6 +111,10 @@ public class Facsimile extends Monster {
     private static final EntityDataAccessor<Integer> MOVE_AT = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.INT);
     /** Whose face a borrowed head wears (a player's id), if any. */
     private static final EntityDataAccessor<java.util.Optional<UUID>> FACE = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.OPTIONAL_UUID);
+    /** 2026-11-03 (threat package): how it hunts, for the animation: its chase (bits 0-1), scarred, listening, straining. */
+    private static final EntityDataAccessor<Byte> HUNT = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.BYTE);
+    /** Whose shape it takes from far off in the dark (a player of the group it hunts, not its prey), if anyone's. */
+    private static final EntityDataAccessor<java.util.Optional<UUID>> IMPOSTER = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.OPTIONAL_UUID);
     /** rf557 (audit P11 C): whose thrall it is, so every client can tell a friend's thralls from a wild pack (an ash tint). */
     private static final EntityDataAccessor<java.util.Optional<UUID>> THRALL = SynchedEntityData.defineId(Facsimile.class, EntityDataSerializers.OPTIONAL_UUID);
     /** Its flying speed, times its walking speed (a winged one is quicker in the air than on its feet). */
@@ -310,6 +314,90 @@ public class Facsimile extends Monster {
         entityData.define(MOVE_AT, 0);
         entityData.define(FACE, java.util.Optional.empty());
         entityData.define(THRALL, java.util.Optional.empty());
+        entityData.define(HUNT, (byte) 0);
+        entityData.define(IMPOSTER, java.util.Optional.empty());
+    }
+
+    // --- the hunt (2026-11-03, threat package: FacsimileHunt) ---------------------------------------
+
+    /** (No initializer: goals are registered from the constructor, before this class's fields are set.) */
+    private FacsimileHunt hunt;
+
+    FacsimileHunt hunt() {
+        if (hunt == null) hunt = new FacsimileHunt(this);
+        return hunt;
+    }
+
+    /** Whether it's free to run about after prey (a mimic sitting in its disguise isn't). */
+    boolean huntsFreely() {
+        return true;
+    }
+
+    Hold holdForHunt() {
+        return holdState();
+    }
+
+    private void huntBit(int bit, boolean on) {
+        byte b = entityData.get(HUNT);
+        byte n = (byte) (on ? b | (1 << bit) : b & ~(1 << bit));
+        if (n != b) entityData.set(HUNT, n);
+    }
+
+    void setChaseState(com.jams.relicforge.core.facsimile.Chase.State state) {
+        byte b = entityData.get(HUNT);
+        byte n = (byte) ((b & ~3) | state.ordinal());
+        if (n != b) entityData.set(HUNT, n);
+    }
+
+    /** Client too: bounding, crouched to pounce, winded or just hunting. */
+    public com.jams.relicforge.core.facsimile.Chase.State chaseState() {
+        return com.jams.relicforge.core.facsimile.Chase.State.values()[entityData.get(HUNT) & 3];
+    }
+
+    void setScarred(boolean on) {
+        huntBit(2, on);
+    }
+
+    /** It ran, healed and came back (an arm grown back as something else). */
+    public boolean scarred() {
+        return (entityData.get(HUNT) & 4) != 0;
+    }
+
+    void setListening(boolean on) {
+        huntBit(3, on);
+    }
+
+    public boolean listening() {
+        return (entityData.get(HUNT) & 8) != 0;
+    }
+
+    void setStraining(boolean on) {
+        huntBit(4, on);
+    }
+
+    /** Held still by someone's eyes, it strains towards someone who isn't looking: its hands creep out at them. */
+    public boolean straining() {
+        return (entityData.get(HUNT) & 16) != 0;
+    }
+
+    public java.util.Optional<UUID> imposter() {
+        return entityData.get(IMPOSTER);
+    }
+
+    void setImposter(@Nullable UUID id) {
+        java.util.Optional<UUID> v = java.util.Optional.ofNullable(id);
+        if (!v.equals(entityData.get(IMPOSTER))) entityData.set(IMPOSTER, v);
+    }
+
+    /** Back from hiding, changed: its new body, at the health it healed to. */
+    void regrowAs(BodyGenome g) {
+        float share = getHealth() / Math.max(1, getMaxHealth());
+        setBody(g);
+        BodyStats s = stats();
+        if (s != null) {
+            applyStats(s);
+            setHealth(getMaxHealth() * share);
+        }
     }
 
     @Override
@@ -325,7 +413,11 @@ public class Facsimile extends Monster {
         goalSelector.addGoal(1, new FollowOwnerGoal());
         goalSelector.addGoal(2, new StalkGoal());
         goalSelector.addGoal(2, combat().goal());
+        goalSelector.addGoal(1, hunt().new FleeGoal());
+        goalSelector.addGoal(3, hunt().new ChaseGoal());
         goalSelector.addGoal(3, new HandsMeleeGoal());
+        goalSelector.addGoal(4, hunt().new SearchGoal());
+        goalSelector.addGoal(4, hunt().new AmbushGoal());
         goalSelector.addGoal(3, new SkyGoal());
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
@@ -829,8 +921,28 @@ public class Facsimile extends Monster {
                 && level.getRandom().nextDouble() < com.jams.relicforge.core.facsimile.Mutant.SPAWN_CHANCE) {
             becomeMutant = true;
         }
+        // 2026-11-03 (threat package, idea 6): with three or more players about, half the time it comes as a pair.
+        if (getType() == ModEntities.FACSIMILE.get() && reason == MobSpawnType.NATURAL && !PAIRING.get() && !becomeMutant
+                && level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(48), p -> !p.isSpectator()).size() >= 3
+                && level.getRandom().nextBoolean()) {
+            Facsimile other = ModEntities.FACSIMILE.get().create(level.getLevel());
+            if (other != null) {
+                other.moveTo(getX() + level.getRandom().nextInt(5) - 2, getY(), getZ() + level.getRandom().nextInt(5) - 2, getYRot(), 0);
+                PAIRING.set(true);
+                try {
+                    other.finalizeSpawn(level, difficulty, MobSpawnType.NATURAL, null, null);
+                } finally {
+                    PAIRING.set(false);
+                }
+                if (level.noCollision(other) && level.getBlockState(other.blockPosition().below()).isSolid()) level.addFreshEntityWithPassengers(other);
+                else other.discard();
+            }
+        }
         return out;
     }
+
+    /** Set while a pair's second is being made, so it doesn't bring a third. */
+    private static final ThreadLocal<Boolean> PAIRING = ThreadLocal.withInitial(() -> false);
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
@@ -854,6 +966,7 @@ public class Facsimile extends Monster {
         tag.putBoolean("UnseenBroken", hold != null ? hold.unseenBroken() : savedUnseenBroken);
         entityData.get(FACE).ifPresent(id -> tag.putUUID("Face", id));
         combat().save(tag);
+        hunt().save(tag);
         if (thrallOwner != null) {
             CompoundTag t = new CompoundTag();
             t.putUUID("Owner", thrallOwner);
@@ -894,6 +1007,7 @@ public class Facsimile extends Monster {
         savedUnseenBroken = tag.getBoolean("UnseenBroken");
         entityData.set(FACE, tag.hasUUID("Face") ? java.util.Optional.of(tag.getUUID("Face")) : java.util.Optional.empty());
         combat().load(tag);
+        hunt().load(tag);
         minion = tag.getBoolean("Minion");
         lifetime = tag.getInt("Lifetime");
         shed = tag.getBoolean("Shed");
@@ -1250,6 +1364,16 @@ public class Facsimile extends Monster {
             roll = (float) Mth.clamp(Mth.wrapDegrees(yBodyRot - yBodyRotO) * 5, -60, 60);
             if (move() == FacsimileKit.Move.SWOOP && movePhase() == FacsimileKit.Phase.ACTIVE) pitch = (float) Math.max(pitch, flatOut + 55);
         }
+        if (!traits().winged() || onGround()) {
+            // The chase shows: bounding low and forward, crouched lower still to pounce, winded with its head hung.
+            switch (chaseState()) {
+                case BURST -> pitch = 22;
+                case CROUCH -> pitch = 34;
+                case WINDED -> pitch = 14;
+                default -> {}
+            }
+            if (listening()) pitch = -6;   // up off its toes, listening
+        }
         leanPitch += (pitch - leanPitch) * 0.1f;
         bank += (roll - bank) * 0.08f;
         tickWingbeat(body);
@@ -1389,6 +1513,7 @@ public class Facsimile extends Monster {
             Entity prey = id < 0 || deathTime > 0 || on == SurfaceFrame.Mode.WALL ? null : level().getEntity(id);
             double[] at = prey == null || !prey.isAlive() || distanceToSqr(prey) > 24 * 24 ? null
                     : new double[]{prey.getX(), prey.getY(0.6), prey.getZ()};
+            reach.strain(straining());
             reach.tick(frame, lift, new Reach.Aim(at, windingUp(), rushing(), swinging, holding(), move(), movePhase(), moveProgress(0)), rig);
         }
     }
@@ -1481,6 +1606,7 @@ public class Facsimile extends Monster {
             borrowFace();
         }
         combat().tick();
+        hunt().tick();
         tickMobility();
         if (traits().aquatic()) {
             SunkenForms.tick(this);
@@ -1506,13 +1632,30 @@ public class Facsimile extends Monster {
             // Wounded past three quarters, unseen drops its act for good and just fights.
             if (h.unseenActive() && Hold.woundedPastUnseen(getHealth(), getMaxHealth()) && h.breakUnseen()) {
                 sounds().play(FacsimileSounds.Cue.UNMASK);
+                FacsimileHunt.call(this);
             }
             boolean alive = target != null && target.isAlive();
             double distance = alive ? distanceTo(target) : Double.MAX_VALUE;
             boolean watched = h.unseenActive() && watchedByAnyone(48);
-            boolean targetWatching = alive && target instanceof Player p && watchedBy(p);
+            // 2026-11-03 (threat package, idea 1): the party round its prey counts, not its prey alone. A stalker freezes
+            // for anyone of them looking; a mirror moves when any of them moves.
+            boolean targetWatching = alive && target instanceof Player p && hunt().partyWatching(p);
+            boolean targetMoving = alive && (moving(target) | (has("mirror") && hunt().partyMoving(target)));
             Hold.Result r = h.tick(new Hold.Sense(alive, distance, alive && getSensing().hasLineOfSight(target), watched,
-                    targetWatching, alive && moving(target), hurtSinceTick));
+                    targetWatching, targetMoving, hurtSinceTick));
+            // Held by one pair of eyes, unseen turns to whoever isn't looking, and strains towards them (its hands creep out).
+            if (watched && r.hold() && target instanceof Player prey && watchedBy(prey) && tickCount % 20 == 0) {
+                Player other = hunt().unwatching(prey);
+                if (other != null) setTarget(other);
+            }
+            LivingEntity now = getTarget();
+            setStraining(watched && r.hold() && now != null && now.isAlive() && !(now instanceof Player np && watchedBy(np)));
+            // Let go: whoever struck it while it was held is the first it goes for.
+            if (!r.hold() && hunt().strikeGrudge != null && level() instanceof ServerLevel gl) {
+                if ((net.minecraft.world.entity.Entity) gl.getPlayerByUUID(hunt().strikeGrudge) instanceof Player g && g.isAlive() && !g.isCreative() && !g.isSpectator()
+                        && g.distanceToSqr(this) < 32 * 32) setTarget(g);
+                hunt().strikeGrudge = null;
+            }
             hurtSinceTick = false;
             flag(0, r.hold());
             setRush(r.rush());
@@ -1522,9 +1665,15 @@ public class Facsimile extends Monster {
             staring = r.hold() && !watched;
             switch (r.event()) {
                 case FREEZE -> sounds().play(FacsimileSounds.Cue.FREEZE);   // a creak: it chose to stop
-                case STARE -> sounds().play(FacsimileSounds.Cue.STARE);
+                case STARE -> {
+                    sounds().play(FacsimileSounds.Cue.STARE);
+                    FacsimileHunt.call(this);   // the others come to see what it's staring at
+                }
                 case LURCH -> sounds().play(FacsimileSounds.Cue.LURCH);
-                case SCREAM -> sounds().play(FacsimileSounds.Cue.SCREAM);
+                case SCREAM -> {
+                    sounds().play(FacsimileSounds.Cue.SCREAM);
+                    FacsimileHunt.call(this);
+                }
                 // rf557 (audit P11 D): the end of the hold is the dangerous moment, so it has a tell too
                 case RELEASE -> sounds().play(FacsimileSounds.Cue.RELEASE, 0.6f);
                 default -> {}
@@ -2367,6 +2516,7 @@ public class Facsimile extends Monster {
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean hit = super.doHurtTarget(target);
+        if (hit && !level().isClientSide() && target instanceof LivingEntity t) hunt().onStrike(t);   // a heel caught
         if (hit && thrallOwner != null && target instanceof LivingEntity t) {
             LivingEntity o = owner();
             if (o != null) com.jams.relicforge.summon.ThrallService.onThrallHit(this, o, t);
@@ -2631,6 +2781,9 @@ public class Facsimile extends Monster {
         if (!level().isClientSide() && source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) shoved = SHOVE_TICKS;
         boolean hit = super.hurt(source, amount);
         if (hit && !level().isClientSide()) {
+            // Struck while someone's eyes hold it frozen: it remembers who, and goes for them first when it's let go.
+            if (holding() && hold != null && hold.unseenActive() && source.getEntity() instanceof Player p) hunt().strikeGrudge = p.getUUID();
+            hunt().onHurt(source);
             hurtSinceTick = true;
             climber().onHurt();
             combat().onHurt(amount);
@@ -2845,6 +2998,8 @@ public class Facsimile extends Monster {
             // Stopped by a quirk of its own (not by your eyes on it), it stares straight back at you.
             LivingEntity t = getTarget();
             if (staring && t != null) getLookControl().setLookAt(t, 360f, 360f);
+            // Straining towards someone who isn't looking: its head creaks round to them, a little at a time.
+            else if (straining() && t != null) getLookControl().setLookAt(t, 1.5f, 1.5f);
             stopOwnWalking();
         }
     }
@@ -2860,12 +3015,12 @@ public class Facsimile extends Monster {
 
         @Override
         public boolean canUse() {
-            return !flier() && super.canUse();
+            return !flier() && !hunt().chaseWanted() && super.canUse();
         }
 
         @Override
         public boolean canContinueToUse() {
-            return !flier() && super.canContinueToUse();
+            return !flier() && !hunt().chaseWanted() && super.canContinueToUse();
         }
 
         @Override

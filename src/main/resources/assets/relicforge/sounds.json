@@ -1327,5 +1327,15 @@
   "form.totem": {
     "subtitle": "subtitles.relicforge.form.totem",
     "sounds": ["relicforge:form/totem1", "relicforge:form/totem2"]
-  }
+  },
+  "layer.entity.goat.long_jump": {"sounds": [{"name": "minecraft:entity.goat.long_jump", "type": "event"}]},
+  "layer.entity.wolf.pant": {"sounds": [{"name": "minecraft:entity.wolf.pant", "type": "event"}]},
+  "say.facsimile.breath": {"subtitle": "subtitles.relicforge.say.facsimile.breath", "sounds": [{"name": "relicforge:voice/hush"}]},
+  "say.facsimile.burst": {"subtitle": "subtitles.relicforge.say.facsimile.burst", "sounds": [{"name": "relicforge:voice/hush"}]},
+  "say.facsimile.feed": {"subtitle": "subtitles.relicforge.say.facsimile.feed", "sounds": [{"name": "relicforge:voice/hush"}]},
+  "say.facsimile.flee": {"subtitle": "subtitles.relicforge.say.facsimile.flee", "sounds": [{"name": "relicforge:voice/hush"}]},
+  "say.facsimile.listen": {"subtitle": "subtitles.relicforge.say.facsimile.listen", "sounds": [{"name": "relicforge:voice/hush"}]},
+  "say.facsimile.pounce": {"subtitle": "subtitles.relicforge.say.facsimile.pounce", "sounds": [{"name": "relicforge:voice/hush"}]},
+  "say.facsimile.pounce_tell": {"subtitle": "subtitles.relicforge.say.facsimile.pounce_tell", "sounds": [{"name": "relicforge:voice/hush"}]},
+  "say.facsimile.winded": {"subtitle": "subtitles.relicforge.say.facsimile.winded", "sounds": [{"name": "relicforge:voice/hush"}]}
 }
