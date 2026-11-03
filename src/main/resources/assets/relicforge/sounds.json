@@ -1009,5 +1009,47 @@
   "boss.layer.item_crossbow_shoot": {"sounds": [{"name": "minecraft:item.crossbow.shoot", "type": "event"}]},
   "boss.research.deploy": {"subtitle": "subtitles.relicforge.boss.research.deploy", "sounds": [{"name": "minecraft:block.note_block.bit", "type": "event"}]},
   "boss.research.deploy_land": {"subtitle": "subtitles.relicforge.boss.research.deploy_land", "sounds": [{"name": "minecraft:block.beacon.activate", "type": "event"}]},
-  "boss.layer.entity_iron_golem_repair": {"sounds": [{"name": "minecraft:entity.iron_golem.repair", "type": "event"}]}
+  "boss.layer.entity_iron_golem_repair": {"sounds": [{"name": "minecraft:entity.iron_golem.repair", "type": "event"}]},
+  "music.archivist_peel": {
+    "sounds": [{"name": "relicforge:music/archivist_peel", "stream": true}]
+  },
+  "music.archivist_between": {
+    "sounds": [{"name": "relicforge:music/archivist_between", "stream": true}]
+  },
+  "music.archivist_return": {
+    "sounds": [{"name": "relicforge:music/archivist_return", "stream": true}]
+  },
+  "ambient.witness_hum": {
+    "sounds": [{"name": "relicforge:music/witness_hum", "stream": true, "volume": 0.6}]
+  },
+  "ambient.dark_between_hum": {
+    "sounds": [{"name": "relicforge:music/dark_between_hum", "stream": true, "volume": 0.6}]
+  },
+  "music.demesne": {
+    "sounds": [{"name": "relicforge:music/demesne_pad", "stream": true}]
+  },
+  "music.research_floor": {
+    "sounds": [{"name": "relicforge:music/research_floor", "stream": true}]
+  },
+  "music.off_plan": {
+    "sounds": [{"name": "relicforge:music/off_plan", "stream": true}]
+  },
+  "music.hotel": {
+    "sounds": [{"name": "relicforge:music/hotel", "stream": true}]
+  },
+  "music.mall": {
+    "sounds": [{"name": "relicforge:music/mall", "stream": true}]
+  },
+  "music.school": {
+    "sounds": [{"name": "relicforge:music/school", "stream": true}]
+  },
+  "music.parkade": {
+    "sounds": [{"name": "relicforge:music/parkade", "stream": true}]
+  },
+  "music.library": {
+    "sounds": [{"name": "relicforge:music/library", "stream": true}]
+  },
+  "music.boiler_rooms": {
+    "sounds": [{"name": "relicforge:music/boiler_rooms", "stream": true}]
+  }
 }

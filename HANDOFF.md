@@ -13056,3 +13056,18 @@ by the body (`BackroomsShuffle.openNear`), else the normal respawn stands. Arriv
 Death XP: `XpRules.deathLoss` = 10% of the XP earned since the current level (past 60, since the last Paragon level,
 40,000 XP bands); never a level. `StatEvents.playerDeath` (LOWEST, skips cancelled deaths/creative) takes it from
 the dying core before Clone copies it. Silent. Test in XpBalanceTest. Not playtested.
+
+## rf715: open-licence music, P6 step 1 (Jams 2026-11-03: "use opensource music wherever possible")
+
+14 CC0 / public-domain tracks from the SoundSafari/CC0-1.0-Music collection on GitHub (mirrors FreePD and Free Music
+Archive CC0; the music sites themselves are blocked from the cloud sandbox, raw.githubusercontent.com is not).
+`tools/music_sources.json` lists each track (source path, composer, licence, max length or loop); `tools/gen_open_music.py`
+downloads (cache `tools/.music_cache/`, gitignored), trims, fades, matches loudness (-20 LUFS, hums -26) and writes
+`sounds/music/<name>.ogg`, `sounds/music/CREDITS.md`, and any missing sounds.json event (streamed). Swap a track by
+editing its `source` and rerunning. Biome music: dark_between = Act 2 (`music.archivist_between`) + hum loop
+(`ambient.dark_between_hum`), witness = Act 3 (`music.archivist_return`) + hum (`ambient.witness_hum`), all 7 Demesne
+biomes `music.demesne`, Research Floor, Off-Plan, Hotel, Mall, School, Parkade, Library, Boiler Rooms their own (they all
+played the Lobby's before). Overworld finale: client `client/archivist/FinaleScore` plays `music.archivist_peel` while
+the stage is OPENING and `music.archivist_return` in RETURN, holds off vanilla music, 40 s rest between plays, fades on
+act change. Lobby, Pool Rooms, Abyss, Annex, Pocket keep their synthesised tracks. Picks were made without listening
+(by title, tone, loudness); Jams can swap any. Not playtested.

@@ -12,6 +12,14 @@
       "tick_delay": 12000,
       "block_search_extent": 8,
       "offset": 2.0
+    },
+    "music": {
+      "sound": {
+        "sound_id": "relicforge:music.research_floor"
+      },
+      "min_delay": 6000,
+      "max_delay": 18000,
+      "replace_current_music": true
     }
   },
   "spawners": {},

@@ -26,6 +26,17 @@
         "type": "minecraft:white_ash"
       },
       "probability": 0.001
+    },
+    "music": {
+      "sound": {
+        "sound_id": "relicforge:music.archivist_return"
+      },
+      "min_delay": 1200,
+      "max_delay": 3600,
+      "replace_current_music": true
+    },
+    "ambient_sound": {
+      "sound_id": "relicforge:ambient.witness_hum"
     }
   },
   "spawners": {},
