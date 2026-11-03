@@ -641,6 +641,17 @@ def models():
            box((13, 6, 6), (16, 10, 10), "dark", ("east", "north", "south", "up", "down"))]
     model("conduit_junction", t(), jn)
 
+    # --- line valve (step 4): a conduit post, an octagonal wheel on its front, a lit hub that goes dark when shut ---
+    for name, hub, lit in (("line_valve", "pulse", True), ("line_valve_off", "dark", False)):
+        lv = [box((5, 0, 9), (11, 16, 15), "alloy"), box((4, 0, 8), (12, 2, 16), "dark"),
+              box((6.5, 3, 8.5), (9.5, 14, 9), "glow" if lit else "dark", ("north",), glow=lit)]
+        for (fx, fy, tx, ty) in ((3, 5, 13, 6), (3, 14, 13, 15), (3, 6, 4, 14), (12, 6, 13, 14),
+                                 (4, 5.5, 5, 6.5), (11, 5.5, 12, 6.5), (4, 13.5, 5, 14.5), (11, 13.5, 12, 14.5)):
+            lv.append(box((fx, fy, 4), (tx, ty, 5.5), "alloy"))
+        lv += [box((7.5, 6, 4.5), (8.5, 14, 5), "dark"), box((4, 9.5, 4.5), (12, 10.5, 5), "dark"),
+               box((7, 9, 3.5), (9, 11, 5.5), hub, glow=lit), box((7.5, 9.5, 5.5), (8.5, 10.5, 9), "dark")]
+        model(name, t(), lv)
+
     # --- lens array: a rail, three rings stepping down in size along it, a beam through them ---
     la = t(glass="lab_glass")
     lens = [box((3, 0, 3), (13, 2, 13), "dark"), box((7, 2, 2), (9, 4, 14), "alloy")]
@@ -730,7 +741,7 @@ NAMES = {
     "house_lamp": "House Lamp", "specimen_vat": "Specimen Vat", "rune_lathe": "Rune Lathe", "glyph_loom": "Glyph Loom",
     "assembly_cradle": "Assembly Cradle", "conduit_junction": "Conduit Junction", "lens_array": "Lens Array",
     "sample_rack": "Sample Rack", "lab_console": "Lab Console", "pressure_tank": "Pressure Tank", "grinder": "Grinder",
-    "hopper_chute": "Hopper Chute", "conveyor_belt": "Conveyor Belt",
+    "hopper_chute": "Hopper Chute", "conveyor_belt": "Conveyor Belt", "line_valve": "Line Valve",
 }
 FACED = ["rune_lathe", "glyph_loom", "assembly_cradle", "conduit_junction", "lens_array", "sample_rack", "lab_console",
          "pressure_tank", "grinder", "hopper_chute", "conveyor_belt"]
@@ -761,6 +772,15 @@ def states():
                 e["y"] = y
             v[f"facing={f},half={half}"] = e
     write(f"{ROOT}/blockstates/specimen_vat.json", {"variants": v})
+    v = {}
+    for f, y in FACING_Y.items():
+        for lit in (True, False):
+            e = {"model": "relicforge:block/line_valve" + ("" if lit else "_off")}
+            if y:
+                e["y"] = y
+            v[f"facing={f},lit={'true' if lit else 'false'}"] = e
+    write(f"{ROOT}/blockstates/line_valve.json", {"variants": v})
+    write(f"{ROOT}/models/item/line_valve.json", {"parent": "relicforge:block/line_valve"})
     write(f"{ROOT}/models/item/specimen_vat.json", {"parent": "relicforge:block/specimen_vat_lower",
           "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.55, 0.55, 0.55]}}})
     path = f"{ROOT}/lang/en_us.json"

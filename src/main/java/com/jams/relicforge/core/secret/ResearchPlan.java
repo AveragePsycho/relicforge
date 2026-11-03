@@ -91,7 +91,9 @@ public final class ResearchPlan {
         /** Step 2, the maze (core.secret.Maze): raw rock where the House never lined a passage. */
         ROCK,
         /** Step 3 (Jams 2026-11-02): the alloy vault a human room the House kept as an exhibit sits in (never goes raw). */
-        VAULT
+        VAULT,
+        /** Step 4: a production line's power valve (turned, the line winds down for good this shift). */
+        LINE_VALVE
     }
 
     /** What a cell holds. */
@@ -155,6 +157,40 @@ public final class ResearchPlan {
     /** A defender's dock (its feet), the way it faces out ({@code yaw}, degrees as Minecraft's), and which part of the floor. */
     public record Dock(int x, int y, int z, float yaw, String zone) {}
 
+    /**
+     * A production line (Jams 2026-11-02, the alien lab step 4): {@code kind} "defender", "rune" or "specimen"; the
+     * path its parts ride (local block centres, in order, straight runs); after {@code change} blocks along it a part is
+     * finished (it shows its finished look); its power {@code valve}; where a finished defender walks off ({@code end},
+     * facing {@code yaw}); and the hall it runs in ({@code box}: x0, y0, z0, x1, y1, z1), where its parts are looked for.
+     */
+    public record Line(String kind, List<double[]> path, double change, int[] valve, int[] end, float yaw, int[] box) {
+        /** How far it is from the path's start to its end, in blocks. */
+        public double length() {
+            double l = 0;
+            for (int i = 1; i < path.size(); i++) l += dist(path.get(i - 1), path.get(i));
+            return l;
+        }
+
+        /** The point {@code d} blocks along the path (clamped to its ends). */
+        public double[] along(double d) {
+            double left = Math.max(0, d);
+            for (int i = 1; i < path.size(); i++) {
+                double[] a = path.get(i - 1), b = path.get(i);
+                double l = dist(a, b);
+                if (left <= l || i == path.size() - 1) {
+                    double t = l == 0 ? 0 : Math.min(1, left / l);
+                    return new double[] {a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t};
+                }
+                left -= l;
+            }
+            return path.get(0).clone();
+        }
+
+        private static double dist(double[] a, double[] b) {
+            return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+        }
+    }
+
     /** The Archive's folds: anyone in a middle aisle north of this z is moved {@link #ARCHIVE_FOLD} south (and one aisle over). */
     /** The Archive's room, local {x0, y0, z0, x1, y1, z1} (its haze, client.secret.ArchiveFog). */
     public static final double[] ARCHIVE_BOX = {4, FLOOR, 46, 28, 8, 77};
@@ -170,6 +206,8 @@ public final class ResearchPlan {
     public final List<Tag> tags = new ArrayList<>();
     public final List<int[]> cabinets = new ArrayList<>();
     public final List<Dock> docks = new ArrayList<>();
+    /** The production lines (step 4 of the alien lab), in the department wings that run one. */
+    public final List<Line> lines = new ArrayList<>();
     public final List<HouseSign> signs = new ArrayList<>();
     public final List<Carving> carvings = new ArrayList<>();
     public final List<CellWrit> cellWrits = new ArrayList<>();
@@ -1095,6 +1133,10 @@ public final class ResearchPlan {
 
     void openingAt(int x0, int x1, int z0, int z1, int floor, int top) {
         opening(x0, x1, z0, z1, floor, top);
+    }
+
+    void lineAt(Line l) {
+        lines.add(l);
     }
 
     void dockAt(int wx, int wz, int face, String zone) {

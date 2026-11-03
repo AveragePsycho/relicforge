@@ -62,6 +62,38 @@ model conduit_junction
 6 6 13 10 10 16 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark - m:lab_alloy_dark
 0 6 6 3 10 10 0 m:lab_alloy_dark - m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
 13 6 6 16 10 10 0 - m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
+model line_valve
+5 -0.1 9 11 16 15 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+4 0 8 12 2 16 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
+6.5 3 8.5 9.5 14 9 1 - - - - m:lab_glow -
+3 5 4 13 6 5.5 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+3 14 4 13 15 5.5 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+3 6 4 4 14 5.5 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+12 6 4 13 14 5.5 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+4 5.5 3.9 5 6.5 5.6 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+11 5.5 3.8 12 6.5 5.7 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+4 13.5 3.9 5 14.5 5.6 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+11 13.5 3.8 12 14.5 5.7 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+7.5 6 4.5 8.5 14 5 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
+4 9.5 4.4 12 10.5 5.1 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
+7 9 3.5 9 11 5.5 1 m:lab_pulse m:lab_pulse m:lab_pulse m:lab_pulse m:lab_pulse m:lab_pulse
+7.5 9.5 5.5 8.5 10.5 9 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
+model line_valve_off
+5 -0.1 9 11 16 15 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+4 0 8 12 2 16 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
+6.5 3 8.5 9.5 14 9 0 - - - - m:lab_alloy_dark -
+3 5 4 13 6 5.5 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+3 14 4 13 15 5.5 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+3 6 4 4 14 5.5 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+12 6 4 13 14 5.5 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+4 5.5 3.9 5 6.5 5.6 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+11 5.5 3.8 12 6.5 5.7 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+4 13.5 3.9 5 14.5 5.6 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+11 13.5 3.8 12 14.5 5.7 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy
+7.5 6 4.5 8.5 14 5 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
+4 9.5 4.4 12 10.5 5.1 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
+7 9 3.5 9 11 5.5 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
+7.5 9.5 5.5 8.5 10.5 9 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
 model lens_array
 3 0 3 13 2 13 0 m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark m:lab_alloy_dark
 7 2 2 9 4 14 0 m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy m:house_alloy

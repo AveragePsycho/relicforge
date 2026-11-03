@@ -14495,5 +14495,6 @@
   "block.relicforge.pressure_tank": "Pressure Tank",
   "block.relicforge.grinder": "Grinder",
   "block.relicforge.hopper_chute": "Hopper Chute",
-  "block.relicforge.conveyor_belt": "Conveyor Belt"
+  "block.relicforge.conveyor_belt": "Conveyor Belt",
+  "block.relicforge.line_valve": "Line Valve"
 }

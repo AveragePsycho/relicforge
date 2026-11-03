@@ -63,6 +63,7 @@ public class ResearchPreview {
             case VAT -> model("specimen_vat_lower", 6);
             case VAT_TOP -> model("specimen_vat_upper", 6);
             case LATHE -> model("rune_lathe", 4);
+            case LINE_VALVE -> model("line_valve", 5);
             case LOOM -> model("glyph_loom", 7);
             case ASSEMBLER -> model("assembly_cradle", 3);
             case JUNCTION -> model("conduit_junction", 7);

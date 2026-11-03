@@ -50,10 +50,11 @@ final class ResearchRooms {
         for (FloorLayout.Room room : s.rooms()) if (!FloorLayout.specials(d).contains(room.template())) room(p, d, room, wx, wz, r);
         // The funky pieces last (Jams 2026-11-02, step 5), the stair last of all (its way out under the floor goes round
         // the others): each finds its own room under or over the wing, and one that can't is a store after all.
-        for (String piece : new String[] {"observation", "turned_lab", "bigger", "penrose"})
+        for (String piece : new String[] {"line", "observation", "turned_lab", "bigger", "penrose"})
             for (FloorLayout.Room room : s.rooms()) {
                 if (!room.template().equals(piece)) continue;
                 boolean built = switch (piece) {
+                    case "line" -> ProductionHalls.build(p, d, room, wx, wz);
                     case "penrose" -> Funky.penrose(p, s, d, room, wx, wz);
                     case "observation" -> Funky.observation(p, d, room, wx, wz);
                     case "turned_lab" -> Funky.turned(p, room, wx, wz);
@@ -76,7 +77,7 @@ final class ResearchRooms {
 
     private static boolean tall(FloorLayout.Room room) {
         return switch (room.template()) {
-            case "greenhouse", "column_lab", "boilers", "dead_array", "turned_lab" -> true;
+            case "greenhouse", "column_lab", "boilers", "dead_array", "turned_lab", "line" -> true;
             default -> false;
         };
     }

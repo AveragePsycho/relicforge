@@ -68,8 +68,12 @@ public final class LabRegistry {
     public static final RegistryObject<LabBlock> BELT = BLOCKS.register("conveyor_belt",
             () -> new LabBlock(kit(0), 0, 0, 0, 16, 7, 16));
 
+    /** Step 4: a production line's power valve (secret.ProductionLines). */
+    public static final RegistryObject<LineValveBlock> LINE_VALVE = BLOCKS.register("line_valve",
+            () -> new LineValveBlock(kit(5)));
+
     public static final List<RegistryObject<? extends Block>> ALL = List.of(ALLOY, ALLOY_FLOOR, ALLOY_TRIM, LAMP,
-            VAT, LATHE, LOOM, CRADLE, JUNCTION, LENS, RACK, CONSOLE, TANK, GRINDER, CHUTE, BELT);
+            VAT, LATHE, LOOM, CRADLE, JUNCTION, LENS, RACK, CONSOLE, TANK, GRINDER, CHUTE, BELT, LINE_VALVE);
 
     static {
         for (RegistryObject<? extends Block> b : ALL) {

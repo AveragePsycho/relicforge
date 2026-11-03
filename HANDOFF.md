@@ -12856,6 +12856,25 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf713: Research Floor alien lab, step 4 (production lines)
+- Plan (`core/secret/ProductionHalls`, special room "line" first in Robotics/Runics/Biology, needs a 3x2 room):
+  the room is sunk into a pit 4 down (PIT = FLOOR-4) inside a 2-wide railed catwalk at door level, a 2-wide stair
+  down by the line's head. Defender line: belt, chutes, cradles both sides, hazard plates, a pad at the end (where
+  reinforcements step off). Rune line: chute in, lathes along the belt, racks of runes at the end. Specimen line:
+  beam track loop under the ceiling, vat stations below. Every line has a power valve at its head (new block
+  `line_valve`, Kind LINE_VALVE, LIT state) with a conduit up and along the ceiling. `ResearchPlan.Line` (kind,
+  path, change, valve, end, yaw, box; `along`/`length`). Built.VERSION 14.
+- Runtime (`secret/ProductionLines`, SavedData "relicforge_research_lines" keyed to Security's epoch, KEPT across
+  seasons): within 48 blocks of a line its parts ride it as display entities (tag relicforge_line_part, item
+  displays; specimen = block displays of the vat), all on the game clock; rune/defender parts change look past
+  `change`. Strays are swept on activation and every 10 s nearby. During an alarm an unshut defender line builds a
+  defender every 15 s (max 3 an alarm, dock -1, tag relicforge_line_unit) aimed at the nearest player; after the alarm
+  they walk back to the pad and are taken in (or vanish after a minute). Turning a valve shuts its line for the shift
+  (parts stop, valve dark, no reinforcements) and rouses Security.
+- Tests: ProductionHallsTest (valves/pads reachable, belts under every part path, Line.along). Previews:
+  https://claude.ai/artifact/U3DejEFjkCNJECPTwNhwnd. Not playtested.
+- Next: step 5, re-filing re-grows a district behind shutters.
+
 ## rf704: Research Floor alien lab, step 3 (cohesion pass, exhibits)
 Jams 2026-11-02: the floor felt disjointed and the alloy/trim showed faces (pareidolia).
 - Alloy: `tools/gen_lab_blocks.py` draws four plate cuts (house_alloy, _1.._3; blockstate picks one at random, half

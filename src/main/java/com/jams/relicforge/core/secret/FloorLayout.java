@@ -206,7 +206,9 @@ public final class FloorLayout {
     public static List<String> specials(Department d) {
         return switch (d) {
             case PHYSICS -> List.of("penrose", "observation", "turned_lab", "bigger");
-            case BIOLOGY -> List.of("bigger");
+            // Step 4 of the alien lab: the production halls, first pick of the big rooms.
+            case BIOLOGY -> List.of("line", "bigger");
+            case ROBOTICS, RUNICS -> List.of("line");
             default -> List.of();
         };
     }
@@ -216,6 +218,7 @@ public final class FloorLayout {
         return switch (template) {
             case "bigger" -> w == 1 && h == 1;
             case "penrose", "observation", "turned_lab" -> w >= 2 && h >= 2;
+            case "line" -> Math.min(w, h) >= 2 && Math.max(w, h) >= 3;
             default -> true;
         };
     }

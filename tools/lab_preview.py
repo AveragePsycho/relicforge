@@ -7,7 +7,7 @@ import preview_models as pm
 
 NAMES = ["house_alloy", "house_alloy_floor", "house_alloy_trim", "house_lamp", "specimen_vat", "rune_lathe", "glyph_loom",
          "assembly_cradle", "conduit_junction", "lens_array", "sample_rack", "lab_console", "pressure_tank", "grinder",
-         "hopper_chute", "conveyor_belt"]
+         "hopper_chute", "conveyor_belt", "line_valve", "line_valve_off"]
 
 
 def m(name):
