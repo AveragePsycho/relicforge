@@ -1051,5 +1051,149 @@
   },
   "music.boiler_rooms": {
     "sounds": [{"name": "relicforge:music/boiler_rooms", "stream": true}]
+  },
+  "element.fire.cast": {
+    "subtitle": "subtitles.relicforge.element.fire.cast",
+    "sounds": [{"name": "relicforge:element/fire_cast_1"}, {"name": "relicforge:element/fire_cast_2"}]
+  },
+  "element.fire.impact": {
+    "subtitle": "subtitles.relicforge.element.fire.impact",
+    "sounds": [{"name": "relicforge:element/fire_impact_1"}, {"name": "relicforge:element/fire_impact_2"}]
+  },
+  "element.water.cast": {
+    "subtitle": "subtitles.relicforge.element.water.cast",
+    "sounds": [{"name": "relicforge:element/water_cast_1"}, {"name": "relicforge:element/water_cast_2"}]
+  },
+  "element.water.impact": {
+    "subtitle": "subtitles.relicforge.element.water.impact",
+    "sounds": [{"name": "relicforge:element/water_impact_1"}, {"name": "relicforge:element/water_impact_2"}]
+  },
+  "element.ice.cast": {
+    "subtitle": "subtitles.relicforge.element.ice.cast",
+    "sounds": [{"name": "relicforge:element/ice_cast_1"}, {"name": "relicforge:element/ice_cast_2"}]
+  },
+  "element.ice.impact": {
+    "subtitle": "subtitles.relicforge.element.ice.impact",
+    "sounds": [{"name": "relicforge:element/ice_impact_1"}, {"name": "relicforge:element/ice_impact_2"}]
+  },
+  "element.earth.cast": {
+    "subtitle": "subtitles.relicforge.element.earth.cast",
+    "sounds": [{"name": "relicforge:element/earth_cast_1"}, {"name": "relicforge:element/earth_cast_2"}]
+  },
+  "element.earth.impact": {
+    "subtitle": "subtitles.relicforge.element.earth.impact",
+    "sounds": [{"name": "relicforge:element/earth_impact_1"}, {"name": "relicforge:element/earth_impact_2"}]
+  },
+  "element.corrosive.cast": {
+    "subtitle": "subtitles.relicforge.element.corrosive.cast",
+    "sounds": [{"name": "relicforge:element/corrosive_cast_1"}, {"name": "relicforge:element/corrosive_cast_2"}]
+  },
+  "element.corrosive.impact": {
+    "subtitle": "subtitles.relicforge.element.corrosive.impact",
+    "sounds": [{"name": "relicforge:element/corrosive_impact_1"}, {"name": "relicforge:element/corrosive_impact_2"}]
+  },
+  "element.force.cast": {
+    "subtitle": "subtitles.relicforge.element.force.cast",
+    "sounds": [{"name": "relicforge:element/force_cast_1"}, {"name": "relicforge:element/force_cast_2"}]
+  },
+  "element.force.impact": {
+    "subtitle": "subtitles.relicforge.element.force.impact",
+    "sounds": [{"name": "relicforge:element/force_impact_1"}, {"name": "relicforge:element/force_impact_2"}]
+  },
+  "element.psychic.cast": {
+    "subtitle": "subtitles.relicforge.element.psychic.cast",
+    "sounds": [{"name": "relicforge:element/psychic_cast_1"}, {"name": "relicforge:element/psychic_cast_2"}]
+  },
+  "element.psychic.impact": {
+    "subtitle": "subtitles.relicforge.element.psychic.impact",
+    "sounds": [{"name": "relicforge:element/psychic_impact_1"}, {"name": "relicforge:element/psychic_impact_2"}]
+  },
+  "element.lightning.cast": {
+    "subtitle": "subtitles.relicforge.element.lightning.cast",
+    "sounds": [{"name": "relicforge:element/lightning_cast_1"}, {"name": "relicforge:element/lightning_cast_2"}]
+  },
+  "element.lightning.impact": {
+    "subtitle": "subtitles.relicforge.element.lightning.impact",
+    "sounds": [{"name": "relicforge:element/lightning_impact_1"}, {"name": "relicforge:element/lightning_impact_2"}]
+  },
+  "element.blood.cast": {
+    "subtitle": "subtitles.relicforge.element.blood.cast",
+    "sounds": [{"name": "relicforge:element/blood_cast_1"}, {"name": "relicforge:element/blood_cast_2"}]
+  },
+  "element.blood.impact": {
+    "subtitle": "subtitles.relicforge.element.blood.impact",
+    "sounds": [{"name": "relicforge:element/blood_impact_1"}, {"name": "relicforge:element/blood_impact_2"}]
+  },
+  "element.void.cast": {
+    "subtitle": "subtitles.relicforge.element.void.cast",
+    "sounds": [{"name": "relicforge:element/void_cast_1"}, {"name": "relicforge:element/void_cast_2"}]
+  },
+  "element.void.impact": {
+    "subtitle": "subtitles.relicforge.element.void.impact",
+    "sounds": [{"name": "relicforge:element/void_impact_1"}, {"name": "relicforge:element/void_impact_2"}]
+  },
+  "element.spatial.cast": {
+    "subtitle": "subtitles.relicforge.element.spatial.cast",
+    "sounds": [{"name": "relicforge:element/spatial_cast_1"}, {"name": "relicforge:element/spatial_cast_2"}]
+  },
+  "element.spatial.impact": {
+    "subtitle": "subtitles.relicforge.element.spatial.impact",
+    "sounds": [{"name": "relicforge:element/spatial_impact_1"}, {"name": "relicforge:element/spatial_impact_2"}]
+  },
+  "element.necrotic.cast": {
+    "subtitle": "subtitles.relicforge.element.necrotic.cast",
+    "sounds": [{"name": "relicforge:element/necrotic_cast_1"}, {"name": "relicforge:element/necrotic_cast_2"}]
+  },
+  "element.necrotic.impact": {
+    "subtitle": "subtitles.relicforge.element.necrotic.impact",
+    "sounds": [{"name": "relicforge:element/necrotic_impact_1"}, {"name": "relicforge:element/necrotic_impact_2"}]
+  },
+  "element.verdant.cast": {
+    "subtitle": "subtitles.relicforge.element.verdant.cast",
+    "sounds": [{"name": "relicforge:element/verdant_cast_1"}, {"name": "relicforge:element/verdant_cast_2"}]
+  },
+  "element.verdant.impact": {
+    "subtitle": "subtitles.relicforge.element.verdant.impact",
+    "sounds": [{"name": "relicforge:element/verdant_impact_1"}, {"name": "relicforge:element/verdant_impact_2"}]
+  },
+  "element.metal.cast": {
+    "subtitle": "subtitles.relicforge.element.metal.cast",
+    "sounds": [{"name": "relicforge:element/metal_cast_1"}, {"name": "relicforge:element/metal_cast_2"}]
+  },
+  "element.metal.impact": {
+    "subtitle": "subtitles.relicforge.element.metal.impact",
+    "sounds": [{"name": "relicforge:element/metal_impact_1"}, {"name": "relicforge:element/metal_impact_2"}]
+  },
+  "element.radiance.cast": {
+    "subtitle": "subtitles.relicforge.element.radiance.cast",
+    "sounds": [{"name": "relicforge:element/radiance_cast_1"}, {"name": "relicforge:element/radiance_cast_2"}]
+  },
+  "element.radiance.impact": {
+    "subtitle": "subtitles.relicforge.element.radiance.impact",
+    "sounds": [{"name": "relicforge:element/radiance_impact_1"}, {"name": "relicforge:element/radiance_impact_2"}]
+  },
+  "element.shadow.cast": {
+    "subtitle": "subtitles.relicforge.element.shadow.cast",
+    "sounds": [{"name": "relicforge:element/shadow_cast_1"}, {"name": "relicforge:element/shadow_cast_2"}]
+  },
+  "element.shadow.impact": {
+    "subtitle": "subtitles.relicforge.element.shadow.impact",
+    "sounds": [{"name": "relicforge:element/shadow_impact_1"}, {"name": "relicforge:element/shadow_impact_2"}]
+  },
+  "element.sound.cast": {
+    "subtitle": "subtitles.relicforge.element.sound.cast",
+    "sounds": [{"name": "relicforge:element/sound_cast_1"}, {"name": "relicforge:element/sound_cast_2"}]
+  },
+  "element.sound.impact": {
+    "subtitle": "subtitles.relicforge.element.sound.impact",
+    "sounds": [{"name": "relicforge:element/sound_impact_1"}, {"name": "relicforge:element/sound_impact_2"}]
+  },
+  "element.wind.cast": {
+    "subtitle": "subtitles.relicforge.element.wind.cast",
+    "sounds": [{"name": "relicforge:element/wind_cast_1"}, {"name": "relicforge:element/wind_cast_2"}]
+  },
+  "element.wind.impact": {
+    "subtitle": "subtitles.relicforge.element.wind.impact",
+    "sounds": [{"name": "relicforge:element/wind_impact_1"}, {"name": "relicforge:element/wind_impact_2"}]
   }
 }

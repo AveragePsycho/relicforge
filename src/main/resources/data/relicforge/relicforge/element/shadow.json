@@ -10,8 +10,8 @@
     "damage_type": "umbral",
     "particle": "minecraft:squid_ink",
     "look": {"body": "puff", "debris": "puff", "accent": "rift", "decal": "ripple"},
-    "cast_sound": "minecraft:entity.phantom.swoop",
-    "impact_sound": "minecraft:block.sculk_catalyst.bloom",
+    "cast_sound": "relicforge:element.shadow.cast",
+    "impact_sound": "relicforge:element.shadow.impact",
     "stack_prefix": "Umbral",
     "stack_noun": "Gloom",
     "hit": {

@@ -13106,3 +13106,12 @@ AdvancementEarnEvent; direct `Journeys.touch(player, step)` in GuideItem (server
 great glyph, old carve), BreachKeyItem (gate opened), WorkshopService.finish (forged). New steps: add to
 `JourneySteps` and, if no advancement sees it, a `touch` call. `journey/JourneyCommand`: `/relicforge journey report`.
 Config `journey.enabled` (default on). Not playtested.
+
+## rf718: every element's own cast and impact sounds, P6 step 3
+
+`tools/gen_element_sounds.py` synthesises two cast and two impact takes for all 18 elements (`sounds/element/`, mono,
+short). sounds.json `element.<id>.cast/impact`, subtitled in the mod's words (`subtitles.relicforge.element.*`, e.g.
+"Fire roars", "Void collapses"), registered by `ModSounds` from sounds.json. `client/vfx/ElementLook.builtIn` plays
+them at pitch 1.0 and falls back to the old vanilla pair (`ElementLook.vanilla`) only if the events are missing; the
+five data elements (metal, radiance, shadow, sound, wind) name them in their JSON, and a data element that names a
+`relicforge:element.*` sound plays it at its own pitch. Test ElementSoundsTest. Not playtested.

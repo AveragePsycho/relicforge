@@ -10,8 +10,8 @@
     "damage_type": "radiant",
     "particle": "minecraft:end_rod",
     "look": {"body": "twinkle", "debris": "spark", "accent": "twinkle", "decal": "ripple"},
-    "cast_sound": "minecraft:block.beacon.activate",
-    "impact_sound": "minecraft:block.respawn_anchor.charge",
+    "cast_sound": "relicforge:element.radiance.cast",
+    "impact_sound": "relicforge:element.radiance.impact",
     "stack_prefix": "Dazzling",
     "stack_noun": "Glare",
     "hit": {

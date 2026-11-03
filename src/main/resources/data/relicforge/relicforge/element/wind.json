@@ -10,8 +10,8 @@
     "damage_type": "gale",
     "particle": "minecraft:cloud",
     "look": {"body": "wisp", "debris": "puff", "accent": "twinkle", "decal": "ripple"},
-    "cast_sound": "minecraft:entity.phantom.flap",
-    "impact_sound": "minecraft:entity.player.attack.sweep",
+    "cast_sound": "relicforge:element.wind.cast",
+    "impact_sound": "relicforge:element.wind.impact",
     "stack_prefix": "Gusting",
     "stack_noun": "Windburn",
     "hit": {
