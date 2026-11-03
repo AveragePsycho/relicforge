@@ -69,7 +69,8 @@ public final class PlayerKeys {
                 "relicforge_forgings", "relicforge_resonant_stations", "relicforge_index_specimens",
                 "relicforge_casebook", "relicforge_casebook_given", "relicforge_casebook_filed", "relicforge_canon", "relicforge_canon_roll",
                 "relicforge_canon_page", "relicforge_service_pins");
-        put(WipeSection.BACKROOMS, "relicforge_lounge_bought", "relicforge_habits", "relicforge_first_hit", "relicforge_adapt", "relicforge_overtime");
+        put(WipeSection.BACKROOMS, "relicforge_lounge_bought", "relicforge_habits", "relicforge_first_hit", "relicforge_adapt", "relicforge_overtime",
+                "RelicforgeBackroomsBody");
         put(WipeSection.RITES, "relicforge.scrying", "RelicCovenant", "RelicCovenantAt", "RelicCovenantOut", "RelicforgeSpirit",
                 "RelicforgeTrialMark", "relicforge_covenant_pending", "RelicDreams", "RelicDreamt", "RelicDreamVisit",
                 "relicforge_dream_fear", "RelicFortune", "RelicforgeWishboneReady", "RelicGlass", "RelicOssuary", "RelicPact",

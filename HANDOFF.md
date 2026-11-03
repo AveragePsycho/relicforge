@@ -13171,3 +13171,12 @@ replaces it). `PlayerChangedDimensionEvent` from outside every Backrooms level i
 drowning, Lost Path wake...) takes it once; at the end of the server tick the player is moved to that level 250-700
 blocks from the body (cap 1000; else open floor by it; else where they came in stands). The way out saved on entry
 stands. LeafPaths' rf712 step-aside removed. Not playtested.
+
+## rf722: P6 step 5, each Backrooms level's own mood and door sounds
+- Mood: `mood.<level>` (3 takes, tools/gen_level_moods.py) replaces vanilla ambient.cave as every level biome's
+  mood_sound; LevelScore places them 8-28 blocks off (LevelMusic.mood). The levels' `*_distant` additions are unchanged.
+- Doors: `door.<level>.open/close` (tools/gen_level_doors.py, registered from sounds.json in ModSounds) through
+  backrooms/LevelDoors at passage doors, exit doors, lair doors and VisibleShifts' slam; Hotel guest doors use their own
+  BlockSetType (GuestDoorBlock.GUEST). Research Floor has no doors of its own here. Guarded by OpenMusicTest.
+- Also sorted DeathReturn's `RelicforgeBackroomsBody` into the Backrooms wipe section (SeasonKeysTest was red).
+- Listening: https://claude.ai/artifact/QuUGgrd7bmEJ3heKc2ijeY (bottom section). Not playtested.
