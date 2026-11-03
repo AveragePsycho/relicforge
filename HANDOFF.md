@@ -13076,3 +13076,15 @@ played the Lobby's before). Overworld finale: client `client/archivist/FinaleSco
 the stage is OPENING and `music.archivist_return` in RETURN, holds off vanilla music, 40 s rest between plays, fades on
 act change. Lobby, Pool Rooms, Abyss, Annex, Pocket keep their synthesised tracks. Picks were made without listening
 (by title, tone, loudness); Jams can swap any. Not playtested.
+
+## rf717: Department Head voices of their own, P6 step 2
+
+`tools/gen_head_voices.py` synthesises every Head's voice (no open-licence voice library is reachable from the
+sandbox, and synthesis keeps them original): ambient x2, hurt x2, death per Head in `sounds/boss_voice/`, a formant
+voice on a gliding pitch plus a texture only that Head has (Custodian nasal moan + mop slosh + troffer buzz, Attendant
+engine growl + muffler rattle, Foreman bellow + steam, Lifeguard gargle + bubbles, Floorwalker falsetto + PA chime,
+Night Manager whisper + far bell, Principal stepped stern voice + chalk squeal, Under-Archivist breath + pages,
+Leviathan drowned roar + metal for hurt/death (its ambient is now its own call), Head of Security vocoded buzz +
+radio squelch). sounds.json `department_head.<role>.{ambient,hurt,death}` point at them; the `_layer` foley stays.
+Tests: DepartmentHeadVoiceTest.noHeadSpeaksThroughAVanillaMob, OpenMusicTest (tracks built/declared/credited, biome
+sound ids exist, the six levels no longer play the Lobby's music). Not playtested.
