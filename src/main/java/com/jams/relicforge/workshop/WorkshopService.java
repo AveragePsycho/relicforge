@@ -975,6 +975,7 @@ public final class WorkshopService {
             return;
         }
         player.setItemInHand(hand, result);
+        com.jams.relicforge.journey.Journeys.touch(player, "forge");
         // rf396: a skipped forging pays no XP (three iron ingots and a skip were 23 XP, so an iron farm levelled a player).
         if (!w.skipped) StatService.award(player, Grading.xp(o.rarity(), o.quality()));
         if (!w.skipped) WorkshopEvents.forged(player);

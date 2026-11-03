@@ -99,6 +99,7 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 - `backrooms.noclipChance` (0.06; only deep drowning rolls a quarter of it into the Abyss: suffocation no longer noclips anyone, 2026-11-01), `voidChance` (0.10 per void hurt),
   `dragOnKillChance` (0.25 per Facsimile kill), `dragOnGrabChance` (0.06 per grab squeeze).
 - `annex.enabled` (true): Breaches open into the Annex.
+- `journey.enabled` (true): the journey log (rf716, `journey/`): one JSONL per player in `<world>/relicforge/journey/<uuid>.jsonl`. Ops read the funnel with `/relicforge journey report` (also saved as `report.txt` there). Nothing reaches players.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
   Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
 - `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
@@ -13056,3 +13057,20 @@ by the body (`BackroomsShuffle.openNear`), else the normal respawn stands. Arriv
 Death XP: `XpRules.deathLoss` = 10% of the XP earned since the current level (past 60, since the last Paragon level,
 40,000 XP bands); never a level. `StatEvents.playerDeath` (LOWEST, skips cancelled deaths/creative) takes it from
 the dying core before Clone copies it. Silent. Test in XpBalanceTest. Not playtested.
+
+## rf716: Journey log for the testing server (progression review finding 1, Jams Q1 A, 2026-11-03)
+
+Server-side only, no chat, no gameplay change, no per-tick work. `core/journey` (pure, `JourneyTest`):
+`JourneySteps` = the ordered funnel (first cast, guide, torn page, Hearth, forge, Pocket, levels 10-60, Athanor,
+keystone, writ, emblem, Backrooms + each level, each Department Head + Leviathan, Hive Work, whole Hive, Hold,
+Hegemon, Plenum, Breach, Annex, Interstice, Research Floor, New Leaf), each with the advancements that mark it live and
+fill it in at login for anyone who got there before the log (`pre`, left out of medians; `backfill` = stand-in only,
+e.g. main/artifact for forge since a looted artifact isn't forging). `JourneyJson` flat JSONL codec (a half-written
+line reads as nothing), `JourneyLines` line kinds (join/leave/dim/death/step; every line has `at` epoch ms and `on`
+total seconds online), `JourneyState` replays a file at login, `JourneyReport` builds the funnel (players reaching
+each step, median hours online at first touch), hours per dimension, top death causes.
+MC side `journey/Journeys`: login/logout/dimension change/respawn/death (LOWEST, cancelled deaths skipped)/
+AdvancementEarnEvent; direct `Journeys.touch(player, step)` in GuideItem (server use), TornPageItem, WritService (cut,
+great glyph, old carve), BreachKeyItem (gate opened), WorkshopService.finish (forged). New steps: add to
+`JourneySteps` and, if no advancement sees it, a `touch` call. `journey/JourneyCommand`: `/relicforge journey report`.
+Config `journey.enabled` (default on). Not playtested.

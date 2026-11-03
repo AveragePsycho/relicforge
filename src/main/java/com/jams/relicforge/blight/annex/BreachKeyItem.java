@@ -101,6 +101,7 @@ public class BreachKeyItem extends Item {
         Set<KeyRisk> risks = risks(stack);
         int tier = tier(stack) + bonus;
         if (!Breaches.of(server.getServer()).openGate(server, pos, seed, tier, KeyRisk.bits(risks))) return InteractionResult.FAIL;
+        if (ctx.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.journey.Journeys.touch(sp, "breach");
         if (ctx.getPlayer() != null) {
             ctx.getPlayer().displayClientMessage(Component.translatable("annex.relicforge.gate_opened", tier, AnnexPlan.strain(tier) + KeyRisk.strain(risks)), true);
             if (!ctx.getPlayer().getAbilities().instabuild) stack.shrink(1);
