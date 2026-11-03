@@ -13,12 +13,12 @@ synthesised by tools/gen_dimension_music.py.
 | archivist_return.ogg | Archivist Act 3, the Return (overworld) and inside the Archivist | Dark Choral Soundscape 1 | xik6 | CC0 (Free Music Archive) |
 | witness_hum.ogg | Inside the Archivist: the body's hum (seamless loop) | Bowed Voices | John Bartmann | CC0 (Free Music Archive) |
 | dark_between_hum.ogg | The dark between: the void's hum (seamless loop) | Deep Tones | Kevin MacLeod | Public domain (FreePD) |
-| demesne_pad.ogg | The Demesne, every biome | Floating Temple | Monplaisir | CC0 (Free Music Archive) |
+| demesne_pad.ogg | The Demesne, every biome | Hazy Dawn | Patrick Davies | CC0 (Free Music Archive) |
 | research_floor.ogg | The Research Floor | Hidden Xenolith | John Bartmann | CC0 (Free Music Archive) |
 | off_plan.ogg | The Off-Plan floors | To run in an elevator in a dream in a fiction in space | Monplaisir | CC0 (Free Music Archive) |
 | hotel.ogg | Backrooms: the Hotel | Isolation Waltz | Bryan Teoh | Public domain (FreePD) |
-| mall.ogg | Backrooms: the Mall | Static Shoes | Loyalty Freak Music | CC0 (Free Music Archive) |
+| mall.ogg | Backrooms: the Mall | To dream a super market | Monplaisir | CC0 (Free Music Archive) |
 | school.ogg | Backrooms: the School | Level 5 | Monplaisir | CC0 (Free Music Archive) |
 | parkade.ogg | Backrooms: the Parkade | Murky Midnight | John Bartmann | CC0 (Free Music Archive) |
-| library.ogg | Backrooms: the Library | Level 1 | Monplaisir | CC0 (Free Music Archive) |
+| library.ogg | Backrooms: the Library | Level 2 | Monplaisir | CC0 (Free Music Archive) |
 | boiler_rooms.ogg | Backrooms: the Boiler Rooms | Lurking Deep | John Bartmann | CC0 (Free Music Archive) |

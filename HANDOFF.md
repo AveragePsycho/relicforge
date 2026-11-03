@@ -13157,3 +13157,5 @@ stalk progress kept 2 min. Mimics: new `Disguise.Form.WORKSTATION` (copies a sta
 table, furnaces, loom..., only where seen, dark and unsettled), and creep a block or two nearer the nearest player
 every 10-20 s while nobody looks. New subtitled cues (BURST, POUNCE_TELL, POUNCE, WINDED, LISTEN, BREATH, FLEE, FEED).
 Synced HUNT byte: chase state, scarred, listening, straining (lean pitch shows burst/crouch/winded). Not playtested.
+- rf720: Jams's second-sheet picks: Demesne = Patrick Davies "Hazy Dawn", Library = Monplaisir "Level 2"; Mall swapped to
+  Monplaisir "To dream a super market" (options on the cue sheet, clips run through the Mall treatment).
