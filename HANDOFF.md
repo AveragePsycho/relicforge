@@ -47,6 +47,11 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 
 ## How verification works (no Minecraft classpath in the sandbox)
 
+**CI:** `.github/workflows/ci.yml` runs on every push and pull request to master: `gradlew compileJava
+compileTestJava` on Java 17, then `gradlew test` (the core JUnit suite), with the Gradle and ForgeGradle
+caches kept between runs. A failed run uploads the `test-report` artifact. Check the run after you push;
+never skip or disable a test to make it green.
+
 1. **Core tests:** compile the mod and `src/test` against `/mnt/project-files/build-jars/jars/*.jar` plus
    `junit-platform-console-standalone-1.10.2.jar` (`--release 17`), then `java -jar junit-platform-console-standalone-1.10.2.jar
    execute -cp <classes>:src/main/resources:<jars> --scan-classpath` from the repo root (recipe in `build-jars/README.md`).
