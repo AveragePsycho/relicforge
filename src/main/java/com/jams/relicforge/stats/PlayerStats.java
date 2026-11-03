@@ -67,6 +67,13 @@ public final class PlayerStats {
         return level() - before;
     }
 
+    /** Takes up to {@code amount} XP away (a death); never below zero. */
+    public void loseXp(long amount) {
+        if (amount <= 0) return;
+        xp = Math.max(0, xp - amount);
+        dirty = true;
+    }
+
     /** Spends up to {@code count} points on an attribute; returns how many were spent. */
     public int spend(Attribute a, int count) {
         int n = Math.min(Math.max(0, count), unspent());

@@ -28,6 +28,23 @@ public final class XpRules {
     /** X2: an advancement, in levels, by frame. */
     public static final double TASK = 0.1, GOAL = 0.2, CHALLENGE = 0.4;
 
+    /** Death (Jams 2026-11-03): a death takes this share of the way made toward the next level. Never a level. */
+    public static final double DEATH_SHARE = 0.10;
+    /** Past {@link Assimilation#MAX_LEVEL}, Paragon levels come every this much XP (core.blight.HiveGrowth). */
+    public static final long PARAGON_XP = 40_000;
+
+    /**
+     * The XP a death takes from a player holding {@code xp}: {@link #DEATH_SHARE} of what they have earned since their
+     * current level (past 60, since their last Paragon level), so they never drop a level and it stings most just
+     * before the next one. Repeated deaths take less each time.
+     */
+    public static long deathLoss(long xp) {
+        if (xp <= 0) return 0;
+        long cap = Assimilation.totalFor(Assimilation.MAX_LEVEL);
+        long since = xp >= cap ? (xp - cap) % PARAGON_XP : xp - Assimilation.totalFor(Assimilation.levelFor(xp));
+        return (long) Math.floor(Math.max(0, since) * DEATH_SHARE);
+    }
+
     /** X4: what a boss pays, in levels at the killer's level, and the level it pays in full up to. */
     public enum Boss {
         HIVE_LORD(0.4, 30), HOLD_WARDEN(0.5, 35), MUTANT(1.5, 25), DEPARTMENT_HEAD(1, 30), LEVIATHAN(2, 35),

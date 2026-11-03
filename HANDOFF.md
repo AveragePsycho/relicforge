@@ -13012,3 +13012,15 @@ hidden ... in the room's design", so the room's parquet is laid in its seal's st
 else down to the hall under the upper floor, across, into the other), lamps one per cell. BoardPacket `rooms` int
 replaced by `plan` + `links`; protocol 125. Test FloorPlanTest; offline preview
 /mnt/project-files/secrets/floor_plan_preview.png (scratch Python port of drawPlan). Not playtested.
+
+## rf712: Backrooms deaths come round near the body; deaths cost XP (Jams 2026-11-03)
+
+`backrooms/DeathReturn`: a player who dies on any Backrooms level is noted on LivingDeathEvent (LOWEST) and, at the
+end of the server tick after respawning, sent back to that same level via `LevelPlan.arrival` round a point 250-700
+blocks from the death spot (reach min(span/2,150)), accepted only within 1000 blocks flat; 8 tries, then open floor
+by the body (`BackroomsShuffle.openNear`), else the normal respawn stands. Arrival darkness + nausea, no chat.
+`DimensionTravel.send` saves the respawn point as the way out. The Lost Path's wake-in-the-Lobby steps aside
+(`DeathReturn.returning`). Corpse mod keeps the body at the death spot (Lost Property no longer copies drops, rf709).
+Death XP: `XpRules.deathLoss` = 10% of the XP earned since the current level (past 60, since the last Paragon level,
+40,000 XP bands); never a level. `StatEvents.playerDeath` (LOWEST, skips cancelled deaths/creative) takes it from
+the dying core before Clone copies it. Silent. Test in XpBalanceTest. Not playtested.
