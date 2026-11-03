@@ -152,12 +152,66 @@ public final class Haunting {
             if (!frame.survives()) continue;
             SecretWeb.Clue c = pages.get(rng.nextInt(pages.size()));
             frame.setItem(TornPageItem.clue(c.id(), WorldSecrets.of(server).roll()), false);
+            // Jams 2026-11-03: the page pinned straight to the wall: the frame unseen, fixed (it never drops or turns).
+            CompoundTag ft = new CompoundTag();
+            frame.addAdditionalSaveData(ft);
+            ft.putBoolean("Fixed", true);
+            frame.readAdditionalSaveData(ft);
+            frame.setInvisible(true);
+            frame.getPersistentData().putBoolean(CLUE_FRAME, true);
             level.addFreshEntity(frame);
             d.framed.put(c.id(), new Clues.Spot(level.dimension().location(), at.immutable()));
             d.setDirty();
             return true;
         }
         return false;
+    }
+
+    /** A frame holding a framed clue page (its persistent tag). */
+    static final String CLUE_FRAME = "relicforge_clue_frame";
+
+    /** Whether {@code e} is a clue page's frame: tagged, or (placed before the tag) standing on a framed clue's spot. */
+    static boolean clueFrame(Entity e) {
+        if (!(e instanceof ItemFrame f) || !(f.level() instanceof ServerLevel level)) return false;
+        if (f.getPersistentData().getBoolean(CLUE_FRAME)) return true;
+        if (!(f.getItem().getItem() instanceof TornPageItem)) return false;
+        String dim = level.dimension().location().toString();
+        for (Clues.Spot s : Clues.of(level.getServer()).framed.values())
+            if (s.dim().toString().equals(dim) && s.pos().equals(f.getPos())) return true;
+        return false;
+    }
+
+    /**
+     * Jams 2026-11-03: a clue page's frame isn't a frame to use. Right-clicking (or hitting) it pops the page out toward
+     * whoever reached for it, to pick up, and the frame goes with nothing dropped; it never turns the page.
+     */
+    @SubscribeEvent
+    public static void onFrameUse(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+        if (event.getLevel().isClientSide || !clueFrame(event.getTarget())) return;
+        event.setCanceled(true);
+        event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+        if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) eject((ItemFrame) event.getTarget(), event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onFrameHit(net.minecraftforge.event.entity.player.AttackEntityEvent event) {
+        if (event.getEntity().level().isClientSide || !clueFrame(event.getTarget())) return;
+        event.setCanceled(true);
+        eject((ItemFrame) event.getTarget(), event.getEntity());
+    }
+
+    static void eject(ItemFrame f, net.minecraft.world.entity.player.Player by) {
+        ItemStack page = f.getItem().copy();
+        net.minecraft.world.phys.Vec3 at = f.position();
+        f.setItem(ItemStack.EMPTY, false);
+        f.discard();
+        if (page.isEmpty()) return;
+        ItemEntity drop = new ItemEntity(f.level(), at.x, at.y, at.z, page);
+        net.minecraft.world.phys.Vec3 toward = by.getEyePosition().subtract(at).normalize().scale(0.18);
+        drop.setDeltaMovement(toward.x, 0.15, toward.z);
+        drop.setPickUpDelay(5);
+        f.level().addFreshEntity(drop);
+        f.level().playSound(null, f.blockPosition(), SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 0.8f, 1.2f);
     }
 
     private static boolean framedNear(Clues d, String dim, Reactions.Place pl) {

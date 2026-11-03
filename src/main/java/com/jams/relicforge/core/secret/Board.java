@@ -33,6 +33,8 @@ public final class Board {
         public final String note;
         public final String by;
         public float x, y;
+        /** Jams 2026-11-03: how big it's pinned up, 0 (a slip) to {@link #SIZES} - 1; resized on the cork. */
+        public int size = DEFAULT_SIZE;
 
         public Pin(int id, Evidence card, String note, String by, float x, float y) {
             this.id = id;
@@ -86,6 +88,18 @@ public final class Board {
         Pin p = new Pin(nextId++, card, card == null ? note : "", by, x, y);
         pins.add(p);
         return p;
+    }
+
+    /** Sizes a pin can be (the screen draws each a step bigger); a new pin's. */
+    public static final int SIZES = 4, DEFAULT_SIZE = 1;
+
+    /** Resizes a pin (clamped to the sizes there are); false if there's no such pin or nothing changed. */
+    public boolean resize(int id, int size) {
+        Pin p = find(id);
+        int s = Math.max(0, Math.min(SIZES - 1, size));
+        if (p == null || p.size == s) return false;
+        p.size = s;
+        return true;
     }
 
     public boolean move(int id, float x, float y) {
@@ -174,6 +188,7 @@ public final class Board {
         for (Pin p : o.pins) {
             float x = (col + p.x) / Math.max(1, cols), y = (rowFromTop + p.y) / Math.max(1, rows);
             Pin q = new Pin(nextId++, p.card, p.note, p.by, clamp(x), clamp(y));
+            q.size = p.size;
             if (pins.size() < MOST_PINS) {
                 pins.add(q);
                 ids.put(p.id, q.id);
@@ -183,7 +198,11 @@ public final class Board {
             Integer a = ids.get(t[0]), b = ids.get(t[1]);
             if (a != null && b != null) thread(a, b);
         }
-        for (Drawn d : o.drawer) drawer.add(new Drawn(new Pin(nextId++, d.pin().card, d.pin().note, d.pin().by, d.pin().x, d.pin().y), d.at()));
+        for (Drawn d : o.drawer) {
+            Pin q = new Pin(nextId++, d.pin().card, d.pin().note, d.pin().by, d.pin().x, d.pin().y);
+            q.size = d.pin().size;
+            drawer.add(new Drawn(q, d.at()));
+        }
         while (drawer.size() > MOST_DRAWN) drawer.remove(0);
         if (o.keyRoll == keyRoll)
             for (int g = 0; g < inked.length; g++)

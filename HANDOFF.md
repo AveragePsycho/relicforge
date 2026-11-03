@@ -12963,3 +12963,17 @@ Review doc (Claude Doc): https://claude.ai/artifact/Qf6pugJtK1xVUCVzTkWUtM, Q1-Q
   item's tooltip line and its lang key are gone. Preview: /mnt/project-files/secrets/casebook/casebook_model.png.
 - Ledger margin clue: `Carriers.ledger` only draws the line; it goes in the Casebook when the mouse goes over it
   (LedgerScreen.margin sends LedgerActionPacket kind NOTED once per opening; `Carriers.ledgerSeen`).
+
+## rf708: board and clue polish (Jams 2026-11-03)
+
+- Loose guide pages `TornPage.signs`/`halves` rewritten in the older pages' voice (plain things noticed, not advice);
+  lang keys renamed to match their lines (signs_numbers.., halves_twice..).
+- Incident Board pins resize: `Board.Pin.size` 0-3 (SIZES, DEFAULT_SIZE 1; NBT "Size", wire byte), action RESIZE (10).
+  Screen: drag a hovered card's bottom-right corner (snaps to the nearest size) or scroll over it; sizes 2+ draw the
+  card's close-up view in place (no hover bubble). `IncidentBoardScreen.SIZE_W/SIZE_H`.
+- Pinning a Casebook card to a board takes it out of the Casebook (`Casebook.file`); its key is kept in
+  relicforge_casebook_filed (KNOWLEDGE) so seeing it again neither re-adds it nor pays its Finding twice. Ctrl-click
+  copy off a board brings it back (unfiles). A firsthand sighting of a secondhand-filed card still adds it.
+- Framed clue pages (`Haunting.frame`): the frame is invisible and Fixed, tagged relicforge_clue_frame (older ones
+  found by their framed spot). Right-click or hit pops the page out toward the player and the frame goes, no drop.
+- Sub-space Pocket: the Casebook sorts into Keepsakes (`Drawer.of`).

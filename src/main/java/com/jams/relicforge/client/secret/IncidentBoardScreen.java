@@ -144,13 +144,43 @@ public class IncidentBoardScreen extends Screen {
         return i >= 0 && i < n ? n - 1 - i : -1;
     }
 
+    /** Jams 2026-11-03: a pin's card at each size (Board.SIZES), a slip up to a full sheet. */
+    static final int[] SIZE_W = {CW, 52, 74, 100}, SIZE_H = {CH, 36, 52, 70};
+
+    static int cw(Board.Pin p) {
+        return SIZE_W[Math.max(0, Math.min(SIZE_W.length - 1, p.size))];
+    }
+
+    static int ch(Board.Pin p) {
+        return SIZE_H[Math.max(0, Math.min(SIZE_H.length - 1, p.size))];
+    }
+
     private int px(Board.Pin p) {
-        return cx0 + Math.round(p.x * (cx1 - cx0 - CW));
+        return cx0 + Math.round(p.x * Math.max(1, cx1 - cx0 - cw(p)));
     }
 
     private int py(Board.Pin p) {
-        return cy0 + Math.round(p.y * (cy1 - cy0 - CH));
+        return cy0 + Math.round(p.y * Math.max(1, cy1 - cy0 - ch(p)));
     }
+
+    /** Whether (mx, my) is on pin {@code p}'s resize corner (bottom right) at (x, y). */
+    private static boolean corner(Board.Pin p, int x, int y, double mx, double my) {
+        return mx >= x + cw(p) - 5 && mx < x + cw(p) + 1 && my >= y + ch(p) - 5 && my < y + ch(p) + 1;
+    }
+
+    /** The size whose corner is nearest (w, h) from the card's top left. */
+    static int sizeFor(double w, double h) {
+        int best = 0;
+        double bd = Double.MAX_VALUE;
+        for (int i = 0; i < SIZE_W.length; i++) {
+            double d = Math.hypot(w - SIZE_W[i], h - SIZE_H[i]);
+            if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+    }
+
+    /** The pin being resized by its corner (-1 none), and the size it's being dragged to. */
+    private int resizePin = -1, resizeTo;
 
     private void drawCork(GuiGraphics g, int mx, int my) {
         // Cork: a warm base speckled in blocks.
@@ -171,31 +201,41 @@ public class IncidentBoardScreen extends Screen {
                 x = (int) (mx - dragDx);
                 y = (int) (my - dragDy);
             }
-            if (p.isNote()) CardArt.note(g, font, p, x, y, CW, CH, false);
-            else CardArt.card(g, font, p.card, x, y, CW, CH, data.roll(), b, false);
-            if (mx >= x && mx < x + CW && my >= y && my < y + CH && dragPin < 0 && dragCard < 0) hover = p;
+            int w = p.id == resizePin ? SIZE_W[resizeTo] : cw(p), hh = p.id == resizePin ? SIZE_H[resizeTo] : ch(p);
+            boolean big = p.size >= 2 && p.id != resizePin;
+            if (p.isNote()) CardArt.note(g, font, p, x, y, w, hh, big);
+            else CardArt.card(g, font, p.card, x, y, w, hh, data.roll(), b, big);
+            if (mx >= x && mx < x + w && my >= y && my < y + hh && dragPin < 0 && dragCard < 0 && resizePin < 0) hover = p;
+        }
+        // The corner to drag a card bigger or smaller by, on the one under the mouse.
+        if (hover != null) {
+            int x = px(hover) + cw(hover), y = py(hover) + ch(hover);
+            g.fill(x - 5, y - 1, x, y, 0xA0302018);
+            g.fill(x - 1, y - 5, x, y, 0xA0302018);
+            g.fill(x - 3, y - 3, x - 1, y - 1, 0xA0302018);
         }
         // Threads over the cards, pin to pin: taut ones straight, slack ones sagging.
         for (int i = 0; i < b.threads.size(); i++) {
             Board.Pin a = b.find(b.threads.get(i)[0]), c = b.find(b.threads.get(i)[1]);
             if (a == null || c == null) continue;
             boolean taut = i < data.taut().length && data.taut()[i];
-            thread(g, px(a) + CW / 2, py(a) + 3, px(c) + CW / 2, py(c) + 3, taut);
+            thread(g, px(a) + cw(a) / 2, py(a) + 3, px(c) + cw(c) / 2, py(c) + 3, taut);
         }
         if (threadFrom >= 0) {
             Board.Pin a = b.find(threadFrom);
-            if (a != null) thread(g, px(a) + CW / 2, py(a) + 3, mx, my, false);
+            if (a != null) thread(g, px(a) + cw(a) / 2, py(a) + 3, mx, my, false);
         }
         // Pin heads: brass on a Fact strung whole.
         for (Board.Pin p : b.pins) {
             int x = p.id == dragPin ? (int) (mx - dragDx) : px(p), y = p.id == dragPin ? (int) (my - dragDy) : py(p);
             int head = data.brass().contains(p.id) ? BRASS : RED;
-            g.fill(x + CW / 2 - 2, y + 1, x + CW / 2 + 2, y + 5, 0xFF301010);
-            g.fill(x + CW / 2 - 1, y + 2, x + CW / 2 + 1, y + 4, head);
+            int w = p.id == resizePin ? SIZE_W[resizeTo] : cw(p), hh = p.id == resizePin ? SIZE_H[resizeTo] : ch(p);
+            g.fill(x + w / 2 - 2, y + 1, x + w / 2 + 2, y + 5, 0xFF301010);
+            g.fill(x + w / 2 - 1, y + 2, x + w / 2 + 1, y + 4, head);
             // A pin hole beside a card naming somewhere nobody on the board has been: where a card is missing.
             if (data.holes().contains(p.id)) {
-                g.fill(x + CW + 3, y + CH / 2 - 2, x + CW + 6, y + CH / 2 + 1, 0xFF2A1A0C);
-                g.fill(x + CW + 4, y + CH / 2 - 1, x + CW + 5, y + CH / 2, 0xFF120A04);
+                g.fill(x + w + 3, y + hh / 2 - 2, x + w + 6, y + hh / 2 + 1, 0xFF2A1A0C);
+                g.fill(x + w + 4, y + hh / 2 - 1, x + w + 5, y + hh / 2, 0xFF120A04);
             }
         }
         g.disableScissor();
@@ -203,7 +243,7 @@ public class IncidentBoardScreen extends Screen {
             CardArt.card(g, font, data.casebook().get(dragCard), (int) (mx - CW / 2.0), (int) (my - CH / 2.0), CW, CH, data.roll(), b, false);
         // Close up of what's under the mouse.
         int si = stripAt(mx, my);
-        if (hover != null || si >= 0 && dragCard < 0) {
+        if (hover != null && hover.size < 2 || si >= 0 && dragCard < 0 && hover == null) {
             int bw = 150, bh = 100, bx = Math.min(width - bw - 4, mx + 12), by = Math.min(height - bh - 4, my + 4);
             g.pose().pushPose();
             g.pose().translate(0, 0, 300);
@@ -232,7 +272,7 @@ public class IncidentBoardScreen extends Screen {
             Board.Pin a = b.find(b.threads.get(i)[0]), c = b.find(b.threads.get(i)[1]);
             if (a == null || c == null) continue;
             boolean taut = i < data.taut().length && data.taut()[i];
-            double x0 = px(a) + CW / 2.0, y0 = py(a) + 3, x1 = px(c) + CW / 2.0, y1 = py(c) + 3;
+            double x0 = px(a) + cw(a) / 2.0, y0 = py(a) + 3, x1 = px(c) + cw(c) / 2.0, y1 = py(c) + 3;
             double len = Math.hypot(x1 - x0, y1 - y0), sag = taut ? 0 : Math.min(18, len * 0.12);
             for (int k = 0; k <= 20; k++) {
                 double t = k / 20.0, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + sag * 4 * t * (1 - t);
@@ -247,7 +287,7 @@ public class IncidentBoardScreen extends Screen {
         for (int i = b.pins.size() - 1; i >= 0; i--) {
             Board.Pin p = b.pins.get(i);
             int x = px(p), y = py(p);
-            if (mx >= x && mx < x + CW && my >= y && my < y + CH) return p;
+            if (mx >= x && mx < x + cw(p) && my >= y && my < y + ch(p)) return p;
         }
         return null;
     }
@@ -401,11 +441,20 @@ public class IncidentBoardScreen extends Screen {
     }
 
     private float fx(double mx) {
-        return (float) ((mx - cx0) / Math.max(1, cx1 - cx0 - CW));
+        return fx(mx, SIZE_W[Board.DEFAULT_SIZE]);
     }
 
     private float fy(double my) {
-        return (float) ((my - cy0) / Math.max(1, cy1 - cy0 - CH));
+        return fy(my, SIZE_H[Board.DEFAULT_SIZE]);
+    }
+
+    /** A card {@code w} wide at screen x {@code mx}, as a fraction of the cork. */
+    private float fx(double mx, int w) {
+        return (float) ((mx - cx0) / Math.max(1, cx1 - cx0 - w));
+    }
+
+    private float fy(double my, int h) {
+        return (float) ((my - cy0) / Math.max(1, cy1 - cy0 - h));
     }
 
     /** Sets the board's guess for glyph {@code i} (-1 blank): shown at once, the server's answer follows. */
@@ -474,6 +523,11 @@ public class IncidentBoardScreen extends Screen {
             return false;
         }
         if (p == null) return false;
+        if (corner(p, px(p), py(p), mx, my)) {   // its corner: drag it bigger or smaller
+            resizePin = p.id;
+            resizeTo = p.size;
+            return true;
+        }
         if (hasControlDown()) {
             send(BoardActionPacket.COPY, p.id, 0, 0, 0);
             return true;
@@ -491,18 +545,33 @@ public class IncidentBoardScreen extends Screen {
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         if (dragCard >= 0) {
-            if (onCork(mx, my)) send(BoardActionPacket.PIN, dragCard, 0, fx(mx - CW / 2.0), fy(my - CH / 2.0));
+            int w = SIZE_W[Board.DEFAULT_SIZE], hh = SIZE_H[Board.DEFAULT_SIZE];
+            if (onCork(mx, my)) send(BoardActionPacket.PIN, dragCard, 0, fx(mx - w / 2.0, w), fy(my - hh / 2.0, hh));
             dragCard = -1;
             return true;
         }
         if (dragPin >= 0) {
             Board.Pin p = data.board().find(dragPin);
             if (p != null && onCork(mx, my)) {
-                float x = fx(mx - dragDx), y = fy(my - dragDy);
+                float x = fx(mx - dragDx, cw(p)), y = fy(my - dragDy, ch(p));
                 data.board().move(p.id, x, y);   // stays where it was dropped while the server agrees
                 send(BoardActionPacket.MOVE, p.id, 0, x, y);
             }
             dragPin = -1;
+            return true;
+        }
+        if (resizePin >= 0) {
+            Board.Pin p = data.board().find(resizePin);
+            if (p != null && p.size != resizeTo) {
+                // Keep its top left where it is: its fractions are over the cork less its own size.
+                int x = px(p), y = py(p);
+                data.board().resize(p.id, resizeTo);
+                float fx = fx(x, cw(p)), fy = fy(y, ch(p));
+                data.board().move(p.id, fx, fy);
+                send(BoardActionPacket.RESIZE, p.id, resizeTo, 0, 0);
+                send(BoardActionPacket.MOVE, p.id, 0, fx, fy);
+            }
+            resizePin = -1;
             return true;
         }
         if (threadFrom >= 0) {
@@ -515,7 +584,33 @@ public class IncidentBoardScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (resizePin >= 0) {
+            Board.Pin p = data.board().find(resizePin);
+            if (p != null) resizeTo = sizeFor(mx - px(p), my - py(p));
+            return true;
+        }
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
+        // Jams 2026-11-03: the wheel over a pinned card sizes it up or down too.
+        if (sheet == CORK && onCork(mx, my) && dragPin < 0 && resizePin < 0) {
+            Board.Pin p = pinAt(mx, my);
+            if (p != null) {
+                int to = Math.max(0, Math.min(Board.SIZES - 1, p.size + (delta > 0 ? 1 : -1)));
+                if (to != p.size) {
+                    int x = px(p), y = py(p);
+                    data.board().resize(p.id, to);
+                    float fx = fx(x, cw(p)), fy = fy(y, ch(p));
+                    data.board().move(p.id, fx, fy);
+                    send(BoardActionPacket.RESIZE, p.id, to, 0, 0);
+                    send(BoardActionPacket.MOVE, p.id, 0, fx, fy);
+                }
+                return true;
+            }
+        }
         if (mx < cx0) {
             int most = Math.max(0, data.casebook().size() * (CH + 4) - (h - TAB - 20));
             stripScroll = (int) Math.max(0, Math.min(most, stripScroll - delta * 16));

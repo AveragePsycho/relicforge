@@ -46,7 +46,8 @@ public enum Drawer {
                 || item instanceof com.jams.relicforge.blight.annex.KeyImprintItem
                 || item instanceof com.jams.relicforge.blight.annex.RecallFlareItem
                 || item instanceof com.jams.relicforge.item.MutantEffigyItem
-                || item instanceof PocketSeamItem || item == ModItems.HEGEMON_MODEL.get() || item == ModItems.WARD_LANTERN.get()) return KEEPSAKES;
+                || item instanceof PocketSeamItem || item == ModItems.HEGEMON_MODEL.get() || item == ModItems.WARD_LANTERN.get()
+                || item instanceof com.jams.relicforge.item.CasebookItem) return KEEPSAKES;   // Jams 2026-11-03: the Casebook with the Guide
         return MATERIALS;
     }
 }

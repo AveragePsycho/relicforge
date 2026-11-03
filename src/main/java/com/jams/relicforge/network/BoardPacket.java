@@ -94,13 +94,16 @@ public record BoardPacket(BlockPos pos, int roll, boolean crew, String owner, Bo
         buf.writeUtf(p.by, 32);
         buf.writeFloat(p.x);
         buf.writeFloat(p.y);
+        buf.writeByte(p.size);
     }
 
     private static Board.Pin pin(FriendlyByteBuf buf) {
         int id = buf.readVarInt();
         Evidence card = buf.readBoolean() ? Casebook.decode(buf) : null;
         String note = buf.readUtf(Board.NOTE_LENGTH * 4), by = buf.readUtf(32);
-        return new Board.Pin(id, card, note, by, buf.readFloat(), buf.readFloat());
+        Board.Pin p = new Board.Pin(id, card, note, by, buf.readFloat(), buf.readFloat());
+        p.size = Math.max(0, Math.min(Board.SIZES - 1, buf.readByte()));
+        return p;
     }
 
     public static void handle(BoardPacket msg, Supplier<NetworkEvent.Context> ctx) {

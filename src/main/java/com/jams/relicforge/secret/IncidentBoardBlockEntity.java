@@ -88,12 +88,15 @@ public class IncidentBoardBlockEntity extends BlockEntity {
         t.putString("By", p.by);
         t.putFloat("X", p.x);
         t.putFloat("Y", p.y);
+        t.putInt("Size", p.size);
         return t;
     }
 
     private static Board.Pin pin(CompoundTag t) {
         Evidence card = t.contains("Card") ? Casebook.read(t.getCompound("Card")) : null;
-        return new Board.Pin(t.getInt("Id"), card, t.getString("Note"), t.getString("By"), t.getFloat("X"), t.getFloat("Y"));
+        Board.Pin p = new Board.Pin(t.getInt("Id"), card, t.getString("Note"), t.getString("By"), t.getFloat("X"), t.getFloat("Y"));
+        if (t.contains("Size")) p.size = Math.max(0, Math.min(Board.SIZES - 1, t.getInt("Size")));
+        return p;
     }
 
     @Override

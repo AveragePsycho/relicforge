@@ -90,18 +90,18 @@ public final class TornPage extends Anim {
     }
 
     /**
-     * Final review 4: the nudge toward the building's own script, from someone who worked it out, in their words: the
-     * signs say everything twice, the buttonless lifts want telling, some lines are done not said. No answers.
+     * Final review 4: the nudge toward the building's own script, in the voice of the other loose pages (Jams
+     * 2026-11-03: plain things someone noticed, not advice): marks under the signs, the buttonless lift, a wait.
      */
     public static TornPage signs() {
-        return new TornPage(new String[] {"signs_twice", "signs_same", "signs_lifts", "signs_do", "signs_board"},
-                new int[] {6, 11, 4, 9, 7}, new int[] {1, 0, 2, 0, 1}, -1);
+        return new TornPage(new String[] {"signs_numbers", "signs_clocks", "signs_decoration", "signs_lift", "signs_wait"},
+                new int[] {6, 11, 4, 9, 7}, new int[] {1, 0, 2, 0, 1}, 2);   // "it's just decoration", struck out
     }
 
     /** Final review 4: once a first clue is in the Casebook, that no one page says all of it. */
     public static TornPage halves() {
-        return new TornPage(new String[] {"halves_blank", "halves_three", "halves_two", "halves_string", "halves_wrong"},
-                new int[] {5, 10, 7, 3, 12}, new int[] {0, 2, 1, 1, 0}, 4);
+        return new TornPage(new String[] {"halves_twice", "halves_side", "halves_pinned", "halves_third", "halves_guessed"},
+                new int[] {5, 10, 7, 3, 12}, new int[] {0, 2, 1, 1, 0}, -1);
     }
 
     /** Someone who found their own house in there. */

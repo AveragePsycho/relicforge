@@ -26,6 +26,13 @@ public final class Casebook {
     static final String KEY = "relicforge_casebook";
     /** Whether they have been handed their first Casebook. */
     static final String GIVEN = "relicforge_casebook_given";
+    /**
+     * Jams 2026-11-03: cards pinned from the Casebook to a board leave it (so what's left is what's new). Their keys stay
+     * here so seeing the same thing again doesn't file it back in, or pay its Finding twice: "key|1" firsthand, "key|0" not.
+     */
+    static final String FILED = "relicforge_casebook_filed";
+    /** Most filed keys remembered (the oldest go first). */
+    static final int MOST_FILED = 1024;
     /** Final review Q3 A: service pins, one per seal opened with you there: kind ordinal x 65536 + the secret's roll. */
     static final String PINS = "relicforge_service_pins";
     /** Most cards one Casebook keeps (the oldest yellowed ones go first). */
@@ -64,12 +71,44 @@ public final class Casebook {
         return add(p, seen, true);
     }
 
-    /** {@code p} copied {@code e} off a board: secondhand, unless they have it already. */
+    /** {@code p} copied {@code e} off a board: secondhand, unless they have it already (taking it back counts too). */
     public static boolean copy(ServerPlayer p, Evidence e) {
+        unfile(p, e.key());
         return add(p, e.secondhand(), false);
     }
 
+    /** {@code p} pinned card {@code index} of their Casebook to a board: it leaves the book, remembered as filed. */
+    public static void file(ServerPlayer p, int index) {
+        List<Evidence> cards = cards(p);
+        if (index < 0 || index >= cards.size()) return;
+        Evidence e = cards.remove(index);
+        save(p, cards);
+        unfile(p, e.key());
+        ListTag filed = p.getPersistentData().getList(FILED, Tag.TAG_STRING);
+        filed.add(net.minecraft.nbt.StringTag.valueOf(e.key() + "|" + (e.firsthand() ? 1 : 0)));
+        while (filed.size() > MOST_FILED) filed.remove(0);
+        p.getPersistentData().put(FILED, filed);
+    }
+
+    /** Whether {@code key} was filed away (firsthand, when {@code firsthand}). */
+    static boolean filed(ServerPlayer p, String key, boolean firsthand) {
+        for (Tag t : p.getPersistentData().getList(FILED, Tag.TAG_STRING)) {
+            String s = t.getAsString();
+            if (s.equals(key + "|1") || !firsthand && s.equals(key + "|0")) return true;
+        }
+        return false;
+    }
+
+    private static void unfile(ServerPlayer p, String key) {
+        ListTag filed = p.getPersistentData().getList(FILED, Tag.TAG_STRING);
+        filed.removeIf(t -> t.getAsString().startsWith(key + "|"));
+        p.getPersistentData().put(FILED, filed);
+    }
+
     private static boolean add(ServerPlayer p, Evidence e, boolean firsthand) {
+        // Filed on a board already: seeing it again doesn't put it back (a firsthand sighting of a filed copy does).
+        if (filed(p, e.key(), firsthand)) return false;
+        if (firsthand) unfile(p, e.key());
         List<Evidence> cards = cards(p);
         String k = e.key();
         for (int i = 0; i < cards.size(); i++) {
@@ -131,6 +170,7 @@ public final class Casebook {
         int[] glyphs = shown != null && shown.length == w.glyphs(c).length ? shown : w.glyphs(c);
         boolean firsthand = true;
         for (Evidence e : cards(p)) if (e.clue() == clue && e.roll() == WorldSecrets.of(p.server).roll() && e.firsthand()) firsthand = false;
+        if (filed(p, "c" + WorldSecrets.of(p.server).roll() + ":" + clue, true)) firsthand = false;   // pinned up already
         if (firsthand) finding(p, w, c);
         SurveyStakes.read(p.server, w, clue);   // final review Q2 A: a Place line's stake goes up
         return witness(p, new Evidence(Evidence.of(c.carrier()), clue, WorldSecrets.of(p.server).roll(), glyphs,

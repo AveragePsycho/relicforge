@@ -96,8 +96,10 @@ public final class IncidentBoards {
         for (int i = 0; i < b.pins.size(); i++) {
             Board.Pin pin = b.pins.get(i);
             if (pin.card == null || pin.card.stamp() >= 0 || pin.card.clue() < 0 || pin.card.roll() != roll) continue;
-            b.pins.set(i, new Board.Pin(pin.id, pin.card.stamped(com.jams.relicforge.core.secret.SealStamps.ofClue(web, pin.card.clue())),
-                    pin.note, pin.by, pin.x, pin.y));
+            Board.Pin q = new Board.Pin(pin.id, pin.card.stamped(com.jams.relicforge.core.secret.SealStamps.ofClue(web, pin.card.clue())),
+                    pin.note, pin.by, pin.x, pin.y);
+            q.size = pin.size;
+            b.pins.set(i, q);
             be.setChanged();
         }
         // Rooms near a pinned clue get a faint pencil outline.
@@ -149,6 +151,7 @@ public final class IncidentBoards {
                 Evidence card = cards.get(m.a());
                 // the finder's name stays on the corner of a secondhand card
                 changed = b.pin(card, null, card.finder().isEmpty() ? name : card.finder(), m.x(), m.y()) != null;
+                if (changed) Casebook.file(p, m.a());   // Jams 2026-11-03: off the book, onto the board
                 sound = SoundEvents.WOOD_HIT;
                 pitch = 1.6f;
             }
@@ -157,6 +160,7 @@ public final class IncidentBoards {
                 sound = SoundEvents.BOOK_PAGE_TURN;
             }
             case BoardActionPacket.MOVE -> changed = b.move(m.a(), m.x(), m.y());
+            case BoardActionPacket.RESIZE -> changed = b.resize(m.a(), m.b());
             case BoardActionPacket.THREAD -> {
                 changed = b.thread(m.a(), m.b());
                 sound = SoundEvents.TRIPWIRE_ATTACH;
