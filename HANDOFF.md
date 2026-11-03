@@ -12999,3 +12999,16 @@ Review doc (Claude Doc): https://claude.ai/artifact/Qf6pugJtK1xVUCVzTkWUtM, Q1-Q
 
 `Board.guess` inks only with INK_AT_ONCE (3)+ right AND at most `Board.MOST_WRONG` (2) wrong guesses standing on the
 sheet (not inked), so filling the sheet and shifting every guess along never inks. Test aSweptSheetNeverInks.
+
+## rf711: Floor Plan rooms, halls and hidden stamps (Jams 2026-11-03)
+
+Plans were all rectangles in a grid. `core/secret/FloorPlan` (pure): each seal is a room on the floor of its
+`SealKind.layer`, outline rolled per secret (`shape`: 3-5 x 2-3 units, a box, a corner cut or a notch; packed
+w | h<<3 | cut<<5 | cutW<<8); `links` = seal pairs where a clue of one seal's Fact sits behind the other.
+`IncidentBoards.send` sends the rooms (stamp, layer, shape, Fact count, lamps lit: Facts strung whole on this
+board, all once open) and only the links between rooms the board shows (inked or pencilled). Jams: stamps "a touch
+hidden ... in the room's design", so the room's parquet is laid in its seal's stamp (5x5 + grout, faint), no label.
+`IncidentBoardScreen.drawPlan`: floors top down, rooms staggered, halls under rooms (straight between neighbours,
+else down to the hall under the upper floor, across, into the other), lamps one per cell. BoardPacket `rooms` int
+replaced by `plan` + `links`; protocol 125. Test FloorPlanTest; offline preview
+/mnt/project-files/secrets/floor_plan_preview.png (scratch Python port of drawPlan). Not playtested.

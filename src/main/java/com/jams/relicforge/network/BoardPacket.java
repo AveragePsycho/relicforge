@@ -2,6 +2,7 @@ package com.jams.relicforge.network;
 
 import com.jams.relicforge.core.secret.Board;
 import com.jams.relicforge.core.secret.Evidence;
+import com.jams.relicforge.core.secret.FloorPlan;
 import com.jams.relicforge.secret.Casebook;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -9,6 +10,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -16,11 +18,11 @@ import java.util.function.Supplier;
 
 /**
  * Secrets step 3: an Incident Board as its viewer sees it: the cork (pins, threads, drawer, Key), the tells worked out
- * on the server (which threads are taut, which pins brass), the Floor Plan (how many rooms, which are inked, which are
+ * on the server (which threads are taut, which pins brass), the Floor Plan (the rooms and the corridors between rooms shown, which are inked, which are
  * pencilled in near a pinned clue, which are torn: a broken cell), whether they may unpin and cut, and their own Casebook to pin from.
  */
 public record BoardPacket(BlockPos pos, int roll, boolean crew, String owner, Board board, boolean[] taut, Set<Integer> brass,
-                          int rooms, long inkedRooms, long pencilled, long torn, List<Evidence> casebook,
+                          List<FloorPlan.Room> plan, List<int[]> links, long inkedRooms, long pencilled, long torn, List<Evidence> casebook,
                           int cols, int rows, Set<Integer> holes) {
 
     public static void encode(BoardPacket m, FriendlyByteBuf buf) {
@@ -43,7 +45,19 @@ public record BoardPacket(BlockPos pos, int roll, boolean crew, String owner, Bo
         for (boolean ink : b.inked) buf.writeBoolean(ink);
         buf.writeVarInt(m.brass.size());
         for (int id : m.brass) buf.writeVarInt(id);
-        buf.writeVarInt(m.rooms);
+        buf.writeVarInt(m.plan.size());
+        for (FloorPlan.Room r : m.plan) {
+            buf.writeByte(r.stamp());
+            buf.writeByte(r.layer());
+            buf.writeVarInt(r.shape());
+            buf.writeByte(r.facts());
+            buf.writeByte(r.lit());
+        }
+        buf.writeVarInt(m.links.size());
+        for (int[] l : m.links) {
+            buf.writeVarInt(l[0]);
+            buf.writeVarInt(l[1]);
+        }
         buf.writeLong(m.inkedRooms);
         buf.writeLong(m.pencilled);
         buf.writeLong(m.torn);
@@ -76,14 +90,19 @@ public record BoardPacket(BlockPos pos, int roll, boolean crew, String owner, Bo
         int bn = Math.min(buf.readVarInt(), 512);
         Set<Integer> brass = new HashSet<>();
         for (int i = 0; i < bn; i++) brass.add(buf.readVarInt());
-        int rooms = buf.readVarInt();
+        int rn = Math.min(buf.readVarInt(), 64);
+        List<FloorPlan.Room> plan = new ArrayList<>();
+        for (int i = 0; i < rn; i++) plan.add(new FloorPlan.Room(buf.readByte(), buf.readByte(), buf.readVarInt(), buf.readByte(), buf.readByte()));
+        int ln = Math.min(buf.readVarInt(), 512);
+        List<int[]> links = new ArrayList<>();
+        for (int i = 0; i < ln; i++) links.add(new int[] {buf.readVarInt(), buf.readVarInt()});
         long inked = buf.readLong(), pencilled = buf.readLong(), torn = buf.readLong();
         List<Evidence> casebook = CasebookPacket.readCards(buf);
         int cols = Math.max(1, Math.min(buf.readVarInt(), 4)), rows = Math.max(1, Math.min(buf.readVarInt(), 3));
         int hn = Math.min(buf.readVarInt(), 512);
         Set<Integer> holes = new HashSet<>();
         for (int i = 0; i < hn; i++) holes.add(buf.readVarInt());
-        return new BoardPacket(pos, roll, crew, owner, b, taut, brass, rooms, inked, pencilled, torn, casebook, cols, rows, holes);
+        return new BoardPacket(pos, roll, crew, owner, b, taut, brass, plan, links, inked, pencilled, torn, casebook, cols, rows, holes);
     }
 
     private static void pin(Board.Pin p, FriendlyByteBuf buf) {

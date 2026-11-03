@@ -108,11 +108,27 @@ public final class IncidentBoards {
             int seal = web.facts.get(web.clues.get(pin.card.clue()).fact()).seal();
             if (seal < 64) pencilled |= 1L << seal;
         }
+        // The Floor Plan (Jams 2026-11-03): a lamp per Fact, lit when it's strung whole here (all of them once open);
+        // corridors only between rooms the board shows.
+        int[] lit = new int[web.seals.size()];
+        Set<Integer> strung = new java.util.HashSet<>();
+        for (int id : brass) {
+            Board.Pin pin = b.find(id);
+            if (pin != null && pin.card != null && pin.card.clue() >= 0 && pin.card.clue() < web.clues.size()) strung.add(web.clues.get(pin.card.clue()).fact());
+        }
+        for (SecretWeb.Seal s : web.seals) {
+            if (open.contains(s.id())) lit[s.id()] = s.facts().length;
+            else for (int f : s.facts()) if (strung.contains(f)) lit[s.id()]++;
+        }
+        long shown = inked | pencilled;
+        List<int[]> links = new java.util.ArrayList<>();
+        for (int[] l : com.jams.relicforge.core.secret.FloorPlan.links(web))
+            if (l[1] < 64 && (shown >> l[0] & 1) != 0 && (shown >> l[1] & 1) != 0) links.add(l);
         int[] g = IncidentBoardBlock.group(be.getLevel(), be.getBlockPos(), be.getBlockState());
         boolean anchored = g[0] == 0 && g[1] == 0;
         Set<Integer> holes = b.holes(web, roll, BoardVisits.of(p.server)::been);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new BoardPacket(be.getBlockPos(), roll, crew(p, be), be.ownerName,
-                b, taut, brass, web.seals.size(), inked, pencilled, torn, Casebook.cards(p),
+                b, taut, brass, com.jams.relicforge.core.secret.FloorPlan.rooms(web, lit), links, inked, pencilled, torn, Casebook.cards(p),
                 anchored ? g[2] : 1, anchored ? g[3] : 1, holes));
     }
 

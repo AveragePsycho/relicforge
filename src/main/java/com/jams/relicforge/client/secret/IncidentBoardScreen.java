@@ -2,6 +2,8 @@ package com.jams.relicforge.client.secret;
 
 import com.jams.relicforge.core.secret.Board;
 import com.jams.relicforge.core.secret.Evidence;
+import com.jams.relicforge.core.secret.FloorPlan;
+import com.jams.relicforge.core.secret.SealStamps;
 import com.jams.relicforge.core.secret.HouseScript;
 import com.jams.relicforge.core.secret.Word;
 import com.jams.relicforge.network.BoardActionPacket;
@@ -12,6 +14,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Secrets step 3: an Incident Board's cork screen (secrets design, "The board"). Four sheets:
@@ -368,20 +373,147 @@ public class IncidentBoardScreen extends Screen {
         g.fill(cx0, cy0, cx1, cy1, 0xFF1E3A66);
         for (int x = cx0; x < cx1; x += 8) g.fill(x, cy0, x + 1, cy1, 0x30FFFFFF);
         for (int y = cy0; y < cy1; y += 8) g.fill(cx0, y, cx1, y + 1, 0x30FFFFFF);
-        int n = data.rooms(), cols = 4, rows = (n + cols - 1) / cols;
-        int rw = (cx1 - cx0 - 30) / cols, rh = (cy1 - cy0 - 30) / Math.max(1, rows);
-        for (int i = 0; i < n; i++) {
-            // Rooms of rough sizes, from the seal's number, so the plan has a shape without saying anything.
-            int x = cx0 + 15 + (i % cols) * rw, y = cy0 + 15 + (i / cols) * rh;
-            int ww = rw - 6 - (i * 37 % 3) * 4, hh = rh - 6 - (i * 53 % 3) * 4;
-            boolean inked = (data.inkedRooms() >> i & 1) != 0, pencil = (data.pencilled() >> i & 1) != 0;
-            if (inked) {
-                g.fill(x, y, x + ww, y + hh, 0xFF0C1830);
-                outline(g, x, y, ww, hh, 0xFFE0ECFF, 1);
-                if ((data.torn() >> i & 1) != 0) tear(g, x, y, ww, hh, i);
-            } else if (pencil) {
-                outline(g, x, y, ww, hh, 0x90C8D8F0, 2);
+        List<FloorPlan.Room> rooms = data.plan();
+        int n = rooms.size();
+        if (n == 0) return;
+        // Floors by layer, top down; each floor's rooms left to right, a unit apart.
+        java.util.TreeMap<Integer, List<Integer>> floors = new java.util.TreeMap<>();
+        for (int i = 0; i < n; i++) floors.computeIfAbsent(rooms.get(i).layer(), k -> new ArrayList<>()).add(i);
+        int wide = 1, deep = 0;
+        for (List<Integer> f : floors.values()) {
+            int fw = -1, fh = 0;
+            for (int i : f) {
+                fw += rooms.get(i).w() + 1;
+                fh = Math.max(fh, rooms.get(i).h());
             }
+            wide = Math.max(wide, fw);
+            deep += fh + 2;
+        }
+        int u = Math.max(5, Math.min(14, Math.min((cx1 - cx0 - 16) / wide, (cy1 - cy0 - 10) / Math.max(1, deep))));
+        int[] rx = new int[n], ry = new int[n];
+        int[] laneY = new int[n];
+        int y = cy0 + Math.max(6, (cy1 - cy0 - deep * u) / 2) + u;
+        for (List<Integer> f : floors.values()) {
+            int fw = -1, fh = 0;
+            for (int i : f) {
+                fw += rooms.get(i).w() + 1;
+                fh = Math.max(fh, rooms.get(i).h());
+            }
+            int x = (cx0 + cx1 - fw * u) / 2;
+            for (int k = 0; k < f.size(); k++) {
+                int i = f.get(k);
+                FloorPlan.Room r = rooms.get(i);
+                rx[i] = x;
+                ry[i] = y + ((k & 1) == 0 ? 0 : (fh - r.h()) * u);   // staggered, so the floor isn't a row of boxes
+                laneY[i] = y + fh * u + u;   // the hall under this floor
+                x += (r.w() + 1) * u;
+            }
+            y += (fh + 2) * u;
+        }
+        // Corridors first, under the rooms: where one seal's clues sit behind another.
+        for (int k = 0; k < data.links().size(); k++) {
+            int a = data.links().get(k)[0], b = data.links().get(k)[1];
+            if (a >= n || b >= n || !shown(a) || !shown(b)) continue;
+            boolean ink = inked(a) && inked(b);
+            int ax = rx[a] + rooms.get(a).w() * u / 2, ay = ry[a] + rooms.get(a).h() * u / 2;
+            int bx = rx[b] + rooms.get(b).w() * u / 2, by = ry[b] + rooms.get(b).h() * u / 2;
+            if (rooms.get(a).layer() == rooms.get(b).layer() && Math.abs(floorIndex(floors, a) - floorIndex(floors, b)) == 1) {
+                int cy = Math.max(ry[a], ry[b]) + u / 2;
+                hall(g, Math.min(ax, bx), cy, Math.max(ax, bx), cy, ink);
+            } else {
+                int lane = (rooms.get(a).layer() <= rooms.get(b).layer() ? laneY[a] : laneY[b]) - u / 2 + (k % 3 - 1) * 5;
+                hall(g, ax, ay, ax, lane, ink);
+                hall(g, ax, lane, bx, lane, ink);
+                hall(g, bx, lane, bx, by, ink);
+            }
+        }
+        for (int i = 0; i < n; i++) if (shown(i)) room(g, rooms.get(i), rx[i], ry[i], u, inked(i), (data.torn() >> i & 1) != 0, i);
+    }
+
+    private boolean inked(int i) {
+        return i < 64 && (data.inkedRooms() >> i & 1) != 0;
+    }
+
+    /** Rooms nobody on the board has a card of stay off the plan. */
+    private boolean shown(int i) {
+        return i < 64 && ((data.inkedRooms() | data.pencilled()) >> i & 1) != 0;
+    }
+
+    /** Where room {@code i} stands in its floor's row. */
+    private static int floorIndex(java.util.TreeMap<Integer, List<Integer>> floors, int i) {
+        for (List<Integer> f : floors.values()) if (f.contains(i)) return f.indexOf(i);
+        return -1;
+    }
+
+    /** A corridor, three wide: walls either side, inked or pencilled. */
+    private static void hall(GuiGraphics g, int x0, int y0, int x1, int y1, boolean ink) {
+        int c = ink ? 0xFFE0ECFF : 0x90C8D8F0;
+        if (y0 == y1) {
+            int a = Math.min(x0, x1), b = Math.max(x0, x1) + 1;
+            if (ink) g.fill(a, y0 - 1, b, y0 + 2, 0xFF0C1830);
+            for (int x = a; x < b; x++) if (ink || (x & 2) == 0) {
+                g.fill(x, y0 - 2, x + 1, y0 - 1, c);
+                g.fill(x, y0 + 2, x + 1, y0 + 3, c);
+            }
+        } else {
+            int a = Math.min(y0, y1), b = Math.max(y0, y1) + 1;
+            if (ink) g.fill(x0 - 1, a, x0 + 2, b, 0xFF0C1830);
+            for (int yy = a; yy < b; yy++) if (ink || (yy & 2) == 0) {
+                g.fill(x0 - 2, yy, x0 - 1, yy + 1, c);
+                g.fill(x0 + 2, yy, x0 + 3, yy + 1, c);
+            }
+        }
+    }
+
+    /**
+     * A room: its floor cells, its parquet laid in its seal's stamp (faint, a pattern rather than a label: Jams
+     * 2026-11-03), a lamp per Fact (lit once strung whole here or the seal is open), walls where the floor ends.
+     */
+    private static void room(GuiGraphics g, FloorPlan.Room r, int x, int y, int u, boolean ink, boolean torn, int seed) {
+        int wall = ink ? 0xFFE0ECFF : 0x90C8D8F0;
+        // Inked rooms are filled; pencilled ones cover what runs under them in a lighter wash, so halls don't show through.
+        for (int cy = 0; cy < r.h(); cy++) for (int cx = 0; cx < r.w(); cx++)
+            if (r.has(cx, cy)) g.fill(x + cx * u, y + cy * u, x + cx * u + u, y + cy * u + u, ink ? 0xFF0C1830 : 0xFF24426F);
+        // Parquet: the stamp's 5x5 laid over and over with a tile of grout between, from the room's corner.
+        int t = u >= 9 ? 2 : 1, tile = ink ? 0x24E0ECFF : 0x20C8D8F0;
+        for (int py = 1; py + t <= r.h() * u - 1; py += t)
+            for (int px = 1; px + t <= r.w() * u - 1; px += t) {
+                int col = (px - 1) / t % 6, row = (py - 1) / t % 6;
+                if (col == 5 || row == 5 || !SealStamps.inked(r.stamp(), col, row)) continue;
+                if (!r.has(px / u, py / u) || !r.has((px + t - 1) / u, (py + t - 1) / u)) continue;
+                g.fill(x + px, y + py, x + px + t, y + py + t, tile);
+            }
+        // Walls: every cell edge with no floor beyond it.
+        for (int cy = 0; cy < r.h(); cy++)
+            for (int cx = 0; cx < r.w(); cx++) {
+                if (!r.has(cx, cy)) continue;
+                int x0 = x + cx * u, y0 = y + cy * u;
+                if (!r.has(cx, cy - 1)) edge(g, x0, y0, u, true, wall, ink);
+                if (!r.has(cx, cy + 1)) edge(g, x0, y0 + u - 1, u, true, wall, ink);
+                if (!r.has(cx - 1, cy)) edge(g, x0, y0, u, false, wall, ink);
+                if (!r.has(cx + 1, cy)) edge(g, x0 + u - 1, y0, u, false, wall, ink);
+            }
+        // Lamps, one to a cell, in reading order.
+        int k = 0;
+        for (int cy = 0; cy < r.h() && k < r.facts(); cy++)
+            for (int cx = 0; cx < r.w() && k < r.facts(); cx++) {
+                if (!r.has(cx, cy)) continue;
+                int lx = x + cx * u + u / 2 - 1, ly = y + cy * u + u / 2 - 1;
+                if (k < r.lit()) {
+                    g.fill(lx - 1, ly - 1, lx + 3, ly + 3, 0x40FFD27A);
+                    g.fill(lx, ly, lx + 2, ly + 2, 0xFFFFD27A);
+                } else g.fill(lx, ly, lx + 2, ly + 2, ink ? 0xFF3A4A68 : 0x60C8D8F0);
+                k++;
+            }
+        if (torn) tear(g, x, y, r.w() * u, r.h() * u, seed);
+    }
+
+    /** One wall of a cell; pencilled walls dashed, on the screen's grain so they line up cell to cell. */
+    private static void edge(GuiGraphics g, int x, int y, int len, boolean across, int c, boolean solid) {
+        for (int i = 0; i < len; i++) {
+            int px = across ? x + i : x, py = across ? y : y + i;
+            if (!solid && ((across ? px : py) & 2) != 0) continue;
+            g.fill(px, py, px + 1, py + 1, c);
         }
     }
 
@@ -397,17 +529,6 @@ public class IncidentBoardScreen extends Screen {
             }
             px = nx;
             py = ny;
-        }
-    }
-
-    private static void outline(GuiGraphics g, int x, int y, int w, int h, int c, int dash) {
-        for (int i = 0; i < w; i += dash * 2 - (dash == 1 ? 1 : 0)) {
-            g.fill(x + i, y, x + i + dash, y + 1, c);
-            g.fill(x + i, y + h - 1, x + i + dash, y + h, c);
-        }
-        for (int i = 0; i < h; i += dash * 2 - (dash == 1 ? 1 : 0)) {
-            g.fill(x, y + i, x + 1, y + i + dash, c);
-            g.fill(x + w - 1, y + i, x + w, y + i + dash, c);
         }
     }
 
