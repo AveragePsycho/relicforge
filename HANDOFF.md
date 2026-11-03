@@ -12977,3 +12977,11 @@ Review doc (Claude Doc): https://claude.ai/artifact/Qf6pugJtK1xVUCVzTkWUtM, Q1-Q
 - Framed clue pages (`Haunting.frame`): the frame is invisible and Fixed, tagged relicforge_clue_frame (older ones
   found by their framed spot). Right-click or hit pops the page out toward the player and the frame goes, no drop.
 - Sub-space Pocket: the Casebook sorts into Keepsakes (`Drawer.of`).
+
+## rf709: Lost Property steps aside for Corpse
+
+- Jams 2026-11-03: after a season wipe a player was handed 500+ duplicate items from last season. Cause: with the
+  Corpse mod, Corpse keeps every death (corpse + death history) and Lost Property (LostBelongings.onDrops) also copied
+  each Backrooms death's drops, then handBack gave the whole season's pile back at once. Not caused by the wipe.
+- LostBelongings.keptElsewhere() (mod ids in KEEPERS, now just "corpse"): onDrops keeps nothing, and on server start
+  anything still held is dropped once (logged "[Relicforge] Lost Property: dropped N held stack(s)"). Not playtested.

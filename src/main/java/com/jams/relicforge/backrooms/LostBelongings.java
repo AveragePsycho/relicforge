@@ -48,16 +48,49 @@ public final class LostBelongings extends SavedData {
         return out;
     }
 
+    /**
+     * With a death-keeping mod installed, what Lost Property holds is copies of what that mod already gave back:
+     * dropped once, as the server starts, so nobody is handed them again.
+     */
+    @SubscribeEvent
+    public static void onStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
+        if (!keptElsewhere()) return;
+        LostBelongings d = of(event.getServer());
+        if (d.held.isEmpty()) return;
+        int stacks = 0;
+        for (List<ItemStack> l : d.held.values()) stacks += l.size();
+        RelicForge.LOGGER.info("[Relicforge] Lost Property: dropped {} held stack(s) for {} player(s); a death-keeping mod ({}) already keeps them",
+                stacks, d.held.size(), KEEPERS);
+        d.held.clear();
+        d.setDirty();
+    }
+
     /** Whether {@code id} has things waiting. */
     public static boolean waiting(MinecraftServer server, UUID id) {
         List<ItemStack> l = of(server).held.get(id);
         return l != null && !l.isEmpty();
     }
 
+    /**
+     * A death-keeping mod whose own copy of a player's drops makes Lost Property's a second one. Corpse keeps every death
+     * in its corpse and its death history whatever happens to the drops event, so with it Lost Property took a copy of
+     * each Backrooms death too, and handed the lot back again later (Jams 2026-11-03: 500+ items at once).
+     */
+    private static final java.util.List<String> KEEPERS = java.util.List.of("corpse");
+
+    /** Whether a mod that keeps deaths itself is installed: Lost Property then keeps nothing. */
+    static boolean keptElsewhere() {
+        var mods = net.minecraftforge.fml.ModList.get();
+        if (mods == null) return false;
+        for (String id : KEEPERS) if (mods.isLoaded(id)) return true;
+        return false;
+    }
+
     /** Everything a player who died in here dropped goes to Lost Property (after any mod that kept it, a gravestone's say). */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDrops(LivingDropsEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !Backrooms.inside(p.level())) return;
+        if (keptElsewhere()) return;
         if (event.getDrops().isEmpty()) return;
         LostBelongings d = of(p.server);
         List<ItemStack> into = d.held.computeIfAbsent(p.getUUID(), k -> new ArrayList<>());
