@@ -27,3 +27,4 @@ forge*changelog.txt
 # python
 __pycache__
 javac.*.args
+tools/.music_cache/

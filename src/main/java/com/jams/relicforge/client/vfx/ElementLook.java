@@ -56,7 +56,13 @@ public record ElementLook(String id,
         boolean animated = s.look("body").isEmpty() ? like.animated : body == ModParticles.FLAME;
         return new ElementLook(like.id, body, particle(s.look("debris"), like.debris), particle(s.look("accent"), like.accent),
                 particle(s.look("decal"), like.decal), glows, debrisGlows, like.debrisGravity, like.bodyRise, animated, like.pull,
-                sound(s.castSound(), like.castSound), sound(s.impactSound(), like.impactSound), like.castPitch, like.impactPitch);
+                sound(s.castSound(), like.castSound), sound(s.impactSound(), like.impactSound),
+                own(s.castSound()) ? 1.0f : like.castPitch, own(s.impactSound()) ? 1.0f : like.impactPitch);
+    }
+
+    /** Whether a sound id is one of the elements' own (made at the pitch it should play). */
+    private static boolean own(String id) {
+        return id.startsWith(com.jams.relicforge.RelicForge.MODID + ":element.");
     }
 
     /** Particles that are stuff rather than light (drawn without the additive glow). */
@@ -95,7 +101,22 @@ public record ElementLook(String id,
         };
     }
 
+    /**
+     * Polish P6: a built-in element casts and lands with its own sounds (tools/gen_element_sounds.py,
+     * {@code element.<id>.cast/impact}, subtitled in the mod's words), played at their own pitch. The vanilla events in
+     * {@link #vanilla} stay as the fallback if a pack drops ours.
+     */
     private static ElementLook builtIn(String element) {
+        ElementLook v = vanilla(element);
+        if (v.id.isEmpty()) return v;
+        ResourceLocation cast = com.jams.relicforge.RelicForge.id("element." + v.id + ".cast");
+        ResourceLocation impact = com.jams.relicforge.RelicForge.id("element." + v.id + ".impact");
+        if (!ForgeRegistries.SOUND_EVENTS.containsKey(cast) || !ForgeRegistries.SOUND_EVENTS.containsKey(impact)) return v;
+        return new ElementLook(v.id, v.body, v.debris, v.accent, v.decal, v.glows, v.debrisGlows, v.debrisGravity, v.bodyRise,
+                v.animated, v.pull, sound(cast.toString(), v.castSound), sound(impact.toString(), v.impactSound), 1.0f, 1.0f);
+    }
+
+    private static ElementLook vanilla(String element) {
         return switch (element) {
             case "water" -> new ElementLook("water", ModParticles.DROPLET, ModParticles.DROPLET, ModParticles.BUBBLE, ModParticles.RIPPLE,
                     true, true, 0.9f, 0f, false, false,

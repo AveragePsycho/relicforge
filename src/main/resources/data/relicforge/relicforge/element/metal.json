@@ -10,8 +10,8 @@
     "damage_type": "rending",
     "particle": "minecraft:crit",
     "look": {"body": "shard", "debris": "shard", "accent": "spark", "decal": "crack"},
-    "cast_sound": "minecraft:item.armor.equip_iron",
-    "impact_sound": "minecraft:block.anvil.place",
+    "cast_sound": "relicforge:element.metal.cast",
+    "impact_sound": "relicforge:element.metal.impact",
     "stack_prefix": "Riven",
     "stack_noun": "Shrapnel",
     "hit": {

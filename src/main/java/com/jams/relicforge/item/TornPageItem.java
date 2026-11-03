@@ -95,6 +95,7 @@ public class TornPageItem extends Item {
         if (level.isClientSide) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.guide.GuideScreen.openOn(TornPageSet.unlock(n)));
         } else if (player instanceof ServerPlayer sp) {
+            com.jams.relicforge.journey.Journeys.touch(sp, "torn_page");
             String id = TornPageSet.ADVANCEMENT, criterion = TornPageSet.criterion(n);
             if (!com.jams.relicforge.advancement.CodeAdvancements.has(sp, id, criterion)) {
                 com.jams.relicforge.advancement.CodeAdvancements.award(sp, id, criterion);

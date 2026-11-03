@@ -754,6 +754,7 @@ public final class WritService {
                     w.cracked.removeAll(WritJoins.cellsOf(key));
                     player.getMainHandItem().hurtAndBreak(2, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                     level.playSound(null, on, SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
+                    com.jams.relicforge.journey.Journeys.touch(player, "writ");
                     changed(level, f);
                     return;
                 }
@@ -771,6 +772,7 @@ public final class WritService {
                 }
                 if (!mud) player.getMainHandItem().hurtAndBreak(1, player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                 level.playSound(null, on, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1f, 0.7f);
+                com.jams.relicforge.journey.Journeys.touch(player, "writ");
                 changed(level, f);
             }
             case "scrape" -> {
@@ -822,6 +824,7 @@ public final class WritService {
                 WritPanel.clearDraft(view);
                 player.getMainHandItem().hurtAndBreak(draft.size(), player, p -> p.broadcastBreakEvent(InteractionHand.MAIN_HAND));
                 level.playSound(null, pos, SoundEvents.STONE_HIT, SoundSource.BLOCKS, 1f, 0.7f);
+                com.jams.relicforge.journey.Journeys.touch(player, "writ");
                 changed(level, f);
             }
             case WritPanel.SCRAPE -> {

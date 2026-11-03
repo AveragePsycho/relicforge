@@ -24,7 +24,7 @@
     },
     "music": {
       "sound": {
-        "sound_id": "relicforge:music.backrooms"
+        "sound_id": "relicforge:music.off_plan"
       },
       "min_delay": 6000,
       "max_delay": 18000,

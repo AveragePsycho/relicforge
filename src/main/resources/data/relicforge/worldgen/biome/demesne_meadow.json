@@ -12,6 +12,14 @@
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
+    },
+    "music": {
+      "sound": {
+        "sound_id": "relicforge:music.demesne"
+      },
+      "min_delay": 3600,
+      "max_delay": 12000,
+      "replace_current_music": true
     }
   },
   "spawners": {},

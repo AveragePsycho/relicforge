@@ -47,6 +47,11 @@ reference is `DESIGN.md`, in the repo root and in the project as `claude/relicfo
 
 ## How verification works (no Minecraft classpath in the sandbox)
 
+**CI:** `.github/workflows/ci.yml` runs on every push and pull request to master: `gradlew compileJava
+compileTestJava` on Java 17, then `gradlew test` (the core JUnit suite), with the Gradle and ForgeGradle
+caches kept between runs. A failed run uploads the `test-report` artifact. Check the run after you push;
+never skip or disable a test to make it green.
+
 1. **Core tests:** compile the mod and `src/test` against `/mnt/project-files/build-jars/jars/*.jar` plus
    `junit-platform-console-standalone-1.10.2.jar` (`--release 17`), then `java -jar junit-platform-console-standalone-1.10.2.jar
    execute -cp <classes>:src/main/resources:<jars> --scan-classpath` from the repo root (recipe in `build-jars/README.md`).
@@ -99,6 +104,7 @@ Three dials, from coarse to fine. Nothing here needs a client change.
 - `backrooms.noclipChance` (0.06; only deep drowning rolls a quarter of it into the Abyss: suffocation no longer noclips anyone, 2026-11-01), `voidChance` (0.10 per void hurt),
   `dragOnKillChance` (0.25 per Facsimile kill), `dragOnGrabChance` (0.06 per grab squeeze).
 - `annex.enabled` (true): Breaches open into the Annex.
+- `journey.enabled` (true): the journey log (rf716, `journey/`): one JSONL per player in `<world>/relicforge/journey/<uuid>.jsonl`. Ops read the funnel with `/relicforge journey report` (also saved as `report.txt` there). Nothing reaches players.
 - `spawning.facsimileSpawnRate` (1.0, 0 to 1): share of natural Facsimile spawns kept (`config/SpawnRates`).
   Placed Facsimiles (Backrooms, bosses, eggs, commands) are untouched.
 - `spawning.bearerSpawnMultiplier` (1.0, 0 to 10): multiplies the relic-bearer roll in `bearer/BearerEvents`.
@@ -13057,6 +13063,58 @@ Death XP: `XpRules.deathLoss` = 10% of the XP earned since the current level (pa
 40,000 XP bands); never a level. `StatEvents.playerDeath` (LOWEST, skips cancelled deaths/creative) takes it from
 the dying core before Clone copies it. Silent. Test in XpBalanceTest. Not playtested.
 
+## rf715: open-licence music, P6 step 1 (Jams 2026-11-03: "use opensource music wherever possible")
+
+14 CC0 / public-domain tracks from the SoundSafari/CC0-1.0-Music collection on GitHub (mirrors FreePD and Free Music
+Archive CC0; the music sites themselves are blocked from the cloud sandbox, raw.githubusercontent.com is not).
+`tools/music_sources.json` lists each track (source path, composer, licence, max length or loop); `tools/gen_open_music.py`
+downloads (cache `tools/.music_cache/`, gitignored), trims, fades, matches loudness (-20 LUFS, hums -26) and writes
+`sounds/music/<name>.ogg`, `sounds/music/CREDITS.md`, and any missing sounds.json event (streamed). Swap a track by
+editing its `source` and rerunning. Biome music: dark_between = Act 2 (`music.archivist_between`) + hum loop
+(`ambient.dark_between_hum`), witness = Act 3 (`music.archivist_return`) + hum (`ambient.witness_hum`), all 7 Demesne
+biomes `music.demesne`, Research Floor, Off-Plan, Hotel, Mall, School, Parkade, Library, Boiler Rooms their own (they all
+played the Lobby's before). Overworld finale: client `client/archivist/FinaleScore` plays `music.archivist_peel` while
+the stage is OPENING and `music.archivist_return` in RETURN, holds off vanilla music, 40 s rest between plays, fades on
+act change. Lobby, Pool Rooms, Abyss, Annex, Pocket keep their synthesised tracks. Picks were made without listening
+(by title, tone, loudness); Jams can swap any. Not playtested.
+
+## rf717: Department Head voices of their own, P6 step 2
+
+`tools/gen_head_voices.py` synthesises every Head's voice (no open-licence voice library is reachable from the
+sandbox, and synthesis keeps them original): ambient x2, hurt x2, death per Head in `sounds/boss_voice/`, a formant
+voice on a gliding pitch plus a texture only that Head has (Custodian nasal moan + mop slosh + troffer buzz, Attendant
+engine growl + muffler rattle, Foreman bellow + steam, Lifeguard gargle + bubbles, Floorwalker falsetto + PA chime,
+Night Manager whisper + far bell, Principal stepped stern voice + chalk squeal, Under-Archivist breath + pages,
+Leviathan drowned roar + metal for hurt/death (its ambient is now its own call), Head of Security vocoded buzz +
+radio squelch). sounds.json `department_head.<role>.{ambient,hurt,death}` point at them; the `_layer` foley stays.
+Tests: DepartmentHeadVoiceTest.noHeadSpeaksThroughAVanillaMob, OpenMusicTest (tracks built/declared/credited, biome
+sound ids exist, the six levels no longer play the Lobby's music). Not playtested.
+
+## rf716: Journey log for the testing server (progression review finding 1, Jams Q1 A, 2026-11-03)
+
+Server-side only, no chat, no gameplay change, no per-tick work. `core/journey` (pure, `JourneyTest`):
+`JourneySteps` = the ordered funnel (first cast, guide, torn page, Hearth, forge, Pocket, levels 10-60, Athanor,
+keystone, writ, emblem, Backrooms + each level, each Department Head + Leviathan, Hive Work, whole Hive, Hold,
+Hegemon, Plenum, Breach, Annex, Interstice, Research Floor, New Leaf), each with the advancements that mark it live and
+fill it in at login for anyone who got there before the log (`pre`, left out of medians; `backfill` = stand-in only,
+e.g. main/artifact for forge since a looted artifact isn't forging). `JourneyJson` flat JSONL codec (a half-written
+line reads as nothing), `JourneyLines` line kinds (join/leave/dim/death/step; every line has `at` epoch ms and `on`
+total seconds online), `JourneyState` replays a file at login, `JourneyReport` builds the funnel (players reaching
+each step, median hours online at first touch), hours per dimension, top death causes.
+MC side `journey/Journeys`: login/logout/dimension change/respawn/death (LOWEST, cancelled deaths skipped)/
+AdvancementEarnEvent; direct `Journeys.touch(player, step)` in GuideItem (server use), TornPageItem, WritService (cut,
+great glyph, old carve), BreachKeyItem (gate opened), WorkshopService.finish (forged). New steps: add to
+`JourneySteps` and, if no advancement sees it, a `touch` call. `journey/JourneyCommand`: `/relicforge journey report`.
+Config `journey.enabled` (default on). Not playtested.
+
+## rf718: every element's own cast and impact sounds, P6 step 3
+
+`tools/gen_element_sounds.py` synthesises two cast and two impact takes for all 18 elements (`sounds/element/`, mono,
+short). sounds.json `element.<id>.cast/impact`, subtitled in the mod's words (`subtitles.relicforge.element.*`, e.g.
+"Fire roars", "Void collapses"), registered by `ModSounds` from sounds.json. `client/vfx/ElementLook.builtIn` plays
+them at pitch 1.0 and falls back to the old vanilla pair (`ElementLook.vanilla`) only if the events are missing; the
+five data elements (metal, radiance, shadow, sound, wind) name them in their JSON, and a data element that names a
+`relicforge:element.*` sound plays it at its own pitch. Test ElementSoundsTest. Not playtested.
 ## rf719: Facsimiles close the distance and hunt as a threat (Jams 2026-11-03)
 
 Threat proposal (Claude Doc "Facsimiles: making them more threatening"), Jams: build all but idea 4 (another mod

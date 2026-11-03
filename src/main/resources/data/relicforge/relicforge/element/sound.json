@@ -10,8 +10,8 @@
     "damage_type": "sonic",
     "particle": "minecraft:note",
     "look": {"body": "ripple", "debris": "spark", "accent": "twinkle", "decal": "ripple"},
-    "cast_sound": "minecraft:entity.warden.sonic_charge",
-    "impact_sound": "minecraft:block.bell.use",
+    "cast_sound": "relicforge:element.sound.cast",
+    "impact_sound": "relicforge:element.sound.impact",
     "stack_prefix": "Resounding",
     "stack_noun": "Ringing",
     "hit": {

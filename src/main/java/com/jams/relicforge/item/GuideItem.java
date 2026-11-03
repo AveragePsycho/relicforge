@@ -25,6 +25,8 @@ public class GuideItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (level.isClientSide()) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.jams.relicforge.client.guide.GuideScreen.open());
+        } else if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            com.jams.relicforge.journey.Journeys.touch(sp, "guide");
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide());
     }

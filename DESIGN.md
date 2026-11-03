@@ -4303,3 +4303,13 @@ leans to, which martial art suits a weapon, how strong a Hive's crown says it is
 The Plenum's pressure, Valve Halls and Blowdowns, the Interstice's Strands, plating and Couriers, and the Backrooms'
 doors out each get a page on arrival. Advancements now mark the mid-game spine (the Blight waking, Heart Seeds, Summons,
 Couriers, Regalia), Crews, Fabled forging, alloys, blueprints, cinders, Apotheosis, and every tenth level to 60.
+
+## The journey log (rf716)
+
+A server-side record of how each player moves through the mod, for reading a test server's funnel (progression review
+finding 1). Per player, one line per event in `<world>/relicforge/journey/<uuid>.jsonl`: sessions (level and
+dimension at start and end), time in each dimension, deaths by cause, killer and dimension, and the first time they
+touch each system (first cast, the guide, the Hearth and forging, Athanor, keystone, writ, emblem, Pocket, the
+Backrooms and each level, each Department Head, Hives and Holds, the Plenum, a Breach and the Annex, the Interstice,
+the Research Floor, New Leaf, levels 10-60). `/relicforge journey report` (ops) prints how many players reached each
+step and the median hours online when they first did. Players never see any of it; `journey.enabled` turns it off.
