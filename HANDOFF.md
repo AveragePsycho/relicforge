@@ -12856,6 +12856,19 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf714: Research Floor alien lab, step 5 (re-filing districts)
+- `FloorLayout.refile` gives every socket that isn't kept a fresh seed (fixed and sealed too, from their own stream
+  so the departments roll as before); `changed()` compares seeds for every wing. A moved wing re-grows its maze
+  district from that seed, and `ResearchPlan.centre` stands its set piece off the tile's middle by it (`offset`: up to
+  16 each way, never nearer than 12 to the edge; seed 0 = old layouts stay centred). Shutters are alloy trim now
+  (`ResearchFloor.shutter()`), still at the moving tiles' edges; gates/crossings are per edge so kept tiles match.
+- Maze fix: free rock no gate's tree reached grows its own tree, then `Maze.knitAcross` digs the shortest rock hall
+  from every separate part to the biggest one; a part that can't be joined and has no gate is filled back in
+  (`fill`). Before this a corner wing could be all rooms and dark rock.
+- Built.VERSION 15. RefilingDistrictsTest (moved districts re-grown, set pieces off-centre, walks over 3 shifts).
+  Previews: https://claude.ai/artifact/WE3vTtzDM5m1wMcY8uZWQq. Not playtested.
+- Next: step 6, previews for every department and a walk-through.
+
 ## rf713: Research Floor alien lab, step 4 (production lines)
 - Plan (`core/secret/ProductionHalls`, special room "line" first in Robotics/Runics/Biology, needs a 3x2 room):
   the room is sunk into a pit 4 down (PIT = FLOOR-4) inside a 2-wide railed catwalk at door level, a 2-wide stair

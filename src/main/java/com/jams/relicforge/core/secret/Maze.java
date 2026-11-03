@@ -71,6 +71,7 @@ final class Maze {
         m.sink();
         m.grow();
         m.carve();
+        m.knitAcross();
         if (s.wing().fixed()) m.wingWays();
         // Cohesion (Jams 2026-11-02): a room's way out reaches the maze through a lined throat, framed and lit at its
         // door, so the rooms grow out of the passages instead of sitting in raw rock.
@@ -260,9 +261,13 @@ final class Maze {
         if (gates.isEmpty()) return;
         int[] tree = new int[N * N];
         java.util.Arrays.fill(tree, -1);
-        for (int[] g : gates) {
-            if (in[g[0]]) continue;
-            int id = g[0];
+        // (then any stretch of free rock no gate's tree reached grows its own, to be dug through to the rest after)
+        List<Integer> roots = new ArrayList<>();
+        for (int[] g : gates) roots.add(g[0]);
+        for (int n = 0; n < N * N; n++) if (free[n] && level[n] == 0) roots.add(n);
+        for (int root : roots) {
+            if (in[root]) continue;
+            int id = root;
             in[id] = true;
             tree[id] = id;
             List<Integer> live = new ArrayList<>();
@@ -741,5 +746,96 @@ final class Maze {
 
     private static boolean wallish(Kind k) {
         return k == Kind.WALL || k == Kind.PANEL || k == Kind.BOOKSHELF || k == Kind.VAULT;
+    }
+
+    /**
+     * Whatever parts of the maze the growth left apart (a gate hemmed in by rooms, a stretch of rock no gate reached) are
+     * dug through to the biggest part, each by the shortest hall through solid rock that keeps clear of the rooms.
+     */
+    private void knitAcross() {
+        int[] comp = new int[N * N];
+        java.util.Arrays.fill(comp, -1);
+        int[] size = new int[N * N];
+        for (int n = 0; n < N * N; n++) {
+            if (!in[n] || comp[n] >= 0) continue;
+            ArrayDeque<Integer> q = new ArrayDeque<>();
+            q.add(n);
+            comp[n] = n;
+            while (!q.isEmpty()) {
+                int c = q.poll();
+                size[n]++;
+                for (int way = 0; way < 4; way++) {
+                    if (link[c][way] == 0) continue;
+                    int m = node(c % N + DX[way], c / N + DZ[way]);
+                    if (comp[m] < 0) { comp[m] = n; q.add(m); }
+                }
+            }
+        }
+        int big = -1;
+        for (int n = 0; n < N * N; n++) if (comp[n] == n && (big < 0 || size[n] > size[big])) big = n;
+        if (big < 0) return;
+        int t = FloorLayout.TILE;
+        for (int c = 0; c < N * N; c++) {
+            if (comp[c] != c || c == big) continue;
+            final int from = c;
+            // Out from every main-level cell of this part, through rock, to a cell beside the main part.
+            int[] prev = new int[t * t];
+            Arrays.fill(prev, -2);
+            ArrayDeque<int[]> q = new ArrayDeque<>();
+            for (int x = x0; x < x0 + t; x++) for (int z = z0; z < z0 + t; z++) {
+                int o = owner[col(x, z)];
+                if (o != 0 && main[col(x, z)] && comp[o - 1] == from) { prev[col(x, z)] = -1; q.add(new int[] {x, z}); }
+            }
+            int[] goal = null;
+            int goalNode = -1;
+            while (!q.isEmpty() && goal == null) {
+                int[] cell = q.poll();
+                for (int[] d : FOUR) {
+                    int x = cell[0] + d[0], z = cell[1] + d[1];
+                    if (!inTile(x, z) || prev[col(x, z)] != -2) continue;
+                    int o = owner[col(x, z)];
+                    if (o != 0 && main[col(x, z)] && comp[o - 1] == big) { goal = cell; goalNode = o - 1; break; }
+                    if (!passable(x, z, Integer.MIN_VALUE / 2, Integer.MIN_VALUE / 2)) continue;
+                    prev[col(x, z)] = col(cell[0], cell[1]);
+                    q.add(new int[] {x, z});
+                }
+            }
+            if (goal == null) {
+                // Walled in for good: with no gate of its own nobody could ever reach it, so it's filled in again.
+                boolean gated = false;
+                for (int[] g : gates) gated |= comp[g[0]] == from;
+                if (!gated) fill(comp, from);
+                continue;
+            }
+            for (int k = col(goal[0], goal[1]); k >= 0 && prev[k] != -1; k = prev[k]) {
+                int x = x0 + k % t, z = z0 + k / t;
+                hall(x, z, goalNode);
+                circuit.add(new int[] {x, z});
+            }
+            for (int n = 0; n < N * N; n++) if (comp[n] == from) comp[n] = big;
+            size[big] += size[from];
+        }
+    }
+
+    /** Puts the rock back where component {@code which} of the maze was carved. */
+    private void fill(int[] comp, int which) {
+        int t = FloorLayout.TILE;
+        for (int x = x0; x < x0 + t; x++) for (int z = z0; z < z0 + t; z++) {
+            int o = owner[col(x, z)];
+            if (o == 0 || comp[o - 1] != which) continue;
+            for (int y = DEEP - 1; y <= CEIL + 2; y++) p.set(x, y, z, Kind.WALL);
+            owner[col(x, z)] = 0;
+            main[col(x, z)] = false;
+        }
+        for (int n = 0; n < N * N; n++) if (comp[n] == which) {
+            in[n] = false;
+            lined[n] = false;
+            for (int way = 0; way < 4; way++) {
+                if (link[n][way] == 0) continue;
+                int i = n % N + DX[way], j = n / N + DZ[way];
+                if (i >= 0 && j >= 0 && i < N && j < N) link[node(i, j)][(way + 2) % 4] = 0;
+                link[n][way] = 0;
+            }
+        }
     }
 }

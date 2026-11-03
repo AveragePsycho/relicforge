@@ -387,7 +387,18 @@ public final class ResearchPlan {
 
     /** Frames a first-floor box (x0..x1, z0..z1) into the middle of socket {@code s}'s tile, {@code dy} up. */
     private void centre(FloorLayout.Socket s, int x0, int z0, int x1, int z1, int dy) {
-        frame(s.x0() + (FloorLayout.TILE - (x1 - x0 + 1)) / 2 - x0, dy, s.z0() + (FloorLayout.TILE - (z1 - z0 + 1)) / 2 - z0);
+        // Step 5 of the alien lab: a re-filed wing's set piece stands somewhere new in its district (by its seed), never
+        // closer than a dozen blocks to the tile's edge, so the maze always has room to come at it.
+        int sx = FloorLayout.TILE - (x1 - x0 + 1), sz = FloorLayout.TILE - (z1 - z0 + 1);
+        int[] o = offset(s.roomSeed(), sx, sz);
+        frame(s.x0() + sx / 2 + o[0] - x0, dy, s.z0() + sz / 2 + o[1] - z0);
+    }
+
+    /** How far off the middle of its tile a set piece {@code sx} by {@code sz} short of the tile stands, by its seed. */
+    static int[] offset(long seed, int sx, int sz) {
+        int kx = Math.max(0, Math.min(16, sx / 2 - 12)), kz = Math.max(0, Math.min(16, sz / 2 - 12));
+        if (seed == 0) return new int[2];   // (a layout from before the shift moved them)
+        return new int[] {(int) Math.floorMod(seed >>> 8, 2L * kx + 1) - kx, (int) Math.floorMod(seed >>> 24, 2L * kz + 1) - kz};
     }
 
     /** A builder's point in floor coordinates. */

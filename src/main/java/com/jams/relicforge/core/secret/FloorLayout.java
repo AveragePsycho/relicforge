@@ -122,6 +122,14 @@ public final class FloorLayout {
                 rooms[s] = r.nextLong();
             } else at[s] = Wing.SEALED;
         }
+        // The alien lab, step 5 (Jams 2026-11-02): every wing that moves re-grows its district of the maze and stands its
+        // set piece somewhere new in it, so the fixed and sealed tiles get fresh seeds too (from their own stream, so
+        // the departments roll as they always did).
+        SeededRandom grow = new SeededRandom(seed * 131 + shift * 0x632BE59BD9B4E019L);
+        for (int s = 0; s < 8; s++) {
+            long g = grow.nextLong();
+            if (rooms[s] == 0 && !(prev != null && keep[s])) rooms[s] = g == 0 ? 1 : g;
+        }
         return of(seed, shift, at, dept, rooms);
     }
 
@@ -170,7 +178,8 @@ public final class FloorLayout {
     /** Whether socket {@code s} differs between this layout and {@code other} (what's in it, or its rooms). */
     public boolean changed(FloorLayout other, int s) {
         Socket a = sockets.get(s), b = other.sockets.get(s);
-        return a.wing() != b.wing() || a.department() != b.department() || a.wing() == Wing.DEPARTMENT && a.roomSeed() != b.roomSeed();
+        // (every wing's seed grows its maze and places its set piece, not only a department's rooms)
+        return a.wing() != b.wing() || a.department() != b.department() || a.roomSeed() != b.roomSeed();
     }
 
     /** The floor number the lift shows on this shift (10-98, a new one each shift). */

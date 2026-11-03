@@ -131,7 +131,7 @@ public final class ResearchFloor {
      * from, and how far a build in hand has got (the next chunk of {@link #order}, -1 when it's done).
      */
     static final class Built extends SavedData {
-        static final int VERSION = 14;   // 14: production halls (alien lab step 4); 13: cohesion pass (one House palette, room thresholds); 12: the grown maze (alien lab step 2); 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 15;   // 15: districts re-grow on the shift, maze knit across (step 5); 14: production halls (alien lab step 4); 13: cohesion pass (one House palette, room thresholds); 12: the grown maze (alien lab step 2); 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
         long seed;
         int next = -1;
@@ -343,7 +343,9 @@ public final class ResearchFloor {
     /** The hour of the day the building re-files itself (midnight). */
     static final long REFILE_TIME = 18000;
     /** What the shutters at a moving wing's edges are. */
-    static final BlockState SHUTTER = Blocks.WAXED_EXPOSED_CUT_COPPER.defaultBlockState();
+    static BlockState shutter() {
+        return com.jams.relicforge.secret.lab.LabRegistry.ALLOY_TRIM.get().defaultBlockState();
+    }
 
     /** The day it is by the building's clock: a new one starts at {@link #REFILE_TIME}. */
     static long day(ServerLevel level) {
@@ -516,7 +518,7 @@ public final class ResearchFloor {
                     BlockPos at = ORIGIN.offset(x, y, z);
                     BlockState now = level.getBlockState(at);
                     if (down) {
-                        if (now.isAir()) level.setBlock(at, SHUTTER, Block.UPDATE_CLIENTS);
+                        if (now.isAir()) level.setBlock(at, shutter(), Block.UPDATE_CLIENTS);
                     } else {
                         BlockState want = state(plan, x, y, z);
                         if (want == null) want = Blocks.AIR.defaultBlockState();
