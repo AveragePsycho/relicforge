@@ -64,4 +64,18 @@ class XpBalanceTest {
         assertEquals(Math.round(XpRules.levelCost(5) * 0.2), XpRules.bestiary(5));
         assertTrue(XpRules.levelCost(Assimilation.MAX_LEVEL) > 0, "a level 60 still earns toward Paragon");
     }
+
+    @Test
+    void deathTakesATenthOfTheWayToTheNextLevel() {
+        long l10 = Assimilation.totalFor(10), l11 = Assimilation.totalFor(11);
+        assertEquals(0, XpRules.deathLoss(l10), "right on a level: nothing to lose");
+        long mid = l10 + (l11 - l10) / 2;
+        assertEquals((mid - l10) / 10, XpRules.deathLoss(mid));
+        // Never a level, from anywhere.
+        for (long xp = 0; xp < Assimilation.totalFor(Assimilation.MAX_LEVEL) + 200_000; xp += 777)
+            assertTrue(Assimilation.levelFor(xp - XpRules.deathLoss(xp)) == Assimilation.levelFor(xp)
+                    && com.jams.relicforge.core.blight.HiveGrowth.level(xp - XpRules.deathLoss(xp)) == com.jams.relicforge.core.blight.HiveGrowth.level(xp), "at " + xp);
+        long cap = Assimilation.totalFor(Assimilation.MAX_LEVEL);
+        assertEquals(2_000, XpRules.deathLoss(cap + XpRules.PARAGON_XP * 3 + 20_000), "past 60: the way to the next Paragon level");
+    }
 }

@@ -166,6 +166,17 @@ public final class StatEvents {
         }
     }
 
+    /**
+     * A death costs a tenth of the way made toward the next level (Jams 2026-11-03, core.stats.XpRules.deathLoss): some
+     * weight to throwing yourself at a boss again and again. Silent, and never a level. Taken from the dying body's
+     * core before the respawned one copies it.
+     */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void playerDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || p.isCreative() || p.isSpectator()) return;
+        SpatialCore.get(p).ifPresent(core -> core.stats().loseXp(XpRules.deathLoss(core.stats().xp())));
+    }
+
     @SubscribeEvent
     public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) SpatialCore.get(p).ifPresent(core -> core.stats().markDirty());
