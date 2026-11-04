@@ -13219,7 +13219,7 @@ stands. LeafPaths' rf712 step-aside removed. Not playtested.
   only that folio. Lost words (Q2/Q26 A): a newly cracked lost chamber in an old ring grand writ leaks 5% of the wake
   charge (writ-language grand writs not covered yet); Leaves lean x6 to grand kinds the reader owns or stands within 6
   chunks of. Reactor (Q28 A) burns one Blight Ichor per 240 s of running (`GrandRules.REACTOR_ICHOR_SECONDS`), status
-  `reactor_ichor`. Bearings and paired Gatehouses say "far to the north-east" / "away in the Nether" (`nav/Whereabouts`).
-- **Not done from P14b:** organ ghost outlines, tall-column folios, lost-word cost for writ-language grand writs, the
-  machine-rune guide line (Q27 A), Regalia silhouettes; from P13: alloy hints, Athanor altar row, workshop output owner,
-  forge/lab VFX on Lodestone. Nothing here is playtested.
+  `reactor_ichor`. Machine runes are named small arrays on their guide page (Q27 A). Bearings and paired Gatehouses say "far to the north-east" / "away in the Nether" (`nav/Whereabouts`).
+- **Not done from P14b:** organ ghost outlines, tall-column folios, lost-word cost for writ-language grand writs,
+  Regalia silhouettes; from P13: alloy hints, workshop output owner, forge/lab VFX on Lodestone (the Athanor's altar row
+  was already there). Nothing here is playtested.
