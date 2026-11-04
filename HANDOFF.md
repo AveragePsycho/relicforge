@@ -12862,6 +12862,12 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf728: Research Floor plant galleries sealed (Jams 2026-11-04: players walked out into the void)
+- The pipe galleries under the streets ran to the plan's very edge. They now stop `ResearchPlan.END` (4) in from it
+  at a bulkhead (frame rim, alloy face, junction stubs where the mains go into the shell, hazard stripes and a lamp
+  before it). FloorShellTest: nothing open (air, grate, stairs) on any face of the floor's edge, 4 seeds x 3 shifts.
+- Built.VERSION 17. Not playtested.
+
 ## rf727: Research Floor scale model moved out of the atrium (Jams 2026-11-04 "doesn't really fit in")
 - The floor sampler is no longer a glass-railed pit in the atrium. `ResearchPlan.model()` now cuts an octagonal
   survey room (builder 70..90 x 6..26, ceiling FLOOR+7, alloy with a trim band at FLOOR+5) through the concourse's
