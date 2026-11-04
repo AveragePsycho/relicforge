@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.ArchivistState;
@@ -146,7 +147,7 @@ public final class HeartFight {
         banner(server, "root", 0x9B5CFF);
         for (ServerPlayer p : Inside.onRing(server, 4)) {
             level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 2f, 0.5f);
-            level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 3f, 0.4f);
+            level.playSound(null, p.blockPosition(), ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 3f, 0.4f);
         }
     }
 
@@ -216,8 +217,8 @@ public final class HeartFight {
     static void beam(ServerLevel level, Vec3 from, Vec3 to) {
         InsideCues.lance(level, from, to);
         HeartCues.lanceScar(level, from, to);
-        level.playSound(null, BlockPos.containing(from), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 3f, 1.4f);
-        level.playSound(null, BlockPos.containing(to), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2f, 0.7f);
+        level.playSound(null, BlockPos.containing(from), ArchivistSounds.SEAL_MARK, SoundSource.BLOCKS, 3f, 1.4f);
+        level.playSound(null, BlockPos.containing(to), ArchivistSounds.BURST, SoundSource.HOSTILE, 2f, 0.7f);
     }
 
     static Vec3 middle(TheHeart heart) {
@@ -233,7 +234,7 @@ public final class HeartFight {
         Vec3 from = lanceAt(i);
         beam(level, from, middle(heart));
         heart.lance(0, from);
-        level.playSound(null, heart.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 3f, 0.4f);
+        level.playSound(null, heart.blockPosition(), ArchivistSounds.PRESS, SoundSource.HOSTILE, 3f, 0.4f);
         refresh(level, s);
     }
 
@@ -258,7 +259,7 @@ public final class HeartFight {
         h.bars = HeartPlan.BARS;
         s.setDirty();
         snapBar(level, s);
-        for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 2f, 0.4f);
+        for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), ArchivistSounds.BELLOW, SoundSource.HOSTILE, 2f, 0.4f);
     }
 
     /** The cage breaking: another bar snaps every five ticks; with the last, the Heart falls. */
@@ -279,7 +280,7 @@ public final class HeartFight {
                 HEART_Z + 0.5 + Math.sin(a) * HeartPlan.CAGE_R);
         HeartCues.barSnap(level, at, net.minecraft.world.level.block.Block.getId(InsideChunkGenerator.state(com.jams.relicforge.core.archivist.inside.InsidePlan.Fill.CRUST, 1)));
         level.playSound(null, BlockPos.containing(at), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 4f, 0.5f);
-        level.playSound(null, BlockPos.containing(at), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 3f, 0.4f + 0.05f * h.bars);
+        level.playSound(null, BlockPos.containing(at), ArchivistSounds.PRESS, SoundSource.HOSTILE, 3f, 0.4f + 0.05f * h.bars);
         refresh(level, s);
     }
 
@@ -309,7 +310,7 @@ public final class HeartFight {
         s.setDirty();
         Vec3 c = middle(heart);
         InsideCues.recall(level, c);
-        for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.MASTER, 1f, 0.5f);
+        for (ServerPlayer p : Inside.onRing(server, 4)) level.playSound(null, p.blockPosition(), ArchivistSounds.SEAL_MARK, SoundSource.MASTER, 1f, 0.5f);
         float left = ReturnRules.afterRecall(strength);
         if (left <= 0) {
             heart.hurt(level.damageSources().fellOutOfWorld(), Float.MAX_VALUE);

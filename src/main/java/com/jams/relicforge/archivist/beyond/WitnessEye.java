@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.beyond;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
 import com.jams.relicforge.core.archivist.beyond.Reach;
 import net.minecraft.core.particles.ParticleTypes;
@@ -149,7 +150,7 @@ public class WitnessEye extends Monster {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.SLIME_SQUISH;
+        return ArchivistSounds.INK;
     }
 
     @Override

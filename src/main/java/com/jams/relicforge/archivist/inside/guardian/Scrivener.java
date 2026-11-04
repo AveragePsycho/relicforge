@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.guardian;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
@@ -459,7 +460,7 @@ public class Scrivener extends Guardian {
         glideTo(new Vec3(a[0], STAND, a[1]), yaw, len);
         struck.clear();
         syncLines(level.getGameTime());
-        level.playSound(null, BlockPos.containing(t.position()), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2f, 0.5f);
+        level.playSound(null, BlockPos.containing(t.position()), ArchivistSounds.PAGES, SoundSource.HOSTILE, 2f, 0.5f);
         level.playSound(null, blockPosition(), SoundEvents.INK_SAC_USE, SoundSource.HOSTILE, 2f, 0.6f);
     }
 
@@ -577,7 +578,7 @@ public class Scrivener extends Guardian {
         int len = windup(WIPE_UP_T, second);
         setMove(WIPE_UP, len);
         glideTo(new Vec3(a[0], STAND, a[1]), yaw, len);
-        level.playSound(null, t.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 2.5f, 0.4f);
+        level.playSound(null, t.blockPosition(), ArchivistSounds.TOME, SoundSource.HOSTILE, 2.5f, 0.4f);
         level.playSound(null, blockPosition(), SoundEvents.BRUSH_GENERIC, SoundSource.HOSTILE, 2f, 0.5f);
         return true;
     }
@@ -603,7 +604,7 @@ public class Scrivener extends Guardian {
             double[] w = toWorld(getYRot(), palm, (ERASE_Z0 + ERASE_Z1) / 2);
             ScrivenerCues.wipeDust(level, new Vec3(getX() + w[0], STAND + 0.2, getZ() + w[1]), getYRot());
         }
-        if (any && moveAge % 4 == 0) level.playSound(null, blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.5f, 0.4f);
+        if (any && moveAge % 4 == 0) level.playSound(null, blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 1.5f, 0.4f);
         if (moveAge < moveLen) return;
         // anything the palm didn't reach (a short wipe) goes too
         for (WipeCell c : wipe) eraseColumn(level, c.pos, now + ERASED_T);
@@ -617,7 +618,7 @@ public class Scrivener extends Guardian {
         setPoured(0);
         Vec3 a = deskAnchor();
         glideTo(a, deskYaw, GLIDE_T);
-        level.playSound(null, desk != null ? desk : blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2f, 0.7f);
+        level.playSound(null, desk != null ? desk : blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 2f, 0.7f);
     }
 
     private void dip(ServerLevel level, boolean second) {
@@ -641,17 +642,17 @@ public class Scrivener extends Guardian {
         Vec3 well = wellMouth();
         ScrivenerCues.chokeBurst(level, well);
         level.playSound(null, BlockPos.containing(well), SoundEvents.PLAYER_HURT_DROWN, SoundSource.HOSTILE, 3f, 0.4f);
-        level.playSound(null, BlockPos.containing(well), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2.5f, 1.4f);
+        level.playSound(null, BlockPos.containing(well), ArchivistSounds.SEAL_MARK, SoundSource.HOSTILE, 2.5f, 1.4f);
         level.playSound(null, BlockPos.containing(well), SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.HOSTILE, 2f, 0.5f);
     }
 
     private void choke(ServerLevel level) {
         if (moveAge % 4 == 0) ScrivenerCues.fontIn(level, wellMouth(), 1);
         if (moveAge % 6 == 0 && moveAge > 20) ScrivenerCues.seal(level, sealAt());
-        if (moveAge % 20 == 10) level.playSound(null, blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.5f, 0.3f);
+        if (moveAge % 20 == 10) level.playSound(null, blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 1.5f, 0.3f);
         if (moveAge >= moveLen) {
             setMove(RECOVER, RECOVER_T);
-            level.playSound(null, blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 2f, 0.5f);
+            level.playSound(null, blockPosition(), ArchivistSounds.TOME, SoundSource.HOSTILE, 2f, 0.5f);
         }
     }
 
@@ -701,7 +702,7 @@ public class Scrivener extends Guardian {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource src) {
-        return SoundEvents.BOOK_PUT;
+        return ArchivistSounds.TOME;
     }
 
     @Override
@@ -900,7 +901,7 @@ public class Scrivener extends Guardian {
         }
         if (!back.isEmpty()) {
             ScrivenerCues.rewrite(level, back, STAND);
-            level.playSound(null, back.get(0), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.5f, 0.8f);
+            level.playSound(null, back.get(0), ArchivistSounds.PAGES, SoundSource.HOSTILE, 1.5f, 0.8f);
         }
     }
 

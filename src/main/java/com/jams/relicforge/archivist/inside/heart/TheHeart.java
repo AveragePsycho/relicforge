@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.heart;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.HeartFight;
 import com.jams.relicforge.archivist.inside.HeartRoom;
 import com.jams.relicforge.archivist.inside.Inside;
@@ -217,7 +218,7 @@ public class TheHeart extends Monster {
     public void lance(float damage, Vec3 from) {
         entityData.set(FLINCH, entityData.get(FLINCH) + 1);
         if (!(level() instanceof ServerLevel level)) return;
-        level.playSound(null, blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 3f, 0.5f);
+        level.playSound(null, blockPosition(), ArchivistSounds.RECOIL, SoundSource.HOSTILE, 3f, 0.5f);
         int f = form(), m = move();
         if (f != FALLEN || m == HeartMoves.FALLING) return;
         // it reels, its eye forced open, and the lance's hurt goes straight in (in mid-leap it only takes the hurt)
@@ -251,7 +252,7 @@ public class TheHeart extends Monster {
         setNoGravity(true);
         setDeltaMovement(0, -HeartMoves.FALL_SPEED, 0);
         if (level() instanceof ServerLevel level) {
-            level.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 4f, 0.6f);
+            level.playSound(null, blockPosition(), ArchivistSounds.BELLOW, SoundSource.HOSTILE, 4f, 0.6f);
             InsideCues.heartShed(level, position().add(0, 1.5, 0), false);
             HeartCues.rootTear(level, position().add(0, getBbHeight() + 1, 0));
             HeartCues.shake(level, position(), 0.6f, 90);
@@ -273,7 +274,7 @@ public class TheHeart extends Monster {
         boolean far = Inside.in(level()) && HeartPlan.reach(getX(), getZ()) > 1.5;
         if (drag && far) {
             setMove(HeartMoves.DRAG, 400);
-            if (level() instanceof ServerLevel level) level.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 4f, 0.4f);
+            if (level() instanceof ServerLevel level) level.playSound(null, blockPosition(), ArchivistSounds.BELLOW, SoundSource.HOSTILE, 4f, 0.4f);
             return;
         }
         if (Inside.in(level())) teleportTo(Bands.HEART_X + 0.5, RingPlan.FLOOR + 1, Bands.HEART_Z + 0.5);
@@ -287,7 +288,7 @@ public class TheHeart extends Monster {
         setDeltaMovement(Vec3.ZERO);
         if (level() instanceof ServerLevel level) {
             level.playSound(null, blockPosition(), SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 4f, 0.5f);
-            level.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 4f, 0.4f);
+            level.playSound(null, blockPosition(), ArchivistSounds.BELLOW, SoundSource.HOSTILE, 4f, 0.4f);
             InsideCues.heartRouse(level, position().add(0, 3, 0));
             HeartCues.rootTear(level, position().add(0, 4, 0));
             HeartCues.shake(level, position(), 0.7f, 90);
@@ -438,7 +439,7 @@ public class TheHeart extends Monster {
         if (home == null) home = position();
         setPos(home.x, home.y, home.z);
         setDeltaMovement(Vec3.ZERO);
-        if (tickCount % HeartMoves.BEAT == 0) level.playSound(null, blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 4f, 0.5f);
+        if (tickCount % HeartMoves.BEAT == 0) level.playSound(null, blockPosition(), ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 4f, 0.5f);
         Player watched = stareTarget == null ? null : level.getPlayerByUUID(stareTarget);
         if (watched != null && !valid(watched)) watched = null;
         Player p = watched != null ? watched : nearest(64, false);
@@ -498,7 +499,7 @@ public class TheHeart extends Monster {
                 }
                 stareTarget = p.getUUID();
                 setMove(HeartMoves.STARE_UP, HeartMoves.STARE_UP_T);
-                level.playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 3f, 0.6f);
+                level.playSound(null, blockPosition(), ArchivistSounds.INHALE, SoundSource.HOSTILE, 3f, 0.6f);
             }
         }
     }
@@ -534,7 +535,7 @@ public class TheHeart extends Monster {
             return;
         }
         if (tickCount % 20 == 0) keepIn();
-        if (tickCount % HeartMoves.BEAT == 0) level.playSound(null, blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.5f, 0.6f);
+        if (tickCount % HeartMoves.BEAT == 0) level.playSound(null, blockPosition(), ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 2.5f, 0.6f);
         Player target = getTarget() instanceof Player t && valid(t) ? t : null;
         if (target == null || tickCount % 40 == 0) {
             target = nearest(96, true);
@@ -553,7 +554,7 @@ public class TheHeart extends Monster {
                 switch (next) {
                     case HeartMoves.CHARGE_UP -> {
                         setMove(next, HeartMoves.windup(HeartMoves.CHARGE_UP_T, sh));
-                        level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.6f);
+                        level.playSound(null, blockPosition(), ArchivistSounds.ROAR, SoundSource.HOSTILE, 3f, 0.6f);
                     }
                     case HeartMoves.SLAM_UP -> {
                         setMove(next, HeartMoves.windup(HeartMoves.SLAM_UP_T, sh));
@@ -561,7 +562,7 @@ public class TheHeart extends Monster {
                     }
                     case HeartMoves.REACH -> {
                         setMove(next, HeartMoves.windup(HeartMoves.REACH_T, sh));
-                        level.playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 2f, 0.5f);
+                        level.playSound(null, blockPosition(), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 2f, 0.5f);
                     }
                     case HeartMoves.THROW_UP -> {
                         setMove(next, HeartMoves.windup(HeartMoves.THROW_UP_T, sh));
@@ -577,11 +578,11 @@ public class TheHeart extends Monster {
                         double[] to = HeartMoves.ledgeLanding(leapRib);
                         leapTo = new Vec3(to[0], to[1], to[2]);
                         setMove(next, HeartMoves.windup(HeartMoves.LEAP_UP_T, sh));
-                        level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.8f);
+                        level.playSound(null, blockPosition(), ArchivistSounds.ROAR, SoundSource.HOSTILE, 3f, 0.8f);
                     }
                     case HeartMoves.LASH_UP -> {
                         setMove(next, HeartMoves.windup(HeartMoves.LASH_UP_T, sh));
-                        level.playSound(null, blockPosition(), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 4f, 0.5f);
+                        level.playSound(null, blockPosition(), ArchivistSounds.QUILL, SoundSource.HOSTILE, 4f, 0.5f);
                     }
                     default -> walking(level, target, sh);
                 }
@@ -594,7 +595,7 @@ public class TheHeart extends Monster {
                     chargeDir = facing();
                     struck.clear();
                     setMove(HeartMoves.CHARGE, HeartMoves.CHARGE_T);
-                    level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 4f, 0.8f);
+                    level.playSound(null, blockPosition(), ArchivistSounds.ROAR, SoundSource.HOSTILE, 4f, 0.8f);
                 }
             }
             case HeartMoves.CHARGE -> charging(level, sh);
@@ -643,7 +644,7 @@ public class TheHeart extends Monster {
                     noPhysics = true;
                     setNoGravity(true);
                     setMove(HeartMoves.LEAP, HeartMoves.LEAP_T);
-                    level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 4f, 0.9f);
+                    level.playSound(null, blockPosition(), ArchivistSounds.ROAR, SoundSource.HOSTILE, 4f, 0.9f);
                 }
             }
             case HeartMoves.LEDGE -> {
@@ -732,7 +733,7 @@ public class TheHeart extends Monster {
             // onto the ledge: a swipe along it, and the battery's charge spills
             setMove(HeartMoves.LEDGE, HeartMoves.LEDGE_T);
             leapCooldown = HeartMoves.LEAP_COOLDOWN;
-            level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.7f);
+            level.playSound(null, blockPosition(), ArchivistSounds.BURST, SoundSource.HOSTILE, 3f, 0.7f);
             level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 3f, 0.5f);
             InsideCues.heartSlam(level, position(), HeartMoves.LEDGE_SWIPE_R, level.getBlockState(blockPosition().below()));
             HeartCues.shake(level, position(), 0.4f, 40);
@@ -748,7 +749,7 @@ public class TheHeart extends Monster {
         } else {
             setMove(HeartMoves.IDLE, 0);
             rest = HeartMoves.rest(shed());
-            level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.6f);
+            level.playSound(null, blockPosition(), ArchivistSounds.BURST, SoundSource.HOSTILE, 3f, 0.6f);
             InsideCues.heartLand(level, position(), HeartMoves.LAND_R * 0.5);
             shockwave(level, position(), HeartMoves.LAND_R * 0.5, HeartMoves.LAND_HIT, 1.0);
             HeartCues.shake(level, position(), 0.35f, 40);
@@ -761,7 +762,7 @@ public class TheHeart extends Monster {
         lashCooldown = HeartMoves.LASH_COOLDOWN;
         HeartCues.lash(level, position(), HeartMoves.LASH_R);
         level.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 3f, 0.4f);
-        level.playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 3f, 0.6f);
+        level.playSound(null, blockPosition(), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 3f, 0.6f);
         for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(HeartMoves.LASH_R, 2, HeartMoves.LASH_R), this::valid)) {
             if (horizontal(p.position()) > HeartMoves.LASH_R || p.getY() > getY() + HeartMoves.LASH_TOP) continue;
             Vec3 out = p.position().subtract(position()).multiply(1, 0, 1);
@@ -779,8 +780,8 @@ public class TheHeart extends Monster {
         rest = 50;
         HeartRoom.landed(level);
         HeartCues.shake(level, position(), 0.9f, 90);
-        level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4f, 0.5f);
-        level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 4f, 0.5f);
+        level.playSound(null, blockPosition(), ArchivistSounds.BURST, SoundSource.HOSTILE, 4f, 0.5f);
+        level.playSound(null, blockPosition(), ArchivistSounds.ROAR, SoundSource.HOSTILE, 4f, 0.5f);
         InsideCues.heartLand(level, position(), HeartMoves.LAND_R);
         shockwave(level, position(), HeartMoves.LAND_R, HeartMoves.LAND_HIT, 1.6);
     }
@@ -829,7 +830,7 @@ public class TheHeart extends Monster {
             // into the wall: it reels, stunned, its eye open
             setDeltaMovement(-chargeDir.x * 0.3, 0.2, -chargeDir.z * 0.3);
             setMove(HeartMoves.STUN, HeartMoves.STUN_T);
-            level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 4f, 0.4f);
+            level.playSound(null, blockPosition(), ArchivistSounds.PRESS, SoundSource.HOSTILE, 4f, 0.4f);
             level.playSound(null, blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 4f, 0.5f);
             Vec3 f = position().add(chargeDir.scale(getBbWidth() * 0.5 + 0.5));
             InsideCues.heartWall(level, f.add(0, 2.5, 0));
@@ -852,7 +853,7 @@ public class TheHeart extends Monster {
         setMove(HeartMoves.STUN, HeartMoves.PIT_STUN);
         pitStun = true;
         level.playSound(null, blockPosition(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 4f, 0.4f);
-        level.playSound(null, blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 4f, 0.4f);
+        level.playSound(null, blockPosition(), ArchivistSounds.RECOIL, SoundSource.HOSTILE, 4f, 0.4f);
         HeartCues.shake(level, position(), 0.6f, 60);
     }
 
@@ -861,8 +862,8 @@ public class TheHeart extends Monster {
         setMove(HeartMoves.SLAM, HeartMoves.SLAM_T);
         HeartCues.shake(level, at, 0.45f, 36);
         if (Inside.in(level)) HeartRoom.tearUp(level, at, this);
-        level.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.6f);
-        level.playSound(null, BlockPos.containing(at), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 3f, 0.4f);
+        level.playSound(null, BlockPos.containing(at), ArchivistSounds.BURST, SoundSource.HOSTILE, 3f, 0.6f);
+        level.playSound(null, BlockPos.containing(at), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 3f, 0.4f);
         InsideCues.heartSlam(level, at, HeartMoves.SLAM_R, level.getBlockState(BlockPos.containing(at).below()));
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(at, at).inflate(HeartMoves.SLAM_R, 3, HeartMoves.SLAM_R), this::valid)) {
             Vec3 d = p.position().subtract(at).multiply(1, 0, 1);
@@ -907,7 +908,7 @@ public class TheHeart extends Monster {
         }
         mash = 0;
         setMove(HeartMoves.HOLD, HeartMoves.HOLD_T);
-        level.playSound(null, blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 3f, 0.8f);
+        level.playSound(null, blockPosition(), ArchivistSounds.BELLOW, SoundSource.HOSTILE, 3f, 0.8f);
     }
 
     private void holding(ServerLevel level, int sh) {
@@ -919,7 +920,7 @@ public class TheHeart extends Monster {
         }
         if (moveAge % HeartMoves.SQUEEZE_EVERY == 0) {
             p.hurt(damageSources().mobAttack(this), HeartMoves.SQUEEZE);
-            level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 1.5f, 0.7f);
+            level.playSound(null, p.blockPosition(), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 1.5f, 0.7f);
             InsideCues.heartSqueeze(level, p);
         }
         if (moveAge % 20 == 10)
@@ -975,7 +976,7 @@ public class TheHeart extends Monster {
         setDeltaMovement(Vec3.ZERO);
         Player near = nearest(96, true);
         if (near != null) turnToward(near.position(), 3);
-        if (tickCount % HeartMoves.BEAT == 0) level.playSound(null, blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 4f, 0.45f);
+        if (tickCount % HeartMoves.BEAT == 0) level.playSound(null, blockPosition(), ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 4f, 0.45f);
         switch (move()) {
             case HeartMoves.BURST_UP -> {
                 if (moveAge % 4 == 0) InsideCues.heartBurstUp(level, position().add(0, 3.5, 0));
@@ -990,7 +991,7 @@ public class TheHeart extends Monster {
                 if (rest > 0) rest--;
                 else {
                     setMove(HeartMoves.BURST_UP, HeartMoves.BURST_UP_T);
-                    level.playSound(null, blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 5f, 0.5f);
+                    level.playSound(null, blockPosition(), ArchivistSounds.INHALE, SoundSource.HOSTILE, 5f, 0.5f);
                     if (Inside.in(level)) HeartRoom.cover(level, HeartMoves.BURST_UP_T + HeartMoves.burstT() + 30);
                 }
             }
@@ -1026,11 +1027,11 @@ public class TheHeart extends Monster {
             setMove(HeartMoves.IDLE, 0);
             rest = HeartMoves.BURST_REST_T;
             HeartCues.shake(level, position(), 0.5f, 40);
-            level.playSound(null, blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 4f, 0.4f);
-            level.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 3f, 0.5f);
+            level.playSound(null, blockPosition(), ArchivistSounds.RECOIL, SoundSource.HOSTILE, 4f, 0.4f);
+            level.playSound(null, blockPosition(), ArchivistSounds.SEAL_SLEEP, SoundSource.HOSTILE, 3f, 0.5f);
             return;
         }
-        level.playSound(null, blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 2f, 0.4f);
+        level.playSound(null, blockPosition(), ArchivistSounds.WARD, SoundSource.HOSTILE, 2f, 0.4f);
     }
 
     /** The last stand's burst: its ring runs out across the hall; whoever it passes in the open is hurt and thrown. */
@@ -1145,7 +1146,7 @@ public class TheHeart extends Monster {
                 // a friend strikes its eye: it lets go, reeling
                 release(false);
                 setMove(HeartMoves.STUN, HeartMoves.STUN_T / 2);
-                level().playSound(null, blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 3f, 0.7f);
+                level().playSound(null, blockPosition(), ArchivistSounds.RECOIL, SoundSource.HOSTILE, 3f, 0.7f);
             }
             amount = HeartMoves.taken(amount, eyeOpen(), front);
             if (pitStun) amount *= HeartMoves.PIT_MULT;
@@ -1170,7 +1171,7 @@ public class TheHeart extends Monster {
     /** A hit that can't hurt it: a dull clang, so it reads as armoured rather than missed. */
     private void clank(DamageSource source) {
         if (source.getEntity() instanceof Player && level() instanceof ServerLevel level && tickCount % 4 == 0)
-            level.playSound(null, blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.2f, 0.5f);
+            level.playSound(null, blockPosition(), ArchivistSounds.WARD, SoundSource.HOSTILE, 1.2f, 0.5f);
     }
 
     private void shedCheck() {
@@ -1178,7 +1179,7 @@ public class TheHeart extends Monster {
         if (now <= shed() || !(level() instanceof ServerLevel level)) return;
         entityData.set(SHED, now);
         level.playSound(null, blockPosition(), SoundEvents.ANVIL_BREAK, SoundSource.HOSTILE, 3f, 0.5f);
-        level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.7f);
+        level.playSound(null, blockPosition(), ArchivistSounds.ROAR, SoundSource.HOSTILE, 3f, 0.7f);
         InsideCues.heartShed(level, position().add(0, 3.5, 0), true);
         HeartCues.shake(level, position(), 0.4f, 50);
         if (Inside.in(level)) HeartRoom.shed(level);
@@ -1255,7 +1256,7 @@ public class TheHeart extends Monster {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.WARDEN_HURT;
+        return ArchivistSounds.RECOIL;
     }
 
     @Override

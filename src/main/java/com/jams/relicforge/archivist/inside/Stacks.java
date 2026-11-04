@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.ArchivistState;
@@ -250,7 +251,7 @@ final class Stacks {
         }
         if (in > 0 && in <= InsideRules.PAGE_WARN && t % 20 == 0) {
             for (ServerPlayer p : two) {
-                level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.5f + (InsideRules.PAGE_WARN - in) / 100f, 0.5f);
+                level.playSound(null, p.blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 1.5f + (InsideRules.PAGE_WARN - in) / 100f, 0.5f);
             }
         }
         double front = InsideRules.pageX(t);
@@ -265,7 +266,7 @@ final class Stacks {
             double x = nearestCopy(front, p.getX()), gap = Math.abs(x - p.getX());
             if (gap < 64 && t % 6 == 0) {
                 level.playSound(null, BlockPos.containing(x, p.getY() + 4, p.getZ()), SoundEvents.ELYTRA_FLYING, SoundSource.HOSTILE, 2.5f, 1.6f);
-                level.playSound(null, BlockPos.containing(x, p.getY() + 4, p.getZ()), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 3f, 0.4f);
+                level.playSound(null, BlockPos.containing(x, p.getY() + 4, p.getZ()), ArchivistSounds.PAGES, SoundSource.HOSTILE, 3f, 0.4f);
             }
             if (gap < 96 && t % 2 == 0) {
                 InsideCues.pageWall(p, x, RingPlan.FLOOR + RingPlan.WALL / 2.0, Bands.TWO_Z + 0.5, RingPlan.WALL / 2.0, Bands.TWO_HALF * 0.5);
@@ -277,7 +278,7 @@ final class Stacks {
     /** The page passes over {@code p}: wiped, unless sheltered. */
     static void wiped(ServerLevel level, InsideState s, ServerPlayer p) {
         if (sheltered(s, p)) {
-            level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1f, 1.8f);
+            level.playSound(null, p.blockPosition(), ArchivistSounds.SEAL_MARK, SoundSource.PLAYERS, 1f, 1.8f);
             return;
         }
         MinecraftServer server = p.server;
@@ -293,7 +294,7 @@ final class Stacks {
             Beyond.sync(p);
         }
         Inside.sync(p, 16);
-        level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 2f, 0.5f);
+        level.playSound(null, p.blockPosition(), ArchivistSounds.TOME, SoundSource.HOSTILE, 2f, 0.5f);
     }
 
     /** In a margin, or within a lit battery's shield on its level. */
@@ -352,8 +353,8 @@ final class Stacks {
     static void ride(ServerPlayer p, int d) {
         RIDING.put(p.getUUID(), new int[] {p.server.getTickCount() + RIDE, d});
         p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, RIDE + 10, 5, false, false, false));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2f, 0.5f);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2f, 0.6f);
+        p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.SEAL_WAKE, SoundSource.PLAYERS, 2f, 0.5f);
+        p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.HEARTBEAT, SoundSource.AMBIENT, 2f, 0.6f);
         Inside.sync(p, RIDE + 40);
     }
 
@@ -387,7 +388,7 @@ final class Stacks {
         if (ok) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false, false));
             Juice.banner(p, Component.translatable("hud.relicforge.inside.ring_two"), null, 0xF4EEDC, "banner");
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.AMBIENT, 2f, 0.5f);
+            p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.PAGES, SoundSource.AMBIENT, 2f, 0.5f);
         }
         return ok;
     }

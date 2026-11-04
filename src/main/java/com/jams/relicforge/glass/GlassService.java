@@ -1,5 +1,6 @@
 package com.jams.relicforge.glass;
 
+import com.jams.relicforge.rite.CornerstoneSounds;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -239,7 +240,7 @@ public final class GlassService {
                             at.getX(), at.getY(), at.getZ()), spec.anchors());
                     if (next != c) {
                         shimmer(p.serverLevel(), Vec3.atCenterOf(at), 12);
-                        RelicSounds.play(p.level(), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, SoundEvents.AMETHYST_CLUSTER_PLACE,
+                        RelicSounds.play(p.level(), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, CornerstoneSounds.GLASS.cast(),
                                 SoundSource.PLAYERS, 0.9f, 1.4f);
                         p.displayClientMessage(Component.translatable("message.relicforge.rite.looking_glass.anchor_set"), true);
                     }
@@ -329,8 +330,8 @@ public final class GlassService {
         if (pull != null && pullable(pull, p, spec)) take(p, in, pull);
         shimmer(level, Vec3.atCenterOf(at), 24);
         shimmer(level, p.position().add(0, 1, 0), 16);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.5f);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.9f, 1.2f);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), CornerstoneSounds.GLASS.cast(), SoundSource.PLAYERS, 1f, 1.5f);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), CornerstoneSounds.GLASS.cast(), SoundSource.PLAYERS, 0.9f, 1.2f);
         DIRTY.add(level.dimension());
     }
 
@@ -353,7 +354,7 @@ public final class GlassService {
         if (p.level().noCollision(e, e.getBoundingBox().move(front.subtract(e.position())))) e.teleportTo(front.x, front.y, front.z);
         if (e instanceof Mob m) m.setTarget(p);
         shimmer(p.serverLevel(), e.position().add(0, e.getBbHeight() / 2, 0), 20);
-        RelicSounds.play(p.level(), e.getX(), e.getY(), e.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.7f, 1.6f);
+        RelicSounds.play(p.level(), e.getX(), e.getY(), e.getZ(), CornerstoneSounds.GLASS.end(), SoundSource.PLAYERS, 0.7f, 1.6f);
     }
 
     /** Whether {@code e} can be pulled in: a creature, not a player or another's partner; a boss only by a Mythic relic. */
@@ -413,7 +414,7 @@ public final class GlassService {
         }
         p.fallDistance = 0;
         shimmer(to, Vec3.atCenterOf(pos), 24);
-        RelicSounds.play(to, spot.x, spot.y, spot.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 1.2f);
+        RelicSounds.play(to, spot.x, spot.y, spot.z, CornerstoneSounds.GLASS.pulse(), SoundSource.PLAYERS, 1f, 1.2f);
     }
 
     /**
@@ -444,8 +445,8 @@ public final class GlassService {
             p.displayClientMessage(Component.translatable("message.relicforge.rite.looking_glass.time_up"), true);
         }
         shimmer(level, p.position().add(0, 1, 0), 24);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 0.9f);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, timeUp ? 0.8f : 0.4f, 1.3f);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), CornerstoneSounds.GLASS.pulse(), SoundSource.PLAYERS, 1f, 0.9f);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), CornerstoneSounds.GLASS.end(), SoundSource.PLAYERS, timeUp ? 0.8f : 0.4f, 1.3f);
         DIRTY.add(level.dimension());
     }
 
@@ -456,7 +457,7 @@ public final class GlassService {
         if (e.isAlive()) e.kill();
         p.displayClientMessage(Component.translatable("message.relicforge.rite.looking_glass.trapped", e.getDisplayName()), true);
         com.jams.relicforge.juice.Juice.mythic(p, "looking_glass", 0xBFE6F0);
-        RelicSounds.play(e.level(), e.getX(), e.getY(), e.getZ(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.2f, 0.6f);
+        RelicSounds.play(e.level(), e.getX(), e.getY(), e.getZ(), CornerstoneSounds.GLASS.end(), SoundSource.PLAYERS, 1.2f, 0.6f);
     }
 
     // --- surfaces and anchors ---------------------------------------------------------------------
@@ -638,7 +639,7 @@ public final class GlassService {
             Allegiance.lure(foe, m, ticks);
         }
         shimmer(level, at.add(0, m.getBbHeight() / 2, 0), 30);
-        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 1.1f, 1.3f);
+        RelicSounds.play(level, at.x, at.y, at.z, CornerstoneSounds.GLASS.cast(), SoundSource.PLAYERS, 1.1f, 1.3f);
         return true;
     }
 
@@ -648,7 +649,7 @@ public final class GlassService {
         if (e.level() instanceof ServerLevel level) {
             level.sendParticles(ParticleTypes.END_ROD, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 24,
                     e.getBbWidth() / 2, e.getBbHeight() / 3, e.getBbWidth() / 2, 0.05);
-            RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1f, 1.1f);
+            RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), CornerstoneSounds.GLASS.end(), SoundSource.PLAYERS, 1f, 1.1f);
         }
         e.discard();
     }
@@ -661,7 +662,7 @@ public final class GlassService {
         HALF.merge(e.getUUID(), level.getGameTime() + ticks, Math::max);
         e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1, false, false));
         shimmer(level, e.position().add(0, e.getBbHeight() / 2, 0), 12);
-        RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.8f, 1.6f);
+        RelicSounds.play(level, e.getX(), e.getY(), e.getZ(), CornerstoneSounds.GLASS.pulse(), SoundSource.PLAYERS, 0.8f, 1.6f);
         DIRTY.add(level.dimension());
     }
 
@@ -674,7 +675,7 @@ public final class GlassService {
 
     private static void refuse(ServerPlayer p, Component why) {
         com.jams.relicforge.juice.Juice.refused(p, why);
-        RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.6f, 0.7f);
+        RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), CornerstoneSounds.GLASS.pulse(), SoundSource.PLAYERS, 0.6f, 0.7f);
     }
 
     /** Tells every player in {@code level} who's in the glass there (and who's half in). */

@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.fight.Ground;
@@ -137,7 +138,7 @@ final class FallingSky {
         d.limbHits[a]++;
         d.setDirty();
         if (by != null) SetPieces.tookPart(by);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 6f, 0.4f);
+        level.playSound(null, at.x, at.y, at.z, ArchivistSounds.BURST, SoundSource.HOSTILE, 6f, 0.4f);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 2, 2, 2, 2, 0);
     }
 
@@ -145,7 +146,7 @@ final class FallingSky {
         ArchivistPart limb = SetPieces.part(level, ArchivistPart.LIMB, arm);
         if (limb != null) {
             level.sendParticles(ParticleTypes.END_ROD, limb.getX(), limb.getY() + 6, limb.getZ(), 160, 5, 10, 5, 0.2);
-            level.playSound(null, limb.getX(), limb.getY(), limb.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 8f, 0.5f);
+            level.playSound(null, limb.getX(), limb.getY(), limb.getZ(), ArchivistSounds.SEAL_WAKE, SoundSource.HOSTILE, 8f, 0.5f);
             limb.discard();
         }
         d.freedMask |= 1 << arm;

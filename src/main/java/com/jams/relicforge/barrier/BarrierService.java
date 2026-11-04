@@ -1,5 +1,6 @@
 package com.jams.relicforge.barrier;
 
+import com.jams.relicforge.rite.CornerstoneSounds;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.block.RelicSpikeBlock;
 import com.jams.relicforge.cast.CastContext;
@@ -246,7 +247,7 @@ public final class BarrierService {
         int step = arts.step();
         save(p, stack, arts.raised(fit, spec.practiceMult()));
         // Each step of a chain rings a little higher.
-        RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 0.9f + 0.15f * step);
+        RelicSounds.play(ctx.level(), p.getX(), p.getY(), p.getZ(), CornerstoneSounds.BARRIER.pulse(), SoundSource.PLAYERS, 0.8f, 0.9f + 0.15f * step);
     }
 
     /** A box round what you aim at, or round the spot you aim at; returns its fit. */
@@ -321,8 +322,8 @@ public final class BarrierService {
             e.hurtMarked = true;
         }
         Vec3 c = new Vec3(box.cx(), box.cy(), box.cz());
-        RelicSounds.play(ctx.level(), c.x, c.y, c.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.5f, 1.8f);
-        RelicSounds.play(ctx.level(), c.x, c.y, c.z, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.PLAYERS, 1.0f, 0.7f);
+        RelicSounds.play(ctx.level(), c.x, c.y, c.z, CornerstoneSounds.BARRIER.cast(), SoundSource.PLAYERS, 0.5f, 1.8f);
+        RelicSounds.play(ctx.level(), c.x, c.y, c.z, CornerstoneSounds.BARRIER.cast(), SoundSource.PLAYERS, 1.0f, 0.7f);
         sync(ctx.level());
         return b;
     }
@@ -336,7 +337,7 @@ public final class BarrierService {
         b.to = BoxMath.crushed(body, b.erase);
         b.until = Math.max(b.until, b.crushAt + CRUSH_TICKS + 60);
         RelicSounds.play(b.level, b.box.cx(), b.box.cy(), b.box.cz(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.5f, 0.6f);
-        RelicSounds.play(b.level, b.box.cx(), b.box.cy(), b.box.cz(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.7f, 0.5f);
+        RelicSounds.play(b.level, b.box.cx(), b.box.cy(), b.box.cz(), CornerstoneSounds.BARRIER.cast(), SoundSource.PLAYERS, 0.7f, 0.5f);
         sync(b.level);
     }
 
@@ -531,7 +532,7 @@ public final class BarrierService {
         b.level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y, c.z, 40, 0.4, 0.4, 0.4, 0.15);
         b.level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 12, 0.1, 0.1, 0.1, 0.2);
         RelicSounds.play(b.level, c.x, c.y, c.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8f, 0.4f);
-        RelicSounds.play(b.level, c.x, c.y, c.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.8f, 1.6f);
+        RelicSounds.play(b.level, c.x, c.y, c.z, CornerstoneSounds.BARRIER.end(), SoundSource.PLAYERS, 0.8f, 1.6f);
     }
 
     static void end(ForceBox b, boolean shatter) {
@@ -540,7 +541,7 @@ public final class BarrierService {
         if (shatter) {
             b.level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 10, (b.box.maxX() - b.box.minX()) / 3, (b.box.maxY() - b.box.minY()) / 3,
                     (b.box.maxZ() - b.box.minZ()) / 3, 0.02);
-            RelicSounds.play(b.level, c.x, c.y, c.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8f, 1.4f);
+            RelicSounds.play(b.level, c.x, c.y, c.z, CornerstoneSounds.BARRIER.end(), SoundSource.PLAYERS, 0.8f, 1.4f);
         }
         sync(b.level);
     }

@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.core.archivist.inside.ScriptoriumPlan;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
@@ -243,7 +244,7 @@ public class Quill extends Cell {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.BOOK_PUT;
+        return ArchivistSounds.TOME;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.archivist.inside.Placed;
 import com.jams.relicforge.core.archivist.inside.Bands;
@@ -229,7 +230,7 @@ public class Redactor extends Cell {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.BOOK_PAGE_TURN;
+        return ArchivistSounds.PAGES;
     }
 
     @Override

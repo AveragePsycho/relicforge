@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.FleshPlan;
@@ -51,7 +52,7 @@ final class Hazards {
                 BlockPos mid = new BlockPos((int) Math.floor(RingPlan.start(d) + rift.midL()), RingPlan.FLOOR + 1,
                         (int) Math.floor(deck == null ? rift.midZ() : deck.midZ()));
                 boolean up = (now >> d & 1) != 0;
-                level.playSound(null, mid, up ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 4f, up ? 1.2f : 0.7f);
+                level.playSound(null, mid, up ? ArchivistSounds.SEAL_WAKE : ArchivistSounds.SEAL_SLEEP, SoundSource.BLOCKS, 4f, up ? 1.2f : 0.7f);
             }
         }
         shownBridges = now;
@@ -152,11 +153,11 @@ final class Hazards {
             if (f != was) {
                 // the turn of a phase: show it at once
                 Inside.sync(p, 0);
-                level.playSound(null, p.blockPosition(), f == Fever.RISING ? SoundEvents.WARDEN_HEARTBEAT : SoundEvents.BLAZE_SHOOT,
+                level.playSound(null, p.blockPosition(), f == Fever.RISING ? ArchivistSounds.HEARTBEAT : SoundEvents.BLAZE_SHOOT,
                         SoundSource.HOSTILE, 2f, f == Fever.RISING ? 0.6f : 0.5f);
             }
             if (f == Fever.RISING) {
-                if (t % 20 == 0) level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 1.4f, 0.7f);
+                if (t % 20 == 0) level.playSound(null, p.blockPosition(), ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 1.4f, 0.7f);
                 if (t % 5 == 0) InsideCues.feverRising(level, p);
                 continue;
             }

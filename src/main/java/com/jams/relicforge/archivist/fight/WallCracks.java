@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.fight;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.core.archivist.fight.Bleed;
 import com.jams.relicforge.core.archivist.fight.CrackShape;
 import com.jams.relicforge.dome.Dome;
@@ -118,7 +119,7 @@ public final class WallCracks {
         Vec3 at = new Vec3(Math.cos(c.angle) * Dome.radius(), Dome.APRON_Y, Math.sin(c.angle) * Dome.radius());
         for (ServerPlayer p : level.players()) {
             double dist = p.position().distanceTo(at);
-            if (dist < 400) p.playNotifySound(SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4, 0.3f);
+            if (dist < 400) p.playNotifySound(ArchivistSounds.BURST, SoundSource.HOSTILE, 4, 0.3f);
         }
         Bleeds.start(d, Bleed.tongue(Dome.radius(), c.angle, level.getRandom().nextLong()), Integer.MIN_VALUE);
         d.setDirty();

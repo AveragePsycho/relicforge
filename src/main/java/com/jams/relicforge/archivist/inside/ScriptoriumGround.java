@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.beyond.Beyond;
@@ -116,7 +117,7 @@ final class ScriptoriumGround {
         int back = (ScriptoriumPlan.blotBack(d, 0, t) ? 1 : 0) | (ScriptoriumPlan.blotBack(d, 1, t) ? 2 : 0);
         if (BLOTS[d] != -1 && BLOTS[d] != back) {
             for (Obstacle o : P.blots) InsideWork.restampThreeBox(level, d, o.l0(), o.z0(), o.l1(), o.z1(), FLOOR - 1, FLOOR);
-            for (ServerPlayer p : in(three, d)) level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.2f, 0.5f);
+            for (ServerPlayer p : in(three, d)) level.playSound(null, p.blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 1.2f, 0.5f);
         }
         BLOTS[d] = back;
         if (t % 5 != 0) return;
@@ -147,7 +148,7 @@ final class ScriptoriumGround {
             }
             MOVED[d] = now;
             for (ServerPlayer p : in(three, d)) {
-                level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2f, pose == Fold.FLAT ? 0.7f : 0.4f);
+                level.playSound(null, p.blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 2f, pose == Fold.FLAT ? 0.7f : 0.4f);
                 if (pose != Fold.FLAT) level.playSound(null, p.blockPosition(), SoundEvents.WOODEN_TRAPDOOR_CLOSE, SoundSource.HOSTILE, 1.4f, 0.5f);
             }
         }
@@ -281,7 +282,7 @@ final class ScriptoriumGround {
             InsideCues.threeGate(level, a, b);
             InsideCues.pourBurst(level, a.add(b).scale(0.5), InsideCues.SEAL, 3);
             level.playSound(null, pos, SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 2f, 0.5f);
-            level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.5f, 1.3f);
+            level.playSound(null, pos, ArchivistSounds.SEAL_WAKE, SoundSource.BLOCKS, 1.5f, 1.3f);
             s.publish();
         } else {
             p.displayClientMessage(Component.translatable("message.relicforge.inside.poured_gate",

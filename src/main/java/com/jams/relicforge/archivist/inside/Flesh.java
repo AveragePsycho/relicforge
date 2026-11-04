@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
@@ -87,7 +88,7 @@ public final class Flesh {
                 double x = Inside.nearestCopy(mid, near.getX());
                 Vec3 c = new Vec3(x, RingPlan.FLOOR + 1 + FleshPlan.GATE_H / 2.0, b.midZ());
                 InsideCues.gateBeat(level, c, b.z1() - b.z0(), open);
-                level.playSound(null, BlockPos.containing(c), open ? SoundEvents.WARDEN_HEARTBEAT : SoundEvents.SLIME_BLOCK_FALL,
+                level.playSound(null, BlockPos.containing(c), open ? ArchivistSounds.HEARTBEAT : SoundEvents.SLIME_BLOCK_FALL,
                         SoundSource.BLOCKS, open ? 2.5f : 2f, open ? 0.5f : 0.4f);
                 if (!open) pinch(level, start, b);
             }
@@ -241,7 +242,7 @@ public final class Flesh {
         double x = Inside.nearestCopy(start + b.midL(), p.getX()), z = b.midZ();
         double rad = Math.max(b.l1() - b.l0(), b.z1() - b.z0()) / 2.0;
         InsideCues.cystBurst(level, new Vec3(x, RingPlan.FLOOR + 1, z), rad);
-        level.playSound(null, BlockPos.containing(x, RingPlan.FLOOR + 1, z), SoundEvents.SLIME_SQUISH, SoundSource.HOSTILE, 2f, 0.5f);
+        level.playSound(null, BlockPos.containing(x, RingPlan.FLOOR + 1, z), ArchivistSounds.INK, SoundSource.HOSTILE, 2f, 0.5f);
         level.playSound(null, BlockPos.containing(x, RingPlan.FLOOR + 1, z), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 0.6f, 1.6f);
         if (CellSpawning.cystBorn(level, x, z, 48) >= 10) return;
         int size = (b.l1() - b.l0()) * (b.z1() - b.z0());

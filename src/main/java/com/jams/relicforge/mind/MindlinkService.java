@@ -1,5 +1,6 @@
 package com.jams.relicforge.mind;
 
+import com.jams.relicforge.rite.CornerstoneSounds;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.PressBindings;
@@ -218,8 +219,8 @@ public final class MindlinkService {
             refresh(p);
             if (!cut) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/mindlink");
             ctx.level().sendParticles(THOUGHT_DUST, e.getX(), e.getY() + e.getBbHeight() * 0.7, e.getZ(), 14, 0.3, 0.4, 0.3, 0);
-            p.playNotifySound(cut ? SoundEvents.AMETHYST_BLOCK_BREAK : SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9f, cut ? 0.7f : 1.3f);
-            if (e instanceof ServerPlayer mate) mate.playNotifySound(SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.7f, cut ? 0.7f : 1.3f);
+            p.playNotifySound(cut ? CornerstoneSounds.MINDLINK.end() : CornerstoneSounds.MINDLINK.cast(), SoundSource.PLAYERS, 0.9f, cut ? 0.7f : 1.3f);
+            if (e instanceof ServerPlayer mate) mate.playNotifySound(CornerstoneSounds.MINDLINK.cast(), SoundSource.PLAYERS, 0.7f, cut ? 0.7f : 1.3f);
             return;
         }
         Live l = live(p.getUUID(), ctx.genome().seed());
@@ -245,7 +246,7 @@ public final class MindlinkService {
         }
         for (ServerPlayer h : hear) {
             h.serverLevel().sendParticles(h, THOUGHT_DUST, true, at.x, at.y, at.z, 24, 0.35, 0.35, 0.35, 0);
-            h.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, h == p ? 1.4f : 1.1f);
+            h.playNotifySound(CornerstoneSounds.MINDLINK.pulse(), SoundSource.PLAYERS, 0.8f, h == p ? 1.4f : 1.1f);
             if (aimed != null && h != p) Illusions.mark(h, List.of(aimed), 100, MIND_RGB);
         }
     }
@@ -533,7 +534,7 @@ public final class MindlinkService {
         if (victim != owner) hear.add(owner);
         for (LivingEntity e : l.near()) if (e instanceof ServerPlayer mate && mate != victim) hear.add(mate);
         for (ServerPlayer h : hear) {
-            h.playNotifySound(SoundEvents.AMETHYST_CLUSTER_HIT, SoundSource.PLAYERS, 0.9f, 0.6f);
+            h.playNotifySound(CornerstoneSounds.MINDLINK.pulse(), SoundSource.PLAYERS, 0.9f, 0.6f);
             Illusions.mark(h, List.of(attacker), 60, MIND_RGB);
         }
     }
@@ -578,7 +579,7 @@ public final class MindlinkService {
             Web after = web.unlinked(dead.getUUID().toString());
             if (after != web) {
                 save(p, stack, after);
-                p.playNotifySound(SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1f, 0.5f);
+                p.playNotifySound(CornerstoneSounds.MINDLINK.end(), SoundSource.PLAYERS, 1f, 0.5f);
             }
         }
     }

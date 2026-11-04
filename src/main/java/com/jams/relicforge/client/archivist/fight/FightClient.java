@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.archivist.fight;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.core.archivist.fight.CrackShape;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.fight.Arms;
@@ -107,7 +108,7 @@ public final class FightClient {
         if (mc.player == null) return;
         boolean burst = strikes == com.jams.relicforge.core.archivist.fight.Pace.STRIKES;
         ScreenFx.shake(burst ? 1.1f : 0.6f, burst ? 60 : 30);
-        mc.player.playSound(SoundEvents.GENERIC_EXPLODE, 2, 0.2f);
+        mc.player.playSound(ArchivistSounds.BURST, 2, 0.2f);
         mc.player.playSound(SoundEvents.WARDEN_SONIC_BOOM, burst ? 2 : 1, 0.3f);
         if (burst) mc.player.playSound(SoundEvents.GLASS_BREAK, 2, 0.4f);
     }

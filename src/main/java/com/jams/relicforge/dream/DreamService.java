@@ -1,5 +1,6 @@
 package com.jams.relicforge.dream;
 
+import com.jams.relicforge.rite.CornerstoneSounds;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.EffectPrimitives;
@@ -307,8 +308,8 @@ public final class DreamService {
             sleep(t, ticks);
         }
         Visuals.send(level, VfxPacket.Kind.SWIRL, ctx.genome(), t.position().add(0, t.getBbHeight() + 0.3, 0), Vec3.ZERO, t.getBbWidth() * 0.6f + 0.3f, 1);
-        RelicSounds.play(level, t.getX(), t.getY(), t.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 0.5f);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8f, 0.6f);
+        RelicSounds.play(level, t.getX(), t.getY(), t.getZ(), CornerstoneSounds.DREAM.cast(), SoundSource.PLAYERS, 1f, 0.5f);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), CornerstoneSounds.DREAM.pulse(), SoundSource.PLAYERS, 0.8f, 0.6f);
     }
 
     /** The drowse payload: drowsy for {@code ticks}, and asleep at once if it's badly hurt. */
@@ -410,7 +411,7 @@ public final class DreamService {
         ServerLevel level = p.serverLevel();
         Visuals.send(level, VfxPacket.Kind.SWIRL, ctx.genome(), sleeper.position().add(0, 0.8, 0), Vec3.ZERO, 0.8f, 1);
         Visuals.send(level, VfxPacket.Kind.HEAL, ctx.genome(), p.position().add(0, 1, 0), Vec3.ZERO, 0.8f, 1);
-        RelicSounds.play(level, sleeper.getX(), sleeper.getY(), sleeper.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 1.2f);
+        RelicSounds.play(level, sleeper.getX(), sleeper.getY(), sleeper.getZ(), CornerstoneSounds.DREAM.pulse(), SoundSource.PLAYERS, 1f, 1.2f);
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
     }
 
@@ -551,7 +552,7 @@ public final class DreamService {
             if (!DimensionTravel.send(w, ModDimensions.POCKET, at, w.getYRot())) continue;
             w.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 30, 0, false, false));
             d.walkers.add(w.getUUID());
-            RelicSounds.play(from, lay.x, lay.y, lay.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 0.4f);
+            RelicSounds.play(from, lay.x, lay.y, lay.z, CornerstoneSounds.DREAM.cast(), SoundSource.PLAYERS, 1f, 0.4f);
         }
         if (d.walkers.isEmpty()) {
             from.getChunkSource().removeRegionTicket(SLEEPER_TICKET, d.held, 2, d.held);
@@ -764,7 +765,7 @@ public final class DreamService {
             AfflictionService.damage(ctx, e, ctx.profile().damage() * share);
         }
         Visuals.send(level, VfxPacket.Kind.SHOCKWAVE, ctx.genome(), p.position().add(0, 0.1, 0), Vec3.ZERO, (float) DreamSpec.SHOVE_RADIUS, 1);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.2f, 0.6f);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), CornerstoneSounds.DREAM.end(), SoundSource.PLAYERS, 1.2f, 0.6f);
     }
 
     // --- waking ------------------------------------------------------------------------------------------------
@@ -806,7 +807,7 @@ public final class DreamService {
         if (w.level().dimension().equals(ModDimensions.POCKET)) DimensionTravel.returnHome(w);
         if (!won) w.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 80, 0, false, false));
         w.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20, 0, false, false));
-        RelicSounds.play(w.level(), w.getX(), w.getY(), w.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, won ? 1.4f : 0.5f);
+        RelicSounds.play(w.level(), w.getX(), w.getY(), w.getZ(), CornerstoneSounds.DREAM.cast(), SoundSource.PLAYERS, 1f, won ? 1.4f : 0.5f);
     }
 
     /** What the dream was walked for, taken out; and its trophy on the shelf. */

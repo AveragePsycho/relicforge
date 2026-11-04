@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
@@ -194,7 +195,7 @@ public final class SetPieces {
         // the Blight falls upward out through the peel
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, s.tearX() + 0.5, level.getMaxBuildHeight() - 40, s.tearZ() + 0.5, 600, 40, 30, 40, 0.4);
         for (ServerPlayer p : level.players()) {
-            level.playSound(null, p.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.MASTER, 1f, 0.5f);
+            level.playSound(null, p.blockPosition(), ArchivistSounds.SEAL_SLEEP, SoundSource.MASTER, 1f, 0.5f);
             level.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_DEATH, SoundSource.HOSTILE, 0.4f, 0.6f);
         }
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {

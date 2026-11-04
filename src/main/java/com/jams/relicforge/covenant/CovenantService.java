@@ -1,5 +1,6 @@
 package com.jams.relicforge.covenant;
 
+import com.jams.relicforge.rite.CornerstoneSounds;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
@@ -211,8 +212,8 @@ public final class CovenantService {
                     (a, b) -> RelicContent.bodies().complete() ? SpiritBodies.fused(RelicContent.bodies(), a, b, seed) : "", seed);
             if (next.equals(c)) return;
             if (action.widget().equals(CovenantPanel.FUSE) && next.size() < c.size()) {
-                RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.8f, 1.4f);
-                RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 0.8f);
+                RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), CornerstoneSounds.COVENANT.cast(), SoundSource.PLAYERS, 0.8f, 1.4f);
+                RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), CornerstoneSounds.COVENANT.cast(), SoundSource.PLAYERS, 1f, 0.8f);
             }
             save(player, stack, next);
         }
@@ -415,7 +416,7 @@ public final class CovenantService {
         setOut(owner, stack, s.id(), f.getUUID());
         ThrallService.roster(owner.getUUID(), genome.seed()).admit(f.getStringUUID(), level.getGameTime(), Integer.MAX_VALUE);
         swirl(level, f.position(), f.getBbHeight(), true);
-        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2f, 0.7f);
+        RelicSounds.play(level, at.x, at.y, at.z, CornerstoneSounds.COVENANT.pulse(), SoundSource.PLAYERS, 1.2f, 0.7f);
         RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM, SoundSource.PLAYERS, 0.8f, 0.6f);
         return f;
     }
@@ -430,7 +431,7 @@ public final class CovenantService {
             if (current(f, stack)) {
                 withdraw(f, p, stack);
                 swirl((ServerLevel) f.level(), f.position(), f.getBbHeight(), false);
-                RelicSounds.play(f.level(), f.getX(), f.getY(), f.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9f, 1.2f);
+                RelicSounds.play(f.level(), f.getX(), f.getY(), f.getZ(), CornerstoneSounds.COVENANT.cast(), SoundSource.PLAYERS, 0.9f, 1.2f);
             }
             ThrallService.forget(f);
             f.discard();
@@ -657,8 +658,8 @@ public final class CovenantService {
         swirl(level, target.position(), target.getBbHeight(), false);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(), 30,
                 target.getBbWidth() * 0.5, target.getBbHeight() * 0.4, target.getBbWidth() * 0.5, 0.02);
-        RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8f, 1.5f);
-        RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5f, 0.6f);
+        RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), CornerstoneSounds.COVENANT.cast(), SoundSource.PLAYERS, 0.8f, 1.5f);
+        RelicSounds.play(level, target.getX(), target.getY(), target.getZ(), CornerstoneSounds.COVENANT.pulse(), SoundSource.PLAYERS, 1.5f, 0.6f);
         com.jams.relicforge.juice.Juice.banner(p, Component.translatable("message.relicforge.covenant.joined", name(joined)),
                 Component.translatable("message.relicforge.covenant.joined_line"), SpiritBodies.TINT, null);
         target.discard();
@@ -706,7 +707,7 @@ public final class CovenantService {
         }
         swirl(p.serverLevel(), f.position(), f.getBbHeight(), false);
         swirl(p.serverLevel(), p.position(), p.getBbHeight(), true);
-        RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.PLAYERS, 1f, 0.8f);
+        RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), CornerstoneSounds.COVENANT.cast(), SoundSource.PLAYERS, 1f, 0.8f);
         ThrallService.forget(f);
         f.discard();
         bar(p, Component.translatable("message.relicforge.covenant.mantle", name(s), CovenantSpec.MANTLE_SECONDS), ChatFormatting.AQUA);

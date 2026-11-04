@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
@@ -148,15 +149,15 @@ public final class Pouring {
         switch (r.outcome()) {
             case OPENED -> {
                 level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 3f, 0.5f);
-                level.playSound(null, pos, SoundEvents.WARDEN_HEARTBEAT, SoundSource.BLOCKS, 2f, 0.8f);
+                level.playSound(null, pos, ArchivistSounds.HEARTBEAT, SoundSource.BLOCKS, 2f, 0.8f);
                 InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.DOOR, f.radius());
             }
             case CLEANSED -> {
-                level.playSound(null, pos, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2f, 1.2f);
+                level.playSound(null, pos, ArchivistSounds.SEAL_MARK, SoundSource.BLOCKS, 2f, 1.2f);
                 InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.SPAWNER, f.radius());
             }
             case LIT -> {
-                level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 1.0f);
+                level.playSound(null, pos, ArchivistSounds.SEAL_WAKE, SoundSource.BLOCKS, 2f, 1.0f);
                 InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.BATTERY, f.radius());
             }
             case EYE_OPENED -> {
@@ -166,8 +167,8 @@ public final class Pouring {
                 InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), InsideCues.EYE, f.radius());
             }
             case INDEX_LIT -> {
-                level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 2f, 0.6f);
-                level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.5f, 1.4f);
+                level.playSound(null, pos, ArchivistSounds.PAGES, SoundSource.BLOCKS, 2f, 0.6f);
+                level.playSound(null, pos, ArchivistSounds.SEAL_WAKE, SoundSource.BLOCKS, 1.5f, 1.4f);
                 InsideCues.pourBurst(level, Vec3.atBottomCenterOf(pos), ring == 3 ? InsideCues.SEAL : InsideCues.INDEX, f.radius());
             }
             // only a pour that took shows a reading; one that did nothing just thunks

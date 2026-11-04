@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
@@ -137,7 +138,7 @@ public class Engulfer extends Cell {
         setTarget(null);
         getNavigation().stop();
         level().playSound(null, blockPosition(), SoundEvents.SLIME_BLOCK_FALL, SoundSource.HOSTILE, 2.0f, 0.4f);
-        level().playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 1.0f, 0.5f);
+        level().playSound(null, blockPosition(), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 1.0f, 0.5f);
     }
 
     /** Lets whoever it holds go, out of its side. */
@@ -244,7 +245,7 @@ public class Engulfer extends Cell {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SLIME_SQUISH;
+        return ArchivistSounds.INK;
     }
 
     @Override

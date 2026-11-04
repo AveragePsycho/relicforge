@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
@@ -147,7 +148,7 @@ public final class Ascension {
         p.setDeltaMovement(p.getDeltaMovement().add(0, 1.2, 0));
         p.hurtMarked = true;
         ServerLevel level = p.serverLevel();
-        level.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 3f, 0.6f);
+        level.playSound(null, p.blockPosition(), ArchivistSounds.SEAL_WAKE, SoundSource.PLAYERS, 3f, 0.6f);
         level.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.5f, 1.4f);
         level.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 4, p.getZ(), 120, 3, 8, 3, 0.2);
         SetPieces.tookPart(p);
@@ -164,7 +165,7 @@ public final class Ascension {
         p.refreshDimensions();
         if (gently && p.isAlive()) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 240, 0, false, false));
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 2f, 0.7f);
+            p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.SEAL_SLEEP, SoundSource.PLAYERS, 2f, 0.7f);
         }
         syncAll(p.server);
     }

@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.ArchivistState;
@@ -93,7 +94,7 @@ final class Scriptorium {
         RingProgress.Ticked t = s.three.tick(s.time, three.size());
         if (t.sealed() != 0) {
             for (int d = 0; d < ScriptoriumPlan.DISTRICTS; d++) {
-                if ((t.sealed() >> d & 1) != 0) level.playSound(null, at(ScriptoriumPlan.feature(Kind.DOOR, d, 0)), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 3f, 0.4f);
+                if ((t.sealed() >> d & 1) != 0) level.playSound(null, at(ScriptoriumPlan.feature(Kind.DOOR, d, 0)), ArchivistSounds.TOME, SoundSource.HOSTILE, 3f, 0.4f);
             }
         }
         if (t.spokeOpened()) Inside.ringThreeWon(server);
@@ -323,8 +324,8 @@ final class Scriptorium {
     static void ride(ServerPlayer p, int d) {
         RIDING.put(p.getUUID(), new int[] {p.server.getTickCount() + Stacks.RIDE, d});
         p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, Stacks.RIDE + 10, 5, false, false, false));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2f, 0.5f);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2f, 0.6f);
+        p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.SEAL_WAKE, SoundSource.PLAYERS, 2f, 0.5f);
+        p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.HEARTBEAT, SoundSource.AMBIENT, 2f, 0.6f);
         Inside.sync(p, Stacks.RIDE + 40);
     }
 
@@ -356,7 +357,7 @@ final class Scriptorium {
         if (ok) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false, false));
             Juice.banner(p, Component.translatable("hud.relicforge.inside.ring_three"), null, 0xFFE7A0, "banner");
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.AMBIENT, 2f, 0.7f);
+            p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.PAGES, SoundSource.AMBIENT, 2f, 0.7f);
         }
         return ok;
     }

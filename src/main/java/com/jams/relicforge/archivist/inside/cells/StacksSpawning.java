@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.inside.Inside;
@@ -107,7 +108,7 @@ public final class StacksSpawning {
     private static void cleansed(ServerLevel level, Cell c) {
         if (c instanceof Echo || c instanceof Censor) {
             InsideCues.cellCrumble(level, c, false);
-            level.playSound(null, c.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 1.2f, 0.6f);
+            level.playSound(null, c.blockPosition(), ArchivistSounds.TOME, SoundSource.HOSTILE, 1.2f, 0.6f);
             c.discard();
         } else if (!c.gold()) {
             c.setGold(true);
@@ -163,7 +164,7 @@ public final class StacksSpawning {
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.MOB_SUMMONED, null, null);
         if (!level.addFreshEntity(c)) return null;
         InsideCues.cellSpawn(level, c, InsideCues.BLIGHT);
-        level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.4f, hangs ? 0.5f : 0.8f);
+        level.playSound(null, at, ArchivistSounds.PAGES, SoundSource.HOSTILE, 1.4f, hangs ? 0.5f : 0.8f);
         return c;
     }
 

@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
@@ -65,7 +66,7 @@ public final class Carry {
         level.addFreshEntity(seat);
         rider.startRiding(seat, true);
         SetPieces.tookPart(rider);
-        level.playSound(null, g.getX(), g.getY() + ReturnRules.EYE, g.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.5f, 1.2f);
+        level.playSound(null, g.getX(), g.getY() + ReturnRules.EYE, g.getZ(), ArchivistSounds.SEAL_MARK, SoundSource.PLAYERS, 1.5f, 1.2f);
     }
 
     /** Giant {@code g} throws a rider along its look. False if it carries nobody. */

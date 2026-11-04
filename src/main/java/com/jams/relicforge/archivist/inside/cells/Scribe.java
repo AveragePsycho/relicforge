@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -73,7 +74,7 @@ public class Scribe extends Cell {
     }
 
     void wrote() {
-        if (writing <= 0) level().playSound(null, blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.0f, 0.6f);
+        if (writing <= 0) level().playSound(null, blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 1.0f, 0.6f);
         writing = 30;
         entityData.set(WRITING, true);
     }

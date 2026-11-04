@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.beyond;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
@@ -132,7 +133,7 @@ public final class Beyond {
         if (!DimensionTravel.send(player, LEVEL, new Vec3(at[0], at[1], at[2]), yaw)) return false;
         LAST_TRAVEL.put(player.getUUID(), player.server.getTickCount());
         com.jams.relicforge.advancement.CodeAdvancements.award(player, "beyond/beyond");
-        to.playSound(null, feet, SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2.0f, 0.5f);
+        to.playSound(null, feet, ArchivistSounds.HEARTBEAT, SoundSource.AMBIENT, 2.0f, 0.5f);
         sync(player);
         return true;
     }
@@ -193,7 +194,7 @@ public final class Beyond {
         player.setDeltaMovement(Vec3.ZERO);
         DimensionTravel.clearReturn(player);
         LAST_TRAVEL.put(player.getUUID(), server.getTickCount());
-        overworld.playSound(null, at.x, at.y, at.z, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.5f, 0.6f);
+        overworld.playSound(null, at.x, at.y, at.z, ArchivistSounds.HEARTBEAT, SoundSource.PLAYERS, 1.5f, 0.6f);
         return at;
     }
 
@@ -269,7 +270,7 @@ public final class Beyond {
         }
         int[] c = BeyondMap.anchor(anchor);
         level.playSound(null, c[0], c[1], c[2], SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 6.0f, 0.5f);
-        level.playSound(null, c[0], c[1], c[2], SoundEvents.BEACON_DEACTIVATE, SoundSource.AMBIENT, 6.0f, 0.4f);
+        level.playSound(null, c[0], c[1], c[2], ArchivistSounds.SEAL_SLEEP, SoundSource.AMBIENT, 6.0f, 0.4f);
         ArchivistState.cutAnchor(server, anchor);
         for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, around(anchor, 64))) {
             notice(p, Reach.REGARD_CUT);
@@ -400,7 +401,7 @@ public final class Beyond {
             ArchivistState.addShare(server, player.getUUID(), (float) (next - was));
             level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1, player.getZ(), 6, 0.4, 0.6, 0.4, 0.02);
             if (next >= BeyondRules.shareCap(s.cutCount()) - 1e-9) {
-                level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.2f, 1.4f);
+                level.playSound(null, player.blockPosition(), ArchivistSounds.SEAL_MARK, SoundSource.PLAYERS, 1.2f, 1.4f);
                 player.displayClientMessage(Component.translatable("message.relicforge.beyond.font_full",
                         (int) Math.round(next * 100)), true);
             } else if (now % 40 < 10) {
@@ -568,7 +569,7 @@ public final class Beyond {
         long seed = p.getRandom().nextLong();
         for (int k = 0; k < Reach.VOLLEY; k++) THROWS.add(new Throw(p.getUUID(), now + Reach.WARN + k * Reach.VOLLEY_GAP, k, seed, arm));
         LAST_VOLLEY.put(p.getUUID(), now);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 3f, 0.5f);
+        p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.INHALE, SoundSource.HOSTILE, 3f, 0.5f);
         return true;
     }
 

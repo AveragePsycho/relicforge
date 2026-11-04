@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.archivist;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.client.archivist.fight.FightClient;
 import com.jams.relicforge.client.vfx.ScreenFx;
@@ -201,8 +202,8 @@ public final class ArchivistSky {
 
     private static void knockSound(Minecraft mc) {
         if (mc.player == null) return;
-        mc.player.playSound(SoundEvents.GENERIC_EXPLODE, 0.6f, 0.25f);
-        mc.player.playSound(SoundEvents.WARDEN_HEARTBEAT, 1.6f, 0.5f);
+        mc.player.playSound(ArchivistSounds.BURST, 0.6f, 0.25f);
+        mc.player.playSound(ArchivistSounds.HEARTBEAT, 1.6f, 0.5f);
         ScreenFx.shake(0.25f, 10);
     }
 
@@ -516,7 +517,7 @@ public final class ArchivistSky {
             if (t == DomeTear.KNOCK_2 || t == DomeTear.BURST) {
                 boolean burst = t == DomeTear.BURST;
                 ScreenFx.shake(burst ? 1.1f : 0.6f, burst ? 60 : 30);
-                mc.player.playSound(SoundEvents.GENERIC_EXPLODE, 2, 0.2f);
+                mc.player.playSound(ArchivistSounds.BURST, 2, 0.2f);
                 if (burst) mc.player.playSound(SoundEvents.GLASS_BREAK, 2, 0.4f);
             }
         } else if (test == null && stage() == Stage.OPENING) {
@@ -532,7 +533,7 @@ public final class ArchivistSky {
             double r = DomeTear.ripTime(i);
             if (was < r && t >= r) {
                 mc.player.playSound(SoundEvents.GLASS_BREAK, 1.4f, 0.5f + 0.05f * i);
-                mc.player.playSound(SoundEvents.GENERIC_EXPLODE, 0.8f, 0.6f);
+                mc.player.playSound(ArchivistSounds.BURST, 0.8f, 0.6f);
                 ScreenFx.shake(0.35f, 12);
             }
         }

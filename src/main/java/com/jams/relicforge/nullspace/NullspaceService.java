@@ -1,5 +1,6 @@
 package com.jams.relicforge.nullspace;
 
+import com.jams.relicforge.rite.CornerstoneSounds;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.PayloadApplier;
@@ -298,7 +299,7 @@ public final class NullspaceService {
             return;
         }
         add(new Point(ctx, kind, at, radius, ticks, spec.refract()), spec, seed);
-        RelicSounds.play(ctx.level(), at.x, at.y, at.z, kind == NullRules.Point.PULL ? SoundEvents.PORTAL_TRIGGER : SoundEvents.ILLUSIONER_CAST_SPELL,
+        RelicSounds.play(ctx.level(), at.x, at.y, at.z, kind == NullRules.Point.PULL ? SoundEvents.PORTAL_TRIGGER : CornerstoneSounds.NULLSPACE.cast(),
                 SoundSource.PLAYERS, 0.8f, kind == NullRules.Point.PULL ? 1.8f : 0.6f);
     }
 
@@ -321,7 +322,7 @@ public final class NullspaceService {
         POINTS.remove(p);
         sendPoint(p, 0);
         if (timedOut && p.kind == NullRules.Point.ERASE) {
-            RelicSounds.play(p.level, p.centre.x, p.centre.y, p.centre.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0f, 0.4f);
+            RelicSounds.play(p.level, p.centre.x, p.centre.y, p.centre.z, CornerstoneSounds.NULLSPACE.end(), SoundSource.PLAYERS, 1.0f, 0.4f);
         }
     }
 
@@ -350,8 +351,8 @@ public final class NullspaceService {
             com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/root");
             com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/nullspace");
             Vec3 c = f.centre();
-            RelicSounds.play(player.level(), c.x, c.y, c.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.8f, 0.5f);
-            RelicSounds.play(player.level(), c.x, c.y, c.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0f, 0.6f);
+            RelicSounds.play(player.level(), c.x, c.y, c.z, CornerstoneSounds.NULLSPACE.cast(), SoundSource.PLAYERS, 0.8f, 0.5f);
+            RelicSounds.play(player.level(), c.x, c.y, c.z, CornerstoneSounds.NULLSPACE.cast(), SoundSource.PLAYERS, 1.0f, 0.6f);
         }
         f.genome = genome; // the same relic, maybe levelled
         hold(f);
@@ -620,9 +621,9 @@ public final class NullspaceService {
 
     private static void stop(Field f, Vec3 at, int how) {
         Visuals.send(f.player.serverLevel(), VfxPacket.Kind.NULL_STOP, f.genome, at, f.centre(), 0.6f, how);
-        if (how == 1) RelicSounds.play(f.player.level(), at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.PLAYERS, 0.8f, 1.6f);
+        if (how == 1) RelicSounds.play(f.player.level(), at.x, at.y, at.z, CornerstoneSounds.NULLSPACE.pulse(), SoundSource.PLAYERS, 0.8f, 1.6f);
         else if (f.player.level().random.nextInt(3) == 0) {
-            RelicSounds.play(f.player.level(), at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_STEP, SoundSource.PLAYERS, 0.6f, 0.5f);
+            RelicSounds.play(f.player.level(), at.x, at.y, at.z, CornerstoneSounds.NULLSPACE.pulse(), SoundSource.PLAYERS, 0.6f, 0.5f);
         }
     }
 
@@ -640,7 +641,7 @@ public final class NullspaceService {
                     f.player.displayClientMessage(Component.translatable("message.relicforge.rite.nullspace.learnt",
                             Component.translatable((String) e.getValue()[0])).withStyle(ChatFormatting.LIGHT_PURPLE), true);
                     Vec3 c = f.centre();
-                    RelicSounds.play(f.player.level(), c.x, c.y, c.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2f, 0.8f);
+                    RelicSounds.play(f.player.level(), c.x, c.y, c.z, CornerstoneSounds.NULLSPACE.pulse(), SoundSource.PLAYERS, 1.2f, 0.8f);
                 }
             }
             f.pending.clear();
@@ -768,7 +769,7 @@ public final class NullspaceService {
             f.since = player.level().getGameTime();
             if (had) {
                 Vec3 c = f.centre();
-                RelicSounds.play(player.level(), c.x, c.y, c.z, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0f, 0.7f);
+                RelicSounds.play(player.level(), c.x, c.y, c.z, CornerstoneSounds.NULLSPACE.end(), SoundSource.PLAYERS, 1.0f, 0.7f);
                 Visuals.send(player.serverLevel(), VfxPacket.Kind.NULL_STOP, f.genome, c, c, (float) f.spec.radius(), 3);
             }
         }

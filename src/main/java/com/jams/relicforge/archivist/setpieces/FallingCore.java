@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.fight.Debris;
 import com.jams.relicforge.archivist.fight.Ground;
 import com.jams.relicforge.core.archivist.setpieces.ReturnRules;
@@ -64,7 +65,7 @@ public class FallingCore extends Entity {
     public void catchBy(ServerPlayer p) {
         entityData.set(HOLDER, p.getId());
         thrownAt = -1;
-        level().playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 2f, 0.4f);
+        level().playSound(null, getX(), getY(), getZ(), ArchivistSounds.PRESS, SoundSource.PLAYERS, 2f, 0.4f);
     }
 
     /** {@code p} throws it along their look. */
@@ -131,7 +132,7 @@ public class FallingCore extends Entity {
             } else {
                 level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 1, getZ(), 2, 1, 1, 1, 0);
             }
-            level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4f, 0.5f);
+            level.playSound(null, getX(), getY(), getZ(), ArchivistSounds.BURST, SoundSource.HOSTILE, 4f, 0.5f);
             discard();
             return;
         }

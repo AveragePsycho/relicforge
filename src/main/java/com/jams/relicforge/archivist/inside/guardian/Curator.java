@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.guardian;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.CuratorStacks;
 import com.jams.relicforge.archivist.inside.Inside;
 import com.jams.relicforge.core.archivist.inside.Bands;
@@ -377,7 +378,7 @@ public class Curator extends Guardian {
         alone = 0;
         quarry = null;
         moveTo(restX(), StacksPlan.levelY(floor) + 1, railZ, facing(), 0);
-        level.playSound(null, blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2f, 0.6f);
+        level.playSound(null, blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 2f, 0.6f);
     }
 
     // ---- moving along its rail ----------------------------------------------------------------------------------------
@@ -474,7 +475,7 @@ public class Curator extends Guardian {
         int c = age % CuratorMoves.TOSS_CYCLE;
         if (age < volley * CuratorMoves.TOSS_CYCLE && c == 0) {
             // the wind-up: a book drawn back overhead
-            level.playSound(null, blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2f, 0.5f);
+            level.playSound(null, blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 2f, 0.5f);
             level.playSound(null, blockPosition(), SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.HOSTILE, 1.5f, 0.6f);
             CuratorCues.tossTell(level, hand(0.5f));
         }
@@ -533,7 +534,7 @@ public class Curator extends Guardian {
         Vec3 at = drawerAt();
         if (age == 1) {
             level.playSound(null, blockPosition(), SoundEvents.CHEST_OPEN, SoundSource.HOSTILE, 2.5f, 0.5f);
-            level.playSound(null, blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2.5f, 0.7f);
+            level.playSound(null, blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 2.5f, 0.7f);
             CuratorCues.drawerOpen(level, at, local(0, 0, 1).subtract(local(0, 0, 0)));
         }
         if (age % 6 == 3 && age < len - CuratorMoves.DRAWER_SHUT) CuratorCues.drawerCards(level, at);
@@ -573,7 +574,7 @@ public class Curator extends Guardian {
                 if (tickCount - refusedAt > 6) {
                     refusedAt = tickCount;
                     CuratorCues.refuse(level, at);
-                    level.playSound(null, at(at), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.2f, 0.6f);
+                    level.playSound(null, at(at), ArchivistSounds.WARD, SoundSource.HOSTILE, 1.2f, 0.6f);
                 }
             } else if (onDrawer) {
                 CuratorCues.weakHit(level, drawerAt());

@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.RelicForge;
@@ -156,7 +157,7 @@ public final class Inside {
         boolean first = player.level() != to;
         if (!DimensionTravel.send(player, LEVEL, new Vec3(r, y, z), yaw)) return false;
         if (first) {
-            to.playSound(null, BlockPos.containing(r, y, z), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2.0f, 0.4f);
+            to.playSound(null, BlockPos.containing(r, y, z), ArchivistSounds.HEARTBEAT, SoundSource.AMBIENT, 2.0f, 0.4f);
             Juice.banner(player, Component.translatable("hud.relicforge.inside.ring_one"), null, 0xE0A070, "banner");
             Boarding.firstEntry(player.server);
         }
@@ -191,7 +192,7 @@ public final class Inside {
         player.fallDistance = 0;
         player.teleportTo(home, x + 0.5, y + 24, z + 0.5, player.getYRot(), player.getXRot());
         player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20 * 12, 0, false, false, true));
-        home.playSound(null, BlockPos.containing(x, y, z), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.5f, 0.6f);
+        home.playSound(null, BlockPos.containing(x, y, z), ArchivistSounds.SEAL_SLEEP, SoundSource.PLAYERS, 1.5f, 0.6f);
         ON_PAD.remove(player.getUUID());
         MARKED.remove(player.getUUID());
         sync(player, 0);
@@ -640,7 +641,7 @@ public final class Inside {
             level.getChunk((int) Math.floor(at.x) >> 4, (int) Math.floor(at.z) >> 4);
             if (!DimensionTravel.send(p, LEVEL, at, 0f)) continue;
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, false, false, false));
-            level.playSound(null, BlockPos.containing(at), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2f, 0.4f);
+            level.playSound(null, BlockPos.containing(at), ArchivistSounds.HEARTBEAT, SoundSource.AMBIENT, 2f, 0.4f);
             sync(p, 40);
         }
     }

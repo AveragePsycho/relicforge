@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.godbox;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.ArchivistStageEvent;
@@ -84,7 +85,7 @@ public final class Rewinding {
         }
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Juice.banner(p, Component.translatable("archivist.relicforge.godbox_banner"), Component.translatable("archivist.relicforge.godbox_banner_line", by), 0xFFC860, null);
-            p.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.MASTER, 1, 0.5f);
+            p.playNotifySound(ArchivistSounds.SEAL_WAKE, SoundSource.MASTER, 1, 0.5f);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.fight.FightBlocks;
 import com.jams.relicforge.archivist.fight.Ground;
@@ -53,11 +54,11 @@ final class Heart {
             int left = ArchivistState.ANCHORS - s.anchorsCutCount();
             heart = SetPieces.spawn(level, ArchivistPart.HEART, 0, ReturnRules.heartHealth(SetPieces.online(level), left), cx + 0.5, y + OVER, cz + 0.5);
             heart.setVulnerable(true);
-            level.playSound(null, cx, y, cz, SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 10f, 0.4f);
+            level.playSound(null, cx, y, cz, ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 10f, 0.4f);
         }
         if (d.clock % 20 == 0 && heart.distanceToSqr(cx + 0.5, y + OVER, cz + 0.5) > 4) heart.teleportTo(cx + 0.5, y + OVER, cz + 0.5);
         Wheels.column(level, d.clock, cx, y, cz, FLOOR_R - 1.5);
-        if (d.clock % ReturnRules.BEAT == 0) level.playSound(null, heart.getX(), heart.getY(), heart.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 8f, 0.5f);
+        if (d.clock % ReturnRules.BEAT == 0) level.playSound(null, heart.getX(), heart.getY(), heart.getZ(), ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 8f, 0.5f);
         if (d.clock % LASH_EVERY == 0) lash(level, heart);
         if (!d.recalled && heart.getHealth() <= heart.getMaxHealth() * ReturnRules.RECALL_AT) recall(level, d, heart);
     }
@@ -89,7 +90,7 @@ final class Heart {
             }
             p.hurt(level.damageSources().indirectMagic(heart, heart), Ascension.ascended(p) ? 10 : 5);
         }
-        level.playSound(null, c.x, c.y, c.z, SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 6f, 0.6f);
+        level.playSound(null, c.x, c.y, c.z, ArchivistSounds.INHALE, SoundSource.HOSTILE, 6f, 0.6f);
     }
 
     /** Every Finding any player of this server has been paid: each player's recorded deeds, kept in their dossier. */
@@ -115,7 +116,7 @@ final class Heart {
         d.setDirty();
         level.sendParticles(ParticleTypes.END_ROD, heart.getX(), heart.getY() + 8, heart.getZ(), 400, 10, 10, 10, 0.4);
         level.sendParticles(ParticleTypes.FLASH, heart.getX(), heart.getY() + 8, heart.getZ(), 3, 2, 2, 2, 0);
-        for (ServerPlayer p : level.players()) level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.MASTER, 1f, 0.5f);
+        for (ServerPlayer p : level.players()) level.playSound(null, p.blockPosition(), ArchivistSounds.SEAL_MARK, SoundSource.MASTER, 1f, 0.5f);
         float left = heart.getMaxHealth() * ReturnRules.afterRecall(strength);
         if (left <= 0) {
             heart.hurt(level.damageSources().fellOutOfWorld(), Float.MAX_VALUE);

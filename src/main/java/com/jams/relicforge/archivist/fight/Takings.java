@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.fight;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.core.archivist.fight.Bleed;
 import com.jams.relicforge.core.archivist.fight.CoreShape;
 import com.jams.relicforge.core.archivist.fight.Pace;
@@ -173,7 +174,7 @@ final class Takings {
                 new FightPacket(FightPacket.CAPTURE, ints, new long[0], level.getGameTime(), 0));
         BlockPos mid = new BlockPos(s.cx(), core.surface, s.cz());
         level.playSound(null, mid, SoundEvents.WARDEN_EMERGE, SoundSource.HOSTILE, 8, 0.4f);
-        level.playSound(null, mid, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 8, 0.3f);
+        level.playSound(null, mid, ArchivistSounds.BURST, SoundSource.HOSTILE, 8, 0.3f);
     }
 
     /** One of its own arms has brought a core down: set it there, wrong way up. */

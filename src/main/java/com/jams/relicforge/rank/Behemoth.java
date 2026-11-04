@@ -237,21 +237,25 @@ public final class Behemoth {
                 castPart, jumpPart);
     }
 
+    /** Polish P6: the Behemoth's own lead layers (tools/gen_flesh_sounds.py) where the Warden and the Ravager led. */
+    private static net.minecraft.sounds.SoundEvent own(String id) {
+        return net.minecraft.sounds.SoundEvent.createVariableRangeEvent(com.jams.relicforge.RelicForge.id(id));
+    }
+
     // rf557 (audit P11 E): the Behemoth is a Mutant body, so it speaks as one (layered, subtitled cues), not "Explosion".
     private static final com.jams.relicforge.entity.MobVoice.Cue RISE = com.jams.relicforge.entity.MobVoice.cue("behemoth.rise",
-            com.jams.relicforge.entity.MobVoice.l(SoundEvents.WARDEN_EMERGE, 2.0f, 0.7f, 0),
-            com.jams.relicforge.entity.MobVoice.l(SoundEvents.WARDEN_HEARTBEAT, 1.5f, 0.5f, 10),
-            com.jams.relicforge.entity.MobVoice.l(SoundEvents.RAVAGER_ROAR, 1.2f, 0.5f, 18));
+            com.jams.relicforge.entity.MobVoice.l(own("behemoth.rise"), 2.0f, 1f, 0),
+            com.jams.relicforge.entity.MobVoice.l(SoundEvents.ROOTED_DIRT_BREAK, 1.2f, 0.5f, 4));
     private static final com.jams.relicforge.entity.MobVoice.Cue COIL = com.jams.relicforge.entity.MobVoice.cue("behemoth.coil",
-            com.jams.relicforge.entity.MobVoice.l(SoundEvents.ELDER_GUARDIAN_HURT, 1.4f, 0.5f, 0),
+            com.jams.relicforge.entity.MobVoice.l(own("behemoth.coil"), 1.6f, 1f, 0),
             com.jams.relicforge.entity.MobVoice.l(SoundEvents.CHAIN_PLACE, 1.6f, 0.5f, 0),
             com.jams.relicforge.entity.MobVoice.l(SoundEvents.HONEY_BLOCK_SLIDE, 1.0f, 0.5f, 2));
     private static final com.jams.relicforge.entity.MobVoice.Cue SLAM = com.jams.relicforge.entity.MobVoice.cue("behemoth.slam",
-            com.jams.relicforge.entity.MobVoice.l(SoundEvents.WARDEN_ATTACK_IMPACT, 1.4f, 0.5f, 0),
+            com.jams.relicforge.entity.MobVoice.l(own("behemoth.slam"), 1.8f, 1f, 0),
             com.jams.relicforge.entity.MobVoice.l(SoundEvents.DEEPSLATE_BREAK, 1.4f, 0.5f, 0),
             com.jams.relicforge.entity.MobVoice.l(SoundEvents.BONE_BLOCK_BREAK, 1.0f, 0.5f, 2));
     private static final com.jams.relicforge.entity.MobVoice.Cue SINK = com.jams.relicforge.entity.MobVoice.cue("behemoth.sink",
-            com.jams.relicforge.entity.MobVoice.l(SoundEvents.WARDEN_DIG, 1.8f, 0.6f, 0),
+            com.jams.relicforge.entity.MobVoice.l(own("behemoth.sink"), 1.8f, 1f, 0),
             com.jams.relicforge.entity.MobVoice.l(SoundEvents.ROOTED_DIRT_BREAK, 1.5f, 0.5f, 0),
             com.jams.relicforge.entity.MobVoice.l(SoundEvents.BONE_BLOCK_BREAK, 1.0f, 0.5f, 6));
 

@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.beyond.Beyond;
 import com.jams.relicforge.archivist.fight.FightBlocks;
@@ -159,7 +160,7 @@ final class Fingers {
                 if (build(level, d, pose(d), ReturnRules.LAND_PER_TICK)) {
                     state(d, LIVE);
                     d.nextFlick = d.clock / ReturnRules.BEAT + ReturnRules.FLICK_EVERY;
-                    level.playSound(null, d.tipX, d.groundY, d.tipZ, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 8f, 0.3f);
+                    level.playSound(null, d.tipX, d.groundY, d.tipZ, ArchivistSounds.BURST, SoundSource.HOSTILE, 8f, 0.3f);
                     Ascension.syncAll(level.getServer());
                 }
             }
@@ -201,9 +202,9 @@ final class Fingers {
         if (phase == 0) {
             // the heartbeat everyone times their presses to
             double[] mid = FingerShape.spine(now, FingerShape.PROX);
-            level.playSound(null, mid[0], mid[1], mid[2], SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 12f, 0.5f);
+            level.playSound(null, mid[0], mid[1], mid[2], ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 12f, 0.5f);
             double[] tip = FingerShape.tip(now);
-            level.playSound(null, tip[0], tip[1], tip[2], SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 6f, 0.6f);
+            level.playSound(null, tip[0], tip[1], tip[2], ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 6f, 0.6f);
             if (beat + 1 == d.nextFlick && !pinned(d, beat + 1) && !stagger) warnFlick(level, d, now);
         }
         if (phase == ReturnRules.ON_BEAT + 1) onBeat(level, d, beat, now, stagger);
@@ -279,7 +280,7 @@ final class Fingers {
             trench(level, bx, d.groundY, bz);
         }
         d.setDirty();
-        level.playSound(null, d.tipX, d.groundY, d.tipZ, SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 6f, 0.4f);
+        level.playSound(null, d.tipX, d.groundY, d.tipZ, ArchivistSounds.ROAR, SoundSource.HOSTILE, 6f, 0.4f);
         Ascension.syncAll(level.getServer());
     }
 
@@ -303,7 +304,7 @@ final class Fingers {
 
     /** Stopped short of a home: it beats the ground there, throwing everyone near off their feet. */
     static void pound(ServerLevel level, ReturnData d) {
-        level.playSound(null, d.tipX, d.groundY, d.tipZ, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 6f, 0.4f);
+        level.playSound(null, d.tipX, d.groundY, d.tipZ, ArchivistSounds.BURST, SoundSource.HOSTILE, 6f, 0.4f);
         level.sendParticles(ParticleTypes.EXPLOSION, d.tipX, d.groundY + 1, d.tipZ, 8, 5, 0.5, 5, 0);
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(d.tipX, d.groundY, d.tipZ, d.tipX, d.groundY, d.tipZ).inflate(16, 8, 16))) {
             if (p.isCreative() || p.isSpectator() || Ascension.ascended(p)) continue;
@@ -318,7 +319,7 @@ final class Fingers {
     static void warnFlick(ServerLevel level, ReturnData d, FingerShape.Pose now) {
         for (double u : new double[] {FingerShape.PROX, FingerShape.PROX + FingerShape.MID}) ring(level, now, u, ParticleTypes.FLAME, 40);
         double[] j = FingerShape.spine(now, FingerShape.PROX + FingerShape.MID);
-        level.playSound(null, j[0], j[1], j[2], SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 8f, 0.6f);
+        level.playSound(null, j[0], j[1], j[2], ArchivistSounds.INHALE, SoundSource.HOSTILE, 8f, 0.6f);
         Ascension.syncAll(level.getServer());
     }
 
@@ -326,7 +327,7 @@ final class Fingers {
     static void flick(ServerLevel level, ReturnData d, FingerShape.Pose now) {
         double[] j = FingerShape.spine(now, FingerShape.PROX + FingerShape.MID);
         level.playSound(null, j[0], j[1], j[2], SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 8f, 0.4f);
-        level.playSound(null, j[0], j[1], j[2], SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 8f, 0.5f);
+        level.playSound(null, j[0], j[1], j[2], ArchivistSounds.STRIKE, SoundSource.HOSTILE, 8f, 0.5f);
         double[] side = FingerShape.side(now);
         for (ServerPlayer p : on(level, now, FingerShape.PROX + FingerShape.MID, 4)) {
             if (p.isShiftKeyDown()) {
@@ -423,7 +424,7 @@ final class Fingers {
         g.setDeltaMovement(away.x * 2.5, 0.8, away.z * 2.5);
         g.hurtMarked = true;
         g.hurt(level.damageSources().magic(), 8);
-        level.playSound(null, g.getX(), g.getY(), g.getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 4f, 0.5f);
+        level.playSound(null, g.getX(), g.getY(), g.getZ(), ArchivistSounds.PRESS, SoundSource.HOSTILE, 4f, 0.5f);
         lurch(level, d);
     }
 
@@ -513,7 +514,7 @@ final class Fingers {
         for (ServerPlayer p : on(level, now, 0, 6)) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200, 0, false, false));
         for (ServerPlayer p : SetPieces.here(level)) {
             level.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.2f, 0.4f);
-            level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 1f, 0.5f);
+            level.playSound(null, p.blockPosition(), ArchivistSounds.BELLOW, SoundSource.HOSTILE, 1f, 0.5f);
         }
         level.sendParticles(ParticleTypes.SONIC_BOOM, cut[0], cut[1], cut[2], 6, 6, 4, 6, 0);
         level.sendParticles(ParticleTypes.END_ROD, cut[0], cut[1], cut[2], 200, 8, 6, 8, 0.4);

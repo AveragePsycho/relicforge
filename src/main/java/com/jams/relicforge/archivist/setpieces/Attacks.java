@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.fight.FightBlocks;
 import com.jams.relicforge.archivist.fight.Ground;
@@ -74,7 +75,7 @@ final class Attacks {
             d.swatAt = d.clock;
             d.swatTarget = target.getUUID();
             d.setDirty();
-            target.playNotifySound(SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 1.5f, 0.7f);
+            target.playNotifySound(ArchivistSounds.INHALE, SoundSource.HOSTILE, 1.5f, 0.7f);
             level.playSound(null, tip[0], tip[1], tip[2], SoundEvents.WARDEN_ANGRY, SoundSource.HOSTILE, 8f, 0.5f);
             Ascension.syncAll(level.getServer());
             return;
@@ -106,13 +107,13 @@ final class Attacks {
         if (parried) {
             d.staggerUntil = d.clock + ReturnRules.STAGGER;
             d.flinchAt = d.clock;
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 6f, 0.6f);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 6f, 0.5f);
+            level.playSound(null, at.x, at.y, at.z, ArchivistSounds.PRESS, SoundSource.PLAYERS, 6f, 0.6f);
+            level.playSound(null, at.x, at.y, at.z, ArchivistSounds.WARD, SoundSource.PLAYERS, 6f, 0.5f);
             level.sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0, 0, 0, 0);
             SetPieces.tookPart(target);
         } else {
             level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 6f, 0.4f);
-            level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4f, 0.6f);
+            level.playSound(null, at.x, at.y, at.z, ArchivistSounds.BURST, SoundSource.HOSTILE, 4f, 0.6f);
             Vec3 away = target.position().subtract(tip[0], target.getY(), tip[2]).multiply(1, 0, 1);
             away = away.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : away.normalize();
             target.hurt(level.damageSources().magic(), ReturnRules.SWAT_DAMAGE);
@@ -313,7 +314,7 @@ final class Attacks {
                 if (Math.hypot(p.getX() - cx, p.getZ() - cz) > ReturnRules.COLUMN || p.getY() > top - 50) continue;
                 lift = new Lift(d.clock, p.getY());
                 LIFTING.put(p.getUUID(), lift);
-                level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 3f, 0.6f);
+                level.playSound(null, p.blockPosition(), ArchivistSounds.SEAL_MARK, SoundSource.PLAYERS, 3f, 0.6f);
             }
             double k = (d.clock - lift.at) / 20.0;
             if (k > 1) continue; // up already, flying about under its face

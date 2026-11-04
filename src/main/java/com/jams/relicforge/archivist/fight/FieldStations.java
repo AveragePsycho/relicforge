@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.fight;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.blight.Blight;
 import com.jams.relicforge.blight.HiveWorks;
 import com.jams.relicforge.blight.Hives;
@@ -125,7 +126,7 @@ final class FieldStations {
         post.born = d.clock;
         post.alive = true;
         d.setDirty();
-        level.playSound(null, post.pod, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 6, 0.3f);
+        level.playSound(null, post.pod, ArchivistSounds.PRESS, SoundSource.HOSTILE, 6, 0.3f);
         level.playSound(null, post.pod.below(Station.STAND), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.HOSTILE, 4, 0.5f);
     }
 
@@ -163,7 +164,7 @@ final class FieldStations {
             for (BlockPos n : post.nodes) if (level.getBlockState(n).is(FightRegistry.STATION_NODE.get())) any = true;
             if (!any) {
                 FightBlocks.set(level, post.heart, heart.setValue(StationBlock.SEALED, false));
-                level.playSound(null, post.heart, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 4, 0.5f);
+                level.playSound(null, post.heart, ArchivistSounds.SEAL_SLEEP, SoundSource.HOSTILE, 4, 0.5f);
             }
         }
         RandomSource rng = level.getRandom();

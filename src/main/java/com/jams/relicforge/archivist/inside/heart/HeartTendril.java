@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.heart;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.HeartFight;
 import com.jams.relicforge.archivist.inside.HeartRoom;
 import com.jams.relicforge.archivist.inside.Inside;
@@ -230,7 +231,7 @@ public class HeartTendril extends Monster {
                 tip = aim;
                 if (age >= len) {
                     setPhase(HeartMoves.T_RETRACT, HeartMoves.RETRACT_T);
-                    level.playSound(null, BlockPos.containing(aim), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 2f, 0.6f);
+                    level.playSound(null, BlockPos.containing(aim), ArchivistSounds.QUILL, SoundSource.HOSTILE, 2f, 0.6f);
                 }
             }
             case HeartMoves.T_SWEEP_UP -> {
@@ -247,7 +248,7 @@ public class HeartTendril extends Monster {
                 if (age >= len) {
                     struck.clear();
                     setPhase(HeartMoves.T_SWEEP, HeartMoves.SWEEP_T);
-                    level.playSound(null, BlockPos.containing(tip), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 2.5f, 0.5f);
+                    level.playSound(null, BlockPos.containing(tip), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 2.5f, 0.5f);
                 }
             }
             case HeartMoves.T_SWEEP -> {
@@ -292,7 +293,7 @@ public class HeartTendril extends Monster {
             aim = aimAt(base, on != null ? on.position() : new Vec3(c[0], HeartPlan.LEDGE_STAND, c[1]));
             mark = on == null ? null : on.getUUID();
             setPhase(HeartMoves.T_REAR, HeartMoves.REAR_T);
-            level.playSound(null, BlockPos.containing(tip(1)), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 3f, 0.4f);
+            level.playSound(null, BlockPos.containing(tip(1)), ArchivistSounds.QUILL, SoundSource.HOSTILE, 3f, 0.4f);
             return;
         }
         Player target = null;
@@ -305,7 +306,7 @@ public class HeartTendril extends Monster {
                 aim = aimAt(base, new Vec3(c[0], HeartPlan.LEDGE_STAND, c[1]));
                 mark = null;
                 setPhase(HeartMoves.T_REAR, HeartMoves.REAR_T);
-                level.playSound(null, BlockPos.containing(tip(1)), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 3f, 0.5f);
+                level.playSound(null, BlockPos.containing(tip(1)), ArchivistSounds.QUILL, SoundSource.HOSTILE, 3f, 0.5f);
             } else {
                 setPhase(HeartMoves.T_IDLE, HeartMoves.IDLE_MIN / 2 + random.nextInt(HeartMoves.IDLE_SPREAD));
             }
@@ -317,12 +318,12 @@ public class HeartTendril extends Monster {
             sweepR = HeartMoves.sweepR(HeartPlan.reach(target.getX(), target.getZ()));
             sweepDir = random.nextBoolean() ? 1 : -1;
             setPhase(HeartMoves.T_SWEEP_UP, HeartMoves.SWEEP_UP_T);
-            level.playSound(null, BlockPos.containing(tip(1)), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 3f, 0.7f);
+            level.playSound(null, BlockPos.containing(tip(1)), ArchivistSounds.QUILL, SoundSource.HOSTILE, 3f, 0.7f);
             return;
         }
         aim = aimAt(base, target.position());
         setPhase(HeartMoves.T_REAR, HeartMoves.REAR_T);
-        level.playSound(null, BlockPos.containing(tip(1)), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 3f, 0.5f);
+        level.playSound(null, BlockPos.containing(tip(1)), ArchivistSounds.QUILL, SoundSource.HOSTILE, 3f, 0.5f);
     }
 
     private Vec3 aimAt(Vec3 base, Vec3 at) {
@@ -348,8 +349,8 @@ public class HeartTendril extends Monster {
     /** The slam lands: everyone round it hurt and thrown; on its ledge, the battery spills. */
     private void impact(ServerLevel level, int rib) {
         Vec3 at = aim;
-        level.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2.5f, 0.6f);
-        level.playSound(null, BlockPos.containing(at), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 3f, 0.5f);
+        level.playSound(null, BlockPos.containing(at), ArchivistSounds.BURST, SoundSource.HOSTILE, 2.5f, 0.6f);
+        level.playSound(null, BlockPos.containing(at), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 3f, 0.5f);
         InsideCues.tendrilSlam(level, at, level.getBlockState(BlockPos.containing(at).below()));
         double r = HeartMoves.T_SLAM_R;
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(at, at).inflate(r, 3, r), this::valid)) {
@@ -403,7 +404,7 @@ public class HeartTendril extends Monster {
         if (level().isClientSide || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
         if (!bloomOpen()) {
             if (source.getEntity() instanceof Player && tickCount % 4 == 0)
-                level().playSound(null, blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.2f, 0.6f);
+                level().playSound(null, blockPosition(), ArchivistSounds.WARD, SoundSource.HOSTILE, 1.2f, 0.6f);
             return false;
         }
         return super.hurt(source, amount);
@@ -481,7 +482,7 @@ public class HeartTendril extends Monster {
 
     @Override
     protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.WARDEN_HURT;
+        return ArchivistSounds.RECOIL;
     }
 
     @Override

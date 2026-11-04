@@ -81,7 +81,7 @@ public final class Prelude {
         p.getInventory().getItem(slot).shrink(1);
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "beyond/kernel_sent");
         p.sendSystemMessage(Component.translatable("archivist.relicforge.kernel.sent"));
-        p.playNotifySound(SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.6f, 0.5f);
+        p.playNotifySound(ArchivistSounds.SEAL_SLEEP, SoundSource.PLAYERS, 0.6f, 0.5f);
         for (ServerPlayer o : server.getPlayerList().getPlayers())
             if (o != p) o.sendSystemMessage(Component.translatable("archivist.relicforge.kernel.sent_other", who));
         RelicForge.LOGGER.info("Archivist finale: {} sent a Hegemon Kernel upstairs; the prelude begins", who);

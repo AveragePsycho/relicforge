@@ -13180,3 +13180,16 @@ stands. LeafPaths' rf712 step-aside removed. Not playtested.
   BlockSetType (GuestDoorBlock.GUEST). Research Floor has no doors of its own here. Guarded by OpenMusicTest.
 - Also sorted DeathReturn's `RelicforgeBackroomsBody` into the Backrooms wipe section (SeasonKeysTest was red).
 - Listening: https://claude.ai/artifact/QuUGgrd7bmEJ3heKc2ijeY (bottom section). Not playtested.
+
+## rf723: P6 step 6, the Archivist's, Blight bosses', Metamorph's, Behemoth's and 7 cornerstones' own sounds
+- Archivist: 16 cues `archivist.<cue>` (tools/gen_archivist_sounds.py; paper, ink, seals, whispered throat) through
+  archivist/ArchivistSounds, replacing 188 vanilla calls (Warden heartbeat/roar/hurt, Ravager roar, beacons, book, anvil,
+  shield, slime) across archivist/** and client/archivist/**. ArchivistSoundsTest keeps them out.
+- Hegemon/Sovereign (entity/BlightVoices), Metamorph (shape/ShapeCues) and Behemoth (rank/Behemoth): their own lead layer
+  (`blight.*`, `shape.*`, `behemoth.*`; gen_blight_boss_sounds.py, gen_flesh_sounds.py) where the Warden/Ravager led;
+  the say.* subtitles and other layers are unchanged.
+- Cornerstones Prism, Mindlink, Looking-Glass, Dreamwalker, Barrier Arts, Nullspace, Covenant: `cornerstone.<name>.
+  {cast,pulse,end}` (gen_cornerstone_sounds.py) via rite/CornerstoneSounds, replacing their amethyst/beacon/illusioner
+  calls (cast = activate/resonate/place, pulse = chime/hit, end = break/deactivate). BossAndCornerstoneSoundsTest.
+- All registered from sounds.json by prefix in ModSounds. Listening: https://claude.ai/artifact/QuUGgrd7bmEJ3heKc2ijeY
+  (bottom). Not playtested. Other cornerstones still use the shared magic set.

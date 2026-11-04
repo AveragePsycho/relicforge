@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.fight.Debris;
 import com.jams.relicforge.archivist.fight.FightBlocks;
@@ -133,7 +134,7 @@ final class Rim {
                 c.setHeld(true);
                 d.meter = Math.max(0, d.meter - ReturnRules.RIM_CLIMBER_TOP);
                 d.setDirty();
-                level.playSound(null, at, SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 8f, 0.4f);
+                level.playSound(null, at, ArchivistSounds.BELLOW, SoundSource.HOSTILE, 8f, 0.4f);
                 continue;
             }
             BlockState s = level.getBlockState(at);

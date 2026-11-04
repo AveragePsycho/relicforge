@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.ArchivistState;
@@ -155,7 +156,7 @@ public final class Boarding {
         Beyond.spendShare(p, InsideRules.CALL);
         REACHING.put(core, p.getUUID());
         InsideCues.boardCall(level, p);
-        level.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 0.5f);
+        level.playSound(null, p.blockPosition(), ArchivistSounds.SEAL_WAKE, SoundSource.PLAYERS, 1.2f, 0.5f);
         return true;
     }
 
@@ -256,7 +257,7 @@ public final class Boarding {
             if (!r.faded && age >= InsideRules.RIDE - FADE_BEFORE) {
                 r.faded = true;
                 Inside.sync(p, FADE);
-                level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.5f, 0.5f);
+                level.playSound(null, p.blockPosition(), ArchivistSounds.SEAL_MARK, SoundSource.PLAYERS, 1.5f, 0.5f);
             }
             if (age < InsideRules.RIDE) continue;
             if (r.slot == null) r.slot = graftOrSlot(inside, r.core, r.surface);

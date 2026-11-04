@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.heart.HeartCues;
 import com.jams.relicforge.archivist.inside.heart.TheHeart;
 import com.jams.relicforge.core.archivist.inside.Bands;
@@ -107,7 +108,7 @@ public final class HeartRoom {
             // the beat before the blow: a deep thud from the wall
             if (a.ramTell[i] == HeartArena.RAM_TELL - 1) {
                 double[] f = HeartArena.ramFace(i, 0);
-                level.playSound(null, BlockPos.containing(f[0], FLOOR + 3, f[1]), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 3f, 0.7f);
+                level.playSound(null, BlockPos.containing(f[0], FLOOR + 3, f[1]), ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 3f, 0.7f);
             }
         }
     }
@@ -126,7 +127,7 @@ public final class HeartRoom {
             if (level.getGameTime() % 2 == 0 || a.height[p] == a.target[p]) HeartCues.plateGrind(level, p, a.height[p]);
             if (a.height[p] == a.target[p] && a.height[p] != 0) {
                 double[] mid = HeartArena.middle(p);
-                level.playSound(null, BlockPos.containing(mid[0], FLOOR + 1, mid[1]), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1.2f, 0.45f);
+                level.playSound(null, BlockPos.containing(mid[0], FLOOR + 1, mid[1]), ArchivistSounds.PRESS, SoundSource.BLOCKS, 1.2f, 0.45f);
             } else if (level.getGameTime() % 4 == 0) {
                 double[] mid = HeartArena.middle(p);
                 level.playSound(null, BlockPos.containing(mid[0], FLOOR + 1, mid[1]), SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 1.4f, 0.4f);
@@ -157,7 +158,7 @@ public final class HeartRoom {
             if ((m.struck >> i & 1) != 0) {
                 HeartCues.ramStrike(level, i, a.ram[i]);
                 double[] f = HeartArena.ramFace(i, a.ram[i]);
-                level.playSound(null, BlockPos.containing(f[0], FLOOR + 3, f[1]), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 3f, 0.35f);
+                level.playSound(null, BlockPos.containing(f[0], FLOOR + 3, f[1]), ArchivistSounds.PRESS, SoundSource.HOSTILE, 3f, 0.35f);
                 level.playSound(null, BlockPos.containing(f[0], FLOOR + 3, f[1]), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 3f, 0.4f);
                 RAM_STRUCK.get(i).clear();
                 RAM_HIT_HEART[i] = false;
@@ -195,7 +196,7 @@ public final class HeartRoom {
     private static void heave(ServerLevel level, int plate) {
         double[] mid = HeartArena.middle(plate);
         HeartCues.plateHeave(level, plate);
-        level.playSound(null, BlockPos.containing(mid[0], FLOOR + 1, mid[1]), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.6f, 0.6f);
+        level.playSound(null, BlockPos.containing(mid[0], FLOOR + 1, mid[1]), ArchivistSounds.BURST, SoundSource.HOSTILE, 1.6f, 0.6f);
         int[] b = HeartArena.box(plate);
         AABB box = new AABB(b[0], FLOOR - 1, b[1], b[2] + 1, FLOOR + HeartArena.RISE + 3, b[3] + 1);
         for (Player p : level.getEntitiesOfClass(Player.class, box, HeartRoom::fair)) {
@@ -269,7 +270,7 @@ public final class HeartRoom {
                 HeartCues.plateTell(level, p, LOOK[p]);
             }
         }
-        if (n > 0) level.playSound(null, BlockPos.containing(HEART_X, FLOOR + 1, HEART_Z), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 4f, 0.35f);
+        if (n > 0) level.playSound(null, BlockPos.containing(HEART_X, FLOOR + 1, HEART_Z), ArchivistSounds.HEARTBEAT, SoundSource.HOSTILE, 4f, 0.35f);
     }
 
     /** The rams beat: the ones with the Heart or players in their way, else one at random now and then. */
@@ -353,7 +354,7 @@ public final class HeartRoom {
     public static void shed(ServerLevel level) {
         HeartArena a = arena(level.getServer());
         if (a.openPupil(HeartMoves.PUPIL_STAY))
-            level.playSound(null, BlockPos.containing(HEART_X, FLOOR, HEART_Z), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 3f, 0.4f);
+            level.playSound(null, BlockPos.containing(HEART_X, FLOOR, HEART_Z), ArchivistSounds.INHALE, SoundSource.HOSTILE, 3f, 0.4f);
     }
 
     /** Whether (x, y, z) is down in the open pupil's pit. */

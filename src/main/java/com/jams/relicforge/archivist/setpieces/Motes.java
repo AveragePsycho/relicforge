@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.beyond.Beyond;
@@ -80,7 +81,7 @@ public final class Motes {
         Beyond.sync(giant);
         SetPieces.tookPart(p);
         ServerLevel level = p.serverLevel();
-        level.playSound(null, giant.getX(), giant.getY() + ReturnRules.EYE, giant.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 2f, 1.5f);
+        level.playSound(null, giant.getX(), giant.getY() + ReturnRules.EYE, giant.getZ(), ArchivistSounds.SEAL_MARK, SoundSource.PLAYERS, 2f, 1.5f);
         level.sendParticles(ParticleTypes.END_ROD, giant.getX(), giant.getY() + ReturnRules.FIGURE * 0.5, giant.getZ(), 30 * n, 2, 8, 2, 0.1);
     }
 

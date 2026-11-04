@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.guardian;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.core.archivist.inside.guardian.CuratorMoves;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -69,7 +70,7 @@ public class CuratorBook extends ThrowableItemProjectile {
         super.onHit(r);
         if (level() instanceof ServerLevel level && !isRemoved()) {
             CuratorCues.bookHit(level, position());
-            level.playSound(null, blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 1.5f, 0.6f);
+            level.playSound(null, blockPosition(), ArchivistSounds.TOME, SoundSource.HOSTILE, 1.5f, 0.6f);
             discard();
         }
     }

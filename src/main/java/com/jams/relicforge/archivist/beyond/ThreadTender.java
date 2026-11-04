@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.beyond;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.core.archivist.beyond.BeyondMap;
 import com.jams.relicforge.core.archivist.beyond.BeyondPlan;
 import com.jams.relicforge.core.archivist.beyond.BeyondRules;
@@ -212,7 +213,7 @@ public class ThreadTender extends Monster {
             away = away.normalize().scale(BeyondRules.TENDER_SHOVE);
             prey.push(away.x, 0.35, away.z);
             prey.hurtMarked = true;
-            level().playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 1.0f, 1.5f);
+            level().playSound(null, blockPosition(), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 1.0f, 1.5f);
         }
     }
 

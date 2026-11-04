@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.beyond.Beyond;
@@ -209,7 +210,7 @@ final class StacksGround {
             ON_LIFT.remove(id);
             double y0 = p.getY(), y1 = q.floor == 0 ? StacksPlan.G3 + 1 : RingPlan.FLOOR + 1;
             RIDING.put(id, new Ride(p.server.getTickCount(), cx, cz, y0, y1));
-            level.playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.4f, 1.6f);
+            level.playSound(null, p.blockPosition(), ArchivistSounds.SEAL_WAKE, SoundSource.BLOCKS, 1.4f, 1.6f);
             level.playSound(null, p.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1.4f, 0.5f);
         }
     }
@@ -325,7 +326,7 @@ final class StacksGround {
             if (Math.abs(Stacks.nearestCopy(gx, p.getX()) - p.getX()) > NEAR * 2) continue;
             BlockPos here = BlockPos.containing(Stacks.nearestCopy(at.getX(), p.getX()), at.getY(), at.getZ());
             level.playSound(null, here, SoundEvents.CHISELED_BOOKSHELF_BREAK, SoundSource.BLOCKS, 3f, 0.5f);
-            level.playSound(null, here, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 3f, 0.4f);
+            level.playSound(null, here, ArchivistSounds.TOME, SoundSource.BLOCKS, 3f, 0.4f);
             level.playSound(null, here, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 2f, 0.6f);
         }
     }
@@ -389,8 +390,8 @@ final class StacksGround {
                 if (StacksSpawning.wakeCensor(level, q.d, p.getX() + Math.cos(a) * 4, p.getY() + 3, p.getZ() + Math.sin(a) * 4) != null) woke++;
             }
             InsideCues.readingWake(level, p.position().add(0, 1, 0), 6);
-            level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 2.5f, 0.3f);
-            level.playSound(null, p.blockPosition(), SoundEvents.WARDEN_TENDRIL_CLICKS, SoundSource.HOSTILE, 2f, 0.6f);
+            level.playSound(null, p.blockPosition(), ArchivistSounds.PAGES, SoundSource.HOSTILE, 2.5f, 0.3f);
+            level.playSound(null, p.blockPosition(), ArchivistSounds.QUILL, SoundSource.HOSTILE, 2f, 0.6f);
             for (ServerPlayer o : two) {
                 Pos oq = Pos.of(o.getX(), o.getY(), o.getZ());
             }
@@ -449,7 +450,7 @@ final class StacksGround {
                 s.setDirty();
                 restampLocks(level, d, P);
                 InsideCues.pourBurst(level, Vec3.atCenterOf(pos), InsideCues.INDEX, 2);
-                level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 1.3f);
+                level.playSound(null, pos, ArchivistSounds.SEAL_WAKE, SoundSource.BLOCKS, 2f, 1.3f);
                 level.playSound(null, pos, SoundEvents.CHISELED_BOOKSHELF_PICKUP_ENCHANTED, SoundSource.BLOCKS, 2f, 0.6f);
             } else {
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 2f, 0.8f + 0.25f * g.marks[d]);
@@ -458,7 +459,7 @@ final class StacksGround {
             boolean any = g.marks[d] > 0;
             g.marks[d] = 0;
             if (any) restampMarks(level, d, P);
-            level.playSound(null, pos, SoundEvents.BOOK_PUT, SoundSource.BLOCKS, 2f, 0.4f);
+            level.playSound(null, pos, ArchivistSounds.TOME, SoundSource.BLOCKS, 2f, 0.4f);
             level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 2f, 0.5f);
         }
     }

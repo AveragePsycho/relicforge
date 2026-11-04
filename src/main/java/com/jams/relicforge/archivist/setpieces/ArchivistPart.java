@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -146,7 +147,7 @@ public class ArchivistPart extends LivingEntity {
         Player by = source.getEntity() instanceof Player p ? p : null;
         if (!vulnerable()) {
             if (by != null && tickCount % 10 == 0) {
-                level().playSound(null, getX(), getY() + getBbHeight() / 2, getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.4f, 0.5f);
+                level().playSound(null, getX(), getY() + getBbHeight() / 2, getZ(), ArchivistSounds.WARD, SoundSource.HOSTILE, 1.4f, 0.5f);
                 if (by instanceof ServerPlayer sp) SetPieces.closed(sp, this);
             }
             if (source.getDirectEntity() instanceof Projectile pr) pr.discard();

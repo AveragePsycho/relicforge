@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.archivist.inside.Inside;
@@ -132,7 +133,7 @@ public final class ScriptoriumSpawning {
     private static void cleansed(ServerLevel level, Cell c) {
         if (c instanceof Redactor || c instanceof Quill) {
             InsideCues.cellCrumble(level, c, true);
-            level.playSound(null, c.blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 1.2f, 0.6f);
+            level.playSound(null, c.blockPosition(), ArchivistSounds.TOME, SoundSource.HOSTILE, 1.2f, 0.6f);
             c.discard();
         } else if (!c.gold()) {
             c.setGold(true);
@@ -193,7 +194,7 @@ public final class ScriptoriumSpawning {
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.MOB_SUMMONED, null, null);
         if (!level.addFreshEntity(c)) return null;
         InsideCues.cellSpawn(level, c, InsideCues.INK);
-        level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.4f, slides ? 0.5f : 1.1f);
+        level.playSound(null, at, ArchivistSounds.PAGES, SoundSource.HOSTILE, 1.4f, slides ? 0.5f : 1.1f);
         return c;
     }
 

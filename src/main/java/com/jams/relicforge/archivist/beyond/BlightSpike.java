@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.beyond;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.blight.block.BlightBlocks;
 import com.jams.relicforge.blight.block.BlightConduitBlock;
 import com.jams.relicforge.blight.block.BlightThornBlock;
@@ -167,7 +168,7 @@ public class BlightSpike extends Entity {
     /** It lands at {@code at} (in {@code block}, or null on a player): hurts and throws whoever is close, and stays driven in. */
     private void strike(ServerLevel level, Vec3 at, BlockPos block) {
         Vec3 d = dir();
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.7f);
+        level.playSound(null, at.x, at.y, at.z, ArchivistSounds.BURST, SoundSource.HOSTILE, 3f, 0.7f);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.TRIDENT_HIT, SoundSource.HOSTILE, 3f, 0.4f);
         level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.5, at.z, 2, 0.6, 0.3, 0.6, 0);
         level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y + 0.5, at.z, 12, 0.8, 0.5, 0.8, 0.05);

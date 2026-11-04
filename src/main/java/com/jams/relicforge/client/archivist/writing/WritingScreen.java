@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.archivist.writing;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.RelicContent;
 import com.jams.relicforge.archivist.writing.WritingOpenPacket;
 import com.jams.relicforge.archivist.writing.WritingService;
@@ -223,7 +224,7 @@ public class WritingScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (a.kind() == WritingView.Action.Kind.WRITE) {
             ModNetwork.CHANNEL.sendToServer(new WritingSubmitPacket(draft));
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 0.7f, 0.8f));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(ArchivistSounds.PAGES, 0.7f, 0.8f));
             return;
         }
         draft = draft.with(a.line(), a.value());

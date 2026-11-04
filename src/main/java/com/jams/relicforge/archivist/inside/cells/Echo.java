@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.Inside;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
 import com.jams.relicforge.registry.ModDamageTypes;
@@ -195,12 +196,12 @@ public class Echo extends Cell {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.BOOK_PAGE_TURN;
+        return ArchivistSounds.PAGES;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.BOOK_PUT;
+        return ArchivistSounds.TOME;
     }
 
     @Override

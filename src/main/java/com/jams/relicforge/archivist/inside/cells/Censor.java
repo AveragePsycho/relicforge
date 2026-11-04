@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.cells;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.InsideCues;
 import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.cells.CellMix;
@@ -124,7 +125,7 @@ public class Censor extends Cell implements NullZones.Holder {
         super.die(source);
         if (level() instanceof ServerLevel level) {
             // the blank lifts
-            level.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.5f, 1.4f);
+            level.playSound(null, blockPosition(), ArchivistSounds.SEAL_SLEEP, SoundSource.HOSTILE, 1.5f, 1.4f);
             InsideCues.censorDeath(level, nullCenter(), RADIUS);
         }
     }

@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.juice.Juice;
 import com.jams.relicforge.core.juice.JuiceRules;
 import com.jams.relicforge.archivist.inside.guardian.Guardian;
@@ -161,7 +162,7 @@ public final class Guardians {
         s.setDirty();
         Vec3 at = e.position();
         InsideCues.guardFall(level, at, e.getBbHeight(), ring);
-        level.playSound(null, e.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 4f, 0.7f);
+        level.playSound(null, e.blockPosition(), ArchivistSounds.SEAL_WAKE, SoundSource.HOSTILE, 4f, 0.7f);
         level.playSound(null, e.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.HOSTILE, 2f, 0.8f);
         List<ServerPlayer> near = new ArrayList<>();
         for (ServerPlayer p : Inside.players(server)) if (p.position().distanceToSqr(at) < NEAR * NEAR) near.add(p);

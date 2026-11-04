@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.core.archivist.inside.Bands;
 import com.jams.relicforge.core.archivist.inside.InsideRules;
 import com.jams.relicforge.core.archivist.inside.RingPlan.Feature;
@@ -96,8 +97,8 @@ final class Chamber {
     static void ride(ServerPlayer p) {
         RIDING.put(p.getUUID(), p.server.getTickCount() + Stacks.RIDE);
         p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, Stacks.RIDE + 10, 5, false, false, false));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2f, 0.5f);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 2f, 0.4f);
+        p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.SEAL_WAKE, SoundSource.PLAYERS, 2f, 0.5f);
+        p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.HEARTBEAT, SoundSource.AMBIENT, 2f, 0.4f);
         Inside.sync(p, Stacks.RIDE + 40);
     }
 
@@ -124,7 +125,7 @@ final class Chamber {
         boolean ok = Inside.send(p, Bands.HEART_X + 0.5, Bands.HEART_Z + Bands.HEART_R - 10.5, 180f);
         if (ok) {
             p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, false, false, false));
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 3f, 0.4f);
+            p.serverLevel().playSound(null, p.blockPosition(), ArchivistSounds.HEARTBEAT, SoundSource.AMBIENT, 3f, 0.4f);
         }
         return ok;
     }

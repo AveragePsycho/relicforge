@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.setpieces;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.ArchivistState;
 import com.jams.relicforge.archivist.fight.FightBlocks;
 import com.jams.relicforge.archivist.fight.Ground;
@@ -85,7 +86,7 @@ final class Wheels {
             BUILD.add(new long[] {BlockPos.asLong(cx + v.dx(), y + v.dy(), cz + v.dz()), v.kind()});
         }
         queuedRing = d.ring;
-        level.playSound(null, cx, y, cz, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 8f, 0.4f);
+        level.playSound(null, cx, y, cz, ArchivistSounds.SEAL_MARK, SoundSource.HOSTILE, 8f, 0.4f);
     }
 
     static void build(ServerLevel level) {

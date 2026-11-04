@@ -15,6 +15,14 @@ import static com.jams.relicforge.entity.MobVoice.l;
 final class BlightVoices {
     private BlightVoices() {}
 
+    /**
+     * Polish P6: a Hegemon's and a Sovereign's own lead layer ({@code blight.<boss>.<cue>}, tools/gen_blight_boss_sounds.py),
+     * where the Warden's heartbeat and the Ravager's roar used to lead.
+     */
+    static net.minecraft.sounds.SoundEvent own(String cue) {
+        return net.minecraft.sounds.SoundEvent.createVariableRangeEvent(com.jams.relicforge.RelicForge.id("blight." + cue));
+    }
+
     // A Construct (Lancets folded into one body): chains, a low hum, the Tenders clicking inside.
     static final Cue CONSTRUCT_AMBIENT = cue("construct.idle", l(SoundEvents.CHAIN_STEP, 0.8f, 0.5f, 0),
             l(SoundEvents.BEACON_AMBIENT, 0.35f, 0.6f, 2), l(SoundEvents.SCULK_CLICKING, 0.45f, 0.8f, 6));
@@ -56,14 +64,14 @@ final class BlightVoices {
 
     // A Sovereign (Q37 A): a Throne's weight, chain and chitin under a low bellow; its host's own voice is a quiet layer
     // added under these where it sounds (BlightSovereign.withHost).
-    static final Cue SOVEREIGN_AMBIENT = cue("sovereign.idle", l(SoundEvents.RAVAGER_AMBIENT, 0.7f, 0.5f, 0),
+    static final Cue SOVEREIGN_AMBIENT = cue("sovereign.idle", l(own("sovereign.idle"), 0.9f, 1f, 0),
             l(SoundEvents.SCULK_CATALYST_BLOOM, 0.5f, 0.5f, 3), l(SoundEvents.CHAIN_STEP, 0.5f, 0.4f, 6));
-    static final Cue SOVEREIGN_HURT = cue("sovereign.hurt", l(SoundEvents.RAVAGER_HURT, 0.8f, 0.5f, 0),
+    static final Cue SOVEREIGN_HURT = cue("sovereign.hurt", l(own("sovereign.hurt"), 1f, 1f, 0),
             l(SoundEvents.NETHERITE_BLOCK_HIT, 0.6f, 0.5f, 0), l(SoundEvents.AMETHYST_BLOCK_HIT, 0.4f, 0.5f, 1));
-    static final Cue SOVEREIGN_ROAR = cue("sovereign.roar", l(SoundEvents.RAVAGER_ROAR, 1f, 0.45f, 0),
-            l(SoundEvents.WARDEN_ROAR, 0.6f, 0.6f, 3), l(SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.6f, 0.5f, 6));
-    static final Cue SOVEREIGN_DEATH = cue("sovereign.death", l(SoundEvents.RAVAGER_DEATH, 1f, 0.5f, 0),
-            l(SoundEvents.WARDEN_DEATH, 0.7f, 0.5f, 4), l(SoundEvents.CHAIN_BREAK, 0.9f, 0.4f, 8),
+    static final Cue SOVEREIGN_ROAR = cue("sovereign.roar", l(own("sovereign.roar"), 1f, 1f, 0),
+            l(SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.6f, 0.5f, 6));
+    static final Cue SOVEREIGN_DEATH = cue("sovereign.death", l(own("sovereign.death"), 1f, 1f, 0),
+            l(SoundEvents.CHAIN_BREAK, 0.9f, 0.4f, 8),
             l(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8f, 0.5f, 12));
     static final Cue SOVEREIGN_STEP = cue(null, l(SoundEvents.RAVAGER_STEP, 0.8f, 0.5f, 0), l(SoundEvents.NETHERITE_BLOCK_STEP, 0.5f, 0.4f, 0));
 
@@ -148,10 +156,10 @@ final class BlightVoices {
             MobVoice.Layer own = deeper(annex[IDLE].layers()[1]), ownHurt = deeper(annex[HURT].layers()[2]),
                     ownDeath = deeper(annex[DEATH].layers()[2]);
             HEGEMON[b.ordinal()] = new Cue[]{
-                    cue("hegemon.idle", l(SoundEvents.WARDEN_HEARTBEAT, 1f, 0.6f, 0), l(SoundEvents.BEACON_AMBIENT, 0.6f, 0.5f, 2), own,
+                    cue("hegemon.idle", l(own("hegemon.idle"), 1f, 1f, 0), l(SoundEvents.BEACON_AMBIENT, 0.6f, 0.5f, 2), own,
                             l(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.5f, 0.5f, 8)),
-                    cue("hegemon.hurt", l(SoundEvents.WARDEN_HURT, 0.7f, 0.5f, 0), l(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.6f, 0.5f, 1), ownHurt),
-                    cue("hegemon.death", l(SoundEvents.WARDEN_DEATH, 1f, 0.45f, 0), l(SoundEvents.BEACON_DEACTIVATE, 1f, 0.5f, 4),
+                    cue("hegemon.hurt", l(own("hegemon.hurt"), 1f, 1f, 0), l(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.6f, 0.5f, 1), ownHurt),
+                    cue("hegemon.death", l(own("hegemon.death"), 1f, 1f, 0), l(SoundEvents.BEACON_DEACTIVATE, 1f, 0.5f, 4),
                             ownDeath, l(SoundEvents.GLASS_BREAK, 1f, 0.5f, 10), l(SoundEvents.AMETHYST_CLUSTER_BREAK, 1f, 0.5f, 16),
                             l(SoundEvents.SCULK_SHRIEKER_BREAK, 1f, 0.5f, 24))};
         }

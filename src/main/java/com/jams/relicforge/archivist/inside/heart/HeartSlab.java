@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.heart;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.core.archivist.inside.heart.HeartMoves;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -86,8 +87,8 @@ public class HeartSlab extends Entity {
         if (tickCount < HeartMoves.SLAB_FLIGHT) return;
         Vec3 at = to();
         HeartCues.slabShatter(level, at, HeartMoves.SLAB_R);
-        level.playSound(null, BlockPos.containing(at), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 3f, 0.4f);
-        level.playSound(null, BlockPos.containing(at), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2f, 0.8f);
+        level.playSound(null, BlockPos.containing(at), ArchivistSounds.PRESS, SoundSource.HOSTILE, 3f, 0.4f);
+        level.playSound(null, BlockPos.containing(at), ArchivistSounds.BURST, SoundSource.HOSTILE, 2f, 0.8f);
         Entity by = thrower == null ? null : level.getEntity(thrower);
         for (Player q : level.getEntitiesOfClass(Player.class, new AABB(at, at).inflate(HeartMoves.SLAB_R, 3, HeartMoves.SLAB_R))) {
             if (!q.isAlive() || q.isCreative() || q.isSpectator()) continue;

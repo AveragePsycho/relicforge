@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.fight;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.core.archivist.fight.Pace;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -116,7 +117,7 @@ public final class Debris {
             }
         }
         Vec3 c = Vec3.atCenterOf(at);
-        level.playSound(null, at, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4 + radius, 0.6f + rng.nextFloat() * 0.2f);
+        level.playSound(null, at, ArchivistSounds.BURST, SoundSource.HOSTILE, 4 + radius, 0.6f + rng.nextFloat() * 0.2f);
         level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 3, 0.5f);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.LAVA, c.x, c.y + 1, c.z, 12, radius * 0.5, 0.5, radius * 0.5, 0.2);

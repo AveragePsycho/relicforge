@@ -1,5 +1,6 @@
 package com.jams.relicforge.client.archivist.prelude;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.archivist.ArchivistClient;
 import com.jams.relicforge.core.archivist.Stage;
@@ -33,7 +34,7 @@ public final class PreludeAmbience {
         double t = ArchivistClient.corruption01();
         if (mc.level.random.nextDouble() >= FIRST + (LAST - FIRST) * t) return;
         double x = mc.player.getX() + (mc.level.random.nextDouble() - 0.5) * 64, z = mc.player.getZ() + (mc.level.random.nextDouble() - 0.5) * 64;
-        mc.getSoundManager().play(new SimpleSoundInstance(SoundEvents.BOOK_PAGE_TURN, SoundSource.AMBIENT, 4f, 0.35f + 0.1f * (float) t,
+        mc.getSoundManager().play(new SimpleSoundInstance(ArchivistSounds.PAGES, SoundSource.AMBIENT, 4f, 0.35f + 0.1f * (float) t,
                 mc.level.random, x, mc.player.getY() + 48, z));
     }
 }

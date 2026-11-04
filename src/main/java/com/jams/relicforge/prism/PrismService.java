@@ -1,5 +1,6 @@
 package com.jams.relicforge.prism;
 
+import com.jams.relicforge.rite.CornerstoneSounds;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.cast.CastContext;
 import com.jams.relicforge.cast.PressBindings;
@@ -154,7 +155,7 @@ public final class PrismService {
                 String l = w.substring(PrismPanel.SET_IN.length());
                 if (!PrismLight.LENSES.contains(l) || light.lenses().contains(l) || !take(player, l)) return;
                 setLight(player, stack, light.setIn(l));
-                RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 1.4f);
+                RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), CornerstoneSounds.PRISM.pulse(), SoundSource.PLAYERS, 1f, 1.4f);
             } else if (w.startsWith(PrismPanel.TURN) || w.startsWith(PrismPanel.DOWN)) {
                 boolean down = w.startsWith(PrismPanel.DOWN);
                 int id;
@@ -291,7 +292,7 @@ public final class PrismService {
         if (prop == null) return;
         mine.add(new Placed(nextId++, level.dimension(), at, on, p.getLookAngle(), mode, prop));
         Visuals.send(level, VfxPacket.Kind.RING, ctx.genome(), at, Vec3.ZERO, 0.6f, 1);
-        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.AMETHYST_CLUSTER_PLACE, SoundSource.PLAYERS, 1f, 1.2f);
+        RelicSounds.play(level, at.x, at.y, at.z, CornerstoneSounds.PRISM.cast(), SoundSource.PLAYERS, 1f, 1.2f);
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
     }
 
@@ -344,7 +345,7 @@ public final class PrismService {
                 }
             }
         }
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.8f, 1.8f);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), CornerstoneSounds.PRISM.cast(), SoundSource.PLAYERS, 0.8f, 1.8f);
         if (bent) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/prism");
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
     }
@@ -450,7 +451,7 @@ public final class PrismService {
         NOONS.add(new Noon(p, ctx));
         ServerLevel level = p.serverLevel();
         Visuals.send(level, VfxPacket.Kind.SHOCKWAVE, ctx.genome(), p.position().add(0, 0.2, 0), Vec3.ZERO, (float) PrismSpec.NOON_RADIUS, 1);
-        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2f, 0.7f);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), CornerstoneSounds.PRISM.cast(), SoundSource.PLAYERS, 2f, 0.7f);
         Juice.banner(p, Component.translatable("message.relicforge.prism.noon"), null, PrismPanel.SUN, "banner");
         com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/prism_mythic");
     }

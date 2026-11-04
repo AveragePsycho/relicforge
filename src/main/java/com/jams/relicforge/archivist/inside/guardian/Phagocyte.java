@@ -1,5 +1,6 @@
 package com.jams.relicforge.archivist.inside.guardian;
 
+import com.jams.relicforge.archivist.ArchivistSounds;
 import com.jams.relicforge.archivist.inside.Inside;
 import com.jams.relicforge.core.archivist.inside.guardian.PhagocyteMoves;
 import net.minecraft.core.BlockPos;
@@ -333,7 +334,7 @@ public class Phagocyte extends Guardian {
                 face(rollDir);
                 sinceSlam++;
                 setMove(ROLL_UP, ROLL_UP_T);
-                level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.5f);
+                level.playSound(null, blockPosition(), ArchivistSounds.ROAR, SoundSource.HOSTILE, 3f, 0.5f);
                 level.playSound(null, blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 2f, 0.5f);
             }
             case SLAM_UP -> {
@@ -368,7 +369,7 @@ public class Phagocyte extends Guardian {
         if (moveAge >= moveLen) {
             struck.clear();
             setMove(ROLL, ROLL_T);
-            level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 4f, 0.7f);
+            level.playSound(null, blockPosition(), ArchivistSounds.ROAR, SoundSource.HOSTILE, 4f, 0.7f);
         }
     }
 
@@ -393,7 +394,7 @@ public class Phagocyte extends Guardian {
         if (moveAge > 2 && (horizontalCollision || edge) || moveAge >= moveLen) {
             setDeltaMovement(rollDir * 0.15, getDeltaMovement().y, 0);
             setMove(BRAKE, BRAKE_T);
-            level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 2f, 0.4f);
+            level.playSound(null, blockPosition(), ArchivistSounds.PRESS, SoundSource.HOSTILE, 2f, 0.4f);
             level.playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.HOSTILE, 2f, 0.5f);
             PhagocyteCues.rollStop(level, position().add(rollDir * half, 0, 0), half, under());
         }
@@ -417,8 +418,8 @@ public class Phagocyte extends Guardian {
 
     private void slam(ServerLevel level) {
         Vec3 at = position();
-        level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 3f, 0.6f);
-        level.playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 3f, 0.4f);
+        level.playSound(null, blockPosition(), ArchivistSounds.BURST, SoundSource.HOSTILE, 3f, 0.6f);
+        level.playSound(null, blockPosition(), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 3f, 0.4f);
         PhagocyteCues.slam(level, at, SLAM_R, under());
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(at, at).inflate(SLAM_R, 3, SLAM_R), this::valid)) {
             Vec3 d = p.position().subtract(at).multiply(1, 0, 1);
@@ -441,7 +442,7 @@ public class Phagocyte extends Guardian {
         syncIris();
         if (!was) {
             level.playSound(null, blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.HOSTILE, 3f, 0.5f);
-            level.playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 2f, 0.6f);
+            level.playSound(null, blockPosition(), ArchivistSounds.SEAL_MARK, SoundSource.HOSTILE, 2f, 0.6f);
             PhagocyteCues.irisOpen(level, irisAt(), facing());
         }
     }
@@ -473,7 +474,7 @@ public class Phagocyte extends Guardian {
         if (caught == null) {
             swallowCooldown = SWALLOW_COOLDOWN / 3;
             setMove(RECOVER, RECOVER_T);
-            level.playSound(null, blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.HOSTILE, 2f, 0.4f);
+            level.playSound(null, blockPosition(), ArchivistSounds.INK, SoundSource.HOSTILE, 2f, 0.4f);
             return;
         }
         swallow(level, caught);
@@ -487,7 +488,7 @@ public class Phagocyte extends Guardian {
         hits = 0;
         setMove(HOLD, HOLD_T);
         level.playSound(null, blockPosition(), SoundEvents.SLIME_BLOCK_FALL, SoundSource.HOSTILE, 3f, 0.4f);
-        level.playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 2f, 0.5f);
+        level.playSound(null, blockPosition(), ArchivistSounds.STRIKE, SoundSource.HOSTILE, 2f, 0.5f);
         PhagocyteCues.swallow(level, p.position().add(0, 0.9, 0));
     }
 
@@ -510,7 +511,7 @@ public class Phagocyte extends Guardian {
         if (moveAge % DIGEST_EVERY == 0) {
             p.hurt(damageSources().mobAttack(this), DIGEST);
             PhagocyteCues.digest(level, p.position().add(0, 0.9, 0));
-            level.playSound(null, blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.HOSTILE, 1.5f, 0.5f);
+            level.playSound(null, blockPosition(), ArchivistSounds.INK, SoundSource.HOSTILE, 1.5f, 0.5f);
         }
         if (moveAge % 20 == 10 && p.isAlive())
             p.displayClientMessage(Component.translatable("message.relicforge.inside.phagocyte_nucleus",
@@ -551,7 +552,7 @@ public class Phagocyte extends Guardian {
             case BURST -> {
                 p.push(f.x * 0.8, 0.45, f.z * 0.8);
                 level.playSound(null, blockPosition(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.HOSTILE, 3f, 0.6f);
-                level.playSound(null, blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 3f, 0.6f);
+                level.playSound(null, blockPosition(), ArchivistSounds.RECOIL, SoundSource.HOSTILE, 3f, 0.6f);
             }
             default -> p.push(f.x * 0.4, 0.3, f.z * 0.4);
         }
@@ -677,7 +678,7 @@ public class Phagocyte extends Guardian {
         if (!open && by instanceof Player && tickCount - refusedAt >= 5) {
             // its plate turns the blow: a clang and a spray of sparks where it struck
             refusedAt = tickCount;
-            level.playSound(null, blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.5f, 0.5f);
+            level.playSound(null, blockPosition(), ArchivistSounds.WARD, SoundSource.HOSTILE, 1.5f, 0.5f);
             level.playSound(null, blockPosition(), SoundEvents.ANVIL_PLACE, SoundSource.HOSTILE, 0.6f, 1.6f);
             Vec3 from = source.getSourcePosition() != null ? source.getSourcePosition() : by.getEyePosition();
             Vec3 c = position().add(0, getBbHeight() * 0.5, 0);
@@ -760,7 +761,7 @@ public class Phagocyte extends Guardian {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.SLIME_SQUISH;
+        return ArchivistSounds.INK;
     }
 
     @Override
