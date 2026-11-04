@@ -1,5 +1,8 @@
 package com.jams.relicforge.secret;
 
+import com.jams.relicforge.core.secret.HouseClock;
+import net.minecraft.server.level.ServerLevel;
+
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.random.Seeds;
 import com.jams.relicforge.core.secret.InvestigationClock;
@@ -65,6 +68,10 @@ public final class WorldSecrets extends SavedData {
     /** A seal opened: at what point on the clock, by whom (names, for the Hall of Records). */
     public record Opened(long ticks, String by) {}
 
+    /** Audit 2026-11-04 Q3 A: the building's clock offset ({@link HouseClock}); set once, lined up with the sky's day. */
+    long houseOffset;
+    boolean houseSet;
+
     /** Rolled from {@link #roll}, {@link #tuning} and the world seed when wanted. Not saved. */
     private SecretWeb web;
     private long webSeed;
@@ -75,7 +82,39 @@ public final class WorldSecrets extends SavedData {
             d.tuning = Tuning.of(server.getGameRules().getInt(RULE));
             d.setDirty();
         }
+        if (!d.houseSet) {
+            ServerLevel ow = server.overworld();
+            d.houseOffset = HouseClock.offsetFor(ow.getGameTime(), ow.getDayTime());
+            d.houseSet = true;
+            d.setDirty();
+        }
         return d;
+    }
+
+    /**
+     * The building's time now (audit 2026-11-04 Q3 A): what every House hour reads (thin walls, knocks, bells, sleep spots,
+     * lamps, Echoes, sky lines), read like a day time. Sleeping doesn't skip it.
+     */
+    public static long houseTime(MinecraftServer server) {
+        return HouseClock.time(server.overworld().getGameTime(), of(server).houseOffset);
+    }
+
+    /** The House hour now (0 dawn .. 3 midnight). */
+    public static int houseHour(MinecraftServer server) {
+        return com.jams.relicforge.core.secret.SealRules.timeOfDay(houseTime(server));
+    }
+
+    /** The world's clock offset, for the client. */
+    public static long houseOffset(MinecraftServer server) {
+        return of(server).houseOffset;
+    }
+
+    /** Sets the building's time (the test kit's hour commands); the clients hear it with the sky lines. */
+    public static void setHouseTime(MinecraftServer server, long time) {
+        WorldSecrets d = of(server);
+        d.houseOffset = HouseClock.offsetFor(server.overworld().getGameTime(), time);
+        d.setDirty();
+        SkyGlyphs.send(server, null);
     }
 
     /** The seed everything in this world's secret rolls from, region codes included. */
@@ -265,6 +304,7 @@ public final class WorldSecrets extends SavedData {
         for (com.jams.relicforge.core.secret.Evidence e : records) recs.add(Casebook.write(e));
         tag.put("Records", recs);
         tag.putIntArray("Answered", answered.stream().mapToInt(Integer::intValue).toArray());
+        if (houseSet) tag.putLong("HouseOffset", houseOffset);
         return tag;
     }
 
@@ -289,6 +329,8 @@ public final class WorldSecrets extends SavedData {
         }
         for (Tag t : tag.getList("Records", Tag.TAG_COMPOUND)) d.records.add(Casebook.read((CompoundTag) t));
         for (int f : tag.getIntArray("Answered")) d.answered.add(f);
+        d.houseSet = tag.contains("HouseOffset");
+        d.houseOffset = tag.getLong("HouseOffset");
         return d;
     }
 }

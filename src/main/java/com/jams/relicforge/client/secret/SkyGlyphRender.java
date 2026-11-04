@@ -51,7 +51,7 @@ public final class SkyGlyphRender {
         if (lines.isEmpty() || level.dimension() != Level.OVERWORLD) return List.of();
         List<SkyGlyphsPacket.Line> out = new java.util.ArrayList<>();
         for (SkyGlyphsPacket.Line l : lines)
-            if (l.glyphs().length > 0 && SkyRules.showing(SkyRules.seed(l.yaw(), l.elevation()), l.hour(), level.getDayTime())) out.add(l);
+            if (l.glyphs().length > 0 && SkyRules.showing(SkyRules.seed(l.yaw(), l.elevation()), l.hour(), com.jams.relicforge.core.secret.HouseClock.time(level.getGameTime(), com.jams.relicforge.core.secret.HouseClock.clientOffset))) out.add(l);
         return out;
     }
 

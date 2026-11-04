@@ -93,7 +93,7 @@ public final class Echoes extends SavedData {
         // A new one of a kind takes over last season's.
         d.echoes.removeIf(e -> e.last() && e.kind().equals(kind));
         d.echoes.add(new Stored(kind, level.dimension().location(), at.immutable(), actors, done,
-                (int) Math.floorMod(server.overworld().getDayTime(), 24000L), false));
+                (int) Math.floorMod(WorldSecrets.houseTime(server), 24000L), false));
         d.setDirty();
     }
 
@@ -129,7 +129,7 @@ public final class Echoes extends SavedData {
         MinecraftServer server = event.getServer();
         Echoes d = of(server);
         if (d.echoes.isEmpty()) return;
-        long dayTime = server.overworld().getDayTime(), day = Math.floorDiv(dayTime, 24000L);
+        long dayTime = WorldSecrets.houseTime(server), day = Math.floorDiv(dayTime, 24000L);
         for (int i = 0; i < d.echoes.size(); i++) {
             Stored e = d.echoes.get(i);
             if (!Echo.inHour(dayTime, e.hour())) continue;

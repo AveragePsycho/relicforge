@@ -182,7 +182,7 @@ public final class SealSites extends SavedData {
         SecretWeb.Seal s = thinAt(server, level, pos);
         if (s == null) return false;
         int h = SealRules.thinHour(WorldSecrets.web(server), s);
-        return h < 0 || SealRules.timeOfDay(level.getDayTime()) == h;
+        return h < 0 || WorldSecrets.houseHour(server) == h;
     }
 
     /** A bare hand on a thin wall at {@code lower}: shut, its panel; open, through it onto the first Off-Plan floor. */

@@ -18,6 +18,11 @@ public final class InvestigationClock {
     public static final long BREADTH = 72000L;
     /** Players seen within this many real days are the roster. */
     public static final int ROSTER_DAYS = 14;
+    /**
+     * Audit 2026-11-04 Q2 A: only players who have added this much in all count toward the roster, so a visitor who
+     * looked in for ten minutes doesn't hold the breadth rule (or the quorum) up for a fortnight. Two hours.
+     */
+    public static final long ROSTER_MIN = 2 * 72000L;
 
     /** One player's part. */
     public static final class Hand {
@@ -49,17 +54,22 @@ public final class InvestigationClock {
         return counted;
     }
 
-    /** Players seen within {@link #ROSTER_DAYS} of {@code day}; never less than one. */
+    /** Whether {@code h} is on the roster on {@code day}: seen within {@link #ROSTER_DAYS} and {@link #ROSTER_MIN} played in all. */
+    static boolean onRoster(Hand h, long day) {
+        return day - h.seen < ROSTER_DAYS && h.total >= ROSTER_MIN;
+    }
+
+    /** Players on the roster on {@code day}; never less than one. */
     public int roster(long day) {
         int n = 0;
-        for (Hand h : hands.values()) if (day - h.seen < ROSTER_DAYS) n++;
+        for (Hand h : hands.values()) if (onRoster(h, day)) n++;
         return Math.max(1, n);
     }
 
     /** Roster players who have added {@link #BREADTH} since the last main seal. */
     public int contributors(long day) {
         int n = 0;
-        for (Hand h : hands.values()) if (day - h.seen < ROSTER_DAYS && h.sinceMain >= BREADTH) n++;
+        for (Hand h : hands.values()) if (onRoster(h, day) && h.sinceMain >= BREADTH) n++;
         return n;
     }
 

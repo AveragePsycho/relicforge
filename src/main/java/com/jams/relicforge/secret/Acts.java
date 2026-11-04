@@ -156,7 +156,7 @@ public final class Acts {
         d.knockLevel = level;
         d.knockAt = event.getPos().immutable();
         d.knockFacing = p.getDirection().get2DDataValue() == 2 ? 0 : p.getDirection() == Direction.EAST ? 1 : p.getDirection() == Direction.SOUTH ? 2 : 3;
-        d.knockTime = SealRules.timeOfDay(p.level().getDayTime());
+        d.knockTime = WorldSecrets.houseHour(p.server);
         d.knocks.add(now);
     }
 
@@ -206,7 +206,7 @@ public final class Acts {
         if (!live(p)) return;
         String level = levelId(p.level());
         if (level == null) return;
-        int time = SealRules.timeOfDay(p.level().getDayTime());
+        int time = WorldSecrets.houseHour(p.server);
         int facing = dir(head);
         for (SecretWeb.Fact f : waiting(p, FactKind.SLEEP_SPOT))
             if (ActRules.sleep(f.line(), level, facing, time)) answer(p, f, pos, Echo.Kind.PANEL, new int[0]);
@@ -312,7 +312,7 @@ public final class Acts {
         }
         String id = levelId(level);
         if (id == null || !byDoor(level, p.blockPosition())) return;
-        int time = SealRules.timeOfDay(level.getDayTime());
+        int time = WorldSecrets.houseHour(level.getServer());
         for (SecretWeb.Fact f : waiting(p, FactKind.HOUR))
             if (ActRules.hour(f.line(), id, time)) answer(p, f, p.blockPosition(), Echo.Kind.PANEL, new int[0]);
     }

@@ -128,7 +128,8 @@ public class HouseSignRenderer implements BlockEntityRenderer<HouseSignBlockEnti
             double a = Math.PI / 2 * i;
             d.line(new int[] {g[i]}, (float) Math.sin(a) * 0.27f, (float) Math.cos(a) * 0.27f, 0.11f, 0.13f, 0xFF1A1A1A);
         }
-        long time = be.getLevel() == null ? 0 : be.getLevel().getDayTime();
+        // The building's clock (audit 2026-11-04 Q3 A), not the sky's.
+        long time = be.getLevel() == null ? 0 : com.jams.relicforge.core.secret.HouseClock.time(be.getLevel().getGameTime(), com.jams.relicforge.core.secret.HouseClock.clientOffset);
         double a = Signage.hand(time) * Math.PI * 2;
         float sx = (float) Math.sin(a), sy = (float) Math.cos(a), w = 0.012f;
         d.quad4(-sy * w, sx * w, sx * 0.2f - sy * w, sy * 0.2f + sx * w, sx * 0.2f + sy * w, sy * 0.2f - sx * w, sy * w, -sx * w, LIFT * 5, 0xFF8A1A14);

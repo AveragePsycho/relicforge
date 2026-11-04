@@ -4,8 +4,9 @@ import static com.jams.relicforge.core.secret.FactKind.*;
 
 /**
  * What the seals lock (secrets design, "What the seals lock", round 2): each opens when someone does the right thing in
- * the right place, checked against the Facts it needs. {@link #main} seals are the main path and only use layers 1-2,
- * need the shared-hours breadth rule and a quorum present; layer 3 is for those who want to go all the way down. Pure.
+ * the right place, checked against the Facts it needs. {@link #main} seals are the main path and only use layers 1-2;
+ * layer 3 is for those who want to go all the way down. Anyone may open any seal, alone or not (audit 2026-11-04 Q2 A:
+ * the shared-hours breadth rule and the quorum guard only the Containment valve). Pure.
  */
 public enum SealKind {
     /** The first big seal: inward, to the Research Floor where the Blight is one contained specimen. */

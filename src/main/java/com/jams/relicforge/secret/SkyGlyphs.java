@@ -49,8 +49,8 @@ public final class SkyGlyphs {
 
     /** The sky's lines to one player (or everyone). */
     public static void send(MinecraftServer server, @Nullable ServerPlayer to) {
-        if (WorldSecrets.off(server)) return;
-        SkyGlyphsPacket msg = new SkyGlyphsPacket(lines(server, null));
+        // With the secrets off there are no lines, but the House clocks on the walls still want the building's time.
+        SkyGlyphsPacket msg = new SkyGlyphsPacket(WorldSecrets.off(server) ? List.of() : lines(server, null), WorldSecrets.houseOffset(server));
         if (to != null) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), msg);
         else ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), msg);
     }
@@ -77,7 +77,7 @@ public final class SkyGlyphs {
         if (out.isEmpty()) return;
         List<SecretWeb.Clue> clues = new ArrayList<>();
         List<SkyGlyphsPacket.Line> lines = lines(server, clues);
-        long dayTime = server.overworld().getDayTime();
+        long dayTime = WorldSecrets.houseTime(server);
         for (int i = 0; i < lines.size(); i++) {
             SkyGlyphsPacket.Line l = lines.get(i);
             if (!com.jams.relicforge.core.secret.SkyRules.showing(com.jams.relicforge.core.secret.SkyRules.seed(l.yaw(), l.elevation()), l.hour(), dayTime)) continue;

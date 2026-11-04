@@ -13245,3 +13245,23 @@ stands. LeafPaths' rf712 step-aside removed. Not playtested.
 - **Not done from P14b:** organ ghost outlines, tall-column folios, lost-word cost for writ-language grand writs,
   Regalia silhouettes; from P13: alloy hints, workshop output owner, forge/lab VFX on Lodestone (the Athanor's altar row
   was already there). Nothing here is playtested.
+
+## rf726: audit 2026-11-04 answers Q2-Q4 (Jams 2026-11-04: Q2 A, Q3 A, Q4 A with changes)
+
+Report: /mnt/project-files/polish/audit-2026-11-04/00-ranked.md. Findings 1-2 (Blight contained and Annex behind the
+Breach word on a fresh world) are intended: players find the Research Floor and Off-Plan first. Not playtested.
+- **Q2 A, seals and the roster**: main seals open for anyone, alone (only the Containment valve keeps breadth + quorum);
+  `SealKind` javadoc says so. `InvestigationClock.ROSTER_MIN` (2 h played in all) before a player counts on the roster,
+  so drive-by visitors don't hold breadth/quorum up for 14 days (`SecretWebTest.clockCapsADayAndNeedsBreadth`).
+- **Q3 A, the building's clock**: `core/secret/HouseClock` = overworld game time + a world offset (`WorldSecrets`
+  "HouseOffset", set once from the sky's day, so live worlds keep the hour they were at). Sleeping and a stopped
+  daylight cycle no longer skip House hours. Read through `WorldSecrets.houseTime/houseHour` by thin walls (`SealSites`),
+  knocks, bells, sleep spots, hours by doors (`Acts`), stencil lamps (`ClueBlockEntity`), Echoes, sky lines
+  (`SkyGlyphs`, client `SkyGlyphRender`) and House wall clocks (`HouseSignRenderer`). The client gets the offset in
+  `SkyGlyphsPacket` (now sent even with secrets off; PROTOCOL 126). Test kit hour commands set the House clock too
+  (`WorldSecrets.setHouseTime`). Not moved: Research Floor re-filing and the Containment tear (they key on the sky).
+- **Q4 A, Backrooms deaths**: every Backrooms death adds a flag to `RelicforgeBackroomsBodies` (persisted list, newest 16,
+  no expiry; rf721's single `RelicforgeBackroomsBody` is moved in on first read). A way in picks one flag at random
+  from everyone coming in together (the player and Crew-mates who came in within `DeathReturn.TOGETHER` = 200 ticks and
+  weren't moved yet); only that flag is used, the rest stay. The whole group lands at the same spot; a Crew-mate who
+  comes in within 200 ticks after follows them there. Season wipes sort the new key under BACKROOMS.

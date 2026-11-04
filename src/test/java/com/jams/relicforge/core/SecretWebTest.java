@@ -112,13 +112,17 @@ class SecretWebTest {
     @Test
     void clockCapsADayAndNeedsBreadth() {
         InvestigationClock c = new InvestigationClock();
-        UUID a = new UUID(0, 1), b = new UUID(0, 2), d = new UUID(0, 3);
+        UUID a = new UUID(0, 1), b = new UUID(0, 2), d = new UUID(0, 3), visitor = new UUID(0, 4);
+        c.add(b, InvestigationClock.ROSTER_MIN, 100);
+        c.add(d, InvestigationClock.ROSTER_MIN, 100);
+        c.mainOpened();
         assertEquals(InvestigationClock.DAY_CAP, c.add(a, 12 * 72000L, 100), "one night owl counts three hours");
         assertEquals(0, c.add(a, 72000L, 100));
         assertEquals(72000L, c.add(a, 72000L, 101), "a new day counts again");
         c.add(b, 1000, 101);
         c.add(d, 1000, 101);
-        assertEquals(3, c.roster(101));
+        c.add(visitor, 12000, 101);
+        assertEquals(3, c.roster(101), "a ten-minute visitor isn't on the roster");
         assertEquals(1, c.contributors(101));
         assertFalse(c.breadth(101), "one of three isn't half");
         c.add(b, 72000L, 101);

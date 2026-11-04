@@ -260,7 +260,7 @@ public final class Sampler {
     public static void list(ServerPlayer p) {
         ServerLevel level = level(p.server);
         Set<Integer> solved = level == null ? Set.of() : data(level).solved;
-        int hour = SealRules.timeOfDay(p.level().getDayTime());
+        int hour = WorldSecrets.houseHour(p.server);
         p.sendSystemMessage(Component.literal("Sampler: " + Samples.ALL.size() + " stations, west to east. It's "
                 + Word.values()[Word.DAWN.ordinal() + hour].english() + " (/relicforge secrets sampler hour <dawn|noon|dusk|midnight>).")
                 .withStyle(ChatFormatting.GOLD));

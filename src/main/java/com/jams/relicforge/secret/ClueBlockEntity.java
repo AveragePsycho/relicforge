@@ -121,7 +121,7 @@ public class ClueBlockEntity extends BlockEntity {
 
     /** A lamp lights at its hour and goes dark after; lit, whoever looks at its line on the floor has read it. */
     void lamp(ServerLevel sl, BlockPos pos, BlockState state) {
-        boolean lit = hour < 0 || com.jams.relicforge.core.secret.SealRules.timeOfDay(sl.getDayTime()) == hour;
+        boolean lit = hour < 0 || WorldSecrets.houseHour(sl.getServer()) == hour;
         if (state.getValue(StencilLampBlock.LIT) != lit) sl.setBlock(pos, state.setValue(StencilLampBlock.LIT, lit), net.minecraft.world.level.block.Block.UPDATE_ALL);
         if (!lit) return;
         Vec3 c = throwAt(pos, state.getValue(ClueBlock.FACING));

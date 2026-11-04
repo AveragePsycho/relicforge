@@ -47,6 +47,9 @@ public final class TestKit {
             long now = l.getDayTime();
             l.setDayTime(now - Math.floorMod(now, 24000L) + dayTime(hour));
         }
+        // House hours run on the building's clock (audit 2026-11-04 Q3 A): set it too.
+        long house = WorldSecrets.houseTime(server);
+        WorldSecrets.setHouseTime(server, house - Math.floorMod(house, 24000L) + dayTime(hour));
         return "; time set to " + Word.values()[Word.DAWN.ordinal() + hour].name().toLowerCase(Locale.ROOT);
     }
 
@@ -108,6 +111,8 @@ public final class TestKit {
                 for (ServerLevel l : server.getAllLevels()) {
                     l.setDayTime(com.jams.relicforge.core.secret.SkyRules.next(seed, hour, l.getDayTime()) + com.jams.relicforge.core.secret.SkyRules.SHOW / 4);
                 }
+                WorldSecrets.setHouseTime(server, com.jams.relicforge.core.secret.SkyRules.next(seed, hour, WorldSecrets.houseTime(server))
+                        + com.jams.relicforge.core.secret.SkyRules.SHOW / 4);
                 time = "; time set to its spell (" + com.jams.relicforge.core.secret.SkyRules.SHOW / 20 + " s)";
                 return name + ": you're facing it on the sky (needs open sky overhead)" + time;
             }
