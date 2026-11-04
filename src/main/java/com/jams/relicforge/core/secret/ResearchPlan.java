@@ -999,16 +999,33 @@ public final class ResearchPlan {
         sign(LIFT[0] + 2, FLOOR + 3, LIFT[2] - 1, 0, "NUMBER", digits(f), Integer.toString(f), 0, false);
     }
 
-    /** The scale model's corner in the atrium (builder coordinates) and its size in blocks (one per {@link #MODEL_SCALE}). */
-    public static final int MODEL_X = 37, MODEL_Z = 62, MODEL_SCALE = 25, MODEL = (FloorLayout.SIZE + MODEL_SCALE - 1) / MODEL_SCALE;
+    /** The scale model's corner in its survey room (builder coordinates) and its size in blocks (one per {@link #MODEL_SCALE}). */
+    public static final int MODEL_X = 74, MODEL_Z = 10, MODEL_SCALE = 25, MODEL = (FloorLayout.SIZE + MODEL_SCALE - 1) / MODEL_SCALE;
     /** The model's corner in floor coordinates (secret.ResearchFloor lights a lamp on it where each player stands). */
     public int[] model;
 
     /**
-     * A scale model of the floor this shift (Jams 2026-11-02, step 4), on a plinth under glass in the atrium: a block
-     * for every {@link #MODEL_SCALE} square, the Core in quartz, each wing in its own material, the streets left low.
+     * A scale model of the floor this shift (Jams 2026-11-02, step 4), on a plinth under glass: a block for every
+     * {@link #MODEL_SCALE} square, each wing shown by a piece of its own equipment, the streets left low. Jams
+     * 2026-11-04: it didn't fit in the lobby, so it has a room of its own, the House's survey room: an octagon cut into
+     * the rock beside the concourse, lit from over the model's corners.
      */
     private void model(FloorLayout l) {
+        int rx0 = 70, rz0 = 6, rx1 = 90, rz1 = 26, top = FLOOR + 7;
+        room(rx0, rz0, rx1, rz1, FLOOR, top);
+        // The corners cut off (the House never builds square), a trim band round the walls.
+        for (int x = rx0; x <= rx1; x++) for (int z = rz0; z <= rz1; z++) {
+            int dx = Math.min(x - rx0, rx1 - x), dz = Math.min(z - rz0, rz1 - z);
+            if (dx + dz < 4) for (int y = FLOOR; y <= top; y++) set(x, y, z, Kind.WALL);
+        }
+        for (int x = rx0 - 1; x <= rx1 + 1; x++) for (int z = rz0 - 1; z <= rz1 + 1; z++) {
+            if (atLocal(x, FLOOR + 5, z) != Kind.WALL) continue;
+            boolean by = false;
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) by |= atLocal(x + d[0], FLOOR + 5, z + d[1]) == Kind.AIR;
+            if (by) set(x, FLOOR + 5, z, Kind.TRIM);
+        }
+        // In from the concourse, tall and narrow.
+        opening(66, rx0 - 1, 15, 17, FLOOR, FLOOR + 4);
         int x0 = MODEL_X, z0 = MODEL_Z, n = MODEL;
         for (int i = -1; i <= n; i++) for (int j = -1; j <= n; j++) {
             boolean rim = i < 0 || j < 0 || i == n || j == n;
@@ -1019,7 +1036,13 @@ public final class ResearchPlan {
             Kind k = modelKind(l, px, pz);
             if (k != null) set(x0 + i, FLOOR + 2, z0 + j, k);
         }
+        for (int[] c : new int[][] {{x0 - 1, z0 - 1}, {x0 + n, z0 - 1}, {x0 - 1, z0 + n}, {x0 + n, z0 + n}}) set(c[0], top, c[1], Kind.LIGHT);
         model = new int[] {x0 + fx, FLOOR + 2 + fy, z0 + fz};
+    }
+
+    /** What's at a builder position (this frame's). */
+    private Kind atLocal(int x, int y, int z) {
+        return at(x + fx, y + fy, z + fz);
     }
 
     private static Kind modelKind(FloorLayout l, int px, int pz) {
@@ -1029,19 +1052,20 @@ public final class ResearchPlan {
         if (col == 1 && row == 1) return Kind.PILLAR;
         for (FloorLayout.Socket s : l.sockets) {
             if (s.col() != col || s.row() != row) continue;
+            // (each wing by a piece of the House's own: Jams 2026-11-04, the wool and carpet squares didn't fit)
             return switch (s.wing()) {
-                case CONTAINMENT -> Kind.INLAY;
+                case CONTAINMENT -> Kind.COLUMN_GLASS;
                 case SECURITY -> Kind.HAZARD;
-                case ARCHIVE -> Kind.ARCHIVE_FLOOR;
-                case OFFICE -> Kind.PANEL;
-                case SEALED -> Kind.WALL;
+                case ARCHIVE -> Kind.CABINET;
+                case OFFICE -> Kind.CONSOLE;
+                case SEALED -> Kind.ROCK;
                 case DEPARTMENT -> switch (s.department()) {
-                    case RUNICS -> Kind.SEC_FLOOR;
-                    case LINGUISTICS -> Kind.RUG;
-                    case ROBOTICS -> Kind.FRAME;
-                    case BIOLOGY -> Kind.CELL_FLOOR;
-                    case PHYSICS -> Kind.COLUMN_GLASS;
-                    case PLANT -> Kind.TANK_FLOOR;
+                    case RUNICS -> Kind.LATHE;
+                    case LINGUISTICS -> Kind.LOOM;
+                    case ROBOTICS -> Kind.ASSEMBLER;
+                    case BIOLOGY -> Kind.SAMPLES;
+                    case PHYSICS -> Kind.LENS;
+                    case PLANT -> Kind.TANK;
                 };
             };
         }

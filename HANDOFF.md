@@ -12862,6 +12862,15 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf727: Research Floor scale model moved out of the atrium (Jams 2026-11-04 "doesn't really fit in")
+- The floor sampler is no longer a glass-railed pit in the atrium. `ResearchPlan.model()` now cuts an octagonal
+  survey room (builder 70..90 x 6..26, ceiling FLOOR+7, alloy with a trim band at FLOOR+5) through the concourse's
+  east wall, with the model on a plinth-and-rail rim in the middle and lights over its corners.
+- Each wing on the model is a piece of its House equipment instead of wool/carpet (`modelKind`: Containment glass
+  column, Security hazard, Archive cabinet, Office console, Runics lathe, Linguistics loom, Robotics assembler,
+  Biology samples, Physics lens, Plant tank, Core pillar, sealed rock).
+- Built.VERSION 16. Full suite 2434/0. Not playtested.
+
 ## rf714: Research Floor alien lab, step 5 (re-filing districts)
 - `FloorLayout.refile` gives every socket that isn't kept a fresh seed (fixed and sealed too, from their own stream
   so the departments roll as before); `changed()` compares seeds for every wing. A moved wing re-grows its maze
