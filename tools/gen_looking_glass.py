@@ -2,7 +2,7 @@
 """The Looking-Glass cornerstone's item art: the Trapped Reflection, a hand mirror with a dark shape moving in its
 glass. Run from the repo root: python3 tools/gen_looking_glass.py
 
-It owns only textures/item/trapped_reflection.png and models/item/trapped_reflection.json. Deterministic.
+It owns textures/item/trapped_reflection.png; models/item/trapped_reflection.json comes from tools/gen_rune_items.py. Deterministic.
 """
 import json, os
 from PIL import Image
@@ -49,6 +49,8 @@ px[8, 5] = EYE + (255,)
 px[10, 5] = EYE + (255,)
 im.save(f'{ROOT}/textures/item/trapped_reflection.png')
 
-with open(f'{ROOT}/models/item/trapped_reflection.json', 'w') as f:
-    json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": "relicforge:item/trapped_reflection"}}, f, indent=2)
-    f.write('\n')
+# The item is a 3D model (polish audit P14b); the sprite above is its particle texture.
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_rune_items
+gen_rune_items.write('trapped_reflection')

@@ -2,7 +2,7 @@
 """The Seals cornerstone's item art: the Seal Talisman, a long paper slip with a red seal and inked strokes. Run from
 the repo root: python3 tools/gen_seal_talisman.py
 
-It owns only textures/item/seal_talisman.png and models/item/seal_talisman.json. Deterministic.
+It owns textures/item/seal_talisman.png; models/item/seal_talisman.json comes from tools/gen_rune_items.py. Deterministic.
 """
 import json, os
 from PIL import Image
@@ -37,6 +37,8 @@ for x, y in [(6, 8), (7, 8), (8, 8), (6, 9), (8, 9), (7, 9)]:
 px[6, 8] = SEAL_LIT + (255,)
 im.save(f'{ROOT}/textures/item/seal_talisman.png')
 
-with open(f'{ROOT}/models/item/seal_talisman.json', 'w') as f:
-    json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": "relicforge:item/seal_talisman"}}, f, indent=2)
-    f.write('\n')
+# The item is a 3D model (polish audit P14b); the sprite above is its particle texture.
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_rune_items
+gen_rune_items.write('seal_talisman')
