@@ -21,6 +21,7 @@ import com.jams.relicforge.juice.JuiceItems;
 import com.jams.relicforge.network.ApotheosisBeamPacket;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.registry.ModItems;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -80,6 +81,7 @@ public final class Apotheoses {
 
     static void run(WorksRuntime.Cycle c, WorksRuntime.Node n) {
         ModuleState m = n.ins.module;
+        m.gaps.clear();
         if (!cored(c.level, n.pos, n.dir)) {
             m.status = "works.relicforge.status.apo_core";
             return;
@@ -87,6 +89,7 @@ public final class Apotheoses {
         int kilns = kilns(c, n);
         if (kilns < GrandRules.KILNS) {
             m.status = "works.relicforge.status.apo_kilns";
+            kilnGaps(c, n, GrandRules.KILNS - kilns);
             return;
         }
         int cap = Transcendences.essenceCap(c, n);
@@ -125,6 +128,7 @@ public final class Apotheoses {
         List<BlockPos> pylons = to == Rarity.MYTHIC ? pylons(c, n) : List.of();
         if (to == Rarity.MYTHIC && pylons.size() < GrandRules.HALO_PYLONS) {
             m.status = "works.relicforge.status.apo_halo";
+            haloGaps(n, pylons);
             return;
         }
         boolean ingot = seed.artifact && to == Rarity.MYTHIC;
@@ -229,10 +233,7 @@ public final class Apotheoses {
         c.level.playSound(null, at, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2f, 0.6f);
         int[] size = Shapes.crucibleSize(n.ins.module.shape);
         BlockPos mid = middle(n.ins.module);
-        for (int y = 0; y < size[1]; y += 2) {
-            c.level.sendParticles(ParticleTypes.END_ROD, mid.getX() + 0.5, mid.getY() + y, mid.getZ() + 0.5, 6, 0.6, 0.4, 0.6, 0.05);
-        }
-        c.level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 60, 0.4, 0.4, 0.4, 0.4);
+        com.jams.relicforge.workshop.StationFx.play(c.level, com.jams.relicforge.core.visual.StationMove.RISEN, com.jams.relicforge.workshop.StationFx.colour(to), Vec3.atBottomCenterOf(mid), Vec3.atCenterOf(at), size[1]);
         for (ServerPlayer p : c.level.players()) {
             if (p.blockPosition().distSqr(at) > 48 * 48) continue;
             com.jams.relicforge.advancement.CodeAdvancements.award(p, "workshop/apotheosis");
@@ -354,6 +355,47 @@ public final class Apotheoses {
     }
 
     /**
+     * Where the awl's ghosts suggest the missing Kilns (audit finding 18): the middle of each side of its foot no formed
+     * Kiln stands by yet, {@link GrandRules#KILN_REACH} out from the wall, up to {@code missing} of them.
+     */
+    private static void kilnGaps(WorksRuntime.Cycle c, WorksRuntime.Node n, int missing) {
+        int[] box = box(n.ins.module);
+        boolean[] taken = new boolean[4]; // east, west, south, north
+        for (WorksRuntime.Node o : c.modules) {
+            if (o.kind() != ModuleKind.KILN || o.cracked || o.ins.module == null || o.ins.module.shape == null || !o.ins.module.shape.ok()) continue;
+            for (Cell b : o.ins.module.shape.blocks()) {
+                if (b.x() > box[1] + 1) taken[0] = true;
+                else if (b.x() < box[0] - 1) taken[1] = true;
+                else if (b.z() > box[3] + 1) taken[2] = true;
+                else if (b.z() < box[2] - 1) taken[3] = true;
+                else continue;
+                break;
+            }
+        }
+        int mx = Math.floorDiv(box[0] + box[1], 2), mz = Math.floorDiv(box[2] + box[3], 2), y = box[4], out = 1 + GrandRules.KILN_REACH;
+        int[][] at = {{box[1] + out, mz}, {box[0] - out, mz}, {mx, box[3] + out}, {mx, box[2] - out}};
+        for (int i = 0; i < 4 && missing > 0; i++) {
+            if (taken[i]) continue;
+            n.ins.module.gaps.add(new long[] {new BlockPos(at[i][0], y, at[i][1]).asLong(), com.jams.relicforge.network.WorksOverlayPacket.GAP_KILN});
+            missing--;
+        }
+    }
+
+    /** Each eighth of the Halo with no pylon yet, as a ghost halfway out along the middle of that eighth (finding 18). */
+    private static void haloGaps(WorksRuntime.Node n, List<BlockPos> pylons) {
+        BlockPos mid = middle(n.ins.module);
+        boolean[] has = new boolean[GrandRules.HALO_PYLONS];
+        for (BlockPos p : pylons) has[GrandRules.octant(p.getX() - mid.getX(), p.getZ() - mid.getZ())] = true;
+        double r = (GrandRules.HALO_MIN_R + GrandRules.HALO_MAX_R) / 2.0;
+        for (int o = 0; o < has.length; o++) {
+            if (has[o]) continue;
+            double a = (o + 0.5) * Math.PI / 4;
+            BlockPos at = mid.offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
+            n.ins.module.gaps.add(new long[] {at.asLong(), com.jams.relicforge.network.WorksOverlayPacket.GAP_PYLON});
+        }
+    }
+
+    /**
      * Its Halo: one pylon in each eighth of the circle round its middle, {@link GrandRules#HALO_MIN_R} to
      * {@link GrandRules#HALO_MAX_R} out: a frame block its conduit networks reach, with frame above or below it (three or
      * more tall). The top of each, or fewer than eight when an eighth has none.
@@ -417,8 +459,8 @@ public final class Apotheoses {
         BlockPos mid = middle(m);
         int h = Shapes.crucibleSize(m.shape)[1];
         double up = Math.max(1, done * h);
-        c.level.sendParticles(ParticleTypes.END_ROD, mid.getX() + 0.5, mid.getY() + up * c.level.random.nextDouble(), mid.getZ() + 0.5,
-                4, 1.2, 0.5, 1.2, 0.01);
+        Rarity to = Rarity.byId(n.ins.settings.getOrDefault(TO, "fabled"));
+        if (m.cycle % 2 == 0) com.jams.relicforge.workshop.StationFx.play(c.level, com.jams.relicforge.core.visual.StationMove.RISING, com.jams.relicforge.workshop.StationFx.colour(to), Vec3.atBottomCenterOf(mid), Vec3.atBottomCenterOf(mid).add(0, h, 0), (float) done);
         if (m.cycle % 4 == 0) c.level.playSound(null, mid, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 2f, 0.5f + 0.5f * (float) done);
     }
 

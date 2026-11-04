@@ -91,6 +91,13 @@ public class AthanorBlockEntity extends BlockEntity implements MenuProvider {
         };
     }
 
+    private final OutputHold hold = new OutputHold();
+
+    /** Who may lift the output out for now (the starter's minute). */
+    public OutputHold hold() {
+        return hold;
+    }
+
     public ItemStackHandler items() {
         return items;
     }
@@ -138,6 +145,7 @@ public class AthanorBlockEntity extends BlockEntity implements MenuProvider {
         ItemStack vessel = LabService.start(player, server, worldPosition, items);
         if (vessel == null) return;
         items.setStackInSlot(OUTPUT, vessel);
+        hold.start(player);
         refresh(true);
     }
 
@@ -149,11 +157,13 @@ public class AthanorBlockEntity extends BlockEntity implements MenuProvider {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put("Items", items.serializeNBT());
+        hold.save(tag);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        hold.load(tag);
         ItemStackHandler saved = new ItemStackHandler();
         saved.deserializeNBT(tag.getCompound("Items"));
         for (int i = 0; i < Math.min(SLOTS, saved.getSlots()); i++) items.setStackInSlot(i, saved.getStackInSlot(i));

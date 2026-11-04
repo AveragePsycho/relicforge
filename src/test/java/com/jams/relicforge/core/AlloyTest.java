@@ -257,6 +257,43 @@ class AlloyTest {
         assertEquals("2.000", tied.get("units:0"));
     }
 
+    @Test
+    void theHearthHintsNamedAndNearAlloysWithoutNamingThem() {
+        int named = 0, near = 0;
+        for (ArtifactAlloy a : POOL.alloys()) {
+            if (a.parts().size() != 2 || a.parts().stream().anyMatch(pt -> pt.materials().get(0).startsWith("#"))) continue;
+            String x = a.parts().get(0).materials().get(0), y = a.parts().get(1).materials().get(0);
+            if (x.equals(y)) continue;
+            for (int i = 1; i <= Alloying.MAX_UNITS; i++) {
+                for (int j = 1; i + j <= Alloying.MAX_UNITS; j++) {
+                    Map<String, Integer> c = clutch(x, i, y, j);
+                    if (Alloying.check(c) != Alloying.Problem.NONE) continue;
+                    int hint = Alloying.hint(POOL, c);
+                    if (Alloying.named(POOL, c) != null) {
+                        assertEquals(Alloying.HINT_NAMED, hint, c.toString());
+                        named++;
+                    } else {
+                        assertEquals(Alloying.HINT_NEAR, hint, c + " holds the materials of " + a.id());
+                        near++;
+                    }
+                }
+            }
+        }
+        assertTrue(named > 0 && near > 0, named + " named, " + near + " near");
+        assertEquals(Alloying.HINT_NONE, Alloying.hint(POOL, clutch("iron", 5)), "a pure piece is no alloy");
+        // Some pair of materials suits no named alloy at all.
+        boolean none = false;
+        List<ArtifactMaterial> ms = POOL.materials();
+        for (int i = 0; i < ms.size() && !none; i++) {
+            for (int j = 0; j < ms.size() && !none; j++) {
+                if (i == j) continue;
+                Map<String, Integer> c = clutch(ms.get(i).id(), 3, ms.get(j).id(), 1);
+                none = Alloying.check(c) == Alloying.Problem.NONE && Alloying.hint(POOL, c) == Alloying.HINT_NONE;
+            }
+        }
+        assertTrue(none, "the hint isn't always on");
+    }
+
     private static Map<String, Integer> clutch(Object... kv) {
         Map<String, Integer> out = new LinkedHashMap<>();
         for (int i = 0; i + 1 < kv.length; i += 2) out.put((String) kv[i], (Integer) kv[i + 1]);

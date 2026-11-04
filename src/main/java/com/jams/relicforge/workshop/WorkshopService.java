@@ -46,8 +46,8 @@ import com.jams.relicforge.registry.ModItems;
 import com.jams.relicforge.stats.StatService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import com.jams.relicforge.core.visual.StationMove;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -163,7 +163,8 @@ public final class WorkshopService {
         Vec3 top = Vec3.atCenterOf(hearth).add(0, 0.7, 0);
         level.playSound(null, hearth, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.8f);
         level.playSound(null, hearth, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1f, 0.7f);
-        level.sendParticles(ParticleTypes.FLAME, top.x, top.y, top.z, 20, 0.25, 0.15, 0.25, 0.02);
+        StationFx.play(level, StationMove.PUMP, StationFx.colour(w.rarity), top);
+        StationFx.play(level, StationMove.RUNE, StationFx.colour(w.rarity), top);
         tell(player, Component.translatable("message.relicforge.workshop.started",
                 Component.translatable("block.relicforge." + Station.BELLOWS_FURNACE.id())), ChatFormatting.GOLD);
         return piece;
@@ -221,7 +222,7 @@ public final class WorkshopService {
         Vec3 c = Vec3.atCenterOf(pos);
         level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
         level.playSound(null, pos, diamond ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1f, 1f);
-        level.sendParticles(diamond ? ParticleTypes.GLOW : ParticleTypes.REVERSE_PORTAL, c.x, c.y + 0.4, c.z, 30, 0.4, 0.4, 0.4, 0.05);
+        StationFx.play(level, StationMove.FINISH, diamond ? 0x8FE8F0 : 0xB070FF, c.add(0, 0.4, 0), c, 3);
         tell(player, Component.translatable("message.relicforge.workshop.upgraded", Component.translatable("workshop.relicforge.tier." + next.tier.id())),
                 ChatFormatting.AQUA);
         return true;
@@ -292,7 +293,7 @@ public final class WorkshopService {
         Vec3 c = Vec3.atCenterOf(pos).add(0, 0.6, 0);
         level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7f, 1.2f);
         level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.8f, 1.0f);
-        level.sendParticles(ParticleTypes.CRIT, c.x, c.y, c.z, 12, 0.25, 0.1, 0.25, 0.3);
+        StationFx.play(level, StationMove.STRIKE_GOOD, StationFx.colour(null), c);
         int pct = (int) Math.round(100.0 * (held.getMaxDamage() - held.getDamageValue()) / held.getMaxDamage());
         tell(player, Component.translatable("message.relicforge.workshop.repaired", name, pct + "%"), ChatFormatting.GREEN);
         return true;
@@ -341,7 +342,7 @@ public final class WorkshopService {
             ServerLevel level = player.serverLevel();
             Vec3 c = Vec3.atCenterOf(pos);
             level.playSound(null, pos, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 0.6f, 0.7f);
-            level.sendParticles(ParticleTypes.FLAME, c.x, c.y + 0.3, c.z, 16, 0.3, 0.3, 0.3, 0.03);
+            StationFx.play(level, StationMove.PUMP, StationFx.colour(w.rarity), c.add(0, 0.3, 0));
             tell(player, Component.translatable("message.relicforge.workshop.reheated"), ChatFormatting.GOLD);
             return;
         }
@@ -821,8 +822,7 @@ public final class WorkshopService {
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
         level.playSound(null, at, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.9f, 0.6f);
         level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8f, 0.7f);
-        level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 24, 0.2, 0.35, 0.2, 0.06);
-        level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 6, 0.15, 0.1, 0.15, 0);
+StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
         return true;
     }
 
@@ -832,7 +832,7 @@ public final class WorkshopService {
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
         level.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.4f, 0.5f);
         level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 0.8f);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.25, 0.2, 0.25, 0.01);
+        StationFx.play(level, StationMove.BOTCH, 0, c);
     }
 
     /** Least honest time for the anvil's eight strikes, in ticks (a fast smith manages about ten a strike). */
@@ -988,8 +988,7 @@ public final class WorkshopService {
         level.playSound(null, at, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.6f, 1.3f);
         level.playSound(null, at, o.quality().ordinal() >= Quality.MASTERWORK.ordinal() ? SoundEvents.PLAYER_LEVELUP : SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, 0.8f, 1.1f);
-        level.sendParticles(ParticleTypes.CLOUD, c.x, c.y, c.z, 30, 0.35, 0.2, 0.35, 0.05);
-        if (o.quality() == Quality.PERFECT) level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, c.x, c.y + 0.4, c.z, 40, 0.4, 0.4, 0.4, 0.3);
+StationFx.play(level, StationMove.FINISH, StationFx.colour(o.rarity()), c, c, o.quality().ordinal());
         if (relic != null) Visuals.send(level, VfxPacket.Kind.RUPTURE, relic, c, c, 1.4f, 1);
 
         // P4: the results card already shows the grade and flaws, so only a rank change or a Perfect gets a banner, no chat.
@@ -1044,9 +1043,7 @@ public final class WorkshopService {
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
         level.playSound(null, at, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.8f, 1.3f);
         level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
-        level.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 2, 0.2, 0.2, 0.2, 0);
-        level.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 14, 0.3, 0.2, 0.3, 0.1);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 20, 0.3, 0.3, 0.3, 0.02);
+StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
         player.hurt(level.damageSources().inFire(), 2.0f); // P4: the blast, the burn and the shards say it; no chat
     }
 
@@ -1062,24 +1059,28 @@ public final class WorkshopService {
         LAST_FX.put(player.getUUID(), now);
         ServerLevel level = player.serverLevel();
         Vec3 c = Vec3.atCenterOf(msg.pos()).add(0, 0.55, 0);
+        int rgb = StationFx.colour(p != null ? rarityOf(player, p) : null);
         switch (msg.kind()) {
-            case PUMP -> burst(level, msg.pos(), c, SoundEvents.FIRECHARGE_USE, 0.25f, 1.6f, ParticleTypes.FLAME, 6, 0.04);
-            case STRIKE_PERFECT -> {
-                burst(level, msg.pos(), c, SoundEvents.ANVIL_USE, 0.7f, 1.4f, ParticleTypes.CRIT, 14, 0.4);
-                level.sendParticles(ParticleTypes.LAVA, c.x, c.y + 0.2, c.z, 2, 0.1, 0.1, 0.1, 0);
-            }
-            case STRIKE_GOOD -> burst(level, msg.pos(), c, SoundEvents.ANVIL_LAND, 0.35f, 1.7f, ParticleTypes.CRIT, 6, 0.3);
-            case STRIKE_MISS -> burst(level, msg.pos(), c, SoundEvents.ANVIL_PLACE, 0.3f, 0.6f, ParticleTypes.SMOKE, 4, 0.02);
-            case RING -> burst(level, msg.pos(), c.add(0, 0.5, 0), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.2f, ParticleTypes.ENCHANT, 10, 0.5);
-            case RUNE -> burst(level, msg.pos(), c.add(0, 0.4, 0), SoundEvents.ENCHANTMENT_TABLE_USE, 0.7f, 1.3f, ParticleTypes.ENCHANT, 16, 0.6);
-            case OVERHEAT -> burst(level, msg.pos(), c, SoundEvents.LAVA_POP, 0.7f, 0.9f, ParticleTypes.LARGE_SMOKE, 5, 0.02);
+            case PUMP -> burst(level, msg.pos(), c, SoundEvents.FIRECHARGE_USE, 0.25f, 1.6f, StationMove.PUMP, rgb);
+            case STRIKE_PERFECT -> burst(level, msg.pos(), c, SoundEvents.ANVIL_USE, 0.7f, 1.4f, StationMove.STRIKE_PERFECT, rgb);
+            case STRIKE_GOOD -> burst(level, msg.pos(), c, SoundEvents.ANVIL_LAND, 0.35f, 1.7f, StationMove.STRIKE_GOOD, rgb);
+            case STRIKE_MISS -> burst(level, msg.pos(), c, SoundEvents.ANVIL_PLACE, 0.3f, 0.6f, StationMove.STRIKE_MISS, rgb);
+            case RING -> burst(level, msg.pos(), c.add(0, 0.5, 0), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.2f, StationMove.RING, rgb);
+            case RUNE -> burst(level, msg.pos(), c.add(0, 0.4, 0), SoundEvents.ENCHANTMENT_TABLE_USE, 0.7f, 1.3f, StationMove.RUNE, rgb);
+            case OVERHEAT -> burst(level, msg.pos(), c, SoundEvents.LAVA_POP, 0.7f, 0.9f, StationMove.OVERHEAT, rgb);
         }
     }
 
-    private static void burst(ServerLevel level, BlockPos pos, Vec3 c, SoundEvent sound, float volume, float pitch,
-                              ParticleOptions particle, int count, double speed) {
+    /** The rank of the work in the player's hand at a stage, or null. */
+    private static Rarity rarityOf(ServerPlayer player, Pending p) {
+        ItemStack held = player.getItemInHand(p.hand);
+        WorkState w = WorkpieceNbt.is(held) ? WorkpieceNbt.read(held) : null;
+        return w == null ? null : w.rarity;
+    }
+
+    private static void burst(ServerLevel level, BlockPos pos, Vec3 c, SoundEvent sound, float volume, float pitch, StationMove move, int rgb) {
         level.playSound(null, pos, sound, SoundSource.BLOCKS, volume, pitch);
-        level.sendParticles(particle, c.x, c.y, c.z, count, 0.2, 0.15, 0.2, speed);
+        StationFx.play(level, move, rgb, c);
     }
 
     public static void forget(UUID player) {

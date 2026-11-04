@@ -19,6 +19,13 @@ import java.util.List;
  */
 public final class ModuleState {
     public final List<ItemStack> in = new ArrayList<>(), out = new ArrayList<>();
+    /**
+     * A grand work's missing organs (audit 2026-10-25 finding 18), refilled each cycle it checks them: where one would
+     * go (a packed block pos) and what (a {@code WorksOverlayPacket.Entry} gap kind). The awl draws them as ghosts. Not saved.
+     */
+    public final List<long[]> gaps = new ArrayList<>();
+    /** A writ-language grand writ missing a lost word: the words its run spoke at the last miss (null when not missing one). Not saved. */
+    public java.util.Set<String> lostTry;
     /** A writ-language writ's heat last cycle (core.rune.works.WritHeat), and what it carries into the next. */
     public com.jams.relicforge.core.rune.works.WritHeat.Result writHeat = com.jams.relicforge.core.rune.works.WritHeat.Result.NONE;
     /** Beats a writ cut on crying obsidian left unused last cycle, carried into the next. */

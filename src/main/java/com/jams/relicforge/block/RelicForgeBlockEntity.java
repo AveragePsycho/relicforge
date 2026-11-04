@@ -99,6 +99,13 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
         };
     }
 
+    private final OutputHold hold = new OutputHold();
+
+    /** Who may lift the output out for now (the starter's minute). */
+    public OutputHold hold() {
+        return hold;
+    }
+
     public ItemStackHandler items() {
         return items;
     }
@@ -151,6 +158,7 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
             items.setStackInSlot(i, left.isEmpty() ? ItemStack.EMPTY : left);
         }
         items.setStackInSlot(OUTPUT, piece);
+        hold.start(player);
         refresh(true);
     }
 
@@ -162,11 +170,13 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put("Items", items.serializeNBT());
+        hold.save(tag);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        hold.load(tag);
         // Forges from before the workshop held five relics and an output: move them into the new layout.
         ItemStackHandler saved = new ItemStackHandler();
         saved.deserializeNBT(tag.getCompound("Items"));

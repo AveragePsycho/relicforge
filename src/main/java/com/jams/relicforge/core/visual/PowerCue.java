@@ -213,7 +213,11 @@ public enum PowerCue {
 
     // --- P7b: the Backrooms floor stock ----------------------------------------------------------------------
     /** A floor payload's prop (core.visual.FloorProps, theme its index): a where it lands, b the caster's hand, radius its width. */
-    PROP;
+    PROP,
+
+    // --- audit 2026-10-25 finding 11: the forge, the lab and the grand works in the world ------------------------
+    /** A station's moment (theme a {@link StationMove}, colour the work's rank): a the station, b see the move, radius see the move. */
+    STATION;
 
     public static PowerCue of(int ordinal) {
         PowerCue[] all = values();

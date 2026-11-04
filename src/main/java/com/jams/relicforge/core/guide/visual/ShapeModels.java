@@ -454,6 +454,10 @@ public final class ShapeModels extends Anim {
     /** One block of a ghost outline (rf391): where it goes from the keystone, and what goes there (a layout mark: '#' a frame block). */
     public record Ghost(int dx, int dy, int dz, char what) {}
 
+    /** A {@link Ghost}'s mark for the frame tablet a column's writ needs, and the tablet's size (a narrow crown's wall). */
+    public static final char TABLET = 'w';
+    public static final int TABLET_WIDE = 5, TABLET_TALL = 9;
+
     /**
      * The ghost an awl shows round an unformed keystone (rf391, designed in the Runeworks plan's section 3): the book's
      * smallest shape for {@code kind}, turned to face the way the keystone is carved, as offsets from it (the keystone
@@ -475,6 +479,22 @@ public final class ShapeModels extends Anim {
             }
             out.add(new Ghost(dx, c.y() - key.y(), dz, ch));
         });
+        if (kind == ModuleKind.SPIRE || kind == ModuleKind.WARD) {
+            // A 1-wide column has no wall a writ fits on (audit finding 19): the ghost adds the frame tablet beside its
+            // foot, five across and nine up in the keystone's own plane, that a narrow crown or folio is cut on.
+            for (int dy = 0; dy < TABLET_TALL; dy++) {
+                for (int across = -TABLET_WIDE / 2; across <= TABLET_WIDE / 2; across++) {
+                    if (across == 0) continue;
+                    int dx = across, dz = 0;
+                    for (int i = 0; i < turns; i++) {
+                        int t = dx;
+                        dx = -dz;
+                        dz = t;
+                    }
+                    out.add(new Ghost(dx, dy, dz, TABLET));
+                }
+            }
+        }
         out.sort(java.util.Comparator.comparingInt(Ghost::dy).thenComparingInt(Ghost::dz).thenComparingInt(Ghost::dx));
         return out;
     }

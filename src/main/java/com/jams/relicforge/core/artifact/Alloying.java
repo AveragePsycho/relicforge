@@ -169,6 +169,30 @@ public final class Alloying {
         return ArtifactAlloy.find(pool.alloys(), all, shares);
     }
 
+    /** {@link #hint}: no named alloy in these materials. */
+    public static final int HINT_NONE = 0;
+    /** {@link #hint}: the right materials for a named alloy, in the wrong shares. */
+    public static final int HINT_NEAR = 1;
+    /** {@link #hint}: shares in band, a named alloy if it melts clean. */
+    public static final int HINT_NAMED = 2;
+
+    /**
+     * The Hearth's wordless alloy tell (audit 2026-10-25 finding 12): whether a loaded clutch makes a named alloy, is a
+     * near miss (the materials of one, the shares off), or neither. It never says which alloy.
+     */
+    public static int hint(ArtifactPool pool, Map<String, Integer> clutch) {
+        if (clutch.size() < 2 || check(clutch) != Problem.NONE) return HINT_NONE;
+        if (named(pool, clutch) != null) return HINT_NAMED;
+        List<ArtifactMaterial> all = new ArrayList<>();
+        for (String id : clutch.keySet()) {
+            ArtifactMaterial m = pool.material(id).orElse(null);
+            if (m == null) return HINT_NONE;
+            all.add(m);
+        }
+        for (ArtifactAlloy a : pool.alloys()) if (a.suits(all)) return HINT_NEAR;
+        return HINT_NONE;
+    }
+
     private static double round(double v) {
         return Math.round(v * 1000) / 1000.0;
     }

@@ -20,6 +20,7 @@ import com.jams.relicforge.network.ApotheosisBeamPacket;
 import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.transcend.Deeds;
 import com.jams.relicforge.transcend.TranscendenceData;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -377,10 +378,7 @@ final class Transcendences {
         BlockPos at = frame.blockPosition();
         c.level.playSound(null, at, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 3f, 0.6f);
         c.level.playSound(null, at, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 3f, 0.5f);
-        for (int y = 0; y < ladderTop(c.level) - mid.getY(); y += 3) {
-            c.level.sendParticles(ParticleTypes.END_ROD, mid.getX() + 0.5, mid.getY() + y, mid.getZ() + 0.5, 4, 0.8, 0.6, 0.8, 0.02);
-        }
-        c.level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 120, 0.5, 0.5, 0.5, 0.5);
+        com.jams.relicforge.workshop.StationFx.play(c.level, com.jams.relicforge.core.visual.StationMove.TRANSCENDED, 0, Vec3.atBottomCenterOf(mid), Vec3.atCenterOf(at), ladderTop(c.level) - mid.getY());
         for (ServerPlayer p : c.level.players()) {
             if (p.blockPosition().distSqr(mid) > 160 * 160) continue;
             Juice.banner(p, after.getHoverName().copy(), Component.translatable("works.relicforge.transcend.risen"), RGB, "drop_mythic");

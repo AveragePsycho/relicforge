@@ -13274,3 +13274,29 @@ Breach word on a fresh world) are intended: players find the Research Floor and 
   from everyone coming in together (the player and Crew-mates who came in within `DeathReturn.TOGETHER` = 200 ticks and
   weren't moved yet); only that flag is used, the rest stay. The whole group lands at the same spot; a Crew-mate who
   comes in within 200 ticks after follows them there. Season wipes sort the new key under BACKROOMS.
+
+## rf730: rf725's leftovers (Jams "Proceed" 2026-11-04): output owner, alloy hints, organ ghosts, column tablets, lost-word cost, station VFX
+
+Not playtested.
+- **Workshop output owner (audit 2026-10-25 finding 21):** `block/OutputHold` on the Relic Forge and Athanor block
+  entities (saved as `OutputOwner`/`OutputUntil`). For `HOLD_TICKS` (1200) after Begin, only the starter, their Crew or
+  team (`WorksAllies.admits`) may lift the output; others get the refusal thunk (`mayPickup` on the output slot).
+  Breaking the station still drops it (claims mods guard that).
+- **Alloy hints (finding 12):** `Alloying.hint` = NAMED (shares make a named alloy), NEAR (the materials of one, the
+  shares off; `ArtifactAlloy.suits`) or NONE. `RelicForgeScreen.alloySheen` sweeps a pale-gold band over the material
+  slots (bright and steady for NAMED, a faint glint every 4.5 s for NEAR). Never a name. `AlloyTest` covers it.
+- **Organ ghosts (finding 18):** `ModuleState.gaps` (pos + `WorksOverlayPacket.GAP_KILN/GAP_PYLON`, not saved) ride
+  the overlay packet. `Apotheoses.kilnGaps` puts a Kiln ghost at each side of the Engine's foot short of one;
+  `haloGaps` puts a 3-tall pylon ghost halfway out each empty eighth of a Mythic rising's Halo, with a thread back to the
+  keystone (`ClientWorksGhosts.organs`). Lodestar Cisterns, Ward pylons, Spire stakes and Witness quarters: not yet.
+- **Column folios (finding 19, the cheap fix):** the awl ghost of an unformed Stormspire/Aegis keystone shows the 5x9
+  frame tablet (`ShapeModels.TABLET`) a narrow crown/folio is cut on. Writs still don't run up a 1-wide column.
+- **Lost-word cost, writ language:** when a writ-language grand writ's verdict is `lost`, each run that speaks a word
+  it didn't at the last miss leaks `LOST_MISS_LEAK` (5%) of the wake (`ModuleState.lostTry`, `WritService.spoken`).
+- **Station VFX (finding 11):** new `PowerCue.STATION` with `core/visual/StationMove` themes, drawn by
+  `client/vfx/StationVfx` (Lodestone sparks/embers/glyphs/bubbles, `WorldFx` rings/pillars/domes) in the work's rank
+  colour (`workshop/StationFx`). Replaces the vanilla particles of the forge minigame strikes/pumps/rings/runes/overheat,
+  Hearth start, reheat, repairs, station upgrades, finish, cinder, botch, shatter; the lab's start, stages, spill and
+  finish; the Apotheosis rising and risen; the Transcendence. Still vanilla: Witness Spires, `ReflectionCall`, the
+  Phoenix rite, the satchel reveal, `AlchemyService`/`Seals`. Sounds are still vanilla events.
+- Regalia silhouettes (optional) not done.
