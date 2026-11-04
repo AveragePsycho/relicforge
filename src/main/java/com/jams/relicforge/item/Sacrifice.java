@@ -151,9 +151,10 @@ public final class Sacrifice {
             if (meal.isEmpty()) continue;
             now = meal.get().after();
             fed++;
-            player.sendSystemMessage(Component.translatable("message.relicforge.forge_heart.ate", name(heart),
-                    Component.translatable("relicforge." + meal.get().axis().id() + "." + meal.get().entry()), name(food))
-                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+            // P13: a plaque under the crosshair, not a chat line (the last meal shows when several are eaten at once).
+            com.jams.relicforge.juice.Juice.plaque(player, name(heart).copy(), Component.translatable("message.relicforge.forge_heart.ate",
+                    name(heart), Component.translatable("relicforge." + meal.get().axis().id() + "." + meal.get().entry()), name(food)),
+                    0xD070E0);
         }
         if (now == heart) {
             if (fed >= com.jams.relicforge.core.rank.ForgeHeart.CAP) player.displayClientMessage(

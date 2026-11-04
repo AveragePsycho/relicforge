@@ -14613,5 +14613,10 @@
   "subtitles.relicforge.cornerstone.nullspace.end": "Air rushes back",
   "subtitles.relicforge.cornerstone.covenant.cast": "Pact chord swells",
   "subtitles.relicforge.cornerstone.covenant.pulse": "Pact bell rings",
-  "subtitles.relicforge.cornerstone.covenant.end": "Pact settles"
+  "subtitles.relicforge.cornerstone.covenant.end": "Pact settles",
+  "screen.relicforge.workshop.leave": "Leave the stage?",
+  "screen.relicforge.workshop.leave.botched": "It counts as botched.",
+  "screen.relicforge.workshop.leave.cinder": "A Phoenix Cinder burns to save it.",
+  "screen.relicforge.workshop.leave.go": "Leave",
+  "screen.relicforge.workshop.leave.stay": "Stay"
 }

@@ -231,6 +231,20 @@ public abstract class WorkshopScreen extends MinigameScreen {
     }
 
     @Override
+    protected boolean cinderWouldSave() {
+        if (open.practice() || Minecraft.getInstance().player == null) return false;
+        net.minecraft.world.item.ItemStack inHand = Minecraft.getInstance().player.getItemInHand(hand());
+        if (open.job() == StageOpenPacket.BREW_JOB) {
+            if (!com.jams.relicforge.item.BrewVesselItem.is(inHand)) return false;
+            var s = com.jams.relicforge.item.BrewVesselItem.read(inHand);
+            return (s.open == null || !s.retried.contains(s.open)) && carriesCinderFor(s.rarity, false);
+        }
+        if (!WorkpieceNbt.is(inHand)) return false;
+        var w = WorkpieceNbt.read(inHand);
+        return !w.retried.contains(open.stage()) && carriesCinderFor(w.rarity, w.kind.relic());
+    }
+
+    @Override
     protected InteractionHand hand() {
         return open.offhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
     }

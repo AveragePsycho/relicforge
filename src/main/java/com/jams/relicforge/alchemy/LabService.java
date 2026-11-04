@@ -419,7 +419,7 @@ public final class LabService {
             BrewVesselItem.write(stack, s);
             return;
         }
-        if (!s.retried.contains(stage) && WorkshopService.burnCinder(player, at)) {
+        if (!s.retried.contains(stage) && com.jams.relicforge.core.workshop.Cinders.worthSaving(s.rarity, false) && WorkshopService.burnCinder(player, at)) {
             s.retried.add(stage);
             BrewVesselItem.write(stack, s);
             return;

@@ -798,7 +798,7 @@ public final class WorkshopService {
             WorkpieceNbt.write(stack, w);
             return;
         }
-        if (!w.retried.contains(stage) && burnCinder(player, at)) {
+        if (!w.retried.contains(stage) && com.jams.relicforge.core.workshop.Cinders.worthSaving(w.rarity, w.kind.relic()) && burnCinder(player, at)) {
             w.retried.add(stage);
             WorkpieceNbt.write(stack, w);
             return;

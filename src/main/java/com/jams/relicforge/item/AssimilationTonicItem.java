@@ -58,7 +58,7 @@ public class AssimilationTonicItem extends Item {
             SpatialCore.get(player).ifPresent(core -> {
                 int back = core.stats().refund();
                 StatService.sync(player, core);
-                player.sendSystemMessage(Component.translatable("message.relicforge.tonic", back).withStyle(ChatFormatting.LIGHT_PURPLE));
+                player.displayClientMessage(Component.translatable("message.relicforge.tonic", back).withStyle(ChatFormatting.LIGHT_PURPLE), true);
                 level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, 0.6f);
             });
             com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/tonic");

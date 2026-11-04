@@ -46,6 +46,16 @@ public abstract class LabScreen extends MinigameScreen {
     }
 
     @Override
+    protected boolean cinderWouldSave() {
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        if (open.practice() || p == null) return false;
+        ItemStack inHand = p.getItemInHand(hand());
+        if (!BrewVesselItem.is(inHand)) return false;
+        var s = BrewVesselItem.read(inHand);
+        return !s.retried.contains(open.stage()) && carriesCinderFor(s.rarity, false);
+    }
+
+    @Override
     protected InteractionHand hand() {
         return open.offhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
     }

@@ -22,7 +22,8 @@ import java.util.List;
  * (rf113, {@code client.alchemy.LabScreen}): the panel, the title and the hint line, a local shake for hits,
  * sounds, the optional Skip button, and closing once the result is sent. The game itself never pauses: the
  * world goes on around the player. Walking away, or losing the work from the hand, closes it with no result, and
- * so does Escape; for the forge that counts as leaving the stage (rf486, {@link #sendLeave}).
+ * so does Escape; for the forge that counts as leaving the stage (rf486, {@link #sendLeave}). Since P13 the first Escape
+ * only asks (a small Leave / Stay plaque over the panel, the game held meanwhile); a second Escape or Leave leaves.
  *
  * A finished game shows its results card (rf191: a grade, where the score came from and what cost points, and the
  * personal best, see {@link Bests}) until the player clicks or presses a key. A practice run (sneak with an empty
@@ -57,6 +58,9 @@ public abstract class MinigameScreen extends Screen {
     private double bestBefore = -1;
     private boolean newBest;
     private int reportAt;
+    /** P13: the first Escape shows the Leave / Stay plaque; the game holds while it's up. */
+    private boolean confirming;
+    private int confirmX, confirmY, confirmW, confirmH;
 
     protected MinigameScreen(Component title, double window) {
         super(title);
@@ -86,6 +90,22 @@ public abstract class MinigameScreen extends Screen {
      * (rf487) the alchemy lab tell the server.
      */
     protected void sendLeave() {
+    }
+
+    /**
+     * P13: whether leaving now would burn a carried Phoenix Cinder to save the stage (the work is worth saving, see
+     * {@code core.workshop.Cinders}, this stage hasn't been retried and a cinder is in the inventory). Said on the
+     * Leave plaque.
+     */
+    protected boolean cinderWouldSave() {
+        return false;
+    }
+
+    /** P13: whether a carried cinder would burn for {@code rarity} / a relic job, and one is carried. */
+    protected static boolean carriesCinderFor(com.jams.relicforge.core.relic.Rarity rarity, boolean relic) {
+        var p = Minecraft.getInstance().player;
+        return p != null && com.jams.relicforge.core.workshop.Cinders.worthSaving(rarity, relic)
+                && p.getInventory().contains(new net.minecraft.world.item.ItemStack(com.jams.relicforge.registry.ModItems.PHOENIX_CINDER.get()));
     }
 
     /** A practice run: nothing is held, nothing is sent (rf191). */
@@ -142,7 +162,7 @@ public abstract class MinigameScreen extends Screen {
             return;
         }
         if (report != null) return;
-        if (!holdGame()) tickGame();
+        if (!holdGame() && !confirming) tickGame();
     }
 
     protected abstract void tickGame();
@@ -238,9 +258,84 @@ public abstract class MinigameScreen extends Screen {
 
     // --- input, mapped into the scaled space -------------------------------------------------------
 
+    /** P13: Escape before a result asks first; true when it was taken here. */
+    private boolean askLeave() {
+        if (sent || practice() || report != null) return false;
+        if (confirming) {
+            onClose();
+        } else {
+            confirming = true;
+            sound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.7f, 0.5f);
+        }
+        return true;
+    }
+
+    private void stay() {
+        confirming = false;
+        sound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1.1f, 0.4f);
+    }
+
+    /** The Leave / Stay plaque, centred on the panel over a dimmed game. */
+    private void drawConfirm(GuiGraphics g, int mouseX, int mouseY) {
+        g.fill(px, py, px + panelW, py + panelH, 0x900A0705);
+        Component title = Component.translatable("screen.relicforge.workshop.leave");
+        Component line = Component.translatable(cinderWouldSave() ? "screen.relicforge.workshop.leave.cinder" : "screen.relicforge.workshop.leave.botched");
+        List<net.minecraft.util.FormattedCharSequence> lines = font.split(line, Math.min(200, panelW - 36));
+        int w = Math.min(panelW - 20, Math.max(150, lines.stream().mapToInt(font::width).max().orElse(0) + 24));
+        int h = 44 + lines.size() * 10;
+        int x = px + (panelW - w) / 2, y = py + (panelH - h) / 2;
+        confirmX = x; confirmY = y; confirmW = w; confirmH = h;
+        ForgeFrame.window(g::fill, x, y, w, h, 7);
+        text(g, title, x + 10, y + 7, w - 20, cinderWouldSave() ? EMBER : WARN);
+        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 10, y + 19 + i * 10, MUTED, false);
+        int by = y + h - 18, bw = (w - 30) / 2;
+        confirmButton(g, Component.translatable("screen.relicforge.workshop.leave.go"), x + 10, by, bw, mouseX, mouseY, BAD);
+        confirmButton(g, Component.translatable("screen.relicforge.workshop.leave.stay"), x + 20 + bw, by, bw, mouseX, mouseY, GOOD);
+    }
+
+    private void confirmButton(GuiGraphics g, Component label, int x, int y, int w, int mouseX, int mouseY, int accent) {
+        boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 13;
+        ForgeFrame.plaque(g::fill, x, y, w, 13, over ? accent : ForgeFrame.BRASS_DARK);
+        int lw = Math.min(w - 6, font.width(label));
+        text(g, label, x + (w - lw) / 2, y + 3, w - 6, over ? 0xFFFFFFFF : TEXT);
+    }
+
+    /**
+     * P13: every key goes through here before the screen (and its subclass's own keys, Space for a strike, A/D for a
+     * pace) sees it: Escape before a result asks first, and while the plaque is up Escape or Enter leaves and any
+     * other key stays.
+     */
+    private boolean interceptKey(int key) {
+        if (report != null) return false;
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) return askLeave();
+        if (!confirming) return false;
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) onClose();
+        else stay();
+        return true;
+    }
+
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.jams.relicforge.RelicForge.MODID, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
+    public static final class Keys {
+        private Keys() {}
+
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onKey(net.minecraftforge.client.event.ScreenEvent.KeyPressed.Pre event) {
+            if (event.getScreen() instanceof MinigameScreen m && m.interceptKey(event.getKeyCode())) event.setCanceled(true);
+        }
+    }
+
+    /** A click while the plaque is up: Leave or Stay (anywhere else is Stay). */
+    private boolean confirmClicked(double x, double y) {
+        int by = confirmY + confirmH - 18, bw = (confirmW - 30) / 2;
+        if (y >= by && y < by + 13 && x >= confirmX + 10 && x < confirmX + 10 + bw) onClose();
+        else stay();
+        return true;
+    }
+
     @Override
     public final boolean mouseClicked(double x, double y, int button) {
         if (report != null) return dismissCard() || true;
+        if (confirming) return confirmClicked(x / uiScale, y / uiScale);
         return clicked(x / uiScale, y / uiScale, button);
     }
 
@@ -302,7 +397,9 @@ public abstract class MinigameScreen extends Screen {
         WorkshopSkin.heading(g, font, Component.literal(font.plainSubstrByWidth(title.getString(), Math.max(20, ruleTo - px - 12))), px + 8, py + 7, ruleTo);
         drawGame(g, mouseX, mouseY, partialTick);
         drawOverlay(g, mouseX, mouseY, partialTick);
-        if (report != null && ticks >= reportAt) {
+        if (confirming && !sent) {
+            drawConfirm(g, mouseX, mouseY);
+        } else if (report != null && ticks >= reportAt) {
             drawCard(g, partialTick);
         } else if (outcome != null) {
             int w = font.width(outcome);
