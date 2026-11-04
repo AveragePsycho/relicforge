@@ -225,6 +225,9 @@ public final class FloorMains {
     private static final int[] SHOWN = new int[HouseMains.SEGMENTS];
     private static int shownLevel = Integer.MIN_VALUE;
     private static final boolean[] LIT = new boolean[HouseMains.SEGMENTS];
+    /** Each boiler's heat and crack, as last settled (for HouseRunes' look on its keystone).
+     *  Declared before the static block below: forget() fills it, and Java runs field initializers in order. */
+    private static final int[] BOILER_LOOK = new int[4];
 
     static {
         forget();
@@ -306,8 +309,6 @@ public final class FloorMains {
     /** What each boiler made last second, and all of them together. */
     private static final double[] MADE = new double[4];
     private static double lastMaking;
-    /** Each boiler's heat and crack, as last settled (for HouseRunes' look on its keystone). */
-    private static final int[] BOILER_LOOK = new int[4];
 
     private static BlockPos at(int[] b, int dx, int dy, int dz) {
         return ResearchFloor.ORIGIN.offset(b[0] + dx, b[1] + dy, b[2] + dz);
