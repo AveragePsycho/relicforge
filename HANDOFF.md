@@ -13193,3 +13193,33 @@ stands. LeafPaths' rf712 step-aside removed. Not playtested.
   calls (cast = activate/resonate/place, pulse = chime/hit, end = break/deactivate). BossAndCornerstoneSoundsTest.
 - All registered from sounds.json by prefix in ModSounds. Listening: https://claude.ai/artifact/QuUGgrd7bmEJ3heKc2ijeY
   (bottom). Not playtested. Other cornerstones still use the shared magic set.
+
+## rf725: leftover item models, forge feedback (audit P13) and Runeworks feel (audit P14b) (Jams "Go for it" 2026-11-04)
+- **No flat item sprites:** Bearing, Rubbing, Writ Leaf, Writ Stencil, Seal (Binding) Talisman and Trapped Reflection are
+  blocky 3D models from `tools/gen_rune_items.py` (palette `textures/item/works/rune_*.png`; old sprites stay as particles).
+  `gen_seal_talisman.py`/`gen_looking_glass.py` call it for their model. `NoFlatItemTest` fails on any `item/generated`.
+  Stills: /mnt/project-files/item-models/rune-items/{before,after}.png.
+- **Forge/lab stages:** the first Escape holds the game and shows a Leave / Stay plaque (MinigameScreen, keys caught in
+  `ScreenEvent.KeyPressed.Pre` so every subclass is covered); Escape/Enter/Leave leaves, anything else stays. It says
+  whether a carried Phoenix Cinder will burn: `core/workshop/Cinders.worthSaving` (Rare+ or a relic job, Q18 A), used by
+  WorkshopService/LabService `abandon`. Forge Heart meals are a plaque, the tonic an action-bar line (last chat lines).
+- **P13 rest:** research deeds bigger than the fund can hold pay their own grade's bag and put the fund up to one fund's
+  worth into deficit (only when not already in deficit; `Dossier.fund` unset is NaN now), owed debt capped at one fund;
+  title damage-taken marks multiply (`TitleMark.stackTaken`, Q17 A); trade quirks apply on `PlayerContainerEvent.Open`
+  of a MerchantMenu, not on interact; altar fodder by rank (`Leveling.fodderWorth` C1 U2 R4 F8 M16, Q7 A); workpiece
+  tooltip "Holds Fabled at Fine or better"; Hearth help rewritten (8 lines, styled in code); lang-only renames Sealing
+  Bench -> Wax Bench, Seal Talisman -> Binding Talisman, the altar's "seal" -> "lock". Tests: ForgeProgressRulesTest,
+  ResearchTest.
+- **P14b:** writ tells (BLOT smear `WritLook.smear`, CRACKED hairlines `WritLook.cracks`, a dry crack sound when a carve
+  newly cracks a word, a working pulse toward white for 16 ticks after the module works); frame sigils step aside on
+  faces a writ lies on (trim kept, `FrameGlyphs.trimOnly`, `ClientWrits.lies`); wheel zoom on both writ walls (0.6-3x,
+  about the cursor) and middle-drag pan on old dot walls too; Concord out of the Grand Works unlock count
+  (`ModuleKind.unlocking()`). Waking rite (Q3 A): lit, it glows and hums every 3 cycles; a word gutters only for an ally
+  near the folio with its Writ page open (`Panels.watching` + `InscriptionService.face`), 12 s to redraw, a miss resets
+  only that folio. Lost words (Q2/Q26 A): a newly cracked lost chamber in an old ring grand writ leaks 5% of the wake
+  charge (writ-language grand writs not covered yet); Leaves lean x6 to grand kinds the reader owns or stands within 6
+  chunks of. Reactor (Q28 A) burns one Blight Ichor per 240 s of running (`GrandRules.REACTOR_ICHOR_SECONDS`), status
+  `reactor_ichor`. Bearings and paired Gatehouses say "far to the north-east" / "away in the Nether" (`nav/Whereabouts`).
+- **Not done from P14b:** organ ghost outlines, tall-column folios, lost-word cost for writ-language grand writs, the
+  machine-rune guide line (Q27 A), Regalia silhouettes; from P13: alloy hints, Athanor altar row, workshop output owner,
+  forge/lab VFX on Lodestone. Nothing here is playtested.
