@@ -306,7 +306,7 @@ NEW = {
     'workshop/first_brew': t('main/athanor', 'relicforge:flask', 'task', 'House Blend', 'Brew your first flask.'),
     'workshop/splash_oil': t('workshop/first_brew', ('relicforge:flask', '{Brew:{Form:"splash",Rarity:"common",Quality:"plain",Effects:[]}}'), 'task', 'To Go', 'Brew a splash flask and an oil.',
                              {'splash': code(), 'oil': code()}, [['splash'], ['oil']]),
-    'workshop/sealed': t('workshop/first_brew', ('relicforge:flask', '{RelicforgeSeal:{}}'), 'goal', 'Signed and Sealed', 'Seal a flask with runes at the Sealing Bench.'),
+    'workshop/sealed': t('workshop/first_brew', ('relicforge:flask', '{RelicforgeSeal:{}}'), 'goal', 'Signed and Sealed', 'Seal a flask with runes at the Wax Bench.'),
     'workshop/dose': t('workshop/sealed', 'relicforge:sealing_bench', 'task', 'Measured Dose', 'Dose a creature with a brew through an array\'s Dose rune.'),
     'workshop/toxic': t('workshop/first_brew', 'minecraft:spider_eye', 'task', 'Side Effects', 'Fill your toxicity meter.'),
     'workshop/tonic': t('main/athanor', 'relicforge:assimilation_tonic', 'goal', 'Assimilated', 'Drink an Assimilation Tonic.'),
@@ -316,7 +316,7 @@ NEW = {
     'workshop/tight_coil': t('workshop/condensed', 'minecraft:blue_ice', 'challenge', 'Tight Coil', 'Press a flask to grade 3 in a writ that walks no more than 14 cells.'),
     # rf531: hidden and quiet (no toast, no chat); it writes the Smith's Guide's element ring into the reader's book.
     'workshop/out_of_tune': t('main/hearth', 'relicforge:resonance_altar', 'task', 'Out of Tune',
-                              'Lose a work at the Resonance Altar, or seal one badly.', hidden=True),
+                              'Lose a work at the Resonance Altar, or lock one badly.', hidden=True),
     'workshop/ink_blot': t('main/root', 'minecraft:ink_sac', 'challenge', 'Stain Remover', 'Fill the binder: earn every other Relic Forge advancement.'),
     # Relics and Casting
     'relics/socket': t('main/relic', 'relicforge:relic', 'task', 'Plugged In', 'Socket a relic in your Spatial Core ({key.relicforge.core}).'),
@@ -513,6 +513,8 @@ INCIDENTS = {
     'the_author': ('minecraft:written_book', 'challenge', 'The Author', 'Be there when the pages are signed.'),
     'hive_cell': ('minecraft:glass', 'goal', 'Specimen', 'Be there when the Hive culture\'s cell is unsealed.'),
     'release': ('relicforge:blight_comb', 'challenge', 'Outbreak', 'Have a hand on the wheel when a cell is let out.'),
+    # "A working lab" step 5: a groove of your own run into the House's mains (secret.FloorMains.siphon).
+    'house_tap': ('relicforge:house_alloy', 'task', 'Off the Mains', 'Be there when the House\'s Mana is drawn off.'),
 }
 TREE['incidents/root'] = t(None, 'relicforge:casebook', 'task', 'Incidents', 'The building has started a file on you.')
 for _k, (_icon, _frame, _title, _desc) in INCIDENTS.items():

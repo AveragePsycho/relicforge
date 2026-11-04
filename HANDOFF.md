@@ -12862,6 +12862,26 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf735: Research Floor "a working lab" step 5, the player side (taps, rubbings, Seared Lens, charged lift, guide pages)
+- Taps: a player's groove touching a lit House CONDUIT face (within one block, floor only) joins the House's network as
+  a synthetic MAKER (`FloorMains.tap` -> `Tap(segment, offer, at, touching)`, `TAP_RATE` 12 per cycle, capped by the
+  segment's branch or the column). `WorksRuntime.mana()` adds it before `ManaFlow.balance`, and whatever was drawn goes
+  through `FloorMains.siphon` (branch/column drops, HUM_DROP now and then). Once per 1200 ticks per spot it rouses
+  Security on the nearest player and awards `incidents/house_tap` ("Off the Mains") within 24. Tapped faces are saved
+  ("Taps") and the player's inscriptions there are removed when the building shifts (`untap`). Network losses make
+  tapping the big trunk dear and a short riser cheap.
+- Rubbings: charcoal on the floor writ beside a House machine or cell (`HouseRunes.writAnchor`) takes the whole writ.
+  A grand writ (beam LODESTAR, cell WARD) also gives one lost-word Writ Leaf (`GrandWrits.lost`) once per shift per
+  player (`RelicforgeHouseLeafShift`, in PlayerKeys KNOWLEDGE).
+- Beam (M8 A): while any `beam` works runs, `FloorWorks.liftCharged` makes the lift take everyone within 3 blocks up
+  with the rider (`ResearchFloor.leave` -> `leaveOne`). An amethyst shard dropped in the beam column overloads it:
+  flash, 6 magic damage within 6, Security roused, the array stays `burnt` till the shift, and a Seared Lens
+  (`secret/lab/SearedLensItem`, `LabRegistry.SEARED_LENS`) is thrown out. Used on a seal's site it answers one unanswered
+  fact (`Seals.burn`, never the valve) and is spent.
+- Guide: section "The House's Works" (runes, after the Plenum, behind `incidents/root`), pages house_tap/house_writ/
+  house_lens with `core/guide/visual/HouseWorks` (TAP, WRIT, LENS). Captions are the Smith's notes, nothing explained.
+- Tests 2441/0. Not playtested.
+
 ## rf734: Research Floor "a working lab" step 4, room machines (Physics, Linguistics, small ones), Containment and Security on the mains
 - Jams 2026-11-04: "large multiblock is the aesthetic". New pure `core/secret/LabWorks` builds room machines that fill
   their rooms wall to wall; `ResearchPlan.works` (`Works(kind, box, output, focus, parts)`), each with a machine writ

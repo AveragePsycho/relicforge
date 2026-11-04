@@ -48,6 +48,21 @@ public final class Rubbings {
     public static boolean use(ServerPlayer player, InteractionHand hand, BlockPos pos, Direction face) {
         ItemStack stack = player.getItemInHand(hand);
         ServerLevel level = player.serverLevel();
+        // "A working lab" step 5: a House machine's writ on the Research Floor, rubbed anywhere along it.
+        BlockPos anchor = face == Direction.UP ? com.jams.relicforge.secret.HouseRunes.writAnchor(level, pos) : null;
+        if (anchor != null) {
+            Inscription a = InscriptionData.get(level).get(anchor, Direction.UP);
+            if (a != null && a.writ != null && a.writ.lang && !a.writ.empty()) {
+                ItemStack out = stack.getCount() > 1 ? stack.split(1) : stack;
+                write(out, new Rubbing.Copy(true, WorksTerrain.side(Direction.UP), WorksTerrain.side(player.getDirection()),
+                        List.of(entry(BlockPos.ZERO, Direction.UP, a))));
+                out.getOrCreateTag().getCompound(TAG).put("Writ", langTag(a.writ));
+                if (out != stack && !player.getInventory().add(out)) player.drop(out, false);
+                level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 0.8f);
+                com.jams.relicforge.secret.HouseRunes.rubbed(player, anchor);
+                return true;
+            }
+        }
         Inscription there = InscriptionData.get(level).get(pos, face);
         boolean carved = there != null && !there.strokes.isEmpty();
         // rf401: a rubbing of a Gatehouse's keystone laid on another Gatehouse's pairs the two.

@@ -10879,6 +10879,10 @@
   "guide.relicforge.section.runes.plenum": "The Plenum",
   "guide.relicforge.page.runes.tap_rune": "Great pipes run through the Nether over its lava sea: the Mains. The hatches in their roofs open by hand.",
   "guide.relicforge.page.runes.tap": "Plenum Tap: frame the eight blocks round a Main's hatch and carve one on top. It draws Mana while the Main holds pressure. Conduits run far in the Nether.",
+  "guide.relicforge.section.runes.house": "The House's Works",
+  "guide.relicforge.page.runes.house_tap": "Their grooves are cut like ours. Mine ran up against one under the floor and the Cistern filled. Something upstairs counted it.",
+  "guide.relicforge.page.runes.house_writ": "Every machine of theirs has its writ in the floor beside it. Charcoal takes it like any other. One of them remembered a word ours had lost.",
+  "guide.relicforge.page.runes.house_lens": "The beam took a shard and threw back something hot. The array stayed dark till the building moved. The lens burnt through a seal's lamp.",
   "guide.relicforge.ui.works.size.witness": "3 by 3 across, 40 to 128 tall",
   "guide.relicforge.ui.works.shape.witness": "Witness Spire: a solid three by three column of frame blocks, its keystone low on one side.",
   "works.relicforge.status.trans_lid": "It reaches for the lid, and the lid holds",
@@ -14667,5 +14671,8 @@
   "subtitles.relicforge.house.glass": "Glass cracks",
   "block.relicforge.main_valve": "Mains Valve",
   "item.relicforge.ichor_cake": "Ichor Cake",
-  "item.relicforge.house_slip": "House Slip"
+  "item.relicforge.house_slip": "House Slip",
+  "item.relicforge.seared_lens": "Seared Lens",
+  "advancements.relicforge.incidents.house_tap.title": "Off the Mains",
+  "advancements.relicforge.incidents.house_tap.description": "Be there when the House's Mana is drawn off."
 }

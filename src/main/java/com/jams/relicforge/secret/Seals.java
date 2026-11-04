@@ -151,6 +151,33 @@ public final class Seals {
         if (SealRules.complete(seal, WorldSecrets.answered(server))) open(server, seal, level, lower);
     }
 
+    /**
+     * "A working lab" step 5 (M8 A): a Seared Lens pressed to the shut site at {@code pos} burns through one of its seal's
+     * lamps (a Fact answered as if entered), and the seal gives if that was its last. Never the Hive cell's valve. Returns
+     * whether it burnt anything.
+     */
+    public static boolean burn(ServerPlayer p, BlockPos pos) {
+        ServerLevel level = p.serverLevel();
+        BlockPos lower = lower(level.getBlockState(pos), pos);
+        SealRules.Site site = site(level, lower);
+        if (site == null || site == SealRules.Site.VALVE) return false;
+        MinecraftServer server = p.server;
+        SecretWeb w = WorldSecrets.web(server);
+        Set<Integer> answered = WorldSecrets.answered(server);
+        for (SecretWeb.Seal seal : SealRules.at(w, site, WorldSecrets.openSeals(server))) {
+            for (int f : seal.facts()) {
+                if (answered.contains(f) || !WorldSecrets.answer(server, f)) continue;
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, lower.getX() + 0.5, lower.getY() + 1, lower.getZ() + 0.5, 30, 0.4, 0.6, 0.4, 0.03);
+                level.playSound(null, lower, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 1f, 0.7f);
+                level.playSound(null, lower, com.jams.relicforge.secret.BuildingSounds.LATCH, SoundSource.BLOCKS, 1.0f, 0.5f);
+                if (SealRules.complete(seal, WorldSecrets.answered(server))) open(server, seal, level, lower);
+                else panel(p, lower, site);
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** The seal gives way: open for everyone, heard by everyone, a Finding for those who stood there. */
     static void open(MinecraftServer server, SecretWeb.Seal seal, ServerLevel level, BlockPos at) {
         List<ServerPlayer> there = new ArrayList<>();

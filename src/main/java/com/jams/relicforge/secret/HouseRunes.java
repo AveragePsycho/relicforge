@@ -134,6 +134,50 @@ public final class HouseRunes {
         }
     }
 
+    /** "A working lab" step 5: the anchor of the House writ (a machine's or a cell's) whose floor {@code pos} is in, or null. */
+    @javax.annotation.Nullable
+    public static BlockPos writAnchor(ServerLevel level, BlockPos pos) {
+        if (!ResearchFloor.is(level)) return null;
+        BlockPos l = pos.subtract(ResearchFloor.ORIGIN);
+        if (l.getY() != ResearchPlan.FLOOR) return null;
+        for (ResearchPlan.MachineWrit mw : ResearchPlan.PLAN.machineWrits)
+            if (l.getX() >= mw.x0() && l.getX() <= mw.x1() && l.getZ() >= mw.z0() && l.getZ() <= mw.z1())
+                return ResearchFloor.ORIGIN.offset(mw.x0(), ResearchPlan.FLOOR, mw.z0());
+        for (ResearchPlan.CellWrit cw : ResearchPlan.PLAN.cellWrits)
+            if (l.getX() >= cw.x0() && l.getX() <= cw.x1() && l.getZ() >= cw.z0() && l.getZ() <= cw.z1()) return writAnchor(cw);
+        return null;
+    }
+
+    static final String LEAF_SHIFT = "RelicforgeHouseLeafShift";
+
+    /**
+     * Step 5: {@code p} took a rubbing of the House writ at {@code anchor}. A writ cut in a grand work's glyphs (the lens
+     * array's, a cell's ward) is written whole, lost words and all: once a shift, they come away with one of them on a Leaf.
+     */
+    public static void rubbed(net.minecraft.server.level.ServerPlayer p, BlockPos anchor) {
+        ServerLevel level = p.serverLevel();
+        com.jams.relicforge.core.rune.works.ModuleKind kind = null;
+        for (ResearchPlan.MachineWrit mw : ResearchPlan.PLAN.machineWrits)
+            if (ResearchFloor.ORIGIN.offset(mw.x0(), ResearchPlan.FLOOR, mw.z0()).equals(anchor)) kind = HouseArrays.machine(mw.kind());
+        for (ResearchPlan.CellWrit cw : ResearchPlan.PLAN.cellWrits)
+            if (writAnchor(cw).equals(anchor)) kind = com.jams.relicforge.core.rune.works.ModuleKind.WARD;
+        if (kind == null || !kind.grand()) return;
+        int shift = Security.of(level).epoch + 1;
+        if (p.getPersistentData().getInt(LEAF_SHIFT) == shift) return;
+        var lost = com.jams.relicforge.core.rune.works.GrandWrits.lost(kind, level.getServer().overworld().getSeed(), RelicContent.writs());
+        if (lost.isEmpty()) return;
+        var l = lost.get(level.random.nextInt(lost.size()));
+        p.getPersistentData().putInt(LEAF_SHIFT, shift);
+        net.minecraft.world.item.ItemStack leaf = com.jams.relicforge.rune.WritLeaves.blank();
+        var t = leaf.getOrCreateTag();
+        t.putString("Kind", kind.id);
+        t.putInt("Writ", l.writ());
+        t.putInt("Chamber", l.chamber());
+        t.putString("Word", l.word());
+        if (!p.getInventory().add(leaf)) p.drop(leaf, false);
+        level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 0.5f);
+    }
+
     /** Step 4: room machine {@code works}'s writ was lit or went dark. */
     static void works(ServerLevel level, int works) {
         for (ResearchPlan.MachineWrit mw : ResearchPlan.PLAN.machineWrits) {

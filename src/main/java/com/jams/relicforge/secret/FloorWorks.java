@@ -66,6 +66,8 @@ public final class FloorWorks {
     static final class State extends SavedData {
         int epoch = -1;
         int[] made = new int[0];
+        /** Step 5: lens arrays overloaded this shift (burnt out until the next). */
+        boolean[] burnt = new boolean[0];
         int starve;
 
         @Override
@@ -73,6 +75,9 @@ public final class FloorWorks {
             tag.putInt("Epoch", epoch);
             tag.putIntArray("Made", made);
             tag.putInt("Starve", starve);
+            byte[] b = new byte[burnt.length];
+            for (int i = 0; i < b.length; i++) b[i] = (byte) (burnt[i] ? 1 : 0);
+            tag.putByteArray("Burnt", b);
             return tag;
         }
 
@@ -81,6 +86,9 @@ public final class FloorWorks {
             s.epoch = tag.getInt("Epoch");
             s.made = tag.getIntArray("Made");
             s.starve = tag.getInt("Starve");
+            byte[] b = tag.getByteArray("Burnt");
+            s.burnt = new boolean[b.length];
+            for (int i = 0; i < b.length; i++) s.burnt[i] = b[i] != 0;
             return s;
         }
     }
@@ -88,9 +96,10 @@ public final class FloorWorks {
     static State of(ServerLevel level) {
         State s = level.getDataStorage().computeIfAbsent(State::load, State::new, "relicforge_house_works");
         int n = ResearchPlan.PLAN.works.size(), epoch = Security.of(level).epoch;
-        if (s.epoch != epoch || s.made.length != n) {
+        if (s.epoch != epoch || s.made.length != n || s.burnt.length != n) {
             s.epoch = epoch;
             s.made = new int[n];
+            s.burnt = new boolean[n];
             s.starve = 0;
             s.setDirty();
             dropBeams();
@@ -107,7 +116,14 @@ public final class FloorWorks {
     /** Whether room machine {@code i} is running: its wing has Mana. */
     public static boolean running(ServerLevel level, int i) {
         List<ResearchPlan.Works> ws = ResearchPlan.PLAN.works;
-        return i >= 0 && i < ws.size() && FloorMains.powered(level, socket(ws.get(i)));
+        return i >= 0 && i < ws.size() && FloorMains.powered(level, socket(ws.get(i))) && !of(level).burnt[i];
+    }
+
+    /** Step 5: whether the Core's lift is charged: a lens array's beam stands somewhere on the floor. */
+    public static boolean liftCharged(ServerLevel level) {
+        List<ResearchPlan.Works> ws = ResearchPlan.PLAN.works;
+        for (int i = 0; i < ws.size(); i++) if (ws.get(i).kind().equals("beam") && running(level, i)) return true;
+        return false;
     }
 
     /** How many pieces machine {@code kind} makes a shift (M3 A: real loot, capped). */
@@ -342,6 +358,39 @@ public final class FloorWorks {
             }
         }
         if (now % 20 == 3) level.sendParticles(ParticleTypes.END_ROD, cx, y0 + level.random.nextDouble() * (y1 - y0), cz, 2, 0.1, 0.5, 0.1, 0.01);
+        // Step 5 (M8 A): an amethyst shard in the beam takes the whole array's focus. It comes out a Seared Lens, and the
+        // array burns out for the rest of the shift.
+        for (net.minecraft.world.entity.item.ItemEntity it : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, col.inflate(0.3, 0, 0.3))) {
+            if (!it.getItem().is(Items.AMETHYST_SHARD)) continue;
+            it.getItem().shrink(1);
+            if (it.getItem().isEmpty()) it.discard();
+            overload(level, i, foot, new Vec3(cx, y0 + 1, cz));
+            return;
+        }
+    }
+
+    /** Lens array {@code i} overloads: a flash, a scalding burst round its foot, a Seared Lens thrown out, the array dark. */
+    private static void overload(ServerLevel level, int i, BlockPos foot, Vec3 at) {
+        State s = of(level);
+        s.burnt[i] = true;
+        s.setDirty();
+        level.sendParticles(ParticleTypes.FLASH, at.x, at.y + 2, at.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 2, at.z, 80, 1.5, 3, 1.5, 0.15);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 1, at.z, 30, 1, 1, 1, 0.05);
+        level.playSound(null, foot, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 1.2f, 1.4f);
+        level.playSound(null, foot, BuildingSounds.CRACK, SoundSource.BLOCKS, 1.6f, 0.7f);
+        net.minecraft.world.entity.player.Player culprit = null;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || p.distanceToSqr(at) > 36) continue;
+            p.hurt(level.damageSources().magic(), 6);
+            culprit = p;
+        }
+        if (culprit == null) culprit = level.getNearestPlayer(at.x, at.y, at.z, 32, false);
+        if (culprit != null) Security.rouse(level, foot, culprit);
+        var lens = new net.minecraft.world.entity.item.ItemEntity(level, at.x, at.y + 0.5, at.z, new ItemStack(LabRegistry.SEARED_LENS.get()));
+        lens.setDeltaMovement(level.random.nextGaussian() * 0.15, 0.35, level.random.nextGaussian() * 0.15);
+        lens.setDefaultPickUpDelay();
+        level.addFreshEntity(lens);
     }
 
     private static void add(List<Display> l, Display d) {

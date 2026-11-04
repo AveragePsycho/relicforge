@@ -2049,8 +2049,15 @@ public final class WorksRuntime {
                     where.put(ins, new InscriptionData.Face(pos, d, ins));
                 }
             }
-            if (members.size() < 2) continue;
-            ManaFlow.balance(List.copyOf(members.values()), WorksRules.efficiency(PlenumTaps.conduits(c.level, net.size())));
+            // "A working lab" step 5: a run of a player's own grooves into the House's mains on the Research Floor draws
+            // on them (secret.FloorMains), as a maker would.
+            com.jams.relicforge.secret.FloorMains.Tap tap = com.jams.relicforge.secret.FloorMains.tap(c.level, net, c.data);
+            ManaFlow.Member house = tap == null ? null : new ManaFlow.Member(ManaFlow.Kind.MAKER, tap.offer(), tap.offer());
+            if (members.size() + (house == null ? 0 : 1) < 2) continue;
+            List<ManaFlow.Member> all = new ArrayList<>(members.values());
+            if (house != null) all.add(house);
+            ManaFlow.balance(all, WorksRules.efficiency(PlenumTaps.conduits(c.level, net.size())));
+            if (house != null && tap.offer() - house.charge > 1e-6) com.jams.relicforge.secret.FloorMains.siphon(c.level, tap, tap.offer() - house.charge);
             members.forEach((ins, m) -> {
                 if (Math.abs(m.charge - ins.charge) < 1e-6) return;
                 double before = ins.charge;

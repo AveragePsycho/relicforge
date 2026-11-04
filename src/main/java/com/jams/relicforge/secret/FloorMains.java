@@ -7,6 +7,11 @@ import com.jams.relicforge.core.secret.ResearchPlan;
 import com.jams.relicforge.secret.lab.LabRegistry;
 import com.jams.relicforge.secret.lab.LineValveBlock;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +42,8 @@ public final class FloorMains {
         /** Step 2: the four boilers; the shift their hoppers were last stocked for (-1 none). */
         final HouseMains.Boiler[] boilers = {new HouseMains.Boiler(), new HouseMains.Boiler(), new HouseMains.Boiler(), new HouseMains.Boiler()};
         final int[] stocked = {-1, -1, -1, -1};
+        /** Step 5: the faces of players' grooves found drawing on the mains this shift (the shift takes them away). */
+        final java.util.Set<FaceKey> taps = new java.util.LinkedHashSet<>();
 
         @Override
         public CompoundTag save(CompoundTag tag) {
@@ -58,6 +65,10 @@ public final class FloorMains {
                 b2.putInt("Stocked", stocked[i]);
                 tag.put("Boiler" + i, b2);
             }
+            long[] tp = new long[taps.size() * 2];
+            int k = 0;
+            for (FaceKey f : taps) { tp[k++] = f.pos().asLong(); tp[k++] = f.face(); }
+            tag.putLongArray("Taps", tp);
             return tag;
         }
 
@@ -78,6 +89,8 @@ public final class FloorMains {
                 s.boilers[i].cracked = b2.getBoolean("Cracked");
                 s.stocked[i] = b2.contains("Stocked") ? b2.getInt("Stocked") : -1;
             }
+            long[] tp = tag.getLongArray("Taps");
+            for (int k = 0; k + 1 < tp.length; k += 2) s.taps.add(new FaceKey(BlockPos.of(tp[k]), (int) tp[k + 1]));
             return s;
         }
     }
@@ -95,10 +108,115 @@ public final class FloorMains {
                 b.cracked = false;
                 b.heat = 0;
             }
+            // ... and every tap players cut into the mains is gone with the old wall (step 5).
+            untap(level, s);
             s.setDirty();
             forget();
         }
         return s;
+    }
+
+    // --- taps ("a working lab" step 5; M2 A) -----------------------------------------------------------------
+
+    /** A face: a block and a side (Direction's 3D value). */
+    public record FaceKey(BlockPos pos, int face) {}
+
+    /**
+     * A run of a player's grooves into the House's mains: the run of the mains it draws on ({@code segment}), what it may
+     * draw this Runeworks cycle, where it is, and the player's faces that touch the House's.
+     */
+    public record Tap(int segment, double offer, BlockPos at, List<FaceKey> touching) {}
+
+    /** What one tap may draw a second. */
+    public static final double TAP_RATE = 12;
+    /** A tap rouses Security this often at most (ticks). */
+    static final int TAP_ROUSE = 1200;
+
+    private static Map<FaceKey, Integer> conduits;
+    private static ResearchPlan conduitPlan;
+
+    /** Every House conduit face on the floor (world positions), and the run of the mains it's on. */
+    private static Map<FaceKey, Integer> conduits() {
+        if (conduitPlan != ResearchPlan.PLAN || conduits == null) {
+            Map<FaceKey, Integer> m = new HashMap<>();
+            for (ResearchPlan.Carving c : ResearchPlan.PLAN.carvings)
+                if (c.role() == com.jams.relicforge.core.secret.HouseArrays.Role.CONDUIT)
+                    m.put(new FaceKey(ResearchFloor.ORIGIN.offset(c.x(), c.y(), c.z()), c.face()), c.cell());
+            conduits = m;
+            conduitPlan = ResearchPlan.PLAN;
+        }
+        return conduits;
+    }
+
+    /**
+     * Whether conduit network {@code net} (Runeworks faces) joins a lit run of the House's mains to a player's own
+     * grooves; if so, what it may draw this cycle. Null otherwise (or on any other level).
+     */
+    public static Tap tap(ServerLevel level, java.util.Set<com.jams.relicforge.core.rune.works.Cell.Face> net, com.jams.relicforge.rune.InscriptionData data) {
+        if (!ResearchFloor.is(level) || ResearchPlan.PLAN.layout == null) return null;
+        Map<FaceKey, Integer> house = conduits();
+        int seg = -1;
+        List<FaceKey> mine = new ArrayList<>();
+        for (var f : net) {
+            BlockPos pos = com.jams.relicforge.rune.WorksTerrain.pos(f.cell());
+            Direction d = com.jams.relicforge.rune.WorksTerrain.dir(f.side());
+            var ins = data.get(pos, d);
+            if (ins == null) continue;
+            if (ins.house()) {
+                Integer sg = house.get(new FaceKey(pos, d.get3DDataValue()));
+                if (sg != null && (seg < 0 || lit(sg) && !lit(seg))) seg = sg;
+            } else mine.add(new FaceKey(pos, d.get3DDataValue()));
+        }
+        if (seg < 0 || mine.isEmpty() || !lit(seg)) return null;
+        // The player's faces up against the House's (within a block of one).
+        List<FaceKey> touching = new ArrayList<>();
+        for (FaceKey f : mine) {
+            boolean near = false;
+            for (int dx = -1; dx <= 1 && !near; dx++) for (int dy = -1; dy <= 1 && !near; dy++) for (int dz = -1; dz <= 1 && !near; dz++)
+                for (int k = 0; k < 6 && !near; k++) near = house.containsKey(new FaceKey(f.pos().offset(dx, dy, dz), k));
+            if (near) touching.add(f);
+        }
+        if (touching.isEmpty()) return null;
+        State s = of(level);
+        double have = seg < 8 ? s.grid.branch[seg] : s.grid.column;
+        double offer = Math.min(TAP_RATE * com.jams.relicforge.core.rune.works.WorksRules.CYCLE_TICKS / 20.0, have);
+        return offer <= 1e-6 ? null : new Tap(seg, offer, touching.get(0).pos(), touching);
+    }
+
+    /** Where each tap last roused Security (this server's memory). */
+    private static final Map<BlockPos, Long> ROUSED = new HashMap<>();
+
+    /** Tap {@code t} drew {@code taken} off the mains: the House is short that much, and notices. */
+    public static void siphon(ServerLevel level, Tap t, double taken) {
+        State s = of(level);
+        if (t.segment() < 8) s.grid.branch[t.segment()] = Math.max(0, s.grid.branch[t.segment()] - taken);
+        else s.grid.column = Math.max(0, s.grid.column - taken);
+        s.taps.addAll(t.touching());
+        s.setDirty();
+        long now = level.getGameTime();
+        Long last = ROUSED.get(t.at());
+        if (level.random.nextInt(4) == 0) level.playSound(null, t.at(), BuildingSounds.HUM_DROP, SoundSource.BLOCKS, 0.4f, 1.4f);
+        if (last != null && now - last < TAP_ROUSE) return;
+        ROUSED.put(t.at(), now);
+        Player near = level.getNearestPlayer(t.at().getX() + 0.5, t.at().getY() + 0.5, t.at().getZ() + 0.5, 24, false);
+        if (near != null) Security.rouse(level, t.at(), near);
+        for (net.minecraft.server.level.ServerPlayer p : level.players())
+            if (!p.isSpectator() && p.blockPosition().closerThan(t.at(), 24)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "incidents/house_tap");
+    }
+
+    /** The building's shift: every player groove found drawing on the mains is gone. */
+    private static void untap(ServerLevel level, State s) {
+        if (s.taps.isEmpty()) return;
+        var data = com.jams.relicforge.rune.InscriptionData.get(level);
+        for (FaceKey f : s.taps) {
+            Direction d = Direction.from3DDataValue(f.face());
+            var ins = data.get(f.pos(), d);
+            if (ins == null || ins.house()) continue;
+            data.remove(f.pos(), d);
+            if (level.isLoaded(f.pos())) com.jams.relicforge.rune.InscriptionService.sync(level, f.pos(), d);
+        }
+        s.taps.clear();
+        ROUSED.clear();
     }
 
     // --- what's shown (this server's memory: worked out afresh after a restart) -----------------------

@@ -90,7 +90,7 @@ final class GuideContent {
     // Guide pass (2026-10-27, Q1 A): each chapter keeps a teaser page open and writes the rest in on first contact.
     private static final String RUNEWORKS = adv("runeworks"), ATHANOR = adv("athanor"), FINDING = "relicforge:ledger/finding",
             BLIGHT_MOB = "relicforge:ledger/blight_mob", LEVEL_50 = "relicforge:relics/level_50", MARTIAL = "relicforge:relics/martial",
-            INTERSTICE = "relicforge:interstice/root", NEW_LEAF = "relicforge:relics/new_leaf";
+            INTERSTICE = "relicforge:interstice/root", NEW_LEAF = "relicforge:relics/new_leaf", HOUSE = "relicforge:incidents/root";
 
     private static String adv(String id) {
         return "relicforge:main/" + id;
@@ -302,6 +302,12 @@ final class GuideContent {
                 .section("guide.relicforge.section.runes.plenum")
                 .page(() -> new RuneTable(RuneTable.TAP), cap("runes", "tap_rune"), MAINS)
                 .page(() -> new ShapeModels(ShapeModels.PLENUM), cap("runes", "tap"), MAINS)
+                // "A working lab" step 5 (Jams 2026-11-04): the House's works, as the smith saw them. Drawn, not explained;
+                // written in once the building has started a file on the reader.
+                .section("guide.relicforge.section.runes.house")
+                .page(() -> new com.jams.relicforge.core.guide.visual.HouseWorks(com.jams.relicforge.core.guide.visual.HouseWorks.TAP), cap("runes", "house_tap"), HOUSE)
+                .page(() -> new com.jams.relicforge.core.guide.visual.HouseWorks(com.jams.relicforge.core.guide.visual.HouseWorks.WRIT), cap("runes", "house_writ"), HOUSE)
+                .page(() -> new com.jams.relicforge.core.guide.visual.HouseWorks(com.jams.relicforge.core.guide.visual.HouseWorks.LENS), cap("runes", "house_lens"), HOUSE)
                 // rf401 (Jams): the grand works are written in only once the reader has built half the ordinary modules.
                 .section("guide.relicforge.section.runes.grand")
                 .page(() -> new RuneTable(RuneTable.GRAND), cap("runes", "grand_runes"), GRAND_WORKS)

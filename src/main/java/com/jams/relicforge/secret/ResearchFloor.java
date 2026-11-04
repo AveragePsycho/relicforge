@@ -107,8 +107,19 @@ public final class ResearchFloor {
         p.level().playSound(null, lift, com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.BLOCKS, 0.6f, 1.2f);
     }
 
-    /** {@code p} takes the lift back up: out of the lift they came in by (or home, if that's gone). */
+    /**
+     * {@code p} takes the lift back up. "A working lab" step 5: while a lens array's beam stands, the lift is charged and
+     * takes everyone in the car with them, each back the way they came.
+     */
     public static void leave(ServerPlayer p) {
+        leaveOne(p);
+        if (!is(p.level()) || !FloorWorks.liftCharged(p.serverLevel())) return;
+        for (ServerPlayer o : p.serverLevel().players())
+            if (o != p && !o.isSpectator() && o.distanceToSqr(p) < 9) leaveOne(o);
+    }
+
+    /** {@code p} takes the lift back up: out of the lift they came in by (or home, if that's gone). */
+    private static void leaveOne(ServerPlayer p) {
         CompoundTag from = p.getPersistentData().getCompound(FROM);
         ResourceKey<Level> dim = from.contains("Dim")
                 ? ResourceKey.create(Registries.DIMENSION, new net.minecraft.resources.ResourceLocation(from.getString("Dim"))) : null;
