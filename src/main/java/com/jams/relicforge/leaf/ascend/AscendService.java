@@ -130,7 +130,10 @@ public final class AscendService {
                 if (book(st).cleared(trial)) return;
                 boolean cleared = Ascends.advance(tree, book(st), trial, AscendUnbound.crib(st, by));
                 st.markDirty();
-                if (cleared) lifted(o, path);
+                if (cleared) {
+                    lifted(o, path);
+                    com.jams.relicforge.journey.Journeys.touch(o, "illumination");
+                }
             });
         }
     }

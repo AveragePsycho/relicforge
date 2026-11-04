@@ -102,6 +102,7 @@ public final class FloorRules {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !level.dimension().equals(OffPlan.level())) return;
         long now = level.getGameTime();
         shuffles(level, now);
+        marks(level, now);
         if (now % 5 != 0) return;
         Map<Integer, List<ServerPlayer>> bySlot = new HashMap<>();
         for (ServerPlayer p : level.players()) {
@@ -160,11 +161,11 @@ public final class FloorRules {
         ServerPlayer p = on.get(level.getRandom().nextInt(on.size()));
         Vec3 back = p.position().subtract(p.getLookAngle().multiply(1, 0, 1).normalize().scale(7));
         SoundEvent s = switch (rule) {
-            case NO_RUNNING -> SoundEvents.REDSTONE_TORCH_BURNOUT;
+            case NO_RUNNING -> com.jams.relicforge.secret.BuildingSounds.BURNOUT;
             case DONT_LOOK_BACK -> SoundEvents.ARMOR_STAND_HIT;
             case DOORS_AS_FOUND -> SoundEvents.WOODEN_DOOR_CLOSE;
-            case QUIET_HOURS -> SoundEvents.NOTE_BLOCK_HAT.value();
-            case HEAD_COUNT -> SoundEvents.PLAYER_BREATH;
+            case QUIET_HOURS -> com.jams.relicforge.secret.BuildingSounds.TICK;
+            case HEAD_COUNT -> com.jams.relicforge.secret.BuildingSounds.BREATH;
         };
         level.playSound(null, back.x, p.getY(), back.z, s, SoundSource.AMBIENT, 0.5f, 0.6f);
     }
@@ -173,6 +174,7 @@ public final class FloorRules {
 
     /** One of the floor's own, out of sight behind {@code p}, already hunting them (its Tenant, if it has one). */
     static void bring(ServerLevel level, FloorState fs, ServerPlayer p) {
+        marked(level, p);
         if (Tenants.draw(level, p)) return;   // SB9: a floor with a Tenant sends it instead
         if (fs.brought.size() >= HouseRule.BROUGHT_CAP) return;
         Vec3 back = p.getLookAngle().multiply(-1, 0, -1).normalize();
@@ -193,6 +195,33 @@ public final class FloorRules {
             f.setTarget(p);
             fs.brought.add(f.getUUID());
             return;
+        }
+    }
+
+    /**
+     * Audit 2026-11-04 finding 11: whoever broke the rule is marked for the others to see (nothing said): black ink
+     * runs off them for a few seconds, the way the floor's black bars look. The Crew learns the rule from who it marked.
+     */
+    static void marked(ServerLevel level, ServerPlayer p) {
+        MARKED.put(p.getUUID(), level.getGameTime() + MARK_TICKS);
+    }
+
+    /** Players marked now, and until when. */
+    private static final java.util.Map<java.util.UUID, Long> MARKED = new java.util.HashMap<>();
+    static final int MARK_TICKS = 80;
+
+    /** The marks' ink, every few ticks. */
+    private static void marks(ServerLevel level, long now) {
+        if (MARKED.isEmpty()) return;
+        for (ServerPlayer p : level.players()) {
+            Long until = MARKED.get(p.getUUID());
+            if (until == null) continue;
+            if (now > until) {
+                MARKED.remove(p.getUUID());
+                continue;
+            }
+            if (now % 4 == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.SQUID_INK, p.getX(), p.getY() + 1.1, p.getZ(),
+                    3, 0.25, 0.45, 0.25, 0.01);
         }
     }
 
@@ -219,7 +248,7 @@ public final class FloorRules {
             if (light == null) continue;
             BlockState s = level.getBlockState(light);
             LentBlocks.get(level).lendQuietly(level, light, s.setValue(FluorescentPanelBlock.LIT, false), level.getGameTime() + HouseRule.DARK_FOR);
-            level.playSound(null, light, SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.BLOCKS, 1.0f, 0.5f);
+            level.playSound(null, light, com.jams.relicforge.secret.BuildingSounds.BURNOUT, SoundSource.BLOCKS, 1.0f, 0.5f);
             level.sendParticles(ParticleTypes.SMOKE, light.getX() + 0.5, light.getY() + 0.3, light.getZ() + 0.5, 8, 0.3, 0.1, 0.3, 0.01);
             if (++fs.dark % HouseRule.DARK_WAKES == 0) bring(level, fs, p);
         }
@@ -251,7 +280,7 @@ public final class FloorRules {
     private static void quietHours(ServerLevel level, FloorState fs, List<ServerPlayer> on, long now) {
         for (long t = now - 4; t <= now; t++) {
             if (!HouseRule.warning(t)) continue;
-            for (ServerPlayer p : on) level.playSound(null, p.getX(), p.getY() + 3, p.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.AMBIENT, 0.6f, 0.5f);
+            for (ServerPlayer p : on) level.playSound(null, p.getX(), p.getY() + 3, p.getZ(), com.jams.relicforge.secret.BuildingSounds.HUM_DROP, SoundSource.AMBIENT, 0.6f, 0.5f);
         }
         boolean amber = HouseRule.amber(now);
         for (ServerPlayer p : on) {
@@ -264,7 +293,7 @@ public final class FloorRules {
             level.sendParticles(p, AMBER, true, p.getX(), p.getY() + 1.5, p.getZ(), 12, 6, 2, 6, 0);
             if (ps.amberFrom == null) {
                 ps.amberFrom = p.position();
-                level.playSound(null, p.getX(), p.getY() + 3, p.getZ(), SoundEvents.BELL_BLOCK, SoundSource.AMBIENT, 0.8f, 0.5f);
+                level.playSound(null, p.getX(), p.getY() + 3, p.getZ(), com.jams.relicforge.secret.BuildingSounds.TOLL, SoundSource.AMBIENT, 0.8f, 0.5f);
                 continue;
             }
             // Moving: more than a shuffle in the last quarter second.
@@ -273,7 +302,7 @@ public final class FloorRules {
             if (drift > HouseRule.QUIET_DRIFT / 4 && !ps.markedThisAmber) {
                 ps.markedThisAmber = true;
                 p.addEffect(new MobEffectInstance(MobEffects.GLOWING, 1200, 0, false, false));
-                level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.BELL_RESONATE, SoundSource.AMBIENT, 1.0f, 0.6f);
+                level.playSound(null, p.getX(), p.getY(), p.getZ(), com.jams.relicforge.secret.BuildingSounds.TOLL, SoundSource.AMBIENT, 1.0f, 0.6f);
                 bring(level, fs, p);
             }
         }
@@ -289,7 +318,8 @@ public final class FloorRules {
         if (ruleAt(level, event.getPos().getX(), event.getPos().getZ()) != HouseRule.DOORS_AS_FOUND) return;
         for (Shuffle sh : SHUFFLES) if (sh.who == p) return;
         SHUFFLES.add(new Shuffle(p, event.getPos(), level.getGameTime() + HouseRule.DOOR_SHUFFLE));
-        level.playSound(null, event.getPos(), SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.7f, 0.4f);
+        marked(level, p);
+        level.playSound(null, event.getPos(), com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.BLOCKS, 0.7f, 0.4f);
     }
 
     /** The piece goes, with everyone near the door in it: they find themselves in another piece of the floor. */

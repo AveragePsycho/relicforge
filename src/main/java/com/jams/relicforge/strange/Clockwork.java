@@ -96,7 +96,7 @@ public final class Clockwork {
         }
         if (can.isEmpty()) return;
         OffPlanLevel.Patch p = can.get(level.getRandom().nextInt(can.size()));
-        for (ServerPlayer q : on) level.playSound(null, q.getX(), q.getY() + 2, q.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.AMBIENT, 0.7f, 0.5f);
+        for (ServerPlayer q : on) level.playSound(null, q.getX(), q.getY() + 2, q.getZ(), com.jams.relicforge.secret.BuildingSounds.HUM_DROP, SoundSource.AMBIENT, 0.7f, 0.5f);
         SHIFTING.add(new Shift(slot, f, new int[] {o[0] + f.base + p.wx(), o[1] + f.base + p.wz(), p.size(), p.index()}));
     }
 
@@ -116,7 +116,7 @@ public final class Clockwork {
             if (--s.warn == 0) {
                 OffPlan.shift(level.getServer(), s.slot, s.window[3]);
                 double cx = s.window[0] + s.window[2] / 2.0, cz = s.window[1] + s.window[2] / 2.0;
-                level.playSound(null, cx, 2, cz, SoundEvents.PISTON_EXTEND, SoundSource.AMBIENT, 2.0f, 0.4f);
+                level.playSound(null, cx, 2, cz, com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.AMBIENT, 2.0f, 0.4f);
             }
             return false;
         }

@@ -172,14 +172,14 @@ public final class DeepSeals {
         CompoundTag d = p.getPersistentData();
         if (p.getY() < top - 1) {
             d.putLong(HATCH_BACK, p.blockPosition().asLong());
-            level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 1.0f, 0.6f);
+            level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.LATCH, SoundSource.BLOCKS, 1.0f, 0.6f);
             p.teleportTo(p.getBlockX() + 0.5, top, p.getBlockZ() + 0.5);
             level.playSound(null, p.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.AMBIENT, 0.6f, 0.5f);
             return;
         }
         if (pos.getY() >= p.getY()) return;   // on the roof, only the roof underfoot leads down
         BlockPos back = d.contains(HATCH_BACK) ? BlockPos.of(d.getLong(HATCH_BACK)) : null;
-        level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1.0f, 0.6f);
+        level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.LATCH, SoundSource.BLOCKS, 1.0f, 0.6f);
         if (back != null && back.distManhattan(p.blockPosition()) <= BACK_NEAR + (top - back.getY())) {
             p.teleportTo(back.getX() + 0.5, back.getY(), back.getZ() + 0.5);
             d.remove(HATCH_BACK);
@@ -196,7 +196,7 @@ public final class DeepSeals {
         Vec3 c = Vec3.atCenterOf(at);
         switch (seal.kind()) {
             case SKY_HATCH -> {
-                level.playSound(null, at, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 1.2f, 0.4f);
+                level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.LATCH, SoundSource.BLOCKS, 1.2f, 0.4f);
                 level.sendParticles(ParticleTypes.CLOUD, c.x, c.y, c.z, 20, 0.6, 0.2, 0.6, 0.02);
             }
             case BREACH_WORD -> {
@@ -238,7 +238,7 @@ public final class DeepSeals {
             for (ItemStack a : nearest.getInventory().armor) armour.add(a.copy());
             be.holdPlayer(nearest.getGameProfile().getName(), nearest.getUUID(), armour, Aspect.ANNEX.colour);
         }
-        level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.6f, 0.4f);
+        level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.GLASS, SoundSource.BLOCKS, 0.6f, 0.4f);
         level.playSound(null, at, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0f, 0.6f);
         String by = nearest.getGameProfile().getName();
         for (ServerPlayer o : there) {
@@ -295,7 +295,7 @@ public final class DeepSeals {
         com.jams.relicforge.core.artifact.Quality[] qs = com.jams.relicforge.core.artifact.Quality.values();
         int q = a.quality().ordinal();
         if (q + 1 >= qs.length) return a;
-        p.serverLevel().playSound(null, at, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.6f, 0.7f);
+        p.serverLevel().playSound(null, at, com.jams.relicforge.secret.BuildingSounds.TOLL, SoundSource.BLOCKS, 0.6f, 0.7f);
         a = a.withQuality(qs[q + 1]);
         // Audit Q4 A: it's called what the alloy word calls it, in the script's own letters.
         int[] l = openLine(p.server, SealKind.NAMED_ALLOY, FactKind.ALLOY_WORD);
@@ -344,7 +344,7 @@ public final class DeepSeals {
                 p.getPersistentData().putInt(CANON_PAGE, page);
                 ServerLevel level = p.serverLevel();
                 Vec3 c = Vec3.atCenterOf(at);
-                level.playSound(null, at, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 0.5f, 1.4f);
+                level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.TOLL, SoundSource.BLOCKS, 0.5f, 1.4f);
                 level.sendParticles(ParticleTypes.ENCHANT, c.x, c.y + 0.6, c.z, 18, 0.3, 0.2, 0.3, 0.3);
                 return;
             }

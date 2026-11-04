@@ -216,7 +216,7 @@ public final class OffPlan extends SavedData {
             // Strange side OP2g: a Wrong Lift floor's far lift goes back up one ride in three. Its tell: the car groans.
             if (f.mutations.contains(OffPlanLevel.Mutation.WRONG_LIFT) && f.depth > 1 && level.getRandom().nextInt(3) == 0) {
                 next = Math.max(1, f.depth - 1 - level.getRandom().nextInt(4));
-                level.playSound(null, lower, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.25f, 0.5f);
+                level.playSound(null, lower, com.jams.relicforge.secret.BuildingSounds.SETTLE, SoundSource.BLOCKS, 0.25f, 0.5f);
             }
             ride(p.server, next, riders(p, lower), null);
             return;
@@ -230,7 +230,7 @@ public final class OffPlan extends SavedData {
     }
 
     static void knock(ServerLevel level, BlockPos at) {
-        level.playSound(null, at, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f);
+        level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.BOLT, SoundSource.BLOCKS, 0.5f, 0.6f);
     }
 
     /** The dial: B1, and the floor after the deepest boss floor this player's Crew has cleared. In the House Script. */
@@ -301,7 +301,7 @@ public final class OffPlan extends SavedData {
         Vec3 arrive = Vec3.atBottomCenterOf(at(o, f.arrival));
         for (ServerPlayer p : riders) {
             if (from != null) p.getPersistentData().put(FROM, from.copy());
-            p.level().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.5f, 0.8f);
+            p.level().playSound(null, p.blockPosition(), com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.BLOCKS, 0.5f, 0.8f);
             DimensionTravel.soon(p, () -> DimensionTravel.send(p, level(), arrive, 0), "service lift");
         }
         return slot;
@@ -325,7 +325,7 @@ public final class OffPlan extends SavedData {
         ResourceKey<Level> dim = from.contains("Dim")
                 ? ResourceKey.create(Registries.DIMENSION, new net.minecraft.resources.ResourceLocation(from.getString("Dim"))) : null;
         ServerLevel back = dim == null ? null : p.server.getLevel(dim);
-        p.level().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.5f, 1.2f);
+        p.level().playSound(null, p.blockPosition(), com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.BLOCKS, 0.5f, 1.2f);
         if (back == null) {
             DimensionTravel.soon(p, () -> DimensionTravel.returnHome(p), "service lift");
             return;
@@ -498,7 +498,7 @@ public final class OffPlan extends SavedData {
         }
         d.setDirty();
         // The far lift wakes: a bell from its end of the floor.
-        level.playSound(null, at(o, f.exit), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 2f, 0.6f);
+        level.playSound(null, at(o, f.exit), com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.BLOCKS, 2f, 0.6f);
     }
 
     // --- saving ---------------------------------------------------------------------------------------------

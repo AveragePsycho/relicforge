@@ -268,7 +268,7 @@ public final class Haunting {
                 // The room moved: a blink, the hum of a shift, and it isn't there.
                 level.setBlock(s.pos(), Blocks.AIR.defaultBlockState(), 3);
                 level.sendParticles(ParticleTypes.SMOKE, s.pos().getX() + 0.5, s.pos().getY() + 0.5, s.pos().getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0.01);
-                level.playSound(null, s.pos(), SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.4f, 1.6f);
+                level.playSound(null, s.pos(), com.jams.relicforge.secret.BuildingSounds.HUM_DROP, SoundSource.BLOCKS, 0.4f, 1.6f);
             }
         }
     }

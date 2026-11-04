@@ -130,6 +130,19 @@ public final class Echoes extends SavedData {
         Echoes d = of(server);
         if (d.echoes.isEmpty()) return;
         long dayTime = WorldSecrets.houseTime(server), day = Math.floorDiv(dayTime, 24000L);
+        // Audit 2026-11-04 finding 12: days gone by are forgotten (a key per echo per day used to stay till a restart).
+        if (event.getServer().getTickCount() % 12000 == 9) {
+            SEEN.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+            for (Set<String> seen : SEEN.values())
+                seen.removeIf(k -> {
+                    int h = k.lastIndexOf('#');
+                    try {
+                        return h < 0 || Long.parseLong(k.substring(h + 1)) < day - 1;
+                    } catch (NumberFormatException e) {
+                        return true;
+                    }
+                });
+        }
         for (int i = 0; i < d.echoes.size(); i++) {
             Stored e = d.echoes.get(i);
             if (!Echo.inHour(dayTime, e.hour())) continue;

@@ -837,8 +837,8 @@ public final class ResearchPlan {
         int t = FloorLayout.TILE, w = FloorLayout.STREET, n = FloorLayout.SIZE;
         for (int k = 1; k <= 2; k++) {
             int a = k * t + (k - 1) * w, b = a + w - 1;
-            gallery(a, 0, b, n - 1, true);
-            gallery(0, a, n - 1, b, false);
+            gallery(a, END, b, n - 1 - END, true);
+            gallery(END, a, n - 1 - END, b, false);
         }
         // Boiler halls under the corner tiles, each joined to the gallery beside it.
         for (int[] c : new int[][] {{0, 0}, {2, 0}, {0, 2}, {2, 2}}) {
@@ -864,7 +864,10 @@ public final class ResearchPlan {
         stairwell(core + t - 1, core + t - 20, -1);
     }
 
-    /** A pipe gallery x0..x1 by z0..z1 (along x when {@code alongZ} is false, else along z). */
+    /** How far in from the floor's edge the pipe galleries stop at their bulkheads (the rock past them is the floor's shell). */
+    static final int END = 4;
+
+    /** A pipe gallery x0..x1 by z0..z1 (along x when {@code alongZ} is false, else along z), sealed at both ends. */
     private void gallery(int x0, int z0, int x1, int z1, boolean alongZ) {
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
             boolean edge = alongZ ? x == x0 || x == x1 : z == z0 || z == z1;
@@ -875,6 +878,25 @@ public final class ResearchPlan {
             boolean mid = alongZ ? x == (x0 + x1) / 2 : z == (z0 + z1) / 2;
             set(x, PLANT_CEIL, z, mid && along % 6 == 0 ? Kind.LIGHT : Kind.CEILING);
         }
+        // Bulkheads: the mains run into the shell through a framed seal, striped on the grate before it, lit above.
+        int lo = alongZ ? z0 : x0, hi = alongZ ? z1 : x1, c0 = alongZ ? x0 : z0, c1 = alongZ ? x1 : z1, cm = (c0 + c1) / 2;
+        for (int end : new int[] {lo - 1, hi + 1}) {
+            int in = end < lo ? lo : hi;
+            for (int c = c0; c <= c1; c++) {
+                for (int y = PLANT; y <= PLANT_CEIL; y++) {
+                    boolean rim = c == c0 || c == c1 || y == PLANT || y == PLANT_CEIL || y == PLANT_CEIL - 1;
+                    gset(alongZ, c, y, end, rim ? Kind.FRAME : Math.abs(c - cm) <= 1 && y <= PLANT + 3 ? Kind.JUNCTION : Kind.VAULT);
+                }
+                gset(alongZ, c, PLANT, in, (c + in) % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK);
+            }
+            gset(alongZ, cm, PLANT_CEIL, in, Kind.LIGHT);
+        }
+    }
+
+    /** Sets (c across, along) in a gallery's own frame. */
+    private void gset(boolean alongZ, int c, int y, int along, Kind k) {
+        if (alongZ) set(c, y, along, k);
+        else set(along, y, c, k);
     }
 
     /**

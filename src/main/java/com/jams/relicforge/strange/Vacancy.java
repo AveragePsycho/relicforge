@@ -161,7 +161,7 @@ public final class Vacancy {
     private void blackout(ServerLevel sl) {
         blackouts++;
         Vec3 c = head.position();
-        sl.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 2.5f, 0.5f);
+        sl.playSound(null, c.x, c.y, c.z, com.jams.relicforge.secret.BuildingSounds.HUM_DROP, SoundSource.HOSTILE, 2.5f, 0.5f);
         sl.playSound(null, c.x, c.y, c.z, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.HOSTILE, 2.0f, 0.4f);
         for (ServerPlayer p : players(sl)) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, StrangeBosses.DARK_TICKS + 20, 0, false, false));
         clear();
@@ -186,7 +186,7 @@ public final class Vacancy {
             lamp(sl, f);
             fixtures.add(f);
         }
-        sl.playSound(null, head.getX(), head.getY(), head.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.5f, 0.7f);
+        sl.playSound(null, head.getX(), head.getY(), head.getZ(), com.jams.relicforge.secret.BuildingSounds.HUM_BACK, SoundSource.HOSTILE, 1.5f, 0.7f);
     }
 
     /** A fixture's lamp, drawn lit or out. */

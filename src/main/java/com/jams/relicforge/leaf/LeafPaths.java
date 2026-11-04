@@ -99,7 +99,7 @@ public final class LeafPaths {
                 if (p.tickCount % 10 == 0 && !p.isCreative()) feral(p);
             }
             case WARDEN_OF_BEASTS -> {
-                if (p.tickCount % 20 == 0) warden(p, core);
+                if (p.tickCount % 40 == 0) warden(p, core);   // audit 2026-11-04 finding 12: every 2 s, not every second
             }
             default -> { }
         }
@@ -241,11 +241,12 @@ public final class LeafPaths {
      */
     private static void warden(ServerPlayer p, SpatialCore core) {
         double scale = PathRules.allyScale(core.stats().level()) - 1;
-        for (Mob m : p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(PathRules.WARDEN_RANGE * 1.5), Mob::isAlive)) {
+        // Only the walker's own allies and creatures still wearing a Warden's growth are looked at (the rest are left in the search).
+        for (Mob m : p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(PathRules.WARDEN_RANGE * 1.5),
+                m -> m.isAlive() && (serves(m, p) || grown(m)))) {
             boolean near = m.distanceToSqr(p) <= PathRules.WARDEN_RANGE * PathRules.WARDEN_RANGE;
             boolean ours = serves(m, p);
-            if (!ours && (m.getAttribute(Attributes.MAX_HEALTH) == null || m.getAttribute(Attributes.MAX_HEALTH).getModifier(ALLY_HEALTH) == null
-                    || anotherWarden(m, p))) continue;
+            if (!ours && anotherWarden(m, p)) continue;
             double k = ours && near ? scale : 0;
             float was = m.getMaxHealth();
             set(m, Attributes.MAX_HEALTH, ALLY_HEALTH, k, AttributeModifier.Operation.MULTIPLY_TOTAL);
@@ -253,6 +254,12 @@ public final class LeafPaths {
             if (m.getMaxHealth() > was) m.heal(m.getMaxHealth() - was);
             else if (m.getHealth() > m.getMaxHealth()) m.setHealth(m.getMaxHealth());
         }
+    }
+
+    /** Whether {@code m} wears a Warden's growth now. */
+    private static boolean grown(Mob m) {
+        var h = m.getAttribute(Attributes.MAX_HEALTH);
+        return h != null && h.getModifier(ALLY_HEALTH) != null;
     }
 
     /** Whether some other Warden walker close by keeps {@code m} (so this walker leaves its growth alone). */

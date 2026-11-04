@@ -81,7 +81,7 @@ public class ContainmentValveBlock extends BaseEntityBlock {
         int out = Containment.outCell(server.getServer());
         if (v.cell < 0 || out >= 0) {
             // Seized: nothing moves while anything is out (or, its own cell, it's already open).
-            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 0.5f);
+            level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.SETTLE, SoundSource.BLOCKS, 0.3f, 0.5f);
             return InteractionResult.CONSUME;
         }
         InvestigationClock clock = WorldSecrets.clock(server.getServer());
@@ -100,7 +100,7 @@ public class ContainmentValveBlock extends BaseEntityBlock {
         Security.rouse(server, pos, sp);   // plan 3: the building won't stand for it
         // Jams 2026-11-02: the cell's ring of runes lights round, gold, with every turn.
         HouseRunes.ring(server, v.cell, Math.min(1f, v.turns / (float) TURNS));
-        level.playSound(null, pos, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 0.6f, 0.4f + v.turns * 0.05f);
+        level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.BLOCKS, 0.6f, 0.4f + v.turns * 0.05f);
         server.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 2 + v.turns, 0.3, 0.2, 0.3, 0.01);
         if (v.turns >= TURNS) {
             v.turns = 0;
@@ -115,7 +115,7 @@ public class ContainmentValveBlock extends BaseEntityBlock {
             if (freed) for (ServerPlayer o : there) com.jams.relicforge.advancement.CodeAdvancements.award(o, "incidents/release");
             if (freed) Echoes.record(server.getServer(), "RELEASE", -1, server, pos, there,
                     java.util.List.of(new com.jams.relicforge.core.secret.Echo.Act(com.jams.relicforge.core.secret.Echo.Kind.VALVE, 0, new int[0])));
-            if (!freed) level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 0.5f);
+            if (!freed) level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.SETTLE, SoundSource.BLOCKS, 0.3f, 0.5f);
         }
         return InteractionResult.CONSUME;
     }

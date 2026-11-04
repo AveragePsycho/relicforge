@@ -52,7 +52,7 @@ public class PressureSealBlock extends Block {
         if (state.getValue(OPEN)) return net.minecraft.world.InteractionResult.PASS;
         if (level instanceof net.minecraft.server.level.ServerLevel sl) {
             if (player.getEyeY() < pos.getY()) Halls.pushSeal(sl, pos);
-            else level.playSound(null, pos, net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 0.5f);
+            else level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.HATCH, net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 0.5f);
         }
         return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }

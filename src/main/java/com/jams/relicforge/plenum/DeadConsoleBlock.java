@@ -44,6 +44,6 @@ public class DeadConsoleBlock extends HorizontalDirectionalBlock {
         Direction f = state.getValue(FACING);
         level.addParticle(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5 + f.getStepX() * 0.4 + (rng.nextDouble() - 0.5) * 0.6,
                 pos.getY() + 0.9, pos.getZ() + 0.5 + f.getStepZ() * 0.4 + (rng.nextDouble() - 0.5) * 0.6, 0, 0.05, 0);
-        level.playLocalSound(pos, SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.BLOCKS, 0.15f, 1.8f, false);
+        level.playLocalSound(pos, com.jams.relicforge.secret.BuildingSounds.BURNOUT, SoundSource.BLOCKS, 0.15f, 1.8f, false);
     }
 }

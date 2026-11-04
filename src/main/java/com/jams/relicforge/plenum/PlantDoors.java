@@ -50,7 +50,7 @@ public final class PlantDoors {
         p.teleportTo(nether, to.x, to.y, to.z, p.getYRot(), p.getXRot());
         p.setDeltaMovement(Vec3.ZERO);
         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
-        nether.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1f, 0.6f);
+        nether.playSound(null, p.getX(), p.getY(), p.getZ(), com.jams.relicforge.secret.BuildingSounds.HATCH, SoundSource.BLOCKS, 1f, 0.6f);
         return true;
     }
 

@@ -156,7 +156,7 @@ public final class OvertimeClock {
      * shift has it (O2A, O5A), and the shift itself for its elite odds, casts and blows.
      */
     public static void prepare(Facsimile f, ServerPlayer player, int shift) {
-        int met = HiveGrowth.level(StatService.xp(player));
+        int met = StatService.threat(player);   // audit 2026-11-04 finding 6
         MobLevels.preset(f, Overtime.mobLevel(shift, met, ServerConfig.mobLevelScaling()));
         if (shift > 0) f.getPersistentData().putInt(MOB_TAG, shift);
         FightHabits.dress(f, player);   // rf485: hardened against a warm player's habit

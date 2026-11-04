@@ -114,7 +114,7 @@ public class ClueBlockEntity extends BlockEntity {
         if (glyphs[ringing] >= 0) {
             // Pitch from the glyph: a pattern you can learn by ear.
             float pitch = 0.6f + (glyphs[ringing] % 8) * 0.1f;
-            sl.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.2f, pitch);
+            sl.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.BLOCKS, 1.2f, pitch);
         }
         ringing++;
     }
