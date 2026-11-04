@@ -107,6 +107,8 @@ class WorksModulesTest {
         assertEquals(1, s.blocks().size());
         assertFalse(ModuleKind.TICKER.handlesItems || ModuleKind.TICKER.handlesFluids);
         assertFalse(ModuleKind.ordinary().contains(ModuleKind.TICKER), "it doesn't count toward the Grand Works");
+        assertFalse(ModuleKind.unlocking().contains(ModuleKind.CONCORD), "P14b: the Concord binds Emblems, it doesn't count toward the Grand Works");
+        assertTrue(ModuleKind.ordinary().contains(ModuleKind.CONCORD), "but the guide still lists it");
     }
 
     @Test

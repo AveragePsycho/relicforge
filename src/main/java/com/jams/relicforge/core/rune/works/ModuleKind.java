@@ -168,6 +168,16 @@ public enum ModuleKind {
         return out;
     }
 
+    /**
+     * P14b (Q24): the kinds that count toward opening the Grand Works pages: {@link #ordinary()} without the Concord,
+     * which binds Emblems and works no items, so a player chasing the unlock isn't sent to build one for nothing.
+     */
+    public static java.util.List<ModuleKind> unlocking() {
+        java.util.List<ModuleKind> out = ordinary();
+        out.remove(CONCORD);
+        return out;
+    }
+
     public static ModuleKind byId(String id) {
         for (ModuleKind k : values()) if (k.id.equals(id)) return k;
         return null;

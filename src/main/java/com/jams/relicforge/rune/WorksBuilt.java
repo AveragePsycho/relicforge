@@ -45,13 +45,18 @@ public final class WorksBuilt extends SavedData {
         if (player != null) check(player, data);
     }
 
-    /** How many kinds of ordinary module {@code owner} has formed. */
+    /** How many kinds of module that count toward the Grand Works pages {@code owner} has formed (P14b: not the Concord). */
     public int kinds(UUID owner) {
-        return built.getOrDefault(owner, Set.of()).size();
+        int n = 0;
+        for (String id : built.getOrDefault(owner, Set.of())) {
+            ModuleKind k = ModuleKind.byId(id);
+            if (k != null && ModuleKind.unlocking().contains(k)) n++;
+        }
+        return n;
     }
 
     private static void check(ServerPlayer player, WorksBuilt data) {
-        if (GrandRules.guideOpens(data.kinds(player.getUUID()), ModuleKind.ordinary().size())) {
+        if (GrandRules.guideOpens(data.kinds(player.getUUID()), ModuleKind.unlocking().size())) {
             com.jams.relicforge.advancement.CodeAdvancements.award(player, ADVANCEMENT);
         }
     }

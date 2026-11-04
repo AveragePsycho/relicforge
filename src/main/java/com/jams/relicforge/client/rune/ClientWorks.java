@@ -82,7 +82,12 @@ public final class ClientWorks {
 
     /** Ticks since the keystone at {@code pos, dir} last worked (large when it hasn't lately). */
     static float sinceWorked(BlockPos pos, Direction dir, float now) {
-        Long at = WORKED.get(pos.asLong() * 6 + dir.ordinal());
+        return sinceWorked(pos.asLong() * 6 + dir.ordinal(), now);
+    }
+
+    /** {@link #sinceWorked(BlockPos, Direction, float)} by the keystone's key (pos * 6 + face, as ClientWrits keeps them). */
+    static float sinceWorked(long key, float now) {
+        Long at = WORKED.get(key);
         return at == null ? 1e6f : Math.max(0, now - at);
     }
 

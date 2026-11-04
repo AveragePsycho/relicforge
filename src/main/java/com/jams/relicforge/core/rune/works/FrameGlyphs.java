@@ -83,6 +83,15 @@ public final class FrameGlyphs {
         return out;
     }
 
+    /** P14b: only the trim (and notches), no sigil: for a face a writ is cut on, where the writ is the inscription. */
+    public static List<double[]> trimOnly(Edges open, int tier) {
+        List<double[]> out = new ArrayList<>();
+        trim(out, open, TRIM);
+        if (tier >= 2) trim(out, open, TRIM2);
+        if (tier >= 1) notches(out, open);
+        return out;
+    }
+
     private static void trim(List<double[]> out, Edges e, double in) {
         double a = e.left ? in : 0, b = e.right ? 1 - in : 1, c = e.top ? in : 0, d = e.bottom ? 1 - in : 1;
         if (e.top) out.add(new double[] {a, in, b, in});

@@ -55,8 +55,61 @@ public final class WritLook {
             case Writs.CRACKED -> CRACKED;
             case Writs.GUTTER -> GUTTER;
             case Writs.HOT -> HOT;
+            case Writs.BLOT -> BLOT_INK;
             default -> 0;
         };
+    }
+
+    /** P14b: a blot's smear, dark ink soaked into the stone round the groove. */
+    public static final int BLOT_INK = 0x1C1410;
+
+    /**
+     * P14b (writs §6): a blot drawn as a dark smear rather than a plain groove: each stroke fattened by copies a little
+     * to either side of it, across its run. Segments are (u0, v0, u1, v1, mark) on the face.
+     */
+    public static List<double[]> smear(List<double[]> segs) {
+        List<double[]> out = new ArrayList<>();
+        for (double[] s : segs) {
+            double du = s[2] - s[0], dv = s[3] - s[1], len = Math.hypot(du, dv);
+            if (len < 1e-6) continue;
+            double nu = -dv / len, nv = du / len;
+            for (double k : new double[] {-0.045, -0.022, 0, 0.022, 0.045}) {
+                // Ragged ends: the outer copies stop short.
+                double trim = Math.abs(k) > 0.03 ? 0.18 : 0.05;
+                out.add(new double[] {clamp01(s[0] + nu * k + du * trim), clamp01(s[1] + nv * k + dv * trim),
+                        clamp01(s[2] + nu * k - du * trim), clamp01(s[3] + nv * k - dv * trim), s.length > 4 ? s[4] : Writs.BLOT});
+            }
+        }
+        return out;
+    }
+
+    /**
+     * P14b: hairline cracks over a wrong word: a short zig-zag that runs off each cracked stroke at a slant, seeded by
+     * the stroke so it holds still frame to frame.
+     */
+    public static List<double[]> cracks(List<double[]> segs) {
+        List<double[]> out = new ArrayList<>();
+        for (double[] s : segs) {
+            double du = s[2] - s[0], dv = s[3] - s[1], len = Math.hypot(du, dv);
+            if (len < 1e-6) continue;
+            double nu = -dv / len, nv = du / len;
+            long seed = Double.doubleToLongBits(s[0] * 31 + s[1] * 17 + s[2] * 7 + s[3]);
+            double side = (seed & 1) == 0 ? 1 : -1;
+            double u = s[0] + du * 0.5, v = s[1] + dv * 0.5;
+            for (int i = 0; i < 3; i++) {
+                double step = 0.05 + ((seed >>> (8 + i * 4)) & 7) * 0.006;
+                double along = (i % 2 == 0 ? 0.4 : -0.3) * step;
+                double nu2 = u + nu * step * side + du / len * along, nv2 = v + nv * step * side + dv / len * along;
+                out.add(new double[] {clamp01(u), clamp01(v), clamp01(nu2), clamp01(nv2), Writs.CRACKED});
+                u = nu2;
+                v = nv2;
+            }
+        }
+        return out;
+    }
+
+    private static double clamp01(double x) {
+        return Math.max(0, Math.min(1, x));
     }
 
     /** Whether a groove filled for {@code mark} burns at full brightness. */

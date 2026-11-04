@@ -89,9 +89,34 @@ public final class ClientWrits {
             int had = was == null ? 0 : was.pieces().values().stream().mapToInt(List::size).sum();
             int has = s.pieces().values().stream().mapToInt(List::size).sum();
             if (has > had) chips(level, s, 2);
+            // P14b: a carve that leaves a word newly cracked gives a dry crack where the writ is.
+            if (count(s, Writs.CRACKED) > (was == null ? 0 : count(was, Writs.CRACKED))) {
+                Vec3 at = Vec3.atCenterOf(s.anchor());
+                level.playLocalSound(at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.DEEPSLATE_TILES_BREAK, net.minecraft.sounds.SoundSource.BLOCKS,
+                        0.7f, 1.6f + RANDOM.nextFloat() * 0.2f, false);
+                level.playLocalSound(at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.POINTED_DRIPSTONE_LAND, net.minecraft.sounds.SoundSource.BLOCKS,
+                        0.4f, 0.6f, false);
+            }
             WritParticles.heated(level, was, s);
         }
         if (!now.isEmpty()) WRITS.put(key, now);
+    }
+
+    /** Ticks a working pulse takes to fade. */
+    private static final float PULSE = 16;
+
+    private static int mix(int a, int b, float t) {
+        int r = (int) (((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * t);
+        int g = (int) (((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t);
+        int bl = (int) ((a & 255) + ((b & 255) - (a & 255)) * t);
+        return r << 16 | g << 8 | bl;
+    }
+
+    /** How many of a writ's pieces read {@code mark}. */
+    private static int count(Shown w, int mark) {
+        int n = 0;
+        for (List<double[]> segs : w.pieces().values()) for (double[] seg : segs) if ((int) seg[4] == mark) n++;
+        return n;
     }
 
     private static Shown parse(long chunk, String encoded) {
@@ -242,6 +267,12 @@ public final class ClientWrits {
         return out;
     }
 
+    /** P14b: whether a writ shown just now has a piece on face {@code side} of {@code pos} (frame sigils step aside for it). */
+    static boolean lies(BlockPos pos, Direction side) {
+        for (List<Shown> ws : WRITS.values()) for (Shown w : ws) if (w.side() == side && w.pieces().containsKey(pos)) return true;
+        return false;
+    }
+
     static void unload(long chunk) {
         WRITS.values().removeIf(ws -> !ws.isEmpty() && ws.get(0).chunk() == chunk);
     }
@@ -284,8 +315,12 @@ public final class ClientWrits {
         MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
         VertexConsumer blocks = buffers.getBuffer(BLOCKS);
         List<Object[]> lit = new ArrayList<>();
-        for (List<Shown> ws : WRITS.values()) for (Shown w : ws) {
+        float nowT = level.getGameTime() + event.getPartialTick();
+        for (Map.Entry<Long, List<Shown>> we : WRITS.entrySet()) for (Shown w : we.getValue()) {
             if (w.anchor().distToCenterSqr(cam) > RANGE * RANGE) continue;
+            // P14b: the working pulse, the lit lines flaring toward white for a moment each time the module works.
+            float pulse = Math.max(0, 1 - ClientWorks.sinceWorked(we.getKey(), nowT) / PULSE);
+            int colour = pulse <= 0 ? w.colour() : mix(w.colour(), HOT, 0.55f * pulse);
             for (Map.Entry<BlockPos, List<double[]>> e : w.pieces().entrySet()) {
                 BlockPos pos = e.getKey();
                 BlockState state = level.getBlockState(pos);
@@ -298,7 +333,7 @@ public final class ClientWrits {
                 TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
                 int light = LevelRenderer.getLightColor(level, pos.relative(w.side()));
                 ClientInscriptions.grooves(blocks, last, cam, f, e.getValue(), sprite, light, ClientInscriptions.lift(dist), ClientInscriptions.step(dist));
-                lit.add(new Object[] {f, e.getValue(), w.colour(), light, dist, w.lang()});
+                lit.add(new Object[] {f, e.getValue(), colour, light, dist, w.lang()});
             }
         }
         buffers.endBatch(BLOCKS);
@@ -313,12 +348,15 @@ public final class ClientWrits {
             int colour = (int) o[2], light = (int) o[3];
             double dist = (double) o[4];
             boolean lang = (boolean) o[5];
-            for (int mark : new int[] {Writs.LIT, Writs.DIM, Writs.CRACKED, Writs.GUTTER, Writs.HOT}) {
+            for (int mark : new int[] {Writs.BLOT, Writs.LIT, Writs.DIM, Writs.CRACKED, Writs.GUTTER, Writs.HOT}) {
                 if (mark == Writs.GUTTER && !flame) continue;
                 List<double[]> these = new ArrayList<>();
                 for (double[] s : segs) if ((int) s[4] == mark) these.add(s);
                 if (these.isEmpty()) continue;
-                int c = lang ? WritLook.fill(mark, colour)
+                // P14b tells: a blot is a dark smear, a wrong word cracks with hairlines off its strokes.
+                if (mark == Writs.BLOT) these = WritLook.smear(these);
+                else if (mark == Writs.CRACKED) these.addAll(WritLook.cracks(these));
+                int c = lang || mark == Writs.BLOT ? WritLook.fill(mark, colour)
                         : mark == Writs.LIT ? colour : mark == Writs.DIM ? DIM : mark == Writs.GUTTER ? GUTTER : mark == Writs.HOT ? HOT : CRACKED;
                 ClientInscriptions.Face filled = new ClientInscriptions.Face(f.pos(), f.dir(), List.of(), 1, c, false, 0, false, (byte) 0, 0);
                 // What the quill lit, and heat, glow in the dark as in daylight (lighting nothing round them).

@@ -64,7 +64,12 @@ public final class ClientWorksFrames {
     private static final float RACE = 2.5f, CUT = 10;
     private static final Random RANDOM = new Random();
 
-    private record Glyph(ClientInscriptions.Face face, List<double[]> segs, double dist) {}
+    private record Glyph(ClientInscriptions.Face face, List<double[]> segs, double dist, List<double[]> trim) {
+        /** P14b: under a writ the face keeps its trim and drops the sigil (the writ is that face's inscription). */
+        List<double[]> shown() {
+            return ClientWrits.lies(face.pos(), face.dir()) ? trim : segs;
+        }
+    }
 
     private static final class Machine {
         final BlockPos pos;
@@ -177,9 +182,10 @@ public final class ClientWorksFrames {
                     else if (uv[0] == 0) left = true;
                     else right = true;
                 }
-                List<double[]> segs = FrameGlyphs.face(key(b, d), new FrameGlyphs.Edges(top, bottom, left, right), m.tier);
+                FrameGlyphs.Edges edges = new FrameGlyphs.Edges(top, bottom, left, right);
+                List<double[]> segs = FrameGlyphs.face(key(b, d), edges, m.tier);
                 ClientInscriptions.Face face = new ClientInscriptions.Face(b, d, List.of(), 0, 0, false, 0, false, (byte) 0, 0);
-                out.add(new Glyph(face, segs, Math.sqrt(b.distSqr(f.pos()))));
+                out.add(new Glyph(face, segs, Math.sqrt(b.distSqr(f.pos())), FrameGlyphs.trimOnly(edges, m.tier)));
             }
         }
         out.sort((a, c) -> Double.compare(a.dist(), c.dist()));
@@ -252,7 +258,9 @@ public final class ClientWorksFrames {
                 if (dist > RANGE) continue;
                 float cut = cut(m, g, now);
                 if (cut <= 0) continue;
-                List<double[]> segs = cut >= 1 ? g.segs() : g.segs().subList(0, (int) Math.ceil(g.segs().size() * cut));
+                List<double[]> all = g.shown();
+                if (all.isEmpty()) continue;
+                List<double[]> segs = cut >= 1 ? all : all.subList(0, (int) Math.ceil(all.size() * cut));
                 BlockState state = level.getBlockState(f.pos());
                 if (state.isAir()) continue;
                 TextureAtlasSprite sprite = mc.getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
