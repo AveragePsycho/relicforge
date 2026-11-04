@@ -98,7 +98,9 @@ public final class CardArt {
                 }
                 glyph(g, gl[i], gx, gy, s, t, ink);
                 Word known = board == null ? null : board.inkedWord(gl[i]);
-                if (known != null && big) small(g, font, known.english(), gx + s, gy + 2 * s + t + 2, 0xFF5A5040);
+                // A House Slip off the loom press (step 4 of "a working lab"): its word printed under the glyph, in ink.
+                if (n == 1 && e.label().startsWith("slip:")) small(g, font, e.label().substring(5).toLowerCase(java.util.Locale.ROOT), gx + s, gy + 2 * s + t + 2, ink);
+                else if (known != null && big) small(g, font, known.english(), gx + s, gy + 2 * s + t + 2, 0xFF5A5040);
             }
         } else {
             String label = label(e);

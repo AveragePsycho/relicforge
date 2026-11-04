@@ -116,8 +116,9 @@ public final class HouseRunes {
         for (ResearchPlan.MachineWrit mw : ResearchPlan.PLAN.machineWrits) {
             BlockPos p = ResearchFloor.ORIGIN.offset(mw.x0(), ResearchPlan.FLOOR, mw.z0());
             if (!level.isLoaded(p) || data.get(p, Direction.UP) != null) continue;
-            Inscription ins = new Inscription(Inscription.HOUSE, HouseArrays.plan(HouseArrays.Role.CIRCUIT, book, mw.line()).awl());
-            ins.writ = writ(mw.x0(), mw.z0(), mw.x1(), mw.z1(), mw.line() * 3, HouseArrays.machine(mw.kind()), p);
+            int n = mw.works() >= 0 ? 11 + mw.works() : mw.line();   // (step 4's room machines after the lines)
+            Inscription ins = new Inscription(Inscription.HOUSE, HouseArrays.plan(HouseArrays.Role.CIRCUIT, book, n).awl());
+            ins.writ = writ(mw.x0(), mw.z0(), mw.x1(), mw.z1(), n * 3, HouseArrays.machine(mw.kind()), p);
             ins.changed();
             data.put(p, Direction.UP, ins);
             InscriptionService.sync(level, p, Direction.UP);
@@ -127,7 +128,16 @@ public final class HouseRunes {
     /** A line's machine writ was lit or went dark (it started or stopped): clients redraw it. */
     static void machine(ServerLevel level, int line) {
         for (ResearchPlan.MachineWrit mw : ResearchPlan.PLAN.machineWrits) {
-            if (mw.line() != line) continue;
+            if (mw.works() >= 0 || mw.line() != line) continue;
+            BlockPos p = ResearchFloor.ORIGIN.offset(mw.x0(), ResearchPlan.FLOOR, mw.z0());
+            if (level.isLoaded(p)) InscriptionService.sync(level, p, Direction.UP);
+        }
+    }
+
+    /** Step 4: room machine {@code works}'s writ was lit or went dark. */
+    static void works(ServerLevel level, int works) {
+        for (ResearchPlan.MachineWrit mw : ResearchPlan.PLAN.machineWrits) {
+            if (mw.works() != works) continue;
             BlockPos p = ResearchFloor.ORIGIN.offset(mw.x0(), ResearchPlan.FLOOR, mw.z0());
             if (level.isLoaded(p)) InscriptionService.sync(level, p, Direction.UP);
         }
@@ -190,7 +200,8 @@ public final class HouseRunes {
         if (cw == null && ResearchFloor.is(level)) for (ResearchPlan.MachineWrit mw : ResearchPlan.PLAN.machineWrits) {
             if (!ResearchFloor.ORIGIN.offset(mw.x0(), ResearchPlan.FLOOR, mw.z0()).equals(w.anchor)) continue;
             kind = HouseArrays.machine(mw.kind());
-            broken = !ProductionLines.running(level, mw.line());   // (a machine's writ goes dark while it stands)
+            broken = mw.works() >= 0 ? !FloorWorks.running(level, mw.works())
+                    : !ProductionLines.running(level, mw.line());   // (a machine's writ goes dark while it stands)
         }
         if (cw != null && ResearchFloor.is(level)) {
             Containment d = Containment.of(level.getServer());

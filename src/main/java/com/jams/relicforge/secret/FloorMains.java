@@ -89,6 +89,7 @@ public final class FloorMains {
             // The building's shift: every valve is turned back on with the new wings.
             s.epoch = epoch;
             java.util.Arrays.fill(s.grid.shut, false);
+            java.util.Arrays.fill(CUT_BY, null);
             // ... and a cracked boiler is mended, cooled, and waits to be stocked.
             for (HouseMains.Boiler b : s.boilers) {
                 b.cracked = false;
@@ -130,6 +131,18 @@ public final class FloorMains {
         return of(level).grid.powered(socket);
     }
 
+    /** Whether the Core itself has Mana: the column isn't dry (true on any other floor). */
+    public static boolean coreLive(ServerLevel level) {
+        return !ResearchFloor.is(level) || of(level).grid.column > 1;
+    }
+
+    /** Who last turned each wing's mains valve this shift (this server's memory; "" if nobody, or the boilers ran dry). */
+    private static final String[] CUT_BY = new String[8];
+
+    static String cutBy(int socket) {
+        return socket >= 0 && socket < 8 && CUT_BY[socket] != null ? CUT_BY[socket] : "";
+    }
+
     /** The socket whose tile holds floor position (x, z), or -1 (the Core, a street). */
     public static int socketAt(int x, int z) {
         FloorLayout l = ResearchPlan.PLAN.layout;
@@ -154,6 +167,10 @@ public final class FloorMains {
             int[] b = l.box();
             int sock = socketAt((b[0] + b[3]) / 2, (b[2] + b[5]) / 2);
             if (sock >= 0) load[sock] += HouseMains.LINE_LOAD;
+        }
+        for (ResearchPlan.Works w : ResearchPlan.PLAN.works) {
+            int sock = FloorWorks.socket(w);
+            if (sock >= 0) load[sock] += HouseMains.worksLoad(w.kind());
         }
         double making = 0;
         for (int b = 0; b < ResearchPlan.PLAN.boilers.size() && b < 4; b++) {
@@ -330,6 +347,7 @@ public final class FloorMains {
                 return;
             }
             s.grid.shut[v.socket()] = true;
+            CUT_BY[v.socket()] = player.getGameProfile().getName();
             s.grid.branch[v.socket()] = 0;
             s.setDirty();
             level.playSound(null, pos, BuildingSounds.GRIND, SoundSource.BLOCKS, 1f, 0.4f);

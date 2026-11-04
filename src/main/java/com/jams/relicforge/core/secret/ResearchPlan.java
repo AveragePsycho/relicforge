@@ -138,7 +138,21 @@ public final class ResearchPlan {
      * "A working lab" step 3: the writ a production line's machine carries, cut in the catwalk floor beside it (x0..x1,
      * z0..z1 at {@link #FLOOR}); lit while the line runs. {@code kind} is the line's.
      */
-    public record MachineWrit(int line, int x0, int z0, int x1, int z1, String kind) {}
+    public record MachineWrit(int line, int x0, int z0, int x1, int z1, String kind, int works) {
+        /** A production line's writ. */
+        public MachineWrit(int line, int x0, int z0, int x1, int z1, String kind) {
+            this(line, x0, z0, x1, z1, kind, -1);
+        }
+    }
+
+    /**
+     * "A working lab" step 4 (core.secret.LabWorks): a room machine that isn't a production line. {@code kind} is what it
+     * is (the Physics lens array "beam", the Linguistics loom press "press", or a smaller one); {@code box} the room
+     * (x0, y0, z0, x1, y1, z1); {@code output} the hopper it drops what it makes into (or null); {@code focus} its heart
+     * (the beam's column foot, the press's bed); {@code parts} the blocks its effects play between (lenses, looms,
+     * capacitor stacks, vats).
+     */
+    public record Works(String kind, int[] box, int[] output, int[] focus, List<int[]> parts) {}
 
     /**
      * A fold (Jams 2026-11-02, step 5, the funky pieces): whoever steps into the box x0..x1, y0..y1, z0..z1 (blocks, feet)
@@ -226,6 +240,8 @@ public final class ResearchPlan {
     /** Step 3 of "a working lab": each line's machine writ, and the hopper its finished pieces drop into (by line). */
     public final List<MachineWrit> machineWrits = new ArrayList<>();
     public final List<int[]> outputs = new ArrayList<>();
+    /** Step 4 of "a working lab": the room machines that aren't production lines. */
+    public final List<Works> works = new ArrayList<>();
     /** "A working lab" step 1 (core.secret.HouseMains): each wing's mains valve; the boiler halls' middles (x, y, z). */
     public final List<HouseMains.Valve> mainValves = new ArrayList<>();
     public final List<int[]> boilers = new ArrayList<>();
@@ -1240,6 +1256,13 @@ public final class ResearchPlan {
         while (outputs.size() < i) outputs.add(null);
         outputs.add(output);
         machineWrits.add(new MachineWrit(i, Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), lines.get(i).kind()));
+    }
+
+    /** Step 4: a room machine, its writ in the floor x0..x1, z0..z1; its output hopper (if any) laid here. */
+    void worksAt(Works w, int x0, int z0, int x1, int z1) {
+        if (w.output() != null) set(w.output()[0], w.output()[1], w.output()[2], Kind.OUTPUT);
+        works.add(w);
+        machineWrits.add(new MachineWrit(-1, Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), w.kind(), works.size() - 1));
     }
 
     void dockAt(int wx, int wz, int face, String zone) {

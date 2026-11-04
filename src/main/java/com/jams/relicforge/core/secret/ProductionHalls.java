@@ -127,7 +127,7 @@ final class ProductionHalls {
     }
 
     /** A hall's own frame: u along its length, v across it, from its first inside corner. */
-    private static final class Hall {
+    static final class Hall {
         final int x0, z0, U, V;
         final boolean alongX;
 
@@ -153,6 +153,11 @@ final class ProductionHalls {
         }
 
         /** A stair step climbing back toward the catwalk (toward u = 0). */
+        Kind get(ResearchPlan p, int u, int y, int v) {
+            int[] w = at(u, y, v);
+            return p.at(w[0], y, w[2]);
+        }
+
         void step(ResearchPlan p, int u, int y, int v) {
             int[] w = at(u, y, v);
             p.stepAt(w[0], y, w[2], alongX ? 3 : 0);

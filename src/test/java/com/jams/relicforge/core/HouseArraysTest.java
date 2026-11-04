@@ -28,7 +28,7 @@ class HouseArraysTest {
         var data = QuillTest.data();
         RuneBook runes = com.jams.relicforge.core.rune.RuneData.load(data).book();
         var book = com.jams.relicforge.core.rune.works.WritBook.load(data).book();
-        for (String line : new String[] {"defender", "rune", "specimen"}) {
+        for (String line : new String[] {"defender", "rune", "specimen", "beam", "press", "capacitor", "typesetter", "incubator", "attuner", "test_rig"}) {
             int n = 0;
             for (String w : HouseArrays.CELL_WORDS)
                 n += com.jams.relicforge.core.rune.works.WritStencil.palette(java.util.List.of(w), HouseArrays.machine(line),

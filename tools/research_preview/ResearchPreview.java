@@ -321,6 +321,21 @@ public class ResearchPreview {
     static final java.util.List<double[]> FIG_BOXES = new java.util.ArrayList<>();   // x0,y0,z0,x1,y1,z1,r,g,b,glow
 
     static void figures() {
+        // "A working lab" step 4: a running lens array's beams (in game, block displays drawn by secret.FloorWorks).
+        if (MAINS_LIT) for (ResearchPlan.Works w : P.works) {
+            if (!w.kind().equals("beam")) continue;
+            double cx = w.focus()[0] + 0.5, cz = w.focus()[2] + 0.5, y0 = w.focus()[1], y1 = w.box()[4] - 1;
+            double[] core = {0.85, 0.97, 1.0}, ray = {0.4, 0.85, 1.0};
+            fig(cx - 0.3, y0, cz - 0.3, cx + 0.3, y1, cz + 0.3, core, 1);
+            for (int[] l : w.parts()) {
+                double lx = l[0] + 0.5, ly = l[1] + 0.5, lz = l[2] + 0.5, ty = Math.max(y0 + 1, Math.min(y1 - 1, ly));
+                double len = Math.hypot(Math.hypot(cx - lx, cz - lz), ty - ly);
+                for (double t = 0.6; t < len - 0.3; t += 0.12) {
+                    double f = t / len, x = lx + (cx - lx) * f, y = ly + (ty - ly) * f, z = lz + (cz - lz) * f;
+                    fig(x - 0.06, y - 0.06, z - 0.06, x + 0.06, y + 0.06, z + 0.06, ray, 1);
+                }
+            }
+        }
         String s = System.getProperty("figures", "");
         if (s.isEmpty()) return;
         for (String f : s.split(";")) {

@@ -214,10 +214,13 @@ public final class FloorLayout {
      */
     public static List<String> specials(Department d) {
         return switch (d) {
-            case PHYSICS -> List.of("penrose", "observation", "turned_lab", "bigger");
+            // "A working lab" step 4 (Jams 2026-11-04): the lens array and the loom press take first pick of the big
+            // rooms, and every department but the Plant runs a smaller machine in another.
+            case PHYSICS -> List.of("beam", "penrose", "observation", "turned_lab", "small", "bigger");
+            case LINGUISTICS -> List.of("press", "small");
             // Step 4 of the alien lab: the production halls, first pick of the big rooms.
-            case BIOLOGY -> List.of("line", "bigger");
-            case ROBOTICS, RUNICS -> List.of("line");
+            case BIOLOGY -> List.of("line", "small", "bigger");
+            case ROBOTICS, RUNICS -> List.of("line", "small");
             default -> List.of();
         };
     }
@@ -227,7 +230,8 @@ public final class FloorLayout {
         return switch (template) {
             case "bigger" -> w == 1 && h == 1;
             case "penrose", "observation", "turned_lab" -> w >= 2 && h >= 2;
-            case "line" -> Math.min(w, h) >= 2 && Math.max(w, h) >= 3;
+            case "line", "beam", "press" -> Math.min(w, h) >= 2 && Math.max(w, h) >= 3;
+            case "small" -> w * h == 2 || w * h == 4;
             default -> true;
         };
     }

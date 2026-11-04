@@ -77,6 +77,8 @@ public final class LabRegistry {
 
     /** "A working lab" step 2: the House's boiler fuel, left in the boilers' hoppers each shift (1200 Mana in a Kiln). */
     public static final RegistryObject<Item> ICHOR_CAKE = ITEMS.register("ichor_cake", () -> new Item(new Item.Properties().stacksTo(16)));
+    /** "A working lab" step 4: a slip off the Linguistics loom press, one House word printed on it (secret.FloorWorks). */
+    public static final RegistryObject<Item> HOUSE_SLIP = ITEMS.register("house_slip", () -> new HouseSlipItem(new Item.Properties().stacksTo(16)));
 
     public static final List<RegistryObject<? extends Block>> ALL = List.of(ALLOY, ALLOY_FLOOR, ALLOY_TRIM, LAMP,
             VAT, LATHE, LOOM, CRADLE, JUNCTION, LENS, RACK, CONSOLE, TANK, GRINDER, CHUTE, BELT, LINE_VALVE, MAIN_VALVE);

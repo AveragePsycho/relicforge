@@ -53,6 +53,14 @@ public final class HouseArrays {
         return switch (line) {
             case "defender" -> com.jams.relicforge.core.rune.works.ModuleKind.MOULD;
             case "rune" -> com.jams.relicforge.core.rune.works.ModuleKind.ETCHER;
+            // Step 4: the room machines (core.secret.LabWorks).
+            case "beam" -> com.jams.relicforge.core.rune.works.ModuleKind.LODESTAR;
+            case "press" -> com.jams.relicforge.core.rune.works.ModuleKind.PRESS;
+            case "capacitor" -> com.jams.relicforge.core.rune.works.ModuleKind.CISTERN;
+            case "typesetter" -> com.jams.relicforge.core.rune.works.ModuleKind.MILL;
+            case "incubator" -> com.jams.relicforge.core.rune.works.ModuleKind.CAULDRON;
+            case "attuner" -> com.jams.relicforge.core.rune.works.ModuleKind.RELIQUARY;
+            case "test_rig" -> com.jams.relicforge.core.rune.works.ModuleKind.TENDER;
             default -> com.jams.relicforge.core.rune.works.ModuleKind.STILL;
         };
     }

@@ -14666,5 +14666,6 @@
   "subtitles.relicforge.house.crack": "The building cracks",
   "subtitles.relicforge.house.glass": "Glass cracks",
   "block.relicforge.main_valve": "Mains Valve",
-  "item.relicforge.ichor_cake": "Ichor Cake"
+  "item.relicforge.ichor_cake": "Ichor Cake",
+  "item.relicforge.house_slip": "House Slip"
 }

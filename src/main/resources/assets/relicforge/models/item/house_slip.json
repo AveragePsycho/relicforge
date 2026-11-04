@@ -1,0 +1,221 @@
+{
+  "textures": {
+    "slip": "relicforge:item/house_slip",
+    "particle": "relicforge:item/house_slip"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        2,
+        7.5
+      ],
+      "to": [
+        13,
+        14,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#slip",
+          "uv": [
+            13,
+            2,
+            3,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#slip",
+          "uv": [
+            3,
+            2,
+            13,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#slip",
+          "uv": [
+            12,
+            2,
+            13,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#slip",
+          "uv": [
+            12,
+            2,
+            13,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#slip",
+          "uv": [
+            3,
+            13,
+            13,
+            14
+          ]
+        },
+        "down": {
+          "texture": "#slip",
+          "uv": [
+            3,
+            13,
+            13,
+            14
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        1,
+        7
+      ],
+      "to": [
+        13,
+        2,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#slip",
+          "uv": [
+            3,
+            14,
+            13,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#slip",
+          "uv": [
+            3,
+            14,
+            13,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#slip",
+          "uv": [
+            3,
+            14,
+            5,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#slip",
+          "uv": [
+            3,
+            14,
+            5,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#slip",
+          "uv": [
+            3,
+            13,
+            13,
+            15
+          ]
+        },
+        "down": {
+          "texture": "#slip",
+          "uv": [
+            3,
+            13,
+            13,
+            15
+          ]
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        10,
+        -25,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -70,
+        10
+      ],
+      "translation": [
+        1,
+        3,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    }
+  }
+}

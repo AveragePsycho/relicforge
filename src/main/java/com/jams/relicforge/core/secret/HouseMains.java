@@ -39,6 +39,13 @@ public final class HouseMains {
     public static final double BRANCH_CAP = 60;
     /** What a wing draws a second: its lights and circuits; more where a production line runs. */
     public static final double BASE_LOAD = 1.5, LINE_LOAD = 4;
+    /** Step 4: what a room machine draws a second while its wing is on, a big one (the lens array, the loom press) or small. */
+    public static final double BIG_LOAD = 5, SMALL_LOAD = 2;
+
+    /** What room machine {@code kind} draws (core.secret.LabWorks). */
+    public static double worksLoad(String kind) {
+        return kind.equals("beam") || kind.equals("press") ? BIG_LOAD : SMALL_LOAD;
+    }
     /** The mains lose a share of what crosses them, as a long run of conduit does (WorksRules.efficiency's cap). */
     public static final double EFFICIENCY = 0.9;
 
@@ -80,7 +87,9 @@ public final class HouseMains {
             for (int xx = cx + 2 * s, k = 0; k < 80; xx += s, k++) {
                 cut(p, cut, xx, TRUNK_Y, cz - 2, 3, BOILER + b);
                 cut(p, cut, xx, TRUNK_Y, cz + 2, 2, BOILER + b);
-                if (p.at(xx, ResearchPlan.PLANT, cz) == Kind.GRATE && p.at(xx + s, ResearchPlan.PLANT + 1, cz - 2) == Kind.AIR) break;
+                // (out at the gallery: open on both sides, not just a doorway in one wall, such as a Penrose stair's foot)
+                if (p.at(xx, ResearchPlan.PLANT, cz) == Kind.GRATE && p.at(xx + s, ResearchPlan.PLANT + 1, cz - 2) == Kind.AIR
+                        && p.at(xx + s, ResearchPlan.PLANT + 1, cz + 2) == Kind.AIR) break;
             }
         }
         // The trunk along both walls of every gallery, the length of it.

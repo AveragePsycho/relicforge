@@ -12862,6 +12862,34 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf734: Research Floor "a working lab" step 4, room machines (Physics, Linguistics, small ones), Containment and Security on the mains
+- Jams 2026-11-04: "large multiblock is the aesthetic". New pure `core/secret/LabWorks` builds room machines that fill
+  their rooms wall to wall; `ResearchPlan.works` (`Works(kind, box, output, focus, parts)`), each with a machine writ
+  (`MachineWrit.works` >= 0; lines keep -1) on the far walkway and, but for the beam and capacitors, an output hopper.
+  `FloorLayout.specials`: Physics `beam` first, Linguistics `press` first (3x2 rooms, `fits` like `line`), then a
+  `small` machine (2- or 4-cell room) for Physics/Linguistics/Biology/Runics/Robotics. `ProductionHalls.Hall` is shared.
+- Physics lens array (`beam`): two rings of eight lenses (on floor-to-ceiling struts, and hung from a ceiling girder)
+  round an open beam column out of a floor cradle into a collector; capacitor banks at both ends; hazard ring, spokes.
+- Linguistics loom press (`press`): eight looms in two rows (warp chains, rollers, uprights, chutes) feeding a belt into
+  a 7x7 press (bed, columns, crosshead, platen over the mould). Prints House Slips (new item `LabRegistry.HOUSE_SLIP`,
+  `secret/lab/HouseSlipItem`): one random `Word` with this season's glyph; read (use) it and it goes in the Casebook as
+  a PAGE card, label `slip:WORD`, the word printed under the glyph (`CardArt`). Cap 6 a shift.
+- Small: capacitor (arcs, 2 damage jolt within ~1 block), typesetter (paper/ink), incubator (slime ball/membrane),
+  attuner (amethyst/glowstone/echo), test rig (iron nugget/redstone/Facsimile cord). Cap 12 a shift, one per 1000 ticks.
+- Runtime `secret/FloorWorks` (SavedData `relicforge_house_works`, KEPT in SeasonStores), every 10 ticks with players on
+  the floor: running = the wing's branch has Mana; writ lit/dark (`HouseRunes.works`), effects near players, outputs.
+  The beam is block displays (glass column, white core, 16 cyan rays, full bright, tag `relicforge_beam`); anyone in the
+  column takes 3 magic damage a half second and burns. Loads: big 5/s, small 2/s (`HouseMains.worksLoad`).
+- Containment (M4 A): its wing's branch dry for `STARVE` = 90 s guttering its rings (via `HouseRunes.ring`) and
+  cracking the glass, then the Hive cell is released, put down to whoever turned that wing's mains valve
+  (`FloorMains.cutBy`, server memory). Power back before then resets it.
+- Security docks: a dock whose wing (lobby: the Core column) has no Mana goes dark (lamps swap to alloy trim) and its
+  defender gets Slowness III + Weakness II while it stays dry.
+- Fix: a boiler hall's groove run stopped early at a Penrose stair's foot (gallery check now needs both walls open).
+- Deferred to step 5: the beam charging the Core lift and overloading it to burn through a seal (M8).
+- Tests: LabWorksTest (machines whole, column open, 16 lenses, hopper reachable, writ floor clear, in >= 75% of
+  wings), HouseArraysTest covers the new writ module kinds. VERSION 21. Not playtested.
+
 ## rf733: Research Floor "a working lab" step 3, the line machines (Robotics, Runics, Biology)
 - Each production hall's line is a working machine: it moves, builds reinforcements and makes pieces only while it
   runs (not turned off, and its wing's branch of the mains has Mana: `ProductionLines.running`).
