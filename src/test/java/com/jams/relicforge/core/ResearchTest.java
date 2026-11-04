@@ -140,14 +140,30 @@ class ResearchTest {
     }
 
     @Test
-    void owedIsPaidWholeWhenTheFundCanHoldIt() {
+    void aLegendDeedPaysALegendBagAndTheFundGoesIntoDeficit() {
         Dossier dz = new Dossier();
-        // A level 1 player does a Legend deed: a full fund's worth now, the rest in fund-sized bags later.
+        // P13: a level 1 player does a Legend deed: the Legend bag now (it used to be capped at a Note's), the fund
+        // a fund's worth below empty, nothing owed.
         Deed d = deed(600, -1, 1, Set.of(), Set.of("blight"));
         Dossier.Outcome o = dz.record(d, 0, 1, 0, Map.of(), s -> true, "", 1, "");
         assertEquals(Grade.LEGEND, o.grade());
-        assertEquals(Grade.NOTE, o.bag()); // 24 paid: a Note's bag, not a Legend's
-        assertTrue(dz.owed > 500);
+        assertEquals(Grade.LEGEND, o.bag());
+        assertEquals(0, dz.owed, 1e-9);
+        assertEquals(-Fund.capacity(1), dz.fund, 1e-9);
+        // The next small deed finds the fund in deficit: no bag now, and its debt is capped at one fund's worth.
+        Dossier.Outcome next = dz.record(deed(28, -1, 1, Set.of(), Set.of("rain")), 10, 1, 0, Map.of(), s -> true, "", 1, "");
+        assertNull(next.bag());
+        assertTrue(dz.owed <= Fund.capacity(1) + 1e-9);
+    }
+
+    @Test
+    void owedIsPaidWholeWhenTheFundCanHoldIt() {
+        Dossier dz = new Dossier();
+        // A Discovery at level 1 (80 against a fund of 24): a Note's bag now, the rest owed (capped at a fund's worth).
+        Deed d = deed(90, -1, 1, Set.of(), Set.of("blight"));
+        Dossier.Outcome o = dz.record(d, 0, 1, 0, Map.of(), s -> true, "", 1, "");
+        assertEquals(Grade.NOTE, o.bag());
+        assertEquals(Fund.capacity(1), dz.owed, 1e-9);
         assertNull(dz.payOwed(100, 1)); // nothing in the fund yet
         assertEquals(Grade.NOTE, dz.payOwed(3 * 24000, 1)); // a full fund's worth (24)
         assertEquals(Set.of("blight"), dz.owedTags);

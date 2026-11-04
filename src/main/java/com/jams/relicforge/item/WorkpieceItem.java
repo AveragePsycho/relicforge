@@ -92,6 +92,13 @@ public class WorkpieceItem extends Item {
                     : Component.translatable("tooltip.relicforge.workpiece.drawn", Component.translatable(w.kind.patternKey(w.lean)), BlueprintItem.baseName(w.base));
             tooltip.add(Component.translatable("tooltip.relicforge.workpiece.pattern", lean).withStyle(ChatFormatting.GRAY));
         }
+        // P13 (audit 03 finding 7): a promoted Fabled/Mythic work shows the quality it must reach to keep that rank.
+        if (w.rules >= 1 && w.floor() != w.rarity && w.rarity.atLeast(com.jams.relicforge.core.relic.Rarity.FABLED)) {
+            String bar = w.rarity == com.jams.relicforge.core.relic.Rarity.MYTHIC ? "masterwork" : "fine";
+            tooltip.add(Component.translatable("tooltip.relicforge.workpiece.holds",
+                    Component.translatable("rarity.relicforge." + w.rarity.name().toLowerCase(Locale.ROOT)),
+                    Component.translatable("artifact.relicforge.quality." + bar)).withStyle(ChatFormatting.GOLD));
+        }
         for (Stage s : Stage.values()) {
             if (!w.done(s)) continue;
             int pct = (int) Math.round(w.score(s) * 100);

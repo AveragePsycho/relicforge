@@ -124,8 +124,8 @@ public final class TitleMarks {
                     if (m.of().startsWith("from:")) {
                         if (!(s.getEntity() instanceof LivingEntity by)) continue;
                         if (tags == null) tags = ResearchEvents.subjectTags(by);
-                        if (tags.contains(m.of().substring(5))) taken += m.share();
-                    } else if (kind(s, m.of())) taken += m.share();
+                        if (tags.contains(m.of().substring(5))) taken = TitleMark.stackTaken(taken, m.share());
+                    } else if (kind(s, m.of())) taken = TitleMark.stackTaken(taken, m.share());
                 }
                 f *= Math.max(TitleMark.TAKEN_FLOOR, taken);
             }

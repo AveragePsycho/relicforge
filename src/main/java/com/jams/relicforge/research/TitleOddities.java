@@ -280,10 +280,27 @@ public final class TitleOddities {
     /** What this mod added to a wandering trader's prices, to take back before the next customer (villagers reset their own). */
     private static final Map<UUID, int[]> WANDERER_DIFFS = new HashMap<>();
 
-    /** Trade: before the trading screen opens, the offers' prices move by the quirks' shares of their base cost. */
+    /** P13: the villager a player just clicked, until its shop opens (or doesn't: asleep, busy, refusing). */
+    private static final Map<UUID, AbstractVillager> CLICKED = new HashMap<>();
+
+    /** Trade: a click on a merchant is remembered; the prices move only when its shop really opens (see {@link #onOpen}). */
     @SubscribeEvent
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || !(event.getTarget() instanceof AbstractVillager v) || v.isTrading() || v.isBaby()) return;
+        CLICKED.put(p.getUUID(), v);
+    }
+
+    /**
+     * P13 (audit 03 finding 14): the offers' prices move by the quirks' shares of their base cost when the trading
+     * screen opens, before its offers are sent. On a click that opened nothing (a sleeping villager) the old code added
+     * the shares anyway and they piled up until the next trade sold at one emerald. Villagers reset their diffs when
+     * the trade ends; wandering traders get theirs taken back before the next customer.
+     */
+    @SubscribeEvent
+    public static void onOpen(net.minecraftforge.event.entity.player.PlayerContainerEvent.Open event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !(event.getContainer() instanceof net.minecraft.world.inventory.MerchantMenu)) return;
+        AbstractVillager v = CLICKED.remove(p.getUUID());
+        if (v == null || v.getTradingPlayer() != p || v.isRemoved()) return;
         MerchantOffers offers = v.getOffers();
         if (v instanceof WanderingTrader) {
             int[] was = WANDERER_DIFFS.remove(v.getUUID());
@@ -316,5 +333,6 @@ public final class TitleOddities {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         forget(event.getEntity().getUUID());
+        CLICKED.remove(event.getEntity().getUUID());
     }
 }

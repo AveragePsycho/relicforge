@@ -27,7 +27,7 @@ public final class Dossier {
     /** How many titles a slot count allows at most. */
     public static final int MAX_WORN = 3;
 
-    public double fund = -1; // -1: not yet set (a new dossier starts full)
+    public double fund = Double.NaN; // NaN: not yet set (a new dossier starts full); below 0 is a deficit (P13)
     public long fundAt;
     public double owed;
     public Set<String> owedTags = new LinkedHashSet<>();
@@ -67,14 +67,14 @@ public final class Dossier {
     /** Sets up a new player's lines of inquiry (seeded from them alone) and fills their fund. */
     public void start(long playerSeed, int level, long now) {
         if (inquiries.isEmpty()) inquiries.addAll(Inquiry.first(playerSeed));
-        if (fund < 0) {
+        if (Double.isNaN(fund)) {
             fund = Fund.capacity(level, fundScale);
             fundAt = now;
         }
     }
 
     public void refill(long now, int level) {
-        if (fund < 0) {
+        if (Double.isNaN(fund)) {
             fund = Fund.capacity(level, fundScale);
         } else {
             fund = Fund.refilled(fund, now - fundAt, level, fundScale);
@@ -117,12 +117,22 @@ public final class Dossier {
         if (g == null) return new Outcome(s, null, null, 0, null, null, null, null, null);
 
         Fund.Payment pay = Fund.pay(fund, s.total(), d.playerLevel(), fundScale);
-        fund -= pay.paid();
-        if (pay.owed() > 0) {
-            owed += pay.owed();
-            owedTags = new LinkedHashSet<>(d.tags());
+        double cap = Fund.capacity(d.playerLevel(), fundScale);
+        Grade bag;
+        if (g.at > cap) {
+            // P13: a deed bigger than this player's fund could ever hold (a Legend below level ~55) pays its own grade's
+            // bag now; the fund goes into deficit for it, at most one fund's worth below empty, and refills from there.
+            bag = g;
+            fund = Math.max(-cap, fund - s.total());
+            pay = new Fund.Payment(s.total(), 0);
+        } else {
+            fund -= pay.paid();
+            if (pay.owed() > 0) {
+                owed = Math.min(owed + pay.owed(), cap); // P13: debt capped at one fund's worth
+                owedTags = new LinkedHashSet<>(d.tags());
+            }
+            bag = Grade.of(pay.paid());
         }
-        Grade bag = Grade.of(pay.paid());
         for (String t : tags) history.merge(t, 1, Integer::sum);
 
         SeededRandom r = new SeededRandom(Seeds.combine(playerSeed, Seeds.combine(now, Seeds.ofString(sig))));
@@ -170,6 +180,7 @@ public final class Dossier {
     /** Pays from what is owed if the fund now can: the grade of the bag it pays, or null. */
     public Grade payOwed(long now, int level) {
         refill(now, level);
+        owed = Math.min(owed, Fund.capacity(level, fundScale)); // P13: older saves' debts capped too
         if (Fund.forgiven(owed)) {
             owed = 0;
             return null;

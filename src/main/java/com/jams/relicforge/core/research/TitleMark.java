@@ -62,6 +62,14 @@ public record TitleMark(Kind kind, String of, double min, double max) {
     /** Damage taken never drops below this share of what it was, however many marks stack. */
     public static final double TAKEN_FLOOR = 0.25;
 
+    /**
+     * P13 (Q17 A): damage-taken marks multiply, one after another, rather than add: three Mythic "any damage" marks of
+     * -29%, -25% and -25% leave 40% taken, not the 25% floor. {@code taken} is the share so far (1 to start).
+     */
+    public static double stackTaken(double taken, double share) {
+        return taken * Math.max(0, 1 + share);
+    }
+
     /** A mark as worn: its kind and target, and the share it adds (rank applied). */
     public record Worn(Kind kind, String of, double share) {}
 

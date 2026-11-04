@@ -68,6 +68,21 @@ public final class Leveling {
         return 20;
     }
 
+    /**
+     * P13 (Q7 A): what a relic of {@code rank} is worth fed at the altar before what was poured into it: Common 1,
+     * Uncommon 2, Rare 4, Fabled 8, Mythic 16. A stray Rare is no longer wasted next to ten Common shards.
+     */
+    public static int fodderWorth(Rarity rank) {
+        if (rank == null) return 1;
+        return switch (rank) {
+            case COMMON -> 1;
+            case UNCOMMON -> 2;
+            case RARE -> 4;
+            case FABLED -> 8;
+            case MYTHIC -> 16;
+        };
+    }
+
     /** Fused relics start at the average of their inputs' levels, rounded down. */
     public static int fusedLevel(Collection<Integer> inputLevels) {
         if (inputLevels.isEmpty()) throw new IllegalArgumentException("no inputs");

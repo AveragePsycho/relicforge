@@ -196,7 +196,7 @@ public final class ResearchData extends SavedData {
 
     static Dossier read(CompoundTag t) {
         Dossier d = new Dossier();
-        d.fund = t.contains("Fund") ? t.getDouble("Fund") : -1;
+        d.fund = t.contains("Fund") ? t.getDouble("Fund") : Double.NaN;
         d.fundAt = t.getLong("FundAt");
         d.owed = t.getDouble("Owed");
         d.owedTags = new LinkedHashSet<>(strings(t.getList("OwedTags", Tag.TAG_STRING)));

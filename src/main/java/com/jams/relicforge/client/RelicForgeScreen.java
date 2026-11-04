@@ -75,6 +75,8 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
         if (status() == 0 && artTicks % 40 == 0) art.strike(0.4f);
     }
 
+    private static final int HELP_LINES = 8;
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
@@ -82,9 +84,12 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
         renderTooltip(g, mouseX, mouseY);
         if (overHelp(mouseX, mouseY)) {
             List<FormattedCharSequence> lines = new ArrayList<>();
-            for (int i = 1; i <= 9; i++) {
+            // P13: styled here rather than with colour codes in the lang lines; the heading gold, the guide pointer grey.
+            for (int i = 1; i <= HELP_LINES; i++) {
                 String key = "screen.relicforge.hearth.help." + i;
-                lines.addAll(font.split(Component.translatable(key), 220));
+                net.minecraft.ChatFormatting style = i == 1 ? net.minecraft.ChatFormatting.GOLD
+                        : i == HELP_LINES ? net.minecraft.ChatFormatting.GRAY : net.minecraft.ChatFormatting.WHITE;
+                lines.addAll(font.split(Component.translatable(key).withStyle(style), 220));
             }
             g.renderTooltip(font, lines, mouseX, mouseY);
         }

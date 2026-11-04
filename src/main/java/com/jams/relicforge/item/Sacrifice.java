@@ -26,12 +26,12 @@ public final class Sacrifice {
     private Sacrifice() {}
 
     /**
-     * What a relic is worth as a sacrifice: one, plus half the sacrifices already poured into it,
-     * so feeding a levelled relic to another isn't a total loss.
+     * What a relic is worth as a sacrifice: its rank's worth ({@link Leveling#fodderWorth}, P13), plus half the
+     * sacrifices already poured into it, so feeding a levelled relic to another isn't a total loss.
      */
     public static int value(ItemStack stack, RelicGenome genome) {
         Leveling.Progress p = RelicNbt.progress(stack, genome);
-        return 1 + (Leveling.totalToReach(genome.level()) + p.sacrificed()) / 2;
+        return Leveling.fodderWorth(genome.rarity()) + (Leveling.totalToReach(genome.level()) + p.sacrificed()) / 2;
     }
 
     /** Whether a relic may be fed to another: a Transcendent one never is. */
