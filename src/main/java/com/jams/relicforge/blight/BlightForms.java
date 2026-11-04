@@ -223,6 +223,17 @@ public final class BlightForms {
         Vec3 lashFrom;
         final List<Vec3> lashTo = new ArrayList<>();
         Vec3 snareAt3;
+        /** rf724, a Lord's Feeding: when it ends (-1: not under way), the next, the vein it drinks along, and when it's open. */
+        long feedUntil = -1, nextFeed, openUntil = -1;
+        Vec3 feedFrom, feedTo;
+        /** Its creep round the Heart: each patch {x, y, z, radius}; when the next spreads. */
+        final List<double[]> creep = new ArrayList<>();
+        long nextCreep;
+        /** rf724, a Warden's Reel (when the tell ends, the haul's ticks left, the next, the line, who it struck) and Knot. */
+        long reelAt = -1, nextReel, knotAt = -1, nextKnot;
+        int reelTicks;
+        Vec3 reelFrom, reelTo;
+        final java.util.Set<LivingEntity> reeled = new java.util.HashSet<>();
     }
 
     private static final Map<Mob, Rule> RULES = new WeakHashMap<>();
@@ -230,7 +241,8 @@ public final class BlightForms {
     /** Whether a Lord is in the middle of its pulse (it starts nothing else meanwhile). */
     static boolean busy(Mob mob) {
         Rule r = RULES.get(mob);
-        return (r != null && (r.pulseAt >= 0 || r.lashAt >= 0)) || BlightSetPieces.listening(mob);
+        return (r != null && (r.pulseAt >= 0 || r.lashAt >= 0 || r.feedUntil >= 0 || r.reelAt >= 0 || r.reelTicks > 0))
+                || BlightSetPieces.listening(mob);
     }
 
     /** Crowns {@code mob} its Hive's Lord, at {@code strain}. */
@@ -292,6 +304,11 @@ public final class BlightForms {
                 if (now % 20 == 0) mob.getNavigation().moveTo(h.heart.getX() + 0.5, h.heart.getY(), h.heart.getZ() + 0.5, 1.1);
             }
         }
+        creep(level, mob, s, target, rule, now);
+        if (rule.feedUntil >= 0 || rule.phase >= 1 && h != null) {
+            feed(level, mob, s, target, rule, now, h);
+            if (rule.feedUntil >= 0) return;
+        }
         pulse(level, mob, s, target, rule, now);
         if (rule.phase >= 1) lash(level, mob, s, target, rule, now);
         if (rule.phase >= 2) snare(level, mob, s, target, rule, now);
@@ -318,10 +335,23 @@ public final class BlightForms {
                         (float) Sovereign.strikeDamage(s.strain()) * 0.6f, s.colour());
             }
         }
+        int phase = HiveLord.phase(mob.getHealth() / Math.max(1e-3f, mob.getMaxHealth()));
+        if (rule.phase < 0) rule.phase = phase;
+        if (phase > rule.phase) {
+            rule.phase = phase;
+            rule.nextKnot = Math.min(rule.nextKnot, now + 10); // a phase falls: its Knot breathes at once, wider
+        }
+        knot(level, mob, s, rule, now, home);
+        if (rule.reelTicks > 0 || rule.reelAt >= 0) {
+            reel(level, mob, s, target, rule, now, home);
+            return;
+        }
         if (BlightSetPieces.listening(mob)) {
             mob.getNavigation().stop(); // still, listening
             return;
         }
+        reel(level, mob, s, target, rule, now, home);
+        if (rule.reelAt >= 0) return;
         pulse(level, mob, s, target, rule, now);
         snare(level, mob, s, target, rule, now); // its floor's own move: the snare its aspect gives
     }
@@ -374,6 +404,10 @@ public final class BlightForms {
         modifier(mob, PARTY, "Blight boss party", 0);
         mob.setHealth((float) (mob.getMaxHealth() * top * 0.999));
         rule.pulseAt = rule.lashAt = rule.snareAt = -1;
+        rule.feedUntil = rule.openUntil = rule.reelAt = rule.knotAt = -1;
+        rule.reelTicks = 0;
+        rule.creep.clear();
+        rule.phase = -1;
         BlightSetPieces.stopListening(mob);
         mob.setTarget(null);
         BlightBehaviour.forgetPrey(mob);
@@ -553,6 +587,245 @@ public final class BlightForms {
                 new BlightStrikePacket(BlightStrikePacket.SPIKE, mob.getId(), -1, c.x, c.y, c.z, s.colour(), 14, (float) HiveLord.SNARE_RADIUS));
         level.playSound(null, c.x, c.y, c.z, SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.6f, 0.4f);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.SCULK_SHRIEKER_BREAK, SoundSource.HOSTILE, 1.2f, 0.8f);
+    }
+
+    // --- rf724: the Lord's Feeding and creep, a Warden's Reel and Knot ------------------------------------------------
+
+    /** A Warden's floor in its Hold, 0 the top (set as it's crowned), for how wide its Knot breathes. */
+    public static final String FLOOR = "relicforge_blight_floor";
+
+    private static void voice(ServerLevel level, Vec3 at, com.jams.relicforge.entity.MobVoice.Cue cue, float loud) {
+        com.jams.relicforge.entity.BlightVoices.play(level, at, cue, loud);
+    }
+
+    /** Whether {@code v} may be struck by a Lord's or Warden's ground (alive, not the Hive's, playing). */
+    private static boolean foe(Mob mob, LivingEntity v) {
+        return v != mob && v.isAlive() && !HiveMind.kin(v) && !(v instanceof Player p && (p.isCreative() || p.isSpectator()));
+    }
+
+    /** Flat distance from {@code p} to the segment a..b, and how far along it (0..1). */
+    private static double[] alongSegment(Vec3 a, Vec3 b, Vec3 p) {
+        Vec3 ab = b.subtract(a), ap = p.subtract(a);
+        double len2 = ab.x * ab.x + ab.z * ab.z;
+        double t = len2 < 1e-6 ? 0 : Math.max(0, Math.min(1, (ap.x * ab.x + ap.z * ab.z) / len2));
+        double dx = ap.x - ab.x * t, dz = ap.z - ab.z * t;
+        return new double[] {Math.sqrt(dx * dx + dz * dz), t};
+    }
+
+    /**
+     * The Feeding (rf724): hurt and in its second phase, it drives a limb into the ground and drinks from its Heart
+     * along a lit vein, mending as it does. Someone standing on the vein cuts it: they're stung, and it reels, open.
+     */
+    private static void feed(ServerLevel level, Mob mob, Blight.State s, LivingEntity target, Rule rule, long now, Hives.Hive h) {
+        if (rule.feedUntil < 0) {
+            if (h == null || target == null || now < rule.nextFeed || rule.pulseAt >= 0 || rule.lashAt >= 0 || rule.snareAt >= 0
+                    || !mob.onGround() || BlightBehaviour.busy(mob) || mob.getHealth() > mob.getMaxHealth() * 0.85) return;
+            Vec3 heart = Vec3.atBottomCenterOf(h.heart);
+            double d = heart.distanceTo(mob.position());
+            if (d < 3 || d > HiveLord.LEASH * 1.5) return;
+            if (rule.nextFeed == 0) { // not the moment it's hurt
+                rule.nextFeed = now + 100;
+                return;
+            }
+            rule.feedUntil = now + HiveLord.FEED_TICKS;
+            rule.nextFeed = now + HiveLord.FEED_COOLDOWN;
+            rule.feedFrom = heart.add(0, 0.15, 0);
+            rule.feedTo = mob.position().add(0, 0.15, 0);
+            show(level, rule.feedTo, BlightStrikePacket.line(rule.feedFrom, rule.feedTo, s.colour(), 0.45f, HiveLord.FEED_TICKS));
+            voice(level, mob.position(), com.jams.relicforge.entity.BlightVoices.LORD_FEED, 2f);
+            return;
+        }
+        mob.getNavigation().stop();
+        if (now >= rule.feedUntil) {
+            rule.feedUntil = -1;
+            return;
+        }
+        if ((now + mob.getId()) % 5 != 0) return;
+        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(rule.feedFrom, rule.feedTo).inflate(1.5, 2.5, 1.5), v -> foe(mob, v))) {
+            double[] at = alongSegment(rule.feedFrom, rule.feedTo, v.position());
+            if (at[0] > HiveLord.FEED_WIDTH || at[1] < 0.05 || at[1] > 0.95 || Math.abs(v.getY() - rule.feedFrom.y) > 2.5) continue;
+            // Cut: the vein bursts under them and it reels.
+            rule.feedUntil = -1;
+            rule.openUntil = now + HiveLord.FEED_REEL;
+            v.hurt(mob.damageSources().indirectMagic(mob, mob), (float) HiveLord.feedCutDamage(s.strain()));
+            mob.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, HiveLord.FEED_REEL, 3, false, false, false));
+            ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> mob),
+                    new BlightStrikePacket(BlightStrikePacket.SPIKE, mob.getId(), -1, v.getX(), v.getY(), v.getZ(), s.colour(), 12, 1.2f));
+            voice(level, v.position(), com.jams.relicforge.entity.BlightVoices.LORD_FEED_CUT, 2f);
+            return;
+        }
+        mob.heal((float) (mob.getMaxHealth() * HiveLord.FEED_SHARE * 5 / HiveLord.FEED_TICKS));
+        Vec3 mid = rule.feedFrom.add(rule.feedTo.subtract(rule.feedFrom).scale(mob.getRandom().nextDouble()));
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState()), mid.x, mid.y + 0.1, mid.z, 3, 0.2, 0.05, 0.2, 0.02);
+    }
+
+    /** Fed or not: whether it's reeling from a cut vein (it takes more for a moment). */
+    static boolean open(Mob mob) {
+        Rule r = RULES.get(mob);
+        return r != null && r.openUntil >= 0 && mob.level().getGameTime() < r.openUntil;
+    }
+
+    /**
+     * Its creep (rf724): while it fights, the Hive grows into the ground round its Heart, a patch at a time, more each
+     * phase, near whoever it's fighting; on a patch you're slowed and stung. It withers when it resets.
+     */
+    private static void creep(ServerLevel level, Mob mob, Blight.State s, LivingEntity target, Rule rule, long now) {
+        Hives.Hive h = Hives.of(level).byId(s.hive());
+        if (h == null) return;
+        int phase = Math.max(0, rule.phase);
+        double r = HiveLord.creepRadius(phase);
+        if (target != null && rule.creep.size() < HiveLord.creepPatches(phase) && now >= rule.nextCreep) {
+            rule.nextCreep = now + 50;
+            Vec3 heart = Vec3.atBottomCenterOf(h.heart);
+            for (int tries = 0; tries < 6; tries++) {
+                double a = mob.getRandom().nextDouble() * Math.PI * 2, d = 1 + mob.getRandom().nextDouble() * 5;
+                Vec3 at = target.position().add(Math.cos(a) * d, 0, Math.sin(a) * d);
+                if (at.distanceTo(heart) > HiveLord.LEASH * 1.4) continue;
+                BlockPos ground = groundNear(level, BlockPos.containing(at));
+                if (ground == null) continue;
+                boolean crowded = false;
+                for (double[] c : rule.creep) crowded |= Math.hypot(c[0] - at.x, c[2] - at.z) < r * 1.4;
+                if (crowded) continue;
+                double[] patch = {ground.getX() + 0.5, ground.getY(), ground.getZ() + 0.5, r};
+                rule.creep.add(patch);
+                show(level, at, BlightStrikePacket.ring(patch[0], patch[1] + 0.08, patch[2], s.colour(), 0.3, (r - 0.3) / 12, 12, 0, 0.2));
+                voice(level, new Vec3(patch[0], patch[1], patch[2]), com.jams.relicforge.entity.BlightVoices.LORD_CREEP, 1.4f);
+                break;
+            }
+        }
+        if (rule.creep.isEmpty()) return;
+        // Drawn as rings lying on it, sent again before they fade.
+        if ((now + mob.getId()) % 40 == 0) {
+            for (double[] c : rule.creep) {
+                c[3] = Math.max(c[3], r);
+                show(level, new Vec3(c[0], c[1], c[2]), BlightStrikePacket.ring(c[0], c[1] + 0.08, c[2], s.colour(), c[3], 0, 44, 0, 0.35));
+            }
+        }
+        if ((now + mob.getId()) % HiveLord.CREEP_EVERY != 0) return;
+        float sting = (float) HiveLord.creepDamage(s.strain());
+        for (double[] c : rule.creep) {
+            AABB box = new AABB(c[0] - c[3], c[1] - 1, c[2] - c[3], c[0] + c[3], c[1] + 2, c[2] + c[3]);
+            for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, box, v -> foe(mob, v) && v.onGround())) {
+                if (Math.hypot(v.getX() - c[0], v.getZ() - c[2]) > c[3]) continue;
+                v.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, true, true), mob);
+                v.hurt(mob.damageSources().indirectMagic(mob, mob), sting);
+            }
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ModBlocks.BLIGHT_CHITIN.get().defaultBlockState()), c[0], c[1] + 0.1, c[2], 4, c[3] * 0.4, 0.02, c[3] * 0.4, 0);
+        }
+    }
+
+    /** The floor a body stands on at or a few blocks round {@code p} (its feet's block), or null. */
+    private static BlockPos groundNear(ServerLevel level, BlockPos p) {
+        for (int dy = 2; dy >= -3; dy--) {
+            BlockPos q = p.offset(0, dy, 0);
+            if (level.getBlockState(q).isAir() && level.getBlockState(q.above()).isAir()
+                    && !level.getBlockState(q.below()).getCollisionShape(level, q.below()).isEmpty()) return q;
+        }
+        return null;
+    }
+
+    /**
+     * The Reel (rf724): out from its Knot, its tether glows along the floor, then it hauls itself home along it at
+     * speed, striking everyone on the line.
+     */
+    private static void reel(ServerLevel level, Mob mob, Blight.State s, LivingEntity target, Rule rule, long now, BlockPos home) {
+        if (rule.reelTicks > 0) {
+            rule.reelTicks--;
+            mob.getNavigation().stop();
+            Vec3 to = rule.reelTo.subtract(mob.position()).multiply(1, 0, 1);
+            double d = to.length();
+            if (d < 1.2 || rule.reelTicks == 0) {
+                rule.reelTicks = 0;
+                mob.setDeltaMovement(0, mob.getDeltaMovement().y, 0);
+                return;
+            }
+            double speed = Math.min(1.8, d / Math.max(1, rule.reelTicks) + 0.4);
+            Vec3 v = to.normalize().scale(speed);
+            mob.setDeltaMovement(v.x, mob.getDeltaMovement().y, v.z);
+            mob.setYRot((float) Math.toDegrees(Math.atan2(-v.x, v.z)));
+            mob.yBodyRot = mob.getYRot();
+            float dmg = (float) HiveLord.reelDamage(s.strain());
+            double reach = HiveLord.REEL_WIDTH + mob.getBbWidth() * 0.5;
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(HiveLord.REEL_WIDTH, 1, HiveLord.REEL_WIDTH), e -> foe(mob, e))) {
+                if (Math.hypot(e.getX() - mob.getX(), e.getZ() - mob.getZ()) > reach || !rule.reeled.add(e)) continue;
+                if (e.hurt(mob.damageSources().mobAttack(mob), dmg)) {
+                    Vec3 side = new Vec3(-v.z, 0, v.x).normalize();
+                    double k = side.dot(e.position().subtract(mob.position())) >= 0 ? 1 : -1;
+                    e.setDeltaMovement(e.getDeltaMovement().add(side.x * k * 1.1, 0.45, side.z * k * 1.1));
+                    e.hurtMarked = true;
+                    voice(level, e.position(), com.jams.relicforge.entity.BlightVoices.WARDEN_REEL_HIT, 1.6f);
+                }
+            }
+            return;
+        }
+        if (rule.reelAt < 0) {
+            if (target == null || now < rule.nextReel || rule.pulseAt >= 0 || rule.snareAt >= 0 || BlightBehaviour.busy(mob)) return;
+            Vec3 knot = Vec3.atBottomCenterOf(home);
+            if (Math.hypot(mob.getX() - knot.x, mob.getZ() - knot.z) < HiveLord.REEL_FROM) return;
+            // Worth it with someone near the line home.
+            double[] on = alongSegment(mob.position(), knot, target.position());
+            if (on[0] > 4) return;
+            if (rule.nextReel == 0) {
+                rule.nextReel = now + 80;
+                return;
+            }
+            rule.reelAt = now + HiveLord.REEL_CHARGE;
+            rule.nextReel = now + HiveLord.REEL_COOLDOWN - Math.max(0, rule.phase) * 40L;
+            rule.reelFrom = mob.position().add(0, 0.12, 0);
+            rule.reelTo = new Vec3(knot.x, mob.getY(), knot.z);
+            show(level, rule.reelFrom, BlightStrikePacket.line(rule.reelFrom, rule.reelTo.add(0, 0.12, 0), s.colour(), (float) HiveLord.REEL_WIDTH, HiveLord.REEL_CHARGE + 6));
+            voice(level, mob.position(), com.jams.relicforge.entity.BlightVoices.WARDEN_REEL, 2f);
+            return;
+        }
+        mob.getNavigation().stop();
+        if (now < rule.reelAt) return;
+        rule.reelAt = -1;
+        rule.reelTicks = HiveLord.REEL_TICKS;
+        rule.reeled.clear();
+    }
+
+    /**
+     * Its Knot breathes (rf724): every few seconds while someone is near, the Knot glows, then a ring bursts out of it,
+     * striking anyone close; wider each phase the Warden falls through and each floor deeper.
+     */
+    private static void knot(ServerLevel level, Mob mob, Blight.State s, Rule rule, long now, BlockPos home) {
+        int phase = Math.max(0, rule.phase);
+        double r = HiveLord.knotRadius(phase, mob.getPersistentData().getInt(FLOOR));
+        Vec3 k = Vec3.atBottomCenterOf(home);
+        if (rule.knotAt < 0) {
+            if (now < rule.nextKnot) return;
+            boolean near = false;
+            for (ServerPlayer p : level.players())
+                near |= !p.isSpectator() && !p.isCreative() && p.isAlive() && p.position().distanceToSqr(k) < (r + 6) * (r + 6);
+            if (!near) return;
+            rule.knotAt = now + HiveLord.KNOT_TELL;
+            rule.nextKnot = now + HiveLord.KNOT_EVERY - phase * 15L;
+            show(level, k, BlightStrikePacket.ring(k.x, k.y + 0.1, k.z, s.colour(), r, 0, HiveLord.KNOT_TELL, 0, 0.12));
+            show(level, k, BlightStrikePacket.ring(k.x, k.y + 0.12, k.z, s.colour(), r, -(r - 0.6) / HiveLord.KNOT_TELL, HiveLord.KNOT_TELL, 0, 0.3));
+            voice(level, Vec3.atCenterOf(home), com.jams.relicforge.entity.BlightVoices.WARDEN_KNOT, 1.8f);
+            return;
+        }
+        if (now < rule.knotAt) return;
+        rule.knotAt = -1;
+        show(level, k, BlightStrikePacket.ring(k.x, k.y + 0.12, k.z, s.colour(), 0.6, (r - 0.6) / 6, 6, 0, 0.5));
+        voice(level, Vec3.atCenterOf(home), com.jams.relicforge.entity.BlightVoices.WARDEN_KNOT_BURST, 1.8f);
+        float dmg = (float) HiveLord.knotDamage(s.strain());
+        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(home).inflate(r + 0.5, 3, r + 0.5), v -> foe(mob, v))) {
+            Vec3 d = v.position().subtract(k);
+            if (d.x * d.x + d.z * d.z > r * r || Math.abs(d.y) > 3) continue;
+            if (v.hurt(mob.damageSources().indirectMagic(mob, mob), dmg)) {
+                Vec3 away = d.multiply(1, 0, 1);
+                away = away.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : away.normalize();
+                v.setDeltaMovement(v.getDeltaMovement().add(away.x * 0.8, 0.35, away.z * 0.8));
+                v.hurtMarked = true;
+            }
+        }
+    }
+
+    /** A Lord reeling from a cut vein takes more (rf724). */
+    @SubscribeEvent
+    public static void onHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (event.getEntity() instanceof Mob mob && !mob.level().isClientSide && open(mob)) event.setAmount((float) (event.getAmount() * (1 + HiveLord.FEED_OPEN)));
     }
 
     @SubscribeEvent

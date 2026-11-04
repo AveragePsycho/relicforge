@@ -101,6 +101,11 @@ public class BlightSovereign extends Monster {
     private int piece = NO_PIECE;
     private long pieceAt;
     private final List<Vec3[]> cracks = new ArrayList<>();
+    /** rf724: its Lances (each {from, to}, when they fire, the next) and its scars ({x, y, z, radius, until}, stomps to come). */
+    private final List<Vec3[]> lances = new ArrayList<>();
+    private long lanceAt = -1, lanceReady;
+    private final List<double[]> scars = new ArrayList<>();
+    private final List<double[]> stomps = new ArrayList<>();
     /** Its own voice (Q37 A), with its host's sounds kept quiet under it. */
     private final MobVoice voice = new MobVoice(this, SoundSource.HOSTILE, () -> getVoicePitch() * 2);
 
@@ -424,6 +429,94 @@ public class BlightSovereign extends Monster {
             default -> walk(level, target, now);
         }
         if (piece != NO_PIECE) piece(level, now);
+        lances(level, target, now);
+        scars(level, now);
+    }
+
+    // --- rf724: its signature, the Lances, and its scars ------------------------------------------------------------
+
+    /**
+     * The Lances (rf724), from its second phase: every heart node still in the walls lights a line at one of you, then
+     * fires down it. Cutting nodes is fewer lances as well as a weaker shield.
+     */
+    private void lances(ServerLevel level, LivingEntity target, long now) {
+        if (lanceAt >= 0) {
+            if (now < lanceAt) return;
+            lanceAt = -1;
+            float dmg = (float) Sovereign.lanceDamage(strain);
+            java.util.Set<LivingEntity> hit = new java.util.HashSet<>();
+            for (Vec3[] l : lances) {
+                showAll(level, BlightStrikePacket.line(l[0], l[1], aspect.colour, 0.9f, 6));
+                Vec3 ab = l[1].subtract(l[0]);
+                double len2 = ab.lengthSqr();
+                for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(l[0], l[1]).inflate(Sovereign.LANCE_WIDTH + 1),
+                        v -> v != this && v.isAlive() && !com.jams.relicforge.blight.HiveMind.kin(v))) {
+                    if (v instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
+                    Vec3 mid = v.position().add(0, v.getBbHeight() * 0.5, 0);
+                    double k = Math.max(0, Math.min(1, mid.subtract(l[0]).dot(ab) / len2));
+                    if (mid.distanceTo(l[0].add(ab.scale(k))) > Sovereign.LANCE_WIDTH + v.getBbWidth() * 0.5 || !hit.add(v)) continue;
+                    if (v.hurt(damageSources().indirectMagic(this, this), dmg)) {
+                        Vec3 push = ab.normalize().scale(0.6);
+                        v.setDeltaMovement(v.getDeltaMovement().add(push.x, 0.3, push.z));
+                        v.hurtMarked = true;
+                    }
+                }
+                send(BlightStrikePacket.SPIKE, null, l[1], 10, 1.2f);
+            }
+            lances.clear();
+            BlightVoices.play(level, Vec3.atCenterOf(centre()), BlightVoices.SOVEREIGN_LANCE_FIRE, 4f);
+            return;
+        }
+        if (phase < 1 || target == null || now < lanceReady || piece != NO_PIECE || act() == KNEEL || act() == ROAR) return;
+        List<BlockPos> live = liveNodes();
+        List<ServerPlayer> in = arena(level);
+        if (live.isEmpty() || in.isEmpty()) return;
+        lanceReady = now + Sovereign.LANCE_COOLDOWN;
+        lanceAt = now + Sovereign.LANCE_CHARGE;
+        lances.clear();
+        for (int i = 0; i < Math.min(Sovereign.LANCE_MOST, live.size()); i++) {
+            Vec3 from = Vec3.atCenterOf(live.get(i));
+            Player at = in.get(i % in.size());
+            Vec3 aim = at.position().add(0, at.getBbHeight() * 0.4, 0);
+            Vec3 dir = aim.subtract(from);
+            if (dir.lengthSqr() < 1) continue;
+            // On past them, so stepping off the line is the answer, not stepping back.
+            Vec3 to = from.add(dir.normalize().scale(dir.length() + 6));
+            lances.add(new Vec3[] {from, to});
+            showAll(level, BlightStrikePacket.line(from, to, aspect.colour, 0.3f, Sovereign.LANCE_CHARGE + 4));
+        }
+        BlightVoices.play(level, Vec3.atCenterOf(centre()), BlightVoices.SOVEREIGN_LANCE, 4f);
+    }
+
+    /**
+     * Its scars (rf724): from its second phase each stomp tears the floor where it lands, a pool of ichor that slows
+     * and stings while you stand in it, for a while; the hall fills with them as the fight goes on.
+     */
+    private void scars(ServerLevel level, long now) {
+        for (int i = stomps.size() - 1; i >= 0; i--) {
+            double[] st = stomps.get(i);
+            if (now < st[3]) continue;
+            stomps.remove(i);
+            if (scars.size() >= Sovereign.SCAR_MOST) scars.remove(0);
+            double r = Sovereign.scarRadius(phase);
+            scars.add(new double[] {st[0], st[1], st[2], r, now + Sovereign.scarTicks(phase)});
+            showAll(level, BlightStrikePacket.ring(st[0], st[1] + 0.08, st[2], aspect.colour, r, 0, 44, 0, 0.4));
+            BlightVoices.play(level, new Vec3(st[0], st[1], st[2]), BlightVoices.SOVEREIGN_SCAR, 2f);
+        }
+        scars.removeIf(c -> now >= c[4]);
+        if (scars.isEmpty()) return;
+        if (now % 40 == 0) for (double[] c : scars) showAll(level, BlightStrikePacket.ring(c[0], c[1] + 0.08, c[2], aspect.colour, c[3], 0, 44, 0, 0.4));
+        if (now % Sovereign.SCAR_EVERY != 0) return;
+        float sting = (float) Sovereign.scarDamage(strain);
+        for (double[] c : scars) {
+            for (ServerPlayer p : arena(level)) {
+                if (!p.onGround() || Math.hypot(p.getX() - c[0], p.getZ() - c[2]) > c[3] || Math.abs(p.getY() - c[1]) > 1.5) continue;
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, true, true), this);
+                p.hurt(damageSources().indirectMagic(this, this), sting);
+            }
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                    ModBlocks.BLIGHT_CHITIN.get().defaultBlockState()), c[0], c[1] + 0.1, c[2], 3, c[3] * 0.4, 0.02, c[3] * 0.4, 0);
+        }
     }
 
     // --- its phase set pieces (audit P12) ------------------------------------------------------------------------
@@ -565,6 +658,7 @@ public class BlightSovereign extends Monster {
                 Vec3 at = target.position().add(target.getDeltaMovement().multiply(4, 0, 4));
                 start(STOMP, Sovereign.STOMP_CHARGE + 6);
                 BlightSetPieces.strike(level, this, at, Sovereign.STOMP_RADIUS, (float) Sovereign.stompDamage(strain), Sovereign.STOMP_CHARGE, aspect.colour);
+                if (phase >= 1) stomps.add(new double[] {at.x, at.y, at.z, now + Sovereign.STOMP_CHARGE}); // rf724: it leaves a scar
                 playSound(SoundEvents.RAVAGER_STEP, 3f, 0.4f);
                 return;
             }
@@ -648,6 +742,10 @@ public class BlightSovereign extends Monster {
         BlightSetPieces.stopListening(this);
         piece = NO_PIECE;
         cracks.clear();
+        lances.clear();
+        lanceAt = -1;
+        scars.clear();
+        stomps.clear();
         strikers.clear(); // a fight given up owes no Regalia
         entityData.set(ACT, WALK);
         legDamage = 0;

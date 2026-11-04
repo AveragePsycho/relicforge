@@ -13193,3 +13193,26 @@ stands. LeafPaths' rf712 step-aside removed. Not playtested.
   calls (cast = activate/resonate/place, pulse = chime/hit, end = break/deactivate). BossAndCornerstoneSoundsTest.
 - All registered from sounds.json by prefix in ModSounds. Listening: https://claude.ai/artifact/QuUGgrd7bmEJ3heKc2ijeY
   (bottom). Not playtested. Other cornerstones still use the shared magic set.
+
+## rf724: the first bosses brought up to the bar (investment review finding 5, Jams "Go for it" 2026-11-04)
+- Custodian (entity/boss/LobbyRoom, audit 05 F9): six moves, all but Damp hurt. Lights Out is a hunt: lights out for
+  160 + 20/stage ticks, then 1 + stage (max 3) strikes, each a 1 s glow ring where someone stood, then it blinks beside
+  the ring and hits (x1.3 attack) whoever is still on it. Rearrange from stage 2 (PRESS_STAGE) has one-wide gaps and a
+  press: two walls 3 either side of the target, 11 long, stepping in a block every 12 ticks to a one-wide strip; a
+  column with someone in it strikes and throws them inward instead. The ceiling comes down from stage 1 (every
+  110 - 20/stage ticks, min 40) near a random fighter: drop tell, then the tile goes MISSING (troffers go dark from
+  stage 2), a hit, damp carpet, and the hole drips. Reply All (new; head:crt_head's move, Hum moved to ceiling_cables):
+  2 + stage doors (Tells.door) in the room's walls, a lesser Facsimile out of each, never past 4. Hum also stings
+  (0.4 attack). Nothing new starts while the hunt or the press runs. Everything lent goes back in gone().
+  9 new cues in BossCues (lobby.hunt/press/ceiling/reply_all ...).
+- Hive Lord (blight/BlightForms, numbers in core/blight/HiveLord): the Feeding from phase 2 (hurt below 85%): a lit vein
+  from its Heart to it, mends 12% over 70 ticks; anyone standing on the vein cuts it (stung) and it reels, taking +50%
+  for 3 s (onHurt). Creep: patches round the fighters within its leash, 2/5/9 by phase, wider each phase, slow + sting
+  each second; withers on reset.
+- Hold Warden: the Reel (out 6+ from its Knot, with someone near the line): its tether lights, then it hauls home along
+  it hitting all on the line. Its Knot breathes every 90 - 15/phase ticks while anyone is near: glow, then a ring out to
+  2.5 + 1.25/phase + 0.5/floor (BlightForms.FLOOR, set in Holds.wake, max 6 floors). Warden now has the Lord's phases.
+- Sovereign (entity/BlightSovereign, core/blight/Sovereign): the Lances from phase 2, one per standing heart node (max 6)
+  at the fighters, 30-tick lines then they fire (one hit per player). Scars: from phase 2 each stomp leaves an ichor
+  pool (2.0/2.6 across, 600/900 ticks, max 6) that slows and stings. rf723's lead voice kept; new cues are
+  BlightVoices LORD_*/WARDEN_*/SOVEREIGN_LANCE*/SCAR with say.* subtitles. FirstBossesBarTest. Not playtested.

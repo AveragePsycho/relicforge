@@ -28,18 +28,19 @@ public record BossSheet(String level, String role, String origin, double health,
             List.of("fixture:troffer_carapace", "fixture:cubicle_pauldron", "fixture:carpet_mantle", "fixture:ceiling_cables",
                     "head:crt_head", "legs:swivel"),
             Map.of("fixture:troffer_carapace", Moves.LIGHTS_OUT, "fixture:cubicle_pauldron", Moves.REARRANGE,
-                    "fixture:carpet_mantle", Moves.DAMP, "fixture:ceiling_cables", Moves.NOCLIP, "head:crt_head", Moves.HUM,
+                    "fixture:carpet_mantle", Moves.DAMP, "fixture:ceiling_cables", Moves.HUM, "head:crt_head", Moves.REPLY_ALL,
                     "legs:swivel", Moves.NOCLIP),
             Moves.REARRANGE,
             // What each stage pulls off the room, in order, and the part it becomes.
             List.of("fixture:troffer_carapace", "fixture:cubicle_pauldron", "fixture:ceiling_cables", "fixture:carpet_mantle"),
             "relicforge:ceiling_tile_scrap", "the Custodian of Floor %s");
 
-    /** The Lobby's level moves (design 3.1). */
+    /** The Lobby's level moves (design 3.1; rf724 Reply All, its CRT head's: the office doors open and lesser ones step out). */
     public static final class Moves {
         private Moves() {}
 
-        public static final String REARRANGE = "rearrange", LIGHTS_OUT = "lights_out", DAMP = "damp", HUM = "hum", NOCLIP = "noclip";
+        public static final String REARRANGE = "rearrange", LIGHTS_OUT = "lights_out", DAMP = "damp", HUM = "hum", NOCLIP = "noclip",
+                REPLY_ALL = "reply_all";
     }
 
     /**

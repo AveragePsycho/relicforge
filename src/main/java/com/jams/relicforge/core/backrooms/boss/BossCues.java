@@ -78,6 +78,16 @@ public final class BossCues {
         say("lobby.hum_land", l("block.beacon.activate", 1.0, 0.5), l("block.respawn_anchor.deplete", 0.6, 0.6, 1), l("entity.warden.heartbeat", 0.7, 0.5, 3));
         say("lobby.noclip", l("entity.enderman.ambient", 0.9, 0.5), l("block.respawn_anchor.charge", 0.5, 0.6, 4), l("block.wool.break", 0.5, 0.5, 9));
         say("lobby.noclip_land", l("entity.enderman.teleport", 1.0, 0.5), l("block.wool.break", 0.8, 0.5, 1), l("entity.warden.attack_impact", 0.4, 0.8, 2));
+        // rf724: the hunt in the dark, the press, the ceiling coming down, Reply All.
+        say("lobby.hunt", l("block.beacon.power_select", 0.9, 1.6), l("block.redstone_torch.burnout", 0.6, 1.2, 2), l("block.wool.step", 0.6, 0.6, 6));
+        say("lobby.hunt_strike", l("entity.player.attack.strong", 1.0, 0.6), l("block.glass.break", 0.6, 0.7, 1), l("entity.warden.attack_impact", 0.5, 0.9, 2));
+        say("lobby.press", l("block.piston.contract", 1.0, 0.5), l("block.beacon.ambient", 0.8, 0.9), l("block.scaffolding.place", 0.6, 0.5, 6));
+        beat("lobby.press_step", l("block.piston.extend", 0.8, 0.6), l("block.deepslate.place", 0.6, 0.5, 1));
+        say("lobby.press_hit", l("entity.player.hurt_sweet_berry_bush", 0.8, 0.5), l("block.anvil.place", 0.4, 0.6, 1));
+        say("lobby.ceiling", l("block.scaffolding.break", 0.9, 0.5), l("block.pointed_dripstone.drip_water", 0.8, 0.7, 4), l("block.wood.hit", 0.5, 0.5, 9));
+        say("lobby.ceiling_land", l("block.wool.break", 1.0, 0.5), l("block.glass.break", 0.6, 0.6, 1), l("entity.generic.splash", 0.5, 0.7, 3));
+        say("lobby.reply_all", l("block.wooden_door.open", 1.0, 0.6), l("block.wooden_door.open", 0.8, 0.75, 5), l("block.note_block.chime", 0.5, 0.6, 10));
+        say("lobby.reply_all_land", l("block.wooden_door.close", 1.0, 0.55), l("entity.enderman.ambient", 0.4, 0.6, 3));
 
         // --- the Parkade: the Attendant -------------------------------------------------------------------------
         say("parkade.high_beams", l("block.lever.click", 0.8, 0.5), l("block.beacon.deactivate", 0.8, 0.6, 1), l("entity.ravager.ambient", 0.6, 0.5, 5));
