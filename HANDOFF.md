@@ -12862,7 +12862,7 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
-## rf728: Research Floor plant galleries sealed (Jams 2026-11-04: players walked out into the void)
+## rf729: Research Floor plant galleries sealed (Jams 2026-11-04: players walked out into the void)
 - The pipe galleries under the streets ran to the plan's very edge. They now stop `ResearchPlan.END` (4) in from it
   at a bulkhead (frame rim, alloy face, junction stubs where the mains go into the shell, hazard stripes and a lamp
   before it). FloorShellTest: nothing open (air, grate, stairs) on any face of the floor's edge, 4 seeds x 3 shifts.
