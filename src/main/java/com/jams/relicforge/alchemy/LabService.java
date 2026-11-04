@@ -137,7 +137,7 @@ public final class LabService {
         Vec3 top = Vec3.atCenterOf(athanor).add(0, 0.6, 0);
         level.playSound(null, athanor, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 1f, 0.8f);
         level.playSound(null, athanor, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 0.7f, 1.2f);
-        level.sendParticles(ParticleTypes.CLOUD, top.x, top.y, top.z, 12, 0.2, 0.1, 0.2, 0.02);
+        com.jams.relicforge.workshop.StationFx.play(level, com.jams.relicforge.core.visual.StationMove.BREW, com.jams.relicforge.workshop.StationFx.colour(null), top);
         tell(player, Component.translatable("message.relicforge.alchemy.started", Component.translatable("block.relicforge.mortar")), ChatFormatting.GOLD);
         return BrewVesselItem.create(state);
     }
@@ -358,7 +358,7 @@ public final class LabService {
         ServerLevel level = player.serverLevel();
         Vec3 c = Vec3.atCenterOf(msg.pos()).add(0, 0.6, 0);
         level.playSound(null, msg.pos(), SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 0.6f, 1.2f);
-        level.sendParticles(ParticleTypes.EFFECT, c.x, c.y, c.z, 10, 0.2, 0.2, 0.2, 0.02);
+        com.jams.relicforge.workshop.StationFx.play(level, com.jams.relicforge.core.visual.StationMove.BREW, com.jams.relicforge.workshop.StationFx.colour(s.rarity), c);
     }
 
     /** Writes a lab stage's score on the brew (the seal also finishes it); {@code aux} as {@link LabResultPacket#aux}. */
@@ -449,8 +449,7 @@ public final class LabService {
         Vec3 c = Vec3.atCenterOf(at).add(0, 0.6, 0);
         level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1f, 0.7f);
         level.playSound(null, at, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 0.8f, 1f);
-        level.sendParticles(ParticleTypes.SPLASH, c.x, c.y, c.z, 30, 0.3, 0.2, 0.3, 0.2);
-        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y, c.z, 10, 0.3, 0.3, 0.3, 0.02); // P4: the spill says it; no chat
+com.jams.relicforge.workshop.StationFx.play(level, com.jams.relicforge.core.visual.StationMove.SPILL, 0, c); // P4: the spill says it; no chat
     }
 
     /** Sealed: the vessel becomes its flasks. */
@@ -473,8 +472,7 @@ public final class LabService {
         level.playSound(null, at, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1f, 1f);
         level.playSound(null, at, o.quality().ordinal() >= Quality.MASTERWORK.ordinal() ? SoundEvents.PLAYER_LEVELUP : SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, 0.8f, 1.2f);
-        level.sendParticles(ParticleTypes.EFFECT, c.x, c.y, c.z, 24, 0.3, 0.2, 0.3, 0.05);
-        if (o.quality() == Quality.PERFECT) level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, c.x, c.y + 0.3, c.z, 30, 0.4, 0.4, 0.4, 0.3);
+com.jams.relicforge.workshop.StationFx.play(level, com.jams.relicforge.core.visual.StationMove.BREW_FINISH, com.jams.relicforge.workshop.StationFx.colour(o.rarity()), c, c, o.quality().ordinal());
 
         // P4: the results card shows the grade and the flasks land in hand, so only a rank change or a Perfect gets a banner.
         if (o.rarity() != s.rarity) {

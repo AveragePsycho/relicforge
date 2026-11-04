@@ -34,6 +34,11 @@ public record ArtifactAlloy(String id, String name, List<Part> parts, ArtifactPr
 
         public boolean fits(ArtifactMaterial m, double share) {
             if (share < min - 1e-9 || share > max + 1e-9) return false;
+            return takes(m);
+        }
+
+        /** Whether this slot takes the material at all, whatever its share. */
+        public boolean takes(ArtifactMaterial m) {
             for (String s : materials) {
                 if (s.startsWith("#") ? s.substring(1).equals(m.set()) : s.equals(m.id())) return true;
             }
@@ -52,6 +57,23 @@ public record ArtifactAlloy(String id, String name, List<Part> parts, ArtifactPr
     public boolean matches(List<ArtifactMaterial> materials, List<Double> shares) {
         if (materials.size() != parts.size() || shares.size() != materials.size()) return false;
         return assign(materials, shares, 0, new boolean[parts.size()]);
+    }
+
+    /** Whether these materials would make this alloy at some shares: a near miss when {@link #matches} says no. */
+    public boolean suits(List<ArtifactMaterial> materials) {
+        if (materials.size() != parts.size()) return false;
+        return suit(materials, 0, new boolean[parts.size()]);
+    }
+
+    private boolean suit(List<ArtifactMaterial> materials, int i, boolean[] used) {
+        if (i == materials.size()) return true;
+        for (int p = 0; p < parts.size(); p++) {
+            if (used[p] || !parts.get(p).takes(materials.get(i))) continue;
+            used[p] = true;
+            if (suit(materials, i + 1, used)) return true;
+            used[p] = false;
+        }
+        return false;
     }
 
     private boolean assign(List<ArtifactMaterial> materials, List<Double> shares, int i, boolean[] used) {

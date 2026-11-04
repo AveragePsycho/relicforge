@@ -64,6 +64,11 @@ public class RelicForgeMenu extends AbstractContainerMenu {
             public boolean mayPlace(ItemStack stack) {
                 return false;
             }
+
+            @Override
+            public boolean mayPickup(net.minecraft.world.entity.player.Player player) {
+                return forge == null || forge.hold().mayTake(player);
+            }
         });
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {

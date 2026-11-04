@@ -58,6 +58,7 @@ public final class ClientWorksGhosts {
         if (level == null || mc.player == null) return;
         if (!(mc.player.getMainHandItem().getItem() instanceof ArtifactAwlItem) && !(mc.player.getOffhandItem().getItem() instanceof ArtifactAwlItem)) return;
         Vec3 cam = event.getCamera().getPosition();
+        organs(event, level, cam);
         List<ClientInscriptions.Face> near = new ArrayList<>();
         for (ClientInscriptions.Face f : ClientInscriptions.unformedModules()) {
             if (f.pos().distToCenterSqr(cam) <= RANGE * RANGE && ModuleKind.byId(ClientWorks.kind(f)) != null) near.add(f);
@@ -89,6 +90,57 @@ public final class ClientWorksGhosts {
         buffers.endBatch(RenderType.lines());
     }
 
+    /**
+     * A grand work's missing organs (audit finding 18), from the overlay packet: a faint Kiln-sized box at each side of
+     * an Engine's foot short of one, and a pylon-tall column out at each empty eighth of its Halo with a thread back to
+     * the keystone, so the awl teaches the build.
+     */
+    private static void organs(RenderLevelStageEvent event, ClientLevel level, Vec3 cam) {
+        List<com.jams.relicforge.network.WorksOverlayPacket.Entry> entries = ClientWorksOverlay.fresh();
+        if (entries.isEmpty()) return;
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = com.jams.relicforge.client.ShaderPacks.levelBuffers();
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        float pulse = 0.4f + 0.2f * (float) Math.sin((level.getGameTime() + event.getPartialTick()) / 14.0);
+        boolean any = false;
+        for (com.jams.relicforge.network.WorksOverlayPacket.Entry e : entries) {
+            if (e.gaps().isEmpty()) continue;
+            BlockPos key = BlockPos.of(e.pos());
+            for (long[] gap : e.gaps()) {
+                BlockPos at = BlockPos.of(gap[0]);
+                any = true;
+                if (gap[1] == com.jams.relicforge.network.WorksOverlayPacket.GAP_KILN) {
+                    int colour = FrameGlyphs.colour(ModuleKind.KILN);
+                    AABB box = new AABB(at.offset(-1, 0, -1), at.offset(2, 3, 2)).deflate(0.05).move(-cam.x, -cam.y, -cam.z);
+                    LevelRenderer.renderLineBox(pose, lines, box, ((colour >> 16) & 255) / 255f, ((colour >> 8) & 255) / 255f, (colour & 255) / 255f, pulse);
+                } else {
+                    // A pylon: find the ground under the spot so the column stands on it.
+                    BlockPos foot = at;
+                    for (int d = 0; d < 12 && level.getBlockState(foot.below()).isAir(); d++) foot = foot.below();
+                    for (int d = 0; d < 12 && !level.getBlockState(foot).isAir(); d++) foot = foot.above();
+                    AABB box = new AABB(foot, foot.offset(1, 3, 1)).deflate(0.08).move(-cam.x, -cam.y, -cam.z);
+                    LevelRenderer.renderLineBox(pose, lines, box, 0.95f, 0.88f, 0.62f, pulse);
+                    thread(pose, lines, cam, key, foot.above(3), pulse * 0.5f);
+                }
+            }
+        }
+        if (any) buffers.endBatch(RenderType.lines());
+    }
+
+    /** A faint straight line from the keystone to a ghost. */
+    private static void thread(PoseStack pose, VertexConsumer lines, Vec3 cam, BlockPos from, BlockPos to, float alpha) {
+        float x0 = (float) (from.getX() + 0.5 - cam.x), y0 = (float) (from.getY() + 0.5 - cam.y), z0 = (float) (from.getZ() + 0.5 - cam.z);
+        float x1 = (float) (to.getX() + 0.5 - cam.x), y1 = (float) (to.getY() - cam.y), z1 = (float) (to.getZ() + 0.5 - cam.z);
+        float nx = x1 - x0, ny = y1 - y0, nz = z1 - z0, len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len < 1e-3) return;
+        nx /= len;
+        ny /= len;
+        nz /= len;
+        var m = pose.last();
+        lines.vertex(m.pose(), x0, y0, z0).color(0.95f, 0.88f, 0.62f, alpha).normal(m.normal(), nx, ny, nz).endVertex();
+        lines.vertex(m.pose(), x1, y1, z1).color(0.95f, 0.88f, 0.62f, alpha).normal(m.normal(), nx, ny, nz).endVertex();
+    }
+
     /** The outline colour of what else a shape needs ({@link ShapeModels}' layout marks), or null for what isn't shown. */
     private static float[] hint(char what) {
         return switch (what) {
@@ -97,6 +149,7 @@ public final class ClientWorksGhosts {
             case 'i' -> new float[] {0.66f, 0.85f, 0.94f};   // ice
             case 'f' -> new float[] {0.91f, 0.45f, 0.17f};   // fire under it
             case 't' -> new float[] {0.54f, 0.35f, 0.19f};   // an Inscription Table
+            case ShapeModels.TABLET -> new float[] {0.86f, 0.80f, 0.62f}; // the frame tablet a column's writ is cut on
             default -> null;
         };
     }

@@ -117,7 +117,7 @@ public final class TestKit {
                 return name + ": you're facing it on the sky (needs open sky overhead)" + time;
             }
             case FACSIMILE -> {
-                return name + ": worn as a badge by a Facsimile (any that came for someone after the roll)";
+                return name + ": carried by a Facsimile (any that came for someone after the roll), dropped as a Torn Page when killed";
             }
             case LEDGER -> {
                 return name + ": written in the Ledger's margin (open a Ledger)";

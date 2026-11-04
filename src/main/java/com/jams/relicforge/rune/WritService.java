@@ -88,6 +88,14 @@ public final class WritService {
             m.langWhich = g.which();
             m.bound = g.bound();
             m.fedGrade = g.verdict().whole() ? g.grade() : 0;
+            // P14b (Q26 A), the writ language's side: each new try at a lost word that still misses leaks a little of the
+            // wake charge, as a wrong word cut in a ring writ's lost chamber does: a word spoken that wasn't at the last
+            // miss is a new guess. The first miss only shows a word is lost; drawing lines that speak nothing new is free.
+            if ("lost".equals(g.verdict().problem())) {
+                Set<String> said = spoken(g.trace());
+                if (m.lostTry != null && !m.lostTry.containsAll(said)) ins.charge = Math.max(0, ins.charge - GrandRules.wake(kind) * LOST_MISS_LEAK);
+                m.lostTry = said;
+            } else m.lostTry = null;
             return g.verdict().whole() ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
         }
         if (lang(ins, kind)) {
@@ -115,6 +123,13 @@ public final class WritService {
         }
         m.reading = read(ins, kind, t, formed);
         return m.reading.whole() ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
+    }
+
+    /** Every word a run spoke. */
+    static Set<String> spoken(Quill.Trace t) {
+        Set<String> out = new java.util.HashSet<>();
+        for (Quill.Step st : t.steps()) if (st.op() == com.jams.relicforge.core.rune.works.Glyph.Op.WORD && st.word() != null) out.add(st.word());
+        return out;
     }
 
     /** P14b: the share of the wake charge a wrong word in a lost chamber leaks. */

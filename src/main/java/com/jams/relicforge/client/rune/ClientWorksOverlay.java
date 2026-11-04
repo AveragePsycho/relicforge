@@ -40,6 +40,13 @@ public final class ClientWorksOverlay {
         at = mc.level == null ? 0 : mc.level.getGameTime();
     }
 
+    /** What the server last sent, while it's fresh; empty once it's stale. */
+    public static List<WorksOverlayPacket.Entry> fresh() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.level.getGameTime() - at > LASTS) return List.of();
+        return showing;
+    }
+
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) showing = List.of();

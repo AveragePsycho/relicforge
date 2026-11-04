@@ -416,7 +416,7 @@ public final class WorksRuntime {
                 double cap = cap(n.ins);
                 near.add(new com.jams.relicforge.network.WorksOverlayPacket.Entry(n.pos.asLong(), (byte) n.dir.get3DDataValue(), n.kind().id,
                         n.cracked ? "works.relicforge.status.cracked" : m.status, m.perMinute(),
-                        cap <= 0 ? 0 : (int) Math.round(100 * Math.min(1, n.ins.charge / cap))));
+                        cap <= 0 ? 0 : (int) Math.round(100 * Math.min(1, n.ins.charge / cap)), List.copyOf(m.gaps)));
             }
             if (!near.isEmpty()) ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new com.jams.relicforge.network.WorksOverlayPacket(near));
         }

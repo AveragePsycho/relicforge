@@ -108,6 +108,7 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
         }
         // Embers under the inputs, brighter when the work can start.
         long t = minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0;
+        alloySheen(g, x, y, t + partialTick);
         int glow = status() == 0 ? EMBER : 0xFF5A3A22;
         for (int i = 0; i < 24; i++) {
             int ex = x + 12 + (int) ((i * 37 + t / 3) % 98);
@@ -119,6 +120,38 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
         int arrow = status() == 0 ? EMBER : SLOT_EDGE;
         g.fill(x + 116, ay - 1, x + 140, ay + 1, arrow);
         for (int i = 0; i < 4; i++) g.fill(x + 140 - i, ay - 1 - i, x + 141 - i, ay + 1 + i, arrow);
+    }
+
+    /**
+     * The wordless alloy tell (audit finding 12): a clutch in the shares of a named alloy shines a pale-gold sheen across
+     * its material slots; the right materials in the wrong shares only catch a faint glint now and then. Never a name.
+     */
+    private void alloySheen(GuiGraphics g, int x, int y, float t) {
+        List<ItemStack> inputs = new ArrayList<>();
+        for (int i = 0; i < RelicForgeBlockEntity.INPUTS; i++) inputs.add(menu.getSlot(i).getItem());
+        HearthPlan plan = HearthPlan.of(inputs, 0);
+        if (!plan.alloy()) return;
+        int hint = com.jams.relicforge.core.artifact.Alloying.hint(com.jams.relicforge.RelicContent.artifacts(), plan.clutch());
+        if (hint == com.jams.relicforge.core.artifact.Alloying.HINT_NONE) return;
+        boolean named = hint == com.jams.relicforge.core.artifact.Alloying.HINT_NAMED;
+        float period = named ? 40f : 90f;
+        float phase = (t % period) / period;
+        if (!named && phase > 0.35f) return;
+        float sweep = named ? phase : phase / 0.35f;
+        int alpha = named ? 0x70 : 0x30;
+        for (int i = 0; i < RelicForgeBlockEntity.INPUTS; i++) {
+            Slot slot = menu.getSlot(i);
+            if (slot.getItem().isEmpty() || HearthPlan.materialOf(com.jams.relicforge.RelicContent.artifacts(), slot.getItem()) == null) continue;
+            int sx = x + slot.x, sy = y + slot.y;
+            // A diagonal band crossing the slot, a little later in each slot so it reads as one sweep.
+            float local = sweep * 1.6f - i * 0.06f;
+            int band = (int) (local * 40) - 12;
+            for (int row = 0; row < 16; row++) {
+                int c0 = band - row / 2, c1 = c0 + 5;
+                int a = Math.max(0, c0), b = Math.min(16, c1);
+                if (a < b) g.fill(sx + a, sy + row, sx + b, sy + row + 1, (alpha << 24) | 0xFFF2C2);
+            }
+        }
     }
 
     @Override
