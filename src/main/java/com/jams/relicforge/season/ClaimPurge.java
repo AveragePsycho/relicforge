@@ -238,7 +238,7 @@ public final class ClaimPurge {
         return new File(SeasonWipe.dir(server, SeasonData.of(server).season()), id + "-claims.nbt");
     }
 
-    private static void keep(MinecraftServer server, UUID id, ListTag more) {
+    static void keep(MinecraftServer server, UUID id, ListTag more) {
         File f = file(server, id);
         File dir = f.getParentFile();
         if (!dir.isDirectory() && !dir.mkdirs()) RelicForge.LOGGER.warn("[Relicforge] season: couldn't make {}", dir);

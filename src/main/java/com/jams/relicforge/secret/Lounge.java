@@ -90,7 +90,7 @@ public final class Lounge {
         } else if (s >= 0) {
             Seals.panel(p, lower, SealRules.Site.LOUNGE_DOOR);
         } else {
-            level.playSound(null, lower, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 0.6f);
+            level.playSound(null, lower, com.jams.relicforge.secret.BuildingSounds.CREAK, SoundSource.BLOCKS, 0.5f, 0.6f);
         }
     }
 
@@ -154,7 +154,7 @@ public final class Lounge {
         d.put(BOUGHT, bought);
         ItemStack st = new ItemStack(item, ware.count());
         if (!p.getInventory().add(st)) p.drop(st, false);
-        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.6f, 1.2f);
+        level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.BLOCKS, 0.6f, 1.2f);
         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.4f, 0.8f);
     }
 

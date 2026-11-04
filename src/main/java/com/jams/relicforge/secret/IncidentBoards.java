@@ -216,7 +216,7 @@ public final class IncidentBoards {
                 changed = true;
                 if (inked > 0) {
                     Casebook.inked(p, inked);   // final review 3
-                    sound = SoundEvents.AMETHYST_BLOCK_CHIME;
+                    sound = com.jams.relicforge.secret.BuildingSounds.CHIME;
                     pitch = 0.7f;
                 }
             }

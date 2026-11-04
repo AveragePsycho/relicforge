@@ -1391,7 +1391,7 @@ public final class Hives extends SavedData {
             }
             if (site == null) continue;
             List<Integer> levels = new ArrayList<>();
-            for (ServerPlayer q : level.players()) if (q.blockPosition().closerThan(site, 128)) levels.add(HiveGrowth.level(StatService.xp(q)));
+            for (ServerPlayer q : level.players()) if (q.blockPosition().closerThan(site, 128)) levels.add(StatService.threat(q));   // audit 2026-11-04 finding 6
             Hive grown = create(level, site, HiveGrowth.startStrain(HiveGrowth.meets(levels.stream().mapToInt(Integer::intValue).toArray()))
                     + (Outposts.is(level) ? Outposts.START_BONUS : 0) - (cured ? com.jams.relicforge.core.blight.spine.SpineRules.LINGER_START : 0));
             if (cured) {

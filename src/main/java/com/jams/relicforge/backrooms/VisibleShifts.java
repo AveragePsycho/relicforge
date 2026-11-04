@@ -75,6 +75,14 @@ public final class VisibleShifts {
     static final int MOST = 3000, SIGHT = 40;
     /** Who hears and sees a shift: players this close to the region's middle. */
     static final int AUDIENCE = 96;
+    /**
+     * Audit 2026-11-04 finding 10: the director's shifts are budgeted, at most {@link #PER_LEVEL} under way in one level
+     * and {@link #PER_MINUTE} started across the server in any minute; a player past the budget is tried again later.
+     * Steering at a plaque and a lair folding away aren't counted against it.
+     */
+    static final int PER_LEVEL = 2, PER_MINUTE = 4;
+    /** Server ticks the director's shifts started at, the last minute's. */
+    private static final java.util.ArrayDeque<Integer> STARTED = new java.util.ArrayDeque<>();
 
     /** A block moving: where, what leaves and what comes, which way and how far (+ up, - down), and its wave delay. */
     public record Moving(BlockPos pos, BlockState to, int travel, int delay) {}
@@ -176,7 +184,15 @@ public final class VisibleShifts {
                 continue;
             }
             if (now < due) continue;
+            int tick = level.getServer().getTickCount();
+            while (!STARTED.isEmpty() && tick - STARTED.peekFirst() > 1200) STARTED.pollFirst();
+            List<Shift> under = ACTIVE.get(id);
+            if (STARTED.size() >= PER_MINUTE || (under != null && under.size() >= PER_LEVEL)) {
+                NEXT.put(p.getUUID(), now + RETRY);
+                continue;
+            }
             boolean done = calm(level, p) && begin(level, p, false) != null;
+            if (done) STARTED.addLast(tick);
             NEXT.put(p.getUUID(), now + (done ? GAP_MIN + level.getRandom().nextInt(GAP_MAX - GAP_MIN) : RETRY));
         }
     }
@@ -318,7 +334,7 @@ public final class VisibleShifts {
         int[] dust = dustColumns(moves);
         for (ServerPlayer w : audience(level, shift))
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> w), ShiftPacket.warn(x0, z0, x1, z1, floor, ceiling, dust));
-        level.playSound(null, shift.midX(), floor + 2, shift.midZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.AMBIENT, 2.5f, 0.45f);
+        level.playSound(null, shift.midX(), floor + 2, shift.midZ(), com.jams.relicforge.secret.BuildingSounds.HUM_DROP, SoundSource.AMBIENT, 2.5f, 0.45f);
         return "region " + rx + ", " + rz + ": " + moves.size() + " blocks move in sight"
                 + (dealt ? ", dealing " + (deal == Deal.LAIR ? "a lair" : "a copy") : "");
     }
@@ -507,17 +523,17 @@ public final class VisibleShifts {
                 ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> w), ShiftPacket.move(moves, from));
             BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
             for (Moving mv : moves) level.setBlock(mv.pos(), air, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            level.playSound(null, s.midX(), s.floor + 2, s.midZ(), SoundEvents.PISTON_CONTRACT, SoundSource.AMBIENT, 2.0f, 0.4f);
-            level.playSound(null, s.midX(), s.floor + 2, s.midZ(), SoundEvents.GRINDSTONE_USE, SoundSource.AMBIENT, 1.6f, 0.35f);
+            level.playSound(null, s.midX(), s.floor + 2, s.midZ(), com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.AMBIENT, 2.0f, 0.4f);
+            level.playSound(null, s.midX(), s.floor + 2, s.midZ(), com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.AMBIENT, 1.6f, 0.35f);
             return false;
         }
         if (age == WARN + MOVE / 2)
-            level.playSound(null, s.midX(), s.floor + 2, s.midZ(), SoundEvents.GRINDSTONE_USE, SoundSource.AMBIENT, 1.4f, 0.3f);
+            level.playSound(null, s.midX(), s.floor + 2, s.midZ(), com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.AMBIENT, 1.4f, 0.3f);
         if (age < WARN + MOVE) return false;
         // Settle: the region moves on for real, and everything stands where the ghosts came to rest.
         BackroomsShuffle.moveOnNow(level, state, plan, s.region);
         relight(level, s);
-        level.playSound(null, s.midX(), s.floor + 2, s.midZ(), SoundEvents.ANVIL_LAND, SoundSource.AMBIENT, 0.7f, 0.45f);
+        level.playSound(null, s.midX(), s.floor + 2, s.midZ(), com.jams.relicforge.secret.BuildingSounds.SETTLE, SoundSource.AMBIENT, 0.7f, 0.45f);
         level.playSound(null, s.midX(), s.floor + 2, s.midZ(), LevelDoors.sound(level, false), SoundSource.AMBIENT, 1.5f, BackroomsLevels.is(level) ? 0.85f : 0.5f);
         return true;
     }

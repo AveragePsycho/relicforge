@@ -57,6 +57,7 @@ public final class JourneySteps {
         step("keystone", "Carved a Runeworks keystone", "main/runeworks");
         step("writ", "Cut a writ");
         step("emblem", "Bound an emblem", "main/emblem");
+        step("sundry", "Used a sundry");   // audit 2026-11-04 finding 9: the newer layers
         step("backrooms", "Entered the Backrooms", "main/backrooms");
         dimension("backrooms", "relicforge:backrooms");
         for (String[] l : LEVELS) {
@@ -69,6 +70,9 @@ public final class JourneySteps {
         }
         for (String[] h : HEADS) step("head_" + h[0], "Killed the " + h[1], "personnel/head_" + h[0]);
         step("head_leviathan", "Killed the Leviathan (Abyss)", "main/leviathan");
+        step("casebook", "Filed a first Casebook card");
+        step("seal_answer", "Answered one of a seal's Facts");
+        step("seal_opened", "Was there when a seal gave way", "incidents/research_door", "incidents/off_plan_door", "incidents/staff_lounge", "incidents/sky_hatch", "incidents/breach_word", "incidents/archivist_name", "incidents/head_weakness", "incidents/thin_place", "incidents/canon_recipe", "incidents/unwritten_glyphs", "incidents/named_alloy", "incidents/hidden_brew", "incidents/the_author", "incidents/hive_cell");
         step("level_20", "Level 20", "relics/level_20");
         step("hive_work", "Broke a Hive's Work", "main/works");
         step("hive_broken", "Destroyed a whole Hive", "ledger/hive_cleared");
@@ -89,6 +93,8 @@ public final class JourneySteps {
         step("level_50", "Level 50", "relics/level_50");
         step("level_60", "Level 60", "relics/level_60");
         step("new_leaf", "Turned over a New Leaf", "relics/new_leaf");
+        step("margin", "Wrote in the Margin");
+        step("illumination", "Cleared an Illumination trial");
     }
 
     private static void step(String id, String label, String... advancements) {

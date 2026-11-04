@@ -57,7 +57,7 @@ public class StaffLiftBlock extends BaseEntityBlock {
             Seals.panel(sp, lower, com.jams.relicforge.core.secret.SealRules.Site.STAFF_LIFT);   // a Sampler station (rf675)
         } else if (ResearchFloor.is(level)) {
             ResearchFloor.leave(sp);
-            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.6f, 1.2f);
+            level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.BLOCKS, 0.6f, 1.2f);
         } else if (ResearchFloor.reachable(sp.server)) {
             ResearchFloor.enter(sp, lower);
         } else {

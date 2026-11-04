@@ -104,7 +104,7 @@ public final class ResearchFloor {
         from.putLong("Pos", lift.asLong());
         p.getPersistentData().put(FROM, from);
         DimensionTravel.soon(p, () -> DimensionTravel.send(p, LEVEL, Vec3.atBottomCenterOf(world(ResearchPlan.PLAN.arrival)), 180), "staff lift");
-        p.level().playSound(null, lift, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.6f, 1.2f);
+        p.level().playSound(null, lift, com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.BLOCKS, 0.6f, 1.2f);
     }
 
     /** {@code p} takes the lift back up: out of the lift they came in by (or home, if that's gone). */
@@ -477,7 +477,7 @@ public final class ResearchFloor {
 
     private static void chime(ServerLevel level, float pitch) {
         for (ServerPlayer p : level.players())
-            level.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.2f, pitch);
+            level.playSound(null, p.blockPosition(), com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.BLOCKS, 1.2f, pitch);
     }
 
     /** The chunks (indices in {@code order}) where anything differs between the two plans. */
@@ -527,7 +527,7 @@ public final class ResearchFloor {
                 }
         }
         if (down) for (ServerPlayer p : level.players())
-            level.playSound(null, p.blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1f, 0.5f);
+            level.playSound(null, p.blockPosition(), com.jams.relicforge.secret.BuildingSounds.BOLT, SoundSource.BLOCKS, 1f, 0.5f);
     }
 
     /** The scale model's lamps: a spark over it for everyone on the floor, where they stand. */
@@ -768,7 +768,7 @@ public final class ResearchFloor {
         for (int z = c.z0(); z <= c.z1(); z++) for (int y = ResearchPlan.FLOOR + 2; y <= c.top(); y += 3)
             level.levelEvent(2001, ORIGIN.offset(c.front(), y, z), Block.getId(Blocks.GLASS.defaultBlockState()));
         glass(level, c, false);
-        level.playSound(null, ORIGIN.offset(c.front(), ResearchPlan.FLOOR + 2, (c.z0() + c.z1()) / 2), SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 2f, 0.5f);
+        level.playSound(null, ORIGIN.offset(c.front(), ResearchPlan.FLOOR + 2, (c.z0() + c.z1()) / 2), com.jams.relicforge.secret.BuildingSounds.GLASS, SoundSource.BLOCKS, 2f, 0.5f);
     }
 
     /**
@@ -783,7 +783,7 @@ public final class ResearchFloor {
         BlockPos at = ORIGIN.offset(c.front(), ResearchPlan.FLOOR + 1 + rng.nextInt(Math.max(1, c.top() - ResearchPlan.FLOOR)), c.z0() + rng.nextInt(c.z1() - c.z0() + 1));
         level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
                 Blocks.GLASS.defaultBlockState()), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 2 + (int) (failing * 6), 0.1, 0.3, 0.3, 0.02);
-        level.playSound(null, at, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.4f + failing * 0.6f, 0.5f + rng.nextFloat() * 0.2f);
+        level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.GLASS, SoundSource.BLOCKS, 0.4f + failing * 0.6f, 0.5f + rng.nextFloat() * 0.2f);
         if (rng.nextFloat() < failing)
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.DRIPPING_DRIPSTONE_WATER, at.getX() + 0.7, at.getY() + 0.9, at.getZ() + 0.5, 3, 0.1, 0.1, 0.3, 0);
     }

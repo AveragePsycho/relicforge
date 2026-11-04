@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.properties.BlockSetType;
 public class MainHatchBlock extends TrapDoorBlock {
     /** Iron's sounds, but a hand opens it. */
     public static final BlockSetType MAINSTEEL = BlockSetType.register(new BlockSetType("relicforge_mainsteel", true, SoundType.NETHERITE_BLOCK,
-            SoundEvents.IRON_DOOR_CLOSE, SoundEvents.IRON_DOOR_OPEN, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundEvents.IRON_TRAPDOOR_OPEN,
+            com.jams.relicforge.secret.BuildingSounds.HATCH, com.jams.relicforge.secret.BuildingSounds.HATCH, com.jams.relicforge.secret.BuildingSounds.HATCH, com.jams.relicforge.secret.BuildingSounds.HATCH,
             SoundEvents.METAL_PRESSURE_PLATE_CLICK_OFF, SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.STONE_BUTTON_CLICK_OFF,
             SoundEvents.STONE_BUTTON_CLICK_ON));
 
@@ -31,6 +31,6 @@ public class MainHatchBlock extends TrapDoorBlock {
         if (!state.getValue(OPEN) || rng.nextInt(3) != 0) return;
         double x = pos.getX() + 0.2 + rng.nextDouble() * 0.6, z = pos.getZ() + 0.2 + rng.nextDouble() * 0.6;
         level.addParticle(ParticleTypes.CLOUD, x, pos.getY() + 0.9, z, 0, 0.08 + rng.nextDouble() * 0.06, 0);
-        if (rng.nextInt(40) == 0) level.playLocalSound(pos, SoundEvents.LAVA_EXTINGUISH, net.minecraft.sounds.SoundSource.BLOCKS, 0.25f, 0.6f, false);
+        if (rng.nextInt(40) == 0) level.playLocalSound(pos, com.jams.relicforge.secret.BuildingSounds.STEAM, net.minecraft.sounds.SoundSource.BLOCKS, 0.25f, 0.6f, false);
     }
 }

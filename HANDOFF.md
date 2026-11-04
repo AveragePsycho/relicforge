@@ -13274,3 +13274,30 @@ Breach word on a fresh world) are intended: players find the Research Floor and 
   from everyone coming in together (the player and Crew-mates who came in within `DeathReturn.TOGETHER` = 200 ticks and
   weren't moved yet); only that flag is used, the rest stay. The whole group lands at the same spot; a Crew-mate who
   comes in within 200 ticks after follows them there. Season wipes sort the new key under BACKROOMS.
+
+## rf728: audit 2026-11-04 findings 5-12 (Jams 2026-11-04: "we'll need all of them")
+
+Report: /mnt/project-files/polish/audit-2026-11-04/00-ranked.md. Finding 8 (Crew on a death return) was rf726. Not playtested.
+- **5, Corpse bodies in a wipe**: `season/CorpsePurge` (SavedData, fate KEPT). A wipe (`SeasonWipe.apply`) notes the
+  player and the time; any `corpse:` namespace entity that names them in its saved data and was born before the wipe
+  (`RelicforgeCorpseBorn`, stamped on first join; none = older) gives up what the wipe takes (item stacks anywhere in its
+  NBT, edited and loaded back), loaded corpses at once, the rest as they load. Takings go in the claim-purge file, so
+  `season undo` gives them back through Owed (`CorpsePurge.undone` stops further takes). Corpse's classes aren't
+  compiled against; not checked against a real Corpse jar.
+- **6, prestige and scaling**: `StatService.threat` = max(level incl. Paragon, peak) + 4 per New Leaf page
+  (`THREAT_PER_PAGE`). Read by `MobLevels` (spawn + remeasure), Overtime Facsimiles and Hive site levels. PvP Standing
+  adds 4 per page to its level. Bosses unchanged (FightRead).
+- **7, the building's sounds**: `secret/BuildingSounds` (20 cues `house.<cue>`, tools/gen_house_sounds.py, two takes
+  each, subtitled): hum_drop, hum_back, grind, settle, creak, latch, bolt, toll, chime, relay, klaxon, burnout, breath,
+  tick, steam, clank, hatch, shriek, crack, glass. 108 vanilla calls replaced in secret/, strange/, plenum/ and
+  VisibleShifts (anvil strikes at canon sites, real doors on House Rule floors and the Sampler stay vanilla). Strange
+  bosses are Department Heads and already have the rf717 voices.
+- **9, journey log**: steps `sundry`, `casebook`, `seal_answer`, `seal_opened` (also the incidents/* advancements),
+  `margin`, `illumination` (Journeys.touch in SundryWear.spend, Casebook.witness, Seals/Acts answer, Seals.open,
+  MarginService.write, AscendService.advance).
+- **10, shift budget**: `VisibleShifts.PER_LEVEL` 2 under way per level, `PER_MINUTE` 4 director shifts a minute
+  server-wide; steering and lair folds aren't counted.
+- **11, House Rules**: `FloorRules.marked`: whoever broke the rule (moved a door, woke a hunter) has black ink running
+  off them for 4 s, nothing said.
+- **12**: `Echoes.SEEN` forgets days gone by and offline players every 10 min; `Piglins` admiring entries keep their
+  level and each level only walks its own; Warden of Beasts scans every 2 s and only its own allies or grown creatures.

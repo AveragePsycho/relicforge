@@ -135,7 +135,7 @@ public final class Security {
         s.setDirty();
         if (!was) {
             lamps(level, s, true);
-            level.playSound(null, at, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 2.5f, 0.5f);
+            level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.HUM_DROP, SoundSource.BLOCKS, 2.5f, 0.5f);
         }
         if (culprit == null) return;
         for (Facsimile f : defenders(level)) {
@@ -190,7 +190,7 @@ public final class Security {
             if (now % 40 == 0) seekersLook(level);
         } else if (s.lit) {
             lamps(level, s, false);
-            level.playSound(null, ResearchFloor.world(ResearchPlan.PLAN.cradle), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2f, 0.6f);
+            level.playSound(null, ResearchFloor.world(ResearchPlan.PLAN.cradle), com.jams.relicforge.secret.BuildingSounds.RELAY, SoundSource.BLOCKS, 2f, 0.6f);
         }
         if (now % 200 == 0) {
             // A defender docked on an older floor (or before a re-filing) has no dock any more.
@@ -217,7 +217,7 @@ public final class Security {
             if (best == null || bd > 40 * 40) continue;
             boolean high = level.getGameTime() / 40 % 2 == 0;
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
-                    net.minecraft.core.Holder.direct(SoundEvents.NOTE_BLOCK_DIDGERIDOO.value()), SoundSource.BLOCKS,
+                    net.minecraft.core.Holder.direct(com.jams.relicforge.secret.BuildingSounds.KLAXON), SoundSource.BLOCKS,
                     best.getX() + 0.5, best.getY() + 0.5, best.getZ() + 0.5, 1.6f, high ? 0.75f : 0.6f, level.getRandom().nextLong()));
         }
     }
@@ -329,7 +329,7 @@ public final class Security {
         f.yBodyRot = d.yaw();
         level.addFreshEntity(f);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 12, 0.3, 0.8, 0.3, 0.05);
-        level.playSound(null, at, SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.6f, 1.6f);
+        level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.HUM_BACK, SoundSource.HOSTILE, 0.6f, 1.6f);
         return f;
     }
 
@@ -358,7 +358,7 @@ public final class Security {
         s.setDirty();
         rouse(level, at, culprit);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.getX() + 0.5, at.getY() + 3, at.getZ() + 0.5, 60, 1.5, 2, 1.5, 0.2);
-        level.playSound(null, at, SoundEvents.IRON_DOOR_OPEN, SoundSource.HOSTILE, 3f, 0.4f);
+        level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.BOLT, SoundSource.HOSTILE, 3f, 0.4f);
         return true;
     }
 
@@ -508,12 +508,12 @@ public final class Security {
             }
             boolean sees = f.distanceToSqr(t) < SecurityRules.SENTRY_RANGE * SecurityRules.SENTRY_RANGE && f.hasLineOfSight(t);
             if (!sees) {
-                if (charge > 0) sl.playSound(null, f.getX(), f.getEyeY(), f.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 0.5f, 2f);
+                if (charge > 0) sl.playSound(null, f.getX(), f.getEyeY(), f.getZ(), com.jams.relicforge.secret.BuildingSounds.HUM_DROP, SoundSource.HOSTILE, 0.5f, 2f);
                 charge = 0;
                 return;
             }
             Vec3 eye = f.getEyePosition();
-            if (charge == 0) sl.playSound(null, eye.x, eye.y, eye.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.2f, 1.8f);
+            if (charge == 0) sl.playSound(null, eye.x, eye.y, eye.z, com.jams.relicforge.secret.BuildingSounds.RELAY, SoundSource.HOSTILE, 1.2f, 1.8f);
             charge++;
             if (charge % 2 == 0) {
                 Vec3 lens = eye.add(f.getLookAngle().scale(0.6));
@@ -530,7 +530,7 @@ public final class Security {
                 Vec3 q = eye.lerp(end, i / (double) Math.max(1, steps));
                 sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0.02, 0.02, 0.02, 0);
             }
-            sl.playSound(null, eye.x, eye.y, eye.z, SoundEvents.TRIDENT_THUNDER, SoundSource.HOSTILE, 0.5f, 2f);
+            sl.playSound(null, eye.x, eye.y, eye.z, com.jams.relicforge.secret.BuildingSounds.CRACK, SoundSource.HOSTILE, 0.5f, 2f);
             if (block.getType() != HitResult.Type.MISS) return;
             float dmg = (float) (f.getAttributeValue(Attributes.ATTACK_DAMAGE) * SecurityRules.BOLT_SCALE);
             if (t.hurt(sl.damageSources().mobAttack(f), Math.max(2f, dmg)))

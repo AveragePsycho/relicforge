@@ -87,8 +87,8 @@ public final class LiftOperator {
         stop = StrangeBosses.stop(head.seed(), stopNo);
         doorWall = Math.floorMod(stopNo * 3 + (int) (head.seed() & 3), 4);
         double[] d = wallPoint(a, doorWall, 0.5);
-        sl.playSound(null, d[0], a[1] + 1, d[1], SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.HOSTILE, 2.0f, 0.8f);
-        sl.playSound(null, d[0], a[1] + 1, d[1], SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 1.5f, 0.6f);
+        sl.playSound(null, d[0], a[1] + 1, d[1], com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.HOSTILE, 2.0f, 0.8f);
+        sl.playSound(null, d[0], a[1] + 1, d[1], com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.HOSTILE, 1.5f, 0.6f);
         // The doors: two iron panels standing apart where they parted.
         boolean ns = doorWall % 2 == 0;
         for (int side = -1; side <= 1; side += 2) {
@@ -114,7 +114,7 @@ public final class LiftOperator {
     private void shut(ServerLevel sl) {
         int[] a = head.arena();
         double[] d = wallPoint(a, doorWall, 0.5);
-        sl.playSound(null, d[0], a[1] + 1, d[1], SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 1.5f, 0.6f);
+        sl.playSound(null, d[0], a[1] + 1, d[1], com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.HOSTILE, 1.5f, 0.6f);
         clearProps();
         hot.clear();
         stop = null;
@@ -152,7 +152,7 @@ public final class LiftOperator {
             }
             case DARK -> {
                 if (t % 40 == 0) {
-                    sl.playSound(null, cx(a), a[4], cz(a), SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.HOSTILE, 1.2f, 0.6f);
+                    sl.playSound(null, cx(a), a[4], cz(a), com.jams.relicforge.secret.BuildingSounds.BURNOUT, SoundSource.HOSTILE, 1.2f, 0.6f);
                     for (ServerPlayer p : in) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0, false, false));
                 }
                 if (t % 60 == 30) for (ServerPlayer p : in) p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20, 0, false, false));
@@ -203,7 +203,7 @@ public final class LiftOperator {
                 sl.sendParticles(ParticleTypes.SQUID_INK, cx(a) + Math.cos(an) * r, bottom + 0.05, cz(a) + Math.sin(an) * r, 1, 0, 0, 0, 0);
             }
         if (k == (int) (StrangeBosses.PASS_TICKS * 0.6)) {
-            sl.playSound(null, cx(a), bottom, cz(a), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 2.0f, 0.4f);
+            sl.playSound(null, cx(a), bottom, cz(a), com.jams.relicforge.secret.BuildingSounds.SETTLE, SoundSource.HOSTILE, 2.0f, 0.4f);
             for (ServerPlayer p : in)
                 if (Math.hypot(p.getX() - cx(a), p.getZ() - cz(a)) < StrangeBosses.CRUSH_REACH && p.getY() < bottom + 1.5)
                     p.hurt(head.damageSources().mobAttack(head), (float) (head.getAttributeValue(Attributes.ATTACK_DAMAGE) * StrangeBosses.CRUSH_SHARE));

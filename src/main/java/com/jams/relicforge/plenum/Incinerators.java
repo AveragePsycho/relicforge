@@ -142,7 +142,7 @@ public final class Incinerators {
         if (burnt > 0) {
             sl.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 10 + burnt * 2, BURN * 0.5, BURN * 0.5, BURN * 0.5, 0.02);
             sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, burnt * 2, BURN * 0.5, BURN * 0.5, BURN * 0.5, 0.02);
-            sl.playSound(null, mid, SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.2f, 0.6f);
+            sl.playSound(null, mid, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.HOSTILE, 1.2f, 0.6f);
         }
     }
 
@@ -157,7 +157,7 @@ public final class Incinerators {
         long now = level.getGameTime();
         String key = h.id() + ":" + i;
         if (now < RESTING.getOrDefault(key, Long.MIN_VALUE)) {
-            level.playSound(null, wheel, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 0.6f, 0.7f);
+            level.playSound(null, wheel, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 0.6f, 0.7f);
             return;
         }
         RESTING.put(key, now + FLUE_REST);
@@ -170,7 +170,7 @@ public final class Incinerators {
         if (!hot) {
             // A dead flue: what's sat in it comes back out at whoever turned it.
             level.sendParticles(ParticleTypes.CLOUD, wheel.getX() + 0.5, wheel.getY() + 0.5, wheel.getZ() + 0.5, 30, 0.4, 0.4, 0.4, 0.15);
-            level.playSound(null, wheel, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1.4f, 0.5f);
+            level.playSound(null, wheel, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 1.4f, 0.5f);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(wheel).inflate(2))) {
                 if (e instanceof WitherBoss) continue;
                 e.hurt(level.damageSources().hotFloor(), SCALD);
@@ -183,7 +183,7 @@ public final class Incinerators {
         BlockState gs = level.getBlockState(gauge);
         if (gs.getBlock() instanceof MainGaugeBlock) level.setBlock(gauge, gs.setValue(MainGaugeBlock.LEVEL, Math.max(2, band)), Block.UPDATE_CLIENTS);
         // The blast: from the wall across the room.
-        level.playSound(null, wheel, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 2.5f, 0.4f);
+        level.playSound(null, wheel, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 2.5f, 0.4f);
         level.playSound(null, wheel, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 1.5f, 0.5f);
         for (int d = 1; d <= ValveHalls.HALF * 2 - 1; d++) {
             double x = wheel.getX() + 0.5 + in.getStepX() * d, z = wheel.getZ() + 0.5 + in.getStepZ() * d;

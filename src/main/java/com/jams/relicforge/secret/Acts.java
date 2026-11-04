@@ -113,9 +113,10 @@ public final class Acts {
         MinecraftServer server = p.server;
         if (WorldSecrets.answered(server).contains(f.id())) return;
         WorldSecrets.answer(server, f.id());
+        com.jams.relicforge.journey.Journeys.touch(p, "seal_answer");
         Casebook.answered(p, WorldSecrets.web(server), f);   // final review 3
         Echoes.act(p, f.seal(), kind, values);
-        p.playNotifySound(SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.AMBIENT, 0.5f, 0.4f);
+        p.playNotifySound(com.jams.relicforge.secret.BuildingSounds.LATCH, SoundSource.AMBIENT, 0.5f, 0.4f);
         SecretWeb.Seal seal = WorldSecrets.web(server).seals.get(f.seal());
         if (SealRules.complete(seal, WorldSecrets.answered(server))) Seals.open(server, seal, p.serverLevel(), at);
     }
@@ -355,7 +356,7 @@ public final class Acts {
      * that order, is answered. The lift itself never comes; a far-off chime is all.
      */
     static void called(ServerPlayer p, BlockPos at, int[] glyphs) {
-        p.serverLevel().playSound(null, at, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.5f, 0.7f);
+        p.serverLevel().playSound(null, at, com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.BLOCKS, 0.5f, 0.7f);
         if (!live(p)) return;
         String level = levelId(p.level());
         if (level == null) return;

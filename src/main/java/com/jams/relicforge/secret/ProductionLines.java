@@ -287,7 +287,7 @@ public final class ProductionLines {
             BlockPos at = ResearchFloor.world(lines.get(i).end());
             if (f.position().distanceToSqr(at.getCenter()) < 2.5 || f.getPersistentData().getLong(UNIT + "_home") > 0 && now - f.getPersistentData().getLong(UNIT + "_home") > 1200) {
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, f.getX(), f.getY() + 1, f.getZ(), 10, 0.3, 0.6, 0.3, 0.05);
-                level.playSound(null, at, SoundEvents.PISTON_CONTRACT, SoundSource.HOSTILE, 0.7f, 0.6f);
+                level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.HOSTILE, 0.7f, 0.6f);
                 f.discard();
                 continue;
             }
@@ -317,8 +317,8 @@ public final class ProductionLines {
             if (!p.isSpectator() && !p.isCreative() && (near == null || p.distanceToSqr(f) < near.distanceToSqr(f))) near = p;
         if (near != null && near.distanceToSqr(f) < 96 * 96) f.setTarget(near);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 16, 0.3, 0.8, 0.3, 0.05);
-        level.playSound(null, at, SoundEvents.PISTON_EXTEND, SoundSource.HOSTILE, 1f, 0.5f);
-        level.playSound(null, at, SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.8f, 1.4f);
+        level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.HOSTILE, 1f, 0.5f);
+        level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.HUM_BACK, SoundSource.HOSTILE, 0.8f, 1.4f);
         return f;
     }
 
@@ -333,14 +333,14 @@ public final class ProductionLines {
             ResearchPlan.Line l = lines.get(i);
             if (!ResearchFloor.world(l.valve()).equals(pos)) continue;
             if (s.shut(i)) {
-                level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3f, 0.5f);
+                level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.SETTLE, SoundSource.BLOCKS, 0.3f, 0.5f);
                 return;
             }
             s.shutAt[i] = Math.max(1, level.getGameTime());
             s.setDirty();
             valveLit(level, l, false);
-            level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.5f, 0.5f);
-            level.playSound(null, pos, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1f, 0.4f);
+            level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.HUM_DROP, SoundSource.BLOCKS, 1.5f, 0.5f);
+            level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.GRIND, SoundSource.BLOCKS, 1f, 0.4f);
             Security.rouse(level, pos, player);
             return;
         }

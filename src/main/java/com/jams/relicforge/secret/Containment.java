@@ -100,7 +100,7 @@ public final class Containment extends SavedData {
         ResearchFloor.breakCell(server, cell);
         // The tell, everywhere at once: something far off giving way. No line.
         for (ServerPlayer p : server.getPlayerList().getPlayers())
-            p.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.AMBIENT, 0.25f, 0.4f);
+            p.playNotifySound(com.jams.relicforge.secret.BuildingSounds.SHRIEK, SoundSource.AMBIENT, 0.25f, 0.4f);
         return true;
     }
 

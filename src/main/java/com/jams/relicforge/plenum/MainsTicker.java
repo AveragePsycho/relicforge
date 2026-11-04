@@ -104,7 +104,7 @@ public final class MainsTicker {
             }
         }
         if (rng.nextInt(3) == 0) {
-            p.playNotifySound(net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.AMBIENT, 0.5f, 0.3f + rng.nextFloat() * 0.15f);
+            p.playNotifySound(com.jams.relicforge.secret.BuildingSounds.CLANK, net.minecraft.sounds.SoundSource.AMBIENT, 0.5f, 0.3f + rng.nextFloat() * 0.15f);
         }
     }
 

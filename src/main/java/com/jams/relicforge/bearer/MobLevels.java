@@ -92,7 +92,7 @@ public final class MobLevels {
         for (ServerPlayer p : level.players()) {
             double d2 = p.distanceToSqr(mob);
             if (p.isSpectator() || p.isCreative() || d2 > r2) continue;
-            levels.add(HiveGrowth.level(StatService.xp(p)));
+            levels.add(StatService.threat(p));
             distances.add(Math.sqrt(d2));
         }
         if (levels.isEmpty()) return -1;
@@ -188,7 +188,7 @@ public final class MobLevels {
         CompoundTag t = d.getCompound(TAG);
         int was = t.getInt("Level");
         if (was < REMEASURE_FROM || t.getBoolean("Pending") || t.getBoolean("Remeasured")) return;
-        int theirs = MobScaling.level(MobScaling.meets(new int[]{HiveGrowth.level(StatService.xp(p))}, new double[]{Math.max(1, p.distanceTo(mob))}),
+        int theirs = MobScaling.level(MobScaling.meets(new int[]{StatService.threat(p)}, new double[]{Math.max(1, p.distanceTo(mob))}),
                 ServerConfig.mobLevelScaling());
         if (theirs * 2 >= was) return;
         t.putBoolean("Remeasured", true);

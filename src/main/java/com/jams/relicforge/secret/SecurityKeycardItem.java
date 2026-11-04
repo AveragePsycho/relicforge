@@ -36,7 +36,7 @@ public class SecurityKeycardItem extends Item {
         BlockPos l = player.blockPosition().subtract(ResearchFloor.ORIGIN);
         boolean inHall = ResearchFloor.is(level) && SecurityRules.inHall(ResearchPlan.PLAN, l.getX(), l.getY(), l.getZ());
         if (inHall && Security.wakeHead(sl, sp, true)) {
-            level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 1f, 1.6f);
+            level.playSound(null, player.blockPosition(), com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.PLAYERS, 1f, 1.6f);
             if (!player.getAbilities().instabuild) stack.shrink(1);
             player.getCooldowns().addCooldown(this, 40);
             return InteractionResultHolder.consume(stack);

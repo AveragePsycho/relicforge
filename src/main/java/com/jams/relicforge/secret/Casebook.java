@@ -68,7 +68,9 @@ public final class Casebook {
      */
     public static boolean witness(ServerPlayer p, Evidence e) {
         Evidence seen = e.firsthand(p.getGameProfile().getName());
-        return add(p, seen, true);
+        boolean added = add(p, seen, true);
+        if (added) com.jams.relicforge.journey.Journeys.touch(p, "casebook");
+        return added;
     }
 
     /** {@code p} copied {@code e} off a board: secondhand, unless they have it already (taking it back counts too). */

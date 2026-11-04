@@ -52,7 +52,10 @@ public final class MarginService {
         return SpatialCore.get(p).map(core -> {
             PlayerStats st = core.stats();
             Margins.Result r = Margins.open(book(st), sector, pages(st));
-            if (r == Margins.Result.OK) st.markDirty();
+            if (r == Margins.Result.OK) {
+                st.markDirty();
+                com.jams.relicforge.journey.Journeys.touch(p, "margin");
+            }
             return r;
         }).orElse(Margins.Result.CLOSED);
     }

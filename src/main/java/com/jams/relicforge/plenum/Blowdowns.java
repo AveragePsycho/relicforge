@@ -270,14 +270,14 @@ public final class Blowdowns {
             b.lastTurn.put(pos, now);
             int n = b.turns.getOrDefault(pos, 0);
             if (n >= TURNS) {
-                level.playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 0.6f, 0.6f);
+                level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 0.6f, 0.6f);
                 return true;
             }
             b.turns.put(pos, n + 1);
             b.helpers.add(player.getUUID());
             Stokers.provoke(level, pos, player);
             boolean shut = n + 1 >= TURNS;
-            level.playSound(null, pos, shut ? SoundEvents.IRON_DOOR_CLOSE : SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1f,
+            level.playSound(null, pos, shut ? com.jams.relicforge.secret.BuildingSounds.HATCH : com.jams.relicforge.secret.BuildingSounds.HATCH, SoundSource.BLOCKS, 1f,
                     0.5f + 0.15f * (n + 1));
             level.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, shut ? 4 : 10, 0.2, 0.2, 0.2, 0.05);
             return true;
@@ -291,7 +291,7 @@ public final class Blowdowns {
         long now = level.getGameTime();
         data.set(level.getSeed(), b.edge, now, AFTER);
         for (BlockPos g : b.gauges) needle(level, g, 1);
-        level.playSound(null, b.centre, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 3f, 0.4f);
+        level.playSound(null, b.centre, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 3f, 0.4f);
         if (!shut) return;
         RandomSource rng = level.getRandom();
         for (UUID id : b.helpers) {

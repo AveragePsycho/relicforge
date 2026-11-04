@@ -218,7 +218,7 @@ public final class Stokers {
             f.getNavigation().stop();
             if (left % 24 == 0) {
                 f.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                f.level().playSound(null, at, f.getRandom().nextInt(3) == 0 ? SoundEvents.ANVIL_LAND : SoundEvents.IRON_DOOR_CLOSE,
+                f.level().playSound(null, at, f.getRandom().nextInt(3) == 0 ? com.jams.relicforge.secret.BuildingSounds.SETTLE : com.jams.relicforge.secret.BuildingSounds.HATCH,
                         SoundSource.HOSTILE, 0.35f, 0.55f + f.getRandom().nextFloat() * 0.3f);
             }
         }

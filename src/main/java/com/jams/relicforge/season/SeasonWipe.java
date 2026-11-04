@@ -100,6 +100,7 @@ public final class SeasonWipe {
         snap.putLong("At", System.currentTimeMillis());
         Tally t = run(p, spec, snap);
         save(p, snap);
+        CorpsePurge.wiped(p.server, p.getUUID(), spec);   // audit 2026-11-04 finding 5: their Corpse bodies too
         SeasonData d = SeasonData.of(p.server);
         d.wipes.merge(p.getUUID(), 1, Integer::sum);
         d.setDirty();
@@ -462,6 +463,7 @@ public final class SeasonWipe {
             net.minecraft.world.effect.MobEffectInstance e = net.minecraft.world.effect.MobEffectInstance.load((CompoundTag) x);
             if (e != null) p.addEffect(e);
         }
+        CorpsePurge.undone(server, id);
         int purged = ClaimPurge.undo(server, id);
         if (purged > 0) SeasonLog.write(server, "gave back " + purged + " claim-purged stack(s) to " + p.getGameProfile().getName());
         p.refreshTabListName();

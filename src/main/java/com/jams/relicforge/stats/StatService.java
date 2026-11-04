@@ -105,6 +105,23 @@ public final class StatService {
         return Assimilation.levelFor(xp(player));
     }
 
+    /** What each New Leaf page adds to {@link #threat}: the Margin, an Illumination and Paragon behind it. */
+    public static final int THREAT_PER_PAGE = 4;
+
+    /**
+     * Audit 2026-11-04 finding 6: how strong the world should take a player to be, for mob, Hive and Overtime scaling.
+     * A New Leaf sets XP back to nothing but keeps the gear, the Margin and the Illumination, so it reads the highest
+     * level ever reached (Paragon past 60 counted as {@link com.jams.relicforge.core.blight.HiveGrowth#level} does) and
+     * adds {@link #THREAT_PER_PAGE} a page.
+     */
+    public static int threat(ServerPlayer player) {
+        return SpatialCore.get(player).map(core -> {
+            var st = core.stats();
+            int now = com.jams.relicforge.core.blight.HiveGrowth.level(st.xp());
+            return Math.max(now, st.peak()) + THREAT_PER_PAGE * st.leaf().leaves();
+        }).orElse(1);
+    }
+
     /** A player's Assimilation XP (0 without a core). */
     public static long xp(ServerPlayer player) {
         return SpatialCore.get(player).map(core -> core.stats().xp()).orElse(0L);

@@ -35,6 +35,7 @@ public final class SundryWear {
      * Mythic spent before it was full may let its calamity loose (S11 A), and that takes every use it has left.
      */
     static void spend(ServerPlayer p, ItemStack stack, SundryGenome g) {
+        com.jams.relicforge.journey.Journeys.touch(p, "sundry");
         if (p.getAbilities().instabuild) return;
         long now = p.level().getGameTime();
         int uses = SundryNbt.uses(stack), max = SundryNbt.maxUses(stack);
