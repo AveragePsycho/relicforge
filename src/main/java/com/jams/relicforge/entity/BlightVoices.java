@@ -12,7 +12,7 @@ import static com.jams.relicforge.entity.MobVoice.l;
  * light, glass and chain where a Facsimile is bone and wet flesh, so each body speaks in that grain, and an Annex
  * Construct or Hegemon also in its own body's (legs, a hover, a coil, a wheel, an orrery, a tower).
  */
-final class BlightVoices {
+public final class BlightVoices {
     private BlightVoices() {}
 
     /**
@@ -74,6 +74,34 @@ final class BlightVoices {
             l(SoundEvents.CHAIN_BREAK, 0.9f, 0.4f, 8),
             l(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8f, 0.5f, 12));
     static final Cue SOVEREIGN_STEP = cue(null, l(SoundEvents.RAVAGER_STEP, 0.8f, 0.5f, 0), l(SoundEvents.NETHERITE_BLOCK_STEP, 0.5f, 0.4f, 0));
+
+    // rf724: the first Blight bosses' own moves (the Lord's Feeding and creep, a Warden's Reel and Knot, a Sovereign's
+    // Lances and scars), in the same grain: chitin, chain, glass and a low pulse.
+    public static final Cue LORD_FEED = cue("hive_lord.feed", l(SoundEvents.SCULK_CATALYST_BLOOM, 1f, 0.5f, 0),
+            l(SoundEvents.HONEY_DRINK, 0.8f, 0.5f, 3), l(SoundEvents.SCULK_VEIN_PLACE, 0.7f, 0.6f, 8));
+    public static final Cue LORD_FEED_CUT = cue("hive_lord.feed_cut", l(SoundEvents.SCULK_SHRIEKER_BREAK, 1f, 0.7f, 0),
+            l(SoundEvents.CHAIN_BREAK, 0.8f, 0.6f, 1), l(SoundEvents.SLIME_SQUISH, 0.6f, 0.5f, 3));
+    public static final Cue LORD_CREEP = cue("hive_lord.creep", l(SoundEvents.SCULK_VEIN_PLACE, 1f, 0.5f, 0),
+            l(SoundEvents.SCULK_BLOCK_SPREAD, 0.8f, 0.6f, 4));
+    public static final Cue WARDEN_REEL = cue("hold_warden.reel", l(SoundEvents.CHAIN_PLACE, 1f, 0.5f, 0),
+            l(SoundEvents.FISHING_BOBBER_RETRIEVE, 0.8f, 0.5f, 4), l(SoundEvents.SCULK_CLICKING, 0.7f, 0.5f, 10));
+    public static final Cue WARDEN_REEL_HIT = cue("hold_warden.reel_hit", l(SoundEvents.CHAIN_BREAK, 1f, 0.5f, 0),
+            l(SoundEvents.NETHERITE_BLOCK_HIT, 0.8f, 0.5f, 1));
+    public static final Cue WARDEN_KNOT = cue("hold_warden.knot", l(SoundEvents.SCULK_CATALYST_BLOOM, 0.9f, 0.7f, 0),
+            l(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.7f, 0.5f, 2));
+    public static final Cue WARDEN_KNOT_BURST = cue(null, l(SoundEvents.SCULK_SHRIEKER_BREAK, 0.9f, 0.6f, 0),
+            l(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.6f, 0.5f, 1));
+    public static final Cue SOVEREIGN_LANCE = cue("sovereign.lance", l(SoundEvents.BEACON_POWER_SELECT, 1f, 0.5f, 0),
+            l(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 0.6f, 4), l(SoundEvents.CHAIN_STEP, 0.6f, 0.5f, 10));
+    public static final Cue SOVEREIGN_LANCE_FIRE = cue("sovereign.lance_fire", l(SoundEvents.TRIDENT_THROW, 1f, 0.5f, 0),
+            l(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8f, 0.6f, 1), l(SoundEvents.GLASS_BREAK, 0.5f, 0.5f, 2));
+    public static final Cue SOVEREIGN_SCAR = cue("sovereign.scar", l(SoundEvents.SLIME_SQUISH, 1f, 0.5f, 0),
+            l(SoundEvents.SCULK_VEIN_PLACE, 0.8f, 0.5f, 2));
+
+    /** Plays one of these at a place, hostile, with no body's pitch under it. */
+    public static void play(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 at, Cue cue, float loudness) {
+        MobVoice.playAt(level, at.x, at.y, at.z, cue, net.minecraft.sounds.SoundSource.HOSTILE, loudness, 1f);
+    }
 
     // --- Annex Constructs: one grain (light, glass, iron), a layer in its body's own --------------------------------
 

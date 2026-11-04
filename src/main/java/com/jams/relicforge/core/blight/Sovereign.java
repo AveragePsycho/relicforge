@@ -206,4 +206,34 @@ public final class Sovereign {
     public static double closeDamage(int strain) {
         return quakeDamage(strain) * 0.3;
     }
+    // --- its signature and its scars (rf724, audit finding 5) -------------------------------------------------------
+
+    /**
+     * The Lances, from its second phase: every heart node still in the walls lights a line at one of you (the tell),
+     * then fires along it. Each node cut is a lance fewer. {@code LANCE_MOST} at most.
+     */
+    public static final int LANCE_CHARGE = 30, LANCE_COOLDOWN = 260, LANCE_MOST = 6;
+    public static final double LANCE_WIDTH = 1.0;
+
+    public static double lanceDamage(int strain) {
+        return 5 * Strain.damage(strain);
+    }
+
+    /**
+     * Its scars: from its second phase each stomp leaves the floor torn where it landed, a pool of ichor that slows and
+     * stings ({@code SCAR_EVERY}) for {@code scarTicks(phase)}, {@code SCAR_MOST} at once (the oldest heals first).
+     */
+    public static final int SCAR_EVERY = 20, SCAR_MOST = 6;
+
+    public static int scarTicks(int phase) {
+        return phase >= 2 ? 900 : 600;
+    }
+
+    public static double scarRadius(int phase) {
+        return phase >= 2 ? 2.6 : 2.0;
+    }
+
+    public static double scarDamage(int strain) {
+        return 1.2 * Strain.damage(strain);
+    }
 }
