@@ -131,7 +131,7 @@ public final class ResearchFloor {
      * from, and how far a build in hand has got (the next chunk of {@link #order}, -1 when it's done).
      */
     static final class Built extends SavedData {
-        static final int VERSION = 19;   // 19: boilers are Kilns fed from hoppers (a working lab step 2); 18: the House mains (conduits, mains valves; a working lab step 1); 17: plant galleries sealed at bulkheads short of the edge; 16: the scale model in its own survey room; 15: districts re-grow on the shift, maze knit across (step 5); 14: production halls (alien lab step 4); 13: cohesion pass (one House palette, room thresholds); 12: the grown maze (alien lab step 2); 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 20;   // 20: line machines get writs and output hoppers (a working lab step 3); 19: boilers are Kilns fed from hoppers (a working lab step 2); 18: the House mains (conduits, mains valves; a working lab step 1); 17: plant galleries sealed at bulkheads short of the edge; 16: the scale model in its own survey room; 15: districts re-grow on the shift, maze knit across (step 5); 14: production halls (alien lab step 4); 13: cohesion pass (one House palette, room thresholds); 12: the grown maze (alien lab step 2); 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
         long seed;
         int next = -1;
@@ -663,6 +663,7 @@ public final class ResearchFloor {
             case LINE_VALVE -> faced(LabRegistry.LINE_VALVE.get(), plan, x, y, z);
             case MAIN_VALVE -> faced(LabRegistry.MAIN_VALVE.get(), plan, x, y, z);
             // A boiler's fuel hopper faces into the boiler beside it (step 2).
+            case OUTPUT -> Blocks.HOPPER.defaultBlockState();
             case HOPPER -> Blocks.HOPPER.defaultBlockState().setValue(net.minecraft.world.level.block.HopperBlock.FACING,
                     plan.at(x, y, z + 1) == ResearchPlan.Kind.FRAME ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
             case LOOM -> faced(LabRegistry.LOOM.get(), plan, x, y, z);

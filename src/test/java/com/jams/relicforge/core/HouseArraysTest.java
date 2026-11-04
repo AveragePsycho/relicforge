@@ -24,6 +24,20 @@ class HouseArraysTest {
     }
 
     @Test
+    void everyMachineWritHasWordsToCut() throws Exception {
+        var data = QuillTest.data();
+        RuneBook runes = com.jams.relicforge.core.rune.RuneData.load(data).book();
+        var book = com.jams.relicforge.core.rune.works.WritBook.load(data).book();
+        for (String line : new String[] {"defender", "rune", "specimen"}) {
+            int n = 0;
+            for (String w : HouseArrays.CELL_WORDS)
+                n += com.jams.relicforge.core.rune.works.WritStencil.palette(java.util.List.of(w), HouseArrays.machine(line),
+                        com.jams.relicforge.core.rune.works.Glyph.GRAND, book, runes).size();
+            assertTrue(n >= 8, line + "'s machine writ cuts " + n + " words");
+        }
+    }
+
+    @Test
     void everyCellWordIsAGlyph() throws Exception {
         var data = QuillTest.data();
         RuneBook runes = com.jams.relicforge.core.rune.RuneData.load(data).book();

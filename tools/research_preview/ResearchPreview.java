@@ -64,7 +64,7 @@ public class ResearchPreview {
             case VAT_TOP -> model("specimen_vat_upper", 6);
             case LATHE -> model("rune_lathe", 4);
             case LINE_VALVE, MAIN_VALVE -> model("line_valve", 5);
-            case HOPPER -> full("v:hopper_outside", "v:hopper_top");
+            case HOPPER, OUTPUT -> full("v:hopper_outside", "v:hopper_top");
             case LOOM -> model("glyph_loom", 7);
             case ASSEMBLER -> model("assembly_cradle", 3);
             case JUNCTION -> model("conduit_junction", 7);
@@ -520,6 +520,14 @@ public class ResearchPreview {
         if (l.shape == Shape.FULL && face / 2 != 1 && (P.at(bx, by, bz) == Kind.PILLAR)) { /* (column texture runs up) */ }
         double[] c = sample(t, u, v);
         if (c == null) return null;
+        // A machine's House writ (a working lab step 3): a glyph in each quarter of the catwalk floor, lit while it runs.
+        if (face == 3) for (ResearchPlan.MachineWrit mw : P.machineWrits)
+            if (by == ResearchPlan.FLOOR && bx >= mw.x0() && bx <= mw.x1() && bz >= mw.z0() && bz <= mw.z1()) {
+                double cu = (u * 2) % 1, cv = (v * 2) % 1, m = Math.max(Math.abs(cu - 0.5), Math.abs(cv - 0.5));
+                int g = Math.floorMod((bx * 31 + bz * 17) + (int) (u * 2) * 5 + (int) (v * 2) * 3, 4);
+                boolean mark = m > 0.28 && m < 0.36 && (g != 0 || cu > 0.5) || m < 0.12 && g >= 2 || Math.abs(cu - cv) < 0.05 && m < 0.28 && g == 1;
+                if (mark) return MAINS_LIT ? new double[] {0.37, 0.70, 1.0} : new double[] {0.10, 0.12, 0.16};
+            }
         // A boiler's Kiln keystone: a lit ring with a cross in it.
         if (KILNS.contains(((long) idx(bx, by, bz)) * 8 + face)) {
             double m = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5));

@@ -48,6 +48,15 @@ public final class HouseArrays {
     public static final List<String> CELL_WORDS = List.of("hush", "vessel", "weigh", "wait", "ring", "gate", "stow", "tally", "less",
             "shelf", "again", "over", "third", "hand", "skip", "end");
 
+    /** "A working lab" step 3: the Runeworks module a production line's machine is, whose glyphs its writ is cut in. */
+    public static com.jams.relicforge.core.rune.works.ModuleKind machine(String line) {
+        return switch (line) {
+            case "defender" -> com.jams.relicforge.core.rune.works.ModuleKind.MOULD;
+            case "rune" -> com.jams.relicforge.core.rune.works.ModuleKind.ETCHER;
+            default -> com.jams.relicforge.core.rune.works.ModuleKind.STILL;
+        };
+    }
+
     /** The carving for {@code role}, laid out from {@code seed} (a position's), or null if the runes won't fit a slate. */
     public static TrapPlanner.Carving plan(Role role, RuneBook book, long seed) {
         return TrapPlanner.plan(new TrapBlueprint.Part(role.spot, role.runes), book, 0, null, new SeededRandom(seed));

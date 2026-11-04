@@ -112,6 +112,25 @@ public final class HouseRunes {
             data.put(p, Direction.UP, ins);
             InscriptionService.sync(level, p, Direction.UP);
         }
+        // "A working lab" step 3: each production line's machine writ, along its catwalk.
+        for (ResearchPlan.MachineWrit mw : ResearchPlan.PLAN.machineWrits) {
+            BlockPos p = ResearchFloor.ORIGIN.offset(mw.x0(), ResearchPlan.FLOOR, mw.z0());
+            if (!level.isLoaded(p) || data.get(p, Direction.UP) != null) continue;
+            Inscription ins = new Inscription(Inscription.HOUSE, HouseArrays.plan(HouseArrays.Role.CIRCUIT, book, mw.line()).awl());
+            ins.writ = writ(mw.x0(), mw.z0(), mw.x1(), mw.z1(), mw.line() * 3, HouseArrays.machine(mw.kind()), p);
+            ins.changed();
+            data.put(p, Direction.UP, ins);
+            InscriptionService.sync(level, p, Direction.UP);
+        }
+    }
+
+    /** A line's machine writ was lit or went dark (it started or stopped): clients redraw it. */
+    static void machine(ServerLevel level, int line) {
+        for (ResearchPlan.MachineWrit mw : ResearchPlan.PLAN.machineWrits) {
+            if (mw.line() != line) continue;
+            BlockPos p = ResearchFloor.ORIGIN.offset(mw.x0(), ResearchPlan.FLOOR, mw.z0());
+            if (level.isLoaded(p)) InscriptionService.sync(level, p, Direction.UP);
+        }
     }
 
     private static BlockPos writAnchor(ResearchPlan.CellWrit cw) {
@@ -120,11 +139,19 @@ public final class HouseRunes {
 
     /** A cell's writ: a glyph in every cell of the floor before it, its words turned on by the cell (so no two read alike). */
     static com.jams.relicforge.rune.Writ cellWrit(ResearchPlan.CellWrit cw, BlockPos anchor) {
+        return writ(cw.x0(), cw.z0(), cw.x1(), cw.z1(), cw.cell() * 5, com.jams.relicforge.core.rune.works.ModuleKind.WARD, anchor);
+    }
+
+    /**
+     * A House writ over the floor x0..x1, z0..z1 (plan coordinates) from {@code anchor}: a glyph in every lattice cell
+     * of it, the House's words read in order from {@code start}, cut as the glyphs a {@code kind} module reads.
+     */
+    static com.jams.relicforge.rune.Writ writ(int x0, int z0, int x1, int z1, int start, com.jams.relicforge.core.rune.works.ModuleKind kind, BlockPos anchor) {
         var book = RelicContent.writs();
         var runes = RelicContent.runes();
         List<com.jams.relicforge.core.rune.works.WritStencil.Entry> words = new ArrayList<>();
         for (String w : HouseArrays.CELL_WORDS) {
-            var e = com.jams.relicforge.core.rune.works.WritStencil.palette(List.of(w), com.jams.relicforge.core.rune.works.ModuleKind.WARD,
+            var e = com.jams.relicforge.core.rune.works.WritStencil.palette(List.of(w), kind,
                     com.jams.relicforge.core.rune.works.Glyph.GRAND, book, runes);
             if (!e.isEmpty()) words.add(e.get(0));
         }
@@ -136,12 +163,12 @@ public final class HouseRunes {
         for (int a = -16; a <= 16; a++) for (int b = -16; b <= 16; b++) {
             BlockPos at = w.pos(new com.jams.relicforge.core.rune.works.WritLattice.Spot(a, b));
             int x = at.getX() - o.getX(), z = at.getZ() - o.getZ();
-            if (at.getY() != anchor.getY() || x < cw.x0() || x > cw.x1() || z < cw.z0() || z > cw.z1()) continue;
+            if (at.getY() != anchor.getY() || x < x0 || x > x1 || z < z0 || z > z1) continue;
             for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) cells.add(new long[] {2L * b + j, 2L * a + i});
         }
         // Reading order: row by row, along each row.
         cells.sort((x, y) -> x[0] != y[0] ? Long.compare(x[0], y[0]) : Long.compare(x[1], y[1]));
-        int n = cw.cell() * 5;
+        int n = start;
         for (long[] c : cells) {
             w.cells.put(com.jams.relicforge.core.rune.works.WritGrid.key((int) c[1], (int) c[0]), words.get(n++ % words.size()).stroke());
         }
@@ -159,6 +186,12 @@ public final class HouseRunes {
         for (ResearchPlan.CellWrit c : ResearchPlan.PLAN.cellWrits) if (writAnchor(c).equals(w.anchor)) cw = c;
         boolean broken = false;
         float lit = 0;
+        com.jams.relicforge.core.rune.works.ModuleKind kind = com.jams.relicforge.core.rune.works.ModuleKind.WARD;
+        if (cw == null && ResearchFloor.is(level)) for (ResearchPlan.MachineWrit mw : ResearchPlan.PLAN.machineWrits) {
+            if (!ResearchFloor.ORIGIN.offset(mw.x0(), ResearchPlan.FLOOR, mw.z0()).equals(w.anchor)) continue;
+            kind = HouseArrays.machine(mw.kind());
+            broken = !ProductionLines.running(level, mw.line());   // (a machine's writ goes dark while it stands)
+        }
         if (cw != null && ResearchFloor.is(level)) {
             Containment d = Containment.of(level.getServer());
             broken = d.out == cw.cell() && d.broken;
@@ -171,7 +204,7 @@ public final class HouseRunes {
         List<String> out = new ArrayList<>();
         for (var e : w.cells.entrySet()) {
             long k = e.getKey();
-            var g = book.glyph(e.getValue(), com.jams.relicforge.core.rune.works.ModuleKind.WARD, runes);
+            var g = book.glyph(e.getValue(), kind, runes);
             int mark = broken || g == null ? com.jams.relicforge.core.rune.works.Writs.DARK
                     : i >= size - guttering ? com.jams.relicforge.core.rune.works.Writs.GUTTER : com.jams.relicforge.core.rune.works.Writs.LIT;
             out.add(com.jams.relicforge.core.rune.works.WritScene.encode(com.jams.relicforge.core.rune.works.WritGrid.col(k),

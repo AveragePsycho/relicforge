@@ -36,6 +36,20 @@ class ProductionHallsTest {
                     assertTrue(r[FloorLayoutTest.idx(e[0], e[1], e[2])], "the defender pad reached, seed " + seed);
                 }
                 assertTrue(line.length() > 10, "a line's length " + line.length());
+                // "A working lab" step 3: its hopper is reached, and its machine writ lies in walkable catwalk floor.
+                int li = p.lines.indexOf(line);
+                int[] o = p.outputs.get(li);
+                assertEquals(Kind.OUTPUT, p.at(o[0], o[1], o[2]));
+                assertTrue(FloorLayoutTest.beside(p, r, o), "the hopper of " + line.kind() + ", seed " + seed);
+                int writ = 0;
+                for (ResearchPlan.MachineWrit w : p.machineWrits) if (w.line() == li) {
+                    writ++;
+                    assertEquals(line.kind(), w.kind());
+                    assertTrue(Math.max(w.x1() - w.x0(), w.z1() - w.z0()) >= 10, "a writ the line's length");
+                    for (int x = w.x0(); x <= w.x1(); x++) for (int z = w.z0(); z <= w.z1(); z++)
+                        assertTrue(p.standable(x, ResearchPlan.FLOOR + 1, z), "writ floor walkable at " + x + "," + z + ", seed " + seed);
+                }
+                assertEquals(1, writ);
                 // Belt lines ride on belts all the way; the specimen track runs through open air.
                 for (double d = 0; d <= line.length(); d += 0.5) {
                     double[] at = line.along(d);

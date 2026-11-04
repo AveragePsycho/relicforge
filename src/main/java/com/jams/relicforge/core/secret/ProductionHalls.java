@@ -114,6 +114,15 @@ final class ProductionHalls {
         int[] lo = h.at(0, PIT, 0), hi = h.at(U, ceil, V);
         int[] box = {Math.min(lo[0], hi[0]), PIT, Math.min(lo[2], hi[2]), Math.max(lo[0], hi[0]), ceil, Math.max(lo[2], hi[2])};
         p.lineAt(new ResearchPlan.Line(kind, path, change, valve, end, h.yaw(), box));
+        // "A working lab" step 3: the hopper the line's finished pieces drop into, at its end on the pit floor, and the
+        // machine's writ cut along the catwalk floor beside the line (the far side from the stair).
+        int[] out = switch (kind) {
+            case "defender" -> h.at(b + 2, PIT + 1, mid + 2);
+            case "rune" -> h.at(b + 1, PIT + 1, mid + 2);
+            default -> h.at(b + 2, PIT + 1, mid);
+        };
+        int[] w0 = h.at(a, FLOOR, V), w1 = h.at(b, FLOOR, V);
+        p.machineAt(out, w0[0], w0[2], w1[0], w1[2]);
         return true;
     }
 

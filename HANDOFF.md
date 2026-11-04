@@ -12862,6 +12862,19 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf733: Research Floor "a working lab" step 3, the line machines (Robotics, Runics, Biology)
+- Each production hall's line is a working machine: it moves, builds reinforcements and makes pieces only while it
+  runs (not turned off, and its wing's branch of the mains has Mana: `ProductionLines.running`).
+- Output: a hopper (`Kind.OUTPUT`, vanilla, facing down so it keeps them) at the line's end on the pit floor
+  (`ResearchPlan.outputs`, by line). A running line with someone near drops one piece every 800 ticks, at most 12 a
+  shift (`State.made`, reset with the epoch): defender = Facsimile plate 70% / cord 25% / eye 5%; rune = chiselled
+  polished blackstone / amethyst shard / echo shard; specimen = Facsimile bile / membrane / Blight comb.
+- Writ: each line's machine carries a real House writ (`ResearchPlan.MachineWrit`, cut by `HouseRunes.writ`, the cell
+  writ builder generalised) along the far catwalk floor, in the glyphs of the module it is (`HouseArrays.machine`:
+  defender Mould, rune Etcher, specimen Still); lit while the line runs, dark while it stands.
+- Built.VERSION 20. ProductionHallsTest (hopper reached, writ on walkable catwalk), HouseArraysTest (each machine
+  writ cuts 8+ words). Not playtested.
+
 ## rf732: Research Floor "a working lab" step 2, the boilers
 - Each boiler hall's middle is now a real Runeworks Kiln (`ResearchPlan.boiler`): a 3x3 House alloy stack to the
   ceiling round a flue five tall, alloy under it, the keystone (`HouseArrays.Role.KILN`, cell = boiler) on the foot

@@ -97,7 +97,9 @@ public final class ResearchPlan {
         /** "A working lab" step 1: a branch's mains valve, in the gallery wall under its wing (core.secret.HouseMains). */
         MAIN_VALVE,
         /** "A working lab" step 2: a boiler's fuel hopper, facing into the boiler (secret.FloorMains stocks it). */
-        HOPPER
+        HOPPER,
+        /** Step 3: the hopper a production line's finished pieces drop into (facing down, so it keeps them). */
+        OUTPUT
     }
 
     /** What a cell holds. */
@@ -131,6 +133,12 @@ public final class ResearchPlan {
      * glyph as the cell's valve is turned and goes dark when the cell breaks.
      */
     public record CellWrit(int cell, int x0, int z0, int x1, int z1) {}
+
+    /**
+     * "A working lab" step 3: the writ a production line's machine carries, cut in the catwalk floor beside it (x0..x1,
+     * z0..z1 at {@link #FLOOR}); lit while the line runs. {@code kind} is the line's.
+     */
+    public record MachineWrit(int line, int x0, int z0, int x1, int z1, String kind) {}
 
     /**
      * A fold (Jams 2026-11-02, step 5, the funky pieces): whoever steps into the box x0..x1, y0..y1, z0..z1 (blocks, feet)
@@ -215,6 +223,9 @@ public final class ResearchPlan {
     public final List<HouseSign> signs = new ArrayList<>();
     public final List<Carving> carvings = new ArrayList<>();
     public final List<CellWrit> cellWrits = new ArrayList<>();
+    /** Step 3 of "a working lab": each line's machine writ, and the hopper its finished pieces drop into (by line). */
+    public final List<MachineWrit> machineWrits = new ArrayList<>();
+    public final List<int[]> outputs = new ArrayList<>();
     /** "A working lab" step 1 (core.secret.HouseMains): each wing's mains valve; the boiler halls' middles (x, y, z). */
     public final List<HouseMains.Valve> mainValves = new ArrayList<>();
     public final List<int[]> boilers = new ArrayList<>();
@@ -1220,6 +1231,15 @@ public final class ResearchPlan {
 
     void lineAt(Line l) {
         lines.add(l);
+    }
+
+    /** Step 3: the line just laid drops its pieces into the hopper at {@code output}, its writ in the catwalk floor x0..x1, z0..z1. */
+    void machineAt(int[] output, int x0, int z0, int x1, int z1) {
+        int i = lines.size() - 1;
+        set(output[0], output[1], output[2], Kind.OUTPUT);
+        while (outputs.size() < i) outputs.add(null);
+        outputs.add(output);
+        machineWrits.add(new MachineWrit(i, Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), lines.get(i).kind()));
     }
 
     void dockAt(int wx, int wz, int face, String zone) {

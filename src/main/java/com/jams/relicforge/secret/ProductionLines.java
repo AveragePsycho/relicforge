@@ -57,6 +57,8 @@ public final class ProductionLines {
         int epoch = -1;
         long[] shutAt = new long[0];
         int[] built = new int[0];
+        /** "A working lab" step 3: pieces each line has dropped into its hopper this shift. */
+        int[] made = new int[0];
         long lastBuild;
 
         @Override
@@ -64,6 +66,7 @@ public final class ProductionLines {
             tag.putInt("Epoch", epoch);
             tag.put("ShutAt", new LongArrayTag(shutAt));
             tag.putIntArray("Built", built);
+            tag.putIntArray("Made", made);
             tag.putLong("LastBuild", lastBuild);
             return tag;
         }
@@ -73,6 +76,7 @@ public final class ProductionLines {
             s.epoch = tag.getInt("Epoch");
             s.shutAt = tag.getLongArray("ShutAt");
             s.built = tag.getIntArray("Built");
+            s.made = tag.getIntArray("Made");
             s.lastBuild = tag.getLong("LastBuild");
             return s;
         }
@@ -85,10 +89,11 @@ public final class ProductionLines {
     static State of(ServerLevel level) {
         State s = level.getDataStorage().computeIfAbsent(State::load, State::new, "relicforge_research_lines");
         int n = ResearchPlan.PLAN.lines.size(), epoch = Security.of(level).epoch;
-        if (s.epoch != epoch || s.shutAt.length != n || s.built.length != n) {
+        if (s.epoch != epoch || s.shutAt.length != n || s.built.length != n || s.made.length != n) {
             s.epoch = epoch;
             s.shutAt = new long[n];
             s.built = new int[n];
+            s.made = new int[n];
             s.setDirty();
             dropAll();
         }
@@ -100,6 +105,47 @@ public final class ProductionLines {
     private static final List<List<Display>> LIVE = new ArrayList<>();
     /** Each line's own clock: it runs only while the line does (on, and its wing's mains carry Mana, FloorMains). */
     private static long[] clock = new long[0];
+
+    /** Step 3: a line drops a finished piece into its hopper this often while it runs, up to this many a shift. */
+    static final int MAKE_EVERY = 800, MAKE_CAP = 12;
+    private static boolean[] wasRunning = new boolean[0];
+
+    /** Whether line {@code i} is running: not turned off, and its wing has Mana. */
+    public static boolean running(ServerLevel level, int i) {
+        List<ResearchPlan.Line> lines = ResearchPlan.PLAN.lines;
+        return i >= 0 && i < lines.size() && !of(level).shut(i) && powered(level, lines.get(i));
+    }
+
+    /** What a line drops into its hopper: salvaged defender parts, etched stone, a vat's leavings. */
+    static ItemStack piece(String kind, net.minecraft.util.RandomSource r) {
+        int roll = r.nextInt(20);
+        return switch (kind) {
+            case "defender" -> new ItemStack(roll < 14 ? com.jams.relicforge.registry.ModItems.FACSIMILE_PLATE.get()
+                    : roll < 19 ? com.jams.relicforge.registry.ModItems.FACSIMILE_CORD.get() : com.jams.relicforge.registry.ModItems.FACSIMILE_EYE.get());
+            case "rune" -> new ItemStack(roll < 14 ? Items.CHISELED_POLISHED_BLACKSTONE : roll < 19 ? Items.AMETHYST_SHARD : Items.ECHO_SHARD);
+            default -> new ItemStack(roll < 10 ? com.jams.relicforge.registry.ModItems.FACSIMILE_BILE.get()
+                    : roll < 18 ? com.jams.relicforge.registry.ModItems.FACSIMILE_MEMBRANE.get() : com.jams.relicforge.registry.ModItems.BLIGHT_COMB.get());
+        };
+    }
+
+    /** Line {@code i} finished a piece: into its hopper, if there's room and it hasn't made its shift's worth. */
+    private static void make(ServerLevel level, State s, int i) {
+        if (i >= ResearchPlan.PLAN.outputs.size() || ResearchPlan.PLAN.outputs.get(i) == null || s.made[i] >= MAKE_CAP) return;
+        BlockPos at = ResearchFloor.world(ResearchPlan.PLAN.outputs.get(i));
+        if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h)) return;
+        ItemStack piece = piece(ResearchPlan.PLAN.lines.get(i).kind(), level.random);
+        for (int k = 0; k < h.getContainerSize(); k++) {
+            ItemStack in = h.getItem(k);
+            if (in.isEmpty()) h.setItem(k, piece);
+            else if (ItemStack.isSameItemSameTags(in, piece) && in.getCount() < in.getMaxStackSize()) in.grow(1);
+            else continue;
+            h.setChanged();
+            s.made[i]++;
+            s.setDirty();
+            level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 0.7f, 1.1f);
+            return;
+        }
+    }
 
     /** Whether line {@code i} has Mana: its wing's branch of the House's mains is running. */
     static boolean powered(ServerLevel level, ResearchPlan.Line l) {
@@ -228,6 +274,11 @@ public final class ProductionLines {
             ResearchPlan.Line l = lines.get(i);
             boolean running = !s.shut(i) && powered(level, l);
             if (running) clock[i]++;
+            if (wasRunning.length != lines.size()) wasRunning = new boolean[lines.size()];
+            if (wasRunning[i] != running) {
+                wasRunning[i] = running;
+                HouseRunes.machine(level, i);
+            }
             List<Display> parts = live(i);
             if (now % 20 == 0) {
                 boolean on = near(level, l);
@@ -246,6 +297,7 @@ public final class ProductionLines {
                 } else if (!on && now % 200 == 0) sweep(level, l, null);
             }
             if (parts == null) continue;
+            if (running && (now + i * 97L) % MAKE_EVERY == 0) make(level, s, i);
             long t = clock[i];
             int n = parts.size();
             for (int k = 0; k < n; k++) {
