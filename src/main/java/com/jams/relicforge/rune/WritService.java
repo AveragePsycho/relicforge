@@ -102,15 +102,35 @@ public final class WritService {
         }
         m.grid = null;
         if (kind.grand()) {
+            List<GrandWrits.Lost> lost = lost(kind, t);
+            int before = crackedLost(m.reading, m.folioReadings, m.folioOf, lost);
             Grand g = grand(ins, kind, t, formed);
             m.reading = g.crown();
             m.folioReadings = g.folios();
+            // P14b (Q26 A): a wrong word cut in a lost chamber costs something: a little of the wake charge leaks.
+            if (crackedLost(m.reading, m.folioReadings, g.of(), lost) > before) ins.charge = Math.max(0, ins.charge - GrandRules.wake(kind) * LOST_MISS_LEAK);
             m.folioOf = g.of();
             m.bound = g.bound();
             return g.whole() ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
         }
         m.reading = read(ins, kind, t, formed);
         return m.reading.whole() ? formed : new Shapes.Shape(kind, PROBLEM, Set.of(), Set.of(), 0, 0);
+    }
+
+    /** P14b: the share of the wake charge a wrong word in a lost chamber leaks. */
+    static final double LOST_MISS_LEAK = 0.05;
+
+    /** How many lost chambers read cracked (a wrong word cut there) across a grand writ's crown and folios. */
+    static int crackedLost(Writs.Reading crown, List<Writs.Reading> folios, int[] of, List<GrandWrits.Lost> lost) {
+        int n = 0;
+        for (GrandWrits.Lost l : lost) {
+            Writs.Reading r = l.writ() == 0 ? crown : null;
+            for (int i = 0; r == null && i < Math.min(of.length, folios.size()); i++) if (of[i] == l.writ()) r = folios.get(i);
+            if (r == null) continue;
+            int stroke = r.chamber(l.chamber());
+            if (stroke >= 0 && stroke < r.marks().length && r.marks()[stroke] == Writs.CRACKED) n++;
+        }
+        return n;
     }
 
     /** Whether its writ is (or will be) in the writ language: every module's, unless a ring writ (or a grand work's ring folio) is already cut. */

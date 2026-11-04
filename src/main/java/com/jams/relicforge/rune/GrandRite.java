@@ -20,12 +20,18 @@ import net.minecraft.world.phys.Vec3;
  * gone from that folio's Writ page; whoever draws it there again from memory holds the folio. A wrong word, or none
  * in {@link #GUTTER_TICKS}, and the word is lost from the stone (cut it again) and a quarter of the wake charge leaks
  * away. When every folio holds, the work wakes.
+ *
+ * P14b (audit 04 finding 4): once lit, the rite waits, glowing and humming at its folios, and a word gutters only for a
+ * tender (an ally near the folio with its Writ page open), so walking past never sets it off; a miss keeps the folios
+ * already held.
  */
 final class GrandRite {
     private GrandRite() {}
 
-    /** How long a word gutters before it's lost, in ticks. */
-    static final int GUTTER_TICKS = 160;
+    /** How long a word gutters before it's lost, in ticks (P14b: 12 s, was 8; the tender has the page open by then). */
+    static final int GUTTER_TICKS = 240;
+    /** P14b: how often a ready rite hums and glows at its folios while it waits for a tender, in cycles. */
+    static final int READY_EVERY = 3;
     /** How near a folio's anchor a player stands to tend it, in blocks. */
     static final double REACH = 8;
     /** The share of the wake charge a missed word leaks. */
@@ -40,6 +46,8 @@ final class GrandRite {
         final long[] cell;
         /** How many of the bound writs have lit so far, in the order the bonds reach them (all of them: the words gutter). */
         int lit;
+        /** P14b: cycles spent ready, waiting for a tender to open a folio's page. */
+        int waited;
 
         State(int writs) {
             held = new boolean[writs];
@@ -112,7 +120,9 @@ final class GrandRite {
                 return false;
             }
         }
-        boolean changed = false;
+        boolean changed = false, guttering = false;
+        for (int w = 0; w < writs; w++) guttering |= s.gutter[w] >= 0;
+        if (!guttering && s.waited++ % READY_EVERY == 0) ready(c.level, ins);
         for (ServerPlayer p : c.level.players()) {
             // Only the carver's side tends the rite: a stranger walking past sets nothing off.
             if (p.isSpectator() || !WorksAllies.ally(c.level.getServer(), ins.owner, p)) continue;
@@ -127,11 +137,33 @@ final class GrandRite {
                     best = w;
                 }
             }
-            if (best >= 0 && s.gutter[best] < 0) changed |= gutter(c.level, ins, best, now);
+            // P14b: a word gutters only for a tender: an ally near the folio with its Writ page open, not anyone walking by.
+            if (best >= 0 && s.gutter[best] < 0 && tending(c.level, p, n, best)) changed |= gutter(c.level, ins, best, now);
         }
         if (changed) InscriptionService.sync(c.level, n.pos, n.dir);
         for (boolean h : s.held) if (!h) return false;
         return true;
+    }
+
+    /** Whether {@code p} has writ {@code w}'s Writ page open (a face of that folio's wall, of this work). */
+    private static boolean tending(ServerLevel level, ServerPlayer p, WorksRuntime.Node n, int w) {
+        Object[] face = InscriptionService.face(level, com.jams.relicforge.panel.Panels.watching(p));
+        if (face == null) return false;
+        WritService.Found f = WritService.find(level, (BlockPos) face[0], (net.minecraft.core.Direction) face[1]);
+        return f != null && f.keyPos().equals(n.pos) && f.keyFace() == n.dir && f.which() == w;
+    }
+
+    /** P14b: the rite is ready and waiting for a tender: each folio not yet held glows and hums, steadily. */
+    private static void ready(ServerLevel level, Inscription ins) {
+        State s = ins.module.rite;
+        for (int w = 0; w < s.held.length; w++) {
+            Writ wr = WritService.writ(ins, w);
+            if (s.held[w] || wr == null) continue;
+            Vec3 c = Vec3.atCenterOf(wr.anchor).relative(wr.side, 0.55);
+            level.sendParticles(ParticleTypes.ENCHANT, c.x, c.y, c.z, 10, 0.8, 0.8, 0.8, 0.15);
+            level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 2, 0.6, 0.6, 0.6, 0.0);
+            level.playSound(null, wr.anchor, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.7f, 0.8f);
+        }
     }
 
     /** A word of writ {@code w} starts to gutter: a chamber with a word cut in it, at random. */
@@ -245,7 +277,13 @@ final class GrandRite {
         }
         var kind = com.jams.relicforge.core.rune.works.Works.module(ins.compiled().program());
         if (kind != null) ins.charge = Math.max(0, ins.charge - GrandRules.wake(kind) * LEAK);
-        ins.module.rite = null;
+        // P14b: folios already held keep holding; only the missed one starts over (cut the lost word again first).
+        State s = ins.module.rite;
+        if (s != null && w >= 0 && w < s.gutter.length) {
+            s.gutter[w] = -1;
+            s.held[w] = false;
+            s.waited = 0;
+        }
         ins.module.sinceShaped = WorksRules.RESHAPE_CYCLES;
         InscriptionData.get(level).setDirty();
         InscriptionService.sync(level, keyPos, keyFace);

@@ -42,6 +42,8 @@ final class Reactors {
 
     /** Works setting: its pressure, 0 to 100. */
     static final String PRESSURE = "pressure";
+    /** Works setting (P14b): seconds of running left on the ichor it last burned. */
+    static final String ICHOR = "ichor";
 
     // --- the cycle ---------------------------------------------------------------------------------------
 
@@ -54,9 +56,22 @@ final class Reactors {
         int pick = GrandRules.reactorPick(pressure, have);
         if (pick >= 0 && take(m, pick)) pressure = Math.max(0, pressure - GrandRules.reactorCooling(pick));
         String why = problem(c, n);
+        // P14b: it burns Blight Ichor as it runs, one every REACTOR_ICHOR_SECONDS; with none fed in it stops.
+        int fed = ichorLeft(n.ins);
+        if (why == null && fed <= 0) {
+            if (takeIchor(m)) {
+                fed = GrandRules.REACTOR_ICHOR_SECONDS;
+                c.level.playSound(null, WorksTerrain.pos(Shapes.reactorMiddle(m.shape)), SoundEvents.HONEY_DRINK, SoundSource.BLOCKS, 1.2f, 0.5f);
+            } else {
+                why = "works.relicforge.status.reactor_ichor";
+            }
+        }
         if (why != null) {
             m.status = why;
         } else {
+            fed -= WorksRules.CYCLE_TICKS / 20;
+            n.ins.settings.put(ICHOR, Integer.toString(Math.max(0, fed)));
+            c.data.setDirty();
             double before = n.ins.charge;
             boolean star = fuel(c.level, n.ins.module.shape) == STAR;
             double output = GrandRules.reactorOutput(pressure) * (star ? GrandRules.REACTOR_STAR : 1);
@@ -85,6 +100,26 @@ final class Reactors {
         Cell.Face own = n.face;
         for (Cell.Face f : Shapes.reactorFaces(s)) if (!f.equals(own) && !c.conduits.contains(f)) return "works.relicforge.status.reactor_faces";
         return null;
+    }
+
+    /** Seconds of running left on its last ichor. */
+    static int ichorLeft(Inscription ins) {
+        try {
+            return Integer.parseInt(ins.settings.getOrDefault(ICHOR, "0"));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static boolean takeIchor(ModuleState m) {
+        for (int i = 0; i < m.in.size(); i++) {
+            ItemStack s = m.in.get(i);
+            if (!s.is(com.jams.relicforge.registry.ModItems.BLIGHT_ICHOR.get())) continue;
+            s.shrink(1);
+            if (s.isEmpty()) m.in.remove(i);
+            return true;
+        }
+        return false;
     }
 
     /** Its pressure, 0 to 100. */

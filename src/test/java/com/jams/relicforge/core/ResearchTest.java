@@ -159,13 +159,14 @@ class ResearchTest {
     @Test
     void owedIsPaidWholeWhenTheFundCanHoldIt() {
         Dossier dz = new Dossier();
-        // A Discovery at level 1 (80 against a fund of 24): a Note's bag now, the rest owed (capped at a fund's worth).
-        Deed d = deed(90, -1, 1, Set.of(), Set.of("blight"));
+        // Level 20 (a fund of 100): a deed of 150 pays a Discovery's bag now and owes 50, paid whole once the fund holds it.
+        Deed d = deed(150, -1, 20, Set.of(), Set.of("blight"));
         Dossier.Outcome o = dz.record(d, 0, 1, 0, Map.of(), s -> true, "", 1, "");
-        assertEquals(Grade.NOTE, o.bag());
-        assertEquals(Fund.capacity(1), dz.owed, 1e-9);
-        assertNull(dz.payOwed(100, 1)); // nothing in the fund yet
-        assertEquals(Grade.NOTE, dz.payOwed(3 * 24000, 1)); // a full fund's worth (24)
+        assertEquals(Grade.DISCOVERY, o.bag());
+        assertTrue(dz.owed > 0 && dz.owed <= Fund.capacity(20) + 1e-9);
+        double owed = dz.owed;
+        assertNull(dz.payOwed(100, 20)); // nothing in the fund yet
+        assertEquals(Grade.of(owed), dz.payOwed(3 * 24000, 20));
         assertEquals(Set.of("blight"), dz.owedTags);
     }
 

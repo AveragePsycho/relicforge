@@ -169,6 +169,12 @@ public final class Panels {
         }
     }
 
+    /** The subject of the panel {@code player} has on screen just now, or null (P14b: a grand rite's tender). */
+    public static String watching(ServerPlayer player) {
+        Session s = SESSIONS.get(player.getUUID());
+        return s != null && s.watching ? s.subject() : null;
+    }
+
     public static void forget(UUID player) {
         SESSIONS.remove(player);
         BUDGETS.remove(player);

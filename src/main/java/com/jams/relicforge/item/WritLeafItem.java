@@ -30,7 +30,7 @@ public class WritLeafItem extends Item {
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
-        if (level instanceof ServerLevel sl && !WritLeaves.read(stack)) WritLeaves.fill(stack, sl);
+        if (level instanceof ServerLevel sl && !WritLeaves.read(stack)) WritLeaves.fill(stack, sl, holder instanceof Player p ? p : null);
     }
 
     @Override

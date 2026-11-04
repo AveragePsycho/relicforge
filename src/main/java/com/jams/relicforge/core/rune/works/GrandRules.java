@@ -460,6 +460,12 @@ public final class GrandRules {
     /** How far a breach roots the Blight (blocks), and how many shell blocks it cracks out. */
     public static final int REACTOR_BREACH_RADIUS = 32, REACTOR_CRACKS = 4;
 
+    /**
+     * P14b (Q28, answer A): seconds of running one Blight Ichor feeds it, whatever burns on its pedestal. Ice holds its
+     * pressure; ichor is what it burns, so its Mana costs a share of the Blight's harvest, not just a packed ice.
+     */
+    public static final int REACTOR_ICHOR_SECONDS = 240;
+
     /** The pressure a block of ice takes off: plain 5, packed 45, blue 405 (nine of the one before each). */
     public static double reactorCooling(int iceKind) {
         return switch (iceKind) {

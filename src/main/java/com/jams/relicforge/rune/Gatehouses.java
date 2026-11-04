@@ -474,8 +474,8 @@ public final class Gatehouses {
         InscriptionData.get(level).setDirty();
         InscriptionData.get(otherLevel).setDirty();
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1f, 0.8f);
-        player.displayClientMessage(Component.translatable("message.relicforge.gate.paired", there.pos().getX(), there.pos().getY(),
-                there.pos().getZ(), Component.literal(there.dim().location().getPath())).withStyle(ChatFormatting.DARK_AQUA), true);
+        player.displayClientMessage(Component.translatable("message.relicforge.gate.paired",
+                com.jams.relicforge.nav.Whereabouts.of(player, there.dim(), there.pos())).withStyle(ChatFormatting.DARK_AQUA), true);
         return true;
     }
 

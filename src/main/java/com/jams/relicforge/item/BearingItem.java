@@ -50,8 +50,8 @@ public class BearingItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (Bearings.read(stack) != null) {
             var e = Bearings.read(stack);
-            player.displayClientMessage(Component.translatable("message.relicforge.bearing.points", e.pos().getX(), e.pos().getY(), e.pos().getZ(),
-                    e.dim().location().getPath()).withStyle(ChatFormatting.DARK_AQUA), true);
+            player.displayClientMessage(Component.translatable("message.relicforge.bearing.points",
+                    com.jams.relicforge.nav.Whereabouts.of(player, e.dim(), e.pos())).withStyle(ChatFormatting.DARK_AQUA), true);
             return InteractionResultHolder.pass(stack);
         }
         ServerLevel level = player.serverLevel();
@@ -69,8 +69,8 @@ public class BearingItem extends Item {
         Bearings.write(one, level, at);
         if (one != stack && !player.getInventory().add(one)) player.drop(one, false);
         level.playSound(null, player.blockPosition(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 1f, 1.2f);
-        player.displayClientMessage(Component.translatable("message.relicforge.bearing.written", at.getX(), at.getY(), at.getZ(),
-                level.dimension().location().getPath()).withStyle(ChatFormatting.DARK_AQUA), true);
+        player.displayClientMessage(Component.translatable("message.relicforge.bearing.written",
+                com.jams.relicforge.nav.Whereabouts.dimension(level.dimension())).withStyle(ChatFormatting.DARK_AQUA), true);
         return InteractionResultHolder.consume(stack);
     }
 

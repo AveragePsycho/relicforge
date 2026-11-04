@@ -19,7 +19,12 @@ public final class WritView {
      * {@code sealR}) from the wall's corner (or the wall's middle when that's -1) in the middle.
      */
     public static Box box(double x, double y, double w, double h, int wide, int high, int sealC, int sealR, double[] pan) {
-        double cell = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.min((w - 4) / wide, (h - 4) / high)));
+        return box(x, y, w, h, wide, high, sealC, sealR, pan, 1);
+    }
+
+    /** {@link #box(double, double, double, double, int, int, int, int, double[])} with the reader's zoom (P14b, the wheel). */
+    public static Box box(double x, double y, double w, double h, int wide, int high, int sealC, int sealR, double[] pan, double zoom) {
+        double cell = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.min((w - 4) / wide, (h - 4) / high))) * zoom;
         double spareX = wide * cell - (w - 4), spareY = high * cell - (h - 4);
         if (Double.isNaN(pan[0])) {
             pan[0] = sealC < 0 ? spareX / 2 : (sealC + 0.5) * cell - (w - 4) / 2;

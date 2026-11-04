@@ -108,6 +108,11 @@ public final class DowsingCompass {
     }
 
     /** The eight-point direction from one place to another: "north", "north_east"... */
+    /** {@link #direction} for others (P14b: Whereabouts). */
+    public static String way(BlockPos from, BlockPos to) {
+        return direction(from, to);
+    }
+
     static String direction(BlockPos from, BlockPos to) {
         double dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
         if (dx * dx + dz * dz < 4) return to.getY() < from.getY() ? "below" : "above";

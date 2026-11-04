@@ -119,9 +119,10 @@ public final class Dossier {
         Fund.Payment pay = Fund.pay(fund, s.total(), d.playerLevel(), fundScale);
         double cap = Fund.capacity(d.playerLevel(), fundScale);
         Grade bag;
-        if (g.at > cap) {
+        if (g.at > cap && fund >= 0) {
             // P13: a deed bigger than this player's fund could ever hold (a Legend below level ~55) pays its own grade's
             // bag now; the fund goes into deficit for it, at most one fund's worth below empty, and refills from there.
+            // While it's in deficit, deeds pay the old way (nothing now, the rest owed), so it can't be done again at once.
             bag = g;
             fund = Math.max(-cap, fund - s.total());
             pay = new Fund.Payment(s.total(), 0);

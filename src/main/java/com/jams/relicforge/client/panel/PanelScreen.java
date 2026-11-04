@@ -79,6 +79,9 @@ public class PanelScreen extends Screen {
     private float uiScale = 1;
     /** How far each writ wall is panned (page units), by widget id, and the middle-button drag under way (rf writ pan). */
     private final Map<String, double[]> pans = new HashMap<>();
+    /** P14b: how far each writ wall is zoomed (the wheel over it, about the cursor), by widget id. */
+    private final Map<String, Double> zooms = new HashMap<>();
+    private static final double ZOOM_MIN = 0.6, ZOOM_MAX = 3.0;
     private String panning;
     private double panFromX, panFromY;
     /** Whether the server has been told this panel is on screen (so it keeps it current). */
@@ -346,7 +349,13 @@ public class PanelScreen extends Screen {
             case Widgets.PREVIEW -> preview(g, p, w, mx, my);
             case Widgets.STRIP -> strip(g, p, w, mx, my, accent);
             case Widgets.SLATE -> slate(g, p, w, mx, my, accent);
-            case Widgets.WRIT -> writ(g, p, w, mx, my, accent);
+            case Widgets.WRIT -> {
+                // P14b: zoomed or panned, nothing drawn past the widget.
+                g.enableScissor((int) ((p.x() + 1) * uiScale), (int) ((p.y() + 1) * uiScale), (int) Math.ceil((p.x() + p.w() - 1) * uiScale),
+                        (int) Math.ceil((p.y() + p.h() - 1) * uiScale));
+                writ(g, p, w, mx, my, accent);
+                g.disableScissor();
+            }
             case Widgets.WRIT_GRID -> writGrid(g, p, w, mx, my, accent);
             default -> {}
         }
@@ -496,7 +505,7 @@ public class PanelScreen extends Screen {
         }
     }
 
-    private static WritBox writBox(PanelLayout.Placed p, Widget w) {
+    private WritBox writBox(PanelLayout.Placed p, Widget w) {
         java.util.Set<com.jams.relicforge.core.rune.works.WritLattice.Spot> wall = new java.util.LinkedHashSet<>();
         for (Object o : w.list("wall")) {
             var s = com.jams.relicforge.core.rune.works.WritPanel.spot(String.valueOf(o));
@@ -510,8 +519,13 @@ public class PanelScreen extends Screen {
             maxB = Math.max(maxB, s.b());
         }
         int wide = maxA - minA + 1, high = maxB - minB + 1;
-        double scale = Math.min((p.w() - 4) / (double) wide, (p.h() - 4) / (double) high);
-        return new WritBox(wall, p.x() + (p.w() - wide * scale) / 2, p.y() + (p.h() - high * scale) / 2, scale, minA, minB);
+        // P14b: zoomed (wheel) and panned (middle drag) about the fitted view; the pan is kept inside the wall.
+        double scale = Math.min((p.w() - 4) / (double) wide, (p.h() - 4) / (double) high) * zooms.getOrDefault(w.id(), 1.0);
+        double[] pan = pans.computeIfAbsent(w.id(), k -> new double[] {0, 0});
+        double spareX = Math.max(0, wide * scale - (p.w() - 4)), spareY = Math.max(0, high * scale - (p.h() - 4));
+        pan[0] = Math.max(-spareX / 2, Math.min(spareX / 2, Double.isNaN(pan[0]) ? 0 : pan[0]));
+        pan[1] = Math.max(-spareY / 2, Math.min(spareY / 2, Double.isNaN(pan[1]) ? 0 : pan[1]));
+        return new WritBox(wall, p.x() + (p.w() - wide * scale) / 2 - pan[0], p.y() + (p.h() - high * scale) / 2 - pan[1], scale, minA, minB);
     }
 
     private static Hex writDotUnder(WritBox box, double mx, double my) {
@@ -612,7 +626,7 @@ public class PanelScreen extends Screen {
         int[] seal = cellOf(w.str("seal", ""));
         double[] pan = pans.computeIfAbsent(w.id(), k -> new double[] {Double.NaN, Double.NaN});
         var v = com.jams.relicforge.core.rune.works.WritView.box(p.x(), p.y(), p.w(), p.h(), wide, high,
-                seal == null ? -1 : seal[0] - minC, seal == null ? -1 : seal[1] - minR, pan);
+                seal == null ? -1 : seal[0] - minC, seal == null ? -1 : seal[1] - minR, pan, zooms.getOrDefault(w.id(), 1.0));
         return new GridBox(cells, v.x0(), v.y0(), v.cell(), minC, minR, v.pans());
     }
 
@@ -1216,7 +1230,7 @@ public class PanelScreen extends Screen {
         // The middle button drags a writ's wall about.
         if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
             for (PanelLayout.Placed p : placed) {
-                if (!Widgets.WRIT_GRID.equals(p.widget().kind()) || mx < p.x() || my < p.y() || mx >= p.x() + p.w() || my >= p.y() + p.h()) continue;
+                if (!writWall(p.widget()) || mx < p.x() || my < p.y() || mx >= p.x() + p.w() || my >= p.y() + p.h()) continue;
                 panning = p.widget().id();
                 panFromX = mx;
                 panFromY = my;
@@ -1400,8 +1414,31 @@ public class PanelScreen extends Screen {
         return super.mouseReleased(mx, my, button);
     }
 
+    /** A writ's wall: the writ-language grid or an old writ's dots (P14b: both zoom and pan). */
+    private static boolean writWall(Widget w) {
+        return Widgets.WRIT_GRID.equals(w.kind()) || Widgets.WRIT.equals(w.kind());
+    }
+
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
+        // P14b: the wheel over a writ's wall zooms it about the cursor.
+        double vx = mx / uiScale, vy = my / uiScale;
+        for (PanelLayout.Placed p : placed) {
+            Widget w = p.widget();
+            if (!writWall(w) || vx < p.x() || vy < p.y() || vx >= p.x() + p.w() || vy >= p.y() + p.h()) continue;
+            double was = zooms.getOrDefault(w.id(), 1.0), now = Mth.clamp(was * Math.pow(1.15, delta), ZOOM_MIN, ZOOM_MAX);
+            if (now == was) return true;
+            double[] pan = pans.computeIfAbsent(w.id(), k -> new double[] {Double.NaN, Double.NaN});
+            if (!Double.isNaN(pan[0])) {
+                // Keep the point under the cursor where it is: a pan measured from the widget's corner scales with the zoom.
+                double cx = Widgets.WRIT.equals(w.kind()) ? p.x() + p.w() / 2.0 : p.x() + 2, cy = Widgets.WRIT.equals(w.kind()) ? p.y() + p.h() / 2.0 : p.y() + 2;
+                double k = now / was;
+                pan[0] = (pan[0] + (vx - cx)) * k - (vx - cx);
+                pan[1] = (pan[1] + (vy - cy)) * k - (vy - cy);
+            }
+            zooms.put(w.id(), now);
+            return true;
+        }
         scroll -= (int) (delta * 14);
         relayout();
         return true;

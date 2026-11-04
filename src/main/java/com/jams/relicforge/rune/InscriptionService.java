@@ -78,6 +78,19 @@ public final class InscriptionService {
         return PREFIX + level.dimension().location() + "|" + pos.asLong() + "|" + face.getName();
     }
 
+    /** P14b: the face a panel subject id names, if it's one of this level's ({@code [pos, face]}), else null. */
+    static Object[] face(ServerLevel level, String id) {
+        if (id == null || !id.startsWith(PREFIX)) return null;
+        String[] p = id.substring(PREFIX.length()).split("\\|");
+        if (p.length != 3 || !p[0].equals(level.dimension().location().toString())) return null;
+        try {
+            Direction d = Direction.byName(p[2]);
+            return d == null ? null : new Object[] {BlockPos.of(Long.parseLong(p[1])), d};
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     /** Opens the slate of this face (an awl was used on it). */
     public static void openSlate(ServerPlayer player, BlockPos pos, Direction face) {
         Panels.Subject s = subject(player, id(player.serverLevel(), pos, face));

@@ -65,6 +65,71 @@ public final class WritLeaves {
 
     /** Writes one of this world's lost words, of a grand work at random, on a blank Leaf. */
     public static void fill(ItemStack st, ServerLevel level) {
+        fill(st, level, null);
+    }
+
+    /** P14b (Q26 A): how much likelier a lost word is of a grand kind the reader owns or stands near. */
+    static final int LEAN = 6;
+    /** How near (in chunks) a grand work counts as near the reader. */
+    static final int NEAR_CHUNKS = 6;
+
+    /**
+     * P14b (Q26 A): as {@link #fill(ItemStack, ServerLevel)}, but leaning toward grand kinds {@code reader} has carved
+     * or stands near, so a Leaf found mid-build tends to help the build (written when first carried).
+     */
+    public static void fill(ItemStack st, ServerLevel level, @javax.annotation.Nullable net.minecraft.world.entity.player.Player reader) {
+        java.util.Set<ModuleKind> lean = reader == null ? java.util.Set.of() : near(level, reader);
+        if (!lean.isEmpty()) {
+            List<GrandWrits.Lost> all = new ArrayList<>();
+            List<ModuleKind> kinds = new ArrayList<>();
+            List<Integer> weights = new ArrayList<>();
+            long seed = level.getServer().overworld().getSeed();
+            int total = 0;
+            for (ModuleKind k : ModuleKind.values()) {
+                if (!k.grand()) continue;
+                for (GrandWrits.Lost l : GrandWrits.lost(k, seed, RelicContent.writs())) {
+                    int wgt = lean.contains(k) ? LEAN : 1;
+                    all.add(l);
+                    kinds.add(k);
+                    weights.add(wgt);
+                    total += wgt;
+                }
+            }
+            if (all.isEmpty()) return;
+            int roll = level.random.nextInt(total), i = 0;
+            while (roll >= weights.get(i)) roll -= weights.get(i++);
+            write(st, kinds.get(i), all.get(i));
+            return;
+        }
+        fillAny(st, level);
+    }
+
+    /** Grand kinds the reader owns anywhere in this level, or that stand within {@link #NEAR_CHUNKS} of them. */
+    private static java.util.Set<ModuleKind> near(ServerLevel level, net.minecraft.world.entity.player.Player reader) {
+        java.util.Set<ModuleKind> out = java.util.EnumSet.noneOf(ModuleKind.class);
+        InscriptionData data = InscriptionData.get(level);
+        int cx = reader.chunkPosition().x, cz = reader.chunkPosition().z;
+        for (InscriptionData.Face f : data.all()) {
+            Inscription ins = f.inscription();
+            if (!ins.live()) continue;
+            ModuleKind k = com.jams.relicforge.core.rune.works.Works.module(ins.compiled().program());
+            if (k == null || !k.grand()) continue;
+            boolean mine = reader.getUUID().equals(ins.owner);
+            boolean close = Math.abs((f.pos().getX() >> 4) - cx) <= NEAR_CHUNKS && Math.abs((f.pos().getZ() >> 4) - cz) <= NEAR_CHUNKS;
+            if (mine || close) out.add(k);
+        }
+        return out;
+    }
+
+    private static void write(ItemStack st, ModuleKind kind, GrandWrits.Lost l) {
+        CompoundTag t = st.getOrCreateTag();
+        t.putString("Kind", kind.id);
+        t.putInt("Writ", l.writ());
+        t.putInt("Chamber", l.chamber());
+        t.putString("Word", l.word());
+    }
+
+    private static void fillAny(ItemStack st, ServerLevel level) {
         List<GrandWrits.Lost> all = new ArrayList<>();
         List<ModuleKind> kinds = new ArrayList<>();
         long seed = level.getServer().overworld().getSeed();
