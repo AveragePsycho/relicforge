@@ -1871,7 +1871,7 @@
   "guide.relicforge.section.runes.plans": "Example works",
   "guide.relicforge.page.runes.slate": "Use an Awl on any block face to open its slate. Drag from dot to dot to draw a rune, then Carve. An array reads When, then Who, then What, then How.",
   "guide.relicforge.page.runes.arrays": "Set a relic as the focus and pour in Mana; the array casts it when triggered. A bolt array on a pillar is a turret. Ruins hide wild arrays: take the relic to disarm.",
-  "guide.relicforge.page.runes.machines": "Machine runes work the world: signals between arrays, redstone, shoving blocks, ferrying items between containers, harvesting, sowing, and crafting whatever is framed on the block. They are small arrays: a few plots, a short reach. A Runeworks Reaper, channels and Outflows do the same work bigger and faster.",
+  "guide.relicforge.page.runes.machines": "Machine runes work the world: signals, redstone, shoving, ferrying, harvesting, sowing, crafting. Small arrays; a Reaper or channels do more.",
   "guide.relicforge.page.runes.list": "Every rune by clause; hover one to see how it is drawn (the dot marks where to start). Some need an awl of the right family or a better tier.",
   "guide.relicforge.page.runes.works": "Carve a module's rune on a shape of frame blocks to form it. Intakes and Outflows move things in and out; Channels carry items, Troughs fluid, Conduits Mana.",
   "guide.relicforge.page.runes.shapes_first": "Ore: frame blocks are any stone the works tags name, and the glowing face is the carved keystone. Hover a model for its rules. Bigger only means faster.",
