@@ -30,7 +30,7 @@ import java.util.Map;
 public final class HouseRunes {
     private HouseRunes() {}
 
-    static final int CALM = 0x5EC8FF, ALARM = 0xFF4A3A, ACTIVE = 0xFFD27A, PLATE = 0xFFB040, MAINS = 0x5FB4FF;
+    static final int CALM = 0x5EC8FF, ALARM = 0xFF4A3A, ACTIVE = 0xFFD27A, PLATE = 0xFFB040, MAINS = 0x5FB4FF, HOT = 0xFF7A2A;
 
     /**
      * Jams 2026-11-02 ("Working House arrays"): which carvings are charged and run. Plates, circuits and rings
@@ -42,7 +42,7 @@ public final class HouseRunes {
             case PLATE, CIRCUIT, RING -> true;
             case BAND, LINTEL -> nearHall(c.x(), c.y(), c.z());
             // (the mains' conduits carry the floor's Mana, FloorMains; they hold none themselves)
-            case CONDUIT -> false;
+            case CONDUIT, KILN -> false;
         };
     }
 
@@ -245,6 +245,12 @@ public final class HouseRunes {
             case PLATE -> new int[] {PLATE, 100};
             // The mains (FloorMains): Mana blue while their run carries any, dark grooves when it doesn't.
             case CONDUIT -> FloorMains.lit(c.cell()) ? new int[] {MAINS, 100} : new int[] {MAINS, 0};
+            // A boiler's Kiln keystone (step 2): Mana blue while it burns, fire orange running hot, dark cold or cracked.
+            case KILN -> switch (FloorMains.boilerLook(c.cell())) {
+                case 1 -> new int[] {MAINS, 100};
+                case 2 -> new int[] {HOT, 100};
+                default -> new int[] {MAINS, 0};
+            };
             case RING -> {
                 Containment d = Containment.of(level.getServer());
                 if (c.cell() >= 0 && d.out == c.cell() && d.broken) yield new int[] {CALM, 0};
@@ -271,6 +277,11 @@ public final class HouseRunes {
     /** Security roused or calm again: every circuit and band shows it. */
     static void alarm(ServerLevel level) {
         resync(level, c -> c.role() != HouseArrays.Role.RING && c.role() != HouseArrays.Role.PLATE && c.role() != HouseArrays.Role.CONDUIT);
+    }
+
+    /** Boiler {@code b} lit, went hot, cracked or went cold: its keystone shows it. */
+    static void boiler(ServerLevel level, int b) {
+        resync(level, c -> c.role() == HouseArrays.Role.KILN && c.cell() == b);
     }
 
     /** A run of the mains (a branch 0-7, or the trunk) came on or went dark: its conduits show it. */

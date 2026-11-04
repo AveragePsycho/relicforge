@@ -28,7 +28,9 @@ public final class HouseArrays {
         /** A plate in the floor where nobody should walk: stepped on, it signals, and an awl is what finds it. */
         PLATE(TrapBlueprint.Spot.FLOOR, List.of("pressure", "signal", "hidden")),
         /** "A working lab": a Runeworks conduit groove on the House's Mana mains (core.secret.HouseMains). */
-        CONDUIT(TrapBlueprint.Spot.WALL, List.of("conduit"));
+        CONDUIT(TrapBlueprint.Spot.WALL, List.of("conduit")),
+        /** "A working lab" step 2: a boiler's keystone, a Runeworks Kiln (cell = which boiler). */
+        KILN(TrapBlueprint.Spot.WALL, List.of("kiln"));
 
         public final TrapBlueprint.Spot spot;
         public final List<String> runes;

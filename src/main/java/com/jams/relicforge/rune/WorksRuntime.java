@@ -288,6 +288,11 @@ public final class WorksRuntime {
         }
     }
 
+    /** Mana a Kiln makes burning one of {@code one} (0 if a Kiln doesn't burn it): the Research Floor's boilers burn the same. */
+    public static double kilnMana(net.minecraft.world.item.ItemStack one) {
+        return WorksOps.burnMana(one.copyWithCount(1));
+    }
+
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;

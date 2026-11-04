@@ -95,7 +95,9 @@ public final class ResearchPlan {
         /** Step 4: a production line's power valve (turned, the line winds down for good this shift). */
         LINE_VALVE,
         /** "A working lab" step 1: a branch's mains valve, in the gallery wall under its wing (core.secret.HouseMains). */
-        MAIN_VALVE
+        MAIN_VALVE,
+        /** "A working lab" step 2: a boiler's fuel hopper, facing into the boiler (secret.FloorMains stocks it). */
+        HOPPER
     }
 
     /** What a cell holds. */
@@ -848,15 +850,17 @@ public final class ResearchPlan {
         // Boiler halls under the corner tiles, each joined to the gallery beside it.
         for (int[] c : new int[][] {{0, 0}, {2, 0}, {0, 2}, {2, 2}}) {
             int x0 = c[0] * (t + w) + 28, z0 = c[1] * (t + w) + 28, x1 = x0 + 39, z1 = z0 + 39;
-            boilers.add(new int[] {(x0 + x1) / 2, PLANT + 1, (z0 + z1) / 2});
             for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
                 set(x, PLANT, z, (x + z) % 7 == 0 ? Kind.HAZARD : Kind.SEC_FLOOR);
                 for (int y = PLANT + 1; y < PLANT_CEIL; y++) set(x, y, z, Kind.AIR);
                 set(x, PLANT_CEIL, z, (x - x0) % 6 == 3 && (z - z0) % 6 == 3 ? Kind.LIGHT : Kind.CEILING);
             }
-            for (int bx = x0 + 5; bx + 3 <= x1 - 4; bx += 10) for (int bz = z0 + 5; bz + 3 <= z1 - 4; bz += 10)
+            for (int bx = x0 + 5; bx + 3 <= x1 - 4; bx += 10) for (int bz = z0 + 5; bz + 3 <= z1 - 4; bz += 10) {
+                if (bx == x0 + 15 && bz == z0 + 15) continue;   // (the boiler stands there)
                 for (int x = bx; x <= bx + 3; x++) for (int z = bz; z <= bz + 3; z++) for (int y = PLANT + 1; y < PLANT_CEIL; y++)
                     set(x, y, z, y == PLANT + 3 && (x == bx || z == bz) ? Kind.ALARM : Kind.FRAME);
+            }
+            boiler((x0 + x1) / 2, (z0 + z1) / 2, c[0] == 0 ? 1 : -1);
             // A hall out to the gallery on the tile's inner side.
             int mz = (z0 + z1) / 2, gx = c[0] == 0 ? t : 2 * t + w - 1;
             for (int x = Math.min(gx, x0); x <= Math.max(gx, x1); x++) for (int z = mz - 1; z <= mz + 1; z++) {
@@ -872,6 +876,22 @@ public final class ResearchPlan {
 
     /** How far in from the floor's edge the pipe galleries stop at their bulkheads (the rock past them is the floor's shell). */
     static final int END = 4;
+
+    /**
+     * "A working lab" step 2: a boiler hall's boiler, a real Runeworks Kiln in House alloy (a flue five tall walled all
+     * round, alloy under it, the keystone on the wall of its foot that faces {@code s} along x, out to the gallery),
+     * stood to the ceiling, with a fuel hopper either side and tanks at its corners. ({@link #boilers}: x, y, z, s.)
+     */
+    private void boiler(int cx, int cz, int s) {
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+            for (int y = PLANT; y < PLANT_CEIL; y++) set(cx + dx, y, cz + dz, Kind.FRAME);
+        for (int y = PLANT + 1; y <= PLANT + 5; y++) set(cx, y, cz, Kind.AIR);
+        for (int dx : new int[] {-2, 2}) for (int dz : new int[] {-2, 2}) for (int y = PLANT + 1; y <= PLANT + 2; y++) set(cx + dx, y, cz + dz, Kind.TANK);
+        set(cx, PLANT + 1, cz - 2, Kind.HOPPER);
+        set(cx, PLANT + 1, cz + 2, Kind.HOPPER);
+        for (int dz = -1; dz <= 1; dz++) set(cx + 2 * s, PLANT, cz + dz, Kind.HAZARD);
+        boilers.add(new int[] {cx, PLANT + 1, cz, s});
+    }
 
     /** A pipe gallery x0..x1 by z0..z1 (along x when {@code alongZ} is false, else along z), sealed at both ends. */
     private void gallery(int x0, int z0, int x1, int z1, boolean alongZ) {

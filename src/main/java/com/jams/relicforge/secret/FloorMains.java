@@ -34,6 +34,9 @@ public final class FloorMains {
     static final class State extends SavedData {
         int epoch = -1;
         final HouseMains.Grid grid = new HouseMains.Grid(HouseMains.COLUMN_START);
+        /** Step 2: the four boilers; the shift their hoppers were last stocked for (-1 none). */
+        final HouseMains.Boiler[] boilers = {new HouseMains.Boiler(), new HouseMains.Boiler(), new HouseMains.Boiler(), new HouseMains.Boiler()};
+        final int[] stocked = {-1, -1, -1, -1};
 
         @Override
         public CompoundTag save(CompoundTag tag) {
@@ -47,6 +50,14 @@ public final class FloorMains {
             }
             tag.putLongArray("Branches", b);
             tag.putByteArray("Shut", shut);
+            for (int i = 0; i < 4; i++) {
+                CompoundTag b2 = new CompoundTag();
+                b2.putDouble("Charge", boilers[i].charge);
+                b2.putDouble("Heat", boilers[i].heat);
+                b2.putBoolean("Cracked", boilers[i].cracked);
+                b2.putInt("Stocked", stocked[i]);
+                tag.put("Boiler" + i, b2);
+            }
             return tag;
         }
 
@@ -60,6 +71,13 @@ public final class FloorMains {
                 if (i < b.length) s.grid.branch[i] = Double.longBitsToDouble(b[i]);
                 if (i < shut.length) s.grid.shut[i] = shut[i] != 0;
             }
+            for (int i = 0; i < 4; i++) {
+                CompoundTag b2 = tag.getCompound("Boiler" + i);
+                s.boilers[i].charge = b2.getDouble("Charge");
+                s.boilers[i].heat = b2.getDouble("Heat");
+                s.boilers[i].cracked = b2.getBoolean("Cracked");
+                s.stocked[i] = b2.contains("Stocked") ? b2.getInt("Stocked") : -1;
+            }
             return s;
         }
     }
@@ -71,6 +89,11 @@ public final class FloorMains {
             // The building's shift: every valve is turned back on with the new wings.
             s.epoch = epoch;
             java.util.Arrays.fill(s.grid.shut, false);
+            // ... and a cracked boiler is mended, cooled, and waits to be stocked.
+            for (HouseMains.Boiler b : s.boilers) {
+                b.cracked = false;
+                b.heat = 0;
+            }
             s.setDirty();
             forget();
         }
@@ -80,10 +103,9 @@ public final class FloorMains {
     // --- what's shown (this server's memory: worked out afresh after a restart) -----------------------
 
     /** Whether each segment (0-7 a branch, 8 the trunk) was last shown lit; -1 unknown. */
-    private static final int[] SHOWN = new int[HouseMains.TRUNK + 1];
+    private static final int[] SHOWN = new int[HouseMains.SEGMENTS];
     private static int shownLevel = Integer.MIN_VALUE;
-    private static boolean trunkLive = true;
-    private static final boolean[] LIT = new boolean[HouseMains.TRUNK + 1];
+    private static final boolean[] LIT = new boolean[HouseMains.SEGMENTS];
 
     static {
         forget();
@@ -94,7 +116,7 @@ public final class FloorMains {
         java.util.Arrays.fill(SHOWN, -1);
         java.util.Arrays.fill(LIT, true);
         shownLevel = Integer.MIN_VALUE;
-        trunkLive = true;
+        java.util.Arrays.fill(BOILER_LOOK, -1);
     }
 
     /** Whether a run of the mains carries Mana (as last settled): for HouseRunes' look. */
@@ -133,17 +155,124 @@ public final class FloorMains {
             int sock = socketAt((b[0] + b[3]) / 2, (b[2] + b[5]) / 2);
             if (sock >= 0) load[sock] += HouseMains.LINE_LOAD;
         }
-        double making = ResearchPlan.PLAN.boilers.size() * HouseMains.BOILER_RATE;
+        double making = 0;
+        for (int b = 0; b < ResearchPlan.PLAN.boilers.size() && b < 4; b++) {
+            MADE[b] = boil(level, s, b);
+            making += MADE[b];
+        }
+        lastMaking = making;
         HouseMains.second(s.grid, making, load);
         s.setDirty();
         show(level, s, making);
     }
 
+    // --- the boilers (step 2) ------------------------------------------------------------------------------
+
+    /** What each boiler made last second, and all of them together. */
+    private static final double[] MADE = new double[4];
+    private static double lastMaking;
+    /** Each boiler's heat and crack, as last settled (for HouseRunes' look on its keystone). */
+    private static final int[] BOILER_LOOK = new int[4];
+
+    private static BlockPos at(int[] b, int dx, int dy, int dz) {
+        return ResearchFloor.ORIGIN.offset(b[0] + dx, b[1] + dy, b[2] + dz);
+    }
+
+    private static net.minecraft.world.level.block.entity.HopperBlockEntity hopper(ServerLevel level, BlockPos p) {
+        return level.isLoaded(p) && level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.HopperBlockEntity h ? h : null;
+    }
+
+    /**
+     * One second of boiler {@code b}: stocked afresh each shift, takes the next burnable thing from its hoppers (a cake,
+     * or whatever a Kiln burns: ichor, shards, relics), heats when they're overfull and cracks when it's too hot.
+     */
+    private static double boil(ServerLevel level, State s, int b) {
+        int[] o = ResearchPlan.PLAN.boilers.get(b);
+        HouseMains.Boiler boiler = s.boilers[b];
+        var hoppers = new java.util.ArrayList<net.minecraft.world.level.block.entity.HopperBlockEntity>(2);
+        for (int dz : new int[] {-2, 2}) {
+            var h = hopper(level, at(o, 0, 0, dz));
+            if (h != null) hoppers.add(h);
+        }
+        if (s.stocked[b] != s.epoch && hoppers.size() == 2) {
+            for (var h : hoppers) {
+                int have = 0;
+                for (int i = 0; i < h.getContainerSize(); i++) if (h.getItem(i).is(LabRegistry.ICHOR_CAKE.get())) have += h.getItem(i).getCount();
+                if (have < HouseMains.STOCK) {
+                    net.minecraft.world.item.ItemStack left = new net.minecraft.world.item.ItemStack(LabRegistry.ICHOR_CAKE.get(), HouseMains.STOCK - have);
+                    for (int i = 0; i < h.getContainerSize() && !left.isEmpty(); i++) {
+                        net.minecraft.world.item.ItemStack in = h.getItem(i);
+                        if (in.isEmpty()) { h.setItem(i, left); left = net.minecraft.world.item.ItemStack.EMPTY; }
+                        else if (net.minecraft.world.item.ItemStack.isSameItemSameTags(in, left)) { in.grow(left.getCount()); left = net.minecraft.world.item.ItemStack.EMPTY; }
+                    }
+                    h.setChanged();
+                }
+            }
+            s.stocked[b] = s.epoch;
+        }
+        // What's in its hoppers that burns, and the first of it.
+        int stocked = 0;
+        net.minecraft.world.item.ItemStack next = null;
+        net.minecraft.world.level.block.entity.HopperBlockEntity from = null;
+        int slot = -1;
+        for (var h : hoppers) for (int i = 0; i < h.getContainerSize(); i++) {
+            net.minecraft.world.item.ItemStack in = h.getItem(i);
+            if (in.isEmpty()) continue;
+            double mana = com.jams.relicforge.rune.WorksRuntime.kilnMana(in);
+            if (mana <= 0) continue;
+            stocked += in.getCount();
+            if (next == null) { next = in; from = h; slot = i; }
+        }
+        boolean wasHot = boiler.hot(), wasCracked = boiler.cracked;
+        double nextFuel = next == null ? 0 : com.jams.relicforge.rune.WorksRuntime.kilnMana(next);
+        double[] r = HouseMains.burn(boiler, nextFuel, stocked);
+        if (r[1] > 0 && from != null) {
+            from.getItem(slot).shrink(1);
+            from.setChanged();
+        }
+        BlockPos flue = at(o, 0, 5, 0);
+        if (level.isLoaded(flue)) {
+            if (boiler.hot() && level.getGameTime() % 60 < 20) {
+                level.sendParticles(ParticleTypes.CLOUD, flue.getX() + 0.5, flue.getY() - 3, flue.getZ() + 0.5, 6, 1.2, 1.5, 1.2, 0.02);
+                level.playSound(null, flue, BuildingSounds.STEAM, SoundSource.BLOCKS, 0.7f, 0.8f);
+            }
+            if (boiler.cracked && !wasCracked) crack(level, o);
+        }
+        int look = boiler.cracked ? 3 : boiler.hot() ? 2 : r[0] > 0 ? 1 : 0;
+        if (look != BOILER_LOOK[b] || wasHot != boiler.hot()) {
+            BOILER_LOOK[b] = look;
+            HouseRunes.boiler(level, b);
+        }
+        return r[0];
+    }
+
+    /** A boiler run too hot cracks: a burst of scalding steam round it, and the House notices. */
+    private static void crack(ServerLevel level, int[] o) {
+        BlockPos c = at(o, 0, 1, 0);
+        level.sendParticles(ParticleTypes.CLOUD, c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, 80, 2.5, 1.5, 2.5, 0.12);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, c.getX() + 0.5, c.getY() + 3, c.getZ() + 0.5, 30, 1, 2, 1, 0.05);
+        level.playSound(null, c, BuildingSounds.CRACK, SoundSource.BLOCKS, 1.6f, 0.6f);
+        level.playSound(null, c, BuildingSounds.STEAM, SoundSource.BLOCKS, 2f, 0.5f);
+        Player culprit = null;
+        for (net.minecraft.server.level.ServerPlayer p : level.players()) {
+            if (p.isSpectator() || p.distanceToSqr(c.getCenter()) > 36) continue;
+            p.hurt(level.damageSources().hotFloor(), 8);
+            culprit = p;
+        }
+        if (culprit == null) culprit = level.getNearestPlayer(c.getX() + 0.5, c.getY(), c.getZ() + 0.5, 32, false);
+        if (culprit != null) Security.rouse(level, c, culprit);
+    }
+
+    /** A boiler's keystone as HouseRunes draws it: 0 cold, 1 burning, 2 running hot, 3 cracked. */
+    static int boilerLook(int b) {
+        return b >= 0 && b < BOILER_LOOK.length ? BOILER_LOOK[b] : 0;
+    }
+
     /** Brings the conduits, valves and column into line with the mains, changing only what changed. */
     private static void show(ServerLevel level, State s, double making) {
         boolean live = s.grid.live(making);
-        for (int seg = 0; seg <= HouseMains.TRUNK; seg++) {
-            boolean on = seg == HouseMains.TRUNK ? live : s.grid.powered(seg);
+        for (int seg = 0; seg < HouseMains.SEGMENTS; seg++) {
+            boolean on = seg == HouseMains.TRUNK ? live : seg > HouseMains.TRUNK ? MADE[seg - HouseMains.BOILER] > 0 : s.grid.powered(seg);
             LIT[seg] = on;
             if (SHOWN[seg] == (on ? 1 : 0)) continue;
             boolean first = SHOWN[seg] < 0;
@@ -151,7 +280,6 @@ public final class FloorMains {
             HouseRunes.mains(level, seg);
             if (seg < HouseMains.TRUNK) valve(level, seg, on, !first);
         }
-        trunkLive = live;
         column(level, s);
     }
 
@@ -206,7 +334,7 @@ public final class FloorMains {
             s.setDirty();
             level.playSound(null, pos, BuildingSounds.GRIND, SoundSource.BLOCKS, 1f, 0.4f);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 12, 0.3, 0.3, 0.3, 0.05);
-            show(level, s, ResearchPlan.PLAN.boilers.size() * HouseMains.BOILER_RATE);
+            show(level, s, lastMaking);
             Security.rouse(level, pos, player);
             return;
         }

@@ -64,6 +64,7 @@ public class ResearchPreview {
             case VAT_TOP -> model("specimen_vat_upper", 6);
             case LATHE -> model("rune_lathe", 4);
             case LINE_VALVE, MAIN_VALVE -> model("line_valve", 5);
+            case HOPPER -> full("v:hopper_outside", "v:hopper_top");
             case LOOM -> model("glyph_loom", 7);
             case ASSEMBLER -> model("assembly_cradle", 3);
             case JUNCTION -> model("conduit_junction", 7);
@@ -129,7 +130,7 @@ public class ResearchPreview {
 
     static final boolean ALARM_ON = Boolean.getBoolean("alarm");
     /** The mains' conduit faces (idx * 8 + this renderer's face: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z); -Dmains=off draws them dark. */
-    static final java.util.Set<Long> CONDUITS = new java.util.HashSet<>();
+    static final java.util.Set<Long> CONDUITS = new java.util.HashSet<>(), KILNS = new java.util.HashSet<>();
     static final boolean MAINS_LIT = !"off".equals(System.getProperty("mains"));
 
     // --- the alien lab's models (tools/gen_lab_blocks.py writes lab_models.txt) ----------------------
@@ -219,6 +220,8 @@ public class ResearchPreview {
         for (ResearchPlan.Carving c : P.carvings)
             if (c.role() == com.jams.relicforge.core.secret.HouseArrays.Role.CONDUIT && in(c.x(), c.y(), c.z()))
                 CONDUITS.add(((long) idx(c.x(), c.y(), c.z())) * 8 + toPreview[c.face()]);
+            else if (c.role() == com.jams.relicforge.core.secret.HouseArrays.Role.KILN && in(c.x(), c.y(), c.z()))
+                KILNS.add(((long) idx(c.x(), c.y(), c.z())) * 8 + toPreview[c.face()]);
         for (int x = 0; x < X; x++) for (int y = B; y < Y; y++) for (int z = 0; z < Z; z++)
             LOOKS[idx(x, y, z)] = P.buried(x, y, z) ? null : look(P.at(x, y, z), x, y, z);
         // Block light, flooded out as Minecraft floods it: one less a block, stopped by anything opaque.
@@ -517,11 +520,19 @@ public class ResearchPreview {
         if (l.shape == Shape.FULL && face / 2 != 1 && (P.at(bx, by, bz) == Kind.PILLAR)) { /* (column texture runs up) */ }
         double[] c = sample(t, u, v);
         if (c == null) return null;
+        // A boiler's Kiln keystone: a lit ring with a cross in it.
+        if (KILNS.contains(((long) idx(bx, by, bz)) * 8 + face)) {
+            double m = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5));
+            if (m > 0.26 && m < 0.34 || m < 0.2 && (Math.abs(u - v) < 0.05 || Math.abs(u + v - 1) < 0.05)) return MAINS_LIT ? new double[] {0.37, 0.70, 1.0} : new double[] {0.10, 0.12, 0.16};
+        }
         // The House mains' conduit grooves (a working lab): a lit channel along the face, notched every quarter.
         if (CONDUITS.contains(((long) idx(bx, by, bz)) * 8 + face)) {
             boolean up = face / 2 != 1 && (in(bx, by + 1, bz) && CONDUITS.contains(((long) idx(bx, by + 1, bz)) * 8 + face)
                     || in(bx, by - 1, bz) && CONDUITS.contains(((long) idx(bx, by - 1, bz)) * 8 + face));
-            double w = face / 2 == 1 ? Math.abs(u - 0.5) : Math.abs((up ? u : v) - 0.5), a2 = face / 2 == 1 ? v : up ? v : u;
+            // (on a floor: along x when the run goes on along x, else along z)
+            boolean alongX = face / 2 == 1 && (in(bx + 1, by, bz) && CONDUITS.contains(((long) idx(bx + 1, by, bz)) * 8 + face)
+                    || in(bx - 1, by, bz) && CONDUITS.contains(((long) idx(bx - 1, by, bz)) * 8 + face));
+            double w = face / 2 == 1 ? Math.abs((alongX ? v : u) - 0.5) : Math.abs((up ? u : v) - 0.5), a2 = face / 2 == 1 ? (alongX ? u : v) : up ? v : u;
             boolean notch = Math.abs(a2 * 4 - Math.round(a2 * 4)) < 0.06 && w < 0.16;
             if (w < 0.05 || notch) return MAINS_LIT ? new double[] {0.37, 0.70, 1.0} : new double[] {0.10, 0.12, 0.16};
         }

@@ -18,8 +18,9 @@ import java.util.List;
 public final class HouseMains {
     private HouseMains() {}
 
-    /** A conduit carving's segment ({@link ResearchPlan.Carving#cell}): 0-7 a socket's branch, this the trunk. */
-    public static final int TRUNK = 8;
+    /** A conduit carving's segment ({@link ResearchPlan.Carving#cell}): 0-7 a socket's branch, this the trunk, then a
+     *  boiler's own run out to the trunk ({@link #BOILER} + which boiler). */
+    public static final int TRUNK = 8, BOILER = 9, SEGMENTS = BOILER + 4;
     /** How far along a tile's edge (from its low corner) its branch rises: clear of the boiler halls' joins. */
     static final int RISER = 72;
     /** The height above the plant storey's floor the trunk runs at, and the branch riser's lowest and highest face. */
@@ -30,7 +31,7 @@ public final class HouseMains {
 
     // --- the numbers -----------------------------------------------------------------------------------
 
-    /** Mana a boiler hall makes a second while it burns (step 1: always; step 2 feeds them). */
+    /** Mana a boiler makes a second while it has fuel burning. */
     public static final double BOILER_RATE = 8;
     /** What the column holds, full; what it holds on a fresh floor. */
     public static final double COLUMN_CAP = 40_000, COLUMN_START = 24_000;
@@ -65,6 +66,23 @@ public final class HouseMains {
             if (r != null) risers.add(new int[] {r[0], r[2], r[3], TRUNK});
         }
         for (int[] r : risers) for (int y = RISER_LO; y <= RISER_HI; y++) cut(p, cut, r[0], y, r[1], r[2], r[3]);
+        // Step 2, the boilers: each one's Kiln keystone, a groove in the floor from it to its hall's edge, and on along
+        // both walls of the hall out to the gallery.
+        for (int b = 0; b < p.boilers.size(); b++) {
+            int[] o = p.boilers.get(b);
+            int cx = o[0], cz = o[2], s = o[3], face = s > 0 ? 5 : 4;
+            p.carvings.add(new ResearchPlan.Carving(cx + s, ResearchPlan.PLANT + 1, cz, face, HouseArrays.Role.KILN, b));
+            int x = cx + 2 * s;
+            while (ResearchPlan.clear(p.at(x, ResearchPlan.PLANT + 1, cz)) && Math.abs(x - cx) < 40) {
+                cut(p, cut, x, ResearchPlan.PLANT, cz, 1, BOILER + b);
+                x += s;
+            }
+            for (int xx = cx + 2 * s, k = 0; k < 80; xx += s, k++) {
+                cut(p, cut, xx, TRUNK_Y, cz - 2, 3, BOILER + b);
+                cut(p, cut, xx, TRUNK_Y, cz + 2, 2, BOILER + b);
+                if (p.at(xx, ResearchPlan.PLANT, cz) == Kind.GRATE && p.at(xx + s, ResearchPlan.PLANT + 1, cz - 2) == Kind.AIR) break;
+            }
+        }
         // The trunk along both walls of every gallery, the length of it.
         for (int[] g : gal) for (int along = 0; along < n; along++) {
             cut(p, cut, g[0] - 1, TRUNK_Y, along, 5, TRUNK);
@@ -111,6 +129,8 @@ public final class HouseMains {
     /** One face's way out (face: 2 north, 3 south, 4 west, 5 east). */
     static int[] step(int face) {
         return switch (face) {
+            case 0 -> new int[] {0, -1, 0};
+            case 1 -> new int[] {0, 1, 0};
             case 2 -> new int[] {0, 0, -1};
             case 3 -> new int[] {0, 0, 1};
             case 4 -> new int[] {-1, 0, 0};
@@ -121,13 +141,13 @@ public final class HouseMains {
     /** A conduit groove on ({@code x}, {@code y}, {@code z})'s {@code face}, if the block's wall and the face looks into the open. */
     private static void cut(ResearchPlan p, java.util.Set<Long> done, int x, int y, int z, int face, int segment) {
         int[] d = step(face);
-        if (!solid(p.at(x, y, z)) || !ResearchPlan.clear(p.at(x + d[0], y, z + d[2]))) return;
+        if (!solid(p.at(x, y, z)) || !ResearchPlan.clear(p.at(x + d[0], y + d[1], z + d[2]))) return;
         if (!done.add((((long) x * 4096 + (y + 64)) * 4096 + z) * 8 + face)) return;
         p.carvings.add(new ResearchPlan.Carving(x, y, z, face, HouseArrays.Role.CONDUIT, segment));
     }
 
     private static boolean solid(Kind k) {
-        return k == Kind.WALL || k == Kind.FRAME || k == Kind.VAULT || k == Kind.ROCK;
+        return k == Kind.WALL || k == Kind.FRAME || k == Kind.VAULT || k == Kind.ROCK || k == Kind.SEC_FLOOR || k == Kind.HAZARD;
     }
 
     // --- settling it ------------------------------------------------------------------------------------
@@ -177,6 +197,49 @@ public final class HouseMains {
             g.branch[s] = Math.max(0, g.branch[s] - (s < load.length ? load[s] : 0));
         }
         return moved;
+    }
+
+    // --- the boilers (step 2) -----------------------------------------------------------------------------
+
+    /** Mana in one ichor cake (the House's fuel; data burn/ichor_cake gives a player's Kiln the same). */
+    public static final double CAKE_MANA = 1200;
+    /** Cakes the House leaves in each fuel hopper every shift. */
+    public static final int STOCK = 3;
+    /** Fuel in a boiler's hoppers past which it runs hot; how hot it gets before it runs at double, and before it cracks. */
+    public static final int OVERFEED = 8;
+    public static final double HOT_HEAT = 30, CRACK_HEAT = 60;
+
+    /** A boiler between seconds: the Mana it has banked from what it's burnt, its heat, whether it's cracked this shift. */
+    public static final class Boiler {
+        public double charge, heat;
+        public boolean cracked;
+
+        public boolean hot() {
+            return !cracked && heat >= HOT_HEAT;
+        }
+    }
+
+    /**
+     * One second of a boiler: it takes the next fuel ({@code nextFuel}, the Mana in it, 0 if there's none) when it's
+     * nearly burnt through what it had, heats while its hoppers hold more than {@link #OVERFEED} burnable things
+     * ({@code stocked}) and cools otherwise, makes {@link #BOILER_RATE} a second (twice that running hot) out of what it
+     * has banked, and cracks at {@link #CRACK_HEAT}. Returns {Mana made, 1 if it took the fuel}.
+     */
+    public static double[] burn(Boiler b, double nextFuel, int stocked) {
+        if (b.cracked) return new double[] {0, 0};
+        double took = 0;
+        if (b.charge < BOILER_RATE * 2 && nextFuel > 0) {
+            b.charge += nextFuel;
+            took = 1;
+        }
+        b.heat = stocked > OVERFEED ? b.heat + 1 : Math.max(0, b.heat - 0.5);
+        double made = Math.min(b.hot() ? BOILER_RATE * 2 : BOILER_RATE, b.charge);
+        b.charge -= made;
+        if (b.heat >= CRACK_HEAT) {
+            b.cracked = true;
+            b.charge = 0;
+        }
+        return new double[] {made, took};
     }
 
     /** How high the column's water stands (0 empty .. 1 full). */

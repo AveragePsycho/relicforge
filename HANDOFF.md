@@ -12862,6 +12862,21 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf732: Research Floor "a working lab" step 2, the boilers
+- Each boiler hall's middle is now a real Runeworks Kiln (`ResearchPlan.boiler`): a 3x3 House alloy stack to the
+  ceiling round a flue five tall, alloy under it, the keystone (`HouseArrays.Role.KILN`, cell = boiler) on the foot
+  of its gallery-side wall; `relicforge:house_alloy` joins the works/resonant frame tag so the game forms it too
+  (HouseMainsTest reads it with `Shapes.find`). A fuel hopper (vanilla, `Kind.HOPPER`, facing in) each side, tanks
+  at the corners; a conduit groove runs from the keystone along the hall floor and both walls of its hall out to the
+  gallery (segments `HouseMains.BOILER` + b), blue while it burns.
+- `HouseMains.burn` (pure): takes the next burnable thing when nearly burnt through, makes 8 Mana/s (16 running hot),
+  heats 1/s while its hoppers hold more than 8 burnable things (cools 0.5/s), runs hot at 30 and cracks at 60.
+  `FloorMains.boil`: stocks each hopper to 3 Ichor Cakes once a shift (new item `relicforge:ichor_cake`, 1200 Mana,
+  also burnable in a player's Kiln: burn/ichor_cake.json), burns anything a Kiln burns (`WorksRuntime.kilnMana`:
+  cakes, ichor, shards, relics), steam tells when hot, a crack scalds players within 6 (8 damage), rouses Security,
+  and stops that boiler till the shift. Keystone lit blue burning, orange hot, dark cold/cracked.
+- Built.VERSION 19. Not playtested.
+
 ## rf731: Research Floor "a working lab" step 1, the House's Mana mains (Jams 2026-11-04: M1-M8 all A)
 - Design doc: https://claude.ai/artifact/Lo1qnWUuRz1KaDvSoRibaQ (one real House Mana network the floor runs on;
   steps 2-5 next: real boiler makers, department multiblocks, the rest, taps/rubbings/harvest caps).

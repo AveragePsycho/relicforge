@@ -75,6 +75,9 @@ public final class LabRegistry {
     public static final RegistryObject<MainValveBlock> MAIN_VALVE = BLOCKS.register("main_valve",
             () -> new MainValveBlock(kit(5)));
 
+    /** "A working lab" step 2: the House's boiler fuel, left in the boilers' hoppers each shift (1200 Mana in a Kiln). */
+    public static final RegistryObject<Item> ICHOR_CAKE = ITEMS.register("ichor_cake", () -> new Item(new Item.Properties().stacksTo(16)));
+
     public static final List<RegistryObject<? extends Block>> ALL = List.of(ALLOY, ALLOY_FLOOR, ALLOY_TRIM, LAMP,
             VAT, LATHE, LOOM, CRADLE, JUNCTION, LENS, RACK, CONSOLE, TANK, GRINDER, CHUTE, BELT, LINE_VALVE, MAIN_VALVE);
 
