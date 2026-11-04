@@ -172,7 +172,8 @@ class ResearchPlanTest {
             roles.merge(c.role(), 1, Integer::sum);
             if (c.role() == com.jams.relicforge.core.secret.HouseArrays.Role.RING) assertTrue(c.cell() >= 0, "ring " + c + " knows its cell");
         }
-        assertEquals(com.jams.relicforge.core.secret.HouseArrays.Role.values().length, roles.size(), "roles: " + roles);
+        // (all but the mains' conduits: the first floor has no plant storey, HouseMainsTest)
+        assertEquals(com.jams.relicforge.core.secret.HouseArrays.Role.values().length - 1, roles.size(), "roles: " + roles);
         assertTrue(P.carvings.size() < 1200, "carvings: " + P.carvings.size());
         for (ResearchPlan.Carving c : P.carvings) if (c.role() == com.jams.relicforge.core.secret.HouseArrays.Role.PLATE)
             assertTrue(R[c.x()][c.y() + 1][c.z()], "a plate is walked over: " + c);

@@ -71,9 +71,12 @@ public final class LabRegistry {
     /** Step 4: a production line's power valve (secret.ProductionLines). */
     public static final RegistryObject<LineValveBlock> LINE_VALVE = BLOCKS.register("line_valve",
             () -> new LineValveBlock(kit(5)));
+    /** "A working lab" step 1: a wing's mains valve in the plant storey (secret.FloorMains). */
+    public static final RegistryObject<MainValveBlock> MAIN_VALVE = BLOCKS.register("main_valve",
+            () -> new MainValveBlock(kit(5)));
 
     public static final List<RegistryObject<? extends Block>> ALL = List.of(ALLOY, ALLOY_FLOOR, ALLOY_TRIM, LAMP,
-            VAT, LATHE, LOOM, CRADLE, JUNCTION, LENS, RACK, CONSOLE, TANK, GRINDER, CHUTE, BELT, LINE_VALVE);
+            VAT, LATHE, LOOM, CRADLE, JUNCTION, LENS, RACK, CONSOLE, TANK, GRINDER, CHUTE, BELT, LINE_VALVE, MAIN_VALVE);
 
     static {
         for (RegistryObject<? extends Block> b : ALL) {

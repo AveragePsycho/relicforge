@@ -12862,6 +12862,25 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf731: Research Floor "a working lab" step 1, the House's Mana mains (Jams 2026-11-04: M1-M8 all A)
+- Design doc: https://claude.ai/artifact/Lo1qnWUuRz1KaDvSoRibaQ (one real House Mana network the floor runs on;
+  steps 2-5 next: real boiler makers, department multiblocks, the rest, taps/rubbings/harvest caps).
+- Plan (`core/secret/HouseMains.lay`, called at the end of `ResearchPlan.finish` on the unstable floor): real
+  Runeworks conduit grooves (`HouseArrays.Role.CONDUIT`, carving `cell` = segment: 0-7 a socket's branch, 8 trunk)
+  along both walls of every pipe gallery at PLANT+3; a branch riser (3 faces) and a `MAIN_VALVE` in the gallery wall
+  under each wing (tile-local 72 along the edge, clear of the boiler joins; slides up to 12 to find solid wall); trunk
+  risers up the Core's four sides. `ResearchPlan.boilers` = the four boiler halls' middles.
+- Settling is pure (`HouseMains.second`, ManaFlow with makers / the column as store / one spender per branch;
+  numbers in HouseMains: boilers 8 Mana/s each, column 40k (24k fresh), base load 1.5/s, +4 with a production line).
+- Runtime `secret/FloorMains` (SavedData relicforge_house_mains, SeasonStores KEPT): once a second while anyone is on
+  the floor; the specimen column's water stands as high as the floor's Mana; conduit grooves blue while their run
+  carries Mana, dark when not (`HouseRunes.look` CONDUIT, `HouseRunes.mains` resyncs one run); a mains valve is lit
+  while its branch runs. Turning one (`MainValveBlock` -> `FloorMains.turn`) shuts that wing's branch for the shift
+  and rouses Security; the shift opens them all again. Production lines move (own clock) and build reinforcements only
+  while their wing is powered (`ProductionLines.powered`).
+- Assets: main_valve blockstate reuses the line valve models (`tools/gen_lab_blocks.py`). Preview draws conduits
+  (`-Dmains=off` dark). Built.VERSION 18. HouseMainsTest. Not playtested.
+
 ## rf729: Research Floor plant galleries sealed (Jams 2026-11-04: players walked out into the void)
 - The pipe galleries under the streets ran to the plan's very edge. They now stop `ResearchPlan.END` (4) in from it
   at a bulkhead (frame rim, alloy face, junction stubs where the mains go into the shell, hazard stripes and a lamp

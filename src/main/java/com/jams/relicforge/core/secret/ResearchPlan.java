@@ -93,7 +93,9 @@ public final class ResearchPlan {
         /** Step 3 (Jams 2026-11-02): the alloy vault a human room the House kept as an exhibit sits in (never goes raw). */
         VAULT,
         /** Step 4: a production line's power valve (turned, the line winds down for good this shift). */
-        LINE_VALVE
+        LINE_VALVE,
+        /** "A working lab" step 1: a branch's mains valve, in the gallery wall under its wing (core.secret.HouseMains). */
+        MAIN_VALVE
     }
 
     /** What a cell holds. */
@@ -211,6 +213,9 @@ public final class ResearchPlan {
     public final List<HouseSign> signs = new ArrayList<>();
     public final List<Carving> carvings = new ArrayList<>();
     public final List<CellWrit> cellWrits = new ArrayList<>();
+    /** "A working lab" step 1 (core.secret.HouseMains): each wing's mains valve; the boiler halls' middles (x, y, z). */
+    public final List<HouseMains.Valve> mainValves = new ArrayList<>();
+    public final List<int[]> boilers = new ArrayList<>();
     /** The lintels' blocks (idx), carved as LINTEL rather than BAND. */
     private final java.util.Set<Integer> lintelAt = new java.util.HashSet<>();
     /** Every doorway cut (x0, z0, x1, z1, floor, top): a carved lintel goes over each. */
@@ -843,6 +848,7 @@ public final class ResearchPlan {
         // Boiler halls under the corner tiles, each joined to the gallery beside it.
         for (int[] c : new int[][] {{0, 0}, {2, 0}, {0, 2}, {2, 2}}) {
             int x0 = c[0] * (t + w) + 28, z0 = c[1] * (t + w) + 28, x1 = x0 + 39, z1 = z0 + 39;
+            boilers.add(new int[] {(x0 + x1) / 2, PLANT + 1, (z0 + z1) / 2});
             for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
                 set(x, PLANT, z, (x + z) % 7 == 0 ? Kind.HAZARD : Kind.SEC_FLOOR);
                 for (int y = PLANT + 1; y < PLANT_CEIL; y++) set(x, y, z, Kind.AIR);
@@ -1339,6 +1345,7 @@ public final class ResearchPlan {
         for (int[] b : base) set(b[0], b[1], b[2], Kind.BASE);
         for (Tag t : tags) set(t.x(), t.y(), t.z(), Kind.TAG);
         carve();
+        if (layout != null) HouseMains.lay(this);
     }
 
     /** Where the House's carvings go: every rune block, cut on the face the room sees (floors on top). */

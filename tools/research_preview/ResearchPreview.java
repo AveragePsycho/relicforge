@@ -63,7 +63,7 @@ public class ResearchPreview {
             case VAT -> model("specimen_vat_lower", 6);
             case VAT_TOP -> model("specimen_vat_upper", 6);
             case LATHE -> model("rune_lathe", 4);
-            case LINE_VALVE -> model("line_valve", 5);
+            case LINE_VALVE, MAIN_VALVE -> model("line_valve", 5);
             case LOOM -> model("glyph_loom", 7);
             case ASSEMBLER -> model("assembly_cradle", 3);
             case JUNCTION -> model("conduit_junction", 7);
@@ -128,6 +128,9 @@ public class ResearchPreview {
     }
 
     static final boolean ALARM_ON = Boolean.getBoolean("alarm");
+    /** The mains' conduit faces (idx * 8 + this renderer's face: 0 -x, 1 +x, 2 -y, 3 +y, 4 -z, 5 +z); -Dmains=off draws them dark. */
+    static final java.util.Set<Long> CONDUITS = new java.util.HashSet<>();
+    static final boolean MAINS_LIT = !"off".equals(System.getProperty("mains"));
 
     // --- the alien lab's models (tools/gen_lab_blocks.py writes lab_models.txt) ----------------------
 
@@ -212,6 +215,10 @@ public class ResearchPreview {
     }
 
     static void build() {
+        int[] toPreview = {2, 3, 4, 5, 0, 1};   // (Minecraft's face ids: 0 down, 1 up, 2 north, 3 south, 4 west, 5 east)
+        for (ResearchPlan.Carving c : P.carvings)
+            if (c.role() == com.jams.relicforge.core.secret.HouseArrays.Role.CONDUIT && in(c.x(), c.y(), c.z()))
+                CONDUITS.add(((long) idx(c.x(), c.y(), c.z())) * 8 + toPreview[c.face()]);
         for (int x = 0; x < X; x++) for (int y = B; y < Y; y++) for (int z = 0; z < Z; z++)
             LOOKS[idx(x, y, z)] = P.buried(x, y, z) ? null : look(P.at(x, y, z), x, y, z);
         // Block light, flooded out as Minecraft floods it: one less a block, stopped by anything opaque.
@@ -510,6 +517,14 @@ public class ResearchPreview {
         if (l.shape == Shape.FULL && face / 2 != 1 && (P.at(bx, by, bz) == Kind.PILLAR)) { /* (column texture runs up) */ }
         double[] c = sample(t, u, v);
         if (c == null) return null;
+        // The House mains' conduit grooves (a working lab): a lit channel along the face, notched every quarter.
+        if (CONDUITS.contains(((long) idx(bx, by, bz)) * 8 + face)) {
+            boolean up = face / 2 != 1 && (in(bx, by + 1, bz) && CONDUITS.contains(((long) idx(bx, by + 1, bz)) * 8 + face)
+                    || in(bx, by - 1, bz) && CONDUITS.contains(((long) idx(bx, by - 1, bz)) * 8 + face));
+            double w = face / 2 == 1 ? Math.abs(u - 0.5) : Math.abs((up ? u : v) - 0.5), a2 = face / 2 == 1 ? v : up ? v : u;
+            boolean notch = Math.abs(a2 * 4 - Math.round(a2 * 4)) < 0.06 && w < 0.16;
+            if (w < 0.05 || notch) return MAINS_LIT ? new double[] {0.37, 0.70, 1.0} : new double[] {0.10, 0.12, 0.16};
+        }
         // The light on the face: the block the face looks into, smoothed with its neighbours along the face.
         int nx = bx + (face == 0 ? -1 : face == 1 ? 1 : 0), ny = by + (face == 2 ? -1 : face == 3 ? 1 : 0), nz = bz + (face == 4 ? -1 : face == 5 ? 1 : 0);
         if (l.shape != Shape.FULL) { nx = (int) Math.floor(px - dx * 1e-3); ny = (int) Math.floor(py - dy * 1e-3); nz = (int) Math.floor(pz - dz * 1e-3); }

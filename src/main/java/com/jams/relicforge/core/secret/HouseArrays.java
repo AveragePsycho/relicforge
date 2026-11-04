@@ -26,7 +26,9 @@ public final class HouseArrays {
         /** A cell's ring: a ward that slows whoever crosses it. */
         RING(TrapBlueprint.Spot.WALL, List.of("ward", "players", "slow")),
         /** A plate in the floor where nobody should walk: stepped on, it signals, and an awl is what finds it. */
-        PLATE(TrapBlueprint.Spot.FLOOR, List.of("pressure", "signal", "hidden"));
+        PLATE(TrapBlueprint.Spot.FLOOR, List.of("pressure", "signal", "hidden")),
+        /** "A working lab": a Runeworks conduit groove on the House's Mana mains (core.secret.HouseMains). */
+        CONDUIT(TrapBlueprint.Spot.WALL, List.of("conduit"));
 
         public final TrapBlueprint.Spot spot;
         public final List<String> runes;

@@ -98,6 +98,14 @@ public final class ProductionLines {
     // --- the parts riding the lines (this server's memory only; strays from a restart are swept up) ----------
 
     private static final List<List<Display>> LIVE = new ArrayList<>();
+    /** Each line's own clock: it runs only while the line does (on, and its wing's mains carry Mana, FloorMains). */
+    private static long[] clock = new long[0];
+
+    /** Whether line {@code i} has Mana: its wing's branch of the House's mains is running. */
+    static boolean powered(ServerLevel level, ResearchPlan.Line l) {
+        int[] b = l.box();
+        return FloorMains.powered(level, FloorMains.socketAt((b[0] + b[3]) / 2, (b[2] + b[5]) / 2));
+    }
 
     private static List<Display> live(int i) {
         while (LIVE.size() <= i) LIVE.add(null);
@@ -212,8 +220,14 @@ public final class ProductionLines {
         }
         long now = level.getGameTime();
         State s = of(level);
+        if (clock.length != lines.size()) {
+            clock = new long[lines.size()];
+            java.util.Arrays.fill(clock, now);
+        }
         for (int i = 0; i < lines.size(); i++) {
             ResearchPlan.Line l = lines.get(i);
+            boolean running = !s.shut(i) && powered(level, l);
+            if (running) clock[i]++;
             List<Display> parts = live(i);
             if (now % 20 == 0) {
                 boolean on = near(level, l);
@@ -232,7 +246,7 @@ public final class ProductionLines {
                 } else if (!on && now % 200 == 0) sweep(level, l, null);
             }
             if (parts == null) continue;
-            long t = s.shut(i) ? s.shutAt[i] : now;
+            long t = clock[i];
             int n = parts.size();
             for (int k = 0; k < n; k++) {
                 Display d = parts.get(k);
@@ -245,7 +259,7 @@ public final class ProductionLines {
                     if (!item.getSlot(0).get().is(want.getItem())) item.getSlot(0).set(want);
                 }
             }
-            if (now % 60 == 0 && !s.shut(i)) {
+            if (now % 60 == 0 && running) {
                 double[] mid = l.along(l.length() / 2);
                 level.playSound(null, ResearchFloor.ORIGIN.getX() + mid[0], ResearchFloor.ORIGIN.getY() + mid[1], ResearchFloor.ORIGIN.getZ() + mid[2],
                         SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.6f, 0.55f);
@@ -262,7 +276,7 @@ public final class ProductionLines {
         if (alarm) {
             for (int i = 0; i < lines.size(); i++) {
                 ResearchPlan.Line l = lines.get(i);
-                if (!l.kind().equals("defender") || s.shut(i) || s.built[i] >= BUILD_MAX || now - s.lastBuild < BUILD_EVERY) continue;
+                if (!l.kind().equals("defender") || s.shut(i) || !powered(level, l) || s.built[i] >= BUILD_MAX || now - s.lastBuild < BUILD_EVERY) continue;
                 BlockPos at = ResearchFloor.world(l.end());
                 if (!level.isLoaded(at)) continue;
                 if (build(level, l, i, s.built[i], at) != null) {

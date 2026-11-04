@@ -30,7 +30,7 @@ import java.util.Map;
 public final class HouseRunes {
     private HouseRunes() {}
 
-    static final int CALM = 0x5EC8FF, ALARM = 0xFF4A3A, ACTIVE = 0xFFD27A, PLATE = 0xFFB040;
+    static final int CALM = 0x5EC8FF, ALARM = 0xFF4A3A, ACTIVE = 0xFFD27A, PLATE = 0xFFB040, MAINS = 0x5FB4FF;
 
     /**
      * Jams 2026-11-02 ("Working House arrays"): which carvings are charged and run. Plates, circuits and rings
@@ -41,6 +41,8 @@ public final class HouseRunes {
         return switch (c.role()) {
             case PLATE, CIRCUIT, RING -> true;
             case BAND, LINTEL -> nearHall(c.x(), c.y(), c.z());
+            // (the mains' conduits carry the floor's Mana, FloorMains; they hold none themselves)
+            case CONDUIT -> false;
         };
     }
 
@@ -57,6 +59,7 @@ public final class HouseRunes {
     static void forget() {
         byFace = null;
         TURNING.clear();
+        FloorMains.forget();
     }
 
     private static long key(int x, int y, int z, int face) {
@@ -84,11 +87,14 @@ public final class HouseRunes {
             InscriptionService.sync(level, f.pos(), f.face());
         }
         var book = RelicContent.runes();
+        // Every conduit on the mains is the same groove, as a player's run is (cut once, carried on).
+        TrapPlanner.Carving conduit = HouseArrays.plan(HouseArrays.Role.CONDUIT, book, Seeds.ofString("relicforge:house_mains"));
         for (ResearchPlan.Carving c : ResearchPlan.PLAN.carvings) {
             BlockPos p = ResearchFloor.ORIGIN.offset(c.x(), c.y(), c.z());
             Direction face = Direction.from3DDataValue(c.face());
             if (!level.isLoaded(p) || data.get(p, face) != null) continue;
-            TrapPlanner.Carving cut = HouseArrays.plan(c.role(), book, Seeds.combine(Seeds.ofString("relicforge:house"), p.asLong() * 8 + c.face()));
+            TrapPlanner.Carving cut = c.role() == HouseArrays.Role.CONDUIT ? conduit
+                    : HouseArrays.plan(c.role(), book, Seeds.combine(Seeds.ofString("relicforge:house"), p.asLong() * 8 + c.face()));
             if (cut == null) continue;
             Inscription ins = new Inscription(Inscription.HOUSE, cut.awl());
             ins.strokes.addAll(cut.strokes());
@@ -237,6 +243,8 @@ public final class HouseRunes {
         boolean alarm = Security.of(level).lit;
         return switch (c.role()) {
             case PLATE -> new int[] {PLATE, 100};
+            // The mains (FloorMains): Mana blue while their run carries any, dark grooves when it doesn't.
+            case CONDUIT -> FloorMains.lit(c.cell()) ? new int[] {MAINS, 100} : new int[] {MAINS, 0};
             case RING -> {
                 Containment d = Containment.of(level.getServer());
                 if (c.cell() >= 0 && d.out == c.cell() && d.broken) yield new int[] {CALM, 0};
@@ -262,7 +270,12 @@ public final class HouseRunes {
 
     /** Security roused or calm again: every circuit and band shows it. */
     static void alarm(ServerLevel level) {
-        resync(level, c -> c.role() != HouseArrays.Role.RING && c.role() != HouseArrays.Role.PLATE);
+        resync(level, c -> c.role() != HouseArrays.Role.RING && c.role() != HouseArrays.Role.PLATE && c.role() != HouseArrays.Role.CONDUIT);
+    }
+
+    /** A run of the mains (a branch 0-7, or the trunk) came on or went dark: its conduits show it. */
+    static void mains(ServerLevel level, int segment) {
+        resync(level, c -> c.role() == HouseArrays.Role.CONDUIT && c.cell() == segment);
     }
 
     /** A cell's valve is being turned this far round (0 to let go), or the cell broke or was mended: its ring shows it. */

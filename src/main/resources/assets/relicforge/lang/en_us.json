@@ -14664,5 +14664,6 @@
   "subtitles.relicforge.house.hatch": "Hatch slams",
   "subtitles.relicforge.house.shriek": "The building shrieks",
   "subtitles.relicforge.house.crack": "The building cracks",
-  "subtitles.relicforge.house.glass": "Glass cracks"
+  "subtitles.relicforge.house.glass": "Glass cracks",
+  "block.relicforge.main_valve": "Mains Valve"
 }

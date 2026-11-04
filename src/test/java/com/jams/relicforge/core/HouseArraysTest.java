@@ -18,6 +18,8 @@ class HouseArraysTest {
                 assertNotNull(c, role + " seed " + seed);
                 assertEquals(role.runes, c.runes(), role + " keeps its sentence");
                 assertNotNull(c.program());
+                if (role == HouseArrays.Role.CONDUIT)
+                    assertEquals(com.jams.relicforge.core.rune.works.Works.Role.CONDUIT, com.jams.relicforge.core.rune.works.Works.role(c.program()), "a real Runeworks conduit");
             }
     }
 

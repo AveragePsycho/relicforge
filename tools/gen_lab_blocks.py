@@ -742,6 +742,7 @@ NAMES = {
     "assembly_cradle": "Assembly Cradle", "conduit_junction": "Conduit Junction", "lens_array": "Lens Array",
     "sample_rack": "Sample Rack", "lab_console": "Lab Console", "pressure_tank": "Pressure Tank", "grinder": "Grinder",
     "hopper_chute": "Hopper Chute", "conveyor_belt": "Conveyor Belt", "line_valve": "Line Valve",
+    "main_valve": "Mains Valve",
 }
 FACED = ["rune_lathe", "glyph_loom", "assembly_cradle", "conduit_junction", "lens_array", "sample_rack", "lab_console",
          "pressure_tank", "grinder", "hopper_chute", "conveyor_belt"]
@@ -781,6 +782,9 @@ def states():
             v[f"facing={f},lit={'true' if lit else 'false'}"] = e
     write(f"{ROOT}/blockstates/line_valve.json", {"variants": v})
     write(f"{ROOT}/models/item/line_valve.json", {"parent": "relicforge:block/line_valve"})
+    # A wing's mains valve (secret.FloorMains) turns the same wheel as a line's.
+    write(f"{ROOT}/blockstates/main_valve.json", {"variants": v})
+    write(f"{ROOT}/models/item/main_valve.json", {"parent": "relicforge:block/line_valve"})
     write(f"{ROOT}/models/item/specimen_vat.json", {"parent": "relicforge:block/specimen_vat_lower",
           "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.55, 0.55, 0.55]}}})
     path = f"{ROOT}/lang/en_us.json"
