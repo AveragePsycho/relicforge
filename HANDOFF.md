@@ -13333,3 +13333,9 @@ Not playtested.
   finish; the Apotheosis rising and risen; the Transcendence. Still vanilla: Witness Spires, `ReflectionCall`, the
   Phoenix rite, the satchel reveal, `AlchemyService`/`Seals`. Sounds are still vanilla events.
 - Regalia silhouettes (optional) not done.
+
+## rf712: Facsimile clues carried, not worn (Jams 2026-11-04)
+
+The name badge floated beside the Facsimile. `Badges` no longer shows it (BadgeRender deleted, old wearers' badges
+cleared on join) and no longer lets players read it by looking; the Facsimile just carries the clue and drops it as a
+Torn Page when killed (this secret's roll only). The `badge` entity data stays, unused, so old saves load. Not playtested.

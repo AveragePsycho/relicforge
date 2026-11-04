@@ -48,7 +48,6 @@ public class FacsimileRenderer extends MobRenderer<Facsimile, FacsimileModel> {
             return;
         }
         super.render(entity, yaw, partialTicks, pose, buffers, light);
-        if (entity.surfaceTurn(partialTicks) == null) com.jams.relicforge.client.secret.BadgeRender.draw(entity, partialTicks, pose, buffers, light);
     }
 
     /**
