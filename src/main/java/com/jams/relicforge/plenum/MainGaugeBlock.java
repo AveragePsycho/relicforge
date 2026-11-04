@@ -53,6 +53,6 @@ public class MainGaugeBlock extends HorizontalDirectionalBlock {
         Direction f = state.getValue(FACING);
         double x = pos.getX() + 0.5 + f.getStepX() * 0.55, y = pos.getY() + 0.8, z = pos.getZ() + 0.5 + f.getStepZ() * 0.55;
         level.addParticle(ParticleTypes.CLOUD, x, y, z, f.getStepX() * 0.05, 0.03, f.getStepZ() * 0.05);
-        if (band == 4 && rng.nextInt(12) == 0) level.playLocalSound(pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.2f, 1.6f, false);
+        if (band == 4 && rng.nextInt(12) == 0) level.playLocalSound(pos, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 0.2f, 1.6f, false);
     }
 }

@@ -71,7 +71,7 @@ public final class Halls {
         }
         if (st.solvedAt >= 0) {
             // Open, the wall is dead: the wheel spins loose.
-            level.playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 0.6f, 0.7f);
+            level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 0.6f, 0.7f);
             return true;
         }
         ValvePuzzle p = h.puzzle(seed);
@@ -83,7 +83,7 @@ public final class Halls {
         }
         st.open = next;
         gauges(level, h, p, next);
-        level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.8f, 0.6f + 0.1f * Integer.bitCount(next));
+        level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.HATCH, SoundSource.BLOCKS, 0.8f, 0.6f + 0.1f * Integer.bitCount(next));
         if (p.solved(next)) {
             st.solvedAt = now;
             seal(level, h, true);
@@ -119,8 +119,8 @@ public final class Halls {
             level.sendParticles(ParticleTypes.CLOUD, from.x, from.y, from.z, 30, 0.25, 0.25, 0.25, 0.25);
             level.sendParticles(ParticleTypes.POOF, from.x, from.y - 1, from.z, 12, 0.6, 0.6, 0.6, 0.05);
         }
-        level.playSound(null, wheel, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1.6f, 0.5f);
-        level.playSound(null, wheel, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0f, 0.45f);
+        level.playSound(null, wheel, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 1.6f, 0.5f);
+        level.playSound(null, wheel, com.jams.relicforge.secret.BuildingSounds.HATCH, SoundSource.BLOCKS, 1.0f, 0.45f);
         BlockState s = level.getBlockState(wheel);
         Direction out = s.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
                 ? s.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) : Direction.UP;
@@ -140,11 +140,11 @@ public final class Halls {
         if (!s.is(PlenumRegistry.PRESSURE_SEAL.get())) return;
         level.setBlock(at, s.setValue(PressureSealBlock.OPEN, open), Block.UPDATE_ALL);
         if (open) {
-            level.playSound(null, at, SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 1.4f, 0.4f);
-            level.playSound(null, at, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1.2f, 0.7f);
+            level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 1.4f, 0.4f);
+            level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 1.2f, 0.7f);
             level.sendParticles(ParticleTypes.CLOUD, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 40, 0.6, 0.6, 0.6, 0.12);
         } else {
-            level.playSound(null, at, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 1.0f, 0.4f);
+            level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 1.0f, 0.4f);
         }
     }
 
@@ -164,7 +164,7 @@ public final class Halls {
     /** The master wheel: the Main's pressure held at 60 or more for three days, for everyone drawing on it. Once per hold. */
     static void master(ServerLevel level, MainsData data, ValveHalls.Hall h, BlockPos pos, long now) {
         if (now < data.floorUntil(h.id())) {
-            level.playSound(null, pos, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 0.6f, 0.6f);
+            level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 0.6f, 0.6f);
             return;
         }
         data.hold(h.id(), now + HOLD);
@@ -175,8 +175,8 @@ public final class Halls {
         BlockState s = level.getBlockState(at);
         if (s.getBlock() instanceof MainGaugeBlock) level.setBlock(at, s.setValue(MainGaugeBlock.LEVEL, band), Block.UPDATE_CLIENTS);
         // The whole Main takes it up: a long groan through the steel overhead.
-        level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 1.2f, 0.4f);
-        level.playSound(null, pos.above(8), SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 2.0f, 0.5f);
+        level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.CLANK, SoundSource.BLOCKS, 1.2f, 0.4f);
+        level.playSound(null, pos.above(8), com.jams.relicforge.secret.BuildingSounds.RELAY, SoundSource.BLOCKS, 2.0f, 0.5f);
         level.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 16, 0.3, 0.3, 0.3, 0.06);
     }
 
@@ -198,8 +198,8 @@ public final class Halls {
         for (ItemStack stack : table.getRandomItems(params)) {
             if (!player.getInventory().add(stack)) player.drop(stack, false);
         }
-        level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1f, 0.6f);
-        level.playSound(null, pos, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.4f, 1.4f);
+        level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.HATCH, SoundSource.BLOCKS, 1f, 0.6f);
+        level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.STEAM, SoundSource.BLOCKS, 0.4f, 1.4f);
     }
 
     /** The ticker's look round a player: halls opened long enough ago, with nobody in them, seal again with their wheels shut. */

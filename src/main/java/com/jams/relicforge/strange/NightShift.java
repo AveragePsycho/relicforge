@@ -128,7 +128,7 @@ public final class NightShift {
         ServerPlayer p = across.get(head.getRandom().nextInt(across.size()));
         double[] m = StrangeBosses.mirror(g, p.getX(), p.getZ());
         hazards.add(new Hazard(new Vec3(m[0], p.getY(), m[1]), p.position(), fromNight));
-        sl.playSound(null, m[0], p.getY(), m[1], fromNight ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 1.2f, fromNight ? 0.5f : 1.4f);
+        sl.playSound(null, m[0], p.getY(), m[1], fromNight ? com.jams.relicforge.secret.BuildingSounds.CHIME : com.jams.relicforge.secret.BuildingSounds.TOLL, SoundSource.HOSTILE, 1.2f, fromNight ? 0.5f : 1.4f);
     }
 
     private void hazards(ServerLevel sl) {
@@ -143,7 +143,7 @@ public final class NightShift {
             it.remove();
             ring(sl, h.land, look);
             sl.sendParticles(h.fromNight ? ParticleTypes.SCULK_SOUL : ParticleTypes.LAVA, h.land.x, h.land.y + 0.2, h.land.z, 20, 0.8, 0.2, 0.8, 0.05);
-            sl.playSound(null, h.land.x, h.land.y, h.land.z, h.fromNight ? SoundEvents.SCULK_SHRIEKER_SHRIEK : SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.4f, 0.8f);
+            sl.playSound(null, h.land.x, h.land.y, h.land.z, h.fromNight ? com.jams.relicforge.secret.BuildingSounds.SHRIEK : SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.4f, 0.8f);
             for (ServerPlayer p : players(sl))
                 if (p.position().distanceTo(h.land) < StrangeBosses.HAZARD_REACH) p.hurt(head.damageSources().mobAttack(head), (float) dmg);
         }

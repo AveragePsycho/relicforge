@@ -73,7 +73,7 @@ public final class Piglins {
     static final String MARK = "RelicforgeBarter";
 
     /** Piglins admiring a relic now: who dropped it, and when they're done. Not saved (a relic left in hand is dropped). */
-    private record Admiring(UUID by, long until) {}
+    private record Admiring(UUID by, long until, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> level) {}
 
     private static final Map<UUID, Admiring> ADMIRING = new HashMap<>();
 
@@ -93,6 +93,7 @@ public final class Piglins {
         // Done admiring: the relic goes, the barter comes back.
         for (Iterator<Map.Entry<UUID, Admiring>> it = ADMIRING.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<UUID, Admiring> e = it.next();
+            if (e.getValue().level() != level.dimension()) continue; // audit 2026-11-04 finding 12: each level its own piglins
             if (!(level.getEntity(e.getKey()) instanceof Piglin pig)) {
                 if (now > e.getValue().until() + 6000) it.remove(); // unloaded long since: onJoin clears its hand
                 continue;
@@ -150,7 +151,7 @@ public final class Piglins {
         pig.getBrain().setMemoryWithExpiry(MemoryModuleType.ADMIRING_ITEM, true, ADMIRE + 40);
         pig.swing(InteractionHand.OFF_HAND);
         level.playSound(null, pig.blockPosition(), SoundEvents.PIGLIN_ADMIRING_ITEM, SoundSource.NEUTRAL, 1f, 1f);
-        ADMIRING.put(pig.getUUID(), new Admiring(by == null ? new UUID(0, 0) : by, now + ADMIRE));
+        ADMIRING.put(pig.getUUID(), new Admiring(by == null ? new UUID(0, 0) : by, now + ADMIRE, level.dimension()));
     }
 
     /** A bastion-tier roll: half the time a shard (Uncommon, now and then Rare), else a utility artifact. */

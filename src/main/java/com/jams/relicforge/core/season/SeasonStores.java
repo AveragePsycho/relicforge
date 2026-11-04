@@ -41,6 +41,6 @@ public final class SeasonStores {
                 "plenum/Piglins", "realm/PlacedBlocks", "realm/RealmSavedData", "realm/RealmService", "realm/RoomLinks",
                 "realm/Seeps", "secret/BoardVisits", "secret/Echoes", "secret/Lounge", "secret/ResearchFloor", "secret/ProductionLines", "secret/Sampler", "secret/Security", "rite/WaygateSavedData", "ritual/RitualService", "rune/DemesneData", "rune/InscriptionData",
                 "rune/WorksBuilt", "rune/WorksData", "rune/WorksOwners", "rune/WritScores", "warband/WarbandHolds",
-                "warband/WarbandService", "season/SeasonData");
+                "warband/WarbandService", "season/SeasonData", "season/CorpsePurge");
     }
 }

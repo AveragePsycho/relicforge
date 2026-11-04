@@ -114,7 +114,9 @@ public final class PvpKills {
             if (!piece.where().startsWith("title")) artifacts.add(piece.profile().genome().rarity());
         List<Rarity> titles = new ArrayList<>();
         for (Title t : Research.wearing(p)) titles.add(t.rank());
-        return Standing.of(Research.level(p), relics, artifacts, titles);
+        // Audit 2026-11-04 finding 6: New Leaf pages (the Margin and Illumination behind them) count toward Standing too.
+        int pages = core == null ? 0 : core.stats().leaf().leaves();
+        return Standing.of(Research.level(p) + com.jams.relicforge.stats.StatService.THREAT_PER_PAGE * pages, relics, artifacts, titles);
     }
 
     /** How {@code p} stands to whoever kills them: their Standing, higher while Noticed. */

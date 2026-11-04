@@ -138,14 +138,15 @@ public final class Seals {
         // A thin wall is only thin at its hour.
         if (site == SealRules.Site.THIN && !SealSites.thinNow(server, level, lower)) f = -1;
         if (f < 0) {
-            level.playSound(null, lower, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.BLOCKS, 0.6f, 0.5f);
+            level.playSound(null, lower, com.jams.relicforge.secret.BuildingSounds.CREAK, SoundSource.BLOCKS, 0.6f, 0.5f);
             return;
         }
         WorldSecrets.answer(server, f);
+        com.jams.relicforge.journey.Journeys.touch(p, "seal_answer");
         Casebook.answered(p, w, w.facts.get(f));   // final review 3
         // Step 9: noted for its Echo.
         Echoes.act(p, w.facts.get(f).seal(), knocked ? com.jams.relicforge.core.secret.Echo.Kind.KNOCK : com.jams.relicforge.core.secret.Echo.Kind.PANEL, entered);
-        level.playSound(null, lower, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1.0f, 0.5f);
+        level.playSound(null, lower, com.jams.relicforge.secret.BuildingSounds.LATCH, SoundSource.BLOCKS, 1.0f, 0.5f);
         SecretWeb.Seal seal = w.seals.get(w.facts.get(f).seal());
         if (SealRules.complete(seal, WorldSecrets.answered(server))) open(server, seal, level, lower);
     }
@@ -162,16 +163,17 @@ public final class Seals {
         Echoes.sendIncidents(server, null);   // the carriers pass: Binder bars behind this seal can show now
         SkyGlyphs.send(server, null);         // and sky lines
         for (ServerPlayer o : server.getPlayerList().getPlayers()) {
-            o.playNotifySound(SoundEvents.IRON_DOOR_OPEN, SoundSource.AMBIENT, 0.6f, 0.3f);
-            o.playNotifySound(SoundEvents.BELL_RESONATE, SoundSource.AMBIENT, 0.4f, 0.5f);
+            o.playNotifySound(com.jams.relicforge.secret.BuildingSounds.BOLT, SoundSource.AMBIENT, 0.6f, 0.3f);
+            o.playNotifySound(com.jams.relicforge.secret.BuildingSounds.TOLL, SoundSource.AMBIENT, 0.4f, 0.5f);
         }
-        level.playSound(null, at, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0f, 0.6f);
+        level.playSound(null, at, com.jams.relicforge.secret.BuildingSounds.HUM_BACK, SoundSource.BLOCKS, 1.0f, 0.6f);
         String kind = seal.kind().name().toLowerCase(java.util.Locale.ROOT);
         for (ServerPlayer o : there) {
             Set<Qualifier> qs = EnumSet.noneOf(Qualifier.class);
             Set<String> tags = new LinkedHashSet<>(Set.of("secret"));
             com.jams.relicforge.research.ResearchEvents.snapshot(o, qs, tags, false);
-            com.jams.relicforge.advancement.CodeAdvancements.award(o, "incidents/" + kind);   // step 9: the Incidents divider
+            com.jams.relicforge.advancement.CodeAdvancements.award(o, "incidents/" + kind);
+            com.jams.relicforge.journey.Journeys.touch(o, "seal_opened");   // step 9: the Incidents divider
             Casebook.pin(o, seal.kind(), WorldSecrets.of(server).roll());   // final review Q3 A: a service pin
             com.jams.relicforge.research.Research.observe(o, new Deed(Verb.ACHIEVE, "seal:" + kind, "a seal of the building",
                     40 + 30 * seal.kind().layer, -1, com.jams.relicforge.research.Research.level(o), qs, tags, there.size(), 1));
@@ -205,7 +207,7 @@ public final class Seals {
         k.times().add(now);
         boolean lift = site == SealRules.Site.STAFF_LIFT || site == SealRules.Site.SERVICE_LIFT || site == SealRules.Site.LOUNGE_DOOR;
         if (site == SealRules.Site.ANVIL) p.level().playSound(null, lower, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.25f, 1.6f);
-        else p.level().playSound(null, lift ? lower.above() : lower, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 0.5f, 1.3f);
+        else p.level().playSound(null, lift ? lower.above() : lower, com.jams.relicforge.secret.BuildingSounds.BOLT, SoundSource.BLOCKS, 0.5f, 1.3f);
     }
 
     @SubscribeEvent

@@ -66,9 +66,9 @@ public final class OddEffects {
     }
 
     private static void ring(ServerLevel level, Vec3 at) {
-        RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.7f, 1.6f);
+        RelicSounds.play(level, at.x, at.y, at.z, com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.PLAYERS, 0.7f, 1.6f);
         com.jams.relicforge.effect.RelicScheduler.later(4, () ->
-                RelicSounds.play(level, at.x, at.y, at.z, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.7f, 1.6f));
+                RelicSounds.play(level, at.x, at.y, at.z, com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.PLAYERS, 0.7f, 1.6f));
     }
 
     /** How long a Head Count twin stands still among its own side before it turns. */
