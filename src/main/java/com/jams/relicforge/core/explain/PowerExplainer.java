@@ -474,7 +474,7 @@ public final class PowerExplainer {
                  "sow_plague", "umbral", "roll_the_bones", "bloodshaping", "release", "deal", "sonar",
                  "atlas", "dreamwalk", "seal", "polarity", "prism", "flash_marks",
                  "box_in", "mind_reach", "muster", "inscribe", "star_call",
-                 "hex_doll", "weave", "sculpt", "cultivate", "rigging" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+                 "hex_doll", "weave", "sculpt", "cultivate", "rigging", "confiscate" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "sow" -> out.add(Line.of(Section.DELIVERY, "delivery.sow")); // the Grove: the cast plants (rite lines follow)
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
@@ -1388,6 +1388,11 @@ public final class PowerExplainer {
             // Strange side step 3: the Off-Plan floors' odd payloads.
             case "redact" -> Key.of("effect.redact", secs(e.num("seconds", 6) * 20));
             case "fall_up" -> Key.of("effect.fall_up", secs(e.num("seconds", 2.5) * 20));
+            case "impound" -> Key.of("effect.impound", secs(e.num("seconds", 10) * 20));
+            case "dispossess" -> Key.of("effect.dispossess");
+            case "out_of_service" -> Key.of("effect.out_of_service", secs(e.num("seconds", 4) * 20));
+            case "finders_keepers" -> Key.of("effect.finders_keepers");
+            case "unattended" -> Key.of("effect.unattended");
             case "hoist" -> Key.of("effect.hoist", num(e.num("height", 6)), secs(e.num("seconds", 2) * 20));
             case "tangle" -> Key.of("effect.tangle", secs(e.num("seconds", 4) * 20));
             case "flown_out" -> Key.of("effect.flown_out", num(e.num("distance", 10)));

@@ -1,5 +1,5 @@
 {
-  "order": 661,
+  "order": 670,
   "weight": 4,
   "provides": ["twin:wider"],
   "excludes": ["twin:wider"],

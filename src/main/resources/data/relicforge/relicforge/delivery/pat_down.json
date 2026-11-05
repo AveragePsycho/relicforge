@@ -1,0 +1,8 @@
+{
+  "order": 143,
+  "weight": 4,
+  "provides": ["melee"],
+  "words": ["Pat-Down", "Frisk", "Search"],
+  "settings": {"shape": "arc", "radius": 3.5, "cooldown": 2, "look": "swing"},
+  "origin": "relicforge:withheld/confiscation"
+}

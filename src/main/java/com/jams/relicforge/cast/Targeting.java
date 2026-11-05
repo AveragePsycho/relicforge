@@ -228,6 +228,8 @@ public final class Targeting {
                         if (chained) from = to;
                     }
                 }
+                // Withheld Index S2: a claim ticket sticks on what it strikes.
+                if (delivery.equals("claim_ticket")) for (LivingEntity t : picked) com.jams.relicforge.withheld.confiscation.ConfiscationFx.ticket(ctx, t);
                 // rf282: a lane rope hauls in what it strung together.
                 if (chained && set.look().equals("rope")) reel(ctx, picked);
                 Vec3 point = picked.isEmpty() ? end : picked.get(0).position();
@@ -367,6 +369,8 @@ public final class Targeting {
                     Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.SWING, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, (float) radius,
                             (int) Math.round(angle));
                 } else Visuals.sweep(ctx, feet.add(0, caster.getBbHeight() * 0.55, 0), dir, radius, angle);
+                // Withheld Index S2: a pat-down takes one thing off each it touches.
+                if (delivery.equals("pat_down")) for (LivingEntity t : hits) com.jams.relicforge.withheld.confiscation.ConfiscationFx.takeOne(ctx, t);
                 yield new Hit(hits, feet.add(dir.scale(radius * 0.6)), 1.0, true);
             }
             case SUMMON -> {

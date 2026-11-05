@@ -1,0 +1,11 @@
+{
+  "order": 422,
+  "weight": 4,
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "damage", "share": 0.2},
+    {"type": "impound", "seconds": 10}
+  ],
+  "origin": "relicforge:withheld/confiscation"
+}

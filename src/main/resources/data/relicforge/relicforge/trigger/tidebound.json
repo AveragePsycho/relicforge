@@ -1,5 +1,5 @@
 {
-  "order": 851,
+  "order": 860,
   "weight": 3,
   "provides": ["trigger:tidebound"],
   "words": ["Undertow", "Tidebound", "Tidecaller's"],

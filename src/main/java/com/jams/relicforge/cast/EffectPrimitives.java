@@ -477,6 +477,22 @@ public final class EffectPrimitives {
             case "redact" -> {
                 if (target != null && target != caster && !boss(target)) com.jams.relicforge.strange.Redactions.redact(ctx, target, ticks(ctx, e, 6));
             }
+            // Withheld Index S2, Confiscation (withheld.confiscation.ConfiscationFx).
+            case "impound" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.impound(ctx, target, ticks(ctx, e, 10));
+            }
+            case "dispossess" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.dispossess(ctx, target);
+            }
+            case "out_of_service" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.outOfService(ctx, target, ticks(ctx, e, 4));
+            }
+            case "finders_keepers" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.findersKeepers(target);
+            }
+            case "unattended" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.unattended(ctx, target);
+            }
             // Withheld Index S1, Rigging (withheld.rigging.RiggingFx).
             case "hoist" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.rigging.RiggingFx.hoist(ctx, target, e.num("height", 6), ticks(ctx, e, 2));

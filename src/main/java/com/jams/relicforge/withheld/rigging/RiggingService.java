@@ -96,6 +96,11 @@ public final class RiggingService {
 
     /** The creature {@code p} aims at within reach, or null (strangers aren't hoisted without a fight). */
     @Nullable
+    public static LivingEntity aimedAt(ServerPlayer p) {
+        return aimed(p);
+    }
+
+    @Nullable
     static LivingEntity aimed(ServerPlayer p) {
         Vec3 eye = p.getEyePosition();
         Vec3 end = eye.add(p.getLookAngle().scale(REACH));

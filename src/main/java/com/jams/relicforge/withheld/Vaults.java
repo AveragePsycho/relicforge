@@ -65,6 +65,33 @@ public final class Vaults {
 
         /** Its tells, every {@link #TELL_EVERY} ticks while a player is within {@link #TELL_REACH} of its door. */
         default void tell(ServerLevel level, BlockPos door, Suite suite) {}
+
+        /** The level it's built in (by default its suite's home). */
+        @Nullable
+        default ServerLevel level(MinecraftServer server, Suite suite) {
+            return home(server, suite);
+        }
+
+        /** Where it's built (by default where its way Fact points), or null for not yet. */
+        @Nullable
+        default BlockPos site(MinecraftServer server, Suite suite) {
+            return spot(server, suite);
+        }
+
+        /** Whether it can be built at {@code at} now (by default: once that chunk is loaded). */
+        default boolean ready(ServerLevel level, BlockPos at) {
+            return level.hasChunkAt(at);
+        }
+
+        /** Whether {@code lower} is another door of this Vault's (an entry somewhere else), besides the one it was built round. */
+        default boolean entry(Level level, BlockPos lower) {
+            return false;
+        }
+
+        /** An open door of this Vault used by {@code p}: true if the Vault took them somewhere (else the door swings). */
+        default boolean through(ServerPlayer p, BlockPos lower, Suite suite) {
+            return false;
+        }
     }
 
     /** Ticks between a Vault's tells, and how near a player must be for them. */
@@ -73,6 +100,7 @@ public final class Vaults {
 
     static {
         register(Suite.RIGGING, new com.jams.relicforge.withheld.rigging.DomeFooting());
+        register(Suite.CONFISCATION, com.jams.relicforge.withheld.confiscation.Renovation.INSTANCE);
     }
 
     private static final Map<Suite, Builder> BUILDERS = new EnumMap<>(Suite.class);
@@ -137,9 +165,9 @@ public final class Vaults {
             if (b == null) continue;
             Withheld.Spot v = d.vaults.get(s);
             if (v == null) {
-                BlockPos at = spot(server, s);
-                ServerLevel level = home(server, s);
-                if (at == null || level == null || !level.hasChunkAt(at)) continue;
+                ServerLevel level = b.level(server, s);
+                BlockPos at = level == null ? null : b.site(server, s);
+                if (at == null || !b.ready(level, at)) continue;
                 BlockPos door = b.build(level, at, s);
                 if (door != null) Withheld.built(server, s, new Withheld.Spot(level.dimension().location(), door.immutable()));
                 continue;
@@ -203,6 +231,7 @@ public final class Vaults {
         Withheld d = Withheld.of(sl.getServer());
         for (Map.Entry<Suite, Withheld.Spot> e : d.vaults.entrySet())
             if (e.getValue().dim().equals(level.dimension().location()) && e.getValue().pos().equals(lower)) return e.getKey();
+        for (Map.Entry<Suite, Builder> e : BUILDERS.entrySet()) if (e.getValue().entry(level, lower)) return e.getKey();
         return null;
     }
 
@@ -224,6 +253,8 @@ public final class Vaults {
             com.jams.relicforge.secret.Seals.panel(p, lower, SealRules.site(s.seal));
             return;
         }
+        Builder b = BUILDERS.get(s);
+        if (b != null && b.through(p, lower, s)) return;
         VaultDoorBlock.swing(p.serverLevel(), lower, state);
     }
 

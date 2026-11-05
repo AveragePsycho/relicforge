@@ -1,5 +1,5 @@
 {
-  "order": 607,
+  "order": 614,
   "weight": 4,
   "excludes": ["channel", "toggle"],
   "words": ["of the Counterweight", "of Equal Weight"],

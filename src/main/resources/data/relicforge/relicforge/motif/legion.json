@@ -1,5 +1,5 @@
 {
-  "order": 443,
+  "order": 450,
   "weight": 4,
   "provides": ["rite:necromancy", "summon"],
   "requires_any": ["damage", "summon"],

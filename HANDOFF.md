@@ -12862,6 +12862,28 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf741: Withheld Index step 3, V2 the Renovation and the Confiscation suite (Jams 2026-11-05)
+
+- `Suite.BUILT` += CONFISCATION. `Vaults.Builder` grew defaults (`level`, `site`, `ready`, `entry`, `through`) so a
+  Vault can live somewhere its way Fact doesn't name and have a second door.
+- `withheld/confiscation/Renovation` (SavedData `relicforge_renovation`, fate WORLD): the lead is the thin-wall Fact
+  (its level word picks the Backrooms level). A Riveted Door is set into a wall of that level near a player, white
+  sheeting hung over it and a wet-floor sign beside; when nobody has been within 48 blocks for 5 minutes, the next
+  visit finds it moved (old blocks put back). Fresh paint drips near it. Open, it takes you to the wing built once at
+  (24000, y, 24000) in the same level: drywall/stripped wallpaper, torn carpet, sheeting rows with CAUTION tape,
+  paint buckets, Lost Property cage, Index Cabinet; the wing's door takes you back (`relicforge_renovation_from`).
+  Guardian: the Clerk (Facsimile, 140 health): every 5 s takes the nearest player's best effect (or their grip), and
+  wears drop-less copies of the helmet/chest/held item of each player it first touches.
+- Cornerstone `rite:confiscation` (`core/rite/ConfiscationRite`, `withheld/confiscation/ConfiscationService`, rules
+  `core/withheld/ConfiscationRules`): cast at a creature takes its best effect / kind's knack (fire, climb, flight,
+  fuse, blink) / grip for 30-60 s onto the Lost Property shelf (`Shelf`, on the stack, shown in the tooltip; 2 slots,
+  Fabled 5, +1 alone); cast at nothing reissues the newest; Fabled sneak-cast at a creature returns it hurtful; Mythic
+  Amnesty hands a full shelf to everyone on your side. Lots auction (vanish) after 3 days. No panel page yet.
+- Entries (`core/withheld/ConfiscationEntries`): deliveries confiscate, pat_down (arc, takes one thing off each),
+  claim_ticket (ray; the thing comes to you when it dies or gets 20 off); payloads impound, void_warranty,
+  dispossess, out_of_service (the design's out_of_order id is a Lobby motif); motifs finders_keepers, unattended.
+  World effects in `ConfiscationFx`. Not playtested.
+
 ## rf740: Withheld Index step 2, V1 the Dome Footing and the Rigging suite (Jams 2026-11-05)
 
 - `Suite.BUILT` now holds RIGGING, so every world rolls a `VAULT_DOME` seal whose first Fact is a WAY line to the spot.

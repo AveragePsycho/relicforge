@@ -1,5 +1,5 @@
 {
-  "order": 608,
+  "order": 615,
   "weight": 4,
   "excludes": ["channel", "toggle"],
   "words": ["from the Grid", "of the Fly Loft"],
@@ -13,7 +13,7 @@
     },
     {
       "when": "hit",
-      "if": {"world": "!open_sky", "chance": 0.3},
+      "if": {"chance": 0.3, "world": "!open_sky"},
       "do": [
         {"type": "hoist", "height": 3, "seconds": 1}
       ]

@@ -285,7 +285,11 @@ public final class Primitives {
             // Withheld Index S1, Rigging: hoist [height, seconds] hangs it on a line from above; tangle [seconds] slows it and
             // stops its jumps; flown_out [distance] hauls it sideways along an overhead track; dead_weight [seconds] makes it
             // fall fast and hard; counterweight [share] moves the caster the other way
-            "hoist", "tangle", "flown_out", "dead_weight", "counterweight");
+            "hoist", "tangle", "flown_out", "dead_weight", "counterweight",
+            // Withheld Index S2, Confiscation: impound [seconds] locks its held item away; dispossess moves its best effect
+            // to the caster; out_of_service [seconds] stops its specials; finders_keepers drops what it held (on a kill);
+            // unattended takes one thing off what isn't looking at the caster
+            "impound", "dispossess", "out_of_service", "finders_keepers", "unattended");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

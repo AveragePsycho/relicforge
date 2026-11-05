@@ -1,0 +1,8 @@
+{
+  "order": 144,
+  "weight": 4,
+  "provides": ["projectile"],
+  "words": ["Claim Ticket", "Ticket", "Stub"],
+  "settings": {"shape": "ray", "range": 24, "cooldown": 3, "targets": 1},
+  "origin": "relicforge:withheld/confiscation"
+}

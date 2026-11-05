@@ -1,0 +1,8 @@
+{
+  "order": 142,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["control", "rite:confiscation", "rite_cast", "self_only"],
+  "words": ["Lost Property", "Confiscation", "Docket", "Pound"],
+  "origin": "relicforge:withheld/confiscation"
+}

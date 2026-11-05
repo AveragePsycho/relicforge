@@ -156,6 +156,7 @@ public class RelicItem extends Item {
                     com.jams.relicforge.archivist.writing.WritingService.handLine(stack, tooltip); // written with Original Ink
                     describe(stack, g, tooltip, flag.isAdvanced());
                     com.jams.relicforge.withheld.StruckLines.tooltip(stack, tooltip);   // the Withheld Index's struck lines
+                    com.jams.relicforge.withheld.confiscation.Shelf.tooltip(stack, tooltip);   // a Confiscation relic's Lost Property
                     // rf279: where it came from, for a relic given by a Department Head.
                     String from = provenance(stack);
                     if (!from.isEmpty()) {
@@ -534,7 +535,7 @@ public class RelicItem extends Item {
         } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "bloodshaping", "recall", "waygate", "veil", "vanish", "survey", "waymark", "world_shaper", "metamorph", "resize",
                 "call_storm", "orbiting_constructs", "domain_expansion", "grapple", "telekinesis", "kinesis", "roll_the_bones", "deal", "sonar",
                 "atlas", "dreamwalk", "seal", "polarity", "prism", "flash_marks",
-                "box_in", "mind_reach", "muster", "inscribe", "star_call", "rigging").contains(delivery)) {
+                "box_in", "mind_reach", "muster", "inscribe", "star_call", "rigging", "confiscate").contains(delivery)) {
             tooltip.add(com.jams.relicforge.client.KeyText.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }
 

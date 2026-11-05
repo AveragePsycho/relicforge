@@ -98,6 +98,7 @@ class CornerstoneBindingsTest {
         all.put("mindlink", cases(2, s -> com.jams.relicforge.core.rite.MindlinkRite.actions(s[0], s[1])));
         all.put("barrier", cases(1, s -> com.jams.relicforge.core.rite.BarrierRite.actions(s[0])));
         all.put("rigging", cases(3, s -> com.jams.relicforge.core.rite.RiggingRite.actions(s[0], s[1], s[2])));
+        all.put("confiscation", cases(4, s -> com.jams.relicforge.core.rite.ConfiscationRite.actions(s[0], s[1], s[2], s[3])));
         return all;
     }
 

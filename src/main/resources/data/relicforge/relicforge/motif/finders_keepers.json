@@ -1,0 +1,15 @@
+{
+  "order": 616,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["Finders Keepers", "of Lost Property"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "finders_keepers"}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/confiscation"
+}

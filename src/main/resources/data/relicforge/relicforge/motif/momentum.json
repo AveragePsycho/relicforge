@@ -1,5 +1,5 @@
 {
-  "order": 446,
+  "order": 453,
   "weight": 6,
   "requires_any": ["melee"],
   "words": ["of Momentum", "of the Avalanche"]

@@ -1,5 +1,5 @@
 {
-  "order": 449,
+  "order": 456,
   "weight": 6,
   "requires_any": ["ranged"],
   "words": ["of Volleys", "of the Quiver"]

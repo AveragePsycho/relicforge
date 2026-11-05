@@ -1,0 +1,15 @@
+{
+  "order": 617,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["Unattended", "of the Unattended Bag"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "unattended"}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/confiscation"
+}

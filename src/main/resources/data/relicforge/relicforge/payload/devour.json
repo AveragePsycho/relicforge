@@ -1,5 +1,5 @@
 {
-  "order": 387,
+  "order": 390,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["damage", "exotic", "ravenous", "rite:ravenous"],

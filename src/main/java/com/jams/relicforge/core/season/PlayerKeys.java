@@ -21,7 +21,7 @@ public final class PlayerKeys {
     public static final Set<String> KEEP = Set.of("RelicforgeReturn", "relicforge_guide_given", "relicforge.waymark",
             "relicforge_lantern", "RelicforgeSlip", "RelicforgeControlOwner", "RelicforgeControlFrom",
             "relicforge_blight_marked", "relicforge_blight_shoved", "relicforge_blight_reel_free", "relicforge_research_from",
-            "relicforge_offplan_from", "relicforge_hatch_back", "relicforge_lounge_from");
+            "relicforge_offplan_from", "relicforge_renovation_from", "relicforge_hatch_back", "relicforge_lounge_from");
     /** Kept, by start (keys built from a prefix). */
     public static final List<String> KEEP_PREFIXES = List.of("relicforge_resist_grace_");
 
@@ -33,7 +33,7 @@ public final class PlayerKeys {
      * inside a compound, saved-data names and lang keys. Only the source test reads this.
      */
     public static final Set<String> NOT_PLAYER = Set.of(
-            "RelicforgeCorpseBorn", "corpse", "relicforge_corpse_purge", "relicforge_vault_guardian", "relicforge_flyman",
+            "RelicforgeCorpseBorn", "corpse", "relicforge_corpse_purge", "relicforge_vault_guardian", "relicforge_flyman", "relicforge_clerk",
             ":ground", "relicforge_clue_frame", "_blight_hives", "_blight_holds", "_ledger", "ledger.relicforge.source.board",
             "apo_essence", "relicforge_blightkin", "apo_lean", "apo_paid", "apo_run", "apo_to", "apo_committed", "apo_next_foe", "bar", "op", "double_or_nothing", "flesh:", "worn:",
             "home:", "lens_wear", "writ", "relicforge.element.",

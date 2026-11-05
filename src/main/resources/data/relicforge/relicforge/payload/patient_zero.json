@@ -1,5 +1,5 @@
 {
-  "order": 357,
+  "order": 360,
   "weight": 3,
   "min_rarity": "rare",
   "provides": ["exotic", "plague", "rite:contagion"],

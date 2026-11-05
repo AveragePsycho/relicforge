@@ -1288,6 +1288,7 @@ public final class DefaultAxisPool {
         researchFloor(pool);   // plan 3: the Head of Security's own; last, so every earlier entry keeps its order
         OffPlanEntries.add(pool);   // strange side step 3: the Off-Plan floors' odd entries; after everything else
         com.jams.relicforge.core.withheld.RiggingEntries.add(pool);   // Withheld Index S1 (the Dome Footing); withheld until filed
+        com.jams.relicforge.core.withheld.ConfiscationEntries.add(pool);   // S2 (the Renovation)
         return pool;
     }
 
