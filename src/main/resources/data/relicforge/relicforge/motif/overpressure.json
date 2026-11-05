@@ -1,5 +1,5 @@
 {
-  "order": 537,
+  "order": 544,
   "weight": 4,
   "min_rarity": "rare",
   "excludes": ["channel", "toggle"],

@@ -474,7 +474,7 @@ public final class PowerExplainer {
                  "sow_plague", "umbral", "roll_the_bones", "bloodshaping", "release", "deal", "sonar",
                  "atlas", "dreamwalk", "seal", "polarity", "prism", "flash_marks",
                  "box_in", "mind_reach", "muster", "inscribe", "star_call",
-                 "hex_doll", "weave", "sculpt", "cultivate", "rigging", "confiscate" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+                 "hex_doll", "weave", "sculpt", "cultivate", "rigging", "confiscate", "plumb" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "sow" -> out.add(Line.of(Section.DELIVERY, "delivery.sow")); // the Grove: the cast plants (rite lines follow)
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
@@ -1393,6 +1393,10 @@ public final class PowerExplainer {
             case "out_of_service" -> Key.of("effect.out_of_service", secs(e.num("seconds", 4) * 20));
             case "finders_keepers" -> Key.of("effect.finders_keepers");
             case "unattended" -> Key.of("effect.unattended");
+            case "backflow" -> Key.of("effect.backflow", secs(e.num("seconds", 3) * 20));
+            case "pressure_drop" -> Key.of("effect.pressure_drop", num(e.num("radius", 4)), num(cp.damage() * e.num("share", 0.25)));
+            case "lockout" -> Key.of("effect.lockout", secs(e.num("seconds", 2) * 20));
+            case "water_hammer" -> Key.of("effect.water_hammer", num(cp.damage() * e.num("share", 0.4)));
             case "hoist" -> Key.of("effect.hoist", num(e.num("height", 6)), secs(e.num("seconds", 2) * 20));
             case "tangle" -> Key.of("effect.tangle", secs(e.num("seconds", 4) * 20));
             case "flown_out" -> Key.of("effect.flown_out", num(e.num("distance", 10)));

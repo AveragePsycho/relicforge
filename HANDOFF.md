@@ -12862,6 +12862,32 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf742: Withheld Index step 4, V3 the Blind Main and the Pipework suite (Jams 2026-11-05)
+
+- Fix: `Vaults`' static block registered builders before the `BUILDERS` map existed (static initialisers run in text
+  order), so the class would have thrown on first load in game. The block now sits after the map.
+- `Suite.BUILT` += PIPEWORK (`VAULT_BLIND_MAIN`, lead WAY in the Nether, counted from 0,0).
+- `withheld/pipework/BlindMain` (Vaults.Builder): looks for Nether ground from y 100 down to 36 (none: a basalt plinth
+  at 64 over the lava). A 15-long, 5-across mainsteel stub runs east-west out of an elliptical basalt/blackstone/magma
+  field, banded every 4, both ends capped with brass flanges, a gauge on its south flank pinned at LEVEL 4. The Riveted
+  Door is in the east cap. Inside, a laddered shaft 5 west of the middle drops 14 to an 11x11x6 plant room (plate, a
+  heat seam down the floor, 6 banded outlets with gauges, Index Cabinet on the south wall). Tell: every 12 s someone
+  knocks on the pipe in the seal's own KNOCK_PATTERN groups (a plain three if it has none); the gauge spits steam.
+  Guardian: the Pipefitter (Stoker-dressed Facsimile, 150 health, tags `relicforge_pipefitter` + `_door`): calm until a
+  player is within 20, then steps between outlets toward far players, hisses then vents steam round itself (5 + fire),
+  and tags the nearest out of using blocks for 3 s (the cabinet included).
+- Cornerstone `rite:pipework` (`core/rite/PipeworkRite`, `withheld/pipework/PipeworkService`, `core/withheld/PipeworkRules`):
+  casts at blocks lay a run joint by joint (6 joints, Fabled/Mythic 20, +2 alone; each within 16 of the last), drawn as
+  `Props.beam` mainsteel bars between band collars, a gauge at the inlet. Cast into the inlet feeds it: payloads spray
+  (radius 2.5) out of every outlet (last joint; from Fabled every 4th too) scaled by pressure (a capped run reaches x2
+  in 10 s; Mythic inlet within 4 of Plenum plate/band taps it: x3, four times as fast). Fabled: fed standing at the
+  inlet, you ride out of the last outlet. Sneak-cast: the valve, steam along the whole run. Idle 5 min, it comes down.
+  Runs are in memory (lost on logout/restart).
+- Entries (`core/withheld/PipeworkEntries`): deliveries plumb, pneumatic (area eruption), laid_line (ray; lays a 10 s
+  pipe, and the previous one's far end sprays the next shot); payloads live_steam, backflow, pressure_drop,
+  lockout_tagout; motifs water_hammer, bleed_valve (every 4th cast). The design's pipe_run/scald ids were taken.
+  World effects in `PipeworkFx`. Not playtested.
+
 ## rf741: Withheld Index step 3, V2 the Renovation and the Confiscation suite (Jams 2026-11-05)
 
 - `Suite.BUILT` += CONFISCATION. `Vaults.Builder` grew defaults (`level`, `site`, `ready`, `entry`, `through`) so a

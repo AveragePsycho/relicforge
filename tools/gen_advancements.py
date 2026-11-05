@@ -262,6 +262,7 @@ RITES = {
     # The Withheld Index's cornerstones (filed at their Vaults before any relic can roll them).
     'rigging': ('minecraft:lead', 'Fly Loft', 'Hoist a creature on a Rigging line.', 'Flown Set', 'Lift a block of ground on lines and drop it.'),
     'confiscation': ('minecraft:name_tag', 'Lost Property', 'Take something off a creature and shelve it.', 'Amnesty', 'Hand out a full Lost Property shelf at once.'),
+    'pipework': ('minecraft:hopper', 'Plumbed In', 'Feed a cast through a Pipework run.', 'Tapped Main', 'Feed a run tapped into a Plenum Main.'),
 }
 
 

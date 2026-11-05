@@ -1,0 +1,8 @@
+{
+  "order": 146,
+  "weight": 4,
+  "provides": ["area"],
+  "words": ["Pneumatic", "Capsule", "Tube Post"],
+  "settings": {"shape": "area", "range": 22, "radius": 2, "cooldown": 3, "look": "eruption"},
+  "origin": "relicforge:withheld/pipework"
+}

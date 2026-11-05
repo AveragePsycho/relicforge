@@ -1,5 +1,5 @@
 {
-  "order": 356,
+  "order": 359,
   "weight": 3,
   "provides": ["damage"],
   "requires_any": ["channel", "manifest", "melee", "missile", "projectile", "touch"],

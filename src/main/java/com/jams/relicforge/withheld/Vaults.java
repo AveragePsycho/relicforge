@@ -98,12 +98,14 @@ public final class Vaults {
     static final int TELL_EVERY = 20;
     public static final int TELL_REACH = 96;
 
+    private static final Map<Suite, Builder> BUILDERS = new EnumMap<>(Suite.class);
+
+    // After BUILDERS: static initialisers run in order, and register() needs the map.
     static {
         register(Suite.RIGGING, new com.jams.relicforge.withheld.rigging.DomeFooting());
         register(Suite.CONFISCATION, com.jams.relicforge.withheld.confiscation.Renovation.INSTANCE);
+        register(Suite.PIPEWORK, new com.jams.relicforge.withheld.pipework.BlindMain());
     }
-
-    private static final Map<Suite, Builder> BUILDERS = new EnumMap<>(Suite.class);
 
     /** Registers a suite's builder (each Vault's own class does, on load). */
     public static void register(Suite s, Builder b) {

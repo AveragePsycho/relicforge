@@ -1,0 +1,11 @@
+{
+  "order": 430,
+  "weight": 3,
+  "provides": ["defense"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "damage", "share": 0.15},
+    {"type": "backflow", "seconds": 3}
+  ],
+  "origin": "relicforge:withheld/pipework"
+}

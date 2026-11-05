@@ -1,5 +1,5 @@
 {
-  "order": 788,
+  "order": 797,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["centered", "pulsing"],

@@ -1,0 +1,8 @@
+{
+  "order": 147,
+  "weight": 4,
+  "provides": ["projectile"],
+  "words": ["Pipe Run", "Conduit Shot", "Laid Line"],
+  "settings": {"shape": "ray", "range": 20, "cooldown": 2.5, "targets": 1},
+  "origin": "relicforge:withheld/pipework"
+}

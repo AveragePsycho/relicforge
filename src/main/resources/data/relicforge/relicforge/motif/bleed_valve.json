@@ -1,0 +1,22 @@
+{
+  "order": 626,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Bleed Valve", "Vented"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"every": 4},
+      "do": [
+        {
+          "type": "area",
+          "radius": 3,
+          "effects": [
+            {"type": "damage", "share": 0.15, "damage_type": "steam"}
+          ]
+        }
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/pipework"
+}

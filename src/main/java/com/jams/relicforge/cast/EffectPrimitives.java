@@ -493,6 +493,19 @@ public final class EffectPrimitives {
             case "unattended" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.unattended(ctx, target);
             }
+            // Withheld Index S3, Pipework (withheld.pipework.PipeworkFx).
+            case "backflow" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.pipework.PipeworkFx.backflow(ctx, target, ticks(ctx, e, 3));
+            }
+            case "pressure_drop" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.pipework.PipeworkFx.pressureDrop(ctx, target, e.num("radius", 4), e.num("share", 0.25));
+            }
+            case "lockout" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.pipework.PipeworkFx.lockout(ctx, target, ticks(ctx, e, 2));
+            }
+            case "water_hammer" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.pipework.PipeworkFx.waterHammer(ctx, target, e.num("share", 0.4));
+            }
             // Withheld Index S1, Rigging (withheld.rigging.RiggingFx).
             case "hoist" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.rigging.RiggingFx.hoist(ctx, target, e.num("height", 6), ticks(ctx, e, 2));

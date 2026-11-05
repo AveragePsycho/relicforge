@@ -289,7 +289,11 @@ public final class Primitives {
             // Withheld Index S2, Confiscation: impound [seconds] locks its held item away; dispossess moves its best effect
             // to the caster; out_of_service [seconds] stops its specials; finders_keepers drops what it held (on a kill);
             // unattended takes one thing off what isn't looking at the caster
-            "impound", "dispossess", "out_of_service", "finders_keepers", "unattended");
+            "impound", "dispossess", "out_of_service", "finders_keepers", "unattended",
+            // Withheld Index S3, Pipework: backflow [seconds] turns its next blow back on it; pressure_drop [radius, share]
+            // sucks in all round it, then pops; lockout [seconds] tags it out of using blocks (a creature stands rooted);
+            // water_hammer [share] slams a second hit of the same relic just after the first (a stun)
+            "backflow", "pressure_drop", "lockout", "water_hammer");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

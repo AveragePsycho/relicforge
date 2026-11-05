@@ -1,0 +1,15 @@
+{
+  "order": 625,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Water Hammer", "of the Knocking Pipes"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "water_hammer", "share": 0.4}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/pipework"
+}

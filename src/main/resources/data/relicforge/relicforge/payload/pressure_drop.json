@@ -1,0 +1,10 @@
+{
+  "order": 431,
+  "weight": 3,
+  "provides": ["control", "damage"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "pressure_drop", "radius": 4, "share": 0.25}
+  ],
+  "origin": "relicforge:withheld/pipework"
+}

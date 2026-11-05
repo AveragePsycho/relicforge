@@ -66,6 +66,28 @@ public final class Props {
         return spawn(level, t, at) instanceof Display.BlockDisplay d ? d : null;
     }
 
+    /**
+     * Withheld Index S3 (Pipework): a block stretched into a square bar {@code thick} across from {@code from} to
+     * {@code to} (a laid pipe), its axis on the line between them.
+     */
+    @Nullable
+    public static Display.BlockDisplay beam(ServerLevel level, Vec3 from, Vec3 to, BlockState state, float thick) {
+        Vec3 d = to.subtract(from);
+        float len = (float) d.length();
+        if (len < 1.0e-3) return null;
+        Quaternionf turn = new Quaternionf().rotationTo(0, 0, 1, (float) (d.x / len), (float) (d.y / len), (float) (d.z / len));
+        Vector3f shift = new Vector3f(-thick / 2, -thick / 2, 0).rotate(turn);
+        CompoundTag t = base("minecraft:block_display", false);
+        t.put("block_state", NbtUtils.writeBlockState(state));
+        CompoundTag f = new CompoundTag();
+        f.put("translation", floats(shift.x, shift.y, shift.z));
+        f.put("left_rotation", floats(turn.x, turn.y, turn.z, turn.w));
+        f.put("scale", floats(thick, thick, len));
+        f.put("right_rotation", floats(0, 0, 0, 1));
+        t.put(Display.TAG_TRANSFORMATION, f);
+        return spawn(level, t, from) instanceof Display.BlockDisplay b ? b : null;
+    }
+
     /** An item drawn at {@code at} as it is in a hand frame ("fixed"), scaled and turned. */
     @Nullable
     public static Display.ItemDisplay item(ServerLevel level, Vec3 at, ItemStack stack, float scale, Quaternionf turn, boolean glow) {

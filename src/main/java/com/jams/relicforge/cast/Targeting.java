@@ -230,6 +230,8 @@ public final class Targeting {
                 }
                 // Withheld Index S2: a claim ticket sticks on what it strikes.
                 if (delivery.equals("claim_ticket")) for (LivingEntity t : picked) com.jams.relicforge.withheld.confiscation.ConfiscationFx.ticket(ctx, t);
+                // Withheld Index S3: a laid line lays its pipe along the shot (the last one's far end sprays too).
+                if (delivery.equals("laid_line")) com.jams.relicforge.withheld.pipework.PipeworkFx.laidLine(ctx, ctx.hand(), picked.isEmpty() ? end : picked.get(0).getBoundingBox().getCenter());
                 // rf282: a lane rope hauls in what it strung together.
                 if (chained && set.look().equals("rope")) reel(ctx, picked);
                 Vec3 point = picked.isEmpty() ? end : picked.get(0).position();
