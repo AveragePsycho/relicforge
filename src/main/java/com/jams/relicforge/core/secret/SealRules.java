@@ -61,7 +61,9 @@ public final class SealRules {
         /** An Athanor, crouched at: a hidden brew. */
         ATHANOR,
         /** An Inscription Table, crouched at: the unwritten glyphs. */
-        TABLE
+        TABLE,
+        /** The Withheld Index (core.withheld.Suite): each Vault's door. */
+        VAULT_DOME, VAULT_RENOVATION, VAULT_BLIND_MAIN, VAULT_KNOT, VAULT_BATHYSPHERE, VAULT_LINE, VAULT_CELL_ZERO, VAULT_DRAWER
     }
 
     /** Where a seal is answered, or null for one with no site built yet (it can't open yet). */
@@ -82,6 +84,14 @@ public final class SealRules {
             case NAMED_ALLOY -> Site.FURNACE;
             case HIDDEN_BREW -> Site.ATHANOR;
             case UNWRITTEN_GLYPHS -> Site.TABLE;
+            case VAULT_DOME -> Site.VAULT_DOME;
+            case VAULT_RENOVATION -> Site.VAULT_RENOVATION;
+            case VAULT_BLIND_MAIN -> Site.VAULT_BLIND_MAIN;
+            case VAULT_KNOT -> Site.VAULT_KNOT;
+            case VAULT_BATHYSPHERE -> Site.VAULT_BATHYSPHERE;
+            case VAULT_LINE -> Site.VAULT_LINE;
+            case VAULT_CELL_ZERO -> Site.VAULT_CELL_ZERO;
+            case VAULT_DRAWER -> Site.VAULT_DRAWER;
             default -> null;
         };
     }

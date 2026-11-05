@@ -340,6 +340,9 @@ public final class ModItems {
     /** Mid-game E1: a torn page about the Blight's coming (blight.TornPages), read into the Smith's Guide. */
     public static final RegistryObject<com.jams.relicforge.item.TornPageItem> TORN_PAGE = ITEMS.register("torn_page",
             () -> new com.jams.relicforge.item.TornPageItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    /** The Withheld Index: a Vault cabinet's card, pressed to a Forge Anvil (withheld.IndexCardItem). */
+    public static final RegistryObject<com.jams.relicforge.withheld.IndexCardItem> INDEX_CARD = ITEMS.register("index_card",
+            () -> new com.jams.relicforge.withheld.IndexCardItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
     /** Backrooms audit D: a staff memo found searching a floor's fixtures, read into the Smith's Guide's Staff Memos. */
     public static final RegistryObject<com.jams.relicforge.item.StaffMemoItem> STAFF_MEMO = ITEMS.register("staff_memo",
             () -> new com.jams.relicforge.item.StaffMemoItem(new Item.Properties().stacksTo(1)));

@@ -72,7 +72,10 @@ public final class JourneySteps {
         step("head_leviathan", "Killed the Leviathan (Abyss)", "main/leviathan");
         step("casebook", "Filed a first Casebook card");
         step("seal_answer", "Answered one of a seal's Facts");
-        step("seal_opened", "Was there when a seal gave way", "incidents/research_door", "incidents/off_plan_door", "incidents/staff_lounge", "incidents/sky_hatch", "incidents/breach_word", "incidents/archivist_name", "incidents/head_weakness", "incidents/thin_place", "incidents/canon_recipe", "incidents/unwritten_glyphs", "incidents/named_alloy", "incidents/hidden_brew", "incidents/the_author", "incidents/hive_cell");
+        step("seal_opened", "Was there when a seal gave way", "incidents/research_door", "incidents/off_plan_door", "incidents/staff_lounge", "incidents/sky_hatch", "incidents/breach_word", "incidents/archivist_name", "incidents/head_weakness", "incidents/thin_place", "incidents/canon_recipe", "incidents/unwritten_glyphs", "incidents/named_alloy", "incidents/hidden_brew", "incidents/the_author", "incidents/hive_cell",
+                "incidents/vault_dome", "incidents/vault_renovation", "incidents/vault_blind_main", "incidents/vault_knot", "incidents/vault_bathysphere",
+                "incidents/vault_line", "incidents/vault_cell_zero", "incidents/vault_drawer");
+        step("vault_filed", "Filed a Vault's suite at its Index Cabinet", "incidents/filed");
         step("level_20", "Level 20", "relics/level_20");
         step("hive_work", "Broke a Hive's Work", "main/works");
         step("hive_broken", "Destroyed a whole Hive", "ledger/hive_cleared");

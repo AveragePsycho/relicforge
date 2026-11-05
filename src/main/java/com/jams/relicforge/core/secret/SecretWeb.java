@@ -62,7 +62,7 @@ public final class SecretWeb {
         Script script = Script.roll(Seeds.combine(seed, Seeds.ofString("script")));
         for (int attempt = 0; attempt < 256; attempt++) {
             SecretWeb w = tryRoll(seed, tuning, script, attempt);
-            if (w.valid()) return w.withCells();
+            if (w.valid()) return w.withCells().withVaults(com.jams.relicforge.core.withheld.Suite.BUILT);
         }
         throw new IllegalStateException("no solvable secret for seed " + seed);
     }
@@ -176,6 +176,65 @@ public final class SecretWeb {
         return k == SealKind.HIVE_CELL;
     }
 
+    /** Whether a seal is a Withheld Index Vault's (added after the roll and the cells). */
+    public static boolean vault(SealKind k) {
+        return com.jams.relicforge.core.withheld.Suite.ofSeal(k) != null;
+    }
+
+    /** Whether a seal joins after the roll: a cell's or a Vault's. */
+    public static boolean appended(SealKind k) {
+        return cell(k) || vault(k);
+    }
+
+    /**
+     * This web with the built Vaults' seals on the end (the Withheld Index, Jams 2026-11-05). Each Vault rolls from a
+     * random stream of its own, so the seals before it and every other Vault keep their Facts as Vaults are added. Its
+     * first Fact is its lead: where the Vault stands ({@link FactKind#WAY}, framed for its dimension) or, for a Backrooms
+     * Vault, its thin wall's level and side. None of a Vault's clues sits behind a seal: a Vault is found from outside.
+     */
+    public SecretWeb withVaults(java.util.Set<com.jams.relicforge.core.withheld.Suite> built) {
+        if (built.isEmpty()) return this;
+        List<Seal> ss = new ArrayList<>(seals);
+        List<Fact> fs = new ArrayList<>(facts);
+        List<Clue> cs = new ArrayList<>(clues);
+        for (com.jams.relicforge.core.withheld.Suite v : com.jams.relicforge.core.withheld.Suite.values()) {
+            if (!built.contains(v)) continue;
+            SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("vault:" + v.id)));
+            SealKind k = v.seal;
+            int sid = ss.size(), n = k.minFacts + r.nextInt(k.maxFacts - k.minFacts + 1);
+            int[] ids = new int[n];
+            for (int j = 0; j < n; j++) {
+                FactKind fk = j == 0 ? k.facts[0] : k.facts[1 + r.nextInt(k.facts.length - 1)];
+                int id = fs.size();
+                ids[j] = id;
+                int[] line = fk.roll(r);
+                if (fk == FactKind.WAY) line = way(v, line, r);
+                List<Carrier> kinds = new ArrayList<>(Arrays.asList(fk.carriers));
+                for (int i = kinds.size() - 1; i > 0; i--) Collections.swap(kinds, i, r.nextInt(i + 1));
+                int[] cl = new int[tuning.clues];
+                for (int c = 0; c < tuning.clues; c++) {
+                    cl[c] = cs.size();
+                    cs.add(new Clue(cs.size(), id, c, kinds.get(c % kinds.size()), -1, -1));
+                }
+                fs.add(new Fact(id, fk, sid, FactKind.lengthen(fk, line, Seeds.combine(seed, id)), cl));
+            }
+            ss.add(new Seal(sid, k, ids));
+        }
+        return new SecretWeb(seed, tuning, script, ss, fs, cs, rerolls);
+    }
+
+    /** A Vault's way line: its frame, then a bearing and a distance no nearer than the suite allows. */
+    static int[] way(com.jams.relicforge.core.withheld.Suite v, int[] rolled, SeededRandom r) {
+        int[] out = new int[v.frame.size() + 3];
+        for (int i = 0; i < v.frame.size(); i++) out[i] = v.frame.get(i).ordinal();
+        int b = v.frame.size();
+        out[b] = rolled[0];
+        int nearest = Math.max(1, Math.min(4, v.nearest));
+        out[b + 1] = Word.digit(nearest + r.nextInt(5 - nearest)).ordinal();
+        out[b + 2] = rolled[2];
+        return out;
+    }
+
     /** How many Facts the seals so far check (all of them earlier than the next seal's). */
     private static int firstFactOf(List<Seal> seals) {
         int n = 0;
@@ -226,7 +285,7 @@ public final class SecretWeb {
     /** Solvable, the right size, every Fact on two kinds of carrier or more, the main path in its order. */
     public boolean valid() {
         int cellSeals = 0, cellFacts = 0;
-        for (Seal seal : seals) if (cell(seal.kind())) { cellSeals++; cellFacts += seal.facts().length; }
+        for (Seal seal : seals) if (appended(seal.kind())) { cellSeals++; cellFacts += seal.facts().length; }
         int base = facts.size() - cellFacts;
         if (seals.size() - cellSeals != SEALS || base < MIN_FACTS || base > MAX_FACTS) return false;
         for (Fact f : facts) {

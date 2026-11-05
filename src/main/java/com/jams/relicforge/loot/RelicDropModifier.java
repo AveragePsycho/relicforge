@@ -99,6 +99,7 @@ public class RelicDropModifier extends LootModifier {
         if (entity.getType().is(com.jams.relicforge.bearer.BearerEvents.KEEPS_RELICS)) return loot; // a boss has loot of its own
 
         SeededRandom rng = new SeededRandom(context.getRandom().nextLong());
+        net.minecraft.server.level.ServerLevel level = context.getLevel();
         // rf374: a chunk that has given a lot lately (a mob farm) gives less, and the kill spends its budget (once, rf396).
         double share = ChunkRelicBudget.killShare(entity);
         if (share <= 0) return loot;
@@ -124,12 +125,12 @@ public class RelicDropModifier extends LootModifier {
                 // Audit 2026-10-25 (P1): each mate's drop is charged in full, so a Crew draws on a chunk as hard as it
                 // takes from it (one kill's own drops share a charge; several players' don't).
                 ChunkRelicBudget.spend(entity, extra.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
-                com.jams.relicforge.party.CrewLoot.dropFor(mate, living, stack(extra.get(), mine.nextLong(), affinity, smith(mate), com.jams.relicforge.leaf.ascend.AscendSmith.shards(mate)));
+                com.jams.relicforge.party.CrewLoot.dropFor(mate, living, stack(level, extra.get(), mine.nextLong(), affinity, smith(mate), com.jams.relicforge.leaf.ascend.AscendSmith.shards(mate)));
             }
         }
         if (drop.isEmpty()) return loot;
         ChunkRelicBudget.spendKill(entity, drop.get().kind() == DropTable.Kind.RELIC ? ChunkBudget.RELIC : ChunkBudget.SHARD);
-        loot.add(stack(drop.get(), rng.nextLong(), affinity, smith(killer), com.jams.relicforge.leaf.ascend.AscendSmith.shards(killer)));
+        loot.add(stack(level, drop.get(), rng.nextLong(), affinity, smith(killer), com.jams.relicforge.leaf.ascend.AscendSmith.shards(killer)));
         return loot;
     }
 
@@ -138,9 +139,14 @@ public class RelicDropModifier extends LootModifier {
         return com.jams.relicforge.leaf.LeafPaths.walks(p, com.jams.relicforge.core.leaf.Path.SMITH_BORN);
     }
 
-    private static ItemStack stack(DropTable.Drop d, long seed, Set<String> affinity, boolean smith, int moreShards) {
+    private static ItemStack stack(net.minecraft.server.level.ServerLevel level, DropTable.Drop d, long seed, Set<String> affinity, boolean smith, int moreShards) {
         if (smith && d.kind() == DropTable.Kind.RELIC)
             return RelicShardItem.create(d.rarity(), affinity, com.jams.relicforge.core.leaf.PathRules.SMITH_SHARDS_PER_RELIC + moreShards);
+        if (d.kind() == DropTable.Kind.RELIC) {
+            // The Withheld Index: struck lines and filed suites in their own dimension.
+            ItemStack w = com.jams.relicforge.withheld.WithheldDrops.relic(level, d.rarity(), seed, affinity);
+            if (w != null) return w;
+        }
         return switch (d.kind()) {
             case RELIC -> RelicNbt.toStack(RelicContent.generator().generate(d.rarity(), seed, affinity));
             case SHARD -> RelicShardItem.create(d.rarity(), affinity, d.count());

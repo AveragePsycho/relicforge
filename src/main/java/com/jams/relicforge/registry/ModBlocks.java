@@ -451,6 +451,13 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.secret.LoungeVendorBlock> LOUNGE_VENDOR = BLOCKS.register("lounge_vendor",
             () -> new com.jams.relicforge.secret.LoungeVendorBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).lightLevel(s -> 7).noLootTable()));
+    /** The Withheld Index: a Vault's handle-less door (its seal's site) and its Index Cabinet. */
+    public static final RegistryObject<com.jams.relicforge.withheld.VaultDoorBlock> VAULT_DOOR = BLOCKS.register("vault_door",
+            () -> new com.jams.relicforge.withheld.VaultDoorBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noOcclusion().noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.withheld.IndexCabinetBlock> INDEX_CABINET = BLOCKS.register("index_cabinet",
+            () -> new com.jams.relicforge.withheld.IndexCabinetBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.METAL).noLootTable()));
     /** Secrets: a Department Head's portrait (its weakness seal) and a thin place's wall. */
     public static final RegistryObject<com.jams.relicforge.secret.HeadPortraitBlock> HEAD_PORTRAIT = BLOCKS.register("head_portrait",
             () -> new com.jams.relicforge.secret.HeadPortraitBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()

@@ -29,7 +29,7 @@ public final class ActRules {
     /** Facts answered by an act out in the world (never on a panel). */
     public static final Set<FactKind> ACTS = EnumSet.of(FactKind.BELL_SEQUENCE, FactKind.THIN_WALL, FactKind.PLACE, FactKind.RITE,
             FactKind.HOUR, FactKind.SLEEP_SPOT, FactKind.WAIT_TIME, FactKind.HEAD_TELL, FactKind.ALLOY_WORD, FactKind.BREW_ORDER,
-            FactKind.LIFT_CALL);
+            FactKind.LIFT_CALL, FactKind.WAY);
 
     public static boolean act(FactKind k) {
         return ACTS.contains(k);
@@ -89,6 +89,40 @@ public final class ActRules {
 
     public static boolean atPlace(int[] line, int dx, int dz) {
         int[] p = place(line);
+        long ex = dx - p[0], ez = dz - p[1];
+        return ex * ex + ez * ez <= (long) PLACE_NEAR * PLACE_NEAR;
+    }
+
+    /**
+     * Where a way line's bearing starts: after its frame, the words that name the dimension it counts in
+     * (core.withheld.Suite#frame). None of those is a bearing, so the first bearing is where it starts.
+     */
+    public static int wayStart(int[] line) {
+        for (int i = 0; i < line.length; i++) {
+            if (FactKind.raw(line[i])) continue;
+            int d = line[i] - Word.NORTH.ordinal();
+            if (d >= 0 && d < 4) return i;
+        }
+        return 0;
+    }
+
+    /** A way line's frame: the words before its bearing. */
+    public static List<Word> wayFrame(int[] line) {
+        List<Word> out = new ArrayList<>();
+        for (int i = 0; i < wayStart(line); i++) if (!FactKind.raw(line[i])) out.add(Word.values()[line[i]]);
+        return out;
+    }
+
+    /** The spot a way line names, as an offset from its frame's anchor {x, z}: read like a Place line past its frame. */
+    public static int[] way(int[] line) {
+        int i = wayStart(line);
+        if (i + 2 >= line.length) return new int[] {0, 0};
+        return place(new int[] {line[i], line[i + 1], line[i + 2]});
+    }
+
+    /** Whether a spot {@code (dx, dz)} from the anchor is where a way line says (as near as a Place). */
+    public static boolean atWay(int[] line, int dx, int dz) {
+        int[] p = way(line);
         long ex = dx - p[0], ez = dz - p[1];
         return ex * ex + ez * ez <= (long) PLACE_NEAR * PLACE_NEAR;
     }

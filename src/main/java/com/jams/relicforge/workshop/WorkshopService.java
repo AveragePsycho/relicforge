@@ -915,6 +915,8 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
             if (relic != null && w.kind != JobKind.FUSION) {
                 Rarity rank = o.rarity();
                 relic = com.jams.relicforge.secret.DeepSeals.canon(player, relic, v -> relic(level, stack, w, rank, v));
+                // The Withheld Index (Q7 A): an Index Card pressed to the anvil builds it round one of its suite's entries.
+                relic = com.jams.relicforge.withheld.IndexCardItem.forged(player, relic, rank);
             }
             if (relic != null) {
                 relic = relic.withPotency(Grading.potency(relic.potency(), o));

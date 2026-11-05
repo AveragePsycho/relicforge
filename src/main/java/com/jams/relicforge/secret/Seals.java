@@ -61,6 +61,7 @@ public final class Seals {
                 && v.cell >= 0 && v.cell < com.jams.relicforge.core.secret.ResearchPlan.PLAN.cells.size()
                 && com.jams.relicforge.core.secret.ResearchPlan.PLAN.cells.get(v.cell).specimen() == com.jams.relicforge.core.secret.ResearchPlan.Specimen.HIVE)
             return SealRules.Site.VALVE;
+        if (s.is(ModBlocks.VAULT_DOOR.get())) return com.jams.relicforge.withheld.Vaults.site(level, lower(s, pos));   // the Withheld Index
         return DeepSeals.site(level, pos, s);   // step 10: the deep layer's sites
     }
 
@@ -278,6 +279,14 @@ public final class Seals {
             case HIDDEN_BREW -> "a hidden brew";
             case THE_AUTHOR -> "the author";
             case HIVE_CELL -> "the Hive culture's cell";
+            case VAULT_DOME -> "the Dome Footing";
+            case VAULT_RENOVATION -> "the Renovation";
+            case VAULT_BLIND_MAIN -> "the Blind Main";
+            case VAULT_KNOT -> "the Unwoven Knot";
+            case VAULT_BATHYSPHERE -> "the Bathysphere";
+            case VAULT_LINE -> "the Decommissioned Line";
+            case VAULT_CELL_ZERO -> "Cell Zero";
+            case VAULT_DRAWER -> "the Unfiled Drawer";
         };
     }
 

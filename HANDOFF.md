@@ -12862,6 +12862,27 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf739: the Withheld Index, step 1: the lock (Jams 2026-11-05, all A + 10B)
+
+- Design: Claude Doc https://claude.ai/artifact/9QVgxbXcsz3Wy5QwUtpAaj. Eight Vaults, one per dimension, each locks a suite
+  of new entries on origin `relicforge:withheld/<suite>` (weight 0 until filed). This step is the lock only;
+  `core/withheld/Suite.BUILT` is empty, so nothing rolls differently yet. Each Vault step adds its suite there.
+- `core/secret`: eight `VAULT_*` SealKinds, appended after the roll by `SecretWeb.withVaults(Suite.BUILT)` (own random
+  stream per suite, so earlier ids stay put). Jams: secrets must lead to the Vault. Each Vault seal's first Fact is a
+  lead: the new `FactKind.WAY` (frame words naming the dimension, then bearing + distance, `ActRules.way`). The Vault is
+  built exactly there (`withheld/Vaults.spot`, from the overworld spawn or the dimension's middle), and the Fact is
+  answered by crouching on the spot (`Acts.stillMoment`). V2's lead is THIN_WALL, V8's MISSING_FLOOR.
+  8 more seal stamps, 8 Incidents pages + `incidents/filed`, journey `vault_filed`.
+- `withheld/`: `Withheld` (SavedData: filed suites, guardian down times, per-player drawers, Vault spots; cleared on a
+  reroll). `Vaults` (Builder per suite; the pass that puts a Vault up when its spot loads; the guardian wakes within
+  20 blocks if it's back, each in-game week, Q10 B). `VaultDoorBlock` ("Riveted Door": shut = the seal panel; open
+  swings). `IndexCabinetBlock` (files the suite once the guardian is down, gives each player one `IndexCardItem`).
+  Using a card on the Forge Anvil makes the next forged relic roll round one of the suite's entries.
+- Struck lines (Q3 A): `WithheldDrops` gives 1 in 60 Rare+ drops in a withheld suite's home a relic with one entry taken
+  off and kept on the stack (`StruckLines`, a black bar in the tooltip). Filing puts the line back on everyone's
+  relics (inventory + core) with a page turn. Filed suites roll at their own weight in their home dimension.
+- Not playtested.
+
 ## rf738: Archive haze no longer pulses while walking (Jams 2026-11-05)
 
 - `client/secret/ArchiveFog`: the "inside the Archive" test wanted ceiling tiles above the camera, but the Archive's lights

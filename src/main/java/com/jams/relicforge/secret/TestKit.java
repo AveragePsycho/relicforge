@@ -251,6 +251,8 @@ public final class TestKit {
             case FURNACE -> "any Bellows Furnace (crouch-use it)";
             case ATHANOR -> "any Athanor (crouch-use it)";
             case TABLE -> "any Inscription Table (crouch-use it)";
+            case VAULT_DOME, VAULT_RENOVATION, VAULT_BLIND_MAIN, VAULT_KNOT, VAULT_BATHYSPHERE, VAULT_LINE, VAULT_CELL_ZERO, VAULT_DRAWER ->
+                    "the Vault's door (the way Fact says where the Vault stands)";
         };
     }
 
@@ -290,6 +292,15 @@ public final class TestKit {
                     BlockPos spawn = server.overworld().getSharedSpawnPos();
                     yield "crouch still " + com.jams.relicforge.core.secret.ActRules.STILL + " s within " + com.jams.relicforge.core.secret.ActRules.PLACE_NEAR
                             + " blocks of x " + (spawn.getX() + o[0]) + ", z " + (spawn.getZ() + o[1]) + " in the overworld (" + word(l[0]) + " of spawn)";
+                }
+                case WAY -> {
+                    int[] o = com.jams.relicforge.core.secret.ActRules.way(l);
+                    com.jams.relicforge.core.withheld.Suite v = com.jams.relicforge.withheld.Vaults.suite(w, f);
+                    net.minecraft.server.level.ServerLevel home = v == null ? null : com.jams.relicforge.withheld.Vaults.home(server, v);
+                    BlockPos a = home == null ? BlockPos.ZERO : com.jams.relicforge.withheld.Vaults.anchor(home);
+                    yield "crouch still " + com.jams.relicforge.core.secret.ActRules.STILL + " s within " + com.jams.relicforge.core.secret.ActRules.PLACE_NEAR
+                            + " blocks of x " + (a.getX() + o[0]) + ", z " + (a.getZ() + o[1]) + " in " + (home == null ? "?" : home.dimension().location())
+                            + " (the Vault stands there)";
                 }
                 case RITE -> {
                     Word verb = com.jams.relicforge.core.secret.ActRules.riteVerb(l);

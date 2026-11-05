@@ -155,6 +155,7 @@ public class RelicItem extends Item {
                     }
                     com.jams.relicforge.archivist.writing.WritingService.handLine(stack, tooltip); // written with Original Ink
                     describe(stack, g, tooltip, flag.isAdvanced());
+                    com.jams.relicforge.withheld.StruckLines.tooltip(stack, tooltip);   // the Withheld Index's struck lines
                     // rf279: where it came from, for a relic given by a Department Head.
                     String from = provenance(stack);
                     if (!from.isEmpty()) {

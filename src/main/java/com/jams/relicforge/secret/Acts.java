@@ -311,6 +311,14 @@ public final class Acts {
             for (SecretWeb.Fact f : waiting(p, FactKind.PLACE))
                 if (ActRules.atPlace(f.line(), p.getBlockX() - spawn.getX(), p.getBlockZ() - spawn.getZ())) answer(p, f, p.blockPosition(), Echo.Kind.PANEL, new int[0]);
         }
+        // The Withheld Index: a Vault's way, crouched at in its own dimension, from that dimension's anchor.
+        for (SecretWeb.Fact f : waiting(p, FactKind.WAY)) {
+            com.jams.relicforge.core.withheld.Suite v = com.jams.relicforge.withheld.Vaults.suite(WorldSecrets.web(p.server), f);
+            if (v == null || com.jams.relicforge.withheld.Vaults.home(p.server, v) != level) continue;
+            BlockPos a = com.jams.relicforge.withheld.Vaults.anchor(level);
+            if (com.jams.relicforge.core.secret.ActRules.atWay(f.line(), p.getBlockX() - a.getX(), p.getBlockZ() - a.getZ()))
+                answer(p, f, p.blockPosition(), Echo.Kind.PANEL, new int[0]);
+        }
         String id = levelId(level);
         if (id == null || !byDoor(level, p.blockPosition())) return;
         int time = WorldSecrets.houseHour(level.getServer());

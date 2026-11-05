@@ -107,6 +107,6 @@ class ActRulesTest {
             boolean written = k == FactKind.NAME || k == FactKind.WRIT_WORD || k == FactKind.REGION_CODE || k == FactKind.ROOM_NUMBER;
             if (written) assertFalse(ActRules.act(k), k.name());
         }
-        assertEquals(11, ActRules.ACTS.size());   // + lift call (audit Q6 A)
+        assertEquals(12, ActRules.ACTS.size());   // + lift call (audit Q6 A), + way (Withheld Index)
     }
 }

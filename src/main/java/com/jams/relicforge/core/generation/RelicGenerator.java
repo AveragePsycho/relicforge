@@ -54,6 +54,15 @@ public final class RelicGenerator {
         return roll(rarity, seed, affinity, Set.of(), null);
     }
 
+    /**
+     * The Withheld Index (Q2 A): a level 1 relic that may roll the entries of {@code origins} at their own weight, as if
+     * they were ordinary (a filed suite's, in its dimension). Nothing is built round them; with no origins this is
+     * {@link #generate(Rarity, long, Set)}.
+     */
+    public RelicGenome generateAmong(Rarity rarity, long seed, Set<String> affinity, Set<String> origins) {
+        return roll(rarity, seed, affinity, origins == null ? Set.of() : origins, null);
+    }
+
     /** How often a cast relic that strikes something rolls its first payload from the damage payloads (Jams, 1A). */
     public static final double DAMAGE_LEAN = 2.0 / 3.0;
 

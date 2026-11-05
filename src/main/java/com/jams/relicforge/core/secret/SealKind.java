@@ -40,7 +40,28 @@ public enum SealKind {
      * wheel only turns once it's open. Never in the pool ({@code most} 0): {@link SecretWeb} adds it after the roll, so
      * the other seals keep their numbers in live worlds.
      */
-    HIVE_CELL(1, true, 0, 2, 3, HOUR, COUNT, WAIT_TIME, ROOM_NUMBER, BELL_SEQUENCE);
+    HIVE_CELL(1, true, 0, 2, 3, HOUR, COUNT, WAIT_TIME, ROOM_NUMBER, BELL_SEQUENCE),
+    /*
+     * The Withheld Index's Vaults (core.withheld.Suite, Jams 2026-11-05). Never in the pool ({@code most} 0): each built
+     * one joins after the cells (SecretWeb#withVaults). Its first Fact is always its lead, the one that says where the
+     * Vault is (a way line, or for the Renovation a thin wall's level and side); the rest come from the list after it.
+     */
+    /** V1: the Dome Footing in the overworld. */
+    VAULT_DOME(2, false, 0, 2, 3, WAY, SHADOW, KNOCK_PATTERN),
+    /** V2: the Renovation in one Backrooms level, found by its thin wall. */
+    VAULT_RENOVATION(2, false, 0, 2, 3, THIN_WALL, ROOM_NUMBER, KNOCK_PATTERN),
+    /** V3: the Blind Main in the Plenum. */
+    VAULT_BLIND_MAIN(2, false, 0, 2, 3, WAY, KNOCK_PATTERN, COUNT),
+    /** V4: the Unwoven Knot in the Interstice. */
+    VAULT_KNOT(2, false, 0, 2, 3, WAY, STAR_LINE, NAME),
+    /** V5: the Bathysphere under the Abyss floor. */
+    VAULT_BATHYSPHERE(2, false, 0, 2, 3, WAY, COUNT, KNOCK_PATTERN),
+    /** V6: the Decommissioned Line in the Annex. */
+    VAULT_LINE(3, false, 0, 2, 3, WAY, WRIT_WORD, NAME),
+    /** V7: Cell Zero on the Research Floor. */
+    VAULT_CELL_ZERO(3, false, 0, 2, 3, WAY, ROOM_NUMBER, NAME),
+    /** V8: the Unfiled Drawer on the Off-Plan floors. */
+    VAULT_DRAWER(3, false, 0, 2, 3, MISSING_FLOOR, COUNT, NAME);
 
     public final int layer;
     public final boolean main;

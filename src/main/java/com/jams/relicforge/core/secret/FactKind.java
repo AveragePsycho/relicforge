@@ -158,6 +158,18 @@ public enum FactKind {
             return new int[] {w(Word.level(r.nextInt(8))), w(r.chance(0.5) ? Word.UP : Word.DOWN),
                     w(Word.digit(r.nextInt(8))), w(Word.digit(r.nextInt(8))), w(Word.digit(r.nextInt(8)))};
         }
+    },
+    /**
+     * The Withheld Index (Jams 2026-11-05: the secrets lead to each Vault): where a Vault stands. A Place line in another
+     * frame: the words before its bearing name the dimension it counts in (none: the overworld, from spawn; DOWN: the
+     * Plenum, from its middle; SKY: the Interstice, from the Knot; core.withheld.Suite#frame). Then the bearing, the
+     * distance in tens of blocks. The roll here is the overworld's; SecretWeb#withVaults puts the frame on and keeps the
+     * distance clear of the anchor.
+     */
+    WAY(2, TORN_PAGE, SKY, MIMIC, BINDER, INDEX) {
+        int[] roll(SeededRandom r) {
+            return new int[] {w(Word.direction(r.nextInt(4))), w(Word.digit(1 + r.nextInt(4))), w(Word.digit(r.nextInt(10)))};
+        }
     };
 
     /** Knock patterns run to this many groups; forging rhythms to this many blows (Jams 2026-11-01: longer combinations). */

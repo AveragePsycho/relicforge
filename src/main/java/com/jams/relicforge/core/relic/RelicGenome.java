@@ -146,6 +146,15 @@ public record RelicGenome(
                 elements, newDormant, lineage, name, roles, trigger, boon, signature, rank);
     }
 
+    /**
+     * The same relic with other payloads and motifs (the Withheld Index: a struck line taken off a relic, or put back on
+     * when its suite is filed). Its signature and rank stay as they were.
+     */
+    public RelicGenome withEntries(List<String> newPayloads, List<String> newMotifs) {
+        return new RelicGenome(seed, rarity, level, potency, delivery, form, newPayloads, newMotifs, modifiers,
+                elements, dormant, lineage, name, roles, trigger, boon, signature, rank);
+    }
+
     /** Cast by its owner (the radial menu and the cast key work on it). */
     public boolean isActive() {
         return roles.contains(com.jams.relicforge.core.role.Roles.ACTIVE);

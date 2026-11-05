@@ -31,6 +31,15 @@ public final class Incidents {
         WORDS.put("hidden_brew", new Word[] {WAIT, THREE});
         WORDS.put("the_author", new Word[] {DOOR, NOT, DOOR});
         WORDS.put("hive_cell", new Word[] {OPEN, NOT});
+        // The Withheld Index's Vault doors.
+        WORDS.put("vault_dome", new Word[] {OPEN, SKY, DOOR});
+        WORDS.put("vault_renovation", new Word[] {NOT, WALL, OPEN});
+        WORDS.put("vault_blind_main", new Word[] {BURN, DOOR, DOWN});
+        WORDS.put("vault_knot", new Word[] {SKY, NOT, SKY});
+        WORDS.put("vault_bathysphere", new Word[] {POOL, DOWN, OPEN});
+        WORDS.put("vault_line", new Word[] {WAIT, WALL, WAIT});
+        WORDS.put("vault_cell_zero", new Word[] {ZERO, DOOR});
+        WORDS.put("vault_drawer", new Word[] {OPEN, FLOOR, NOT});
         WORDS.put("release", new Word[] {OPEN, SKY, BURN});
     }
 
