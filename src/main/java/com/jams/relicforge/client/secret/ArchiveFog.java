@@ -23,6 +23,12 @@ public final class ArchiveFog {
 
     private static float depth;
     private static long lastNanos;
+    /**
+     * Seconds the haze holds after the last step that read as inside (Jams 2026-11-05: the fog pulsed while walking). One
+     * step off the carpet (a shelf foot, a dropped page) must not start it easing out.
+     */
+    static final float HOLD = 1.5f;
+    private static float sinceIn = HOLD;
 
     /**
      * 0 outside the Archive, 1 well inside it. The Archive moves from floor to floor now (the unstable floor), so it's
@@ -34,7 +40,10 @@ public final class ArchiveFog {
         long now = System.nanoTime();
         float dt = lastNanos == 0 ? 0 : Math.min(0.25f, (now - lastNanos) / 1e9f);
         lastNanos = now;
-        boolean in = mc.level != null && ResearchFloor.is(mc.level) && archive(mc, cam);
+        boolean on = mc.level != null && ResearchFloor.is(mc.level);
+        if (on && archive(mc, cam)) sinceIn = 0;
+        else sinceIn = on ? Math.min(HOLD, sinceIn + dt) : HOLD;
+        boolean in = sinceIn < HOLD;
         // (walking pace is about four blocks a second: EASE blocks' worth)
         float rate = 4f / EASE;
         depth = in ? Math.min(1, depth + dt * rate) : Math.max(0, depth - dt * rate);
@@ -45,7 +54,12 @@ public final class ArchiveFog {
         net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(cam);
         boolean carpet = false, tiles = false;
         for (int d = 1; d <= 3 && !carpet; d++) carpet = mc.level.getBlockState(at.below(d)).is(ModBlocks.BACKROOMS_CARPET.get());
-        for (int d = 1; d <= 6 && !tiles; d++) tiles = mc.level.getBlockState(at.above(d)).is(ModBlocks.BACKROOMS_CEILING.get());
+        // The Archive's lights sit in the ceiling in place of tiles: walking under one used to read as outside, so the
+        // haze thinned and came back under every light down an aisle (the pulse).
+        for (int d = 1; d <= 6 && !tiles; d++) {
+            net.minecraft.world.level.block.state.BlockState s = mc.level.getBlockState(at.above(d));
+            tiles = s.is(ModBlocks.BACKROOMS_CEILING.get()) || s.is(ModBlocks.FLUORESCENT_PANEL.get());
+        }
         return carpet && tiles;
     }
 
