@@ -1,0 +1,10 @@
+{
+  "order": 437,
+  "weight": 3,
+  "provides": ["control", "damage"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "tension", "radius": 8, "share": 0.3}
+  ],
+  "origin": "relicforge:withheld/cradle"
+}

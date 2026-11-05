@@ -493,6 +493,25 @@ public final class EffectPrimitives {
             case "unattended" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.unattended(ctx, target);
             }
+            // Withheld Index S4, Cat's Cradle (withheld.cradle.CradleFx).
+            case "thrum" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.cradle.CradleFx.thrum(ctx, target, ticks(ctx, e, 1), e.num("radius", 1.5));
+            }
+            case "tension" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.cradle.CradleFx.tension(ctx, target, e.num("radius", 8), e.num("share", 0.3));
+            }
+            case "unravel" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.cradle.CradleFx.unravel(ctx, target, ticks(ctx, e, 4));
+            }
+            case "tied_off" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.cradle.CradleFx.tiedOff(ctx, target, ticks(ctx, e, 6), e.num("radius", 5));
+            }
+            case "drawn_string" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.cradle.CradleFx.drawnString(ctx, target, e.num("share", 0.4));
+            }
+            case "resonant_span" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.cradle.CradleFx.resonantSpan(ctx, target, e.num("share", 0.25));
+            }
             // Withheld Index S3, Pipework (withheld.pipework.PipeworkFx).
             case "backflow" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.pipework.PipeworkFx.backflow(ctx, target, ticks(ctx, e, 3));

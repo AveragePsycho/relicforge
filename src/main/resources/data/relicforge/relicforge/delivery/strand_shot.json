@@ -1,0 +1,8 @@
+{
+  "order": 150,
+  "weight": 4,
+  "provides": ["projectile"],
+  "words": ["Strand Shot", "Tether Bolt", "Loose End"],
+  "settings": {"shape": "ray", "range": 22, "cooldown": 2, "targets": 1},
+  "origin": "relicforge:withheld/cradle"
+}

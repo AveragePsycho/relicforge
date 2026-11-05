@@ -1,5 +1,5 @@
 {
-  "order": 658,
+  "order": 667,
   "weight": 4,
   "requires_any": ["channel", "ground", "projectile"],
   "tweaks": [

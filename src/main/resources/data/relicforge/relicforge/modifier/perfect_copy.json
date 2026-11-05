@@ -1,5 +1,5 @@
 {
-  "order": 680,
+  "order": 689,
   "weight": 4,
   "min_rarity": "rare",
   "requires_any": ["mimicry"]

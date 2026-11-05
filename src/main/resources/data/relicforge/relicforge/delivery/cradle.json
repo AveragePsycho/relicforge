@@ -1,0 +1,8 @@
+{
+  "order": 148,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["control", "rite:cradle", "rite_cast", "self_only"],
+  "words": ["Cat's Cradle", "Cradle", "Loom", "String Figure"],
+  "origin": "relicforge:withheld/cradle"
+}

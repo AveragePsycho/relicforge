@@ -1,0 +1,8 @@
+{
+  "order": 149,
+  "weight": 4,
+  "provides": ["area"],
+  "words": ["Guy Line", "Tripline", "Stay Wire"],
+  "settings": {"shape": "area", "range": 20, "radius": 1, "cooldown": 1.5, "look": "guy_post"},
+  "origin": "relicforge:withheld/cradle"
+}

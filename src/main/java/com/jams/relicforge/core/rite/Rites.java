@@ -101,6 +101,7 @@ public final class Rites {
         cornerstone(new RiggingRite());     // Withheld Index S1: the fly loft (withheld until its Vault is filed)
         cornerstone(new ConfiscationRite()); // Withheld Index S2: Lost Property
         cornerstone(new PipeworkRite()); // Withheld Index S3: the Blind Main
+        cornerstone(new CradleRite()); // Withheld Index S4: the Unwoven Knot
     }
 
     /**

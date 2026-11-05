@@ -60,7 +60,9 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             // P7b (audit 2026-10-25): the Backrooms floor stock's own, and the Lobby Head's Noclip
             "hall", "sodium", "steam", "wave", "tannoy", "peephole", "pages", "seam",
             // Withheld Index S1, Rigging: a line from above, a sandbag falling
-            "flyline", "sandbag");
+            "flyline", "sandbag",
+            // Withheld Index S4, Cat's Cradle: a guy line's post
+            "guy_post");
     /**
      * rf257: the shapes each look can draw. ring, rain, eruption and cataclysm fit an area or all around you; swing an
      * arc; breath is a cone from the mouth; nova a bright shell bursting out round you; thorns a ring of spikes; meteor a
@@ -92,7 +94,9 @@ public record DeliverySpec(String shape, Map<String, Object> numbers, String loo
             Map.entry("peephole", List.of("beam")), Map.entry("pages", List.of("area", "around")), Map.entry("seam", List.of("blink")),
             // Withheld Index S1: flyline, a dark line dropping from the roof or the loft onto the aim and snatching what's
             // there up; sandbag, a weight let go from up there, landing a moment later and harder the further it fell.
-            Map.entry("flyline", List.of("area")), Map.entry("sandbag", List.of("area")));
+            Map.entry("flyline", List.of("area")), Map.entry("sandbag", List.of("area")),
+            // Withheld Index S4: a post planted where you aim; two make a line that lands on what crosses it.
+            Map.entry("guy_post", List.of("area")));
     /** The cone and arc a delivery has without an angle (the built-in cone's, the sweeping arc's). */
     public static final double CONE_ANGLE = 2 * Math.toDegrees(Math.acos(0.75)), ARC_ANGLE = 140;
     /** The shortest cooldown a delivery can set (rf246): 0 would let a relic go off every tick. */

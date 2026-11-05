@@ -293,7 +293,12 @@ public final class Primitives {
             // Withheld Index S3, Pipework: backflow [seconds] turns its next blow back on it; pressure_drop [radius, share]
             // sucks in all round it, then pops; lockout [seconds] tags it out of using blocks (a creature stands rooted);
             // water_hammer [share] slams a second hit of the same relic just after the first (a stun)
-            "backflow", "pressure_drop", "lockout", "water_hammer");
+            "backflow", "pressure_drop", "lockout", "water_hammer",
+            // Withheld Index S4, Cat's Cradle: thrum [seconds, radius] stuns it and what touches it; tension [radius, share]
+            // slams it and the nearest other foe together; unravel [seconds] takes its boons one a second; tied_off
+            // [seconds, radius] keeps it near where it was hit; drawn_string [share] more the farther it is;
+            // resonant_span [share] echoes the hit on the relic's other recent targets
+            "thrum", "tension", "unravel", "tied_off", "drawn_string", "resonant_span");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

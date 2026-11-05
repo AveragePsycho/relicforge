@@ -21,7 +21,7 @@ class CornerstoneSetTest {
 
     @Test
     void thereAreThirtySevenAndOnlyBuiltInKindsAreCornerstones() {
-        assertEquals(40, Rites.cornerstones().size());   // + Rigging, Confiscation, Pipework (Withheld Index)
+        assertEquals(41, Rites.cornerstones().size());   // + Rigging, Confiscation, Pipework, Cradle (Withheld Index)
         for (String kind : Rites.cornerstones()) assertTrue(Rites.get(kind).isPresent(), kind);
         for (String older : List.of("hourglass", "waygate", "tempest", "domain", "slip_stream")) assertTrue(!Rites.cornerstone(older), older);
         assertEquals("cornerstones/fold", Rites.advancement("pocket_realm"));

@@ -1,5 +1,5 @@
 {
-  "order": 389,
+  "order": 392,
   "weight": 3,
   "provides": ["damage", "fire", "phoenix", "rite:phoenix"],
   "excludes": ["self_only"],

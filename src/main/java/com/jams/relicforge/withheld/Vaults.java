@@ -105,6 +105,7 @@ public final class Vaults {
         register(Suite.RIGGING, new com.jams.relicforge.withheld.rigging.DomeFooting());
         register(Suite.CONFISCATION, com.jams.relicforge.withheld.confiscation.Renovation.INSTANCE);
         register(Suite.PIPEWORK, new com.jams.relicforge.withheld.pipework.BlindMain());
+        register(Suite.CRADLE, new com.jams.relicforge.withheld.cradle.UnwovenKnot());
     }
 
     /** Registers a suite's builder (each Vault's own class does, on load). */

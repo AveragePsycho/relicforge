@@ -1,0 +1,15 @@
+{
+  "order": 635,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Resonant Span", "Sympathetic"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "resonant_span", "share": 0.25}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/cradle"
+}

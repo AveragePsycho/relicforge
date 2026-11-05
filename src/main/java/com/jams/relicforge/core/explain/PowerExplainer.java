@@ -474,7 +474,7 @@ public final class PowerExplainer {
                  "sow_plague", "umbral", "roll_the_bones", "bloodshaping", "release", "deal", "sonar",
                  "atlas", "dreamwalk", "seal", "polarity", "prism", "flash_marks",
                  "box_in", "mind_reach", "muster", "inscribe", "star_call",
-                 "hex_doll", "weave", "sculpt", "cultivate", "rigging", "confiscate", "plumb" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+                 "hex_doll", "weave", "sculpt", "cultivate", "rigging", "confiscate", "plumb", "cradle" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "sow" -> out.add(Line.of(Section.DELIVERY, "delivery.sow")); // the Grove: the cast plants (rite lines follow)
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
@@ -1393,6 +1393,12 @@ public final class PowerExplainer {
             case "out_of_service" -> Key.of("effect.out_of_service", secs(e.num("seconds", 4) * 20));
             case "finders_keepers" -> Key.of("effect.finders_keepers");
             case "unattended" -> Key.of("effect.unattended");
+            case "thrum" -> Key.of("effect.thrum", secs(e.num("seconds", 1) * 20), num(e.num("radius", 1.5)));
+            case "tension" -> Key.of("effect.tension", num(e.num("radius", 8)), num(cp.damage() * e.num("share", 0.3)));
+            case "unravel" -> Key.of("effect.unravel", secs(e.num("seconds", 4) * 20));
+            case "tied_off" -> Key.of("effect.tied_off", num(e.num("radius", 5)), secs(e.num("seconds", 6) * 20));
+            case "drawn_string" -> Key.of("effect.drawn_string", num(cp.damage() * e.num("share", 0.4)));
+            case "resonant_span" -> Key.of("effect.resonant_span", num(cp.damage() * e.num("share", 0.25)));
             case "backflow" -> Key.of("effect.backflow", secs(e.num("seconds", 3) * 20));
             case "pressure_drop" -> Key.of("effect.pressure_drop", num(e.num("radius", 4)), num(cp.damage() * e.num("share", 0.25)));
             case "lockout" -> Key.of("effect.lockout", secs(e.num("seconds", 2) * 20));

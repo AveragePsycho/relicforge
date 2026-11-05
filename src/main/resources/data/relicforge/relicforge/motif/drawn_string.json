@@ -1,0 +1,15 @@
+{
+  "order": 634,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Drawn String", "Taut"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "drawn_string", "share": 0.4}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/cradle"
+}

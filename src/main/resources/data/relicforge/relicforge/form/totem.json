@@ -1,5 +1,5 @@
 {
-  "order": 748,
+  "order": 757,
   "weight": 6,
   "provides": ["centered", "pulsing"],
   "requires_any": ["placed"],

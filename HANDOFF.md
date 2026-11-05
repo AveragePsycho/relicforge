@@ -12862,6 +12862,29 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf743: Withheld Index step 5, V4 the Unwoven Knot and the Cat's Cradle suite (Jams 2026-11-05)
+
+- `Suite.BUILT` += CRADLE (`VAULT_KNOT`, lead WAY in the End, counted from 0,0, frame [SKY]).
+- `withheld/cradle/UnwovenKnot` (Vaults.Builder): finds the underside of an island over the spot (none: a lone end
+  stone island at y 62). An onion of end-stone brick hangs under it with a 9x9x6 chamber (strands under the roof, end
+  rods, a purpur ring, Index Cabinet on the west wall). A purpur ledge is cut out east through its wall to the Riveted
+  Door; from the ledge a slack grey Strand (STRAND_BUNDLE, PARKADE tone, bindings every 5) sags 5 over 22 blocks of void
+  to a purpur loom frame with strands warped across and nowhere to go. Tell: for one in-game hour a day (from the
+  world seed) a ripple runs along the strand and it thrums. Guardian: the Weaver (Facsimile, 170 health, tags
+  `relicforge_weaver` + `_home`): strings a strand to a far player and runs along it, plucks (stun 5 around), ties a
+  close one on a 3-block leash for 4 s; no fall damage, snapped home if it falls off.
+- Cornerstone `rite:cradle` (`core/rite/CradleRite`, `withheld/cradle/CradleService`, `core/withheld/CradleRules`):
+  two casts tie a strand between creatures/block faces (2 strands, Fabled/Mythic 6, +1 alone; 30 s, Mythic until 64
+  away). The bearer and allies walk on strands (sneak drops through); a creature end is leashed to the strand's length
+  and passes half of every hit to a foe at the other end; tying to a foe lands the relic on it. Cast at a strand plucks
+  (stun + payloads on what's on it), sneak-cast cuts (whiplash + yank together). Fabled figures: any loop of 3+ strands
+  (graph cycle) nets foes inside it (seen from above): they're put back when they step out. Strands live in memory.
+- Entries (`core/withheld/CradleEntries`): deliveries cradle, guy_line (area look `guy_post`: two posts, 10 s line
+  resolves the relic on what crosses it), strand_shot (ray; ties the target to the nearest block 5 s); payloads thrum,
+  tension, unravel, tied_off (the design's knotted is a deed); motifs drawn_string (the design's taut is taken),
+  resonant_span. World effects in `CradleFx`. Figures beyond the net (star, ladder) and the Figures collection page
+  are not built. Not playtested.
+
 ## rf742: Withheld Index step 4, V3 the Blind Main and the Pipework suite (Jams 2026-11-05)
 
 - Fix: `Vaults`' static block registered builders before the `BUILDERS` map existed (static initialisers run in text

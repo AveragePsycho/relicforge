@@ -1,5 +1,5 @@
 {
-  "order": 701,
+  "order": 710,
   "weight": 5,
   "requires_any": ["mindlink"]
 }

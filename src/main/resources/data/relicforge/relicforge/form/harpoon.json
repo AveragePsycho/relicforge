@@ -1,5 +1,5 @@
 {
-  "order": 743,
+  "order": 752,
   "weight": 7,
   "provides": ["control", "missile", "tether"],
   "requires_any": ["hurled"],

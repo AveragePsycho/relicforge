@@ -1,5 +1,5 @@
 {
-  "order": 268,
+  "order": 271,
   "weight": 2,
   "min_rarity": "rare",
   "provides": ["heal", "sneak_move", "support"],

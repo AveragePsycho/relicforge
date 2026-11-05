@@ -1,5 +1,5 @@
 {
-  "order": 616,
+  "order": 623,
   "weight": 3,
   "excludes": ["channel", "toggle"],
   "words": ["of the House Rule", "of Standing Orders"],
