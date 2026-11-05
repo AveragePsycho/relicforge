@@ -1,2 +1,0 @@
-{"chassis": "packet", "delivery": "wall", "payloads": ["bulwark_wall"], "elements": ["earth"], "min_rarity": "common", "weight": 3,
- "runtime": "bridge"}

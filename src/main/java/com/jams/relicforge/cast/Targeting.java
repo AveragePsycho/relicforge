@@ -267,6 +267,12 @@ public final class Targeting {
                     pages(ctx, point, radius);
                     yield Hit.none();
                 }
+                // Withheld Index S1: from the roof or the loft.
+                if (set.look().equals("flyline")) yield com.jams.relicforge.withheld.rigging.RiggingLooks.flyline(ctx, point, radius);
+                if (set.look().equals("sandbag")) {
+                    com.jams.relicforge.withheld.rigging.RiggingLooks.sandbag(ctx, point, radius);
+                    yield Hit.none();
+                }
                 if (set.look().equals("wave")) yield wave(ctx, point, radius, false);
                 if (set.look().equals("tannoy")) {
                     tannoy(ctx, point, radius, false);

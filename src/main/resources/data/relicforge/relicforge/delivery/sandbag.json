@@ -1,0 +1,8 @@
+{
+  "order": 141,
+  "weight": 4,
+  "provides": ["area"],
+  "words": ["Sandbag", "Counterweight", "Dead Drop"],
+  "settings": {"shape": "area", "range": 18, "radius": 2, "cooldown": 4, "look": "sandbag"},
+  "origin": "relicforge:withheld/rigging"
+}

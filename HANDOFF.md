@@ -12862,6 +12862,25 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf740: Withheld Index step 2, V1 the Dome Footing and the Rigging suite (Jams 2026-11-05)
+
+- `Suite.BUILT` now holds RIGGING, so every world rolls a `VAULT_DOME` seal whose first Fact is a WAY line to the spot.
+- `withheld/rigging/DomeFooting` (Vaults.Builder): at the spot a curved stone-brick rib rises south out of a grassed
+  mound; beside it a well under 3 dirt + grass, ladder down to the Riveted Door; behind it a 11x11x9 room under the rib
+  (chains, sandbags, two lanterns, the Index Cabinet on the far wall). Tell: in rain, three swaying ropes hang out of
+  the clouds over it and creak. Guardian: the Flyman (a Facsimile, 160 health, tag `relicforge_flyman`): swings across
+  on a line toward a far player, drops a warned sandbag on its target (smoke shadow + creak, lands after the fall time),
+  hoists a close one 4 blocks; takes no fall damage. Not done from the design: the shadow pointing the wrong way.
+- Cornerstone `rite:rigging` (`core/rite/RiggingRite`, `withheld/rigging/RiggingService`): cast at a creature hoists it
+  under the counterweight rule (`core/withheld/RiggingRules`: weight = volume x health; too heavy and you go up
+  instead), cast at nothing drops a sandbag (lands harder from higher; counts as your counterweight 30 s), sneak-cast
+  lets every line go; Rare 1 line, Fabled 3, +1 alone; Mythic Flown Set lifts a 3x3x2 block of ground (mayEdit checked)
+  and drops it. The design's Rigging Plot panel page is not built yet.
+- Entries (`core/withheld/RiggingEntries`, origin `relicforge:withheld/rigging`): deliveries rigging, flyline (look
+  "flyline": a line from the roof/loft snatches what's there up), sandbag (look "sandbag": falls, up to x2 from 24 up);
+  payloads hoist, tangle, flown_out, dead_weight (primitives in `withheld/rigging/RiggingFx`); motifs counterweight,
+  from_the_grid. Advancements cornerstones/rigging(+_mythic). Shipped data re-exported. Not playtested.
+
 ## rf739: the Withheld Index, step 1: the lock (Jams 2026-11-05, all A + 10B)
 
 - Design: Claude Doc https://claude.ai/artifact/9QVgxbXcsz3Wy5QwUtpAaj. Eight Vaults, one per dimension, each locks a suite

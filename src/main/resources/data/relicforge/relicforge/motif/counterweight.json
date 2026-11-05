@@ -1,0 +1,21 @@
+{
+  "order": 607,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Counterweight", "of Equal Weight"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "counterweight", "share": 0.5}
+      ]
+    },
+    {
+      "when": "cast",
+      "do": [
+        {"type": "power", "multiplier": 1.1}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/rigging"
+}

@@ -477,6 +477,22 @@ public final class EffectPrimitives {
             case "redact" -> {
                 if (target != null && target != caster && !boss(target)) com.jams.relicforge.strange.Redactions.redact(ctx, target, ticks(ctx, e, 6));
             }
+            // Withheld Index S1, Rigging (withheld.rigging.RiggingFx).
+            case "hoist" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.rigging.RiggingFx.hoist(ctx, target, e.num("height", 6), ticks(ctx, e, 2));
+            }
+            case "tangle" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.rigging.RiggingFx.tangle(ctx, target, ticks(ctx, e, 4));
+            }
+            case "flown_out" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.rigging.RiggingFx.flownOut(ctx, target, e.num("distance", 10));
+            }
+            case "dead_weight" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.rigging.RiggingFx.deadWeight(ctx, target, ticks(ctx, e, 5));
+            }
+            case "counterweight" -> {
+                if (target != null) com.jams.relicforge.withheld.rigging.RiggingFx.counterweight(ctx, target, e.num("share", 0.5));
+            }
             case "fall_up" -> {
                 if (target != null && target != caster && !boss(target)) com.jams.relicforge.strange.OddEffects.fallUp(ctx, target, ticks(ctx, e, 2.5));
             }

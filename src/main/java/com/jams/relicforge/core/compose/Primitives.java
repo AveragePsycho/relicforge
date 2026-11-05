@@ -281,7 +281,11 @@ public final class Primitives {
             // targets and that targets nothing; fall_up [seconds] has it fall up, then back; wrong_number [share] lands the hit
             // on whatever is fighting a random Crew-mate; head_count [seconds] stands a twin of it among its own side that
             // turns on them; fold_over moves it to the mirror point on the caster's far side
-            "redact", "fall_up", "wrong_number", "head_count", "fold_over");
+            "redact", "fall_up", "wrong_number", "head_count", "fold_over",
+            // Withheld Index S1, Rigging: hoist [height, seconds] hangs it on a line from above; tangle [seconds] slows it and
+            // stops its jumps; flown_out [distance] hauls it sideways along an overhead track; dead_weight [seconds] makes it
+            // fall fast and hard; counterweight [share] moves the caster the other way
+            "hoist", "tangle", "flown_out", "dead_weight", "counterweight");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

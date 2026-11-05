@@ -534,7 +534,7 @@ public class RelicItem extends Item {
         } else if (List.of("dash_strike", "blink", "wall", "rampart", "ground_trap", "sweeping_arc", "sentinel", "fold", "raise_dead", "bloodshaping", "recall", "waygate", "veil", "vanish", "survey", "waymark", "world_shaper", "metamorph", "resize",
                 "call_storm", "orbiting_constructs", "domain_expansion", "grapple", "telekinesis", "kinesis", "roll_the_bones", "deal", "sonar",
                 "atlas", "dreamwalk", "seal", "polarity", "prism", "flash_marks",
-                "box_in", "mind_reach", "muster", "inscribe", "star_call").contains(delivery)) {
+                "box_in", "mind_reach", "muster", "inscribe", "star_call", "rigging").contains(delivery)) {
             tooltip.add(com.jams.relicforge.client.KeyText.translatable("tooltip.relicforge.delivery_hint." + delivery).withStyle(ChatFormatting.DARK_AQUA));
         }
 

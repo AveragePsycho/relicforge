@@ -1,5 +1,5 @@
 {
-  "order": 359,
+  "order": 362,
   "weight": 2,
   "requires_any": ["missile", "projectile"],
   "excludes": ["self_only"],

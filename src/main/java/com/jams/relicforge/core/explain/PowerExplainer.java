@@ -474,7 +474,7 @@ public final class PowerExplainer {
                  "sow_plague", "umbral", "roll_the_bones", "bloodshaping", "release", "deal", "sonar",
                  "atlas", "dreamwalk", "seal", "polarity", "prism", "flash_marks",
                  "box_in", "mind_reach", "muster", "inscribe", "star_call",
-                 "hex_doll", "weave", "sculpt", "cultivate" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+                 "hex_doll", "weave", "sculpt", "cultivate", "rigging" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "sow" -> out.add(Line.of(Section.DELIVERY, "delivery.sow")); // the Grove: the cast plants (rite lines follow)
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
@@ -547,6 +547,9 @@ public final class PowerExplainer {
                     if (settings(g).look().equals("ram")) out.add(Line.of(Section.DELIVERY, "delivery.look.ram"));
                     // rf289: Room Service goes door to door.
                     if (settings(g).look().equals("door")) out.add(Line.of(Section.DELIVERY, "delivery.look.door"));
+                    // Withheld Index S1: a line from above, a falling weight.
+                    if (settings(g).look().equals("flyline")) out.add(Line.of(Section.DELIVERY, "delivery.look.flyline"));
+                    if (settings(g).look().equals("sandbag")) out.add(Line.of(Section.DELIVERY, "delivery.look.sandbag"));
                 } else {
                     out.add(Line.of(Section.DELIVERY, "delivery.generic", range));
                 }
@@ -1385,6 +1388,11 @@ public final class PowerExplainer {
             // Strange side step 3: the Off-Plan floors' odd payloads.
             case "redact" -> Key.of("effect.redact", secs(e.num("seconds", 6) * 20));
             case "fall_up" -> Key.of("effect.fall_up", secs(e.num("seconds", 2.5) * 20));
+            case "hoist" -> Key.of("effect.hoist", num(e.num("height", 6)), secs(e.num("seconds", 2) * 20));
+            case "tangle" -> Key.of("effect.tangle", secs(e.num("seconds", 4) * 20));
+            case "flown_out" -> Key.of("effect.flown_out", num(e.num("distance", 10)));
+            case "dead_weight" -> Key.of("effect.dead_weight", secs(e.num("seconds", 5) * 20));
+            case "counterweight" -> Key.of("effect.counterweight", pct(e.num("share", 0.5)));
             case "wrong_number" -> Key.of("effect.wrong_number", num(cp.damage() * e.num("share", 0.6)));
             case "head_count" -> Key.of("effect.head_count", secs(e.num("seconds", 10) * 20));
             case "fold_over" -> Key.of("effect.fold_over");

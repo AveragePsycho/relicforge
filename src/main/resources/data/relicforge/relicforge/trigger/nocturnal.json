@@ -1,5 +1,5 @@
 {
-  "order": 837,
+  "order": 846,
   "weight": 4,
   "provides": ["trigger:nocturnal"],
   "words": ["Nocturnal", "Moonlit", "Nightbound"],

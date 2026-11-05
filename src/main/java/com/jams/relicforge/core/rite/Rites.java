@@ -98,6 +98,7 @@ public final class Rites {
         cornerstone(new FateweaverRite()); // cornerstone 43: threads of fate
         cornerstone(new ClayArtRite());    // cornerstone 45: explosive sculptures
         cornerstone(new CultivationRite()); // cornerstone 49: realms and breakthroughs
+        cornerstone(new RiggingRite());     // Withheld Index S1: the fly loft (withheld until its Vault is filed)
     }
 
     /**

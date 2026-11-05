@@ -1,0 +1,11 @@
+{
+  "order": 415,
+  "weight": 4,
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "damage", "share": 0.2},
+    {"type": "hoist", "height": 6, "seconds": 2}
+  ],
+  "origin": "relicforge:withheld/rigging"
+}

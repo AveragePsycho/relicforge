@@ -259,6 +259,8 @@ RITES = {
     'starchart': ('minecraft:spyglass', 'Stargazer', 'Chart a star.', 'Shooting Star', 'Bring a star down to the ground.'),
     'mindlink': ('minecraft:ender_eye', 'Party Line', 'Link a mind to yours.', 'One Mind', 'Make your web act as one mind.'),
     'barrier': ('minecraft:glass', 'Boxed In', 'Box a creature in.', 'Outside the Box', 'Erase what a closing box holds.'),
+    # The Withheld Index's cornerstones (filed at their Vaults before any relic can roll them).
+    'rigging': ('minecraft:lead', 'Fly Loft', 'Hoist a creature on a Rigging line.', 'Flown Set', 'Lift a block of ground on lines and drop it.'),
 }
 
 

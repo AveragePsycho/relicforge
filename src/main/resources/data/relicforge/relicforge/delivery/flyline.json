@@ -1,0 +1,8 @@
+{
+  "order": 140,
+  "weight": 4,
+  "provides": ["area"],
+  "words": ["Flyline", "Drop Line", "Lift Line"],
+  "settings": {"shape": "area", "range": 20, "radius": 1.5, "cooldown": 2.5, "look": "flyline"},
+  "origin": "relicforge:withheld/rigging"
+}

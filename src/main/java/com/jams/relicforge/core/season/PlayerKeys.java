@@ -33,7 +33,7 @@ public final class PlayerKeys {
      * inside a compound, saved-data names and lang keys. Only the source test reads this.
      */
     public static final Set<String> NOT_PLAYER = Set.of(
-            "RelicforgeCorpseBorn", "corpse", "relicforge_corpse_purge", "relicforge_vault_guardian",
+            "RelicforgeCorpseBorn", "corpse", "relicforge_corpse_purge", "relicforge_vault_guardian", "relicforge_flyman",
             ":ground", "relicforge_clue_frame", "_blight_hives", "_blight_holds", "_ledger", "ledger.relicforge.source.board",
             "apo_essence", "relicforge_blightkin", "apo_lean", "apo_paid", "apo_run", "apo_to", "apo_committed", "apo_next_foe", "bar", "op", "double_or_nothing", "flesh:", "worn:",
             "home:", "lens_wear", "writ", "relicforge.element.",

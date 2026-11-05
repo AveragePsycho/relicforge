@@ -1,0 +1,8 @@
+{
+  "order": 139,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["control", "rite:rigging", "rite_cast", "self_only"],
+  "words": ["Fly Loft", "Rigging", "Pin Rail", "Grid"],
+  "origin": "relicforge:withheld/rigging"
+}

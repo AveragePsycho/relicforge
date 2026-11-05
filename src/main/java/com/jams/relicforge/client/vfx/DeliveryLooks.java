@@ -69,8 +69,51 @@ final class DeliveryLooks {
             case "peephole" -> peephole(f, a, b);
             case "pages" -> pages(f, a, r);
             case "seam" -> seam(f, a, b);
+            // Withheld Index S1, Rigging.
+            case "flyline" -> flyline(f, a, b);
+            case "sandbag" -> {
+                if (variant == 0) sandbagFall(f, a, b);
+                else sandbagLand(f, a, r);
+            }
             default -> { }
         }
+    }
+
+    // --- Withheld Index S1, Rigging --------------------------------------------------------------------------
+
+    /** Dark hemp and the bag's sacking. */
+    private static final int HEMP = 0x3D3020, HEMP_LIGHT = 0x6B5A3A, SACKING = 0xB79F6E;
+
+    /** Flyline: a dark line drops from the roof or the loft ({@code top}) onto the aim, a hook glinting at its end. */
+    private static void flyline(Fx f, Vec3 top, Vec3 at) {
+        WorldFx.beam(top, at, 0.06f, HEMP_LIGHT, HEMP, 16, false);
+        WorldFx.flash(at, 0.5f, 0xC8C8C8, 5);
+        for (int i = 0; i < f.count(6); i++) {
+            Vec3 p = at.add(jitter(0.6), RANDOM.nextDouble() * 0.4, jitter(0.6));
+            f.level.addParticle(dust(HEMP, 0.7f), p.x, p.y, p.z, 0, 0.08, 0);
+        }
+        f.sound(() -> net.minecraft.sounds.SoundEvents.LEASH_KNOT_PLACE, at, 0.9f, 0.7f);
+    }
+
+    /** Sandbag, let go: its line from {@code top} and the bag's sacking falling toward the aim. */
+    private static void sandbagFall(Fx f, Vec3 at, Vec3 top) {
+        WorldFx.beam(top, at, 0.04f, HEMP_LIGHT, HEMP, 10, false);
+        for (int i = 0; i < 10; i++) {
+            Vec3 p = top.add(jitter(0.3), -0.3 - i * 0.2, jitter(0.3));
+            f.level.addParticle(dust(SACKING, 1.4f), p.x, p.y, p.z, 0, -0.9, 0);
+        }
+    }
+
+    /** Sandbag, landed: sand bursts out round the spot. */
+    private static void sandbagLand(Fx f, Vec3 at, float r) {
+        var sand = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                net.minecraft.world.level.block.Blocks.SAND.defaultBlockState());
+        for (int i = 0; i < f.count(30 + 10 * r); i++) {
+            double a = RANDOM.nextDouble() * Math.PI * 2, d = RANDOM.nextDouble() * r;
+            f.level.addParticle(sand, at.x + Math.cos(a) * d, at.y + 0.1, at.z + Math.sin(a) * d, Math.cos(a) * 0.15, 0.2, Math.sin(a) * 0.15);
+        }
+        RelicVfx.strikeMark(f, at, 0.8f + 0.2f * r);
+        f.impactSound(at, 0.7f);
     }
 
     // --- P7b: the Backrooms floor stock -------------------------------------------------------------------------

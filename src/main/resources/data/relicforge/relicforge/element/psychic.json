@@ -1,5 +1,5 @@
 {
-  "order": 695,
+  "order": 704,
   "weight": 10,
   "provides": ["element:psychic"],
   "words": ["Neural", "Dreaming", "Whispering"]

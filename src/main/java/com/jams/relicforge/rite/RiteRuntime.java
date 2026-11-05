@@ -58,7 +58,9 @@ public final class RiteRuntime {
             com.jams.relicforge.core.rite.StarchartRite.ID,
             // The fifth ten: a shelf of effigies, threads, clay figures and a cultivator's realm are a player's.
             com.jams.relicforge.core.rite.HexcraftRite.ID, com.jams.relicforge.core.rite.FateweaverRite.ID,
-            com.jams.relicforge.core.rite.ClayArtRite.ID, com.jams.relicforge.core.rite.CultivationRite.ID);
+            com.jams.relicforge.core.rite.ClayArtRite.ID, com.jams.relicforge.core.rite.CultivationRite.ID,
+            // The Withheld Index's: lines a player keeps up.
+            com.jams.relicforge.core.rite.RiggingRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
@@ -139,6 +141,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.FateweaverRite.ID, com.jams.relicforge.fate.FateService.HANDLER); // cornerstone 43
         register(com.jams.relicforge.core.rite.ClayArtRite.ID, com.jams.relicforge.clay.ClayService.HANDLER); // cornerstone 45
         register(com.jams.relicforge.core.rite.CultivationRite.ID, com.jams.relicforge.cultivate.CultivationService.HANDLER); // cornerstone 49
+        register(com.jams.relicforge.core.rite.RiggingRite.ID, com.jams.relicforge.withheld.rigging.RiggingService.HANDLER); // Withheld Index S1
     }
 
     public static void register(String kind, RiteHandler handler) {

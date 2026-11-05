@@ -53,9 +53,12 @@ class SecretWebTest {
             for (long seed = 0; seed < 1500; seed++) {
                 SecretWeb w = SecretWeb.roll(seed * 7919 + t.ordinal(), t);
                 assertTrue(w.valid());
-                assertEquals(SecretWeb.SEALS + SecretWeb.CELLS, w.seals.size());
-                assertEquals(SealKind.HIVE_CELL, w.seals.get(w.seals.size() - 1).kind(), "the Hive cell's seal comes last");
-                int cellFacts = w.seals.get(w.seals.size() - 1).facts().length;
+                int vaults = com.jams.relicforge.core.withheld.Suite.BUILT.size();
+                assertEquals(SecretWeb.SEALS + SecretWeb.CELLS + vaults, w.seals.size());
+                int cell = w.seals.size() - 1 - vaults;
+                assertEquals(SealKind.HIVE_CELL, w.seals.get(cell).kind(), "the Hive cell's seal comes after the roll, before the Vaults'");
+                int cellFacts = 0;
+                for (int i = cell; i < w.seals.size(); i++) cellFacts += w.seals.get(i).facts().length;
                 assertTrue(w.facts.size() - cellFacts >= SecretWeb.MIN_FACTS && w.facts.size() - cellFacts <= SecretWeb.MAX_FACTS, "facts " + w.facts.size());
                 assertTrue(w.solve().all());
                 for (SecretWeb.Fact f : w.facts) {

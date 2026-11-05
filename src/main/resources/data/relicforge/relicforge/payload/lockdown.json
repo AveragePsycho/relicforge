@@ -1,5 +1,5 @@
 {
-  "order": 402,
+  "order": 405,
   "weight": 5,
   "min_rarity": "rare",
   "provides": ["control", "earthwork"],

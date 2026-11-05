@@ -62,6 +62,17 @@ public final class Vaults {
         /** Its guardian, spawned in the Vault whose door is at {@code door} (null for none). */
         @Nullable
         Entity guardian(ServerLevel level, BlockPos door, Suite suite);
+
+        /** Its tells, every {@link #TELL_EVERY} ticks while a player is within {@link #TELL_REACH} of its door. */
+        default void tell(ServerLevel level, BlockPos door, Suite suite) {}
+    }
+
+    /** Ticks between a Vault's tells, and how near a player must be for them. */
+    static final int TELL_EVERY = 20;
+    public static final int TELL_REACH = 96;
+
+    static {
+        register(Suite.RIGGING, new com.jams.relicforge.withheld.rigging.DomeFooting());
     }
 
     private static final Map<Suite, Builder> BUILDERS = new EnumMap<>(Suite.class);
@@ -140,6 +151,21 @@ public final class Vaults {
             for (ServerPlayer p : level.players())
                 if (!p.isSpectator() && p.distanceToSqr(Vec3.atCenterOf(v.pos())) <= WAKE * WAKE) near = true;
             if (near) wake(level, v.pos(), s, b);
+        }
+    }
+
+    /** Every built Vault near a player shows its tells. */
+    static void tells(MinecraftServer server) {
+        if (WorldSecrets.off(server)) return;
+        Withheld d = Withheld.of(server);
+        for (Map.Entry<Suite, Withheld.Spot> e : d.vaults.entrySet()) {
+            Builder b = BUILDERS.get(e.getKey());
+            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, e.getValue().dim()));
+            if (b == null || level == null || !level.hasChunkAt(e.getValue().pos())) continue;
+            Vec3 c = Vec3.atCenterOf(e.getValue().pos());
+            boolean near = false;
+            for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.distanceToSqr(c) <= (double) TELL_REACH * TELL_REACH) near = true;
+            if (near) b.tell(level, e.getValue().pos(), e.getKey());
         }
     }
 

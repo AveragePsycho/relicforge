@@ -1,0 +1,11 @@
+{
+  "order": 416,
+  "weight": 4,
+  "provides": ["control", "debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "damage", "share": 0.15},
+    {"type": "tangle", "seconds": 4}
+  ],
+  "origin": "relicforge:withheld/rigging"
+}

@@ -1,5 +1,5 @@
 {
-  "order": 176,
+  "order": 179,
   "weight": 4,
   "provides": ["heal", "support"],
   "effects": [

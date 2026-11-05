@@ -153,6 +153,7 @@ public final class Withheld extends SavedData {
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || Suite.BUILT.isEmpty()) return;
         MinecraftServer server = event.getServer();
+        if (server.getTickCount() % Vaults.TELL_EVERY == 3) Vaults.tells(server);
         if (server.getTickCount() % Vaults.EVERY != 17) return;
         Vaults.pass(server);
     }

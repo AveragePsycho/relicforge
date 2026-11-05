@@ -1,5 +1,5 @@
 {
-  "order": 457,
+  "order": 464,
   "weight": 3,
   "requires_any": ["damage"],
   "words": ["of Giantsbane", "of the Small Stone"],

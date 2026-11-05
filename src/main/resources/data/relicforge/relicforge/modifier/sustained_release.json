@@ -1,5 +1,5 @@
 {
-  "order": 666,
+  "order": 675,
   "weight": 6,
   "requires_any": ["release"]
 }

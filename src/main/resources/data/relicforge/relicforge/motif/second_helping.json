@@ -1,5 +1,5 @@
 {
-  "order": 509,
+  "order": 516,
   "weight": 4,
   "requires_any": ["damage"],
   "words": ["of Second Helpings", "of the Food Court"],
