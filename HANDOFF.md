@@ -1558,12 +1558,6 @@ a toggle. Plus contact shadows, lasting decals, lit dust, verlet chains. Not wor
 real block breaking. Mockups: `tools/mock_physical_vfx.py` (offline rasteriser with Minecraft's face and entity lighting),
 GIFs in /mnt/project-files/relic-vfx/physical/. Proposed build order: physics core, ground, meshes, distortion.
 
-## rf738: Archive haze no longer pulses while walking (Jams 2026-11-05)
-
-- `client/secret/ArchiveFog`: the "inside the Archive" test wanted ceiling tiles above the camera, but the Archive's lights
-  (fluorescent panels) sit in the ceiling in their place, so walking under each light read as outside and the haze eased
-  out and back in: the pulse. Panels now count as ceiling, and the haze holds 1.5 s (`HOLD`) after the last inside read
-  so a single step off the carpet doesn't thin it. Not playtested.
 ## rf73: rubble that lands, ground that heaves
 
 Jams picked "rubble and heave" from the physical VFX study above. All client side, no packets or protocol change.
@@ -12868,6 +12862,12 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf738: Archive haze no longer pulses while walking (Jams 2026-11-05)
+
+- `client/secret/ArchiveFog`: the "inside the Archive" test wanted ceiling tiles above the camera, but the Archive's lights
+  (fluorescent panels) sit in the ceiling in their place, so walking under each light read as outside and the haze eased
+  out and back in: the pulse. Panels now count as ceiling, and the haze holds 1.5 s (`HOLD`) after the last inside read
+  so a single step off the carpet doesn't thin it. Not playtested.
 ## rf737: room machines with fewer repeated units, stacked pressure tanks
 - Jams 2026-11-05: "fewer repeated units and more dynamic designs", "the pressure tanks don't scale/stack nicely".
 - `core/secret/RoomRigs` rewritten: each room is one hero machine over three quarters of the furnishing box (at one end
