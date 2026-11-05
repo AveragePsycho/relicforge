@@ -109,6 +109,7 @@ public final class Vaults {
         register(Suite.BALLAST, new com.jams.relicforge.withheld.ballast.Bathysphere());
         register(Suite.ABLATIVE, com.jams.relicforge.withheld.ablative.DecommissionedLine.INSTANCE);
         register(Suite.REFILING, new com.jams.relicforge.withheld.refiling.CellZero());
+        register(Suite.EXTRUDE, com.jams.relicforge.withheld.extrude.UnfiledDrawer.INSTANCE);
     }
 
     /**

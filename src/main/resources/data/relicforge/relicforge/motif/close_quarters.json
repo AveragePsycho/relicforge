@@ -1,0 +1,15 @@
+{
+  "order": 667,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of Close Quarters", "of the Corridor"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "close_quarters", "share": 0.5}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/extrude"
+}

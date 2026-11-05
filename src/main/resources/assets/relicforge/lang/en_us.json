@@ -14899,5 +14899,19 @@
   "advancements.relicforge.cornerstones.refile.title": "Misfiled",
   "advancements.relicforge.cornerstones.refile.description": "Swap two folders whole.",
   "advancements.relicforge.cornerstones.refile_mythic.title": "Misfile",
-  "advancements.relicforge.cornerstones.refile_mythic.description": "Misfile a room into the Lobby."
+  "advancements.relicforge.cornerstones.refile_mythic.description": "Misfile a room into the Lobby.",
+  "relicforge.delivery.extrude": "Extrude",
+  "relicforge.delivery.drawer": "Drawer",
+  "relicforge.payload.wall_flat": "Wall Flat",
+  "relicforge.payload.cornered": "Cornered",
+  "relicforge.payload.paper_cuts": "Paper Cuts",
+  "relicforge.motif.close_quarters": "Close Quarters",
+  "relicforge.motif.unfiled": "Unfiled",
+  "explain.relicforge.delivery.extrude": "A shot; the walls within 4 blocks of what it hits punch out at it, harder for every wall (nothing in the open).",
+  "explain.relicforge.delivery.drawer": "A shot; a drawer slides out of the nearest wall and shuts on what it hits, pinning it and crushing it.",
+  "explain.relicforge.effect.wall_flat": "Pressed flat against the nearest wall for %ss, helpless.",
+  "explain.relicforge.effect.corner": "Shoved into the nearest corner within %s blocks.",
+  "explain.relicforge.effect.paper_cuts": "Up to about %s more, by the books, shelves and cabinets round it.",
+  "explain.relicforge.effect.close_quarters": "Up to about %s more, by how walled in you are.",
+  "explain.relicforge.effect.unfiled": "Now and then it lands one power borrowed from a suite this world has filed (a different one each day)."
 }

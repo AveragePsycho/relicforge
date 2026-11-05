@@ -1294,6 +1294,7 @@ public final class DefaultAxisPool {
         com.jams.relicforge.core.withheld.BallastEntries.add(pool);   // S5 (the Bathysphere)
         com.jams.relicforge.core.withheld.AblativeEntries.add(pool);  // S6 (the Decommissioned Line)
         com.jams.relicforge.core.withheld.RefilingEntries.add(pool);  // S7 (Cell Zero)
+        com.jams.relicforge.core.withheld.ExtrudeEntries.add(pool);   // S8 (the Unfiled Drawer)
         return pool;
     }
 

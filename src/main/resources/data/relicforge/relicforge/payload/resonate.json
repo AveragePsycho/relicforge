@@ -1,5 +1,5 @@
 {
-  "order": 384,
+  "order": 386,
   "weight": 3,
   "provides": ["control", "exotic", "rite:sonance", "sonance"],
   "excludes": ["self_only"],

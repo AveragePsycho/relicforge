@@ -1,5 +1,5 @@
 {
-  "order": 741,
+  "order": 748,
   "weight": 5,
   "min_rarity": "rare",
   "requires_any": ["atlas"]

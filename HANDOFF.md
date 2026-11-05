@@ -12862,6 +12862,26 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf747: Withheld Index step 9, V8 the Unfiled Drawer and the Extrude suite (Jams 2026-11-05)
+
+- `Suite.BUILT` is now every suite. `withheld/extrude/UnfiledDrawer` (SavedData `relicforge_unfiled_drawer`, also the
+  Vaults.Builder): the seal's lead is its MISSING_FLOOR Fact ("FLOOR n NOT OPEN"); the drawer is on Off-Plan B3n
+  (`ExtrudeRules.depth`, a boss floor moved on one). Every trip gets its own copy of a floor, so `OffPlan.ride` calls
+  `UnfiledDrawer.ride` and every copy of that floor gets the drawer: a 9x5x4 House alloy box slid out of the south wall
+  9 blocks east of the floor's base (clear of the arrival and the entry lift), a front of records cabinet faces with an
+  iron handle, the Riveted Door in its middle facing north, white carpet, the Index Cabinet at the back. The Vault Spot
+  follows the drawer players are at.
+- No guardian: the drawer fights. Its "guardian" is an unseen invulnerable stand in its back wall (tags
+  `relicforge_drawer_runner`, `_lived`); while it stands, everyone inside is punched at by the walls every 2 s
+  (against a wall: slammed 5; else a block of wall juts out at them for 8 ticks, 3 if it reaches). 45 s lived through
+  inside and it goes still (`Withheld.guardianFell`), so the cabinet opens. Back each week like the others. Tell: its
+  runners grind every 8 s.
+- Entries (`core.withheld.ExtrudeEntries`, no cornerstone): deliveries extrude (Rare headline: up to 6 walls within 4
+  punch out, +0.12 share each; nothing in the open), drawer; payloads wall_flat, cornered, paper_cuts (the design's
+  paper_cut is a Floor payload); motifs close_quarters, unfiled (30% of hits, one power a day from a filed suite).
+  Primitives wall_flat, corner, paper_cuts, close_quarters, unfiled.
+- Gaps: the Redacted floor's "one bar short" tell isn't drawn. Not playtested.
+
 ## rf746: Withheld Index step 8, V7 Cell Zero and the Re-filing suite (Jams 2026-11-05)
 
 - `withheld/refiling/CellZero` (Vaults.Builder, `Suite.BUILT` += REFILING): built where the seal's WAY Fact points on the

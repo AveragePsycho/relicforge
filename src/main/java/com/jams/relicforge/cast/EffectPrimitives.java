@@ -493,6 +493,22 @@ public final class EffectPrimitives {
             case "unattended" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.unattended(ctx, target);
             }
+            // Withheld Index S8, Extrude (withheld.extrude.ExtrudeFx).
+            case "wall_flat" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.extrude.ExtrudeFx.wallFlat(ctx, target, ticks(ctx, e, 3));
+            }
+            case "corner" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.extrude.ExtrudeFx.corner(ctx, target, e.num("radius", 6));
+            }
+            case "paper_cuts" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.extrude.ExtrudeFx.paperCuts(ctx, target, e.num("share", 0.6));
+            }
+            case "close_quarters" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.extrude.ExtrudeFx.closeQuarters(ctx, target, e.num("share", 0.5));
+            }
+            case "unfiled" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.extrude.ExtrudeFx.unfiled(ctx, target);
+            }
             // Withheld Index S7, Re-filing (withheld.refiling.RefilingFx).
             case "transpose" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.refiling.RefilingFx.transpose(ctx, target, e.num("radius", 12));

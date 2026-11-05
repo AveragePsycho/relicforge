@@ -1,0 +1,16 @@
+{
+  "order": 668,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["Unfiled", "of the Loose Papers"],
+  "rules": [
+    {
+      "when": "hit",
+      "if": {"chance": 0.3},
+      "do": [
+        {"type": "unfiled"}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/extrude"
+}

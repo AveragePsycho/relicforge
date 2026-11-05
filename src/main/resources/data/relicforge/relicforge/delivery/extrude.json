@@ -1,0 +1,9 @@
+{
+  "order": 160,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["projectile"],
+  "words": ["Extrude", "Pistons", "the Drawer's Walls", "Unfiled"],
+  "settings": {"shape": "ray", "range": 18, "cooldown": 2, "targets": 1},
+  "origin": "relicforge:withheld/extrude"
+}

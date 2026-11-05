@@ -137,6 +137,21 @@ L = {
     "rite.relicforge.refile.swap": "With both marked, a cast swaps them whole: blocks, creatures and what's lying there. Sneak-cast clears them.",
     "rite.relicforge.refile.drift": "Swapped blocks drift back after 30s, wherever they're still as the swap left them.",
     "rite.relicforge.refile.misfile": "Misfile: sneak-cast with no folders marked, and the place you aim at is a room of the Lobby for 10s, with whatever's in it shut inside.",
+    # S8, Extrude (the Unfiled Drawer).
+    "relicforge.delivery.extrude": "Extrude",
+    "relicforge.delivery.drawer": "Drawer",
+    "relicforge.payload.wall_flat": "Wall Flat",
+    "relicforge.payload.cornered": "Cornered",
+    "relicforge.payload.paper_cuts": "Paper Cuts",
+    "relicforge.motif.close_quarters": "Close Quarters",
+    "relicforge.motif.unfiled": "Unfiled",
+    "explain.relicforge.delivery.extrude": "A shot; the walls within 4 blocks of what it hits punch out at it, harder for every wall (nothing in the open).",
+    "explain.relicforge.delivery.drawer": "A shot; a drawer slides out of the nearest wall and shuts on what it hits, pinning it and crushing it.",
+    "explain.relicforge.effect.wall_flat": "Pressed flat against the nearest wall for %ss, helpless.",
+    "explain.relicforge.effect.corner": "Shoved into the nearest corner within %s blocks.",
+    "explain.relicforge.effect.paper_cuts": "Up to about %s more, by the books, shelves and cabinets round it.",
+    "explain.relicforge.effect.close_quarters": "Up to about %s more, by how walled in you are.",
+    "explain.relicforge.effect.unfiled": "Now and then it lands one power borrowed from a suite this world has filed (a different one each day).",
 }
 
 

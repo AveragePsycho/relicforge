@@ -1,5 +1,5 @@
 {
-  "order": 613,
+  "order": 618,
   "weight": 10,
   "min_rarity": "rare",
   "requires_any": ["rite:swarm"],

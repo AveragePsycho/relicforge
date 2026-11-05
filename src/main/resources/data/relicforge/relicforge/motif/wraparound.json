@@ -1,5 +1,5 @@
 {
-  "order": 640,
+  "order": 645,
   "weight": 4,
   "requires_any": ["missile", "projectile"],
   "words": ["Wraparound", "of the Far Wall"],

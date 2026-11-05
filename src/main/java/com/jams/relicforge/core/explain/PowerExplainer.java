@@ -1393,6 +1393,11 @@ public final class PowerExplainer {
             case "out_of_service" -> Key.of("effect.out_of_service", secs(e.num("seconds", 4) * 20));
             case "finders_keepers" -> Key.of("effect.finders_keepers");
             case "unattended" -> Key.of("effect.unattended");
+            case "wall_flat" -> Key.of("effect.wall_flat", secs(e.num("seconds", 3) * 20));
+            case "corner" -> Key.of("effect.corner", num(e.num("radius", 6)));
+            case "paper_cuts" -> Key.of("effect.paper_cuts", num(cp.damage() * e.num("share", 0.6)));
+            case "close_quarters" -> Key.of("effect.close_quarters", num(cp.damage() * e.num("share", 0.5)));
+            case "unfiled" -> Key.of("effect.unfiled");
             case "transpose" -> Key.of("effect.transpose", num(e.num("radius", 12)));
             case "wrong_room" -> Key.of("effect.wrong_room", secs(e.num("seconds", 4) * 20));
             case "cross_reference" -> Key.of("effect.cross_reference", num(cp.damage() * e.num("share", 0.5)));

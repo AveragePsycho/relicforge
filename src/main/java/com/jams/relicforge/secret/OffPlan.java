@@ -298,6 +298,8 @@ public final class OffPlan extends SavedData {
         int[] o = OffPlanLevel.origin(slot);
         lift(to, at(o, f.entry), Direction.NORTH);
         lift(to, at(o, f.exit), Direction.SOUTH);
+        // Withheld Index V8: the drawer's floor has the Unfiled Drawer slid out of its south wall.
+        com.jams.relicforge.withheld.extrude.UnfiledDrawer.ride(to, slot, f, o);
         Vec3 arrive = Vec3.atBottomCenterOf(at(o, f.arrival));
         for (ServerPlayer p : riders) {
             if (from != null) p.getPersistentData().put(FROM, from.copy());

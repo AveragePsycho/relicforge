@@ -1,5 +1,5 @@
 {
-  "order": 886,
+  "order": 893,
   "weight": 4,
   "provides": ["boon", "boon:movement"],
   "words": ["Gym Kit", "PE Kit"],
