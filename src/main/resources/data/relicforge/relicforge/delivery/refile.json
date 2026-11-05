@@ -1,0 +1,8 @@
+{
+  "order": 157,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["control", "rite:refile", "rite_cast", "self_only"],
+  "words": ["Re-filing", "Folders", "the Index", "Cell Zero"],
+  "origin": "relicforge:withheld/refiling"
+}

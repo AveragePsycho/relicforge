@@ -1,5 +1,5 @@
 {
-  "order": 451,
+  "order": 454,
   "weight": 4,
   "provides": ["debuff"],
   "excludes": ["channel", "self_only", "toggle"],

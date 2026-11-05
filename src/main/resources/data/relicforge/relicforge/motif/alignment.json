@@ -1,5 +1,5 @@
 {
-  "order": 616,
+  "order": 623,
   "weight": 4,
   "requires_any": ["star_cast"],
   "words": ["of Alignment", "of the Conjunction"]

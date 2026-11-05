@@ -1,0 +1,17 @@
+{
+  "order": 660,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["in Triplicate", "of the Carbon Copies"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"every": 3},
+      "do": [
+        {"type": "afterimage", "delay": 6, "power": 0.6},
+        {"type": "afterimage", "delay": 12, "power": 0.6}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/refiling"
+}

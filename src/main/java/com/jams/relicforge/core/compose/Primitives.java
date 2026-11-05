@@ -306,7 +306,11 @@ public final class Primitives {
             // Withheld Index S6, Ablative: rivet [seconds] pins it to the block behind it; strip [seconds] two armour
             // off, stacking five; scrap_plate gives an Ablative caster a plate of stock; last_plate [share] lands again
             // while the caster has one plate left
-            "rivet", "strip", "scrap_plate", "last_plate");
+            "rivet", "strip", "scrap_plate", "last_plate",
+            // Withheld Index S7, Re-filing: transpose [radius] trades places with the nearest other foe; wrong_room
+            // [seconds] its pathing breaks; cross_reference [share] the last target hit within 2s takes a share again;
+            // file_away [seconds] gone into a drawer, then back; filed_under [share] more on what stands on your block
+            "transpose", "wrong_room", "cross_reference", "file_away", "filed_under");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

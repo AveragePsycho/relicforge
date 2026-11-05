@@ -62,7 +62,7 @@ public final class RiteRuntime {
             // The Withheld Index's: lines a player keeps up.
             com.jams.relicforge.core.rite.RiggingRite.ID, com.jams.relicforge.core.rite.ConfiscationRite.ID,
             com.jams.relicforge.core.rite.PipeworkRite.ID, com.jams.relicforge.core.rite.CradleRite.ID,
-            com.jams.relicforge.core.rite.BallastRite.ID, com.jams.relicforge.core.rite.AblativeRite.ID);
+            com.jams.relicforge.core.rite.BallastRite.ID, com.jams.relicforge.core.rite.AblativeRite.ID, com.jams.relicforge.core.rite.RefileRite.ID);
     /** When each (creature, relic) may next fire its rite: game time. Not saved; a restart rests nothing. */
     private static final Map<UUID, Map<Long, Long>> READY_AT = new ConcurrentHashMap<>();
 
@@ -149,6 +149,7 @@ public final class RiteRuntime {
         register(com.jams.relicforge.core.rite.CradleRite.ID, com.jams.relicforge.withheld.cradle.CradleService.HANDLER); // S4
         register(com.jams.relicforge.core.rite.BallastRite.ID, com.jams.relicforge.withheld.ballast.BallastService.HANDLER); // S5
         register(com.jams.relicforge.core.rite.AblativeRite.ID, com.jams.relicforge.withheld.ablative.AblativeService.HANDLER); // S6
+        register(com.jams.relicforge.core.rite.RefileRite.ID, com.jams.relicforge.withheld.refiling.RefilingService.HANDLER); // S7
     }
 
     public static void register(String kind, RiteHandler handler) {

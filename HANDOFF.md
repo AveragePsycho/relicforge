@@ -12862,6 +12862,31 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf746: Withheld Index step 8, V7 Cell Zero and the Re-filing suite (Jams 2026-11-05)
+
+- `withheld/refiling/CellZero` (Vaults.Builder, `Suite.BUILT` += REFILING): built where the seal's WAY Fact points on the
+  Research Floor (counted from 0,0, out in the void rock the plan never shows), once a player is on the Floor. A House
+  alloy cell 11x13 (black floor two deep, lamps), its Riveted Door south onto a 12-long Archive aisle (carpet, paper,
+  records cabinet stacks), all cased in the Floor's own rock. Nobody digs on the Floor, so the lead is the way in:
+  `ResearchFloor.archive` asks `CellZero.fold` first. A fold walked backwards (stepping north, looking south) counts, with
+  a drawer sliding shut lower each time; as many running as the way line's first number (1-4, `RefilingRules.folds`) and
+  the next one leaves you in Cell Zero's aisle. A forward fold ends the run. Back out of the aisle and you're where you
+  stepped off. `ResearchFloor.rock` is public.
+- Guardian: the Clerk of Works (Facsimile, 220 health, tags `relicforge_works_clerk` + `_home`): files the floor out
+  from under you (3x3, two deep, shuts again 2 s later, throwing out and hurting whoever's still in it), trades places
+  with the farthest player, walls you into the wrong room (blind, nausea, it's behind you). The floor is mended every
+  cycle and by the tell whenever no Clerk is in, so a restart mid-fight can't leave a pit.
+- Re-filing cornerstone (`core.rite.RefileRite` id `refile`, `withheld/refiling/RefilingService`): cast at a block marks a
+  folder (3x3x3 Rare, 5x5x5 Fabled+, reach 16/24, +8 alone), a second another (no overlaps), a cast swaps them whole
+  (blocks via Casters.mayEdit, no block entities, nothing unbreakable or in a Vault; creatures, items, xp go along),
+  blocks drift back after 30 s where still as left, and all at once on server stop. Sneak-cast clears. Mythic Misfile:
+  sneak-cast with no folders, the aimed 7x7x7 is a Lobby room for 10 s with foes shut in.
+- Entries (`core.withheld.RefilingEntries`): deliveries refile, misfiled (the design's `misfile` is a motif action),
+  cut_and_paste; payloads transposed, wrong_room, cross_referenced, filed_away (mob held 160 up, no AI, invisible, put
+  back from its own tag so restarts can't strand it); motifs in_triplicate (every third cast, two afterimages),
+  filed_under. Primitives transpose, wrong_room, cross_reference, file_away, filed_under.
+- Gaps: no Index of Rooms panel page (filed rooms), no Floor Plan cell-count tell yet. Not playtested.
+
 ## rf745: Withheld Index step 7, V6 the Decommissioned Line and the Ablative suite (Jams 2026-11-05)
 
 - The Annex deletes closed Breach regions and sends anyone outside one home, so V6 is not one place: a Line is built in

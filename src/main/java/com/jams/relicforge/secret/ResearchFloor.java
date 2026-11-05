@@ -699,7 +699,7 @@ public final class ResearchFloor {
     }
 
     /** The raw rock the House cut its rooms from (Jams 2026-11-02): mostly deepslate, seams of tuff and basalt. */
-    static BlockState rock(int x, int y, int z) {
+    public static BlockState rock(int x, int y, int z) {
         long h = (x * 3129871L) ^ (z * 116129781L) ^ (y * 0x9E3779B9L);
         h = h * h * 42317861L + h * 11L;
         int n = (int) Math.floorMod(h >> 16, 20L);
@@ -841,6 +841,8 @@ public final class ResearchFloor {
             if (player.isSpectator()) continue;
             int[] f = ResearchPlan.PLAN.archiveFold(player.getX() - ORIGIN.getX(), player.getY() - ORIGIN.getY(), player.getZ() - ORIGIN.getZ());
             if (f == null) continue;
+            // Withheld Index V7: walked the wrong way enough times running, the fold leaves the plan for Cell Zero.
+            if (com.jams.relicforge.withheld.refiling.CellZero.fold(player)) continue;
             if (player.isPassenger()) player.stopRiding();
             player.connection.teleport(player.getX() + f[0], player.getY(), player.getZ() + f[1], player.getYRot(), player.getXRot(),
                     java.util.EnumSet.allOf(net.minecraft.world.entity.RelativeMovement.class));

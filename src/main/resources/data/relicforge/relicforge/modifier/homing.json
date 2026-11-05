@@ -1,5 +1,5 @@
 {
-  "order": 662,
+  "order": 671,
   "weight": 5,
   "requires_any": ["missile", "steerable", "turret"],
   "projectile": {

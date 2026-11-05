@@ -1293,6 +1293,7 @@ public final class DefaultAxisPool {
         com.jams.relicforge.core.withheld.CradleEntries.add(pool);   // S4 (the Unwoven Knot)
         com.jams.relicforge.core.withheld.BallastEntries.add(pool);   // S5 (the Bathysphere)
         com.jams.relicforge.core.withheld.AblativeEntries.add(pool);  // S6 (the Decommissioned Line)
+        com.jams.relicforge.core.withheld.RefilingEntries.add(pool);  // S7 (Cell Zero)
         return pool;
     }
 

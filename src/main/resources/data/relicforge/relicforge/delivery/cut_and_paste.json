@@ -1,0 +1,8 @@
+{
+  "order": 159,
+  "weight": 4,
+  "provides": ["projectile"],
+  "words": ["Cut and Paste", "Clipping", "Paste-Up"],
+  "settings": {"shape": "ray", "range": 18, "cooldown": 2.5, "targets": 1},
+  "origin": "relicforge:withheld/refiling"
+}

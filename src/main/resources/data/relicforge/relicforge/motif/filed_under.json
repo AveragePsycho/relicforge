@@ -1,0 +1,15 @@
+{
+  "order": 661,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["Filed Under", "of the Same Heading"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "filed_under", "share": 0.4}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/refiling"
+}

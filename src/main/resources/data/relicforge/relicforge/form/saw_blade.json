@@ -1,5 +1,5 @@
 {
-  "order": 810,
+  "order": 819,
   "weight": 3,
   "provides": ["projectile", "returning"],
   "requires_any": ["wielded"],

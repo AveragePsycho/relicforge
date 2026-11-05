@@ -1,5 +1,5 @@
 {
-  "order": 835,
+  "order": 844,
   "weight": 8,
   "provides": ["boon", "boon:movement", "physical_boon"],
   "words": ["Haste", "Swiftness", "Pace"]

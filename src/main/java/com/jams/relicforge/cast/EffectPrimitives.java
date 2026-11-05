@@ -493,6 +493,22 @@ public final class EffectPrimitives {
             case "unattended" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.unattended(ctx, target);
             }
+            // Withheld Index S7, Re-filing (withheld.refiling.RefilingFx).
+            case "transpose" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.refiling.RefilingFx.transpose(ctx, target, e.num("radius", 12));
+            }
+            case "wrong_room" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.refiling.RefilingFx.wrongRoom(target, ticks(ctx, e, 4));
+            }
+            case "cross_reference" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.refiling.RefilingFx.crossReference(ctx, target, e.num("share", 0.5));
+            }
+            case "file_away" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.refiling.RefilingFx.fileAway(ctx, target, ticks(ctx, e, 3));
+            }
+            case "filed_under" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.refiling.RefilingFx.filedUnder(ctx, target, e.num("share", 0.4));
+            }
             // Withheld Index S6, Ablative (withheld.ablative.AblativeFx).
             case "rivet" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.ablative.AblativeFx.rivet(ctx, target, ticks(ctx, e, 2));

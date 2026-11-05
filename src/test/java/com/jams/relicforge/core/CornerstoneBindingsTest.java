@@ -100,6 +100,7 @@ class CornerstoneBindingsTest {
         all.put("rigging", cases(3, s -> com.jams.relicforge.core.rite.RiggingRite.actions(s[0], s[1], s[2])));
         all.put("confiscation", cases(4, s -> com.jams.relicforge.core.rite.ConfiscationRite.actions(s[0], s[1], s[2], s[3])));
         all.put("ballast", cases(2, s -> com.jams.relicforge.core.rite.BallastRite.actions(s[0], s[1])));
+        all.put("refile", cases(3, s -> com.jams.relicforge.core.rite.RefileRite.actions(s[0], s[1], s[2])));
         all.put("ablative", cases(3, s -> com.jams.relicforge.core.rite.AblativeRite.actions(s[0], s[1], s[2])));
         all.put("cradle", cases(2, s -> com.jams.relicforge.core.rite.CradleRite.actions(s[0], s[1])));
         all.put("pipework", cases(3, s -> com.jams.relicforge.core.rite.PipeworkRite.actions(s[0], s[1], s[2])));

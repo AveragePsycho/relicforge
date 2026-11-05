@@ -1,0 +1,8 @@
+{
+  "order": 158,
+  "weight": 4,
+  "provides": ["projectile"],
+  "words": ["Misfiled", "Wrong Drawer", "Misplaced"],
+  "settings": {"shape": "ray", "range": 16, "cooldown": 1.5, "targets": 1},
+  "origin": "relicforge:withheld/refiling"
+}

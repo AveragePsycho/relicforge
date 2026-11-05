@@ -1,0 +1,11 @@
+{
+  "order": 457,
+  "weight": 4,
+  "provides": ["control"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "damage", "share": 0.2},
+    {"type": "wrong_room", "seconds": 4}
+  ],
+  "origin": "relicforge:withheld/refiling"
+}

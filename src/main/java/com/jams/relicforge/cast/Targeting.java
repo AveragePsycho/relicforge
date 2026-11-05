@@ -231,6 +231,9 @@ public final class Targeting {
                 // Withheld Index S2: a claim ticket sticks on what it strikes.
                 if (delivery.equals("claim_ticket")) for (LivingEntity t : picked) com.jams.relicforge.withheld.confiscation.ConfiscationFx.ticket(ctx, t);
                 // Withheld Index S3: a laid line lays its pipe along the shot (the last one's far end sprays too).
+                // Withheld Index S7: a misfiled shot sends its target off a way; cut and paste sets it down before you.
+                if (delivery.equals("misfiled")) for (LivingEntity t : picked) com.jams.relicforge.withheld.refiling.RefilingFx.misfiled(ctx, t);
+                if (delivery.equals("cut_and_paste")) for (LivingEntity t : picked) com.jams.relicforge.withheld.refiling.RefilingFx.cutAndPaste(ctx, t);
                 // Withheld Index S6: a rivet pins what it strikes to the wall behind it.
                 if (delivery.equals("rivet_gun")) for (LivingEntity t : picked) com.jams.relicforge.withheld.ablative.AblativeFx.rivet(ctx, t, 40);
                 if (delivery.equals("air_bubble")) for (LivingEntity t : picked) com.jams.relicforge.withheld.ballast.BallastFx.bubble(ctx, t);
