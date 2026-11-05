@@ -41,6 +41,12 @@ final class LabWorks {
         return new int[] {Math.min(lo[0], hi[0]), FLOOR, Math.min(lo[2], hi[2]), Math.max(lo[0], hi[0]), ceil, Math.max(lo[2], hi[2])};
     }
 
+    /** A lit conduit under the ceiling (a strip only goes on something solid, so an alloy run first). */
+    private static void lit(ResearchPlan p, ProductionHalls.Hall h, int u, int y, int v) {
+        h.set(p, u, y, v, Kind.FRAME);
+        h.set(p, u, y, v, Kind.STRIP);
+    }
+
     /** The writ along the walkway at the room's far side (v = V - rows + 1 .. V), from u0 to u1. */
     private static void works(ResearchPlan p, ProductionHalls.Hall h, ResearchPlan.Works w, int u0, int u1, int rows) {
         int[] a = h.at(u0, FLOOR, h.V - rows + 1), b = h.at(u1, FLOOR, h.V);
@@ -68,7 +74,7 @@ final class LabWorks {
             if (Math.abs(dd - r1) < 0.5 || Math.abs(dd - r2) < 0.5) h.set(p, u, ceil - 1, v, Kind.BEAM);
         }
         // The bus: from the capacitor banks along the ceiling into the collector (and on to the Core, the lift's charge).
-        for (int u = 3; u <= U - 3; u++) h.set(p, u, ceil - 1, cv, Kind.STRIP);
+        for (int u = 3; u <= U - 3; u++) lit(p, h, u, ceil - 1, cv);
         // The cradle the beam rises from: a lamp in the floor, steel round it, the column itself left open.
         h.set(p, cu, F, cv, Kind.LIGHT);
         for (int du = -1; du <= 1; du++) for (int dv = -1; dv <= 1; dv++) {
@@ -107,7 +113,7 @@ final class LabWorks {
                 h.set(p, u, F + 5, v, Kind.JUNCTION);
                 for (int y = F + 6; y < ceil - 1; y++) h.set(p, u, y, v, Kind.CHAIN);
             }
-            for (int v = 3; v <= V - 3; v++) h.set(p, u, ceil - 1, v, Kind.STRIP);
+            for (int v = 3; v <= V - 3; v++) lit(p, h, u, ceil - 1, v);
         }
         int[] focus = h.at(cu, F + 1, cv);
         works(p, h, new ResearchPlan.Works("beam", box(h, ceil), null, focus, parts), 3, U - 3, 2);
@@ -166,7 +172,7 @@ final class LabWorks {
             }
         }
         // Overhead: the House's lines in over the looms.
-        for (int u = 2; u <= pu1; u++) { h.set(p, u, ceil - 1, cv - 4, Kind.STRIP); h.set(p, u, ceil - 1, cv + 4, Kind.STRIP); }
+        for (int u = 2; u <= pu1; u++) { lit(p, h, u, ceil - 1, cv - 4); lit(p, h, u, ceil - 1, cv + 4); }
         int[] out = h.at(U - 2, F + 1, cv);
         int[] focus = h.at(pc, F + 2, cv);
         works(p, h, new ResearchPlan.Works("press", box(h, ceil), out, focus, parts), 3, pu0 - 2, 2);
@@ -196,7 +202,7 @@ final class LabWorks {
                         h.set(p, u, F + 4, v, Kind.JUNCTION);
                         parts.add(h.at(u, F + 4, v));
                     }
-                    for (int u = 2; u <= U - 2; u++) h.set(p, u, ceil - 1, v, Kind.STRIP);
+                    for (int u = 2; u <= U - 2; u++) lit(p, h, u, ceil - 1, v);
                 }
             }
             case "typesetter" -> {
@@ -222,7 +228,7 @@ final class LabWorks {
                         h.set(p, u, F + 4, v, Kind.FRAME);
                         parts.add(h.at(u, F + 2, v));
                     }
-                    for (int u = 2; u <= U - 2; u++) h.set(p, u, ceil - 1, v, Kind.STRIP);
+                    for (int u = 2; u <= U - 2; u++) lit(p, h, u, ceil - 1, v);
                 }
             }
             case "attuner" -> {

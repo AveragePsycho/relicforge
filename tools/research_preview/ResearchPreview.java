@@ -244,6 +244,11 @@ public class ResearchPreview {
                 q.add(new int[] {x, y, z});
             }
         }
+        // -Dcut=<y>: a cutaway, everything from y up taken off after the light is flooded (to look down into a room).
+        if (System.getProperty("cut") != null) {
+            int cut = Integer.getInteger("cut");
+            for (int x = 0; x < X; x++) for (int y = Math.max(B, cut); y < Y; y++) for (int z = 0; z < Z; z++) LOOKS[idx(x, y, z)] = null;
+        }
     }
 
     // --- textures --------------------------------------------------------------------------------

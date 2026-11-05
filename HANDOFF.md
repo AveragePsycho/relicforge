@@ -12862,6 +12862,21 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf736: Research Floor rooms lose their single-block equipment, each holds one rig (RoomRigs)
+- Jams 2026-11-05: "The old non-multiblock machinery needs to be either removed or updated." The twelve room templates
+  that stood single LabRegistry pieces about the floor (etching_lab, test_bench, drafting, glyph_board, typing_pool,
+  assembly, parts_racks, charging, cold_store, jars, boilers, pumps) are now built by pure `core/secret/RoomRigs`: one
+  connected alloy rig over the furnishing box (u along its long side, v across, so 1x1 to 3x2 rooms all work), the
+  equipment mounted in it as parts. Runics: rune bed under a lathe gantry, proving cage hung with lenses. Linguistics:
+  plotter table under pen bridges, word-loom spines with belts to a chute, console banks on a cabinet spine. Robotics:
+  lines under feed rails with cradle arms, racks under a picking crane, charging arches on a lit bus. Biology: pod banks
+  on a manifold with a chiller tank, specimen racks. Plant: boilers into a header, pumps over grated sumps with risers.
+  glyph_board keeps its wall words. dead_array/greenhouse/ring_lab/column_lab/quiet_room/pipe_gallery/store unchanged.
+- `LabWorks` ceiling strips (beam collector, press, capacitor/incubator buses) were dropped in air (`ResearchPlan.set`
+  skips a STRIP on AIR); now laid on alloy first (`lit`). Built.VERSION 22.
+- Preview: `-Dcut=<y>` cutaway for tools/research_preview (takes off everything from y up after lighting).
+- Tests 2441/0. Not playtested.
+
 ## rf735: Research Floor "a working lab" step 5, the player side (taps, rubbings, Seared Lens, charged lift, guide pages)
 - Taps: a player's groove touching a lit House CONDUIT face (within one block, floor only) joins the House's network as
   a synthetic MAKER (`FloorMains.tap` -> `Tap(segment, offer, at, touching)`, `TAP_RATE` 12 per cycle, capped by the
