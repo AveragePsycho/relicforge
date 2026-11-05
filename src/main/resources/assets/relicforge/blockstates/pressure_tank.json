@@ -1,18 +1,63 @@
 {
  "variants": {
-  "facing=north": {
+  "facing=north,part=single": {
    "model": "relicforge:block/pressure_tank"
   },
-  "facing=east": {
+  "facing=north,part=bottom": {
+   "model": "relicforge:block/pressure_tank_bottom"
+  },
+  "facing=north,part=middle": {
+   "model": "relicforge:block/pressure_tank_middle"
+  },
+  "facing=north,part=top": {
+   "model": "relicforge:block/pressure_tank_top"
+  },
+  "facing=east,part=single": {
    "model": "relicforge:block/pressure_tank",
    "y": 90
   },
-  "facing=south": {
+  "facing=east,part=bottom": {
+   "model": "relicforge:block/pressure_tank_bottom",
+   "y": 90
+  },
+  "facing=east,part=middle": {
+   "model": "relicforge:block/pressure_tank_middle",
+   "y": 90
+  },
+  "facing=east,part=top": {
+   "model": "relicforge:block/pressure_tank_top",
+   "y": 90
+  },
+  "facing=south,part=single": {
    "model": "relicforge:block/pressure_tank",
    "y": 180
   },
-  "facing=west": {
+  "facing=south,part=bottom": {
+   "model": "relicforge:block/pressure_tank_bottom",
+   "y": 180
+  },
+  "facing=south,part=middle": {
+   "model": "relicforge:block/pressure_tank_middle",
+   "y": 180
+  },
+  "facing=south,part=top": {
+   "model": "relicforge:block/pressure_tank_top",
+   "y": 180
+  },
+  "facing=west,part=single": {
    "model": "relicforge:block/pressure_tank",
+   "y": 270
+  },
+  "facing=west,part=bottom": {
+   "model": "relicforge:block/pressure_tank_bottom",
+   "y": 270
+  },
+  "facing=west,part=middle": {
+   "model": "relicforge:block/pressure_tank_middle",
+   "y": 270
+  },
+  "facing=west,part=top": {
+   "model": "relicforge:block/pressure_tank_top",
    "y": 270
   }
  }

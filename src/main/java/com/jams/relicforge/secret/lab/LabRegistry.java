@@ -59,8 +59,8 @@ public final class LabRegistry {
             () -> new LabBlock(kit(0), 1, 0, 8, 15, 16, 16));
     public static final RegistryObject<LabBlock> CONSOLE = BLOCKS.register("lab_console",
             () -> new LabBlock(kit(6), 1, 0, 2, 15, 10, 16, 2, 10, 12, 14, 16, 15));
-    public static final RegistryObject<LabBlock> TANK = BLOCKS.register("pressure_tank",
-            () -> new LabBlock(kit(0), 2, 0, 1, 14, 16, 14));
+    public static final RegistryObject<TankBlock> TANK = BLOCKS.register("pressure_tank",
+            () -> new TankBlock(kit(0)));
     public static final RegistryObject<LabBlock> GRINDER = BLOCKS.register("grinder",
             () -> new LabBlock(kit(5), 0, 0, 1, 16, 13, 15));
     public static final RegistryObject<LabBlock> CHUTE = BLOCKS.register("hopper_chute",

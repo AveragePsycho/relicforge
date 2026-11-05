@@ -706,6 +706,21 @@ def models():
            box((5.5, 5, 1), (10.5, 10, 2), {"north": "gauge", "west": "brass", "east": "brass", "up": "brass", "down": "brass"})]
     tk[-1]["faces"]["north"]["uv"] = [0, 0, 16, 16]
     model("pressure_tank", pt, tk)
+    # Stacked (Jams 2026-11-05: "the pressure tanks don't scale/stack nicely"): tanks one on another read as one tall
+    # vessel, the body running through the joins, bands at the seams, the dome and valve only on the top one.
+    body = lambda y0, y1: octo(2, 2, 14, 14, y0, y1, "tank", cut=3, faces=("north", "south", "west", "east"))
+    band = lambda y0, y1: octo(1.5, 1.5, 14.5, 14.5, y0, y1, "brass", cut=3, faces=("north", "south", "west", "east"))
+    gauge_box = box((5.5, 5, 1), (10.5, 10, 2), {"north": "gauge", "west": "brass", "east": "brass", "up": "brass", "down": "brass"})
+    gauge_box["faces"]["north"]["uv"] = [0, 0, 16, 16]
+    foot = [box((2.5, 0, 2.5), (13.5, 1, 13.5), "dark")]
+    bottom = foot + octo(2, 2, 14, 14, 1, 16, "tank", cut=3, faces=("north", "south", "west", "east", "down")) + band(3, 4) + band(15, 16) + [gauge_box]
+    model("pressure_tank_bottom", pt, bottom)
+    middle = body(0, 16) + band(7.5, 8.5) + [box((13.5, 2, 7), (14.5, 14, 9), "brass")]
+    model("pressure_tank_middle", pt, middle)
+    top = body(0, 10) + band(0, 1) + octo(2, 2, 14, 14, 10, 11, "tank", cut=3, faces=("up",))
+    top += octo(4, 4, 12, 12, 10, 13, "tank", cut=2)
+    top += [box((7, 13, 7), (9, 14, 9), "dark"), box((5, 14, 7.5), (11, 15, 8.5), "brass")]
+    model("pressure_tank_top", pt, top)
 
     # --- grinder: two housing walls, two toothed rollers, a red-hot gap under them, a feed lip ---
     gt = t(teeth="lab_teeth")
@@ -745,7 +760,7 @@ NAMES = {
     "main_valve": "Mains Valve",
 }
 FACED = ["rune_lathe", "glyph_loom", "assembly_cradle", "conduit_junction", "lens_array", "sample_rack", "lab_console",
-         "pressure_tank", "grinder", "hopper_chute", "conveyor_belt"]
+         "grinder", "hopper_chute", "conveyor_belt"]
 
 
 def states():
@@ -773,6 +788,16 @@ def states():
                 e["y"] = y
             v[f"facing={f},half={half}"] = e
     write(f"{ROOT}/blockstates/specimen_vat.json", {"variants": v})
+    # The pressure tank: its part of a stack (secret.lab.TankBlock works it out from the tanks above and below).
+    v = {}
+    for f, y in FACING_Y.items():
+        for part in ("single", "bottom", "middle", "top"):
+            e = {"model": "relicforge:block/pressure_tank" + ("" if part == "single" else "_" + part)}
+            if y:
+                e["y"] = y
+            v[f"facing={f},part={part}"] = e
+    write(f"{ROOT}/blockstates/pressure_tank.json", {"variants": v})
+    write(f"{ROOT}/models/item/pressure_tank.json", {"parent": "relicforge:block/pressure_tank"})
     v = {}
     for f, y in FACING_Y.items():
         for lit in (True, False):

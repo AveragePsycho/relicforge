@@ -12862,6 +12862,24 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf737: room machines with fewer repeated units, stacked pressure tanks
+- Jams 2026-11-05: "fewer repeated units and more dynamic designs", "the pressure tanks don't scale/stack nicely".
+- `core/secret/RoomRigs` rewritten: each room is one hero machine over three quarters of the furnishing box (at one end
+  or the middle, rolled per room from its position) plus up to two different satellites from the template's pool
+  (VESSELS: stacked tanks of different heights; DESK; STOCK tower; PYLON), piped into the hero overhead. Heroes: rune
+  lathe (billet between headstock/tailstock, one gantry head), proving cage round one great lens, plotter (stone table
+  with a seeded writ drawn in GLOW_INLAY, paper housing, one pen), great loom (towers, RAIL warp, one shuttle, cloth
+  beam, belt), transcription ring round a lit core, one assembly line through arm/drop/gate stations to a grinder
+  housing, rack block under a one-picker crane, charging dais under an arch with a coil, pods round a chiller housing,
+  specimen tower, one boiler with flue, one sump with pump housing and riser.
+- `LabWorks` small machines: capacitor = coil column with vessels of different heights three out (arcs still pair at
+  distance 3), typesetter = one composing stone, two type-case towers, one setting head; incubator = pods round a
+  chiller housing; attuner narrow rooms = dais with four lathe posts (no more lathe/desk rows); test rig = one gantry,
+  one line, three different stations.
+- `secret/lab/TankBlock` (PART single/bottom/middle/top from tanks above/below; ResearchFloor sets it from the plan):
+  new models pressure_tank_bottom/middle/top in tools/gen_lab_blocks.py; the preview picks them too. Built.VERSION 23.
+- Tests 2441/0. Not playtested.
+
 ## rf736: Research Floor rooms lose their single-block equipment, each holds one rig (RoomRigs)
 - Jams 2026-11-05: "The old non-multiblock machinery needs to be either removed or updated." The twelve room templates
   that stood single LabRegistry pieces about the floor (etching_lab, test_bench, drafting, glyph_board, typing_pool,

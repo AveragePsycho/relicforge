@@ -193,42 +193,66 @@ final class LabWorks {
         int[] out = h.at(U - 2, F + 1, 2);
         switch (kind) {
             case "capacitor" -> {
-                // Stacks on a three-block grid, a bus over each row; they arc to each other while they hold a charge.
+                // (Jams 2026-11-05, fewer repeated units) A coil column in the middle, vessels of different heights
+                // round it three out, each bussed to the coil overhead; they arc to it while they hold a charge.
                 out = null;
-                for (int v = 3; v <= top - 1; v += 3) {
-                    for (int u = 3; u <= U - 3; u += 3) {
-                        h.set(p, u, F + 1, v, Kind.FRAME);
-                        for (int y = F + 2; y <= F + 3; y++) h.set(p, u, y, v, Kind.TANK);
-                        h.set(p, u, F + 4, v, Kind.JUNCTION);
-                        parts.add(h.at(u, F + 4, v));
-                    }
-                    for (int u = 2; u <= U - 2; u++) lit(p, h, u, ceil - 1, v);
+                int cu = U / 2, cv = (2 + top) / 2;
+                h.set(p, cu, F, cv, Kind.PLINTH);
+                for (int y = F + 1; y < ceil; y++) { if (y % 2 == 0) h.set(p, cu, y, cv, Kind.JUNCTION); else lit(p, h, cu, y, cv); }
+                parts.add(h.at(cu, F + 2, cv));
+                int[][] at = {{cu - 3, cv}, {cu + 3, cv}, {cu, cv - 3}, {cu, cv + 3}, {cu - 6, cv - 1}, {cu + 6, cv + 1}};
+                int[] tall = {4, 2, 3, 1, 3, 2};
+                for (int i = 0; i < at.length; i++) {
+                    int u = at[i][0], v = at[i][1];
+                    if (u < 2 || u > U - 3 || v < 2 || v > top) continue;
+                    for (int y = F + 1; y <= F + tall[i]; y++) h.set(p, u, y, v, Kind.TANK);
+                    h.set(p, u, F + tall[i] + 1, v, Kind.JUNCTION);
+                    parts.add(h.at(u, F + tall[i] + 1, v));
+                    for (int y = F + tall[i] + 2; y < ceil; y++) h.set(p, u, y, v, Kind.FRAME);
+                    for (int k = Math.min(u, cu); k <= Math.max(u, cu); k++) if (h.get(p, k, ceil - 1, v) == Kind.AIR) h.set(p, k, ceil - 1, v, Kind.BEAM);
+                    for (int k = Math.min(v, cv); k <= Math.max(v, cv); k++) if (h.get(p, cu, ceil - 1, k) == Kind.AIR) h.set(p, cu, ceil - 1, k, Kind.BEAM);
                 }
             }
             case "typesetter" -> {
-                // Type cases along both long walls, composing frames down the middle, a forme on a press stone.
-                for (int u = 3; u <= U - 4; u++) for (int v : new int[] {2, top}) {
-                    h.set(p, u, F + 1, v, Kind.CABINET);
-                    h.set(p, u, F + 2, v, u % 2 == 0 ? Kind.SAMPLES : Kind.CABINET);
+                // One composing stone down the room, a type-case tower at each end, a single setting head on a bridge.
+                int cv = (2 + top) / 2;
+                for (int u = 5; u <= U - 6; u++) {
+                    for (int v = cv - 1; v <= cv + 1; v++) { h.set(p, u, F + 1, v, Kind.FRAME); h.set(p, u, F + 2, v, Kind.PLINTH); }
+                    lit(p, h, u, F + 1, cv - 1);
                 }
-                for (int v = 4; v <= top - 2; v += 3) for (int u = 4; u <= U - 5; u += 2) {
-                    h.set(p, u, F + 1, v, Kind.CONSOLE);
-                    h.set(p, u, F + 2, v, Kind.LOOM);
-                    parts.add(h.at(u, F + 1, v));
-                    if (u % 4 == 0) h.set(p, u, ceil - 1, v, Kind.CHUTE);
-                }
+                for (int u0 : new int[] {2, U - 5}) for (int u = u0; u <= u0 + 1; u++) for (int v = cv - 1; v <= cv + 1; v++)
+                    for (int y = F + 1; y < ceil; y++) h.set(p, u, y, v, y == ceil - 1 ? Kind.FRAME : (y + u + v) % 3 == 0 ? Kind.SAMPLES : Kind.CABINET);
+                int bu = 5 + Math.floorMod(r[0] * 7 + r[1] * 3, Math.max(1, U - 11));
+                for (int v = 2; v <= top; v++) h.set(p, bu, ceil - 1, v, Kind.BEAM);
+                for (int v : new int[] {2, top}) for (int y = F + 1; y < ceil - 1; y++) h.set(p, bu, y, v, Kind.FRAME);
+                h.set(p, bu, F + 3, cv, Kind.LOOM);
+                h.set(p, bu, F + 4, cv, Kind.FRAME);
+                parts.add(h.at(bu, F + 3, cv));
+                for (int u : new int[] {4, U - 6}) { h.set(p, u, F + 1, cv - 2, Kind.CONSOLE); parts.add(h.at(u, F + 1, cv - 2)); }
+                for (int u = 2; u <= U - 4; u++) lit(p, h, u, ceil - 1, cv);
             }
             case "incubator" -> {
-                // Pods in a grid, piped together overhead.
-                for (int v = 3; v <= top - 1; v += 3) {
-                    for (int u = 3; u <= U - 4; u += 3) {
-                        h.set(p, u, F + 1, v, Kind.VAT);
-                        h.set(p, u, F + 2, v, Kind.VAT_TOP);
-                        h.set(p, u, F + 3, v, Kind.JUNCTION);
-                        h.set(p, u, F + 4, v, Kind.FRAME);
-                        parts.add(h.at(u, F + 2, v));
-                    }
-                    for (int u = 2; u <= U - 2; u++) lit(p, h, u, ceil - 1, v);
+                // Pods round a chiller housing with a vessel each side, every pod's cap piped back to it.
+                int cu = U / 2, cv = (2 + top) / 2;
+                for (int u = cu - 1; u <= cu + 1; u++) for (int v = cv - 1; v <= cv + 1; v++) for (int y = F + 1; y < ceil; y++) h.set(p, u, y, v, Kind.FRAME);
+                for (int u = cu - 1; u <= cu + 1; u++) lit(p, h, u, F + 2, cv - 1);
+                for (int du : new int[] {-2, 2}) {
+                    for (int y = F + 1; y <= F + (du < 0 ? 3 : 4); y++) h.set(p, cu + du, y, cv, Kind.TANK);
+                    h.set(p, cu + du, F + (du < 0 ? 4 : 5), cv, Kind.JUNCTION);
+                }
+                int[][] pods = {{cu - 5, cv - 2}, {cu - 5, cv + 2}, {cu + 5, cv - 2}, {cu + 5, cv + 2}, {cu - 2, cv - 3}, {cu + 2, cv + 3}, {cu - 8, cv}, {cu + 8, cv}};
+                for (int[] q : pods) {
+                    int u = q[0], v = q[1];
+                    if (u < 2 || u > U - 3 || v < 2 || v > top || (u == U - 2 && v == 2)) continue;
+                    h.set(p, u, F, v, Kind.PLINTH);
+                    h.set(p, u, F + 1, v, Kind.VAT);
+                    h.set(p, u, F + 2, v, Kind.VAT_TOP);
+                    h.set(p, u, F + 3, v, Kind.JUNCTION);
+                    parts.add(h.at(u, F + 2, v));
+                    int y = ceil - 1;
+                    for (int k = F + 4; k < y; k++) h.set(p, u, k, v, Kind.FRAME);
+                    for (int k = Math.min(u, cu); k <= Math.max(u, cu); k++) if (h.get(p, k, y, v) == Kind.AIR) h.set(p, k, y, v, Kind.BEAM);
+                    for (int k = Math.min(v, cv); k <= Math.max(v, cv); k++) if (h.get(p, cu, y, k) == Kind.AIR) h.set(p, cu, y, k, Kind.BEAM);
                 }
             }
             case "attuner" -> {
@@ -253,31 +277,64 @@ final class LabWorks {
                         h.set(p, u, F + 4, v, Kind.LATHE);
                         parts.add(h.at(u, F + 4, v));
                     }
-                    for (int u = 3; u <= U - 4; u++) for (int v : new int[] {2, top}) {
-                        if (Math.hypot(u - cu, v - cv) < rad + 1.5) continue;
-                        h.set(p, u, F + 1, v, u % 2 == 0 ? Kind.LATHE : Kind.DESK);
-                    }
                 } else {
-                    for (int v : new int[] {3, top - 1}) for (int u = 3; u <= U - 4; u++) {
-                        h.set(p, u, F + 1, v, u % 2 == 0 ? Kind.LATHE : Kind.DESK);
-                        if (u % 2 == 0) parts.add(h.at(u, F + 1, v));
+                    // (a narrow room: the dais with four lathe posts at its corners, a girder square over them)
+                    for (int u = cu - 1; u <= cu + 1; u++) for (int v = cv - 1; v <= cv + 1; v++) h.set(p, u, F + 1, v, Kind.PLINTH);
+                    h.set(p, cu, F + 2, cv, Kind.LENS);
+                    for (int du : new int[] {-2, 2}) for (int dv : new int[] {-2, 2}) {
+                        int u = cu + du, v = cv + dv;
+                        for (int y = F + 1; y <= F + 2; y++) h.set(p, u, y, v, Kind.PILLAR);
+                        h.set(p, u, F + 3, v, Kind.LATHE);
+                        parts.add(h.at(u, F + 3, v));
                     }
-                    h.set(p, cu, F + 1, (3 + top - 1) / 2, Kind.PLINTH);
-                    h.set(p, cu, F + 2, (3 + top - 1) / 2, Kind.LENS);
+                    for (int u = cu - 2; u <= cu + 2; u++) { h.set(p, u, ceil - 1, cv - 2, Kind.BEAM); h.set(p, u, ceil - 1, cv + 2, Kind.BEAM); }
+                    for (int v = cv - 2; v <= cv + 2; v++) { h.set(p, cu - 2, ceil - 1, v, Kind.BEAM); h.set(p, cu + 2, ceil - 1, v, Kind.BEAM); }
+                    h.set(p, cu, ceil - 1, cv, Kind.LENS);
+                    for (int u = cu - 1; u <= cu + 1; u += 2) h.set(p, u, ceil - 1, cv, Kind.BEAM);
+                    // A tool bench at each end of the room.
+                    for (int u : new int[] {3, U - 4}) {
+                        h.set(p, u, F + 1, cv, Kind.CONSOLE);
+                        for (int y = F + 1; y < ceil; y++) h.set(p, u + (u < cu ? -1 : 1), y, cv, Kind.FRAME);
+                    }
                 }
             }
             default -> {
-                // The test rig: gantries over rows of cradles on hazard strips, chutes hung from them; a gap every so often to cross.
-                for (int v = 3; v <= top - 1; v += 3) {
-                    for (int y = F + 1; y <= F + 4; y++) { h.set(p, 2, y, v, Kind.FRAME); h.set(p, U - 3, y, v, Kind.FRAME); }
-                    for (int u = 3; u <= U - 4; u++) {
-                        boolean gap = (u - 3) % 6 == 5;
-                        h.set(p, u, F + 4, v, Kind.BEAM);
-                        if (gap) continue;
-                        h.set(p, u, F, v, u % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK);
-                        h.set(p, u, F + 1, v, Kind.ASSEMBLER);
-                        if ((u - 3) % 3 == 1) { h.set(p, u, F + 3, v, Kind.CHUTE); parts.add(h.at(u, F + 1, v)); }
+                // The test rig: one gantry over one line of cradles on a hazard strip, three different stations on it:
+                // an arm, a drop and a lens gate.
+                int cv = (2 + top) / 2;
+                for (int u : new int[] {2, U - 3}) for (int v : new int[] {2, top}) for (int y = F + 1; y < ceil; y++) h.set(p, u, y, v, Kind.FRAME);
+                for (int u = 2; u <= U - 3; u++) { lit(p, h, u, ceil - 1, 2); lit(p, h, u, ceil - 1, top); }
+                for (int u = 3; u <= U - 4; u++) {
+                    h.set(p, u, F, cv, u % 2 == 0 ? Kind.HAZARD : Kind.HAZARD_DARK);
+                    h.set(p, u, F, cv + 1, u % 2 == 1 ? Kind.HAZARD : Kind.HAZARD_DARK);
+                    h.set(p, u, F + 1, cv, Kind.BELT);
+                }
+                int third = (U - 7) / 3;
+                int[] at = {3 + third / 2, 3 + third + third / 2, 3 + 2 * third + third / 2};
+                for (int i = 0; i < 3; i++) {
+                    int u = at[i];
+                    for (int v = 2; v <= top; v++) h.set(p, u, ceil - 1, v, Kind.BEAM);
+                    switch (i) {
+                        case 0 -> {
+                            h.set(p, u, F + 1, cv, Kind.ASSEMBLER);
+                            h.set(p, u, F + 1, cv - 1, Kind.FRAME);
+                            h.set(p, u, F + 2, cv - 1, Kind.FRAME);
+                            h.set(p, u, F + 3, cv - 1, Kind.BEAM);
+                            h.set(p, u, F + 3, cv, Kind.JUNCTION);
+                        }
+                        case 1 -> {
+                            h.set(p, u, F + 1, cv, Kind.ASSEMBLER);
+                            for (int y = F + 4; y < ceil - 1; y++) h.set(p, u, y, cv, Kind.FRAME);
+                            h.set(p, u, F + 3, cv, Kind.CHUTE);
+                        }
+                        default -> {
+                            h.set(p, u, F + 1, cv, Kind.ASSEMBLER);
+                            for (int v : new int[] {cv - 1, cv + 1}) for (int y = F + 1; y <= F + 3; y++) h.set(p, u, y, v, Kind.FRAME);
+                            for (int v = cv - 1; v <= cv + 1; v++) h.set(p, u, F + 4, v, Kind.BEAM);
+                            h.set(p, u, F + 3, cv, Kind.LENS);
+                        }
                     }
+                    parts.add(h.at(u, F + 1, cv));
                 }
             }
         }

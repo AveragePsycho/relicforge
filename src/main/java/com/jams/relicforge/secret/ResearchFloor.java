@@ -142,7 +142,7 @@ public final class ResearchFloor {
      * from, and how far a build in hand has got (the next chunk of {@link #order}, -1 when it's done).
      */
     static final class Built extends SavedData {
-        static final int VERSION = 22;   // 22: the old single-block equipment rooms each hold one rig (RoomRigs); 21: room machines on the mains (lens array, loom press, small machines; a working lab step 4); 20: line machines get writs and output hoppers (a working lab step 3); 19: boilers are Kilns fed from hoppers (a working lab step 2); 18: the House mains (conduits, mains valves; a working lab step 1); 17: plant galleries sealed at bulkheads short of the edge; 16: the scale model in its own survey room; 15: districts re-grow on the shift, maze knit across (step 5); 14: production halls (alien lab step 4); 13: cohesion pass (one House palette, room thresholds); 12: the grown maze (alien lab step 2); 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
+        static final int VERSION = 23;   // 23: rigs redesigned (one hero, rolled satellites), stacked tanks; 22: the old single-block equipment rooms each hold one rig (RoomRigs); 21: room machines on the mains (lens array, loom press, small machines; a working lab step 4); 20: line machines get writs and output hoppers (a working lab step 3); 19: boilers are Kilns fed from hoppers (a working lab step 2); 18: the House mains (conduits, mains valves; a working lab step 1); 17: plant galleries sealed at bulkheads short of the edge; 16: the scale model in its own survey room; 15: districts re-grow on the shift, maze knit across (step 5); 14: production halls (alien lab step 4); 13: cohesion pass (one House palette, room thresholds); 12: the grown maze (alien lab step 2); 11: the alien lab's alloy and equipment (Jams 2026-11-02, step 1); 10: the funky pieces (step 5: rooms that fold); 9: the building's shift (Jams 2026-11-02, step 4: layouts saved, re-filed daily); 8: the unstable floor's layout (Jams 2026-11-02, step 3); 7: the runes are real House carvings (Jams); 6: runes and House Script (Jams 2026-11-02); 5: the Archive (endless filing room); 2: step 5's service lift in the testing wing door; 3: the grand floor (plan 3); 4: Jams's polish (office, gallery, doorways)
         int version;
         long seed;
         int next = -1;
@@ -683,7 +683,8 @@ public final class ResearchFloor {
             case LENS -> faced(LabRegistry.LENS.get(), plan, x, y, z);
             case SAMPLES -> faced(LabRegistry.RACK.get(), plan, x, y, z);
             case CONSOLE -> faced(LabRegistry.CONSOLE.get(), plan, x, y, z);
-            case TANK -> faced(LabRegistry.TANK.get(), plan, x, y, z);
+            case TANK -> faced(LabRegistry.TANK.get(), plan, x, y, z).setValue(com.jams.relicforge.secret.lab.TankBlock.PART,   // (stacks join: Jams 2026-11-05)
+                    com.jams.relicforge.secret.lab.TankBlock.Part.of(plan.at(x, y - 1, z) == Kind.TANK, plan.at(x, y + 1, z) == Kind.TANK));
             case GRINDER -> faced(LabRegistry.GRINDER.get(), plan, x, y, z);
             case CHUTE -> faced(LabRegistry.CHUTE.get(), plan, x, y, z);
             // A belt runs along its line (north-south in its model).

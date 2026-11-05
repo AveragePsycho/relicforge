@@ -71,7 +71,8 @@ public class ResearchPreview {
             case LENS -> model("lens_array", 9);
             case SAMPLES -> model("sample_rack", 0);
             case CONSOLE -> model("lab_console", 6);
-            case TANK -> model("pressure_tank", 0);
+            case TANK -> model("pressure_tank" + switch ((P.at(x, y - 1, z) == Kind.TANK ? 1 : 0) + (P.at(x, y + 1, z) == Kind.TANK ? 2 : 0)) {
+                case 1 -> "_top"; case 2 -> "_bottom"; case 3 -> "_middle"; default -> ""; }, 0);
             case GRINDER -> model("grinder", 5);
             case CHUTE -> model("hopper_chute", 5);
             case BELT -> model("conveyor_belt", 0);

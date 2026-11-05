@@ -1,0 +1,286 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "alloy": "relicforge:block/house_alloy",
+  "dark": "relicforge:block/lab_alloy_dark",
+  "glow": "relicforge:block/lab_glow",
+  "pulse": "relicforge:block/lab_pulse",
+  "amber": "relicforge:block/lab_amber",
+  "floor": "relicforge:block/house_alloy_floor",
+  "tank": "relicforge:block/lab_tank",
+  "brass": "relicforge:block/lab_brass",
+  "gauge": "relicforge:block/lab_gauge",
+  "particle": "relicforge:block/house_alloy"
+ },
+ "elements": [
+  {
+   "from": [
+    5,
+    0,
+    2
+   ],
+   "to": [
+    11,
+    16,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      0.0,
+      11,
+      16.0
+     ],
+     "texture": "#tank"
+    },
+    "south": {
+     "uv": [
+      5,
+      0.0,
+      11,
+      16.0
+     ],
+     "texture": "#tank"
+    },
+    "west": {
+     "uv": [
+      2,
+      0.0,
+      14,
+      16.0
+     ],
+     "texture": "#tank"
+    },
+    "east": {
+     "uv": [
+      2,
+      0.0,
+      14,
+      16.0
+     ],
+     "texture": "#tank"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    0,
+    5
+   ],
+   "to": [
+    14,
+    16,
+    11
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      0.0,
+      14,
+      16.0
+     ],
+     "texture": "#tank"
+    },
+    "south": {
+     "uv": [
+      2,
+      0.0,
+      14,
+      16.0
+     ],
+     "texture": "#tank"
+    },
+    "west": {
+     "uv": [
+      5,
+      0.0,
+      11,
+      16.0
+     ],
+     "texture": "#tank"
+    },
+    "east": {
+     "uv": [
+      5,
+      0.0,
+      11,
+      16.0
+     ],
+     "texture": "#tank"
+    }
+   }
+  },
+  {
+   "from": [
+    4.5,
+    7.5,
+    1.5
+   ],
+   "to": [
+    11.5,
+    8.5,
+    14.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.5,
+      7.5,
+      11.5,
+      8.5
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      4.5,
+      7.5,
+      11.5,
+      8.5
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      1.5,
+      7.5,
+      14.5,
+      8.5
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      1.5,
+      7.5,
+      14.5,
+      8.5
+     ],
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    1.5,
+    7.5,
+    4.5
+   ],
+   "to": [
+    14.6,
+    8.5,
+    11.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      1.5,
+      7.5,
+      14.5,
+      8.5
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      1.5,
+      7.5,
+      14.5,
+      8.5
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      4.5,
+      7.5,
+      11.5,
+      8.5
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      4.5,
+      7.5,
+      11.5,
+      8.5
+     ],
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    13.5,
+    2,
+    7
+   ],
+   "to": [
+    14.5,
+    14,
+    9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      1.5,
+      2,
+      2.5,
+      14
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      13.5,
+      2,
+      14.5,
+      14
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      7,
+      2,
+      9,
+      14
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      7,
+      2,
+      9,
+      14
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      13.5,
+      7,
+      14.5,
+      9
+     ],
+     "texture": "#brass"
+    },
+    "down": {
+     "uv": [
+      13.5,
+      7,
+      14.5,
+      9
+     ],
+     "texture": "#brass"
+    }
+   }
+  }
+ ]
+}
