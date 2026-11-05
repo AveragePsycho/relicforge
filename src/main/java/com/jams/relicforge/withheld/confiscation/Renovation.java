@@ -207,6 +207,7 @@ public final class Renovation extends SavedData {
     /** Puts the door, its sheeting and the wet-floor sign back to what they replaced. */
     void takeDown(ServerLevel level) {
         for (int i = 0; i < replacedAt.size(); i++) if (level.isLoaded(replacedAt.get(i))) level.setBlock(replacedAt.get(i), replaced.get(i), Block.UPDATE_ALL);
+        for (BlockPos q : replacedAt) Vaults.unpin(level, q);
         replacedAt.clear();
         replaced.clear();
         entry = null;
@@ -250,6 +251,7 @@ public final class Renovation extends SavedData {
         keep(level, lower);
         keep(level, lower.above());
         VaultDoorBlock.place(level, lower, facing, ModBlocks.VAULT_DOOR.get().defaultBlockState());
+        Vaults.pin(level, lower);   // the Backrooms don't shuffle it away while it stands
         for (BlockPos s : new BlockPos[]{front, front.above()}) {
             keep(level, s);
             level.setBlock(s, Blocks.WHITE_STAINED_GLASS_PANE.defaultBlockState(), Block.UPDATE_ALL);
@@ -353,6 +355,9 @@ public final class Renovation extends SavedData {
             // The cabinet against the far wall.
             level.setBlock(new BlockPos(x, y, z + DEPTH), ModBlocks.INDEX_CABINET.get().defaultBlockState().setValue(IndexCabinetBlock.FACING, Direction.NORTH),
                     Block.UPDATE_CLIENTS);
+            // Pinned, so the level's shuffles leave the wing standing (its corners may sit in other regions).
+            Vaults.pin(level, door, new BlockPos(x, y, z + DEPTH), new BlockPos(x - HALF, y - 1, z), new BlockPos(x + HALF, y - 1, z),
+                    new BlockPos(x - HALF, y - 1, z + DEPTH), new BlockPos(x + HALF, y - 1, z + DEPTH));
             return door;
         }
 

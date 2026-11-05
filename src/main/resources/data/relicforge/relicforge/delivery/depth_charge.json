@@ -1,0 +1,8 @@
+{
+  "order": 153,
+  "weight": 4,
+  "provides": ["area"],
+  "words": ["Depth Charge", "Canister", "Sounding Charge"],
+  "settings": {"shape": "area", "range": 16, "radius": 3, "cooldown": 4, "look": "eruption"},
+  "origin": "relicforge:withheld/ballast"
+}

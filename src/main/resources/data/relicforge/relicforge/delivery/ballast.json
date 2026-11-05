@@ -1,0 +1,8 @@
+{
+  "order": 151,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["control", "rite:ballast", "rite_cast", "self_only"],
+  "words": ["Ballast", "Trim Tanks", "Bathysphere", "Sounding Line"],
+  "origin": "relicforge:withheld/ballast"
+}

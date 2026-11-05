@@ -1,5 +1,5 @@
 {
-  "order": 401,
+  "order": 404,
   "weight": 3,
   "min_rarity": "uncommon",
   "provides": ["control", "exotic"],

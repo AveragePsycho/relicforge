@@ -1,0 +1,23 @@
+{
+  "order": 644,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Fathoms", "Deep-Sounded"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"y_below": 40},
+      "do": [
+        {"type": "power", "multiplier": 1.15}
+      ]
+    },
+    {
+      "when": "cast",
+      "if": {"y_below": 0},
+      "do": [
+        {"type": "power", "multiplier": 1.2}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/ballast"
+}

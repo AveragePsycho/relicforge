@@ -1,5 +1,5 @@
 {
-  "order": 829,
+  "order": 838,
   "weight": 4,
   "min_rarity": "rare",
   "provides": ["boon", "boon:work"],

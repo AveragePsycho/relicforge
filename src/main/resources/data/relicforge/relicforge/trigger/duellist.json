@@ -1,5 +1,5 @@
 {
-  "order": 882,
+  "order": 891,
   "weight": 4,
   "provides": ["trigger:duellist"],
   "words": ["Duellist's", "Swordsman's", "Fencing"],

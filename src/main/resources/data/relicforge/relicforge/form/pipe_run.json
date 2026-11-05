@@ -1,5 +1,5 @@
 {
-  "order": 805,
+  "order": 814,
   "weight": 3,
   "provides": ["bulwark"],
   "requires_any": ["placeable"],

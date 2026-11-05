@@ -76,7 +76,7 @@ public enum Suite {
      * land, so no world rolls a seal for a door that doesn't exist yet; each joins on the end of the web with a random
      * stream of its own (core.secret.SecretWeb#withVaults), so the others keep their Facts.
      */
-    public static final Set<Suite> BUILT = EnumSet.of(RIGGING, CONFISCATION, PIPEWORK, CRADLE);
+    public static final Set<Suite> BUILT = EnumSet.of(RIGGING, CONFISCATION, PIPEWORK, CRADLE, BALLAST);
 
     /** The suite whose entries carry {@code origin}, or null. */
     @Nullable

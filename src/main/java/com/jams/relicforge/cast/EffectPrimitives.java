@@ -493,6 +493,19 @@ public final class EffectPrimitives {
             case "unattended" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.unattended(ctx, target);
             }
+            // Withheld Index S5, Ballast (withheld.ballast.BallastFx).
+            case "heavy" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.ballast.BallastFx.heavy(target, ticks(ctx, e, 5));
+            }
+            case "buoy" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.ballast.BallastFx.buoy(target, e.num("height", 4));
+            }
+            case "the_bends" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.ballast.BallastFx.bends(ctx, target, ticks(ctx, e, 4), e.num("share", 0.3));
+            }
+            case "overburden" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.ballast.BallastFx.overburden(ctx, target, e.num("share", 0.6));
+            }
             // Withheld Index S4, Cat's Cradle (withheld.cradle.CradleFx).
             case "thrum" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.cradle.CradleFx.thrum(ctx, target, ticks(ctx, e, 1), e.num("radius", 1.5));

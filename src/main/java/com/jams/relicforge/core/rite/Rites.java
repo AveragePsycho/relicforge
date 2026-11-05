@@ -102,6 +102,7 @@ public final class Rites {
         cornerstone(new ConfiscationRite()); // Withheld Index S2: Lost Property
         cornerstone(new PipeworkRite()); // Withheld Index S3: the Blind Main
         cornerstone(new CradleRite()); // Withheld Index S4: the Unwoven Knot
+        cornerstone(new BallastRite()); // Withheld Index S5: the Bathysphere
     }
 
     /**

@@ -1,5 +1,5 @@
 {
-  "order": 545,
+  "order": 552,
   "weight": 4,
   "requires_any": ["damage"],
   "words": ["of the Shelf", "of Reshelving"],

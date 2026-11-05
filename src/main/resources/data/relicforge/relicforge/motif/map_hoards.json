@@ -1,5 +1,5 @@
 {
-  "order": 566,
+  "order": 573,
   "weight": 5,
   "provides": ["boon_motif"],
   "requires_any": ["minimap"],

@@ -106,6 +106,21 @@ public final class Vaults {
         register(Suite.CONFISCATION, com.jams.relicforge.withheld.confiscation.Renovation.INSTANCE);
         register(Suite.PIPEWORK, new com.jams.relicforge.withheld.pipework.BlindMain());
         register(Suite.CRADLE, new com.jams.relicforge.withheld.cradle.UnwovenKnot());
+        register(Suite.BALLAST, new com.jams.relicforge.withheld.ballast.Bathysphere());
+    }
+
+    /**
+     * Marks Vault blocks as built, so a Backrooms level's shuffles (backrooms.BackroomsShuffle) leave their regions
+     * standing, the way a player's build pins its region.
+     */
+    public static void pin(ServerLevel level, BlockPos... at) {
+        var placed = com.jams.relicforge.realm.PlacedBlocks.get(level);
+        for (BlockPos p : at) placed.mark(p);
+    }
+
+    /** Lifts a {@link #pin}. */
+    public static void unpin(ServerLevel level, BlockPos at) {
+        com.jams.relicforge.realm.PlacedBlocks.get(level).unmark(at);
     }
 
     /** Registers a suite's builder (each Vault's own class does, on load). */
@@ -130,6 +145,19 @@ public final class Vaults {
     public static SecretWeb.Seal seal(MinecraftServer server, Suite s) {
         for (SecretWeb.Seal x : WorldSecrets.web(server).seals) if (x.kind() == s.seal) return x;
         return null;
+    }
+
+    /** The knock groups of a suite's seal (its knock pattern Fact), or a plain three: what its tells beat out. */
+    public static int[] knocks(MinecraftServer server, Suite s) {
+        SecretWeb.Seal seal = seal(server, s);
+        if (seal != null) {
+            SecretWeb web = WorldSecrets.web(server);
+            for (int id : seal.facts()) {
+                SecretWeb.Fact f = web.facts.get(id);
+                if (f.kind() == FactKind.KNOCK_PATTERN) return com.jams.relicforge.core.secret.SealRules.knocks(f);
+            }
+        }
+        return new int[]{3};
     }
 
     /** The suite a seal belongs to, if it's a Vault's. */

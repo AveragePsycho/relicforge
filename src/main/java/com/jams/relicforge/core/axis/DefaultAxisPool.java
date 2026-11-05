@@ -1291,6 +1291,7 @@ public final class DefaultAxisPool {
         com.jams.relicforge.core.withheld.ConfiscationEntries.add(pool);   // S2 (the Renovation)
         com.jams.relicforge.core.withheld.PipeworkEntries.add(pool);   // S3 (the Blind Main)
         com.jams.relicforge.core.withheld.CradleEntries.add(pool);   // S4 (the Unwoven Knot)
+        com.jams.relicforge.core.withheld.BallastEntries.add(pool);   // S5 (the Bathysphere)
         return pool;
     }
 

@@ -231,6 +231,7 @@ public final class Targeting {
                 // Withheld Index S2: a claim ticket sticks on what it strikes.
                 if (delivery.equals("claim_ticket")) for (LivingEntity t : picked) com.jams.relicforge.withheld.confiscation.ConfiscationFx.ticket(ctx, t);
                 // Withheld Index S3: a laid line lays its pipe along the shot (the last one's far end sprays too).
+                if (delivery.equals("air_bubble")) for (LivingEntity t : picked) com.jams.relicforge.withheld.ballast.BallastFx.bubble(ctx, t);
                 if (delivery.equals("strand_shot")) for (LivingEntity t : picked) com.jams.relicforge.withheld.cradle.CradleFx.strandShot(ctx, t);
                 if (delivery.equals("laid_line")) com.jams.relicforge.withheld.pipework.PipeworkFx.laidLine(ctx, ctx.hand(), picked.isEmpty() ? end : picked.get(0).getBoundingBox().getCenter());
                 // rf282: a lane rope hauls in what it strung together.
@@ -293,6 +294,8 @@ public final class Targeting {
                 else if (delivery.equals("ground_eruption") || set.look().equals("eruption")) Visuals.eruption(ctx, point, radius);
                 else if (set.look().equals("cataclysm")) Visuals.cue(ctx, com.jams.relicforge.core.visual.PowerCue.CATACLYSM, point, point, (float) radius, 0);
                 else Visuals.ring(ctx, point, radius);
+                // Withheld Index S5: a depth charge bursts up a moment after it lands.
+                if (delivery.equals("depth_charge")) com.jams.relicforge.withheld.ballast.BallastFx.depthCharge(ctx, point, radius);
                 yield new Hit(inArea(ctx, point, radius), point, 1.0, false);
             }
             case AROUND_SELF -> {

@@ -1,0 +1,11 @@
+{
+  "order": 446,
+  "weight": 4,
+  "provides": ["damage"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "damage", "share": 0.15},
+    {"type": "overburden", "share": 0.6}
+  ],
+  "origin": "relicforge:withheld/ballast"
+}

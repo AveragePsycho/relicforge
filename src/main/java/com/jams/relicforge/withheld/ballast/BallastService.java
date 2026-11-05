@@ -1,0 +1,201 @@
+package com.jams.relicforge.withheld.ballast;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.cast.CastContext;
+import com.jams.relicforge.cast.EffectPrimitives;
+import com.jams.relicforge.cast.EffectRunner;
+import com.jams.relicforge.cast.PressBindings;
+import com.jams.relicforge.cast.Targeting;
+import com.jams.relicforge.core.cast.CastBindings;
+import com.jams.relicforge.core.compose.EffectSpec;
+import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.rite.BallastRite;
+import com.jams.relicforge.core.rite.Rite;
+import com.jams.relicforge.core.withheld.BallastRules;
+import com.jams.relicforge.effect.RelicScheduler;
+import com.jams.relicforge.effect.RelicSounds;
+import com.jams.relicforge.rite.RiteHandler;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Ballast in play (core.rite.BallastRite, Withheld Index S5). Each bearer has a trim, from Light (negative) to Heavy
+ * (positive); a cast floods a step, a sneak-cast blows one. Heavy: the bearer sinks in water, keeps their footing
+ * (knockback cut a third a step), is slower on land, and lands in a stomp. Light: they fall gently, move and jump
+ * faster, and are thrown farther. Fabled casts at a foe make it Heavy (sink) or Light (buoy), and the relic lands on
+ * it; a Mythic cast at full Heavy is Crush Depth. The trim lives in memory (back to level on logout).
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID)
+public final class BallastService {
+    private BallastService() {}
+
+    private static final Map<UUID, Integer> TRIM = new ConcurrentHashMap<>();
+    private static final UUID HOLD = UUID.fromString("5b0f3c1e-7a2d-4e8b-9c61-2f4d8a1e0b55");
+
+    public static int trim(LivingEntity e) {
+        return TRIM.getOrDefault(e.getUUID(), 0);
+    }
+
+    public static final RiteHandler HANDLER = new RiteHandler() {
+        @Override
+        public Targeting.Hit cast(CastContext ctx, Rite rite) {
+            if (!(ctx.caster() instanceof ServerPlayer p) || ctx.echo() || ctx.depth() > 0) return Targeting.Hit.none();
+            String action = PressBindings.taken(p, ctx.genome());
+            com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/root");
+            LivingEntity aimed = com.jams.relicforge.withheld.rigging.RiggingService.aimedAt(p);
+            int range = rite.integer("range", 2);
+            if ((BallastRite.SINK.equals(action) || BallastRite.BUOY.equals(action)) && aimed != null && rite.flag("foes")) {
+                int ticks = (int) Math.round(rite.num("seconds", 7) * 20);
+                if (BallastRite.SINK.equals(action)) BallastFx.heavy(aimed, ticks);
+                else BallastFx.buoy(aimed, 4);
+                EffectRunner.resolve(ctx, List.of(aimed), aimed.position(), false);
+                return Targeting.Hit.none();
+            }
+            if (BallastRite.CRUSH.equals(action) && rite.flag("crush") && trim(p) >= range) {
+                crushDepth(ctx, p, rite);
+                set(p, 0);
+                com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/ballast_mythic");
+                return Targeting.Hit.none();
+            }
+            int by = BallastRite.BLOW.equals(action) ? -1 : 1;
+            int now = BallastRules.step(trim(p), by, range);
+            set(p, now);
+            if (Math.abs(now) >= 2) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/ballast");
+            ServerLevel level = p.serverLevel();
+            if (by < 0) {
+                level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, p.getX(), p.getY() + 0.5, p.getZ(), 20, 0.4, 0.3, 0.4, 0.1);
+                RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, SoundSource.PLAYERS, 1f, 1.2f + 0.1f * now);
+            } else {
+                level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, p.getX(), p.getY() + 1.5, p.getZ(), 10, 0.3, 0.1, 0.3, 0);
+                RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.BUCKET_FILL, SoundSource.PLAYERS, 1f, 0.8f - 0.08f * now);
+            }
+            return Targeting.Hit.none();
+        }
+
+        @Override
+        public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
+            LivingEntity aimed = com.jams.relicforge.withheld.rigging.RiggingService.aimedAt(player);
+            boolean atFoe = rite.flag("foes") && aimed != null && BallastFx.foe(player, aimed);
+            return BallastRite.actions(atFoe, rite.flag("crush") && trim(player) >= rite.integer("range", 2));
+        }
+    };
+
+    static void set(ServerPlayer p, int trim) {
+        if (trim == 0) TRIM.remove(p.getUUID());
+        else TRIM.put(p.getUUID(), trim);
+        hold(p, trim);
+    }
+
+    /** Heavy keeps its footing: knockback resistance by the trim. */
+    static void hold(ServerPlayer p, int trim) {
+        AttributeInstance kb = p.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb == null) return;
+        kb.removeModifier(HOLD);
+        if (trim > 0) kb.addTransientModifier(new AttributeModifier(HOLD, "Ballast", 1 - BallastRules.knockback(trim), AttributeModifier.Operation.ADDITION));
+    }
+
+    /** Crush Depth: for 8 s everything within 8 blocks of the bearer is Heavy, and fliers in it are crushed. */
+    static void crushDepth(CastContext ctx, ServerPlayer p, Rite rite) {
+        ServerLevel level = p.serverLevel();
+        Vec3 c = p.position();
+        double r = BallastRules.CRUSH_REACH;
+        EffectSpec crush = EffectSpec.of("damage", "share", rite.num("share", 0.25));
+        RelicSounds.play(level, c.x, c.y, c.z, SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.PLAYERS, 0.8f, 0.5f);
+        for (int t = 0; t <= BallastRules.CRUSH_TICKS; t += 10) {
+            int tick = t;
+            RelicScheduler.later(t, () -> {
+                for (int i = 0; i < 24; i++) {
+                    double a = i / 24.0 * Math.PI * 2;
+                    level.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP, c.x + Math.cos(a) * r, c.y + 0.3, c.z + Math.sin(a) * r, 1, 0, 0.3, 0, 0);
+                }
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(r), e -> BallastFx.foe(p, e) && e.position().distanceTo(c) <= r)) {
+                    BallastFx.heavy(e, 20);
+                    boolean flier = !e.onGround() && (e.isNoGravity() || e instanceof net.minecraft.world.entity.FlyingMob
+                            || e instanceof net.minecraft.world.entity.animal.FlyingAnimal);
+                    if (flier && tick % 20 == 0) EffectPrimitives.apply(ctx, crush, e, e.position());
+                }
+            });
+        }
+    }
+
+    // --- the trim, worn ------------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || TRIM.isEmpty() || !(event.player instanceof ServerPlayer p)) return;
+        int trim = trim(p);
+        if (trim == 0) return;
+        if (trim > 0 && p.isInWater() && !p.getAbilities().flying) {
+            Vec3 v = p.getDeltaMovement();
+            p.setDeltaMovement(v.x, v.y - BallastRules.sink(trim), v.z);
+            p.hurtMarked = true;
+        }
+        if (p.tickCount % 10 != 0) return;
+        if (trim > 0) {
+            if (!p.isInWater()) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, trim - 1, false, false, true));
+        } else {
+            int l = -trim;
+            p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 30, 0, false, false, true));
+            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, l - 1, false, false, true));
+            p.addEffect(new MobEffectInstance(MobEffects.JUMP, 30, l - 1, false, false, true));
+        }
+    }
+
+    /** Light gets thrown far; Heavy hardly at all (its resistance does the rest). */
+    @SubscribeEvent
+    public static void onKnockBack(LivingKnockBackEvent event) {
+        if (TRIM.isEmpty()) return;
+        int trim = trim(event.getEntity());
+        if (trim < 0) event.setStrength((float) (event.getStrength() * BallastRules.knockback(trim)));
+    }
+
+    /** A Heavy landing stomps what's round it, and the bearer takes half the fall. */
+    @SubscribeEvent
+    public static void onFall(LivingFallEvent event) {
+        if (TRIM.isEmpty() || !(event.getEntity() instanceof ServerPlayer p)) return;
+        int trim = trim(p);
+        double dmg = BallastRules.stomp(event.getDistance(), trim);
+        if (dmg <= 0) return;
+        event.setDamageMultiplier(event.getDamageMultiplier() * 0.5f);
+        ServerLevel level = p.serverLevel();
+        double r = BallastRules.stompReach(trim);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r, 1, r), e -> BallastFx.foe(p, e)))
+            e.hurt(level.damageSources().playerAttack(p), (float) dmg);
+        level.sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + 0.2, p.getZ(), 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.2, p.getZ(), 30, r * 0.4, 0.1, r * 0.4, 0.05);
+        RelicSounds.play(level, p.getX(), p.getY(), p.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1f, 0.5f);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && TRIM.remove(p.getUUID()) != null) hold(p, 0);
+    }
+
+    @SubscribeEvent
+    public static void onStop(ServerStoppingEvent event) {
+        TRIM.clear();
+    }
+}

@@ -1,5 +1,5 @@
 {
-  "order": 685,
+  "order": 694,
   "weight": 4,
   "provides": ["cost_down", "twin:cheaper"],
   "requires_any": ["area", "blink", "channel", "dash", "ground", "projectile"],

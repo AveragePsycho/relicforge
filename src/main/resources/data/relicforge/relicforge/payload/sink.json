@@ -1,0 +1,11 @@
+{
+  "order": 443,
+  "weight": 4,
+  "provides": ["control", "debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "damage", "share": 0.15},
+    {"type": "heavy", "seconds": 5}
+  ],
+  "origin": "relicforge:withheld/ballast"
+}

@@ -1,5 +1,5 @@
 {
-  "order": 635,
+  "order": 642,
   "weight": 3,
   "excludes": ["channel", "toggle"],
   "words": ["of the Resonant Span", "Sympathetic"],

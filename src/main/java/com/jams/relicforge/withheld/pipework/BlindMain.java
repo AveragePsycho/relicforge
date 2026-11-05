@@ -3,9 +3,6 @@ package com.jams.relicforge.withheld.pipework;
 import com.jams.relicforge.RelicForge;
 import com.jams.relicforge.core.random.SeededRandom;
 import com.jams.relicforge.core.random.Seeds;
-import com.jams.relicforge.core.secret.FactKind;
-import com.jams.relicforge.core.secret.SealRules;
-import com.jams.relicforge.core.secret.SecretWeb;
 import com.jams.relicforge.core.withheld.Suite;
 import com.jams.relicforge.effect.RelicScheduler;
 import com.jams.relicforge.effect.RelicSounds;
@@ -14,7 +11,6 @@ import com.jams.relicforge.plenum.MainGaugeBlock;
 import com.jams.relicforge.plenum.PlenumRegistry;
 import com.jams.relicforge.registry.ModBlocks;
 import com.jams.relicforge.registry.ModEntities;
-import com.jams.relicforge.secret.WorldSecrets;
 import com.jams.relicforge.withheld.IndexCabinetBlock;
 import com.jams.relicforge.withheld.VaultDoorBlock;
 import com.jams.relicforge.withheld.Vaults;
@@ -284,7 +280,7 @@ public final class BlindMain implements Vaults.Builder {
         Vec3 mid = Vec3.atCenterOf(door.offset(-HALF, 1, 0));
         if (beat % 3 == 0) level.sendParticles(ParticleTypes.CLOUD, door.getX() - HALF + 2.5, door.getY() + 1.5, door.getZ() + 3.6, 4, 0.1, 0.1, 0.1, 0.03);
         if (beat % 12 != 0) return;
-        int[] groups = knocks(level, suite);
+        int[] groups = Vaults.knocks(level.getServer(), suite);
         int delay = 0;
         for (int g : groups) {
             for (int i = 0; i < g; i++) {
@@ -294,18 +290,5 @@ public final class BlindMain implements Vaults.Builder {
             }
             delay += 16;
         }
-    }
-
-    /** The knock groups of the Blind Main's seal (its knock pattern Fact), or a plain three. */
-    static int[] knocks(ServerLevel level, Suite suite) {
-        SecretWeb.Seal seal = Vaults.seal(level.getServer(), suite);
-        if (seal != null) {
-            SecretWeb web = WorldSecrets.web(level.getServer());
-            for (int id : seal.facts()) {
-                SecretWeb.Fact f = web.facts.get(id);
-                if (f.kind() == FactKind.KNOCK_PATTERN) return SealRules.knocks(f);
-            }
-        }
-        return new int[]{3};
     }
 }

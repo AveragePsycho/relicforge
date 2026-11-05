@@ -1,0 +1,16 @@
+{
+  "order": 643,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["of Sea Legs", "Seaworthy"],
+  "rules": [
+    {
+      "when": "cast",
+      "if": {"self": "wet"},
+      "do": [
+        {"type": "refund", "share": 0.3}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/ballast"
+}

@@ -12862,6 +12862,32 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf744: Withheld Index step 6, V5 the Bathysphere and the Ballast suite (Jams 2026-11-05)
+
+- Fix: Backrooms Vaults could be shuffled away. `Vaults.pin`/`unpin` mark Vault blocks in `realm.PlacedBlocks` (as a
+  player's build pins its region in `BackroomsShuffle`). The Renovation pins its moving door (unpinned when it moves) and
+  the wing's door, cabinet and floor corners; the Bathysphere pins itself.
+- `Vaults.knocks(server, suite)`: a seal's KNOCK_PATTERN groups (or a plain three), shared by the Blind Main's knocks
+  and the Bathysphere's bubbles.
+- `Suite.BUILT` += BALLAST (`VAULT_BATHYSPHERE`, lead WAY in `relicforge:abyss` counted from 0,0).
+- `withheld/ballast/Bathysphere` (Vaults.Builder): at y 240 (`AbyssLevel.LOW + OVERLAP + PERIOD/3`, clear of the wrap
+  bands) it clears a 29x29 block of water, hangs a cracked slab of deepslate-tile floor with carpet 12 over, and under
+  it a radius-6 iron sphere (brass band at the equator, glass portholes, dry dome over a steel deck), chained to a
+  blackstone anchor with anvil flukes 16 down, brass ballast tanks on top. Riveted Door east at the equator, Index
+  Cabinet west, one lantern. Tell: every 12 s the tanks blow bubble columns in the seal's knock groups. Guardian: the
+  Diver (Facsimile, 180 health, full knockback resistance, tags `relicforge_diver` + `_home`): floats up, hangs over its
+  target and drops like a stone (stomp 8/5 in 3), makes a close player Light (buoy); no fall damage.
+- Cornerstone `rite:ballast` (`core/rite/BallastRite`, `withheld/ballast/BallastService`, `core/withheld/BallastRules`):
+  cast floods a step toward Heavy, sneak-cast blows a step toward Light (range 2, +1 alone at Rare; 3 Fabled/Mythic).
+  Heavy: sinks in water (0.03/tick a step), knockback resistance (1/3 a step), slowness on land, landing stomp (from
+  3 blocks, reach 2+trim, half own fall). Light: slow falling, speed and jump boost, knockback x(1+0.5/step). Fabled:
+  aimed at a foe, cast = Heavy (`heavy`), sneak = buoy, plus payloads. Mythic: at full Heavy a cast is Crush Depth (8 s,
+  radius 8: all foes Heavy, fliers take the share each second), trim back to level. Trim is in memory.
+- Entries (`core/withheld/BallastEntries`): deliveries ballast, air_bubble (ray; levitates 2 s in bubbles, pops),
+  depth_charge (area eruption; bursts up 14 ticks later throwing foes); payloads sink, buoy, the_bends, overburden (the
+  design's crush is a motif); motifs sea_legs (wet: refund 30%), fathoms (power under y 40 and 0; deep is taken).
+  World effects in `BallastFx`. The Dive Log page and deep-diving range growth are not built. Not playtested.
+
 ## rf743: Withheld Index step 5, V4 the Unwoven Knot and the Cat's Cradle suite (Jams 2026-11-05)
 
 - `Suite.BUILT` += CRADLE (`VAULT_KNOT`, lead WAY in the End, counted from 0,0, frame [SKY]).

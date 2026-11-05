@@ -298,7 +298,11 @@ public final class Primitives {
             // slams it and the nearest other foe together; unravel [seconds] takes its boons one a second; tied_off
             // [seconds, radius] keeps it near where it was hit; drawn_string [share] more the farther it is;
             // resonant_span [share] echoes the hit on the relic's other recent targets
-            "thrum", "tension", "unravel", "tied_off", "drawn_string", "resonant_span");
+            "thrum", "tension", "unravel", "tied_off", "drawn_string", "resonant_span",
+            // Withheld Index S5, Ballast: heavy [seconds] it drops, can't jump, fliers come down; buoy [height] floats it
+            // up and drifts it down; the_bends [seconds, share] hurts it for every block it moves; overburden [share]
+            // more for every solid block over it
+            "heavy", "buoy", "the_bends", "overburden");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

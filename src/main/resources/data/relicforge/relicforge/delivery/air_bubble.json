@@ -1,0 +1,8 @@
+{
+  "order": 152,
+  "weight": 4,
+  "provides": ["projectile"],
+  "words": ["Air Bubble", "Rising Bell", "Bladder"],
+  "settings": {"shape": "ray", "range": 18, "cooldown": 3, "targets": 1},
+  "origin": "relicforge:withheld/ballast"
+}
