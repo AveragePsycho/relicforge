@@ -406,7 +406,15 @@ public final class RelicCommand {
                                 .then(Commands.literal("clue").then(Commands.argument("n", IntegerArgumentType.integer(0))
                                         .executes(c -> secretsGoto(c, true, IntegerArgumentType.getInteger(c, "n")))))
                                 .then(Commands.literal("seal").then(Commands.argument("n", IntegerArgumentType.integer(0))
-                                        .executes(c -> secretsGoto(c, false, IntegerArgumentType.getInteger(c, "n"))))))
+                                        .executes(c -> secretsGoto(c, false, IntegerArgumentType.getInteger(c, "n")))))
+                                // Withheld Index: V1-V8, to the Vault's door (or where it will stand).
+                                .then(Commands.literal("vault").then(Commands.argument("n", IntegerArgumentType.integer(1, 8))
+                                        .executes(c -> {
+                                            ServerPlayer p = c.getSource().getPlayerOrException();
+                                            String got = com.jams.relicforge.withheld.Vaults.gotoVault(p, IntegerArgumentType.getInteger(c, "n"));
+                                            c.getSource().sendSuccess(() -> Component.literal(got), false);
+                                            return 1;
+                                        }))))
                         // The puzzle audit's Sampler (rf675): a room with a station for every way a secret is answered.
                         .then(Commands.literal("sampler")
                                 .executes(c -> {

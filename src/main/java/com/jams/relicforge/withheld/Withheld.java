@@ -87,6 +87,7 @@ public final class Withheld extends SavedData {
             o.playNotifySound(com.jams.relicforge.secret.BuildingSounds.BOLT, SoundSource.AMBIENT, 0.5f, 0.45f);
             o.playNotifySound(com.jams.relicforge.secret.BuildingSounds.CHIME, SoundSource.AMBIENT, 0.35f, 0.6f);
             StruckLines.merge(o);
+            com.jams.relicforge.advancement.CodeAdvancements.award(o, "incidents/filed_" + s.id);
         }
         return true;
     }
@@ -147,6 +148,8 @@ public final class Withheld extends SavedData {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
         if ((p.tickCount + p.getId()) % StruckLines.EVERY != 0 || Suite.BUILT.isEmpty()) return;
         StruckLines.merge(p);
+        // Q12 A: a filed suite's page is written into everyone's guide (a late joiner's too), by its Incidents page.
+        for (Suite s : filedSet(p.server)) com.jams.relicforge.advancement.CodeAdvancements.award(p, "incidents/filed_" + s.id);
     }
 
     @SubscribeEvent

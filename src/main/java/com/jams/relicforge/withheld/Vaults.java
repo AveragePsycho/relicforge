@@ -337,4 +337,41 @@ public final class Vaults {
     public static boolean isDoor(BlockState s) {
         return s.is(ModBlocks.VAULT_DOOR.get());
     }
+
+    /**
+     * The test kit's {@code /relicforge secrets goto vault <n>}: stands {@code p} outside Vault n's door, or where it will
+     * go up (the Unfiled Drawer: a trip down to its floor; the Decommissioned Line: a Breach region's, so only said).
+     */
+    public static String gotoVault(ServerPlayer p, int n) {
+        Suite s = Suite.values()[n - 1];
+        MinecraftServer server = p.server;
+        Withheld.Spot v = Withheld.vault(server, s);
+        if (v != null) {
+            ResourceKey<Level> dim = ResourceKey.create(Registries.DIMENSION, v.dim());
+            BlockState st = server.getLevel(dim) == null ? null : server.getLevel(dim).getBlockState(v.pos());
+            net.minecraft.core.Direction out = st != null && st.hasProperty(VaultDoorBlock.FACING) ? st.getValue(VaultDoorBlock.FACING) : net.minecraft.core.Direction.NORTH;
+            Vec3 at = Vec3.atBottomCenterOf(v.pos().relative(out, 2));
+            com.jams.relicforge.dimension.DimensionTravel.send(p, dim, at, out.getOpposite().toYRot());
+            return "V" + n + " " + s.title() + ": its door at " + v.pos().toShortString() + " in " + v.dim() + (open(server, s) ? " (open)" : " (sealed)");
+        }
+        if (s == Suite.EXTRUDE) {
+            int depth = com.jams.relicforge.withheld.extrude.UnfiledDrawer.depth(server);
+            if (depth < 0) return "V8: no drawer this roll (its seal isn't on the web)";
+            com.jams.relicforge.secret.OffPlan.ride(server, depth, List.of(p), null);
+            return "V8: riding down to B" + depth + "; the drawer is in the floor's south wall, east of the lift";
+        }
+        if (s == Suite.REFILING) {
+            var arr = com.jams.relicforge.secret.ResearchFloor.arrival(server);
+            if (arr == null) return "V7: the Research Floor isn't loaded";
+            com.jams.relicforge.dimension.DimensionTravel.send(p, arr.getKey().dimension(), arr.getValue(), 0);
+            return "V7: on the Research Floor; Cell Zero goes up now someone's here (goto vault 7 again for its door)";
+        }
+        if (s == Suite.ABLATIVE) return "V6: built in each Breach region you stand in, at the landing plus the way line's offset";
+        ServerLevel level = BUILDERS.get(s) == null ? null : BUILDERS.get(s).level(server, s);
+        BlockPos at = level == null ? null : BUILDERS.get(s).site(server, s);
+        if (at == null) return "V" + n + ": nowhere yet this roll (its lead or level isn't there)";
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 400, 0));
+        com.jams.relicforge.dimension.DimensionTravel.send(p, level.dimension(), Vec3.atBottomCenterOf(at.above(40)), 0);
+        return "V" + n + " " + s.title() + ": not built yet, it goes up round " + at.getX() + ", " + at.getZ() + " once that chunk loads (you're over it)";
+    }
 }

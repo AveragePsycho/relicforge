@@ -12862,6 +12862,19 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf748: Withheld Index step 10, leakers, filed guide pages and binder pages, test kit goto (Jams 2026-11-05)
+
+- `withheld/Leakers` (Q4 A): within 300 blocks of a built Vault whose suite isn't filed, every 5 s each player has a 1 in
+  18 chance that a monster within 12 that can see them uses one of the suite's powers on them: a sky rope hoist, its best
+  boon taken and worn, locked out of blocks, tied off on a strand, made Heavy, shrapnel and stripped armour, swapped
+  places with (never from lava), a wall block jutting out at them. Guardians never leak.
+- Binder: eight Incidents pages `incidents/filed_<suite>`, awarded to everyone online when a suite is filed and to anyone
+  later (with the struck-line merge), so late joiners get them. Each writes a typed index card into the guide's loose
+  pages (`TornPage.filed`, Q12 A: only what the suite does, in the building's voice).
+- Test kit: `/relicforge secrets goto vault <1-8>` (`Vaults.gotoVault`): stands you outside the door if built; V7 takes you
+  to the Research Floor so Cell Zero goes up; V8 rides you down to the drawer's floor; V6 says it's per Breach region;
+  others drop you (slow falling) over the spot.
+
 ## rf747: Withheld Index step 9, V8 the Unfiled Drawer and the Extrude suite (Jams 2026-11-05)
 
 - `Suite.BUILT` is now every suite. `withheld/extrude/UnfiledDrawer` (SavedData `relicforge_unfiled_drawer`, also the

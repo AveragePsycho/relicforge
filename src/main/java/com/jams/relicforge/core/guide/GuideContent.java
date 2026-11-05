@@ -505,6 +505,15 @@ final class GuideContent {
                 // once a first clue is in the Casebook.
                 .page(TornPage::signs, cap("facsimiles", "torn_signs"), BACKROOMS)
                 .page(TornPage::halves, cap("facsimiles", "torn_halves"), "relicforge:incidents/root")
+                // Withheld Index (Q12 A): each suite's index card, once the world has filed it.
+                .page(() -> TornPage.filed("rigging"), cap("facsimiles", "filed_rigging"), "relicforge:incidents/filed_rigging")
+                .page(() -> TornPage.filed("confiscation"), cap("facsimiles", "filed_confiscation"), "relicforge:incidents/filed_confiscation")
+                .page(() -> TornPage.filed("pipework"), cap("facsimiles", "filed_pipework"), "relicforge:incidents/filed_pipework")
+                .page(() -> TornPage.filed("cradle"), cap("facsimiles", "filed_cradle"), "relicforge:incidents/filed_cradle")
+                .page(() -> TornPage.filed("ballast"), cap("facsimiles", "filed_ballast"), "relicforge:incidents/filed_ballast")
+                .page(() -> TornPage.filed("ablative"), cap("facsimiles", "filed_ablative"), "relicforge:incidents/filed_ablative")
+                .page(() -> TornPage.filed("refiling"), cap("facsimiles", "filed_refiling"), "relicforge:incidents/filed_refiling")
+                .page(() -> TornPage.filed("extrude"), cap("facsimiles", "filed_extrude"), "relicforge:incidents/filed_extrude")
                 // rf292 (Backrooms bosses, step 5): a staff notice from in there, then what the Smith learned of its staff.
                 .page(TornPage::staff, cap("facsimiles", "torn_staff"), DEPARTMENT_HEAD)
                 .page(TornPage::staffMore, cap("facsimiles", "torn_staff_more"), DEPARTMENT_HEAD)

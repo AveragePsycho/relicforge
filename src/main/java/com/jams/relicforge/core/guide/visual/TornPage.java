@@ -65,6 +65,15 @@ public final class TornPage extends Anim {
                 new int[] {4, 4, 4, 4, 4}, new int[5], -1, true);
     }
 
+    /**
+     * Withheld Index (Q12 A): a suite's index card, typed in the building's voice, written in once the world files it.
+     * Its lines are {@code filed_<suite>_header} and {@code _1} to {@code _4}.
+     */
+    public static TornPage filed(String suite) {
+        String k = "filed_" + suite;
+        return new TornPage(new String[] {k + "_header", k + "_1", k + "_2", k + "_3", k + "_4"}, new int[] {4, 4, 4, 4, 4}, new int[5], -1, true);
+    }
+
     /** Someone who found the doors that aren't locked. */
     public static TornPage deeper() {
         return new TornPage(new String[] {"deeper_doors", "deeper_cars", "deeper_heat", "deeper_water", "deeper_back"},

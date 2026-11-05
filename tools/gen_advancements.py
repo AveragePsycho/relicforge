@@ -523,6 +523,15 @@ INCIDENTS = {
     'release': ('relicforge:blight_comb', 'challenge', 'Outbreak', 'Have a hand on the wheel when a cell is let out.'),
     # "A working lab" step 5: a groove of your own run into the House's mains (secret.FloorMains.siphon).
     'house_tap': ('relicforge:house_alloy', 'task', 'Off the Mains', 'Be there when the House\'s Mana is drawn off.'),
+    # The Withheld Index: each suite filed (the world's, so everyone gets it, late joiners too; writes its guide page).
+    'filed_rigging': ('minecraft:lead', 'goal', 'Rigging, Filed', 'Be in a world where the Dome Footing is opened.'),
+    'filed_confiscation': ('minecraft:name_tag', 'goal', 'Confiscation, Filed', 'Be in a world where the Renovation is opened.'),
+    'filed_pipework': ('minecraft:lightning_rod', 'goal', 'Pipework, Filed', 'Be in a world where the Blind Main is opened.'),
+    'filed_cradle': ('minecraft:string', 'goal', 'Cat\'s Cradle, Filed', 'Be in a world where the Unwoven Knot is opened.'),
+    'filed_ballast': ('minecraft:heart_of_the_sea', 'goal', 'Ballast, Filed', 'Be in a world where the Bathysphere is opened.'),
+    'filed_ablative': ('minecraft:iron_chestplate', 'goal', 'Ablative, Filed', 'Be in a world where the Decommissioned Line is opened.'),
+    'filed_refiling': ('minecraft:bookshelf', 'goal', 'Re-filing, Filed', 'Be in a world where Cell Zero is opened.'),
+    'filed_extrude': ('minecraft:piston', 'challenge', 'Extrude, Filed', 'Be in a world where the Unfiled Drawer is opened.'),
 }
 TREE['incidents/root'] = t(None, 'relicforge:casebook', 'task', 'Incidents', 'The building has started a file on you.')
 for _k, (_icon, _frame, _title, _desc) in INCIDENTS.items():

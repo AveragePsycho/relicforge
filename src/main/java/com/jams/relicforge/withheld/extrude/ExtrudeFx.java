@@ -227,4 +227,14 @@ public final class ExtrudeFx {
         EffectSpec e = BORROWED.get(filed.get((int) Math.floorMod(day, (long) filed.size())));
         EffectPrimitives.apply(ctx, e, t, t.position());
     }
+
+    /** For leakers: whether a block is wall a punch can come from. */
+    public static boolean isSolid(ServerLevel level, BlockPos q) {
+        return solid(level, q);
+    }
+
+    /** For leakers: a block of wall juts out (a world power, not a cast: only into air, and only for a moment). */
+    public static boolean jut(ServerLevel level, BlockPos wall, BlockPos into) {
+        return punchOut(null, level, wall, into);
+    }
 }
