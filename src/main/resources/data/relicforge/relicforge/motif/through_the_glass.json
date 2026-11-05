@@ -1,5 +1,5 @@
 {
-  "order": 601,
+  "order": 607,
   "weight": 10,
   "min_rarity": "fabled",
   "requires_any": ["mirror"],

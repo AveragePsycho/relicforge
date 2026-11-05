@@ -103,6 +103,7 @@ public final class Rites {
         cornerstone(new PipeworkRite()); // Withheld Index S3: the Blind Main
         cornerstone(new CradleRite()); // Withheld Index S4: the Unwoven Knot
         cornerstone(new BallastRite()); // Withheld Index S5: the Bathysphere
+        cornerstone(new AblativeRite()); // Withheld Index S6: the Decommissioned Line
     }
 
     /**

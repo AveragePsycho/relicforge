@@ -1,5 +1,5 @@
 {
-  "order": 862,
+  "order": 870,
   "weight": 4,
   "provides": ["boon", "boon:stance"],
   "words": ["Spare Tyre", "Spare"],

@@ -1,0 +1,8 @@
+{
+  "order": 155,
+  "weight": 4,
+  "provides": ["area"],
+  "words": ["Spall", "Shrapnel", "Flak"],
+  "settings": {"shape": "cone", "range": 7, "cooldown": 2},
+  "origin": "relicforge:withheld/ablative"
+}

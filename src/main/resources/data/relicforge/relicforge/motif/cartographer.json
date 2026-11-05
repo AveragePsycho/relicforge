@@ -1,5 +1,5 @@
 {
-  "order": 612,
+  "order": 618,
   "weight": 3,
   "min_rarity": "rare",
   "excludes": ["blink", "channel", "conjured", "dash", "martial", "rite_cast", "self_only", "toggle", "touch"],

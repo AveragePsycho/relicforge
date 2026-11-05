@@ -1,5 +1,5 @@
 {
-  "order": 683,
+  "order": 691,
   "weight": 3,
   "requires_any": ["stacks"],
   "rules": [

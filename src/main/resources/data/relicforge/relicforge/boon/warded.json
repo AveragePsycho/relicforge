@@ -1,5 +1,5 @@
 {
-  "order": 850,
+  "order": 858,
   "weight": 4,
   "provides": ["boon", "boon:stance"],
   "words": ["Ward", "Hex-ward"],

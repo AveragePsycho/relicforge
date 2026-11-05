@@ -31,7 +31,7 @@ public enum Suite {
     /** V5, the Abyss: a bathysphere below the floor. Weight as a resource. */
     BALLAST("ballast", "relicforge:abyss", SealKind.VAULT_BATHYSPHERE, List.of(Word.POOL, Word.DOWN), 1),
     /** V6, the Annex: a decommissioned plating line. Armour that becomes ammunition. */
-    ABLATIVE("ablative", "relicforge:annex", SealKind.VAULT_LINE, List.of(Word.WALL), 1),
+    ABLATIVE("ablative", "relicforge:annex", SealKind.VAULT_LINE, List.of(Word.WALL), 1, 2),
     /** V7, the Research Floor: the cell the Floor Plan doesn't show. Swapped rooms. */
     REFILING("refiling", "relicforge:research_floor", SealKind.VAULT_CELL_ZERO, List.of(Word.NOT, Word.FLOOR), 1),
     /** V8, the Off-Plan floors: a drawer the size of a room. Walls that punch. */
@@ -52,13 +52,23 @@ public enum Suite {
     public final List<Word> frame;
     /** The way line's first distance digit is at least this (tens of tens: 1 is 100 blocks), so the Vault clears the anchor. */
     public final int nearest;
+    /**
+     * The way line's first distance digit is at most this (4: up to 490 blocks). The Annex's Line counts from a Breach
+     * region's landing, so it stays well inside the region's Ward (2: up to 290).
+     */
+    public final int farthest;
 
     Suite(String id, String home, SealKind seal, List<Word> frame, int nearest) {
+        this(id, home, seal, frame, nearest, 4);
+    }
+
+    Suite(String id, String home, SealKind seal, List<Word> frame, int nearest, int farthest) {
         this.id = id;
         this.home = home;
         this.seal = seal;
         this.frame = List.copyOf(frame);
         this.nearest = nearest;
+        this.farthest = farthest;
     }
 
     /** The origin its entries carry. */
@@ -76,7 +86,7 @@ public enum Suite {
      * land, so no world rolls a seal for a door that doesn't exist yet; each joins on the end of the web with a random
      * stream of its own (core.secret.SecretWeb#withVaults), so the others keep their Facts.
      */
-    public static final Set<Suite> BUILT = EnumSet.of(RIGGING, CONFISCATION, PIPEWORK, CRADLE, BALLAST);
+    public static final Set<Suite> BUILT = EnumSet.of(RIGGING, CONFISCATION, PIPEWORK, CRADLE, BALLAST, ABLATIVE);
 
     /** The suite whose entries carry {@code origin}, or null. */
     @Nullable

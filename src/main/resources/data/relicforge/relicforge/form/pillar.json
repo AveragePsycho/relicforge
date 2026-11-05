@@ -1,5 +1,5 @@
 {
-  "order": 768,
+  "order": 776,
   "weight": 10,
   "provides": ["pillar"],
   "requires_any": ["placeable"],

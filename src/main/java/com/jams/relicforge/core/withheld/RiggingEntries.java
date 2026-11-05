@@ -52,7 +52,7 @@ public final class RiggingEntries {
                 MotifRule.of("hit", Map.of(), fx("counterweight", "share", RiggingRules.COUNTER_SHARE)), MotifRule.of("cast", Map.of(), fx("power", "multiplier", 1.1)));
         motif(pool, o, "from_the_grid", 4, Set.of(), NO_PULSE, new String[]{"from the Grid", "of the Fly Loft"},
                 MotifRule.of("cast", Map.of("world", "!open_sky"), fx("power", "multiplier", 1.3)),
-                MotifRule.of("hit", Map.of("world", "!open_sky", "chance", 0.3), fx("hoist", "height", 3, "seconds", 1)));
+                MotifRule.of("hit", ordered("world", "!open_sky", "chance", 0.3), fx("hoist", "height", 3, "seconds", 1)));
     }
 
     private static void payload(AxisPool p, String o, String id, int w, Set<String> provides, EffectSpec... effects) {
@@ -68,5 +68,12 @@ public final class RiggingEntries {
 
     private static EffectSpec fx(String type, Object... params) {
         return EffectSpec.of(type, params);
+    }
+
+    /** Conditions in a fixed order (a two-entry Map.of iterates in a different order each run, so the export drifted). */
+    private static Map<String, Object> ordered(Object... kv) {
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < kv.length; i += 2) m.put((String) kv[i], kv[i + 1]);
+        return m;
     }
 }

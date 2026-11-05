@@ -33,7 +33,7 @@ public final class SeasonStores {
         put(Fate.WORLD, "archivist/beyond/BeyondState", "archivist/fight/FightData", "archivist/godbox/GodboxState",
                 "archivist/inside/InsideState", "archivist/setpieces/ReturnData", "blight/Convergences", "blight/Crucibles",
                 "blight/DelveSites", "blight/Hives", "blight/Holds", "blight/Roots", "blight/annex/Breaches",
-                "rank/SingularMythics", "secret/Clues", "secret/DeepSeals", "secret/SealSites", "secret/SurveyStakes", "secret/Containment", "secret/OffPlan", "secret/WorldSecrets", "transcend/TranscendenceData", "withheld/Withheld", "withheld/confiscation/Renovation");
+                "rank/SingularMythics", "secret/Clues", "secret/DeepSeals", "secret/SealSites", "secret/SurveyStakes", "secret/Containment", "secret/OffPlan", "secret/WorldSecrets", "transcend/TranscendenceData", "withheld/Withheld", "withheld/confiscation/Renovation", "withheld/ablative/DecommissionedLine");
         put(Fate.KEPT, "artifact/utility/StaffKey", "atlas/AtlasCharts", "backrooms/BackroomsMimics", "backrooms/BackroomsPassages",
                 "backrooms/BackroomsShuffle", "backrooms/BossLairs", "backrooms/HauntTracker", "backrooms/LostProperty",
                 "backrooms/Scavenge", "blight/HomePoints", "covenant/CovenantService", "effect/BorrowedBlocks",

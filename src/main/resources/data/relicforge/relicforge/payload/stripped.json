@@ -1,0 +1,11 @@
+{
+  "order": 451,
+  "weight": 4,
+  "provides": ["debuff"],
+  "excludes": ["channel", "self_only", "toggle"],
+  "effects": [
+    {"type": "damage", "share": 0.2},
+    {"type": "strip", "seconds": 6}
+  ],
+  "origin": "relicforge:withheld/ablative"
+}

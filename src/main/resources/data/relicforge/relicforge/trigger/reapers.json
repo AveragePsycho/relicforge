@@ -1,5 +1,5 @@
 {
-  "order": 890,
+  "order": 898,
   "weight": 4,
   "provides": ["trigger:reapers"],
   "words": ["Reaper's", "Harvesting", "Scything"],

@@ -1,0 +1,8 @@
+{
+  "order": 156,
+  "weight": 4,
+  "provides": ["projectile"],
+  "words": ["Rivet Gun", "Rivets", "Riveter"],
+  "settings": {"shape": "ray", "range": 20, "cooldown": 0.8, "targets": 1},
+  "origin": "relicforge:withheld/ablative"
+}

@@ -229,8 +229,8 @@ public final class SecretWeb {
         for (int i = 0; i < v.frame.size(); i++) out[i] = v.frame.get(i).ordinal();
         int b = v.frame.size();
         out[b] = rolled[0];
-        int nearest = Math.max(1, Math.min(4, v.nearest));
-        out[b + 1] = Word.digit(nearest + r.nextInt(5 - nearest)).ordinal();
+        int nearest = Math.max(1, Math.min(4, v.nearest)), farthest = Math.max(nearest, Math.min(4, v.farthest));
+        out[b + 1] = Word.digit(nearest + r.nextInt(farthest + 1 - nearest)).ordinal();
         out[b + 2] = rolled[2];
         return out;
     }

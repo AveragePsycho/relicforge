@@ -1,0 +1,8 @@
+{
+  "order": 154,
+  "weight": 3,
+  "min_rarity": "rare",
+  "provides": ["defense", "rite:ablative", "rite_cast", "self_only"],
+  "words": ["Ablative", "Plating", "Bulkhead", "the Line"],
+  "origin": "relicforge:withheld/ablative"
+}

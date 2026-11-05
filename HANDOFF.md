@@ -12862,6 +12862,28 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf745: Withheld Index step 7, V6 the Decommissioned Line and the Ablative suite (Jams 2026-11-05)
+
+- The Annex deletes closed Breach regions and sends anyone outside one home, so V6 is not one place: a Line is built in
+  every open Breach region, at the region's landing plus the seal's WAY offset. `Suite` gained `farthest` (way distance
+  digit cap); ABLATIVE is 1-2, so the way line (100-290 blocks) stays inside the 384-block region. `SecretWeb.way` rolls
+  `nearest..farthest` (unchanged rolls for the other suites). `Withheld.built` is public so the Withheld Spot moves to the
+  Line players are at.
+- `withheld/ablative/DecommissionedLine` (SavedData `relicforge_decommissioned`, also the Vaults.Builder): every 200 ticks
+  builds a Line in each region with players (13x26x8 plating/grille/truss hall, iron-bar jigs, chains, anvils, Index
+  Cabinet at the far end, Riveted Door north), prunes closed regions. Tell: two press thumps and seam sparks every 6 s.
+  Guardian: the Prototype (Facsimile, 200 health, armour 12, tags `relicforge_prototype` + `_plates`): sheds a plate at
+  each fifth of health lost (shrapnel 5 to players within 7), charges far players, roots close ones.
+- Ablative cornerstone (`core.rite.AblativeRite`, `withheld/ablative/AblativeService`): cast bolts a plate (armour +1.5
+  each, sockets 2/6/6 by tier, +1 alone), a creature's hit breaks one (takes 70%, flies back with the relic's payloads),
+  sneak-cast sheds all at the foes in front; stock from armoured kills (Constructs 2) and a trickle every 45 s. Mythic:
+  Full Plating (10 s resistance and slowness, plates hold, then all go).
+- Entries (`core.withheld.AblativeEntries`): deliveries ablative, spall (cone), rivet_gun (ray); payloads riveted, stripped,
+  scrap; motifs strip_for_parts (design's salvage was taken), last_plate. Primitives rivet, strip, scrap_plate, last_plate.
+- Fix: RiggingEntries from_the_grid's two-key `Map.of` condition iterated in a different order each run, so the shipped
+  data export drifted and DataPoolTest failed at random. Now an ordered map.
+- Gaps: plates are particles only (no models on the body), no Plating Sheet panel page. Not playtested.
+
 ## rf744: Withheld Index step 6, V5 the Bathysphere and the Ballast suite (Jams 2026-11-05)
 
 - Fix: Backrooms Vaults could be shuffled away. `Vaults.pin`/`unpin` mark Vault blocks in `realm.PlacedBlocks` (as a

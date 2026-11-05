@@ -107,6 +107,7 @@ public final class Vaults {
         register(Suite.PIPEWORK, new com.jams.relicforge.withheld.pipework.BlindMain());
         register(Suite.CRADLE, new com.jams.relicforge.withheld.cradle.UnwovenKnot());
         register(Suite.BALLAST, new com.jams.relicforge.withheld.ballast.Bathysphere());
+        register(Suite.ABLATIVE, com.jams.relicforge.withheld.ablative.DecommissionedLine.INSTANCE);
     }
 
     /**

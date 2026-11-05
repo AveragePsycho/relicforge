@@ -231,6 +231,8 @@ public final class Targeting {
                 // Withheld Index S2: a claim ticket sticks on what it strikes.
                 if (delivery.equals("claim_ticket")) for (LivingEntity t : picked) com.jams.relicforge.withheld.confiscation.ConfiscationFx.ticket(ctx, t);
                 // Withheld Index S3: a laid line lays its pipe along the shot (the last one's far end sprays too).
+                // Withheld Index S6: a rivet pins what it strikes to the wall behind it.
+                if (delivery.equals("rivet_gun")) for (LivingEntity t : picked) com.jams.relicforge.withheld.ablative.AblativeFx.rivet(ctx, t, 40);
                 if (delivery.equals("air_bubble")) for (LivingEntity t : picked) com.jams.relicforge.withheld.ballast.BallastFx.bubble(ctx, t);
                 if (delivery.equals("strand_shot")) for (LivingEntity t : picked) com.jams.relicforge.withheld.cradle.CradleFx.strandShot(ctx, t);
                 if (delivery.equals("laid_line")) com.jams.relicforge.withheld.pipework.PipeworkFx.laidLine(ctx, ctx.hand(), picked.isEmpty() ? end : picked.get(0).getBoundingBox().getCenter());
@@ -253,6 +255,8 @@ public final class Targeting {
                 Vec3 coneMid = feet.add(look.multiply(1, 0, 1).scale(r * 0.6));
                 // P7b: a burst pipe's steam hangs where it vented a moment, scalding what walks into it.
                 if (set.look().equals("steam") && !ctx.sustained()) steamCloud(ctx, coneMid);
+                // Withheld Index S6: spall is a cone of shrapnel.
+                if (delivery.equals("spall")) com.jams.relicforge.withheld.ablative.AblativeFx.spall(ctx, hits, eye, look, r);
                 yield new Hit(hits, coneMid, 1.0, false);
             }
             case AREA_AT_POINT -> {

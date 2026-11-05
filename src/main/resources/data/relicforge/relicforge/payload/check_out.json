@@ -1,5 +1,5 @@
 {
-  "order": 351,
+  "order": 354,
   "weight": 5,
   "min_rarity": "rare",
   "provides": ["control", "damage", "exotic"],

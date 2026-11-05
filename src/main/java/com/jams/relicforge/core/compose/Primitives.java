@@ -302,7 +302,11 @@ public final class Primitives {
             // Withheld Index S5, Ballast: heavy [seconds] it drops, can't jump, fliers come down; buoy [height] floats it
             // up and drifts it down; the_bends [seconds, share] hurts it for every block it moves; overburden [share]
             // more for every solid block over it
-            "heavy", "buoy", "the_bends", "overburden");
+            "heavy", "buoy", "the_bends", "overburden",
+            // Withheld Index S6, Ablative: rivet [seconds] pins it to the block behind it; strip [seconds] two armour
+            // off, stacking five; scrap_plate gives an Ablative caster a plate of stock; last_plate [share] lands again
+            // while the caster has one plate left
+            "rivet", "strip", "scrap_plate", "last_plate");
 
     /** Living summons one caster can have at once (rf204); the oldest fades for a new one. */
     public static final int MAX_SUMMONS = 8;

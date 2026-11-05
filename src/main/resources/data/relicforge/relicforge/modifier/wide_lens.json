@@ -1,5 +1,5 @@
 {
-  "order": 728,
+  "order": 736,
   "weight": 5,
   "min_rarity": "rare",
   "requires_any": ["prism"]

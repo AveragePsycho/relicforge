@@ -474,7 +474,7 @@ public final class PowerExplainer {
                  "sow_plague", "umbral", "roll_the_bones", "bloodshaping", "release", "deal", "sonar",
                  "atlas", "dreamwalk", "seal", "polarity", "prism", "flash_marks",
                  "box_in", "mind_reach", "muster", "inscribe", "star_call",
-                 "hex_doll", "weave", "sculpt", "cultivate", "rigging", "confiscate", "plumb", "cradle", "ballast" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
+                 "hex_doll", "weave", "sculpt", "cultivate", "rigging", "confiscate", "plumb", "cradle", "ballast", "ablative" -> out.add(Line.of(Section.DELIVERY, "delivery." + d));
             case "sow" -> out.add(Line.of(Section.DELIVERY, "delivery.sow")); // the Grove: the cast plants (rite lines follow)
             case "resize" -> {
                 // rf88: grow or shrink by element, to the tier's size; what the size changes.
@@ -1393,6 +1393,10 @@ public final class PowerExplainer {
             case "out_of_service" -> Key.of("effect.out_of_service", secs(e.num("seconds", 4) * 20));
             case "finders_keepers" -> Key.of("effect.finders_keepers");
             case "unattended" -> Key.of("effect.unattended");
+            case "rivet" -> Key.of("effect.rivet", secs(e.num("seconds", 2) * 20));
+            case "strip" -> Key.of("effect.strip", secs(e.num("seconds", 6) * 20));
+            case "scrap_plate" -> Key.of("effect.scrap_plate");
+            case "last_plate" -> Key.of("effect.last_plate", num(cp.damage() * e.num("share", 0.5)));
             case "heavy" -> Key.of("effect.heavy", secs(e.num("seconds", 5) * 20));
             case "buoy" -> Key.of("effect.buoy", num(e.num("height", 4)));
             case "the_bends" -> Key.of("effect.the_bends", secs(e.num("seconds", 4) * 20), num(cp.damage() * e.num("share", 0.3)));

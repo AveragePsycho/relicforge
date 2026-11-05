@@ -1,0 +1,15 @@
+{
+  "order": 652,
+  "weight": 3,
+  "excludes": ["channel", "toggle"],
+  "words": ["of the Last Plate", "Down to the Frame"],
+  "rules": [
+    {
+      "when": "hit",
+      "do": [
+        {"type": "last_plate", "share": 0.5}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/ablative"
+}

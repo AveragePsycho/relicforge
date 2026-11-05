@@ -97,7 +97,7 @@ public final class Withheld extends SavedData {
         return of(server).vaults.get(s);
     }
 
-    static void built(MinecraftServer server, Suite s, Spot spot) {
+    public static void built(MinecraftServer server, Suite s, Spot spot) {
         Withheld d = of(server);
         d.vaults.put(s, spot);
         d.setDirty();

@@ -92,6 +92,28 @@ L = {
     "rite.relicforge.ballast.light": "Light: you fall gently, run and jump farther, and are thrown a long way.",
     "rite.relicforge.ballast.foes": "Aim at a foe to trim it instead: a cast makes it Heavy for %ss, a sneak-cast floats it up Light, and this relic lands on it.",
     "rite.relicforge.ballast.crush": "Crush Depth: at full Heavy, a cast makes everything near you Heavy for 8s, and fliers in it are crushed for about %s a second.",
+    # S6, Ablative (the Decommissioned Line).
+    "relicforge.delivery.ablative": "Ablative",
+    "relicforge.delivery.spall": "Spall",
+    "relicforge.delivery.rivet_gun": "Rivet Gun",
+    "relicforge.payload.riveted": "Riveted",
+    "relicforge.payload.stripped": "Stripped",
+    "relicforge.payload.scrap": "Scrap",
+    "relicforge.motif.strip_for_parts": "Stripped for Parts",
+    "relicforge.motif.last_plate": "Last Plate",
+    "explain.relicforge.delivery.ablative": "Casting performs its signature's rite: it bolts a plate of armour on you (see the signature below).",
+    "tooltip.relicforge.delivery_hint.ablative": "Cast to bolt a plate on, sneak-cast to shed every plate at the foes in front",
+    "explain.relicforge.delivery.spall": "A short cone of shrapnel.",
+    "explain.relicforge.delivery.rivet_gun": "A fast rivet; what it hits is pinned to a wall behind it, if one's near.",
+    "explain.relicforge.effect.rivet": "Pinned to the block behind it for %ss, if one's within 2 blocks.",
+    "explain.relicforge.effect.strip": "Two armour off for %ss, stacking five times.",
+    "explain.relicforge.effect.scrap_plate": "A plate comes off it: plating stock for an Ablative bearer.",
+    "explain.relicforge.effect.last_plate": "While you have one plate left, it lands again for about %s.",
+    "rite.relicforge.ablative.bolt": "Rite: cast to bolt a plate of armour on (up to %s at once), from your plating stock.",
+    "rite.relicforge.ablative.break": "A hit from a creature breaks a plate instead: it takes most of the hit and flies back at the striker, landing this relic for about %s.",
+    "rite.relicforge.ablative.shed": "Sneak-cast to shed every plate at once at the foes in front.",
+    "rite.relicforge.ablative.stock": "Stock comes back slowly, and from kills that wore armour (more from Constructs).",
+    "rite.relicforge.ablative.full": "Full Plating: with every plate on, a cast holds them for 10s (hits break none, you stand firm), then all of them go at once.",
 }
 
 

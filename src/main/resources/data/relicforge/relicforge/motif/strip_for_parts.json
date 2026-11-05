@@ -1,0 +1,15 @@
+{
+  "order": 651,
+  "weight": 4,
+  "excludes": ["channel", "toggle"],
+  "words": ["Stripped for Parts", "of the Breaker's Yard"],
+  "rules": [
+    {
+      "when": "kill",
+      "do": [
+        {"type": "scrap_plate"}
+      ]
+    }
+  ],
+  "origin": "relicforge:withheld/ablative"
+}

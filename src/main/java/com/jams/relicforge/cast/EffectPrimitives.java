@@ -493,6 +493,19 @@ public final class EffectPrimitives {
             case "unattended" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.confiscation.ConfiscationFx.unattended(ctx, target);
             }
+            // Withheld Index S6, Ablative (withheld.ablative.AblativeFx).
+            case "rivet" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.ablative.AblativeFx.rivet(ctx, target, ticks(ctx, e, 2));
+            }
+            case "strip" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.ablative.AblativeFx.strip(target, ticks(ctx, e, 6));
+            }
+            case "scrap_plate" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.ablative.AblativeFx.scrap(ctx, target);
+            }
+            case "last_plate" -> {
+                if (target != null && target != caster) com.jams.relicforge.withheld.ablative.AblativeFx.lastPlate(ctx, target, e.num("share", 0.5));
+            }
             // Withheld Index S5, Ballast (withheld.ballast.BallastFx).
             case "heavy" -> {
                 if (target != null && target != caster) com.jams.relicforge.withheld.ballast.BallastFx.heavy(target, ticks(ctx, e, 5));
