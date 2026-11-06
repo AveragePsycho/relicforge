@@ -105,7 +105,60 @@ public final class CradleService {
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             return CradleRite.actions(aimedStrand(player) >= 0, aimedEnd(player) != null);
         }
+
+        @Override
+        public com.jams.relicforge.core.ui.panel.Page panel(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome,
+                Rite rite, Map<String, String> view) {
+            long now = player.level().getGameTime();
+            List<com.jams.relicforge.core.withheld.WithheldPages.Strung> out = new ArrayList<>();
+            for (Strand s : STRANDS.getOrDefault(player.getUUID(), List.of())) {
+                Vec3 a = s.a().at(), b = s.b().at();
+                out.add(new com.jams.relicforge.core.withheld.WithheldPages.Strung(endName(s.a()), endName(s.b()), a.x, a.z, b.x, b.z, s.length(),
+                        s.until() < 0 ? -1 : (int) Math.max(0, (s.until() - now + 19) / 20)));
+            }
+            return com.jams.relicforge.core.withheld.WithheldPages.figures(out, rite.integer("strands", 2), rite.flag("figures"), found(player));
+        }
+
+        @Override
+        public void apply(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome, Rite rite,
+                com.jams.relicforge.core.ui.panel.PanelAction action, Map<String, String> view) {
+            String w = action.widget();
+            if (!w.startsWith(com.jams.relicforge.core.withheld.WithheldPages.LOOSE)) return;
+            List<Strand> mine = STRANDS.get(player.getUUID());
+            try {
+                int i = Integer.parseInt(w.substring(com.jams.relicforge.core.withheld.WithheldPages.LOOSE.length()));
+                if (mine == null || i < 0 || i >= mine.size()) return;
+                Strand s = mine.remove(i);
+                Vec3 m = s.a().at().add(s.b().at()).scale(0.5);
+                RelicSounds.play(s.level(), m.x, m.y, m.z, SoundEvents.LEASH_KNOT_BREAK, SoundSource.PLAYERS, 0.6f, 1.4f);
+            } catch (NumberFormatException ignored) {
+                // A stale press: that strand is gone.
+            }
+        }
     };
+
+    /** An end's name for the Figures page: the creature tied there, or a block. */
+    static Map<String, Object> endName(End e) {
+        if (e.entity() != null) return com.jams.relicforge.withheld.rigging.RiggingService.named(e.entity());
+        return com.jams.relicforge.core.ui.panel.Txt.of("panel.relicforge.figures.block");
+    }
+
+    /** The figures this player has made (kept on the player, so they carry from relic to relic). */
+    static final String FOUND = "relicforge_figures";
+
+    static java.util.Set<String> found(ServerPlayer p) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        for (net.minecraft.nbt.Tag t : p.getPersistentData().getList(FOUND, net.minecraft.nbt.Tag.TAG_STRING)) out.add(t.getAsString());
+        return out;
+    }
+
+    static void find(ServerPlayer p, String figure) {
+        net.minecraft.nbt.ListTag list = p.getPersistentData().getList(FOUND, net.minecraft.nbt.Tag.TAG_STRING);
+        for (net.minecraft.nbt.Tag t : list) if (t.getAsString().equals(figure)) return;
+        list.add(net.minecraft.nbt.StringTag.valueOf(figure));
+        p.getPersistentData().put(FOUND, list);
+        RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), IntersticeRegistry.THRUM.get(), SoundSource.PLAYERS, 0.9f, 1.8f);
+    }
 
     // --- aiming -----------------------------------------------------------------------------------------------
 
@@ -304,6 +357,7 @@ public final class CradleService {
             edges.add(new int[]{ia, ib});
         }
         for (List<Integer> loop : CradleRules.figures(edges)) {
+            find(owner, com.jams.relicforge.core.withheld.WithheldPages.figure(loop.size()));
             double[] xs = new double[loop.size()], zs = new double[loop.size()];
             double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE, minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
             for (int i = 0; i < loop.size(); i++) {
@@ -336,6 +390,12 @@ public final class CradleService {
             }
         }
         if (NETTED.size() > 256) NETTED.clear();
+    }
+
+    @SubscribeEvent
+    public static void onClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
+        net.minecraft.nbt.CompoundTag old = event.getOriginal().getPersistentData();
+        if (old.contains(FOUND)) event.getEntity().getPersistentData().put(FOUND, old.getList(FOUND, net.minecraft.nbt.Tag.TAG_STRING).copy());
     }
 
     @SubscribeEvent

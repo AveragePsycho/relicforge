@@ -1353,6 +1353,13 @@ public final class ResearchPlan {
             sign(c.front() - 1, c.top() + 1, (c.z0() + c.z1()) / 2, 3, "NUMBER", digits(n), Integer.toString(n), 0, false);
             sign(c.front() - 1, FLOOR + 2, c.z1() + 1, 3, "PLACARD", new String[] {"OPEN"}, "", 0, true);
         }
+        // Withheld Index V7's tell: by Containment's door, how many cells the House has on file, one more than you can
+        // count (Cell Zero, not on the plan).
+        int filedCells = cells.size() + 1, had = signs.size();
+        for (int[] at : new int[][] {{81, y + 1, 49}, {81, y + 1, 54}, {81, y, 47}, {81, y, 56}, {81, y, 46}, {81, y, 57}}) {
+            sign(at[0], at[1], at[2], 3, "NUMBER", digits(filedCells), Integer.toString(filedCells), 0, false);
+            if (signs.size() > had) break;
+        }
         sign(46, FLOOR + 4, 92, 1, "CLOCK", new String[] {"NOON", "DUSK", "MIDNIGHT", "DAWN"}, "", 0, false);
         sign(86, FLOOR + 5, HALL[5], 0, "CLOCK", new String[] {"NOON", "DUSK", "MIDNIGHT", "DAWN"}, "", 0, false);
         sign(65, y, 92, 3, "PLACARD", new String[] {"WAIT"}, "", 0, false);

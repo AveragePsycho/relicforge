@@ -13,6 +13,14 @@ public final class BallastRules {
         return tierFromRare <= 0 ? 2 : 3;
     }
 
+    /** One dive in the Abyss this many blocks down (heavy, under water) grows the trim gauge a step each way. */
+    public static final double DEEP_DIVE = 160;
+
+    /** The steps the Dive Log adds to the gauge. */
+    public static int deepBonus(double abyssBest) {
+        return abyssBest >= DEEP_DIVE ? 1 : 0;
+    }
+
     /** The trim after a step of {@code by}, held in range. */
     public static int step(int trim, int by, int range) {
         return Math.max(-range, Math.min(range, trim + by));

@@ -186,6 +186,26 @@ public final class RiggingFx {
         return n;
     }
 
+    /** A rite line of {@code owner}'s, as the Rigging Plot shows it: what hangs, and until when. */
+    public record Up(LivingEntity load, long until) {}
+
+    /** {@code owner}'s rite lines up, oldest first. */
+    public static List<Up> upOf(UUID owner) {
+        List<Up> out = new java.util.ArrayList<>();
+        for (Line l : LINES.values()) if (l.rite && owner.equals(l.owner) && l.load.isAlive()) out.add(new Up(l.load, l.until));
+        out.sort(java.util.Comparator.comparingLong(Up::until));
+        return out;
+    }
+
+    /** Lets go the one rite line of {@code owner}'s holding the creature {@code load}; whether there was one. */
+    public static boolean cut(ServerLevel level, UUID owner, UUID load) {
+        Line l = LINES.get(load);
+        if (l == null || !l.rite || !owner.equals(l.owner)) return false;
+        LINES.remove(load);
+        RelicSounds.play(level, l.load.getX(), l.load.getY(), l.load.getZ(), SoundEvents.LEASH_KNOT_BREAK, SoundSource.PLAYERS, 1f, 0.8f);
+        return true;
+    }
+
     /** Drops the oldest rite line of {@code owner} (to make room for a new one). */
     static void dropOldest(UUID owner) {
         Line oldest = null;

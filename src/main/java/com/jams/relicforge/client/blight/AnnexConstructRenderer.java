@@ -54,7 +54,8 @@ public class AnnexConstructRenderer extends EntityRenderer<AnnexConstruct> {
         }
         HegemonRenderer.Draw chitin = new HegemonRenderer.Draw(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(RelicRenderTypes.WHITE)), tier, light, overlay, time, colour);
         chitin.sym = g.symmetry();
-        for (Posed p : posed) if (!chitin.over(p.part())) HegemonRenderer.chitin(chitin, p);
+        int stripped = e.stripped(posed.size());
+        for (int i = 0; i < posed.size(); i++) if (i != stripped && !chitin.over(posed.get(i).part())) HegemonRenderer.chitin(chitin, posed.get(i));
         HegemonRenderer.Draw lit = new HegemonRenderer.Draw(pose, buffers.getBuffer(RenderType.eyes(RelicRenderTypes.WHITE)), tier, light, overlay, time, colour);
         lit.boxes = chitin.boxes;
         lit.sym = g.symmetry();

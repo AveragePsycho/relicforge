@@ -51,6 +51,25 @@ public final class Shelf {
         stack.getOrCreateTag().put(TAG, list);
     }
 
+    /** The ledger: every kind of thing this relic ever confiscated (a kind is a lot's kind, effect and owner). */
+    public static final String LEDGER = "RelicShelfLedger";
+
+    public static void logKind(ItemStack stack, Lot l) {
+        if (stack.isEmpty()) return;
+        String key = l.kind().id() + "|" + l.effect() + "|" + l.from();
+        ListTag ledger = stack.getOrCreateTag().getList(LEDGER, Tag.TAG_STRING);
+        for (Tag t : ledger) if (t.getAsString().equals(key)) return;
+        if (ledger.size() >= 256) return;
+        ledger.add(net.minecraft.nbt.StringTag.valueOf(key));
+        stack.getOrCreateTag().put(LEDGER, ledger);
+    }
+
+    /** How many kinds of thing the ledger holds. */
+    public static int ledger(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null ? 0 : tag.getList(LEDGER, Tag.TAG_STRING).size();
+    }
+
     /** The shelf in the relic's tooltip: one tag per lot, newest last. */
     public static void tooltip(ItemStack stack, List<Component> tooltip) {
         List<Lot> shelf = read(stack);

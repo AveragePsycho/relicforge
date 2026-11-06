@@ -78,7 +78,7 @@ public final class PlayerKeys {
                 "RelicPhoenix", "RelicforgeAshen", "RelicRitual", "relicforge_great_rites", "RelicSeals", "RelicShadowHold",
                 "RelicforgeShade", "RelicforgeShadowBound", "RelicSpirit", "RelicSpiritCut", "RelicTroupe", "RelicWarband",
                 "RelicforgeRations", "RelicforgeRunes", "RelicforgeUndying", "relicforge_calamity_rest", "relicforge_biomass",
-                "relicforge_shapes", "relicforge_reflection_rest", "relicforge_ascended", "relicforge_font_motes");
+                "relicforge_shapes", "relicforge_dive_log", "relicforge_figures", "relicforge_reflection_rest", "relicforge_ascended", "relicforge_font_motes");
     }
 
     /** Whether a key in a player's data is Relicforge's for a wipe to look at. */

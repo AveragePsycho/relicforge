@@ -169,7 +169,20 @@ public final class DecommissionedLine extends SavedData implements Vaults.Builde
                 && hasPlayerNear(annex, v.pos());
         if (!current && peopled != null && d.lines.containsKey(peopled))
             Withheld.built(server, Suite.ABLATIVE, new Withheld.Spot(Breaches.ANNEX.location(), d.lines.get(peopled)));
+        strip(annex, d, Withheld.filed(server, Suite.ABLATIVE) ? -1 : Math.floorMod(r * 7 + 3, 64));
     }
+
+    /** The tell outside: Constructs working near a Line walk with one plate stripped off, the same one every time. */
+    static void strip(ServerLevel annex, DecommissionedLine d, int which) {
+        for (net.minecraft.world.entity.Entity e : annex.getAllEntities()) {
+            if (!(e instanceof com.jams.relicforge.entity.AnnexConstruct c)) continue;
+            boolean near = false;
+            if (which >= 0) for (BlockPos at : d.lines.values()) if (c.distanceToSqr(Vec3.atCenterOf(at)) < STRIP_REACH * STRIP_REACH) near = true;
+            c.strip(near ? which : -1);
+        }
+    }
+
+    static final int STRIP_REACH = 300;
 
     static boolean hasPlayerNear(ServerLevel level, BlockPos at) {
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.distanceToSqr(Vec3.atCenterOf(at)) < 160 * 160) return true;

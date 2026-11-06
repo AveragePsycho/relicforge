@@ -13,6 +13,14 @@ public final class RefilingRules {
         return tierFromRare <= 0 ? 1 : 2;
     }
 
+    /** How far a filed room (Index of Rooms) can be from you to be opened as a folder again. */
+    public static final int ROOM_REACH = 64;
+
+    /** How many rooms the Index of Rooms keeps, by folder size (Rare 1, Fabled and Mythic 3). */
+    public static int rooms(int half) {
+        return half >= 2 ? 3 : 1;
+    }
+
     /** How far from the caster a folder can be marked by tier. */
     public static int reach(int tierFromRare) {
         return tierFromRare <= 0 ? 16 : 24;

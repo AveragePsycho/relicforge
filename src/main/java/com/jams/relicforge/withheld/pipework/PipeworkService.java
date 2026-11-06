@@ -115,6 +115,32 @@ public final class PipeworkService {
             boolean room = run == null || run.joints.size() < rite.integer("joints", 6);
             return PipeworkRite.actions(laid && atInlet(player, run), room && layPoint(player) != null, laid);
         }
+
+        @Override
+        public com.jams.relicforge.core.ui.panel.Page panel(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome,
+                Rite rite, Map<String, String> view) {
+            Run run = run(player);
+            List<double[]> joints = new ArrayList<>();
+            double pressure = 1, max = PipeworkRules.maxPressure(false);
+            boolean tapped = false;
+            if (run != null) {
+                for (Vec3 j : run.joints) joints.add(new double[] {j.x, j.y, j.z});
+                tapped = run.tapped;
+                max = PipeworkRules.maxPressure(tapped);
+                pressure = PipeworkRules.pressure(run.level.getGameTime() - run.capped, max, tapped);
+            }
+            return com.jams.relicforge.core.withheld.WithheldPages.pipePlan(joints, rite.integer("joints", 6), rite.flag("tees"), pressure, max, tapped);
+        }
+
+        @Override
+        public void apply(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome, Rite rite,
+                com.jams.relicforge.core.ui.panel.PanelAction action, Map<String, String> view) {
+            if (!action.widget().equals(com.jams.relicforge.core.withheld.WithheldPages.TAKE_DOWN)) return;
+            Run r = RUNS.remove(player.getUUID());
+            if (r == null) return;
+            r.clear();
+            RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.4f, 0.6f);
+        }
     };
 
     @Nullable

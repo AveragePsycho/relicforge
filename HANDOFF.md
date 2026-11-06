@@ -12862,6 +12862,28 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf749: Withheld Index, the missing pieces: outside tells and the seven panel pages (Jams 2026-11-06)
+
+- Tells: V1 on a clear morning (day time 1000-2500) the Dome Footing's rib throws a shadow east, toward the sun
+  (`DomeFooting.wrongShadow`, dark dust on the ground). V6 Annex Constructs within 300 blocks of a Decommissioned Line
+  walk with one chitin plate missing, the same part for the whole roll (`AnnexConstruct` synced STRIPPED, renderer
+  skips that part's chitin, never the core; off once Ablative is filed). V7 a NUMBER sign by Containment's door reads
+  the cells on file, one more than the plan has (`ResearchPlan.signage`, ResearchFloor VERSION 24). V8 on the Unfiled
+  Drawer's floor the first patch that would roll a black bar rolls none (`OffPlanLevel.UNFILED`, set from
+  `UnfiledDrawer.ride` and every 10 s, reset on stop).
+- Panel pages (`core.withheld.WithheldPages`, pure; each service's handler builds and applies its page):
+  Rigging Plot (lines out with height/time, cut one, let go of all, your weight, sandbags), Lost Property (shelf lots
+  with days to auction, Reissue any lot, Amnesty when full, a ledger of kinds ever taken kept on the stack
+  `RelicShelfLedger`), Pipe Plan (the run drawn from above in pips, inlet brass, outlets green, length/rise, pressure
+  gauge, take the run down), Figures (strands drawn from above, loose one quietly; figures made kept on the player
+  `relicforge_figures`: triangle, square, star, web), Dive Log (trim gauge, level off; dives logged on the player
+  `relicforge_dive_log` when a Heavy dive under water ends; one Abyss dive of 160+ blocks grows the gauge a step each
+  way, `BallastRules.deepBonus`), Plating Sheet (sockets plated/bare, armour, stock, Full Plating state), Index of
+  Rooms (folders, file folder A, filed rooms on the stack `RelicRooms`, Rare 1 / Fabled+ 3, open one within 64 blocks
+  as a folder, forget). Both player keys copy on death and go with a season wipe (RITES).
+- Not built from the design: Rigging linesets (enemy paired with a sandbag), plate materials with traits, the ledger
+  raising reissue strength. Tests: `WithheldPagesTest`, `RefilingTest` count sign. Not playtested.
+
 ## rf748: Withheld Index step 10, leakers, filed guide pages and binder pages, test kit goto (Jams 2026-11-05)
 
 - `withheld/Leakers` (Q4 A): within 300 blocks of a built Vault whose suite isn't filed, every 5 s each player has a 1 in

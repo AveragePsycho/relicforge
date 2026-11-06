@@ -133,7 +133,8 @@ public final class UnfiledDrawer extends SavedData implements Vaults.Builder {
     /** A trip has drawn {@code slot}'s floor: if it's the drawer's floor, the drawer goes in. */
     public static void ride(ServerLevel level, int slot, OffPlanLevel.Floor f, int[] origin) {
         MinecraftServer server = level.getServer();
-        if (f.boss || f.depth != depth(server)) return;
+        OffPlanLevel.UNFILED = depth(server);
+        if (f.boss || f.depth != OffPlanLevel.UNFILED) return;
         UnfiledDrawer d = of(server);
         int r = WorldSecrets.of(server).roll();
         if (d.roll != r) {
@@ -204,6 +205,7 @@ public final class UnfiledDrawer extends SavedData implements Vaults.Builder {
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !Suite.BUILT.contains(Suite.EXTRUDE)) return;
         MinecraftServer server = event.getServer();
+        if (server.getTickCount() % 200 == 7) OffPlanLevel.UNFILED = depth(server);
         ServerLevel level = server.getLevel(OffPlan.level());
         if (level == null || level.players().isEmpty() || WorldSecrets.off(server)) return;
         UnfiledDrawer d = of(server);
@@ -275,6 +277,11 @@ public final class UnfiledDrawer extends SavedData implements Vaults.Builder {
             p.hurtMarked = true;
             p.hurt(level.damageSources().cramming(), 3);
         }
+    }
+
+    @SubscribeEvent
+    public static void onStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        OffPlanLevel.UNFILED = -1;
     }
 
     /** The tell: now and then its runners grind, a drawer being pulled that nobody's pulling. */

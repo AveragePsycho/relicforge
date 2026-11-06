@@ -126,6 +126,17 @@ public final class AblativeService {
             int max = rite.integer("plates", 2), plates = k == null ? 0 : k.plates, stock = k == null ? AblativeRules.stockCap(max) : k.stock;
             return AblativeRite.actions(plates < max && stock > 0, plates > 0, rite.flag("full") && plates >= max);
         }
+
+        @Override
+        public com.jams.relicforge.core.ui.panel.Page panel(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome,
+                Rite rite, Map<String, String> view) {
+            Kit k = KITS.get(player.getUUID());
+            int max = rite.integer("plates", 2), cap = AblativeRules.stockCap(max);
+            int plates = k == null ? 0 : k.plates, stock = k == null ? cap : k.stock;
+            long left = k == null ? 0 : k.fullUntil - player.level().getGameTime();
+            return com.jams.relicforge.core.withheld.WithheldPages.platingSheet(plates, max, stock, cap, rite.flag("full"),
+                    (int) Math.max(0, (left + 19) / 20));
+        }
     };
 
     /** Armour for the plates on. */

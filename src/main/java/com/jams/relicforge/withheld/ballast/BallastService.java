@@ -81,7 +81,7 @@ public final class BallastService {
                 return Targeting.Hit.none();
             }
             int by = BallastRite.BLOW.equals(action) ? -1 : 1;
-            int now = BallastRules.step(trim(p), by, range);
+            int now = BallastRules.step(trim(p), by, range + BallastRules.deepBonus(log(p).abyssBest()));
             set(p, now);
             if (Math.abs(now) >= 2) com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/ballast");
             ServerLevel level = p.serverLevel();
@@ -101,7 +101,65 @@ public final class BallastService {
             boolean atFoe = rite.flag("foes") && aimed != null && BallastFx.foe(player, aimed);
             return BallastRite.actions(atFoe, rite.flag("crush") && trim(player) >= rite.integer("range", 2));
         }
+
+        @Override
+        public com.jams.relicforge.core.ui.panel.Page panel(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome,
+                Rite rite, Map<String, String> view) {
+            com.jams.relicforge.core.withheld.WithheldPages.Log log = log(player);
+            return com.jams.relicforge.core.withheld.WithheldPages.diveLog(trim(player), rite.integer("range", 2), BallastRules.deepBonus(log.abyssBest()), log);
+        }
+
+        @Override
+        public void apply(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome, Rite rite,
+                com.jams.relicforge.core.ui.panel.PanelAction action, Map<String, String> view) {
+            if (!action.widget().equals(com.jams.relicforge.core.withheld.WithheldPages.LEVEL_OFF) || trim(player) == 0) return;
+            set(player, 0);
+            RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.BUCKET_EMPTY, SoundSource.PLAYERS, 0.8f, 1f);
+        }
     };
+
+    // --- the Dive Log ---------------------------------------------------------------------------------------
+
+    /** The Dive Log, kept on the player: dives made, blocks sunk in all, the deepest dive, the deepest in the Abyss. */
+    static final String LOG = "relicforge_dive_log";
+    /** Each bearer's dive under way: blocks sunk so far, and the height it was last at. */
+    private static final Map<UUID, double[]> DIVING = new ConcurrentHashMap<>();
+    /** A dive counts once it sinks this far. */
+    static final double COUNTS = 4;
+
+    static com.jams.relicforge.core.withheld.WithheldPages.Log log(ServerPlayer p) {
+        net.minecraft.nbt.CompoundTag t = p.getPersistentData().getCompound(LOG);
+        return new com.jams.relicforge.core.withheld.WithheldPages.Log(t.getInt("Dives"), t.getDouble("Fathoms"), t.getDouble("Best"), t.getDouble("Abyss"));
+    }
+
+    /** A heavy bearer under water sinks: the dive's depth grows; out of the water, the dive is logged. */
+    static void dive(ServerPlayer p, int trim) {
+        boolean under = trim > 0 && p.isInWater();
+        double[] d = DIVING.get(p.getUUID());
+        if (under) {
+            // Only sinking counts (an Abyss wrap jumps up a whole period, and that's not a dive).
+            if (d == null) DIVING.put(p.getUUID(), new double[] {0, p.getY()});
+            else {
+                d[0] += Math.max(0, Math.min(4, d[1] - p.getY()));
+                d[1] = p.getY();
+            }
+            return;
+        }
+        if (d == null) return;
+        DIVING.remove(p.getUUID());
+        double sunk = d[0];
+        if (sunk < COUNTS) return;
+        net.minecraft.nbt.CompoundTag t = p.getPersistentData().getCompound(LOG);
+        t.putInt("Dives", t.getInt("Dives") + 1);
+        t.putDouble("Fathoms", t.getDouble("Fathoms") + sunk);
+        t.putDouble("Best", Math.max(t.getDouble("Best"), sunk));
+        if (com.jams.relicforge.backrooms.AbyssEvents.abyss(p.level())) {
+            boolean deeper = BallastRules.deepBonus(t.getDouble("Abyss")) < BallastRules.deepBonus(sunk);
+            t.putDouble("Abyss", Math.max(t.getDouble("Abyss"), sunk));
+            if (deeper) RelicSounds.play(p.level(), p.getX(), p.getY(), p.getZ(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.PLAYERS, 0.8f, 0.7f);
+        }
+        p.getPersistentData().put(LOG, t);
+    }
 
     static void set(ServerPlayer p, int trim) {
         if (trim == 0) TRIM.remove(p.getUUID());
@@ -145,8 +203,9 @@ public final class BallastService {
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || TRIM.isEmpty() || !(event.player instanceof ServerPlayer p)) return;
+        if (event.phase != TickEvent.Phase.END || TRIM.isEmpty() && DIVING.isEmpty() || !(event.player instanceof ServerPlayer p)) return;
         int trim = trim(p);
+        dive(p, trim);
         if (trim == 0) return;
         if (trim > 0 && p.isInWater() && !p.getAbilities().flying) {
             Vec3 v = p.getDeltaMovement();
@@ -192,10 +251,18 @@ public final class BallastService {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && TRIM.remove(p.getUUID()) != null) hold(p, 0);
+        DIVING.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        net.minecraft.nbt.CompoundTag old = event.getOriginal().getPersistentData();
+        if (old.contains(LOG)) event.getEntity().getPersistentData().put(LOG, old.getCompound(LOG).copy());
     }
 
     @SubscribeEvent
     public static void onStop(ServerStoppingEvent event) {
         TRIM.clear();
+        DIVING.clear();
     }
 }

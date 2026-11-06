@@ -128,7 +128,113 @@ public final class RefilingService {
             boolean marked = f != null && f.a != null, both = marked && f.b != null;
             return RefileRite.actions(marked, both, rite.flag("misfile"));
         }
+
+        @Override
+        public com.jams.relicforge.core.ui.panel.Page panel(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome,
+                Rite rite, Map<String, String> view) {
+            Folders f = FOLDERS.get(player.getUUID());
+            if (f != null && f.dim != player.level().dimension()) f = null;
+            List<int[]> rooms = new ArrayList<>();
+            String here = player.level().dimension().location().toString();
+            for (Room r : rooms(stack)) {
+                int dist = r.dim().equals(here) ? (int) Math.round(Math.sqrt(player.blockPosition().distSqr(r.at()))) : -1;
+                rooms.add(new int[] {r.at().getX(), r.at().getY(), r.at().getZ(), dist});
+            }
+            int half = f != null ? f.half : rite.integer("half", 1);
+            return com.jams.relicforge.core.withheld.WithheldPages.indexOfRooms(f == null || f.a == null ? null : xyz(f.a),
+                    f == null || f.b == null ? null : xyz(f.b), half, rooms, RefilingRules.rooms(rite.integer("half", 1)));
+        }
+
+        @Override
+        public void apply(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome, Rite rite,
+                com.jams.relicforge.core.ui.panel.PanelAction action, Map<String, String> view) {
+            String w = action.widget();
+            ServerLevel level = player.serverLevel();
+            Folders f = FOLDERS.get(player.getUUID());
+            if (f != null && f.dim != level.dimension()) {
+                FOLDERS.remove(player.getUUID());
+                f = null;
+            }
+            List<Room> rooms = new ArrayList<>(rooms(stack));
+            if (w.equals(com.jams.relicforge.core.withheld.WithheldPages.CLEAR)) {
+                FOLDERS.remove(player.getUUID());
+                RelicSounds.play(level, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PUT, SoundSource.PLAYERS, 1f, 0.7f);
+            } else if (w.equals(com.jams.relicforge.core.withheld.WithheldPages.FILE_A)) {
+                if (f == null || f.a == null || rooms.size() >= RefilingRules.rooms(rite.integer("half", 1))) return;
+                rooms.add(new Room(level.dimension().location().toString(), f.a.immutable()));
+                saveRooms(stack, rooms);
+                RelicSounds.play(level, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PUT, SoundSource.PLAYERS, 1f, 1.2f);
+            } else {
+                boolean open = w.startsWith(com.jams.relicforge.core.withheld.WithheldPages.OPEN);
+                String prefix = open ? com.jams.relicforge.core.withheld.WithheldPages.OPEN : com.jams.relicforge.core.withheld.WithheldPages.FORGET;
+                if (!w.startsWith(prefix)) return;
+                int i;
+                try {
+                    i = Integer.parseInt(w.substring(prefix.length()));
+                } catch (NumberFormatException e) {
+                    return;
+                }
+                if (i < 0 || i >= rooms.size()) return;
+                if (!open) {
+                    rooms.remove(i);
+                    saveRooms(stack, rooms);
+                    return;
+                }
+                Room r = rooms.get(i);
+                if (!r.dim().equals(level.dimension().location().toString())
+                        || player.blockPosition().distSqr(r.at()) > (double) RefilingRules.ROOM_REACH * RefilingRules.ROOM_REACH) return;
+                if (f == null) {
+                    f = new Folders();
+                    f.dim = level.dimension();
+                    f.half = rite.integer("half", 1);
+                    FOLDERS.put(player.getUUID(), f);
+                }
+                if (f.a == null) f.a = r.at();
+                else if (f.b == null && !RefilingRules.overlap(xyz(f.a), xyz(r.at()), f.half)) f.b = r.at();
+                else return;
+                outline(level, r.at(), f.half);
+                RelicSounds.play(level, player.getX(), player.getY(), player.getZ(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1f, 1.1f);
+            }
+        }
     };
+
+    // --- the Index of Rooms -------------------------------------------------------------------------------------------
+
+    /** A filed room: its dimension and its folder's centre. */
+    record Room(String dim, BlockPos at) {}
+
+    static final String ROOMS = "RelicRooms";
+
+    static List<Room> rooms(net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.nbt.CompoundTag tag = stack.getTag();
+        if (tag == null) return List.of();
+        List<Room> out = new ArrayList<>();
+        for (net.minecraft.nbt.Tag t : tag.getList(ROOMS, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            net.minecraft.nbt.CompoundTag c = (net.minecraft.nbt.CompoundTag) t;
+            out.add(new Room(c.getString("Dim"), BlockPos.of(c.getLong("At"))));
+        }
+        return out;
+    }
+
+    static void saveRooms(net.minecraft.world.item.ItemStack stack, List<Room> rooms) {
+        if (stack.isEmpty()) return;
+        if (rooms.isEmpty()) {
+            stack.removeTagKey(ROOMS);
+            return;
+        }
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (Room r : rooms) {
+            net.minecraft.nbt.CompoundTag c = new net.minecraft.nbt.CompoundTag();
+            c.putString("Dim", r.dim());
+            c.putLong("At", r.at().asLong());
+            list.add(c);
+        }
+        stack.getOrCreateTag().put(ROOMS, list);
+    }
+
+    static int[] xyz(BlockPos p) {
+        return new int[] {p.getX(), p.getY(), p.getZ()};
+    }
 
     /** The block {@code p} looks at within {@code reach}, or null. */
     @Nullable

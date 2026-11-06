@@ -90,7 +90,42 @@ public final class RiggingService {
         public List<CastBindings.Action> actions(ServerPlayer player, RelicGenome genome, Rite rite) {
             return RiggingRite.actions(aimed(player) != null, RiggingFx.linesOf(player.getUUID()) > 0, rite.flag("flown_set"));
         }
+
+        @Override
+        public com.jams.relicforge.core.ui.panel.Page panel(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome,
+                Rite rite, Map<String, String> view) {
+            long now = player.level().getGameTime();
+            List<com.jams.relicforge.core.withheld.WithheldPages.Hung> lines = new ArrayList<>();
+            for (RiggingFx.Up u : RiggingFx.upOf(player.getUUID())) {
+                LivingEntity l = u.load();
+                int ground = l.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, l.getBlockX(), l.getBlockZ());
+                lines.add(new com.jams.relicforge.core.withheld.WithheldPages.Hung(named(l), Math.max(0, l.getY() - ground),
+                        (int) Math.max(0, (u.until() - now + 19) / 20), l.getUUID().toString()));
+            }
+            return com.jams.relicforge.core.withheld.WithheldPages.riggingPlot(lines, rite.integer("lines", 1), sandbags(player.getUUID(), now),
+                    weight(player), rite.flag("flown_set"));
+        }
+
+        @Override
+        public void apply(ServerPlayer player, net.minecraft.world.item.ItemStack stack, RelicGenome genome, Rite rite,
+                com.jams.relicforge.core.ui.panel.PanelAction action, Map<String, String> view) {
+            String w = action.widget();
+            if (w.equals(com.jams.relicforge.core.withheld.WithheldPages.LET_GO)) RiggingFx.letGo(player.serverLevel(), player.getUUID());
+            else if (w.startsWith(com.jams.relicforge.core.withheld.WithheldPages.CUT)) {
+                try {
+                    RiggingFx.cut(player.serverLevel(), player.getUUID(), UUID.fromString(w.substring(com.jams.relicforge.core.withheld.WithheldPages.CUT.length())));
+                } catch (IllegalArgumentException ignored) {
+                    // A stale press: that line is gone.
+                }
+            }
+        }
     };
+
+    /** A creature's name for a panel page: its own name if it has one (or is a player), else its kind's. */
+    public static Map<String, Object> named(Entity e) {
+        if (e instanceof Player || e.hasCustomName()) return com.jams.relicforge.core.ui.panel.Txt.lit(e.getName().getString());
+        return com.jams.relicforge.core.ui.panel.Txt.of(e.getType().getDescriptionId());
+    }
 
     // --- aiming ----------------------------------------------------------------------------------------------
 

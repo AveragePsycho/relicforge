@@ -49,6 +49,11 @@ public final class OffPlanLevel implements LevelPlan {
      * always did, so a floor nobody has left yet never changes under them.
      */
     public static final int VERSION = 3;
+    /**
+     * Withheld Index V8: the Off-Plan floor the Unfiled Drawer is on this roll (-1 none). Set by the server
+     * (withheld.extrude.UnfiledDrawer); that floor draws one black bar fewer.
+     */
+    public static volatile int UNFILED = -1;
     /** Strange side GW9-GW13: the first slot version whose Redacted pieces carry the odd overlays. */
     public static final int ODD_FROM = 3;
     /** How many Redacted pieces carry one. */
@@ -193,6 +198,18 @@ public final class OffPlanLevel implements LevelPlan {
          */
         @Nullable
         public int[] bar(Patch p) {
+            int[] b = rolledBar(p);
+            if (b == null || depth != UNFILED) return b;
+            // Withheld Index V8's tell: on the Unfiled Drawer's floor the first bar is missing (the floor is one short).
+            for (Patch q : patches) {
+                if (q.index() == p.index()) return null;
+                if (rolledBar(q) != null) return b;
+            }
+            return b;
+        }
+
+        @Nullable
+        private int[] rolledBar(Patch p) {
             if (stratum != Stratum.REDACTED || boss || p.size() < 12) return null;
             SeededRandom r = new SeededRandom(Seeds.combine(Seeds.combine(seed, p.index()), Seeds.ofString("black_bar")));
             if (!r.chance(BARRED)) return null;

@@ -64,6 +64,8 @@ public class AnnexConstruct extends Monster {
     private static final EntityDataAccessor<Integer> STRAIN = SynchedEntityData.defineId(AnnexConstruct.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FOCUS = SynchedEntityData.defineId(AnnexConstruct.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> FOCUS_TICK = SynchedEntityData.defineId(AnnexConstruct.class, EntityDataSerializers.INT);
+    /** Withheld V6's tell: near the Decommissioned Line one plate is stripped off (which one, by the roll); -1 none. */
+    private static final EntityDataAccessor<Integer> STRIPPED = SynchedEntityData.defineId(AnnexConstruct.class, EntityDataSerializers.INT);
 
     /** Its hitbox is never wider or taller than this (its reach is its moves; a wide box can't find its way). */
     static final float MAX_WIDTH = 2.6f, MAX_HEIGHT = 4.5f;
@@ -130,6 +132,7 @@ public class AnnexConstruct extends Monster {
         entityData.define(STRAIN, 125);
         entityData.define(FOCUS, -1);
         entityData.define(FOCUS_TICK, 0);
+        entityData.define(STRIPPED, -1);
     }
 
     @Override
@@ -152,6 +155,16 @@ public class AnnexConstruct extends Monster {
 
     public int focus() {
         return entityData.get(FOCUS);
+    }
+
+    /** The posed part index whose plate is missing (never the core, part 0), or -1. */
+    public int stripped(int parts) {
+        int s = entityData.get(STRIPPED);
+        return s < 0 || parts < 2 ? -1 : 1 + s % (parts - 1);
+    }
+
+    public void strip(int which) {
+        if (entityData.get(STRIPPED) != which) entityData.set(STRIPPED, which);
     }
 
     public int focusTick() {

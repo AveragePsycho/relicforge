@@ -49,6 +49,7 @@ public final class ConfiscationService {
                 EffectRunner.resolve(ctx, List.of(aimed), aimed.position(), false);
                 if (lot != null) {
                     save(p, stack, ConfiscationRules.shelve(shelf, lot, rite.integer("slots", 2)));
+                    Shelf.logKind(stack, lot);
                     com.jams.relicforge.advancement.CodeAdvancements.award(p, "cornerstones/confiscation");
                 }
                 return Targeting.Hit.none();
@@ -84,6 +85,40 @@ public final class ConfiscationService {
             boolean full = shelf.size() >= rite.integer("slots", 2);
             return ConfiscationRite.actions(com.jams.relicforge.withheld.rigging.RiggingService.aimedAt(player) != null, !shelf.isEmpty(),
                     rite.flag("returns"), rite.flag("amnesty") && full);
+        }
+
+        @Override
+        public com.jams.relicforge.core.ui.panel.Page panel(ServerPlayer player, ItemStack stack, RelicGenome genome, Rite rite,
+                java.util.Map<String, String> view) {
+            long now = player.level().getGameTime();
+            return com.jams.relicforge.core.withheld.WithheldPages.shelf(Shelf.fresh(Shelf.read(stack), now), rite.integer("slots", 2), now,
+                    rite.flag("returns"), rite.flag("amnesty"), Shelf.ledger(stack));
+        }
+
+        @Override
+        public void apply(ServerPlayer player, ItemStack stack, RelicGenome genome, Rite rite, com.jams.relicforge.core.ui.panel.PanelAction action,
+                java.util.Map<String, String> view) {
+            List<Lot> shelf = Shelf.fresh(Shelf.read(stack), player.level().getGameTime());
+            String w = action.widget();
+            if (w.equals(com.jams.relicforge.core.withheld.WithheldPages.AMNESTY) && rite.flag("amnesty") && shelf.size() >= rite.integer("slots", 2)) {
+                List<LivingEntity> side = new ArrayList<>(Allies.near(player, player.position(), ConfiscationRules.AMNESTY_REACH));
+                if (!side.contains(player)) side.add(0, player);
+                for (Lot l : shelf) for (LivingEntity e : side) ConfiscationFx.reissue(e, l, ConfiscationRules.REISSUE_TICKS);
+                save(player, stack, List.of());
+                RelicSounds.play(player.level(), player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 0.6f);
+                com.jams.relicforge.advancement.CodeAdvancements.award(player, "cornerstones/confiscation_mythic");
+                return;
+            }
+            if (!w.startsWith(com.jams.relicforge.core.withheld.WithheldPages.REISSUE)) return;
+            try {
+                int i = Integer.parseInt(w.substring(com.jams.relicforge.core.withheld.WithheldPages.REISSUE.length()));
+                if (i < 0 || i >= shelf.size()) return;
+                List<Lot> rest = new ArrayList<>(shelf);
+                ConfiscationFx.reissue(player, rest.remove(i), ConfiscationRules.REISSUE_TICKS);
+                save(player, stack, rest);
+            } catch (NumberFormatException ignored) {
+                // A stale press: nothing to reissue.
+            }
         }
     };
 

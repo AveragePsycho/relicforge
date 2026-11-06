@@ -223,11 +223,34 @@ public final class DomeFooting implements Vaults.Builder {
 
     // --- the tells ---------------------------------------------------------------------------------------
 
-    /** In rain, dark ropes hang out of the clouds over it, swaying, and creak. */
+    /** The hour of the morning (day time) the rib's shadow falls the wrong way, and how long it lasts. */
+    static final int SHADOW_FROM = 1000, SHADOW_FOR = 1500;
+
+    /** Whether, at this day time, the rib casts its wrong-way shadow. */
+    static boolean wrongShadow(long dayTime) {
+        long t = Math.floorMod(dayTime, 24000L);
+        return t >= SHADOW_FROM && t < SHADOW_FROM + SHADOW_FOR;
+    }
+
+    /**
+     * In rain, dark ropes hang out of the clouds over it, swaying, and creak. On a clear morning, for an hour, the rib's
+     * shadow falls east, toward the sun, as if something above were lit from the west.
+     */
     @Override
     public void tell(ServerLevel level, BlockPos door, Suite suite) {
         int gy = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, door.getX(), door.getZ() + 6);
         BlockPos sky = new BlockPos(door.getX(), gy, door.getZ() + 6);
+        if (!level.isRaining() && wrongShadow(level.getDayTime())) {
+            net.minecraft.core.particles.DustParticleOptions shade = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.04f, 0.04f, 0.06f), 2.2f);
+            for (int dx = 2; dx <= 14; dx++)
+                for (int dz = 2; dz <= 10; dz++) {
+                    if (Math.abs(dz - 6) > 1 + (14 - dx) / 6 || level.random.nextInt(3) != 0) continue;
+                    int x = door.getX() + dx, z = door.getZ() + dz;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    level.sendParticles(shade, x + level.random.nextDouble(), y + 0.05, z + level.random.nextDouble(), 1, 0, 0, 0, 0);
+                }
+            return;
+        }
         if (!level.isRaining() || !level.getBiome(sky).value().hasPrecipitation()) return;
         long t = level.getGameTime();
         for (int i = 0; i < 3; i++) {

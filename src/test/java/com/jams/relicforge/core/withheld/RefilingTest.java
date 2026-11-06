@@ -51,4 +51,12 @@ class RefilingTest {
         assertEquals(RefileRite.CLEAR, RefileRite.actions(true, false, true).get(1).id());
         assertTrue(Suite.BUILT.contains(Suite.REFILING));
     }
+
+    @Test
+    void containmentCountsOneCellMoreThanThereIs() {
+        var plan = com.jams.relicforge.core.secret.ResearchPlan.PLAN;
+        String want = Integer.toString(plan.cells.size() + 1);
+        assertTrue(plan.signs.stream().anyMatch(s -> s.kind().equals("NUMBER") && s.text().equals(want)),
+                "the count by Containment's door");
+    }
 }
