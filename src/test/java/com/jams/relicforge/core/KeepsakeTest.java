@@ -67,6 +67,9 @@ class KeepsakeTest {
                 if (p.getFileName().toString().equals("sun_shard.json") || p.getFileName().toString().equals("sealed_eye.json")) continue; // the finale trophies have no tier
                 String json = Files.readString(p);
                 assertFalse(json.contains("survives_explosion"), p.getFileName() + " loses upgraded stations to creepers");
+                // rf750: the forge's parts (shelf, table, bench, chimney, rack) have no tier to keep.
+                if (java.util.Set.of("casting_table.json", "forge_chimney.json", "forge_shelf.json", "hammer_rack.json", "pattern_bench.json")
+                        .contains(p.getFileName().toString())) continue;
                 assertTrue(json.contains("copy_state"), p.getFileName() + " keeps its tier");
             }
         }

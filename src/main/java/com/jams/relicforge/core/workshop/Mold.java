@@ -60,7 +60,11 @@ public final class Mold {
      * pour. 0..1 of the kiln's full tilt; the pour's best flow at that point.
      */
     public static double channel(ArtifactKind kind, double fill) {
-        double[] w = profile(kind);
+        return channel(profile(kind), fill);
+    }
+
+    /** As {@link #channel(ArtifactKind, double)}, for any outline (a relic's matrix: relic forging rework). */
+    public static double channel(double[] w, double fill) {
         int i = (int) Math.max(0, Math.min(COLUMNS - 1, Math.floor(fill * COLUMNS)));
         // Wider sections take a faster pour; narrow ones choke.
         return 0.3 + 0.55 * w[i];

@@ -8,11 +8,6 @@
           "type": "minecraft:item",
           "name": "relicforge:forge_chimney"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

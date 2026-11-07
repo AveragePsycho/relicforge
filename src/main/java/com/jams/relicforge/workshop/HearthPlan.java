@@ -85,7 +85,7 @@ public record HearthPlan(JobKind kind, Rarity rarity, List<String> elements, Str
     }
 
     /** The delivery families the anvil can lean a fusion towards. */
-    public static final List<String> FAMILIES = List.of("projectile", "area", "touch", "conjured", "channel", "zone", "construct", "dash");
+    public static final List<String> FAMILIES = com.jams.relicforge.core.workshop.Matrix.LEANS;
 
     private static HearthPlan bad(Problem p) {
         return new HearthPlan(JobKind.ARTIFACT, Rarity.COMMON, List.of(), "", p, 0, List.of(), Map.of());

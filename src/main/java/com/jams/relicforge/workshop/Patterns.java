@@ -45,6 +45,18 @@ public final class Patterns {
     /** Pattern id prefix to what pressing it makes (null when it can't be made now). */
     private static final Map<String, BiFunction<ServerPlayer, String, ItemStack>> PRESSERS = new LinkedHashMap<>();
 
+    /** Patterns every bench can press without learning them (a blank relic matrix). */
+    private static final List<String> ALWAYS = new ArrayList<>();
+
+    static {
+        // Relic forging rework: relic matrices. A blank one is always there; a lean's comes from a found pattern.
+        presser(com.jams.relicforge.core.workshop.Matrix.PREFIX, (player, id) -> {
+            String lean = com.jams.relicforge.core.workshop.Matrix.fromPattern(id);
+            return lean == null ? null : com.jams.relicforge.item.MatrixItem.create(lean);
+        });
+        ALWAYS.add(com.jams.relicforge.core.workshop.Matrix.pattern(com.jams.relicforge.core.workshop.Matrix.BLANK));
+    }
+
     /** Registers what pressing a learned pattern whose id starts with {@code prefix} makes. */
     public static void presser(String prefix, BiFunction<ServerPlayer, String, ItemStack> make) {
         PRESSERS.put(prefix, make);
@@ -63,6 +75,18 @@ public final class Patterns {
     public static void use(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.serverLevel();
         if (!(level.getBlockEntity(pos) instanceof PatternBenchBlockEntity bench)) return;
+        // Relic forging rework (R3, Jams): a matrix pattern found in the wild is taught to the bench and spent.
+        String taught = com.jams.relicforge.item.MatrixPatternItem.lean(player.getMainHandItem());
+        if (taught != null) {
+            if (bench.learn(com.jams.relicforge.core.workshop.Matrix.pattern(taught))) {
+                if (!player.isCreative()) player.getMainHandItem().shrink(1);
+                level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1f, 0.8f);
+                level.playSound(null, pos, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.BLOCKS, 0.8f, 1f);
+            } else {
+                level.playSound(null, pos, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.6f, 0.5f);
+            }
+            return;
+        }
         String base = BlueprintItem.base(player.getMainHandItem());
         if (!base.isEmpty()) {
             var b = RelicContent.artifacts().base(base).orElse(null);
@@ -74,7 +98,8 @@ public final class Patterns {
         }
         List<String> patterns = new ArrayList<>();
         for (ArtifactKind k : ArtifactKind.values()) patterns.add(k.id());
-        patterns.addAll(bench.learned());
+        for (String a : ALWAYS) if (!patterns.contains(a)) patterns.add(a);
+        for (String l : bench.learned()) if (!patterns.contains(l)) patterns.add(l);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BenchOpenPacket(pos, patterns, carried(player)));
     }
 
@@ -92,7 +117,7 @@ public final class Patterns {
     private static ItemStack make(ServerPlayer player, PatternBenchBlockEntity bench, String id) {
         ArtifactKind kind = ArtifactKind.byId(id);
         if (kind != null) return MoldItem.create(kind, "");
-        if (!bench.learned().contains(id)) return null;
+        if (!bench.learned().contains(id) && !ALWAYS.contains(id)) return null;
         for (Map.Entry<String, BiFunction<ServerPlayer, String, ItemStack>> e : PRESSERS.entrySet()) {
             if (id.startsWith(e.getKey())) return e.getValue().apply(player, id);
         }

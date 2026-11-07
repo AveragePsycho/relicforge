@@ -247,6 +247,14 @@ public final class RelicGenerator {
      * the plain result) salts the seed, so the inscription table can offer a few candidates.
      */
     public RelicGenome fromShards(Collection<Shard> shards, Rarity rarityOverride, int variant) {
+        return fromShards(shards, rarityOverride, variant, "");
+    }
+
+    /**
+     * Relic forging rework: as above, poured into a matrix that leans to {@code lean} (a delivery family, "" for none):
+     * the lean joins the shards' affinity, so deliveries and parts that provide it are likelier.
+     */
+    public RelicGenome fromShards(Collection<Shard> shards, Rarity rarityOverride, int variant, String lean) {
         if (shards.size() != SHARDS_PER_RELIC) {
             throw new IllegalArgumentException("need exactly " + SHARDS_PER_RELIC + " shards, got " + shards.size());
         }
@@ -263,6 +271,7 @@ public final class RelicGenerator {
         ranked.sort(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()));
         Set<String> affinity = new LinkedHashSet<>();
         for (int i = 0; i < Math.min(3, ranked.size()); i++) affinity.add(ranked.get(i).getKey());
+        if (lean != null && !lean.isEmpty()) affinity.add(lean);
 
         long seed = Seeds.combineUnordered(seeds);
         if (variant != 0) seed = Seeds.combine(seed, variant);

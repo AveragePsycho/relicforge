@@ -75,6 +75,13 @@ public final class CastingService {
         long loadedAt;
         final Map<String, Integer> clutch = new LinkedHashMap<>();
         final List<ItemStack> taken = new ArrayList<>();
+        // Relic forging rework: a relic cast's matrix lean (null for a mold's cast), the kiln's rank cap, what was
+        // loaded and the keystone (the first relic dragged in).
+        String lean;
+        com.jams.relicforge.core.relic.Rarity cap;
+        HearthPlan plan;
+        long keystone;
+        int phases = 1;
 
         Charge(BlockPos table, BlockPos hearth, ArtifactKind kind, String base, int level, int capacity, double window, long seed, long openedAt) {
             this.table = table;
@@ -96,7 +103,10 @@ public final class CastingService {
 
     /** Whether a shelf takes this: an artifact material (an ingot, a gem, a plate...). */
     public static boolean meltable(ItemStack stack) {
-        return !stack.isEmpty() && HearthPlan.materialOf(RelicContent.artifacts(), stack) != null;
+        if (stack.isEmpty()) return false;
+        // Relic forging rework: shards and relics melt into lumen.
+        if (relicInput(stack)) return true;
+        return HearthPlan.materialOf(RelicContent.artifacts(), stack) != null;
     }
 
     /** The heat a material needs (core.workshop.StationLevel#meltLevel). */
@@ -134,6 +144,11 @@ public final class CastingService {
         if (!(level.getBlockEntity(table) instanceof CastingTableBlockEntity be)) return;
         settle(player); // a kiln left loaded elsewhere is given up first
         ItemStack mold = be.get(0);
+        String lean = com.jams.relicforge.item.MatrixItem.lean(mold);
+        if (lean != null) {
+            openRelic(player, table, lean);
+            return;
+        }
         ArtifactKind kind = MoldItem.kind(mold);
         if (kind == null) {
             refuse(player, "no_mold");
@@ -187,6 +202,7 @@ public final class CastingService {
     public static boolean load(ServerPlayer player, BlockPos table, List<String> picks) {
         Charge c = CHARGES.get(player.getUUID());
         if (c == null || c.loaded || !c.table.equals(table) || player.distanceToSqr(Vec3.atCenterOf(table)) > REACH_SQR) return false;
+        if (c.lean != null) return loadRelic(player, c, picks);
         ServerLevel level = player.serverLevel();
         List<Entry> entries = shelves(level, c.hearth);
         Map<Integer, Integer> want = new LinkedHashMap<>();
@@ -244,6 +260,10 @@ public final class CastingService {
         CHARGES.remove(player.getUUID());
         ServerLevel level = player.serverLevel();
         long now = level.getGameTime();
+        if (c.lean != null) {
+            resultRelic(player, c, msg);
+            return;
+        }
         if (msg.disaster()) {
             // A meltdown: half the metal is lost in the kiln.
             for (ItemStack s : c.taken) {
@@ -354,6 +374,234 @@ public final class CastingService {
     public static boolean pending(UUID player, BlockPos pos) {
         Charge c = CHARGES.get(player);
         return c != null && c.table.equals(pos);
+    }
+
+    // --- relic casts (relic forging rework) ------------------------------------------------------
+
+    /** A shard or a relic: what a relic cast melts into lumen. */
+    public static boolean relicInput(ItemStack stack) {
+        return com.jams.relicforge.item.RelicNbt.fromStack(stack).isPresent() || com.jams.relicforge.item.RelicShardItem.rarity(stack).isPresent();
+    }
+
+    /** One relic input on a shelf. */
+    public record RelicEntry(int index, ShelfBlockEntity shelf, int slot, ItemStack stack, boolean relic, Rarity rank) {}
+
+    /** The shards and relics on the shelves within reach of the kiln, in a fixed order. */
+    public static List<RelicEntry> relicShelves(Level level, BlockPos hearth) {
+        List<ShelfBlockEntity> found = new ArrayList<>();
+        int r = StationLevel.FIXTURE_REACH;
+        for (BlockPos p : BlockPos.betweenClosed(hearth.offset(-r, -r, -r), hearth.offset(r, r, r))) {
+            if (level.getBlockEntity(p) instanceof ShelfBlockEntity s) found.add(s);
+        }
+        found.sort(Comparator.comparingLong(s -> s.getBlockPos().asLong()));
+        List<RelicEntry> out = new ArrayList<>();
+        for (ShelfBlockEntity s : found) {
+            for (int i = 0; i < s.slots(); i++) {
+                ItemStack st = s.get(i);
+                if (st.isEmpty()) continue;
+                var g = com.jams.relicforge.item.RelicNbt.fromStack(st);
+                if (g.isPresent()) {
+                    out.add(new RelicEntry(out.size(), s, i, st, true, g.get().rarity()));
+                    continue;
+                }
+                var shard = com.jams.relicforge.item.RelicShardItem.rarity(st);
+                if (shard.isPresent()) out.add(new RelicEntry(out.size(), s, i, st, false, shard.get()));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * A matrix on the table: the load shows the shards and relics on the shelves. Options: the tag, "matrix:lean", "",
+     * the kiln's level and capacity, 0 units (a relic cast counts its own), the flecks, fuel, the cap's rank, then
+     * "index|item|relic or shard|count|rank|ok|name|seed" per entry ("ok": this kiln is hot enough for its rank).
+     */
+    private static void openRelic(ServerPlayer player, BlockPos table, String lean) {
+        ServerLevel level = player.serverLevel();
+        BlockPos hearth = Workshop.hearthNear(level, table);
+        Stations.Reading r = hearth == null ? null : Stations.read(level, hearth);
+        if (r == null || r.level() < 1 || r.capacity() <= 0) {
+            refuse(player, "no_kiln");
+            return;
+        }
+        double window = StationLevel.window(r.level());
+        List<Component> aids = new ArrayList<>();
+        int mastery = WorkshopEvents.mastery(player);
+        if (mastery > 0) {
+            window *= 1 + mastery / 100.0;
+            aids.add(Component.translatable("screen.relicforge.workshop.aid.mastery", mastery));
+        }
+        if (count(player.getInventory(), s -> s.is(Items.BLAZE_POWDER)) > 0) {
+            window *= WorkshopService.BLAZE;
+            aids.add(Component.translatable("screen.relicforge.workshop.aid.blaze"));
+        }
+        long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
+        Charge c = new Charge(table.immutable(), hearth.immutable(), null, "", r.level(), r.capacity(), window, seed, level.getGameTime());
+        c.lean = lean;
+        c.cap = StationLevel.relicCap(r.level());
+        CHARGES.put(player.getUUID(), c);
+        List<String> options = new ArrayList<>();
+        options.add(TAG);
+        options.add(com.jams.relicforge.core.workshop.Matrix.pattern(lean));
+        options.add("");
+        options.add(String.valueOf(r.level()));
+        options.add(String.valueOf(r.capacity()));
+        options.add("0");
+        options.add(String.valueOf(CastGame.flecks(seed)));
+        options.add(hasFuel(player) ? "fuel" : "nofuel");
+        options.add(c.cap.id());
+        for (RelicEntry e : relicShelves(level, hearth)) {
+            String name = e.relic ? com.jams.relicforge.item.RelicNbt.fromStack(e.stack).map(g -> g.name()).orElse("") : "";
+            long gs = e.relic ? com.jams.relicforge.item.RelicNbt.fromStack(e.stack).map(g -> g.seed()).orElse(0L) : 0L;
+            options.add(e.index + "|" + ForgeRegistries.ITEMS.getKey(e.stack.getItem()) + "|" + (e.relic ? "relic" : "shard") + "|" + e.stack.getCount()
+                    + "|" + e.rank.id() + "|" + (c.cap.atLeast(e.rank) ? 1 : 0) + "|" + name.replace("|", "/") + "|" + gs);
+        }
+        level.playSound(null, table, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(table, Stage.CAST, false, window, seed, 0,
+                List.of(), options, List.of(), 1.0, JobKind.SHARDS.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false));
+    }
+
+    /** A relic charge: "index:count" per entry, in the order the smith dragged them (the first relic is the keystone). */
+    private static boolean loadRelic(ServerPlayer player, Charge c, List<String> picks) {
+        ServerLevel level = player.serverLevel();
+        List<RelicEntry> entries = relicShelves(level, c.hearth);
+        Map<Integer, Integer> want = new LinkedHashMap<>();
+        for (String p : picks) {
+            String[] s = p.split(":");
+            try {
+                int idx = Integer.parseInt(s[0]), n = Integer.parseInt(s[1]);
+                if (n > 0) want.merge(idx, n, Integer::sum);
+            } catch (RuntimeException e) {
+                return fail(player, c);
+            }
+        }
+        List<ItemStack> inputs = new ArrayList<>();
+        long keystone = 0;
+        for (Map.Entry<Integer, Integer> w : want.entrySet()) {
+            if (w.getKey() < 0 || w.getKey() >= entries.size()) return fail(player, c);
+            RelicEntry e = entries.get(w.getKey());
+            if (w.getValue() > e.stack.getCount() || !c.cap.atLeast(e.rank)) return fail(player, c);
+            inputs.add(e.stack.copyWithCount(w.getValue()));
+            if (e.relic && keystone == 0) keystone = com.jams.relicforge.item.RelicNbt.fromStack(e.stack).map(g -> g.seed()).orElse(0L);
+        }
+        HearthPlan plan = HearthPlan.of(inputs, RelicContent.worldSalt(level.getServer()));
+        if (!plan.ok() || !plan.kind().relic()) return fail(player, c);
+        if (!fuel(player)) return fail(player, c);
+        for (Map.Entry<Integer, Integer> w : want.entrySet()) {
+            RelicEntry e = entries.get(w.getKey());
+            c.taken.add(e.stack.split(w.getValue()));
+            e.shelf.changed();
+        }
+        c.plan = plan;
+        c.keystone = plan.kind() == JobKind.FUSION ? keystone : 0;
+        c.phases = plan.kind() == JobKind.FUSION ? c.taken.size() : 1;
+        c.loaded = true;
+        c.loadedAt = level.getGameTime();
+        level.playSound(null, c.hearth, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.8f);
+        level.playSound(null, c.hearth, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8f, 0.7f);
+        StationFx.play(level, StationMove.PUMP, StationFx.colour(plan.rarity()), Vec3.atCenterOf(c.hearth).add(0, 0.7, 0));
+        return true;
+    }
+
+    /** The relic cast's pour: the lumen runs into the matrix and comes out a hot work, after the fusion's bloom roll. */
+    private static void resultRelic(ServerPlayer player, Charge c, StageResultPacket msg) {
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        HearthPlan plan = c.plan;
+        if (msg.disaster()) {
+            // A meltdown: the lumen is lost, and shards are left in the kiln (half what went in, at the lowest rank).
+            int n = 0;
+            Rarity lowest = plan.rarity();
+            for (ItemStack s : c.taken) {
+                n += s.getCount();
+                var g = com.jams.relicforge.item.RelicNbt.fromStack(s);
+                Rarity r = g.isPresent() ? g.get().rarity() : com.jams.relicforge.item.RelicShardItem.rarity(s).orElse(lowest);
+                if (!r.atLeast(lowest)) lowest = r;
+            }
+            give(player, com.jams.relicforge.item.RelicShardItem.create(com.jams.relicforge.core.drop.DropTable.shardRank(lowest), java.util.Set.of(),
+                    Grading.shatterShards(n)));
+            Vec3 at = Vec3.atCenterOf(c.hearth).add(0, 0.6, 0);
+            level.playSound(null, c.hearth, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.7f, 1.3f);
+            level.playSound(null, c.hearth, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
+            StationFx.play(level, StationMove.SHATTER, StationFx.colour(plan.rarity()), at);
+            return;
+        }
+        String lean = c.lean;
+        CastGame pour = msg.skip() ? null : CastGame.replayMatrix(lean, c.window, CastGame.decode(msg.runes()));
+        double purity, integrity;
+        int shuts = 0;
+        if (pour == null) {
+            purity = Grading.PLAIN;
+            integrity = Grading.PLAIN;
+        } else {
+            int honest = HeatGame.duration(c.phases) + pour.ticks();
+            long took = now - c.loadedAt;
+            if (took < honest / 4) {
+                tell(player, Component.translatable("message.relicforge.workshop.rejected"));
+                slag(player, c);
+                return;
+            }
+            double melt = WorkshopService.plausible(clamp(msg.score()), took, honest);
+            int flecks = CastGame.flecks(c.seed);
+            int skimmed = Math.max(0, Math.min(flecks, (int) Math.round(msg.aux())));
+            purity = CastGame.purity(melt, skimmed, flecks);
+            integrity = pour.integrity();
+            shuts = pour.shuts();
+        }
+        WorkState w = new WorkState();
+        w.kind = plan.kind();
+        w.rules = WorkState.RELIC_CAST_RULES;
+        w.cap = c.cap;
+        w.tier = StationLevel.tier(c.level);
+        w.lean = com.jams.relicforge.core.workshop.Matrix.leanOf(lean);
+        w.integrity = integrity;
+        w.cracks = shuts > 0 ? 1 : 0;
+        w.elements = new ArrayList<>(plan.elements());
+        w.scores.put(Stage.CAST, purity);
+        if (msg.skip()) w.skipped = true;
+        boolean bloomed = false;
+        if (plan.kind() == JobKind.FUSION) {
+            List<com.jams.relicforge.core.relic.RelicGenome> relics = new ArrayList<>();
+            for (ItemStack s : c.taken) com.jams.relicforge.item.RelicNbt.fromStack(s).ifPresent(relics::add);
+            Rarity top = com.jams.relicforge.core.fusion.Fusion.topRarity(relics);
+            Rarity ceiling = com.jams.relicforge.core.fusion.FusionOdds.ceilingOf(relics);
+            // A kiln too cold for the ceiling can't bloom into it: the fusion stays at its top rank.
+            if (!c.cap.atLeast(ceiling)) ceiling = top;
+            bloomed = ceiling != top && com.jams.relicforge.core.fusion.FusionOdds.blooms(relics, plan.seed());
+            w.rarity = bloomed ? ceiling : top;
+            w.floor = bloomed ? top : null;
+            w.reach = ceiling;
+            w.seed = plan.seed();
+            w.keystone = c.keystone;
+            w.kindred = com.jams.relicforge.core.fusion.FusionOdds.band(com.jams.relicforge.core.fusion.FusionOdds.kinshipOf(relics))
+                    == com.jams.relicforge.core.fusion.FusionOdds.Band.KINDRED;
+        } else {
+            w.rarity = plan.rarity();
+            w.seed = c.seed;
+        }
+        ItemStack piece = WorkpieceNbt.create(w, plan.material(), c.taken, now);
+        if (level.getBlockEntity(c.table) instanceof CastingTableBlockEntity be && com.jams.relicforge.item.MatrixItem.lean(be.get(0)) != null) {
+            ItemStack matrix = be.get(0);
+            if (com.jams.relicforge.item.MatrixItem.cast(matrix)) {
+                be.set(0, ItemStack.EMPTY);
+                level.playSound(null, c.table, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
+            } else {
+                be.set(0, matrix);
+            }
+        }
+        give(player, piece);
+        Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
+        level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.4f);
+        if (bloomed) {
+            // The bloom: the lumen flashes into the next rank's colour with a rising chime. Nothing is said.
+            level.playSound(null, c.table, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1f, 1.2f);
+            level.playSound(null, c.table, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.6f, 1.6f);
+            StationFx.play(level, StationMove.RING, StationFx.colour(w.rarity), at);
+        } else {
+            level.playSound(null, c.table, SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.BLOCKS, 0.6f, 0.8f);
+        }
+        StationFx.play(level, StationMove.FINISH, StationFx.colour(w.rarity), at, at, 0);
+        com.jams.relicforge.journey.Journeys.touch(player, "cast");
     }
 
     /** An alloy's materials in the order they melt (empty for one material). */

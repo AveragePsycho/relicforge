@@ -8,11 +8,6 @@
           "type": "minecraft:item",
           "name": "relicforge:casting_table"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

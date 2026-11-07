@@ -13786,3 +13786,49 @@ Not playtested. Design doc: https://claude.ai/artifact/NG5kHTCbvb4fcURVshdJjT (r
   sacrifice's affixes at 60% rolls. Then the **Inscription Table** (after the font, since affix slots follow rank).
 - Not yet: hall cooling, gear twists at the font, grindstone/finishing/fittings (later steps), guide pages, real
   textures (models are vanilla-texture cuboids). `Patterns.learn`/`Patterns.presser` are the relic thread's hooks.
+
+## rf751: relic forging rework step 1, relics cast at the Casting Forge (Jams 2026-11-07: R1-R19 A, R3 matrices found in the wild)
+
+Not playtested. Design doc: https://claude.ai/artifact/6qKM3Fg9PgqY2bbbfAowDg. Built on rf750's stations (no new blocks).
+- **Fusion bloom odds** (`core/fusion/FusionOdds`): a fusion only reaches one rank above its top rank when 2+ relics
+  count (each at the top rank counts 1, each one rank below 1/2, rounded down), and then rolls for it from the fusion's
+  seed. Odds by counted relics (2-5) and kinship band (average pairwise shared parts over delivery/form/elements/roles/
+  payloads/motifs: unlike <25%, akin, kindred >60%): 2 {5,15,30}%, 3 {10,30,60}, 4 {15,45,85}, 5 {20,60,100}; x0.75
+  into Fabled (100 stays sure), x0.5 into Mythic. `Fusion.Options` gained `keystone` (the first relic loaded: its parts
+  weigh double) and `kindred` (a kindred bloom keeps every part all inputs share). A Perfect grade no longer promotes a
+  relic cast (`Grading`).
+- **Matrices** (`core/workshop/Matrix`, `item/MatrixItem`, `item/MatrixPatternItem`): the mold for a relic. A blank
+  matrix is always known at the Pattern Bench; the eight delivery-lean patterns (projectile, area, touch, conjured,
+  channel, zone, construct, dash) are found like blueprints (chests at 3/4 the blueprint chance, Journeyman clerics)
+  and taught to a bench by using it with the pattern held. A lean matrix makes its delivery 8x likelier; its channel
+  shape (`Matrix.profile`) shows the lean in the pour. 32 casts per matrix.
+- **Casting a relic** (`CastingService.openRelic/loadRelic/resultRelic`, `CastScreen` relic mode): matrix on a Casting
+  Table, load 10 shards of one rank or 2-5 relics from the Forge Shelves (first relic = keystone), melt, pour.
+  The kiln level caps the rank (`StationLevel.relicCap`: L1 Uncommon, L2 Rare, L3-4 Fabled, L5 Mythic). Bloom rolled
+  at the result; the workpiece runs `Stage.RELIC_ORDER` (cast, resonance with 2+ elements, quench, inscribe) under
+  `WorkState.RELIC_CAST_RULES`. Fabled+ meets its first twist at the melt (the furnace's wheel, spun client-side once
+  the rank is known), a Mythic its second at the altar or trough (`Twist.rollRelicCast`). The old Hearth relic path
+  now refuses relic kinds (`problem.cast_relic`), so nothing bypasses the odds.
+- **Attunement Circle** (`Stations.stones`, tag `relicforge:workshop/ring_stone`): standing stones round the Resonance
+  Altar steady one ring each (`ResonanceGame.steady`: drift x0.6); rings without one wander and drift x1.4.
+- Not yet (relic steps 2-4, waiting on gear steps): facet + recut, runes at the Inlay Bench, bezel/lens/coil fittings,
+  guide pages, real textures. Note: `KeepsakeTest` fails on rf750's `casting_table.json` (survives_explosion).
+
+## rf752: forging rework step 2, finishing passes and hall cooling (Jams 2026-11-07: "On to the next step"; Q1 A, Q3 A, Q6 A)
+
+Not playtested. A cast piece now runs cast, shape, quench, **finish**, soul, inscribe (`Stage.FINISH`; skipped for kinds
+with no pass, `Finish.of`): edged weapons and tools at the **Grindstone Mill**, armour at the **Armourer's Stand**,
+hammers and maces at the **Balance Beam** (new `Station`s, `oldPath()` false; `Station.runs`/`Station.next` pick the
+right one). Each logs its input in the result's `runes` and the server replays it at the window and at 2x
+(`WorkshopService.finishPass`). The score counts at weight 1 in `Grading.castScore`.
+- **Mill** (`GrindGame`, `GrindScreen`): crank A/D in turn (level 1), treadle Space (level 2, fixture: a vanilla
+  grindstone), drip cooler (level 3, a water cauldron), powered at level 4. Hold to press, scroll to tilt; sparks show
+  the bevel. Held too long a spot blues: blued share costs half that share of the quench's hardness.
+- **Stand** (`PlanishGame`, `PlanishScreen`): dents from the anvil's form; click them on the metronome's tick (off the
+  tick adds a dent), then 3 strikes on each of 4 rivets. Fixtures: an anvil, a smithing table.
+- **Beam** (`BalanceGame`, `BalanceScreen`): file the heavy side (hold) or wedge the light side (right-click) until it
+  hangs level, then Dress: one sweep, bear down on the flash. Fixtures: 2 chains, a lantern.
+- **Hall cooling** (`WorkshopEvents.hall`): a smith under a roof within 12 blocks of a roofed Casting Forge has their
+  carried hot works cool at half speed. "Lit" is not checked (the Hearth has no lit state).
+- Left: blunt/armour pass stat leanings (finish only feeds quality now), gear twists at the font, fittings (step 3+),
+  guide pages, real textures.

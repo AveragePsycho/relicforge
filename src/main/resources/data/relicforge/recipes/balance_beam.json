@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "SSS",
+  "C C",
+  "PIP"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "C": {
+   "item": "minecraft:chain"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "item": "relicforge:balance_beam"
+ }
+}

@@ -37,7 +37,7 @@ public class CastingTableBlock extends HeldItemsBlock {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         ItemStack held = player.getMainHandItem();
         ItemStack mold = table.get(0);
-        if (held.getItem() instanceof MoldItem) {
+        if (held.getItem() instanceof MoldItem || held.getItem() instanceof com.jams.relicforge.item.MatrixItem) { // relic forging rework: a matrix sits there too
             table.set(0, held.split(1));
             if (!mold.isEmpty() && !player.getInventory().add(mold)) player.drop(mold, false);
             level.playSound(null, pos, SoundEvents.GRAVEL_PLACE, SoundSource.BLOCKS, 0.7f, 1.2f);

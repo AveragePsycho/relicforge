@@ -42,6 +42,13 @@ public final class ModBlocks {
             new double[][]{{0.25, 0, 1.25, 15.75, 10.25, 14.75}, {2.25, 10, 2.5, 12.75, 15, 12.5}, {12.75, 10, 4, 14.75, 12.5, 6}});
     public static final RegistryObject<WorkshopStationBlock> QUENCH_TROUGH = station(Station.QUENCH_TROUGH, SoundType.WOOD, 1.5f, 0,
             new double[][]{{1, 0, 3, 15, 2.5, 13}, {1, 2.5, 3, 15, 9, 4.5}, {1, 2.5, 11.5, 15, 9, 13}, {1, 2.5, 4.5, 2.5, 9, 11.5}, {13.5, 2.5, 4.5, 15, 9, 11.5}});
+    // rf750 step 2 (forging rework): the finishing stations. Shapes face north.
+    public static final RegistryObject<WorkshopStationBlock> GRINDSTONE_MILL = station(Station.GRINDSTONE_MILL, SoundType.STONE, 2.0f, 0,
+            new double[][]{{1, 0, 2, 15, 2, 14}, {2, 2, 7, 4, 10, 9}, {12, 2, 7, 14, 10, 9}, {5, 3, 2, 11, 15, 14}});
+    public static final RegistryObject<WorkshopStationBlock> ARMOURERS_STAND = station(Station.ARMOURERS_STAND, SoundType.WOOD, 1.5f, 0,
+            new double[][]{{3, 0, 3, 13, 2, 13}, {7, 2, 7, 9, 8, 9}, {3, 8, 5, 13, 15, 11}});
+    public static final RegistryObject<WorkshopStationBlock> BALANCE_BEAM = station(Station.BALANCE_BEAM, SoundType.WOOD, 1.5f, 0,
+            new double[][]{{4, 0, 4, 12, 2, 12}, {7, 2, 7, 9, 14, 9}, {0, 14, 7, 16, 15.5, 9}, {0.5, 7, 5, 5.5, 8.5, 11}, {10.5, 7, 5, 15.5, 8.5, 11}});
 
     // rf750 (forging rework): the multiblock stations' parts. Shapes face north; the block turns them.
     public static final RegistryObject<com.jams.relicforge.block.forge.SoulFontBlock> SOUL_FONT = BLOCKS.register("soul_font",

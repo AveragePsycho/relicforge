@@ -39,6 +39,8 @@ public final class Fusion {
     public static final int MAX_INPUTS = 5;
 
     private final RelicComposer composer;
+    /** The fusion running now's bias, per thread (the client's guide bench fuses too). */
+    private static final ThreadLocal<Bias> BIAS = new ThreadLocal<>();
 
     public Fusion(AxisPool pool) {
         this.composer = new RelicComposer(pool);
@@ -96,11 +98,41 @@ public final class Fusion {
      * leaned it towards (a tag such as "projectile"; deliveries the inputs bring that provide it
      * are eight times likelier; "" for no lean).
      */
-    public record Options(Rarity rarity, String deliveryLean) {
+    public record Options(Rarity rarity, String deliveryLean, long keystone, boolean kindred) {
         public static final Options NONE = new Options(null, "");
 
         public Options {
             deliveryLean = deliveryLean == null ? "" : deliveryLean;
+        }
+
+        public Options(Rarity rarity, String deliveryLean) {
+            this(rarity, deliveryLean, 0L, false);
+        }
+    }
+
+    /**
+     * Relic forging rework (R4 A, R17 A): how much more an inherited entry weighs. The keystone (the first relic dragged
+     * into the kiln, by seed) doubles its own entries; a kindred fusion keeps every entry all its inputs share (a hundred
+     * times the weight, so it is all but sure).
+     */
+    private static final class Bias {
+        final List<RelicGenome> inputs;
+        final RelicGenome keystone;
+        final boolean kindred;
+
+        Bias(List<RelicGenome> inputs, Options o) {
+            this.inputs = inputs;
+            RelicGenome k = null;
+            if (o.keystone() != 0) for (RelicGenome g : inputs) if (g.seed() == o.keystone()) k = g;
+            this.keystone = k;
+            this.kindred = o.kindred();
+        }
+
+        int times(String id, int count, Function<RelicGenome, List<String>> getter) {
+            int m = 1;
+            if (keystone != null && getter.apply(keystone).contains(id)) m *= 2;
+            if (kindred && count >= inputs.size()) m *= 100;
+            return m;
         }
     }
 
@@ -109,6 +141,14 @@ public final class Fusion {
     }
 
     public RelicGenome fuse(List<RelicGenome> unsortedInputs, long worldSalt, Options options) {
+        try {
+            return fuseBiased(unsortedInputs, worldSalt, options);
+        } finally {
+            BIAS.remove();
+        }
+    }
+
+    private RelicGenome fuseBiased(List<RelicGenome> unsortedInputs, long worldSalt, Options options) {
         if (unsortedInputs.size() < MIN_INPUTS || unsortedInputs.size() > MAX_INPUTS) {
             throw new IllegalArgumentException("forging takes " + MIN_INPUTS + " to " + MAX_INPUTS + " relics");
         }
@@ -120,6 +160,8 @@ public final class Fusion {
         long seed = resultSeed(inputs, worldSalt);
         SeededRandom rng = new SeededRandom(seed);
         Rarity rarity = options.rarity() != null ? options.rarity() : resultRarity(inputs);
+        Bias bias = new Bias(inputs, options);
+        BIAS.set(bias);
         List<Integer> levels = new ArrayList<>();
         for (RelicGenome g : inputs) levels.add(g.level());
         int level = Leveling.fusedLevel(levels);
@@ -149,7 +191,8 @@ public final class Fusion {
             }
             String leanTag = options.deliveryLean();
             AxisEntry delivery = rng.fork("delivery").pickWeighted(deliveryCandidates,
-                    e -> deliveryCounts.get(e.id()) * (!leanTag.isEmpty() && e.provides().contains(leanTag) ? 8 : 1));
+                    e -> deliveryCounts.get(e.id()) * (!leanTag.isEmpty() && e.provides().contains(leanTag) ? 8 : 1)
+                            * bias.times(e.id(), deliveryCounts.get(e.id()), g -> g.hasDelivery() ? List.of(g.delivery()) : List.of()));
             if (delivery == null) {
                 // No input brings one the roles allow (passives forged into something reactive): roll one.
                 List<AxisEntry> fresh = new ArrayList<>();
@@ -212,12 +255,12 @@ public final class Fusion {
             for (String id : motifCounts.keySet()) pool.get(AxisType.MOTIF, id).ifPresent(inheritedMotifs::add);
             List<String> boonMotifs = new ArrayList<>();
             composer.fillBoonMotifs(inheritedMotifs, rarity, tags, boonMotifs, rng.fork("boon_motif"),
-                    e -> motifCounts.get(e.id()) * motifCounts.get(e.id()) * 10);
+                    e -> motifCounts.get(e.id()) * motifCounts.get(e.id()) * 10 * bias.times(e.id(), motifCounts.get(e.id()), RelicGenome::activeMotifs));
             composer.fillBoonMotifs(pool.entries(AxisType.MOTIF), rarity, tags, boonMotifs, rng.fork("boon_motif_fresh"), freshWeight);
             motifs = boonMotifs;
             modifiers = new ArrayList<>();
             composer.fillPassiveModifiers(inherited, rarity, tags, modifiers, rarity.modifierSlots, boon, rng.fork("modifier"),
-                    e -> counts.get(e.id()) * counts.get(e.id()) * 10);
+                    e -> counts.get(e.id()) * counts.get(e.id()) * 10 * bias.times(e.id(), counts.get(e.id()), RelicGenome::activeModifiers));
             composer.fillPassiveModifiers(pool.entries(AxisType.MODIFIER), rarity, tags, modifiers, rarity.modifierSlots, boon,
                     rng.fork("modifier_fresh"), freshWeight);
         }
@@ -283,13 +326,28 @@ public final class Fusion {
 
         List<String> chosen = new ArrayList<>();
         // Shared entries dominate: weight grows with the square of how many inputs carry it.
+        Function<RelicGenome, List<String>> getter = getter(axis);
         composer.fill(inherited, rarity, tags, chosen, slots, rng.fork("inherit"),
-                e -> counts.get(e.id()) * counts.get(e.id()) * 10);
+                e -> counts.get(e.id()) * counts.get(e.id()) * 10 * (BIAS.get() == null ? 1 : BIAS.get().times(e.id(), counts.get(e.id()), getter)));
         if (fillFresh) {
             composer.fill(pool.entries(axis), rarity, tags, chosen, slots, rng.fork("fresh"),
                     com.jams.relicforge.core.axis.Provenance.gate(AxisEntry::weight, origins));
         }
         return chosen;
+    }
+
+    /** What an axis reads off an input relic, for the keystone's bias. */
+    private static Function<RelicGenome, List<String>> getter(AxisType axis) {
+        return switch (axis) {
+            case FORM -> g -> g.hasForm() ? List.of(g.form()) : List.of();
+            case TRIGGER -> g -> g.trigger().isEmpty() ? List.of() : List.of(g.trigger());
+            case BOON -> g -> g.boon().isEmpty() ? List.of() : List.of(g.boon());
+            case PAYLOAD -> RelicGenome::payloads;
+            case MOTIF -> RelicGenome::activeMotifs;
+            case MODIFIER -> RelicGenome::activeModifiers;
+            case ELEMENT -> RelicGenome::elements;
+            default -> g -> List.of();
+        };
     }
 
     /** Occurrence counts in a stable order: first appearance across the canonically sorted inputs. */

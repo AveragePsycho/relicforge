@@ -82,6 +82,25 @@ public final class ResonanceGame {
         return this;
     }
 
+    /** Relic forging rework (R6 A): an unsteadied ring's own wander, degrees a tick, even with nothing clashing. */
+    public static final double WANDER = 0.12;
+    /** How much a steadied ring's drift is held back, and how much harder an unsteadied one's runs. */
+    public static final double STEADY = 0.6, UNSTEADY = 1.4;
+
+    /**
+     * Relic forging rework (R6 A): the Attunement Circle's standing stones (before the first tick). Each stone steadies
+     * one ring, leading element first; a ring without one wanders and drifts harder. Missing stones never stop the work.
+     * Negative leaves the altar as it always played (practice, alchemy brews).
+     */
+    public ResonanceGame steady(int stones) {
+        if (stones < 0 || tick > 0) return this;
+        for (int i = 0; i < drift.length; i++) {
+            if (i < stones) drift[i] *= STEADY;
+            else drift[i] = drift[i] * UNSTEADY + (drift[i] < 0 ? -WANDER : WANDER);
+        }
+        return this;
+    }
+
     public TwistRun twistRun() {
         return twist;
     }

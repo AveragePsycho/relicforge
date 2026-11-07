@@ -29,14 +29,27 @@ public final class CastGame {
     static final double SLOW = 0.45, FAST = 1.6, CHILL = 0.03, WARM = 0.06;
     static final double SHUT_COST = 0.18, SPILL_COST = 6, SHORT_COST = 1.2;
 
+    /** The artifact kind the mold is for, or null for a relic's matrix (relic forging rework). */
     public final ArtifactKind kind;
+    /** The mold's outline widths, which set its channel ({@link Mold#channel(double[], double)}). */
+    private final double[] profile;
     public final double window;
     private double fill, front = 1, spill, flow;
     private int shuts, ticks;
     private boolean started;
 
     public CastGame(ArtifactKind kind, double window) {
+        this(kind, Mold.profile(kind), window);
+    }
+
+    /** Relic forging rework: a pour into a relic's matrix, along its lean's channel ({@link Matrix#profile}). */
+    public static CastGame matrix(String lean, double window) {
+        return new CastGame(null, Matrix.profile(lean), window);
+    }
+
+    private CastGame(ArtifactKind kind, double[] profile, double window) {
         this.kind = kind;
+        this.profile = profile;
         this.window = Math.max(0.5, window);
     }
 
@@ -59,7 +72,7 @@ public final class CastGame {
         flow = Math.pow(t, 1.5) * MAX_FLOW;
         if (flow > 0) started = true;
         if (!started) return;
-        double ideal = Mold.channel(kind, fill) * MAX_FLOW;
+        double ideal = Mold.channel(profile, fill) * MAX_FLOW;
         // A trickle lets the front skin over; a steady pour keeps it bright.
         if (flow < ideal * SLOW / window) front -= CHILL;
         else front = Math.min(1, front + WARM);
@@ -97,7 +110,7 @@ public final class CastGame {
 
     /** The flow the mold wants where the front is now (the client draws the stream against it, never as a number). */
     public double ideal() {
-        return Mold.channel(kind, fill) * MAX_FLOW;
+        return Mold.channel(profile, fill) * MAX_FLOW;
     }
 
     public int shuts() {
@@ -150,7 +163,15 @@ public final class CastGame {
 
     /** Replays a pour from its tilt samples, as the server does. */
     public static CastGame replay(ArtifactKind kind, double window, List<Integer> tilts) {
-        CastGame g = new CastGame(kind, window);
+        return replay(new CastGame(kind, window), tilts);
+    }
+
+    /** Relic forging rework: a matrix's pour, replayed. */
+    public static CastGame replayMatrix(String lean, double window, List<Integer> tilts) {
+        return replay(matrix(lean, window), tilts);
+    }
+
+    private static CastGame replay(CastGame g, List<Integer> tilts) {
         for (int v : tilts) {
             if (g.done()) break;
             g.tick(v / (double) TILT_STEPS);

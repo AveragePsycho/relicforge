@@ -35,8 +35,10 @@ import java.util.List;
 public abstract class WorkshopScreen extends MinigameScreen {
     protected final StageOpenPacket open;
     /** rf516: the twist this stage meets, the wheel's faces, and how the twist stood last tick. */
-    protected final Twist twist;
-    private final List<Twist> wheel;
+    protected Twist twist;
+    private List<Twist> wheel;
+    /** Relic forging rework: the tick the wheel starts spinning (a relic cast's twist is known only once it's loaded). */
+    private int wheelStart;
     private TwistRun.State lastState;
     private int settledAt = -1, lastFace = -1;
     /** rf516: how long the wheel spins, in ticks, and the pause after it lands before the game starts. */
@@ -50,6 +52,27 @@ public abstract class WorkshopScreen extends MinigameScreen {
         List<Twist> faces = Twist.wheel(open.stage());
         if (twist.any() && !faces.contains(twist)) faces.add(twist);
         this.wheel = faces;
+    }
+
+    /** Ticks since the wheel started. */
+    private int wt() {
+        return ticks() - wheelStart;
+    }
+
+    /**
+     * Relic forging rework: a twist that comes once the stage is under way (a relic cast's, decided by what was loaded):
+     * the wheel spins from now, the game held meanwhile. Only before any twist has landed.
+     */
+    protected void lateTwist(Twist t) {
+        if (t == null || !t.any() || twist.any()) return;
+        twist = t;
+        List<Twist> faces = Twist.wheel(open.stage());
+        if (!faces.contains(t)) faces.add(t);
+        wheel = faces;
+        wheelStart = ticks();
+        lastFace = -1;
+        settledAt = -1;
+        lastState = null;
     }
 
     /** rf516: the game's twist run, or null for a stage without one. */
@@ -69,7 +92,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
 
     @Override
     protected boolean holdGame() {
-        return twist.any() && ticks() < SPIN + LANDED;
+        return twist.any() && wt() < SPIN + LANDED;
     }
 
     @Override
@@ -77,11 +100,11 @@ public abstract class WorkshopScreen extends MinigameScreen {
         super.tick();
         if (!twist.any()) return;
         // The wheel clicks as each face goes by, slower and slower, and sounds the landing.
-        if (ticks() <= SPIN) {
-            int face = face(ticks());
-            if (face != lastFace && ticks() < SPIN) sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 1.2f + 0.6f * ticks() / SPIN, 0.5f);
+        if (wt() <= SPIN) {
+            int face = face(wt());
+            if (face != lastFace && wt() < SPIN) sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 1.2f + 0.6f * wt() / SPIN, 0.5f);
             lastFace = face;
-            if (ticks() == SPIN) landed();
+            if (wt() == SPIN) landed();
         }
         TwistRun run = twistRun();
         if (run == null) return;
@@ -97,7 +120,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
             case LUCKY -> {
                 sound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 1.4f, 1f);
                 sound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2f, 0.6f);
-                settledAt = ticks();
+                settledAt = wt();
             }
             default -> {
                 sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(), 0.6f, 1f);
@@ -108,7 +131,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
 
     /** The twist is settled: a jingle for a win, a sad trombone for a loss, and the change floats up. */
     private void settled(boolean won) {
-        settledAt = ticks();
+        settledAt = wt();
         if (won) {
             sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 1.5f, 0.8f);
             sound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), 2.0f, 0.6f);
@@ -135,7 +158,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
     @Override
     protected void drawOverlay(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         if (!twist.any()) return;
-        double t = ticks() + partialTick;
+        double t = wt() + partialTick;
         if (t < SPIN + LANDED) {
             drawWheel(g, t);
             return;
@@ -201,7 +224,7 @@ public abstract class WorkshopScreen extends MinigameScreen {
 
     @Override
     protected Component stripLine() {
-        if (!twist.any() || ticks() < SPIN) return null;
+        if (!twist.any() || wt() < SPIN) return null;
         Component name = Component.translatable("workshop.relicforge.twist." + twist.id());
         TwistRun run = twistRun();
         if (twist == Twist.LUCKY || run != null && run.resolved()) {

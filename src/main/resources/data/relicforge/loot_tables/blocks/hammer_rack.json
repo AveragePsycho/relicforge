@@ -8,11 +8,6 @@
           "type": "minecraft:item",
           "name": "relicforge:hammer_rack"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]

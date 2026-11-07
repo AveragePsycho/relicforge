@@ -7,6 +7,7 @@ import com.jams.relicforge.core.workshop.Stage;
 import com.jams.relicforge.core.workshop.WorkState;
 import com.jams.relicforge.core.workshop.WorkshopTier;
 import com.jams.relicforge.registry.ModItems;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
@@ -111,7 +112,22 @@ public final class WorkpieceNbt {
         w.echoElement = t.getString("EchoElement");
         ListTag er = t.getList("EchoRolls", Tag.TAG_DOUBLE);
         for (int i = 0; i < er.size(); i++) w.echoRolls.add(er.getDouble(i));
+        // Relic forging rework: a relic cast's kiln cap, the rank it reached for, its keystone and kinship.
+        w.cap = rank(t.getString("Cap"));
+        w.reach = rank(t.getString("Reach"));
+        w.keystone = t.getLong("Keystone");
+        w.kindred = t.getBoolean("Kindred");
         return w;
+    }
+
+    @Nullable
+    private static Rarity rank(String id) {
+        if (id == null || id.isEmpty()) return null;
+        try {
+            return Rarity.byId(id);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     public static void write(ItemStack stack, WorkState w) {
@@ -170,6 +186,12 @@ public final class WorkpieceNbt {
             ListTag er = new ListTag();
             for (double d : w.echoRolls) er.add(DoubleTag.valueOf(d));
             t.put("EchoRolls", er);
+        }
+        if (w.rules >= WorkState.RELIC_CAST_RULES) {
+            if (w.cap != null) t.putString("Cap", w.cap.id());
+            if (w.reach != null) t.putString("Reach", w.reach.id());
+            if (w.keystone != 0) t.putLong("Keystone", w.keystone);
+            if (w.kindred) t.putBoolean("Kindred", true);
         }
     }
 

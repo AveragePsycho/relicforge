@@ -30,6 +30,10 @@ import com.jams.relicforge.core.workshop.QuenchGame;
 import com.jams.relicforge.core.workshop.RuneScript;
 import com.jams.relicforge.core.workshop.SoulRules;
 import com.jams.relicforge.core.workshop.Stage;
+import com.jams.relicforge.core.workshop.Finish;
+import com.jams.relicforge.core.workshop.GrindGame;
+import com.jams.relicforge.core.workshop.PlanishGame;
+import com.jams.relicforge.core.workshop.BalanceGame;
 import com.jams.relicforge.core.workshop.StationLevel;
 import com.jams.relicforge.core.workshop.Volatility;
 import com.jams.relicforge.core.workshop.Weave;
@@ -115,6 +119,8 @@ public final class WorkshopService {
         if (!plan.ok()) return Component.translatable("workshop.relicforge.problem." + plan.problem().id());
         // rf750: metal is cast now, at the Casting Table; the Hearth's own path is for relics, modules and sundries.
         if (plan.kind() == JobKind.ARTIFACT) return Component.translatable("workshop.relicforge.problem.cast");
+        // Relic forging rework: so are relics, into a matrix (sundries and modules keep the Hearth).
+        if (plan.kind().relic()) return Component.translatable("workshop.relicforge.problem.cast_relic");
         boolean res = plan.elements().size() >= 2;
         List<Component> missing = new ArrayList<>();
         for (Station s : Station.values()) {
@@ -361,9 +367,14 @@ public final class WorkshopService {
             tell(player, Component.translatable("message.relicforge.workshop.reheated"), ChatFormatting.GOLD);
             return;
         }
-        if (next == null || station.stage != next) {
+        if (!station.runs(w, next)) {
             tell(player, Component.translatable("message.relicforge.workshop.wrong_station",
-                    Component.translatable("block.relicforge." + Station.of(next == null ? Stage.QUENCH : next).id())), ChatFormatting.YELLOW);
+                    Component.translatable("block.relicforge." + Station.next(w, next).id())), ChatFormatting.YELLOW);
+            return;
+        }
+        // Relic forging rework (R7 A): lumen that set before it reached the trough is air-set, not refused.
+        if (w.relicCast() && next == Stage.QUENCH && heat < WorkpieceNbt.WORKABLE) {
+            airSet(player, hand, stack, w, pos, heat, tier.window);
             return;
         }
         if (next.needsHeat() && heat < WorkpieceNbt.WORKABLE) {
@@ -376,6 +387,17 @@ public final class WorkshopService {
             if (!blaze && !fuel(player)) return;
         }
         open(player, pos, hand, stack, w, next, tier, heat, blaze);
+    }
+
+    /** Relic forging rework (R7 A): a relic cast's lumen that set in the air, settled as an air-cooled quench. */
+    private static void airSet(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, BlockPos at, double heat, double window) {
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.BLOCKS, 0.8f, 0.6f);
+        level.playSound(null, at, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.6f, 0.7f);
+        StageResultPacket set = new StageResultPacket(at, Stage.QUENCH, hand == InteractionHand.OFF_HAND, false, false, 0, 0, "",
+                List.of(), List.of(), Medium.WATER.ordinal(), List.of(), List.of());
+        QuenchGame quench = QuenchGame.replay(Medium.WATER, heat, window, List.of(), w.twist(Stage.QUENCH), w.seed);
+        record(player, hand, stack, w, set, 0, quench, heat, window);
     }
 
     /** Blaze powder, when the smith carries some, burns hotter and steadier than coal: it's used first. */
@@ -402,6 +424,11 @@ public final class WorkshopService {
         int lvl = Math.max(1, Stations.level(player.level(), pos));
         SoulFont.Soul soul = null;
         Rarity ceiling = null;
+        if (w.relicCast()) {
+            // Relic forging rework: a relic cast plays at its station's level, but Fabled at level 1's window and Mythic
+            // narrower still on any station (rf516).
+            window = w.rarity == Rarity.MYTHIC ? WorkshopTier.MYTHIC_WINDOW : w.rarity == Rarity.FABLED ? StationLevel.window(1) : StationLevel.window(lvl);
+        }
         if (w.cast()) {
             window = StationLevel.window(lvl);
             if (stage == Stage.SOUL) {
@@ -438,6 +465,13 @@ public final class WorkshopService {
         int extra = 0;
         switch (stage) {
             case HEAT -> options.addAll(meltOrder(w)); // rf490: an alloy's materials, in the order they melt
+            case RESONANCE -> {
+                // Relic forging rework (R6 A): the Attunement Circle's standing stones, one steadying each ring.
+                if (w.relicCast()) {
+                    options.add("@stones");
+                    options.add(String.valueOf(Stations.stones(player.level(), pos)));
+                }
+            }
             case SHAPE -> {
                 if (w.cast()) {
                     // rf750: the cast on the anvil: its kind, the pour's integrity (its lumps) and the swings this anvil gives.
@@ -471,6 +505,14 @@ public final class WorkshopService {
                 if (player.isCreative() || com.jams.relicforge.pocket.PocketSpend.couldCover(player, com.jams.relicforge.pocket.PocketSpend.ESSENCE, 1)) {
                     options.add(Medium.ESSENCE.id());
                 }
+            }
+            case FINISH -> {
+                // rf750 step 2: the finishing pass: its kind, the station's level (the mill's spin) and the anvil's form (the dents).
+                extra = lvl;
+                options.add("@finish");
+                options.add(w.finish().id());
+                options.add(String.valueOf(lvl));
+                options.add(String.valueOf(w.score(Stage.SHAPE)));
             }
             default -> {
             }
@@ -513,6 +555,13 @@ public final class WorkshopService {
             case QUENCH -> {
                 options.add(Medium.WATER.id());
                 options.add(Medium.OIL.id());
+            }
+            case FINISH -> {
+                // rf750 step 2: a practice pass at this station's level, on a fair shaping.
+                options.add("@finish");
+                options.add(station.finish().id());
+                options.add(String.valueOf(Math.max(1, Stations.level(player.level(), pos))));
+                options.add("0.7");
             }
             case INSCRIBE -> {
                 ArtifactGenerator gen = RelicContent.artifactGenerator();
@@ -650,7 +699,9 @@ public final class WorkshopService {
                 for (ItemStack s : inputs) RelicNbt.fromStack(s).ifPresent(relics::add);
                 long salt = RelicContent.worldSalt(level.getServer());
                 if (v != 0) salt = Seeds.combine(salt, v);
-                return RelicContent.fusion().fuse(relics, salt, new Fusion.Options(rarity, w.lean));
+                // Relic forging rework: the keystone's parts weigh double, a kindred fusion keeps what its relics share.
+                return RelicContent.fusion().fuse(relics, salt, w.relicCast() ? new Fusion.Options(rarity, w.lean, w.keystone, w.kindred)
+                        : new Fusion.Options(rarity, w.lean));
             }
             List<RelicGenerator.Shard> shards = new ArrayList<>();
             for (ItemStack s : inputs) {
@@ -659,7 +710,7 @@ public final class WorkshopService {
                 Set<String> affinity = RelicShardItem.affinity(s);
                 for (int k = 0; k < s.getCount(); k++) shards.add(new RelicGenerator.Shard(Seeds.combine(w.seed, shards.size()), r.get(), affinity));
             }
-            return RelicContent.generator().fromShards(shards, rarity, v);
+            return RelicContent.generator().fromShards(shards, rarity, v, w.relicCast() ? w.lean : "");
         } catch (RuntimeException e) {
             com.jams.relicforge.RelicForge.LOGGER.warn("Workshop couldn't form a relic from its inputs", e);
             return null;
@@ -718,6 +769,7 @@ public final class WorkshopService {
         if (hand != p.hand) return;
         if (player.distanceToSqr(Vec3.atCenterOf(msg.pos())) > REACH_SQR) return;
         if (!(player.level().getBlockState(msg.pos()).getBlock() instanceof com.jams.relicforge.block.WorkshopStationBlock b) || b.station().stage != msg.stage()) return;
+        if (msg.stage() == Stage.FINISH && b.station().finish() != WorkpieceNbt.read(player.getItemInHand(hand)).finish()) return;
         ItemStack stack = player.getItemInHand(hand);
         if (!WorkpieceNbt.is(stack)) return;
         WorkState w = WorkpieceNbt.read(stack);
@@ -738,6 +790,7 @@ public final class WorkshopService {
             case QUENCH -> quench != null ? quench.ticks() : 0;
             case CAST -> 0;
             case SOUL -> ALTAR_LEAST;
+            case FINISH -> FINISH_LEAST;
         };
         long took = now - p.openedAt;
         PENDING.remove(player.getUUID());
@@ -849,12 +902,13 @@ public final class WorkshopService {
                 // The client's score is taken up to what the accessibility widening (at most 2x) allows.
                 w.scores.put(Stage.QUENCH, Math.max(quench.score(band), Math.min(score, quench.score(band * 2))));
                 if (w.score(Stage.QUENCH) >= Grading.PERFECT) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/quench_perfect");
-                if (w.cast()) break; // rf750: a cast piece goes on to the Soul Font
+                if (w.cast() || w.relicCast()) break; // rf750: a cast piece goes on to the Soul Font; a relic cast to its runes
                 WorkpieceNbt.write(stack, w);
                 finish(player, hand, stack, w, msg.pos());
                 return;
             }
             case SOUL -> bind(player, w, msg, msg.disaster() ? 0 : score);
+            case FINISH -> finishPass(w, msg, score, window, extra);
             case CAST -> {
                 return; // the Casting Table's own (CastingService)
             }
@@ -868,7 +922,39 @@ public final class WorkshopService {
         int pct = (int) Math.round(w.score(msg.stage()) * 100);
         tell(player, Component.translatable("message.relicforge.workshop.stage_done",
                 Component.translatable("workshop.relicforge.measure." + msg.stage().id()), pct + "%",
-                Component.translatable("block.relicforge." + Station.of(next == null ? Stage.QUENCH : next).id())), ChatFormatting.GOLD);
+                Component.translatable("block.relicforge." + Station.next(w, next).id())), ChatFormatting.GOLD);
+    }
+
+    /** An honest finishing pass takes at least this long (the mill runs thirty seconds; the stand and the beam about as long). */
+    static final int FINISH_LEAST = 100;
+
+    /**
+     * rf750 step 2: the finishing pass, replayed from the client's log at the station's window and at twice it (the
+     * accessibility widening). A blued edge loses that share of the quench's hardness for good.
+     */
+    private static void finishPass(WorkState w, StageResultPacket msg, double score, double window, int lvl) {
+        Finish f = w.finish();
+        if (f == null) return;
+        double narrow, wide;
+        switch (f) {
+            case EDGE -> {
+                GrindGame g = GrindGame.replay(w.seed, Math.max(1, lvl), window, msg.runes());
+                GrindGame g2 = GrindGame.replay(w.seed, Math.max(1, lvl), window * 2, msg.runes());
+                narrow = g.score();
+                wide = g2.score();
+                w.hardness *= 1 - 0.5 * Math.min(g.blue(), g2.blue());
+            }
+            case ARMOR -> {
+                double form = w.score(Stage.SHAPE);
+                narrow = PlanishGame.replay(w.seed, form, window, msg.runes()).score();
+                wide = PlanishGame.replay(w.seed, form, window * 2, msg.runes()).score();
+            }
+            default -> {
+                narrow = BalanceGame.replay(w.seed, window, msg.runes()).score();
+                wide = BalanceGame.replay(w.seed, window * 2, msg.runes()).score();
+            }
+        }
+        w.scores.put(Stage.FINISH, msg.disaster() ? 0 : Math.max(narrow, Math.min(score, wide)));
     }
 
     // --- leaving a stage (rf486) ---------------------------------------------------------------

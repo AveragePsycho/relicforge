@@ -56,9 +56,17 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.INSCRIPTION_TABLE.get());
                 output.accept(ModItems.QUENCH_TROUGH.get());
                 output.accept(ModItems.SOUL_FONT.get());
+                output.accept(ModItems.GRINDSTONE_MILL.get());
+                output.accept(ModItems.ARMOURERS_STAND.get());
+                output.accept(ModItems.BALANCE_BEAM.get());
                 output.accept(ModItems.FORGE_SHELF.get());
                 output.accept(ModItems.CASTING_TABLE.get());
                 output.accept(ModItems.PATTERN_BENCH.get());
+                output.accept(com.jams.relicforge.item.MatrixItem.create(com.jams.relicforge.core.workshop.Matrix.BLANK));
+                for (String l : com.jams.relicforge.core.workshop.Matrix.LEANS) {
+                    output.accept(com.jams.relicforge.item.MatrixItem.create(l));
+                    output.accept(com.jams.relicforge.item.MatrixPatternItem.create(l));
+                }
                 output.accept(ModItems.FORGE_CHIMNEY.get());
                 output.accept(ModItems.HAMMER_RACK.get());
                 output.accept(ModItems.STATION_BRACE.get());
