@@ -170,7 +170,7 @@ public class RelicForgeScreen extends AbstractContainerScreen<RelicForgeMenu> {
         int mask = menu.get(RelicForgeBlockEntity.DATA_STATIONS);
         int sx = 8, sy = 78;
         for (Station s : Station.values()) {
-            if (s == Station.HEARTH) continue;
+            if (s == Station.HEARTH || !s.oldPath()) continue;
             boolean has = (mask & (1 << (s.ordinal() - 1))) != 0;
             Component name = Component.translatable("workshop.relicforge.short." + s.id());
             String mark = has ? "✔ " : "✘ ";

@@ -1,0 +1,107 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "foot": "minecraft:block/polished_basalt_top",
+  "post": "minecraft:block/netherite_block",
+  "cap": "minecraft:block/amethyst_block",
+  "particle": "minecraft:block/polished_basalt_top"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    2,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#foot"
+    },
+    "south": {
+     "texture": "#foot"
+    },
+    "east": {
+     "texture": "#foot"
+    },
+    "west": {
+     "texture": "#foot"
+    },
+    "up": {
+     "texture": "#foot"
+    },
+    "down": {
+     "texture": "#foot"
+    }
+   }
+  },
+  {
+   "from": [
+    6,
+    2,
+    6
+   ],
+   "to": [
+    10,
+    14,
+    10
+   ],
+   "faces": {
+    "north": {
+     "texture": "#post"
+    },
+    "south": {
+     "texture": "#post"
+    },
+    "east": {
+     "texture": "#post"
+    },
+    "west": {
+     "texture": "#post"
+    },
+    "up": {
+     "texture": "#post"
+    },
+    "down": {
+     "texture": "#post"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    14,
+    3
+   ],
+   "to": [
+    13,
+    16,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#cap"
+    },
+    "south": {
+     "texture": "#cap"
+    },
+    "east": {
+     "texture": "#cap"
+    },
+    "west": {
+     "texture": "#cap"
+    },
+    "up": {
+     "texture": "#cap"
+    },
+    "down": {
+     "texture": "#cap"
+    }
+   }
+  }
+ ]
+}

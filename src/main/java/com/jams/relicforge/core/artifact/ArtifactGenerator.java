@@ -286,13 +286,15 @@ public final class ArtifactGenerator {
     }
 
     private List<ArtifactBase> bases(ArtifactKind k, Rarity r, Request req) {
-        return pool.bases(k).stream().filter(b -> r.atLeast(b.minRarity()))
+        // rf750: a cast piece's mold names its base and its metal names its material; the rank comes later, from the Soul Font.
+        boolean named = req.source() == Source.FORGE && req.base() != null;
+        return pool.bases(k).stream().filter(b -> named || r.atLeast(b.minRarity()))
                 .filter(b -> req.base() == null || b.id().equals(req.base())).toList();
     }
 
     private List<ArtifactMaterial> materials(ArtifactKind k, Rarity r, Request req) {
         return pool.materials().stream()
-                .filter(m -> m.fits(k) && r.atLeast(m.minRarity()))
+                .filter(m -> m.fits(k) && (req.source() == Source.FORGE && req.material() != null || r.atLeast(m.minRarity())))
                 .filter(m -> req.material() == null || m.id().equals(req.material()))
                 .filter(m -> req.source() == Source.FORGE || req.material() != null || m.sources().contains(req.source().id()))
                 .toList();

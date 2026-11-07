@@ -6,6 +6,9 @@
     "relicforge:mortar",
     "relicforge:sealing_bench",
     "relicforge:ledger_board",
-    "relicforge:blight_model"
+    "relicforge:blight_model",
+    "relicforge:forge_shelf",
+    "relicforge:pattern_bench",
+    "relicforge:hammer_rack"
   ]
 }

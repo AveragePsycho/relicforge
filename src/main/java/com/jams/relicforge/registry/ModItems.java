@@ -267,6 +267,16 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.INSCRIPTION_TABLE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> QUENCH_TROUGH = ITEMS.register("quench_trough",
             () -> new BlockItem(ModBlocks.QUENCH_TROUGH.get(), new Item.Properties()));
+    // rf750 (forging rework): the multiblock stations' parts, and the mold.
+    public static final RegistryObject<BlockItem> SOUL_FONT = ITEMS.register("soul_font", () -> new BlockItem(ModBlocks.SOUL_FONT.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> FORGE_SHELF = ITEMS.register("forge_shelf", () -> new BlockItem(ModBlocks.SHELF.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> CASTING_TABLE = ITEMS.register("casting_table", () -> new BlockItem(ModBlocks.CASTING_TABLE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> PATTERN_BENCH = ITEMS.register("pattern_bench", () -> new BlockItem(ModBlocks.PATTERN_BENCH.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> FORGE_CHIMNEY = ITEMS.register("forge_chimney", () -> new BlockItem(ModBlocks.CHIMNEY.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> HAMMER_RACK = ITEMS.register("hammer_rack", () -> new BlockItem(ModBlocks.HAMMER_RACK.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> STATION_BRACE = ITEMS.register("station_brace", () -> new BlockItem(ModBlocks.STATION_BRACE.get(), new Item.Properties()));
+    public static final RegistryObject<com.jams.relicforge.item.MoldItem> MOLD = ITEMS.register("mold",
+            () -> new com.jams.relicforge.item.MoldItem(new Item.Properties().stacksTo(1)));
     // The alchemy lab (rf113).
     public static final RegistryObject<BlockItem> ATHANOR = ITEMS.register("athanor", () -> new BlockItem(ModBlocks.ATHANOR.get(), new Item.Properties()));
     /** Hive ichor: what blighted creatures bleed; an alchemy reagent and an artifact material. */

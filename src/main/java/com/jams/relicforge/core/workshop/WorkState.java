@@ -26,6 +26,21 @@ public final class WorkState {
      */
     public int rules = RULES;
     public static final int RULES = 1;
+    /**
+     * rf750 (forging rework): an artifact cast at the Casting Forge. It runs {@link Stage#CAST_ORDER}, its rarity comes
+     * from the Soul Font's sacrifice ({@link SoulRules}), never from its material, and a Perfect forging promotes nothing.
+     */
+    public static final int CAST_RULES = 2;
+    /** rf750: the pour's integrity, 0..1 (how evenly the mold filled: cold shuts and spills cost it). */
+    public double integrity = 1;
+    /** rf750: cracks left by striking the work too cold at the anvil, or a cold shut in the pour: flaws on the piece. */
+    public int cracks;
+    /** rf750: the rarity of the item sacrificed at the Soul Font (its ceiling, before the quality step), or null for none. */
+    public Rarity soul;
+    /** rf750: the sacrifice's affix this work carries on (the font's echo, at {@link SoulRules#ECHO} of its rolls), or "". */
+    public String echo = "";
+    public String echoElement = "";
+    public List<Double> echoRolls = new ArrayList<>();
     public long seed;
     /** The work's elements, leading one first: these are the altar's rings and the essence's element. */
     public List<String> elements = new ArrayList<>();
@@ -93,8 +108,17 @@ public final class WorkState {
         return scores.containsKey(s);
     }
 
-    /** The next stage to run, or null once quenched. */
+    /** rf750: whether this work was cast at the Casting Forge and runs the new order. */
+    public boolean cast() {
+        return rules >= CAST_RULES && kind == JobKind.ARTIFACT;
+    }
+
+    /** The next stage to run, or null once quenched (a cast work: once inscribed). */
     public Stage next() {
+        if (cast()) {
+            for (Stage c : Stage.CAST_ORDER) if (!done(c)) return c;
+            return null;
+        }
         Stage s = Stage.HEAT;
         while (s != null && done(s)) s = s.next(elements.size());
         return s;
@@ -120,5 +144,6 @@ public final class WorkState {
     public void reheat() {
         reheats++;
         if (done(Stage.HEAT)) scores.put(Stage.HEAT, score(Stage.HEAT) * 0.95);
+        if (done(Stage.CAST)) scores.put(Stage.CAST, score(Stage.CAST) * 0.95);
     }
 }

@@ -28,7 +28,9 @@ import com.jams.relicforge.core.workshop.JobKind;
 import com.jams.relicforge.core.workshop.Medium;
 import com.jams.relicforge.core.workshop.QuenchGame;
 import com.jams.relicforge.core.workshop.RuneScript;
+import com.jams.relicforge.core.workshop.SoulRules;
 import com.jams.relicforge.core.workshop.Stage;
+import com.jams.relicforge.core.workshop.StationLevel;
 import com.jams.relicforge.core.workshop.Volatility;
 import com.jams.relicforge.core.workshop.Weave;
 import com.jams.relicforge.core.workshop.WorkState;
@@ -96,7 +98,11 @@ public final class WorkshopService {
     private static final double REACH_SQR = 8 * 8;
 
     /** The stage each player has open, so only results for it are taken. */
-    private record Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt, double window, double heat) {}
+    private record Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt, double window, double heat, int extra) {
+        Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt, double window, double heat) {
+            this(pos, stage, hand, openedAt, window, heat, 0);
+        }
+    }
 
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private static final Map<UUID, Long> LAST_FX = new HashMap<>();
@@ -107,10 +113,12 @@ public final class WorkshopService {
     @Nullable
     public static Component blocker(HearthPlan plan, Workshop.Scan scan) {
         if (!plan.ok()) return Component.translatable("workshop.relicforge.problem." + plan.problem().id());
+        // rf750: metal is cast now, at the Casting Table; the Hearth's own path is for relics, modules and sundries.
+        if (plan.kind() == JobKind.ARTIFACT) return Component.translatable("workshop.relicforge.problem.cast");
         boolean res = plan.elements().size() >= 2;
         List<Component> missing = new ArrayList<>();
         for (Station s : Station.values()) {
-            if (s == Station.HEARTH || (s == Station.RESONANCE_ALTAR && !res)) continue;
+            if (s == Station.HEARTH || !s.oldPath() || (s == Station.RESONANCE_ALTAR && !res)) continue;
             if (!scan.has(s)) missing.add(Component.translatable("block.relicforge." + s.id()));
         }
         if (!missing.isEmpty()) {
@@ -188,6 +196,8 @@ public final class WorkshopService {
         ItemStack held = player.getMainHandItem();
         boolean diamond = held.is(Items.DIAMOND), netherite = held.is(Items.NETHERITE_INGOT);
         if ((!diamond && !netherite) || !state.hasProperty(StationTier.PROPERTY)) return false;
+        // rf750: a forge station's level comes from what it's built of; its Station Brace takes the old upgrades.
+        if (state.getBlock() instanceof com.jams.relicforge.block.WorkshopStationBlock || state.getBlock() instanceof com.jams.relicforge.block.RelicForgeBlock) return false;
         StationTier tier = state.getValue(StationTier.PROPERTY);
         ServerLevel level = player.serverLevel();
         if (diamond && tier != StationTier.CRUDE || netherite && tier != StationTier.TEMPERED) {
@@ -308,9 +318,11 @@ public final class WorkshopService {
         if (station == Station.RESONANCE_ALTAR && com.jams.relicforge.alchemy.LabService.useAltar(player, pos, state)) return;
         InteractionHand hand = WorkpieceNbt.is(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
                 : WorkpieceNbt.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
+        // rf750: a sacrifice laid on the Soul Font, or taken back.
+        if (station == Station.SOUL_FONT && hand == null && SoulFont.tend(player, pos)) return;
         WorkshopTier tier = Workshop.tierAt(player.level(), pos);
         if (hand == null) {
-            if (!practice(player, pos, station, tier)) info(player, station, tier);
+            if (!practice(player, pos, station, tier)) info(player, pos, station, tier);
             return;
         }
         if (Workshop.hearthNear(player.level(), pos) == null) {
@@ -330,7 +342,10 @@ public final class WorkshopService {
         }
 
         // The furnace also reheats a work that's past its heat stage.
-        if (station == Station.BELLOWS_FURNACE && w.done(Stage.HEAT)) {
+        // rf750: and a cast work's anvil reheats it in its brazier from level 2.
+        boolean anvilFire = station == Station.FORGE_ANVIL && w.cast() && next == Stage.SHAPE && heat < WorkpieceNbt.WORKABLE
+                && StationLevel.anvilReheats(Math.max(1, Stations.level(player.level(), pos)));
+        if (station == Station.BELLOWS_FURNACE && (w.done(Stage.HEAT) || w.done(Stage.CAST)) || anvilFire) {
             if (heat >= 0.6) {
                 tell(player, Component.translatable("message.relicforge.workshop.still_hot"), ChatFormatting.YELLOW);
                 return;
@@ -383,6 +398,24 @@ public final class WorkshopService {
         // The window: the tier's (rf516: a Fabled or Mythic relic's own), widened by a flux (spent now), blaze powder at
         // the furnace, and mastery.
         double window = w.harder() ? tier.window(w.rarity) : tier.window;
+        // rf750: a cast work plays at its station's own level, and a binding at the font's soul's.
+        int lvl = Math.max(1, Stations.level(player.level(), pos));
+        SoulFont.Soul soul = null;
+        Rarity ceiling = null;
+        if (w.cast()) {
+            window = StationLevel.window(lvl);
+            if (stage == Stage.SOUL) {
+                ItemStack laid = SoulFont.laid(player.serverLevel(), pos);
+                soul = SoulFont.read(laid);
+                ArtifactKind kind = ArtifactKind.byId(w.lean);
+                ceiling = soul == null ? null : SoulRules.ceiling(kind, soul.kind(), soul.rank(), soul.wild());
+                if (soul != null && ceiling == null) {
+                    refuse(player, Component.translatable("workshop.relicforge.soul.unlike"));
+                    return;
+                }
+                window = SoulRules.window(lvl, ceiling);
+            }
+        }
         List<Component> aids = new ArrayList<>();
         if (com.jams.relicforge.pocket.PocketSpend.coverQuietly(player, com.jams.relicforge.pocket.PocketSpend.FLUX, 1)
                 && take(player.getInventory(), s -> s.is(ModItems.FORGE_FLUX.get()), 1)) {
@@ -401,9 +434,33 @@ public final class WorkshopService {
         List<String> options = new ArrayList<>();
         List<List<StageOpenPacket.Choice>> choices = new ArrayList<>();
         List<String> glyphs = new ArrayList<>();
+        List<String> elements = w.elements;
+        int extra = 0;
         switch (stage) {
             case HEAT -> options.addAll(meltOrder(w)); // rf490: an alloy's materials, in the order they melt
-            case SHAPE -> options.addAll(patterns(player, stack, w));
+            case SHAPE -> {
+                if (w.cast()) {
+                    // rf750: the cast on the anvil: its kind, the pour's integrity (its lumps) and the swings this anvil gives.
+                    extra = StationLevel.swings(lvl);
+                    options.add("@shape");
+                    options.add(w.lean);
+                    options.add(String.valueOf(w.integrity));
+                    options.add(String.valueOf(extra));
+                } else {
+                    options.addAll(patterns(player, stack, w));
+                }
+            }
+            case SOUL -> {
+                // rf750: the binding's rings, and at a high enough font, the sacrifice's affixes the piece may echo.
+                elements = SoulFont.rings(w.elements, soul, w.seed);
+                options.add("@soul");
+                options.add(ceiling == null ? "" : ceiling.id());
+                List<StageOpenPacket.Choice> echoes = new ArrayList<>();
+                if (soul != null && lvl >= StationLevel.ECHO_LEVEL) {
+                    for (int i = 0; i < soul.affixes().size(); i++) echoes.add(new StageOpenPacket.Choice(String.valueOf(i), affixLabel(soul.affixes().get(i))));
+                }
+                choices.add(echoes);
+            }
             case INSCRIBE -> {
                 choices.addAll(candidates(player, stack, w));
                 for (RuneScript.Glyph g : script(player, w, choices.size())) glyphs.add(g.encode());
@@ -418,12 +475,12 @@ public final class WorkshopService {
             default -> {
             }
         }
-        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime(), window, heat));
+        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime(), window, heat, extra));
         // Marked on the work itself, so leaving the game counts even if the leave never reaches the server (rf486).
         w.open = stage;
         WorkpieceNbt.write(stack, w);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, hand == InteractionHand.OFF_HAND,
-                window, w.seed, Volatility.of(w.elements), w.elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal(), aids,
+                window, w.seed, Volatility.of(elements), elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal(), aids,
                 glyphs, false, w.twist(stage).id()));
     }
 
@@ -441,7 +498,7 @@ public final class WorkshopService {
      * keeps the smith's personal best).
      */
     public static boolean practice(ServerPlayer player, BlockPos pos, Station station, WorkshopTier tier) {
-        if (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty() || station.stage == null) return false;
+        if (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty() || station.stage == null || station == Station.SOUL_FONT) return false;
         SeededRandom r = new SeededRandom(Seeds.combine(player.level().getGameTime(), player.getUUID().getLeastSignificantBits()));
         long seed = r.nextLong();
         Rarity rarity = tier.maxRarity;
@@ -650,6 +707,10 @@ public final class WorkshopService {
     // --- results ------------------------------------------------------------------------------
 
     public static void result(ServerPlayer player, StageResultPacket msg) {
+        if (msg.stage() == Stage.CAST) {
+            CastingService.result(player, msg);
+            return;
+        }
         if (com.jams.relicforge.alchemy.LabService.altarResult(player, msg)) return;
         Pending p = PENDING.get(player.getUUID());
         if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
@@ -675,6 +736,8 @@ public final class WorkshopService {
             case RESONANCE -> ALTAR_LEAST;
             case INSCRIBE -> RUNE_LEAST * msg.runes().size();
             case QUENCH -> quench != null ? quench.ticks() : 0;
+            case CAST -> 0;
+            case SOUL -> ALTAR_LEAST;
         };
         long took = now - p.openedAt;
         PENDING.remove(player.getUUID());
@@ -691,7 +754,7 @@ public final class WorkshopService {
         // New Leaf: Smith-Born (and the Steady Hand Echo) lift every played stage toward perfect.
         double played = plausible(clamp(msg.score()), took, honest);
         if (!msg.skip() && !msg.disaster()) played = com.jams.relicforge.leaf.LeafEchoes.forging(player, played);
-        record(player, hand, stack, w, msg, played, quench, p.heat, p.window);
+        record(player, hand, stack, w, msg, played, quench, p.heat, p.window, p.extra);
     }
 
     /**
@@ -700,7 +763,25 @@ public final class WorkshopService {
      */
     private static void record(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, StageResultPacket msg, double score,
                                @Nullable QuenchGame quench, double heat, double window) {
+        record(player, hand, stack, w, msg, score, quench, heat, window, 0);
+    }
+
+    private static void record(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, StageResultPacket msg, double score,
+                               @Nullable QuenchGame quench, double heat, double window, int extra) {
         long now = player.level().getGameTime();
+        if (msg.skip() && w.cast()) {
+            // rf750: a cast work's skipped stage is Plain and the work goes on (no XP at the end).
+            w.skipped = true;
+            if (msg.stage() == Stage.SOUL) {
+                bind(player, w, msg, Grading.PLAIN);
+            } else {
+                w.scores.put(msg.stage(), Grading.PLAIN);
+                if (msg.stage() == Stage.INSCRIBE) inscribe(player, stack, w, msg);
+            }
+            WorkpieceNbt.write(stack, w);
+            if (w.next() == null) finish(player, hand, stack, w, msg.pos());
+            return;
+        }
         if (msg.skip()) {
             w.skipped = true;
             for (Stage s : Stage.values()) w.scores.putIfAbsent(s, Grading.PLAIN);
@@ -718,6 +799,18 @@ public final class WorkshopService {
                 WorkpieceNbt.heatNow(stack, now);
             }
             case SHAPE -> {
+                if (w.cast()) {
+                    // rf750: the blows are replayed here; a client's wider accessibility window counts up to twice the anvil's.
+                    ArtifactKind kind = ArtifactKind.byId(w.lean);
+                    int swings = Math.max(1, extra);
+                    com.jams.relicforge.core.workshop.ShapeGame g = com.jams.relicforge.core.workshop.ShapeGame.replay(kind, w.seed, w.integrity,
+                            swings, window, heat, msg.runes());
+                    com.jams.relicforge.core.workshop.ShapeGame wide = com.jams.relicforge.core.workshop.ShapeGame.replay(kind, w.seed, w.integrity,
+                            swings, window * 2, heat, msg.runes());
+                    w.scores.put(Stage.SHAPE, Math.max(g.form(), Math.min(score, wide.form())));
+                    w.cracks += Math.min(g.cracks(), wide.cracks());
+                    break;
+                }
                 List<String> options = patterns(player, stack, w);
                 String lean = msg.lean();
                 // A blueprint's option: spent now (unless the work already took this one), and the work keeps its base.
@@ -756,13 +849,22 @@ public final class WorkshopService {
                 // The client's score is taken up to what the accessibility widening (at most 2x) allows.
                 w.scores.put(Stage.QUENCH, Math.max(quench.score(band), Math.min(score, quench.score(band * 2))));
                 if (w.score(Stage.QUENCH) >= Grading.PERFECT) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/quench_perfect");
+                if (w.cast()) break; // rf750: a cast piece goes on to the Soul Font
                 WorkpieceNbt.write(stack, w);
                 finish(player, hand, stack, w, msg.pos());
                 return;
             }
+            case SOUL -> bind(player, w, msg, msg.disaster() ? 0 : score);
+            case CAST -> {
+                return; // the Casting Table's own (CastingService)
+            }
         }
         WorkpieceNbt.write(stack, w);
         Stage next = w.next();
+        if (next == null) {
+            finish(player, hand, stack, w, msg.pos());
+            return;
+        }
         int pct = (int) Math.round(w.score(msg.stage()) * 100);
         tell(player, Component.translatable("message.relicforge.workshop.stage_done",
                 Component.translatable("workshop.relicforge.measure." + msg.stage().id()), pct + "%",
@@ -773,6 +875,10 @@ public final class WorkshopService {
 
     /** The client closed a stage's game without a result: settle it now (see {@link #abandon}). */
     public static void leave(ServerPlayer player, StageLeavePacket msg) {
+        if (msg.stage() == Stage.CAST) {
+            CastingService.leave(player, msg);
+            return;
+        }
         if (com.jams.relicforge.alchemy.LabService.altarLeave(player, msg)) return;
         Pending p = PENDING.get(player.getUUID());
         if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
@@ -893,6 +999,64 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
         w.scores.put(Stage.INSCRIBE, strengths.isEmpty() ? 0.5 : sum / strengths.size());
     }
 
+    // --- the Soul Font (rf750) ------------------------------------------------------------------
+
+    /**
+     * The binding's result: the sacrifice (read again now) sets the ceiling, the craft's quality so far steps it down and
+     * the font's level caps it. A collapse or no sacrifice leaves the piece Common. The sacrifice is taken either way.
+     */
+    private static void bind(ServerPlayer player, WorkState w, StageResultPacket msg, double score) {
+        ServerLevel level = player.serverLevel();
+        BlockPos at = msg.pos();
+        SoulFont.Soul soul = SoulFont.read(SoulFont.laid(level, at));
+        ArtifactKind kind = ArtifactKind.byId(w.lean);
+        Rarity ceiling = soul == null ? null : SoulRules.ceiling(kind, soul.kind(), soul.rank(), soul.wild());
+        int lvl = Math.max(1, Stations.level(level, at));
+        w.scores.put(Stage.SOUL, msg.disaster() ? 0 : score);
+        if (soul != null) SoulFont.consume(level, at);
+        if (msg.disaster() || ceiling == null) {
+            w.soul = null;
+            w.rarity = Rarity.COMMON;
+            if (msg.disaster()) {
+                level.playSound(null, at, SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 1f, 0.5f);
+                level.playSound(null, at, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.8f, 0.6f);
+                StationFx.play(level, StationMove.SHATTER, StationFx.colour(null), Vec3.atCenterOf(at).add(0, 0.6, 0));
+            }
+            return;
+        }
+        Quality q = Grading.quality(Grading.score(w));
+        w.soul = ceiling;
+        w.rarity = SoulRules.rarity(ceiling, q, lvl);
+        // The echo: one of the sacrifice's affixes, carried on at part of its rolls, when the font is high enough.
+        w.echo = "";
+        w.echoElement = "";
+        w.echoRolls = new ArrayList<>();
+        if (lvl >= StationLevel.ECHO_LEVEL && !soul.affixes().isEmpty() && !msg.lean().isEmpty()) {
+            try {
+                int i = Integer.parseInt(msg.lean());
+                if (i >= 0 && i < soul.affixes().size()) {
+                    ArtifactGenome.Affix a = soul.affixes().get(i);
+                    w.echo = a.id();
+                    w.echoElement = a.element();
+                    for (double r : a.rolls()) w.echoRolls.add(r * SoulRules.ECHO);
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        level.playSound(null, at, SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 1f, 1.2f);
+        level.playSound(null, at, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 0.7f, 1.3f);
+        StationFx.play(level, StationMove.RING, StationFx.colour(w.rarity), Vec3.atCenterOf(at).add(0, 0.8, 0));
+    }
+
+    /** The piece with the font's echo added, unless it already carries that affix. */
+    private static ArtifactGenome echoed(ArtifactGenome a, WorkState w) {
+        if (w.echo == null || w.echo.isEmpty()) return a;
+        for (ArtifactGenome.Affix x : a.affixes()) if (x.id().equals(w.echo)) return a;
+        List<ArtifactGenome.Affix> set = new ArrayList<>(a.affixes());
+        set.add(new ArtifactGenome.Affix(w.echo, w.echoElement, List.copyOf(w.echoRolls)));
+        return a.withAffixes(set);
+    }
+
     // --- the end of a forging -------------------------------------------------------------------
 
     static void finish(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, BlockPos at) {
@@ -961,6 +1125,7 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
                 a = gen.alloyed(a, w.clutch, w.melts); // rf490
                 a = com.jams.relicforge.secret.DeepSeals.alloy(player, a, w.clutch, at); // secrets: the unlisted alloy
                 a = gen.forge(a, w.picks, w.strengths, w.weaves, w.overs, o.flaws());
+                a = echoed(a, w); // rf750: the Soul Font's echo
                 result = ArtifactNbt.toStack(a);
                 name = result.getHoverName();
                 if (a.rarity() == Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/mythic_artifact");
@@ -1144,7 +1309,14 @@ StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
     }
 
     /** Using a station empty-handed: what it is, its tier, what it does and how to upgrade it, on a plaque (P4; was chat). */
-    private static void info(ServerPlayer player, Station station, WorkshopTier tier) {
+    private static void info(ServerPlayer player, BlockPos pos, Station station, WorkshopTier tier) {
+        if (station != Station.BELLOWS_FURNACE && station != Station.QUENCH_TROUGH) {
+            // rf750: a station's level, from what it's built of and what stands round it.
+            com.jams.relicforge.juice.Juice.plaque(player, stationTitle(Component.translatable("block.relicforge." + station.id()),
+                    Component.translatable("workshop.relicforge.level", StationLevel.clamp(Math.max(1, Stations.level(player.level(), pos))))),
+                    Component.translatable("workshop.relicforge.station." + station.id() + ".info"), 0xB08A48);
+            return;
+        }
         StationTier st = StationTier.of(tier);
         com.jams.relicforge.juice.Juice.plaque(player, stationTitle(Component.translatable("block.relicforge." + station.id()),
                 Component.translatable("workshop.relicforge.tier." + tier.id())),

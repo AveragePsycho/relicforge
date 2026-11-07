@@ -1,0 +1,53 @@
+package com.jams.relicforge.client.workshop;
+
+import com.jams.relicforge.block.forge.CastingTableBlockEntity;
+import com.jams.relicforge.block.forge.HeldItemsBlockEntity;
+import com.jams.relicforge.block.forge.ShelfBlockEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+
+/**
+ * rf750 (forging rework): what a forge part holds, drawn on it: a shelf's metal stood along its board, the mold lying on
+ * the Casting Table, the sacrifice floating over the Soul Font.
+ */
+public class HeldItemsRenderer<T extends HeldItemsBlockEntity> implements BlockEntityRenderer<T> {
+    public HeldItemsRenderer(BlockEntityRendererProvider.Context ctx) {
+    }
+
+    @Override
+    public void render(T be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        Direction facing = be.getBlockState().hasProperty(HorizontalDirectionalBlock.FACING)
+                ? be.getBlockState().getValue(HorizontalDirectionalBlock.FACING) : Direction.NORTH;
+        var renderer = Minecraft.getInstance().getItemRenderer();
+        for (int i = 0; i < be.slots(); i++) {
+            ItemStack s = be.get(i);
+            if (s.isEmpty()) continue;
+            pose.pushPose();
+            pose.translate(0.5, 0, 0.5);
+            pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+            if (be instanceof ShelfBlockEntity) {
+                pose.translate((i - 1) * 0.3, 0.6 + (i % 2) * 0.0, 0.05);
+                pose.scale(0.35f, 0.35f, 0.35f);
+            } else if (be instanceof CastingTableBlockEntity) {
+                pose.translate(0, 0.84, 0);
+                pose.mulPose(Axis.XP.rotationDegrees(90));
+                pose.scale(0.6f, 0.6f, 0.6f);
+            } else {
+                float t = (be.getLevel() == null ? 0 : be.getLevel().getGameTime()) + partialTick;
+                pose.translate(0, 1.15 + 0.05 * Math.sin(t / 10.0), 0);
+                pose.mulPose(Axis.YP.rotationDegrees(t * 2));
+                pose.scale(0.45f, 0.45f, 0.45f);
+            }
+            renderer.renderStatic(s, ItemDisplayContext.FIXED, light, overlay, pose, buffers, be.getLevel(), (int) be.getBlockPos().asLong() + i);
+            pose.popPose();
+        }
+    }
+}

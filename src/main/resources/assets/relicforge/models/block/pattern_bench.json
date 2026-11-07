@@ -1,0 +1,107 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "body": "minecraft:block/oak_planks",
+  "clay": "minecraft:block/clay",
+  "press": "minecraft:block/iron_block",
+  "particle": "minecraft:block/oak_planks"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    1
+   ],
+   "to": [
+    16,
+    12,
+    15
+   ],
+   "faces": {
+    "north": {
+     "texture": "#body"
+    },
+    "south": {
+     "texture": "#body"
+    },
+    "east": {
+     "texture": "#body"
+    },
+    "west": {
+     "texture": "#body"
+    },
+    "up": {
+     "texture": "#body"
+    },
+    "down": {
+     "texture": "#body"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    12,
+    3
+   ],
+   "to": [
+    9,
+    14,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#clay"
+    },
+    "south": {
+     "texture": "#clay"
+    },
+    "east": {
+     "texture": "#clay"
+    },
+    "west": {
+     "texture": "#clay"
+    },
+    "up": {
+     "texture": "#clay"
+    },
+    "down": {
+     "texture": "#clay"
+    }
+   }
+  },
+  {
+   "from": [
+    10,
+    12,
+    2
+   ],
+   "to": [
+    15,
+    16,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#press"
+    },
+    "south": {
+     "texture": "#press"
+    },
+    "east": {
+     "texture": "#press"
+    },
+    "west": {
+     "texture": "#press"
+    },
+    "up": {
+     "texture": "#press"
+    },
+    "down": {
+     "texture": "#press"
+    }
+   }
+  }
+ ]
+}

@@ -16,7 +16,17 @@ public enum Stage {
     /** Inscription Table: trace the runes. Gives strength, and earns choices. */
     INSCRIBE,
     /** Quench Trough: pick a medium and the moment. Gives hardness against brittleness. */
-    QUENCH;
+    QUENCH,
+    /**
+     * rf750 (forging rework): the Casting Forge. Load the kiln from its shelves, melt it at the bellows, skim the dross
+     * and pour it into the mold. Gives purity and integrity, and makes the workpiece (a cast work has no Hearth step).
+     */
+    CAST,
+    /**
+     * rf750: the Soul Font. A similar item laid on the font is sacrificed: its rarity is the ceiling, the craft so far
+     * decides how much of it the piece keeps, and the rings are lined up to bind it. Gives the work its rarity.
+     */
+    SOUL;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);
@@ -27,9 +37,12 @@ public enum Stage {
         return null;
     }
 
-    /** The stage after this one for a work with {@code elements} elements, or null after quenching. */
+    /**
+     * The stage after this one for a work with {@code elements} elements under the old order, or null after quenching
+     * (cast works run their own order: {@link WorkState#next()}).
+     */
     public Stage next(int elements) {
-        Stage n = this == QUENCH ? null : values()[ordinal() + 1];
+        Stage n = this.ordinal() >= QUENCH.ordinal() ? null : values()[ordinal() + 1];
         if (n == RESONANCE && elements < 2) n = INSCRIBE;
         return n;
     }
@@ -38,4 +51,7 @@ public enum Stage {
     public boolean needsHeat() {
         return this == SHAPE || this == QUENCH;
     }
+
+    /** rf750: the order a cast work (rules {@link WorkState#CAST_RULES}) runs: cast, shape, quench, soul, then inscribe. */
+    public static final java.util.List<Stage> CAST_ORDER = java.util.List.of(CAST, SHAPE, QUENCH, SOUL, INSCRIBE);
 }

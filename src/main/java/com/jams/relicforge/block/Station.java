@@ -11,7 +11,9 @@ public enum Station {
     FORGE_ANVIL(Stage.SHAPE),
     RESONANCE_ALTAR(Stage.RESONANCE),
     INSCRIPTION_TABLE(Stage.INSCRIBE),
-    QUENCH_TROUGH(Stage.QUENCH);
+    QUENCH_TROUGH(Stage.QUENCH),
+    /** rf750 (forging rework): the Soul Font, where a cast piece's sacrifice binds its rarity. */
+    SOUL_FONT(Stage.SOUL);
 
     public final Stage stage;
 
@@ -22,6 +24,11 @@ public enum Station {
     /** The block id: relic_forge for the Hearth (worlds already have it), the station's name otherwise. */
     public String id() {
         return this == HEARTH ? "relic_forge" : name().toLowerCase(Locale.ROOT);
+    }
+
+    /** rf750: whether the old forging path (relics, modules, sundries, pre-rework works) runs a stage here. */
+    public boolean oldPath() {
+        return this != SOUL_FONT;
     }
 
     public static Station of(Stage stage) {
