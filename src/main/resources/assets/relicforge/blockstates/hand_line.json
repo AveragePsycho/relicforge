@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "relicforge:block/hand_line"
+    },
+    "facing=east": {
+      "model": "relicforge:block/hand_line"
+    },
+    "facing=south": {
+      "model": "relicforge:block/hand_line"
+    },
+    "facing=west": {
+      "model": "relicforge:block/hand_line"
+    }
+  }
+}

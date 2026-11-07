@@ -15347,5 +15347,11 @@
   "screen.relicforge.lathe.chisel.scraper": "Scraper",
   "screen.relicforge.workshop.hint.stitch.thread": "Tab: change thread.",
   "screen.relicforge.workshop.hint.balance.weight": "Middle-click: hang a counterweight.",
-  "block.relicforge.pour_channel": "Pour Channel"
+  "block.relicforge.pour_channel": "Pour Channel",
+  "block.relicforge.sandbag": "Sandbag",
+  "block.relicforge.pin_rail": "Pin Rail",
+  "block.relicforge.arbor": "Counterweight Arbor",
+  "block.relicforge.fly_door": "Flown Flat",
+  "block.relicforge.fly_deck": "Flown Deck",
+  "block.relicforge.hand_line": "Hand Line"
 }

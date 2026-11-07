@@ -876,6 +876,25 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.withheld.stacks.StacksGateBlock> STACKS_GATE = BLOCKS.register("stacks_gate",
             () -> new com.jams.relicforge.withheld.stacks.StacksGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
                     .strength(-1f, 3600000f).sound(SoundType.CHAIN).noOcclusion().noLootTable().isValidSpawn((st, l, p, e) -> false)));
+    /** Vault dungeons step 5, the Fly Loft's puzzle pieces: sandbags, pin rails, the arbor and its flown doors, flown decks and hand lines. */
+    public static final RegistryObject<com.jams.relicforge.withheld.rigging.loft.SandbagBlock> SANDBAG = BLOCKS.register("sandbag",
+            () -> new com.jams.relicforge.withheld.rigging.loft.SandbagBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(1.5f, 6f)
+                    .sound(SoundType.WOOL).noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.withheld.rigging.loft.PinRailBlock> PIN_RAIL = BLOCKS.register("pin_rail",
+            () -> new com.jams.relicforge.withheld.rigging.loft.PinRailBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2f, 6f)
+                    .sound(SoundType.WOOD).noOcclusion().noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.withheld.rigging.loft.ArborBlock> ARBOR = BLOCKS.register("arbor",
+            () -> new com.jams.relicforge.withheld.rigging.loft.ArborBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.withheld.rigging.loft.FlyDoorBlock> FLY_DOOR = BLOCKS.register("fly_door",
+            () -> new com.jams.relicforge.withheld.rigging.loft.FlyDoorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(-1f, 3600000f)
+                    .sound(SoundType.WOOD).noLootTable().isValidSpawn((st, l, p, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.rigging.loft.FlyDeckBlock> FLY_DECK = BLOCKS.register("fly_deck",
+            () -> new com.jams.relicforge.withheld.rigging.loft.FlyDeckBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(-1f, 3600000f)
+                    .sound(SoundType.WOOD).noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.withheld.rigging.loft.HandLineBlock> HAND_LINE = BLOCKS.register("hand_line",
+            () -> new com.jams.relicforge.withheld.rigging.loft.HandLineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(-1f, 3600000f)
+                    .sound(SoundType.WOOL).noOcclusion().noCollission().noLootTable()));
 
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);

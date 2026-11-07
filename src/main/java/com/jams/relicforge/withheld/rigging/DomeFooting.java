@@ -150,9 +150,14 @@ public final class DomeFooting implements Vaults.Builder {
     @Nullable
     @Override
     public Entity guardian(ServerLevel level, BlockPos door, Suite suite) {
+        return flyman(level, door.offset(0, 0, DEPTH / 2 + 1), TALL);
+    }
+
+    /** The Flyman, let down on a line from {@code up} blocks over {@code at} (its Vault room, or its wing's arena). */
+    @Nullable
+    public static Entity flyman(ServerLevel level, BlockPos at, int up) {
         Facsimile f = ModEntities.FACSIMILE.get().create(level);
         if (f == null) return null;
-        BlockPos at = door.offset(0, 0, DEPTH / 2 + 1);
         f.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
         f.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null, null);
         f.setPersistenceRequired();
@@ -162,8 +167,8 @@ public final class DomeFooting implements Vaults.Builder {
         f.setHealth(f.getMaxHealth());
         f.getPersistentData().putBoolean(FLYMAN, true);
         level.addFreshEntity(f);
-        level.sendParticles(ParticleTypes.CLOUD, at.getX() + 0.5, at.getY() + TALL - 1, at.getZ() + 0.5, 30, 1, 0.2, 1, 0.02);
-        RiggingFx.rope(level, new Vec3(at.getX() + 0.5, at.getY() + TALL, at.getZ() + 0.5), f.position().add(0, f.getBbHeight(), 0));
+        level.sendParticles(ParticleTypes.CLOUD, at.getX() + 0.5, at.getY() + up - 1, at.getZ() + 0.5, 30, 1, 0.2, 1, 0.02);
+        RiggingFx.rope(level, new Vec3(at.getX() + 0.5, at.getY() + up, at.getZ() + 0.5), f.position().add(0, f.getBbHeight(), 0));
         return f;
     }
 

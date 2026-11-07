@@ -29,6 +29,22 @@ public class DungeonPreview {
             Map.entry(DungeonKit.Kind.REST, new Color(120, 160, 200)), Map.entry(DungeonKit.Kind.ARENA, new Color(130, 40, 40)),
             Map.entry(DungeonKit.Kind.CABINET, new Color(60, 60, 70)));
 
+    /** The stand-in kit, or a suite's room files when KIT names their folder (needs the game's jars on the class path). */
+    static DungeonKit kit() throws Exception {
+        String dir = System.getenv("KIT");
+        if (dir == null || dir.isEmpty()) return DungeonKit.standIn();
+        DungeonKit kit = new DungeonKit();
+        java.io.File[] files = new java.io.File(dir).listFiles((d, n) -> n.endsWith(".nbt"));
+        java.util.Arrays.sort(files);
+        for (java.io.File f : files) {
+            String name = f.getName().replace(".nbt", "");
+            try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+                kit.add(com.jams.relicforge.withheld.stacks.KitFiles.room(net.minecraft.nbt.NbtIo.readCompressed(in), name, name));
+            }
+        }
+        return kit;
+    }
+
     public static void main(String[] a) throws Exception {
         int n = a.length - 1;
         int cols = Math.min(n, 2), rows = (n + 1) / 2;
@@ -39,7 +55,7 @@ public class DungeonPreview {
         g.fillRect(0, 0, img.getWidth(), img.getHeight());
         for (int i = 0; i < n; i++) {
             long seed = Long.parseLong(a[i + 1]);
-            DungeonPlan p = DungeonPlanner.grow(DungeonKit.standIn(), seed, DungeonPlanner.Shape.WING);
+            DungeonPlan p = DungeonPlanner.grow(kit(), seed, DungeonPlanner.Shape.WING);
             int ox = (i % 2) * (PANEL + PAD), oy = (i / 2) * (PANEL + 24);
             g.setColor(Color.WHITE);
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));

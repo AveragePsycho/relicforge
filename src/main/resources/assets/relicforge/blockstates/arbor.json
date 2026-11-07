@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "need=1": {
+      "model": "relicforge:block/arbor"
+    },
+    "need=2": {
+      "model": "relicforge:block/arbor"
+    },
+    "need=3": {
+      "model": "relicforge:block/arbor"
+    },
+    "need=4": {
+      "model": "relicforge:block/arbor"
+    }
+  }
+}

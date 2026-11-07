@@ -72,6 +72,12 @@ public final class Stacks {
 
         /** Puts the suite's own things in a room once it's built (its guardian in the arena, its puzzles); by default nothing. */
         default void dress(ServerLevel level, DungeonPlan plan, DungeonPlan.Placed room, BlockPos origin, int growth) {}
+
+        /** Its guardian, woken standing at {@code at} in the arena (the floor's middle); null for none. */
+        @Nullable
+        default net.minecraft.world.entity.Entity guardian(ServerLevel level, BlockPos at, Suite s) {
+            return null;
+        }
     }
 
     private static final Map<Suite, Wing> WINGS = new EnumMap<>(Suite.class);
@@ -153,6 +159,7 @@ public final class Stacks {
             w.grownAfter = Withheld.downAt(server, s);
             w.entry = b.entry();
             w.conservator = b.conservator();
+            w.arena = b.arena();
             int[] bd = plan.bounds();
             w.bounds = new int[] {origin.getX() + bd[0], origin.getY() + bd[1], origin.getZ() + bd[2], origin.getX() + bd[3], origin.getY() + bd[4], origin.getZ() + bd[5]};
             for (DungeonPlan.Placed r : plan.rooms()) {
@@ -217,8 +224,33 @@ public final class Stacks {
             orders(level, s, w);
             // Its guardian fell since it was grown and is back: a fresh layout, once nobody's inside.
             long down = Withheld.downAt(server, s);
+            if (w.built && has(s)) wake(level, s, w);
             if (w.built && has(s) && down > w.grownAfter && Withheld.guardianBack(server, s) && !occupied(level, w) && !building(s)) grow(server, s);
         }
+    }
+
+    /** Players nearer the arena than this wake its guardian (when it's back and not standing already). */
+    static final int WAKE = 40;
+
+    /** Wakes a wing's guardian in its arena once it's back and someone comes near. */
+    static void wake(ServerLevel level, Suite s, StacksData.Wing w) {
+        if (w.arena == null || !Withheld.guardianBack(level.getServer(), s) || !level.isLoaded(w.arena)) return;
+        boolean near = false;
+        for (ServerPlayer p : level.players())
+            if (!p.isSpectator() && p.distanceToSqr(Vec3.atCenterOf(w.arena)) <= WAKE * WAKE) near = true;
+        if (!near || guarded(level, s, w)) return;
+        net.minecraft.world.entity.Entity g = wing(s).guardian(level, w.arena, s);
+        if (g == null) return;
+        g.getPersistentData().putString(com.jams.relicforge.withheld.Vaults.GUARDIAN, s.id);
+        level.playSound(null, w.arena, com.jams.relicforge.secret.BuildingSounds.HUM_DROP, SoundSource.HOSTILE, 1f, 0.5f);
+    }
+
+    /** Whether a living guardian of {@code s} stands anywhere in its wing. */
+    static boolean guarded(ServerLevel level, Suite s, StacksData.Wing w) {
+        int[] b = w.bounds;
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(b[0] - 8, b[1] - 8, b[2] - 8, b[3] + 9, b[4] + 9, b[5] + 9);
+        return !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                e -> e.isAlive() && s.id.equals(e.getPersistentData().getString(com.jams.relicforge.withheld.Vaults.GUARDIAN))).isEmpty();
     }
 
     @SubscribeEvent
@@ -322,5 +354,7 @@ public final class Stacks {
 
     static {   // the event subscriber loads this class at start-up
         DimensionTravel.register(LEVEL, Stacks::rescue);
+        // The wings built so far: their Vaults' doors lead here.
+        register(Suite.RIGGING, new com.jams.relicforge.withheld.rigging.loft.FlyLoft());
     }
 }

@@ -163,6 +163,38 @@ public record DungeonPlan(long seed, List<Placed> rooms, List<Link> links, List<
         return b;
     }
 
+    /** Each room's distance from the entry in joins (any join, locked or secret), -1 if unjoined. */
+    public int[] depths() {
+        int[] d = new int[rooms.size()];
+        java.util.Arrays.fill(d, -1);
+        if (rooms.isEmpty()) return d;
+        Deque<Integer> open = new ArrayDeque<>(List.of(0));
+        d[0] = 0;
+        while (!open.isEmpty()) {
+            int r = open.poll();
+            for (Link l : links) {
+                if (l.a != r && l.b != r) continue;
+                int o = l.other(r);
+                if (d[o] >= 0) continue;
+                d[o] = d[r] + 1;
+                open.add(o);
+            }
+        }
+        return d;
+    }
+
+    /** The sockets of {@code room} whose joins lead on, away from the entry (not secret ones). */
+    public List<Integer> onward(int room) {
+        int[] d = depths();
+        List<Integer> out = new ArrayList<>();
+        for (Link l : links) {
+            if (l.secret || l.a != room && l.b != room) continue;
+            int o = l.other(room);
+            if (d[o] > d[room]) out.add(l.a == room ? l.socketA : l.socketB);
+        }
+        return out;
+    }
+
     /** Rooms that aren't code-drawn corridors (what "15-30 rooms" counts). */
     public int roomCount() {
         int n = 0;

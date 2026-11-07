@@ -12862,6 +12862,29 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf757: Vault dungeons step 5, the Fly Loft (V1's wing) (Jams 2026-11-07, all A)
+
+- `Stacks.register(Suite.RIGGING, new withheld/rigging/loft/FlyLoft())`: the Dome Footing's open door now leads into
+  its wing (first time: creak while it builds). Stone brick, dark oak floors, spruce ceilings.
+- Room kit: 12 structure files in `data/relicforge/structures/withheld/rigging/` drafted by
+  `tools/gen_fly_loft_rooms.py` (entry_loading_dock with its own way-out door, junction_fly_shaft 22 tall with a
+  catwalk socket, junction_catwalk_gallery over a pit, puzzle_counterweight, puzzle_flown, key/lock/rest rooms,
+  conservator_gridiron, font_well, arena_stage 25x18x25, cabinet_prompt_corner). They can be loaded in a structure
+  block, rebuilt in game and saved over. `KitFiles` reads them as NBT (game and tests alike).
+- Puzzles (blocks in `withheld/rigging/loft`, op tab): **counterweight** = two `sandbag`s on chains over a three-block
+  `arbor` (need=2); a `pin_rail` on the catwalk each side lets the nearest hanging bag fall (single use). The wing drops
+  `fly_door` flats across every way on out of that room (`DungeonPlan.onward`, not secret joins); enough bags on the
+  arbor fly them out, short of it they shudder. **Flown deck** = a `fly_deck` platform crossing a pit along its axis:
+  a ledge's `hand_line` calls it over, the line on the deck hauls it back (`FlownDecks`, a block per 4 ticks, riders
+  carried, lines turn round when it lands).
+- Guardian: the Flyman (`DomeFooting.flyman`) wakes in the arena when it's back and a player comes within 40;
+  `Vaults.pass` no longer wakes it in the overworld room for a registered suite, and that room's cabinet only creaks.
+  Its fall still regrows the wing a week later.
+- Previews: `tools/fly_loft_preview/render.py` (rooms, cut away) and `KIT=<folder> tools/dungeon_preview/render.sh`
+  (plans from real room files): `/mnt/project-files/vault-dungeons/fly_loft_{rooms,plans}.png`.
+- Tests: `FlyLoftKitTest` (every kind, real blocks only, 40 weeks grow whole and solvable). Not playtested.
+- Next: check in with Jams, then the other seven wings + guardian anti-cheese.
+
 ## rf756: Vault dungeons step 4, the Stacks (Jams 2026-11-07, all A)
 
 - New dimension `relicforge:stacks` (void, no skylight, fixed night, biome `stacks` with dark fog). Every suite's

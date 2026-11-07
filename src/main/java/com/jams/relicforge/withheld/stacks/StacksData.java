@@ -32,6 +32,9 @@ public final class StacksData extends SavedData {
         BlockPos entry = BlockPos.ZERO;
         @Nullable
         BlockPos conservator;
+        /** Where its guardian wakes: the middle of its arena's floor. */
+        @Nullable
+        BlockPos arena;
         /** {minX, minY, minZ, maxX, maxY, maxZ} round it, and each room's box the same way. */
         int[] bounds = new int[6];
         final List<int[]> rooms = new ArrayList<>();
@@ -67,6 +70,7 @@ public final class StacksData extends SavedData {
             t.putLong("GrownAfter", w.grownAfter);
             t.putLong("Entry", w.entry.asLong());
             if (w.conservator != null) t.putLong("Conservator", w.conservator.asLong());
+            if (w.arena != null) t.putLong("Arena", w.arena.asLong());
             t.putIntArray("Bounds", w.bounds);
             ListTag rooms = new ListTag();
             for (int[] r : w.rooms) rooms.add(new net.minecraft.nbt.IntArrayTag(r));
@@ -95,6 +99,7 @@ public final class StacksData extends SavedData {
             w.grownAfter = t.getLong("GrownAfter");
             w.entry = BlockPos.of(t.getLong("Entry"));
             w.conservator = t.contains("Conservator") ? BlockPos.of(t.getLong("Conservator")) : null;
+            w.arena = t.contains("Arena") ? BlockPos.of(t.getLong("Arena")) : null;
             int[] b = t.getIntArray("Bounds");
             if (b.length == 6) w.bounds = b;
             for (Tag r : t.getList("Rooms", Tag.TAG_INT_ARRAY)) {
