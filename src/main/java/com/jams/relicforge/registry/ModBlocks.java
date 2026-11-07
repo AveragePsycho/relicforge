@@ -43,6 +43,36 @@ public final class ModBlocks {
     public static final RegistryObject<WorkshopStationBlock> QUENCH_TROUGH = station(Station.QUENCH_TROUGH, SoundType.WOOD, 1.5f, 0,
             new double[][]{{1, 0, 3, 15, 2.5, 13}, {1, 2.5, 3, 15, 9, 4.5}, {1, 2.5, 11.5, 15, 9, 13}, {1, 2.5, 4.5, 2.5, 9, 11.5}, {13.5, 2.5, 4.5, 15, 9, 11.5}});
 
+    // rf750 (forging rework): the multiblock stations' parts. Shapes face north; the block turns them.
+    public static final RegistryObject<com.jams.relicforge.block.forge.SoulFontBlock> SOUL_FONT = BLOCKS.register("soul_font",
+            () -> new com.jams.relicforge.block.forge.SoulFontBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN)
+                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion().lightLevel(state -> 6),
+                    new double[][]{{2, 0, 2, 14, 3, 14}, {4, 3, 4, 12, 10, 12}, {1.5, 10, 1.5, 14.5, 13, 14.5}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ShelfBlock> SHELF = BLOCKS.register("forge_shelf",
+            () -> new com.jams.relicforge.block.forge.ShelfBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(1.5f, 3.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{0, 0, 13, 16, 16, 16}, {0, 0, 4, 2, 16, 13}, {14, 0, 4, 16, 16, 13}, {0, 6, 4, 16, 7.5, 13}, {0, 0, 4, 16, 1.5, 13}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.CastingTableBlock> CASTING_TABLE = BLOCKS.register("casting_table",
+            () -> new com.jams.relicforge.block.forge.CastingTableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
+                    new double[][]{{1, 0, 1, 4, 10, 4}, {12, 0, 1, 15, 10, 4}, {1, 0, 12, 4, 10, 15}, {12, 0, 12, 15, 10, 15}, {0, 10, 0, 16, 13, 16}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.PatternBenchBlock> PATTERN_BENCH = BLOCKS.register("pattern_bench",
+            () -> new com.jams.relicforge.block.forge.PatternBenchBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(1.5f, 3.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{0, 0, 1, 16, 12, 15}, {2, 12, 3, 9, 14, 11}, {10, 12, 2, 15, 16, 7}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ChimneyBlock> CHIMNEY = BLOCKS.register("forge_chimney",
+            () -> new com.jams.relicforge.block.forge.ChimneyBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED)
+                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
+                    new double[][]{{2, 0, 2, 14, 16, 14}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> HAMMER_RACK = BLOCKS.register("hammer_rack",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(1.5f, 3.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{1, 0, 12, 15, 14, 16}, {2, 2, 9, 14, 12, 12}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.BraceBlock> STATION_BRACE = BLOCKS.register("station_brace",
+            () -> new com.jams.relicforge.block.forge.BraceBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(2.5f, 6.0f).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 3),
+                    new double[][]{{2, 0, 2, 14, 2, 14}, {6, 2, 6, 10, 14, 10}, {3, 14, 3, 13, 16, 13}}));
+
     private static RegistryObject<WorkshopStationBlock> station(Station station, SoundType sound, float strength, int light, double[][] shape) {
         return BLOCKS.register(station.id(), () -> new WorkshopStationBlock(station, BlockBehaviour.Properties.of()
                 .mapColor(sound == SoundType.WOOD ? MapColor.WOOD : MapColor.STONE)

@@ -1,0 +1,435 @@
+package com.jams.relicforge.client.workshop;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.core.artifact.Alloying;
+import com.jams.relicforge.core.artifact.ArtifactCategory;
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.artifact.ArtifactMaterial;
+import com.jams.relicforge.core.stats.Stats;
+import com.jams.relicforge.core.workshop.CastGame;
+import com.jams.relicforge.core.workshop.Mold;
+import com.jams.relicforge.core.workshop.StageReport;
+import com.jams.relicforge.core.workshop.Volatility;
+import com.jams.relicforge.network.ForgeActionPacket;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.network.StageOpenPacket;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * rf750 (forging rework): the Casting Forge, in four steps on one screen.
+ * <ol>
+ *   <li><b>Load.</b> The meltables on the shelves round the kiln: click one to put a unit of it in the kiln, right-click
+ *       to take one back. The mold wants its units exactly; a material this kiln can't get hot enough for sits cold and
+ *       grey. Then Melt.</li>
+ *   <li><b>Melt.</b> The bellows, as the furnace always played ({@link HeatScreen}).</li>
+ *   <li><b>Skim.</b> Dross floats on the melt: click the dark flecks to drag them off before the pour. Space pours.</li>
+ *   <li><b>Pour.</b> Hold the mouse (or Space) to tip the kiln, let go to level it. The mold fills along its channel,
+ *       and where it narrows the pour must slow: a trickle skins over and goes dark (a cold shut), a flood splashes.</li>
+ * </ol>
+ */
+public class CastScreen extends HeatScreen {
+    private enum Phase { LOAD, MELT, SKIM, POUR }
+
+    private record Entry(int index, ItemStack icon, ArtifactMaterial material, int count, int melt, boolean fits) {}
+
+    private Phase phase = Phase.LOAD;
+    private final ArtifactKind kind;
+    private final int level, capacity, units, flecks;
+    private final boolean fuel;
+    private final List<Entry> entries = new ArrayList<>();
+    private final int[] chosen;
+    private Button meltButton;
+    // The melt's result, held while the dross is skimmed and the metal poured.
+    private double purity;
+    private List<Double> meltsOut = List.of();
+    private StageReport meltCard;
+    // The skim.
+    private final double[][] dross;
+    private final boolean[] skimmed;
+    private int skimmedCount, skimTicks;
+    // The pour.
+    private CastGame pour;
+    private final List<Integer> tilts = new ArrayList<>();
+    private double tilt;
+    private boolean tipping;
+
+    public CastScreen(StageOpenPacket open) {
+        super(open);
+        List<String> o = open.options();
+        kind = ArtifactKind.byId(o.get(1));
+        level = parse(o, 3);
+        capacity = parse(o, 4);
+        units = parse(o, 5);
+        flecks = Math.max(0, parse(o, 6));
+        fuel = o.size() > 7 && o.get(7).equals("fuel");
+        for (int i = 8; i < o.size(); i++) {
+            String[] p = o.get(i).split("\\|");
+            if (p.length < 6) continue;
+            ArtifactMaterial m = RelicContent.artifacts().material(p[2]).orElse(null);
+            var item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(p[1]));
+            if (m == null || item == null) continue;
+            entries.add(new Entry(Integer.parseInt(p[0]), new ItemStack(item), m, Integer.parseInt(p[3]), Integer.parseInt(p[4]), p[5].equals("1")));
+        }
+        chosen = new int[entries.size()];
+        java.util.Random r = new java.util.Random(open.seed());
+        dross = new double[flecks][4];
+        for (double[] d : dross) {
+            d[0] = r.nextDouble();
+            d[1] = r.nextDouble();
+            d[2] = (r.nextDouble() - 0.5) * 0.006;
+            d[3] = (r.nextDouble() - 0.5) * 0.006;
+        }
+        skimmed = new boolean[flecks];
+        panelH = 220;
+    }
+
+    private static int parse(List<String> o, int i) {
+        try {
+            return Integer.parseInt(o.get(i));
+        } catch (RuntimeException e) {
+            return 0;
+        }
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        meltButton = addRenderableWidget(button(Component.translatable("screen.relicforge.cast.melt"), b -> melt(), px + panelW - 70, py + panelH - 30, 60, 16));
+        meltButton.visible = phase == Phase.LOAD;
+    }
+
+    @Override
+    protected boolean holding(ItemStack inHand) {
+        return true; // nothing is carried to a cast: the metal is in the kiln
+    }
+
+    @Override
+    protected boolean cinderWouldSave() {
+        return false;
+    }
+
+    @Override
+    protected Component hint() {
+        return Component.translatable("screen.relicforge.workshop.hint.cast." + phase.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    // --- load ------------------------------------------------------------------------------------
+
+    private Map<String, Integer> clutch() {
+        Map<String, Integer> c = new LinkedHashMap<>();
+        for (int i = 0; i < entries.size(); i++) if (chosen[i] > 0) c.merge(entries.get(i).material.id(), chosen[i], Integer::sum);
+        return c;
+    }
+
+    private int total() {
+        int n = 0;
+        for (int c : chosen) n += c;
+        return n;
+    }
+
+    /** Whether the charge is one the kiln will take: the mold's units, a sound alloy, every metal fitting the kind. */
+    private boolean ready() {
+        Map<String, Integer> c = clutch();
+        if (!fuel || total() != units || total() > capacity || c.isEmpty() || Alloying.check(c) != Alloying.Problem.NONE) return false;
+        for (String id : c.keySet()) {
+            ArtifactMaterial m = RelicContent.artifacts().material(id).orElse(null);
+            if (m == null || !m.fits(kind) || c.size() > 1 && kind.category == ArtifactCategory.UTILITY) return false;
+        }
+        return true;
+    }
+
+    private boolean usable(Entry e) {
+        return e.fits && e.melt <= level;
+    }
+
+    private void melt() {
+        if (phase != Phase.LOAD || !ready()) return;
+        List<String> picks = new ArrayList<>();
+        for (int i = 0; i < entries.size(); i++) if (chosen[i] > 0) picks.add(entries.get(i).index + ":" + chosen[i]);
+        ModNetwork.CHANNEL.sendToServer(new ForgeActionPacket(open.pos(), "load", picks));
+        Map<String, Integer> c = clutch();
+        List<ArtifactMaterial> mats = new ArrayList<>();
+        List<String> elements = new ArrayList<>();
+        for (String id : c.keySet()) {
+            RelicContent.artifacts().material(id).ifPresent(m -> {
+                mats.add(m);
+                for (String x : m.elements()) if (Stats.ELEMENTS.contains(x) && !elements.contains(x)) elements.add(x);
+            });
+        }
+        List<String> order = new ArrayList<>();
+        if (mats.size() > 1) for (ArtifactMaterial m : Alloying.meltOrder(mats)) order.add(m.id());
+        restart(order, Volatility.of(elements));
+        phase = Phase.MELT;
+        meltButton.visible = false;
+        sound(SoundEvents.BLASTFURNACE_FIRE_CRACKLE, 0.8f, 1f);
+    }
+
+    private boolean loadClick(double mx, double my, int button) {
+        for (int i = 0; i < entries.size(); i++) {
+            int x = rowX(i), y = rowY(i);
+            if (mx < x || mx >= x + 112 || my < y || my >= y + 20) continue;
+            Entry e = entries.get(i);
+            if (button == 0 && usable(e) && chosen[i] < e.count && total() < units) {
+                chosen[i]++;
+                sound(SoundEvents.CHAIN_PLACE, 1.1f + 0.05f * total(), 0.6f);
+            } else if (button == 1 && chosen[i] > 0) {
+                chosen[i]--;
+                sound(SoundEvents.CHAIN_STEP, 0.9f, 0.5f);
+            } else {
+                sound(SoundEvents.WOOD_HIT, 0.6f, 0.4f);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private int rowX(int i) {
+        return px + 10 + (i % 2) * 118;
+    }
+
+    private int rowY(int i) {
+        return py + 50 + (i / 2) * 22;
+    }
+
+    // --- the melt's end --------------------------------------------------------------------------
+
+    @Override
+    protected void send(boolean disaster, double score, double aux, String lean, List<String> picks, List<Double> strengths, int medium,
+                        List<Integer> dips, List<String> runes, Component outcomeText, StageReport card) {
+        if (phase == Phase.MELT && !disaster) {
+            purity = score;
+            meltsOut = strengths;
+            meltCard = card;
+            phase = Phase.SKIM;
+            sound(SoundEvents.LAVA_AMBIENT, 1f, 0.8f);
+            return;
+        }
+        super.send(disaster, score, aux, lean, picks, strengths, medium, dips, runes, outcomeText, card);
+    }
+
+    // --- ticks and input ---------------------------------------------------------------------------
+
+    @Override
+    protected void tickGame() {
+        if (finished()) return;
+        switch (phase) {
+            case LOAD -> {
+                if (meltButton != null) meltButton.active = ready();
+            }
+            case MELT -> super.tickGame();
+            case SKIM -> {
+                skimTicks++;
+                for (int i = 0; i < flecks; i++) {
+                    if (skimmed[i]) continue;
+                    double[] d = dross[i];
+                    d[0] += d[2];
+                    d[1] += d[3];
+                    if (d[0] < 0.05 || d[0] > 0.95) d[2] = -d[2];
+                    if (d[1] < 0.05 || d[1] > 0.95) d[3] = -d[3];
+                }
+                if (skimTicks > 20 * 12) startPour();
+            }
+            case POUR -> {
+                tilt = Math.max(0, Math.min(1, tilt + (tipping ? 0.05 : -0.08)));
+                int step = (int) Math.round(tilt * CastGame.TILT_STEPS);
+                tilts.add(step);
+                pour.tick(step / (double) CastGame.TILT_STEPS);
+                if (pour.flow() > 0 && ticks() % 4 == 0) sound(SoundEvents.LAVA_POP, 0.8f + (float) tilt * 0.4f, 0.3f);
+                if (pour.done()) poured();
+            }
+        }
+    }
+
+    private void startPour() {
+        if (phase != Phase.SKIM) return;
+        phase = Phase.POUR;
+        pour = new CastGame(kind, open.window());
+        sound(SoundEvents.BUCKET_FILL_LAVA, 1f, 0.8f);
+    }
+
+    private void poured() {
+        double integrity = pour.integrity();
+        double pure = CastGame.purity(purity, skimmedCount, flecks);
+        StageReport card = pour.report(pure);
+        Component text = Component.translatable("screen.relicforge.workshop.result", Component.translatable("workshop.relicforge.measure.cast"),
+                Math.round((pure + integrity) / 2 * 100) + "%");
+        sound(SoundEvents.LAVA_EXTINGUISH, 1.1f, 0.8f);
+        super.send(false, purity, skimmedCount, "", List.of(), meltsOut, 0, List.of(), CastGame.encode(tilts), text, card);
+    }
+
+    @Override
+    protected boolean clicked(double mouseX, double mouseY, int button) {
+        // The buttons (Melt, Skip) first; the melt's own clicks pump the bellows (before the melt that changes nothing).
+        for (var l : children()) if (l.mouseClicked(mouseX, mouseY, button)) return true;
+        switch (phase) {
+            case LOAD -> {
+                return loadClick(mouseX, mouseY, button);
+            }
+            case MELT -> {
+                return super.clicked(mouseX, mouseY, button);
+            }
+            case SKIM -> {
+                int[] pool = pool();
+                for (int i = 0; i < flecks; i++) {
+                    if (skimmed[i]) continue;
+                    double fx = pool[0] + dross[i][0] * pool[2], fy = pool[1] + dross[i][1] * pool[3];
+                    if (Math.abs(mouseX - fx) <= 5 && Math.abs(mouseY - fy) <= 5) {
+                        skimmed[i] = true;
+                        skimmedCount++;
+                        sound(SoundEvents.BUCKET_FILL, 1.4f, 0.4f);
+                        if (skimmedCount == flecks) startPour();
+                        return true;
+                    }
+                }
+                return true;
+            }
+            case POUR -> {
+                if (button == 0) tipping = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected boolean released(double mouseX, double mouseY, int button) {
+        if (phase == Phase.POUR && button == 0) tipping = false;
+        return super.released(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_SPACE) {
+            switch (phase) {
+                case LOAD -> melt();
+                case MELT -> {
+                    return super.keyPressed(key, scan, mods);
+                }
+                case SKIM -> startPour();
+                case POUR -> tipping = true;
+            }
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_SPACE && phase == Phase.POUR) tipping = false;
+        return super.keyReleased(key, scan, mods);
+    }
+
+    // --- drawing ---------------------------------------------------------------------------------
+
+    /** The melt's pool on the skim: x, y, w, h. */
+    private int[] pool() {
+        return new int[]{px + 30, py + 40, panelW - 60, 110};
+    }
+
+    @Override
+    protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        switch (phase) {
+            case LOAD -> drawLoad(g, mouseX, mouseY);
+            case MELT -> super.drawGame(g, mouseX, mouseY, partialTick);
+            case SKIM -> drawSkim(g);
+            case POUR -> drawPour(g);
+        }
+    }
+
+    private void drawLoad(GuiGraphics g, int mouseX, int mouseY) {
+        Component mold = Component.translatable("item.relicforge.mold.of", Component.translatable("artifact.relicforge.kind." + kind.id()));
+        g.drawString(font, mold, px + 10, py + 24, TEXT, false);
+        // The mold's units, filling as the charge is chosen.
+        int n = total();
+        for (int i = 0; i < units; i++) {
+            int x = px + 10 + i * 14, y = py + 36;
+            g.fill(x, y, x + 12, y + 8, i < n ? EMBER : TRACK);
+        }
+        Component cap = Component.translatable("screen.relicforge.cast.kiln", level, capacity);
+        g.drawString(font, cap, px + panelW - 10 - font.width(cap), py + 24, MUTED, false);
+        if (entries.isEmpty()) centred(g, Component.translatable("screen.relicforge.cast.shelves_bare"), px + panelW / 2, py + 90, MUTED);
+        for (int i = 0; i < entries.size() && i < 12; i++) {
+            Entry e = entries.get(i);
+            int x = rowX(i), y = rowY(i);
+            boolean ok = usable(e), over = mouseX >= x && mouseX < x + 112 && mouseY >= y && mouseY < y + 20;
+            g.fill(x, y, x + 112, y + 20, chosen[i] > 0 ? 0x60E89A3C : over && ok ? 0x40FFFFFF : 0x30000000);
+            g.renderItem(e.icon, x + 2, y + 2);
+            if (!ok) g.fill(x + 2, y + 2, x + 18, y + 18, 0xA0303844); // too cold for this kiln, or not for this mold
+            text(g, e.icon.getHoverName(), x + 21, y + 2, 68, ok ? TEXT : MUTED);
+            g.drawString(font, "x" + (e.count - chosen[i]), x + 21, y + 11, MUTED, false);
+            if (chosen[i] > 0) {
+                String s = "+" + chosen[i];
+                g.drawString(font, s, x + 108 - font.width(s), y + 6, GOLD, false);
+            }
+        }
+        if (!fuel) g.drawString(font, Component.translatable("screen.relicforge.cast.no_fuel"), px + 10, py + panelH - 26, BAD, false);
+    }
+
+    private void drawSkim(GuiGraphics g) {
+        int[] p = pool();
+        g.fill(p[0] - 3, p[1] - 3, p[0] + p[2] + 3, p[1] + p[3] + 3, FRAME);
+        for (int y = 0; y < p[3]; y += 2) {
+            double t = 0.5 + 0.5 * Math.sin((y + ticks()) * 0.15);
+            g.fill(p[0], p[1] + y, p[0] + p[2], p[1] + y + 2, lerpColour(0xFFE0641E, 0xFFFFC860, t * 0.6));
+        }
+        for (int i = 0; i < flecks; i++) {
+            if (skimmed[i]) continue;
+            int fx = p[0] + (int) (dross[i][0] * p[2]), fy = p[1] + (int) (dross[i][1] * p[3]);
+            g.fill(fx - 4, fy - 3, fx + 4, fy + 3, 0xFF2A1A12);
+            g.fill(fx - 3, fy - 2, fx + 2, fy + 1, 0xFF4A3424);
+        }
+        meter(g, px + 30, py + panelH - 40, panelW - 60, 1 - skimTicks / (20.0 * 12), MUTED, Component.translatable("screen.relicforge.workshop.time"));
+    }
+
+    private void drawPour(GuiGraphics g) {
+        // The mold: its piece's outline, upright, filling from the foot.
+        double[] prof = Mold.profile(kind);
+        int mx = px + 150, my = py + 30, mh = 140, cw = 40;
+        double fill = pour.fill();
+        int colH = mh / Mold.COLUMNS;
+        g.fill(mx - cw - 6, my - 4, mx + cw + 6, my + mh + 4, 0xFF3A2A1E);
+        for (int i = 0; i < Mold.COLUMNS; i++) {
+            int y = my + mh - (i + 1) * colH;
+            int half = (int) Math.round(prof[i] * cw);
+            boolean filled = (i + 1) / (double) Mold.COLUMNS <= fill + 1e-6;
+            int c = filled ? lerpColour(0xFF5A2410, 0xFFFFB040, pour.front()) : 0xFF140E0A;
+            g.fill(mx - half, y, mx + half, y + colH, c);
+        }
+        // The stream: thicker with the flow, white-hot when steady, dull when it's a trickle.
+        double flow = pour.flow() / CastGame.MAX_FLOW;
+        if (flow > 0 && !pour.done()) {
+            int sw = Math.max(1, (int) Math.round(flow * 8));
+            int top = py + 22, bottom = my + mh - (int) (fill * mh);
+            int c = lerpColour(0xFF8A3010, 0xFFFFE8A0, Math.min(1, pour.flow() / Math.max(1e-6, pour.ideal())));
+            g.fill(mx - sw / 2, top, mx - sw / 2 + sw, bottom, c);
+        }
+        // The kiln's lip, tipping.
+        int lx = px + 40, ly = py + 40;
+        g.pose().pushPose();
+        g.pose().translate(lx + 30, ly + 20, 0);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float) (tilt * 60)));
+        g.fill(-30, -20, 30, 20, 0xFF5A4A3A);
+        g.fill(-26, -16, 26, 0, 0xFFE07020);
+        g.pose().popPose();
+        meter(g, px + 20, py + 160, 90, pour.integrity(), GOOD, Component.translatable("screen.relicforge.cast.integrity",
+                Math.round(pour.integrity() * 100) + "%"));
+        if (pour.spill() > 0.002) {
+            for (int i = 0; i < 4; i++) {
+                int sx = mx - cw - 4 + (int) (Math.random() * (cw * 2 + 8)), sy = my - 6 + (int) (Math.random() * 6);
+                g.fill(sx, sy, sx + 2, sy + 2, EMBER);
+            }
+        }
+    }
+}

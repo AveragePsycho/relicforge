@@ -1,0 +1,430 @@
+package com.jams.relicforge.workshop;
+
+import com.jams.relicforge.RelicContent;
+import com.jams.relicforge.block.forge.CastingTableBlockEntity;
+import com.jams.relicforge.block.forge.ShelfBlockEntity;
+import com.jams.relicforge.core.artifact.Alloying;
+import com.jams.relicforge.core.artifact.ArtifactCategory;
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.artifact.ArtifactMaterial;
+import com.jams.relicforge.core.random.Seeds;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.stats.Stats;
+import com.jams.relicforge.core.visual.StationMove;
+import com.jams.relicforge.core.workshop.CastGame;
+import com.jams.relicforge.core.workshop.Grading;
+import com.jams.relicforge.core.workshop.HeatGame;
+import com.jams.relicforge.core.workshop.JobKind;
+import com.jams.relicforge.core.workshop.Mold;
+import com.jams.relicforge.core.workshop.Stage;
+import com.jams.relicforge.core.workshop.StationLevel;
+import com.jams.relicforge.core.workshop.WorkState;
+import com.jams.relicforge.item.MoldItem;
+import com.jams.relicforge.network.ModNetwork;
+import com.jams.relicforge.network.StageLeavePacket;
+import com.jams.relicforge.network.StageOpenPacket;
+import com.jams.relicforge.network.StageResultPacket;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * rf750 (forging rework): the Casting Forge, server side. The smith sets a mold on the Casting Table and uses the table
+ * with an empty hand; the game opens at the load ({@link #open}): the meltables on the shelves round the kiln, what each
+ * is, and whether this kiln is hot enough for it. The client picks the charge and sends it ({@link #load}): it's taken
+ * off the shelves into the kiln, with the fuel. Then the bellows melt it, the dross is skimmed and the metal poured
+ * ({@link #result}): the pour is replayed from its tilt log here, and the cast comes out of the mold as a workpiece that
+ * goes on to the anvil. Walking away from a loaded kiln costs a unit of the charge as slag ({@link #leave}).
+ */
+public final class CastingService {
+    private CastingService() {}
+
+    private static final double REACH_SQR = 8 * 8;
+    /** The stage's options open with this, so the client knows it's a cast's load. */
+    public static final String TAG = "@cast";
+
+    /** One player's kiln, from the open to the pour. */
+    private static final class Charge {
+        final BlockPos table, hearth;
+        final ArtifactKind kind;
+        final String base;
+        final int level, capacity;
+        final double window;
+        final long seed, openedAt;
+        boolean loaded;
+        long loadedAt;
+        final Map<String, Integer> clutch = new LinkedHashMap<>();
+        final List<ItemStack> taken = new ArrayList<>();
+
+        Charge(BlockPos table, BlockPos hearth, ArtifactKind kind, String base, int level, int capacity, double window, long seed, long openedAt) {
+            this.table = table;
+            this.hearth = hearth;
+            this.kind = kind;
+            this.base = base;
+            this.level = level;
+            this.capacity = capacity;
+            this.window = window;
+            this.seed = seed;
+            this.openedAt = openedAt;
+        }
+    }
+
+    private static final Map<UUID, Charge> CHARGES = new HashMap<>();
+
+    /** One meltable on a shelf: where it sits, what it is, and the melt level it needs. */
+    public record Entry(int index, ShelfBlockEntity shelf, int slot, ItemStack stack, ArtifactMaterial material, int melt) {}
+
+    /** Whether a shelf takes this: an artifact material (an ingot, a gem, a plate...). */
+    public static boolean meltable(ItemStack stack) {
+        return !stack.isEmpty() && HearthPlan.materialOf(RelicContent.artifacts(), stack) != null;
+    }
+
+    /** The heat a material needs (core.workshop.StationLevel#meltLevel). */
+    public static int meltLevel(ArtifactMaterial m) {
+        return StationLevel.meltLevel(m.minRarity(), m.tier());
+    }
+
+    /** Whether a material can be cast into this kind: it fits the kind, and an alloy is never a utility piece (rf490). */
+    public static boolean fits(ArtifactMaterial m, ArtifactKind kind, boolean alloy) {
+        return m.fits(kind) && !(alloy && kind.category == ArtifactCategory.UTILITY);
+    }
+
+    /** The meltables on the shelves within reach of the kiln, in a fixed order (the load's indices point into it). */
+    public static List<Entry> shelves(Level level, BlockPos hearth) {
+        List<ShelfBlockEntity> found = new ArrayList<>();
+        int r = StationLevel.FIXTURE_REACH;
+        for (BlockPos p : BlockPos.betweenClosed(hearth.offset(-r, -r, -r), hearth.offset(r, r, r))) {
+            if (level.getBlockEntity(p) instanceof ShelfBlockEntity s) found.add(s);
+        }
+        found.sort(Comparator.comparingLong(s -> s.getBlockPos().asLong()));
+        List<Entry> out = new ArrayList<>();
+        for (ShelfBlockEntity s : found) {
+            for (int i = 0; i < s.slots(); i++) {
+                ItemStack st = s.get(i);
+                ArtifactMaterial m = st.isEmpty() ? null : HearthPlan.materialOf(RelicContent.artifacts(), st);
+                if (m != null) out.add(new Entry(out.size(), s, i, st, m, meltLevel(m)));
+            }
+        }
+        return out;
+    }
+
+    /** The Casting Table used with an empty hand: opens the load. */
+    public static void open(ServerPlayer player, BlockPos table) {
+        ServerLevel level = player.serverLevel();
+        if (!(level.getBlockEntity(table) instanceof CastingTableBlockEntity be)) return;
+        settle(player); // a kiln left loaded elsewhere is given up first
+        ItemStack mold = be.get(0);
+        ArtifactKind kind = MoldItem.kind(mold);
+        if (kind == null) {
+            refuse(player, "no_mold");
+            return;
+        }
+        BlockPos hearth = Workshop.hearthNear(level, table);
+        Stations.Reading r = hearth == null ? null : Stations.read(level, hearth);
+        if (r == null || r.level() < 1 || r.capacity() <= 0) {
+            refuse(player, "no_kiln");
+            return;
+        }
+        if (r.capacity() < Mold.units(kind)) {
+            refuse(player, "small_kiln");
+            return;
+        }
+        double window = StationLevel.window(r.level());
+        List<Component> aids = new ArrayList<>();
+        int mastery = WorkshopEvents.mastery(player);
+        if (mastery > 0) {
+            window *= 1 + mastery / 100.0;
+            aids.add(Component.translatable("screen.relicforge.workshop.aid.mastery", mastery));
+        }
+        boolean blaze = player.isCreative() || count(player.getInventory(), s -> s.is(Items.BLAZE_POWDER)) > 0;
+        if (blaze && count(player.getInventory(), s -> s.is(Items.BLAZE_POWDER)) > 0) {
+            window *= WorkshopService.BLAZE;
+            aids.add(Component.translatable("screen.relicforge.workshop.aid.blaze"));
+        }
+        long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
+        Charge c = new Charge(table.immutable(), hearth.immutable(), kind, MoldItem.base(mold), r.level(), r.capacity(), window, seed,
+                level.getGameTime());
+        CHARGES.put(player.getUUID(), c);
+        List<String> options = new ArrayList<>();
+        options.add(TAG);
+        options.add(kind.id());
+        options.add(c.base);
+        options.add(String.valueOf(r.level()));
+        options.add(String.valueOf(r.capacity()));
+        options.add(String.valueOf(Mold.units(kind)));
+        options.add(String.valueOf(CastGame.flecks(seed)));
+        options.add(hasFuel(player) ? "fuel" : "nofuel");
+        for (Entry e : shelves(level, hearth)) {
+            options.add(e.index + "|" + ForgeRegistries.ITEMS.getKey(e.stack.getItem()) + "|" + e.material.id() + "|" + e.stack.getCount()
+                    + "|" + e.melt + "|" + (e.material.fits(kind) ? 1 : 0));
+        }
+        level.playSound(null, table, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(table, Stage.CAST, false, window, seed, 0,
+                List.of(), options, List.of(), 1.0, JobKind.ARTIFACT.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false));
+    }
+
+    /** The client's charge: "index:units" per shelf entry. Taken into the kiln if it's a fair one; false if not. */
+    public static boolean load(ServerPlayer player, BlockPos table, List<String> picks) {
+        Charge c = CHARGES.get(player.getUUID());
+        if (c == null || c.loaded || !c.table.equals(table) || player.distanceToSqr(Vec3.atCenterOf(table)) > REACH_SQR) return false;
+        ServerLevel level = player.serverLevel();
+        List<Entry> entries = shelves(level, c.hearth);
+        Map<Integer, Integer> want = new LinkedHashMap<>();
+        for (String p : picks) {
+            String[] s = p.split(":");
+            try {
+                int idx = Integer.parseInt(s[0]), n = Integer.parseInt(s[1]);
+                if (n > 0) want.merge(idx, n, Integer::sum);
+            } catch (RuntimeException e) {
+                return fail(player, c);
+            }
+        }
+        Map<String, Integer> clutch = new LinkedHashMap<>();
+        int total = 0;
+        for (Map.Entry<Integer, Integer> w : want.entrySet()) {
+            if (w.getKey() < 0 || w.getKey() >= entries.size()) return fail(player, c);
+            Entry e = entries.get(w.getKey());
+            if (w.getValue() > e.stack.getCount() || e.melt > c.level) return fail(player, c);
+            clutch.merge(e.material.id(), w.getValue(), Integer::sum);
+            total += w.getValue();
+        }
+        if (total != Mold.units(c.kind) || total > c.capacity || Alloying.check(clutch) != Alloying.Problem.NONE) return fail(player, c);
+        for (String id : clutch.keySet()) {
+            ArtifactMaterial m = RelicContent.artifacts().material(id).orElse(null);
+            if (m == null || !fits(m, c.kind, clutch.size() > 1)) return fail(player, c);
+        }
+        if (!fuel(player)) return fail(player, c);
+        for (Map.Entry<Integer, Integer> w : want.entrySet()) {
+            Entry e = entries.get(w.getKey());
+            ItemStack took = e.stack.split(w.getValue());
+            c.taken.add(took);
+            e.shelf.changed();
+        }
+        // The base metal first (rf490).
+        String base = Alloying.base(clutch);
+        c.clutch.put(base, clutch.get(base));
+        clutch.forEach(c.clutch::putIfAbsent);
+        c.loaded = true;
+        c.loadedAt = level.getGameTime();
+        level.playSound(null, c.hearth, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.8f);
+        StationFx.play(level, StationMove.PUMP, StationFx.colour(null), Vec3.atCenterOf(c.hearth).add(0, 0.7, 0));
+        return true;
+    }
+
+    private static boolean fail(ServerPlayer player, Charge c) {
+        refuse(player, "bad_charge");
+        return false;
+    }
+
+    /** The cast's result: the melt's purity and per-material melts, the flecks skimmed, and the pour's tilt log. */
+    public static void result(ServerPlayer player, StageResultPacket msg) {
+        Charge c = CHARGES.get(player.getUUID());
+        if (c == null || !c.loaded || !c.table.equals(msg.pos())) return;
+        if (player.distanceToSqr(Vec3.atCenterOf(msg.pos())) > REACH_SQR) return;
+        CHARGES.remove(player.getUUID());
+        ServerLevel level = player.serverLevel();
+        long now = level.getGameTime();
+        if (msg.disaster()) {
+            // A meltdown: half the metal is lost in the kiln.
+            for (ItemStack s : c.taken) {
+                ItemStack half = s.copyWithCount(s.getCount() / 2);
+                if (!half.isEmpty()) give(player, half);
+            }
+            Vec3 at = Vec3.atCenterOf(c.hearth).add(0, 0.6, 0);
+            level.playSound(null, c.hearth, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.7f, 1.3f);
+            level.playSound(null, c.hearth, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1f, 0.6f);
+            StationFx.play(level, StationMove.SHATTER, StationFx.colour(null), at);
+            return;
+        }
+        List<String> order = meltOrder(c.clutch);
+        CastGame pour = msg.skip() ? null : CastGame.replay(c.kind, c.window, CastGame.decode(msg.runes()));
+        double purity, integrity;
+        int shuts = 0;
+        Map<String, Double> melts = new LinkedHashMap<>();
+        if (pour == null) {
+            purity = Grading.PLAIN;
+            integrity = Grading.PLAIN;
+        } else {
+            int honest = HeatGame.duration(Math.max(1, c.clutch.size())) + pour.ticks();
+            long took = now - c.loadedAt;
+            if (took < honest / 4) {
+                // Not a cast that could have been poured: it counts as walking away.
+                tell(player, Component.translatable("message.relicforge.workshop.rejected"));
+                slag(player, c);
+                return;
+            }
+            double melt = WorkshopService.plausible(clamp(msg.score()), took, honest);
+            int flecks = CastGame.flecks(c.seed);
+            int skimmed = Math.max(0, Math.min(flecks, (int) Math.round(msg.aux())));
+            purity = CastGame.purity(melt, skimmed, flecks);
+            integrity = pour.integrity();
+            shuts = pour.shuts();
+            double reported = 0;
+            for (double d : msg.strengths()) reported += clamp(d);
+            reported = msg.strengths().isEmpty() ? 0 : reported / msg.strengths().size();
+            double scale = reported <= 0 ? 0 : Math.min(1, melt / reported);
+            for (int i = 0; i < order.size() && order.size() > 1; i++) {
+                double m = msg.strengths().size() == order.size() ? clamp(msg.strengths().get(i)) * scale : melt;
+                melts.put(order.get(i), Math.round(m * 1000) / 1000.0);
+            }
+        }
+        WorkState w = new WorkState();
+        w.kind = JobKind.ARTIFACT;
+        w.rules = WorkState.CAST_RULES;
+        w.rarity = Rarity.COMMON;
+        w.seed = c.seed;
+        w.tier = StationLevel.tier(c.level);
+        w.lean = c.kind.id();
+        w.base = c.base;
+        w.integrity = integrity;
+        w.cracks = shuts > 0 ? 1 : 0;
+        w.clutch.putAll(c.clutch);
+        w.melts.putAll(melts);
+        w.elements = elements(c.clutch);
+        w.scores.put(Stage.CAST, purity);
+        if (msg.skip()) w.skipped = true;
+        ItemStack piece = WorkpieceNbt.create(w, Alloying.base(c.clutch), c.taken, now);
+        // A blueprint's mold is broken to free the casting.
+        if (level.getBlockEntity(c.table) instanceof CastingTableBlockEntity be && MoldItem.once(be.get(0))) {
+            be.set(0, ItemStack.EMPTY);
+            level.playSound(null, c.table, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
+        }
+        give(player, piece);
+        Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
+        level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 1.2f);
+        level.playSound(null, c.table, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.8f, 0.8f);
+        StationFx.play(level, StationMove.FINISH, StationFx.colour(null), at, at, 0);
+        com.jams.relicforge.journey.Journeys.touch(player, "cast");
+    }
+
+    /** The client closed the cast without a result. */
+    public static void leave(ServerPlayer player, StageLeavePacket msg) {
+        Charge c = CHARGES.get(player.getUUID());
+        if (c == null || !c.table.equals(msg.pos())) return;
+        CHARGES.remove(player.getUUID());
+        if (c.loaded) slag(player, c);
+    }
+
+    /** A kiln left loaded: the charge comes back out, a unit short (burnt to slag), unless a Phoenix Cinder burns for it. */
+    private static void slag(ServerPlayer player, Charge c) {
+        boolean saved = WorkshopService.burnCinder(player, c.hearth);
+        if (!saved) WorkshopService.botched(player, c.hearth);
+        boolean lost = saved;
+        for (ItemStack s : c.taken) {
+            ItemStack back = s.copy();
+            if (!lost && back.getCount() > 0) {
+                back.shrink(1);
+                lost = true;
+            }
+            if (!back.isEmpty()) give(player, back);
+        }
+    }
+
+    /** A player opening a new cast, or logging out, settles the old one: an unloaded kiln costs nothing. */
+    private static void settle(ServerPlayer player) {
+        Charge c = CHARGES.remove(player.getUUID());
+        if (c != null && c.loaded) slag(player, c);
+    }
+
+    public static void logout(ServerPlayer player) {
+        Charge c = CHARGES.remove(player.getUUID());
+        if (c != null && c.loaded) for (ItemStack s : c.taken) give(player, s.copy());
+    }
+
+    public static boolean pending(UUID player, BlockPos pos) {
+        Charge c = CHARGES.get(player);
+        return c != null && c.table.equals(pos);
+    }
+
+    /** An alloy's materials in the order they melt (empty for one material). */
+    static List<String> meltOrder(Map<String, Integer> clutch) {
+        if (clutch.size() < 2) return List.of();
+        List<ArtifactMaterial> mats = new ArrayList<>();
+        for (String id : clutch.keySet()) RelicContent.artifacts().material(id).ifPresent(mats::add);
+        List<String> out = new ArrayList<>();
+        for (ArtifactMaterial m : Alloying.meltOrder(mats)) out.add(m.id());
+        return out;
+    }
+
+    /** The elements a clutch brings, most units first. */
+    static List<String> elements(Map<String, Integer> clutch) {
+        Map<String, Integer> el = new LinkedHashMap<>();
+        for (Map.Entry<String, Integer> e : clutch.entrySet()) {
+            ArtifactMaterial m = RelicContent.artifacts().material(e.getKey()).orElse(null);
+            if (m != null) for (String x : m.elements()) if (Stats.ELEMENTS.contains(x)) el.merge(x, e.getValue(), Integer::sum);
+        }
+        List<String> out = new ArrayList<>(el.keySet());
+        out.sort((a, b) -> el.get(b) - el.get(a));
+        return out;
+    }
+
+    static boolean hasFuel(ServerPlayer player) {
+        return player.isCreative() || count(player.getInventory(), s -> s.is(Items.BLAZE_POWDER) || s.is(ItemTags.COALS)) > 0;
+    }
+
+    /** Blaze powder first (it burns hotter), else a coal. */
+    private static boolean fuel(ServerPlayer player) {
+        if (player.isCreative()) return true;
+        return take(player.getInventory(), s -> s.is(Items.BLAZE_POWDER)) || take(player.getInventory(), s -> s.is(ItemTags.COALS));
+    }
+
+    private static int count(Inventory inv, java.util.function.Predicate<ItemStack> p) {
+        int n = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) if (p.test(inv.getItem(i))) n += inv.getItem(i).getCount();
+        return n;
+    }
+
+    private static boolean take(Inventory inv, java.util.function.Predicate<ItemStack> p) {
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (p.test(s)) {
+                s.shrink(1);
+                inv.setChanged();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static double clamp(double v) {
+        return Double.isNaN(v) ? 0 : Math.max(0, Math.min(1, v));
+    }
+
+    private static void give(ServerPlayer player, ItemStack s) {
+        if (!player.getInventory().add(s)) player.drop(s, false);
+    }
+
+    private static void tell(ServerPlayer player, Component message) {
+        player.displayClientMessage(message.copy().withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+    }
+
+    private static void refuse(ServerPlayer player, String why) {
+        com.jams.relicforge.juice.Juice.refused(player, Component.translatable("workshop.relicforge.cast." + why)
+                .withStyle(net.minecraft.ChatFormatting.YELLOW));
+    }
+
+    @Nullable
+    static ArtifactKind kindOf(String id) {
+        return ArtifactKind.byId(id);
+    }
+}

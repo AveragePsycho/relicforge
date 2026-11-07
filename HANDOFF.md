@@ -13712,3 +13712,28 @@ Not playtested.
 The name badge floated beside the Facsimile. `Badges` no longer shows it (BadgeRender deleted, old wearers' badges
 cleared on join) and no longer lets players read it by looking; the Facsimile just carries the clue and drops it as a
 Torn Page when killed (this secret's roll only). The `badge` entity data stays, unused, so old saves load. Not playtested.
+
+## rf750: forging rework step 1, cast artifacts and multiblock stations (Jams 2026-11-07: Q2-Q20 all A, every placed station back to Crude)
+
+Not playtested. Design doc: https://claude.ai/artifact/NG5kHTCbvb4fcURVshdJjT (relic half: https://claude.ai/artifact/6qKM3Fg9PgqY2bbbfAowDg).
+- **Station levels** (`core/workshop/StationLevel`, `workshop/Stations`): a station's level (1-5) comes from its grade
+  (block tags `relicforge:workshop/grade_stone|grade_nether|grade_resonant`: the footing under it, or for the Casting
+  Forge the walls of its kiln hollow behind/beside/above the Hearth, 3 in 4 wall blocks, at most 27 air) and its fixtures
+  within 4 blocks (`Stations.fixtures`; levels 4 and 5 always a Tempered / Resonant `station_brace`). Levels 1-2 show
+  Crude, 3-4 Tempered, 5 Resonant: each read sets the core's tier state, which is how every old station went back to
+  Crude. Diamond/netherite upgrades moved onto the brace; the cores refuse them; the alchemy lab keeps its own. Relics,
+  modules and sundries still use the old Hearth path at `Reading.relicLevel()` (at least 1).
+- **Casting** (`workshop/CastingService`, `client/workshop/CastScreen`, `core/workshop/CastGame`, `Mold`): metal no
+  longer starts at the Hearth (`problem.cast`). Press a mold at the Pattern Bench (4 clay balls; a held blueprint presses
+  that base's single-use mold), set it on a Casting Table by the kiln, use the table empty-handed: load the charge from
+  the Forge Shelves (exact mold units, kiln heat ceiling by material, alloy rules), bellows melt (`HeatScreen`), skim the
+  dross, pour (tilt log replayed on the server). Leaving a loaded kiln costs a unit as slag unless a Phoenix Cinder burns.
+  The cast is a workpiece with `WorkState.CAST_RULES`, Common, kind/base set, running `Stage.CAST_ORDER`.
+- **Anvil** (`ShapeGame`, `ShapeScreen`): shape the lumpy cast to its mold's outline, aim + hold/release meter, swings by
+  anvil level, cracks for cold or heavy-on-cool blows; the server replays the blows. The anvil reheats from level 2.
+- **Quench** then the **Soul Font** (`SoulFont`, `SoulRules`, `SoulScreen`): lay a similar item on the font; the
+  binding (altar rings) sets the rank: sacrifice's rank (one lower for another kind of the family), stepped down by the
+  craft's quality, capped by font level. No sacrifice or a collapse: Common. Font level 4+ offers an echo of one of the
+  sacrifice's affixes at 60% rolls. Then the **Inscription Table** (after the font, since affix slots follow rank).
+- Not yet: hall cooling, gear twists at the font, grindstone/finishing/fittings (later steps), guide pages, real
+  textures (models are vanilla-texture cuboids). `Patterns.learn`/`Patterns.presser` are the relic thread's hooks.

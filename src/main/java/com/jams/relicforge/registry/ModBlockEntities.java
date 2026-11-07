@@ -30,6 +30,24 @@ public final class ModBlockEntities {
                     ModBlocks.BELLOWS_FURNACE.get(), ModBlocks.FORGE_ANVIL.get(), ModBlocks.RESONANCE_ALTAR.get(),
                     ModBlocks.INSCRIPTION_TABLE.get(), ModBlocks.QUENCH_TROUGH.get()).build(null));
 
+    // rf750 (forging rework): stations and parts that hold items.
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.forge.ShelfBlockEntity>> SHELF =
+            BLOCK_ENTITIES.register("forge_shelf", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.forge.ShelfBlockEntity::new,
+                    ModBlocks.SHELF.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.forge.CastingTableBlockEntity>> CASTING_TABLE =
+            BLOCK_ENTITIES.register("casting_table", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.forge.CastingTableBlockEntity::new,
+                    ModBlocks.CASTING_TABLE.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.forge.SoulFontBlockEntity>> SOUL_FONT =
+            BLOCK_ENTITIES.register("soul_font", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.forge.SoulFontBlockEntity::new,
+                    ModBlocks.SOUL_FONT.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.forge.PatternBenchBlockEntity>> PATTERN_BENCH =
+            BLOCK_ENTITIES.register("pattern_bench", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.forge.PatternBenchBlockEntity::new,
+                    ModBlocks.PATTERN_BENCH.get()).build(null));
+
     /** The Athanor, the alchemy lab's hub (rf113). */
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.AthanorBlockEntity>> ATHANOR =

@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/hammer_rack"
+  },
+  "facing=east": {
+   "model": "relicforge:block/hammer_rack",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/hammer_rack",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/hammer_rack",
+   "y": 270
+  }
+ }
+}

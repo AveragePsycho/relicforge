@@ -46,6 +46,10 @@
     "relicforge:main_hatch",
     "relicforge:main_gauge",
     "relicforge:strand_bundle",
-    "relicforge:strand_binding"
+    "relicforge:strand_binding",
+    "relicforge:soul_font",
+    "relicforge:casting_table",
+    "relicforge:forge_chimney",
+    "relicforge:station_brace"
   ]
 }

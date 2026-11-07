@@ -10,7 +10,9 @@ public final class ClientWorkshop {
     public static void open(StageOpenPacket p) {
         WorkshopScreen screen = switch (p.stage()) {
             case HEAT -> new HeatScreen(p);
-            case SHAPE -> new AnvilScreen(p);
+            case SHAPE -> !p.options().isEmpty() && p.options().get(0).equals("@shape") ? new ShapeScreen(p) : new AnvilScreen(p);
+            case CAST -> new CastScreen(p);
+            case SOUL -> new SoulScreen(p);
             case RESONANCE -> new ResonanceScreen(p);
             case INSCRIBE -> new InscriptionScreen(p);
             case QUENCH -> new QuenchScreen(p);

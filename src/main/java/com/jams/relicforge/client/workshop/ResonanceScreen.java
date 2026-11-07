@@ -106,8 +106,13 @@ public class ResonanceScreen extends WorkshopScreen {
                     Math.round(game.stability() * 100) + "%");
             if (game.collapsed()) hit(1.0f);
             else sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 1f);
-            send(game.collapsed(), game.stability(), game.synergies(), "", List.of(), List.of(), 0, text, game.report());
+            send(game.collapsed(), game.stability(), game.synergies(), lean(), List.of(), List.of(), 0, text, game.report());
         }
+    }
+
+    /** rf750: what the result carries as its lean (the Soul Font's echo pick); nothing at the altar. */
+    protected String lean() {
+        return "";
     }
 
     @Override

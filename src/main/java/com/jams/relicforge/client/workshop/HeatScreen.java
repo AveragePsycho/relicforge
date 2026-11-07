@@ -20,19 +20,26 @@ import java.util.List;
  */
 public class HeatScreen extends WorkshopScreen {
     private static final double TOP = 1.2;
-    private final HeatGame game;
+    private HeatGame game;
     private int pumpAnim, lastFx = -10;
     /** rf490: an alloy's materials in melt order (empty for one material), their colours and the items they are. */
-    private final List<String> melts;
-    private final int[] tints;
+    private List<String> melts;
+    private int[] tints;
     private final List<net.minecraft.world.item.ItemStack> icons = new java.util.ArrayList<>();
     private int lastPhase;
 
     public HeatScreen(StageOpenPacket open) {
         super(open);
-        melts = open.stage() == com.jams.relicforge.core.workshop.Stage.HEAT ? open.options() : List.of();
-        game = (melts.size() > 1 ? HeatGame.alloy(open.volatility(), window, open.seed(), melts.size())
-                : new HeatGame(open.volatility(), window, open.seed())).twist(twist);
+        restart(open.stage() == com.jams.relicforge.core.workshop.Stage.HEAT ? open.options() : List.of(), open.volatility());
+    }
+
+    /** rf750: (re)builds the melt for a charge: its materials in melt order and their volatility (the Casting Forge's load). */
+    protected void restart(List<String> melts, double volatility) {
+        this.melts = melts;
+        game = (melts.size() > 1 ? HeatGame.alloy(volatility, window, open.seed(), melts.size())
+                : new HeatGame(volatility, window, open.seed())).twist(twist);
+        icons.clear();
+        lastPhase = 0;
         tints = new int[melts.size()];
         for (int i = 0; i < melts.size(); i++) {
             var m = com.jams.relicforge.RelicContent.artifacts().material(melts.get(i)).orElse(null);

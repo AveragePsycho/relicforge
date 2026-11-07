@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/pattern_bench"
+  },
+  "facing=east": {
+   "model": "relicforge:block/pattern_bench",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/pattern_bench",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/pattern_bench",
+   "y": 270
+  }
+ }
+}

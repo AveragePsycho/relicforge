@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/forge_chimney"
+  },
+  "facing=east": {
+   "model": "relicforge:block/forge_chimney",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/forge_chimney",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/forge_chimney",
+   "y": 270
+  }
+ }
+}

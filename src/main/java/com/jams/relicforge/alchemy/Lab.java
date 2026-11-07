@@ -84,10 +84,11 @@ public final class Lab {
             } else if (st.getBlock() instanceof WorkshopStationBlock b && b.station() == Station.RESONANCE_ALTAR && d < altarBest) {
                 altarBest = d;
                 altar = p.immutable();
-                altarTier = st.getValue(StationTier.PROPERTY).tier;
+                altarTier = null; // rf750: read from the altar's structure below
             }
         }
-        return new Scan(athanor.immutable(), Workshop.tierAt(level, athanor), found, tiers, altar, altarTier);
+        if (altar != null) altarTier = Workshop.tierAt(level, altar);
+        return new Scan(athanor.immutable(), Workshop.tierAt(level, athanor), found, tiers, altar, altarTier == null ? WorkshopTier.CRUDE : altarTier);
     }
 
     /** The nearest Athanor within reach of a station, or null. */

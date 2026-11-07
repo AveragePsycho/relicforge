@@ -1,0 +1,222 @@
+package com.jams.relicforge.core;
+
+import com.jams.relicforge.core.artifact.ArtifactKind;
+import com.jams.relicforge.core.artifact.Quality;
+import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.workshop.CastGame;
+import com.jams.relicforge.core.workshop.Grading;
+import com.jams.relicforge.core.workshop.JobKind;
+import com.jams.relicforge.core.workshop.Mold;
+import com.jams.relicforge.core.workshop.ShapeGame;
+import com.jams.relicforge.core.workshop.SoulRules;
+import com.jams.relicforge.core.workshop.Stage;
+import com.jams.relicforge.core.workshop.StationLevel;
+import com.jams.relicforge.core.workshop.WorkState;
+import com.jams.relicforge.core.workshop.WorkshopTier;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** rf750: the forging rework's rules (station levels, the cast, the anvil's shaping, the Soul Font). */
+class ForgingReworkTest {
+    @Test
+    void levelsNeedTheirGradeAndEveryLowerFixture() {
+        assertEquals(0, StationLevel.level(0, true, true, true, true));
+        assertEquals(1, StationLevel.level(1));
+        assertEquals(2, StationLevel.level(1, true, true, true, true)); // stone holds level 2 at most
+        assertEquals(4, StationLevel.level(3, true, true, true, true));
+        assertEquals(5, StationLevel.level(5, true, true, true, true));
+        assertEquals(2, StationLevel.level(5, true, false, true, true)); // a missing level 3 fixture stops the climb
+        assertEquals(WorkshopTier.CRUDE, StationLevel.tier(2));
+        assertEquals(WorkshopTier.TEMPERED, StationLevel.tier(3));
+        assertEquals(WorkshopTier.RESONANT, StationLevel.tier(5));
+        assertEquals(1.0, StationLevel.window(1), 1e-9);
+        assertEquals(1.5, StationLevel.window(5), 1e-9);
+        assertEquals(10, StationLevel.swings(1));
+        assertEquals(16, StationLevel.swings(5));
+    }
+
+    @Test
+    void kilnHeatCeilingByMaterialRank() {
+        assertEquals(1, StationLevel.meltLevel(Rarity.COMMON, 2)); // iron
+        assertEquals(2, StationLevel.meltLevel(Rarity.UNCOMMON, 3)); // diamond
+        assertEquals(3, StationLevel.meltLevel(Rarity.RARE, 4)); // netherite
+        assertEquals(4, StationLevel.meltLevel(Rarity.RARE, 5)); // regalia
+        assertEquals(5, StationLevel.meltLevel(Rarity.FABLED, 6)); // Lattice
+        assertTrue(StationLevel.melts(3, 3));
+        assertFalse(StationLevel.melts(2, 3));
+    }
+
+    @Test
+    void fontCapsByLevel() {
+        assertEquals(Rarity.UNCOMMON, StationLevel.fontCap(1));
+        assertEquals(Rarity.RARE, StationLevel.fontCap(2));
+        assertEquals(Rarity.FABLED, StationLevel.fontCap(4));
+        assertEquals(Rarity.MYTHIC, StationLevel.fontCap(5));
+    }
+
+    @Test
+    void soulCeilingNeverRaisesAndFollowsTheTable() {
+        // Same kind keeps the rank; another kind in the family is one lower; another family isn't similar.
+        assertEquals(Rarity.FABLED, SoulRules.ceiling(ArtifactKind.BLADE, ArtifactKind.BLADE, Rarity.FABLED, false));
+        assertEquals(Rarity.RARE, SoulRules.ceiling(ArtifactKind.BLADE, ArtifactKind.MACE, Rarity.FABLED, false));
+        assertNull(SoulRules.ceiling(ArtifactKind.BLADE, ArtifactKind.HELMET, Rarity.FABLED, false));
+        assertNull(SoulRules.ceiling(ArtifactKind.HELMET, ArtifactKind.BOOTS, Rarity.RARE, false)); // armour by slot
+        assertEquals(Rarity.FABLED, SoulRules.ceiling(ArtifactKind.HELMET, null, Rarity.FABLED, true)); // a Lattice Ingot
+
+        assertEquals(Rarity.MYTHIC, SoulRules.rarity(Rarity.MYTHIC, Quality.PERFECT, 5));
+        assertEquals(Rarity.FABLED, SoulRules.rarity(Rarity.MYTHIC, Quality.FINE, 5));
+        assertEquals(Rarity.RARE, SoulRules.rarity(Rarity.RARE, Quality.FINE, 5));
+        assertEquals(Rarity.UNCOMMON, SoulRules.rarity(Rarity.RARE, Quality.PLAIN, 5));
+        assertEquals(Rarity.COMMON, SoulRules.rarity(Rarity.RARE, Quality.FLAWED, 5));
+        assertEquals(Rarity.UNCOMMON, SoulRules.rarity(Rarity.MYTHIC, Quality.PERFECT, 1)); // the font's cap
+        assertEquals(Rarity.COMMON, SoulRules.rarity(null, Quality.PERFECT, 5)); // no sacrifice
+        for (Rarity ceiling : Rarity.values()) {
+            for (Quality q : Quality.values()) {
+                assertFalse(SoulRules.rarity(ceiling, q, 5).ordinal() > ceiling.ordinal(), "a sacrifice never raises rarity");
+            }
+        }
+        assertEquals(Rarity.UNCOMMON, SoulRules.outsideRank(true));
+        assertEquals(Rarity.COMMON, SoulRules.outsideRank(false));
+    }
+
+    @Test
+    void castWorksRunTheirOwnOrder() {
+        WorkState w = new WorkState();
+        w.kind = JobKind.ARTIFACT;
+        w.rules = WorkState.CAST_RULES;
+        List<Stage> seen = new ArrayList<>();
+        for (Stage s = w.next(); s != null; s = w.next()) {
+            seen.add(s);
+            w.scores.put(s, 0.9);
+        }
+        assertEquals(Stage.CAST_ORDER, seen);
+        // A relic work on the same rules keeps the old order.
+        WorkState relic = new WorkState();
+        relic.kind = JobKind.SHARDS;
+        relic.rules = WorkState.CAST_RULES;
+        assertEquals(Stage.HEAT, relic.next());
+        // And an old artifact work too.
+        WorkState old = new WorkState();
+        old.rules = 1;
+        assertEquals(Stage.HEAT, old.next());
+    }
+
+    @Test
+    void castGradeNeverPromotes() {
+        WorkState w = new WorkState();
+        w.rules = WorkState.CAST_RULES;
+        w.rarity = Rarity.RARE;
+        for (Stage s : Stage.CAST_ORDER) w.scores.put(s, 1.0);
+        w.integrity = 1;
+        Grading.Outcome o = Grading.grade(w);
+        assertEquals(Quality.PERFECT, o.quality());
+        assertEquals(Rarity.RARE, o.rarity());
+        w.cracks = 3;
+        assertEquals(2, Grading.grade(w).flaws());
+    }
+
+    @Test
+    void aSteadyPourFillsCleanAndATrickleSkinsOver() {
+        CastGame good = new CastGame(ArtifactKind.BLADE, 1.0);
+        while (!good.done()) good.tick(Math.pow(good.ideal() / CastGame.MAX_FLOW, 1 / 1.5));
+        assertEquals(1, good.fill(), 1e-9);
+        assertEquals(0, good.shuts());
+        assertTrue(good.integrity() > 0.95, "integrity " + good.integrity());
+
+        CastGame trickle = new CastGame(ArtifactKind.BLADE, 1.0);
+        while (!trickle.done()) trickle.tick(0.12);
+        assertTrue(trickle.shuts() > 0);
+        assertTrue(trickle.integrity() < good.integrity());
+
+        CastGame flood = new CastGame(ArtifactKind.BLADE, 1.0);
+        while (!flood.done()) flood.tick(1);
+        assertTrue(flood.spill() > 0);
+        assertTrue(flood.integrity() < good.integrity());
+    }
+
+    @Test
+    void pourReplaysFromItsLog() {
+        List<Integer> tilts = new ArrayList<>();
+        CastGame live = new CastGame(ArtifactKind.CHESTPLATE, 1.25);
+        for (int i = 0; !live.done(); i++) {
+            int v = (i / 10) % 2 == 0 ? 14 : 9;
+            tilts.add(v);
+            live.tick(v / (double) CastGame.TILT_STEPS);
+        }
+        CastGame replay = CastGame.replay(ArtifactKind.CHESTPLATE, 1.25, CastGame.decode(CastGame.encode(tilts)));
+        assertEquals(live.integrity(), replay.integrity(), 1e-9);
+        assertEquals(0, CastGame.replay(ArtifactKind.BLADE, 1, List.of()).integrity(), 1e-9); // never poured
+    }
+
+    @Test
+    void skimmingLiftsPurity() {
+        assertEquals(0.85, CastGame.purity(1, 0, 5), 1e-9);
+        assertEquals(1.0, CastGame.purity(1, 5, 5), 1e-9);
+        int f = CastGame.flecks(42);
+        assertTrue(f >= 4 && f <= 7);
+    }
+
+    @Test
+    void moldsAskForSensibleUnits() {
+        for (ArtifactKind k : ArtifactKind.values()) {
+            int u = Mold.units(k);
+            assertTrue(u >= 3 && u <= 8, k + " takes " + u);
+            double[] p = Mold.profile(k);
+            assertEquals(Mold.COLUMNS, p.length);
+            for (double d : p) assertTrue(d > 0 && d < 1);
+        }
+    }
+
+    @Test
+    void goodBlowsBringTheCastToItsOutline() {
+        ShapeGame g = new ShapeGame(ArtifactKind.BLADE, 7, 0.5, 16, 1.0, 1.0);
+        double before = g.error();
+        // A smith who always strikes the column furthest over the outline, cleanly.
+        for (int i = 0; !g.done(); i++) {
+            int worst = 0;
+            double over = -1;
+            for (int c = 0; c < Mold.COLUMNS; c++) {
+                double d = g.width(c) - g.target(c);
+                if (d > over) {
+                    over = d;
+                    worst = c;
+                }
+            }
+            g.strike(new ShapeGame.Strike(i * 20, worst, 0.8));
+        }
+        assertTrue(g.error() < before, "error " + before + " -> " + g.error());
+        assertEquals(0, g.cracks());
+        assertTrue(g.longestStreak() >= 10);
+    }
+
+    @Test
+    void coldOrHeavyBlowsCrack() {
+        ShapeGame cold = new ShapeGame(ArtifactKind.HAMMER, 3, 1, 10, 1, 0.3);
+        cold.strike(new ShapeGame.Strike(0, 5, 0.99)); // heavy on a cool piece
+        assertEquals(1, cold.cracks());
+        ShapeGame black = new ShapeGame(ArtifactKind.HAMMER, 3, 1, 10, 1, 0.1);
+        black.strike(new ShapeGame.Strike(0, 5, 0.8));
+        assertEquals(1, black.cracks());
+        assertEquals(ShapeGame.Blow.TAP, cold.blow(0.5));
+        assertEquals(ShapeGame.Blow.CLEAN, cold.blow(0.75));
+        assertEquals(ShapeGame.Blow.WHIFF, cold.blow(0.1));
+    }
+
+    @Test
+    void shapingReplaysFromItsBlows() {
+        ShapeGame live = new ShapeGame(ArtifactKind.HELMET, 99, 0.7, 12, 1.25, 0.9);
+        List<String> log = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            ShapeGame.Strike s = new ShapeGame.Strike(i * 15, (i * 7) % Mold.COLUMNS, 0.6 + 0.03 * i);
+            log.add(s.encode());
+            live.strike(s);
+        }
+        ShapeGame replay = ShapeGame.replay(ArtifactKind.HELMET, 99, 0.7, 12, 1.25, 0.9, log);
+        assertEquals(live.form(), replay.form(), 1e-9);
+        assertEquals(live.cracks(), replay.cracks());
+    }
+}

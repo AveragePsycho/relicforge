@@ -97,6 +97,20 @@ public final class WorkpieceNbt {
             w.clutch.put(c.getString("Material"), c.getInt("Units"));
             if (c.contains("Melt")) w.melts.put(c.getString("Material"), c.getDouble("Melt"));
         }
+        // rf750: a cast work's pour, cracks and soul.
+        w.integrity = t.contains("Integrity") ? t.getDouble("Integrity") : 1;
+        w.cracks = t.getInt("Cracks");
+        if (t.contains("Soul")) {
+            try {
+                w.soul = Rarity.byId(t.getString("Soul"));
+            } catch (IllegalArgumentException e) {
+                w.soul = null;
+            }
+        }
+        w.echo = t.getString("Echo");
+        w.echoElement = t.getString("EchoElement");
+        ListTag er = t.getList("EchoRolls", Tag.TAG_DOUBLE);
+        for (int i = 0; i < er.size(); i++) w.echoRolls.add(er.getDouble(i));
         return w;
     }
 
@@ -145,6 +159,17 @@ public final class WorkpieceNbt {
                 clutch.add(c);
             });
             t.put("Clutch", clutch);
+        }
+        if (w.rules >= WorkState.CAST_RULES) {
+            t.putDouble("Integrity", w.integrity);
+            t.putInt("Cracks", w.cracks);
+            if (w.soul != null) t.putString("Soul", w.soul.id());
+            else t.remove("Soul");
+            t.putString("Echo", w.echo);
+            t.putString("EchoElement", w.echoElement);
+            ListTag er = new ListTag();
+            for (double d : w.echoRolls) er.add(DoubleTag.valueOf(d));
+            t.put("EchoRolls", er);
         }
     }
 

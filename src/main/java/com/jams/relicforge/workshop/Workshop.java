@@ -5,6 +5,7 @@ import com.jams.relicforge.block.Station;
 import com.jams.relicforge.block.StationTier;
 import com.jams.relicforge.block.WorkshopStationBlock;
 import com.jams.relicforge.core.workshop.Stage;
+import com.jams.relicforge.core.workshop.StationLevel;
 import com.jams.relicforge.core.workshop.WorkshopTier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -32,15 +33,20 @@ public final class Workshop {
         /** Bitmask of the five stations present (bit 0 the furnace ... bit 4 the trough). */
         public int mask() {
             int m = 0;
-            for (Station s : Station.values()) if (s != Station.HEARTH && has(s)) m |= 1 << (s.ordinal() - 1);
+            for (Station s : Station.values()) if (s != Station.HEARTH && s.oldPath() && has(s)) m |= 1 << (s.ordinal() - 1);
             return m;
         }
 
-        /** The tier a forging works at: the Hearth's and every needed station's, whichever is lowest. */
+        /**
+         * The tier a forging works at: the Hearth's and every needed station's, whichever is lowest. rf750: each reads its
+         * level (1-2 Crude, 3-4 Tempered, 5 Resonant); the Bellows and the Quench Trough are fixtures now and the Soul
+         * Font isn't on the old path, so none of them counts.
+         */
         public WorkshopTier tier(boolean resonance) {
             WorkshopTier t = hearthTier;
             for (Map.Entry<Station, WorkshopTier> e : tiers.entrySet()) {
                 if (e.getKey() == Station.RESONANCE_ALTAR && !resonance) continue;
+                if (e.getKey() == Station.BELLOWS_FURNACE || e.getKey() == Station.QUENCH_TROUGH || !e.getKey().oldPath()) continue;
                 if (e.getValue().ordinal() < t.ordinal()) t = e.getValue();
             }
             return t;
@@ -49,7 +55,7 @@ public final class Workshop {
         /** Whether every station the work needs is here. */
         public boolean complete(boolean resonance) {
             for (Station s : Station.values()) {
-                if (s == Station.HEARTH || (s == Station.RESONANCE_ALTAR && !resonance)) continue;
+                if (s == Station.HEARTH || !s.oldPath() || (s == Station.RESONANCE_ALTAR && !resonance)) continue;
                 if (!has(s)) return false;
             }
             return true;
@@ -67,11 +73,11 @@ public final class Workshop {
             if (d < best.getOrDefault(b.station(), Double.MAX_VALUE)) {
                 best.put(b.station(), d);
                 found.put(b.station(), p.immutable());
-                tiers.put(b.station(), st.getValue(StationTier.PROPERTY).tier);
             }
         }
-        BlockState h = level.getBlockState(hearth);
-        WorkshopTier ht = h.hasProperty(StationTier.PROPERTY) ? h.getValue(StationTier.PROPERTY).tier : WorkshopTier.CRUDE;
+        // rf750: each station's tier is its level now, read from what it's built of and what stands round it.
+        for (Map.Entry<Station, BlockPos> e : found.entrySet()) tiers.put(e.getKey(), tierAt(level, e.getValue()));
+        WorkshopTier ht = tierAt(level, hearth);
         return new Scan(hearth.immutable(), ht, found, tiers);
     }
 
@@ -89,9 +95,17 @@ public final class Workshop {
         return out;
     }
 
-    /** The tier of the block at {@code pos} (crude if it has none). */
+    /**
+     * The tier of the block at {@code pos} (crude if it has none). rf750: a forge station's is its level's
+     * ({@link Stations}); the alchemy lab's blocks keep their own tier.
+     */
     public static WorkshopTier tierAt(Level level, BlockPos pos) {
         BlockState st = level.getBlockState(pos);
+        if (Stations.Kind.of(st) != null) {
+            Stations.Reading r = Stations.read(level, pos);
+            return r == null ? WorkshopTier.CRUDE : StationLevel.tier(r.relicLevel());
+        }
+        if (st.getBlock() instanceof WorkshopStationBlock) return WorkshopTier.CRUDE; // the Bellows, the Quench Trough: fixtures
         return st.hasProperty(StationTier.PROPERTY) ? st.getValue(StationTier.PROPERTY).tier : WorkshopTier.CRUDE;
     }
 

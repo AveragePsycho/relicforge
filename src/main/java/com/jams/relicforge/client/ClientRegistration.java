@@ -56,6 +56,10 @@ public final class ClientRegistration {
         event.registerEntityRenderer(ModEntities.DOPPELGANGER.get(), com.jams.relicforge.client.DoppelgangerRenderer::new); // rf126
         event.registerEntityRenderer(ModEntities.MANIFEST_SPIRIT.get(), com.jams.relicforge.client.ManifestSpiritRenderer::new);
         // Quicksand (rf97d): drawn as the block it was, slumped and wet.
+        // rf750 (forging rework): what the shelves, casting tables and Soul Fonts hold.
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.SHELF.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.CASTING_TABLE.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.SOUL_FONT.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.QUICKSAND.get(),
                 com.jams.relicforge.client.vfx.Sand.Renderer::new);
         // Secrets step 1: a region plaque, its wall and both faces' split-flap codes.

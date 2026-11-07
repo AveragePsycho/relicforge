@@ -41,6 +41,7 @@ public final class Grading {
     public record Outcome(Quality quality, Rarity rarity, int flaws, double potencyScale, double score) {}
 
     public static double score(WorkState w) {
+        if (w.cast()) return castScore(w);
         double sum = 0, weight = 0;
         for (Stage s : Stage.values()) {
             if (!w.done(s)) continue;
@@ -55,6 +56,29 @@ public final class Grading {
         return weight == 0 ? 0 : sum / weight;
     }
 
+    /**
+     * rf750: a cast work's score: purity 1, the pour's integrity 0.8, form 1.2, the quench 1, the binding 1, the
+     * inscription 0.8, over the stages done so far (the Soul Font grades the craft before the inscription).
+     */
+    public static double castScore(WorkState w) {
+        double sum = 0, weight = 0;
+        for (Stage s : Stage.CAST_ORDER) {
+            if (!w.done(s)) continue;
+            double wt = switch (s) {
+                case SHAPE -> 1.2;
+                case INSCRIBE -> 0.8;
+                default -> 1.0;
+            };
+            sum += wt * w.score(s);
+            weight += wt;
+            if (s == Stage.CAST) {
+                sum += 0.8 * w.integrity;
+                weight += 0.8;
+            }
+        }
+        return weight == 0 ? 0 : sum / weight;
+    }
+
     public static Quality quality(double score) {
         if (score >= PERFECT) return Quality.PERFECT;
         if (score >= MASTERWORK) return Quality.MASTERWORK;
@@ -64,6 +88,7 @@ public final class Grading {
     }
 
     public static Outcome grade(WorkState w) {
+        if (w.cast()) return castGrade(w);
         if (w.skipped) return new Outcome(Quality.PLAIN, holds(w, PLAIN) ? w.rarity : w.floor(), 0, Quality.PLAIN.scale(), PLAIN);
         double score = score(w);
         Quality q = quality(score);
@@ -83,6 +108,22 @@ public final class Grading {
         double potency = q.scale() * (0.96 + 0.08 * w.hardness) * w.medium.potency * (1 + 0.02 * w.synergies) * (1 - 0.04 * flaws)
                 * (w.kind.relic() ? 1 + OVER_POTENCY * overs : 1);
         return new Outcome(q, r, flaws, potency, score);
+    }
+
+    /**
+     * rf750: a cast work's outcome. Its rarity was bound at the Soul Font and stands (nothing here promotes or caps it);
+     * flaws come from a Flawed result, a brittle quench and cracks at the anvil or in the pour, two at most. Skipping
+     * gives a fixed Plain piece.
+     */
+    static Outcome castGrade(WorkState w) {
+        if (w.skipped) return new Outcome(Quality.PLAIN, w.rarity, 0, Quality.PLAIN.scale(), PLAIN);
+        double score = castScore(w);
+        Quality q = quality(score);
+        int flaws = (q == Quality.FLAWED ? 1 : 0) + (w.brittleness >= 0.5 ? 1 : 0) + (w.brittleness >= 0.8 ? 1 : 0) + w.cracks
+                + (w.rarity.atLeast(Rarity.FABLED) ? w.broken : 0);
+        flaws = Math.min(2, flaws);
+        double potency = q.scale() * (0.96 + 0.08 * w.hardness) * w.medium.potency * (1 - 0.04 * flaws);
+        return new Outcome(q, w.rarity, flaws, potency, score);
     }
 
     /** rf516: the overall score a fusion's promotion into {@code r} has to reach to hold: Fine into Fabled, Masterwork into Mythic. */

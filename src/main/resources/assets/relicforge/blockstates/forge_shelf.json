@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/forge_shelf"
+  },
+  "facing=east": {
+   "model": "relicforge:block/forge_shelf",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/forge_shelf",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/forge_shelf",
+   "y": 270
+  }
+ }
+}
