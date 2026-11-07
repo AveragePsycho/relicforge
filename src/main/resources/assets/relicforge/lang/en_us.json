@@ -15098,9 +15098,9 @@
   "workshop.relicforge.level": "Level %s",
   "workshop.relicforge.station.soul_font.info": "Binds a cast piece's rank from a similar item laid on it.",
   "screen.relicforge.workshop.hint.cast.load": "Click the shelf's metal into the kiln (right click takes it back), then Melt.",
-  "screen.relicforge.workshop.hint.cast.melt": "Pump the bellows (click or Space) to hold the needle in the band.",
-  "screen.relicforge.workshop.hint.cast.skim": "Click the dross off the melt. Space pours.",
-  "screen.relicforge.workshop.hint.cast.pour": "Hold to tip the kiln, let go to level it.",
+  "screen.relicforge.workshop.hint.cast.melt": "Pump the bellows (click or Space) to hold the pyrometer's glowing thread in the lit band.",
+  "screen.relicforge.workshop.hint.cast.skim": "Skim the dross off the melt with the spoon (click a fleck). Space pours.",
+  "screen.relicforge.workshop.hint.cast.pour": "Hold (mouse or Space) to lean on the shank and tip the crucible; let go to bring it back.",
   "screen.relicforge.workshop.hint.shape_cast": "Aim at the column, hold to lift the hammer, let go on the gold.",
   "screen.relicforge.workshop.hint.soul": "Turn the rings until every notch points up, then Seal.",
   "screen.relicforge.cast.melt": "Melt",
@@ -15826,5 +15826,6 @@
   "relicforge.ponder.foundry.text_7": "Under the faucet, beside or under a channel, or under a spout.",
   "relicforge.ponder.foundry.text_8": "Fed like a table. Casts a block of the bottom layer.",
   "relicforge.ponder.foundry.text_9": "Holds more fuel. Lava only goes in with one, and only lava melts Fabled and Mythic.",
-  "relicforge.ponder.foundry.text_10": "Joins another walled hollow: more room, a faster melt."
+  "relicforge.ponder.foundry.text_10": "Joins another walled hollow: more room, a faster melt.",
+  "screen.relicforge.bench.purity": "Purity"
 }

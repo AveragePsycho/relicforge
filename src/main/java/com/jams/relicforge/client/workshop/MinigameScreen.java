@@ -167,6 +167,21 @@ public abstract class MinigameScreen extends Screen {
 
     protected abstract void tickGame();
 
+    /** Minigame visual pass: whether the game is played in the bench frame's sunken scene (the forge's games are). */
+    protected boolean benchScene() {
+        return false;
+    }
+
+    /** The scene box (x, y, w, h) the game draws in when {@link #benchScene}. */
+    protected int[] scene() {
+        return com.jams.relicforge.core.workshop.bench.BenchFrame.scene(px, py, panelW, panelH);
+    }
+
+    /** The screen's canvas for the bench views (core.workshop.view), at the current mouse. */
+    protected com.jams.relicforge.client.guide.GuiCanvas canvas(GuiGraphics g, int mouseX, int mouseY) {
+        return new com.jams.relicforge.client.guide.GuiCanvas(g, mouseX, mouseY, uiScale);
+    }
+
     /** rf516: true while something plays before the game starts (the forge's twist wheel): the game doesn't tick. */
     protected boolean holdGame() {
         return false;
@@ -391,11 +406,23 @@ public abstract class MinigameScreen extends Screen {
         int oy = shake > 0.3f ? (int) ((Math.random() - 0.5) * shake) : 0;
         g.pose().pushPose();
         g.pose().translate(ox, oy, 0);
-        WorkshopSkin.window(g, px, py, panelW, panelH, getClass().getSimpleName().hashCode());
         // The title, in brass with its rule, stopping short of the Skip button when there is one.
         int ruleTo = px + panelW - (ClientConfig.forgeSkip() && !practice() ? 80 : 10);
-        WorkshopSkin.heading(g, font, Component.literal(font.plainSubstrByWidth(title.getString(), Math.max(20, ruleTo - px - 12))), px + 8, py + 7, ruleTo);
-        drawGame(g, mouseX, mouseY, partialTick);
+        com.jams.relicforge.client.guide.GuiCanvas gc = new com.jams.relicforge.client.guide.GuiCanvas(g, mouseX, mouseY, uiScale);
+        if (benchScene()) {
+            // Minigame visual pass: the bench frame, its nameplate and the sunken scene the game is played in.
+            com.jams.relicforge.core.workshop.bench.BenchFrame.panel(gc, px, py, panelW, panelH,
+                    "=" + font.plainSubstrByWidth(title.getString(), Math.max(20, ruleTo - px - 30)), ruleTo, getClass().getSimpleName().hashCode());
+            int[] s = scene();
+            gc.clip(s[0], s[1], s[2], s[3]);
+            drawGame(g, mouseX, mouseY, partialTick);
+            gc.unclip();
+            com.jams.relicforge.core.workshop.bench.BenchFrame.bezelShade(gc, s);
+        } else {
+            WorkshopSkin.window(g, px, py, panelW, panelH, getClass().getSimpleName().hashCode());
+            WorkshopSkin.heading(g, font, Component.literal(font.plainSubstrByWidth(title.getString(), Math.max(20, ruleTo - px - 12))), px + 8, py + 7, ruleTo);
+            drawGame(g, mouseX, mouseY, partialTick);
+        }
         drawOverlay(g, mouseX, mouseY, partialTick);
         if (confirming && !sent) {
             drawConfirm(g, mouseX, mouseY);
@@ -436,13 +463,9 @@ public abstract class MinigameScreen extends Screen {
             case "C" -> WARN;
             default -> BAD;
         };
-        // The grade, large, with the score beside it.
-        g.pose().pushPose();
-        g.pose().translate(x + 12, y + 8, 0);
-        g.pose().scale(3, 3, 1);
-        g.drawString(font, grade, 0, 0, gc, true);
-        g.pose().popPose();
-        int tx = x + 40;
+        // The grade, struck into a brass seal, with the score beside it.
+        com.jams.relicforge.core.workshop.bench.BenchFrame.seal(com.jams.relicforge.client.guide.GuiCanvas.fills(g), grade, x + 22, y + 20, gc, in);
+        int tx = x + 42;
         text(g, Component.translatable("report.relicforge.title", title), tx, y + 9, w - 46, TEXT);
         text(g, Component.translatable("report.relicforge.score", Math.round(report.score() * 100) + "%"), tx, y + 21, w - 46, gc);
         ForgeFrame.rule(g::fill, x + 8, x + w - 8, y + 36);

@@ -75,6 +75,11 @@ public abstract class WorkshopScreen extends MinigameScreen {
         lastState = null;
     }
 
+    @Override
+    protected boolean benchScene() {
+        return true;
+    }
+
     /** rf516: the game's twist run, or null for a stage without one. */
     protected TwistRun twistRun() {
         return null;

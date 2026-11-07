@@ -6,6 +6,7 @@ import com.jams.relicforge.core.artifact.ArtifactCategory;
 import com.jams.relicforge.core.artifact.ArtifactKind;
 import com.jams.relicforge.core.artifact.ArtifactMaterial;
 import com.jams.relicforge.core.stats.Stats;
+import com.jams.relicforge.core.ui.ForgeFrame;
 import com.jams.relicforge.core.workshop.CastGame;
 import com.jams.relicforge.core.workshop.Mold;
 import com.jams.relicforge.core.workshop.StageReport;
@@ -85,6 +86,8 @@ public class CastScreen extends HeatScreen {
     private final List<Integer> tilts = new ArrayList<>();
     private double tilt;
     private boolean tipping;
+    /** Minigame visual pass: the skim and the pour, drawn in core. */
+    private final com.jams.relicforge.core.workshop.view.CastView castView;
 
     public CastScreen(StageOpenPacket open) {
         super(open);
@@ -141,6 +144,7 @@ public class CastScreen extends HeatScreen {
         }
         skimmed = new boolean[flecks];
         panelH = 220;
+        castView = new com.jams.relicforge.core.workshop.view.CastView(open.seed()).lumen(lean != null);
     }
 
     private static int parse(List<String> o, int i) {
@@ -274,6 +278,11 @@ public class CastScreen extends HeatScreen {
     }
 
     @Override
+    protected boolean lumen() {
+        return lean != null;
+    }
+
+    @Override
     protected boolean spyGlass() {
         return open.rigOf().has("spy_glass");
     }
@@ -370,7 +379,7 @@ public class CastScreen extends HeatScreen {
     }
 
     private int rowY(int i) {
-        return py + 50 + (i / 2) * 22;
+        return py + 60 + (i / 2) * 22;
     }
 
     // --- the melt's end --------------------------------------------------------------------------
@@ -409,6 +418,7 @@ public class CastScreen extends HeatScreen {
                     if (d[0] < 0.05 || d[0] > 0.95) d[2] = -d[2];
                     if (d[1] < 0.05 || d[1] > 0.95) d[3] = -d[3];
                 }
+                castView.tickSkim(pool());
                 if (skimTicks > 20 * 12) startPour();
             }
             case POUR -> {
@@ -416,6 +426,7 @@ public class CastScreen extends HeatScreen {
                 int step = (int) Math.round(tilt * CastGame.TILT_STEPS);
                 tilts.add(step);
                 pour.tick(step / (double) CastGame.TILT_STEPS);
+                castView.tickPour(pour, tilt, scene());
                 if (pour.flow() > 0 && ticks() % 4 == 0) sound(SoundEvents.LAVA_POP, 0.8f + (float) tilt * 0.4f, 0.3f);
                 if (pour.done()) poured();
             }
@@ -426,6 +437,10 @@ public class CastScreen extends HeatScreen {
         if (phase != Phase.SKIM) return;
         phase = Phase.POUR;
         pour = lean != null ? CastGame.matrix(lean, open.window()) : new CastGame(kind, open.window());
+        for (String id : clutch().keySet()) {
+            RelicContent.artifacts().material(id).ifPresent(mat -> castView.tint(mat.tint() & 0xFFFFFF));
+            break;
+        }
         sound(SoundEvents.BUCKET_FILL_LAVA, 1f, 0.8f);
     }
 
@@ -454,9 +469,11 @@ public class CastScreen extends HeatScreen {
                 int[] pool = pool();
                 for (int i = 0; i < flecks; i++) {
                     if (skimmed[i]) continue;
-                    double fx = pool[0] + dross[i][0] * pool[2], fy = pool[1] + dross[i][1] * pool[3];
-                    if (Math.abs(mouseX - fx) <= 5 && Math.abs(mouseY - fy) <= 5) {
+                    double[] at = com.jams.relicforge.core.workshop.view.CastView.fleck(pool, dross[i][0], dross[i][1]);
+                    double fx = at[0], fy = at[1];
+                    if (Math.abs(mouseX - fx) <= 6 && Math.abs(mouseY - fy) <= 5) {
                         skimmed[i] = true;
+                        castView.skimmed(fx, fy);
                         skimmedCount++;
                         sound(SoundEvents.BUCKET_FILL, 1.4f, 0.4f);
                         if (skimmedCount == flecks) startPour();
@@ -505,7 +522,7 @@ public class CastScreen extends HeatScreen {
 
     /** The melt's pool on the skim: x, y, w, h. */
     private int[] pool() {
-        return new int[]{px + 30, py + 40, panelW - 60, 110};
+        return new int[]{px + 30, py + 36, panelW - 60, 130};
     }
 
     @Override
@@ -513,115 +530,87 @@ public class CastScreen extends HeatScreen {
         switch (phase) {
             case LOAD -> drawLoad(g, mouseX, mouseY);
             case MELT -> super.drawGame(g, mouseX, mouseY, partialTick);
-            case SKIM -> drawSkim(g);
-            case POUR -> drawPour(g);
+            case SKIM -> {
+                castView.aim(mouseX, mouseY);
+                castView.drawSkim(canvas(g, mouseX, mouseY), scene(), pool(), dross, skimmed, purity, 1 - skimTicks / (20.0 * 12), partialTick,
+                        ticks() + partialTick);
+            }
+            case POUR -> castView.drawPour(canvas(g, mouseX, mouseY), scene(), pour,
+                    lean != null ? com.jams.relicforge.core.workshop.Matrix.profile(lean) : Mold.profile(kind), partialTick, ticks() + partialTick);
         }
     }
 
+    /**
+     * The load (minigame visual pass): the kiln's shelves as oak cubbies round its mouth, each holding its metal;
+     * the mold (or matrix) above with a socket per unit, each lighting with ember as a unit goes in.
+     */
     private void drawLoad(GuiGraphics g, int mouseX, int mouseY) {
+        var c = canvas(g, mouseX, mouseY);
+        int[] sc = scene();
+        c.batch(() -> {
+            com.jams.relicforge.core.workshop.bench.Surfaces.fill(c, com.jams.relicforge.core.workshop.bench.Surfaces.Kind.DARK_OAK, sc[0], sc[1], sc[2], sc[3], 13);
+            // The mold's plate across the top.
+            com.jams.relicforge.core.workshop.bench.Surfaces.fill(c, com.jams.relicforge.core.workshop.bench.Surfaces.Kind.KILN, sc[0], sc[1], sc[2], 30, 7);
+            com.jams.relicforge.core.workshop.bench.Surfaces.ledge(c, sc[0], sc[1] + 30, sc[2], 0xFF6A4A2A);
+        });
+        boolean relics = lean != null && relicsChosen() > 0;
+        int slots, n;
+        int lit;
         if (lean != null) {
-            // A matrix: ten notches for a shard cast, a socket per relic for a fusion, filling as the charge is dragged in.
-            Component m = com.jams.relicforge.core.workshop.Matrix.BLANK.equals(lean) ? Component.translatable("item.relicforge.matrix.blank")
-                    : Component.translatable("item.relicforge.matrix.of", Component.translatable("workshop.relicforge.family." + lean));
-            g.drawString(font, m, px + 10, py + 24, TEXT, false);
-            boolean relics = relicsChosen() > 0;
-            int slots = sundry() ? (relics ? 1 : com.jams.relicforge.core.workshop.Matrix.SUNDRY_SHARDS)
+            slots = sundry() ? (relics ? 1 : com.jams.relicforge.core.workshop.Matrix.SUNDRY_SHARDS)
                     : relics ? com.jams.relicforge.core.fusion.Fusion.MAX_INPUTS : com.jams.relicforge.core.workshop.Matrix.SHARDS;
-            int n = relics ? relicsChosen() : shardsChosen();
-            for (int i = 0; i < slots; i++) {
-                int x = px + 10 + i * (relics ? 20 : 14), y = py + 36;
-                g.fill(x, y, x + (relics ? 16 : 12), y + 8, i < n ? LUMEN : TRACK);
-            }
+            n = relics ? relicsChosen() : shardsChosen();
+            lit = LUMEN;
         } else {
-        Component mold = module ? Component.translatable("item.relicforge.exo_schematic")
+            slots = units;
+            n = total();
+            lit = 0xFFFF8A1A;
+        }
+        Component m = lean != null ? (com.jams.relicforge.core.workshop.Matrix.BLANK.equals(lean) ? Component.translatable("item.relicforge.matrix.blank")
+                : Component.translatable("item.relicforge.matrix.of", Component.translatable("workshop.relicforge.family." + lean)))
+                : module ? Component.translatable("item.relicforge.exo_schematic")
                 : Component.translatable("item.relicforge.mold.of", Component.translatable("artifact.relicforge.kind." + kind.id()));
-        g.drawString(font, mold, px + 10, py + 24, TEXT, false);
-        // The mold's units, filling as the charge is chosen.
-        int n = total();
-        // rf754: several molds poured together make a long row; it narrows to fit.
-        int step = Math.max(3, Math.min(14, (panelW - 20) / Math.max(1, units)));
-        for (int i = 0; i < units; i++) {
-            int x = px + 10 + i * step, y = py + 36;
-            g.fill(x, y, x + step - 2, y + 8, i < n ? EMBER : TRACK);
-        }
-        }
+        text(g, m, sc[0] + 6, sc[1] + 4, sc[2] / 2, 0xFFFFE6C0);
         Component cap = Component.translatable("screen.relicforge.cast.kiln", level, capacity);
-        g.drawString(font, cap, px + panelW - 10 - font.width(cap), py + 24, MUTED, false);
-        if (entries.isEmpty()) centred(g, Component.translatable("screen.relicforge.cast.shelves_bare"), px + panelW / 2, py + 90, MUTED);
+        g.drawString(font, cap, sc[0] + sc[2] - 6 - font.width(cap), sc[1] + 4, ForgeFrame.BRASS_LIGHT, false);
+        // rf754: several molds poured together make a long row; it narrows to fit.
+        int step = Math.max(4, Math.min(relics ? 20 : 14, (sc[2] - 12) / Math.max(1, slots)));
+        c.batch(() -> {
+            for (int i = 0; i < slots; i++) {
+                int x = sc[0] + 6 + i * step, y = sc[1] + 16;
+                com.jams.relicforge.core.workshop.bench.Px.sunk(c, x, y, step - 2, 9, 0xFF140C08);
+                if (i < n) {
+                    c.fill(x + 1, y + 2, x + step - 3, y + 8, lit);
+                    c.fill(x + 1, y + 2, x + step - 3, y + 3, com.jams.relicforge.core.workshop.bench.Px.lighter(lit, 0.5));
+                    com.jams.relicforge.core.workshop.bench.Px.glow(c, x + step / 2.0, y + 5, step, 6, com.jams.relicforge.core.workshop.bench.Px.alpha(lit, 0.3));
+                }
+            }
+        });
+        if (entries.isEmpty()) centred(g, Component.translatable("screen.relicforge.cast.shelves_bare"), px + panelW / 2, py + 100, MUTED);
         for (int i = 0; i < entries.size() && i < 12; i++) {
             Entry e = entries.get(i);
             int x = rowX(i), y = rowY(i);
             boolean ok = usable(e), over = mouseX >= x && mouseX < x + 112 && mouseY >= y && mouseY < y + 20;
-            g.fill(x, y, x + 112, y + 20, chosen[i] > 0 ? 0x60E89A3C : over && ok ? 0x40FFFFFF : 0x30000000);
+            int ci = i;
+            c.batch(() -> {
+                // A cubby in the shelf: sunk, lit warm when it has given metal to the charge.
+                com.jams.relicforge.core.workshop.bench.Px.sunk(c, x, y, 112, 20, chosen[ci] > 0 ? 0xFF4A2A14 : over && ok ? 0xFF3A2A1C : 0xFF1C140E);
+                if (chosen[ci] > 0) com.jams.relicforge.core.workshop.bench.Px.glow(c, x + 10, y + 10, 16, 10, 0x40FF8A30);
+                com.jams.relicforge.core.workshop.bench.Px.sunk(c, x + 1, y + 1, 18, 18, 0xFF100A06);
+            });
             g.renderItem(e.icon, x + 2, y + 2);
             if (e.isMolten()) g.fill(x + 2, y + 15, x + 18, y + 18, 0xFFE8742C); // rf769: molten in the kiln already
             if (!ok) g.fill(x + 2, y + 2, x + 18, y + 18, 0xA0303844); // too cold for this kiln, or not for this mold
             Component label = e.relic && !e.name.isEmpty() ? Component.literal(e.name)
                     : e.rank != null && !e.relic ? Component.translatable("rarity.relicforge." + e.rank.id()).append(" ").append(e.icon.getHoverName())
                     : e.icon.getHoverName();
-            text(g, label, x + 21, y + 2, 68, ok ? TEXT : MUTED);
-            g.drawString(font, "x" + (e.count - chosen[i]), x + 21, y + 11, MUTED, false);
+            text(g, label, x + 22, y + 2, 68, ok ? TEXT : MUTED);
+            g.drawString(font, "x" + (e.count - chosen[i]), x + 22, y + 11, MUTED, false);
             if (chosen[i] > 0) {
-                String s = "+" + chosen[i];
-                g.drawString(font, s, x + 108 - font.width(s), y + 6, GOLD, false);
+                String st = "+" + chosen[i];
+                g.drawString(font, st, x + 108 - font.width(st), y + 6, GOLD, false);
             }
         }
         if (!fuel) g.drawString(font, Component.translatable("screen.relicforge.cast.no_fuel"), px + 10, py + panelH - 26, BAD, false);
-    }
-
-    private void drawSkim(GuiGraphics g) {
-        int[] p = pool();
-        g.fill(p[0] - 3, p[1] - 3, p[0] + p[2] + 3, p[1] + p[3] + 3, FRAME);
-        for (int y = 0; y < p[3]; y += 2) {
-            double t = 0.5 + 0.5 * Math.sin((y + ticks()) * 0.15);
-            g.fill(p[0], p[1] + y, p[0] + p[2], p[1] + y + 2, lerpColour(0xFFE0641E, 0xFFFFC860, t * 0.6));
-        }
-        for (int i = 0; i < flecks; i++) {
-            if (skimmed[i]) continue;
-            int fx = p[0] + (int) (dross[i][0] * p[2]), fy = p[1] + (int) (dross[i][1] * p[3]);
-            g.fill(fx - 4, fy - 3, fx + 4, fy + 3, 0xFF2A1A12);
-            g.fill(fx - 3, fy - 2, fx + 2, fy + 1, 0xFF4A3424);
-        }
-        meter(g, px + 30, py + panelH - 40, panelW - 60, 1 - skimTicks / (20.0 * 12), MUTED, Component.translatable("screen.relicforge.workshop.time"));
-    }
-
-    private void drawPour(GuiGraphics g) {
-        // The mold: its piece's outline, upright, filling from the foot.
-        double[] prof = lean != null ? com.jams.relicforge.core.workshop.Matrix.profile(lean) : Mold.profile(kind);
-        int mx = px + 150, my = py + 30, mh = 140, cw = 40;
-        double fill = pour.fill();
-        int colH = mh / Mold.COLUMNS;
-        g.fill(mx - cw - 6, my - 4, mx + cw + 6, my + mh + 4, 0xFF3A2A1E);
-        for (int i = 0; i < Mold.COLUMNS; i++) {
-            int y = my + mh - (i + 1) * colH;
-            int half = (int) Math.round(prof[i] * cw);
-            boolean filled = (i + 1) / (double) Mold.COLUMNS <= fill + 1e-6;
-            int c = filled ? lerpColour(0xFF5A2410, 0xFFFFB040, pour.front()) : 0xFF140E0A;
-            g.fill(mx - half, y, mx + half, y + colH, c);
-        }
-        // The stream: thicker with the flow, white-hot when steady, dull when it's a trickle.
-        double flow = pour.flow() / CastGame.MAX_FLOW;
-        if (flow > 0 && !pour.done()) {
-            int sw = Math.max(1, (int) Math.round(flow * 8));
-            int top = py + 22, bottom = my + mh - (int) (fill * mh);
-            int c = lerpColour(0xFF8A3010, 0xFFFFE8A0, Math.min(1, pour.flow() / Math.max(1e-6, pour.ideal())));
-            g.fill(mx - sw / 2, top, mx - sw / 2 + sw, bottom, c);
-        }
-        // The kiln's lip, tipping.
-        int lx = px + 40, ly = py + 40;
-        g.pose().pushPose();
-        g.pose().translate(lx + 30, ly + 20, 0);
-        g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float) (tilt * 60)));
-        g.fill(-30, -20, 30, 20, 0xFF5A4A3A);
-        g.fill(-26, -16, 26, 0, 0xFFE07020);
-        g.pose().popPose();
-        meter(g, px + 20, py + 160, 90, pour.integrity(), GOOD, Component.translatable("screen.relicforge.cast.integrity",
-                Math.round(pour.integrity() * 100) + "%"));
-        if (pour.spill() > 0.002) {
-            for (int i = 0; i < 4; i++) {
-                int sx = mx - cw - 4 + (int) (Math.random() * (cw * 2 + 8)), sy = my - 6 + (int) (Math.random() * 6);
-                g.fill(sx, sy, sx + 2, sy + 2, EMBER);
-            }
-        }
     }
 }
