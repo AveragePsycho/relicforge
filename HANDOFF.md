@@ -13854,3 +13854,33 @@ carried fitting that beats what's there, the replaced one comes back). They sit 
   Loot and older pieces carry none. The tooltip lists fittings.
 - Relic slots BEZEL/LENS/COIL exist for the relic thread (no artifact effect). Step 4 (jeweller, wire, inlay benches)
   is the relic thread's, for both kinds, outputting `FittingItem` GEM/INLAY. Material properties on fittings: not yet.
+
+## rf755: relic forging rework steps 2-4, the Jeweller's, Inlay and Wire Benches, relic fittings, the sundry matrix (Jams 2026-11-07: "continue with steps 2-4")
+
+Not playtested. Design doc: https://claude.ai/artifact/6qKM3Fg9PgqY2bbbfAowDg. Split with the gear thread: it built the
+fitting framework, Lathe, Stitching Frame and Fitter's Bench (rf753); this built the three benches below for both kinds.
+- **Jeweller's Bench** (`Station.JEWELLERS_BENCH`, `Stage.FACET`, `core/workshop/FacetGame`, `client/workshop/FacetScreen`):
+  relic casts now run `CAST, RESONANCE, QUENCH, FACET, INSCRIBE`. Each face is one of the relic's minor parts
+  (`Recut.faces`: motifs, modifiers, boon, trigger); cleave along the faint grain (clearer from level 2, the loupe
+  fixture), then hold it to the lap and let go at the shine. A cut face glints with its part. **Recut** (R9 A): from
+  level 2, once a relic, right-click arms it on a motif/modifier face; strike across the grain and that part rerolls
+  (`Recut.apply`, stored as `WorkState.recut` "axis:index", applied in `WorkshopService.relic` to every later roll so
+  the inscription's variants and the result agree). Clarity, less 12% for a recut, is the stage score (weight 1).
+  Holding a rough gem (diamond, emerald, amethyst, lapis, quartz, prismarine crystals) with no work cuts it
+  (`BenchCraft`, `FacetGame.gem`): a GEM fitting with the stone's element (`BenchFittings.element`).
+- **Wire Bench** (`Station.WIRE_BENCH`, `Stage.DRAW`, `WireGame`, `WireScreen`): hold an ingot (copper, gold, iron,
+  Lattice) and use it: feather the crank to hold the tension in the band through 3-5 dies (level), the wire darkens
+  before a flaw, snaps lose a third; E anneals from level 3. Makes an INLAY fitting (finer gauge at higher levels).
+  Bench crafts take the input when the game opens; leaving wastes it.
+- **Inlay Bench** (`Station.INLAY_BENCH`, `Stage.INSCRIBE`): inscribes every work cast at the Casting Forge
+  (`Station.inlaid`); the Inscription Table only finishes works begun before. Same game, secrets count it as a table.
+- **Relic fittings** (R11 A, `RelicFittings`, `RelicFittingNbt`): after the facet, the Fitter's Bench takes a relic
+  cast's bezel (Lathe), lens (a cut GEM serves) and coil (INLAY wire serves) (`FittingService.slots`). They go on the
+  relic stack as `Fittings` and `SpatialCore.profileOf` applies them: cooldown up to 6% shorter, range/radius up to
+  8% more, cost up to 8% lower, by quality. A finished relic held at the Fitter's Bench takes better ones; the old
+  one breaks. Fittings count 0.5 each in a relic cast's grade.
+- **Sundry matrix** (R13 A, `Matrix.SUNDRY`, always known at the Pattern Bench): three shards or one relic cast in it
+  run `Stage.SUNDRY_ORDER` (cast, settle) and finish as today's sundries. Wound sundries (Mainspring) still use the old
+  Hearth path, which still takes sundries.
+- Models: `tools/gen_relic_benches.py` (blocky vanilla-texture cuboids, tier in the trim). Not yet: guide pages,
+  textures, GIF previews (the gear thread's step 5 polish).

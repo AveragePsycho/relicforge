@@ -5,7 +5,15 @@ import com.jams.relicforge.core.axis.AxisType;
 import com.jams.relicforge.core.axis.DefaultAxisPool;
 import com.jams.relicforge.core.relic.Rarity;
 import com.jams.relicforge.core.relic.RelicGenome;
+import com.jams.relicforge.core.cast.CastProfile;
 import com.jams.relicforge.core.workshop.FacetGame;
+import com.jams.relicforge.core.workshop.Fitting;
+import com.jams.relicforge.core.workshop.FittingSlot;
+import com.jams.relicforge.core.workshop.Grading;
+import com.jams.relicforge.core.workshop.JobKind;
+import com.jams.relicforge.core.workshop.Matrix;
+import com.jams.relicforge.core.workshop.RelicFittings;
+import com.jams.relicforge.core.workshop.WorkState;
 import com.jams.relicforge.core.workshop.Recut;
 import com.jams.relicforge.core.workshop.Stage;
 import com.jams.relicforge.core.workshop.WireGame;
@@ -157,5 +165,53 @@ class RelicBenchesTest {
         for (int i = 0; i < WireGame.ANNEAL_TICKS; i++) high.tick(false, false);
         assertEquals(0, high.hardness(), 1e-12);
         assertTrue(low.hardness() > 0);
+    }
+
+    @Test
+    void fittingsTuneCooldownReachAndCostByQuality() {
+        CastProfile p = CastProfile.of(TestRelics.relic(Rarity.RARE, 9), POOL);
+        List<Fitting> fs = List.of(new Fitting(FittingSlot.BEZEL, "minecraft:oak_planks", "", 1),
+                new Fitting(FittingSlot.LENS, "minecraft:diamond", "ice", 0.5), new Fitting(FittingSlot.COIL, "minecraft:copper_ingot", "", 1));
+        CastProfile t = RelicFittings.apply(p, fs);
+        assertEquals(Math.round(p.cooldownTicks() * 0.94), t.cooldownTicks());
+        assertEquals(p.range() * 1.04, t.range(), 1e-9);
+        assertEquals(p.radius() * 1.04, t.radius(), 1e-9);
+        assertEquals(p.cost() * 0.92, t.cost(), 1e-9);
+        assertEquals(p.damage(), t.damage(), 1e-12);
+        assertSame(p, RelicFittings.apply(p, List.of()));
+        // A gear fitting does nothing on a relic; a cut gem serves as a lens, inlay wire as a coil.
+        assertSame(p, RelicFittings.apply(p, List.of(new Fitting(FittingSlot.GRIP, "x", "", 1))));
+        assertEquals(FittingSlot.LENS, RelicFittings.as(FittingSlot.LENS, new Fitting(FittingSlot.GEM, "minecraft:diamond", "ice", 0.8)).slot());
+        assertEquals(FittingSlot.COIL, RelicFittings.as(FittingSlot.COIL, new Fitting(FittingSlot.INLAY, "minecraft:gold_ingot", "", 0.8)).slot());
+        assertNull(RelicFittings.as(FittingSlot.BEZEL, new Fitting(FittingSlot.GEM, "minecraft:diamond", "", 0.8)));
+    }
+
+    @Test
+    void aRelicCastsFittingsCountInItsGrade() {
+        WorkState w = new WorkState();
+        w.kind = JobKind.SHARDS;
+        w.rules = WorkState.RELIC_CAST_RULES;
+        w.rarity = Rarity.RARE;
+        w.integrity = 0.8;
+        w.scores.put(Stage.CAST, 0.8);
+        double plain = Grading.score(w);
+        w.fit(new Fitting(FittingSlot.COIL, "minecraft:copper_ingot", "", 1));
+        assertTrue(Grading.score(w) > plain);
+    }
+
+    @Test
+    void theSundryMatrixRunsThePourThenTheSettle() {
+        assertTrue(Matrix.known(Matrix.SUNDRY));
+        assertEquals("", Matrix.leanOf(Matrix.SUNDRY));
+        WorkState w = new WorkState();
+        w.kind = JobKind.SUNDRY;
+        w.rules = WorkState.RELIC_CAST_RULES;
+        w.rarity = Rarity.UNCOMMON;
+        assertTrue(w.sundryCast());
+        assertEquals(Stage.CAST, w.next());
+        w.scores.put(Stage.CAST, 0.7);
+        assertEquals(Stage.QUENCH, w.next());
+        w.scores.put(Stage.QUENCH, 0.7);
+        assertNull(w.next());
     }
 }

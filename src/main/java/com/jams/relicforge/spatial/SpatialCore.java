@@ -166,13 +166,21 @@ public final class SpatialCore {
         refreshEmblemBook();
         for (int m = 0; m < Seats.MEMBERS; m++) {
             int seat = Seats.seat(i, m);
-            profiles[seat] = genomes[seat] == null ? null : CastProfile.of(genomes[seat], RelicContent.pool(), book());
+            profiles[seat] = profileOf(seat);
         }
         loadout = RoleLoadout.of(genomes, RelicContent.pool(), mutedMask | leafMask(), book());
         refreshResources();
         rolesDirty = true;
         contentsDirty = true;
         stateDirty = true;
+    }
+
+    /** A seat's cast profile as its relic's genome makes it, tuned by its fittings (relic forging rework, R11 A). */
+    @Nullable
+    private CastProfile profileOf(int seat) {
+        if (genomes[seat] == null) return null;
+        CastProfile p = CastProfile.of(genomes[seat], RelicContent.pool(), book());
+        return com.jams.relicforge.core.workshop.RelicFittings.apply(p, com.jams.relicforge.item.RelicFittingNbt.read(seatStacks[seat]));
     }
 
     /** The relic in {@code seat}, or null. */
@@ -445,7 +453,7 @@ public final class SpatialCore {
     /** Rebuilds the loadout (after the axis pool reloads). */
     public void refreshLoadout() {
         refreshEmblemBook();
-        for (int i = 0; i < SEATS; i++) profiles[i] = genomes[i] == null ? null : CastProfile.of(genomes[i], RelicContent.pool(), book());
+        for (int i = 0; i < SEATS; i++) profiles[i] = profileOf(i);
         loadout = RoleLoadout.of(genomes, RelicContent.pool(), mutedMask | leafMask(), book());
         refreshResources();
         rolesDirty = true;

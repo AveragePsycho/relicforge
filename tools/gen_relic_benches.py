@@ -54,7 +54,7 @@ BENCHES = {
             box((2, 10, 12), (7, 11, 13.5), 'copper'),                # the tray
             box((9, 10, 12.25), (11, 12, 13.25), 'copper'),           # the spool
             box((9.5, 12, 12.5), (10.5, 13, 13), 'metal'),
-            box((11.5, 10.5, 9), (14, 11, 9.5), 'metal'),             # the stylus
+            box((11, 11, 9), (13.5, 11.5, 9.5), 'metal'),             # the stylus, laid on the felt
         ],
     },
     # A long bench: the draw plate at one end, the winding drum at the other, a coil of drawn wire between.

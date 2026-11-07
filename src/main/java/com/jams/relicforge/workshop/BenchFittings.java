@@ -1,5 +1,9 @@
 package com.jams.relicforge.workshop;
 
+import com.jams.relicforge.core.workshop.Fitting;
+import com.jams.relicforge.core.workshop.FittingSlot;
+import com.jams.relicforge.core.workshop.WireGame;
+import com.jams.relicforge.item.FittingItem;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -11,6 +15,38 @@ public final class BenchFittings {
 
     /** The fitting a craft of {@code kind} ({@link BenchCraft#GEM} or {@link BenchCraft#WIRE}) makes from {@code material}. */
     public static ItemStack make(String kind, String material, double quality, int level) {
-        return ItemStack.EMPTY;
+        if (BenchCraft.GEM.equals(kind)) {
+            // A cut gem: a GEM for gear, a relic's lens at the Fitter's Bench (RelicFittings.as). Its stone gives its element.
+            return FittingItem.create(new Fitting(FittingSlot.GEM, gemItem(material), element(material), quality));
+        }
+        // A spool of wire: INLAY for gear, wound as a relic's coil. A finer gauge (more dies) holds more.
+        double gauge = Math.min(1, 0.8 + 0.04 * WireGame.dies(level));
+        return FittingItem.create(new Fitting(FittingSlot.INLAY, metalItem(material), "", quality * gauge));
+    }
+
+    /** The element a gem carries into its setting. */
+    public static String element(String gem) {
+        return switch (gem) {
+            case "diamond" -> "ice";
+            case "emerald" -> "verdant";
+            case "amethyst" -> "psychic";
+            case "lapis" -> "void";
+            case "quartz" -> "lightning";
+            case "prismarine" -> "water";
+            default -> "";
+        };
+    }
+
+    static String gemItem(String gem) {
+        return switch (gem) {
+            case "lapis" -> "minecraft:lapis_lazuli";
+            case "amethyst" -> "minecraft:amethyst_shard";
+            case "prismarine" -> "minecraft:prismarine_crystals";
+            default -> "minecraft:" + gem;
+        };
+    }
+
+    static String metalItem(String metal) {
+        return "lattice".equals(metal) ? "relicforge:lattice_ingot" : "minecraft:" + metal + "_ingot";
     }
 }

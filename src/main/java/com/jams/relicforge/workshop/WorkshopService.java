@@ -1256,6 +1256,7 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
             if (relic != null) {
                 relic = relic.withPotency(Grading.potency(relic.potency(), o));
                 result = RelicNbt.toStack(relic);
+                com.jams.relicforge.item.RelicFittingNbt.write(result, w.fittings); // R11 A: its bezel, lens and coil
                 twin = com.jams.relicforge.rank.TwinBond.forged(relic, result); // rf127: now and then a bonded pair
                 com.jams.relicforge.rank.SingularMythics.forged(player.server, relic); // rf124
                 name = Component.literal(relic.name()).withStyle(RelicItem.color(relic.rarity()));
