@@ -151,6 +151,13 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
                     .strength(3.0f, 6.0f).sound(SoundType.DEEPSLATE_BRICKS),
                     new double[][]{{0, 0, 0, 16, 16, 16}}, com.jams.relicforge.block.forge.KilnPartBlock.Role.DRAIN));
+    /** rf771: the kiln's fuel store, its window lit when lava stands in it. */
+    public static final RegistryObject<com.jams.relicforge.block.forge.KilnTankBlock> KILN_TANK = BLOCKS.register("kiln_tank",
+            () -> new com.jams.relicforge.block.forge.KilnTankBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
+                    .strength(3.0f, 6.0f).sound(SoundType.DEEPSLATE_BRICKS).noOcclusion()
+                    .lightLevel(st -> st.getValue(com.jams.relicforge.block.forge.KilnTankBlock.LAVA)
+                            && st.getValue(com.jams.relicforge.block.forge.KilnTankBlock.FILL) > 0 ? 10 : 0),
+                    new double[][]{{0, 0, 0, 16, 16, 16}}));
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> FAUCET = BLOCKS.register("faucet",
             () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
                     .strength(2.0f, 6.0f).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion(),

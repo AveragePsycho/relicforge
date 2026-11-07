@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rf770 (liquids step 2): the kiln's way out: the Kiln Drain, the Faucet and the Output Spout.
+"""rf770 (liquids step 2): the kiln's way out: the Kiln Drain, the Faucet and the Output Spout; rf771 the Kiln Tank.
 
 Writes each block's model (blocky cuboids, facing north: the drain's front, the faucet's lip, point north), blockstate
 (faces its placer), item model, loot table and recipe, adds them to the pickaxe tag and names them in en_us.json, and
@@ -45,6 +45,20 @@ def spout():
     return t, els
 
 
+def tank(fill=0, lava=False):
+    """A brick tank with a glass window on its front; behind it the fuel stands at fill quarters, coal or lava."""
+    t = {'brick': V + 'deepslate_bricks', 'iron': W + 'iron', 'glass': V + 'glass',
+         'fuel': V + ('lava_still' if lava else 'coal_block')}
+    els = [box((0, 0, 2), (16, 16, 16), 'brick'),
+           box((0, 13, 0), (16, 16, 2), 'brick'), box((0, 0, 0), (16, 3, 2), 'brick'),
+           box((0, 3, 0), (3, 13, 2), 'brick'), box((13, 3, 0), (16, 13, 2), 'brick'),
+           box((-0.5, 15, -0.5), (16.5, 16, 0), 'iron'), box((-0.5, 0, -0.5), (16.5, 1, 0), 'iron'),
+           box((3, 3, 0.5), (13, 13, 0.5), 'glass', faces=('north', 'south'), shade=False)]
+    if fill > 0:
+        els.append(box((3, 3, 1), (13, 3 + 10 * fill / 4, 2), 'fuel', faces=('north', 'up'), shade=not lava))
+    return t, els
+
+
 PARTS = {
     'kiln_drain': ('Kiln Drain', drain, {'pattern': ['BIB', 'I I', 'BIB'],
                                           'key': {'B': {'item': 'minecraft:deepslate_bricks'}, 'I': {'item': 'minecraft:iron_ingot'}}, 'count': 1}),
@@ -69,10 +83,32 @@ def main():
                                         'key': recipe['key'], 'result': {'item': f'relicforge:{b}', 'count': recipe['count']}})
         names[f'block.relicforge.{b}'] = name
         print(b, ', '.join('{' + ', '.join(num(v) for v in bx) + '}' for bx in shape(els)))
+    # rf771: the Kiln Tank, a model per fill and fuel.
+    b = 'kiln_tank'
+    variants = {}
+    for fill in range(5):
+        for lava in (False, True):
+            name = f'{b}_{fill}' + ('_lava' if lava else '')
+            t, els = tank(fill, lava)
+            write(f'{A}/models/block/{name}.json', model(t, els))
+            for facing, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
+                v = {'model': f'relicforge:block/{name}'}
+                if y:
+                    v['y'] = y
+                variants[f'facing={facing},fill={fill},lava={str(lava).lower()}'] = v
+    write(f'{A}/blockstates/{b}.json', {'variants': variants})
+    write(f'{A}/models/item/{b}.json', {'parent': f'relicforge:block/{b}_2'})
+    write(f'{D}/loot_tables/blocks/{b}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{
+        'type': 'minecraft:item', 'name': f'relicforge:{b}'}]}]})
+    write(f'{D}/recipes/{b}.json', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': ['BIB', 'GCG', 'BIB'],
+                                    'key': {'B': {'item': 'minecraft:deepslate_bricks'}, 'I': {'item': 'minecraft:iron_ingot'},
+                                            'G': {'item': 'minecraft:glass'}, 'C': {'item': 'minecraft:cauldron'}},
+                                    'result': {'item': f'relicforge:{b}', 'count': 1}})
+    names[f'block.relicforge.{b}'] = 'Kiln Tank'
     p = f'{ROOT}/data/minecraft/tags/blocks/mineable/pickaxe.json'
     with open(p) as f:
         d = json.load(f)
-    for b in PARTS:
+    for b in list(PARTS) + ['kiln_tank']:
         if f'relicforge:{b}' not in d['values']:
             d['values'].append(f'relicforge:{b}')
     with open(p, 'w') as f:

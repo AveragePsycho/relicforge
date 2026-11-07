@@ -21,6 +21,12 @@ public final class KilnStore {
     public static final int STOKE_TICKS = 60;
     /** A unit's purity melted cold, and stoked. */
     public static final double COLD = 0.5, STOKED = 0.82;
+    /**
+     * rf771 (liquids step 3, L2 A): the heat a feed needs before only a lava fire melts it (Fabled and Mythic metal), and
+     * how much faster a lava fire melts anything.
+     */
+    public static final int LAVA_HEAT = 5;
+    public static final double LAVA_PACE = 1.5;
 
     /** One fed item waiting to melt: its material, the item to show for it, its units and the heat it needs. */
     public record Feed(String material, String item, int units, int heat) {}
@@ -30,6 +36,8 @@ public final class KilnStore {
     public final Map<String, String> icons = new LinkedHashMap<>();
     public final Deque<Feed> queue = new ArrayDeque<>();
     public int progress, burn;
+    /** Of {@link #burn}, the ticks that are lava (it burns first). */
+    public int lava;
     public double purity = COLD;
     public long stokedUntil;
 
@@ -54,10 +62,27 @@ public final class KilnStore {
         return now < stokedUntil;
     }
 
+    /** Whether lava is burning: hotter, faster, and the only fire that melts Fabled and Mythic metal. */
+    public boolean hot() {
+        return lava > 0 && burn > 0;
+    }
+
+    /** Whether the kiln's fire can melt a feed needing {@code heat} now. */
+    public boolean hotEnough(int heat) {
+        return heat < LAVA_HEAT || hot();
+    }
+
     /** Ticks the next unit takes at this kiln level, stoked or not. */
     public static int meltTicks(int level, boolean stoked) {
+        return meltTicks(level, stoked, false);
+    }
+
+    /** The same, on a lava fire or not. */
+    public static int meltTicks(int level, boolean stoked, boolean hot) {
         double t = MELT_TICKS / (1 + 0.25 * Math.max(0, level - 1));
-        return (int) Math.max(10, Math.round(stoked ? t / 2 : t));
+        if (stoked) t /= 2;
+        if (hot) t /= LAVA_PACE;
+        return (int) Math.max(10, Math.round(t));
     }
 
     /**
@@ -66,10 +91,14 @@ public final class KilnStore {
      */
     public boolean tick(long now, int level) {
         if (queue.isEmpty() || burn <= 0) return false;
-        burn--;
         Feed f = queue.peekFirst();
+        if (!hotEnough(f.heat)) return false; // it waits for a lava fire, burning nothing
+        boolean hot = hot();
+        burn--;
+        if (lava > 0) lava--;
+        lava = Math.min(lava, burn);
         progress++;
-        if (progress < meltTicks(level, stoked(now)) * f.units) return false;
+        if (progress < meltTicks(level, stoked(now), hot) * f.units) return false;
         queue.pollFirst();
         progress = 0;
         int had = units();

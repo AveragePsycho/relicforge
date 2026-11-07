@@ -67,4 +67,22 @@ class KilnStoreTest {
         k.putBack(Map.of("iron", 4), Map.of("iron", "minecraft:iron_ingot"));
         assertEquals(4, k.units());
     }
+
+    @Test
+    void onlyLavaMeltsTheHottestMetalAndFaster() {
+        KilnStore.Feed mythril = new KilnStore.Feed("mythril", "x", 1, KilnStore.LAVA_HEAT);
+        KilnStore k = new KilnStore();
+        k.burn = 10_000;
+        k.queue.add(mythril);
+        for (int i = 0; i < 500; i++) assertFalse(k.tick(i, 1), "a coal fire leaves it waiting");
+        assertEquals(10_000, k.burn, "and burns nothing while it waits");
+        k.lava = 5_000;
+        assertTrue(k.hot());
+        int t = KilnStore.meltTicks(1, false, true);
+        assertTrue(t < KilnStore.meltTicks(1, false));
+        boolean melted = false;
+        for (int i = 0; i < t; i++) melted |= k.tick(i, 1);
+        assertTrue(melted);
+        assertEquals(5_000 - t, k.lava, "lava burns first");
+    }
 }

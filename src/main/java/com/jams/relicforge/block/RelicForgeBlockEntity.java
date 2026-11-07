@@ -166,7 +166,7 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
 
     private final com.jams.relicforge.core.workshop.KilnStore kiln = new com.jams.relicforge.core.workshop.KilnStore();
     /** The kiln as last read (every few seconds): its level, the units its hollow holds, the heat it reaches. */
-    public int kilnLevel, kilnCapacity, kilnCeiling;
+    public int kilnLevel, kilnCapacity, kilnCeiling, kilnTanks;
     public long kilnReadAt = Long.MIN_VALUE;
 
     public com.jams.relicforge.core.workshop.KilnStore kiln() {
@@ -206,6 +206,7 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
         k.put("Queue", queue);
         k.putInt("Progress", kiln.progress);
         k.putInt("Burn", kiln.burn);
+        k.putInt("Lava", kiln.lava);
         k.putDouble("Purity", kiln.purity);
         tag.put("Kiln", k);
     }
@@ -222,6 +223,7 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
         kiln.decode(molten, queue);
         kiln.progress = k.getInt("Progress");
         kiln.burn = k.getInt("Burn");
+        kiln.lava = k.getInt("Lava");
         kiln.purity = k.contains("Purity") ? k.getDouble("Purity") : com.jams.relicforge.core.workshop.KilnStore.COLD;
         // Forges from before the workshop held five relics and an output: move them into the new layout.
         ItemStackHandler saved = new ItemStackHandler();

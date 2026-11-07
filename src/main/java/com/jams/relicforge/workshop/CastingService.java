@@ -294,6 +294,9 @@ public final class CastingService {
         long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
         // Expandable stations: a tall chimney stack lifts the kiln's heat ceiling past its level.
         int ceiling = StationBody.ceiling(r.level(), r.rig().count("chimney"));
+        // rf771 (L2 A): only a lava fire melts Fabled and Mythic metal.
+        var fire = forge(level, hearth);
+        if (fire == null || !fire.kiln().hot()) ceiling = Math.min(ceiling, com.jams.relicforge.core.workshop.KilnStore.LAVA_HEAT - 1);
         Charge c = new Charge(table.immutable(), hearth.immutable(), kind, module ? MODULE_BASE : MoldItem.base(mold), ceiling, r.capacity(),
                 window, seed, level.getGameTime());
         c.module = module;
@@ -699,6 +702,9 @@ public final class CastingService {
         Charge c = new Charge(table.immutable(), hearth.immutable(), null, "", r.level(), r.capacity(), window, seed, level.getGameTime());
         c.lean = lean;
         c.cap = StationLevel.relicCap(r.level());
+        // rf771 (L2 A): a Fabled or Mythic relic is cast only over a lava fire.
+        var fire = forge(level, hearth);
+        if ((fire == null || !fire.kiln().hot()) && c.cap.ordinal() > Rarity.RARE.ordinal()) c.cap = Rarity.RARE;
         CHARGES.put(player.getUUID(), c);
         List<String> options = new ArrayList<>();
         options.add(TAG);

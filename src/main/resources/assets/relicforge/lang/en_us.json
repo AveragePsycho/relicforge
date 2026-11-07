@@ -15539,5 +15539,9 @@
   "block.relicforge.faucet": "Faucet",
   "block.relicforge.output_spout": "Output Spout",
   "workshop.relicforge.cast.no_drain": "Nothing pours into this table.",
-  "workshop.relicforge.kiln.no_drain": "No faucet to pour from"
+  "workshop.relicforge.kiln.no_drain": "No faucet to pour from",
+  "block.relicforge.kiln_tank": "Kiln Tank",
+  "workshop.relicforge.kiln.status_lava": "Kiln: %s/%s molten · %s melting · lava %ss",
+  "workshop.relicforge.kiln.no_tank": "Lava needs a Kiln Tank",
+  "workshop.relicforge.kiln.needs_lava": "Too cold without lava"
 }

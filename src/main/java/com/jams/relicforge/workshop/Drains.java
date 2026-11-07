@@ -39,11 +39,21 @@ public final class Drains {
 
     /** The drains in the wall of the kiln at {@code hearth}. */
     public static List<BlockPos> drains(Level level, BlockPos hearth) {
+        return inWall(level, hearth, ModBlocks.KILN_DRAIN.get());
+    }
+
+    /** rf771: the Kiln Tanks in its wall. */
+    public static List<BlockPos> tanks(Level level, BlockPos hearth) {
+        return inWall(level, hearth, ModBlocks.KILN_TANK.get());
+    }
+
+    /** The blocks of {@code block} touching the hollow of the kiln at {@code hearth}, in a fixed order. */
+    public static List<BlockPos> inWall(Level level, BlockPos hearth, net.minecraft.world.level.block.Block block) {
         Set<BlockPos> out = new HashSet<>();
         for (BlockPos c : Stations.hollow(level, hearth)) {
             for (Direction d : Direction.values()) {
                 BlockPos n = c.relative(d);
-                if (level.getBlockState(n).is(ModBlocks.KILN_DRAIN.get())) out.add(n.immutable());
+                if (level.getBlockState(n).is(block)) out.add(n.immutable());
             }
         }
         List<BlockPos> list = new ArrayList<>(out);
@@ -51,7 +61,7 @@ public final class Drains {
         return list;
     }
 
-    /** The Casting Forge whose kiln {@code drain} stands in, nearest first; null if none. */
+    /** The Casting Forge whose kiln wall {@code drain} (a drain or a tank) stands in, nearest first; null if none. */
     @Nullable
     public static BlockPos hearthOf(Level level, BlockPos drain) {
         int r = Workshop.RADIUS;
@@ -60,7 +70,8 @@ public final class Drains {
             if (level.getBlockState(p).getBlock() instanceof RelicForgeBlock) hearths.add(p.immutable());
         }
         hearths.sort((a, b) -> Double.compare(a.distSqr(drain), b.distSqr(drain)));
-        for (BlockPos h : hearths) if (drains(level, h).contains(drain)) return h;
+        net.minecraft.world.level.block.Block part = level.getBlockState(drain).getBlock();
+        for (BlockPos h : hearths) if (inWall(level, h, part).contains(drain)) return h;
         return null;
     }
 

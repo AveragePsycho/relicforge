@@ -13,6 +13,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.BlockState;
+import com.jams.relicforge.block.forge.KilnTankBlock;
+import java.util.List;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.items.IItemHandler;
@@ -32,8 +36,15 @@ public final class Kilns {
 
     /** How often the kiln is read again, and how often its melt is shown again to anyone who came near since. */
     static final int READ_EVERY = 100, SHOW_EVERY = 600;
-    /** The most fuel a kiln holds, in ticks of burning. */
-    static final int BURN_MAX = 20 * 60 * 30;
+    /**
+     * The most fuel a kiln holds, in ticks of burning: a little on its own, more for each Kiln Tank in its wall (rf771,
+     * L2 A; at most {@link #MAX_TANKS} count).
+     */
+    static final int BURN_BASE = 20 * 60 * 5, BURN_TANK = 20 * 60 * 10, MAX_TANKS = 4;
+
+    public static int burnMax(int tanks) {
+        return BURN_BASE + Math.max(0, Math.min(MAX_TANKS, tanks)) * BURN_TANK;
+    }
 
     public static void tick(ServerLevel level, BlockPos pos, RelicForgeBlockEntity be) {
         long now = level.getGameTime();
@@ -41,7 +52,7 @@ public final class Kilns {
         KilnStore k = be.kiln();
         if (k.tick(now, Math.max(1, be.kilnLevel))) {
             be.setChanged();
-            show(level, pos, be, KilnStore.meltTicks(be.kilnLevel, k.stoked(now)));
+            show(level, pos, be, KilnStore.meltTicks(be.kilnLevel, k.stoked(now), k.hot()));
             level.playSound(null, pos, SoundEvents.LAVA_POP, SoundSource.BLOCKS, 0.6f, 0.8f + level.random.nextFloat() * 0.3f);
         } else if (k.units() > 0 && (now + pos.asLong()) % SHOW_EVERY == 0) {
             show(level, pos, be, 1);
@@ -51,12 +62,26 @@ public final class Kilns {
         }
     }
 
-    static void read(ServerLevel level, BlockPos pos, RelicForgeBlockEntity be) {
+    public static void read(ServerLevel level, BlockPos pos, RelicForgeBlockEntity be) {
         Stations.Reading r = Stations.read(level, pos);
         be.kilnReadAt = level.getGameTime();
         be.kilnLevel = r == null ? 0 : Math.max(0, r.level());
         be.kilnCapacity = r == null ? 0 : Math.max(0, r.capacity());
         be.kilnCeiling = r == null ? 0 : StationBody.ceiling(r.level(), r.rig().count("chimney"));
+        List<BlockPos> tanks = Drains.tanks(level, pos);
+        be.kilnTanks = tanks.size();
+        gauges(level, tanks, be.kiln(), burnMax(be.kilnTanks));
+    }
+
+    /** rf771: each tank's window shows how much fuel the kiln has left, and whether it's lava. */
+    static void gauges(ServerLevel level, List<BlockPos> tanks, KilnStore k, int max) {
+        int fill = k.burn <= 0 ? 0 : Math.max(1, Math.min(4, (int) Math.ceil(k.burn * 4.0 / Math.max(1, max))));
+        for (BlockPos t : tanks) {
+            BlockState s = level.getBlockState(t);
+            if (!s.hasProperty(KilnTankBlock.FILL)) continue;
+            BlockState want = s.setValue(KilnTankBlock.FILL, fill).setValue(KilnTankBlock.LAVA, k.lava > 0);
+            if (want != s) level.setBlock(t, want, 3);
+        }
     }
 
     /** Shows the kiln's melt at its true level to everyone near, rising over {@code ticks}. */
@@ -94,19 +119,27 @@ public final class Kilns {
         KilnStore k = be.kiln();
         int burn = burnTime(held);
         if (burn > 0 && feedOf(held) == null) {
-            if (k.burn + burn > BURN_MAX) {
+            boolean lava = held.is(Items.LAVA_BUCKET);
+            if (lava && be.kilnTanks <= 0) {
+                status(player, be, "no_tank");
+                return true;
+            }
+            int max = burnMax(be.kilnTanks);
+            if (k.burn + burn > max) {
                 status(player, be, "fuel_full");
                 return true;
             }
-            int n = all ? Math.min(held.getCount(), Math.max(1, (BURN_MAX - k.burn) / burn)) : 1;
+            int n = all ? Math.min(held.getCount(), Math.max(1, (max - k.burn) / burn)) : 1;
             for (int i = 0; i < n; i++) {
                 k.burn += burn;
+                if (lava) k.lava += burn;
                 ItemStack rest = held.getCraftingRemainingItem();
                 held.shrink(1);
                 if (!rest.isEmpty() && !player.getInventory().add(rest)) player.drop(rest, false);
             }
             be.setChanged();
-            level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.5f, 0.7f);
+            gauges(level, Drains.tanks(level, pos), k, max);
+            level.playSound(null, pos, lava ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.5f, 0.7f);
             status(player, be, null);
             return true;
         }
@@ -118,6 +151,10 @@ public final class Kilns {
         }
         if (f.heat() > be.kilnCeiling) {
             status(player, be, "too_cold");
+            return true;
+        }
+        if (f.heat() >= KilnStore.LAVA_HEAT && k.lava <= 0) {
+            status(player, be, "needs_lava");
             return true;
         }
         int n = 0;
@@ -159,7 +196,7 @@ public final class Kilns {
     /** The kiln's state over the hotbar: molten units of how many, still melting, fuel left; or why it refused. */
     public static void status(ServerPlayer player, RelicForgeBlockEntity be, @Nullable String why) {
         KilnStore k = be.kiln();
-        Component line = Component.translatable("workshop.relicforge.kiln.status", k.units(), Math.max(0, be.kilnCapacity), k.queued(),
+        Component line = Component.translatable(k.hot() ? "workshop.relicforge.kiln.status_lava" : "workshop.relicforge.kiln.status", k.units(), Math.max(0, be.kilnCapacity), k.queued(),
                 k.burn / 20);
         if (why != null) line = Component.translatable("workshop.relicforge.kiln." + why).append(" · ").append(line);
         player.displayClientMessage(line.copy().withStyle(why == null ? net.minecraft.ChatFormatting.GOLD : net.minecraft.ChatFormatting.YELLOW), true);
@@ -190,6 +227,7 @@ public final class Kilns {
             KilnStore.Feed f = feedOf(stack);
             if (f != null) {
                 if (be.kilnCapacity <= 0 || !k.accepts(f, be.kilnCapacity, be.kilnCeiling)) return stack;
+                if (f.heat() >= KilnStore.LAVA_HEAT && k.lava <= 0) return stack;
                 if (!simulate) {
                     k.queue.add(f);
                     be.setChanged();
@@ -197,7 +235,7 @@ public final class Kilns {
                 return stack.copyWithCount(stack.getCount() - 1);
             }
             int burn = burnTime(stack);
-            if (burn <= 0 || k.burn + burn > BURN_MAX || !stack.getCraftingRemainingItem().isEmpty()) return stack;
+            if (burn <= 0 || k.burn + burn > burnMax(be.kilnTanks) || !stack.getCraftingRemainingItem().isEmpty()) return stack;
             if (!simulate) {
                 k.burn += burn;
                 be.setChanged();

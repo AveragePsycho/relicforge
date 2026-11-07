@@ -76,6 +76,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HAMMER_RACK.get());
                 output.accept(ModItems.STATION_BRACE.get());
                 output.accept(ModItems.KILN_DRAIN.get());
+                output.accept(ModItems.KILN_TANK.get());
                 output.accept(ModItems.FAUCET.get());
                 output.accept(ModItems.POUR_CHANNEL.get());
                 output.accept(ModItems.OUTPUT_SPOUT.get());

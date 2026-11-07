@@ -13970,6 +13970,16 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf771: liquids step 3, the Kiln Tank and lava (Jams 2026-11-07, L2 A)
+
+- Kiln Tank (`block.forge.KilnTankBlock`, fill 0-4 + lava states, tools/gen_kiln_parts.py) stands in the kiln wall (not
+  graded). A kiln holds 5 min of fuel alone, +10 min per tank (4 count, Kilns.burnMax). Lava buckets go in only with a tank.
+- KilnStore.lava: the lava share of the burn, burnt first; a lava fire melts 1.5x faster and is the only one that melts
+  heat-5 feeds (Fabled/Mythic metal: they wait, burning nothing). Feeding them without lava refuses "needs_lava".
+- Casts: without a lava fire the cast's heat ceiling caps at 4 and a matrix cast's relic cap at Rare.
+- Tank windows show the fuel left (Kilns.gauges on every read, 5 s) and glow with lava. Using a tank shows the status.
+- Not playtested.
+
 ## rf770: liquids step 2, drains, faucets, channels and spouts (Jams 2026-11-07, L10 B: "a Drain is required to pour")
 
 - New blocks (tools/gen_kiln_parts.py writes models, states, loot, recipes, tag, lang): Kiln Drain (`block.forge.KilnPartBlock`

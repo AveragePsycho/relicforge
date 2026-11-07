@@ -83,6 +83,7 @@
     "relicforge:amethyst_focus",
     "relicforge:kiln_drain",
     "relicforge:faucet",
-    "relicforge:output_spout"
+    "relicforge:output_spout",
+    "relicforge:kiln_tank"
   ]
 }

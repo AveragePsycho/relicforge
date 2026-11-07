@@ -327,6 +327,7 @@ public final class ModItems {
     /** Expandable stations: the station body blocks. */
     public static final RegistryObject<BlockItem> POUR_CHANNEL = ITEMS.register("pour_channel", () -> new BlockItem(ModBlocks.POUR_CHANNEL.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> KILN_DRAIN = ITEMS.register("kiln_drain", () -> new BlockItem(ModBlocks.KILN_DRAIN.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> KILN_TANK = ITEMS.register("kiln_tank", () -> new BlockItem(ModBlocks.KILN_TANK.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> FAUCET = ITEMS.register("faucet", () -> new BlockItem(ModBlocks.FAUCET.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> OUTPUT_SPOUT = ITEMS.register("output_spout", () -> new BlockItem(ModBlocks.OUTPUT_SPOUT.get(), new Item.Properties()));
     /** rf753 (forging rework step 3): a fitting (item.FittingItem), and the fitting stations. */
