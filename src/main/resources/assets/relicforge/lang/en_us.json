@@ -15312,5 +15312,11 @@
   "guide.relicforge.ui.made.wire": "Wire Bench",
   "screen.relicforge.workshop.aid.striker": "Striker: %s (+2 swings)",
   "screen.relicforge.workshop.aid.bellows": "Bellows: %s +15%%",
-  "screen.relicforge.cast.molds": "Molds: %s"
+  "screen.relicforge.cast.molds": "Molds: %s",
+  "advancements.relicforge.workshop.station.jewellers_bench.title": "Jeweller's Bench",
+  "advancements.relicforge.workshop.station.jewellers_bench.description": "Work at a Jeweller's Bench.",
+  "advancements.relicforge.workshop.station.wire_bench.title": "Wire Bench",
+  "advancements.relicforge.workshop.station.wire_bench.description": "Work at a Wire Bench.",
+  "advancements.relicforge.workshop.station.inlay_bench.title": "Inlay Bench",
+  "advancements.relicforge.workshop.station.inlay_bench.description": "Work at an Inlay Bench."
 }
