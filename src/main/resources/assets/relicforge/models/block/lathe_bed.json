@@ -1,104 +1,237 @@
 {
  "parent": "block/block",
+ "render_type": "minecraft:cutout",
  "textures": {
-  "bed": "minecraft:block/oak_planks",
-  "leg": "minecraft:block/stripped_oak_log",
-  "particle": "minecraft:block/oak_planks"
+  "log": "relicforge:block/workshop/log_side",
+  "log_top": "relicforge:block/workshop/log_top",
+  "planks": "relicforge:block/workshop/planks",
+  "iron": "relicforge:block/workshop/iron",
+  "face": "relicforge:block/workshop/anvil",
+  "dark": "relicforge:block/workshop/stone_dark",
+  "particle": "relicforge:block/workshop/log_side"
  },
  "elements": [
   {
    "from": [
-    0,
+    6,
     0,
     4
    ],
    "to": [
-    16,
-    2,
+    10,
+    1.5,
     12
    ],
    "faces": {
     "north": {
-     "texture": "#bed"
+     "texture": "#dark"
     },
     "south": {
-     "texture": "#bed"
+     "texture": "#dark"
     },
     "east": {
-     "texture": "#bed"
+     "texture": "#dark"
     },
     "west": {
-     "texture": "#bed"
+     "texture": "#dark"
     },
     "up": {
-     "texture": "#bed"
+     "texture": "#dark"
     },
     "down": {
-     "texture": "#bed"
+     "texture": "#dark"
     }
    }
   },
   {
    "from": [
-    0,
-    2,
+    6.5,
+    1.5,
     5
    ],
    "to": [
-    16,
-    4,
-    7
-   ],
-   "faces": {
-    "north": {
-     "texture": "#leg"
-    },
-    "south": {
-     "texture": "#leg"
-    },
-    "east": {
-     "texture": "#leg"
-    },
-    "west": {
-     "texture": "#leg"
-    },
-    "up": {
-     "texture": "#leg"
-    },
-    "down": {
-     "texture": "#leg"
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    2,
-    9
-   ],
-   "to": [
-    16,
-    4,
+    9.5,
+    7,
     11
    ],
    "faces": {
     "north": {
-     "texture": "#leg"
+     "texture": "#log"
     },
     "south": {
-     "texture": "#leg"
+     "texture": "#log"
     },
     "east": {
-     "texture": "#leg"
+     "texture": "#log"
     },
     "west": {
-     "texture": "#leg"
+     "texture": "#log"
     },
     "up": {
-     "texture": "#leg"
+     "texture": "#log_top"
     },
     "down": {
-     "texture": "#leg"
+     "texture": "#log"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    7,
+    3.5
+   ],
+   "to": [
+    16,
+    8,
+    12.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#planks"
+    },
+    "south": {
+     "texture": "#planks"
+    },
+    "east": {
+     "texture": "#planks"
+    },
+    "west": {
+     "texture": "#planks"
+    },
+    "up": {
+     "texture": "#planks"
+    },
+    "down": {
+     "texture": "#planks"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    8,
+    4
+   ],
+   "to": [
+    16,
+    10,
+    6.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#face"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    8,
+    9.5
+   ],
+   "to": [
+    16,
+    10,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#face"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    8,
+    7
+   ],
+   "to": [
+    16,
+    8.75,
+    9
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark"
+    },
+    "south": {
+     "texture": "#dark"
+    },
+    "east": {
+     "texture": "#dark"
+    },
+    "west": {
+     "texture": "#dark"
+    },
+    "up": {
+     "texture": "#dark"
+    },
+    "down": {
+     "texture": "#dark"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    10,
+    4
+   ],
+   "to": [
+    9,
+    10.5,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
     }
    }
   }

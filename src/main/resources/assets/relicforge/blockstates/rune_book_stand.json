@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/rune_book_stand"
+  },
+  "facing=east": {
+   "model": "relicforge:block/rune_book_stand",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/rune_book_stand",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/rune_book_stand",
+   "y": 270
+  }
+ }
+}

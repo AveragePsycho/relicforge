@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/amethyst_focus"
+  },
+  "facing=east": {
+   "model": "relicforge:block/amethyst_focus",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/amethyst_focus",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/amethyst_focus",
+   "y": 270
+  }
+ }
+}

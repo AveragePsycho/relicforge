@@ -339,6 +339,11 @@ public final class Stations {
     static String part(String station, BlockState s) {
         if (s.isAir()) return null;
         if (s.getBlock() instanceof BraceBlock) return StationBody.BRACE.id();
+        // rf765: a part's own block counts at any station that takes that part; the vanilla stand-ins below still count.
+        if (s.getBlock() instanceof com.jams.relicforge.block.forge.StationPartBlock pb) {
+            StationBody.Spec spec = StationBody.of(station);
+            return spec != null && spec.part(pb.part()) != null ? pb.part() : null;
+        }
         boolean flowing = !s.getFluidState().isEmpty() && s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && !s.getFluidState().isSource();
         return switch (station) {
             case "forge_anvil" -> s.is(Blocks.POINTED_DRIPSTONE) ? "horn" : s.is(Blocks.IRON_TRAPDOOR) ? "hardy"

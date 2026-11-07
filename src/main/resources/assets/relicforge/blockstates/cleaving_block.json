@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/cleaving_block"
+  },
+  "facing=east": {
+   "model": "relicforge:block/cleaving_block",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/cleaving_block",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/cleaving_block",
+   "y": 270
+  }
+ }
+}

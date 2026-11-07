@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/flywheel"
+  },
+  "facing=east": {
+   "model": "relicforge:block/flywheel",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/flywheel",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/flywheel",
+   "y": 270
+  }
+ }
+}

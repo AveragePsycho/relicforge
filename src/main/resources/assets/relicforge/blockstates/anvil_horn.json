@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/anvil_horn"
+  },
+  "facing=east": {
+   "model": "relicforge:block/anvil_horn",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/anvil_horn",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/anvil_horn",
+   "y": 270
+  }
+ }
+}

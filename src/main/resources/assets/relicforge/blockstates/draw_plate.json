@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/draw_plate"
+  },
+  "facing=east": {
+   "model": "relicforge:block/draw_plate",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/draw_plate",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/draw_plate",
+   "y": 270
+  }
+ }
+}

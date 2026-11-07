@@ -1,17 +1,20 @@
 {
  "parent": "block/block",
+ "render_type": "minecraft:cutout",
  "textures": {
-  "top": "minecraft:block/oak_planks",
-  "frame": "minecraft:block/stripped_oak_log",
-  "copper": "minecraft:block/cut_copper",
-  "metal": "minecraft:block/iron_block",
-  "particle": "minecraft:block/oak_planks"
+  "planks": "relicforge:block/workshop/planks",
+  "log": "relicforge:block/workshop/log_side",
+  "log_top": "relicforge:block/workshop/log_top",
+  "iron": "relicforge:block/workshop/iron",
+  "copper": "relicforge:block/workshop/copper",
+  "dark": "relicforge:block/workshop/stone_dark",
+  "particle": "relicforge:block/workshop/planks"
  },
  "elements": [
   {
    "from": [
     0,
-    8,
+    7,
     4
    ],
    "to": [
@@ -21,54 +24,186 @@
    ],
    "faces": {
     "north": {
-     "texture": "#top"
+     "texture": "#planks"
     },
     "south": {
-     "texture": "#top"
+     "texture": "#planks"
     },
     "east": {
-     "texture": "#top"
+     "texture": "#planks"
     },
     "west": {
-     "texture": "#top"
+     "texture": "#planks"
     },
     "up": {
-     "texture": "#top"
+     "texture": "#planks"
     },
     "down": {
-     "texture": "#top"
+     "texture": "#planks"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    9,
+    4.5
+   ],
+   "to": [
+    16,
+    9.75,
+    5.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    9,
+    10.5
+   ],
+   "to": [
+    16,
+    9.75,
+    11.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
     }
    }
   },
   {
    "from": [
     6.5,
-    0,
+    -0.1,
     5
    ],
    "to": [
     9.5,
-    8,
+    7,
     11
    ],
    "faces": {
     "north": {
-     "texture": "#frame"
+     "texture": "#log",
+     "uv": [
+      6.5,
+      9,
+      9.5,
+      16
+     ]
     },
     "south": {
-     "texture": "#frame"
+     "texture": "#log",
+     "uv": [
+      6.5,
+      9,
+      9.5,
+      16
+     ]
     },
     "east": {
-     "texture": "#frame"
+     "texture": "#log",
+     "uv": [
+      5,
+      9,
+      11,
+      16
+     ]
     },
     "west": {
-     "texture": "#frame"
+     "texture": "#log",
+     "uv": [
+      5,
+      9,
+      11,
+      16
+     ]
     },
     "up": {
-     "texture": "#frame"
+     "texture": "#log_top",
+     "uv": [
+      6.5,
+      5,
+      9.5,
+      11
+     ]
     },
     "down": {
-     "texture": "#frame"
+     "texture": "#log",
+     "uv": [
+      6.5,
+      5,
+      9.5,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    0,
+    4
+   ],
+   "to": [
+    11,
+    1.5,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark"
+    },
+    "south": {
+     "texture": "#dark"
+    },
+    "east": {
+     "texture": "#dark"
+    },
+    "west": {
+     "texture": "#dark"
+    },
+    "up": {
+     "texture": "#dark"
+    },
+    "down": {
+     "texture": "#dark"
     }
    }
   },
@@ -76,43 +211,75 @@
    "from": [
     7,
     9,
-    6
+    7
    ],
    "to": [
     9,
     11,
-    10
+    9
    ],
    "faces": {
     "north": {
-     "texture": "#metal"
+     "texture": "#iron"
     },
     "south": {
-     "texture": "#metal"
+     "texture": "#iron"
     },
     "east": {
-     "texture": "#metal"
+     "texture": "#iron"
     },
     "west": {
-     "texture": "#metal"
+     "texture": "#iron"
     },
     "up": {
-     "texture": "#metal"
+     "texture": "#iron"
     },
     "down": {
-     "texture": "#metal"
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    7.25,
+    10,
+    6.5
+   ],
+   "to": [
+    8.75,
+    11.5,
+    9.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark"
+    },
+    "south": {
+     "texture": "#dark"
+    },
+    "east": {
+     "texture": "#dark"
+    },
+    "west": {
+     "texture": "#dark"
+    },
+    "up": {
+     "texture": "#dark"
+    },
+    "down": {
+     "texture": "#dark"
     }
    }
   },
   {
    "from": [
     0,
-    10,
+    10.25,
     7.75
    ],
    "to": [
     16,
-    10.5,
+    10.75,
     8.25
    ],
    "faces": {

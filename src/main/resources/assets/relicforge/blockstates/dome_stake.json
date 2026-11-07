@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/dome_stake"
+  },
+  "facing=east": {
+   "model": "relicforge:block/dome_stake",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/dome_stake",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/dome_stake",
+   "y": 270
+  }
+ }
+}

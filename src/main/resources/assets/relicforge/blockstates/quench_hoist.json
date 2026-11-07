@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/quench_hoist"
+  },
+  "facing=east": {
+   "model": "relicforge:block/quench_hoist",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/quench_hoist",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/quench_hoist",
+   "y": 270
+  }
+ }
+}

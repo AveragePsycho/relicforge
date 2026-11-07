@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/tallow_pot"
+  },
+  "facing=east": {
+   "model": "relicforge:block/tallow_pot",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/tallow_pot",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/tallow_pot",
+   "y": 270
+  }
+ }
+}

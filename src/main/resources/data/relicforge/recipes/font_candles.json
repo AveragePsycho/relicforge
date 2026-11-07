@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "tag": "minecraft:candles"
+  },
+  {
+   "item": "minecraft:soul_sand"
+  }
+ ],
+ "result": {
+  "item": "relicforge:font_candles"
+ }
+}

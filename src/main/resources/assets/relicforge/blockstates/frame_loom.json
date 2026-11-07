@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/frame_loom"
+  },
+  "facing=east": {
+   "model": "relicforge:block/frame_loom",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/frame_loom",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/frame_loom",
+   "y": 270
+  }
+ }
+}

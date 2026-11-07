@@ -28,22 +28,22 @@ public final class StationViewer extends Anim {
 
     /** The block each part is, as an item (core.guide can't reach the registries). */
     public static final Map<String, String> PART_ITEMS = Map.ofEntries(
-            Map.entry("horn", "minecraft:pointed_dripstone"), Map.entry("hardy", "minecraft:iron_trapdoor"), Map.entry("brazier", "minecraft:campfire"),
-            Map.entry("hammer_rack", "hammer_rack"), Map.entry("slack_tub", "minecraft:cauldron"), Map.entry("oil_cask", "minecraft:barrel"),
-            Map.entry("ice_chest", "minecraft:packed_ice"), Map.entry("hoist", "minecraft:chain"), Map.entry("wheel", "minecraft:grindstone"),
-            Map.entry("treadle", "minecraft:oak_pressure_plate"), Map.entry("drip_cooler", "minecraft:cauldron"),
-            Map.entry("water_wheel", "minecraft:water_bucket"), Map.entry("stake_flat", "minecraft:anvil"), Map.entry("stake_dome", "minecraft:chipped_anvil"),
-            Map.entry("stake_edge", "minecraft:damaged_anvil"), Map.entry("rivet_set", "minecraft:smithing_table"),
-            Map.entry("counterweight", "minecraft:heavy_weighted_pressure_plate"), Map.entry("lantern", "minecraft:lantern"),
-            Map.entry("tool_rest", "minecraft:barrel"), Map.entry("flywheel", "minecraft:stonecutter"), Map.entry("spool_rack", "minecraft:white_wool"),
-            Map.entry("loom", "minecraft:loom"), Map.entry("vise", "minecraft:anvil"), Map.entry("bellows", "bellows_furnace"),
+            Map.entry("horn", "anvil_horn"), Map.entry("hardy", "hardy_tool"), Map.entry("brazier", "forge_brazier"),
+            Map.entry("hammer_rack", "hammer_rack"), Map.entry("slack_tub", "slack_tub"), Map.entry("oil_cask", "oil_cask"),
+            Map.entry("ice_chest", "ice_chest"), Map.entry("hoist", "quench_hoist"), Map.entry("wheel", "grinding_wheel"),
+            Map.entry("treadle", "treadle"), Map.entry("drip_cooler", "drip_cooler"),
+            Map.entry("water_wheel", "water_wheel"), Map.entry("stake_flat", "flat_stake"), Map.entry("stake_dome", "dome_stake"),
+            Map.entry("stake_edge", "edge_stake"), Map.entry("rivet_set", "rivet_set"),
+            Map.entry("counterweight", "counterweight"), Map.entry("lantern", "beam_lantern"),
+            Map.entry("tool_rest", "tool_rest"), Map.entry("flywheel", "flywheel"), Map.entry("spool_rack", "spool_rack"),
+            Map.entry("loom", "frame_loom"), Map.entry("vise", "bench_vise"), Map.entry("bellows", "bellows_furnace"),
             Map.entry("chimney", "forge_chimney"), Map.entry("forge_shelf", "forge_shelf"), Map.entry("spy_glass", "minecraft:glass"),
-            Map.entry("candles", "minecraft:candle"), Map.entry("soul_lantern", "minecraft:soul_lantern"), Map.entry("loupe", "minecraft:tinted_glass"),
-            Map.entry("cleaving_block", "minecraft:stonecutter"), Map.entry("iron_lap", "minecraft:iron_block"), Map.entry("felt_buff", "minecraft:white_wool"),
-            Map.entry("angle_plate", "minecraft:daylight_detector"), Map.entry("draw_plate", "minecraft:lightning_rod"),
-            Map.entry("annealing_furnace", "minecraft:blast_furnace"), Map.entry("tallow_pot", "minecraft:cauldron"),
-            Map.entry("ratchet", "minecraft:tripwire_hook"), Map.entry("bookshelf", "minecraft:bookshelf"), Map.entry("rune_book", "minecraft:lectern"),
-            Map.entry("copper_tray", "minecraft:cut_copper"), Map.entry("amethyst", "minecraft:amethyst_cluster"),
+            Map.entry("candles", "font_candles"), Map.entry("soul_lantern", "font_lantern"), Map.entry("loupe", "loupe_stand"),
+            Map.entry("cleaving_block", "cleaving_block"), Map.entry("iron_lap", "iron_lap"), Map.entry("felt_buff", "felt_buff"),
+            Map.entry("angle_plate", "angle_plate"), Map.entry("draw_plate", "draw_plate"),
+            Map.entry("annealing_furnace", "annealing_furnace"), Map.entry("tallow_pot", "tallow_pot"),
+            Map.entry("ratchet", "wire_ratchet"), Map.entry("bookshelf", "rune_shelf"), Map.entry("rune_book", "rune_book_stand"),
+            Map.entry("copper_tray", "copper_tray"), Map.entry("amethyst", "amethyst_focus"),
             Map.entry("brace", "station_brace"));
 
     /** How each part looks in the model: its colour and how tall it stands (1 a full block). */
@@ -354,6 +354,8 @@ public final class StationViewer extends Anim {
         double ox = x + w / 2.0, oy = y + h / 2.0;
         double cos = Math.cos(yaw), sin = Math.sin(yaw);
         float pulse = (float) (0.5 + 0.5 * Math.sin(t * 0.25));
+        // In the game: the real blocks, with their models (rf765). Offline, the coloured stand-ins below.
+        if (c.blocks(placed(ex, focus, pulse, cx, cy, cz), ox, oy, s, yaw, TILT)) return;
         List<Face> faces = new ArrayList<>();
         for (Block b : ex.blocks) {
             boolean lit = focus != null && focus.equals(b.line);
@@ -392,6 +394,41 @@ public final class StationViewer extends Anim {
             ShapeModels.polygon(c, shrink(f.xs, inset), shrink(f.ys, inset), f.colour);
         }
     }
+
+    /** The example as real blocks: which block each is, which way it faces (parts face out from the body), how lit. */
+    static List<Canvas.Placed> placed(Example ex, String focus, float pulse, double cx, double cy, double cz) {
+        boolean kiln = ex.station.equals("relic_forge");
+        String grade = FOOTING[ex.grade >= 5 ? 2 : ex.grade >= 3 ? 1 : 0];
+        int minX = 99, maxX = -99, minZ = 99, maxZ = -99;
+        for (Block b : ex.blocks) {
+            if (b.y < 1 || !(b.line.isEmpty() || b.line.equals("body"))) continue;
+            minX = Math.min(minX, b.x);
+            maxX = Math.max(maxX, b.x);
+            minZ = Math.min(minZ, b.z);
+            maxZ = Math.max(maxZ, b.z);
+        }
+        List<Canvas.Placed> out = new ArrayList<>();
+        for (Block b : ex.blocks) {
+            String id = switch (b.line) {
+                case "" -> ex.station;
+                case "body" -> kiln ? grade : StationBody.of(ex.station).body();
+                case "footing" -> grade;
+                default -> PART_ITEMS.get(b.line);
+            };
+            if (id == null) continue;
+            int facing = 0;
+            if (!b.line.isEmpty() && !b.line.equals("body") && !b.line.equals("footing") && b.y == 1)
+                facing = b.z > maxZ ? 2 : b.x > maxX ? 1 : b.x < minX ? 3 : 0;
+            boolean lit = focus != null && focus.equals(b.line);
+            boolean dim = focus != null && !lit && !b.line.equals("footing");
+            float tint = lit ? 1.1f + 0.25f * pulse : dim ? 0.45f : 1f;
+            out.add(new Canvas.Placed(id, b.x - cx, b.y - cy, b.z - cz, facing, tint));
+        }
+        return out;
+    }
+
+    /** A block of each grade's footing (and the kiln's walls): stone bricks, nether bricks, obsidian. */
+    private static final String[] FOOTING = {"minecraft:stone_bricks", "minecraft:nether_bricks", "minecraft:obsidian"};
 
     private static double[] shrink(double[] p, double k) {
         double mid = (p[0] + p[1] + p[2] + p[3]) / 4;

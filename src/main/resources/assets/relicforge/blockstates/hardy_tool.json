@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/hardy_tool"
+  },
+  "facing=east": {
+   "model": "relicforge:block/hardy_tool",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/hardy_tool",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/hardy_tool",
+   "y": 270
+  }
+ }
+}

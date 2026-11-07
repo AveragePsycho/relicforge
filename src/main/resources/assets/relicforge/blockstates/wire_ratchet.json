@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/wire_ratchet"
+  },
+  "facing=east": {
+   "model": "relicforge:block/wire_ratchet",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/wire_ratchet",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/wire_ratchet",
+   "y": 270
+  }
+ }
+}

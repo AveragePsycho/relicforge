@@ -25,6 +25,18 @@
     "relicforge:bench_section",
     "relicforge:lapidary_board",
     "relicforge:draw_run",
-    "relicforge:inlay_desk"
+    "relicforge:inlay_desk",
+    "relicforge:slack_tub",
+    "relicforge:oil_cask",
+    "relicforge:ice_chest",
+    "relicforge:quench_hoist",
+    "relicforge:treadle",
+    "relicforge:water_wheel",
+    "relicforge:spool_rack",
+    "relicforge:frame_loom",
+    "relicforge:felt_buff",
+    "relicforge:wire_ratchet",
+    "relicforge:rune_shelf",
+    "relicforge:rune_book_stand"
   ]
 }

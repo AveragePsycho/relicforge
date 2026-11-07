@@ -956,4 +956,8 @@ public final class ModBlocks {
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);
     }
+
+    static {
+        StationPartBlocks.blocks(); // rf765: every station part's own block
+    }
 }

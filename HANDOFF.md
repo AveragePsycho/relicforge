@@ -13970,6 +13970,21 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf765: every station part its own block, better part and body models (Jams 2026-11-07: "the models for the various bench components & upgrades need to be substantially improved"; picked "own blocks, old ones still count")
+
+Not playtested. `tools/gen_station_parts.py` writes 37 part blocks (Anvil Horn, Hardy Tool, Forge Brazier, Slack Tub,
+Oil Cask, Ice Chest, Quench Hoist, Grinding Wheel, Treadle, Drip Cooler, Water Wheel, Flat/Dome/Edge Stake, Rivet Set,
+Counterweight, Beam Lantern, Tool Rest, Flywheel, Spool Rack, Frame Loom, Bench Vise, Font Candles, Font Lantern, Loupe
+Stand, Cleaving Block, Iron Lap, Felt Buff, Angle Plate, Draw Plate, Annealing Furnace, Tallow Pot, Wire Ratchet, Rune
+Shelf, Rune Book Stand, Copper Tray, Amethyst Focus): models on the workshop textures, blockstates, items, loot, shapeless
+recipes (the old stand-in plus a material), mineable tags, lang, and the generated `registry/StationPartBlocks.java`
+(shapes from the models; edit the generator). It also rewrites the 12 body block models, the hammer rack and the
+chimney. `block.forge.StationPartBlock` carries its part id; `Stations.part` counts it at any station whose spec takes
+that part; the vanilla stand-ins still count. The Example builds page draws the real block models in game
+(`Canvas.blocks`, `client.guide.GuideBlocks`, tinted lit/dim); offline previews keep the coloured stand-ins. RigPlan
+and `StationViewer.PART_ITEMS` show the new blocks. The water wheel block counts without water (the flowing-water stand-in
+still works). Previews: /mnt/project-files/forging/previews/part-blocks/.
+
 ## rf764: example builds in 3D, one page instead of 13 sheets (Jams 2026-11-07: "a 3d block view similar to rune works showing example configurations ... more granularly view content ... use building instead")
 
 Not playtested. Replaces rf763's 13 `StationBuild` sheet pages (class deleted) with one page, `StationViewer`

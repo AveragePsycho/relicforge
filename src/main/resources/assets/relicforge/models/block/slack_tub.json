@@ -1,0 +1,500 @@
+{
+ "parent": "block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "planks": "relicforge:block/workshop/planks",
+  "iron": "relicforge:block/workshop/iron",
+  "water": "relicforge:block/workshop/water",
+  "dark": "relicforge:block/workshop/stone_dark",
+  "log": "relicforge:block/workshop/log_side",
+  "particle": "relicforge:block/workshop/planks"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    1,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#planks"
+    },
+    "south": {
+     "texture": "#planks"
+    },
+    "east": {
+     "texture": "#planks"
+    },
+    "west": {
+     "texture": "#planks"
+    },
+    "up": {
+     "texture": "#planks"
+    },
+    "down": {
+     "texture": "#planks"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    1,
+    2
+   ],
+   "to": [
+    14,
+    11,
+    3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#planks"
+    },
+    "south": {
+     "texture": "#planks"
+    },
+    "east": {
+     "texture": "#planks"
+    },
+    "west": {
+     "texture": "#planks"
+    },
+    "up": {
+     "texture": "#planks"
+    },
+    "down": {
+     "texture": "#planks"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    1,
+    13
+   ],
+   "to": [
+    14,
+    11,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#planks"
+    },
+    "south": {
+     "texture": "#planks"
+    },
+    "east": {
+     "texture": "#planks"
+    },
+    "west": {
+     "texture": "#planks"
+    },
+    "up": {
+     "texture": "#planks"
+    },
+    "down": {
+     "texture": "#planks"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    1,
+    3
+   ],
+   "to": [
+    3,
+    11,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#planks"
+    },
+    "south": {
+     "texture": "#planks"
+    },
+    "east": {
+     "texture": "#planks"
+    },
+    "west": {
+     "texture": "#planks"
+    },
+    "up": {
+     "texture": "#planks"
+    },
+    "down": {
+     "texture": "#planks"
+    }
+   }
+  },
+  {
+   "from": [
+    13,
+    1,
+    3
+   ],
+   "to": [
+    14,
+    11,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#planks"
+    },
+    "south": {
+     "texture": "#planks"
+    },
+    "east": {
+     "texture": "#planks"
+    },
+    "west": {
+     "texture": "#planks"
+    },
+    "up": {
+     "texture": "#planks"
+    },
+    "down": {
+     "texture": "#planks"
+    }
+   }
+  },
+  {
+   "from": [
+    1.75,
+    2,
+    1.75
+   ],
+   "to": [
+    14.25,
+    3,
+    14.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    1.75,
+    8,
+    1.75
+   ],
+   "to": [
+    14.25,
+    9,
+    14.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    1,
+    3
+   ],
+   "to": [
+    13,
+    9.5,
+    13
+   ],
+   "faces": {
+    "up": {
+     "texture": "#water"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    9.5,
+    6
+   ],
+   "to": [
+    12.1,
+    10,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark",
+     "uv": [
+      4,
+      6,
+      12,
+      6.5
+     ]
+    },
+    "south": {
+     "texture": "#dark",
+     "uv": [
+      4,
+      6,
+      12,
+      6.5
+     ]
+    },
+    "east": {
+     "texture": "#dark",
+     "uv": [
+      9,
+      6,
+      10,
+      6.5
+     ]
+    },
+    "west": {
+     "texture": "#dark",
+     "uv": [
+      6,
+      6,
+      7,
+      6.5
+     ]
+    },
+    "up": {
+     "texture": "#dark",
+     "uv": [
+      4,
+      6,
+      12,
+      7
+     ]
+    },
+    "down": {
+     "texture": "#dark",
+     "uv": [
+      4,
+      9,
+      12,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    11,
+    10,
+    5.5
+   ],
+   "to": [
+    12,
+    13.5,
+    7.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#dark"
+    },
+    "south": {
+     "texture": "#dark"
+    },
+    "east": {
+     "texture": "#dark"
+    },
+    "west": {
+     "texture": "#dark"
+    },
+    "up": {
+     "texture": "#dark"
+    },
+    "down": {
+     "texture": "#dark"
+    }
+   },
+   "rotation": {
+    "axis": "x",
+    "angle": -22.5,
+    "origin": [
+     11.5,
+     10,
+     6.5
+    ]
+   }
+  },
+  {
+   "from": [
+    0.75,
+    6,
+    6.5
+   ],
+   "to": [
+    2,
+    9.1,
+    9.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#log",
+     "uv": [
+      14,
+      7,
+      15.25,
+      10
+     ]
+    },
+    "south": {
+     "texture": "#log",
+     "uv": [
+      0.75,
+      7,
+      2,
+      10
+     ]
+    },
+    "east": {
+     "texture": "#log",
+     "uv": [
+      6.5,
+      7,
+      9.5,
+      10
+     ]
+    },
+    "west": {
+     "texture": "#log",
+     "uv": [
+      6.5,
+      7,
+      9.5,
+      10
+     ]
+    },
+    "up": {
+     "texture": "#log",
+     "uv": [
+      0.75,
+      6.5,
+      2,
+      9.5
+     ]
+    },
+    "down": {
+     "texture": "#log",
+     "uv": [
+      0.75,
+      6.5,
+      2,
+      9.5
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    14,
+    6,
+    6.5
+   ],
+   "to": [
+    15.25,
+    9.2,
+    9.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#log",
+     "uv": [
+      0.75,
+      7,
+      2,
+      10
+     ]
+    },
+    "south": {
+     "texture": "#log",
+     "uv": [
+      14,
+      7,
+      15.25,
+      10
+     ]
+    },
+    "east": {
+     "texture": "#log",
+     "uv": [
+      6.5,
+      7,
+      9.5,
+      10
+     ]
+    },
+    "west": {
+     "texture": "#log",
+     "uv": [
+      6.5,
+      7,
+      9.5,
+      10
+     ]
+    },
+    "up": {
+     "texture": "#log",
+     "uv": [
+      14,
+      6.5,
+      15.25,
+      9.5
+     ]
+    },
+    "down": {
+     "texture": "#log",
+     "uv": [
+      14,
+      6.5,
+      15.25,
+      9.5
+     ]
+    }
+   }
+  }
+ ]
+}

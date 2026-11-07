@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/water_wheel"
+  },
+  "facing=east": {
+   "model": "relicforge:block/water_wheel",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/water_wheel",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/water_wheel",
+   "y": 270
+  }
+ }
+}

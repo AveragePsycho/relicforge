@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/beam_lantern"
+  },
+  "facing=east": {
+   "model": "relicforge:block/beam_lantern",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/beam_lantern",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/beam_lantern",
+   "y": 270
+  }
+ }
+}

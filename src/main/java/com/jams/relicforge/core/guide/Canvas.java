@@ -49,6 +49,22 @@ public interface Canvas {
         return false;
     }
 
+    /**
+     * rf765: a block as the game draws it, for {@link #blocks}. {@code block} is a registry id ("minecraft:glass", or a
+     * bare id for the mod's own), at a corner of the build ({@code x, y, z}, already centred), facing 0 north, 1 east,
+     * 2 south, 3 west; {@code tint} scales its colour (1 as it is, under 1 dimmed, over 1 lit).
+     */
+    record Placed(String block, double x, double y, double z, int facing, float tint) {}
+
+    /**
+     * rf765: blocks drawn with their real models, as the world shows them, turned {@code yaw} about the vertical, tipped
+     * {@code tilt} toward the reader, {@code scale} pixels a block, centred on ({@code ox, oy}); false where they can't be
+     * (offline previews and tests), and the caller draws its own stand-ins.
+     */
+    default boolean blocks(java.util.List<Placed> blocks, double ox, double oy, double scale, double yaw, double tilt) {
+        return false;
+    }
+
     /** The mouse is over this box (false where there's no mouse, as in tests). */
     default boolean hovering(int x, int y, int w, int h) {
         return false;

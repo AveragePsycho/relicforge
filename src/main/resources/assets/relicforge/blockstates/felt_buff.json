@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/felt_buff"
+  },
+  "facing=east": {
+   "model": "relicforge:block/felt_buff",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/felt_buff",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/felt_buff",
+   "y": 270
+  }
+ }
+}

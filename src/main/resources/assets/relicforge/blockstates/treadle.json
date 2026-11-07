@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/treadle"
+  },
+  "facing=east": {
+   "model": "relicforge:block/treadle",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/treadle",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/treadle",
+   "y": 270
+  }
+ }
+}

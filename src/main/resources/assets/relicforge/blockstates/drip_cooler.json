@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/drip_cooler"
+  },
+  "facing=east": {
+   "model": "relicforge:block/drip_cooler",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/drip_cooler",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/drip_cooler",
+   "y": 270
+  }
+ }
+}

@@ -577,4 +577,8 @@ public final class ModItems {
     /** Seals (cornerstone 26): a talisman taken out of a Seals relic's case, holding what it sealed; use it to let that out. */
     public static final RegistryObject<Item> SEAL_TALISMAN = ITEMS.register("seal_talisman",
             () -> new com.jams.relicforge.seal.SealTalismanItem(new Item.Properties()));
+
+    static {
+        StationPartBlocks.items(); // rf765: the station part blocks' items
+    }
 }

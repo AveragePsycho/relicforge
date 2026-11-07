@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "minecraft:grindstone"
+  },
+  {
+   "item": "minecraft:sandstone"
+  }
+ ],
+ "result": {
+  "item": "relicforge:grinding_wheel"
+ }
+}

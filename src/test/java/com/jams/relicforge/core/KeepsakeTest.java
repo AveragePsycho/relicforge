@@ -74,8 +74,18 @@ class KeepsakeTest {
                         "frame_rail.json", "bench_section.json", "pour_channel.json", "font_rim.json",
                         "lapidary_board.json", "draw_run.json", "inlay_desk.json")
                         .contains(p.getFileName().toString())) continue;
+                // rf765: nor the station parts' own blocks (tools/gen_station_parts.py).
+                if (STATION_PARTS.contains(p.getFileName().toString().replace(".json", ""))) continue;
                 assertTrue(json.contains("copy_state"), p.getFileName() + " keeps its tier");
             }
         }
     }
+
+    private static final java.util.Set<String> STATION_PARTS = java.util.Set.of(
+            "anvil_horn", "hardy_tool", "forge_brazier", "slack_tub", "oil_cask", "ice_chest", "quench_hoist",
+            "grinding_wheel", "treadle", "drip_cooler", "water_wheel", "flat_stake", "dome_stake", "edge_stake",
+            "rivet_set", "counterweight", "beam_lantern", "tool_rest", "flywheel", "spool_rack", "frame_loom",
+            "bench_vise", "font_candles", "font_lantern", "loupe_stand", "cleaving_block", "iron_lap", "felt_buff",
+            "angle_plate", "draw_plate", "annealing_furnace", "tallow_pot", "wire_ratchet", "rune_shelf",
+            "rune_book_stand", "copper_tray", "amethyst_focus");
 }

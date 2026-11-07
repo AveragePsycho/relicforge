@@ -144,6 +144,11 @@ public final class GuiCanvas implements Canvas {
     }
 
     @Override
+    public boolean blocks(List<Placed> blocks, double ox, double oy, double scale, double yaw, double tilt) {
+        return GuideBlocks.draw(g, blocks, ox, oy, scale, yaw, tilt);
+    }
+
+    @Override
     public void clip(int x, int y, int w, int h) {
         g.enableScissor((int) Math.floor(x * scale), (int) Math.floor(y * scale), (int) Math.ceil((x + w) * scale), (int) Math.ceil((y + h) * scale));
     }

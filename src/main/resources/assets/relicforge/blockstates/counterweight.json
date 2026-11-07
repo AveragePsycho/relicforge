@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/counterweight"
+  },
+  "facing=east": {
+   "model": "relicforge:block/counterweight",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/counterweight",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/counterweight",
+   "y": 270
+  }
+ }
+}

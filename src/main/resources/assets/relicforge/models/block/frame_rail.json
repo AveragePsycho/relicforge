@@ -1,39 +1,114 @@
 {
  "parent": "block/block",
+ "render_type": "minecraft:cutout",
  "textures": {
-  "rail": "minecraft:block/stripped_spruce_log",
-  "particle": "minecraft:block/stripped_spruce_log"
+  "log": "relicforge:block/workshop/log_side",
+  "log_top": "relicforge:block/workshop/log_top",
+  "planks": "relicforge:block/workshop/planks",
+  "leather": "relicforge:block/workshop/leather",
+  "iron": "relicforge:block/workshop/iron",
+  "brass": "relicforge:block/workshop/brass",
+  "thread": "minecraft:block/white_wool",
+  "particle": "relicforge:block/workshop/log_side"
  },
  "elements": [
   {
    "from": [
     0,
     0,
-    6
+    5.5
    ],
    "to": [
     16,
     2,
-    10
+    10.5
    ],
    "faces": {
     "north": {
-     "texture": "#rail"
+     "texture": "#planks"
     },
     "south": {
-     "texture": "#rail"
+     "texture": "#planks"
     },
     "east": {
-     "texture": "#rail"
+     "texture": "#planks"
     },
     "west": {
-     "texture": "#rail"
+     "texture": "#planks"
     },
     "up": {
-     "texture": "#rail"
+     "texture": "#planks"
     },
     "down": {
-     "texture": "#rail"
+     "texture": "#planks"
+    }
+   }
+  },
+  {
+   "from": [
+    6.5,
+    2,
+    6.5
+   ],
+   "to": [
+    9.5,
+    15.1,
+    9.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#log",
+     "uv": [
+      6.5,
+      1,
+      9.5,
+      14
+     ]
+    },
+    "south": {
+     "texture": "#log",
+     "uv": [
+      6.5,
+      1,
+      9.5,
+      14
+     ]
+    },
+    "east": {
+     "texture": "#log",
+     "uv": [
+      6.5,
+      1,
+      9.5,
+      14
+     ]
+    },
+    "west": {
+     "texture": "#log",
+     "uv": [
+      6.5,
+      1,
+      9.5,
+      14
+     ]
+    },
+    "up": {
+     "texture": "#log_top",
+     "uv": [
+      6.5,
+      6.5,
+      9.5,
+      9.5
+     ]
+    },
+    "down": {
+     "texture": "#log",
+     "uv": [
+      6.5,
+      6.5,
+      9.5,
+      9.5
+     ]
     }
    }
   },
@@ -41,63 +116,323 @@
    "from": [
     0,
     13,
-    7
+    6.4
    ],
    "to": [
     16,
     15,
+    9.6
+   ],
+   "faces": {
+    "north": {
+     "texture": "#planks",
+     "uv": [
+      0,
+      1,
+      16,
+      3
+     ]
+    },
+    "south": {
+     "texture": "#planks",
+     "uv": [
+      0,
+      1,
+      16,
+      3
+     ]
+    },
+    "east": {
+     "texture": "#planks",
+     "uv": [
+      6.5,
+      1,
+      9.5,
+      3
+     ]
+    },
+    "west": {
+     "texture": "#planks",
+     "uv": [
+      6.5,
+      1,
+      9.5,
+      3
+     ]
+    },
+    "up": {
+     "texture": "#planks",
+     "uv": [
+      0,
+      6.5,
+      16,
+      9.5
+     ]
+    },
+    "down": {
+     "texture": "#planks",
+     "uv": [
+      0,
+      6.5,
+      16,
+      9.5
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    15,
+    7
+   ],
+   "to": [
+    16,
+    15.5,
     9
    ],
    "faces": {
     "north": {
-     "texture": "#rail"
+     "texture": "#iron"
     },
     "south": {
-     "texture": "#rail"
+     "texture": "#iron"
     },
     "east": {
-     "texture": "#rail"
+     "texture": "#iron"
     },
     "west": {
-     "texture": "#rail"
+     "texture": "#iron"
     },
     "up": {
-     "texture": "#rail"
+     "texture": "#iron"
     },
     "down": {
-     "texture": "#rail"
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    3,
+    7.5
+   ],
+   "to": [
+    6.5,
+    12.5,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leather"
+    },
+    "south": {
+     "texture": "#leather"
+    },
+    "east": {
+     "texture": "#leather"
+    },
+    "west": {
+     "texture": "#leather"
+    },
+    "up": {
+     "texture": "#leather"
+    },
+    "down": {
+     "texture": "#leather"
+    }
+   }
+  },
+  {
+   "from": [
+    9.5,
+    3,
+    7.5
+   ],
+   "to": [
+    16,
+    12.5,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leather"
+    },
+    "south": {
+     "texture": "#leather"
+    },
+    "east": {
+     "texture": "#leather"
+    },
+    "west": {
+     "texture": "#leather"
+    },
+    "up": {
+     "texture": "#leather"
+    },
+    "down": {
+     "texture": "#leather"
+    }
+   }
+  },
+  {
+   "from": [
+    1.0,
+    12.5,
+    7.75
+   ],
+   "to": [
+    1.5,
+    13,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread"
+    },
+    "south": {
+     "texture": "#thread"
+    },
+    "east": {
+     "texture": "#thread"
+    },
+    "west": {
+     "texture": "#thread"
+    },
+    "up": {
+     "texture": "#thread"
+    },
+    "down": {
+     "texture": "#thread"
+    }
+   }
+  },
+  {
+   "from": [
+    3.5,
+    12.5,
+    7.75
+   ],
+   "to": [
+    4.0,
+    13,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread"
+    },
+    "south": {
+     "texture": "#thread"
+    },
+    "east": {
+     "texture": "#thread"
+    },
+    "west": {
+     "texture": "#thread"
+    },
+    "up": {
+     "texture": "#thread"
+    },
+    "down": {
+     "texture": "#thread"
+    }
+   }
+  },
+  {
+   "from": [
+    10.5,
+    12.5,
+    7.75
+   ],
+   "to": [
+    11.0,
+    13,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread"
+    },
+    "south": {
+     "texture": "#thread"
+    },
+    "east": {
+     "texture": "#thread"
+    },
+    "west": {
+     "texture": "#thread"
+    },
+    "up": {
+     "texture": "#thread"
+    },
+    "down": {
+     "texture": "#thread"
+    }
+   }
+  },
+  {
+   "from": [
+    13.0,
+    12.5,
+    7.75
+   ],
+   "to": [
+    13.5,
+    13,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#thread"
+    },
+    "south": {
+     "texture": "#thread"
+    },
+    "east": {
+     "texture": "#thread"
+    },
+    "west": {
+     "texture": "#thread"
+    },
+    "up": {
+     "texture": "#thread"
+    },
+    "down": {
+     "texture": "#thread"
     }
    }
   },
   {
    "from": [
     7,
-    2,
-    7
+    7,
+    5.5
    ],
    "to": [
     9,
-    13,
-    9
+    9,
+    6.5
    ],
    "faces": {
     "north": {
-     "texture": "#rail"
+     "texture": "#brass"
     },
     "south": {
-     "texture": "#rail"
+     "texture": "#brass"
     },
     "east": {
-     "texture": "#rail"
+     "texture": "#brass"
     },
     "west": {
-     "texture": "#rail"
+     "texture": "#brass"
     },
     "up": {
-     "texture": "#rail"
+     "texture": "#brass"
     },
     "down": {
-     "texture": "#rail"
+     "texture": "#brass"
     }
    }
   }

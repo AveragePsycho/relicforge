@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/oil_cask"
+  },
+  "facing=east": {
+   "model": "relicforge:block/oil_cask",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/oil_cask",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/oil_cask",
+   "y": 270
+  }
+ }
+}

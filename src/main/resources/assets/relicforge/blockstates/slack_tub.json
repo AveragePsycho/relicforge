@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/slack_tub"
+  },
+  "facing=east": {
+   "model": "relicforge:block/slack_tub",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/slack_tub",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/slack_tub",
+   "y": 270
+  }
+ }
+}

@@ -1,9 +1,13 @@
 {
  "parent": "block/block",
+ "render_type": "minecraft:cutout",
  "textures": {
-  "stone": "minecraft:block/deepslate_bricks",
-  "cap": "minecraft:block/polished_blackstone",
-  "particle": "minecraft:block/deepslate_bricks"
+  "dark": "relicforge:block/workshop/stone_dark",
+  "trim": "relicforge:block/workshop/trim",
+  "amethyst": "relicforge:block/workshop/amethyst",
+  "stone": "minecraft:block/polished_blackstone",
+  "brick": "minecraft:block/polished_blackstone_bricks",
+  "particle": "relicforge:block/workshop/stone_dark"
  },
  "elements": [
   {
@@ -14,7 +18,7 @@
    ],
    "to": [
     16,
-    5,
+    1.5,
     16
    ],
    "faces": {
@@ -40,35 +44,186 @@
   },
   {
    "from": [
+    0.5,
+    1.5,
+    0.5
+   ],
+   "to": [
+    15.5,
+    5,
+    15.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brick"
+    },
+    "south": {
+     "texture": "#brick"
+    },
+    "east": {
+     "texture": "#brick"
+    },
+    "west": {
+     "texture": "#brick"
+    },
+    "up": {
+     "texture": "#brick"
+    },
+    "down": {
+     "texture": "#brick"
+    }
+   }
+  },
+  {
+   "from": [
     0,
     5,
     0
    ],
    "to": [
     16,
-    6,
+    6.5,
     16
    ],
    "faces": {
     "north": {
-     "texture": "#cap"
+     "texture": "#stone"
     },
     "south": {
-     "texture": "#cap"
+     "texture": "#stone"
     },
     "east": {
-     "texture": "#cap"
+     "texture": "#stone"
     },
     "west": {
-     "texture": "#cap"
+     "texture": "#stone"
     },
     "up": {
-     "texture": "#cap"
+     "texture": "#stone"
     },
     "down": {
-     "texture": "#cap"
+     "texture": "#stone"
     }
    }
+  },
+  {
+   "from": [
+    2,
+    6.49,
+    2
+   ],
+   "to": [
+    14,
+    6.51,
+    14
+   ],
+   "faces": {
+    "up": {
+     "texture": "#dark"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    6.5,
+    7.5
+   ],
+   "to": [
+    13,
+    6.75,
+    8.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#amethyst"
+    },
+    "south": {
+     "texture": "#amethyst"
+    },
+    "east": {
+     "texture": "#amethyst"
+    },
+    "west": {
+     "texture": "#amethyst"
+    },
+    "up": {
+     "texture": "#amethyst"
+    },
+    "down": {
+     "texture": "#amethyst"
+    }
+   },
+   "shade": false
+  },
+  {
+   "from": [
+    7.5,
+    6.4,
+    3
+   ],
+   "to": [
+    8.5,
+    6.85,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#amethyst",
+     "uv": [
+      7.5,
+      9.25,
+      8.5,
+      9.5
+     ]
+    },
+    "south": {
+     "texture": "#amethyst",
+     "uv": [
+      7.5,
+      9.25,
+      8.5,
+      9.5
+     ]
+    },
+    "east": {
+     "texture": "#amethyst",
+     "uv": [
+      3,
+      9.25,
+      13,
+      9.5
+     ]
+    },
+    "west": {
+     "texture": "#amethyst",
+     "uv": [
+      3,
+      9.25,
+      13,
+      9.5
+     ]
+    },
+    "up": {
+     "texture": "#amethyst",
+     "uv": [
+      7.5,
+      3,
+      8.5,
+      13
+     ]
+    },
+    "down": {
+     "texture": "#amethyst",
+     "uv": [
+      7.5,
+      3,
+      8.5,
+      13
+     ]
+    }
+   },
+   "shade": false
   }
  ]
 }
