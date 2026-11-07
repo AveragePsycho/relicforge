@@ -18,12 +18,19 @@ public final class Matrix {
     /** The pattern id prefix a Pattern Bench learns a matrix by ("matrix:projectile"). */
     public static final String PREFIX = "matrix:";
     public static final String BLANK = "blank";
+    /**
+     * R13 A: the sundry matrix, three small cups. Three shards (a batch of three) or one relic (pressed into three uses)
+     * cast in it take the short path: the pour, then the settle, and nothing else. Like a blank, it needs no pattern.
+     */
+    public static final String SUNDRY = "sundry";
+    /** How many shards a sundry batch takes. */
+    public static final int SUNDRY_SHARDS = 3;
     /** The delivery families a matrix can lean to (the anvil's old relic patterns). */
     public static final List<String> LEANS = List.of("projectile", "area", "touch", "conjured", "channel", "zone", "construct", "dash");
     public static final int SHARDS = 10;
 
     public static boolean known(String lean) {
-        return BLANK.equals(lean) || LEANS.contains(lean);
+        return BLANK.equals(lean) || SUNDRY.equals(lean) || LEANS.contains(lean);
     }
 
     /** The lean a matrix gives the fusion ("" for a blank one). */
@@ -64,6 +71,8 @@ public final class Matrix {
                 case "construct" -> 0.3 + 0.15 * Math.floor(t * 4);
                 // A chevron run: narrow, wide, narrow.
                 case "dash" -> 0.18 + 0.5 * (1 - Math.abs(2 * t - 1));
+                // Three small cups in a row.
+                case "sundry" -> 0.22 + 0.4 * Math.abs(Math.sin(Math.PI * 3 * t));
                 // A blank: a rough round crystal.
                 default -> 0.3 + 0.45 * Math.sin(Math.PI * t);
             };

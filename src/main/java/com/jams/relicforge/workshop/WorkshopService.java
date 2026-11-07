@@ -31,6 +31,8 @@ import com.jams.relicforge.core.workshop.RuneScript;
 import com.jams.relicforge.core.workshop.SoulRules;
 import com.jams.relicforge.core.workshop.Stage;
 import com.jams.relicforge.core.workshop.Finish;
+import com.jams.relicforge.core.workshop.FacetGame;
+import com.jams.relicforge.core.workshop.Recut;
 import com.jams.relicforge.core.workshop.GrindGame;
 import com.jams.relicforge.core.workshop.PlanishGame;
 import com.jams.relicforge.core.workshop.BalanceGame;
@@ -324,6 +326,8 @@ public final class WorkshopService {
         if (station == Station.RESONANCE_ALTAR && com.jams.relicforge.alchemy.LabService.useAltar(player, pos, state)) return;
         InteractionHand hand = WorkpieceNbt.is(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
                 : WorkpieceNbt.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
+        // Forging rework step 4: a gem cut at the Jeweller's Bench, an ingot drawn at the Wire Bench (no workpiece).
+        if (hand == null && BenchCraft.use(player, pos, station)) return;
         // rf750: a sacrifice laid on the Soul Font, or taken back.
         if (station == Station.SOUL_FONT && hand == null && SoulFont.tend(player, pos)) return;
         // rf753: the fitting stations and the Fitter's Bench.
@@ -375,7 +379,7 @@ public final class WorkshopService {
             return;
         }
         // Relic forging rework (R7 A): lumen that set before it reached the trough is air-set, not refused.
-        if (w.relicCast() && next == Stage.QUENCH && heat < WorkpieceNbt.WORKABLE) {
+        if ((w.relicCast() || w.sundryCast()) && next == Stage.QUENCH && heat < WorkpieceNbt.WORKABLE) {
             airSet(player, hand, stack, w, pos, heat, tier.window);
             return;
         }
@@ -508,6 +512,14 @@ public final class WorkshopService {
                     options.add(Medium.ESSENCE.id());
                 }
             }
+            case FACET -> {
+                // Relic forging rework step 2: the bench's level (the loupe, the recut) and the relic's faces, each
+                // glinting with one minor part (its label, whether it can be recut, its axis).
+                extra = lvl;
+                options.add("@facet");
+                options.add(String.valueOf(lvl));
+                choices.add(faceChoices(facets(player.serverLevel(), stack, w)));
+            }
             case FINISH -> {
                 // rf750 step 2: the finishing pass: its kind, the station's level (the mill's spin) and the anvil's form (the dents).
                 extra = lvl;
@@ -558,6 +570,12 @@ public final class WorkshopService {
             case QUENCH -> {
                 options.add(Medium.WATER.id());
                 options.add(Medium.OIL.id());
+            }
+            case FACET -> {
+                // Relic forging rework step 2: a practice crystal of three plain faces.
+                options.add("@facet");
+                options.add(String.valueOf(Math.max(1, Stations.level(player.level(), pos))));
+                choices.add(List.of());
             }
             case FINISH -> {
                 // rf750 step 2: a practice pass at this station's level, on a fair shaping.
@@ -695,6 +713,14 @@ public final class WorkshopService {
     /** The relic this work makes at {@code rarity}, as variant {@code v} (0 is the plain one). */
     @Nullable
     private static RelicGenome relic(ServerLevel level, ItemStack stack, WorkState w, Rarity rarity, int v) {
+        RelicGenome g = rolled(level, stack, w, rarity, v);
+        // Relic forging rework step 2 (R9 A): a part recut at the Jeweller's Bench is swapped on every roll of it.
+        if (g != null && w.relicCast() && !w.recut.isEmpty()) g = Recut.apply(g, RelicContent.pool(), w.recut, w.seed);
+        return g;
+    }
+
+    @Nullable
+    private static RelicGenome rolled(ServerLevel level, ItemStack stack, WorkState w, Rarity rarity, int v) {
         List<ItemStack> inputs = WorkpieceNbt.inputs(stack);
         try {
             if (w.kind == JobKind.FUSION) {
@@ -769,6 +795,7 @@ public final class WorkshopService {
             FittingService.result(player, msg);
             return;
         }
+        if (BenchCraft.result(player, msg)) return;
         if (com.jams.relicforge.alchemy.LabService.altarResult(player, msg)) return;
         Pending p = PENDING.get(player.getUUID());
         if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
@@ -799,6 +826,8 @@ public final class WorkshopService {
             case SOUL -> ALTAR_LEAST;
             case FINISH -> FINISH_LEAST;
             case FIT -> 0; // the fitting stations' own (FittingService)
+            case FACET -> FACET_LEAST;
+            case DRAW -> 0;
         };
         long took = now - p.openedAt;
         PENDING.remove(player.getUUID());
@@ -917,6 +946,7 @@ public final class WorkshopService {
             }
             case SOUL -> bind(player, w, msg, msg.disaster() ? 0 : score);
             case FINISH -> finishPass(w, msg, score, window, extra);
+            case FACET -> facet(player, stack, w, msg, score, window, extra);
             case CAST -> {
                 return; // the Casting Table's own (CastingService)
             }
@@ -931,6 +961,48 @@ public final class WorkshopService {
         tell(player, Component.translatable("message.relicforge.workshop.stage_done",
                 Component.translatable("workshop.relicforge.measure." + msg.stage().id()), pct + "%",
                 Component.translatable("block.relicforge." + Station.next(w, next).id())), ChatFormatting.GOLD);
+    }
+
+    /** An honest facet takes at least this long (two faces; more faces take longer, but this is the floor). */
+    static final int FACET_LEAST = 100;
+
+    /** Relic forging rework step 2: a relic's faces at the Jeweller's Bench (its minor parts, at the work's rank). */
+    static List<Recut.Face> facets(ServerLevel level, ItemStack stack, WorkState w) {
+        RelicGenome g = relic(level, stack, w, w.rarity, 0);
+        return g == null ? List.of() : Recut.faces(g);
+    }
+
+    /** The faces as the bench's screen gets them: id "1" if the face can be recut, its part's name, and its axis. */
+    static List<StageOpenPacket.Choice> faceChoices(List<Recut.Face> faces) {
+        List<StageOpenPacket.Choice> out = new ArrayList<>();
+        for (Recut.Face f : faces) {
+            Component label = switch (f.axis()) {
+                case "motif" -> RelicItem.entry(AxisType.MOTIF, f.id());
+                case "modifier" -> RelicItem.entry(AxisType.MODIFIER, f.id());
+                case "trigger" -> RelicItem.entry(AxisType.TRIGGER, f.id());
+                default -> Component.literal(RelicItem.pretty(f.id()));
+            };
+            out.add(new StageOpenPacket.Choice(f.recuttable() ? "1" : "0", label, f.axis()));
+        }
+        return out;
+    }
+
+    /**
+     * Relic forging rework step 2 (R8-R10 A): the facet, replayed at the bench's window and at twice it. A recut marks the
+     * part, which every later roll of this relic swaps ({@link Recut#apply}).
+     */
+    private static void facet(ServerPlayer player, ItemStack stack, WorkState w, StageResultPacket msg, double score, double window, int lvl) {
+        List<Recut.Face> faces = facets(player.serverLevel(), stack, w);
+        boolean[] rc = Recut.recuttable(faces);
+        FacetGame narrow = FacetGame.replay(w.seed, Math.max(1, lvl), window, rc, msg.runes());
+        FacetGame wide = FacetGame.replay(w.seed, Math.max(1, lvl), window * 2, rc, msg.runes());
+        w.scores.put(Stage.FACET, msg.disaster() ? 0 : Math.max(narrow.score(), Math.min(score, wide.score())));
+        if (narrow.recut() >= 0 && w.recut.isEmpty()) {
+            w.recut = Recut.mark(faces, narrow.recut());
+            if (!w.recut.isEmpty()) {
+                player.serverLevel().playSound(null, msg.pos(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 1f, 0.8f);
+            }
+        }
     }
 
     /** An honest finishing pass takes at least this long (the mill runs thirty seconds; the stand and the beam about as long). */
@@ -977,6 +1049,7 @@ public final class WorkshopService {
             FittingService.leave(player, msg);
             return;
         }
+        if (BenchCraft.leave(player, msg)) return;
         if (com.jams.relicforge.alchemy.LabService.altarLeave(player, msg)) return;
         Pending p = PENDING.get(player.getUUID());
         if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
@@ -1183,6 +1256,7 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
             if (relic != null) {
                 relic = relic.withPotency(Grading.potency(relic.potency(), o));
                 result = RelicNbt.toStack(relic);
+                com.jams.relicforge.item.RelicFittingNbt.write(result, w.fittings); // R11 A: its bezel, lens and coil
                 twin = com.jams.relicforge.rank.TwinBond.forged(relic, result); // rf127: now and then a bonded pair
                 com.jams.relicforge.rank.SingularMythics.forged(player.server, relic); // rf124
                 name = Component.literal(relic.name()).withStyle(RelicItem.color(relic.rarity()));

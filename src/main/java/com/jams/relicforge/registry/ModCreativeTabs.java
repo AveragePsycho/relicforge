@@ -62,6 +62,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LATHE.get());
                 output.accept(ModItems.STITCHING_FRAME.get());
                 output.accept(ModItems.FITTERS_BENCH.get());
+                output.accept(ModItems.JEWELLERS_BENCH.get());
+                output.accept(ModItems.WIRE_BENCH.get());
+                output.accept(ModItems.INLAY_BENCH.get());
                 output.accept(ModItems.FORGE_SHELF.get());
                 output.accept(ModItems.CASTING_TABLE.get());
                 output.accept(ModItems.PATTERN_BENCH.get());

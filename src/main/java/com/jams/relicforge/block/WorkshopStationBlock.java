@@ -118,7 +118,10 @@ public class WorkshopStationBlock extends HorizontalDirectionalBlock implements 
                 if (random.nextInt(2) == 0) level.addParticle(ParticleTypes.ENCHANT, x + (random.nextDouble() - 0.5), y + 1.4, z + (random.nextDouble() - 0.5), 0, -0.6, 0);
                 if (random.nextInt(60) == 0) level.playLocalSound(x, y, z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.5f, 1f, false);
             }
-            case INSCRIPTION_TABLE -> {
+            case JEWELLERS_BENCH -> {
+                if (random.nextInt(14) == 0) level.addParticle(ParticleTypes.END_ROD, x + (random.nextDouble() - 0.5) * 0.4, y + 0.9, z + (random.nextDouble() - 0.5) * 0.4, 0, 0.005, 0);
+            }
+            case INSCRIPTION_TABLE, INLAY_BENCH -> {
                 if (random.nextInt(5) == 0) level.addParticle(ParticleTypes.ENCHANT, x, y + 1.3, z, (random.nextDouble() - 0.5) * 0.5, 0.2, (random.nextDouble() - 0.5) * 0.5);
             }
             case QUENCH_TROUGH -> {

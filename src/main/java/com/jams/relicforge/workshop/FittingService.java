@@ -179,6 +179,8 @@ public final class FittingService {
     /** The slots a work takes fittings in now: a cast head once finished (before the Soul Font binds it), else none. */
     public static List<FittingSlot> slots(WorkState w) {
         if (w.cast() && w.next() == Stage.SOUL) return FittingSlot.of(ArtifactKind.byId(w.lean));
+        // Relic forging rework (R11 A): a relic cast takes its bezel, lens and coil once faceted, before its runes.
+        if (w.relicCast() && w.next() == Stage.INSCRIBE) return FittingSlot.RELIC;
         return List.of();
     }
 
@@ -189,7 +191,7 @@ public final class FittingService {
     public static boolean fit(ServerPlayer player, BlockPos pos) {
         InteractionHand hand = WorkpieceNbt.is(player.getMainHandItem()) ? InteractionHand.MAIN_HAND
                 : WorkpieceNbt.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
-        if (hand == null) return false;
+        if (hand == null) return refitRelic(player, pos);
         ItemStack stack = player.getItemInHand(hand);
         WorkState w = WorkpieceNbt.read(stack);
         List<FittingSlot> slots = slots(w);
@@ -202,7 +204,7 @@ public final class FittingService {
             int best = bestIn(player, slot);
             if (best < 0) continue;
             ItemStack s = player.getInventory().getItem(best);
-            Fitting f = FittingItem.read(s);
+            Fitting f = com.jams.relicforge.core.workshop.RelicFittings.as(slot, FittingItem.read(s));
             Fitting there = null;
             for (Fitting x : w.fittings) if (x.slot() == slot) there = x;
             if (f == null || there != null && there.quality() >= f.quality()) continue;
@@ -227,12 +229,46 @@ public final class FittingService {
         return true;
     }
 
-    /** The inventory slot of the best fitting for {@code slot}, or -1. */
+    /**
+     * Relic forging rework (R11 A): a finished relic held at the Fitter's Bench takes better fittings than it has; the
+     * old one breaks coming out. False when the smith holds no relic.
+     */
+    private static boolean refitRelic(ServerPlayer player, BlockPos pos) {
+        ItemStack relic = player.getMainHandItem();
+        if (com.jams.relicforge.item.RelicNbt.fromStack(relic).isEmpty() || relic.getCount() != 1) return false;
+        List<Fitting> have = new ArrayList<>(com.jams.relicforge.item.RelicFittingNbt.read(relic));
+        int joined = 0;
+        for (FittingSlot slot : FittingSlot.RELIC) {
+            int best = bestIn(player, slot);
+            if (best < 0) continue;
+            Fitting f = com.jams.relicforge.core.workshop.RelicFittings.as(slot, FittingItem.read(player.getInventory().getItem(best)));
+            Fitting there = null;
+            for (Fitting x : have) if (x.slot() == slot) there = x;
+            if (f == null || there != null && there.quality() >= f.quality()) continue;
+            player.getInventory().removeItem(best, 1);
+            have.remove(there);
+            have.add(f);
+            joined++;
+        }
+        if (joined == 0) {
+            WorkshopService.refuseShared(player, Component.translatable("workshop.relicforge.fit.none"));
+            return true;
+        }
+        com.jams.relicforge.item.RelicFittingNbt.write(relic, have);
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8f, 1.2f);
+        level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.3f);
+        StationFx.play(level, StationMove.STRIKE_GOOD, StationFx.colour(null), Vec3.atCenterOf(pos).add(0, 0.6, 0));
+        player.displayClientMessage(Component.translatable("workshop.relicforge.fit.joined", joined).withStyle(ChatFormatting.GOLD), true);
+        return true;
+    }
+
+    /** The inventory slot of the best fitting for {@code slot} (for a relic's, the gear kind its bench also makes), or -1. */
     private static int bestIn(ServerPlayer player, FittingSlot slot) {
         int best = -1;
         double q = -1;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            Fitting f = FittingItem.read(player.getInventory().getItem(i));
+            Fitting f = com.jams.relicforge.core.workshop.RelicFittings.as(slot, FittingItem.read(player.getInventory().getItem(i)));
             if (f != null && f.slot() == slot && f.quality() > q) {
                 q = f.quality();
                 best = i;

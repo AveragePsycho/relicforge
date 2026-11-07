@@ -64,7 +64,8 @@ public final class Stations {
 
     /** The stations that have levels of their own. The Bellows and the Quench Trough are fixtures of their stations. */
     public enum Kind {
-        CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, INSCRIPTION_TABLE, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM, LATHE, STITCHING_FRAME;
+        CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, INSCRIPTION_TABLE, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM, LATHE, STITCHING_FRAME,
+        JEWELLERS_BENCH, INLAY_BENCH, WIRE_BENCH;
 
         @Nullable
         public static Kind of(BlockState state) {
@@ -80,6 +81,9 @@ public final class Stations {
                 case BALANCE_BEAM -> BALANCE_BEAM;
                 case LATHE -> LATHE;
                 case STITCHING_FRAME -> STITCHING_FRAME;
+                case JEWELLERS_BENCH -> JEWELLERS_BENCH;
+                case INLAY_BENCH -> INLAY_BENCH;
+                case WIRE_BENCH -> WIRE_BENCH;
                 default -> null;
             };
         }
@@ -136,6 +140,14 @@ public final class Stations {
             // A loom, then a spool rack (two blocks of wool: waxed thread forgives the pull).
             case STITCHING_FRAME -> List.of(new Fixture("loom", 1, is(Blocks.LOOM)),
                     new Fixture("spool_rack", 2, s -> s.is(BlockTags.WOOL)), tempered, resonant);
+            // Forging rework step 4: a loupe (tinted glass) shows the grain clearer and opens the recut; a stonecutter's wheel.
+            case JEWELLERS_BENCH -> List.of(new Fixture("loupe", 1, is(Blocks.TINTED_GLASS)),
+                    new Fixture("cutting_wheel", 1, is(Blocks.STONECUTTER)), tempered, resonant);
+            case INLAY_BENCH -> List.of(new Fixture("bookshelves", 2, s -> s.is(Blocks.BOOKSHELF) || s.is(Blocks.CHISELED_BOOKSHELF)),
+                    new Fixture("lectern", 1, is(Blocks.LECTERN)), tempered, resonant);
+            // The Wire Bench: a draw plate's extra die (a lightning rod's copper), then an annealing furnace.
+            case WIRE_BENCH -> List.of(new Fixture("draw_plate", 1, is(Blocks.LIGHTNING_ROD)),
+                    new Fixture("annealing_furnace", 1, is(Blocks.BLAST_FURNACE)), tempered, resonant);
         };
     }
 

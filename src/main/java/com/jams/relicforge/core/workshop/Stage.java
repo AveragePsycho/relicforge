@@ -36,7 +36,17 @@ public enum Stage {
      * rf753 (forging rework step 3): a fitting turned at the Lathe or sewn at the Stitching Frame. Not a stage of any work:
      * it makes a fitting item from a blank, and no order runs it.
      */
-    FIT;
+    FIT,
+    /**
+     * Relic forging rework step 2: the Jeweller's Bench. The rough crystal is cleaved along its grain and its faces
+     * ground ({@link FacetGame}); each face glints with one of the relic's minor parts, and one may be recut. Gives clarity.
+     */
+    FACET,
+    /**
+     * Forging rework step 4: the Wire Bench's drawing ({@link WireGame}). Not a stage any work runs: the bench draws an
+     * ingot into wire on its own, and the stage only names its game.
+     */
+    DRAW;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);
@@ -70,7 +80,11 @@ public enum Stage {
 
     /**
      * Relic forging rework: the order a relic cast at the Casting Forge (rules {@link WorkState#RELIC_CAST_RULES}) runs:
-     * cast, attune at the altar (two or more elements only), settle in the quench, then inscribe.
+     * cast, attune at the altar (two or more elements only), settle in the quench, facet at the Jeweller's Bench (step 2),
+     * then inscribe at the Inlay Bench.
      */
-    public static final java.util.List<Stage> RELIC_ORDER = java.util.List.of(CAST, RESONANCE, QUENCH, INSCRIBE);
+    public static final java.util.List<Stage> RELIC_ORDER = java.util.List.of(CAST, RESONANCE, QUENCH, FACET, INSCRIBE);
+
+    /** Relic forging rework (R13 A): what a sundry cast in a sundry matrix runs: the pour, then the settle. */
+    public static final java.util.List<Stage> SUNDRY_ORDER = java.util.List.of(CAST, QUENCH);
 }

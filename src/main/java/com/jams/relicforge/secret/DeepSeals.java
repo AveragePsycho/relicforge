@@ -85,7 +85,7 @@ public final class DeepSeals {
         if (s.is(ModBlocks.FORGE_ANVIL.get())) return SealRules.Site.ANVIL;
         if (s.is(ModBlocks.BELLOWS_FURNACE.get())) return SealRules.Site.FURNACE;
         if (s.is(ModBlocks.ATHANOR.get())) return SealRules.Site.ATHANOR;
-        if (s.is(ModBlocks.INSCRIPTION_TABLE.get())) return SealRules.Site.TABLE;
+        if (s.is(ModBlocks.INSCRIPTION_TABLE.get()) || s.is(ModBlocks.INLAY_BENCH.get())) return SealRules.Site.TABLE;
         if (s.is(ModBlocks.BREACH_GATE.get()) && !level.dimension().equals(Breaches.ANNEX)) return SealRules.Site.BREACH_GATE;
         if (s.is(ModBlocks.BLIGHT_SPECIMEN.get()) && level.dimension().equals(Breaches.ANNEX)) return SealRules.Site.INDEX;
         if (s.is(ModBlocks.PREMISES_WALL.get()) && level.dimension() == Level.OVERWORLD && Dome.wall()

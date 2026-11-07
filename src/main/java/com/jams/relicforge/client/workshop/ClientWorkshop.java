@@ -16,6 +16,8 @@ public final class ClientWorkshop {
             case RESONANCE -> new ResonanceScreen(p);
             case INSCRIBE -> new InscriptionScreen(p);
             case QUENCH -> new QuenchScreen(p);
+            case FACET -> new FacetScreen(p);
+            case DRAW -> new WireScreen(p);
             case FINISH -> switch (p.options().size() > 1 ? p.options().get(1) : "") {
                 case "armor" -> new PlanishScreen(p);
                 case "blunt" -> new BalanceScreen(p);

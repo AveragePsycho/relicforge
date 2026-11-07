@@ -190,6 +190,8 @@ public class CastScreen extends HeatScreen {
         if (!fuel) return false;
         int relics = relicsChosen(), shards = shardsChosen();
         if (relics > 0 && shards > 0) return false;
+        // R13 A: a sundry matrix takes three shards, or one relic to press.
+        if (sundry()) return shards == com.jams.relicforge.core.workshop.Matrix.SUNDRY_SHARDS || relics == 1;
         List<com.jams.relicforge.core.relic.Rarity> r = ranks();
         if (shards > 0) return shards == com.jams.relicforge.core.workshop.Matrix.SHARDS && r.stream().distinct().count() == 1;
         return relics >= com.jams.relicforge.core.fusion.Fusion.MIN_INPUTS && relics <= com.jams.relicforge.core.fusion.Fusion.MAX_INPUTS
@@ -197,7 +199,13 @@ public class CastScreen extends HeatScreen {
     }
 
     /** How many more of this entry the charge can take. */
+    private boolean sundry() {
+        return com.jams.relicforge.core.workshop.Matrix.SUNDRY.equals(lean);
+    }
+
     private boolean roomFor(Entry e) {
+        if (sundry()) return e.relic ? shardsChosen() == 0 && relicsChosen() < 1
+                : relicsChosen() == 0 && shardsChosen() < com.jams.relicforge.core.workshop.Matrix.SUNDRY_SHARDS;
         if (e.relic) return shardsChosen() == 0 && relicsChosen() < com.jams.relicforge.core.fusion.Fusion.MAX_INPUTS;
         return relicsChosen() == 0 && shardsChosen() < com.jams.relicforge.core.workshop.Matrix.SHARDS;
     }
@@ -240,7 +248,7 @@ public class CastScreen extends HeatScreen {
             // A fusion melts its relics one after another in stepped bands; shards melt as one.
             List<String> steps = new ArrayList<>();
             int relics = relicsChosen();
-            for (int i = 0; i < relics && relics > 1; i++) steps.add("relic:" + i);
+            for (int i = 0; i < relics && relics > 1 && !sundry(); i++) steps.add("relic:" + i);
             // The twist lands as the lumen starts to run (R5 A): Fabled work meets one, Mythic two.
             com.jams.relicforge.core.relic.Rarity reach = reach();
             com.jams.relicforge.core.relic.Rarity cap = com.jams.relicforge.core.relic.Rarity.MYTHIC;
@@ -249,7 +257,7 @@ public class CastScreen extends HeatScreen {
             } catch (RuntimeException ignored) {
             }
             if (!cap.atLeast(reach)) reach = com.jams.relicforge.core.fusion.Fusion.topRank(ranks());
-            lateTwist(com.jams.relicforge.core.workshop.Twist.relicMelt(open.seed(), reach));
+            if (!sundry()) lateTwist(com.jams.relicforge.core.workshop.Twist.relicMelt(open.seed(), reach));
             restart(steps, Volatility.of(List.of()));
             phase = Phase.MELT;
             meltButton.visible = false;
@@ -454,7 +462,8 @@ public class CastScreen extends HeatScreen {
                     : Component.translatable("item.relicforge.matrix.of", Component.translatable("workshop.relicforge.family." + lean));
             g.drawString(font, m, px + 10, py + 24, TEXT, false);
             boolean relics = relicsChosen() > 0;
-            int slots = relics ? com.jams.relicforge.core.fusion.Fusion.MAX_INPUTS : com.jams.relicforge.core.workshop.Matrix.SHARDS;
+            int slots = sundry() ? (relics ? 1 : com.jams.relicforge.core.workshop.Matrix.SUNDRY_SHARDS)
+                    : relics ? com.jams.relicforge.core.fusion.Fusion.MAX_INPUTS : com.jams.relicforge.core.workshop.Matrix.SHARDS;
             int n = relics ? relicsChosen() : shardsChosen();
             for (int i = 0; i < slots; i++) {
                 int x = px + 10 + i * (relics ? 20 : 14), y = py + 36;

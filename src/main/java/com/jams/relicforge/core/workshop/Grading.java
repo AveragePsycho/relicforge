@@ -58,6 +58,14 @@ public final class Grading {
                 weight += 0.8;
             }
         }
+        // Relic forging rework (R11 A): a relic's fittings count as an artifact's do, 0.5 each; empty slots left out.
+        if (w.relicCast()) {
+            for (Fitting f : w.fittings) {
+                if (!f.slot().relic()) continue;
+                sum += 0.5 * f.quality();
+                weight += 0.5;
+            }
+        }
         return weight == 0 ? 0 : sum / weight;
     }
 

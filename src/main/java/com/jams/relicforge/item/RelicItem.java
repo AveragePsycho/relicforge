@@ -155,6 +155,11 @@ public class RelicItem extends Item {
                     }
                     com.jams.relicforge.archivist.writing.WritingService.handLine(stack, tooltip); // written with Original Ink
                     describe(stack, g, tooltip, flag.isAdvanced());
+                    // Relic forging rework (R11 A): its bezel, lens and coil.
+                    for (com.jams.relicforge.core.workshop.Fitting f : RelicFittingNbt.read(stack)) {
+                        tooltip.add(Component.literal("  ").append(FittingItem.describe(f))
+                                .append(" " + Math.round(f.quality() * 100) + "%").withStyle(ChatFormatting.GRAY));
+                    }
                     com.jams.relicforge.withheld.StruckLines.tooltip(stack, tooltip);   // the Withheld Index's struck lines
                     com.jams.relicforge.withheld.confiscation.Shelf.tooltip(stack, tooltip);   // a Confiscation relic's Lost Property
                     // rf279: where it came from, for a relic given by a Department Head.

@@ -97,7 +97,8 @@ public final class WorksTerrain implements Terrain {
     @Override
     public boolean table(Cell c) {
         BlockPos p = pos(c);
-        return level.isLoaded(p) && level.getBlockState(p).is(com.jams.relicforge.registry.ModBlocks.INSCRIPTION_TABLE.get());
+        return level.isLoaded(p) && (level.getBlockState(p).is(com.jams.relicforge.registry.ModBlocks.INSCRIPTION_TABLE.get())
+                || level.getBlockState(p).is(com.jams.relicforge.registry.ModBlocks.INLAY_BENCH.get()));
     }
 
     @Override

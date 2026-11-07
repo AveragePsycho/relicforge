@@ -6,7 +6,7 @@ import com.jams.relicforge.core.workshop.WorkState;
 
 import java.util.Locale;
 
-/** The six blocks of a forge workshop, and the stage each one runs. The Hearth starts the work. */
+/** The blocks of a forge workshop, and the stage each one runs. The Hearth starts an old-path work. */
 public enum Station {
     HEARTH(null),
     BELLOWS_FURNACE(Stage.HEAT),
@@ -23,7 +23,13 @@ public enum Station {
     /** rf753 step 3: the fitting stations, and the bench that joins fittings to a finished head. */
     LATHE(Stage.FIT),
     STITCHING_FRAME(Stage.FIT),
-    FITTERS_BENCH(null);
+    FITTERS_BENCH(null),
+    /** Relic forging rework step 2: the Jeweller's Bench, where a relic is faceted (and a gem cut). */
+    JEWELLERS_BENCH(Stage.FACET),
+    /** Forging rework step 4: the Inlay Bench, the Inscription Table moved, for every work cast at the Casting Forge. */
+    INLAY_BENCH(Stage.INSCRIBE),
+    /** Forging rework step 4: the Wire Bench, where wire is drawn through dies (its own game, no workpiece stage). */
+    WIRE_BENCH(null);
 
     public final Stage stage;
 
@@ -38,7 +44,8 @@ public enum Station {
 
     /** rf750: whether the old forging path (relics, modules, sundries, pre-rework works) runs a stage here. */
     public boolean oldPath() {
-        return this != SOUL_FONT && stage != Stage.FINISH && stage != Stage.FIT && this != FITTERS_BENCH;
+        return this != SOUL_FONT && stage != Stage.FINISH && stage != Stage.FIT && this != FITTERS_BENCH
+                && this != JEWELLERS_BENCH && this != INLAY_BENCH && this != WIRE_BENCH;
     }
 
     /** rf750 step 2: the finishing pass this station gives, or null. */
@@ -59,13 +66,23 @@ public enum Station {
 
     /** Whether this station runs {@code w}'s next stage (a finishing station only its own pass). */
     public boolean runs(WorkState w, Stage next) {
-        return next != null && stage == next && (next != Stage.FINISH || finish() == w.finish());
+        if (next == null || stage != next) return false;
+        if (next == Stage.FINISH) return finish() == w.finish();
+        // The Inlay Bench inscribes every work cast at the Casting Forge; the old table only works begun before.
+        if (next == Stage.INSCRIBE) return (this == INLAY_BENCH) == inlaid(w);
+        return true;
+    }
+
+    /** Whether {@code w} is inscribed at the Inlay Bench (a gear or relic cast) rather than the old Inscription Table. */
+    public static boolean inlaid(WorkState w) {
+        return w.cast() || w.relicCast();
     }
 
     /** The station {@code w} goes to for {@code next} (the trough once there's nothing left). */
     public static Station next(WorkState w, Stage next) {
         if (next == null) return QUENCH_TROUGH;
         if (next == Stage.FINISH) return of(w.finish());
+        if (next == Stage.INSCRIBE && inlaid(w)) return INLAY_BENCH;
         return of(next);
     }
 
