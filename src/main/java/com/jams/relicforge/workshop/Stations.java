@@ -215,6 +215,7 @@ public final class Stations {
             // Expandable stations: the kiln's parts (its walls are its body, the hollow its size).
             java.util.Map<String, Integer> parts = new java.util.LinkedHashMap<>();
             if (bellows > 0) parts.put("bellows", Math.min(3, bellows));
+            if (shelves > 0) parts.put("forge_shelf", Math.min(CastingService.MAX_SHELVES, shelves));
             int stack = chimneyStack(level, core);
             if (stack > 0) parts.put("chimney", stack);
             if (glass) parts.put("spy_glass", 1);

@@ -434,7 +434,7 @@ public final class WorkshopService {
         int lvl = Math.max(1, Stations.level(player.level(), pos));
         // Expandable stations: what this station is built as (cast works and relic casts only; older works keep the old rules).
         Rig rig = w.cast() || w.relicCast() ? Stations.rig(player.level(), pos) : Rig.NONE;
-        SoulFont.Soul soul = null;
+        SoulFont.Soul soul = null, second = null;
         Rarity ceiling = null;
         if (w.relicCast()) {
             // Relic forging rework: a relic cast plays at its station's level, but Fabled at level 1's window and Mythic
@@ -452,6 +452,14 @@ public final class WorkshopService {
                     refuse(player, Component.translatable("workshop.relicforge.soul.unlike"));
                     return;
                 }
+                // rf758: a full 5x5 rim's second sacrifice: it must be similar too, and the higher ceiling counts.
+                second = SoulFont.read(SoulFont.laid(player.serverLevel(), pos, 1));
+                Rarity secondCeiling = second == null ? null : SoulRules.ceiling(kind, second.kind(), second.rank(), second.wild());
+                if (second != null && secondCeiling == null) {
+                    refuse(player, Component.translatable("workshop.relicforge.soul.unlike"));
+                    return;
+                }
+                ceiling = SoulRules.higher(ceiling, secondCeiling);
                 window = SoulRules.window(lvl, ceiling);
                 // Expandable stations: each candle and soul lantern round the font's rim steadies the binding.
                 window *= StationBody.steadied(rig.count("candles") + rig.count("soul_lantern"));
@@ -509,12 +517,16 @@ public final class WorkshopService {
             }
             case SOUL -> {
                 // rf750: the binding's rings, and at a high enough font, the sacrifice's affixes the piece may echo.
-                elements = SoulFont.rings(w.elements, soul, w.seed);
+                elements = SoulFont.rings(w.elements, soul, second, w.seed);
                 options.add("@soul");
                 options.add(ceiling == null ? "" : ceiling.id());
                 List<StageOpenPacket.Choice> echoes = new ArrayList<>();
                 if (soul != null && lvl >= StationLevel.ECHO_LEVEL) {
                     for (int i = 0; i < soul.affixes().size(); i++) echoes.add(new StageOpenPacket.Choice(String.valueOf(i), affixLabel(soul.affixes().get(i))));
+                }
+                // rf758: the second sacrifice's affixes ("b" ids); one echo is picked from either.
+                if (second != null && lvl >= StationLevel.ECHO_LEVEL) {
+                    for (int i = 0; i < second.affixes().size(); i++) echoes.add(new StageOpenPacket.Choice("b" + i, affixLabel(second.affixes().get(i))));
                 }
                 choices.add(echoes);
             }
@@ -1239,8 +1251,13 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
         ServerLevel level = player.serverLevel();
         BlockPos at = msg.pos();
         SoulFont.Soul soul = SoulFont.read(SoulFont.laid(level, at));
+        SoulFont.Soul second = SoulFont.read(SoulFont.laid(level, at, 1));
         ArtifactKind kind = ArtifactKind.byId(w.lean);
         Rarity ceiling = soul == null ? null : SoulRules.ceiling(kind, soul.kind(), soul.rank(), soul.wild());
+        // rf758: the second sacrifice lifts the ceiling to its own when higher (an unlike one was refused at the open).
+        Rarity secondCeiling = second == null ? null : SoulRules.ceiling(kind, second.kind(), second.rank(), second.wild());
+        if (soul == null) second = null;
+        else ceiling = ceiling == null ? null : SoulRules.higher(ceiling, secondCeiling);
         int lvl = Math.max(1, Stations.level(level, at));
         w.scores.put(Stage.SOUL, msg.disaster() ? 0 : score);
         if (soul != null) SoulFont.consume(level, at);
@@ -1261,14 +1278,20 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
         w.echo = "";
         w.echoElement = "";
         w.echoRolls = new ArrayList<>();
-        if (lvl >= StationLevel.ECHO_LEVEL && !soul.affixes().isEmpty() && !msg.lean().isEmpty()) {
+        if (lvl >= StationLevel.ECHO_LEVEL && !msg.lean().isEmpty()) {
             try {
-                int i = Integer.parseInt(msg.lean());
-                if (i >= 0 && i < soul.affixes().size()) {
-                    ArtifactGenome.Affix a = soul.affixes().get(i);
+                // "i" picks the first sacrifice's affix, "bi" the second's (rf758).
+                boolean fromSecond = msg.lean().startsWith("b");
+                SoulFont.Soul from = fromSecond ? second : soul, other = fromSecond ? soul : second;
+                int i = Integer.parseInt(fromSecond ? msg.lean().substring(1) : msg.lean());
+                if (from != null && i >= 0 && i < from.affixes().size()) {
+                    ArtifactGenome.Affix a = from.affixes().get(i);
+                    List<Double> otherRolls = null;
+                    if (other != null) for (ArtifactGenome.Affix x : other.affixes()) if (x.id().equals(a.id())) otherRolls = x.rolls();
                     w.echo = a.id();
                     w.echoElement = a.element();
-                    for (double r : a.rolls()) w.echoRolls.add(r * SoulRules.ECHO);
+                    // The other sacrifice carrying the same affix stacks its echo on (rf758).
+                    w.echoRolls.addAll(SoulRules.echo(a.rolls(), otherRolls));
                 }
             } catch (NumberFormatException ignored) {
             }

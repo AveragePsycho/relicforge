@@ -93,37 +93,63 @@ public final class SoulFont {
         ServerLevel level = player.serverLevel();
         if (!(level.getBlockEntity(pos) instanceof SoulFontBlockEntity font)) return false;
         ItemStack held = player.getMainHandItem();
-        ItemStack laid = font.get(0);
         if (held.isEmpty() && player.isShiftKeyDown()) {
+            // The last one laid comes back first.
+            int slot = !font.get(1).isEmpty() ? 1 : 0;
+            ItemStack laid = font.get(slot);
             if (laid.isEmpty()) return false;
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, laid);
-            font.set(0, ItemStack.EMPTY);
+            font.set(slot, ItemStack.EMPTY);
             level.playSound(null, pos, SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 0.8f, 1.2f);
             return true;
         }
         if (held.isEmpty() || WorkpieceNbt.is(held) || !takes(held)) return false;
-        font.set(0, held.split(1));
+        // rf758: a full 5x5 rim takes a second sacrifice beside the first; otherwise the new one swaps the old out.
+        boolean second = !font.get(0).isEmpty() && font.get(1).isEmpty()
+                && SoulRules.sacrifices(Stations.rig(level, pos).size()) > 1;
+        int slot = second ? 1 : !font.get(0).isEmpty() && !font.get(1).isEmpty() ? 1 : 0;
+        ItemStack laid = font.get(slot);
+        font.set(slot, held.split(1));
         if (!laid.isEmpty() && !player.getInventory().add(laid)) player.drop(laid, false);
-        level.playSound(null, pos, SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 1f, 0.7f);
+        level.playSound(null, pos, SoundEvents.SOUL_ESCAPE, SoundSource.BLOCKS, 1f, second ? 0.9f : 0.7f);
         level.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 0.6f, 1.1f);
         return true;
     }
 
     /** The sacrifice on the font at {@code pos} (empty if none). */
     public static ItemStack laid(ServerLevel level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof SoulFontBlockEntity font ? font.get(0) : ItemStack.EMPTY;
+        return laid(level, pos, 0);
     }
 
-    /** The sacrifice is taken by the binding. */
+    /**
+     * rf758: the sacrifice in {@code slot} (0 the first, 1 the second). The second only counts while the rim is still a
+     * full 5x5; a smaller rim leaves it lying on the font unused.
+     */
+    public static ItemStack laid(ServerLevel level, BlockPos pos, int slot) {
+        if (!(level.getBlockEntity(pos) instanceof SoulFontBlockEntity font)) return ItemStack.EMPTY;
+        if (slot > 0 && SoulRules.sacrifices(Stations.rig(level, pos).size()) <= slot) return ItemStack.EMPTY;
+        return font.get(slot);
+    }
+
+    /** The sacrifices are taken by the binding (only the ones that counted). */
     public static void consume(ServerLevel level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof SoulFontBlockEntity font) font.set(0, ItemStack.EMPTY);
+        if (!(level.getBlockEntity(pos) instanceof SoulFontBlockEntity font)) return;
+        boolean both = SoulRules.sacrifices(Stations.rig(level, pos).size()) > 1;
+        font.set(0, ItemStack.EMPTY);
+        if (both) font.set(1, ItemStack.EMPTY);
     }
 
     /** The binding's rings: the piece's elements and the sacrifice's, at least two (padded from the seed). */
     public static List<String> rings(List<String> piece, @Nullable Soul soul, long seed) {
+        return rings(piece, soul, null, seed);
+    }
+
+    /** rf758: the rings with a second sacrifice's elements too (still at most four). */
+    public static List<String> rings(List<String> piece, @Nullable Soul soul, @Nullable Soul second, long seed) {
         List<String> out = new ArrayList<>();
         for (String e : piece) if (!out.contains(e)) out.add(e);
         if (soul != null) for (String e : soul.elements()) if (!out.contains(e)) out.add(e);
+        if (second != null) for (String e : second.elements()) if (!out.contains(e)) out.add(e);
         List<String> pool = new ArrayList<>(com.jams.relicforge.core.element.ElementBook.all());
         pool.removeAll(out);
         SeededRandom r = new SeededRandom(seed).fork("soul-rings");

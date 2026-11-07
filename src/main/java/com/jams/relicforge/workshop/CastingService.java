@@ -124,14 +124,25 @@ public final class CastingService {
         return m.fits(kind) && !(alloy && kind.category == ArtifactCategory.UTILITY);
     }
 
-    /** The meltables on the shelves within reach of the kiln, in a fixed order (the load's indices point into it). */
-    public static List<Entry> shelves(Level level, BlockPos hearth) {
+    /** rf758: how many Forge Shelves a kiln draws from (each a row of charge slots), nearest first. */
+    public static final int MAX_SHELVES = 3;
+
+    /** The Forge Shelves a kiln draws from: the nearest {@link #MAX_SHELVES} within reach, in a fixed order. */
+    static List<ShelfBlockEntity> shelfBlocks(Level level, BlockPos hearth) {
         List<ShelfBlockEntity> found = new ArrayList<>();
         int r = StationLevel.FIXTURE_REACH;
         for (BlockPos p : BlockPos.betweenClosed(hearth.offset(-r, -r, -r), hearth.offset(r, r, r))) {
             if (level.getBlockEntity(p) instanceof ShelfBlockEntity s) found.add(s);
         }
+        found.sort(Comparator.<ShelfBlockEntity>comparingDouble(s -> s.getBlockPos().distSqr(hearth)).thenComparingLong(s -> s.getBlockPos().asLong()));
+        if (found.size() > MAX_SHELVES) found = new ArrayList<>(found.subList(0, MAX_SHELVES));
         found.sort(Comparator.comparingLong(s -> s.getBlockPos().asLong()));
+        return found;
+    }
+
+    /** The meltables on the shelves within reach of the kiln, in a fixed order (the load's indices point into it). */
+    public static List<Entry> shelves(Level level, BlockPos hearth) {
+        List<ShelfBlockEntity> found = shelfBlocks(level, hearth);
         List<Entry> out = new ArrayList<>();
         for (ShelfBlockEntity s : found) {
             for (int i = 0; i < s.slots(); i++) {
@@ -473,12 +484,7 @@ public final class CastingService {
 
     /** The shards and relics on the shelves within reach of the kiln, in a fixed order. */
     public static List<RelicEntry> relicShelves(Level level, BlockPos hearth) {
-        List<ShelfBlockEntity> found = new ArrayList<>();
-        int r = StationLevel.FIXTURE_REACH;
-        for (BlockPos p : BlockPos.betweenClosed(hearth.offset(-r, -r, -r), hearth.offset(r, r, r))) {
-            if (level.getBlockEntity(p) instanceof ShelfBlockEntity s) found.add(s);
-        }
-        found.sort(Comparator.comparingLong(s -> s.getBlockPos().asLong()));
+        List<ShelfBlockEntity> found = shelfBlocks(level, hearth);
         List<RelicEntry> out = new ArrayList<>();
         for (ShelfBlockEntity s : found) {
             for (int i = 0; i < s.slots(); i++) {

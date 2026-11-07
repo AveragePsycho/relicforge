@@ -55,7 +55,7 @@ public final class StationBody {
             spec("stitching_frame", "frame_rail", 9, p("spool_rack", 3), p("loom", 1)),
             spec("fitters_bench", "bench_section", 3, p("vise", 1)),
             // The Casting Forge keeps its kiln (its walls are its body, the hollow its size); these are its parts.
-            spec("relic_forge", "relic_forge", 27, p("bellows", 3), p("chimney", 4), p("spy_glass", 1)),
+            spec("relic_forge", "relic_forge", 27, p("bellows", 3), p("chimney", 4), p("spy_glass", 1), p("forge_shelf", 3)),
             spec("soul_font", "font_rim", 25, p("candles", 4), p("soul_lantern", 4)),
             // The relic thread's benches (E8): the Jeweller's Bench (FacetGame.Lapidary), the Wire Bench
             // (WireGame.Drawbench) and the Inlay Bench (RuneScript.Desk).
