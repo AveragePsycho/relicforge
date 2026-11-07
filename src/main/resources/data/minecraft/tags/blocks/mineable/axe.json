@@ -22,6 +22,9 @@
     "relicforge:beam_span",
     "relicforge:lathe_bed",
     "relicforge:frame_rail",
-    "relicforge:bench_section"
+    "relicforge:bench_section",
+    "relicforge:lapidary_board",
+    "relicforge:draw_run",
+    "relicforge:inlay_desk"
   ]
 }

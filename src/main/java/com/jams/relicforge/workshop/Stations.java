@@ -358,8 +358,23 @@ public final class Stations {
             case "stitching_frame" -> s.is(BlockTags.WOOL) ? "spool_rack" : s.is(Blocks.LOOM) ? "loom" : null;
             case "fitters_bench" -> s.is(BlockTags.ANVIL) ? "vise" : null;
             case "soul_font" -> s.is(BlockTags.CANDLES) ? "candles" : s.is(Blocks.SOUL_LANTERN) ? "soul_lantern" : null;
+            // The relic thread's benches (E8). The angle plate is a daylight detector's dial.
+            case "jewellers_bench" -> s.is(Blocks.TINTED_GLASS) ? "loupe" : s.is(Blocks.STONECUTTER) ? "cleaving_block"
+                    : s.is(Blocks.IRON_BLOCK) ? "iron_lap" : s.is(BlockTags.WOOL) ? "felt_buff" : s.is(Blocks.DAYLIGHT_DETECTOR) ? "angle_plate" : null;
+            case "wire_bench" -> s.is(Blocks.LIGHTNING_ROD) ? "draw_plate" : s.is(Blocks.BLAST_FURNACE) ? "annealing_furnace"
+                    : s.is(BlockTags.CAULDRONS) ? "tallow_pot" : s.is(Blocks.TRIPWIRE_HOOK) ? "ratchet" : null;
+            case "inlay_bench" -> s.is(Blocks.BOOKSHELF) || s.is(Blocks.CHISELED_BOOKSHELF) ? "bookshelf"
+                    : s.is(Blocks.LECTERN) && s.getValue(net.minecraft.world.level.block.LecternBlock.HAS_BOOK) ? "rune_book"
+                    : copper(s) ? "copper_tray" : s.is(Blocks.AMETHYST_CLUSTER) ? "amethyst" : null;
             default -> null;
         };
+    }
+
+    /** Cut copper, any weathering, waxed or not: the Inlay Bench's copper tray. */
+    private static boolean copper(BlockState s) {
+        return s.is(Blocks.CUT_COPPER) || s.is(Blocks.EXPOSED_CUT_COPPER) || s.is(Blocks.WEATHERED_CUT_COPPER) || s.is(Blocks.OXIDIZED_CUT_COPPER)
+                || s.is(Blocks.WAXED_CUT_COPPER) || s.is(Blocks.WAXED_EXPOSED_CUT_COPPER) || s.is(Blocks.WAXED_WEATHERED_CUT_COPPER)
+                || s.is(Blocks.WAXED_OXIDIZED_CUT_COPPER);
     }
 
     /** The level of the station at {@code pos}, 0 if none or its structure doesn't hold. */

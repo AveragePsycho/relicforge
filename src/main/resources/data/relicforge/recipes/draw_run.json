@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PIP",
+  "S S"
+ ],
+ "key": {
+  "P": {
+   "tag": "minecraft:wooden_slabs"
+  },
+  "I": {
+   "item": "minecraft:iron_nugget"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "item": "relicforge:draw_run",
+  "count": 2
+ }
+}

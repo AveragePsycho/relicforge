@@ -532,7 +532,11 @@ public final class WorkshopService {
             }
             case INSCRIBE -> {
                 choices.addAll(candidates(player, stack, w));
-                for (RuneScript.Glyph g : script(player, w, choices.size())) glyphs.add(g.encode());
+                // Expandable stations (E8): at the Inlay Bench, a rune book shows the first memory rune guided.
+                List<RuneScript.Glyph> script = new ArrayList<>(script(player, w, choices.size()));
+                int book = RuneScript.book(script, RuneScript.Desk.of(rig));
+                for (RuneScript.Glyph g : script) glyphs.add(g.encode());
+                if (book >= 0) options.add("@book:" + book);
             }
             case QUENCH -> {
                 options.add(Medium.WATER.id());
@@ -899,7 +903,7 @@ public final class WorkshopService {
                 bind(player, w, msg, Grading.PLAIN);
             } else {
                 w.scores.put(msg.stage(), Grading.PLAIN);
-                if (msg.stage() == Stage.INSCRIBE) inscribe(player, stack, w, msg);
+                if (msg.stage() == Stage.INSCRIBE) inscribe(player, stack, w, msg, rig);
             }
             WorkpieceNbt.write(stack, w);
             if (w.next() == null) finish(player, hand, stack, w, msg.pos());
@@ -958,7 +962,7 @@ public final class WorkshopService {
                 w.scores.put(Stage.RESONANCE, score);
                 w.synergies = Math.max(0, Math.min(10, (int) Math.round(msg.aux())));
             }
-            case INSCRIBE -> inscribe(player, stack, w, msg);
+            case INSCRIBE -> inscribe(player, stack, w, msg, rig);
             case QUENCH -> {
                 Medium m = Medium.byIndex(msg.medium());
                 if (m == Medium.ESSENCE && !player.isCreative()
@@ -982,7 +986,7 @@ public final class WorkshopService {
             }
             case SOUL -> bind(player, w, msg, msg.disaster() ? 0 : score);
             case FINISH -> finishPass(player, w, msg, score, window, extra, rig);
-            case FACET -> facet(player, stack, w, msg, score, window, extra);
+            case FACET -> facet(player, stack, w, msg, score, window, extra, rig);
             case CAST -> {
                 return; // the Casting Table's own (CastingService)
             }
@@ -1027,11 +1031,12 @@ public final class WorkshopService {
      * Relic forging rework step 2 (R8-R10 A): the facet, replayed at the bench's window and at twice it. A recut marks the
      * part, which every later roll of this relic swaps ({@link Recut#apply}).
      */
-    private static void facet(ServerPlayer player, ItemStack stack, WorkState w, StageResultPacket msg, double score, double window, int lvl) {
+    private static void facet(ServerPlayer player, ItemStack stack, WorkState w, StageResultPacket msg, double score, double window, int lvl, Rig rig) {
         List<Recut.Face> faces = facets(player.serverLevel(), stack, w);
         boolean[] rc = Recut.recuttable(faces);
-        FacetGame narrow = FacetGame.replay(w.seed, Math.max(1, lvl), window, rc, msg.runes());
-        FacetGame wide = FacetGame.replay(w.seed, Math.max(1, lvl), window * 2, rc, msg.runes());
+        FacetGame.Lapidary bench = FacetGame.Lapidary.of(rig, Math.max(1, lvl));
+        FacetGame narrow = FacetGame.replay(w.seed, Math.max(1, lvl), window, rc, bench, msg.runes());
+        FacetGame wide = FacetGame.replay(w.seed, Math.max(1, lvl), window * 2, rc, bench, msg.runes());
         w.scores.put(Stage.FACET, msg.disaster() ? 0 : Math.max(narrow.score(), Math.min(score, wide.score())));
         if (narrow.recut() >= 0 && w.recut.isEmpty()) {
             w.recut = Recut.mark(faces, narrow.recut());
@@ -1192,18 +1197,21 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
         return Math.min(score, 0.5 + 0.5 * Math.max(0, took) / least);
     }
 
-    private static void inscribe(ServerPlayer player, ItemStack stack, WorkState w, StageResultPacket msg) {
+    private static void inscribe(ServerPlayer player, ItemStack stack, WorkState w, StageResultPacket msg, Rig rig) {
         List<List<StageOpenPacket.Choice>> offered = candidates(player, stack, w);
         int slots = offered.size();
         // The runes are read here against the script, not taken on the client's word (rf191).
-        List<RuneScript.Glyph> script = script(player, w, slots);
+        List<RuneScript.Glyph> script = new ArrayList<>(script(player, w, slots));
+        // Expandable stations (E8): the Inlay Bench as built (its rune book, copper tray, amethyst and seat swaps).
+        RuneScript.Desk desk = RuneScript.Desk.of(rig);
+        int book = RuneScript.book(script, desk);
         List<RuneScript.Mark> marks = new ArrayList<>();
         int[] overs = new int[slots];
         int broken = 0;
         for (int i = 0; i < script.size(); i++) {
             RuneScript.Glyph g = script.get(i);
             RuneScript.Drawn d = i < msg.runes().size() ? RuneScript.Drawn.decode(msg.runes().get(i)) : null;
-            RuneScript.Mark m = RuneScript.mark(g, d);
+            RuneScript.Mark m = RuneScript.mark(g, d, desk, i == book);
             marks.add(m);
             if (m.broken()) broken++;
             else WorkshopEvents.drewRune(player, g.id());
@@ -1224,10 +1232,10 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
         }
         w.strengths = strengths;
         w.picks = picks;
-        w.weaves = w.kind == JobKind.ARTIFACT ? Weave.weave(ring) : new ArrayList<>();
+        w.weaves = w.kind == JobKind.ARTIFACT ? Weave.seated(ring, Weave.seat(slots, msg.lean(), desk.swaps()), desk.link()) : new ArrayList<>();
         w.overs = new ArrayList<>();
         for (int o : overs) w.overs.add(o);
-        w.broken = broken;
+        w.broken = desk.copperTray() ? 0 : broken;
         double sum = 0;
         for (double d : strengths) sum += d;
         w.scores.put(Stage.INSCRIBE, strengths.isEmpty() ? 0.5 : sum / strengths.size());

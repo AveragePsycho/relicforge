@@ -15,12 +15,21 @@ public final class BenchFittings {
 
     /** The fitting a craft of {@code kind} ({@link BenchCraft#GEM} or {@link BenchCraft#WIRE}) makes from {@code material}. */
     public static ItemStack make(String kind, String material, double quality, int level) {
-        if (BenchCraft.GEM.equals(kind)) {
-            // A cut gem: a GEM for gear, a relic's lens at the Fitter's Bench (RelicFittings.as). Its stone gives its element.
-            return FittingItem.create(new Fitting(FittingSlot.GEM, gemItem(material), element(material), quality));
-        }
-        // A spool of wire: INLAY for gear, wound as a relic's coil. A finer gauge (more dies) holds more.
-        double gauge = Math.min(1, 0.8 + 0.04 * WireGame.dies(level));
+        if (BenchCraft.GEM.equals(kind)) return gem(material, quality);
+        return wire(material, quality, WireGame.dies(level));
+    }
+
+    /** A cut gem: a GEM for gear, a relic's lens at the Fitter's Bench (RelicFittings.as). Its stone gives its element. */
+    public static ItemStack gem(String material, double quality) {
+        return FittingItem.create(new Fitting(FittingSlot.GEM, gemItem(material), element(material), quality));
+    }
+
+    /**
+     * A spool of wire drawn through {@code dies} dies: INLAY for gear, wound as a relic's coil. A finer gauge (more dies)
+     * holds more. Expandable stations (E8): the dies are the bench's draw plates; a long run gives more spools (BenchCraft).
+     */
+    public static ItemStack wire(String material, double quality, int dies) {
+        double gauge = Math.min(1, 0.8 + 0.04 * dies);
         return FittingItem.create(new Fitting(FittingSlot.INLAY, metalItem(material), "", quality * gauge));
     }
 

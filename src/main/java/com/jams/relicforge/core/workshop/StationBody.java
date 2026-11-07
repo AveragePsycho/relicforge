@@ -56,7 +56,13 @@ public final class StationBody {
             spec("fitters_bench", "bench_section", 3, p("vise", 1)),
             // The Casting Forge keeps its kiln (its walls are its body, the hollow its size); these are its parts.
             spec("relic_forge", "relic_forge", 27, p("bellows", 3), p("chimney", 4), p("spy_glass", 1), p("forge_shelf", 3)),
-            spec("soul_font", "font_rim", 25, p("candles", 4), p("soul_lantern", 4)));
+            spec("soul_font", "font_rim", 25, p("candles", 4), p("soul_lantern", 4)),
+            // The relic thread's benches (E8): the Jeweller's Bench (FacetGame.Lapidary), the Wire Bench
+            // (WireGame.Drawbench) and the Inlay Bench (RuneScript.Desk).
+            spec("jewellers_bench", "lapidary_board", 3, p("loupe", 3), p("cleaving_block", 1), p("iron_lap", 1), p("felt_buff", 1),
+                    p("angle_plate", 1)),
+            spec("wire_bench", "draw_run", 5, p("draw_plate", 2), p("annealing_furnace", 1), p("tallow_pot", 1), p("ratchet", 1)),
+            spec("inlay_bench", "inlay_desk", 3, p("bookshelf", 3), p("rune_book", 1), p("copper_tray", 1), p("amethyst", 1)));
 
     /** The largest kiln hollow (workshop.Stations.CHAMBER_MAX). */
     public static final int CHAMBER_MAX = 27;
