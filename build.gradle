@@ -125,9 +125,8 @@ sourceSets { dhapi { java { srcDir 'src/dhapi/java' } } }
 // types, so they compile with the mod's own sources, and the jar task leaves them out: Jade's real classes are used.
 sourceSets.main.java { srcDir 'src/jadeapi/java' }
 
-// The same for the few Ponder API types compat/PonderCompat and compat/PonderScenes use (src/ponderapi/README.md):
-// they compile with the mod and are left out of the jar; the real Ponder rides inside the jar (jarJar below).
-sourceSets.main.java { srcDir 'src/ponderapi/java' }
+// Ponder: Gradle compiles against the real Ponder jar (dependencies below); src/ponderapi holds stand-ins only for
+// offline compile checks (tools/compile_check.sh), so every Gradle build also proves the stand-ins match Ponder's API.
 
 // Jar-in-Jar: Ponder and the Flywheel it needs ship inside Relicforge's jar, the way Create ships them, so players
 // install nothing extra. Forge unpacks them at launch and keeps only the newest copy when another mod (Create) brings
@@ -196,17 +195,19 @@ dependencies {
     // (maven { url = 'https://maven.theillusivec4.top/' }) and uncomment this line:
     // runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.9.1+1.20.1")
 
-    // Ponder (the Create team's scene library) and Flywheel, which Ponder needs on the client: bundled, not compiled
-    // against (Relicforge compiles against src/ponderapi). Versions are the ones Create 6 for 1.20.1 ships with; the
-    // ranges let Forge pick a newer copy another mod brings. Neither is on the dev client's classpath, so runClient
-    // has no Ponder scenes (the stand-ins would shadow it).
-    // transitive = false: Ponder's own POM pulls an older Flywheel (1.0.0-215), which would ship as a second copy.
+    // Ponder (the Create team's scene library) and Flywheel, which Ponder needs on the client. Versions are the ones
+    // Create 6 for 1.20.1 ships with (gradle.properties). Compiled against and on the dev client (runClient), and
+    // bundled into the jar players install (jarJar), where the ranges let Forge pick a newer copy another mod brings.
+    // transitive = false everywhere: Ponder's own POM pulls an older Flywheel (1.0.0-215), a second copy.
+    implementation(fg.deobf("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}")) { transitive = false }
+    compileOnly(fg.deobf("dev.engine-room.flywheel:flywheel-forge-api-${minecraft_version}:${flywheel_version}")) { transitive = false }
+    runtimeOnly(fg.deobf("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")) { transitive = false }
     jarJar(group: 'net.createmod.ponder', name: "Ponder-Forge-${minecraft_version}", version: '[1.0,2.0)') {
-        jarJar.pin(it, '1.0.91')
+        jarJar.pin(it, ponder_version)
         transitive = false
     }
     jarJar(group: 'dev.engine-room.flywheel', name: "flywheel-forge-${minecraft_version}", version: '[1.0,2.0)') {
-        jarJar.pin(it, '1.0.6-beta-266')
+        jarJar.pin(it, flywheel_version)
         transitive = false
     }
 

@@ -13979,7 +13979,11 @@ are bundled in Relicforge's jar since rf777 (Jar-in-Jar, Jams 2026-11-07: "packa
   `net.createmod.ponder:Ponder-Forge-1.20.1` [1.0,2.0) pinned 1.0.91 and `dev.engine-room.flywheel:flywheel-forge-1.20.1`
   [1.0,2.0) pinned 1.0.6-beta-266, both `transitive = false` (Ponder's POM drags in Flywheel 1.0.0-215 as a second copy) (Create 6's own versions, from its mc1.20.1/dev gradle.properties). `gradlew build`
   now makes `build/libs/relicforge-<v>.jar` with both inside (reobfJarJar) and the bare `-slim` jar; install the one
-  without "-slim". CI runs `gradlew jarJar` and lists the nested jars. The dev client (runClient) has no Ponder.
+  without "-slim". CI runs `gradlew jarJar` and checks one of each nested jar.
+- **rf777c dev client:** Gradle compiles against the real Ponder (`implementation fg.deobf`, Flywheel API
+  `compileOnly`, Flywheel `runtimeOnly`, versions `ponder_version`/`flywheel_version` in gradle.properties), so
+  runClient has Ponder and the scenes. src/ponderapi is no longer a Gradle source dir; the stand-ins serve only
+  tools/compile_check.sh (and CI proves they match, since a mismatch would fail the real compile).
 - **Optional, like Jade:** `compat/PonderCompat.setup()` (client setup) adds the plugin only when `ModList` has
   "ponder"; `compat/PonderScenes` (the PonderPlugin) is the only class that touches Ponder types. Those are
   compile-only stand-ins in `src/ponderapi/java` (README there; build.gradle compiles them and leaves

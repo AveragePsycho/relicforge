@@ -1,8 +1,7 @@
-Compile-only stand-ins for the few Ponder API types `compat/PonderCompat` and `compat/PonderScenes` use (Ponder, the
-Create team's scene library, MIT: https://github.com/Creators-of-Create/Ponder, branch `mc1.20.1/dev`). They compile
-with the mod's own sources but are left out of the jar (`jar { exclude 'net/createmod/**' }` in build.gradle): at
-runtime Ponder's real classes are used, and Relicforge only touches them when Ponder is installed
-(`ModList.isLoaded("ponder")`, see `compat/PonderCompat`). Only the members Relicforge calls are declared; their names,
+Stand-ins for the few Ponder API types `compat/PonderCompat` and `compat/PonderScenes` use (Ponder, the Create team's
+scene library, MIT: https://github.com/Creators-of-Create/Ponder, branch `mc1.20.1/dev`), for offline compile checks
+only (`tools/compile_check.sh`, where Ponder's maven can't be reached). Gradle never compiles them (rf777c): it
+compiles against the real Ponder jar, so a Gradle build (CI) fails if these drift from Ponder's API. Only the members Relicforge calls are declared; their names,
 parameter types and return types must match Ponder's exactly (they were copied from the mc1.20.1/dev sources), so
 keep them in step if Ponder changes.
 
