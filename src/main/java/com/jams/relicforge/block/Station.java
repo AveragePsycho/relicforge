@@ -19,7 +19,11 @@ public enum Station {
     /** rf750 step 2: the finishing stations, one for each {@link Finish} pass. */
     GRINDSTONE_MILL(Stage.FINISH),
     ARMOURERS_STAND(Stage.FINISH),
-    BALANCE_BEAM(Stage.FINISH);
+    BALANCE_BEAM(Stage.FINISH),
+    /** rf753 step 3: the fitting stations, and the bench that joins fittings to a finished head. */
+    LATHE(Stage.FIT),
+    STITCHING_FRAME(Stage.FIT),
+    FITTERS_BENCH(null);
 
     public final Stage stage;
 
@@ -34,7 +38,7 @@ public enum Station {
 
     /** rf750: whether the old forging path (relics, modules, sundries, pre-rework works) runs a stage here. */
     public boolean oldPath() {
-        return this != SOUL_FONT && stage != Stage.FINISH;
+        return this != SOUL_FONT && stage != Stage.FINISH && stage != Stage.FIT && this != FITTERS_BENCH;
     }
 
     /** rf750 step 2: the finishing pass this station gives, or null. */

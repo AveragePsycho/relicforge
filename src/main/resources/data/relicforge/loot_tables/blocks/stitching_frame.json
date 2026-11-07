@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "relicforge:stitching_frame",
+     "functions": [
+      {
+       "function": "minecraft:copy_state",
+       "block": "relicforge:stitching_frame",
+       "properties": [
+        "tier"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

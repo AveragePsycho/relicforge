@@ -13801,3 +13801,25 @@ right one). Each logs its input in the result's `runes` and the server replays i
   carried hot works cool at half speed. "Lit" is not checked (the Hearth has no lit state).
 - Left: blunt/armour pass stat leanings (finish only feeds quality now), gear twists at the font, fittings (step 3+),
   guide pages, real textures.
+
+## rf753: forging rework step 3, fittings part 1 (Fitter's Bench, Lathe, Stitching Frame) and stat leanings
+
+Not playtested. Q14 A/Q15 A: fittings are optional slots (`core/workshop/FittingSlot.of(kind)`), each its own item
+(`item/FittingItem`, NBT `Fitting` = `Fitting.encode()`: slot|material|element|quality), joined at the **Fitter's
+Bench** (`FittingService.fit`: use it holding a finished cast head, next stage the Soul Font; each slot takes the best
+carried fitting that beats what's there, the replaced one comes back). They sit on `WorkState.fittings` (NBT
+`Fittings`) and count in `Grading.castScore` at 0.5 each, 1.5 at most, empty slots left out.
+- **Lathe** (`LatheGame`, `LatheScreen`): a blank (planks, log, bone, any ingot) turned to a guard, grip, pommel, haft
+  or bezel: Space pumps (pole lathe L1-2, flywheel L3 = stonecutter fixture, powered L4), hold to cut, mouse x column,
+  y depth; reaching more than 0.22*window below the surface catches (gouge, spin stalls, -0.08 each).
+- **Stitching Frame** (`StitchGame`, `StitchScreen`): leather/wool + 1 string -> wrap, padding or straps. Space on
+  the tick drives the needle, hold the mouse to pull taut (release at 0.7 of the pull); spool rack (2 wool) at L3
+  forgives the pull. Both games use `Stage.FIT` packets, routed to `FittingService` like the Casting Table's.
+- **Workmanship** (`core/workshop/Workmanship`, stack tag `Workmanship`, applied in `ArtifactNbt.profile(stack)` with
+  an LRU): a cast piece keeps integrity, form, its finish and fittings, and each leans its stat (integrity ->
+  durability, form -> damage/armor, edge -> damage + crit chance, armour finish -> toughness + KB resist, blunt finish
+  -> damage + knockback, guard -> resistance, grip/haft -> attack speed, pommel -> crit damage, wrap -> stamina regen,
+  padding -> KB resist + toughness, straps -> status resist, gem -> its element's power, inlay -> element power).
+  Loot and older pieces carry none. The tooltip lists fittings.
+- Relic slots BEZEL/LENS/COIL exist for the relic thread (no artifact effect). Step 4 (jeweller, wire, inlay benches)
+  is the relic thread's, for both kinds, outputting `FittingItem` GEM/INLAY. Material properties on fittings: not yet.

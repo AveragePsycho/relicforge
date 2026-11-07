@@ -278,6 +278,12 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> FORGE_CHIMNEY = ITEMS.register("forge_chimney", () -> new BlockItem(ModBlocks.CHIMNEY.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> HAMMER_RACK = ITEMS.register("hammer_rack", () -> new BlockItem(ModBlocks.HAMMER_RACK.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> STATION_BRACE = ITEMS.register("station_brace", () -> new BlockItem(ModBlocks.STATION_BRACE.get(), new Item.Properties()));
+    /** rf753 (forging rework step 3): a fitting (item.FittingItem), and the fitting stations. */
+    public static final RegistryObject<com.jams.relicforge.item.FittingItem> FITTING = ITEMS.register("fitting",
+            () -> new com.jams.relicforge.item.FittingItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<BlockItem> LATHE = ITEMS.register("lathe", () -> new BlockItem(ModBlocks.LATHE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> STITCHING_FRAME = ITEMS.register("stitching_frame", () -> new BlockItem(ModBlocks.STITCHING_FRAME.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> FITTERS_BENCH = ITEMS.register("fitters_bench", () -> new BlockItem(ModBlocks.FITTERS_BENCH.get(), new Item.Properties()));
     public static final RegistryObject<com.jams.relicforge.item.MoldItem> MOLD = ITEMS.register("mold",
             () -> new com.jams.relicforge.item.MoldItem(new Item.Properties().stacksTo(1)));
     /** Relic forging rework: a relic's matrix (item.MatrixItem), and a matrix pattern found in the wild. */

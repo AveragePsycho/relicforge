@@ -31,7 +31,12 @@ public enum Stage {
      * rf750 step 2: the finishing pass after the quench ({@link Finish}): the Grindstone Mill for an edge, the
      * Armourer's Stand for armour, the Balance Beam for a blunt head. Gives edge or finish.
      */
-    FINISH;
+    FINISH,
+    /**
+     * rf753 (forging rework step 3): a fitting turned at the Lathe or sewn at the Stitching Frame. Not a stage of any work:
+     * it makes a fitting item from a blank, and no order runs it.
+     */
+    FIT;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

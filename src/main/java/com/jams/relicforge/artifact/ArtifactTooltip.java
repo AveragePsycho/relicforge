@@ -69,6 +69,16 @@ public final class ArtifactTooltip {
             for (MotifRule rule : r.rules()) rule(rule, relic, r.affix().kind() == ArtifactAffix.Kind.RELIC, colour, tooltip);
         }
 
+        // rf753: the fittings joined at the Fitter's Bench.
+        com.jams.relicforge.core.workshop.Workmanship wm = ArtifactNbt.workmanship(stack);
+        if (wm != null && !wm.fittings().isEmpty()) {
+            tooltip.add(Component.translatable("tooltip.relicforge.artifact.fittings").withStyle(ChatFormatting.GRAY));
+            for (com.jams.relicforge.core.workshop.Fitting f : wm.fittings()) {
+                tooltip.add(Component.translatable("tooltip.relicforge.artifact.fitting", com.jams.relicforge.item.FittingItem.describe(f),
+                        Math.round(f.quality() * 100) + "%").withStyle(ChatFormatting.DARK_GREEN));
+            }
+        }
+
         // rf270: the sigil stones set in it, and how many sockets are left.
         com.jams.relicforge.sigil.SigilTooltip.sockets(p, tooltip);
         for (com.jams.relicforge.core.artifact.SigilProfile sp : p.sigils()) com.jams.relicforge.sigil.SigilTooltip.lines(sp, tooltip, true);

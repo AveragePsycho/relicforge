@@ -64,7 +64,7 @@ public final class Stations {
 
     /** The stations that have levels of their own. The Bellows and the Quench Trough are fixtures of their stations. */
     public enum Kind {
-        CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, INSCRIPTION_TABLE, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM;
+        CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, INSCRIPTION_TABLE, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM, LATHE, STITCHING_FRAME;
 
         @Nullable
         public static Kind of(BlockState state) {
@@ -78,6 +78,8 @@ public final class Stations {
                 case GRINDSTONE_MILL -> GRINDSTONE_MILL;
                 case ARMOURERS_STAND -> ARMOURERS_STAND;
                 case BALANCE_BEAM -> BALANCE_BEAM;
+                case LATHE -> LATHE;
+                case STITCHING_FRAME -> STITCHING_FRAME;
                 default -> null;
             };
         }
@@ -128,6 +130,12 @@ public final class Stations {
                     new Fixture("smithing_table", 1, is(Blocks.SMITHING_TABLE)), tempered, resonant);
             case BALANCE_BEAM -> List.of(new Fixture("chains", 2, is(Blocks.CHAIN)),
                     new Fixture("lantern", 1, s -> s.is(Blocks.LANTERN) || s.is(Blocks.SOUL_LANTERN)), tempered, resonant);
+            // rf753 step 3: a chisel chest (a barrel) and a flywheel (a stonecutter's wheel); from level 4 powered.
+            case LATHE -> List.of(new Fixture("chisel_chest", 1, is(Blocks.BARREL)),
+                    new Fixture("flywheel", 1, is(Blocks.STONECUTTER)), tempered, resonant);
+            // A loom, then a spool rack (two blocks of wool: waxed thread forgives the pull).
+            case STITCHING_FRAME -> List.of(new Fixture("loom", 1, is(Blocks.LOOM)),
+                    new Fixture("spool_rack", 2, s -> s.is(BlockTags.WOOL)), tempered, resonant);
         };
     }
 

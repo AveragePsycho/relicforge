@@ -49,6 +49,13 @@ public final class ModBlocks {
             new double[][]{{3, 0, 3, 13, 2, 13}, {7, 2, 7, 9, 8, 9}, {3, 8, 5, 13, 15, 11}});
     public static final RegistryObject<WorkshopStationBlock> BALANCE_BEAM = station(Station.BALANCE_BEAM, SoundType.WOOD, 1.5f, 0,
             new double[][]{{4, 0, 4, 12, 2, 12}, {7, 2, 7, 9, 14, 9}, {0, 14, 7, 16, 15.5, 9}, {0.5, 7, 5, 5.5, 8.5, 11}, {10.5, 7, 5, 15.5, 8.5, 11}});
+    // rf753 step 3: the fitting stations. Shapes face north.
+    public static final RegistryObject<WorkshopStationBlock> LATHE = station(Station.LATHE, SoundType.WOOD, 1.5f, 0,
+            new double[][]{{0, 0, 4, 16, 2, 12}, {1, 2, 6, 3, 10, 10}, {13, 2, 6, 15, 10, 10}, {3, 6.5, 7, 13, 8.5, 9}, {5, 2, 2, 11, 4, 5}});
+    public static final RegistryObject<WorkshopStationBlock> STITCHING_FRAME = station(Station.STITCHING_FRAME, SoundType.WOOD, 1.5f, 0,
+            new double[][]{{2, 0, 6, 14, 2, 10}, {2, 2, 7, 4, 15, 9}, {12, 2, 7, 14, 15, 9}, {4, 5, 7.5, 12, 13, 8.5}});
+    public static final RegistryObject<WorkshopStationBlock> FITTERS_BENCH = station(Station.FITTERS_BENCH, SoundType.WOOD, 1.5f, 0,
+            new double[][]{{0.5, 0, 2, 15.5, 11, 14}, {2, 11, 4, 6, 13, 8}, {10, 11, 9, 14, 12, 12}});
 
     // rf750 (forging rework): the multiblock stations' parts. Shapes face north; the block turns them.
     public static final RegistryObject<com.jams.relicforge.block.forge.SoulFontBlock> SOUL_FONT = BLOCKS.register("soul_font",

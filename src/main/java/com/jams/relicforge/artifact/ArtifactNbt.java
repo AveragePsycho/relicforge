@@ -51,7 +51,51 @@ public final class ArtifactNbt {
     @Nullable
     public static ArtifactProfile profile(ItemStack stack) {
         if (stack.isEmpty() || !(stack.getItem() instanceof ArtifactItem)) return null;
-        return fromStack(stack).map(ArtifactNbt::profile).orElse(null);
+        ArtifactProfile p = fromStack(stack).map(ArtifactNbt::profile).orElse(null);
+        if (p == null) return null;
+        // rf753: a cast piece's workmanship leans its stats.
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(WORKMANSHIP)) return p;
+        String w = tag.getString(WORKMANSHIP);
+        synchronized (LEANED) {
+            LeanKey key = new LeanKey(p, w);
+            ArtifactProfile hit = LEANED.get(key);
+            if (hit != null) return hit;
+            com.jams.relicforge.core.workshop.Workmanship wm = com.jams.relicforge.core.workshop.Workmanship.decode(w);
+            if (wm == null) return p;
+            var applied = wm.apply(p.genome().kind(), p.numbers(), p.stats());
+            ArtifactProfile out = p.withNumbers(applied.numbers(), applied.stats());
+            LEANED.put(key, out);
+            return out;
+        }
+    }
+
+    /** rf753: the stack tag a cast piece's workmanship is kept in (core.workshop.Workmanship). */
+    public static final String WORKMANSHIP = "Workmanship";
+
+    private record LeanKey(ArtifactProfile profile, String workmanship) {
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof LeanKey k && k.profile == profile && k.workmanship.equals(workmanship);
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(profile) * 31 + workmanship.hashCode();
+        }
+    }
+
+    private static final java.util.Map<LeanKey, ArtifactProfile> LEANED = new java.util.LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<LeanKey, ArtifactProfile> e) {
+            return size() > 256;
+        }
+    };
+
+    /** rf753: the workmanship a stack carries, or null. */
+    public static com.jams.relicforge.core.workshop.Workmanship workmanship(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null || !tag.contains(WORKMANSHIP) ? null : com.jams.relicforge.core.workshop.Workmanship.decode(tag.getString(WORKMANSHIP));
     }
 
     private static final int CACHE_SIZE = 512;

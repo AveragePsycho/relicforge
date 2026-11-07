@@ -11,6 +11,9 @@
     "relicforge:pattern_bench",
     "relicforge:hammer_rack",
     "relicforge:armourers_stand",
-    "relicforge:balance_beam"
+    "relicforge:balance_beam",
+    "relicforge:lathe",
+    "relicforge:stitching_frame",
+    "relicforge:fitters_bench"
   ]
 }

@@ -326,6 +326,8 @@ public final class WorkshopService {
                 : WorkpieceNbt.is(player.getOffhandItem()) ? InteractionHand.OFF_HAND : null;
         // rf750: a sacrifice laid on the Soul Font, or taken back.
         if (station == Station.SOUL_FONT && hand == null && SoulFont.tend(player, pos)) return;
+        // rf753: the fitting stations and the Fitter's Bench.
+        if (FittingService.use(player, pos, station)) return;
         WorkshopTier tier = Workshop.tierAt(player.level(), pos);
         if (hand == null) {
             if (!practice(player, pos, station, tier)) info(player, pos, station, tier);
@@ -540,7 +542,8 @@ public final class WorkshopService {
      * keeps the smith's personal best).
      */
     public static boolean practice(ServerPlayer player, BlockPos pos, Station station, WorkshopTier tier) {
-        if (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty() || station.stage == null || station == Station.SOUL_FONT) return false;
+        if (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty() || station.stage == null || station == Station.SOUL_FONT
+                || station.stage == Stage.FIT) return false;
         SeededRandom r = new SeededRandom(Seeds.combine(player.level().getGameTime(), player.getUUID().getLeastSignificantBits()));
         long seed = r.nextLong();
         Rarity rarity = tier.maxRarity;
@@ -762,6 +765,10 @@ public final class WorkshopService {
             CastingService.result(player, msg);
             return;
         }
+        if (msg.stage() == Stage.FIT) {
+            FittingService.result(player, msg);
+            return;
+        }
         if (com.jams.relicforge.alchemy.LabService.altarResult(player, msg)) return;
         Pending p = PENDING.get(player.getUUID());
         if (p == null || !p.pos.equals(msg.pos()) || p.stage != msg.stage()) return;
@@ -791,6 +798,7 @@ public final class WorkshopService {
             case CAST -> 0;
             case SOUL -> ALTAR_LEAST;
             case FINISH -> FINISH_LEAST;
+            case FIT -> 0; // the fitting stations' own (FittingService)
         };
         long took = now - p.openedAt;
         PENDING.remove(player.getUUID());
@@ -963,6 +971,10 @@ public final class WorkshopService {
     public static void leave(ServerPlayer player, StageLeavePacket msg) {
         if (msg.stage() == Stage.CAST) {
             CastingService.leave(player, msg);
+            return;
+        }
+        if (msg.stage() == Stage.FIT) {
+            FittingService.leave(player, msg);
             return;
         }
         if (com.jams.relicforge.alchemy.LabService.altarLeave(player, msg)) return;
@@ -1213,6 +1225,8 @@ StationFx.play(level, StationMove.CINDER, StationFx.colour(null), c);
                 a = gen.forge(a, w.picks, w.strengths, w.weaves, w.overs, o.flaws());
                 a = echoed(a, w); // rf750: the Soul Font's echo
                 result = ArtifactNbt.toStack(a);
+                // rf753: a cast piece keeps how it was made; each step's score leans the stat it feeds.
+                if (w.cast()) result.getOrCreateTag().putString(ArtifactNbt.WORKMANSHIP, com.jams.relicforge.core.workshop.Workmanship.of(w).encode());
                 name = result.getHoverName();
                 if (a.rarity() == Rarity.MYTHIC) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/mythic_artifact");
                 com.jams.relicforge.artifact.AlloyBook.made(player, a.alloy().named()); // rf490: its guide page
@@ -1340,6 +1354,7 @@ StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
         com.jams.relicforge.alchemy.LabService.forget(player);
         PENDING.remove(player);
         LAST_FX.remove(player);
+        FittingService.forget(player);
     }
 
     // --- helpers --------------------------------------------------------------------------------
@@ -1390,6 +1405,11 @@ StationFx.play(level, StationMove.SHATTER, StationFx.colour(w.rarity), c);
     }
 
     /** P4: a work that can't start or an upgrade short of shards: the reason on the action bar and the refused thunk, no chat. */
+    /** rf753: the refusal, for the other workshop services. */
+    static void refuseShared(ServerPlayer player, Component why) {
+        refuse(player, why);
+    }
+
     private static void refuse(ServerPlayer player, Component why) {
         com.jams.relicforge.juice.Juice.refused(player, why.copy().withStyle(ChatFormatting.YELLOW));
     }
