@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:quench_trough"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.station.quench_trough.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.station.quench_trough.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "parent": "relicforge:main/hearth",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

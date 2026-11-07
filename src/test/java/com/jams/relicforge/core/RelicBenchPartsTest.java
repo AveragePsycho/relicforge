@@ -34,6 +34,13 @@ class RelicBenchPartsTest {
         assertEquals(3, StationBody.of("inlay_bench").part("bookshelf").max());
     }
 
+    @Test
+    void everyPartHasABlockOnItsGuidePage() {
+        for (StationBody.Spec spec : StationBody.SPECS.values())
+            for (StationBody.Part p : spec.parts())
+                assertTrue(com.jams.relicforge.core.guide.visual.StationBuild.PART_ITEMS.containsKey(p.id()), spec.station() + " part " + p.id());
+    }
+
     // --- the Jeweller's Bench -----------------------------------------------------------------
 
     @Test

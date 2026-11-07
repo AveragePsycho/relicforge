@@ -13970,6 +13970,16 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf763: guide pages for building out stations (Jams 2026-11-07: "the guidebook pages for the new multiblock system")
+
+Not playtested. Workshop chapter, new section "Building out": the rf758 BuildOutDemo page, then one build sheet a
+station (`StationBuild`, 13 pages from `GuideContent.BUILD_SHEETS`), each written in on the station's first use
+(hidden `workshop/station/<id>`; the kiln's waits on casting_table; added quench_trough's missing advancement). A sheet
+grows the body beside the core and drops each part (from `StationBody.SPECS`, icons in `StationBuild.PART_ITEMS`)
+onto it, naming it and what it changes (`guide.relicforge.part.<id>[.does]`); the caption says what the body's size
+does. No numbers on the page. A new part needs an entry in PART_ITEMS and its two lang lines (RelicBenchPartsTest and
+GuideTest check). Previews: /mnt/project-files/forging/previews/build-sheets/.
+
 ## rf759: expandable relic benches, the Jeweller's, Wire and Inlay Benches built out (E8)
 
 Doc tab "Expandable stations" in https://claude.ai/artifact/NG5kHTCbvb4fcURVshdJjT (Jams all A). On rf758's framework. Not playtested.
