@@ -32,6 +32,14 @@
     {
       "id": "minecraft:dark_prismarine",
       "required": false
+    },
+    {
+      "id": "minecraft:end_stone",
+      "required": false
+    },
+    {
+      "id": "minecraft:prismarine",
+      "required": false
     }
   ]
 }

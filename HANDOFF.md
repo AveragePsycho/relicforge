@@ -14267,3 +14267,8 @@ Floor is the footing: `core/workshop/WorkshopRoom` (pure flood + floor grade) an
 cache, room-part spots, hall). `StationBody.Part.room` marks room parts; `Stations.layout(level, core, spec, fresh)`
 returns `partAt`/`parts`/`bolted`; `Stations.Kiln` has `bolted` too. New parts: decide bolted (`p`) or room (`r`) in
 `StationBody.SPECS`. Square marks ROOM/FLOOR in `ClientSurvey`. Design + kiln-stone plan: DESIGN.md "rf778".
+
+## rf780 kiln stones (2026-11-07, not playtested)
+
+`core/workshop/KilnStone` (families, mix, purity) read from the kiln's walls in `Stations.flood`; tuning lives in its
+static block. `RelicForgeBlockEntity.kilnStone` holds the mix between reads. DESIGN.md "rf780".
