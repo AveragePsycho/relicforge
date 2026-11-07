@@ -348,6 +348,14 @@ public final class ChestLoot {
         return r.blueprintChance() > 0 && rng.nextDouble() < Math.min(MAX_CHANCE, r.blueprintChance() * multiplier);
     }
 
+    /** Relic forging rework (R3): a matrix pattern turns up where blueprints do, a little less often. */
+    public static final double MATRIX_SHARE = 0.75;
+
+    /** Whether this chest holds a matrix pattern (rolled on its own, after the blueprint). */
+    public static boolean rollMatrixPattern(Resolved r, SeededRandom rng, double multiplier) {
+        return r.blueprintChance() > 0 && rng.nextDouble() < Math.min(MAX_CHANCE, r.blueprintChance() * MATRIX_SHARE * multiplier);
+    }
+
     static Optional<Rarity> rarity(Tier tier, SeededRandom rng) {
         List<Map.Entry<Rarity, Integer>> entries = tier.rarities().entrySet().stream()
                 .filter(e -> e.getKey() != Rarity.MYTHIC).toList();

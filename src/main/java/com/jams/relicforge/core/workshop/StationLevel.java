@@ -60,6 +60,14 @@ public final class StationLevel {
         };
     }
 
+    /**
+     * Relic forging rework (R2 A): the highest relic rank a kiln of {@code level} melts and casts: level 1 Uncommon,
+     * 2 Rare, 3 and 4 Fabled, 5 Mythic (the font's caps, on the kiln).
+     */
+    public static Rarity relicCap(int level) {
+        return fontCap(level);
+    }
+
     /** The font passes the sacrifice's echo on from this level (Jams, answer 11). */
     public static final int ECHO_LEVEL = 4;
 

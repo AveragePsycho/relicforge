@@ -186,6 +186,26 @@ public final class Stations {
         if (state.getValue(StationTier.PROPERTY) != want) level.setBlock(core, state.setValue(StationTier.PROPERTY, want), 3);
     }
 
+    /** Relic forging rework (R6 A): what counts as a standing stone round the Attunement Circle (walls, amethyst...). */
+    public static final TagKey<Block> RING_STONE = tag("workshop/ring_stone");
+    /** How far out the circle's stones stand: a ring 2 to 5 blocks from the altar, a block below it to two above. */
+    public static final int STONE_NEAR = 2, STONE_FAR = 5;
+
+    /**
+     * Relic forging rework (R6 A): the standing stones round a Resonance Altar (the Attunement Circle's core), counted one
+     * per column, so a stone two blocks tall is still one stone. Each steadies one of the altar's rings.
+     */
+    public static int stones(Level level, BlockPos core) {
+        Set<Long> columns = new HashSet<>();
+        for (BlockPos p : BlockPos.betweenClosed(core.offset(-STONE_FAR, -1, -STONE_FAR), core.offset(STONE_FAR, 2, STONE_FAR))) {
+            int dx = Math.abs(p.getX() - core.getX()), dz = Math.abs(p.getZ() - core.getZ());
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d < STONE_NEAR || d > STONE_FAR + 0.5) continue;
+            if (level.getBlockState(p).is(RING_STONE)) columns.add(BlockPos.asLong(p.getX(), 0, p.getZ()));
+        }
+        return columns.size();
+    }
+
     /** The level of the station at {@code pos}, 0 if none or its structure doesn't hold. */
     public static int level(Level level, BlockPos pos) {
         Reading r = read(level, pos);

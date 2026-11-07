@@ -52,6 +52,11 @@ public final class Grading {
             };
             sum += wt * w.score(s);
             weight += wt;
+            // Relic forging rework: a relic cast's pour counts its integrity too, as an artifact's does.
+            if (s == Stage.CAST && w.relicCast()) {
+                sum += 0.8 * w.integrity;
+                weight += 0.8;
+            }
         }
         return weight == 0 ? 0 : sum / weight;
     }
@@ -98,10 +103,10 @@ public final class Grading {
         } else if (w.done(Stage.RESONANCE) && r.atLeast(Rarity.FABLED) && w.score(Stage.RESONANCE) < PARTIAL_FORMATION) {
             r = Rarity.values()[r.ordinal() - 1];
         }
-        if (q == Quality.PERFECT && r != Rarity.MYTHIC && w.tier.makes(r.promoted()) && !intoFabled(w, r)) r = r.promoted();
-        r = w.tier.cap(r);
+        if (q == Quality.PERFECT && r != Rarity.MYTHIC && makes(w, r.promoted()) && !intoFabled(w, r)) r = r.promoted();
+        r = cap(w, r);
         int flaws = (q == Quality.FLAWED ? 1 : 0) + (w.brittleness >= 0.5 ? 1 : 0) + (w.brittleness >= 0.8 ? 1 : 0)
-                + (w.rarity.atLeast(Rarity.FABLED) ? w.broken : 0);
+                + (w.rarity.atLeast(Rarity.FABLED) ? w.broken : 0) + (w.relicCast() ? w.cracks : 0);
         flaws = Math.min(2, flaws);
         int overs = 0;
         for (int o : w.overs) overs += o;
@@ -142,7 +147,19 @@ public final class Grading {
      * one there; a piece already Fabled can still go on to Mythic. rf486: nor does it lift any work that had a stage
      * retried with a Phoenix Cinder into Fabled or Mythic, so cinders buy better work at its own rank, never a rank up there.
      */
+    /** Whether the work's station makes {@code r}: a relic cast's kiln cap, else the old tier. */
+    static boolean makes(WorkState w, Rarity r) {
+        return w.relicCast() && w.cap != null ? w.cap.atLeast(r) : w.tier.makes(r);
+    }
+
+    static Rarity cap(WorkState w, Rarity r) {
+        return makes(w, r) ? r : w.relicCast() && w.cap != null ? w.cap : w.tier.maxRarity;
+    }
+
     static boolean intoFabled(WorkState w, Rarity r) {
+        // Relic forging rework (R18 A): the bloom promotes a fusion, never a Perfect forging; a shard cast's Perfect still
+        // lifts it, but only below Fabled.
+        if (w.relicCast() && (w.kind == JobKind.FUSION || r.promoted().atLeast(Rarity.FABLED))) return true;
         if (!w.retried.isEmpty() && r.promoted().atLeast(Rarity.FABLED)) return true;
         // rf516: nor a relic into Mythic.
         if (w.rules >= 1 && w.kind.relic() && r.promoted() == Rarity.MYTHIC) return true;

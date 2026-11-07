@@ -119,6 +119,8 @@ public final class WorkshopService {
         if (!plan.ok()) return Component.translatable("workshop.relicforge.problem." + plan.problem().id());
         // rf750: metal is cast now, at the Casting Table; the Hearth's own path is for relics, modules and sundries.
         if (plan.kind() == JobKind.ARTIFACT) return Component.translatable("workshop.relicforge.problem.cast");
+        // Relic forging rework: so are relics, into a matrix (sundries and modules keep the Hearth).
+        if (plan.kind().relic()) return Component.translatable("workshop.relicforge.problem.cast_relic");
         boolean res = plan.elements().size() >= 2;
         List<Component> missing = new ArrayList<>();
         for (Station s : Station.values()) {
@@ -370,6 +372,11 @@ public final class WorkshopService {
                     Component.translatable("block.relicforge." + Station.next(w, next).id())), ChatFormatting.YELLOW);
             return;
         }
+        // Relic forging rework (R7 A): lumen that set before it reached the trough is air-set, not refused.
+        if (w.relicCast() && next == Stage.QUENCH && heat < WorkpieceNbt.WORKABLE) {
+            airSet(player, hand, stack, w, pos, heat, tier.window);
+            return;
+        }
         if (next.needsHeat() && heat < WorkpieceNbt.WORKABLE) {
             tell(player, Component.translatable("message.relicforge.workshop.too_cold"), ChatFormatting.BLUE);
             return;
@@ -380,6 +387,17 @@ public final class WorkshopService {
             if (!blaze && !fuel(player)) return;
         }
         open(player, pos, hand, stack, w, next, tier, heat, blaze);
+    }
+
+    /** Relic forging rework (R7 A): a relic cast's lumen that set in the air, settled as an air-cooled quench. */
+    private static void airSet(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, BlockPos at, double heat, double window) {
+        ServerLevel level = player.serverLevel();
+        level.playSound(null, at, SoundEvents.AMETHYST_BLOCK_STEP, SoundSource.BLOCKS, 0.8f, 0.6f);
+        level.playSound(null, at, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.6f, 0.7f);
+        StageResultPacket set = new StageResultPacket(at, Stage.QUENCH, hand == InteractionHand.OFF_HAND, false, false, 0, 0, "",
+                List.of(), List.of(), Medium.WATER.ordinal(), List.of(), List.of());
+        QuenchGame quench = QuenchGame.replay(Medium.WATER, heat, window, List.of(), w.twist(Stage.QUENCH), w.seed);
+        record(player, hand, stack, w, set, 0, quench, heat, window);
     }
 
     /** Blaze powder, when the smith carries some, burns hotter and steadier than coal: it's used first. */
@@ -406,6 +424,11 @@ public final class WorkshopService {
         int lvl = Math.max(1, Stations.level(player.level(), pos));
         SoulFont.Soul soul = null;
         Rarity ceiling = null;
+        if (w.relicCast()) {
+            // Relic forging rework: a relic cast plays at its station's level, but Fabled at level 1's window and Mythic
+            // narrower still on any station (rf516).
+            window = w.rarity == Rarity.MYTHIC ? WorkshopTier.MYTHIC_WINDOW : w.rarity == Rarity.FABLED ? StationLevel.window(1) : StationLevel.window(lvl);
+        }
         if (w.cast()) {
             window = StationLevel.window(lvl);
             if (stage == Stage.SOUL) {
@@ -442,6 +465,13 @@ public final class WorkshopService {
         int extra = 0;
         switch (stage) {
             case HEAT -> options.addAll(meltOrder(w)); // rf490: an alloy's materials, in the order they melt
+            case RESONANCE -> {
+                // Relic forging rework (R6 A): the Attunement Circle's standing stones, one steadying each ring.
+                if (w.relicCast()) {
+                    options.add("@stones");
+                    options.add(String.valueOf(Stations.stones(player.level(), pos)));
+                }
+            }
             case SHAPE -> {
                 if (w.cast()) {
                     // rf750: the cast on the anvil: its kind, the pour's integrity (its lumps) and the swings this anvil gives.
@@ -669,7 +699,9 @@ public final class WorkshopService {
                 for (ItemStack s : inputs) RelicNbt.fromStack(s).ifPresent(relics::add);
                 long salt = RelicContent.worldSalt(level.getServer());
                 if (v != 0) salt = Seeds.combine(salt, v);
-                return RelicContent.fusion().fuse(relics, salt, new Fusion.Options(rarity, w.lean));
+                // Relic forging rework: the keystone's parts weigh double, a kindred fusion keeps what its relics share.
+                return RelicContent.fusion().fuse(relics, salt, w.relicCast() ? new Fusion.Options(rarity, w.lean, w.keystone, w.kindred)
+                        : new Fusion.Options(rarity, w.lean));
             }
             List<RelicGenerator.Shard> shards = new ArrayList<>();
             for (ItemStack s : inputs) {
@@ -678,7 +710,7 @@ public final class WorkshopService {
                 Set<String> affinity = RelicShardItem.affinity(s);
                 for (int k = 0; k < s.getCount(); k++) shards.add(new RelicGenerator.Shard(Seeds.combine(w.seed, shards.size()), r.get(), affinity));
             }
-            return RelicContent.generator().fromShards(shards, rarity, v);
+            return RelicContent.generator().fromShards(shards, rarity, v, w.relicCast() ? w.lean : "");
         } catch (RuntimeException e) {
             com.jams.relicforge.RelicForge.LOGGER.warn("Workshop couldn't form a relic from its inputs", e);
             return null;
@@ -870,7 +902,7 @@ public final class WorkshopService {
                 // The client's score is taken up to what the accessibility widening (at most 2x) allows.
                 w.scores.put(Stage.QUENCH, Math.max(quench.score(band), Math.min(score, quench.score(band * 2))));
                 if (w.score(Stage.QUENCH) >= Grading.PERFECT) com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/quench_perfect");
-                if (w.cast()) break; // rf750: a cast piece goes on to the Soul Font
+                if (w.cast() || w.relicCast()) break; // rf750: a cast piece goes on to the Soul Font; a relic cast to its runes
                 WorkpieceNbt.write(stack, w);
                 finish(player, hand, stack, w, msg.pos());
                 return;

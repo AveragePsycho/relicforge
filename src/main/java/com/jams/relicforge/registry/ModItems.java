@@ -280,6 +280,11 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> STATION_BRACE = ITEMS.register("station_brace", () -> new BlockItem(ModBlocks.STATION_BRACE.get(), new Item.Properties()));
     public static final RegistryObject<com.jams.relicforge.item.MoldItem> MOLD = ITEMS.register("mold",
             () -> new com.jams.relicforge.item.MoldItem(new Item.Properties().stacksTo(1)));
+    /** Relic forging rework: a relic's matrix (item.MatrixItem), and a matrix pattern found in the wild. */
+    public static final RegistryObject<com.jams.relicforge.item.MatrixItem> MATRIX = ITEMS.register("matrix",
+            () -> new com.jams.relicforge.item.MatrixItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> MATRIX_PATTERN = ITEMS.register("matrix_pattern",
+            () -> new com.jams.relicforge.item.MatrixPatternItem(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     // The alchemy lab (rf113).
     public static final RegistryObject<BlockItem> ATHANOR = ITEMS.register("athanor", () -> new BlockItem(ModBlocks.ATHANOR.get(), new Item.Properties()));
     /** Hive ichor: what blighted creatures bleed; an alchemy reagent and an artifact material. */

@@ -130,6 +130,7 @@ public class ChestLootModifier extends LootModifier {
                     com.jams.relicforge.core.artifact.ArtifactCategory.byId(r.blueprints()), rng);
             if (base != null) out.add(com.jams.relicforge.item.BlueprintItem.create(base.id()));
         }
+        if (ChestLoot.rollMatrixPattern(r, rng, multiplier)) out.add(com.jams.relicforge.item.MatrixPatternItem.draw(rng));
         return out;
     }
 

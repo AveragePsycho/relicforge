@@ -1,0 +1,7 @@
+{
+ "parent": "relicforge:item/blueprint",
+ "textures": {
+  "cord": "relicforge:item/boss/blue",
+  "line": "relicforge:item/boss/yellow"
+ }
+}
