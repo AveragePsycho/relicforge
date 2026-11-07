@@ -321,11 +321,15 @@ public final class ResearchFloor {
         BlockState air = Blocks.AIR.defaultBlockState();
         for (int n = 0; n < budget && b.next >= 0 && b.next < total; n++) {
             int[] c = chunks.get(b.dirty != null ? b.dirty[b.next++] : b.next++);
+            String dim = level.dimension().location().toString();
+            boolean reserved = com.jams.relicforge.core.withheld.Reserves.overlaps(dim, ORIGIN.getX() + c[0], ORIGIN.getZ() + c[1],
+                    ORIGIN.getX() + c[0] + 15, ORIGIN.getZ() + c[1] + 15);
             for (int y = plan.bottom; y < ResearchPlan.Y; y++)
                 for (int z = Math.max(0, c[1]); z < Math.min(plan.zs, c[1] + 16); z++)
                     for (int x = Math.max(0, c[0]); x < Math.min(plan.xs, c[0] + 16); x++) {
                         if (b.moving != 0 && shutter(plan, b.moving, x, y, z)) continue;   // (the shutters stay down till it's done)
                         BlockPos at = ORIGIN.offset(x, y, z);
+                        if (reserved && com.jams.relicforge.core.withheld.Reserves.covers(dim, at.getX(), at.getY(), at.getZ())) continue;   // a Vault's ground
                         BlockState s = state(plan, x, y, z);
                         if (s == null && b.rebuild) s = air;   // an older plan's leftovers
                         if (s == null || s.isAir() && level.getBlockState(at).isAir()) continue;   // (most of it is air already)

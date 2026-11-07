@@ -83,6 +83,15 @@ public final class Vaults {
             return level.hasChunkAt(at);
         }
 
+        /**
+         * The box a Vault built with its door at {@code door} stands in, to be recorded and claimed (VaultRecords), or
+         * null for a Vault that isn't (one that moves, or lives in ground drawn afresh for every visit).
+         */
+        @Nullable
+        default com.jams.relicforge.core.withheld.Reserves.Box box(BlockPos door) {
+            return null;
+        }
+
         /** Whether {@code lower} is another door of this Vault's (an entry somewhere else), besides the one it was built round. */
         default boolean entry(Level level, BlockPos lower) {
             return false;
@@ -203,10 +212,29 @@ public final class Vaults {
                 BlockPos at = level == null ? null : b.site(server, s);
                 if (at == null || !b.ready(level, at)) continue;
                 BlockPos door = b.build(level, at, s);
-                if (door != null) Withheld.built(server, s, new Withheld.Spot(level.dimension().location(), door.immutable()));
+                if (door != null) {
+                    Withheld.built(server, s, new Withheld.Spot(level.dimension().location(), door.immutable()));
+                    VaultRecords.record(level, s, b.box(door));
+                }
                 continue;
             }
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, v.dim()));
+            // Built before Vaults kept records (or before this one did): built again where it stands, then recorded.
+            var was = level == null ? null : b.box(v.pos());
+            if (was != null && was.volume() <= com.jams.relicforge.core.withheld.Reserves.MOST && !VaultRecords.has(server, s)
+                    && level.hasChunkAt(v.pos())) {
+                BlockPos at = b.site(server, s);
+                BlockPos door = at == null || !b.ready(level, at) ? null : b.build(level, at, s);
+                if (door != null) {
+                    // Moved (Cell Zero out of the Research Floor's plan): its guardian goes with the old room.
+                    if (!door.equals(v.pos()))
+                        for (LivingEntity g : level.getEntitiesOfClass(LivingEntity.class, new AABB(v.pos()).inflate(REACH),
+                                e -> s.id.equals(e.getPersistentData().getString(GUARDIAN)))) g.discard();
+                    Withheld.built(server, s, new Withheld.Spot(level.dimension().location(), door.immutable()));
+                    VaultRecords.record(level, s, b.box(door));
+                }
+                continue;
+            }
             if (level == null || !level.hasChunkAt(v.pos()) || !open(server, s)) continue;
             if (!Withheld.guardianBack(server, s) || guarded(level, v.pos(), s)) continue;
             boolean near = false;

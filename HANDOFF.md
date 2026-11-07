@@ -12862,6 +12862,24 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf750: Vault dungeons step 1, Vaults take precedence (Jams 2026-11-07, all A)
+
+- Design doc: https://claude.ai/artifact/CnaHN5chXkh6461XcdfR3a (Vault dungeons, the Conservator, Vaults that hold
+  their ground). Causes found: Vaults are built at runtime into drawn worlds; the Backrooms shuffle redraws columns
+  skipping only PlacedBlocks positions (the Bathysphere pinned 3); the Research Floor rewrote its whole 298x298 plan
+  on every rebuild/shift, and Cell Zero (way counted from 0,0) landed inside it in about a quarter of worlds.
+- `core.withheld.Reserves` (pure, any thread): claimed boxes by dimension. `withheld/VaultRecords` (SavedData
+  `relicforge_vault_records`, roll-scoped, SeasonStores): a just-built Vault's box (`Vaults.Builder.box(door)`;
+  Bathysphere, Blind Main, Unwoven Knot, Cell Zero, Dome Footing's buried part; moving/per-visit Vaults have none)
+  is recorded (palette + states + block entities) and claimed. Each chunk of a claim is put back from the record 40
+  ticks after it first loads in a server session: a block of another kind that players didn't place goes back.
+- `BackroomsShuffle` and `ResearchFloor.step` write nothing inside a claim.
+- Cell Zero's site counts its way from the middle of the Floor plan's edge it points out of, 20 blocks beyond
+  (`RefilingRules.cellZero`). Q11 A: any built recordable Vault without a record (every existing world) is built
+  again at its site and recorded on the next pass; a moved one (Cell Zero) leaves its old guardian discarded.
+- Tests: `ReservesTest` (boxes, claims, Cell Zero clear of the plan for every way). Not playtested.
+- Next: step 2, the Conservator (Preservation Orders, regrowth ghost, House Font).
+
 ## rf749: Withheld Index, the missing pieces: outside tells and the seven panel pages (Jams 2026-11-06)
 
 - Tells: V1 on a clear morning (day time 1000-2500) the Dome Footing's rib throws a shadow east, toward the sun

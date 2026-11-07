@@ -609,6 +609,9 @@ public final class BackroomsShuffle {
             if (y >= 0 && y < h) tiles[(x - x0) + 16 * ((z - z0) + 16 * y)] = t;
         });
         PlacedBlocks placed = PlacedBlocks.get(level);
+        // A Vault's claimed ground (core.withheld.Reserves) is never redrawn.
+        String dim = level.dimension().location().toString();
+        boolean reserved = com.jams.relicforge.core.withheld.Reserves.overlaps(dim, x0, z0, x0 + 15, z0 + 15);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int y = 0; y < h; y++) {
             for (int dz = 0; dz < 16; dz++) {
@@ -618,6 +621,7 @@ public final class BackroomsShuffle {
                     BlockState want = BackroomsPalette.state(tiles[dx + 16 * (dz + 16 * y)]);
                     BlockState have = level.getBlockState(pos);
                     if (have == want || placed.placed(pos)) continue;
+                    if (reserved && com.jams.relicforge.core.withheld.Reserves.covers(dim, pos.getX(), pos.getY(), pos.getZ())) continue;
                     // rf633: a region plaque left off the border lines by a relayout comes down with the old rooms
                     if (keeps(level, plan, pos, have)) continue;
                     level.setBlock(pos, want, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);

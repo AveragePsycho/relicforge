@@ -65,11 +65,31 @@ public final class CellZero implements Vaults.Builder {
     /** The cell's half-width and depth behind its door; the aisle's length before the door. */
     static final int HALF = 5, DEEP = 13, AISLE = 12;
 
+    /** Out past the Floor plan's edge (counted from it), never inside the ground the Floor rebuilds. */
+    @Nullable
+    @Override
+    public BlockPos site(net.minecraft.server.MinecraftServer server, Suite suite) {
+        com.jams.relicforge.core.secret.SecretWeb.Seal seal = Vaults.seal(server, suite);
+        if (seal == null) return null;
+        com.jams.relicforge.core.secret.SecretWeb.Fact lead = com.jams.relicforge.secret.WorldSecrets.web(server).facts.get(seal.facts()[0]);
+        if (lead.kind() != com.jams.relicforge.core.secret.FactKind.WAY) return null;
+        com.jams.relicforge.core.secret.ResearchPlan plan = ResearchFloor.plan(server);
+        int[] at = com.jams.relicforge.core.withheld.RefilingRules.cellZero(com.jams.relicforge.core.secret.ActRules.way(lead.line()),
+                ResearchFloor.ORIGIN.getX(), ResearchFloor.ORIGIN.getZ(), plan.xs, plan.zs);
+        return new BlockPos(at[0], 64, at[1]);
+    }
+
     @Override
     public boolean ready(ServerLevel level, BlockPos at) {
         if (level.players().isEmpty()) return false;
         level.getChunk(at.getX() >> 4, at.getZ() >> 4);
         return true;
+    }
+
+    @Override
+    public com.jams.relicforge.core.withheld.Reserves.Box box(BlockPos door) {
+        int x = door.getX(), y = door.getY(), z = door.getZ();
+        return new com.jams.relicforge.core.withheld.Reserves.Box(x - HALF - 3, y - 4, z - DEEP - 3, x + HALF + 3, y + 8, z + AISLE + 3);
     }
 
     @Nullable
