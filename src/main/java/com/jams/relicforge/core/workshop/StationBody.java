@@ -23,8 +23,17 @@ import java.util.Map;
 public final class StationBody {
     private StationBody() {}
 
-    /** A part: its id, how many of it count at most, and whether that is also capped by the body's size less one. */
-    public record Part(String id, int max, boolean bySize) {
+    /**
+     * A part: its id, how many of it count at most, whether that is also capped by the body's size less one, and whether
+     * it is a room part (workshop rooms, Jams 2026-11-07, K4 A): bolted parts work the station and must touch its body;
+     * room parts are kept nearby and count anywhere in the station's room ({@link #ROOM_REACH}) or, in the open, within
+     * {@link #OPEN_REACH} blocks on its floor. A room part serves every station in reach that uses it.
+     */
+    public record Part(String id, int max, boolean bySize, boolean room) {
+        public Part(String id, int max, boolean bySize) {
+            this(id, max, bySize, false);
+        }
+
         public int cap(int size) {
             return bySize ? Math.min(max, Math.max(0, size - 1)) : max;
         }
@@ -42,27 +51,37 @@ public final class StationBody {
         return new Part(id, max, false);
     }
 
+    /** A room part (K4 A). */
+    private static Part r(String id, int max) {
+        return new Part(id, max, false, true);
+    }
+
+    /** How far from the core a room part counts inside a closed room, and in the open (K3 A). */
+    public static final int ROOM_REACH = 16, OPEN_REACH = 6;
+    /** In the open, how far above or below the core's layer a room part may stand and still be on its floor. */
+    public static final int OPEN_RISE = 2;
+
     /** Every station may carry a Station Brace, as it took the old upgrades. */
     public static final Part BRACE = p("brace", 1);
 
     public static final Map<String, Spec> SPECS = Map.ofEntries(
-            spec("forge_anvil", "anvil_bed", 3, p("horn", 1), p("hardy", 1), p("brazier", 1), p("hammer_rack", 2), p("slack_tub", 1)),
-            spec("quench_trough", "quench_trough", 4, p("oil_cask", 1), p("ice_chest", 1), p("hoist", 1)),
+            spec("forge_anvil", "anvil_bed", 3, p("horn", 1), p("hardy", 1), r("brazier", 1), r("hammer_rack", 2), r("slack_tub", 1)),
+            spec("quench_trough", "quench_trough", 4, p("oil_cask", 1), r("ice_chest", 1), p("hoist", 1)),
             spec("grindstone_mill", "axle_frame", 3, new Part("wheel", 2, true), p("treadle", 1), p("drip_cooler", 1), p("water_wheel", 1)),
-            spec("armourers_stand", "planishing_floor", 9, p("stake_flat", 1), p("stake_dome", 1), p("stake_edge", 1), p("rivet_set", 2)),
-            spec("balance_beam", "beam_span", 7, p("counterweight", 3), p("lantern", 1)),
+            spec("armourers_stand", "planishing_floor", 9, r("stake_flat", 1), r("stake_dome", 1), r("stake_edge", 1), r("rivet_set", 2)),
+            spec("balance_beam", "beam_span", 7, p("counterweight", 3), r("lantern", 1)),
             spec("lathe", "lathe_bed", 4, new Part("tool_rest", 3, false), p("flywheel", 1), p("treadle", 1), p("water_wheel", 1)),
-            spec("stitching_frame", "frame_rail", 9, p("spool_rack", 3), p("loom", 1)),
+            spec("stitching_frame", "frame_rail", 9, r("spool_rack", 3), r("loom", 1)),
             spec("fitters_bench", "bench_section", 3, p("vise", 1)),
             // The Casting Forge keeps its kiln (its walls are its body, the hollow its size); these are its parts.
-            spec("relic_forge", "relic_forge", 27, p("bellows", 3), p("chimney", 4), p("spy_glass", 1), p("forge_shelf", 3)),
-            spec("soul_font", "font_rim", 25, p("candles", 4), p("soul_lantern", 4)),
+            spec("relic_forge", "relic_forge", 27, p("bellows", 3), p("chimney", 4), p("spy_glass", 1), r("forge_shelf", 3)),
+            spec("soul_font", "font_rim", 25, r("candles", 4), r("soul_lantern", 4)),
             // The relic thread's benches (E8): the Jeweller's Bench (FacetGame.Lapidary), the Wire Bench
             // (WireGame.Drawbench) and the Inlay Bench (RuneScript.Desk).
-            spec("jewellers_bench", "lapidary_board", 3, p("loupe", 3), p("cleaving_block", 1), p("iron_lap", 1), p("felt_buff", 1),
+            spec("jewellers_bench", "lapidary_board", 3, p("loupe", 3), r("cleaving_block", 1), r("iron_lap", 1), r("felt_buff", 1),
                     p("angle_plate", 1)),
-            spec("wire_bench", "draw_run", 5, p("draw_plate", 2), p("annealing_furnace", 1), p("tallow_pot", 1), p("ratchet", 1)),
-            spec("inlay_bench", "inlay_desk", 3, p("bookshelf", 3), p("rune_book", 1), p("copper_tray", 1), p("amethyst", 1)));
+            spec("wire_bench", "draw_run", 5, p("draw_plate", 2), r("annealing_furnace", 1), r("tallow_pot", 1), p("ratchet", 1)),
+            spec("inlay_bench", "inlay_desk", 3, r("bookshelf", 3), r("rune_book", 1), p("copper_tray", 1), r("amethyst", 1)));
 
     /** The largest kiln hollow (workshop.Stations.CHAMBER_MAX). */
     public static final int CHAMBER_MAX = 27;
@@ -126,6 +145,20 @@ public final class StationBody {
      * block). Each part counts up to its cap, and all of them up to the grade's slots.
      */
     public static Rig assemble(Spec spec, int size, int grade, List<String> found) {
+        return assemble(spec, size, grade, found, List.of());
+    }
+
+    /**
+     * Workshop rooms (K4 A): the same with the bolted parts touching the body ({@code bolted}, nearest first) counted
+     * before the room parts in reach ({@code room}, nearest first). A room part found touching counts in either list.
+     */
+    public static Rig assemble(Spec spec, int size, int grade, List<String> bolted, List<String> room) {
+        List<String> found = new java.util.ArrayList<>(bolted);
+        found.addAll(room);
+        return assembleInOrder(spec, size, grade, found);
+    }
+
+    private static Rig assembleInOrder(Spec spec, int size, int grade, List<String> found) {
         java.util.LinkedHashMap<String, Integer> parts = new java.util.LinkedHashMap<>();
         int slots = slots(grade), used = 0;
         for (String id : found) {
