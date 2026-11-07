@@ -80,6 +80,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FAUCET.get());
                 output.accept(ModItems.POUR_CHANNEL.get());
                 output.accept(ModItems.OUTPUT_SPOUT.get());
+                output.accept(ModItems.KILN_DUCT.get());
+                output.accept(ModItems.CASTING_BASIN.get());
+                output.accept(ModItems.INGOT_MOLD.get());
                 output.accept(ModItems.ANVIL_BED.get());
                 output.accept(ModItems.AXLE_FRAME.get());
                 output.accept(ModItems.PLANISHING_FLOOR.get());

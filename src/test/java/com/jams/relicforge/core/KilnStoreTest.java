@@ -85,4 +85,23 @@ class KilnStoreTest {
         assertTrue(melted);
         assertEquals(5_000 - t, k.lava, "lava burns first");
     }
+
+    @Test
+    void ductsQuickenItAndTheFaucetTurnsTheLayers() {
+        KilnStore one = new KilnStore(), three = new KilnStore();
+        one.burn = three.burn = 10_000;
+        one.queue.add(IRON);
+        three.queue.add(IRON);
+        int a = 0, b = 0;
+        while (!one.tick(a, 1)) a++;
+        while (!three.tick(b, 1, 1 + 2 * KilnStore.DUCT_PACE)) b++;
+        assertTrue(b < a / 1.8, "two attached kilns melt twice as fast: " + a + " vs " + b);
+        KilnStore k = new KilnStore();
+        k.molten.put("iron", 2);
+        k.molten.put("gold", 3);
+        assertEquals("iron", k.bottom());
+        k.turn();
+        assertEquals("gold", k.bottom());
+        assertEquals(5, k.units());
+    }
 }

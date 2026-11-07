@@ -232,6 +232,11 @@ public final class CastingService {
         settle(player); // a kiln left loaded elsewhere is given up first
         com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/station/casting_table"); // rf754: its guide page
         ItemStack mold = be.get(0);
+        // rf772: an Ingot Mold casts the kiln's metal back out as an ingot, no game.
+        if (mold.getItem() instanceof com.jams.relicforge.item.IngotMoldItem) {
+            Kilns.castOut(player, table, false);
+            return;
+        }
         String lean = com.jams.relicforge.item.MatrixItem.lean(mold);
         if (lean != null) {
             openRelic(player, table, lean);

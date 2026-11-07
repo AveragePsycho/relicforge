@@ -50,7 +50,7 @@ public final class Kilns {
         long now = level.getGameTime();
         if (now - be.kilnReadAt >= READ_EVERY || now < be.kilnReadAt) read(level, pos, be);
         KilnStore k = be.kiln();
-        if (k.tick(now, Math.max(1, be.kilnLevel))) {
+        if (k.tick(now, Math.max(1, be.kilnLevel), pace(be))) {
             be.setChanged();
             show(level, pos, be, KilnStore.meltTicks(be.kilnLevel, k.stoked(now), k.hot()));
             level.playSound(null, pos, SoundEvents.LAVA_POP, SoundSource.BLOCKS, 0.6f, 0.8f + level.random.nextFloat() * 0.3f);
@@ -68,9 +68,18 @@ public final class Kilns {
         be.kilnLevel = r == null ? 0 : Math.max(0, r.level());
         be.kilnCapacity = r == null ? 0 : Math.max(0, r.capacity());
         be.kilnCeiling = r == null ? 0 : StationBody.ceiling(r.level(), r.rig().count("chimney"));
+        // rf772 (L4 A): kilns joined by Kiln Ducts hold more and melt faster, into the one store.
+        List<java.util.Set<BlockPos>> more = Stations.attached(level, pos);
+        be.kilnDucts = more.size();
+        if (be.kilnCapacity > 0) for (java.util.Set<BlockPos> h : more) be.kilnCapacity += Stations.UNITS_PER_BLOCK * h.size();
         List<BlockPos> tanks = Drains.tanks(level, pos);
         be.kilnTanks = tanks.size();
         gauges(level, tanks, be.kiln(), burnMax(be.kilnTanks));
+    }
+
+    /** How fast the kiln melts for the kilns joined to it. */
+    public static double pace(RelicForgeBlockEntity be) {
+        return 1 + KilnStore.DUCT_PACE * Math.max(0, be.kilnDucts);
     }
 
     /** rf771: each tank's window shows how much fuel the kiln has left, and whether it's lava. */
@@ -99,9 +108,29 @@ public final class Kilns {
     static KilnStore.Feed feedOf(ItemStack stack) {
         if (stack.isEmpty()) return null;
         ArtifactMaterial m = HearthPlan.materialOf(RelicContent.artifacts(), stack);
+        if (m == null) m = oreOf(stack);
         if (m == null) return null;
         var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
         return new KilnStore.Feed(m.id(), key == null ? "" : key.toString(), 1, CastingService.meltLevel(m));
+    }
+
+    /**
+     * rf772 (L6 C): an ore or raw metal melts as its metal, one unit, no bonus: "iron_ore", "deepslate_iron_ore" and
+     * "raw_iron" are the metal whose ingot is "iron_ingot".
+     */
+    @Nullable
+    static ArtifactMaterial oreOf(ItemStack stack) {
+        var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (key == null) return null;
+        String path = key.getPath(), metal = null;
+        if (path.startsWith("raw_") && !path.endsWith("_block")) metal = path.substring(4);
+        else if (path.endsWith("_ore")) metal = path.substring(0, path.length() - 4).replace("deepslate_", "").replace("nether_", "");
+        if (metal == null || metal.isEmpty()) return null;
+        for (ArtifactMaterial m : RelicContent.artifacts().materials()) {
+            String repair = m.repair();
+            if (repair.endsWith(":" + metal + "_ingot") && !m.id().equals("relic_shard")) return m;
+        }
+        return null;
     }
 
     static int burnTime(ItemStack stack) {
@@ -191,6 +220,77 @@ public final class Kilns {
         level.sendParticles(ParticleTypes.FLAME, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0.02);
         status(player, be, null);
         return true;
+    }
+
+    /** rf772: units in an ingot and in a block. */
+    public static final int INGOT = 1, BLOCK = 9;
+
+    /**
+     * rf772 (liquids step 4): an Ingot Mold on a Casting Table, or a Casting Basin, under the kiln's pour: the bottom layer
+     * runs out as one ingot, or a block of it (nine units; a metal with no block of its own can't fill a basin).
+     */
+    public static void castOut(ServerPlayer player, BlockPos target, boolean basin) {
+        ServerLevel level = player.serverLevel();
+        BlockPos hearth = Drains.feeding(level, target);
+        if (hearth == null || !(level.getBlockEntity(hearth) instanceof RelicForgeBlockEntity be)) {
+            CastingService.refuse(player, Workshop.hearthNear(level, target) == null ? "no_kiln" : "no_drain");
+            return;
+        }
+        KilnStore k = be.kiln();
+        String mat = k.bottom();
+        if (mat == null) {
+            read(level, hearth, be);
+            status(player, be, "empty");
+            return;
+        }
+        ArtifactMaterial m = RelicContent.artifacts().material(mat).orElse(null);
+        net.minecraft.world.item.Item ingot = m == null ? null
+                : ForgeRegistries.ITEMS.getValue(net.minecraft.resources.ResourceLocation.tryParse(m.repair()));
+        if (ingot == null || ingot == net.minecraft.world.item.Items.AIR) {
+            status(player, be, "cannot_cast");
+            return;
+        }
+        net.minecraft.world.item.Item out = ingot;
+        int units = INGOT;
+        if (basin) {
+            out = blockOf(ingot);
+            units = BLOCK;
+            if (out == null) {
+                status(player, be, "no_block");
+                return;
+            }
+        }
+        if (!k.take(java.util.Map.of(mat, units))) {
+            read(level, hearth, be);
+            status(player, be, "too_little");
+            return;
+        }
+        be.setChanged();
+        int rgb = CastFx.colour(java.util.Map.of(mat, units));
+        CastFx.pour(level, hearth, List.of(target), rgb, k.units() / (float) Math.max(1, be.kilnCapacity));
+        level.playSound(null, target, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.3f);
+        ItemStack cast = new ItemStack(out);
+        if (!player.getInventory().add(cast)) player.drop(cast, false);
+    }
+
+    /** The storage block of {@code ingot} ("iron_ingot" to "iron_block"), or null if it has none. */
+    @Nullable
+    static net.minecraft.world.item.Item blockOf(net.minecraft.world.item.Item ingot) {
+        var key = ForgeRegistries.ITEMS.getKey(ingot);
+        if (key == null || !key.getPath().endsWith("_ingot")) return null;
+        String metal = key.getPath().substring(0, key.getPath().length() - "_ingot".length());
+        var id = net.minecraft.resources.ResourceLocation.tryBuild(key.getNamespace(), metal + "_block");
+        net.minecraft.world.item.Item b = id == null ? null : ForgeRegistries.ITEMS.getValue(id);
+        return b == null || b == net.minecraft.world.item.Items.AIR ? null : b;
+    }
+
+    /** rf772 (L5 A): sneak-using the faucet turns the layers: the next pour draws another metal first. */
+    public static void turn(ServerPlayer player, BlockPos hearth) {
+        if (!(player.serverLevel().getBlockEntity(hearth) instanceof RelicForgeBlockEntity be)) return;
+        be.kiln().turn();
+        be.setChanged();
+        player.serverLevel().playSound(null, hearth, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 0.6f, 0.9f);
+        status(player, be, null);
     }
 
     /** The kiln's state over the hotbar: molten units of how many, still melting, fuel left; or why it refused. */

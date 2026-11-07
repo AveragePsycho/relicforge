@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "S S",
+  "S S",
+  "SSS"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:polished_deepslate"
+  }
+ },
+ "result": {
+  "item": "relicforge:casting_basin",
+  "count": 1
+ }
+}

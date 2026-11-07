@@ -113,6 +113,7 @@ public final class Drains {
             return switch (k.role()) {
                 case FAUCET -> PourRun.Cell.FAUCET;
                 case SPOUT -> PourRun.Cell.SPOUT;
+                case BASIN -> PourRun.Cell.TABLE; // rf772: a Casting Basin is fed as a table is
                 default -> PourRun.Cell.OTHER;
             };
         }

@@ -15543,5 +15543,12 @@
   "block.relicforge.kiln_tank": "Kiln Tank",
   "workshop.relicforge.kiln.status_lava": "Kiln: %s/%s molten · %s melting · lava %ss",
   "workshop.relicforge.kiln.no_tank": "Lava needs a Kiln Tank",
-  "workshop.relicforge.kiln.needs_lava": "Too cold without lava"
+  "workshop.relicforge.kiln.needs_lava": "Too cold without lava",
+  "block.relicforge.kiln_duct": "Kiln Duct",
+  "block.relicforge.casting_basin": "Casting Basin",
+  "item.relicforge.ingot_mold": "Ingot Mold",
+  "workshop.relicforge.kiln.empty": "Nothing molten",
+  "workshop.relicforge.kiln.cannot_cast": "That metal won't cast out",
+  "workshop.relicforge.kiln.no_block": "That metal has no block",
+  "workshop.relicforge.kiln.too_little": "Not enough for a block"
 }

@@ -416,6 +416,41 @@ public final class Stations {
         return c == null ? List.of() : new ArrayList<>(c.cells());
     }
 
+    /** rf772 (L4 A): how many kilns may be joined to one by Kiln Ducts. */
+    public static final int MAX_ATTACHED = 3;
+
+    /**
+     * rf772 (liquids step 4, L4 A): the hollows joined to the kiln at {@code core} by Kiln Ducts in its wall: for each duct,
+     * the closed hollow on its far side (not the kiln's own), at most {@link #MAX_ATTACHED}.
+     */
+    public static List<Set<BlockPos>> attached(Level level, BlockPos core) {
+        Chamber main = chamber(level, core, level.getBlockState(core));
+        if (main == null) return List.of();
+        List<BlockPos> ducts = new ArrayList<>();
+        Set<BlockPos> seenDucts = new HashSet<>();
+        for (BlockPos c : main.cells()) {
+            for (Direction d : Direction.values()) {
+                BlockPos n = c.relative(d);
+                if (level.getBlockState(n).is(ModBlocks.KILN_DUCT.get()) && seenDucts.add(n.immutable())) ducts.add(n.immutable());
+            }
+        }
+        ducts.sort((a, b) -> Long.compare(a.asLong(), b.asLong()));
+        List<Set<BlockPos>> out = new ArrayList<>();
+        for (BlockPos duct : ducts) {
+            for (Direction d : Direction.values()) {
+                if (out.size() >= MAX_ATTACHED) return out;
+                BlockPos n = duct.relative(d);
+                if (!level.getBlockState(n).isAir() || main.cells().contains(n)) continue;
+                boolean known = false;
+                for (Set<BlockPos> o : out) known |= o.contains(n);
+                if (known) continue;
+                Chamber c = flood(level, duct, n);
+                if (c != null && java.util.Collections.disjoint(c.cells(), main.cells())) out.add(c.cells());
+            }
+        }
+        return out;
+    }
+
     @Nullable
     private static Chamber flood(Level level, BlockPos core, BlockPos start) {
         Set<BlockPos> air = new HashSet<>();
@@ -440,7 +475,8 @@ public final class Stations {
                 seenWalls.add(n.immutable());
                 // The Hearth itself and the kiln's fixtures may stand in the wall; they don't grade it.
                 if (n.equals(core) || s.is(ModBlocks.BELLOWS_FURNACE.get()) || s.is(ModBlocks.CHIMNEY.get())
-                        || s.is(ModBlocks.KILN_DRAIN.get()) || s.is(ModBlocks.KILN_TANK.get())) continue; // rf770/rf771: drains, tanks
+                        || s.is(ModBlocks.KILN_DRAIN.get()) || s.is(ModBlocks.KILN_TANK.get())
+                        || s.is(ModBlocks.KILN_DUCT.get())) continue; // rf770-rf772: drains, tanks, ducts
                 // Expandable stations: a pane of glass in the wall is the kiln's spy glass (it doesn't grade the wall).
                 if (s.is(net.minecraftforge.common.Tags.Blocks.GLASS) || s.is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES)) {
                     glass = true;

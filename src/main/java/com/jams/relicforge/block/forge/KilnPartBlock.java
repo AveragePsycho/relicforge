@@ -17,10 +17,12 @@ import net.minecraft.world.phys.BlockHitResult;
  * rf770 (liquids step 2): the kiln's way out. The Kiln Drain stands in the kiln's wall (it doesn't grade it); fuel and
  * metal used on it go into the kiln as at the Casting Forge. The Faucet hangs on the drain's outer face and opens the
  * pour; the Output Spout hangs under a Pour Channel and drops what runs along it into the table below. rf771: the Kiln
- * Tank, in the wall too, holds the kiln's fuel (lava only in a tank) and shows how much is left.
+ * Tank, in the wall too, holds the kiln's fuel (lava only in a tank) and shows how much is left. rf772: a Kiln Duct in the
+ * wall joins another hollow to the kiln; the Casting Basin, fed like a table, casts a block of the bottom layer; sneaking
+ * at the faucet turns the layers.
  */
 public class KilnPartBlock extends ForgePartBlock {
-    public enum Role { DRAIN, FAUCET, SPOUT, TANK }
+    public enum Role { DRAIN, FAUCET, SPOUT, TANK, DUCT, BASIN }
 
     private final Role role;
 
@@ -46,7 +48,12 @@ public class KilnPartBlock extends ForgePartBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (role == Role.SPOUT || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!level.isClientSide() && player instanceof ServerPlayer sp) {
-            BlockPos drain = role == Role.DRAIN || role == Role.TANK ? pos : pos.relative(state.getValue(FACING).getOpposite());
+            if (role == Role.BASIN) {
+                if (!player.getItemInHand(hand).isEmpty()) return InteractionResult.PASS;
+                com.jams.relicforge.workshop.Kilns.castOut(sp, pos, true);
+                return InteractionResult.CONSUME;
+            }
+            BlockPos drain = role == Role.DRAIN || role == Role.TANK || role == Role.DUCT ? pos : pos.relative(state.getValue(FACING).getOpposite());
             BlockPos hearth = Drains.hearthOf(level, drain);
             if (hearth == null) {
                 com.jams.relicforge.workshop.CastingService.refuse(sp, "no_kiln");
@@ -55,7 +62,11 @@ public class KilnPartBlock extends ForgePartBlock {
             ItemStack held = player.getItemInHand(hand);
             if ((role == Role.DRAIN || role == Role.TANK) && !held.isEmpty()
                     && com.jams.relicforge.workshop.Kilns.feed(sp, hearth, held, player.isShiftKeyDown())) return InteractionResult.CONSUME;
-            if (role == Role.TANK) {
+            if (role == Role.FAUCET && held.isEmpty() && player.isShiftKeyDown()) {
+                com.jams.relicforge.workshop.Kilns.turn(sp, hearth);
+                return InteractionResult.CONSUME;
+            }
+            if (role == Role.TANK || role == Role.DUCT) {
                 if (level.getBlockEntity(hearth) instanceof com.jams.relicforge.block.RelicForgeBlockEntity be) {
                     com.jams.relicforge.workshop.Kilns.read((net.minecraft.server.level.ServerLevel) level, hearth, be);
                     com.jams.relicforge.workshop.Kilns.status(sp, be, null);

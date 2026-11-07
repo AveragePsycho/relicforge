@@ -59,6 +59,27 @@ def tank(fill=0, lava=False):
     return t, els
 
 
+def duct():
+    """rf772: a brick block with an iron-rimmed bore through it, front to back, joining two kilns."""
+    t = {'brick': V + 'deepslate_bricks', 'iron': W + 'iron', 'bore': V + 'black_concrete'}
+    els = [box((0, 0, 0), (16, 16, 16), 'brick')]
+    for z0, z1 in ((-0.5, 0), (16, 16.5)):
+        els += [box((4, 4, z0), (12, 5, z1), 'iron'), box((4, 11, z0), (12, 12, z1), 'iron'),
+                box((4, 5, z0), (5, 11, z1), 'iron'), box((11, 5, z0), (12, 11, z1), 'iron')]
+    els += [box((5, 5, -0.25), (11, 11, -0.25), 'bore', faces=('north',)), box((5, 5, 16.25), (11, 11, 16.25), 'bore', faces=('south',))]
+    return t, els
+
+
+def basin():
+    """rf772: a deep stone basin on a plinth; a block of metal is cast in it."""
+    t = {'stone': V + 'polished_deepslate', 'iron': W + 'iron'}
+    els = [box((1, 0, 1), (15, 3, 15), 'stone')]
+    els += tub((0, 3, 0), (16, 14, 16), 'stone', t=2)
+    els += [box((-0.5, 12, -0.5), (16.5, 13, 0), 'iron'), box((-0.5, 12, 16), (16.5, 13, 16.5), 'iron'),
+            box((-0.5, 12, 0), (0, 13, 16), 'iron'), box((16, 12, 0), (16.5, 13, 16), 'iron')]
+    return t, els
+
+
 PARTS = {
     'kiln_drain': ('Kiln Drain', drain, {'pattern': ['BIB', 'I I', 'BIB'],
                                           'key': {'B': {'item': 'minecraft:deepslate_bricks'}, 'I': {'item': 'minecraft:iron_ingot'}}, 'count': 1}),
@@ -67,7 +88,25 @@ PARTS = {
     'output_spout': ('Output Spout', spout, {'pattern': ['S S', ' S ', ' I '],
                                              'key': {'S': {'item': 'minecraft:polished_deepslate'}, 'I': {'item': 'minecraft:iron_ingot'}},
                                              'count': 1}),
+    'kiln_duct': ('Kiln Duct', duct, {'pattern': ['BIB', 'B B', 'BIB'],
+                                       'key': {'B': {'item': 'minecraft:deepslate_bricks'}, 'I': {'item': 'minecraft:iron_ingot'}}, 'count': 2}),
+    'casting_basin': ('Casting Basin', basin, {'pattern': ['S S', 'S S', 'SSS'],
+                                               'key': {'S': {'item': 'minecraft:polished_deepslate'}}, 'count': 1}),
 }
+
+
+def ingot_mold():
+    """rf772: a clay plate with an ingot's hollow, the same clay and display as the cast molds."""
+    with open(f'{A}/models/item/mold.json') as f:
+        base = json.load(f)
+    t = {'clay': base['textures']['clay'], 'groove': base['textures']['groove']}
+    els = [box((2, 0, 2), (14, 1, 14), 'clay', up='groove'),
+           box((2, 1, 2), (5, 2.5, 14), 'clay'), box((11, 1, 2), (14, 2.5, 14), 'clay'),
+           box((5, 1, 2), (11, 2.5, 4), 'clay'), box((5, 1, 12), (11, 2.5, 14), 'clay')]
+    mo = model(t, els)
+    mo.pop('render_type', None)
+    mo['display'] = base['display']
+    return mo
 
 
 def main():
@@ -105,6 +144,10 @@ def main():
                                             'G': {'item': 'minecraft:glass'}, 'C': {'item': 'minecraft:cauldron'}},
                                     'result': {'item': f'relicforge:{b}', 'count': 1}})
     names[f'block.relicforge.{b}'] = 'Kiln Tank'
+    write(f'{A}/models/item/ingot_mold.json', ingot_mold())
+    write(f'{D}/recipes/ingot_mold.json', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': ['C C', 'CCC'],
+                                         'key': {'C': {'item': 'minecraft:clay_ball'}}, 'result': {'item': 'relicforge:ingot_mold', 'count': 1}})
+    names['item.relicforge.ingot_mold'] = 'Ingot Mold'
     p = f'{ROOT}/data/minecraft/tags/blocks/mineable/pickaxe.json'
     with open(p) as f:
         d = json.load(f)

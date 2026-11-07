@@ -27,6 +27,8 @@ public final class KilnStore {
      */
     public static final int LAVA_HEAT = 5;
     public static final double LAVA_PACE = 1.5;
+    /** rf772 (L4 A): what each attached kiln, joined by a Kiln Duct, adds to the melt's pace. */
+    public static final double DUCT_PACE = 0.5;
 
     /** One fed item waiting to melt: its material, the item to show for it, its units and the heat it needs. */
     public record Feed(String material, String item, int units, int heat) {}
@@ -90,6 +92,11 @@ public final class KilnStore {
      * when that item's units are done it joins the store. Returns true on a tick something melted.
      */
     public boolean tick(long now, int level) {
+        return tick(now, level, 1);
+    }
+
+    /** rf772: the same, {@code pace} times as fast (each attached kiln adds {@link #DUCT_PACE}). */
+    public boolean tick(long now, int level, double pace) {
         if (queue.isEmpty() || burn <= 0) return false;
         Feed f = queue.peekFirst();
         if (!hotEnough(f.heat)) return false; // it waits for a lava fire, burning nothing
@@ -98,7 +105,7 @@ public final class KilnStore {
         if (lava > 0) lava--;
         lava = Math.min(lava, burn);
         progress++;
-        if (progress < meltTicks(level, stoked(now), hot) * f.units) return false;
+        if (progress < Math.max(1, Math.round(meltTicks(level, stoked(now), hot) / Math.max(1, pace))) * f.units) return false;
         queue.pollFirst();
         progress = 0;
         int had = units();
@@ -123,6 +130,21 @@ public final class KilnStore {
         }
         if (molten.isEmpty()) purity = COLD;
         return true;
+    }
+
+    /** rf772 (L5 A): the layer a pour draws first (the bottom one), or null if nothing is molten. */
+    public String bottom() {
+        return molten.isEmpty() ? null : molten.keySet().iterator().next();
+    }
+
+    /** Turns the layers at the faucet: the bottom one goes to the top. */
+    public void turn() {
+        String b = bottom();
+        if (b == null || molten.size() < 2) return;
+        int u = molten.remove(b);
+        molten.put(b, u);
+        String icon = icons.remove(b);
+        if (icon != null) icons.put(b, icon);
     }
 
     /** Puts units back (a cast given up before its pour); the purity they had stays the store's. */

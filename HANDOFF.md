@@ -13970,6 +13970,18 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf772: liquids step 4, attached kilns, Casting Basin, Ingot Mold, ores (Jams 2026-11-07, L4 A, L5 A, L6 C)
+
+- Kiln Duct (KilnPartBlock DUCT) in the kiln wall joins the closed hollow on its far side (Stations.attached, up to 3):
+  its cells add to capacity, each adds 50% melt pace (KilnStore.DUCT_PACE), one shared store. Only the main hollow
+  shows the melt.
+- Ingot Mold (item, on a Casting Table) and Casting Basin (block, fed like a table: PourRun TABLE) cast the store's
+  bottom layer back out: one ingot (the material's repair item) or a block of 9 units ("x_ingot" to "x_block"), straight
+  to the player with a short pour (Kilns.castOut).
+- Sneak-use a Faucet empty-handed: the layers turn (KilnStore.turn), so the next pour draws another metal first.
+- Ores and raw metal melt to one unit of their metal (Kilns.oreOf: "*_ore", "deepslate_*_ore", "raw_*" -> "*_ingot").
+- Not playtested.
+
 ## rf771: liquids step 3, the Kiln Tank and lava (Jams 2026-11-07, L2 A)
 
 - Kiln Tank (`block.forge.KilnTankBlock`, fill 0-4 + lava states, tools/gen_kiln_parts.py) stands in the kiln wall (not
