@@ -34,8 +34,9 @@ public final class FoundryBuild extends Anim {
         List<StationViewer.Block> blocks = new ArrayList<>();
         java.util.Set<Long> used = new java.util.HashSet<>();
         int wall = 0xFF6A625A, footing = Draw.tier(0);
-        // The main kiln: walls x 0-3, z 0-2, y 1-5 round a hollow x 1-2, z 1, y 1-4; the Casting Forge in its front wall.
-        put(blocks, used, 2, 1, 2, 0xFFC8A060, 1, "");
+        // The main kiln: walls x 0-3, z 0-2, y 1-5 round a hollow x 1-2, z 1, y 1-4; the Casting Forge in its side wall,
+        // facing out clear of the pour's pier in front.
+        put(blocks, used, 3, 1, 1, 0xFFC8A060, 1, "");
         put(blocks, used, 1, 4, 2, LOOK.get("kiln_drain")[0], 1, "kiln_drain");
         put(blocks, used, 3, 2, 1, LOOK.get("kiln_tank")[0], 1, "kiln_tank");
         put(blocks, used, 0, 2, 1, LOOK.get("kiln_duct")[0], 1, "kiln_duct");

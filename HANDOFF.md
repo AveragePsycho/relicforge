@@ -13970,6 +13970,20 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf778: Ponder scenes face the camera (Jams 2026-11-07: "many are rotated in the wrong direction")
+
+Not playtested. Ponder looks down from the north-west (it sees tops, north and west faces), but the guide's examples put the
+kiln's forge, its parts and the foundry's pour on the south and east, behind the walls.
+- `BuildDemo.Frame` turns each scene in quarter turns about the plate to the way that shows the core's front (north or west)
+  and the most Relicforge blocks unhidden and near the camera (`score`, ray toward the camera from each block's three
+  visible faces). Facings go round with the blocks.
+- `StationViewer.placed`: a core faces a free side leading out of the build (`outward`), so no part stands in front of it; the
+  kiln's Casting Forge faces out of its wall, not into the hollow (it always faced north before). The guide page shows this too.
+- `FoundryBuild`: the Casting Forge moved to the main kiln's side wall (3, 1, 1), clear of the pour's pier that covered its front.
+- The kiln scene shows the walls before the forge (it sits in a wall, so it floated with no walls yet).
+- `BuildDemoTest.everyCoreFacesTheCamera` guards it (the Soul Font is exempt: it sits inside its rim).
+Regenerate with tools/ponder_demos/run.sh after changing examples.
+
 ## rf776: Ponder scenes for every workshop station and the foundry (UI design U1: depend on Create's Ponder)
 
 Not playtested; Ponder was never run against these (no Ponder jar in the sandbox). Ponder for Forge 1.20.1
