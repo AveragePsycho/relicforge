@@ -286,6 +286,13 @@ public final class Stations {
      * spec's size), the footing under all of them (its grade), and the parts touching any of them, nearest first.
      */
     static Rig body(Level level, BlockPos core, StationBody.Spec spec) {
+        return layout(level, core, spec).rig();
+    }
+
+    /** rf774: a station's body as built: its blocks, every spot touching it (nearest the core first), and what it reads as. */
+    public record Layout(List<BlockPos> body, List<BlockPos> touching, Rig rig) {}
+
+    public static Layout layout(Level level, BlockPos core, StationBody.Spec spec) {
         Block bodyBlock = bodyBlock(spec);
         List<BlockPos> body = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
@@ -328,12 +335,12 @@ public final class Stations {
             String id = part(spec.station(), level.getBlockState(p));
             if (id != null) found.add(id);
         }
-        return StationBody.assemble(spec, body.size(), grade, found);
+        return new Layout(body, touching, StationBody.assemble(spec, body.size(), grade, found));
     }
 
     /** Which part of the station {@code station} the block is, or null. */
     @Nullable
-    static String part(String station, BlockState s) {
+    public static String part(String station, BlockState s) {
         if (s.isAir()) return null;
         if (s.getBlock() instanceof BraceBlock) return StationBody.BRACE.id();
         // rf765: a part's own block counts at any station that takes that part; the vanilla stand-ins below still count.
@@ -408,6 +415,13 @@ public final class Stations {
             if (c != null) return c;
         }
         return null;
+    }
+
+    /** rf774: whether a block in the kiln's wall is one of its fittings, which don't grade it. */
+    public static boolean kilnFitting(BlockPos core, BlockPos at, BlockState s) {
+        return at.equals(core) || s.is(ModBlocks.BELLOWS_FURNACE.get()) || s.is(ModBlocks.CHIMNEY.get()) || s.is(ModBlocks.KILN_DRAIN.get())
+                || s.is(ModBlocks.KILN_TANK.get()) || s.is(ModBlocks.KILN_DUCT.get())
+                || s.is(net.minecraftforge.common.Tags.Blocks.GLASS) || s.is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES);
     }
 
     /** rf766: the kiln's hollow, the air its melt fills (empty for no kiln at {@code core}). */

@@ -65,6 +65,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.WIRE_BENCH.get());
                 output.accept(ModItems.INLAY_BENCH.get());
                 output.accept(ModItems.FORGE_SHELF.get());
+                output.accept(ModItems.SMITHS_SQUARE.get());
                 output.accept(ModItems.CASTING_TABLE.get());
                 output.accept(ModItems.PATTERN_BENCH.get());
                 output.accept(com.jams.relicforge.item.MatrixItem.create(com.jams.relicforge.core.workshop.Matrix.BLANK));
