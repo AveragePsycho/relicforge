@@ -87,7 +87,8 @@ public enum Twist {
     /** The twists a station's wheel can land on, lucky break included. */
     public static List<Twist> wheel(Stage stage) {
         // Relic forging rework: a relic's cast melts at the bellows, so it meets the furnace's twists.
-        Stage at = stage == Stage.CAST ? Stage.HEAT : stage;
+        // Forging rework: the Soul Font's binding is the altar's ring game, so it spins the altar's wheel.
+        Stage at = stage == Stage.CAST ? Stage.HEAT : stage == Stage.SOUL ? Stage.RESONANCE : stage;
         List<Twist> out = new ArrayList<>();
         for (Twist t : values()) if (t.stage == at) out.add(t);
         out.add(LUCKY);
@@ -137,6 +138,19 @@ public enum Twist {
     /** The twist a relic cast meets at its melt (what the cast's screen spins before the bellows). */
     public static Twist relicMelt(long seed, Rarity rarity) {
         return rollRelicCast(seed, rarity, 0).getOrDefault(Stage.CAST, NONE);
+    }
+
+    /**
+     * Forging rework (gear): the twist a binding at the Soul Font meets, where a gear piece's rank is decided. A Fabled or
+     * Mythic soul spins the altar's wheel (the font's rings are the altar's game); a Mythic binding never lands on a lucky
+     * break. Below Fabled there is none.
+     */
+    public static Twist font(long seed, Rarity ceiling) {
+        if (ceiling == null || count(ceiling) == 0) return NONE;
+        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("font-twist")));
+        Twist t = land(r, Stage.RESONANCE);
+        while (ceiling == Rarity.MYTHIC && t == LUCKY) t = land(r, Stage.RESONANCE);
+        return t;
     }
 
     /** The twist a work meets at {@code stage}, or {@link #NONE}. */

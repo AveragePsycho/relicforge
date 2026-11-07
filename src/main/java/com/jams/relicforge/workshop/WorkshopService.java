@@ -572,7 +572,7 @@ public final class WorkshopService {
         WorkpieceNbt.write(stack, w);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, hand == InteractionHand.OFF_HAND,
                 window, w.seed, Volatility.of(elements), elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal(), aids,
-                glyphs, false, w.twist(stage).id(), rig.station().isEmpty() ? "" : rig.encode()));
+                glyphs, false, (stage == Stage.SOUL && w.cast() ? com.jams.relicforge.core.workshop.Twist.font(w.seed, ceiling) : w.twist(stage)).id(), rig.station().isEmpty() ? "" : rig.encode()));
     }
 
     /** The Inscription Table's script for a work with {@code slots} slots, as this smith sees it (rf191). */

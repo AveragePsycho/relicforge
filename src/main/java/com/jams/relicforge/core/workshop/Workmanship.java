@@ -74,6 +74,49 @@ public record Workmanship(double integrity, double form, Finish finish, double f
      * A step at 0.5 is about neutral; a perfect step lifts its stat a little, a botched one costs a little.
      */
     public Applied apply(ArtifactKind kind, Map<String, Double> numbers, Map<String, Double> stats) {
+        return apply(kind, numbers, stats, null, 0, "", "");
+    }
+
+    /** The share of its material's property stat lines a fitting carries, at full quality. */
+    public static final double FITTING_PROPERTY = 0.35;
+
+    /**
+     * As {@link #apply(ArtifactKind, Map, Map)}, and each fitting of a material with a property carries part of that
+     * property's stat lines, the way a piece of one material carries all of it (design doc: a bone grip or a Facsimile
+     * plate guard brings its material's property). {@code property} gives a fitting material's property (null or
+     * empty for none); a fitting of the piece's own property ({@code own}) adds nothing, so it never doubles.
+     * Lines are scaled like the piece's own property ({@code statScale}, mid roll), by the share and the fitting's quality.
+     * Only stat lines carry over: a property's rules and relic modifiers stay with pieces made of the material.
+     */
+    public Applied apply(ArtifactKind kind, Map<String, Double> numbers, Map<String, Double> stats,
+                         java.util.function.Function<String, com.jams.relicforge.core.artifact.ArtifactProperty> property,
+                         double statScale, String element, String own) {
+        Applied a = lean(kind, numbers, stats);
+        if (property == null) return a;
+        Map<String, Double> s = new LinkedHashMap<>(a.stats());
+        java.util.Set<String> carried = new java.util.HashSet<>();
+        for (Fitting f : fittings) {
+            var prop = property.apply(f.material());
+            if (prop == null || prop.isEmpty() || prop.id().equals(own)) continue;
+            // Two fittings of one material carry its property once, from the better.
+            if (!carried.add(prop.id())) continue;
+            double q = f.quality();
+            for (Fitting g : fittings) {
+                var other = property.apply(g.material());
+                if (other != null && other.id().equals(prop.id())) q = Math.max(q, g.quality());
+            }
+            for (var line : prop.stats()) {
+                double scale = statScale * FITTING_PROPERTY * q;
+                // An attribute rounds to whole points, and a share too small for one adds none (never a free +1).
+                double v = com.jams.relicforge.core.artifact.StatLine.isAttribute(line.stat())
+                        ? Math.round((line.min() + line.max()) / 2 * scale) : line.value(0.5, scale);
+                add(s, line.resolve(element == null ? "" : element), v);
+            }
+        }
+        return new Applied(a.numbers(), s);
+    }
+
+    private Applied lean(ArtifactKind kind, Map<String, Double> numbers, Map<String, Double> stats) {
         Map<String, Double> n = new LinkedHashMap<>(numbers), s = new LinkedHashMap<>(stats);
         scale(n, "durability", 0.85 + 0.3 * integrity, true);
         if (kind.armor()) scale(n, "armor", 0.95 + 0.1 * form, false);

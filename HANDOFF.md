@@ -14020,3 +14020,19 @@ Doc tab "Expandable stations" in https://claude.ai/artifact/NG5kHTCbvb4fcURVshdJ
 - **Forge Shelf part.** The kiln draws from its 3 nearest shelves (`CastingService.MAX_SHELVES`), shown as forge_shelf.
 - **Left:** relic bench parts (relic thread builds them on this framework, E8). The old mill treadle (a grindstone) is
   now a wooden pressure plate.
+
+## rf761: forging rework leftovers, twists at the Soul Font and fitting materials (Jams 2026-11-07: "Continue")
+
+Not playtested.
+- **Gear twists at the font.** A cast gear piece's rank is decided at the Soul Font, so a Fabled or Mythic soul (the
+  binding's ceiling, after a second sacrifice) now spins the altar's wheel there: `Twist.font(seed, ceiling)`, sent as
+  the SOUL open's twist (the font's rings are ResonanceGame, which already plays tuning fork / tremor / lucky).
+  A Mythic binding never lands on a lucky break. `Twist.wheel(Stage.SOUL)` is the altar's wheel.
+- **Fitting materials.** A fitting of a material with a property (grip of copper, guard of bone...) carries
+  `Workmanship.FITTING_PROPERTY` (35%) of that property's stat lines, at mid roll, scaled like the piece's own property
+  and by the fitting's quality (`Workmanship.apply(..., property, statScale, element, own)`, resolved in
+  `ArtifactNbt.profile` via `HearthPlan.materialOf`). Only stat lines (rules and relic modifiers stay with pieces made
+  of the material); the piece's own property and repeats of one material add nothing; attributes round to whole points
+  and a share too small for one adds none.
+- **Tests.** FontTwistFittingPropertyTest.
+- **Left:** co-op beyond the anvil striker and the pour (doc: bellows pumper while another skims).

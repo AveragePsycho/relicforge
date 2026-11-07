@@ -63,11 +63,28 @@ public final class ArtifactNbt {
             if (hit != null) return hit;
             com.jams.relicforge.core.workshop.Workmanship wm = com.jams.relicforge.core.workshop.Workmanship.decode(w);
             if (wm == null) return p;
-            var applied = wm.apply(p.genome().kind(), p.numbers(), p.stats());
+            // A fitting of a material with a property carries part of it (forging rework, fitting materials).
+            var pool = com.jams.relicforge.RelicContent.artifacts();
+            String own = p.trait() == null ? "" : p.trait().property().id();
+            var applied = wm.apply(p.genome().kind(), p.numbers(), p.stats(), id -> fittingProperty(pool, id),
+                    com.jams.relicforge.core.artifact.ArtifactProfile.rarityScale(p.genome().rarity()) * p.genome().quality().scale(),
+                    p.genome().element(), own);
             ArtifactProfile out = p.withNumbers(applied.numbers(), applied.stats());
             LEANED.put(key, out);
             return out;
         }
+    }
+
+    /** The property of the material a fitting of item {@code id} is made of, or null. */
+    @Nullable
+    private static com.jams.relicforge.core.artifact.ArtifactProperty fittingProperty(com.jams.relicforge.core.artifact.ArtifactPool pool, String id) {
+        if (id == null || id.isEmpty()) return null;
+        net.minecraft.resources.ResourceLocation rl = net.minecraft.resources.ResourceLocation.tryParse(id);
+        if (rl == null) return null;
+        net.minecraft.world.item.Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(rl);
+        if (item == null || item == net.minecraft.world.item.Items.AIR) return null;
+        var m = com.jams.relicforge.workshop.HearthPlan.materialOf(pool, new ItemStack(item));
+        return m == null ? null : m.property();
     }
 
     /** rf753: the stack tag a cast piece's workmanship is kept in (core.workshop.Workmanship). */
