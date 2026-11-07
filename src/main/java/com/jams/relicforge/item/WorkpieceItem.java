@@ -111,7 +111,7 @@ public class WorkpieceItem extends Item {
         Stage next = w.next();
         if (next != null) {
             tooltip.add(Component.translatable("tooltip.relicforge.workpiece.next",
-                    Component.translatable("block.relicforge." + Station.of(next).id())).withStyle(ChatFormatting.GOLD));
+                    Component.translatable("block.relicforge." + Station.next(w, next).id())).withStyle(ChatFormatting.GOLD));
         }
         if (level != null) {
             double heat = WorkpieceNbt.heat(stack, level.getGameTime());

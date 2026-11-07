@@ -9,6 +9,8 @@
     "relicforge:blight_model",
     "relicforge:forge_shelf",
     "relicforge:pattern_bench",
-    "relicforge:hammer_rack"
+    "relicforge:hammer_rack",
+    "relicforge:armourers_stand",
+    "relicforge:balance_beam"
   ]
 }

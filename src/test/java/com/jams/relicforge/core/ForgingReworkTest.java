@@ -3,7 +3,11 @@ package com.jams.relicforge.core;
 import com.jams.relicforge.core.artifact.ArtifactKind;
 import com.jams.relicforge.core.artifact.Quality;
 import com.jams.relicforge.core.relic.Rarity;
+import com.jams.relicforge.core.workshop.BalanceGame;
 import com.jams.relicforge.core.workshop.CastGame;
+import com.jams.relicforge.core.workshop.Finish;
+import com.jams.relicforge.core.workshop.GrindGame;
+import com.jams.relicforge.core.workshop.PlanishGame;
 import com.jams.relicforge.core.workshop.Grading;
 import com.jams.relicforge.core.workshop.JobKind;
 import com.jams.relicforge.core.workshop.Mold;
@@ -88,12 +92,22 @@ class ForgingReworkTest {
         WorkState w = new WorkState();
         w.kind = JobKind.ARTIFACT;
         w.rules = WorkState.CAST_RULES;
+        w.lean = "blade";
         List<Stage> seen = new ArrayList<>();
         for (Stage s = w.next(); s != null; s = w.next()) {
             seen.add(s);
             w.scores.put(s, 0.9);
         }
         assertEquals(Stage.CAST_ORDER, seen);
+        // A ring has no finishing pass yet: it skips the finish.
+        WorkState ring = new WorkState();
+        ring.kind = JobKind.ARTIFACT;
+        ring.rules = WorkState.CAST_RULES;
+        ring.lean = "ring";
+        for (Stage s = ring.next(); s != null; s = ring.next()) {
+            assertNotEquals(Stage.FINISH, s);
+            ring.scores.put(s, 0.9);
+        }
         // A relic work on the same rules keeps the old order.
         WorkState relic = new WorkState();
         relic.kind = JobKind.SHARDS;
@@ -218,5 +232,86 @@ class ForgingReworkTest {
         ShapeGame replay = ShapeGame.replay(ArtifactKind.HELMET, 99, 0.7, 12, 1.25, 0.9, log);
         assertEquals(live.form(), replay.form(), 1e-9);
         assertEquals(live.cracks(), replay.cracks());
+    }
+
+    @Test
+    void finishingPassesByKind() {
+        assertEquals(Finish.EDGE, Finish.of(ArtifactKind.KATANA));
+        assertEquals(Finish.EDGE, Finish.of(ArtifactKind.PICKAXE));
+        assertEquals(Finish.ARMOR, Finish.of(ArtifactKind.BOOTS));
+        assertEquals(Finish.BLUNT, Finish.of(ArtifactKind.MACE));
+        assertNull(Finish.of(ArtifactKind.RING));
+        assertNull(Finish.of(ArtifactKind.BOW));
+    }
+
+    /** A steady smith: wheel cranked, the blade swept end to end at the bevel's angle. */
+    private static GrindGame steadyGrind(long seed, boolean dwell) {
+        GrindGame g = new GrindGame(seed, 1, 1.0);
+        int angle = (int) Math.round(g.bevel * (GrindGame.ANGLE_STEPS - 1));
+        for (int t = 0; !g.done(); t++) {
+            int x = dwell ? 10 : (t / 3) % GrindGame.X_STEPS;
+            g.tick(new GrindGame.Input(12, false, t > 10, x, angle));
+        }
+        return g;
+    }
+
+    @Test
+    void anEvenGrindBeatsDwellingInOneSpot() {
+        GrindGame even = steadyGrind(5, false), dwell = steadyGrind(5, true);
+        assertTrue(even.score() > dwell.score(), even.score() + " vs " + dwell.score());
+        assertTrue(dwell.blue() > 0, "dwelling blues the steel");
+        assertTrue(even.mean() > 0.6, "keen " + even.mean());
+        GrindGame replay = GrindGame.replay(5, 1, 1.0, even.encode());
+        assertEquals(even.score(), replay.score(), 1e-9);
+        // The wrong angle grinds little; a powered wheel needs no crank.
+        GrindGame flat = new GrindGame(5, 1, 1.0), powered = new GrindGame(5, 4, 1.0);
+        for (int t = 0; t < 200; t++) {
+            flat.tick(new GrindGame.Input(12, false, true, (t / 3) % 32, 0));
+            powered.tick(new GrindGame.Input(0, false, true, (t / 3) % 32, (int) Math.round(powered.bevel * 15)));
+        }
+        assertTrue(powered.mean() > flat.mean());
+    }
+
+    @Test
+    void planishingOnTheBeatFlattensAndReplays() {
+        PlanishGame g = new PlanishGame(11, 0.5, 1.0);
+        List<String> log = new ArrayList<>();
+        int t = PlanishGame.BEAT;
+        for (int i = 0; i < g.dents().size(); i++, t += PlanishGame.BEAT) {
+            g.tap(t, i);
+            log.add(PlanishGame.encode(t, i));
+        }
+        for (int r = 0; r < PlanishGame.RIVETS; r++) {
+            for (int k = 0; k < PlanishGame.STRIKES; k++, t += PlanishGame.BEAT) {
+                g.tap(t, PlanishGame.RIVET + r);
+                log.add(PlanishGame.encode(t, PlanishGame.RIVET + r));
+            }
+        }
+        assertTrue(g.done());
+        assertEquals(1, g.score(), 1e-9);
+        assertEquals(g.score(), PlanishGame.replay(11, 0.5, 1.0, List.of(String.join(";", log))).score(), 1e-9);
+        PlanishGame off = new PlanishGame(11, 0.5, 1.0);
+        int before = off.dents().size();
+        off.tap(PlanishGame.BEAT / 2, 0);
+        assertEquals(before + 1, off.dents().size(), "an off-beat tap leaves a new dent");
+    }
+
+    @Test
+    void aLevelHeadScoresAndOvercuttingCosts() {
+        BalanceGame g = new BalanceGame(3, 1.0);
+        int side = g.imbalance() > 0 ? 1 : -1;
+        int held = (int) Math.round(Math.abs(g.imbalance()) / 0.012);
+        g.file(side, held);
+        assertTrue(Math.abs(g.imbalance()) < 0.02);
+        BalanceGame over = new BalanceGame(3, 1.0);
+        over.file(side, held + 30);
+        assertTrue(g.balance() > over.balance());
+        StringBuilder dress = new StringBuilder();
+        for (int k = 0; k < BalanceGame.DRESS_TICKS; k++) dress.append(g.flash(k * BalanceGame.CELLS / BalanceGame.DRESS_TICKS) ? '1' : '0');
+        String d = dress.toString();
+        g.dress(d);
+        assertEquals(1, g.dress(), 1e-9);
+        BalanceGame replay = BalanceGame.replay(3, 1.0, List.of("F,0," + side + "," + held + ";D," + d));
+        assertEquals(g.score(), replay.score(), 1e-9);
     }
 }

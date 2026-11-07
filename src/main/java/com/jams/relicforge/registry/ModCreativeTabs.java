@@ -56,6 +56,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.INSCRIPTION_TABLE.get());
                 output.accept(ModItems.QUENCH_TROUGH.get());
                 output.accept(ModItems.SOUL_FONT.get());
+                output.accept(ModItems.GRINDSTONE_MILL.get());
+                output.accept(ModItems.ARMOURERS_STAND.get());
+                output.accept(ModItems.BALANCE_BEAM.get());
                 output.accept(ModItems.FORGE_SHELF.get());
                 output.accept(ModItems.CASTING_TABLE.get());
                 output.accept(ModItems.PATTERN_BENCH.get());

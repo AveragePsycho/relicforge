@@ -108,6 +108,11 @@ public final class WorkState {
         return scores.containsKey(s);
     }
 
+    /** rf750 step 2: the finishing pass this cast work's kind gets, or null for none. */
+    public Finish finish() {
+        return Finish.of(com.jams.relicforge.core.artifact.ArtifactKind.byId(lean));
+    }
+
     /** rf750: whether this work was cast at the Casting Forge and runs the new order. */
     public boolean cast() {
         return rules >= CAST_RULES && kind == JobKind.ARTIFACT;
@@ -116,7 +121,10 @@ public final class WorkState {
     /** The next stage to run, or null once quenched (a cast work: once inscribed). */
     public Stage next() {
         if (cast()) {
-            for (Stage c : Stage.CAST_ORDER) if (!done(c)) return c;
+            for (Stage c : Stage.CAST_ORDER) {
+                if (c == Stage.FINISH && finish() == null) continue;
+                if (!done(c)) return c;
+            }
             return null;
         }
         Stage s = Stage.HEAT;

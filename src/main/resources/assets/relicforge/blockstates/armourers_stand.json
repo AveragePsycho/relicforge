@@ -1,0 +1,49 @@
+{
+ "variants": {
+  "facing=north,tier=crude": {
+   "model": "relicforge:block/armourers_stand"
+  },
+  "facing=north,tier=tempered": {
+   "model": "relicforge:block/armourers_stand_tempered"
+  },
+  "facing=north,tier=resonant": {
+   "model": "relicforge:block/armourers_stand_resonant"
+  },
+  "facing=east,tier=crude": {
+   "model": "relicforge:block/armourers_stand",
+   "y": 90
+  },
+  "facing=east,tier=tempered": {
+   "model": "relicforge:block/armourers_stand_tempered",
+   "y": 90
+  },
+  "facing=east,tier=resonant": {
+   "model": "relicforge:block/armourers_stand_resonant",
+   "y": 90
+  },
+  "facing=south,tier=crude": {
+   "model": "relicforge:block/armourers_stand",
+   "y": 180
+  },
+  "facing=south,tier=tempered": {
+   "model": "relicforge:block/armourers_stand_tempered",
+   "y": 180
+  },
+  "facing=south,tier=resonant": {
+   "model": "relicforge:block/armourers_stand_resonant",
+   "y": 180
+  },
+  "facing=west,tier=crude": {
+   "model": "relicforge:block/armourers_stand",
+   "y": 270
+  },
+  "facing=west,tier=tempered": {
+   "model": "relicforge:block/armourers_stand_tempered",
+   "y": 270
+  },
+  "facing=west,tier=resonant": {
+   "model": "relicforge:block/armourers_stand_resonant",
+   "y": 270
+  }
+ }
+}

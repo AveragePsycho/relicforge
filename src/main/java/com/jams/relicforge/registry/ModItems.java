@@ -269,6 +269,9 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.QUENCH_TROUGH.get(), new Item.Properties()));
     // rf750 (forging rework): the multiblock stations' parts, and the mold.
     public static final RegistryObject<BlockItem> SOUL_FONT = ITEMS.register("soul_font", () -> new BlockItem(ModBlocks.SOUL_FONT.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> GRINDSTONE_MILL = ITEMS.register("grindstone_mill", () -> new BlockItem(ModBlocks.GRINDSTONE_MILL.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> ARMOURERS_STAND = ITEMS.register("armourers_stand", () -> new BlockItem(ModBlocks.ARMOURERS_STAND.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BALANCE_BEAM = ITEMS.register("balance_beam", () -> new BlockItem(ModBlocks.BALANCE_BEAM.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> FORGE_SHELF = ITEMS.register("forge_shelf", () -> new BlockItem(ModBlocks.SHELF.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> CASTING_TABLE = ITEMS.register("casting_table", () -> new BlockItem(ModBlocks.CASTING_TABLE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> PATTERN_BENCH = ITEMS.register("pattern_bench", () -> new BlockItem(ModBlocks.PATTERN_BENCH.get(), new Item.Properties()));

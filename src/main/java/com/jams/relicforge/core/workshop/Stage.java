@@ -26,7 +26,12 @@ public enum Stage {
      * rf750: the Soul Font. A similar item laid on the font is sacrificed: its rarity is the ceiling, the craft so far
      * decides how much of it the piece keeps, and the rings are lined up to bind it. Gives the work its rarity.
      */
-    SOUL;
+    SOUL,
+    /**
+     * rf750 step 2: the finishing pass after the quench ({@link Finish}): the Grindstone Mill for an edge, the
+     * Armourer's Stand for armour, the Balance Beam for a blunt head. Gives edge or finish.
+     */
+    FINISH;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);
@@ -52,6 +57,9 @@ public enum Stage {
         return this == SHAPE || this == QUENCH;
     }
 
-    /** rf750: the order a cast work (rules {@link WorkState#CAST_RULES}) runs: cast, shape, quench, soul, then inscribe. */
-    public static final java.util.List<Stage> CAST_ORDER = java.util.List.of(CAST, SHAPE, QUENCH, SOUL, INSCRIBE);
+    /**
+     * rf750: the order a cast work (rules {@link WorkState#CAST_RULES}) runs: cast, shape, quench, finish (when its kind
+     * has a finishing pass), soul, then inscribe.
+     */
+    public static final java.util.List<Stage> CAST_ORDER = java.util.List.of(CAST, SHAPE, QUENCH, FINISH, SOUL, INSCRIBE);
 }

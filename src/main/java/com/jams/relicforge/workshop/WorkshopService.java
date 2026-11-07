@@ -30,6 +30,10 @@ import com.jams.relicforge.core.workshop.QuenchGame;
 import com.jams.relicforge.core.workshop.RuneScript;
 import com.jams.relicforge.core.workshop.SoulRules;
 import com.jams.relicforge.core.workshop.Stage;
+import com.jams.relicforge.core.workshop.Finish;
+import com.jams.relicforge.core.workshop.GrindGame;
+import com.jams.relicforge.core.workshop.PlanishGame;
+import com.jams.relicforge.core.workshop.BalanceGame;
 import com.jams.relicforge.core.workshop.StationLevel;
 import com.jams.relicforge.core.workshop.Volatility;
 import com.jams.relicforge.core.workshop.Weave;
@@ -361,9 +365,9 @@ public final class WorkshopService {
             tell(player, Component.translatable("message.relicforge.workshop.reheated"), ChatFormatting.GOLD);
             return;
         }
-        if (next == null || station.stage != next) {
+        if (!station.runs(w, next)) {
             tell(player, Component.translatable("message.relicforge.workshop.wrong_station",
-                    Component.translatable("block.relicforge." + Station.of(next == null ? Stage.QUENCH : next).id())), ChatFormatting.YELLOW);
+                    Component.translatable("block.relicforge." + Station.next(w, next).id())), ChatFormatting.YELLOW);
             return;
         }
         if (next.needsHeat() && heat < WorkpieceNbt.WORKABLE) {
@@ -472,6 +476,14 @@ public final class WorkshopService {
                     options.add(Medium.ESSENCE.id());
                 }
             }
+            case FINISH -> {
+                // rf750 step 2: the finishing pass: its kind, the station's level (the mill's spin) and the anvil's form (the dents).
+                extra = lvl;
+                options.add("@finish");
+                options.add(w.finish().id());
+                options.add(String.valueOf(lvl));
+                options.add(String.valueOf(w.score(Stage.SHAPE)));
+            }
             default -> {
             }
         }
@@ -513,6 +525,13 @@ public final class WorkshopService {
             case QUENCH -> {
                 options.add(Medium.WATER.id());
                 options.add(Medium.OIL.id());
+            }
+            case FINISH -> {
+                // rf750 step 2: a practice pass at this station's level, on a fair shaping.
+                options.add("@finish");
+                options.add(station.finish().id());
+                options.add(String.valueOf(Math.max(1, Stations.level(player.level(), pos))));
+                options.add("0.7");
             }
             case INSCRIBE -> {
                 ArtifactGenerator gen = RelicContent.artifactGenerator();
@@ -718,6 +737,7 @@ public final class WorkshopService {
         if (hand != p.hand) return;
         if (player.distanceToSqr(Vec3.atCenterOf(msg.pos())) > REACH_SQR) return;
         if (!(player.level().getBlockState(msg.pos()).getBlock() instanceof com.jams.relicforge.block.WorkshopStationBlock b) || b.station().stage != msg.stage()) return;
+        if (msg.stage() == Stage.FINISH && b.station().finish() != WorkpieceNbt.read(player.getItemInHand(hand)).finish()) return;
         ItemStack stack = player.getItemInHand(hand);
         if (!WorkpieceNbt.is(stack)) return;
         WorkState w = WorkpieceNbt.read(stack);
@@ -738,6 +758,7 @@ public final class WorkshopService {
             case QUENCH -> quench != null ? quench.ticks() : 0;
             case CAST -> 0;
             case SOUL -> ALTAR_LEAST;
+            case FINISH -> FINISH_LEAST;
         };
         long took = now - p.openedAt;
         PENDING.remove(player.getUUID());
@@ -855,6 +876,7 @@ public final class WorkshopService {
                 return;
             }
             case SOUL -> bind(player, w, msg, msg.disaster() ? 0 : score);
+            case FINISH -> finishPass(w, msg, score, window, extra);
             case CAST -> {
                 return; // the Casting Table's own (CastingService)
             }
@@ -868,7 +890,39 @@ public final class WorkshopService {
         int pct = (int) Math.round(w.score(msg.stage()) * 100);
         tell(player, Component.translatable("message.relicforge.workshop.stage_done",
                 Component.translatable("workshop.relicforge.measure." + msg.stage().id()), pct + "%",
-                Component.translatable("block.relicforge." + Station.of(next == null ? Stage.QUENCH : next).id())), ChatFormatting.GOLD);
+                Component.translatable("block.relicforge." + Station.next(w, next).id())), ChatFormatting.GOLD);
+    }
+
+    /** An honest finishing pass takes at least this long (the mill runs thirty seconds; the stand and the beam about as long). */
+    static final int FINISH_LEAST = 100;
+
+    /**
+     * rf750 step 2: the finishing pass, replayed from the client's log at the station's window and at twice it (the
+     * accessibility widening). A blued edge loses that share of the quench's hardness for good.
+     */
+    private static void finishPass(WorkState w, StageResultPacket msg, double score, double window, int lvl) {
+        Finish f = w.finish();
+        if (f == null) return;
+        double narrow, wide;
+        switch (f) {
+            case EDGE -> {
+                GrindGame g = GrindGame.replay(w.seed, Math.max(1, lvl), window, msg.runes());
+                GrindGame g2 = GrindGame.replay(w.seed, Math.max(1, lvl), window * 2, msg.runes());
+                narrow = g.score();
+                wide = g2.score();
+                w.hardness *= 1 - 0.5 * Math.min(g.blue(), g2.blue());
+            }
+            case ARMOR -> {
+                double form = w.score(Stage.SHAPE);
+                narrow = PlanishGame.replay(w.seed, form, window, msg.runes()).score();
+                wide = PlanishGame.replay(w.seed, form, window * 2, msg.runes()).score();
+            }
+            default -> {
+                narrow = BalanceGame.replay(w.seed, window, msg.runes()).score();
+                wide = BalanceGame.replay(w.seed, window * 2, msg.runes()).score();
+            }
+        }
+        w.scores.put(Stage.FINISH, msg.disaster() ? 0 : Math.max(narrow, Math.min(score, wide)));
     }
 
     // --- leaving a stage (rf486) ---------------------------------------------------------------

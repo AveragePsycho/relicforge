@@ -16,6 +16,11 @@ public final class ClientWorkshop {
             case RESONANCE -> new ResonanceScreen(p);
             case INSCRIBE -> new InscriptionScreen(p);
             case QUENCH -> new QuenchScreen(p);
+            case FINISH -> switch (p.options().size() > 1 ? p.options().get(1) : "") {
+                case "armor" -> new PlanishScreen(p);
+                case "blunt" -> new BalanceScreen(p);
+                default -> new GrindScreen(p);
+            };
         };
         Minecraft.getInstance().setScreen(screen);
     }

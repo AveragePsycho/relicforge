@@ -64,7 +64,7 @@ public final class Stations {
 
     /** The stations that have levels of their own. The Bellows and the Quench Trough are fixtures of their stations. */
     public enum Kind {
-        CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, INSCRIPTION_TABLE;
+        CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, INSCRIPTION_TABLE, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM;
 
         @Nullable
         public static Kind of(BlockState state) {
@@ -75,6 +75,9 @@ public final class Stations {
                 case SOUL_FONT -> SOUL_FONT;
                 case RESONANCE_ALTAR -> RESONANCE_ALTAR;
                 case INSCRIPTION_TABLE -> INSCRIPTION_TABLE;
+                case GRINDSTONE_MILL -> GRINDSTONE_MILL;
+                case ARMOURERS_STAND -> ARMOURERS_STAND;
+                case BALANCE_BEAM -> BALANCE_BEAM;
                 default -> null;
             };
         }
@@ -118,6 +121,13 @@ public final class Stations {
                     new Fixture("candles", 2, s -> s.is(BlockTags.CANDLES)), tempered, resonant);
             case INSCRIPTION_TABLE -> List.of(new Fixture("bookshelves", 2, s -> s.is(Blocks.BOOKSHELF) || s.is(Blocks.CHISELED_BOOKSHELF)),
                     new Fixture("lectern", 1, is(Blocks.LECTERN)), tempered, resonant);
+            // rf750 step 2: the treadle (a grindstone to pedal) and the drip cooler (a water cauldron); from level 4 powered.
+            case GRINDSTONE_MILL -> List.of(new Fixture("treadle", 1, is(Blocks.GRINDSTONE)),
+                    new Fixture("drip_cooler", 1, is(Blocks.WATER_CAULDRON)), tempered, resonant);
+            case ARMOURERS_STAND -> List.of(new Fixture("anvil", 1, s -> s.is(BlockTags.ANVIL)),
+                    new Fixture("smithing_table", 1, is(Blocks.SMITHING_TABLE)), tempered, resonant);
+            case BALANCE_BEAM -> List.of(new Fixture("chains", 2, is(Blocks.CHAIN)),
+                    new Fixture("lantern", 1, s -> s.is(Blocks.LANTERN) || s.is(Blocks.SOUL_LANTERN)), tempered, resonant);
         };
     }
 

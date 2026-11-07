@@ -8,11 +8,6 @@
           "type": "minecraft:item",
           "name": "relicforge:forge_shelf"
         }
-      ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
       ]
     }
   ]
