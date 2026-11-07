@@ -13970,6 +13970,25 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf775: Ponder scenes for every workshop station and the foundry (UI design U1: depend on Create's Ponder)
+
+Not playtested; Ponder was never run against these (no Ponder jar in the sandbox). Needs Ponder for Forge 1.20.1
+(https://github.com/Creators-of-Create/Ponder, branch mc1.20.1/dev, MIT) and Flywheel 1.0 on the client; without
+them nothing changes.
+- **Optional, like Jade:** `compat/PonderCompat.setup()` (client setup) adds the plugin only when `ModList` has
+  "ponder"; `compat/PonderScenes` (the PonderPlugin) is the only class that touches Ponder types. Those are
+  compile-only stand-ins in `src/ponderapi/java` (README there; build.gradle compiles them and leaves
+  `net/createmod/**` out of the jar). Only the members used are declared, copied from the mc1.20.1/dev sources.
+- **Scenes are data** (`core/guide/demo/BuildDemo`): one per `StationViewer.STATIONS` entry (`build_<station>`) plus
+  `foundry` (`FoundryBuild.build()`), steps Show/Text/Outline/Success/Wait in lang keys. Built from
+  `StationViewer.example(station, 1)` (Tempered) and `StationViewer.placed`, so they follow StationBody's rules and the
+  guide page. Components: the core, its body block and its parts (Relicforge items only); tag `relicforge:workshop`.
+- **Generated files:** `tools/ponder_demos/run.sh` writes `assets/relicforge/ponder/<id>.nbt` (core/guide/demo/Schematic,
+  a vanilla structure file, layer 0 a stone checker plate) and the Ponder lang lines `relicforge.ponder.<id>.header`
+  / `.text_N` (Ponder numbers lines in the order shown). `BuildDemoTest` fails when either is stale: rerun the tool
+  after changing StationViewer's examples, StationBody's specs or any `guide.relicforge.demo.*` / part lang line.
+- **Ponder key** `key.relicforge.ponder` (default `.`, IN_GAME): opens the looked-at Relicforge block's scenes.
+
 ## rf774: Forge Kit, the UI/UX design's one look (Jams 2026-11-07, UI design U1 B (Ponder), U2-U9 A)
 
 Design doc: https://claude.ai/artifact/YJZUYzVGtC3TfzKYMKX6p9 ("the player asks, the mod shows": what a player pulls

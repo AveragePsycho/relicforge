@@ -17,7 +17,7 @@ import java.util.Map;
  */
 public final class FoundryBuild extends Anim {
     /** The lines, in the order listed: id (the block, or "body" for the walls), its name key. */
-    static final String[][] LINES = {
+    public static final String[][] LINES = {
             {"", "block.relicforge.relic_forge"}, {"body", "guide.relicforge.ui.build.walls"},
             {"kiln_drain", "block.relicforge.kiln_drain"}, {"faucet", "block.relicforge.faucet"},
             {"pour_channel", "block.relicforge.pour_channel"}, {"output_spout", "block.relicforge.output_spout"},
@@ -30,7 +30,7 @@ public final class FoundryBuild extends Anim {
             "kiln_tank", new int[]{0xFFE8742C, 100}, "kiln_duct", new int[]{0xFF2A2A32, 100});
 
     /** The build. */
-    static StationViewer.Example build() {
+    public static StationViewer.Example build() {
         List<StationViewer.Block> blocks = new ArrayList<>();
         java.util.Set<Long> used = new java.util.HashSet<>();
         int wall = 0xFF6A625A, footing = Draw.tier(0);

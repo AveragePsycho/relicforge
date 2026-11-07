@@ -15,7 +15,7 @@ import org.lwjgl.glfw.GLFW;
  *
  * <p>rf558 defaults: no two Relic Forge keys share a key, and none sits on G (Curios), J or B (JourneyMap, backpacks)
  * or V (Simple Voice Chat): radial R, cast X, core K, sheet O, panel Y, pocket I, unleash U, ascend N (Act 3), next in
- * emblem H, invoke Z, quiet M (in inventories), Kit ` (sundries). Cast on X shares vanilla's creative-only "Load Hotbar Activator".
+ * emblem H, invoke Z, quiet M (in inventories), Kit ` (sundries), Ponder . (the looked-at block's scenes). Cast on X shares vanilla's creative-only "Load Hotbar Activator".
  * {@code KeyDefaultsTest} reads these lines and fails on a clash.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -72,8 +72,13 @@ public final class ModKeys {
     public static final KeyMapping KIT = new KeyMapping("key.relicforge.kit",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
 
+    /** UI/UX design (2026-11-07): with Ponder installed, opens the Ponder scenes of the Relicforge block you're looking at. */
+    public static final KeyMapping PONDER = new KeyMapping("key.relicforge.ponder",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_PERIOD, CATEGORY);
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
+        event.register(PONDER);
         event.register(QUIET);
         event.register(NEXT_IN_EMBLEM);
         event.register(CHARACTER);

@@ -4313,3 +4313,19 @@ touch each system (first cast, the guide, the Hearth and forging, Athanor, keyst
 Backrooms and each level, each Department Head, Hives and Holds, the Plenum, a Breach and the Annex, the Interstice,
 the Research Floor, New Leaf, levels 10-60). `/relicforge journey report` (ops) prints how many players reached each
 step and the median hours online when they first did. Players never see any of it; `journey.enabled` turns it off.
+
+## UI/UX: the player asks, the mod shows (rf774-rf775, design doc https://claude.ai/artifact/YJZUYzVGtC3TfzKYMKX6p9)
+
+Jams 2026-11-07: bring the mod up to the standard of the Create mods (3D displays, demo scenes, intuitive mechanics).
+The rule: what a player pulls with a hover, Shift, a key or a held tool is answered fully and shown with the real
+blocks; nothing is pushed into chat or onto the HUD unasked (players still learn the rest from tells).
+- **Forge Kit** (`core/ui/ForgeKit`): one palette by job, the lens colours (green where something could go, gold what
+  counts, red what's close but doesn't), and the tooltip ladder: one grey line saying what a thing is for, the summary
+  on Shift.
+- **Ponder scenes** (Create's Ponder library, optional): with Ponder installed, every workshop station, its body and
+  its parts say "Hold [W] to Ponder" in their tooltips; the scene builds the station block by block on a Tempered
+  footing (footing, core, body, then each part with what it changes, then the level it works at), and a whole foundry
+  has its own. The Ponder key (default `.`) opens the scenes of the Relicforge block you're looking at. The scenes come
+  from the same examples as the guide's Example builds page, so they follow the station rules.
+- Next in the plan: the Smith's Square lens and the workshop tooltips (the workshop thread), stations showing their
+  state on the block, every screen on the Kit, and more guide pictures turned into scenes.

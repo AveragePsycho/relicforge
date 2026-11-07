@@ -57,6 +57,9 @@ public final class ClientInput {
         while (ModKeys.RADIAL.consumeClick()) {
             if (mc.screen == null) mc.setScreen(new RadialMenuScreen());
         }
+        while (ModKeys.PONDER.consumeClick()) {
+            if (mc.screen == null) com.jams.relicforge.compat.PonderCompat.lookAt(mc);
+        }
         while (ModKeys.KIT.consumeClick()) {
             if (mc.screen == null) mc.setScreen(new KitFanScreen());
         }

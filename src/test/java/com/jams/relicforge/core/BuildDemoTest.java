@@ -1,0 +1,100 @@
+package com.jams.relicforge.core;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import com.jams.relicforge.core.guide.demo.BuildDemo;
+import com.jams.relicforge.core.guide.demo.Schematic;
+import com.jams.relicforge.core.guide.visual.StationViewer;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The Ponder scenes (UI/UX design, U1): one per station plus the foundry; their schematics and Ponder lang lines are in
+ * step with their steps (run tools/ponder_demos/run.sh when this fails), every block they show is in the schematic, and
+ * every block id they use is a real block.
+ */
+class BuildDemoTest {
+    private static final Path ASSETS = Path.of("src/main/resources/assets/relicforge");
+
+    private static Map<String, String> lang() throws Exception {
+        return new Gson().fromJson(Files.readString(ASSETS.resolve("lang/en_us.json")), new TypeToken<Map<String, String>>() {}.getType());
+    }
+
+    @Test
+    void oneScenePerStationAndTheFoundry() {
+        List<BuildDemo> all = BuildDemo.all();
+        assertEquals(StationViewer.STATIONS.size() + 1, all.size());
+        Set<String> ids = new HashSet<>();
+        for (BuildDemo d : all) assertTrue(ids.add(d.id()), "two scenes called " + d.id());
+    }
+
+    @Test
+    void schematicsAreInStep() throws Exception {
+        for (BuildDemo d : BuildDemo.all()) {
+            Path p = ASSETS.resolve("ponder/" + d.id() + ".nbt");
+            assertTrue(Files.exists(p), p + " missing: run tools/ponder_demos/run.sh");
+            assertArrayEquals(Schematic.of(d), Files.readAllBytes(p), p + " is stale: run tools/ponder_demos/run.sh");
+        }
+    }
+
+    @Test
+    void ponderLangIsInStep() throws Exception {
+        Map<String, String> lang = lang();
+        for (BuildDemo d : BuildDemo.all()) {
+            Map<String, String> want = d.ponderLang(k -> {
+                String v = lang.get(k);
+                assertNotNull(v, "no lang key " + k + " in " + d.id());
+                return v;
+            });
+            for (Map.Entry<String, String> e : want.entrySet())
+                assertEquals(e.getValue(), lang.get(e.getKey()), e.getKey() + " is stale: run tools/ponder_demos/run.sh");
+            // No leftover line past the last one (Ponder would never show it, but a translator would translate it).
+            String next = "relicforge.ponder." + d.id() + ".text_" + (want.size());
+            assertFalse(lang.containsKey(next), next + " is left over: run tools/ponder_demos/run.sh");
+        }
+        assertTrue(lang.containsKey("relicforge.ponder.tag.workshop"));
+    }
+
+    @Test
+    void everyShownBlockIsInTheSchematicAndEveryIdIsABlock() {
+        Set<String> blockstates = new HashSet<>();
+        for (Path p : listBlockstates()) blockstates.add(p.getFileName().toString().replace(".json", ""));
+        for (BuildDemo d : BuildDemo.all()) {
+            Set<String> placed = new HashSet<>();
+            for (BuildDemo.Block b : d.blocks()) {
+                placed.add(b.x() + "," + b.y() + "," + b.z());
+                assertTrue(b.x() >= 0 && b.z() >= 0 && b.x() < d.plate() && b.z() < d.plate() && b.y() >= 1, d.id() + " block off the plate: " + b);
+                if (!b.id().contains(":")) assertTrue(blockstates.contains(b.id()), d.id() + " uses " + b.id() + ", which isn't a block");
+            }
+            int shown = 0;
+            for (BuildDemo.Step s : d.steps()) {
+                if (s instanceof BuildDemo.Show show) for (int[] at : show.at()) {
+                    assertTrue(placed.contains(at[0] + "," + at[1] + "," + at[2]), d.id() + " shows an empty spot " + Arrays.toString(at));
+                    shown++;
+                }
+            }
+            assertEquals(d.blocks().size(), shown, d.id() + ": every block of the build drops in once");
+        }
+    }
+
+    private static List<Path> listBlockstates() {
+        try (var s = Files.list(ASSETS.resolve("blockstates"))) {
+            return s.toList();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

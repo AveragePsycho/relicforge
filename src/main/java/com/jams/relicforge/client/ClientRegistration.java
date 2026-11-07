@@ -230,6 +230,7 @@ public final class ClientRegistration {
             com.jams.relicforge.client.vfx.AirDistortion.register();
             com.jams.relicforge.client.vfx.StillTimeShader.register(); // rf124
             com.jams.relicforge.client.glass.GlassShader.register(); // Looking-Glass
+            com.jams.relicforge.compat.PonderCompat.setup(); // UI/UX design: Ponder scenes, when Ponder is installed
             MenuScreens.register(ModMenus.RELIC_FORGE.get(), RelicForgeScreen::new);
             MenuScreens.register(ModMenus.CORE.get(), CoreScreen::new);
             MenuScreens.register(ModMenus.POCKET.get(), com.jams.relicforge.client.pocket.PocketScreen::new);

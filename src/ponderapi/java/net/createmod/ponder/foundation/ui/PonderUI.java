@@ -1,0 +1,15 @@
+package net.createmod.ponder.foundation.ui;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+
+/** Compile-only stand-in (src/ponderapi/README.md). */
+public class PonderUI extends net.minecraft.client.gui.screens.Screen {
+	protected PonderUI() {
+		super(Component.empty());
+	}
+
+	public static PonderUI of(ItemStack item) {
+		throw new UnsupportedOperationException("stand-in");
+	}
+}

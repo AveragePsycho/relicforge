@@ -405,7 +405,7 @@ public final class StationViewer extends Anim {
     }
 
     /** The example as real blocks: which block each is, which way it faces (parts face out from the body), how lit. */
-    static List<Canvas.Placed> placed(Example ex, String focus, float pulse, double cx, double cy, double cz) {
+    public static List<Canvas.Placed> placed(Example ex, String focus, float pulse, double cx, double cy, double cz) {
         boolean kiln = ex.station.equals("relic_forge");
         String grade = FOOTING[ex.grade >= 5 ? 2 : ex.grade >= 3 ? 1 : 0];
         int minX = 99, maxX = -99, minZ = 99, maxZ = -99;
