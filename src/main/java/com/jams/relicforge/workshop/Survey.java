@@ -107,28 +107,19 @@ public final class Survey {
                 marks.add(new Mark(b.below().asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.footing")));
         }
         // The parts touching it, counted the way StationBody.assemble counts them.
-        int slots = StationBody.slots(rig.grade()), used = 0;
-        Map<String, Integer> have = new LinkedHashMap<>();
+        List<BlockPos> at = new ArrayList<>();
+        List<String> ids = new ArrayList<>();
         for (BlockPos p : lay.touching()) {
             String part = Stations.part(id, level.getBlockState(p));
-            if (part == null) continue;
-            StationBody.Part sp = spec.part(part);
-            int n = have.getOrDefault(part, 0);
-            if (sp == null) continue;
-            if (used >= slots) {
-                marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.slots")));
-            } else if (n >= sp.cap(rig.size())) {
-                marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.cap")));
-            } else {
-                have.put(part, n + 1);
-                used++;
-                marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.COUNTS, List.of("guide.relicforge.part." + part)));
+            if (part != null) {
+                at.add(p);
+                ids.add(part);
             }
         }
-        // Where more could go: free spots touching the body, labelled with what would still count there.
-        List<String> wanted = new ArrayList<>();
-        if (used < slots) for (StationBody.Part sp : spec.parts()) if (have.getOrDefault(sp.id(), 0) < sp.cap(rig.size())) wanted.add("guide.relicforge.part." + sp.id());
-        if (used < slots && have.getOrDefault(StationBody.BRACE.id(), 0) < 1) wanted.add("guide.relicforge.part.brace");
+        Map<String, Integer> have = new LinkedHashMap<>();
+        int slots = StationBody.slots(rig.grade());
+        int used = count(spec, rig, at, ids, have, marks);
+        List<String> wanted = wanted(spec, rig, have, used, slots);
         Set<BlockPos> bodySet = new HashSet<>(lay.body());
         int free = 0;
         for (BlockPos p : lay.touching()) {
@@ -144,6 +135,41 @@ public final class Survey {
         card.add(grade(rig.grade()));
         card.add(Component.translatable("workshop.relicforge.survey.body", Component.translatable("block.relicforge." + spec.body()),
                 lay.body().size(), spec.maxSize()).withStyle(ChatFormatting.GRAY));
+        partsCard(card, spec, rig, have, used, slots);
+        return new WorkshopSurveyPacket(core, marks, card);
+    }
+
+    /** Marks each found part (at {@code at}, ids {@code ids}, nearest first) as counting or not; returns how many count. */
+    static int count(StationBody.Spec spec, Rig rig, List<BlockPos> at, List<String> ids, Map<String, Integer> have, List<Mark> marks) {
+        int slots = StationBody.slots(rig.grade()), used = 0;
+        for (int i = 0; i < at.size(); i++) {
+            BlockPos p = at.get(i);
+            String part = ids.get(i);
+            StationBody.Part sp = spec.part(part);
+            if (sp == null) continue;
+            int n = have.getOrDefault(part, 0);
+            if (used >= slots) {
+                marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.slots")));
+            } else if (n >= sp.cap(rig.size())) {
+                marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.cap")));
+            } else {
+                have.put(part, n + 1);
+                used++;
+                marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.COUNTS, List.of("guide.relicforge.part." + part)));
+            }
+        }
+        return used;
+    }
+
+    /** What would still count in a free spot (the brace last, as the spec lists it). */
+    static List<String> wanted(StationBody.Spec spec, Rig rig, Map<String, Integer> have, int used, int slots) {
+        List<String> wanted = new ArrayList<>();
+        if (used >= slots) return wanted;
+        for (StationBody.Part sp : spec.parts()) if (have.getOrDefault(sp.id(), 0) < sp.cap(rig.size())) wanted.add("guide.relicforge.part." + sp.id());
+        return wanted;
+    }
+
+    private static void partsCard(List<Component> card, StationBody.Spec spec, Rig rig, Map<String, Integer> have, int used, int slots) {
         card.add(Component.translatable("workshop.relicforge.survey.slots", used, slots).withStyle(ChatFormatting.GRAY));
         for (StationBody.Part sp : spec.parts()) {
             int cap = sp.cap(rig.size());
@@ -152,7 +178,6 @@ public final class Survey {
                     .withStyle(n > 0 ? ChatFormatting.GOLD : ChatFormatting.DARK_GRAY));
         }
         card.add(next(rig.grade(), used, slots));
-        return new WorkshopSurveyPacket(core, marks, card);
     }
 
     /** What the next level needs: two more parts, or a better footing once every slot is full. */
@@ -175,39 +200,34 @@ public final class Survey {
         Stations.Reading r = Stations.read(level, core);
         int lvl = r == null ? 0 : r.level();
         card.add(title(Component.translatable("block.relicforge.relic_forge"), lvl));
-        List<BlockPos> hollow = Stations.hollow(level, core);
-        if (hollow.isEmpty()) {
+        Stations.Kiln kiln = Stations.kiln(level, core);
+        if (kiln == null) {
             card.add(Component.translatable("workshop.relicforge.survey.kiln.no_hollow").withStyle(ChatFormatting.YELLOW));
-            // Where the hollow is looked for: behind the forge, then its sides, then above.
-            BlockState st = level.getBlockState(core);
-            Direction f = st.hasProperty(RelicForgeBlock.FACING) ? st.getValue(RelicForgeBlock.FACING) : Direction.NORTH;
-            for (Direction d : new Direction[]{f.getOpposite(), f.getClockWise(), f.getCounterClockWise(), Direction.UP}) {
-                marks.add(new Mark(core.relative(d).asLong(), WorkshopSurveyPacket.FREE, List.of("workshop.relicforge.survey.kiln.hollow_here")));
+            // Where the hollow may be: any side of the forge (rf774, W5 A).
+            for (Direction d : Direction.values()) {
+                BlockPos n = core.relative(d);
+                if (level.getBlockState(n).isAir())
+                    marks.add(new Mark(n.asLong(), WorkshopSurveyPacket.FREE, List.of("workshop.relicforge.survey.kiln.hollow_here")));
             }
             return new WorkshopSurveyPacket(core, marks, card);
         }
-        Set<BlockPos> cells = new HashSet<>(hollow);
-        for (BlockPos c : hollow) marks.add(new Mark(c.asLong(), WorkshopSurveyPacket.HOLLOW, List.of()));
-        // The walls: the ones that grade nothing are shown, the fittings in them counted.
-        Set<BlockPos> walls = new HashSet<>();
-        for (BlockPos c : hollow) for (Direction d : Direction.values()) {
-            BlockPos n = c.relative(d).immutable();
-            if (!cells.contains(n)) walls.add(n);
-        }
+        Set<BlockPos> cells = kiln.hollow();
+        for (BlockPos c : cells) marks.add(new Mark(c.asLong(), WorkshopSurveyPacket.HOLLOW, List.of()));
+        // The walls that grade nothing are shown; fittings in them don't grade and are counted as parts below.
         int bad = 0;
-        for (BlockPos w : walls) {
+        for (BlockPos w : kiln.walls()) {
             BlockState s = level.getBlockState(w);
-            if (Stations.kilnFitting(core, w, s)) {
-                if (!w.equals(core)) marks.add(new Mark(w.asLong(), WorkshopSurveyPacket.COUNTS, List.of()));
-            } else if (Stations.grade(s) == 0) {
+            if (!Stations.kilnFitting(core, w, s) && Stations.grade(s) == 0) {
                 marks.add(new Mark(w.asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.wall")));
                 bad++;
             }
         }
-        card.add(Component.translatable("workshop.relicforge.survey.kiln.hollow", hollow.size(), hollow.size() * Stations.UNITS_PER_BLOCK)
+        Rig rig = kiln.rig();
+        StationBody.Spec spec = StationBody.of("relic_forge");
+        card.add(Component.translatable("workshop.relicforge.survey.kiln.hollow", cells.size(), cells.size() * Stations.UNITS_PER_BLOCK)
                 .withStyle(ChatFormatting.GRAY));
-        card.add(grade(r == null ? 0 : r.grade()));
-        if (bad > 0) card.add(Component.translatable("workshop.relicforge.survey.kiln.bad_walls", bad, walls.size()).withStyle(ChatFormatting.YELLOW));
+        card.add(grade(rig.grade()));
+        if (bad > 0) card.add(Component.translatable("workshop.relicforge.survey.kiln.bad_walls", bad, kiln.walls().size()).withStyle(ChatFormatting.YELLOW));
         // The pour: drains, faucets, the run, the tables it reaches.
         List<BlockPos> drains = Drains.drains(level, core), faucets = Drains.faucets(level, core);
         var run = Drains.run(level, core);
@@ -226,47 +246,33 @@ public final class Survey {
         }
         // Tables near the kiln that no faucet reaches.
         int reach = StationLevel.FIXTURE_REACH;
-        int near = 0, shelves = 0, bellows = 0;
         Set<BlockPos> fedSet = new HashSet<>(fed);
         for (BlockPos p : BlockPos.betweenClosed(core.offset(-reach, -reach, -reach), core.offset(reach, reach, reach))) {
-            BlockState s = level.getBlockState(p);
-            if (level.getBlockEntity(p) instanceof CastingTableBlockEntity) {
-                near++;
-                if (!fedSet.contains(p)) marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.unfed")));
-            }
-            if (s.is(ModBlocks.SHELF.get())) {
-                shelves++;
-                marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.COUNTS, List.of("block.relicforge.forge_shelf")));
-            }
-            if (s.is(ModBlocks.BELLOWS_FURNACE.get())) bellows++;
+            if (level.getBlockEntity(p) instanceof CastingTableBlockEntity && !fedSet.contains(p))
+                marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.unfed")));
         }
         card.add(line(!drains.isEmpty(), "workshop.relicforge.survey.kiln.drain", drains.size()));
         card.add(line(!faucets.isEmpty(), "workshop.relicforge.survey.kiln.faucet", faucets.size()));
         card.add(line(!fed.isEmpty(), "workshop.relicforge.survey.kiln.fed", fed.size()));
-        card.add(line(bellows > 0, "workshop.relicforge.survey.kiln.bellows", bellows));
-        card.add(line(shelves > 0, "workshop.relicforge.survey.kiln.shelves", shelves));
-        card.add(line(near > 0, "workshop.relicforge.survey.kiln.tables", near));
         card.add(Component.translatable("workshop.relicforge.survey.kiln.tanks", Drains.tanks(level, core).size(),
                 Stations.attached(level, core).size()).withStyle(ChatFormatting.GRAY));
-        // Where the kiln's own parts could stand: free spots against its walls, on the forge's layer.
-        List<String> wanted = new ArrayList<>();
-        if (bellows == 0) wanted.add("block.relicforge.bellows_furnace");
-        if (shelves == 0) wanted.add("block.relicforge.forge_shelf");
-        if (near == 0) wanted.add("block.relicforge.casting_table");
+        // The kiln's parts, touching its walls, counted as the other stations' are.
+        Map<String, Integer> have = new LinkedHashMap<>();
+        int slots = StationBody.slots(rig.grade());
+        int used = count(spec, rig, kiln.partAt(), kiln.parts(), have, marks);
+        List<String> wanted = wanted(spec, rig, have, used, slots);
+        // A spy glass only counts set in the wall, so a free spot outside is never one.
+        wanted.remove("guide.relicforge.part.spy_glass");
         if (!wanted.isEmpty()) {
             int free = 0;
-            List<BlockPos> spots = new ArrayList<>();
-            for (BlockPos w : walls) for (Direction d : Direction.Plane.HORIZONTAL) {
-                BlockPos o = w.relative(d).immutable();
-                if (o.getY() == core.getY() && !cells.contains(o) && !walls.contains(o) && level.getBlockState(o).isAir() && !spots.contains(o)) spots.add(o);
-            }
-            spots.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(core)));
-            for (BlockPos o : spots) {
-                if (free++ >= MOST_FREE) break;
+            for (BlockPos o : kiln.touching()) {
+                if (free >= MOST_FREE) break;
+                if (kiln.walls().contains(o) || !level.getBlockState(o).isAir()) continue;
                 marks.add(new Mark(o.asLong(), WorkshopSurveyPacket.FREE, wanted));
+                free++;
             }
         }
-        ladder(card, r);
+        partsCard(card, spec, rig, have, used, slots);
         return new WorkshopSurveyPacket(core, marks, card);
     }
 

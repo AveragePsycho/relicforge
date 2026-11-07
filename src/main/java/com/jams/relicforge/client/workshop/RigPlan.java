@@ -25,7 +25,6 @@ final class RigPlan {
         if (id.equals("hammer_rack")) return new ItemStack(ModItems.HAMMER_RACK.get());
         if (id.equals(StationBody.BRACE.id())) return new ItemStack(ModItems.STATION_BRACE.get());
         // The kiln's parts (rf758: the Forge Shelf, up to three).
-        if (id.equals("bellows")) return new ItemStack(ModItems.BELLOWS_FURNACE.get());
         if (id.equals("chimney")) return new ItemStack(ModItems.FORGE_CHIMNEY.get());
         if (id.equals("forge_shelf")) return new ItemStack(ModItems.FORGE_SHELF.get());
         if (id.equals("spy_glass")) return new ItemStack(Items.GLASS);

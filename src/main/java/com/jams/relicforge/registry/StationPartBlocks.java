@@ -60,6 +60,7 @@ public final class StationPartBlocks {
         part("rune_book", "rune_book_stand", SoundType.WOOD, MapColor.WOOD, 0, new double[][]{{3, 0, 3, 13, 1.5, 13}, {6, 1.5, 6, 10, 11, 10}, {2, 9, 2.5, 14, 10.5, 3.5}});
         part("copper_tray", "copper_tray", SoundType.METAL, MapColor.COLOR_ORANGE, 0, new double[][]{{1, 0, 3, 15, 1, 13}, {1, 1, 3, 15, 2, 4}, {1, 1, 12, 15, 2, 13}, {1, 1, 4, 2, 2, 12}, {14, 1, 4, 15, 2, 12}, {3, 1, 7, 8, 2, 9}, {4.5, 1, 5.5, 6.5, 2, 10.5}, {4, 1, 6.5, 7, 2, 9.5}, {4.5, 1, 7, 6.5, 2, 9}, {9, 1, 5.5, 13, 2, 6.5}, {9, 1, 9.5, 12, 2, 10.5}, {12, 1, 9, 13.5, 2, 11}});
         part("amethyst", "amethyst_focus", SoundType.AMETHYST, MapColor.COLOR_PURPLE, 5, new double[][]{{3.5, 0, 6, 12.5, 2, 10}, {6, 0, 3.5, 10, 2, 12.5}, {4.5, 0, 4.5, 11.5, 2, 11.5}, {4, 2, 4, 12, 3, 12}, {4, 3, 7.5, 5, 7, 8.5}, {11, 3, 7.5, 12, 7, 8.5}, {7.5, 3, 4, 8.5, 7, 5}, {7.5, 3, 11, 8.5, 7, 12}, {6, 3, 6, 10, 12, 10}, {7, 12, 7, 9, 14.5, 9}});
+        part("bellows", "kiln_bellows", SoundType.WOOD, MapColor.WOOD, 0, new double[][]{{2, 0, 2, 14, 2, 14}, {3, 2, 4, 13, 3, 15}, {3, 7, 4, 13, 8, 15}, {3.5, 3, 4.5, 12.5, 7, 14}, {6, 3, 0, 10, 6, 4}, {7, 8, 13, 9, 9, 16}, {6, 9, 15, 10, 10.5, 16}});
     }
 
     static void items() {

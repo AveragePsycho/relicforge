@@ -1,0 +1,92 @@
+package com.jams.relicforge.client.workshop;
+
+import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.ui.ForgeKit;
+import com.jams.relicforge.core.workshop.StationBody;
+import com.jams.relicforge.item.KitTooltips;
+import com.jams.relicforge.registry.StationPartBlocks;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * rf775 (W9 A): every workshop block says what it is for and how it is used, on the Forge Kit's tooltip ladder
+ * ({@link ForgeKit.Ladder}): one grey role line always, a line per use with Shift. A block's lines are its lang keys
+ * {@code tooltip.relicforge.kit.role.<id>} and {@code tooltip.relicforge.kit.use.<id>.1}, {@code .2}...; a station's body
+ * blocks and parts say which station takes them and what they do there.
+ */
+@Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
+public final class WorkshopTooltips {
+    private WorkshopTooltips() {}
+
+    static final String ROLE = "tooltip.relicforge.kit.role.", USE = "tooltip.relicforge.kit.use.";
+
+    @SubscribeEvent
+    public static void tooltip(ItemTooltipEvent event) {
+        ResourceLocation key = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
+        if (key == null || !key.getNamespace().equals(RelicForge.MODID)) return;
+        List<Component> lines = new ArrayList<>();
+        String id = key.getPath();
+        if (I18n.exists(ROLE + id)) {
+            List<String> uses = new ArrayList<>();
+            for (int i = 1; I18n.exists(USE + id + "." + i); i++) uses.add(USE + id + "." + i);
+            KitTooltips.append(lines, ForgeKit.Ladder.of(ROLE + id, uses.toArray(String[]::new)));
+        } else {
+            built(id, lines);
+        }
+        if (lines.isEmpty()) return;
+        List<Component> tip = event.getToolTip();
+        tip.addAll(Math.min(1, tip.size()), lines);
+    }
+
+    /** A station's body block or part: which station takes it, and (with Shift) what it does there. */
+    private static void built(String id, List<Component> lines) {
+        for (StationBody.Spec spec : StationBody.SPECS.values()) {
+            if (spec.body().equals(id) && !spec.body().equals(spec.station())) {
+                lines.add(role("tooltip.relicforge.kit.role.body", station(spec)));
+                more(lines, "tooltip.relicforge.kit.use.body.1", "tooltip.relicforge.kit.use.body.2");
+                return;
+            }
+        }
+        String part = null;
+        for (Map.Entry<String, ? extends net.minecraftforge.registries.RegistryObject<?>> e : StationPartBlocks.ITEMS.entrySet()) {
+            if (e.getValue().getId().getPath().equals(id)) part = e.getKey();
+        }
+        if (part == null) return;
+        List<Component> at = new ArrayList<>();
+        for (StationBody.Spec spec : StationBody.SPECS.values()) if (spec.part(part) != null) at.add(station(spec));
+        if (at.isEmpty()) return;
+        Component where = at.get(0);
+        for (int i = 1; i < at.size(); i++) where = Component.translatable("tooltip.relicforge.kit.or", where, at.get(i));
+        lines.add(role("tooltip.relicforge.kit.role.part", where));
+        more(lines, "tooltip.relicforge.kit.use.part.1", "guide.relicforge.part." + part + ".does");
+    }
+
+    private static Component station(StationBody.Spec spec) {
+        return Component.translatable("block.relicforge." + spec.station());
+    }
+
+    private static Component role(String key, Object arg) {
+        return Component.translatable(key, arg).withStyle(Style.EMPTY.withColor(ForgeKit.MUTED & 0xFFFFFF));
+    }
+
+    /** The summary lines under Shift, or the quiet hint, as the ladder draws them. */
+    private static void more(List<Component> lines, String... keys) {
+        boolean shift = com.jams.relicforge.client.ClientHooks.shiftDown();
+        if (!shift) {
+            lines.add(Component.translatable(ForgeKit.SHIFT_HINT).withStyle(Style.EMPTY.withColor(ForgeKit.EDGE_HINT & 0xFFFFFF)));
+            return;
+        }
+        for (String k : keys) if (I18n.exists(k)) lines.add(Component.translatable(k).withStyle(Style.EMPTY.withColor(ForgeKit.TEXT & 0xFFFFFF)));
+    }
+}
