@@ -792,6 +792,26 @@ public final class ModBlocks {
                 BLIGHT_SHIELD.get(), BLIGHT_SPECIMEN.get(), BLIGHT_BODY.get(), BLIGHT_VENT.get());
     }
 
+    /**
+     * The Conservator (Vault dungeons step 2): a protected block's ghost while it regrows (passable, unbreakable, drops
+     * nothing), and the House's own Conservator, the Font that feeds it without end and the conduit between them. None
+     * can be had in survival; the House blocks drop nothing.
+     */
+    public static final RegistryObject<com.jams.relicforge.rune.conserve.PreservedGhostBlock> PRESERVED_GHOST = BLOCKS.register("preserved_ghost",
+            () -> new com.jams.relicforge.rune.conserve.PreservedGhostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE)
+                    .strength(-1f, 3600000f).noCollission().noOcclusion().forceSolidOn().pushReaction(PushReaction.BLOCK)
+                    .sound(SoundType.AMETHYST).noLootTable().isValidSpawn((s, l, p, e) -> false).isSuffocating((s, l, p) -> false)
+                    .isViewBlocking((s, l, p) -> false)));
+    public static final RegistryObject<com.jams.relicforge.rune.conserve.HouseConservatorBlock> HOUSE_CONSERVATOR = BLOCKS.register("house_conservator",
+            () -> new com.jams.relicforge.rune.conserve.HouseConservatorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE)
+                    .strength(6f, 12f).sound(SoundType.DEEPSLATE_BRICKS).lightLevel(s -> 4).noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.rune.conserve.HouseFontBlock> HOUSE_FONT = BLOCKS.register("house_font",
+            () -> new com.jams.relicforge.rune.conserve.HouseFontBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .strength(5f, 12f).sound(SoundType.AMETHYST).lightLevel(s -> 11).noLootTable()));
+    public static final RegistryObject<Block> HOUSE_CONDUIT = BLOCKS.register("house_conduit",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3f, 8f)
+                    .sound(SoundType.COPPER).noLootTable()));
+
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);
     }

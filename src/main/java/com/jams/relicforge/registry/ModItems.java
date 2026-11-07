@@ -267,6 +267,13 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.INSCRIPTION_TABLE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> QUENCH_TROUGH = ITEMS.register("quench_trough",
             () -> new BlockItem(ModBlocks.QUENCH_TROUGH.get(), new Item.Properties()));
+    /** Vault dungeons step 2: the House's Conservator, Font and conduit, for building dungeon rooms (operator tab only). */
+    public static final RegistryObject<BlockItem> HOUSE_CONSERVATOR = ITEMS.register("house_conservator",
+            () -> new BlockItem(ModBlocks.HOUSE_CONSERVATOR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> HOUSE_FONT = ITEMS.register("house_font",
+            () -> new BlockItem(ModBlocks.HOUSE_FONT.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> HOUSE_CONDUIT = ITEMS.register("house_conduit",
+            () -> new BlockItem(ModBlocks.HOUSE_CONDUIT.get(), new Item.Properties()));
     // rf750 (forging rework): the multiblock stations' parts, and the mold.
     public static final RegistryObject<BlockItem> SOUL_FONT = ITEMS.register("soul_font", () -> new BlockItem(ModBlocks.SOUL_FONT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> FORGE_SHELF = ITEMS.register("forge_shelf", () -> new BlockItem(ModBlocks.SHELF.get(), new Item.Properties()));

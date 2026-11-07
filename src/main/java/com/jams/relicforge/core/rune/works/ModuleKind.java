@@ -56,6 +56,13 @@ public enum ModuleKind {
      * alone, so a small machine can read a lever (Redstone), count, remember and ring redstone or the network's bells.
      */
     TICKER("ticker", false, false),
+    /**
+     * A Conservator (Vault dungeons step 2): a square plinth of frame blocks 3 or 5 across with an upright on each corner,
+     * the keystone carved on it. It puts a Preservation Order over a box round it (core.rune.works.ConservatorRules):
+     * the orders switched on its page keep blocks from being broken for good, placed, flooded, shoved or taken, keep
+     * pearls out and creatures untrapped. Its carver and their side are never bound.
+     */
+    CONSERVATOR("conservator", false, false),
 
     // --- Grand works (rf401, design automation/grand-runeworks-design.md): endgame works carved at Fabled awl rank and
     // up, woken by a big charge of Mana, with a core relic or item set in the keystone (core.rune.works.GrandRules).
@@ -160,11 +167,12 @@ public enum ModuleKind {
     /**
      * The ordinary modules: the ones whose building opens the Grand Works pages of the Smith's Guide (half of them).
      * The Plenum Tap isn't one: it can only be built on a Main, so it doesn't move the Grand Works bar or the writs. Nor
-     * is the Tender, which only tends other modules' writs, nor the Ticker, which works nothing.
+     * is the Tender, which only tends other modules' writs, nor the Ticker, which works nothing, nor the Conservator, which
+     * keeps ground rather than working anything.
      */
     public static java.util.List<ModuleKind> ordinary() {
         java.util.List<ModuleKind> out = new java.util.ArrayList<>();
-        for (ModuleKind k : values()) if (!k.grand() && k != TAP && k != TENDER && k != TICKER) out.add(k);
+        for (ModuleKind k : values()) if (!k.grand() && k != TAP && k != TENDER && k != TICKER && k != CONSERVATOR) out.add(k);
         return out;
     }
 
