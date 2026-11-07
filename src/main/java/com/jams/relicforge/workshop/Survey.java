@@ -262,6 +262,7 @@ public final class Survey {
                 .withStyle(kit(ForgeKit.MUTED)));
         card.add(grade(rig.grade()));
         if (bad > 0) card.add(Component.translatable("workshop.relicforge.survey.kiln.bad_walls", bad, kiln.walls().size()).withStyle(kit(ForgeKit.WARN)));
+        stones(card, kiln.mix());
         // The pour: drains, faucets, the run, the tables it reaches.
         List<BlockPos> drains = Drains.drains(level, core), faucets = Drains.faucets(level, core);
         var run = Drains.run(level, core);
@@ -308,6 +309,26 @@ public final class Survey {
         }
         partsCard(card, spec, rig, have, used, slots);
         return new WorkshopSurveyPacket(core, marks, card);
+    }
+
+    /**
+     * Kiln stones: the walls' families and shares, biggest first (at most three), and what each one that counts does: the
+     * biggest in full, a second with a quarter of the walls at half; the rest is trim.
+     */
+    static void stones(List<Component> card, com.jams.relicforge.core.workshop.KilnStone.Mix mix) {
+        int shown = 0;
+        for (var sh : mix.shares()) {
+            if (shown++ >= 3 || mix.walls() <= 0) break;
+            String id = sh.family().name().toLowerCase(java.util.Locale.ROOT);
+            int pct = (int) Math.round(100.0 * sh.blocks() / mix.walls());
+            Component name = Component.translatable("workshop.relicforge.kilnstone." + id);
+            if (sh.weight() <= 0 || !com.jams.relicforge.core.workshop.KilnStone.quirky(sh.family())) {
+                card.add(Component.translatable("workshop.relicforge.survey.kiln.stone.trim", name, pct).withStyle(kit(ForgeKit.EDGE_HINT)));
+            } else {
+                card.add(Component.translatable(sh.weight() >= 1 ? "workshop.relicforge.survey.kiln.stone.full" : "workshop.relicforge.survey.kiln.stone.half",
+                        name, pct, Component.translatable("workshop.relicforge.kilnstone." + id + ".does")).withStyle(kit(ForgeKit.MUTED)));
+            }
+        }
     }
 
     /** A station on the fixture ladder: the next level's fixture. */
