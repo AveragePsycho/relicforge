@@ -13970,7 +13970,7 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
-## rf780: Ponder scenes face the camera (Jams 2026-11-07: "many are rotated in the wrong direction")
+## rf781: Ponder scenes face the camera (Jams 2026-11-07: "many are rotated in the wrong direction")
 
 Not playtested. Ponder looks down from the north-west (it sees tops, north and west faces), but the guide's examples put the
 kiln's forge, its parts and the foundry's pour on the south and east, behind the walls.
