@@ -485,7 +485,11 @@ public final class CastingService {
             if (e.relic && keystone == 0) keystone = com.jams.relicforge.item.RelicNbt.fromStack(e.stack).map(g -> g.seed()).orElse(0L);
         }
         HearthPlan plan = HearthPlan.of(inputs, RelicContent.worldSalt(level.getServer()));
-        if (!plan.ok() || !plan.kind().relic()) return fail(player, c);
+        // R13 A: a sundry matrix takes a sundry's charge (a batch of shards, one relic to press); every other matrix a relic's.
+        boolean sundry = com.jams.relicforge.core.workshop.Matrix.SUNDRY.equals(c.lean);
+        if (!plan.ok() || (sundry ? plan.kind() != JobKind.SUNDRY || HearthPlan.SUNDRY_WOUND.equals(plan.material()) : !plan.kind().relic())) {
+            return fail(player, c);
+        }
         if (!fuel(player)) return fail(player, c);
         for (Map.Entry<Integer, Integer> w : want.entrySet()) {
             RelicEntry e = entries.get(w.getKey());
@@ -575,6 +579,11 @@ public final class CastingService {
             w.keystone = c.keystone;
             w.kindred = com.jams.relicforge.core.fusion.FusionOdds.band(com.jams.relicforge.core.fusion.FusionOdds.kinshipOf(relics))
                     == com.jams.relicforge.core.fusion.FusionOdds.Band.KINDRED;
+        } else if (plan.kind() == JobKind.SUNDRY) {
+            // R13 A: a sundry at its own rank.
+            w.rarity = plan.rarity();
+            w.seed = plan.seed() != 0 ? plan.seed() : c.seed;
+            w.lean = "";
         } else {
             w.rarity = plan.rarity();
             w.seed = c.seed;

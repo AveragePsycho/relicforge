@@ -55,6 +55,7 @@ public final class Patterns {
             return lean == null ? null : com.jams.relicforge.item.MatrixItem.create(lean);
         });
         ALWAYS.add(com.jams.relicforge.core.workshop.Matrix.pattern(com.jams.relicforge.core.workshop.Matrix.BLANK));
+        ALWAYS.add(com.jams.relicforge.core.workshop.Matrix.pattern(com.jams.relicforge.core.workshop.Matrix.SUNDRY)); // R13 A
     }
 
     /** Registers what pressing a learned pattern whose id starts with {@code prefix} makes. */

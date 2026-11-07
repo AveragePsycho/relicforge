@@ -49,6 +49,13 @@ public final class ModBlocks {
             new double[][]{{3, 0, 3, 13, 2, 13}, {7, 2, 7, 9, 8, 9}, {3, 8, 5, 13, 15, 11}});
     public static final RegistryObject<WorkshopStationBlock> BALANCE_BEAM = station(Station.BALANCE_BEAM, SoundType.WOOD, 1.5f, 0,
             new double[][]{{4, 0, 4, 12, 2, 12}, {7, 2, 7, 9, 14, 9}, {0, 14, 7, 16, 15.5, 9}, {0.5, 7, 5, 5.5, 8.5, 11}, {10.5, 7, 5, 15.5, 8.5, 11}});
+    // Forging rework step 4 (relic thread): the Jeweller's, Inlay and Wire Benches. Shapes face north.
+    public static final RegistryObject<WorkshopStationBlock> JEWELLERS_BENCH = station(Station.JEWELLERS_BENCH, SoundType.WOOD, 1.5f, 0,
+            new double[][]{{1, 0, 3, 15, 11, 13}, {2, 11, 5, 9, 13, 11}, {10, 11, 6, 14, 15, 10}});
+    public static final RegistryObject<WorkshopStationBlock> INLAY_BENCH = station(Station.INLAY_BENCH, SoundType.WOOD, 1.5f, 4,
+            new double[][]{{1, 0, 2, 15, 10, 14}, {2, 10, 3, 14, 13, 12}});
+    public static final RegistryObject<WorkshopStationBlock> WIRE_BENCH = station(Station.WIRE_BENCH, SoundType.WOOD, 1.5f, 0,
+            new double[][]{{0, 0, 4, 16, 9, 12}, {1, 9, 6, 4, 15, 10}, {9, 9, 5, 15, 15, 11}});
 
     // rf750 (forging rework): the multiblock stations' parts. Shapes face north; the block turns them.
     public static final RegistryObject<com.jams.relicforge.block.forge.SoulFontBlock> SOUL_FONT = BLOCKS.register("soul_font",

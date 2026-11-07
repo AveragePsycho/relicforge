@@ -1,0 +1,49 @@
+{
+ "variants": {
+  "facing=north,tier=crude": {
+   "model": "relicforge:block/inlay_bench"
+  },
+  "facing=north,tier=tempered": {
+   "model": "relicforge:block/inlay_bench_tempered"
+  },
+  "facing=north,tier=resonant": {
+   "model": "relicforge:block/inlay_bench_resonant"
+  },
+  "facing=east,tier=crude": {
+   "model": "relicforge:block/inlay_bench",
+   "y": 90
+  },
+  "facing=east,tier=tempered": {
+   "model": "relicforge:block/inlay_bench_tempered",
+   "y": 90
+  },
+  "facing=east,tier=resonant": {
+   "model": "relicforge:block/inlay_bench_resonant",
+   "y": 90
+  },
+  "facing=south,tier=crude": {
+   "model": "relicforge:block/inlay_bench",
+   "y": 180
+  },
+  "facing=south,tier=tempered": {
+   "model": "relicforge:block/inlay_bench_tempered",
+   "y": 180
+  },
+  "facing=south,tier=resonant": {
+   "model": "relicforge:block/inlay_bench_resonant",
+   "y": 180
+  },
+  "facing=west,tier=crude": {
+   "model": "relicforge:block/inlay_bench",
+   "y": 270
+  },
+  "facing=west,tier=tempered": {
+   "model": "relicforge:block/inlay_bench_tempered",
+   "y": 270
+  },
+  "facing=west,tier=resonant": {
+   "model": "relicforge:block/inlay_bench_resonant",
+   "y": 270
+  }
+ }
+}

@@ -117,6 +117,7 @@ public final class WorkpieceNbt {
         w.reach = rank(t.getString("Reach"));
         w.keystone = t.getLong("Keystone");
         w.kindred = t.getBoolean("Kindred");
+        w.recut = t.getString("Recut");
         return w;
     }
 
@@ -192,6 +193,7 @@ public final class WorkpieceNbt {
             if (w.reach != null) t.putString("Reach", w.reach.id());
             if (w.keystone != 0) t.putLong("Keystone", w.keystone);
             if (w.kindred) t.putBoolean("Kindred", true);
+            if (!w.recut.isEmpty()) t.putString("Recut", w.recut);
         }
     }
 

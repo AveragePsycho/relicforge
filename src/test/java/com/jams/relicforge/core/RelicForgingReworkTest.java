@@ -98,6 +98,6 @@ class RelicForgingReworkTest {
         assertEquals(Rarity.RARE, StationLevel.relicCap(2));
         assertEquals(Rarity.FABLED, StationLevel.relicCap(4));
         assertEquals(Rarity.MYTHIC, StationLevel.relicCap(5));
-        assertEquals(List.of(Stage.CAST, Stage.RESONANCE, Stage.QUENCH, Stage.INSCRIBE), Stage.RELIC_ORDER);
+        assertEquals(List.of(Stage.CAST, Stage.RESONANCE, Stage.QUENCH, Stage.FACET, Stage.INSCRIBE), Stage.RELIC_ORDER);
     }
 }

@@ -45,6 +45,8 @@ public final class WorkState {
     public long keystone;
     /** Relic forging rework (R17 A): whether a fusion's relics were kindred, so its promotion keeps what they share. */
     public boolean kindred;
+    /** Relic forging rework step 2 (R9 A): the part recut at the Jeweller's Bench ({@link Recut#mark}), or "". */
+    public String recut = "";
     /** rf750: the pour's integrity, 0..1 (how evenly the mold filled: cold shuts and spills cost it). */
     public double integrity = 1;
     /** rf750: cracks left by striking the work too cold at the anvil, or a cold shut in the pour: flaws on the piece. */
@@ -127,6 +129,11 @@ public final class WorkState {
         return rules >= RELIC_CAST_RULES && kind.relic();
     }
 
+    /** Relic forging rework (R13 A): a sundry cast in a sundry matrix, running {@link Stage#SUNDRY_ORDER}. */
+    public boolean sundryCast() {
+        return rules >= RELIC_CAST_RULES && kind == JobKind.SUNDRY;
+    }
+
     public boolean done(Stage s) {
         return scores.containsKey(s);
     }
@@ -148,6 +155,10 @@ public final class WorkState {
                 if (c == Stage.FINISH && finish() == null) continue;
                 if (!done(c)) return c;
             }
+            return null;
+        }
+        if (sundryCast()) {
+            for (Stage c : Stage.SUNDRY_ORDER) if (!done(c)) return c;
             return null;
         }
         if (relicCast()) {

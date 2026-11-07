@@ -69,7 +69,10 @@ public final class ArtifactService {
         ArtifactRules.forget(event.getEntity().getUUID());
         com.jams.relicforge.juice.Juice.forget(event.getEntity().getUUID());
         com.jams.relicforge.workshop.WorkshopService.forget(event.getEntity().getUUID());
-        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) com.jams.relicforge.workshop.CastingService.logout(sp); // rf750
+        if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
+            com.jams.relicforge.workshop.CastingService.logout(sp); // rf750
+            com.jams.relicforge.workshop.BenchCraft.logout(sp);
+        }
     }
 
     public static void clear() {
