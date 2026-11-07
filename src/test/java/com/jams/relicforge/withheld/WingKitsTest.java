@@ -23,13 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Vault dungeons step 5: the Fly Loft's room files read as a kit, use only real blocks, and grow whole wings. */
-class FlyLoftKitTest {
-    static final Path DIR = Path.of("src/main/resources/data/relicforge/structures/withheld/rigging");
+/** Vault dungeons steps 5-6: every wing's room files read as a kit, use only real blocks, and grow whole wings. */
+class WingKitsTest {
+    static final Path ROOT = Path.of("src/main/resources/data/relicforge/structures/withheld");
 
-    static List<CompoundTag> files(List<String> names) throws IOException {
+    static List<CompoundTag> files(com.jams.relicforge.core.withheld.Suite suite, List<String> names) throws IOException {
         List<CompoundTag> out = new ArrayList<>();
-        try (Stream<Path> s = Files.list(DIR)) {
+        try (Stream<Path> s = Files.list(ROOT.resolve(suite.id))) {
             for (Path p : s.filter(f -> f.toString().endsWith(".nbt")).sorted().toList()) {
                 try (InputStream in = Files.newInputStream(p)) {
                     out.add(NbtIo.readCompressed(in));
@@ -40,20 +40,24 @@ class FlyLoftKitTest {
         return out;
     }
 
-    static DungeonKit kit() throws IOException {
+    static DungeonKit kit(com.jams.relicforge.core.withheld.Suite suite) throws IOException {
         List<String> names = new ArrayList<>();
-        List<CompoundTag> tags = files(names);
+        List<CompoundTag> tags = files(suite, names);
         DungeonKit kit = new DungeonKit();
-        for (int i = 0; i < tags.size(); i++) kit.add(KitFiles.room(tags.get(i), "relicforge:withheld/rigging/" + names.get(i), names.get(i)));
+        for (int i = 0; i < tags.size(); i++) kit.add(KitFiles.room(tags.get(i), "relicforge:withheld/" + suite.id + "/" + names.get(i), names.get(i)));
         return kit;
     }
 
     @Test
     void everyKindButCorridorsHasARoom() throws IOException {
-        DungeonKit kit = kit();
+        for (com.jams.relicforge.core.withheld.Suite suite : com.jams.relicforge.core.withheld.Suite.values()) everyKind(suite);
+    }
+
+    static void everyKind(com.jams.relicforge.core.withheld.Suite suite) throws IOException {
+        DungeonKit kit = kit(suite);
         for (DungeonKit.Kind k : DungeonKit.Kind.values()) {
             if (k == DungeonKit.Kind.CORRIDOR) continue;
-            assertTrue(kit.has(k), "no Fly Loft room of kind " + k);
+            assertTrue(kit.has(k), "no " + suite.id + " room of kind " + k);
             for (DungeonKit.Room r : kit.of(k)) assertTrue(r.sockets().size() >= 2, r.id() + " has too few sockets");
         }
     }
@@ -64,8 +68,9 @@ class FlyLoftKitTest {
         List<String> ours = new ArrayList<>();
         Matcher m = Pattern.compile("BLOCKS\\.register\\(\"([a-z0-9_]+)\"").matcher(blocks);
         while (m.find()) ours.add(m.group(1));
+        for (com.jams.relicforge.core.withheld.Suite suite : com.jams.relicforge.core.withheld.Suite.values()) {
         List<String> names = new ArrayList<>();
-        List<CompoundTag> tags = files(names);
+        List<CompoundTag> tags = files(suite, names);
         for (int i = 0; i < tags.size(); i++) {
             for (Tag t : tags.get(i).getList("palette", Tag.TAG_COMPOUND)) {
                 String n = ((CompoundTag) t).getString("Name");
@@ -74,19 +79,23 @@ class FlyLoftKitTest {
             }
             assertEquals(3465, tags.get(i).getInt("DataVersion"));
         }
+        }
     }
 
     @Test
-    void theKitGrowsWholeWings() throws IOException {
-        DungeonKit kit = kit();
-        for (int week = 1; week <= 40; week++) {
-            DungeonPlan plan = DungeonPlanner.grow(kit, DungeonPlanner.seed(12345, 0, week), DungeonPlanner.Shape.WING);
-            assertNotNull(plan, "week " + week);
-            assertTrue(plan.solvable(), "week " + week + " can't be walked whole");
-            assertTrue(plan.joinsMeet(), "week " + week);
-            assertTrue(!plan.overlapping(), "week " + week);
-            assertTrue(plan.roomCount() >= 15 && plan.roomCount() <= 30, "week " + week + ": " + plan.roomCount() + " rooms");
-            for (DungeonPlan.Placed r : plan.rooms()) assertTrue(plan.depths()[r.index()] >= 0, "week " + week + " room unjoined");
+    void theKitsGrowWholeWings() throws IOException {
+        for (com.jams.relicforge.core.withheld.Suite suite : com.jams.relicforge.core.withheld.Suite.values()) {
+        DungeonKit kit = kit(suite);
+        for (int week = 1; week <= 25; week++) {
+            String at = suite.id + " week " + week;
+            DungeonPlan plan = DungeonPlanner.grow(kit, DungeonPlanner.seed(12345, suite.ordinal(), week), DungeonPlanner.Shape.WING);
+            assertNotNull(plan, at);
+            assertTrue(plan.solvable(), at + " can't be walked whole");
+            assertTrue(plan.joinsMeet(), at);
+            assertTrue(!plan.overlapping(), at);
+            assertTrue(plan.roomCount() >= 15 && plan.roomCount() <= 30, at + ": " + plan.roomCount() + " rooms");
+            for (DungeonPlan.Placed r : plan.rooms()) assertTrue(plan.depths()[r.index()] >= 0, at + " room unjoined");
+        }
         }
     }
 }

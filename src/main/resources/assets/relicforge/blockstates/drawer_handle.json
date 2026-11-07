@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,out=false": {
+      "model": "relicforge:block/drawer_handle"
+    },
+    "facing=north,out=true": {
+      "model": "relicforge:block/drawer_handle"
+    },
+    "facing=east,out=false": {
+      "model": "relicforge:block/drawer_handle",
+      "y": 90
+    },
+    "facing=east,out=true": {
+      "model": "relicforge:block/drawer_handle",
+      "y": 90
+    },
+    "facing=south,out=false": {
+      "model": "relicforge:block/drawer_handle",
+      "y": 180
+    },
+    "facing=south,out=true": {
+      "model": "relicforge:block/drawer_handle",
+      "y": 180
+    },
+    "facing=west,out=false": {
+      "model": "relicforge:block/drawer_handle",
+      "y": 270
+    },
+    "facing=west,out=true": {
+      "model": "relicforge:block/drawer_handle",
+      "y": 270
+    }
+  }
+}

@@ -55,28 +55,38 @@ public final class FlownDecks {
 
     private static final List<Flight> FLYING = new ArrayList<>();
 
-    /** A pull on the hand line at {@code pos}: false if nothing moves. */
-    static boolean haul(ServerLevel level, BlockPos pos, BlockState line) {
-        BlockPos under = pos.below();
+    /** A pull on the hand line (or handle) at {@code pos}: false if nothing moves. */
+    public static boolean haul(ServerLevel level, BlockPos pos, BlockState line, DeckBlock.Haul haul) {
+        BlockPos onto = haul.onto(line, pos);
         Set<BlockPos> deck;
         Direction way;
-        if (level.getBlockState(under).getBlock() instanceof FlyDeckBlock) {
-            deck = deck(level, under);
-            way = line.getValue(HandLineBlock.FACING);
+        if (level.getBlockState(onto).getBlock() instanceof DeckBlock) {
+            deck = deck(level, onto);
+            way = haul.way(line);
         } else {
+            // A ledge's line calls the nearest flown deck over toward itself, along the deck's way.
             BlockPos near = nearest(level, pos);
             if (near == null) return false;
             deck = deck(level, near);
             Direction.Axis axis = level.getBlockState(near).getValue(FlyDeckBlock.AXIS);
             double mid = 0;
-            for (BlockPos b : deck) mid += axis == Direction.Axis.X ? b.getX() : b.getZ();
-            mid /= deck.size();
+            int n = 0;
+            for (BlockPos b : deck) {
+                if (!(level.getBlockState(b).getBlock() instanceof DeckBlock)) continue;
+                mid += axis == Direction.Axis.X ? b.getX() : b.getZ();
+                n++;
+            }
+            mid /= Math.max(1, n);
             double to = (axis == Direction.Axis.X ? pos.getX() : pos.getZ()) - mid;
             if (Math.abs(to) < 1) return false;
             way = Direction.fromAxisAndDirection(axis, to > 0 ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE);
         }
         if (deck.isEmpty() || deck.size() > BIGGEST || flying(deck) || !free(level, deck, way)) return false;
-        FLYING.add(new Flight(level, deck, way));
+        int most = FlownDecks.MOST;
+        for (BlockPos b : deck) if (level.getBlockState(b).getBlock() instanceof DeckBlock d) most = Math.min(most, d.most());
+        Flight f = new Flight(level, deck, way);
+        f.left = most;
+        FLYING.add(f);
         level.playSound(null, pos, SoundEvents.LEASH_KNOT_PLACE, SoundSource.BLOCKS, 1f, 0.6f);
         level.playSound(null, pos, SoundEvents.WOODEN_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.6f, 0.5f);
         return true;
@@ -103,17 +113,22 @@ public final class FlownDecks {
         return best;
     }
 
-    /** A whole deck: its fly_deck blocks joined side by side, and the hand lines standing on them. */
+    /** A whole deck: its blocks joined side by side (one kind), and the lines or handles fixed to them. */
     static Set<BlockPos> deck(ServerLevel level, BlockPos start) {
         Set<BlockPos> out = new HashSet<>();
         Deque<BlockPos> open = new ArrayDeque<>(List.of(start));
         Set<BlockPos> seen = new HashSet<>(List.of(start));
         while (!open.isEmpty() && out.size() <= BIGGEST) {
             BlockPos p = open.poll();
-            if (!(level.getBlockState(p).getBlock() instanceof FlyDeckBlock)) continue;
+            BlockState here = level.getBlockState(p);
+            if (!(here.getBlock() instanceof DeckBlock) || here.getBlock() != level.getBlockState(start).getBlock()) continue;
             out.add(p);
-            if (level.getBlockState(p.above()).getBlock() instanceof HandLineBlock) out.add(p.above());
-            for (Direction d : Direction.Plane.HORIZONTAL) if (seen.add(p.relative(d))) open.add(p.relative(d));
+            for (Direction d : Direction.values()) {
+                BlockPos n = p.relative(d);
+                BlockState ns = level.getBlockState(n);
+                if (ns.getBlock() instanceof DeckBlock.Haul h && h.onto(ns, n).equals(p)) out.add(n.immutable());
+                else if (d.getAxis() != Direction.Axis.Y && seen.add(n)) open.add(n);
+            }
         }
         return out;
     }
@@ -170,13 +185,12 @@ public final class FlownDecks {
         return true;
     }
 
-    /** The deck comes to rest: a thump, and its lines turn to face back. */
+    /** The deck comes to rest: a thump, and its lines turn to haul it back. */
     static void land(Flight f) {
-        Direction back = f.way.getOpposite();
         BlockPos any = null;
         for (BlockPos b : f.blocks) {
             BlockState s = f.level.getBlockState(b);
-            if (s.getBlock() instanceof HandLineBlock) f.level.setBlock(b, s.setValue(HandLineBlock.FACING, back), Block.UPDATE_ALL);
+            if (s.getBlock() instanceof DeckBlock.Haul h) f.level.setBlock(b, h.turned(s), Block.UPDATE_ALL);
             any = b;
         }
         if (any != null) f.level.playSound(null, any, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1f, 0.5f);

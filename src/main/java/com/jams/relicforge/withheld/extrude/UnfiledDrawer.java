@@ -61,7 +61,7 @@ public final class UnfiledDrawer extends SavedData implements Vaults.Builder {
     /** The drawer, in floor-local blocks: from this far east of the floor's base, this wide, this deep out of the wall. */
     static final int WEST = 9, WIDE = 9, DEEP = 5, TALL = 4;
     /** The marker the drawer's fight is kept on (an unseen stand in its back wall), and the ticks lived through so far. */
-    static final String RUNNERS = "relicforge_drawer_runner", LIVED = "relicforge_drawer_lived";
+    public static final String RUNNERS = "relicforge_drawer_runner", LIVED = "relicforge_drawer_lived";
 
     final Map<Integer, BlockPos> drawers = new HashMap<>();
     int roll;
@@ -255,7 +255,7 @@ public final class UnfiledDrawer extends SavedData implements Vaults.Builder {
     }
 
     /** One of the drawer's walls punches at {@code p}: straight into them if they're against it, else a block juts out at them. */
-    static void punch(ServerLevel level, BlockPos door, ServerPlayer p) {
+    public static void punch(ServerLevel level, BlockPos door, ServerPlayer p) {
         Direction[] sides = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
         Direction d = sides[level.random.nextInt(4)];
         BlockPos c = p.blockPosition();

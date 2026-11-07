@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "held=0,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=1,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=2,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=3,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=4,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=5,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=6,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=7,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=8,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=9,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=10,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=11,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=12,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=13,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=14,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=15,tied=false": {
+      "model": "relicforge:block/strand_peg"
+    },
+    "held=0,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=1,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=2,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=3,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=4,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=5,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=6,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=7,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=8,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=9,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=10,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=11,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=12,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=13,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=14,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    },
+    "held=15,tied=true": {
+      "model": "relicforge:block/strand_peg_tied"
+    }
+  }
+}

@@ -855,6 +855,49 @@ public final class ModBlocks {
     public static final RegistryObject<com.jams.relicforge.withheld.rigging.loft.HandLineBlock> HAND_LINE = BLOCKS.register("hand_line",
             () -> new com.jams.relicforge.withheld.rigging.loft.HandLineBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(-1f, 3600000f)
                     .sound(SoundType.WOOL).noOcclusion().noCollission().noLootTable()));
+    /** Vault dungeons step 6: the other wings' shutters and puzzle pieces (all unbreakable; operator tab). */
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.ShutterBlock> SHEETING = BLOCKS.register("sheeting",
+            () -> new com.jams.relicforge.withheld.stacks.ShutterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(-1f, 3600000f)
+                    .sound(SoundType.WOOL).noOcclusion().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.ShutterBlock> PIPE_GRATE = BLOCKS.register("pipe_grate",
+            () -> new com.jams.relicforge.withheld.stacks.ShutterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).noOcclusion().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.ShutterBlock> WOVEN_SCREEN = BLOCKS.register("woven_screen",
+            () -> new com.jams.relicforge.withheld.stacks.ShutterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(-1f, 3600000f)
+                    .sound(SoundType.WOOL).noOcclusion().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.ShutterBlock> FILING_SHUTTER = BLOCKS.register("filing_shutter",
+            () -> new com.jams.relicforge.withheld.stacks.ShutterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.puzzle.SignoffSheetBlock> SIGNOFF_SHEET = BLOCKS.register("signoff_sheet",
+            () -> new com.jams.relicforge.withheld.stacks.puzzle.SignoffSheetBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(-1f, 3600000f)
+                    .sound(SoundType.WOOL).noOcclusion().noCollission().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.puzzle.ValveBlock> VALVE = BLOCKS.register("valve",
+            () -> new com.jams.relicforge.withheld.stacks.puzzle.ValveBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).noOcclusion().noCollission().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.puzzle.StrandPegBlock> STRAND_PEG = BLOCKS.register("strand_peg",
+            () -> new com.jams.relicforge.withheld.stacks.puzzle.StrandPegBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(-1f, 3600000f)
+                    .sound(SoundType.WOOD).noOcclusion().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.puzzle.BallastCockBlock> BALLAST_COCK = BLOCKS.register("ballast_cock",
+            () -> new com.jams.relicforge.withheld.stacks.puzzle.BallastCockBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).noOcclusion().noCollission().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.puzzle.ConveyorBlock> CONVEYOR = BLOCKS.register("conveyor",
+            () -> new com.jams.relicforge.withheld.stacks.puzzle.ConveyorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.puzzle.PressBlock> PRESS = BLOCKS.register("press",
+            () -> new com.jams.relicforge.withheld.stacks.puzzle.PressBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<Block> PRESS_HEAD = BLOCKS.register("press_head",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.puzzle.CellPlateBlock> CELL_PLATE = BLOCKS.register("cell_plate",
+            () -> new com.jams.relicforge.withheld.stacks.puzzle.CellPlateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).noOcclusion().noCollission().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.puzzle.DrawerBlock> DRAWER = BLOCKS.register("drawer",
+            () -> new com.jams.relicforge.withheld.stacks.puzzle.DrawerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(-1f, 3600000f)
+                    .sound(SoundType.WOOD).noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.puzzle.DrawerHandleBlock> DRAWER_HANDLE = BLOCKS.register("drawer_handle",
+            () -> new com.jams.relicforge.withheld.stacks.puzzle.DrawerHandleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f)
+                    .sound(SoundType.METAL).noOcclusion().noCollission().noLootTable().isValidSpawn((st, l, q, e) -> false)));
 
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);

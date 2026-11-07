@@ -286,6 +286,20 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> FLY_DOOR = ITEMS.register("fly_door", () -> new BlockItem(ModBlocks.FLY_DOOR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> FLY_DECK = ITEMS.register("fly_deck", () -> new BlockItem(ModBlocks.FLY_DECK.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> HAND_LINE = ITEMS.register("hand_line", () -> new BlockItem(ModBlocks.HAND_LINE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> SHEETING = ITEMS.register("sheeting", () -> new BlockItem(ModBlocks.SHEETING.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> PIPE_GRATE = ITEMS.register("pipe_grate", () -> new BlockItem(ModBlocks.PIPE_GRATE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> WOVEN_SCREEN = ITEMS.register("woven_screen", () -> new BlockItem(ModBlocks.WOVEN_SCREEN.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> FILING_SHUTTER = ITEMS.register("filing_shutter", () -> new BlockItem(ModBlocks.FILING_SHUTTER.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> SIGNOFF_SHEET = ITEMS.register("signoff_sheet", () -> new BlockItem(ModBlocks.SIGNOFF_SHEET.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> VALVE = ITEMS.register("valve", () -> new BlockItem(ModBlocks.VALVE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> STRAND_PEG = ITEMS.register("strand_peg", () -> new BlockItem(ModBlocks.STRAND_PEG.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BALLAST_COCK = ITEMS.register("ballast_cock", () -> new BlockItem(ModBlocks.BALLAST_COCK.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> CONVEYOR = ITEMS.register("conveyor", () -> new BlockItem(ModBlocks.CONVEYOR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> PRESS = ITEMS.register("press", () -> new BlockItem(ModBlocks.PRESS.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> PRESS_HEAD = ITEMS.register("press_head", () -> new BlockItem(ModBlocks.PRESS_HEAD.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> CELL_PLATE = ITEMS.register("cell_plate", () -> new BlockItem(ModBlocks.CELL_PLATE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> DRAWER = ITEMS.register("drawer", () -> new BlockItem(ModBlocks.DRAWER.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> DRAWER_HANDLE = ITEMS.register("drawer_handle", () -> new BlockItem(ModBlocks.DRAWER_HANDLE.get(), new Item.Properties()));
     // rf750 (forging rework): the multiblock stations' parts, and the mold.
     public static final RegistryObject<BlockItem> SOUL_FONT = ITEMS.register("soul_font", () -> new BlockItem(ModBlocks.SOUL_FONT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> GRINDSTONE_MILL = ITEMS.register("grindstone_mill", () -> new BlockItem(ModBlocks.GRINDSTONE_MILL.get(), new Item.Properties()));

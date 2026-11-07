@@ -11,12 +11,17 @@ import net.minecraft.core.Direction;
  * A flown platform's deck in the Fly Loft (Vault dungeons step 5): it travels along its {@link #AXIS} when a hand line
  * is pulled, carrying whoever stands on it, until it meets something.
  */
-public class FlyDeckBlock extends Block {
+public class FlyDeckBlock extends DeckBlock {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
 
     public FlyDeckBlock(Properties p) {
         super(p);
         registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.Z));
+    }
+
+    @Override
+    public int most() {
+        return FlownDecks.MOST;
     }
 
     @Override

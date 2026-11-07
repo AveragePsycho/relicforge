@@ -1,0 +1,94 @@
+{
+  "variants": {
+    "facing=north,number=1": {
+      "model": "relicforge:block/cell_plate_1"
+    },
+    "facing=north,number=2": {
+      "model": "relicforge:block/cell_plate_2"
+    },
+    "facing=north,number=3": {
+      "model": "relicforge:block/cell_plate_3"
+    },
+    "facing=north,number=4": {
+      "model": "relicforge:block/cell_plate_4"
+    },
+    "facing=north,number=5": {
+      "model": "relicforge:block/cell_plate_5"
+    },
+    "facing=north,number=6": {
+      "model": "relicforge:block/cell_plate_6"
+    },
+    "facing=east,number=1": {
+      "model": "relicforge:block/cell_plate_1",
+      "y": 90
+    },
+    "facing=east,number=2": {
+      "model": "relicforge:block/cell_plate_2",
+      "y": 90
+    },
+    "facing=east,number=3": {
+      "model": "relicforge:block/cell_plate_3",
+      "y": 90
+    },
+    "facing=east,number=4": {
+      "model": "relicforge:block/cell_plate_4",
+      "y": 90
+    },
+    "facing=east,number=5": {
+      "model": "relicforge:block/cell_plate_5",
+      "y": 90
+    },
+    "facing=east,number=6": {
+      "model": "relicforge:block/cell_plate_6",
+      "y": 90
+    },
+    "facing=south,number=1": {
+      "model": "relicforge:block/cell_plate_1",
+      "y": 180
+    },
+    "facing=south,number=2": {
+      "model": "relicforge:block/cell_plate_2",
+      "y": 180
+    },
+    "facing=south,number=3": {
+      "model": "relicforge:block/cell_plate_3",
+      "y": 180
+    },
+    "facing=south,number=4": {
+      "model": "relicforge:block/cell_plate_4",
+      "y": 180
+    },
+    "facing=south,number=5": {
+      "model": "relicforge:block/cell_plate_5",
+      "y": 180
+    },
+    "facing=south,number=6": {
+      "model": "relicforge:block/cell_plate_6",
+      "y": 180
+    },
+    "facing=west,number=1": {
+      "model": "relicforge:block/cell_plate_1",
+      "y": 270
+    },
+    "facing=west,number=2": {
+      "model": "relicforge:block/cell_plate_2",
+      "y": 270
+    },
+    "facing=west,number=3": {
+      "model": "relicforge:block/cell_plate_3",
+      "y": 270
+    },
+    "facing=west,number=4": {
+      "model": "relicforge:block/cell_plate_4",
+      "y": 270
+    },
+    "facing=west,number=5": {
+      "model": "relicforge:block/cell_plate_5",
+      "y": 270
+    },
+    "facing=west,number=6": {
+      "model": "relicforge:block/cell_plate_6",
+      "y": 270
+    }
+  }
+}
