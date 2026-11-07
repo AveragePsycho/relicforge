@@ -138,9 +138,9 @@ final class GuideContent {
                 .page(com.jams.relicforge.core.guide.visual.FoundryBuild::new, cap("workshop", "foundry"))
                 .page(() -> new CraftGrid(List.of(
                         CraftGrid.shaped(Icon.of("relic_forge"), "block.relicforge.relic_forge",
-                                "minecraft:amethyst_shard", "minecraft:diamond", "minecraft:amethyst_shard",
-                                "minecraft:obsidian", "minecraft:gold_block", "minecraft:obsidian",
-                                "minecraft:obsidian", "minecraft:obsidian", "minecraft:obsidian"),
+                                "minecraft:bricks", "minecraft:bricks", "minecraft:bricks",
+                                "minecraft:bricks", "minecraft:furnace", "minecraft:bricks",
+                                "minecraft:bricks", "minecraft:copper_block", "minecraft:bricks"),
                         CraftGrid.shaped(Icon.of("forge_shelf"), "block.relicforge.forge_shelf",
                                 "minecraft:oak_planks", "minecraft:oak_planks", "minecraft:oak_planks",
                                 "minecraft:stick", "", "minecraft:stick",

@@ -474,6 +474,15 @@ part('amethyst', 'amethyst_focus', 'Amethyst Focus', tex('brass', 'dark', 'ameth
 ], [I('amethyst_cluster'), I('gold_nugget')], sound='AMETHYST', colour='COLOR_PURPLE', light=5)
 
 
+# rf775 (W7 A): the kiln's own bellows, set against its wall (the old Bellows Furnace is the Reheating Forge now).
+part('bellows', 'kiln_bellows', 'Kiln Bellows', tex('planks', 'leather', 'iron', 'brass', 'dark'), [
+    box((2, 0, 2), (14, 2, 14), 'planks'),                                                  # the board it rests on
+    box((3, 2, 4), (13, 3, 15), 'planks'), box((3, 7, 4), (13, 8, 15), 'planks'),           # the two cheeks
+    box((3.5, 3, 4.5), (12.5, 7, 14), 'leather'),                                           # the hide between them
+    box((6, 3, 0), (10, 6, 4), 'iron'), box((6.5, 3.5, -0.5), (9.5, 5.5, 0), 'dark'),       # the nozzle into the wall
+    box((7, 8, 13), (9, 9, 16), 'brass'), box((6, 9, 15), (10, 10.5, 16), 'planks'),        # the handle
+], [I('leather'), G('planks'), I('iron_ingot')], sound='WOOD', colour='WOOD', tool='axe')
+
 # ---- the body blocks, the hammer rack and the chimney (models only; their blocks already exist) --------------
 BODIES = {
     # The anvil bed: a heavy dark block with a face plate, the hardy line along its top.

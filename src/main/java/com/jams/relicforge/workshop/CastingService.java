@@ -168,15 +168,19 @@ public final class CastingService {
     /** rf758: how many Forge Shelves a kiln draws from (each a row of charge slots), nearest first. */
     public static final int MAX_SHELVES = 3;
 
-    /** The Forge Shelves a kiln draws from: the nearest {@link #MAX_SHELVES} within reach, in a fixed order. */
+    /**
+     * The Forge Shelves a kiln draws from: the nearest {@link #MAX_SHELVES} touching its walls (rf775, W4 A), in a fixed
+     * order.
+     */
     static List<ShelfBlockEntity> shelfBlocks(Level level, BlockPos hearth) {
         List<ShelfBlockEntity> found = new ArrayList<>();
-        int r = StationLevel.FIXTURE_REACH;
-        for (BlockPos p : BlockPos.betweenClosed(hearth.offset(-r, -r, -r), hearth.offset(r, r, r))) {
+        Stations.Kiln kiln = Stations.kiln(level, hearth);
+        if (kiln == null) return found;
+        // touching is nearest the core first already.
+        for (BlockPos p : kiln.touching()) {
+            if (found.size() >= MAX_SHELVES) break;
             if (level.getBlockEntity(p) instanceof ShelfBlockEntity s) found.add(s);
         }
-        found.sort(Comparator.<ShelfBlockEntity>comparingDouble(s -> s.getBlockPos().distSqr(hearth)).thenComparingLong(s -> s.getBlockPos().asLong()));
-        if (found.size() > MAX_SHELVES) found = new ArrayList<>(found.subList(0, MAX_SHELVES));
         found.sort(Comparator.comparingLong(s -> s.getBlockPos().asLong()));
         return found;
     }

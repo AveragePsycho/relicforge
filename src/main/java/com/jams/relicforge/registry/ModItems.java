@@ -330,6 +330,9 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> KILN_TANK = ITEMS.register("kiln_tank", () -> new BlockItem(ModBlocks.KILN_TANK.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> KILN_DUCT = ITEMS.register("kiln_duct", () -> new BlockItem(ModBlocks.KILN_DUCT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> CASTING_BASIN = ITEMS.register("casting_basin", () -> new BlockItem(ModBlocks.CASTING_BASIN.get(), new Item.Properties()));
+    /** rf775: shows where a station's parts could go. */
+    public static final RegistryObject<com.jams.relicforge.item.SmithsSquareItem> SMITHS_SQUARE = ITEMS.register("smiths_square",
+            () -> new com.jams.relicforge.item.SmithsSquareItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<com.jams.relicforge.item.IngotMoldItem> INGOT_MOLD = ITEMS.register("ingot_mold",
             () -> new com.jams.relicforge.item.IngotMoldItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<BlockItem> FAUCET = ITEMS.register("faucet", () -> new BlockItem(ModBlocks.FAUCET.get(), new Item.Properties()));

@@ -36,7 +36,7 @@ public final class StationViewer extends Anim {
             Map.entry("stake_edge", "edge_stake"), Map.entry("rivet_set", "rivet_set"),
             Map.entry("counterweight", "counterweight"), Map.entry("lantern", "beam_lantern"),
             Map.entry("tool_rest", "tool_rest"), Map.entry("flywheel", "flywheel"), Map.entry("spool_rack", "spool_rack"),
-            Map.entry("loom", "frame_loom"), Map.entry("vise", "bench_vise"), Map.entry("bellows", "bellows_furnace"),
+            Map.entry("loom", "frame_loom"), Map.entry("vise", "bench_vise"), Map.entry("bellows", "kiln_bellows"),
             Map.entry("chimney", "forge_chimney"), Map.entry("forge_shelf", "forge_shelf"), Map.entry("spy_glass", "minecraft:glass"),
             Map.entry("candles", "font_candles"), Map.entry("soul_lantern", "font_lantern"), Map.entry("loupe", "loupe_stand"),
             Map.entry("cleaving_block", "cleaving_block"), Map.entry("iron_lap", "iron_lap"), Map.entry("felt_buff", "felt_buff"),

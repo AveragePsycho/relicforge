@@ -4314,7 +4314,7 @@ Backrooms and each level, each Department Head, Hives and Holds, the Plenum, a B
 the Research Floor, New Leaf, levels 10-60). `/relicforge journey report` (ops) prints how many players reached each
 step and the median hours online when they first did. Players never see any of it; `journey.enabled` turns it off.
 
-## UI/UX: the player asks, the mod shows (rf774-rf775, design doc https://claude.ai/artifact/YJZUYzVGtC3TfzKYMKX6p9)
+## UI/UX: the player asks, the mod shows (rf774, rf776, design doc https://claude.ai/artifact/YJZUYzVGtC3TfzKYMKX6p9)
 
 Jams 2026-11-07: bring the mod up to the standard of the Create mods (3D displays, demo scenes, intuitive mechanics).
 The rule: what a player pulls with a hover, Shift, a key or a held tool is answered fully and shown with the real

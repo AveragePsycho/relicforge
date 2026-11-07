@@ -13970,7 +13970,7 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
-## rf775: Ponder scenes for every workshop station and the foundry (UI design U1: depend on Create's Ponder)
+## rf776: Ponder scenes for every workshop station and the foundry (UI design U1: depend on Create's Ponder)
 
 Not playtested; Ponder was never run against these (no Ponder jar in the sandbox). Needs Ponder for Forge 1.20.1
 (https://github.com/Creators-of-Create/Ponder, branch mc1.20.1/dev, MIT) and Flywheel 1.0 on the client; without
@@ -13988,6 +13988,26 @@ them nothing changes.
   / `.text_N` (Ponder numbers lines in the order shown). `BuildDemoTest` fails when either is stale: rerun the tool
   after changing StationViewer's examples, StationBody's specs or any `guide.relicforge.demo.*` / part lang line.
 - **Ponder key** `key.relicforge.ponder` (default `.`, IN_GAME): opens the looked-at Relicforge block's scenes.
+
+## rf775: workshop building made legible: one kiln rule, the Smith's Square, Kit tooltips (Jams 2026-11-07, W1-W9 A)
+
+Doc: https://claude.ai/artifact/EtYSLfKhVipf984oKMRp4w ("Workshop building and screens"). Not playtested.
+- W2-W6, one rule for the kiln: `Stations.kiln(level, core)` reads it as the body stations are read. Its walls are its
+  body; parts count only touching the walls (or set in them): Kiln Bellows, Forge Chimney (a stack counts up from the
+  block that touches), Forge Shelf, a spy glass (in the wall only), a Station Brace. Level = `StationBody.assemble`
+  (walls' grade + parts in slots), no fixture ladder (`fixtures(CASTING_FORGE)` is empty), no "needs bellows, shelf and
+  table" floor: a bare kiln melts and pours when a faucet feeds a table. The hollow may be on any side, below too.
+  `CastingService.shelfBlocks` draws the shelves touching the walls. The 6-block "no Casting Forge near" refusal at
+  stations is gone.
+- W7: the Kiln Bellows is a station part block ("bellows", gen_station_parts.py); the Bellows Furnace is renamed the
+  Reheating Forge (block id unchanged) and no longer counts for the kiln. Stoking stays on sneak-use of the forge.
+- W8: Casting Forge recipe is 7 bricks, a furnace and a copper block (guide grid matches).
+- W1: the Smith's Square (item/SmithsSquareItem, workshop/Survey, WorkshopSurveyPacket, client/workshop/ClientSurvey):
+  use it on a station, kiln or any of its blocks; outlines in the Forge Kit lens colours (free / counts / not counting,
+  with why), the kiln's hollow and pour run, and a Kit card beside the crosshair. Fades after 20 s or 32 blocks.
+- W9: client/workshop/WorkshopTooltips puts every workshop block on the Kit ladder: `tooltip.relicforge.kit.role.<id>`
+  and `tooltip.relicforge.kit.use.<id>.N` (one line per use, Shift); body blocks and part blocks say which station takes
+  them. Ponder adds its own line for blocks with scenes.
 
 ## rf774: Forge Kit, the UI/UX design's one look (Jams 2026-11-07, UI design U1 B (Ponder), U2-U9 A)
 

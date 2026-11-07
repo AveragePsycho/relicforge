@@ -341,10 +341,6 @@ public final class WorkshopService {
             if (!practice(player, pos, station, tier)) info(player, pos, station, tier);
             return;
         }
-        if (Workshop.hearthNear(player.level(), pos) == null) {
-            tell(player, Component.translatable("message.relicforge.workshop.no_hearth"), ChatFormatting.YELLOW);
-            return;
-        }
         ItemStack stack = player.getItemInHand(hand);
         WorkState w = WorkpieceNbt.read(stack);
         Stage next = w.next();
