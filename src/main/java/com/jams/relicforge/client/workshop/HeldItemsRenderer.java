@@ -36,6 +36,14 @@ public class HeldItemsRenderer<T extends HeldItemsBlockEntity> implements BlockE
             if (be instanceof ShelfBlockEntity) {
                 pose.translate((i - 1) * 0.3, 0.6 + (i % 2) * 0.0, 0.05);
                 pose.scale(0.35f, 0.35f, 0.35f);
+            } else if (be instanceof CastingTableBlockEntity && (s.getItem() instanceof com.jams.relicforge.item.MoldItem
+                    || s.getItem() instanceof com.jams.relicforge.item.MatrixItem)) {
+                // rf768: a mold or matrix is its own block-sized model (tools/gen_cast_molds.py), set flat in the table's
+                // rim at 13 px, drawn as modelled so its cut lines up with the pour ClientCastFx draws into it.
+                pose.translate(0, 13 / 16.0 + 0.5, 0);
+                renderer.renderStatic(s, ItemDisplayContext.NONE, light, overlay, pose, buffers, be.getLevel(), (int) be.getBlockPos().asLong() + i);
+                pose.popPose();
+                continue;
             } else if (be instanceof CastingTableBlockEntity) {
                 pose.translate(0, 0.84, 0);
                 pose.mulPose(Axis.XP.rotationDegrees(90));

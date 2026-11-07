@@ -250,7 +250,7 @@ public final class ClientCastFx {
             // The stream: from the channel beside or over the table, else straight from the hearth's mouth.
             BlockPos from = null;
             for (BlockPos c : p.channels) if (c.distManhattan(tb) == 1 && (from == null || c.getY() > from.getY())) from = c;
-            Vec3 target = new Vec3(tb.getX() + 0.5, tb.getY() + 13.2 / 16, tb.getZ() + 0.5);
+            Vec3 target = new Vec3(tb.getX() + 0.5, tb.getY() + (cut(tb) != null ? 15.6 : 13.2) / 16, tb.getZ() + 0.5);
             Vec3 source;
             if (from != null) {
                 Vec3 mid = Vec3.atCenterOf(from);
@@ -271,8 +271,60 @@ public final class ClientCastFx {
             float cool = Math.max(0, Math.min(1, (t - p.ticks) / COOL));
             int col = cool <= 0 ? rgb : mix(rgb, tint(p.rgb, 0f) & 0x5A5A5A | 0x202020, cool);
             int bright = (int) (255 - 120 * cool);
+            double[] cut = cut(tb);
+            if (cut != null) {
+                groove(vc, m, n, cool > 0 ? molten : running, tb, cut, fill, col, bright);
+                continue;
+            }
             double y0 = tb.getY() + 13.05 / 16, y1 = y0 + (0.25 / 16) + fill * (1.6 / 16);
             box(vc, m, n, cool > 0 ? molten : running, tb.getX() + 0.2, y0, tb.getZ() + 0.2, tb.getX() + 0.8, y1, tb.getZ() + 0.8, col, bright, d -> d != Direction.DOWN);
+        }
+    }
+
+    /** The widths cut into the mold or matrix on a table (the same Mold/Matrix profile the model is cut from), or null. */
+    private static double[] cut(BlockPos tb) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || !(level.getBlockEntity(tb) instanceof com.jams.relicforge.block.forge.CastingTableBlockEntity be)) return null;
+        net.minecraft.world.item.ItemStack s = be.get(0);
+        if (s.getItem() instanceof com.jams.relicforge.item.MoldItem) {
+            com.jams.relicforge.core.artifact.ArtifactKind k = com.jams.relicforge.item.MoldItem.kind(s);
+            return k == null ? null : com.jams.relicforge.core.workshop.Mold.profile(k);
+        }
+        String lean = com.jams.relicforge.item.MatrixItem.lean(s);
+        return lean == null ? null : com.jams.relicforge.core.workshop.Matrix.profile(lean);
+    }
+
+    /**
+     * rf768: the metal running along the mold's cut from its gate end, a column at a time, and rising in it: one strip per
+     * column at the cut's width (tools/gen_cast_molds.py: columns along z from 2 px, half-width 5 px x width, floor at
+     * 2.35 px over the table's 13 px top), turned the way HeldItemsRenderer turns the mold.
+     */
+    private static void groove(VertexConsumer vc, Matrix4f m, Matrix3f n, TextureAtlasSprite s, BlockPos tb, double[] cut, float fill,
+                               int rgb, int bright) {
+        net.minecraft.world.level.block.state.BlockState st = Minecraft.getInstance().level.getBlockState(tb);
+        Direction facing = st.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
+                ? st.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) : Direction.NORTH;
+        double a = Math.toRadians(-facing.toYRot()), cos = Math.cos(a), sin = Math.sin(a);
+        int cols = cut.length;
+        double step = 12.0 / cols, front = Math.min(1, fill * 1.25) * cols;
+        double floor = (13 + 2.35) / 16, depth = 0.6 / 16, rise = Math.max(0, (fill - 0.5) / 0.5);
+        for (int i = 0; i < cols; i++) {
+            double here = Math.max(0, Math.min(1, front - i));
+            if (here <= 0) break;
+            double hw = Math.max(0.5, Math.round(cut[i] * 5));
+            double x0 = (8 - hw) / 16 - 0.5, x1 = (8 + hw) / 16 - 0.5, z0 = (2 + i * step) / 16 - 0.5, z1 = (2 + (i + here) * step) / 16 - 0.5;
+            double top = floor + 0.02 / 16 + depth * (0.35 + 0.65 * rise) * here;
+            // Turn the strip's corners about the table's centre and take their bounds (quarter turns keep it a box).
+            double[] xs = new double[4], zs = new double[4];
+            double[][] c = {{x0, z0}, {x1, z0}, {x0, z1}, {x1, z1}};
+            for (int k = 0; k < 4; k++) {
+                xs[k] = c[k][0] * cos + c[k][1] * sin;
+                zs[k] = -c[k][0] * sin + c[k][1] * cos;
+            }
+            double ax = Math.min(Math.min(xs[0], xs[1]), Math.min(xs[2], xs[3])), bx = Math.max(Math.max(xs[0], xs[1]), Math.max(xs[2], xs[3]));
+            double az = Math.min(Math.min(zs[0], zs[1]), Math.min(zs[2], zs[3])), bz = Math.max(Math.max(zs[0], zs[1]), Math.max(zs[2], zs[3]));
+            box(vc, m, n, s, tb.getX() + 0.5 + ax, tb.getY() + floor, tb.getZ() + 0.5 + az, tb.getX() + 0.5 + bx, tb.getY() + top,
+                    tb.getZ() + 0.5 + bz, rgb, bright, d -> d == Direction.UP);
         }
     }
 
