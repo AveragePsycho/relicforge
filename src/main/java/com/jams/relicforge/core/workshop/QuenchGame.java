@@ -54,7 +54,8 @@ public final class QuenchGame {
         public static Trough of(Rig rig) {
             if (rig == null) return BARE;
             if (rig.station().isEmpty()) return new Trough(1, false, false, false, rig.count(WARMTH));
-            return new Trough(rig.size(), rig.has("oil_cask"), rig.has("ice_chest"), rig.has("hoist"), rig.count(WARMTH));
+            return new Trough(rig.size(), rig.has("oil_cask"), rig.has("ice_chest"),
+                    rig.has("hoist") || rig.has(Rig.PARTNER), rig.count(WARMTH)); // a partner lowers the work for you
         }
 
         /** The same trough with its bath cold: what par and the fastest plunge are measured in, so a warm bath shows. */

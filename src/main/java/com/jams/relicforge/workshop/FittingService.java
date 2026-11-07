@@ -114,6 +114,16 @@ public final class FittingService {
         String material = id == null ? "" : id.toString();
         long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
         com.jams.relicforge.core.workshop.Rig rig = Stations.rig(level, pos);
+        // Co-op: a partner crouched at the lathe works its treadle, at the frame holds the work taut (when those aren't built).
+        boolean lathe = station == Station.LATHE;
+        String stands = lathe ? "treadle" : "loom";
+        if (!rig.station().isEmpty() && !rig.has(stands) && (lathe || station == Station.STITCHING_FRAME)) {
+            net.minecraft.server.level.ServerPlayer helper = Coop.partner(player, pos);
+            if (helper != null) {
+                rig = rig.with(com.jams.relicforge.core.workshop.Rig.PARTNER, 1);
+                aids.add(Component.translatable(lathe ? "screen.relicforge.workshop.aid.treadle" : "screen.relicforge.workshop.aid.taut", helper.getDisplayName()));
+            }
+        }
         PENDING.put(player.getUUID(), new Job(pos.immutable(), station, material, hand, lvl, window, seed, level.getGameTime(), rig));
         List<String> options = new ArrayList<>();
         options.add(TAG);

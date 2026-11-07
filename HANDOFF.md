@@ -14060,3 +14060,12 @@ Every suite now has its wing in the Stacks; every Vault door leads in. Not playt
 - **Rooms**: `tools/gen_wing_rooms.py` (11-12 per suite into `structures/withheld/<suite>/`, editable in game);
   assets `tools/gen_wing_assets.py`. Test `WingKitsTest` (all suites: every kind, real blocks, 25 weeks grow solvable
   non-overlapping 15-30 room wings) replaces FlyLoftKitTest.
+
+## rf762: partner roles at more stations (Jams 2026-11-07: picked "Partner roles at more stations")
+
+Not playtested. Same presence rule as rf754 (`Coop.partner`: another player crouched within 3.5 blocks when the game
+opens). At the Quench Trough, Grindstone Mill (edge finish), Lathe and Stitching Frame a partner stands in for one
+missing part: the hoist, the treadle, the treadle, the loom's tension guide. Where that part is built they add nothing.
+It travels as the rig note `Rig.PARTNER` (not a part: no slot, no level), set in WorkshopService.open (quench/finish)
+and FittingService.use (lathe/frame), so the client game and the server replay agree. Aid lines name the partner
+(screen.relicforge.workshop.aid.hoist/treadle/taut). Test: ExpandableStationsTest.aPartnerStandsInForOneMissingPart.

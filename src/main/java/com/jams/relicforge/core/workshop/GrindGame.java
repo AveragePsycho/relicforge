@@ -53,7 +53,8 @@ public final class GrindGame {
 
         public static Mill of(Rig rig, int level) {
             if (rig == null || rig.station().isEmpty()) return level(level);
-            return new Mill(rig.has("treadle"), rig.has("drip_cooler"), rig.has("water_wheel"), rig.count("wheel"));
+            // A partner works the treadle when the mill has none.
+            return new Mill(rig.has("treadle") || rig.has(Rig.PARTNER), rig.has("drip_cooler"), rig.has("water_wheel"), rig.count("wheel"));
         }
 
         public boolean has(Grit g) {

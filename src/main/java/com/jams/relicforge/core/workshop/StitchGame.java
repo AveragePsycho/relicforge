@@ -41,7 +41,8 @@ public final class StitchGame {
 
         public static Frame of(Rig rig, int level) {
             if (rig == null || rig.station().isEmpty()) return level(level);
-            return new Frame(rig.size(), rig.count("spool_rack"), rig.has("loom"));
+            // A partner holding the work taut stands in for the loom's tension guide.
+            return new Frame(rig.size(), rig.count("spool_rack"), rig.has("loom") || rig.has(Rig.PARTNER));
         }
 
         public boolean has(Thread t) {

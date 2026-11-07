@@ -265,4 +265,20 @@ class ExpandableStationsTest {
         assertTrue(both.get(0) <= 1.0 && both.get(1) <= 0.5, "but never past the better full roll");
         assertEquals(both, com.jams.relicforge.core.workshop.SoulRules.echo(List.of(1.0, 0.5), List.of(1.0, 0.5)));
     }
+
+    // --- co-op partners (Jams 2026-11-07) ------------------------------------------------------------
+
+    @Test
+    void aPartnerStandsInForOneMissingPart() {
+        Rig trough = rig("quench_trough", 2, 1, Map.of()).with(Rig.PARTNER, 1);
+        assertTrue(QuenchGame.Trough.of(trough).hoist(), "a partner on the trough lowers the work like a hoist");
+        assertEquals(0, trough.partCount(), "a partner is no part: it takes no slot and lifts no level");
+        assertEquals(rig("quench_trough", 2, 1, Map.of()).level(), trough.level());
+        assertTrue(GrindGame.Mill.of(rig("grindstone_mill", 1, 1, Map.of()).with(Rig.PARTNER, 1), 1).treadle());
+        assertTrue(LatheGame.Turner.of(rig("lathe", 1, 1, Map.of()).with(Rig.PARTNER, 1), 1).treadle());
+        assertTrue(StitchGame.Frame.of(rig("stitching_frame", 4, 1, Map.of()).with(Rig.PARTNER, 1), 1).loom());
+        assertFalse(StitchGame.Frame.of(rig("stitching_frame", 4, 1, Map.of()), 1).loom(), "alone, the bare frame has no guide");
+        Rig round = Rig.decode(trough.encode());
+        assertTrue(QuenchGame.Trough.of(round).hoist(), "the partner travels with the rig, so the replay matches");
+    }
 }

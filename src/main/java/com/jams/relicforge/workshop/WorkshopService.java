@@ -487,6 +487,16 @@ public final class WorkshopService {
         int extra = 0;
         // A trough still warm from the last quench carries its warmth into this one (a bigger bath keeps cooler).
         if (stage == Stage.QUENCH && !rig.station().isEmpty()) rig = rig.with(QuenchGame.Trough.WARMTH, Troughs.warmth(player.serverLevel(), pos, rig));
+        // Co-op: a partner crouched at the trough or the mill stands in for its hoist or treadle.
+        if (!rig.station().isEmpty() && (stage == Stage.QUENCH ? !rig.has("hoist")
+                : stage == Stage.FINISH && w.finish() == com.jams.relicforge.core.workshop.Finish.EDGE && !rig.has("treadle"))) {
+            ServerPlayer helper = Coop.partner(player, pos);
+            if (helper != null) {
+                rig = rig.with(Rig.PARTNER, 1);
+                aids.add(Component.translatable(stage == Stage.QUENCH ? "screen.relicforge.workshop.aid.hoist" : "screen.relicforge.workshop.aid.treadle",
+                        helper.getDisplayName()));
+            }
+        }
         switch (stage) {
             case HEAT -> options.addAll(meltOrder(w)); // rf490: an alloy's materials, in the order they melt
             case RESONANCE -> {

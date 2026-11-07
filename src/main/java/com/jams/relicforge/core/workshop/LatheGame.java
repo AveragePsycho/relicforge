@@ -45,7 +45,8 @@ public final class LatheGame {
 
         public static Turner of(Rig rig, int level) {
             if (rig == null || rig.station().isEmpty()) return level(level);
-            return new Turner(rig.size(), rig.count("tool_rest"), rig.has("flywheel"), rig.has("treadle"), rig.has("water_wheel"));
+            return new Turner(rig.size(), rig.count("tool_rest"), rig.has("flywheel"), rig.has("treadle") || rig.has(Rig.PARTNER),
+                    rig.has("water_wheel")); // a partner works the treadle
         }
 
         public boolean has(Chisel c) {

@@ -33,7 +33,13 @@ public record Rig(String station, int size, int grade, Map<String, Integer> part
     }
 
     /** Things a game's rig carries that aren't built parts: a striker beside the anvil, a trough's warmth. */
-    public static final java.util.Set<String> NOTES = java.util.Set.of("striker", "bath", "suited");
+    /**
+     * Co-op (Jams 2026-11-07): a second smith crouched at the station when its game opens. At the trough, mill, lathe and
+     * stitching frame they stand in for one missing part (hoist, treadle, treadle, loom); where that part is built they add nothing.
+     */
+    public static final String PARTNER = "partner";
+
+    public static final java.util.Set<String> NOTES = java.util.Set.of("striker", "bath", "suited", "partner");
 
     /** This rig with {@code part} set to {@code n} (0 removes it). */
     public Rig with(String part, int n) {
