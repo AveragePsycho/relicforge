@@ -129,6 +129,20 @@ public final class ModBlocks {
                     new double[][]{{0, 0, 0, 16, 5, 16}, {0, 5, 0, 16, 6, 16}}));
 
     /** Expandable stations: the body blocks a station is built out with (workshop.Stations, core.workshop.StationBody). */
+    /** Expandable stations (E8): the relic benches' body blocks (tools/gen_relic_benches.py writes their models). */
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> LAPIDARY_BOARD = BLOCKS.register("lapidary_board",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+                    .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{0, 9, 3, 16, 11, 13}, {6, 0, 6, 10, 9, 10}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> DRAW_RUN = BLOCKS.register("draw_run",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{0, 8, 4, 16, 9, 12}, {6.5, 0, 5, 9.5, 8, 11}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> INLAY_DESK = BLOCKS.register("inlay_desk",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{0, 9, 2, 16, 11.5, 14}, {6, 0, 6, 10, 9, 10}}));
+
     public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> POUR_CHANNEL = BLOCKS.register("pour_channel",
             () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
                     .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),

@@ -85,13 +85,60 @@ public final class Weave {
 
     /** Each slot's weave for the aspects round the ring (null for a slot not yet filled: no links). */
     public static List<Double> weave(List<Aspect> ring) {
+        return weave(ring, LINK);
+    }
+
+    /** As {@link #weave(List)}, each link pulling {@code each} (an amethyst cluster at the Inlay Bench: {@link #AMETHYST}). */
+    public static List<Double> weave(List<Aspect> ring, double each) {
         List<Double> out = new ArrayList<>();
         for (int i = 0; i < ring.size(); i++) {
             int sum = 0;
             if (ring.get(i) != null) for (int j : neighbours(i, ring.size())) sum += link(ring.get(i), ring.get(j));
-            out.add(sum * LINK);
+            out.add(sum * each);
         }
         return out;
+    }
+
+    /** A link's pull with an amethyst cluster by the Inlay Bench (expandable stations, E8): louder both ways. */
+    public static final double AMETHYST = 0.10;
+
+    /**
+     * Expandable stations (E8): the ring's seating after the smith's swaps at the Inlay Bench. {@code spec} is
+     * {@code a-b,c-d}: seats swapped, each pair neighbours round the ring; at most {@code max} are taken, the rest (and
+     * any pair not side by side) ignored. Returns, for each seat, the slot sitting in it.
+     */
+    public static int[] seat(int n, String spec, int max) {
+        int[] seats = new int[Math.max(0, n)];
+        for (int i = 0; i < seats.length; i++) seats[i] = i;
+        if (spec == null || spec.isEmpty() || n < 3 || max <= 0) return seats;
+        int taken = 0;
+        for (String pair : spec.split(",")) {
+            if (taken >= max) break;
+            String[] ab = pair.split("-");
+            if (ab.length != 2) continue;
+            try {
+                int a = Integer.parseInt(ab[0].trim()), b = Integer.parseInt(ab[1].trim());
+                if (a < 0 || b < 0 || a >= n || b >= n || (Math.floorMod(a + 1, n) != b && Math.floorMod(b + 1, n) != a)) continue;
+                int t = seats[a];
+                seats[a] = seats[b];
+                seats[b] = t;
+                taken++;
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return seats;
+    }
+
+    /** Each slot's weave with the ring seated as {@code seats} ({@link #seat}): slot order in, slot order out. */
+    public static List<Double> seated(List<Aspect> ring, int[] seats, double each) {
+        int n = ring.size();
+        if (seats == null || seats.length != n) return weave(ring, each);
+        List<Aspect> bySeat = new ArrayList<>();
+        for (int k = 0; k < n; k++) bySeat.add(ring.get(seats[k]));
+        List<Double> w = weave(bySeat, each);
+        Double[] out = new Double[n];
+        for (int k = 0; k < n; k++) out[seats[k]] = w.get(k);
+        return new ArrayList<>(List.of(out));
     }
 
     /** A roll moved by its slot's weave: up a share of the way to the top, or down a share of itself. */

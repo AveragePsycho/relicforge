@@ -84,6 +84,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LATHE_BED.get());
                 output.accept(ModItems.FRAME_RAIL.get());
                 output.accept(ModItems.BENCH_SECTION.get());
+                output.accept(ModItems.LAPIDARY_BOARD.get());
+                output.accept(ModItems.DRAW_RUN.get());
+                output.accept(ModItems.INLAY_DESK.get());
                 output.accept(ModItems.FONT_RIM.get());
                 output.accept(ModItems.FORGE_TONGS.get());
                 output.accept(ModItems.FORGE_FLUX.get());

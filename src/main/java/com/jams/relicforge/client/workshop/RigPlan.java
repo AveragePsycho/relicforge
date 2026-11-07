@@ -28,7 +28,13 @@ final class RigPlan {
             Map.entry("rivet_set", Items.SMITHING_TABLE), Map.entry("counterweight", Items.HEAVY_WEIGHTED_PRESSURE_PLATE),
             Map.entry("lantern", Items.LANTERN), Map.entry("tool_rest", Items.BARREL), Map.entry("flywheel", Items.STONECUTTER),
             Map.entry("spool_rack", Items.WHITE_WOOL), Map.entry("loom", Items.LOOM), Map.entry("vise", Items.ANVIL),
-            Map.entry("candles", Items.CANDLE), Map.entry("soul_lantern", Items.SOUL_LANTERN));
+            Map.entry("candles", Items.CANDLE), Map.entry("soul_lantern", Items.SOUL_LANTERN),
+            // The relic thread's benches (E8).
+            Map.entry("loupe", Items.TINTED_GLASS), Map.entry("cleaving_block", Items.STONECUTTER), Map.entry("iron_lap", Items.IRON_BLOCK),
+            Map.entry("felt_buff", Items.WHITE_WOOL), Map.entry("angle_plate", Items.DAYLIGHT_DETECTOR), Map.entry("draw_plate", Items.LIGHTNING_ROD),
+            Map.entry("annealing_furnace", Items.BLAST_FURNACE), Map.entry("tallow_pot", Items.CAULDRON), Map.entry("ratchet", Items.TRIPWIRE_HOOK),
+            Map.entry("bookshelf", Items.BOOKSHELF), Map.entry("rune_book", Items.LECTERN), Map.entry("copper_tray", Items.CUT_COPPER),
+            Map.entry("amethyst", Items.AMETHYST_CLUSTER));
 
     private static ItemStack part(String id) {
         if (id.equals("hammer_rack")) return new ItemStack(ModItems.HAMMER_RACK.get());

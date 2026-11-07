@@ -40,7 +40,9 @@ public final class BenchCraft {
 
     public static final String GEM = "@gem", WIRE = "@wire";
 
-    private record Pending(BlockPos pos, Stage stage, String material, long seed, int level, double window, long openedAt) {}
+    /** {@code rig}: the bench as built when the game opened (expandable stations, E8), so the replay plays the same bench. */
+    private record Pending(BlockPos pos, Stage stage, String material, long seed, int level, double window, long openedAt,
+                           com.jams.relicforge.core.workshop.Rig rig) {}
 
     private static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
 
@@ -85,11 +87,12 @@ public final class BenchCraft {
         Stage stage = station == Station.JEWELLERS_BENCH ? Stage.FACET : Stage.DRAW;
         long seed = new SeededRandom(Seeds.combine(player.level().getGameTime(), player.getUUID().getLeastSignificantBits())).nextLong();
         if (!player.isCreative()) held.shrink(1);
-        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, material, seed, level, window, player.level().getGameTime()));
+        com.jams.relicforge.core.workshop.Rig rig = Stations.rig(player.level(), pos);
+        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, material, seed, level, window, player.level().getGameTime(), rig));
         List<String> options = List.of(stage == Stage.FACET ? GEM : WIRE, String.valueOf(level), material);
         List<List<StageOpenPacket.Choice>> choices = stage == Stage.FACET ? List.of(gemFaces(material)) : List.of();
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, false, window, seed, 0,
-                List.of(), options, choices, 0, 0, 0, List.of(), List.of(), false));
+                List.of(), options, choices, 0, 0, 0, List.of(), List.of(), false, "none", rig.station().isEmpty() ? "" : rig.encode()));
         return true;
     }
 
@@ -109,25 +112,32 @@ public final class BenchCraft {
         long took = player.level().getGameTime() - p.openedAt;
         double score;
         String kind;
+        int dies = 0, spools = 1;
         if (p.stage == Stage.FACET) {
             int n = faces(p.material);
             if (took < FacetGame.least(n) / 4) return true; // not an honest cut: the gem is lost
-            FacetGame narrow = FacetGame.replay(p.seed, p.level, p.window, new boolean[n], msg.runes());
-            FacetGame wide = FacetGame.replay(p.seed, p.level, p.window * 2, new boolean[n], msg.runes());
+            FacetGame.Lapidary bench = FacetGame.Lapidary.of(p.rig, p.level);
+            FacetGame narrow = FacetGame.replay(p.seed, p.level, p.window, new boolean[n], bench, msg.runes());
+            FacetGame wide = FacetGame.replay(p.seed, p.level, p.window * 2, new boolean[n], bench, msg.runes());
             score = narrow.done() ? Math.max(narrow.score(), Math.min(msg.score(), wide.score())) : 0;
             kind = GEM;
         } else {
-            WireGame narrow = WireGame.replay(p.seed, p.level, p.window, msg.runes());
-            WireGame wide = WireGame.replay(p.seed, p.level, p.window * 2, msg.runes());
+            WireGame.Drawbench bench = WireGame.Drawbench.of(p.rig, p.level);
+            WireGame narrow = WireGame.replay(p.seed, p.level, p.window, bench, msg.runes());
+            WireGame wide = WireGame.replay(p.seed, p.level, p.window * 2, bench, msg.runes());
+            dies = bench.dies();
+            spools = bench.spools();
             if (took < narrow.ticks() / 4) return true;
             score = Math.max(narrow.score(), Math.min(msg.score(), wide.score()));
             kind = WIRE;
         }
         if (msg.disaster() || msg.skip()) score = msg.skip() ? 0.42 : 0;
         ServerLevel level = player.serverLevel();
-        ItemStack made = BenchFittings.make(kind, p.material, score, p.level);
-        if (made.isEmpty()) return true;
-        if (!player.getInventory().add(made)) player.drop(made, false);
+        for (int i = 0; i < spools; i++) {
+            ItemStack made = kind.equals(GEM) ? BenchFittings.gem(p.material, score) : BenchFittings.wire(p.material, score, dies);
+            if (made.isEmpty()) return true;
+            if (!player.getInventory().add(made)) player.drop(made, false);
+        }
         level.playSound(null, p.pos, kind.equals(GEM) ? SoundEvents.AMETHYST_BLOCK_CHIME : SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8f, 1.2f);
         return true;
     }

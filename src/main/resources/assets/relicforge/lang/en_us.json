@@ -15353,5 +15353,11 @@
   "block.relicforge.arbor": "Counterweight Arbor",
   "block.relicforge.fly_door": "Flown Flat",
   "block.relicforge.fly_deck": "Flown Deck",
-  "block.relicforge.hand_line": "Hand Line"
+  "block.relicforge.hand_line": "Hand Line",
+  "block.relicforge.lapidary_board": "Lapidary Board",
+  "block.relicforge.draw_run": "Draw Run",
+  "block.relicforge.inlay_desk": "Inlay Desk",
+  "screen.relicforge.workshop.hint.seat": "Click two neighbours on the ring to swap them; Enter binds",
+  "screen.relicforge.workshop.weave.swaps": "Swaps: %s",
+  "screen.relicforge.workshop.hint.facet.lap": "Tab: change lap."
 }

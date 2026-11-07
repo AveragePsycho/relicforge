@@ -13970,6 +13970,25 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf759: expandable relic benches, the Jeweller's, Wire and Inlay Benches built out (E8)
+
+Doc tab "Expandable stations" in https://claude.ai/artifact/NG5kHTCbvb4fcURVshdJjT (Jams all A). On rf758's framework. Not playtested.
+- **Specs** (`StationBody.SPECS`): jewellers_bench (body lapidary_board, 1-3), wire_bench (draw_run, 1-5), inlay_bench
+  (inlay_desk, 1-3). Parts in `Stations.part`, icons in `RigPlan`. Body blocks + models from tools/gen_relic_benches.py.
+- **Jeweller's Bench** (`FacetGame.Lapidary`): board length = stone in sight (3/5/6 faces; faces past it cut blind, no
+  grain), loupe = tinted glass x3 (grain clearer; three show the face's part ahead), cleaving block = stonecutter (the
+  recut; was level 2), iron lap = iron block (x1.5 shine, burns twice as hard), felt buff = wool (peak 85%, burns half),
+  angle plate = daylight detector (72 half steps). Laps: Tab, logged `G<f>:<t>:i|f`. Gem cuts use it too (BenchCraft).
+- **Wire Bench** (`WireGame.Drawbench`): run 4 = 2 spools, 5 = 3 (BenchCraft gives one fitting a spool), past 3 a flaw
+  more a die; draw plates = lightning rods (3 + up to 2 dies), annealing furnace = blast furnace (was level 3), tallow
+  pot = any cauldron (half jolt, eases at half), ratchet = tripwire hook (holds tension; a snap loses the die).
+- **Inlay Bench** (`RuneScript.Desk`): desks past the first = swaps of neighbouring ring seats before binding
+  (`Weave.seat/seated`, sent in the result's lean as `a-b,c-d`; seating step on InscriptionScreen, Enter binds),
+  bookshelves (+20% glimpse each), lectern with a book = first memory rune guided, can't over-inscribe (option `@book:i`),
+  copper tray = cut copper (no Fabled flaw from breaks; over needs 90%), amethyst cluster (links pull 10% not 8%).
+- A lone bench core reads as a 1-body rig: no plates, no furnace, no cleaving block until they touch it (E7).
+- **Tests.** RelicBenchPartsTest.
+
 ## rf758: expandable stations, every forge station a Tinkers-style multiblock (Jams 2026-11-07: E1-E8 "All A")
 
 Doc tab "Expandable stations" in https://claude.ai/artifact/NG5kHTCbvb4fcURVshdJjT. Not playtested.
