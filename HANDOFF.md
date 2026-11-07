@@ -13977,7 +13977,7 @@ Not playtested; Ponder was never run against these (no Ponder jar in the sandbox
 are bundled in Relicforge's jar since rf777 (Jar-in-Jar, Jams 2026-11-07: "packaged within mods that need it").
 - **rf777 bundling:** build.gradle `jarJar.enable()`, repo https://maven.createmod.net, `jarJar` deps
   `net.createmod.ponder:Ponder-Forge-1.20.1` [1.0,2.0) pinned 1.0.91 and `dev.engine-room.flywheel:flywheel-forge-1.20.1`
-  [1.0,2.0) pinned 1.0.6-beta-266 (Create 6's own versions, from its mc1.20.1/dev gradle.properties). `gradlew build`
+  [1.0,2.0) pinned 1.0.6-beta-266, both `transitive = false` (Ponder's POM drags in Flywheel 1.0.0-215 as a second copy) (Create 6's own versions, from its mc1.20.1/dev gradle.properties). `gradlew build`
   now makes `build/libs/relicforge-<v>.jar` with both inside (reobfJarJar) and the bare `-slim` jar; install the one
   without "-slim". CI runs `gradlew jarJar` and lists the nested jars. The dev client (runClient) has no Ponder.
 - **Optional, like Jade:** `compat/PonderCompat.setup()` (client setup) adds the plugin only when `ModList` has

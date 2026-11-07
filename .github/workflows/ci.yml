@@ -42,7 +42,10 @@ jobs:
         run: |
           bash ./gradlew jarJar --stacktrace
           ls -l build/libs
-          for j in build/libs/*.jar; do echo "== $j"; unzip -l "$j" | grep -E 'META-INF/jarjar/|META-INF/MANIFEST|net/createmod/' || true; done
+          for j in build/libs/*.jar; do echo "== $j"; unzip -l "$j" | grep -E 'META-INF/jarjar/|META-INF/MANIFEST|net/createmod/' || true; unzip -p "$j" META-INF/jarjar/metadata.json || true; unzip -p "$j" META-INF/MANIFEST.MF || true; done
+          # Exactly one Ponder and one Flywheel inside.
+          test "$(unzip -l build/libs/relicforge-*[0-9].jar | grep -c 'META-INF/jarjar/flywheel-forge')" = 1
+          test "$(unzip -l build/libs/relicforge-*[0-9].jar | grep -c 'META-INF/jarjar/Ponder-Forge')" = 1
 
       - name: Test report
         if: failure() || success()

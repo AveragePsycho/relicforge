@@ -200,11 +200,14 @@ dependencies {
     // against (Relicforge compiles against src/ponderapi). Versions are the ones Create 6 for 1.20.1 ships with; the
     // ranges let Forge pick a newer copy another mod brings. Neither is on the dev client's classpath, so runClient
     // has no Ponder scenes (the stand-ins would shadow it).
+    // transitive = false: Ponder's own POM pulls an older Flywheel (1.0.0-215), which would ship as a second copy.
     jarJar(group: 'net.createmod.ponder', name: "Ponder-Forge-${minecraft_version}", version: '[1.0,2.0)') {
         jarJar.pin(it, '1.0.91')
+        transitive = false
     }
     jarJar(group: 'dev.engine-room.flywheel', name: "flywheel-forge-${minecraft_version}", version: '[1.0,2.0)') {
         jarJar.pin(it, '1.0.6-beta-266')
+        transitive = false
     }
 
     // Pure-Java unit tests for the relic core (no Minecraft needed to run them).
