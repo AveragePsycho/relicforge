@@ -390,7 +390,7 @@ public final class Stations {
 
     // --- the kiln's chamber ---------------------------------------------------------------------------
 
-    private record Chamber(BlockPos start, int air, int grade, boolean glass) {}
+    private record Chamber(BlockPos start, int air, int grade, boolean glass, Set<BlockPos> cells) {}
 
     /**
      * The kiln's hollow: tried behind the Hearth first, then to its sides and above. A hollow that runs past
@@ -411,6 +411,12 @@ public final class Stations {
             if (c != null) return c;
         }
         return null;
+    }
+
+    /** rf766: the kiln's hollow, the air its melt fills (empty for no kiln at {@code core}). */
+    public static List<BlockPos> hollow(Level level, BlockPos core) {
+        Chamber c = chamber(level, core, level.getBlockState(core));
+        return c == null ? List.of() : new ArrayList<>(c.cells());
     }
 
     @Nullable
@@ -451,6 +457,6 @@ public final class Stations {
         }
         if (walls == 0) return null;
         int grade = graded5 * 4 >= walls * 3 ? 5 : graded3 * 4 >= walls * 3 ? 3 : graded1 * 4 >= walls * 3 ? 1 : 0;
-        return new Chamber(start.immutable(), air.size(), grade, glass);
+        return new Chamber(start.immutable(), air.size(), grade, glass, air);
     }
 }

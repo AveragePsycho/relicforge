@@ -87,6 +87,8 @@ public final class CastingService {
         final List<BlockPos> extras = new ArrayList<>();
         /** The units the whole charge must come to: every mold's. */
         int units;
+        /** rf766: the melt's colour, as the kiln shows it. */
+        int rgb = 0xFF8A3A;
 
         Charge(BlockPos table, BlockPos hearth, ArtifactKind kind, String base, int level, int capacity, double window, long seed, long openedAt) {
             this.table = table;
@@ -248,6 +250,15 @@ public final class CastingService {
      * down); a table touching any of them (beside it, or under it) is fed.
      */
     public static List<BlockPos> channelled(Level level, BlockPos hearth) {
+        return run(level, hearth, false);
+    }
+
+    /** rf766: the Pour Channels themselves along the run from the Hearth (where the pour is seen running). */
+    public static List<BlockPos> channelCells(Level level, BlockPos hearth) {
+        return run(level, hearth, true);
+    }
+
+    private static List<BlockPos> run(Level level, BlockPos hearth, boolean cells) {
         net.minecraft.world.level.block.Block channel = com.jams.relicforge.registry.ModBlocks.POUR_CHANNEL.get();
         java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
@@ -268,7 +279,7 @@ public final class CastingService {
                 if (d != net.minecraft.core.Direction.DOWN && level.getBlockState(step).is(channel) && seen.add(step)) queue.add(step);
             }
         }
-        return tables;
+        return cells ? new ArrayList<>(seen) : tables;
     }
 
     /** The client's charge: "index:units" per shelf entry. Taken into the kiln if it's a fair one; false if not. */
@@ -315,6 +326,8 @@ public final class CastingService {
         clutch.forEach(c.clutch::putIfAbsent);
         c.loaded = true;
         c.loadedAt = level.getGameTime();
+        c.rgb = CastFx.colour(c.clutch);
+        CastFx.melt(level, c.hearth, total, c.capacity, c.rgb);
         level.playSound(null, c.hearth, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.8f);
         StationFx.play(level, StationMove.PUMP, StationFx.colour(null), Vec3.atCenterOf(c.hearth).add(0, 0.7, 0));
         return true;
@@ -347,6 +360,7 @@ public final class CastingService {
             level.playSound(null, c.hearth, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.7f, 1.3f);
             level.playSound(null, c.hearth, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1f, 0.6f);
             StationFx.play(level, StationMove.SHATTER, StationFx.colour(null), at);
+            CastFx.drain(level, c.hearth);
             return;
         }
         List<String> order = meltOrder(c.clutch);
@@ -403,6 +417,10 @@ public final class CastingService {
             level.playSound(null, c.table, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
         }
         give(player, piece);
+        List<BlockPos> poured = new ArrayList<>();
+        poured.add(c.table);
+        poured.addAll(c.extras);
+        CastFx.pour(level, c.hearth, poured, c.rgb);
         // rf754: the other molds fill from the same melt: pieces as pure and as sound, each its own seed.
         for (int i = 0; i < c.extras.size(); i++) {
             BlockPos p = c.extras.get(i);
@@ -434,6 +452,7 @@ public final class CastingService {
 
     /** A kiln left loaded: the charge comes back out, a unit short (burnt to slag), unless a Phoenix Cinder burns for it. */
     private static void slag(ServerPlayer player, Charge c) {
+        CastFx.drain(player.serverLevel(), c.hearth);
         boolean saved = WorkshopService.burnCinder(player, c.hearth);
         if (!saved) WorkshopService.botched(player, c.hearth);
         boolean lost = saved;
@@ -593,6 +612,9 @@ public final class CastingService {
         c.phases = plan.kind() == JobKind.FUSION ? c.taken.size() : 1;
         c.loaded = true;
         c.loadedAt = level.getGameTime();
+        // rf766: lumen, the colour of its rank, rising in the kiln.
+        c.rgb = StationFx.colour(plan.rarity());
+        CastFx.melt(level, c.hearth, Math.max(c.taken.size() * 2, 6), c.capacity, c.rgb);
         level.playSound(null, c.hearth, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.8f);
         level.playSound(null, c.hearth, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8f, 0.7f);
         StationFx.play(level, StationMove.PUMP, StationFx.colour(plan.rarity()), Vec3.atCenterOf(c.hearth).add(0, 0.7, 0));
@@ -620,6 +642,7 @@ public final class CastingService {
             level.playSound(null, c.hearth, SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.7f, 1.3f);
             level.playSound(null, c.hearth, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
             StationFx.play(level, StationMove.SHATTER, StationFx.colour(plan.rarity()), at);
+            CastFx.drain(level, c.hearth);
             return;
         }
         String lean = c.lean;
@@ -690,6 +713,7 @@ public final class CastingService {
                 be.set(0, matrix);
             }
         }
+        CastFx.pour(level, c.hearth, List.of(c.table), StationFx.colour(w.rarity));
         give(player, piece);
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
         level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.4f);
