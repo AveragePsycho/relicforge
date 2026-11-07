@@ -12862,6 +12862,23 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf754: Vault dungeons step 3, the dungeon planner (Jams 2026-11-07, all A)
+
+- (The forging thread's step 3 also landed as rf753; the Conservator is the other rf753.)
+- Pure `core.withheld.dungeon`: `DungeonKit` (rooms by kind ENTRY..CABINET, sockets with a size `shape_WxH`, W odd,
+  tagged MAIN/SIDE/SECRET, on the room's outer layer; code-drawn `corridor`/`bend`; `standIn()` kit of plain boxes).
+  In game a room will be `data/relicforge/structures/withheld/<suite>/<kind>_<name>.nbt` with jigsaw sockets named
+  `relicforge:<shape>_<w>x<h>/<tag>` (step 4 reads them). `Facing` turns clockwise from above.
+- `DungeonPlanner.grow(kit, seed, Shape.WING)`: main path 8-14 to the arena (cabinet past it), 1-3 locks spread along
+  it (the join out of a LOCK room is locked), each key on a 0-2 room branch between the previous lock and its own,
+  side rooms to 15 (cap 30, corridors not counted), the Conservator room behind a secret join, the Font anywhere,
+  1-2 loops between rooms in the same lock zone; joins face to face, same size; coarse 8-block grid then exact
+  boxes; 60 tries on following seeds; null if the kit can't. `seed(roll, suite, week)`. `DungeonPlan`: `solvable()`
+  (walk with keys), `overlapping()`, `joinsMeet()`, `bounds()`, `sealed` sockets.
+- Preview: `tools/dungeon_preview/render.sh <out.png> seeds...` (from above, rooms by kind, locks red, secret purple);
+  `/mnt/project-files/vault-dungeons/planner_preview.png`. Tests: `DungeonPlannerTest` (60 seeds whole and solvable).
+- Next: step 4, the Stacks.
+
 ## rf753: Vault dungeons step 2, the Conservator (Jams 2026-11-07, all A)
 
 - New ordinary Runeworks module `ModuleKind.CONSERVATOR` (rune `conservator`, shape `qwdwq`): a square plinth of frame
