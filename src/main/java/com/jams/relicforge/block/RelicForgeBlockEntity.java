@@ -167,6 +167,8 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
     private final com.jams.relicforge.core.workshop.KilnStore kiln = new com.jams.relicforge.core.workshop.KilnStore();
     /** The kiln as last read (every few seconds): its level, the units its hollow holds, the heat it reaches. */
     public int kilnLevel, kilnCapacity, kilnCeiling, kilnTanks, kilnDucts;
+    /** Kiln stones: what the kiln's walls make it (read with the rest, not saved). */
+    public com.jams.relicforge.core.workshop.KilnStone.Mix kilnStone = com.jams.relicforge.core.workshop.KilnStone.Mix.NONE;
     public long kilnReadAt = Long.MIN_VALUE;
 
     public com.jams.relicforge.core.workshop.KilnStore kiln() {

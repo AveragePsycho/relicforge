@@ -107,19 +107,42 @@ public final class KilnStore {
 
     /** rf772: the same, {@code pace} times as fast (each attached kiln adds {@link #DUCT_PACE}). */
     public boolean tick(long now, int level, double pace) {
-        if (queue.isEmpty() || burn <= 0) return false;
+        return tick(now, level, pace, KilnStone.Quirk.PLAIN);
+    }
+
+    /** Fuel burnt in part this tick, carried to the next (a stone that burns faster or slower than one a tick). */
+    private double burnt;
+
+    /**
+     * Kiln stones (K5 A): the same in a kiln whose walls give it {@code stone}: its pace, how fast it burns coal and lava,
+     * the purity its units come in at, and (netherrack) a slow melt with no fuel at all.
+     */
+    public boolean tick(long now, int level, double pace, KilnStone.Quirk stone) {
+        if (queue.isEmpty()) return false;
+        boolean fuelled = burn > 0;
+        if (!fuelled && stone.selfFuel() <= 0) return false;
         Feed f = queue.peekFirst();
         if (!hotEnough(f.heat)) return false; // it waits for a lava fire, burning nothing
         boolean hot = hot();
-        burn--;
-        if (lava > 0) lava--;
-        lava = Math.min(lava, burn);
+        boolean stokedNow = stoked(now);
+        if (fuelled) {
+            burnt += stone.draught() == 1 && stone.lavaDraught() == 1 ? 1 : lava > 0 ? stone.lavaDraught() : stone.draught();
+            while (burnt >= 1 && burn > 0) {
+                burnt -= 1;
+                burn--;
+                if (lava > 0) lava--;
+            }
+            lava = Math.min(lava, burn);
+        }
+        boolean ess = essence(f.material);
+        double eff = pace * stone.pace() * (stokedNow ? 1 : stone.coldPace()) * (fuelled ? 1 : stone.selfFuel())
+                * (ess ? stone.essencePace() : 1);
         progress++;
-        if (progress < Math.max(1, Math.round(meltTicks(level, stoked(now), hot) / Math.max(1, pace))) * f.units) return false;
+        if (progress < Math.max(1, Math.round(meltTicks(level, stokedNow, hot) / Math.max(0.05, eff))) * f.units) return false;
         queue.pollFirst();
         progress = 0;
         int had = units();
-        double p = stoked(now) ? STOKED : COLD;
+        double p = KilnStone.purity(stone, stokedNow, ess);
         purity = (purity * had + p * f.units) / (had + f.units);
         molten.merge(f.material, f.units, Integer::sum);
         icons.putIfAbsent(f.material, f.item);

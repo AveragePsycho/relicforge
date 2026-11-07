@@ -284,7 +284,8 @@ public final class CastingService {
             extras.add(p.immutable());
             units += Mold.units(kind);
         }
-        double window = StationLevel.window(r.level());
+        // Kiln stones: diorite and prismarine walls widen the pour window.
+        double window = StationLevel.window(r.level()) * r.quirk().window();
         List<Component> aids = new ArrayList<>();
         int mastery = WorkshopEvents.mastery(player);
         if (mastery > 0) {
@@ -304,7 +305,7 @@ public final class CastingService {
         }
         long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
         // Expandable stations: a tall chimney stack lifts the kiln's heat ceiling past its level.
-        int ceiling = StationBody.ceiling(r.level(), r.rig().count("chimney"));
+        int ceiling = r.ceiling();
         // rf771 (L2 A): only a lava fire melts Fabled and Mythic metal.
         var fire = forge(level, hearth);
         if (fire == null || !fire.kiln().hot()) ceiling = Math.min(ceiling, com.jams.relicforge.core.workshop.KilnStore.LAVA_HEAT - 1);
@@ -698,7 +699,8 @@ public final class CastingService {
             refuse(player, "no_kiln");
             return;
         }
-        double window = StationLevel.window(r.level());
+        // Kiln stones: diorite and prismarine walls widen the pour window.
+        double window = StationLevel.window(r.level()) * r.quirk().window();
         List<Component> aids = new ArrayList<>();
         int mastery = WorkshopEvents.mastery(player);
         if (mastery > 0) {

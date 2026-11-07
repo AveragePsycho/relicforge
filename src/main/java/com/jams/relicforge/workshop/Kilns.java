@@ -50,15 +50,16 @@ public final class Kilns {
         long now = level.getGameTime();
         if (now - be.kilnReadAt >= READ_EVERY || now < be.kilnReadAt) read(level, pos, be);
         KilnStore k = be.kiln();
-        if (k.tick(now, Math.max(1, be.kilnLevel), pace(be))) {
+        if (k.tick(now, Math.max(1, be.kilnLevel), pace(be), be.kilnStone.quirk())) {
             be.setChanged();
             show(level, pos, be, KilnStore.meltTicks(be.kilnLevel, k.stoked(now), k.hot()));
             level.playSound(null, pos, SoundEvents.LAVA_POP, SoundSource.BLOCKS, 0.6f, 0.8f + level.random.nextFloat() * 0.3f);
         } else if (k.units() > 0 && (now + pos.asLong()) % SHOW_EVERY == 0) {
             show(level, pos, be, 1);
         }
-        if (!k.queue.isEmpty() && k.burn > 0 && (now + pos.asLong()) % 10 == 0) {
+        if (!k.queue.isEmpty() && (k.burn > 0 || be.kilnStone.quirk().selfFuel() > 0) && (now + pos.asLong()) % 10 == 0) {
             level.sendParticles(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, 1, 0.2, 0, 0.2, 0.01);
+            tell(level, pos, be, now);
         }
     }
 
@@ -67,7 +68,16 @@ public final class Kilns {
         be.kilnReadAt = level.getGameTime();
         be.kilnLevel = r == null ? 0 : Math.max(0, r.level());
         be.kilnCapacity = r == null ? 0 : Math.max(0, r.capacity());
-        be.kilnCeiling = r == null ? 0 : StationBody.ceiling(r.level(), r.rig().count("chimney"));
+        be.kilnCeiling = r == null ? 0 : r.ceiling();
+        be.kilnStone = r == null ? com.jams.relicforge.core.workshop.KilnStone.Mix.NONE : r.stone();
+        // K8 A: ice in a kiln's wall melts the first time it fires. Nobody is told; the puddle is the lesson.
+        if (r != null && !r.ice().isEmpty() && be.kiln().burn > 0) {
+            for (BlockPos ice : r.ice()) {
+                level.setBlock(ice, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+                level.playSound(null, ice, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7f, 1.2f);
+                level.sendParticles(ParticleTypes.CLOUD, ice.getX() + 0.5, ice.getY() + 0.6, ice.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.02);
+            }
+        }
         // rf772 (L4 A): kilns joined by Kiln Ducts hold more and melt faster, into the one store.
         List<java.util.Set<BlockPos>> more = Stations.attached(level, pos);
         be.kilnDucts = more.size();
@@ -79,7 +89,33 @@ public final class Kilns {
 
     /** How fast the kiln melts for the kilns joined to it. */
     public static double pace(RelicForgeBlockEntity be) {
-        return 1 + KilnStore.DUCT_PACE * Math.max(0, be.kilnDucts);
+        // Kiln stones: copper walls carry the joined kilns' heat twice as well.
+        return 1 + KilnStore.DUCT_PACE * be.kilnStone.quirk().duct() * Math.max(0, be.kilnDucts);
+    }
+
+    /**
+     * Kiln stones: each family shows itself while the kiln works, so smiths learn their stones by watching (no words):
+     * granite throws sparks, nether bricks glow after a pump, moss steams, prismarine breathes mist, amethyst glints,
+     * end stone and purpur shed motes, netherrack and magma lick with small flames, copper sheds green flecks.
+     */
+    static void tell(ServerLevel level, BlockPos pos, RelicForgeBlockEntity be, long now) {
+        var lead = be.kilnStone.lead();
+        net.minecraft.core.particles.ParticleOptions p = switch (lead) {
+            case GRANITE -> ParticleTypes.LAVA;
+            case MOSSY, CALCITE -> ParticleTypes.CLOUD;
+            case PRISMARINE, DARK_PRISMARINE -> ParticleTypes.FALLING_WATER;
+            case AMETHYST -> ParticleTypes.ELECTRIC_SPARK;
+            case END_STONE, PURPUR -> ParticleTypes.PORTAL;
+            case NETHERRACK, MAGMA -> ParticleTypes.SMALL_FLAME;
+            case COPPER, WEATHERED_COPPER -> ParticleTypes.WAX_OFF;
+            case NETHER_BRICKS, RED_NETHER_BRICKS -> be.kiln().stoked(now) ? ParticleTypes.FLAME : null;
+            case QUARTZ, DIORITE -> ParticleTypes.END_ROD;
+            case BLACKSTONE, GILDED, OBSIDIAN, CRYING_OBSIDIAN -> be.kiln().hot() ? ParticleTypes.DRIPPING_LAVA : null;
+            case BASALT, DEEPSLATE, TUFF -> ParticleTypes.ASH;
+            default -> null;
+        };
+        if (p == null) return;
+        level.sendParticles(p, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 2, 0.35, 0.2, 0.35, 0.01);
     }
 
     /** rf771: each tank's window shows how much fuel the kiln has left, and whether it's lava. */
@@ -222,7 +258,8 @@ public final class Kilns {
             status(player, be, "no_fuel");
             return true;
         }
-        k.stokedUntil = level.getGameTime() + KilnStore.STOKE_TICKS;
+        // Kiln stones: firebrick and nether brick hold a pump longer, obsidian shorter.
+        k.stokedUntil = level.getGameTime() + Math.round(KilnStore.STOKE_TICKS * be.kilnStone.quirk().stoke());
         level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.4f, 1.4f);
         level.sendParticles(ParticleTypes.FLAME, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0.02);
         status(player, be, null);
