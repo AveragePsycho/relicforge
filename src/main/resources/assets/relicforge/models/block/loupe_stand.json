@@ -5,7 +5,7 @@
   "brass": "relicforge:block/workshop/brass",
   "iron": "relicforge:block/workshop/iron",
   "dark": "relicforge:block/workshop/stone_dark",
-  "lens": "minecraft:block/tinted_glass",
+  "lens": "relicforge:block/workshop/glass",
   "particle": "relicforge:block/workshop/brass"
  },
  "elements": [
@@ -149,7 +149,7 @@
    ],
    "to": [
     8.5,
-    9,
+    11,
     10.5
    ],
    "faces": {
@@ -176,12 +176,12 @@
   {
    "from": [
     7.25,
-    8.5,
+    11,
     9.25
    ],
    "to": [
     8.75,
-    10,
+    12.5,
     10.75
    ],
    "faces": {
@@ -208,13 +208,13 @@
   {
    "from": [
     7.5,
-    9,
-    4.5
+    11.25,
+    3.75
    ],
    "to": [
     8.5,
-    10,
-    10
+    12.25,
+    9.25
    ],
    "faces": {
     "north": {
@@ -235,26 +235,17 @@
     "down": {
      "texture": "#brass"
     }
-   },
-   "rotation": {
-    "axis": "x",
-    "angle": 22.5,
-    "origin": [
-     8,
-     9.5,
-     10
-    ]
    }
   },
   {
    "from": [
-    4.5,
-    10.0,
+    7.5,
+    10.5,
     3
    ],
    "to": [
-    11.5,
-    11.0,
+    8.5,
+    11.25,
     4
    ],
    "faces": {
@@ -281,12 +272,12 @@
   {
    "from": [
     4.5,
-    4.0,
+    9.5,
     3
    ],
    "to": [
     11.5,
-    5.0,
+    10.5,
     4
    ],
    "faces": {
@@ -313,12 +304,44 @@
   {
    "from": [
     4.5,
-    5.0,
+    3.5,
+    3
+   ],
+   "to": [
+    11.5,
+    4.5,
+    4
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "south": {
+     "texture": "#brass"
+    },
+    "east": {
+     "texture": "#brass"
+    },
+    "west": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass"
+    },
+    "down": {
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    4.5,
+    4.5,
     3
    ],
    "to": [
     5.5,
-    10.0,
+    9.5,
     4
    ],
    "faces": {
@@ -345,12 +368,12 @@
   {
    "from": [
     10.5,
-    5.0,
+    4.5,
     3
    ],
    "to": [
     11.5,
-    10.0,
+    9.5,
     4
    ],
    "faces": {
@@ -377,12 +400,12 @@
   {
    "from": [
     5.5,
-    5,
+    4.5,
     3.25
    ],
    "to": [
     10.5,
-    10,
+    9.5,
     3.75
    ],
    "faces": {

@@ -354,7 +354,7 @@
     9.75
    ],
    "to": [
-    4,
+    4.0,
     13,
     10.25
    ],
@@ -382,340 +382,160 @@
   {
    "from": [
     5.0,
-    7.0,
-    9.25
+    7.5,
+    9.75
    ],
    "to": [
-    4.1,
-    13.5,
-    10.75
+    5.5,
+    13,
+    10.25
    ],
    "faces": {
     "north": {
-     "texture": "#thread",
-     "uv": [
-      12,
-      3,
-      11.0,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "south": {
-     "texture": "#thread",
-     "uv": [
-      5.0,
-      3,
-      4,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "east": {
-     "texture": "#thread",
-     "uv": [
-      5.75,
-      3,
-      6.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "west": {
-     "texture": "#thread",
-     "uv": [
-      9.75,
-      3,
-      10.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "up": {
-     "texture": "#thread",
-     "uv": [
-      5.0,
-      9.75,
-      4,
-      10.25
-     ]
+     "texture": "#thread"
     },
     "down": {
-     "texture": "#thread",
-     "uv": [
-      5.0,
-      5.75,
-      4,
-      6.25
-     ]
+     "texture": "#thread"
     }
    }
   },
   {
    "from": [
     6.5,
-    7.1,
-    9.35
+    7.5,
+    9.75
    ],
    "to": [
-    4.2,
-    13.4,
-    10.65
+    7.0,
+    13,
+    10.25
    ],
    "faces": {
     "north": {
-     "texture": "#thread",
-     "uv": [
-      12,
-      3,
-      9.5,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "south": {
-     "texture": "#thread",
-     "uv": [
-      6.5,
-      3,
-      4,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "east": {
-     "texture": "#thread",
-     "uv": [
-      5.75,
-      3,
-      6.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "west": {
-     "texture": "#thread",
-     "uv": [
-      9.75,
-      3,
-      10.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "up": {
-     "texture": "#thread",
-     "uv": [
-      6.5,
-      9.75,
-      4,
-      10.25
-     ]
+     "texture": "#thread"
     },
     "down": {
-     "texture": "#thread",
-     "uv": [
-      6.5,
-      5.75,
-      4,
-      6.25
-     ]
+     "texture": "#thread"
     }
    }
   },
   {
    "from": [
     8.0,
-    7.2,
-    9.45
+    7.5,
+    9.75
    ],
    "to": [
-    4.3,
-    13.3,
-    10.55
+    8.5,
+    13,
+    10.25
    ],
    "faces": {
     "north": {
-     "texture": "#thread",
-     "uv": [
-      12,
-      3,
-      8.0,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "south": {
-     "texture": "#thread",
-     "uv": [
-      8.0,
-      3,
-      4,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "east": {
-     "texture": "#thread",
-     "uv": [
-      5.75,
-      3,
-      6.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "west": {
-     "texture": "#thread",
-     "uv": [
-      9.75,
-      3,
-      10.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "up": {
-     "texture": "#thread",
-     "uv": [
-      8.0,
-      9.75,
-      4,
-      10.25
-     ]
+     "texture": "#thread"
     },
     "down": {
-     "texture": "#thread",
-     "uv": [
-      8.0,
-      5.75,
-      4,
-      6.25
-     ]
+     "texture": "#thread"
     }
    }
   },
   {
    "from": [
     9.5,
-    7.3,
-    9.55
+    7.5,
+    9.75
    ],
    "to": [
-    4.4,
-    13.2,
-    10.45
+    10.0,
+    13,
+    10.25
    ],
    "faces": {
     "north": {
-     "texture": "#thread",
-     "uv": [
-      12,
-      3,
-      6.5,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "south": {
-     "texture": "#thread",
-     "uv": [
-      9.5,
-      3,
-      4,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "east": {
-     "texture": "#thread",
-     "uv": [
-      5.75,
-      3,
-      6.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "west": {
-     "texture": "#thread",
-     "uv": [
-      9.75,
-      3,
-      10.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "up": {
-     "texture": "#thread",
-     "uv": [
-      9.5,
-      9.75,
-      4,
-      10.25
-     ]
+     "texture": "#thread"
     },
     "down": {
-     "texture": "#thread",
-     "uv": [
-      9.5,
-      5.75,
-      4,
-      6.25
-     ]
+     "texture": "#thread"
     }
    }
   },
   {
    "from": [
     11.0,
-    7.4,
-    9.65
+    7.5,
+    9.75
    ],
    "to": [
-    4.5,
-    13.1,
-    10.35
+    11.5,
+    13,
+    10.25
    ],
    "faces": {
     "north": {
-     "texture": "#thread",
-     "uv": [
-      12,
-      3,
-      5.0,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "south": {
-     "texture": "#thread",
-     "uv": [
-      11.0,
-      3,
-      4,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "east": {
-     "texture": "#thread",
-     "uv": [
-      5.75,
-      3,
-      6.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "west": {
-     "texture": "#thread",
-     "uv": [
-      9.75,
-      3,
-      10.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "up": {
-     "texture": "#thread",
-     "uv": [
-      11.0,
-      9.75,
-      4,
-      10.25
-     ]
+     "texture": "#thread"
     },
     "down": {
-     "texture": "#thread",
-     "uv": [
-      11.0,
-      5.75,
-      4,
-      6.25
-     ]
+     "texture": "#thread"
     }
    }
   },
@@ -726,64 +546,28 @@
     9.75
    ],
    "to": [
-    4.6,
+    13.0,
     13,
     10.25
    ],
    "faces": {
     "north": {
-     "texture": "#thread",
-     "uv": [
-      12,
-      3,
-      3.5,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "south": {
-     "texture": "#thread",
-     "uv": [
-      12.5,
-      3,
-      4,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "east": {
-     "texture": "#thread",
-     "uv": [
-      5.75,
-      3,
-      6.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "west": {
-     "texture": "#thread",
-     "uv": [
-      9.75,
-      3,
-      10.25,
-      8.5
-     ]
+     "texture": "#thread"
     },
     "up": {
-     "texture": "#thread",
-     "uv": [
-      12.5,
-      9.75,
-      4,
-      10.25
-     ]
+     "texture": "#thread"
     },
     "down": {
-     "texture": "#thread",
-     "uv": [
-      12.5,
-      5.75,
-      4,
-      6.25
-     ]
+     "texture": "#thread"
     }
    }
   },

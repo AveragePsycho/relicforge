@@ -42,6 +42,20 @@ def plane_x(z0, y0, z1, y1, x, tex):
     return box((x, y0, z0), (x, y1, z1), tex, faces=('east', 'west'), shade=False)
 
 
+def tub(frm, to, tex, t=1.0):
+    """An open-topped box: a floor and four walls of thickness t, each with its own top (so the rim shows from above)."""
+    (x0, y0, z0), (x1, y1, z1) = frm, to
+    return [box((x0, y0, z0), (x1, y0 + t, z1), tex),
+            box((x0, y0 + t, z0), (x1, y1, z0 + t), tex), box((x0, y0 + t, z1 - t), (x1, y1, z1), tex),
+            box((x0, y0 + t, z0 + t), (x0 + t, y1, z1 - t), tex), box((x1 - t, y0 + t, z0 + t), (x1, y1, z1 - t), tex)]
+
+
+def rim(x0, z0, x1, z1, y0, y1, tex, t=1.0):
+    """A band round a box's top: four bars."""
+    return [box((x0, y0, z0), (x1, y1, z0 + t), tex), box((x0, y0, z1 - t), (x1, y1, z1), tex),
+            box((x0, y0, z0 + t), (x0 + t, y1, z1 - t), tex), box((x1 - t, y0, z0 + t), (x1, y1, z1 - t), tex)]
+
+
 def legs(x0, z0, x1, z1, h, tex, w=1.5, y=0):
     return [box((x0, y, z0), (x0 + w, h, z0 + w), tex), box((x1 - w, y, z0), (x1, h, z0 + w), tex),
             box((x0, y, z1 - w), (x0 + w, h, z1), tex), box((x1 - w, y, z1 - w), (x1, h, z1), tex)]
@@ -154,8 +168,8 @@ part('oil_cask', 'oil_cask', 'Oil Cask', tex('planks', 'iron', 'dark', 'log', 'l
 PARTS['oil_cask']['textures']['cork'] = T['cork']
 
 part('ice_chest', 'ice_chest', 'Ice Chest', tex('planks', 'iron', 'brass', 'log', ice=V + 'packed_ice', blue=V + 'blue_ice'), [
-    box((1, 0, 2), (15, 9, 14), 'planks', faces=('north', 'south', 'east', 'west', 'down')),
-    box((1.5, 1, 2.5), (14.5, 8.5, 13.5), 'ice', faces=('up',)),
+    *tub((1, 0, 2), (15, 9, 14), 'planks'),
+    box((2, 1, 3), (14, 7.5, 13), 'ice', faces=('up',)),
     box((2, 8, 3), (6.5, 11, 7.5), 'ice'), box((7, 8, 4), (11, 10, 8), 'blue'),              # ice blocks heaped in it
     box((9, 8, 8.5), (13.5, 11.5, 12.5), 'ice'), box((3, 8, 8.5), (8, 9.5, 12.5), 'blue'),
     box((0.75, 0, 1.75), (2, 9.25, 3), 'iron'), box((14, 0, 1.75), (15.25, 9.25, 3), 'iron'),  # corner bands
@@ -198,9 +212,9 @@ part('treadle', 'treadle', 'Treadle', tex('planks', 'log', 'iron', 'dark', 'leat
 
 part('drip_cooler', 'drip_cooler', 'Drip Cooler', tex('copper', 'iron', 'water', 'brass', 'dark'), [
     *legs(3, 3, 13, 13, 8, 'iron', w=1.25),
-    box((3, 8, 3), (13, 15, 13), 'copper', faces=('north', 'south', 'east', 'west', 'down')),  # the tank
-    box((3.5, 8, 3.5), (12.5, 14, 12.5), 'water', faces=('up',)),
-    box((2.75, 14, 2.75), (13.25, 15.25, 13.25), 'brass', faces=('north', 'south', 'east', 'west', 'down')),
+    *tub((3, 8, 3), (13, 15, 13), 'copper'),                                                # the tank
+    box((4, 9, 4), (12, 13.5, 12), 'water', faces=('up',)),
+    *rim(2.75, 2.75, 13.25, 13.25, 14, 15.25, 'brass', t=1.25),
     box((7.25, 9, 0.5), (8.75, 10.5, 3), 'brass'),                                          # the spout
     box((7.25, 8, 0.5), (8.75, 9, 1.75), 'brass'),
     box((7.75, 6, 0.9), (8.25, 7, 1.4), 'water', shade=False),                              # the drip
@@ -311,7 +325,7 @@ part('loom', 'frame_loom', 'Frame Loom', tex('planks', 'log', 'log_top', 'iron',
     box((1, 13, 8.5), (15, 15, 11.5), 'planks'),                                            # the warp beam
     box((1, 3, 8.5), (15, 5, 11.5), 'planks'),                                              # the cloth beam
     box((3, 5, 9.5), (13, 7.5, 10.5), 'cloth'),                                             # woven cloth
-    *[box((3.5 + i * 1.5, 7.5, 9.75), (4, 13, 10.25), 'thread') for i in range(7)],          # the warp threads
+    *[box((3.5 + i * 1.5, 7.5, 9.75), (4 + i * 1.5, 13, 10.25), 'thread') for i in range(7)],          # the warp threads
     box((2.5, 9, 7.5), (13.5, 10, 9), 'planks'),                                            # the beater
     box((4, 3.5, 3), (12, 4.5, 6), 'planks'), box((6, 4.5, 3.5), (10, 5.25, 5.5), 'cloth'),  # the shuttle on the bench
 ], [I('loom'), I('string')], sound='WOOD', colour='WOOD', tool='axe')
@@ -325,7 +339,7 @@ part('vise', 'bench_vise', 'Bench Vise', tex('iron', 'dark', 'face', 'log', 'log
     box((2.5, 11, 6.5), (3, 13, 9.5), 'brass'), box((13, 11, 6.5), (13.5, 13, 9.5), 'brass'),  # jaw faces
     box((0, 9.5, 7.5), (3, 10.5, 8.5), 'iron'),                                             # the screw
     box((0, 6.5, 7.5), (1, 13.5, 8.5), 'iron'),                                             # the tommy bar
-    box((-0.25, 6, 7.25), (1.25, 6.75, 8.75), 'iron'), box((-0.25, 13.25, 7.25), (1.25, 14, 8.75), 'iron'),
+    box((0, 6, 7.25), (1.5, 6.75, 8.75), 'iron'), box((0, 13.25, 7.25), (1.5, 14, 8.75), 'iron'),
 ], [I('anvil'), I('iron_ingot')], sound='METAL')
 
 # The Soul Font's.
@@ -343,12 +357,13 @@ part('soul_lantern', 'font_lantern', 'Font Lantern', tex('iron', 'glass', soul=V
      [I('soul_lantern'), I('iron_nugget')], light=10)
 
 # The Jeweller's Bench's.
-part('loupe', 'loupe_stand', 'Loupe Stand', tex('brass', 'iron', 'dark', lens=V + 'tinted_glass'), [
+part('loupe', 'loupe_stand', 'Loupe Stand', tex('brass', 'iron', 'dark', lens=W + 'glass'), [
     *disc_y(0, 1.5, 8, 10, 4, 'dark'),
-    box((7.5, 1.5, 9.5), (8.5, 9, 10.5), 'brass'), box((7.25, 8.5, 9.25), (8.75, 10, 10.75), 'iron'),  # the stalk, a joint
-    box((7.5, 9, 4.5), (8.5, 10, 10), 'brass', rot=('x', 22.5, (8, 9.5, 10))),              # the arm
-    *ring_z(8, 7.5, 3.5, 3, 4, 'brass'),                                                    # the loupe's rim
-    box((5.5, 5, 3.25), (10.5, 10, 3.75), 'lens'),
+    box((7.5, 1.5, 9.5), (8.5, 11, 10.5), 'brass'), box((7.25, 11, 9.25), (8.75, 12.5, 10.75), 'iron'),  # the stalk, a joint
+    box((7.5, 11.25, 3.75), (8.5, 12.25, 9.25), 'brass'),                                   # the arm, out to the loupe
+    box((7.5, 10.5, 3), (8.5, 11.25, 4), 'brass'),
+    *ring_z(8, 7, 3.5, 3, 4, 'brass'),                                                      # the loupe's rim, hung from it
+    box((5.5, 4.5, 3.25), (10.5, 9.5, 3.75), 'lens'),
 ], [I('tinted_glass'), I('gold_ingot')], sound='GLASS', colour='COLOR_YELLOW')
 part('cleaving_block', 'cleaving_block', 'Cleaving Block', tex('marble', 'iron', 'planks', 'log', 'amethyst', 'chip'), [
     box((2, 0, 2), (14, 7, 14), 'marble'),                                                  # the block
@@ -374,7 +389,7 @@ part('angle_plate', 'angle_plate', 'Angle Plate', tex('brass', 'dark', 'iron', '
     box((2, 0, 4), (14, 2, 12), 'dark'),
     box((2, 2, 7), (14, 5, 9), 'brass'), box((3.5, 5, 7), (12.5, 7, 9), 'brass'),            # the half-round dial
     box((5.5, 7, 7), (10.5, 8, 9), 'brass'),
-    *[box((2.5 + i * 2.2, 4.9, 6.9), (3, 5.1, 7.1), 'ink') for i in range(6)],               # its ticks
+    *[box((2.5 + i * 2.2, 4.9, 6.9), (3 + i * 2.2, 5.1, 7.1), 'ink') for i in range(6)],               # its ticks
     box((7.5, 2, 6), (8.5, 13, 7), 'iron', rot=('z', -22.5, (8, 2.5, 6.5))),                # the arm
     box((7, 1.5, 5.5), (9, 3.5, 7.5), 'iron'),                                              # the hinge
 ], [I('daylight_detector'), I('gold_ingot')], colour='COLOR_YELLOW')
@@ -403,11 +418,11 @@ part('tallow_pot', 'tallow_pot', 'Tallow Pot', tex('iron', 'dark', 'wax', 'flame
     box((3, 4, 3), (13, 4.75, 13), 'iron'),                                                 # the trivet
     box((6.5, 0, 6.5), (9.5, 2.5, 9.5), 'candle', up='wax'),                                # the warming candle
     box((7.5, 2.5, 7.5), (8.5, 3.75, 8.5), 'flame', shade=False),
-    box((3.5, 4.75, 3.5), (12.5, 11, 12.5), 'dark', faces=('north', 'south', 'east', 'west', 'down')),  # the pot
-    box((3, 10, 3), (13, 11, 13), 'iron', faces=('north', 'south', 'east', 'west', 'down')),
-    box((4, 4.75, 4), (12, 9.5, 12), 'wax', faces=('up',)),                                 # the tallow
+    *tub((3.5, 4.75, 3.5), (12.5, 11, 12.5), 'dark'),                                       # the pot
+    *rim(3, 3, 13, 13, 10, 11.25, 'iron'),
+    box((4.5, 5.75, 4.5), (11.5, 9.5, 11.5), 'wax', faces=('up',)),                                 # the tallow
     box((6, 9.5, 10), (7, 15, 11), 'brass', rot=('x', 22.5, (6.5, 9.5, 10.5))),             # a dipping stick
-    box((3.5, 9, 7), (3, 10, 9), 'iron'), box((12.5, 8, 7), (14, 10, 9), 'iron'),            # handles
+    box((2, 8, 7), (3, 10, 9), 'iron'), box((13, 8, 7), (14, 10, 9), 'iron'),            # handles
 ], [I('cauldron'), I('honeycomb')], colour='COLOR_BLACK')
 part('ratchet', 'wire_ratchet', 'Wire Ratchet', tex('iron', 'dark', 'copper', 'planks', 'log', 'log_top', 'brass'), [
     box((1, 0, 3), (15, 2, 13), 'planks'),
@@ -417,7 +432,7 @@ part('ratchet', 'wire_ratchet', 'Wire Ratchet', tex('iron', 'dark', 'copper', 'p
     *disc_x(11, 12.5, 8.5, 8, 4, 'iron'),                                                   # the ratchet wheel
     *[box((11, 8.5 + dy, 8 + dz), (12.5, 9.5 + dy, 9 + dz), 'iron') for dy, dz in ((3.5, -0.5), (-4.5, -0.5), (-0.5, 3.5), (-0.5, -4.5))],
     box((12.5, 11, 9.5), (13, 13, 10.5), 'brass', rot=('x', -45, (12.75, 11, 10))),          # the pawl
-    box((15.5, 8, 7.5), (16, 13, 8.5), 'iron'), box((15.25, 12, 7.25), (16.25, 14.5, 8.75), 'log'),  # the crank
+    box((15.5, 8, 7.5), (16, 13, 8.5), 'iron'), box((14.75, 12, 7.25), (16, 14.5, 8.75), 'log'),  # the crank
 ], [I('tripwire_hook'), I('copper_ingot'), I('iron_ingot')], sound='WOOD', colour='WOOD', tool='axe')
 
 # The Inlay Bench's.

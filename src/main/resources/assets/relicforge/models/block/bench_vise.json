@@ -237,7 +237,7 @@
   },
   {
    "from": [
-    -0.1,
+    -0.3,
     9.5,
     7.4
    ],
@@ -337,65 +337,137 @@
   },
   {
    "from": [
-    -0.25,
+    -0.1,
     6,
     7.25
    ],
    "to": [
-    1.25,
+    1.5,
     6.75,
     8.75
    ],
    "faces": {
     "north": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      14.5,
+      9.25,
+      16,
+      10
+     ]
     },
     "south": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      0,
+      9.25,
+      1.5,
+      10
+     ]
     },
     "east": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      7.25,
+      9.25,
+      8.75,
+      10
+     ]
     },
     "west": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      7.25,
+      9.25,
+      8.75,
+      10
+     ]
     },
     "up": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      0,
+      7.25,
+      1.5,
+      8.75
+     ]
     },
     "down": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      0,
+      7.25,
+      1.5,
+      8.75
+     ]
     }
    }
   },
   {
    "from": [
-    -0.25,
+    -0.2,
     13.25,
     7.25
    ],
    "to": [
-    1.25,
+    1.5,
     14,
     8.75
    ],
    "faces": {
     "north": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      14.5,
+      2,
+      16,
+      2.75
+     ]
     },
     "south": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      0,
+      2,
+      1.5,
+      2.75
+     ]
     },
     "east": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      7.25,
+      2,
+      8.75,
+      2.75
+     ]
     },
     "west": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      7.25,
+      2,
+      8.75,
+      2.75
+     ]
     },
     "up": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      0,
+      7.25,
+      1.5,
+      8.75
+     ]
     },
     "down": {
-     "texture": "#iron"
+     "texture": "#iron",
+     "uv": [
+      0,
+      7.25,
+      1.5,
+      8.75
+     ]
     }
    }
   }
