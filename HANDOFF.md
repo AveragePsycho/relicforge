@@ -13970,6 +13970,16 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf774: Forge Kit, the UI/UX design's one look (Jams 2026-11-07, UI design U1 B (Ponder), U2-U9 A)
+
+Design doc: https://claude.ai/artifact/YJZUYzVGtC3TfzKYMKX6p9 ("the player asks, the mod shows": what a player pulls
+with a hover, Shift, a key or a held tool is answered fully; nothing is pushed into chat or the HUD unasked).
+- `core/ui/ForgeKit`: colours by job (TEXT, MUTED, ACCENT, GOOD, WARN, BAD, BRASS..., from ForgeFrame + Draw), the
+  three lens colours every in-world readout uses (FREE green, COUNTS gold, NOT_COUNTING red, `ghost(argb, alpha)`),
+  and the tooltip ladder `ForgeKit.Ladder(role, summary...)`: one grey role line always, the summary on Shift, a quiet
+  "Hold Shift for more" without. `item/KitTooltips.append(tooltip, role, summary...)` turns it into tooltip lines.
+- New UI takes its colours from ForgeKit, and new tooltips go through the ladder. Test: ForgeKitTest.
+
 ## rf773: liquids step 5, shard essence and the foundry guide page (Jams 2026-11-07, L7 A)
 
 - Relic shards fed to the kiln melt to essence of their rank (KilnStore.ESSENCE layers, "@essence:rare"; heat by rank,

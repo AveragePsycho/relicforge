@@ -15600,5 +15600,6 @@
   "workshop.relicforge.fixture.resonant_brace": "Resonant Brace",
   "workshop.relicforge.fixture.amethyst": "Amethyst Cluster",
   "workshop.relicforge.fixture.candles": "Candles",
-  "block.relicforge.kiln_bellows": "Kiln Bellows"
+  "block.relicforge.kiln_bellows": "Kiln Bellows",
+  "tooltip.relicforge.kit.shift": "Hold Shift for more"
 }
