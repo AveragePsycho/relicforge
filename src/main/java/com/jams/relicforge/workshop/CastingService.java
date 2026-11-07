@@ -352,7 +352,7 @@ public final class CastingService {
 
     /**
      * Expandable stations (E6 A), rf770 (L10 B): the Casting Tables the kiln at {@code hearth} pours into, nearest along the
-     * run first: under its faucets, beside or under its Pour Channels, under their Output Spouts ({@link Drains}).
+     * run first: under its faucets, under its Pour Channels or a block lower beside their open ends, under their Output Spouts ({@link Drains}).
      */
     public static List<BlockPos> channelled(Level level, BlockPos hearth) {
         return Drains.positions(Drains.run(level, hearth).tables());
@@ -531,7 +531,7 @@ public final class CastingService {
             be.set(0, ItemStack.EMPTY);
             level.playSound(null, c.table, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
         }
-        give(player, piece);
+        CastRelease.hold(level, c.table, piece, player); // rf779: it sets in the mold, then leaves by itself
         List<BlockPos> poured = new ArrayList<>();
         poured.add(c.table);
         poured.addAll(c.extras);
@@ -545,7 +545,7 @@ public final class CastingService {
             WorkState x = WorkpieceNbt.read(piece);
             x.seed = com.jams.relicforge.core.random.Seeds.combine(c.seed, i + 1);
             x.base = MoldItem.base(other.get(0));
-            give(player, WorkpieceNbt.create(x, Alloying.base(c.clutch), List.of(), now));
+            CastRelease.hold(level, p, WorkpieceNbt.create(x, Alloying.base(c.clutch), List.of(), now), player);
             if (MoldItem.once(other.get(0))) {
                 other.set(0, ItemStack.EMPTY);
                 level.playSound(null, p, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
@@ -591,7 +591,7 @@ public final class CastingService {
         ItemStack piece = WorkpieceNbt.create(w, plan.material(), inputs, now);
         WorkpieceNbt.heatNow(piece, now);
         CastFx.pour(level, c.hearth, List.of(c.table), c.rgb);
-        give(player, piece);
+        CastRelease.hold(level, c.table, piece, player);
         level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 1.2f);
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
         StationFx.play(level, StationMove.FINISH, StationFx.colour(null), at, at, 0);
@@ -924,7 +924,7 @@ public final class CastingService {
             }
         }
         CastFx.pour(level, c.hearth, List.of(c.table), StationFx.colour(w.rarity));
-        give(player, piece);
+        CastRelease.hold(level, c.table, piece, player);
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
         level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.4f);
         if (bloomed) {
