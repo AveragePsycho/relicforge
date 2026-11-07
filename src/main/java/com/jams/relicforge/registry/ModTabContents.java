@@ -6,13 +6,22 @@ import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Puts the mod's spawn eggs in vanilla's Spawn Eggs tab too (polish package 18), where players look for them. */
+/**
+ * Puts the mod's spawn eggs in vanilla's Spawn Eggs tab too (polish package 18), where players look for them, and the
+ * House's dungeon blocks in the Operator Utilities tab.
+ */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ModTabContents {
     private ModTabContents() {}
 
     @SubscribeEvent
     public static void build(BuildCreativeModeTabContentsEvent event) {
+        // Vault dungeons step 2: the House's blocks, for whoever builds dungeon rooms (never in survival).
+        if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) {
+            event.accept(ModItems.HOUSE_CONSERVATOR.get());
+            event.accept(ModItems.HOUSE_FONT.get());
+            event.accept(ModItems.HOUSE_CONDUIT.get());
+        }
         if (event.getTabKey() != CreativeModeTabs.SPAWN_EGGS) return;
         for (var egg : ModCreativeTabs.SPAWN_EGGS) event.accept(egg);
     }

@@ -121,7 +121,7 @@ public final class WorksPanel {
             col.add(Widgets.text(formed ? Txt.of("works.relicforge.formed", Txt.of("works.relicforge.tier." + s.tier()), (double) s.size())
                     : Txt.colored(Txt.of("works.relicforge.unformed"), BAD)));
             boolean problem = s.status().startsWith("works.relicforge.problem.");
-            boolean ok = s.status().endsWith(".working") || s.status().endsWith(".anchoring");
+            boolean ok = s.status().endsWith(".working") || s.status().endsWith(".anchoring") || s.status().endsWith(".conserving");
             col.add(Widgets.text(Txt.colored(Txt.of(s.status()), problem ? BAD : ok ? GOOD : MUTED)));
             if (formed) {
                 if (s.kind().handlesItems) {
@@ -176,6 +176,12 @@ public final class WorksPanel {
                             GrandRules.WARD_STEP, GrandRules.wardRadius(number(s.settings().get(WARD_RADIUS), GrandRules.WARD_MIN_R)), true));
                     for (String e : GrandRules.WARD_EFFECTS) {
                         col.add(Widgets.toggle(WARD + e, Txt.of("works.relicforge.ward." + e), "true".equals(s.settings().get(WARD + e)), true));
+                    }
+                }
+                if (s.kind() == ModuleKind.CONSERVATOR) {
+                    for (ConservatorRules.Order o : ConservatorRules.Order.values()) {
+                        String id = ConservatorRules.SETTING + o.id();
+                        col.add(Widgets.toggle(id, Txt.of("works.relicforge.conserve." + o.id()), "true".equals(s.settings().get(id)), true));
                     }
                 }
                 if (s.kind() == ModuleKind.APOTHEOSIS && "1".equals(s.settings().get("tr_ready"))) {
@@ -279,6 +285,9 @@ public final class WorksPanel {
         if (DEMESNE_WEATHER.equals(widget)) return GrandRules.demesneSky(value, GrandRules.DEMESNE_WEATHERS);
         if (WARD_RADIUS.equals(widget)) return String.valueOf(GrandRules.wardRadius(number(value, GrandRules.WARD_MIN_R)));
         if (widget.startsWith(WARD) && GrandRules.WARD_EFFECTS.contains(widget.substring(WARD.length()))) return String.valueOf("true".equals(value));
+        if (widget.startsWith(ConservatorRules.SETTING) && ConservatorRules.Order.byId(widget.substring(ConservatorRules.SETTING.length())) != null) {
+            return String.valueOf("true".equals(value));
+        }
         if (GATE.equals(widget)) return String.valueOf(gatePick(value, Math.max(GrandRules.GATE_LINKS[2], GrandRules.LODE_BEARINGS)));
         if (BAR.equals(widget)) {
             try {

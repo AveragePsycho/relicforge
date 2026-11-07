@@ -287,6 +287,9 @@ final class GuideContent {
                 .page(() -> new ShapeModels(ShapeModels.TENDER), cap("runes", "tender"), RUNEWORKS)
                 .page(() -> new RuneTable(RuneTable.TICKER), cap("runes", "ticker_rune"), RUNEWORKS)
                 .page(() -> new ShapeModels(ShapeModels.TICKER), cap("runes", "ticker"), RUNEWORKS)
+                // Vault dungeons step 2: the Conservator.
+                .page(() -> new RuneTable(RuneTable.CONSERVATOR), cap("runes", "conservator_rune"), RUNEWORKS)
+                .page(() -> new ShapeModels(ShapeModels.CONSERVATOR), cap("runes", "conservator"), RUNEWORKS)
                 .page(() -> new CraftGrid(List.of(CraftGrid.shaped(Icon.of("rubbing", 2), "item.relicforge.rubbing",
                         "minecraft:paper", "minecraft:charcoal", "",
                         "", "", "",

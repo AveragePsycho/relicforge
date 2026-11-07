@@ -62,6 +62,9 @@ public final class ClientRegistration {
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.SOUL_FONT.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.QUICKSAND.get(),
                 com.jams.relicforge.client.vfx.Sand.Renderer::new);
+        // Vault dungeons step 2: a protected block's ghost, drawn as the block it was, pale and see-through.
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.PRESERVED_GHOST.get(),
+                com.jams.relicforge.client.conserve.PreservedGhostRenderer::new);
         // Secrets step 1: a region plaque, its wall and both faces' split-flap codes.
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.REGION_PLAQUE.get(),
                 com.jams.relicforge.client.backrooms.RegionPlaqueRenderer::new);

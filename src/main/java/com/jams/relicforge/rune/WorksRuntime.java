@@ -621,6 +621,12 @@ public final class WorksRuntime {
             if (!n.cracked && m.shape.ok()) PlenumTaps.run(c, n);
             return;
         }
+        // Vault dungeons step 2: a Conservator keeps its order up while it's whole and can pay.
+        if (kind == ModuleKind.CONSERVATOR) {
+            if (!n.cracked && m.shape.ok()) Conservators.run(c, n);
+            else Conservators.idle(c, n);
+            return;
+        }
         // Grand works (rf401) do their own work (rune.GrandWorks), after Mana has moved.
         if (kind.grand()) return;
         if (n.cracked || !m.shape.ok() || !(kind.handlesItems || kind == ModuleKind.STILL || kind == ModuleKind.TICKER)) return;
@@ -2272,6 +2278,7 @@ public final class WorksRuntime {
         }
         if (kind == ModuleKind.STILL) notes.add(Txt.of("works.relicforge.note.coil", (double) shape.size()));
         if (kind.grand()) GrandWorks.notes(level, pos, face, ins, kind, m, notes);
+        if (kind == ModuleKind.CONSERVATOR) Conservators.notes(level, ins, m, notes);
         if (m.sparePorts > 0) {
             notes.add(Txt.of("works.relicforge.note.spare_ports", (double) m.sparePorts, Txt.of("works.relicforge.tier." + shape.tier()),
                     (double) Works.PORTS_BY_TIER[shape.tier()]));

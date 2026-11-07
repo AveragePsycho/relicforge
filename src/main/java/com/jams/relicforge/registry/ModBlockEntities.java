@@ -113,4 +113,13 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.HegemonModelBlockEntity>> HEGEMON_MODEL =
             BLOCK_ENTITIES.register("blight_model", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.HegemonModelBlockEntity::new,
                     ModBlocks.BLIGHT_MODEL.get()).build(null));
+    /** Vault dungeons step 2: a protected block's ghost (what it was, its block entity, when it regrows) and a House Conservator. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.rune.conserve.PreservedGhostBlockEntity>> PRESERVED_GHOST =
+            BLOCK_ENTITIES.register("preserved_ghost", () -> BlockEntityType.Builder.of(com.jams.relicforge.rune.conserve.PreservedGhostBlockEntity::new,
+                    ModBlocks.PRESERVED_GHOST.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.rune.conserve.HouseConservatorBlockEntity>> HOUSE_CONSERVATOR =
+            BLOCK_ENTITIES.register("house_conservator", () -> BlockEntityType.Builder.of(com.jams.relicforge.rune.conserve.HouseConservatorBlockEntity::new,
+                    ModBlocks.HOUSE_CONSERVATOR.get()).build(null));
 }
