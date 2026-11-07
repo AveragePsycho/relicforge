@@ -14268,7 +14268,7 @@ cache, room-part spots, hall). `StationBody.Part.room` marks room parts; `Statio
 returns `partAt`/`parts`/`bolted`; `Stations.Kiln` has `bolted` too. New parts: decide bolted (`p`) or room (`r`) in
 `StationBody.SPECS`. Square marks ROOM/FLOOR in `ClientSurvey`. Design + kiln-stone plan: DESIGN.md "rf778".
 
-## rf779 kiln stones (2026-11-07, not playtested)
+## rf780 kiln stones (2026-11-07, not playtested)
 
 `core/workshop/KilnStone` (families, mix, purity) read from the kiln's walls in `Stations.flood`; tuning lives in its
-static block. `RelicForgeBlockEntity.kilnStone` holds the mix between reads. DESIGN.md "rf779".
+static block. `RelicForgeBlockEntity.kilnStone` holds the mix between reads. DESIGN.md "rf780".

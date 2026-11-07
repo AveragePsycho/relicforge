@@ -4354,7 +4354,7 @@ Design doc: https://claude.ai/artifact/9N473jyZVzNL7339Q44ors ("Workshop rooms a
   says closed room or open air. Part tooltips say Bolted part / Room part (`tooltip.relicforge.kit.kind.*`).
 - Test: `WorkshopRoomTest`.
 
-## rf779: kiln stones (Jams 2026-11-07, K5-K8 A)
+## rf780: kiln stones (Jams 2026-11-07, K5-K8 A)
 
 Not playtested. A kiln's walls keep their grade and now also give a quirk by stone family, the writ families
 (`WritStone`). `core/workshop/KilnStone`: each family's `Quirk` (pace, unstoked pace, coal and lava draught, stoke
