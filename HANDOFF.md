@@ -13970,7 +13970,7 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
-## rf778: Ponder scenes face the camera (Jams 2026-11-07: "many are rotated in the wrong direction")
+## rf780: Ponder scenes face the camera (Jams 2026-11-07: "many are rotated in the wrong direction")
 
 Not playtested. Ponder looks down from the north-west (it sees tops, north and west faces), but the guide's examples put the
 kiln's forge, its parts and the foundry's pour on the south and east, behind the walls.
@@ -14274,3 +14274,10 @@ missing part: the hoist, the treadle, the treadle, the loom's tension guide. Whe
 It travels as the rig note `Rig.PARTNER` (not a part: no slot, no level), set in WorkshopService.open (quench/finish)
 and FittingService.use (lathe/frame), so the client game and the server replay agree. Aid lines name the partner
 (screen.relicforge.workshop.aid.hoist/treadle/taut). Test: ExpandableStationsTest.aPartnerStandsInForOneMissingPart.
+
+## rf778 workshop rooms (2026-11-07, not playtested)
+
+Floor is the footing: `core/workshop/WorkshopRoom` (pure flood + floor grade) and `workshop/Rooms` (Minecraft side,
+cache, room-part spots, hall). `StationBody.Part.room` marks room parts; `Stations.layout(level, core, spec, fresh)`
+returns `partAt`/`parts`/`bolted`; `Stations.Kiln` has `bolted` too. New parts: decide bolted (`p`) or room (`r`) in
+`StationBody.SPECS`. Square marks ROOM/FLOOR in `ClientSurvey`. Design + kiln-stone plan: DESIGN.md "rf778".
