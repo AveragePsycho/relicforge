@@ -187,8 +187,8 @@ public class ShapeScreen extends WorkshopScreen {
             g.fill(x0, cy - h, x1, cy - h + 1, lerpColour(glow, 0xFFFFFFFF, 0.35));
             // The mold's ghost outline.
             int t = (int) Math.round(game.target(i) * scale);
-            g.fill(x0, cy - t, x1, cy - t + 1, 0xC0FFFFFF);
-            g.fill(x0, cy + t, x1, cy + t + 1, 0xC0FFFFFF);
+            g.fill(x0, cy - t - 1, x1, cy - t + 1, 0xE05FD4E0);
+            g.fill(x0, cy + t, x1, cy + t + 2, 0xE05FD4E0);
         }
         // Where the hammer will fall.
         int hx = ax + (int) Math.round((column + 0.5) * cw);

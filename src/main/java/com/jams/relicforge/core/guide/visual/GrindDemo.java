@@ -1,107 +1,64 @@
 package com.jams.relicforge.core.guide.visual;
 
-import com.jams.relicforge.core.alchemy.GrindGame;
 import com.jams.relicforge.core.guide.Anim;
 import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
-import com.jams.relicforge.core.guide.Icon;
-
-import java.util.List;
+import com.jams.relicforge.core.workshop.GrindGame;
 
 /**
- * The Mortar's game, played on the real {@link GrindGame} (rf114): the ghost circles the pestle at a steady pace
- * and the needle climbs; it tips each reagent out with the needle in its band. On the second reagent it grinds
- * wildly for a moment, and grit scatters out of the bowl.
+ * rf754 (forging rework polish): the Grindstone Mill, played on the real game: the blade held at the bevel's angle and
+ * drawn steadily along the wheel, so the edge brightens end to end without lingering long enough to blue.
  */
 public final class GrindDemo extends Anim {
-    private static final List<Double> TARGETS = List.of(0.42, 0.62, 0.5);
-    private static final List<Icon> REAGENTS = List.of(Icon.of("minecraft:sugar"), Icon.of("minecraft:glowstone_dust"), Icon.of("facsimile_membrane"));
-    private GrindGame game;
-    private double angle, speed;
-    private int rest, tipped = -10;
-
-    public GrindDemo() {
-        game = new GrindGame(TARGETS, 1.2);
-    }
+    private GrindGame game = new GrindGame(7, 4, 1.2);
+    private int rest, x;
 
     @Override
     public void tick() {
         super.tick();
-        if (game.done()) {
+        if (game.done() || game.mean() > 0.9) {
             if (++rest > 50) {
-                game = new GrindGame(TARGETS, 1.2);
+                game = new GrindGame(7, 4, 1.2);
                 rest = 0;
+                ticks = 0;
             }
             return;
         }
-        int i = game.index();
-        boolean wild = i == 1 && game.fineness() > 0.15 && game.fineness() < 0.3;
-        speed = wild ? 0.95 : 0.3;
-        angle += speed;
-        game.grind(speed);
-        if (game.fineness() >= game.target(i) + game.half * 0.2) {
-            game.tip();
-            tipped = ticks;
-        }
-        game.tick();
+        int period = 2 * (GrindGame.X_STEPS - 1);
+        int p = (ticks / 2) % period;
+        x = p < GrindGame.X_STEPS ? p : period - p;
+        int angle = (int) Math.round(game.bevel * (GrindGame.ANGLE_STEPS - 1));
+        game.tick(new GrindGame.Input(0, false, ticks > 10, x, angle));
     }
 
     @Override
-    public void draw(Canvas c, int x, int y, int w, int h, float partial) {
-        int cx = x + 62, cy = y + 64;
-        // The bowl, the powder in it, and the pestle going round.
-        Draw.disc(c, cx, cy, 40, 0xFF6A6460);
-        Draw.disc(c, cx, cy, 36, 0xFFD8D2C8);
-        Draw.disc(c, cx, cy, 30, 0xFFC4BCAE);
-        int i = Math.min(game.index(), TARGETS.size() - 1);
-        int powder = Draw.lerp(0xFF9A8F80, 0xFFF4F0E8, game.fineness());
-        if (!game.done()) Draw.disc(c, cx, cy, 10 + 14 * game.fineness(), powder);
-        double a = angle + speed * partial;
-        int px = cx + (int) Math.round(Math.cos(a) * 18), py = cy + (int) Math.round(Math.sin(a) * 18);
-        Draw.disc(c, px, py, 7, 0xFF8A7A66);
-        Draw.disc(c, px - 1, py - 1, 5, 0xFFB09C82);
-        if (!game.done()) {
-            Draw.cursor(c, px + 3, py + 3, true);
-            Draw.dashedRing(c, cx, cy, 18, 18, 0x60FFFFFF, time(partial) * 0.3f);
+    public void draw(Canvas c, int x0, int y, int w, int h, float partial) {
+        int ex = x0 + 26, ew = w - 52, ey = y + 92;
+        double sw = ew / (double) GrindGame.SEGMENTS;
+        int wx = ex + (int) Math.round((x + 0.5) * ew / GrindGame.X_STEPS), wy = y + 56, wr = 22;
+        Draw.disc(c, wx, wy, wr, 0xFF8C887E);
+        Draw.ring(c, wx, wy, wr, 0xFF6E6A62, 3);
+        double turn = time(partial) * 0.6;
+        for (int k = 0; k < 6; k++) {
+            double a = turn + k * Math.PI / 3;
+            Draw.line(c, wx, wy, wx + Math.cos(a) * (wr - 4), wy + Math.sin(a) * (wr - 4), 0xFF5A564E, 1);
         }
-        // Scatter flies out when it's ground wildly.
-        if (speed > GrindGame.WILD && !game.done()) {
-            for (int s = 0; s < 6; s++) {
-                double sa = a + s * 1.05;
-                double r = 30 + ((ticks * 3 + s * 7) % 16);
-                c.fill(cx + (int) (Math.cos(sa) * r), cy + (int) (Math.sin(sa) * r), cx + (int) (Math.cos(sa) * r) + 2,
-                        cy + (int) (Math.sin(sa) * r) + 2, 0xFFF4F0E8);
-            }
-            Draw.pill(c, "guide.relicforge.ui.alchemy.scatter", cx, y + 2, Draw.BAD);
+        for (int i = 0; i < GrindGame.SEGMENTS; i++) {
+            int a = ex + (int) Math.round(i * sw), b = ex + (int) Math.round((i + 1) * sw);
+            int steel = Draw.lerp(0xFF3C3E44, 0xFFF2F4F8, game.keen(i));
+            if (game.blued(i)) steel = Draw.lerp(steel, 0xFF3A5EC8, 0.7);
+            else if (game.heat(i) > 0.4) steel = Draw.lerp(steel, 0xFFE0C068, Math.min(1, (game.heat(i) - 0.4) / 0.6));
+            c.fill(a, ey, b, ey + 10, steel);
+            c.fill(a, ey + 10, b, ey + 16, 0xFF55575E);
         }
-        // The needle against this reagent's band.
-        int gx = x + 124, gy = y + 10, gh = 100;
-        Draw.box(c, gx, gy, 12, gh, Draw.DEEP, Draw.FRAME);
-        if (!game.done()) {
-            double lo = game.target(i) - game.half, hi = game.target(i) + game.half;
-            c.fill(gx, gy + gh - (int) (hi * gh), gx + 12, gy + gh - (int) (lo * gh), 0x806BE08A);
-            double scorch = hi + GrindGame.SCORCH;
-            c.fill(gx, gy, gx + 12, gy + gh - (int) (scorch * gh), 0x60E0524D);
-            int ny = gy + gh - (int) Math.round(game.fineness() * gh);
-            c.fill(gx - 3, ny - 1, gx + 15, ny + 1, Draw.WHITE);
-        }
-        c.scaled("guide.relicforge.ui.alchemy.fineness", gx - 2, gy + gh + 3, 0.5f, Draw.MUTED);
-        // The reagents in turn, ticked as they're tipped out.
-        for (int k = 0; k < TARGETS.size(); k++) {
-            int rx = x + 150, ry = y + 12 + k * 26;
-            Draw.slot(c, rx, ry);
-            c.icon(REAGENTS.get(k), rx + 1, ry + 1, 1);
-            if (k < game.index()) {
-                double s = game.scoreOf(k);
-                if (s >= 0.85) Draw.check(c, rx + 22, ry + 6, Draw.GOOD);
-                else Draw.cross(c, rx + 22, ry + 6, Draw.WARN);
-                c.scaled("=" + Math.round(s * 100) + "%", rx + 32, ry + 6, 0.6f, s >= 0.85 ? Draw.GOOD : Draw.WARN);
-            } else if (k == game.index()) {
-                Draw.arrow(c, rx + 20, ry + 8, 10, Draw.EMBER, time(partial));
+        if (!game.done() && ticks > 10) {
+            for (int k = 0; k < 8; k++) {
+                double a = Math.PI * (0.1 + 0.05 * ((ticks + k * 7) % 8)), len = 8 + (ticks * 3 + k * 5) % 16;
+                Draw.line(c, wx + 2, wy + wr, wx + 2 + Math.cos(a) * len, wy + wr + Math.sin(a) * len * 0.5, 0xFFFFE08A, 1);
             }
         }
-        boolean tipping = ticks - tipped < 6;
-        Draw.key(c, "guide.relicforge.ui.alchemy.tip", x + 150, y + 96, tipping);
-        if (game.done()) Draw.pill(c, "guide.relicforge.ui.alchemy.yield", x + 200, y + 112, Draw.GOOD, Math.round(game.score() * 100) + "%");
+        c.text("guide.relicforge.ui.edge", x0 + 10, y + 6, Draw.MUTED);
+        Draw.bar(c, x0 + 10, y + 17, 80, 4, game.score(), Draw.GOOD);
+        Draw.mouse(c, x0 + w - 26, y + 8, true);
     }
 }

@@ -82,6 +82,10 @@ public final class CastingService {
         HearthPlan plan;
         long keystone;
         int phases = 1;
+        /** rf754 (polish): more Casting Tables beside this one holding molds of the same kind, poured from the same melt. */
+        final List<BlockPos> extras = new ArrayList<>();
+        /** The units the whole charge must come to: every mold's. */
+        int units;
 
         Charge(BlockPos table, BlockPos hearth, ArtifactKind kind, String base, int level, int capacity, double window, long seed, long openedAt) {
             this.table = table;
@@ -143,6 +147,7 @@ public final class CastingService {
         ServerLevel level = player.serverLevel();
         if (!(level.getBlockEntity(table) instanceof CastingTableBlockEntity be)) return;
         settle(player); // a kiln left loaded elsewhere is given up first
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/station/casting_table"); // rf754: its guide page
         ItemStack mold = be.get(0);
         String lean = com.jams.relicforge.item.MatrixItem.lean(mold);
         if (lean != null) {
@@ -164,6 +169,17 @@ public final class CastingService {
             refuse(player, "small_kiln");
             return;
         }
+        // rf754 (polish): a crew's set from one big melt: tables beside this one with a mold of the same kind fill too,
+        // as many as the kiln holds.
+        List<BlockPos> extras = new ArrayList<>();
+        int units = Mold.units(kind);
+        for (BlockPos p : BlockPos.betweenClosed(table.offset(-2, -1, -2), table.offset(2, 1, 2))) {
+            if (p.equals(table) || !(level.getBlockEntity(p) instanceof CastingTableBlockEntity other)) continue;
+            if (MoldItem.kind(other.get(0)) != kind || pending(p)) continue;
+            if (units + Mold.units(kind) > r.capacity() || extras.size() >= MAX_EXTRA) break;
+            extras.add(p.immutable());
+            units += Mold.units(kind);
+        }
         double window = StationLevel.window(r.level());
         List<Component> aids = new ArrayList<>();
         int mastery = WorkshopEvents.mastery(player);
@@ -176,9 +192,18 @@ public final class CastingService {
             window *= WorkshopService.BLAZE;
             aids.add(Component.translatable("screen.relicforge.workshop.aid.blaze"));
         }
+        // rf754 (Q16 A): a second smith crouched at the forge works the bellows: a steadier melt.
+        net.minecraft.server.level.ServerPlayer bellows = Coop.partner(player, hearth);
+        if (bellows != null) {
+            window *= Coop.BELLOWS;
+            aids.add(Component.translatable("screen.relicforge.workshop.aid.bellows", bellows.getDisplayName()));
+        }
         long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
         Charge c = new Charge(table.immutable(), hearth.immutable(), kind, MoldItem.base(mold), r.level(), r.capacity(), window, seed,
                 level.getGameTime());
+        c.extras.addAll(extras);
+        c.units = units;
+        if (!extras.isEmpty()) aids.add(Component.translatable("screen.relicforge.cast.molds", extras.size() + 1));
         CHARGES.put(player.getUUID(), c);
         List<String> options = new ArrayList<>();
         options.add(TAG);
@@ -186,7 +211,7 @@ public final class CastingService {
         options.add(c.base);
         options.add(String.valueOf(r.level()));
         options.add(String.valueOf(r.capacity()));
-        options.add(String.valueOf(Mold.units(kind)));
+        options.add(String.valueOf(units));
         options.add(String.valueOf(CastGame.flecks(seed)));
         options.add(hasFuel(player) ? "fuel" : "nofuel");
         for (Entry e : shelves(level, hearth)) {
@@ -224,7 +249,7 @@ public final class CastingService {
             clutch.merge(e.material.id(), w.getValue(), Integer::sum);
             total += w.getValue();
         }
-        if (total != Mold.units(c.kind) || total > c.capacity || Alloying.check(clutch) != Alloying.Problem.NONE) return fail(player, c);
+        if (total != Math.max(Mold.units(c.kind), c.units) || total > c.capacity || Alloying.check(clutch) != Alloying.Problem.NONE) return fail(player, c);
         for (String id : clutch.keySet()) {
             ArtifactMaterial m = RelicContent.artifacts().material(id).orElse(null);
             if (m == null || !fits(m, c.kind, clutch.size() > 1)) return fail(player, c);
@@ -330,6 +355,20 @@ public final class CastingService {
             level.playSound(null, c.table, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
         }
         give(player, piece);
+        // rf754: the other molds fill from the same melt: pieces as pure and as sound, each its own seed.
+        for (int i = 0; i < c.extras.size(); i++) {
+            BlockPos p = c.extras.get(i);
+            if (!(level.getBlockEntity(p) instanceof CastingTableBlockEntity other) || MoldItem.kind(other.get(0)) != c.kind) continue;
+            WorkState x = WorkpieceNbt.read(piece);
+            x.seed = com.jams.relicforge.core.random.Seeds.combine(c.seed, i + 1);
+            x.base = MoldItem.base(other.get(0));
+            give(player, WorkpieceNbt.create(x, Alloying.base(c.clutch), List.of(), now));
+            if (MoldItem.once(other.get(0))) {
+                other.set(0, ItemStack.EMPTY);
+                level.playSound(null, p, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
+            }
+            level.playSound(null, p, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.3f);
+        }
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
         level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 1.2f);
         level.playSound(null, c.table, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.8f, 0.8f);
@@ -369,6 +408,15 @@ public final class CastingService {
     public static void logout(ServerPlayer player) {
         Charge c = CHARGES.remove(player.getUUID());
         if (c != null && c.loaded) for (ItemStack s : c.taken) give(player, s.copy());
+    }
+
+    /** rf754: at most this many molds beside the first pour together. */
+    static final int MAX_EXTRA = 4;
+
+    /** rf754: whether anyone's open cast is pouring into the table at {@code pos} (as its own or a sister mold). */
+    static boolean pending(BlockPos pos) {
+        for (Charge c : CHARGES.values()) if (c.table.equals(pos) || c.extras.contains(pos)) return true;
+        return false;
     }
 
     public static boolean pending(UUID player, BlockPos pos) {

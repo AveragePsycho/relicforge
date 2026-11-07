@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:balance_beam"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.station.balance_beam.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.station.balance_beam.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "parent": "relicforge:main/hearth",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

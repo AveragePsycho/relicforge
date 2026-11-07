@@ -474,9 +474,11 @@ public class CastScreen extends HeatScreen {
         g.drawString(font, mold, px + 10, py + 24, TEXT, false);
         // The mold's units, filling as the charge is chosen.
         int n = total();
+        // rf754: several molds poured together make a long row; it narrows to fit.
+        int step = Math.max(3, Math.min(14, (panelW - 20) / Math.max(1, units)));
         for (int i = 0; i < units; i++) {
-            int x = px + 10 + i * 14, y = py + 36;
-            g.fill(x, y, x + 12, y + 8, i < n ? EMBER : TRACK);
+            int x = px + 10 + i * step, y = py + 36;
+            g.fill(x, y, x + step - 2, y + 8, i < n ? EMBER : TRACK);
         }
         }
         Component cap = Component.translatable("screen.relicforge.cast.kiln", level, capacity);

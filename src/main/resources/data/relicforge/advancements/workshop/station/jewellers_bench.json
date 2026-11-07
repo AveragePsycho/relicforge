@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:jewellers_bench"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.station.jewellers_bench.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.station.jewellers_bench.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "parent": "relicforge:main/hearth",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
