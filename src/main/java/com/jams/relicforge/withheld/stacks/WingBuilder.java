@@ -17,7 +17,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -33,9 +32,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Builds a grown wing into the Stacks (Vault dungeons step 4), a step at a time: each room from its structure file
@@ -90,56 +87,22 @@ public final class WingBuilder {
      */
     public static DungeonKit kit(MinecraftServer server, Suite s) {
         DungeonKit kit = new DungeonKit();
-        String folder = folder(s);
-        List<ResourceLocation> ids = server.getStructureManager().listTemplates()
-                .filter(id -> id.getNamespace().equals(RelicForge.MODID) && id.getPath().startsWith(folder)).sorted().toList();
-        for (ResourceLocation id : ids) {
-            DungeonKit.Room r = room(server, id, id.getPath().substring(folder.length()));
-            if (r != null) kit.add(r);
+        String folder = "structures/" + folder(s);
+        var found = server.getResourceManager().listResources(folder.substring(0, folder.length() - 1),
+                rl -> rl.getNamespace().equals(RelicForge.MODID) && rl.getPath().endsWith(".nbt"));
+        for (ResourceLocation file : found.keySet().stream().sorted().toList()) {
+            String path = file.getPath();
+            String name = path.substring(path.lastIndexOf('/') + 1, path.length() - ".nbt".length());
+            String id = RelicForge.MODID + ":" + path.substring("structures/".length(), path.length() - ".nbt".length());
+            try (java.io.InputStream in = found.get(file).open()) {
+                kit.add(KitFiles.room(net.minecraft.nbt.NbtIo.readCompressed(in), id, name));
+            } catch (java.io.IOException | IllegalArgumentException e) {
+                RelicForge.LOGGER.warn("[Relicforge] Stacks room {}: {}", file, e.getMessage());
+            }
         }
         DungeonKit stand = DungeonKit.standIn();
         for (DungeonKit.Kind k : DungeonKit.Kind.values()) if (!kit.has(k)) for (DungeonKit.Room r : stand.of(k)) kit.add(r);
         return kit;
-    }
-
-    /** A room template read from its structure file, or null (logged) if it can't be one. */
-    @Nullable
-    static DungeonKit.Room room(MinecraftServer server, ResourceLocation id, String name) {
-        int u = name.indexOf('_');
-        DungeonKit.Kind kind;
-        try {
-            kind = DungeonKit.Kind.valueOf((u < 0 ? name : name.substring(0, u)).toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            RelicForge.LOGGER.warn("[Relicforge] Stacks room {}: its name doesn't start with a kind", id);
-            return null;
-        }
-        Optional<StructureTemplate> t = server.getStructureManager().get(id);
-        if (t.isEmpty()) return null;
-        var size = t.get().getSize();
-        List<DungeonKit.Socket> sockets = new ArrayList<>();
-        for (StructureTemplate.StructureBlockInfo info : t.get().filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.JIGSAW)) {
-            String full = info.nbt() == null ? "" : info.nbt().getString("name");
-            String[] parts = full.substring(full.indexOf(':') + 1).split("/");
-            if (parts.length != 2) continue;
-            DungeonKit.Tag tag;
-            try {
-                tag = DungeonKit.Tag.valueOf(parts[1].toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException e) {
-                continue;
-            }
-            Facing f = facing(JigsawBlock.getFrontFacing(info.state()));
-            try {
-                sockets.add(new DungeonKit.Socket(info.pos().getX(), info.pos().getY(), info.pos().getZ(), f, parts[0], tag));
-            } catch (IllegalArgumentException e) {
-                RelicForge.LOGGER.warn("[Relicforge] Stacks room {}: {}", id, e.getMessage());
-            }
-        }
-        try {
-            return new DungeonKit.Room(id.toString(), kind, size.getX(), size.getY(), size.getZ(), sockets, false);
-        } catch (IllegalArgumentException e) {
-            RelicForge.LOGGER.warn("[Relicforge] Stacks room {}: {}", id, e.getMessage());
-            return null;
-        }
     }
 
     static Facing facing(Direction d) {
@@ -285,7 +248,7 @@ public final class WingBuilder {
     }
 
     /** The cells of an opening {@code w} by {@code h} whose bottom middle is {@code c}, in a wall facing {@code f}. */
-    static List<BlockPos> opening(BlockPos c, Facing f, int w, int h) {
+    public static List<BlockPos> opening(BlockPos c, Facing f, int w, int h) {
         List<BlockPos> out = new ArrayList<>();
         int half = w / 2;
         if (f.vertical()) {
@@ -389,6 +352,9 @@ public final class WingBuilder {
 
     /** The way back out: a Vault door in a wall the entry room joins nothing through (else beside where you arrive). */
     void wayOut(DungeonPlan.Placed r) {
+        BlockPos c = corner(r);
+        for (BlockPos p : BlockPos.betweenClosed(c, c.offset(r.sx() - 1, r.sy() - 1, r.sz() - 1)))
+            if (level.getBlockState(p).getBlock() instanceof VaultDoorBlock) return;   // its file has its own
         for (int[] s : plan.sealed()) {
             if (s[0] != r.index() || r.facing(s[1]).vertical()) continue;
             BlockPos at = world(r.cell(s[1]));
@@ -408,6 +374,13 @@ public final class WingBuilder {
     /** Where you arrive: the middle of the entry room's floor. */
     BlockPos entry() {
         return floorMiddle(plan.room(plan.main().get(0))).above();
+    }
+
+    /** Where its guardian wakes: the middle of the arena's floor (null if it has none). */
+    @Nullable
+    BlockPos arena() {
+        List<DungeonPlan.Placed> a = plan.of(DungeonKit.Kind.ARENA);
+        return a.isEmpty() ? null : floorMiddle(a.get(0)).above();
     }
 
     @Nullable

@@ -22,6 +22,12 @@ public final class ModTabContents {
             event.accept(ModItems.HOUSE_FONT.get());
             event.accept(ModItems.HOUSE_CONDUIT.get());
             event.accept(ModItems.STACKS_GATE.get());
+            event.accept(ModItems.SANDBAG.get());
+            event.accept(ModItems.PIN_RAIL.get());
+            event.accept(ModItems.ARBOR.get());
+            event.accept(ModItems.FLY_DOOR.get());
+            event.accept(ModItems.FLY_DECK.get());
+            event.accept(ModItems.HAND_LINE.get());
         }
         if (event.getTabKey() != CreativeModeTabs.SPAWN_EGGS) return;
         for (var egg : ModCreativeTabs.SPAWN_EGGS) event.accept(egg);

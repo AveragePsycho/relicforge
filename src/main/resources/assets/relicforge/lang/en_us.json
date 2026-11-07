@@ -15321,5 +15321,11 @@
   "advancements.relicforge.workshop.station.inlay_bench.description": "Work at an Inlay Bench.",
   "block.relicforge.stacks_gate": "Stacks Gate",
   "item.relicforge.stacks_key": "Stacks Key",
-  "item.relicforge.stacks_key.number": "Key %s"
+  "item.relicforge.stacks_key.number": "Key %s",
+  "block.relicforge.sandbag": "Sandbag",
+  "block.relicforge.pin_rail": "Pin Rail",
+  "block.relicforge.arbor": "Counterweight Arbor",
+  "block.relicforge.fly_door": "Flown Flat",
+  "block.relicforge.fly_deck": "Flown Deck",
+  "block.relicforge.hand_line": "Hand Line"
 }

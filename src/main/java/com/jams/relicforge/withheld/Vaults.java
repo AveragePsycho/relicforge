@@ -236,6 +236,8 @@ public final class Vaults {
                 continue;
             }
             if (level == null || !level.hasChunkAt(v.pos()) || !open(server, s)) continue;
+            // A suite whose wing stands in the Stacks wakes its guardian there, in the arena.
+            if (com.jams.relicforge.withheld.stacks.Stacks.has(s)) continue;
             if (!Withheld.guardianBack(server, s) || guarded(level, v.pos(), s)) continue;
             boolean near = false;
             for (ServerPlayer p : level.players())
@@ -346,8 +348,9 @@ public final class Vaults {
         ServerLevel level = p.serverLevel();
         Suite s = inside(level, pos);
         Withheld.Spot v = s == null ? null : Withheld.vault(p.server, s);
-        // A wing's cabinet stands by its arena; its guardian is up until it falls there (or wherever it's fought).
-        boolean held = com.jams.relicforge.withheld.stacks.Stacks.is(level) ? Withheld.guardianBack(p.server, s) : v != null && guarded(level, v.pos(), s);
+        // A wing's cabinet stands past its arena: the Vault's own (if it has one) only creaks.
+        boolean held = com.jams.relicforge.withheld.stacks.Stacks.is(level) ? Withheld.guardianBack(p.server, s)
+                : s != null && com.jams.relicforge.withheld.stacks.Stacks.has(s) || v != null && guarded(level, v.pos(), s);
         if (s == null || v == null || !open(p.server, s) || held) {
             level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.CREAK, SoundSource.BLOCKS, 0.6f, 0.5f);
             return;

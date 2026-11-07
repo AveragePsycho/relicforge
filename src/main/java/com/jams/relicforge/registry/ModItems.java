@@ -279,6 +279,13 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.STACKS_GATE.get(), new Item.Properties()));
     public static final RegistryObject<com.jams.relicforge.withheld.stacks.StacksKeyItem> STACKS_KEY = ITEMS.register("stacks_key",
             () -> new com.jams.relicforge.withheld.stacks.StacksKeyItem(new Item.Properties().stacksTo(1)));
+    /** Vault dungeons step 5: the Fly Loft's puzzle pieces (operator tab). */
+    public static final RegistryObject<BlockItem> SANDBAG = ITEMS.register("sandbag", () -> new BlockItem(ModBlocks.SANDBAG.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> PIN_RAIL = ITEMS.register("pin_rail", () -> new BlockItem(ModBlocks.PIN_RAIL.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> ARBOR = ITEMS.register("arbor", () -> new BlockItem(ModBlocks.ARBOR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> FLY_DOOR = ITEMS.register("fly_door", () -> new BlockItem(ModBlocks.FLY_DOOR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> FLY_DECK = ITEMS.register("fly_deck", () -> new BlockItem(ModBlocks.FLY_DECK.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> HAND_LINE = ITEMS.register("hand_line", () -> new BlockItem(ModBlocks.HAND_LINE.get(), new Item.Properties()));
     // rf750 (forging rework): the multiblock stations' parts, and the mold.
     public static final RegistryObject<BlockItem> SOUL_FONT = ITEMS.register("soul_font", () -> new BlockItem(ModBlocks.SOUL_FONT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> GRINDSTONE_MILL = ITEMS.register("grindstone_mill", () -> new BlockItem(ModBlocks.GRINDSTONE_MILL.get(), new Item.Properties()));

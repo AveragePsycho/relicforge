@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=z": {
+      "model": "relicforge:block/fly_deck"
+    },
+    "axis=x": {
+      "model": "relicforge:block/fly_deck",
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,triggered=false": {
+      "model": "relicforge:block/pin_rail"
+    },
+    "facing=north,triggered=true": {
+      "model": "relicforge:block/pin_rail_pulled"
+    },
+    "facing=east,triggered=false": {
+      "model": "relicforge:block/pin_rail",
+      "y": 90
+    },
+    "facing=east,triggered=true": {
+      "model": "relicforge:block/pin_rail_pulled",
+      "y": 90
+    },
+    "facing=south,triggered=false": {
+      "model": "relicforge:block/pin_rail",
+      "y": 180
+    },
+    "facing=south,triggered=true": {
+      "model": "relicforge:block/pin_rail_pulled",
+      "y": 180
+    },
+    "facing=west,triggered=false": {
+      "model": "relicforge:block/pin_rail",
+      "y": 270
+    },
+    "facing=west,triggered=true": {
+      "model": "relicforge:block/pin_rail_pulled",
+      "y": 270
+    }
+  }
+}
