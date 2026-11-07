@@ -439,7 +439,8 @@ public final class Stations {
                 }
                 seenWalls.add(n.immutable());
                 // The Hearth itself and the kiln's fixtures may stand in the wall; they don't grade it.
-                if (n.equals(core) || s.is(ModBlocks.BELLOWS_FURNACE.get()) || s.is(ModBlocks.CHIMNEY.get())) continue;
+                if (n.equals(core) || s.is(ModBlocks.BELLOWS_FURNACE.get()) || s.is(ModBlocks.CHIMNEY.get())
+                        || s.is(ModBlocks.KILN_DRAIN.get())) continue; // rf770: the Kiln Drain too
                 // Expandable stations: a pane of glass in the wall is the kiln's spy glass (it doesn't grade the wall).
                 if (s.is(net.minecraftforge.common.Tags.Blocks.GLASS) || s.is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES)) {
                     glass = true;

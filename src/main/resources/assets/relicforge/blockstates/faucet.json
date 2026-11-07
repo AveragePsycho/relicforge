@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/faucet"
+  },
+  "facing=east": {
+   "model": "relicforge:block/faucet",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/faucet",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/faucet",
+   "y": 270
+  }
+ }
+}

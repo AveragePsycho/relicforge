@@ -13970,6 +13970,20 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf770: liquids step 2, drains, faucets, channels and spouts (Jams 2026-11-07, L10 B: "a Drain is required to pour")
+
+- New blocks (tools/gen_kiln_parts.py writes models, states, loot, recipes, tag, lang): Kiln Drain (`block.forge.KilnPartBlock`
+  role DRAIN, stands in the kiln wall, skipped when Stations.flood grades it; fuel and metal used on it feed the kiln),
+  Faucet (hangs on a drain's outer face pointing away; use opens the cast), Output Spout (under a Pour Channel, drops into
+  the table below).
+- `core/workshop/PourRun` (pure, PourRunTest) is where metal runs: under a faucet into a table, a spout or a channel;
+  channels level or a step down; tables beside/under a channel or under a spout. `workshop/Drains` reads it from the world.
+- CastingService.channelled/channelCells now come from the faucets: no faucet, no pour (old Hearth-touching channels and
+  "nearest table by the forge" no longer pour). open() finds the kiln by Drains.feeding(table); refusals no_drain.
+  Relic (matrix) casts are unchanged for now (essence is step 5).
+- ClientCastFx: streams from the faucet lip into the channel/spout/table below, and from a spout into its table.
+- Not playtested.
+
 ## rf769: liquids step 1, the kiln keeps its melt (Jams 2026-11-07: "the standard of modern tinkers construct"; doc https://claude.ai/artifact/CDzZToN9pmsoJnuixGGirg, all A except L6 C, L10 B, L5 unlettered = A)
 
 Not playtested. `core/workshop/KilnStore` (pure, `KilnStoreTest`) on `RelicForgeBlockEntity` (NBT "Kiln"), run by

@@ -245,6 +245,18 @@ public final class ClientCastFx {
         if (flowing) {
             // The channels: a molten strip down the middle of each, joined to its neighbours, the hearth and the tables.
             for (BlockPos c : p.channels) {
+                // rf770: a faucet pours from its lip into what's under it; a spout's metal shows only where it drops.
+                Role role = role(c);
+                if (role == Role.FAUCET && t > 2) {
+                    BlockPos b = c.below();
+                    Role under = role(b);
+                    if (under == Role.CHANNEL || under == Role.SPOUT) {
+                        double top = under == Role.CHANNEL ? 3.5 / 16 : 1.0;
+                        float thin = t > p.ticks - 6 ? Math.max(0.2f, (p.ticks + 6 - t) / 12f) : 1;
+                        stream(vc, m, n, running, lip(c), new Vec3(b.getX() + 0.5, b.getY() + top, b.getZ() + 0.5), rgb, 0.07 * thin);
+                    }
+                }
+                if (role != Role.CHANNEL) continue;
                 double y0 = c.getY() + 2 / 16.0, y1 = c.getY() + 3.5 / 16.0;
                 box(vc, m, n, running, c.getX() + 0.34, y0, c.getZ() + 0.34, c.getX() + 0.66, y1, c.getZ() + 0.66, rgb, 255, d -> true);
                 for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -262,10 +274,17 @@ public final class ClientCastFx {
         for (BlockPos tb : p.tables) {
             // The stream: from the channel beside or over the table, else straight from the hearth's mouth.
             BlockPos from = null;
-            for (BlockPos c : p.channels) if (c.distManhattan(tb) == 1 && (from == null || c.getY() > from.getY())) from = c;
+            for (BlockPos c : p.channels) {
+                if (c.distManhattan(tb) == 1 && role(c) == Role.CHANNEL && (from == null || c.getY() > from.getY())) from = c;
+            }
             Vec3 target = new Vec3(tb.getX() + 0.5, tb.getY() + (cut(tb) != null ? 15.6 : 13.2) / 16, tb.getZ() + 0.5);
             Vec3 source;
-            if (from != null) {
+            Role over = role(tb.above());
+            if (over == Role.SPOUT) {
+                source = new Vec3(tb.getX() + 0.5, tb.getY() + 1, tb.getZ() + 0.5);
+            } else if (over == Role.FAUCET) {
+                source = lip(tb.above());
+            } else if (from != null) {
                 Vec3 mid = Vec3.atCenterOf(from);
                 Vec3 toward = target.subtract(mid).multiply(1, 0, 1);
                 source = new Vec3(mid.x, from.getY() + 2.5 / 16, mid.z).add(toward.lengthSqr() > 1e-4 ? toward.normalize().scale(0.5) : Vec3.ZERO);
@@ -292,6 +311,27 @@ public final class ClientCastFx {
             double y0 = tb.getY() + 13.05 / 16, y1 = y0 + (0.25 / 16) + fill * (1.6 / 16);
             box(vc, m, n, cool > 0 ? molten : running, tb.getX() + 0.2, y0, tb.getZ() + 0.2, tb.getX() + 0.8, y1, tb.getZ() + 0.8, col, bright, d -> d != Direction.DOWN);
         }
+    }
+
+    private enum Role { CHANNEL, FAUCET, SPOUT, OTHER }
+
+    /** rf770: what stands at {@code pos} along a pour. */
+    private static Role role(BlockPos pos) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return Role.OTHER;
+        net.minecraft.world.level.block.state.BlockState s = level.getBlockState(pos);
+        if (s.is(com.jams.relicforge.registry.ModBlocks.POUR_CHANNEL.get())) return Role.CHANNEL;
+        if (s.is(com.jams.relicforge.registry.ModBlocks.FAUCET.get())) return Role.FAUCET;
+        if (s.is(com.jams.relicforge.registry.ModBlocks.OUTPUT_SPOUT.get())) return Role.SPOUT;
+        return Role.OTHER;
+    }
+
+    /** The lip of the faucet at {@code pos}, where its metal leaves it (tools/gen_kiln_parts.py: 3-5 px out, 4-5 px up). */
+    private static Vec3 lip(BlockPos pos) {
+        net.minecraft.world.level.block.state.BlockState s = Minecraft.getInstance().level.getBlockState(pos);
+        Direction f = s.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
+                ? s.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) : Direction.NORTH;
+        return new Vec3(pos.getX() + 0.5 + f.getStepX() * 0.28, pos.getY() + 4.5 / 16, pos.getZ() + 0.5 + f.getStepZ() * 0.28);
     }
 
     /** The widths cut into the mold or matrix on a table (the same Mold/Matrix profile the model is cut from), or null. */

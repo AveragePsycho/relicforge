@@ -80,6 +80,9 @@
     "relicforge:annealing_furnace",
     "relicforge:tallow_pot",
     "relicforge:copper_tray",
-    "relicforge:amethyst_focus"
+    "relicforge:amethyst_focus",
+    "relicforge:kiln_drain",
+    "relicforge:faucet",
+    "relicforge:output_spout"
   ]
 }

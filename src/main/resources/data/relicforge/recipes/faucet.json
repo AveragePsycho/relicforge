@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "S S",
+  " S "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:polished_deepslate"
+  }
+ },
+ "result": {
+  "item": "relicforge:faucet",
+  "count": 1
+ }
+}

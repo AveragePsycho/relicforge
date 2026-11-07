@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/output_spout"
+  },
+  "facing=east": {
+   "model": "relicforge:block/output_spout",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/output_spout",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/output_spout",
+   "y": 270
+  }
+ }
+}

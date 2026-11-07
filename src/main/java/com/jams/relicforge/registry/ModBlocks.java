@@ -146,6 +146,22 @@ public final class ModBlocks {
                     .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
                     new double[][]{{0, 0, 4, 16, 2, 12}, {0, 2, 4, 16, 5, 5}, {0, 2, 11, 16, 5, 12}}));
 
+    /** rf770 (liquids step 2): the kiln's way out (tools/gen_kiln_parts.py writes their models). */
+    public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> KILN_DRAIN = BLOCKS.register("kiln_drain",
+            () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
+                    .strength(3.0f, 6.0f).sound(SoundType.DEEPSLATE_BRICKS),
+                    new double[][]{{0, 0, 0, 16, 16, 16}}, com.jams.relicforge.block.forge.KilnPartBlock.Role.DRAIN));
+    public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> FAUCET = BLOCKS.register("faucet",
+            () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
+                    .strength(2.0f, 6.0f).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion(),
+                    new double[][]{{4, 4, 14, 12, 12, 16}, {5, 4, 3, 11, 9, 14}, {5, 12, 7, 11, 13, 12}},
+                    com.jams.relicforge.block.forge.KilnPartBlock.Role.FAUCET));
+    public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> OUTPUT_SPOUT = BLOCKS.register("output_spout",
+            () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
+                    .strength(2.0f, 6.0f).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion(),
+                    new double[][]{{4, 10, 4, 12, 16, 12}, {6, 4, 6, 10, 10, 10}, {7, 0, 7, 9, 4, 9}},
+                    com.jams.relicforge.block.forge.KilnPartBlock.Role.SPOUT));
+
     private static RegistryObject<WorkshopStationBlock> station(Station station, SoundType sound, float strength, int light, double[][] shape) {
         return BLOCKS.register(station.id(), () -> new WorkshopStationBlock(station, BlockBehaviour.Properties.of()
                 .mapColor(sound == SoundType.WOOD ? MapColor.WOOD : MapColor.STONE)

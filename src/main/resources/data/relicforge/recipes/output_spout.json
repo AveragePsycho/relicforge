@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "S S",
+  " S ",
+  " I "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:polished_deepslate"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "item": "relicforge:output_spout",
+  "count": 1
+ }
+}

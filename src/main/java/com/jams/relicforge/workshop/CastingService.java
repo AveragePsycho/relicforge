@@ -199,31 +199,26 @@ public final class CastingService {
 
     /**
      * rf767: the Casting Forge (the kiln's controller) used with an empty hand opens the cast at the nearest Casting Table
-     * within reach that holds a mold, a matrix or an Exo Schematic.
+     * that holds a mold, a matrix or an Exo Schematic. rf770 (L10 B): only a table the kiln's faucets pour into; so do its
+     * Kiln Drains and Faucets.
      */
     public static void openFrom(ServerPlayer player, BlockPos hearth) {
         ServerLevel level = player.serverLevel();
         BlockPos best = null;
-        int r = StationLevel.FIXTURE_REACH;
-        for (BlockPos p : BlockPos.betweenClosed(hearth.offset(-r, -r, -r), hearth.offset(r, r, r))) {
-            if (!(level.getBlockEntity(p) instanceof CastingTableBlockEntity t) || t.get(0).isEmpty() || pending(p)) continue;
-            if (best == null || p.distSqr(hearth) < best.distSqr(hearth)) best = p.immutable();
-        }
-        if (best == null) {
-            for (BlockPos p : channelled(level, hearth)) {
-                if (level.getBlockEntity(p) instanceof CastingTableBlockEntity t && !t.get(0).isEmpty() && !pending(p)) {
-                    best = p;
-                    break;
-                }
+        for (BlockPos p : channelled(level, hearth)) {
+            if (level.getBlockEntity(p) instanceof CastingTableBlockEntity t && !t.get(0).isEmpty() && !pending(p)) {
+                best = p;
+                break;
             }
         }
         if (best == null) {
             var f = forge(level, hearth);
+            String why = Drains.faucets(level, hearth).isEmpty() ? "no_drain" : "no_mold";
             if (f != null) {
                 Kilns.read(level, hearth, f);
-                Kilns.status(player, f, "no_mold");
+                Kilns.status(player, f, why);
             } else {
-                refuse(player, "no_mold");
+                refuse(player, why);
             }
             return;
         }
@@ -250,8 +245,13 @@ public final class CastingService {
             refuse(player, "no_mold");
             return;
         }
-        BlockPos hearth = Workshop.hearthNear(level, table);
-        Stations.Reading r = hearth == null ? null : Stations.read(level, hearth);
+        // rf770 (L10 B): metal reaches a table only by a faucet on a Kiln Drain, falling or run along channels.
+        BlockPos hearth = Drains.feeding(level, table);
+        if (hearth == null) {
+            refuse(player, Workshop.hearthNear(level, table) == null ? "no_kiln" : "no_drain");
+            return;
+        }
+        Stations.Reading r = Stations.read(level, hearth);
         if (r == null || r.level() < 1 || r.capacity() <= 0) {
             refuse(player, "no_kiln");
             return;
@@ -335,45 +335,17 @@ public final class CastingService {
                 r.rig().station().isEmpty() ? "" : r.rig().encode()));
     }
 
-    /** How far a run of Pour Channels may reach from the Hearth. */
-    static final int CHANNEL_MAX = 32;
-
     /**
-     * Expandable stations (E6 A): the Casting Tables the Hearth's Pour Channels reach, nearest along the run first. A run
-     * starts at a channel touching the Hearth and goes on through channels touching each other (side by side, or a step
-     * down); a table touching any of them (beside it, or under it) is fed.
+     * Expandable stations (E6 A), rf770 (L10 B): the Casting Tables the kiln at {@code hearth} pours into, nearest along the
+     * run first: under its faucets, beside or under its Pour Channels, under their Output Spouts ({@link Drains}).
      */
     public static List<BlockPos> channelled(Level level, BlockPos hearth) {
-        return run(level, hearth, false);
+        return Drains.positions(Drains.run(level, hearth).tables());
     }
 
-    /** rf766: the Pour Channels themselves along the run from the Hearth (where the pour is seen running). */
+    /** rf766: the faucets, channels and spouts the pour runs through (where it's seen running). */
     public static List<BlockPos> channelCells(Level level, BlockPos hearth) {
-        return run(level, hearth, true);
-    }
-
-    private static List<BlockPos> run(Level level, BlockPos hearth, boolean cells) {
-        net.minecraft.world.level.block.Block channel = com.jams.relicforge.registry.ModBlocks.POUR_CHANNEL.get();
-        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
-        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
-        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
-            BlockPos n = hearth.relative(d).immutable();
-            if (level.getBlockState(n).is(channel) && seen.add(n)) queue.add(n);
-        }
-        List<BlockPos> tables = new ArrayList<>();
-        java.util.Set<BlockPos> fed = new java.util.HashSet<>();
-        while (!queue.isEmpty() && seen.size() <= CHANNEL_MAX) {
-            BlockPos p = queue.poll();
-            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
-                BlockPos n = p.relative(d).immutable();
-                if (level.getBlockEntity(n) instanceof CastingTableBlockEntity && fed.add(n)) tables.add(n);
-                if (d == net.minecraft.core.Direction.UP) continue; // metal runs level or down, never up
-                if (level.getBlockState(n).is(channel) && seen.add(n)) queue.add(n);
-                BlockPos step = n.below().immutable();
-                if (d != net.minecraft.core.Direction.DOWN && level.getBlockState(step).is(channel) && seen.add(step)) queue.add(step);
-            }
-        }
-        return cells ? new ArrayList<>(seen) : tables;
+        return Drains.positions(Drains.run(level, hearth).cells());
     }
 
     /** The client's charge: "index:units" per shelf entry. Taken into the kiln if it's a fair one; false if not. */
@@ -970,7 +942,7 @@ public final class CastingService {
         player.displayClientMessage(message.copy().withStyle(net.minecraft.ChatFormatting.YELLOW), true);
     }
 
-    private static void refuse(ServerPlayer player, String why) {
+    public static void refuse(ServerPlayer player, String why) {
         com.jams.relicforge.juice.Juice.refused(player, Component.translatable("workshop.relicforge.cast." + why)
                 .withStyle(net.minecraft.ChatFormatting.YELLOW));
     }

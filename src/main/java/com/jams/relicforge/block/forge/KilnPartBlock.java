@@ -1,0 +1,61 @@
+package com.jams.relicforge.block.forge;
+
+import com.jams.relicforge.workshop.Drains;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
+/**
+ * rf770 (liquids step 2): the kiln's way out. The Kiln Drain stands in the kiln's wall (it doesn't grade it); fuel and
+ * metal used on it go into the kiln as at the Casting Forge. The Faucet hangs on the drain's outer face and opens the
+ * pour; the Output Spout hangs under a Pour Channel and drops what runs along it into the table below.
+ */
+public class KilnPartBlock extends ForgePartBlock {
+    public enum Role { DRAIN, FAUCET, SPOUT }
+
+    private final Role role;
+
+    public KilnPartBlock(Properties properties, double[][] boxes, Role role) {
+        super(properties, boxes);
+        this.role = role;
+    }
+
+    public Role role() {
+        return role;
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        // A faucet put on a drain's face points away from it.
+        Direction face = context.getClickedFace();
+        if (role == Role.FAUCET && face.getAxis().isHorizontal()) return defaultBlockState().setValue(FACING, face);
+        return super.getStateForPlacement(context);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (role == Role.SPOUT || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+            BlockPos drain = role == Role.DRAIN ? pos : pos.relative(state.getValue(FACING).getOpposite());
+            BlockPos hearth = Drains.hearthOf(level, drain);
+            if (hearth == null) {
+                com.jams.relicforge.workshop.CastingService.refuse(sp, "no_kiln");
+                return InteractionResult.CONSUME;
+            }
+            ItemStack held = player.getItemInHand(hand);
+            if (role == Role.DRAIN && !held.isEmpty()
+                    && com.jams.relicforge.workshop.Kilns.feed(sp, hearth, held, player.isShiftKeyDown())) return InteractionResult.CONSUME;
+            com.jams.relicforge.workshop.CastingService.openFrom(sp, hearth);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide());
+    }
+}

@@ -72,7 +72,8 @@ class KeepsakeTest {
                         // rf758: the expandable stations' body blocks have no tier either.
                         "anvil_bed.json", "axle_frame.json", "planishing_floor.json", "beam_span.json", "lathe_bed.json",
                         "frame_rail.json", "bench_section.json", "pour_channel.json", "font_rim.json",
-                        "lapidary_board.json", "draw_run.json", "inlay_desk.json")
+                        "lapidary_board.json", "draw_run.json", "inlay_desk.json",
+                        "kiln_drain.json", "faucet.json", "output_spout.json") // rf770: the kiln's way out
                         .contains(p.getFileName().toString())) continue;
                 // rf765: nor the station parts' own blocks (tools/gen_station_parts.py).
                 if (STATION_PARTS.contains(p.getFileName().toString().replace(".json", ""))) continue;
