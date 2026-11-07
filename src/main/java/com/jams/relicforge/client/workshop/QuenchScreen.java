@@ -63,7 +63,7 @@ public class QuenchScreen extends WorkshopScreen {
 
     private void start(Medium m) {
         medium = m;
-        game = new QuenchGame(m, open.heat(), window).twist(twist, open.seed());
+        game = new QuenchGame(m, open.heat(), window, QuenchGame.Trough.of(open.rigOf())).twist(twist, open.seed());
         for (Button b : mediumButtons) removeWidget(b);
         mediumButtons.clear();
         mouseHeld = spaceHeld = false;
@@ -317,6 +317,16 @@ public class QuenchScreen extends WorkshopScreen {
         g.fill(x0 + 6, y1 - 20, x1 - 6, y1 - 6, lerpColour(liq, 0xFF000000, 0.35));
         int sheen = (int) ((time * 1.5f) % (TROUGH_W + 40)) - 20;
         if (sheen > 6 && sheen < TROUGH_W - 26) g.fill(x0 + sheen, top + 2, x0 + sheen + 14, top + 3, 0x50FFFFFF);
+        // Expandable stations: a bath still warm from the last quench runs murky and steams.
+        int warm = QuenchGame.Trough.of(open.rigOf()).warmth();
+        if (warm > 0) {
+            g.fill(x0 + 6, top, x1 - 6, y1 - 6, (int) (warm * 9) << 24 | 0x8A5A3A);
+            for (int i = 0; i < warm + 2; i++) {
+                int sx = x0 + 10 + (int) ((i * 37 + time * 0.7f) % (TROUGH_W - 20));
+                int sy = top - 3 - (int) ((time * 0.4f + i * 5) % 10);
+                g.fill(sx, sy, sx + 2, sy + 1, 0x50E8E8F0);
+            }
+        }
         if (alpha < 1) g.fill(x0 + 6, top, x1 - 6, y1 - 6, (int) ((1 - alpha) * 160) << 24 | 0x1E1A26);
     }
 

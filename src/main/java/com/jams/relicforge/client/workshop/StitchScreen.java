@@ -58,14 +58,17 @@ public class StitchScreen extends WorkshopScreen {
     private void pick(FittingSlot s) {
         if (game != null) return;
         slot = s;
-        game = new StitchGame(level, window);
+        game = new StitchGame(StitchGame.Frame.of(open.rigOf(), level), window);
         for (Button b : pickButtons) b.visible = false;
         sound(SoundEvents.WOOL_PLACE, 1f, 0.6f);
     }
 
     @Override
     protected Component hint() {
-        return Component.translatable(game == null ? "screen.relicforge.workshop.hint.lathe.pick" : "screen.relicforge.workshop.hint.stitch");
+        if (game == null) return Component.translatable("screen.relicforge.workshop.hint.lathe.pick");
+        net.minecraft.network.chat.MutableComponent h = Component.translatable("screen.relicforge.workshop.hint.stitch").copy();
+        if (game.frame.spools() > 0 && game.hole() == 0) h.append(" ").append(Component.translatable("screen.relicforge.workshop.hint.stitch.thread"));
+        return h;
     }
 
     @Override
@@ -117,6 +120,21 @@ public class StitchScreen extends WorkshopScreen {
             drive();
             return true;
         }
+        if (key == GLFW.GLFW_KEY_TAB && game != null && game.frame.spools() > 0 && game.hole() == 0 && !game.driven()) {
+            // The next spool on the rack, before the first stitch.
+            StitchGame.Thread[] all = StitchGame.Thread.values();
+            for (int i = 1; i <= all.length; i++) {
+                StitchGame.Thread th = all[(game.thread().ordinal() + i) % all.length];
+                if (game.frame.has(th)) {
+                    game.thread(th);
+                    break;
+                }
+            }
+            log.removeIf(e -> e.startsWith("T,"));
+            log.add(0, "T," + game.thread().ordinal());
+            sound(SoundEvents.WOOL_HIT, 1.3f, 0.4f);
+            return true;
+        }
         return super.keyPressed(key, scan, mods);
     }
 
@@ -145,8 +163,9 @@ public class StitchScreen extends WorkshopScreen {
         g.fill(fx - 6, fy - 6, fx + fw + 6, fy + fh + 6, 0xFF5A4028);
         g.fill(fx, fy, fx + fw, fy + fh, 0xFF8A5A34);
         int sy = fy + fh / 2;
-        double gap = fw / (double) (StitchGame.HOLES + 1);
-        for (int i = 0; i < StitchGame.HOLES; i++) {
+        double gap = fw / (double) (game.holes() + 1);
+        int threadColour = game.thread() == StitchGame.Thread.SILK ? 0xFFF4F0FF : game.thread() == StitchGame.Thread.WAXED ? 0xFFD8C890 : 0xFFE8E0C8;
+        for (int i = 0; i < game.holes(); i++) {
             int hx = fx + (int) Math.round((i + 1) * gap);
             g.fill(hx - 1, sy - 1, hx + 2, sy + 2, 0xFF2A1A10);
             if (i < game.hole()) {
@@ -154,7 +173,7 @@ public class StitchScreen extends WorkshopScreen {
                 int nx = fx + (int) Math.round((i + 2) * gap);
                 int skew = game.spacing(i) < 1 ? 4 : 0;
                 int sag = game.tension(i) < 0.6 ? 5 : 0;
-                line(g, hx, sy + skew, nx, sy - skew + sag, 0xFFE8E0C8, 1);
+                line(g, hx, sy + skew, nx, sy - skew + sag, threadColour, 1);
             }
         }
         // The needle at the next hole; the thread drawn up while pulling.
@@ -164,12 +183,17 @@ public class StitchScreen extends WorkshopScreen {
             g.fill(hx, sy - 22, hx + 1, sy - (game.driven() ? 0 : 6), c);
             if (pullFrom >= 0) {
                 double tension = Math.min(1.5, (t - pullFrom + partialTick) / StitchGame.PULL);
-                line(g, hx, sy, hx + 30, sy - 40 * tension, 0xFFE8E0C8, 1);
+                line(g, hx, sy, hx + 30, sy - 40 * tension, threadColour, 1);
+            }
+            // The loom's tension guide: a mark where taut lies on the pull.
+            if (game.frame.loom()) {
+                int ty = sy - (int) Math.round(40 * StitchGame.TAUT);
+                g.fill(hx + 26, ty, hx + 36, ty + 1, 0xA0FFD86B);
             }
         }
         // The frame's tick: a peg that lights on the beat.
         boolean onTick = game.onBeat(t);
         g.fill(px + panelW - 22, py + 24, px + panelW - 14, py + 32, onTick ? GOLD : 0xFF6A5030);
-        meter(g, px + 20, py + 186, 100, game.hole() / (double) StitchGame.HOLES, GOOD, Component.translatable("screen.relicforge.stitch.seam"));
+        meter(g, px + 20, py + 186, 100, game.hole() / (double) game.holes(), GOOD, Component.translatable("screen.relicforge.stitch.seam"));
     }
 }

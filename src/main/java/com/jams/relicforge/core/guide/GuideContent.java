@@ -220,7 +220,8 @@ final class GuideContent {
                 .page(com.jams.relicforge.core.guide.visual.BalanceDemo::new, cap("forge", "balance"), "relicforge:workshop/station/balance_beam")
                 .page(com.jams.relicforge.core.guide.visual.LatheDemo::new, cap("forge", "lathe"), "relicforge:workshop/station/lathe")
                 .page(com.jams.relicforge.core.guide.visual.StitchDemo::new, cap("forge", "stitch"), "relicforge:workshop/station/stitching_frame")
-                .page(com.jams.relicforge.core.guide.visual.FittingsDemo::new, cap("forge", "fitter"), "relicforge:workshop/station/fitters_bench");
+                .page(com.jams.relicforge.core.guide.visual.FittingsDemo::new, cap("forge", "fitter"), "relicforge:workshop/station/fitters_bench")
+                .page(com.jams.relicforge.core.guide.visual.BuildOutDemo::new, cap("forge", "build"), "relicforge:workshop/station/forge_anvil");
 
         book.addChapter("artifacts", Icon.artifact("blade", "iron", "fabled"))
                 .section("guide.relicforge.section.artifacts.pieces")

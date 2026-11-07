@@ -51,6 +51,10 @@
     "relicforge:casting_table",
     "relicforge:forge_chimney",
     "relicforge:station_brace",
-    "relicforge:grindstone_mill"
+    "relicforge:grindstone_mill",
+    "relicforge:anvil_bed",
+    "relicforge:planishing_floor",
+    "relicforge:font_rim",
+    "relicforge:pour_channel"
   ]
 }

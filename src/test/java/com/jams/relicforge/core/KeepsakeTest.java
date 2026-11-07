@@ -68,7 +68,11 @@ class KeepsakeTest {
                 String json = Files.readString(p);
                 assertFalse(json.contains("survives_explosion"), p.getFileName() + " loses upgraded stations to creepers");
                 // rf750: the forge's parts (shelf, table, bench, chimney, rack) have no tier to keep.
-                if (java.util.Set.of("casting_table.json", "forge_chimney.json", "forge_shelf.json", "hammer_rack.json", "pattern_bench.json")
+                if (java.util.Set.of("casting_table.json", "forge_chimney.json", "forge_shelf.json", "hammer_rack.json", "pattern_bench.json",
+                        // rf758: the expandable stations' body blocks have no tier either.
+                        "anvil_bed.json", "axle_frame.json", "planishing_floor.json", "beam_span.json", "lathe_bed.json",
+                        "frame_rail.json", "bench_section.json", "pour_channel.json", "font_rim.json",
+                        "lapidary_board.json", "draw_run.json", "inlay_desk.json")
                         .contains(p.getFileName().toString())) continue;
                 assertTrue(json.contains("copy_state"), p.getFileName() + " keeps its tier");
             }

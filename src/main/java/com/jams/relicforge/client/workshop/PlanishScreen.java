@@ -30,7 +30,7 @@ public class PlanishScreen extends WorkshopScreen {
             form = Double.parseDouble(open.options().get(3));
         } catch (RuntimeException ignored) {
         }
-        game = new PlanishGame(open.seed(), form, window);
+        game = new PlanishGame(open.seed(), form, window, PlanishGame.Stand.of(open.rigOf()));
         panelH = 210;
     }
 
@@ -56,10 +56,13 @@ public class PlanishScreen extends WorkshopScreen {
     }
 
     private int rivetX(int i) {
+        // Expandable stations: a rivet set's extra rivets sit midway along the top and bottom edges.
+        if (i >= 4) return plX() + plW() / 2;
         return plX() + (i % 2 == 0 ? 10 : plW() - 10);
     }
 
     private int rivetY(int i) {
+        if (i >= 4) return plY() + (i == 4 ? 10 : plH() - 10);
         return plY() + (i < 2 ? 10 : plH() - 10);
     }
 
@@ -86,7 +89,7 @@ public class PlanishScreen extends WorkshopScreen {
         if (button != 0 || finished() || holdGame() || taps >= MAX_TAPS) return false;
         int target = -1;
         double best = 7 * 7;
-        for (int i = 0; i < PlanishGame.RIVETS; i++) {
+        for (int i = 0; i < game.rivetCount(); i++) {
             if (game.strikes(i) >= PlanishGame.STRIKES) continue;
             double d = sq(mx - rivetX(i), my - rivetY(i));
             if (d < best) {
@@ -153,7 +156,7 @@ public class PlanishScreen extends WorkshopScreen {
             g.fill(dx - 3, dy - 3, dx + 3, dy - 2, 0xFFE6EAF0);
         }
         // The rivets: a head that grows flush as it's peened, crooked when struck off the tick.
-        for (int i = 0; i < PlanishGame.RIVETS; i++) {
+        for (int i = 0; i < game.rivetCount(); i++) {
             int rx = rivetX(i), ry = rivetY(i), s = game.strikes(i);
             int r = 5 - s;
             int c = game.skew(i) > 0 ? 0xFFB0703C : 0xFF6A6E78;

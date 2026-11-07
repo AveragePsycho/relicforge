@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "SSS",
+  "P P"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:smooth_stone_slab"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  }
+ },
+ "result": {
+  "item": "relicforge:lapidary_board",
+  "count": 2
+ }
+}

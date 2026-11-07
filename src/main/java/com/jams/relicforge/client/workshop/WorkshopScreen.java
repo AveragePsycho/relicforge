@@ -157,6 +157,12 @@ public abstract class WorkshopScreen extends MinigameScreen {
 
     @Override
     protected void drawOverlay(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        // Expandable stations: the station's plan beside the panel, where there's room for it.
+        com.jams.relicforge.core.workshop.Rig rig = open.rigOf();
+        int rw = RigPlan.width(rig);
+        if (rw > 0 && px + panelW + 4 + rw <= width) {
+            RigPlan.draw(g, font, rig, px + panelW + 4, py + 6, panelH - 12, com.jams.relicforge.core.ui.ForgeFrame.BRASS, 0xFFF0E6D2);
+        }
         if (!twist.any()) return;
         double t = wt() + partialTick;
         if (t < SPIN + LANDED) {

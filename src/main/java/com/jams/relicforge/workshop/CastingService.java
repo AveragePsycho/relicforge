@@ -14,6 +14,7 @@ import com.jams.relicforge.core.visual.StationMove;
 import com.jams.relicforge.core.workshop.CastGame;
 import com.jams.relicforge.core.workshop.Grading;
 import com.jams.relicforge.core.workshop.HeatGame;
+import com.jams.relicforge.core.workshop.StationBody;
 import com.jams.relicforge.core.workshop.JobKind;
 import com.jams.relicforge.core.workshop.Mold;
 import com.jams.relicforge.core.workshop.Stage;
@@ -169,11 +170,12 @@ public final class CastingService {
             refuse(player, "small_kiln");
             return;
         }
-        // rf754 (polish): a crew's set from one big melt: tables beside this one with a mold of the same kind fill too,
+        // A crew's set from one big melt (rf754), along the kiln's Pour Channels (expandable stations, E6 A): every
+        // Casting Table a channel run from the Hearth passes, holding a mold of the same kind, fills too, nearest first,
         // as many as the kiln holds.
         List<BlockPos> extras = new ArrayList<>();
         int units = Mold.units(kind);
-        for (BlockPos p : BlockPos.betweenClosed(table.offset(-2, -1, -2), table.offset(2, 1, 2))) {
+        for (BlockPos p : channelled(level, hearth)) {
             if (p.equals(table) || !(level.getBlockEntity(p) instanceof CastingTableBlockEntity other)) continue;
             if (MoldItem.kind(other.get(0)) != kind || pending(p)) continue;
             if (units + Mold.units(kind) > r.capacity() || extras.size() >= MAX_EXTRA) break;
@@ -199,7 +201,9 @@ public final class CastingService {
             aids.add(Component.translatable("screen.relicforge.workshop.aid.bellows", bellows.getDisplayName()));
         }
         long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
-        Charge c = new Charge(table.immutable(), hearth.immutable(), kind, MoldItem.base(mold), r.level(), r.capacity(), window, seed,
+        // Expandable stations: a tall chimney stack lifts the kiln's heat ceiling past its level.
+        int ceiling = StationBody.ceiling(r.level(), r.rig().count("chimney"));
+        Charge c = new Charge(table.immutable(), hearth.immutable(), kind, MoldItem.base(mold), ceiling, r.capacity(), window, seed,
                 level.getGameTime());
         c.extras.addAll(extras);
         c.units = units;
@@ -209,7 +213,7 @@ public final class CastingService {
         options.add(TAG);
         options.add(kind.id());
         options.add(c.base);
-        options.add(String.valueOf(r.level()));
+        options.add(String.valueOf(ceiling));
         options.add(String.valueOf(r.capacity()));
         options.add(String.valueOf(units));
         options.add(String.valueOf(CastGame.flecks(seed)));
@@ -220,7 +224,40 @@ public final class CastingService {
         }
         level.playSound(null, table, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(table, Stage.CAST, false, window, seed, 0,
-                List.of(), options, List.of(), 1.0, JobKind.ARTIFACT.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false));
+                List.of(), options, List.of(), 1.0, JobKind.ARTIFACT.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false, "none",
+                r.rig().station().isEmpty() ? "" : r.rig().encode()));
+    }
+
+    /** How far a run of Pour Channels may reach from the Hearth. */
+    static final int CHANNEL_MAX = 32;
+
+    /**
+     * Expandable stations (E6 A): the Casting Tables the Hearth's Pour Channels reach, nearest along the run first. A run
+     * starts at a channel touching the Hearth and goes on through channels touching each other (side by side, or a step
+     * down); a table touching any of them (beside it, or under it) is fed.
+     */
+    public static List<BlockPos> channelled(Level level, BlockPos hearth) {
+        net.minecraft.world.level.block.Block channel = com.jams.relicforge.registry.ModBlocks.POUR_CHANNEL.get();
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            BlockPos n = hearth.relative(d).immutable();
+            if (level.getBlockState(n).is(channel) && seen.add(n)) queue.add(n);
+        }
+        List<BlockPos> tables = new ArrayList<>();
+        java.util.Set<BlockPos> fed = new java.util.HashSet<>();
+        while (!queue.isEmpty() && seen.size() <= CHANNEL_MAX) {
+            BlockPos p = queue.poll();
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                BlockPos n = p.relative(d).immutable();
+                if (level.getBlockEntity(n) instanceof CastingTableBlockEntity && fed.add(n)) tables.add(n);
+                if (d == net.minecraft.core.Direction.UP) continue; // metal runs level or down, never up
+                if (level.getBlockState(n).is(channel) && seen.add(n)) queue.add(n);
+                BlockPos step = n.below().immutable();
+                if (d != net.minecraft.core.Direction.DOWN && level.getBlockState(step).is(channel) && seen.add(step)) queue.add(step);
+            }
+        }
+        return tables;
     }
 
     /** The client's charge: "index:units" per shelf entry. Taken into the kiln if it's a fair one; false if not. */
@@ -506,7 +543,8 @@ public final class CastingService {
         }
         level.playSound(null, table, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(table, Stage.CAST, false, window, seed, 0,
-                List.of(), options, List.of(), 1.0, JobKind.SHARDS.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false));
+                List.of(), options, List.of(), 1.0, JobKind.SHARDS.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false, "none",
+                r.rig().station().isEmpty() ? "" : r.rig().encode()));
     }
 
     /** A relic charge: "index:count" per entry, in the order the smith dragged them (the first relic is the keystone). */

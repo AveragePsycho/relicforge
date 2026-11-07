@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/font_rim"
+  },
+  "facing=east": {
+   "model": "relicforge:block/font_rim",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/font_rim",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/font_rim",
+   "y": 270
+  }
+ }
+}

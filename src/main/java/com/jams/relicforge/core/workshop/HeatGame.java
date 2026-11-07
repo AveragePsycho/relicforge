@@ -162,8 +162,16 @@ public final class HeatGame {
         return lurchSign * LURCH * k * k * (3 - 2 * k);
     }
 
+    private double pumpScale = 1;
+
+    /** Expandable stations: the kiln's bellows (1 to 3): each past the first pushes harder, quicker but coarser. */
+    public HeatGame bellows(int n) {
+        pumpScale = StationBody.pump(n);
+        return this;
+    }
+
     public void pump() {
-        if (!done()) velocity += PUMP * (1 - DAMPING);
+        if (!done()) velocity += PUMP * pumpScale * (1 - DAMPING);
     }
 
     public void tick() {

@@ -44,6 +44,14 @@ public class InscriptionScreen extends WorkshopScreen {
     private RuneScript.Mark lastMark;
     private Stroke guide;
     private int offered;
+    /** Expandable stations (E8): the Inlay Bench as built, the rune read from its book (-1 none). */
+    private final RuneScript.Desk desk;
+    private final int book;
+    /** The ring's seating once every slot is picked (seat to slot), the swaps left, the seat picked up (-1 none). */
+    private int[] seats;
+    private boolean seating, seated;
+    private int swapsLeft, seatHeld = -1;
+    private final StringBuilder seatLog = new StringBuilder();
 
     public InscriptionScreen(StageOpenPacket open) {
         super(open);
@@ -52,6 +60,19 @@ public class InscriptionScreen extends WorkshopScreen {
             RuneScript.Glyph g = RuneScript.Glyph.decode(s);
             if (g != null) script.add(g);
         }
+        desk = RuneScript.Desk.of(open.rigOf());
+        int b = -1;
+        for (String o : open.options()) {
+            if (!o.startsWith("@book:")) continue;
+            try {
+                b = Integer.parseInt(o.substring(6));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        book = b;
+        seats = new int[slots()];
+        for (int i = 0; i < seats.length; i++) seats[i] = i;
+        swapsLeft = desk.swaps();
         panelW = 380;
         panelH = 250;
         startRune();
@@ -110,7 +131,7 @@ public class InscriptionScreen extends WorkshopScreen {
         // A memory rune's glimpse ends.
         RuneScript.Glyph g = glyph();
         if (g != null && g.mode() == RuneScript.Mode.MEMORY && !choosing && ticks() == shownAt) sound(SoundEvents.ENCHANTMENT_TABLE_USE, 1.6f, 0.4f);
-        if (g != null && g.mode() == RuneScript.Mode.MEMORY && !drawing && ticks() - shownAt == RuneScript.glimpse(rarity, g.known())) {
+        if (g != null && g.mode() == RuneScript.Mode.MEMORY && !drawing && ticks() - shownAt == desk.glimpse(rarity, g.known())) {
             sound(SoundEvents.CANDLE_EXTINGUISH, 1.2f, 0.5f);
         }
     }
@@ -136,7 +157,7 @@ public class InscriptionScreen extends WorkshopScreen {
         if (g == null || guide == null || hidden || choosing || ticks() < shownAt) return 0;
         if (g.mode() == RuneScript.Mode.MEMORY) {
             if (touchedAt >= 0) return 0;
-            int left = RuneScript.glimpse(rarity, g.known()) - (ticks() - shownAt);
+            int left = desk.glimpse(rarity, g.known()) - (ticks() - shownAt);
             return left <= 0 ? 0 : Math.min(1, left / 6.0);
         }
         return RuneScript.guide(rarity, touchedAt < 0 ? -1 : ticks() - touchedAt);
@@ -147,6 +168,10 @@ public class InscriptionScreen extends WorkshopScreen {
     @Override
     protected boolean clicked(double mouseX, double mouseY, int button) {
         if (super.clicked(mouseX, mouseY, button)) return true;
+        if (seating && button == 0) {
+            seatClick(mouseX, mouseY);
+            return true;
+        }
         if (button != 0 || choosing || finished() || glyph() == null || ticks() < shownAt) return false;
         Hex h = dotUnder(mouseX, mouseY);
         if (h == null) return false;
@@ -190,6 +215,10 @@ public class InscriptionScreen extends WorkshopScreen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (seating && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_SPACE)) {
+            bind();
+            return true;
+        }
         RuneScript.Glyph g = glyph();
         if (key == GLFW.GLFW_KEY_B && g != null && g.mode() == RuneScript.Mode.GUIDED && touchedAt < 0 && !choosing && !hidden) {
             hidden = true;
@@ -208,7 +237,7 @@ public class InscriptionScreen extends WorkshopScreen {
     private void finishRune() {
         RuneScript.Glyph g = glyph();
         RuneScript.Drawn d = new RuneScript.Drawn(new Stroke(stroke), Math.max(0, ticks() - touchedAt), hidden);
-        RuneScript.Mark m = RuneScript.mark(g, d);
+        RuneScript.Mark m = RuneScript.mark(g, d, desk, current == book);
         drawn.add(d);
         marks.add(m);
         lastStroke.clear();
@@ -300,11 +329,85 @@ public class InscriptionScreen extends WorkshopScreen {
         else startRune();
     }
 
+    // --- seating the ring (expandable stations, E8) ----------------------------------------------
+
+    /** Whether the ring is seated before it binds: an Inlay Bench of two or three desks, a ring of three or more. */
+    private boolean seats() {
+        return artifact() && desk.swaps() > 0 && slots() >= 3;
+    }
+
+    /** The ring's aspects seat by seat. */
+    private List<Weave.Aspect> seatedRing() {
+        List<Weave.Aspect> out = new ArrayList<>();
+        for (int k = 0; k < slots(); k++) {
+            int sl = k < seats.length ? seats[k] : k;
+            out.add(sl < ring.size() ? ring.get(sl) : null);
+        }
+        return out;
+    }
+
+    private double[] seatAt(int k) {
+        int rx = cx0() + CANVAS + 14, rw = px + panelW - 10 - rx, y = py + 166;
+        int cx = rx + rw - 25, cy = y + 24, r = 16, n = slots();
+        double a = -Math.PI / 2 + k * Math.PI * 2 / n;
+        return new double[]{cx + Math.cos(a) * r, cy + Math.sin(a) * r};
+    }
+
+    private void seatClick(double mx, double my) {
+        int hit = -1;
+        for (int k = 0; k < slots(); k++) {
+            double[] at = seatAt(k);
+            if (Math.abs(at[0] - mx) <= 6 && Math.abs(at[1] - my) <= 6) hit = k;
+        }
+        if (hit < 0 || swapsLeft <= 0) return;
+        int n = slots();
+        if (seatHeld < 0 || seatHeld == hit) {
+            seatHeld = seatHeld == hit ? -1 : hit;
+            sound(SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, 1.6f, 0.4f);
+            return;
+        }
+        if (Math.floorMod(seatHeld + 1, n) != hit && Math.floorMod(hit + 1, n) != seatHeld) {
+            seatHeld = hit; // not side by side: pick this one up instead
+            return;
+        }
+        int t = seats[seatHeld];
+        seats[seatHeld] = seats[hit];
+        seats[hit] = t;
+        if (seatLog.length() > 0) seatLog.append(',');
+        seatLog.append(seatHeld).append('-').append(hit);
+        seatHeld = -1;
+        swapsLeft--;
+        sound(SoundEvents.AMETHYST_BLOCK_STEP, 1.1f, 0.6f);
+        if (swapsLeft <= 0) bind();
+    }
+
+    /** The ring is seated: it binds. */
+    private void bind() {
+        if (!seating) return;
+        seating = false;
+        seated = true;
+        sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1f, 0.7f);
+        finish();
+    }
+
+    @Override
+    protected Component hint() {
+        return seating ? Component.translatable("screen.relicforge.workshop.hint.seat") : super.hint();
+    }
+
     private void finish() {
         // Slots with no runes (no script came) take the first candidate.
         while (picks.size() < slots()) {
             List<StageOpenPacket.Choice> c = candidates(picks.size());
             picks.add(c.isEmpty() ? "" : c.get(0).id());
+        }
+        // Expandable stations (E8): at a long enough Inlay Bench, seat the ring first.
+        if (seats() && !seated) {
+            if (!seating) {
+                seating = true;
+                sound(SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, 1f, 0.6f);
+            }
+            return;
         }
         List<Double> strengths = script.isEmpty() ? new ArrayList<>(java.util.Collections.nCopies(slots(), 0.5))
                 : RuneScript.strengths(script, marks, slots());
@@ -313,7 +416,7 @@ public class InscriptionScreen extends WorkshopScreen {
         double mean = strengths.isEmpty() ? 0 : sum / strengths.size();
         List<String> runes = new ArrayList<>();
         for (RuneScript.Drawn d : drawn) runes.add(d.encode());
-        send(false, mean, 0, "", picks, strengths, 0, List.of(), runes, Component.translatable("screen.relicforge.workshop.result",
+        send(false, mean, 0, seatLog.toString(), picks, strengths, 0, List.of(), runes, Component.translatable("screen.relicforge.workshop.result",
                 Component.translatable("workshop.relicforge.measure.inscribe"), Math.round(mean * 100) + "%"), report(mean));
     }
 
@@ -337,13 +440,14 @@ public class InscriptionScreen extends WorkshopScreen {
         b.line("inscribe.clean", clean + "/" + n, StageReport.tone(n == 0 ? 1 : clean / (double) n, 0.99, 0.7));
         if (memory > 0) b.line("inscribe.memory", memoryClean + "/" + memory, StageReport.tone(memoryClean / (double) memory, 0.99, 0.6));
         if (clean > 0) b.line("inscribe.speed", StageReport.pct(speed / clean), StageReport.tone(speed / clean, 0.95, 0.85));
-        if (broken > 0) b.line(rarity.atLeast(Rarity.FABLED) ? "inscribe.broken_flaw" : "inscribe.broken", broken, StageReport.Tone.POOR);
+        if (broken > 0) b.line(rarity.atLeast(Rarity.FABLED) && !desk.copperTray() ? "inscribe.broken_flaw" : "inscribe.broken", broken, StageReport.Tone.POOR);
         if (over > 0) b.line("inscribe.over", over, StageReport.Tone.GOOD);
         if (artifact() && slots() >= 2) {
-            int sings = 0, clashes = 0, rn = ring.size();
+            List<Weave.Aspect> sr = seatedRing();
+            int sings = 0, clashes = 0, rn = sr.size();
             // Each pair beside each other once: round the ring, or the one pair of two.
             for (int i = 0; i < (rn == 2 ? 1 : rn); i++) {
-                int l = Weave.link(ring.get(i), ring.get((i + 1) % rn));
+                int l = Weave.link(sr.get(i), sr.get((i + 1) % rn));
                 if (l > 0) sings++;
                 if (l < 0) clashes++;
             }
@@ -493,22 +597,24 @@ public class InscriptionScreen extends WorkshopScreen {
             double a = -Math.PI / 2 + s * Math.PI * 2 / n;
             at[s] = new double[]{cx + Math.cos(a) * r, cy + Math.sin(a) * r};
         }
+        List<Weave.Aspect> sr = seatedRing();
         for (int s = 0; s < n; s++) {
             for (int j : Weave.neighbours(s, n)) {
                 if (j <= s) continue;
-                Weave.Aspect a = s < ring.size() ? ring.get(s) : null, b = j < ring.size() ? ring.get(j) : null;
+                Weave.Aspect a = sr.get(s), b = sr.get(j);
                 if (a == null || b == null) continue;
                 int l = Weave.link(a, b);
                 if (l != 0) line(g, at[s][0], at[s][1], at[j][0], at[j][1], l > 0 ? GOOD : BAD, 2);
             }
         }
         for (int s = 0; s < n; s++) {
-            Weave.Aspect a = s < ring.size() ? ring.get(s) : null;
+            Weave.Aspect a = sr.get(s);
             int c = a == null ? TRACK : aspectColour(a);
-            g.fill((int) at[s][0] - 4, (int) at[s][1] - 4, (int) at[s][0] + 5, (int) at[s][1] + 5, PANEL);
+            g.fill((int) at[s][0] - 4, (int) at[s][1] - 4, (int) at[s][0] + 5, (int) at[s][1] + 5, seating && s == seatHeld ? EMBER : PANEL);
             g.fill((int) at[s][0] - 3, (int) at[s][1] - 3, (int) at[s][0] + 4, (int) at[s][1] + 4, c);
         }
-        text(g, Component.translatable("screen.relicforge.workshop.weave"), cx - ringW / 2, cy + r + 6, ringW, MUTED);
+        text(g, seating ? Component.translatable("screen.relicforge.workshop.weave.swaps", swapsLeft)
+                : Component.translatable("screen.relicforge.workshop.weave"), cx - ringW / 2, cy + r + 6, ringW, seating ? EMBER : MUTED);
     }
 
     static int aspectColour(Weave.Aspect a) {

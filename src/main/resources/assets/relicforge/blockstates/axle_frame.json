@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/axle_frame"
+  },
+  "facing=east": {
+   "model": "relicforge:block/axle_frame",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/axle_frame",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/axle_frame",
+   "y": 270
+  }
+ }
+}

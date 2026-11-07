@@ -314,6 +314,20 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> FORGE_CHIMNEY = ITEMS.register("forge_chimney", () -> new BlockItem(ModBlocks.CHIMNEY.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> HAMMER_RACK = ITEMS.register("hammer_rack", () -> new BlockItem(ModBlocks.HAMMER_RACK.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> STATION_BRACE = ITEMS.register("station_brace", () -> new BlockItem(ModBlocks.STATION_BRACE.get(), new Item.Properties()));
+    /** Expandable stations: the station body blocks. */
+    public static final RegistryObject<BlockItem> ANVIL_BED = ITEMS.register("anvil_bed", () -> new BlockItem(ModBlocks.ANVIL_BED.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> AXLE_FRAME = ITEMS.register("axle_frame", () -> new BlockItem(ModBlocks.AXLE_FRAME.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> PLANISHING_FLOOR = ITEMS.register("planishing_floor", () -> new BlockItem(ModBlocks.PLANISHING_FLOOR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BEAM_SPAN = ITEMS.register("beam_span", () -> new BlockItem(ModBlocks.BEAM_SPAN.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> LATHE_BED = ITEMS.register("lathe_bed", () -> new BlockItem(ModBlocks.LATHE_BED.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> FRAME_RAIL = ITEMS.register("frame_rail", () -> new BlockItem(ModBlocks.FRAME_RAIL.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> BENCH_SECTION = ITEMS.register("bench_section", () -> new BlockItem(ModBlocks.BENCH_SECTION.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> LAPIDARY_BOARD = ITEMS.register("lapidary_board", () -> new BlockItem(ModBlocks.LAPIDARY_BOARD.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> DRAW_RUN = ITEMS.register("draw_run", () -> new BlockItem(ModBlocks.DRAW_RUN.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> INLAY_DESK = ITEMS.register("inlay_desk", () -> new BlockItem(ModBlocks.INLAY_DESK.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> FONT_RIM = ITEMS.register("font_rim", () -> new BlockItem(ModBlocks.FONT_RIM.get(), new Item.Properties()));
+    /** Expandable stations: the station body blocks. */
+    public static final RegistryObject<BlockItem> POUR_CHANNEL = ITEMS.register("pour_channel", () -> new BlockItem(ModBlocks.POUR_CHANNEL.get(), new Item.Properties()));
     /** rf753 (forging rework step 3): a fitting (item.FittingItem), and the fitting stations. */
     public static final RegistryObject<com.jams.relicforge.item.FittingItem> FITTING = ITEMS.register("fitting",
             () -> new com.jams.relicforge.item.FittingItem(new Item.Properties().stacksTo(1)));

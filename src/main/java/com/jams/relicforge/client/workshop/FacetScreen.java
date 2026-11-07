@@ -20,7 +20,9 @@ import java.util.List;
 public class FacetScreen extends WorkshopScreen {
     private final FacetGame game;
     private final List<StageOpenPacket.Choice> parts;
-    private int angle = FacetGame.ANGLE_STEPS / 2, holding;
+    private int angle, holding;
+    /** Expandable stations: the lap the face goes to (Tab among the bench's laps). */
+    private FacetGame.Lap lap = FacetGame.Lap.PLAIN;
     private boolean armed, grinding, fresh = true;
     private float flash;
     private int flashColour;
@@ -35,7 +37,8 @@ public class FacetScreen extends WorkshopScreen {
         parts = open.choices().isEmpty() ? List.of() : open.choices().get(0);
         boolean[] rc = new boolean[parts.isEmpty() ? 3 : parts.size()];
         for (int i = 0; i < parts.size(); i++) rc[i] = "1".equals(parts.get(i).id());
-        game = new FacetGame(open.seed(), level, window, rc);
+        game = new FacetGame(open.seed(), level, window, rc, FacetGame.Lapidary.of(open.rigOf(), level));
+        angle = game.bench.steps() / 2;
         panelH = 220;
     }
 
@@ -56,7 +59,11 @@ public class FacetScreen extends WorkshopScreen {
 
     @Override
     protected Component hint() {
-        if (game.cleaved()) return Component.translatable("screen.relicforge.workshop.hint.facet.grind");
+        if (game.cleaved()) {
+            net.minecraft.network.chat.MutableComponent h = Component.translatable("screen.relicforge.workshop.hint.facet.grind").copy();
+            if (game.bench.ironLap() || game.bench.feltBuff()) h.append(" ").append(Component.translatable("screen.relicforge.workshop.hint.facet.lap"));
+            return h;
+        }
         return Component.translatable(game.canRecut() ? "screen.relicforge.workshop.hint.facet.recut" : "screen.relicforge.workshop.hint.facet");
     }
 
@@ -76,7 +83,7 @@ public class FacetScreen extends WorkshopScreen {
         if (flash > 0) flash -= 0.08f;
         if (grinding) {
             holding++;
-            double shine = game.shine(game.face(), holding);
+            double shine = game.shine(game.face(), holding, lap);
             if (holding % 4 == 0) sound(SoundEvents.GRINDSTONE_USE, 1.4f + (float) Math.min(0.5, shine * 0.4), 0.12f);
             if (shine > 1.25 || holding >= FacetGame.MAX_HOLD) release();
         }
@@ -147,7 +154,7 @@ public class FacetScreen extends WorkshopScreen {
         if (!grinding) return;
         grinding = false;
         int f = game.face();
-        game.grind(holding);
+        game.grind(holding, lap);
         holding = 0;
         double q = game.grindOf(f);
         // The glint: what this face holds, rung out as it catches the light.
@@ -176,7 +183,7 @@ public class FacetScreen extends WorkshopScreen {
 
     private void turn(int by) {
         if (game.cleaved()) return;
-        angle = Math.floorMod(angle + by, FacetGame.ANGLE_STEPS);
+        angle = Math.floorMod(angle + by, game.bench.steps());
         sound(SoundEvents.UI_BUTTON_CLICK.value(), 1.8f, 0.08f);
     }
 
@@ -192,6 +199,15 @@ public class FacetScreen extends WorkshopScreen {
         }
         if (key == GLFW.GLFW_KEY_R) {
             toggleRecut();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_TAB) {
+            // Expandable stations: the next lap the bench has (not mid-grind).
+            FacetGame.Lap next = game.bench.next(lap);
+            if (!grinding && next != lap) {
+                lap = next;
+                sound(next == FacetGame.Lap.IRON ? SoundEvents.ANVIL_STEP : next == FacetGame.Lap.FELT ? SoundEvents.WOOL_STEP : SoundEvents.STONE_STEP, 1.2f, 0.4f);
+            }
             return true;
         }
         return super.keyPressed(key, scan, mods);
@@ -232,9 +248,12 @@ public class FacetScreen extends WorkshopScreen {
                 if (game.chipped(f)) fill = lerpColour(fill, 0xFF4A4050, 0.4);
                 if (game.recut() == f) fill = lerpColour(fill, 0xFFE0524D, 0.35);
             } else if (f == game.face() && game.cleaved()) {
-                double shine = grinding ? game.shine(f, holding) : 0;
+                double shine = grinding ? game.shine(f, holding, lap) : 0;
                 fill = shine > 1 ? lerpColour(0xFFB8B0C8, 0xFF5A4A40, Math.min(1, (shine - 1) * 3))
                         : lerpColour(0xFF7A6C98, 0xFFFFFFFF, Math.min(1, shine / FacetGame.PEAK) * 0.9);
+                // The lap shows in the face's tint: iron grey-blue, felt warm.
+                if (lap == FacetGame.Lap.IRON) fill = lerpColour(fill, 0xFF8C9AB0, 0.2);
+                else if (lap == FacetGame.Lap.FELT) fill = lerpColour(fill, 0xFFC8A890, 0.2);
             } else {
                 fill = f == game.face() ? 0xFF54487A : 0xFF3E3458;
             }
@@ -251,17 +270,25 @@ public class FacetScreen extends WorkshopScreen {
                 g.fill(gx - 2, gy - 2, gx + 2, gy + 2, colour(f));
             }
         }
-        // The grain of the face being worked: faint lines, clearer under a loupe (level 2).
+        // The grain of the face being worked: faint lines, clearer under each loupe glass; none on a face past the board.
         if (!game.done() && !game.cleaved()) {
             double gr = Math.toRadians(game.grain(game.face()));
-            int alpha = game.level >= 2 ? 0x90 : 0x40;
+            int alpha = 0x40 + 0x24 * Math.min(3, game.bench.loupe());
             double ux = Math.cos(gr), uy = Math.sin(gr), nx = -uy, ny = ux;
-            for (int k = -3; k <= 3; k++) {
-                double ox = cx + nx * k * 7, oy = cy + ny * k * 7;
-                line(g, ox - ux * 30, oy - uy * 30, ox + ux * 30, oy + uy * 30, (alpha << 24) | 0xE8E0FF, 1);
+            if (!game.blind(game.face())) {
+                for (int k = -3; k <= 3; k++) {
+                    double ox = cx + nx * k * 7, oy = cy + ny * k * 7;
+                    line(g, ox - ux * 30, oy - uy * 30, ox + ux * 30, oy + uy * 30, (alpha << 24) | 0xE8E0FF, 1);
+                }
+            }
+            // Three loupe glasses: the face's glint shows before the strike.
+            if (game.bench.loupe() >= 3 && game.face() < parts.size() && !gem()) {
+                double am = -Math.PI / 2 + (game.face() + 0.5) * 2 * Math.PI / n;
+                int gx = cx + (int) (Math.cos(am) * (R + 8)), gy = cy + (int) (Math.sin(am) * (R + 8));
+                g.fill(gx - 1, gy - 1, gx + 1, gy + 1, colour(game.face()));
             }
             // The chisel: steel, or red with the recut armed.
-            double ca = Math.toRadians(angle * FacetGame.STEP);
+            double ca = Math.toRadians(angle * 180.0 / game.bench.steps());
             int steel = armed ? BAD : 0xFFD8DCE4;
             line(g, cx - Math.cos(ca) * (R + 16), cy - Math.sin(ca) * (R + 16), cx + Math.cos(ca) * (R + 16), cy + Math.sin(ca) * (R + 16), steel, armed ? 2 : 1);
             g.fill((int) (cx + Math.cos(ca) * (R + 16)) - 2, (int) (cy + Math.sin(ca) * (R + 16)) - 2,
@@ -279,6 +306,9 @@ public class FacetScreen extends WorkshopScreen {
             if (game.recut() == f) label = Component.translatable("screen.relicforge.facet.recut", label);
             shown.add(label);
         }
+        // Three loupe glasses read the face ahead before it is struck.
+        if (game.bench.loupe() >= 3 && !game.done() && game.face() < parts.size() && game.face() >= shown.size())
+            shown.add(parts.get(game.face()).label().copy().withStyle(net.minecraft.ChatFormatting.ITALIC));
         int x = px + 14;
         for (int i = 0; i < shown.size(); i++) {
             int w = font.width(shown.get(i));

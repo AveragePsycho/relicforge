@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Forging rework step 4 (relic thread): the Jeweller's Bench, the Inlay Bench and the Wire Bench.
 
-Writes each bench's crude/tempered/resonant block models (blocky cuboids on vanilla textures; the tier shows in the
+Also writes the benches' body blocks for expandable stations (BODIES). Writes each bench's crude/tempered/resonant block models (blocky cuboids on vanilla textures; the tier shows in the
 trim: deepslate, gold, amethyst, as the rf752 finishing stations do), its blockstate, item model, loot table (keeps the
 tier) and crafting recipe. Run from the repo root: python3 tools/gen_relic_benches.py. Deterministic.
 """
@@ -76,6 +76,57 @@ BENCHES = {
     },
 }
 
+# Expandable stations (E8): each bench's body block, built out in a line from the bench. No tiers (the footing grades them).
+BODIES = {
+    # A lapidary board: a stone-topped table section with a dop stick standing in its block.
+    'lapidary_board': {
+        'textures': {'top': 'minecraft:block/smooth_stone', 'frame': 'minecraft:block/stripped_dark_oak_log',
+                     'wood': 'minecraft:block/dark_oak_planks', 'metal': 'minecraft:block/iron_block'},
+        'elements': [
+            box((0, 9, 3), (16, 11, 13), 'top'),
+            box((6, 0, 6), (10, 9, 10), 'frame'),                    # the pedestal
+            box((2, 3, 7), (14, 4, 9), 'wood'),                     # the stretcher
+            box((11, 11, 5), (13, 12, 7), 'wood'),                  # the dop block
+            box((11.5, 12, 5.5), (12.5, 14.5, 6.5), 'metal'),       # the dop stick
+        ],
+        'shape': [[0, 9, 3, 16, 11, 13], [6, 0, 6, 10, 9, 10]],
+        'sound': 'WOOD', 'colour': 'STONE',
+    },
+    # A draw run: a low long bench the wire runs along, through a guide roller.
+    'draw_run': {
+        'textures': {'top': 'minecraft:block/oak_planks', 'frame': 'minecraft:block/stripped_oak_log',
+                     'copper': 'minecraft:block/cut_copper', 'metal': 'minecraft:block/iron_block'},
+        'elements': [
+            box((0, 8, 4), (16, 9, 12), 'top'),
+            box((6.5, 0, 5), (9.5, 8, 11), 'frame'),                # the trestle
+            box((7, 9, 6), (9, 11, 10), 'metal'),                   # the guide roller's yoke
+            box((0, 10, 7.75), (16, 10.5, 8.25), 'copper'),         # the wire running along
+        ],
+        'shape': [[0, 8, 4, 16, 9, 12], [6.5, 0, 5, 9.5, 8, 11]],
+        'sound': 'WOOD', 'colour': 'WOOD',
+    },
+    # An inlay desk: a felt-topped desk section with a raised back rail.
+    'inlay_desk': {
+        'textures': {'top': 'minecraft:block/spruce_planks', 'frame': 'minecraft:block/stripped_spruce_log',
+                     'cloth': 'minecraft:block/black_wool'},
+        'elements': [
+            box((0, 9, 2), (16, 10, 14), 'top'),
+            box((1, 10, 3), (15, 10.5, 11), 'cloth'),               # the felt
+            box((0, 10, 11.5), (16, 11.5, 14), 'top'),              # the back rail
+            box((6, 0, 6), (10, 9, 10), 'frame'),
+        ],
+        'shape': [[0, 9, 2, 16, 11.5, 14], [6, 0, 6, 10, 9, 10]],
+        'sound': 'WOOD', 'colour': 'WOOD',
+    },
+}
+
+BODY_RECIPES = {
+    'lapidary_board': (['SSS', 'P P'], {'S': {'item': 'minecraft:smooth_stone_slab'}, 'P': {'tag': 'minecraft:planks'}}),
+    'draw_run': (['PIP', 'S S'], {'P': {'tag': 'minecraft:wooden_slabs'}, 'I': {'item': 'minecraft:iron_nugget'},
+                                  'S': {'item': 'minecraft:stick'}}),
+    'inlay_desk': (['WWW', 'P P'], {'W': {'tag': 'minecraft:wool_carpets'}, 'P': {'tag': 'minecraft:planks'}}),
+}
+
 RECIPES = {
     'jewellers_bench': (['GAG', 'PSP', 'P P'], {'G': {'item': 'minecraft:glass_pane'}, 'A': {'item': 'minecraft:amethyst_shard'},
                                                 'S': {'item': 'minecraft:smooth_stone_slab'}, 'P': {'tag': 'minecraft:planks'}}),
@@ -116,5 +167,26 @@ def main():
                                            'result': {'item': f'relicforge:{name}'}})
 
 
+def bodies():
+    for name, spec in BODIES.items():
+        tex = dict(spec['textures'])
+        tex['particle'] = spec['textures']['top']
+        write(f'{A}/models/block/{name}.json', {'parent': 'block/block', 'textures': tex, 'elements': spec['elements']})
+        variants = {}
+        for facing, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
+            v = {'model': f'relicforge:block/{name}'}
+            if y:
+                v['y'] = y
+            variants[f'facing={facing}'] = v
+        write(f'{A}/blockstates/{name}.json', {'variants': variants})
+        write(f'{A}/models/item/{name}.json', {'parent': f'relicforge:block/{name}'})
+        write(f'{D}/loot_tables/blocks/{name}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{
+            'type': 'minecraft:item', 'name': f'relicforge:{name}'}]}]})
+        pattern, key = BODY_RECIPES[name]
+        write(f'{D}/recipes/{name}.json', {'type': 'minecraft:crafting_shaped', 'category': 'misc', 'pattern': pattern, 'key': key,
+                                           'result': {'item': f'relicforge:{name}', 'count': 2}})
+
+
 if __name__ == '__main__':
+    bodies()
     main()

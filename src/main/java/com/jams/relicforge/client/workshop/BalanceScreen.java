@@ -29,7 +29,7 @@ public class BalanceScreen extends WorkshopScreen {
 
     public BalanceScreen(StageOpenPacket open) {
         super(open);
-        game = new BalanceGame(open.seed(), window);
+        game = new BalanceGame(open.seed(), window, BalanceGame.Beam.of(open.rigOf()));
         tilt = game.imbalance();
         panelH = 210;
     }
@@ -42,7 +42,10 @@ public class BalanceScreen extends WorkshopScreen {
 
     @Override
     protected Component hint() {
-        return Component.translatable(dressing ? "screen.relicforge.workshop.hint.dress" : "screen.relicforge.workshop.hint.balance");
+        if (dressing) return Component.translatable("screen.relicforge.workshop.hint.dress");
+        net.minecraft.network.chat.MutableComponent h = Component.translatable("screen.relicforge.workshop.hint.balance").copy();
+        if (game.beam.weights() > 0) h.append(" ").append(Component.translatable("screen.relicforge.workshop.hint.balance.weight"));
+        return h;
     }
 
     private int cx() {
@@ -131,6 +134,13 @@ public class BalanceScreen extends WorkshopScreen {
             fileFrom = t;
             return true;
         }
+        if (button == 2 && game.weightsLeft() > 0) {
+            game.counterweight(side);
+            add("C," + t + "," + side);
+            sound(SoundEvents.CHAIN_PLACE, 0.8f, 0.6f);
+            hit(0.4f);
+            return true;
+        }
         if (button == 1 && game.wedges() < BalanceGame.MAX_WEDGES) {
             game.wedge(side);
             add("L," + t + "," + side);
@@ -158,7 +168,8 @@ public class BalanceScreen extends WorkshopScreen {
         g.fill(cx - 30, py + panelH - 32, cx + 30, py + panelH - 28, 0xFF4A3420);
         if (!dressing) {
             // The head on the beam, tipped by how heavy each side is.
-            double a = Math.max(-0.5, Math.min(0.5, tilt * 0.6));
+            // A longer beam tips further for the same imbalance: it reads finer.
+            double a = Math.max(-0.5, Math.min(0.5, tilt * 0.6 * game.beam.gain()));
             double cos = Math.cos(a), sin = Math.sin(a);
             int half = 80;
             for (int k = -half; k <= half; k += 2) {
@@ -177,6 +188,7 @@ public class BalanceScreen extends WorkshopScreen {
                 g.fill(fx - 8, fy - 12, fx + 8, fy - 9, 0xFFD0D4DC);
             }
             for (int i = 0; i < game.wedges(); i++) g.fill(px + 20 + i * 8, py + 26, px + 26 + i * 8, py + 32, 0xFF6A6E7A);
+            for (int i = 0; i < game.weightsLeft(); i++) g.fill(px + 20 + i * 10, py + 36, px + 28 + i * 10, py + 40, 0xFF8C8C96);
         } else {
             // The dress: the head's outline unrolled, the flash standing proud, the file's sweep moving along it.
             int x0 = px + 20, w = panelW - 40, y0 = py + 90;
@@ -184,7 +196,8 @@ public class BalanceScreen extends WorkshopScreen {
             for (int c = 0; c < BalanceGame.CELLS; c++) {
                 int a = x0 + (int) Math.round(c * cw), b = x0 + (int) Math.round((c + 1) * cw);
                 g.fill(a, y0, b, y0 + 20, 0xFF8C9098);
-                if (game.flash(c)) g.fill(a, y0 - 5, b, y0, 0xFFB8BCC4);
+                // The lantern lights the flash: it glints where it stands proud.
+                if (game.flash(c)) g.fill(a, y0 - 5, b, y0, game.beam.lantern() ? 0xFFF4F0DC : 0xFFB8BCC4);
             }
             int fileX = x0 + (int) Math.round((sweep + partialTick) / BalanceGame.DRESS_TICKS * w);
             g.fill(fileX - 1, y0 - 18, fileX + 2, y0 - (bearing ? 3 : 8), bearing ? 0xFFFFFFFF : MUTED);

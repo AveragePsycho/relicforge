@@ -13969,3 +13969,73 @@ Not playtested.
   of every forge station model (fills Minecraft's default uvs for faces without one; VANILLA=<unzipped client jar>).
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
+
+## rf759: expandable relic benches, the Jeweller's, Wire and Inlay Benches built out (E8)
+
+Doc tab "Expandable stations" in https://claude.ai/artifact/NG5kHTCbvb4fcURVshdJjT (Jams all A). On rf758's framework. Not playtested.
+- **Specs** (`StationBody.SPECS`): jewellers_bench (body lapidary_board, 1-3), wire_bench (draw_run, 1-5), inlay_bench
+  (inlay_desk, 1-3). Parts in `Stations.part`, icons in `RigPlan`. Body blocks + models from tools/gen_relic_benches.py.
+- **Jeweller's Bench** (`FacetGame.Lapidary`): board length = stone in sight (3/5/6 faces; faces past it cut blind, no
+  grain), loupe = tinted glass x3 (grain clearer; three show the face's part ahead), cleaving block = stonecutter (the
+  recut; was level 2), iron lap = iron block (x1.5 shine, burns twice as hard), felt buff = wool (peak 85%, burns half),
+  angle plate = daylight detector (72 half steps). Laps: Tab, logged `G<f>:<t>:i|f`. Gem cuts use it too (BenchCraft).
+- **Wire Bench** (`WireGame.Drawbench`): run 4 = 2 spools, 5 = 3 (BenchCraft gives one fitting a spool), past 3 a flaw
+  more a die; draw plates = lightning rods (3 + up to 2 dies), annealing furnace = blast furnace (was level 3), tallow
+  pot = any cauldron (half jolt, eases at half), ratchet = tripwire hook (holds tension; a snap loses the die).
+- **Inlay Bench** (`RuneScript.Desk`): desks past the first = swaps of neighbouring ring seats before binding
+  (`Weave.seat/seated`, sent in the result's lean as `a-b,c-d`; seating step on InscriptionScreen, Enter binds),
+  bookshelves (+20% glimpse each), lectern with a book = first memory rune guided, can't over-inscribe (option `@book:i`),
+  copper tray = cut copper (no Fabled flaw from breaks; over needs 90%), amethyst cluster (links pull 10% not 8%).
+- A lone bench core reads as a 1-body rig: no plates, no furnace, no cleaving block until they touch it (E7).
+- **Tests.** RelicBenchPartsTest.
+
+## rf758: expandable stations, every forge station a Tinkers-style multiblock (Jams 2026-11-07: E1-E8 "All A")
+
+Doc tab "Expandable stations" in https://claude.ai/artifact/NG5kHTCbvb4fcURVshdJjT. Not playtested.
+- **Framework (core/workshop).** `StationBody.SPECS`: each station's body block, max body size and parts (id, max,
+  bySize). `Stations.read` walks body blocks out from the core (BFS, sideways, up to maxSize), grades the footing under
+  core+body (three-in-four rule), finds parts touching the body (sides/above), nearest first; `StationBody.assemble`
+  caps them: the grade sets part slots (crude 2, tempered 4, resonant 6), level = grade base + 1 per 2 parts. A lone core
+  still works (E7). `Stations.part(station, state)` maps vanilla blocks to part ids (E5). Result is a `Rig`
+  (station|size|grade|k=v), carried in StageOpenPacket's last field `rig` and kept on the server Pending/Job so replays
+  match. Rig notes ("striker", "bath", "suited") are game state, not parts. Bare/old rigs replay as before.
+- **What parts do (E3, trade-offs).** Anvil: bed length lets long kinds overhang, horn = draw (Shift), hardy = cut
+  (Ctrl), hammer rack = light/sledge (Tab, sledge wild without a striker partner), slack tub = dip (Q), brazier.
+  Quench Trough: volume, oil cask, ice chest, hoist; the bath warms with use (`Troughs`, cools over 1200 ticks).
+  Grind Mill: wheels = grits (Tab), treadle (wood plate), drip cooler, water wheel. Lathe: bed length decides which
+  parts fit (haft 3, guard 2), tool rests = chisels (Tab), flywheel (stonecutter). Stitching Frame: size = holes,
+  spools = threads (Tab, before the first stitch), loom. Armourer's Stand: stakes (anvil/chipped/damaged) match kinds,
+  rivet sets add rivets; planishing floor 2+ shares plates across a set. Balance Beam: span = gain, counterweights
+  (middle-click), lantern. Fitter's Bench: sections = fitting room, vise needed to replace a set fitting. Kiln: chimney
+  stack raises the Charge ceiling, bellows pump, glass in the walls = spy glass. Soul Font: candles/soul lanterns steady
+  the binding window. Pour Channels replace adjacency for multi-mold casting (E6, `CastingService.channelled`).
+- **Client.** `RigPlan` draws only what's built (E4) beside the panel; screens take their rig records.
+- **Blocks.** 9 body blocks (anvil_bed, axle_frame, planishing_floor, beam_span, lathe_bed, frame_rail, bench_section,
+  pour_channel, font_rim). Guide page forge/build (BuildOutDemo). Sheet: /mnt/project-files/forging/previews/expandable_station_bodies.png.
+- **Tests.** ExpandableStationsTest.
+- **Left:** the Soul Font's second sacrifice from a bigger rim; a Forge Shelf part; relic bench parts (relic thread
+  builds them on this framework, E8). The old mill treadle (a grindstone) is now a wooden pressure plate.
+
+## rf760: Vault dungeons step 6, the other seven wings + guardian anti-cheese (Jams 2026-11-07 "proceed with the rest")
+
+Every suite now has its wing in the Stacks; every Vault door leads in. Not playtested.
+- **Shared** (`withheld/stacks`): `HouseWing(palette supplier, shut room files, shutter)` bars every onward exit of a
+  "shut" puzzle room with the wing's `ShutterBlock` (`Rooms.open` lifts every shutter in the room box when its puzzle
+  is done, `Rooms.shudder` when it isn't). Its guardian is the suite's own (`Vaults.builder(s).guardian`) moved into
+  the arena; `moveTo` shifts the stored home/door BlockPos tags by the same delta so its moves play out there.
+  Palettes are Suppliers (no RegistryObject.get() at class load). `withheld/stacks/wings/Wings.registerAll()`.
+- **Puzzles** (`withheld/stacks/puzzle`, op tab, unbreakable, no loot): Confiscation `signoff_sheet` (sign 1-4 in
+  order, a wrong one unsigns all; numbers shuffled per growth); Pipework `valve` (each wants open/shut, a wrong one
+  hisses every 30 ticks); Cradle `strand_peg` (tie every peg before any slips, held counter 0-15); Ballast
+  `ballast_cock` (floods the room to the cocks or blows it out, reach the high exits by swimming); Ablative
+  `conveyor` + `press`/`press_head` line (beat 50 ticks, 6 damage); Refiling `cell_plate` (the plate whose number is
+  the count of plates opens it, the rest re-file you to a random floor spot; iron doors are the false ways);
+  Extrude `drawer` + `drawer_handle` (a FlownDecks deck of most 3; climb the pulled drawers to the high exit).
+  `FlownDecks` now takes any `DeckBlock` + `DeckBlock.Haul`.
+- **Extrude** has no body: its arena holds an armor-stand marker and `Wings.onServerTick` punches players in the
+  arena box each `ExtrudeRules.BEAT` until they've lived `FIGHT`, then it falls.
+- **Anti-cheese** (Q12 A, `Stacks.fair` every second): a guardian in a wing drops leads and boats/mounts; a player in
+  the arena box the guardian can't path to (and 3+ blocks off) for 8 s is re-filed to the arena floor.
+- **Rooms**: `tools/gen_wing_rooms.py` (11-12 per suite into `structures/withheld/<suite>/`, editable in game);
+  assets `tools/gen_wing_assets.py`. Test `WingKitsTest` (all suites: every kind, real blocks, 25 weeks grow solvable
+  non-overlapping 15-30 room wings) replaces FlyLoftKitTest.

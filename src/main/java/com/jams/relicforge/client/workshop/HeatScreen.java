@@ -33,11 +33,21 @@ public class HeatScreen extends WorkshopScreen {
         restart(open.stage() == com.jams.relicforge.core.workshop.Stage.HEAT ? open.options() : List.of(), open.volatility());
     }
 
+    /** Expandable stations: whether the kiln has a spy glass in its wall. */
+    protected boolean spyGlass() {
+        return false;
+    }
+
+    /** Expandable stations: how many bellows the kiln has (a plain furnace has its one). */
+    protected int bellows() {
+        return 1;
+    }
+
     /** rf750: (re)builds the melt for a charge: its materials in melt order and their volatility (the Casting Forge's load). */
     protected void restart(List<String> melts, double volatility) {
         this.melts = melts;
         game = (melts.size() > 1 ? HeatGame.alloy(volatility, window, open.seed(), melts.size())
-                : new HeatGame(volatility, window, open.seed())).twist(twist);
+                : new HeatGame(volatility, window, open.seed())).twist(twist).bellows(bellows());
         icons.clear();
         lastPhase = 0;
         tints = new int[melts.size()];
@@ -183,6 +193,12 @@ public class HeatScreen extends WorkshopScreen {
         }
         int melt = gy + (int) ((1 - HeatGame.MELT / TOP) * gh);
         g.fill(gx - 4, melt, gx + gw + 4, melt + 1, BAD);
+        // Expandable stations: through the kiln's spy glass, the melt itself, glowing with its heat.
+        if (spyGlass()) {
+            int col = 0xFF000000 | com.jams.relicforge.workshop.WorkpieceNbt.heatColor(Math.max(0.15, Math.min(1, game.temperature())));
+            g.fill(gx - 22, gy, gx - 6, gy + 16, 0xFF2A2A30);
+            g.fill(gx - 20, gy + 2, gx - 8, gy + 14, col);
+        }
         double temp = Math.min(TOP, game.temperature());
         int fillTop = gy + (int) ((1 - temp / TOP) * gh);
         g.fill(gx + 7, fillTop, gx + gw - 7, gy + gh, lerpColour(0xFF8A2010, 0xFFFFF2C0, temp / TOP));

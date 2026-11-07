@@ -37,7 +37,7 @@ public class WireScreen extends WorkshopScreen {
             case "lattice" -> 0xFF9FE6F0;
             default -> 0xFFD9824A;
         };
-        game = new WireGame(open.seed(), level, window);
+        game = new WireGame(open.seed(), level, window, WireGame.Drawbench.of(open.rigOf(), level));
         panelH = 200;
     }
 
@@ -54,7 +54,7 @@ public class WireScreen extends WorkshopScreen {
 
     @Override
     protected Component hint() {
-        return Component.translatable(game.level >= 3 ? "screen.relicforge.workshop.hint.wire.anneal" : "screen.relicforge.workshop.hint.wire");
+        return Component.translatable(game.bench.furnace() ? "screen.relicforge.workshop.hint.wire.anneal" : "screen.relicforge.workshop.hint.wire");
     }
 
     private boolean down(int key) {
@@ -91,7 +91,7 @@ public class WireScreen extends WorkshopScreen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (key == GLFW.GLFW_KEY_E && game.level >= 3) {
+        if (key == GLFW.GLFW_KEY_E && game.bench.furnace()) {
             anneal = true;
             return true;
         }

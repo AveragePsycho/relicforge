@@ -13,12 +13,38 @@ import java.util.List;
  *
  * The client sends its actions ("F,tick,side,held" files, "L,tick,side" wedges, "D,..." the dress's press per tick)
  * and the server replays them.
+ *
+ * <p>Expandable stations: the beam as built ({@link Beam}). A longer beam (more spans) reads finer, the head's tip
+ * showing smaller imbalances, but asks it to hang truer. Each counterweight (a heavy weighted pressure plate) is one
+ * coarse step to hang on a side ("C,tick,side"), three wedges' worth and no wedge's cost. A lantern lights the dress.
  */
 public final class BalanceGame {
     public static final int CELLS = 60, DRESS_TICKS = 120, MAX_FILE = 40, MAX_WEDGES = 6;
-    public static final double FILE_RATE = 0.012, WEDGE = 0.1;
+    public static final double FILE_RATE = 0.012, WEDGE = 0.1, COUNTERWEIGHT = 0.3;
+
+    /** Expandable stations: the beam as built. {@code span} counts the beam and its spans. */
+    public record Beam(int span, int weights, boolean lantern) {
+        public static final Beam BARE = new Beam(3, 0, false);
+
+        public static Beam of(Rig rig) {
+            if (rig == null || rig.station().isEmpty()) return BARE;
+            return new Beam(rig.size(), rig.count("counterweight"), rig.has("lantern"));
+        }
+
+        /** How much the head's tip shows of an imbalance: more along a longer beam. */
+        public double gain() {
+            return Math.max(1, span / 3.0);
+        }
+
+        /** How truly the head must hang: the same up to three spans, tighter past it. */
+        public double tolerance() {
+            return Math.sqrt(3.0 / Math.max(3, span));
+        }
+    }
 
     public final double window;
+    public final Beam beam;
+    private int weightsHung;
     /** Right heavy when positive. */
     private double imbalance;
     private final double start;
@@ -29,6 +55,11 @@ public final class BalanceGame {
     private boolean dressed;
 
     public BalanceGame(long seed, double window) {
+        this(seed, window, Beam.BARE);
+    }
+
+    public BalanceGame(long seed, double window, Beam beam) {
+        this.beam = beam == null ? Beam.BARE : beam;
         this.window = Math.max(0.5, window);
         SeededRandom r = new SeededRandom(seed).fork("balance");
         start = (0.3 + 0.5 * r.nextDouble()) * (r.chance(0.5) ? 1 : -1);
@@ -54,6 +85,17 @@ public final class BalanceGame {
         if (dressed || wedges >= MAX_WEDGES) return;
         wedges++;
         imbalance += Math.signum(side) * WEDGE;
+    }
+
+    /** Hangs a counterweight on a side (+1 right, -1 left), while the beam has one left. */
+    public void counterweight(int side) {
+        if (dressed || weightsHung >= beam.weights()) return;
+        weightsHung++;
+        imbalance += Math.signum(side) * COUNTERWEIGHT;
+    }
+
+    public int weightsLeft() {
+        return beam.weights() - weightsHung;
     }
 
     /** The dress: per tick of the sweep, whether the file bore down. */
@@ -91,7 +133,7 @@ public final class BalanceGame {
 
     /** How level it hangs, 0..1, less metal cut past what was needed and every wedge. */
     public double balance() {
-        double level = Math.max(0, 1 - Math.abs(imbalance) / (0.25 * window));
+        double level = Math.max(0, 1 - Math.abs(imbalance) / (0.25 * window * beam.tolerance()));
         double over = Math.max(0, removed - Math.abs(start));
         return Math.max(0, level - 0.5 * over - 0.03 * wedges);
     }
@@ -116,7 +158,11 @@ public final class BalanceGame {
     }
 
     public static BalanceGame replay(long seed, double window, List<String> lines) {
-        BalanceGame g = new BalanceGame(seed, window);
+        return replay(seed, window, Beam.BARE, lines);
+    }
+
+    public static BalanceGame replay(long seed, double window, Beam beam, List<String> lines) {
+        BalanceGame g = new BalanceGame(seed, window, beam);
         for (String line : lines) {
             for (String e : line.split(";")) {
                 if (e.isEmpty()) continue;
@@ -125,6 +171,7 @@ public final class BalanceGame {
                     switch (p[0]) {
                         case "F" -> g.file(Integer.parseInt(p[2]), Integer.parseInt(p[3]));
                         case "L" -> g.wedge(Integer.parseInt(p[2]));
+                        case "C" -> g.counterweight(Integer.parseInt(p[2]));
                         case "D" -> g.dress(p.length > 1 ? p[1] : "");
                         default -> {
                         }

@@ -1,0 +1,106 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "bed": "minecraft:block/oak_planks",
+  "leg": "minecraft:block/stripped_oak_log",
+  "particle": "minecraft:block/oak_planks"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    4
+   ],
+   "to": [
+    16,
+    2,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bed"
+    },
+    "south": {
+     "texture": "#bed"
+    },
+    "east": {
+     "texture": "#bed"
+    },
+    "west": {
+     "texture": "#bed"
+    },
+    "up": {
+     "texture": "#bed"
+    },
+    "down": {
+     "texture": "#bed"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    2,
+    5
+   ],
+   "to": [
+    16,
+    4,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leg"
+    },
+    "south": {
+     "texture": "#leg"
+    },
+    "east": {
+     "texture": "#leg"
+    },
+    "west": {
+     "texture": "#leg"
+    },
+    "up": {
+     "texture": "#leg"
+    },
+    "down": {
+     "texture": "#leg"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    2,
+    9
+   ],
+   "to": [
+    16,
+    4,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leg"
+    },
+    "south": {
+     "texture": "#leg"
+    },
+    "east": {
+     "texture": "#leg"
+    },
+    "west": {
+     "texture": "#leg"
+    },
+    "up": {
+     "texture": "#leg"
+    },
+    "down": {
+     "texture": "#leg"
+    }
+   }
+  }
+ ]
+}

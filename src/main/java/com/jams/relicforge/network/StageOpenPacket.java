@@ -22,14 +22,26 @@ import java.util.function.Supplier;
  * @param glyphs   the inscription table's script (rf191): each rune as {@code RuneScript.Glyph.encode} writes it
  * @param practice a practice run (rf191): nothing is held and no result goes back
  * @param twist    the twist the station's wheel lands on (rf516, {@code Twist.id()}; "none" for none)
+ * @param rig      expandable stations: what the station is built as ({@code Rig.encode}; "" for a bare core)
  */
 public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double window, long seed, double volatility,
                               List<String> elements, List<String> options, List<List<Choice>> choices, double heat,
-                              int job, int rarity, List<Component> aids, List<String> glyphs, boolean practice, String twist) {
+                              int job, int rarity, List<Component> aids, List<String> glyphs, boolean practice, String twist, String rig) {
+    public StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double window, long seed, double volatility, List<String> elements,
+                           List<String> options, List<List<Choice>> choices, double heat, int job, int rarity, List<Component> aids,
+                           List<String> glyphs, boolean practice, String twist) {
+        this(pos, stage, offhand, window, seed, volatility, elements, options, choices, heat, job, rarity, aids, glyphs, practice, twist, "");
+    }
+
     public StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double window, long seed, double volatility, List<String> elements,
                            List<String> options, List<List<Choice>> choices, double heat, int job, int rarity, List<Component> aids,
                            List<String> glyphs, boolean practice) {
         this(pos, stage, offhand, window, seed, volatility, elements, options, choices, heat, job, rarity, aids, glyphs, practice, "none");
+    }
+
+    /** Expandable stations: what the station is built as. */
+    public com.jams.relicforge.core.workshop.Rig rigOf() {
+        return com.jams.relicforge.core.workshop.Rig.decode(rig);
     }
 
     /** rf516: the twist this stage meets. */
@@ -72,6 +84,7 @@ public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double
         buf.writeCollection(p.glyphs, FriendlyByteBuf::writeUtf);
         buf.writeBoolean(p.practice);
         buf.writeUtf(p.twist == null ? "none" : p.twist, 32);
+        buf.writeUtf(p.rig == null ? "" : p.rig, 512);
     }
 
     public static StageOpenPacket decode(FriendlyByteBuf buf) {
@@ -99,7 +112,8 @@ public record StageOpenPacket(BlockPos pos, Stage stage, boolean offhand, double
         List<String> glyphs = buf.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, 16), b -> b.readUtf(128));
         boolean practice = buf.readBoolean();
         String twist = buf.readUtf(32);
-        return new StageOpenPacket(pos, stage, offhand, window, seed, vol, elements, options, choices, heat, job, rarity, aids, glyphs, practice, twist);
+        String rig = buf.readUtf(512);
+        return new StageOpenPacket(pos, stage, offhand, window, seed, vol, elements, options, choices, heat, job, rarity, aids, glyphs, practice, twist, rig);
     }
 
     public static void handle(StageOpenPacket msg, Supplier<NetworkEvent.Context> ctx) {

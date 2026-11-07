@@ -76,6 +76,18 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FORGE_CHIMNEY.get());
                 output.accept(ModItems.HAMMER_RACK.get());
                 output.accept(ModItems.STATION_BRACE.get());
+                output.accept(ModItems.POUR_CHANNEL.get());
+                output.accept(ModItems.ANVIL_BED.get());
+                output.accept(ModItems.AXLE_FRAME.get());
+                output.accept(ModItems.PLANISHING_FLOOR.get());
+                output.accept(ModItems.BEAM_SPAN.get());
+                output.accept(ModItems.LATHE_BED.get());
+                output.accept(ModItems.FRAME_RAIL.get());
+                output.accept(ModItems.BENCH_SECTION.get());
+                output.accept(ModItems.LAPIDARY_BOARD.get());
+                output.accept(ModItems.DRAW_RUN.get());
+                output.accept(ModItems.INLAY_DESK.get());
+                output.accept(ModItems.FONT_RIM.get());
                 output.accept(ModItems.FORGE_TONGS.get());
                 output.accept(ModItems.FORGE_FLUX.get());
                 output.accept(ModItems.PHOENIX_CINDER.get());

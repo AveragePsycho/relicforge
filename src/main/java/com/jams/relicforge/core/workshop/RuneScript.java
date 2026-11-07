@@ -47,6 +47,67 @@ public final class RuneScript {
     /** How quick (as strength) a hidden rune must be to over-inscribe. */
     public static final double OVER = 0.85;
 
+    /**
+     * Expandable stations (E8): the Inlay Bench as built. {@code size} is the desk's length (1 to 3): each section past
+     * the first lets the smith swap one pair of neighbours round the binding ring before it binds ({@link Weave#seat}).
+     * Bookshelves lengthen a memory rune's glimpse by a fifth each; a lectern with a written rune book shows the first
+     * memory rune guided (but it can't over-inscribe); a copper tray keeps a broken rune on Fabled or Mythic work from
+     * leaving a flaw, but over-inscribing then takes {@link #TRAY_OVER}; an amethyst cluster makes the ring ring louder
+     * (each link {@link Weave#AMETHYST} instead of {@link Weave#LINK}).
+     */
+    public record Desk(int size, int shelves, boolean runeBook, boolean copperTray, boolean amethyst) {
+        public static final Desk NONE = new Desk(1, 0, false, false, false);
+
+        public static Desk of(Rig rig) {
+            if (rig == null || rig.station().isEmpty()) return NONE;
+            return new Desk(rig.size(), Math.min(3, rig.count("bookshelf")), rig.has("rune_book"), rig.has("copper_tray"), rig.has("amethyst"));
+        }
+
+        /** Swaps of neighbours on the ring before it binds: one a desk section past the first. */
+        public int swaps() {
+            return Math.max(0, Math.min(2, size - 1));
+        }
+
+        /** A memory rune's glimpse at this desk. */
+        public int glimpse(Rarity r, boolean known) {
+            return (int) Math.round(RuneScript.glimpse(r, known) * (1 + 0.2 * Math.max(0, Math.min(3, shelves))));
+        }
+
+        /** How quick a hidden rune must be to over-inscribe here. */
+        public double over() {
+            return copperTray ? TRAY_OVER : OVER;
+        }
+
+        /** Each link's pull round the ring. */
+        public double link() {
+            return amethyst ? Weave.AMETHYST : Weave.LINK;
+        }
+    }
+
+    /** With a copper tray, how quick a hidden rune must be to over-inscribe. */
+    public static final double TRAY_OVER = 0.9;
+
+    /** The script at a desk with a rune book: the first memory rune shown guided. Returns its index (or -1) in {@code out}. */
+    public static int book(List<Glyph> script, Desk desk) {
+        if (desk == null || !desk.runeBook()) return -1;
+        for (int i = 0; i < script.size(); i++) {
+            Glyph g = script.get(i);
+            if (g.mode() == Mode.MEMORY) {
+                script.set(i, new Glyph(g.slot(), g.id(), g.clause(), g.shape(), Mode.GUIDED, g.known()));
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Marks a rune at a desk: the copper tray's higher bar, and a rune read from the book can't over-inscribe. */
+    public static Mark mark(Glyph g, Drawn d, Desk desk, boolean fromBook) {
+        Mark m = mark(g, d);
+        if (!m.over()) return m;
+        if (fromBook || (desk != null && m.strength() < desk.over())) return new Mark(m.strength(), m.broken(), false);
+        return m;
+    }
+
     /** One rune to draw: the slot it inscribes, the rune, how it's shown, and whether the smith knows it. */
     public record Glyph(int slot, String id, String clause, String shape, Mode mode, boolean known) {
         public Glyph {

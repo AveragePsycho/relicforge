@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "LLL",
+  " S "
+ ],
+ "key": {
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "item": "relicforge:beam_span",
+  "count": 2
+ }
+}

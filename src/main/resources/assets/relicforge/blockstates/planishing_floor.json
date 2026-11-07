@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/planishing_floor"
+  },
+  "facing=east": {
+   "model": "relicforge:block/planishing_floor",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/planishing_floor",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/planishing_floor",
+   "y": 270
+  }
+ }
+}
