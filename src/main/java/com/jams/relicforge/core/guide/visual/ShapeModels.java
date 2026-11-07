@@ -36,6 +36,8 @@ public final class ShapeModels extends Anim {
             TENDER = List.of(ModuleKind.TENDER),
             // The Ticker, beside it.
             TICKER = List.of(ModuleKind.TICKER),
+            // The Conservator (Vault dungeons step 2), on its own page.
+            CONSERVATOR = List.of(ModuleKind.CONSERVATOR),
             // rf401: the grand works, on pages that wait until half the ordinary modules have been built.
             GRAND_FIRST = List.of(ModuleKind.GATEHOUSE),
             GRAND_SECOND = List.of(ModuleKind.LODESTAR),
@@ -177,6 +179,7 @@ public final class ShapeModels extends Anim {
                     {"#####", "#ddd#", "#ddd#", "#ddd#", "##K##"}, {".....", ".ccc.", ".ccc.", ".ccc.", "....."}});
             case TENDER -> new Layout(kind, Side.EAST, 1, new String[][] {{"K"}, {"#"}, {"#"}});
             case TICKER -> new Layout(kind, Side.SOUTH, 0, new String[][] {{"###"}, {"#K#"}});
+            case CONSERVATOR -> new Layout(kind, Side.SOUTH, 1, new String[][] {{"###", "###", "#K#"}, {"#.#", "...", "#.#"}});
             case GATEHOUSE -> new Layout(kind, Side.SOUTH, 1, new String[][] {
                     {"#####"}, {"#...#"}, {"#...#"}, {"#...#"}, {"#...#"}, {"##K##"}});
             case LODESTAR -> new Layout(kind, Side.SOUTH, 2, lodestarLayers());

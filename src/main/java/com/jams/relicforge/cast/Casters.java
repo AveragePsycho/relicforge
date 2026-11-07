@@ -82,17 +82,23 @@ public final class Casters {
         if (!level.isLoaded(pos) || !level.isInWorldBounds(pos)) return false;
         if (level.getBlockState(pos).is(com.jams.relicforge.registry.ModBlocks.PREMISES_WALL.get())) return false; // rf333: the dome's wall holds
         if (!(actor instanceof Player p)) {
-            return actor == null ? level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+            boolean may = actor == null ? level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
                     : ForgeEventFactory.getMobGriefingEvent(level, actor);
+            // Vault dungeons step 2: under a Preservation Order's Hold, what a creature's power breaks regrows.
+            if (may) com.jams.relicforge.rune.Conservators.asked(level, actor, pos);
+            return may;
         }
         if (!p.mayBuild() || !level.mayInteract(p, pos)) return false;
-        BlockState here = level.getBlockState(pos);
-        if (!here.canBeReplaced() && MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, here, p))) return false;
-        if (into != null && !into.isAir()) {
-            return !MinecraftForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(
-                    BlockSnapshot.create(level.dimension(), level, pos), level.getBlockState(pos.below()), p));
-        }
-        return true;
+        // The Conservator's Bar and Plumb let a power's own blocks be; its Hold still regrows what they replace.
+        return com.jams.relicforge.rune.Conservators.asking(() -> {
+            BlockState here = level.getBlockState(pos);
+            if (!here.canBeReplaced() && MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, here, p))) return false;
+            if (into != null && !into.isAir()) {
+                return !MinecraftForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(
+                        BlockSnapshot.create(level.dimension(), level, pos), level.getBlockState(pos.below()), p));
+            }
+            return true;
+        });
     }
 
     /** Still around to keep a lingering effect going. */

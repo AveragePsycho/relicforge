@@ -314,4 +314,101 @@ class ForgingReworkTest {
         BalanceGame replay = BalanceGame.replay(3, 1.0, List.of("F,0," + side + "," + held + ";D," + d));
         assertEquals(g.score(), replay.score(), 1e-9);
     }
+
+    // --- rf753: fittings, part 1 -------------------------------------------------------------------
+
+    @Test
+    void fittingsRoundTripAndSlotsFollowTheKind() {
+        com.jams.relicforge.core.workshop.Fitting f = new com.jams.relicforge.core.workshop.Fitting(
+                com.jams.relicforge.core.workshop.FittingSlot.GRIP, "minecraft:oak_planks", "", 0.8123);
+        assertEquals(f.slot(), com.jams.relicforge.core.workshop.Fitting.decode(f.encode()).slot());
+        assertEquals(0.812, com.jams.relicforge.core.workshop.Fitting.decode(f.encode()).quality(), 1e-9);
+        assertNull(com.jams.relicforge.core.workshop.Fitting.decode("nonsense"));
+        assertTrue(com.jams.relicforge.core.workshop.FittingSlot.of(ArtifactKind.BLADE).contains(com.jams.relicforge.core.workshop.FittingSlot.GUARD));
+        assertTrue(com.jams.relicforge.core.workshop.FittingSlot.of(ArtifactKind.HELMET).contains(com.jams.relicforge.core.workshop.FittingSlot.PADDING));
+        assertFalse(com.jams.relicforge.core.workshop.FittingSlot.of(ArtifactKind.PICKAXE).contains(com.jams.relicforge.core.workshop.FittingSlot.GEM));
+    }
+
+    @Test
+    void fittingsLiftTheScoreButEmptySlotsDoNotDragIt() {
+        WorkState w = new WorkState();
+        w.rules = WorkState.CAST_RULES;
+        w.lean = "blade";
+        w.scores.put(Stage.CAST, 0.6);
+        w.integrity = 0.6;
+        w.scores.put(Stage.SHAPE, 0.6);
+        double bare = Grading.castScore(w);
+        w.fit(new com.jams.relicforge.core.workshop.Fitting(com.jams.relicforge.core.workshop.FittingSlot.GRIP, "x", "", 1));
+        assertTrue(Grading.castScore(w) > bare);
+        // One per slot: a second grip replaces the first.
+        assertNotNull(w.fit(new com.jams.relicforge.core.workshop.Fitting(com.jams.relicforge.core.workshop.FittingSlot.GRIP, "y", "", 0.9)));
+        assertEquals(1, w.fittings.size());
+    }
+
+    @Test
+    void workmanshipLeansTheStatsAndRoundTrips() {
+        WorkState w = new WorkState();
+        w.rules = WorkState.CAST_RULES;
+        w.lean = "blade";
+        w.integrity = 1;
+        w.scores.put(Stage.SHAPE, 1.0);
+        w.scores.put(Stage.FINISH, 1.0);
+        w.fit(new com.jams.relicforge.core.workshop.Fitting(com.jams.relicforge.core.workshop.FittingSlot.GRIP, "x", "", 1));
+        com.jams.relicforge.core.workshop.Workmanship wm = com.jams.relicforge.core.workshop.Workmanship.of(w);
+        com.jams.relicforge.core.workshop.Workmanship back = com.jams.relicforge.core.workshop.Workmanship.decode(wm.encode());
+        assertEquals(Finish.EDGE, back.finish());
+        assertEquals(1, back.fittings().size());
+        java.util.Map<String, Double> n = new java.util.LinkedHashMap<>(java.util.Map.of("damage", 10.0, "speed", 1.6, "durability", 500.0));
+        var applied = back.apply(ArtifactKind.BLADE, n, java.util.Map.of());
+        assertTrue(applied.numbers().get("damage") > 10);
+        assertTrue(applied.numbers().get("speed") > 1.6);
+        assertTrue(applied.numbers().get("durability") > 500);
+        assertTrue(applied.stats().get("crit_chance") > 0);
+        assertEquals(10.0, n.get("damage"), 1e-9); // the inputs are untouched
+    }
+
+    @Test
+    void aSteadyLatheFollowsTheProfileAndAGreedyOneCatches() {
+        com.jams.relicforge.core.workshop.LatheGame g = new com.jams.relicforge.core.workshop.LatheGame(5,
+                com.jams.relicforge.core.workshop.FittingSlot.GRIP, 4, 1.0);
+        // Sweep each column down to its target, a little at a time.
+        for (int pass = 0; pass < 12 && !g.done(); pass++) {
+            for (int c = 0; c < com.jams.relicforge.core.workshop.LatheGame.COLUMNS && !g.done(); c++) {
+                double want = Math.max(g.target(c), g.radius(c) - 0.1);
+                int aim = (int) Math.ceil(want * (com.jams.relicforge.core.workshop.LatheGame.AIM_STEPS - 1));
+                g.tick(new com.jams.relicforge.core.workshop.LatheGame.Input(0, true, c, aim));
+            }
+        }
+        assertEquals(0, g.catches());
+        assertTrue(g.match() > 0.8, "match " + g.match());
+        com.jams.relicforge.core.workshop.LatheGame r = com.jams.relicforge.core.workshop.LatheGame.replay(5,
+                com.jams.relicforge.core.workshop.FittingSlot.GRIP, 4, 1.0, g.encode());
+        assertEquals(g.score(), r.score(), 1e-9);
+        com.jams.relicforge.core.workshop.LatheGame greedy = new com.jams.relicforge.core.workshop.LatheGame(5,
+                com.jams.relicforge.core.workshop.FittingSlot.GRIP, 4, 1.0);
+        greedy.tick(new com.jams.relicforge.core.workshop.LatheGame.Input(0, true, 3, 0));
+        assertEquals(1, greedy.catches());
+    }
+
+    @Test
+    void stitchingOnTheBeatAndSnugScoresAndReplays() {
+        com.jams.relicforge.core.workshop.StitchGame g = new com.jams.relicforge.core.workshop.StitchGame(1, 1.0);
+        List<String> log = new ArrayList<>();
+        int held = (int) Math.round(com.jams.relicforge.core.workshop.StitchGame.TAUT * com.jams.relicforge.core.workshop.StitchGame.PULL);
+        for (int i = 0; i < com.jams.relicforge.core.workshop.StitchGame.HOLES; i++) {
+            int t = (i + 1) * com.jams.relicforge.core.workshop.StitchGame.BEAT;
+            assertTrue(g.drive(t));
+            g.pull(held);
+            log.add("N," + t);
+            log.add("P," + held);
+        }
+        assertTrue(g.done());
+        assertEquals(1, g.score(), 1e-9);
+        assertEquals(g.score(), com.jams.relicforge.core.workshop.StitchGame.replay(1, 1.0,
+                com.jams.relicforge.core.workshop.StitchGame.lines(log)).score(), 1e-9);
+        com.jams.relicforge.core.workshop.StitchGame slack = new com.jams.relicforge.core.workshop.StitchGame(1, 1.0);
+        slack.drive(7);
+        slack.pull(2);
+        assertTrue(slack.spacing(0) < 1 && slack.tension(0) < 0.5);
+    }
 }

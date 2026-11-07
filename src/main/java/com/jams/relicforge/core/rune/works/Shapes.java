@@ -77,6 +77,7 @@ public final class Shapes {
             case TENDER -> tender(t, key, face);
             // A Ticker is its keystone alone; its writ runs on whatever frame wall it's carved into.
             case TICKER -> made(ModuleKind.TICKER, new LinkedHashSet<>(Set.of(key)), Set.of(), 1, t);
+            case CONSERVATOR -> plinth(t, key, face);
             case REAPER -> reaper(t, key, face);
             case CONCORD -> concord(t, key, face);
             case GATEHOUSE -> gatehouse(ModuleKind.GATEHOUSE, t, key, face, MIN_GATE_W, MIN_GATE_H);
@@ -1177,6 +1178,51 @@ public final class Shapes {
             }
         }
         return made(kind, blocks, inside, inside.size(), t);
+    }
+
+    // --- Conservator ----------------------------------------------------------------------------------
+
+    /**
+     * A Conservator (Vault dungeons step 2): a square plinth of frame blocks 3 or 5 across standing alone at the
+     * keystone's height, an upright of frame on each of its corners, the keystone carved on any face but its underside.
+     * Its size is the plinth's width; its space is the block over the plinth's middle (the box is drawn round the
+     * plinth's middle, one below it).
+     */
+    private static Shape plinth(Terrain t, Cell key, Side face) {
+        if (face == Side.DOWN) return Shape.broken(ModuleKind.CONSERVATOR, "conservator_face");
+        int most = ConservatorRules.WIDE_PLINTH * ConservatorRules.WIDE_PLINTH;
+        Set<Cell> flat = new LinkedHashSet<>();
+        Deque<Cell> open = new ArrayDeque<>();
+        open.add(key);
+        flat.add(key);
+        while (!open.isEmpty()) {
+            Cell c = open.poll();
+            for (Side s : new Side[] {Side.NORTH, Side.SOUTH, Side.EAST, Side.WEST}) {
+                Cell n = c.step(s);
+                if (flat.contains(n) || !t.frame(n)) continue;
+                if (flat.size() >= most) return Shape.broken(ModuleKind.CONSERVATOR, "conservator_plinth");
+                flat.add(n);
+                open.add(n);
+            }
+        }
+        int x0 = Integer.MAX_VALUE, z0 = x0, x1 = Integer.MIN_VALUE, z1 = x1;
+        for (Cell c : flat) {
+            x0 = Math.min(x0, c.x()); z0 = Math.min(z0, c.z());
+            x1 = Math.max(x1, c.x()); z1 = Math.max(z1, c.z());
+        }
+        int w = x1 - x0 + 1, d = z1 - z0 + 1;
+        if (w != d || (w != ConservatorRules.NARROW_PLINTH && w != ConservatorRules.WIDE_PLINTH) || flat.size() != w * d) {
+            return Shape.broken(ModuleKind.CONSERVATOR, "conservator_plinth");
+        }
+        Set<Cell> blocks = new LinkedHashSet<>(flat);
+        for (int[] corner : new int[][] {{x0, z0}, {x0, z1}, {x1, z0}, {x1, z1}}) {
+            Cell up = new Cell(corner[0], key.y() + 1, corner[1]);
+            if (!t.frame(up)) return Shape.broken(ModuleKind.CONSERVATOR, "conservator_uprights");
+            blocks.add(up);
+            for (int y = 2; y <= 3 && t.frame(up.add(0, y - 1, 0)); y++) blocks.add(up.add(0, y - 1, 0));
+        }
+        Cell middle = new Cell(x0 + w / 2, key.y() + 1, z0 + w / 2);
+        return made(ModuleKind.CONSERVATOR, blocks, new LinkedHashSet<>(Set.of(middle)), w, t);
     }
 
     private static Shape anchor(Terrain t, Cell key, Side face) {

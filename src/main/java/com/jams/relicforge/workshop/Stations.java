@@ -64,7 +64,7 @@ public final class Stations {
 
     /** The stations that have levels of their own. The Bellows and the Quench Trough are fixtures of their stations. */
     public enum Kind {
-        CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, INSCRIPTION_TABLE, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM,
+        CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, INSCRIPTION_TABLE, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM, LATHE, STITCHING_FRAME,
         JEWELLERS_BENCH, INLAY_BENCH, WIRE_BENCH;
 
         @Nullable
@@ -79,6 +79,8 @@ public final class Stations {
                 case GRINDSTONE_MILL -> GRINDSTONE_MILL;
                 case ARMOURERS_STAND -> ARMOURERS_STAND;
                 case BALANCE_BEAM -> BALANCE_BEAM;
+                case LATHE -> LATHE;
+                case STITCHING_FRAME -> STITCHING_FRAME;
                 case JEWELLERS_BENCH -> JEWELLERS_BENCH;
                 case INLAY_BENCH -> INLAY_BENCH;
                 case WIRE_BENCH -> WIRE_BENCH;
@@ -132,6 +134,12 @@ public final class Stations {
                     new Fixture("smithing_table", 1, is(Blocks.SMITHING_TABLE)), tempered, resonant);
             case BALANCE_BEAM -> List.of(new Fixture("chains", 2, is(Blocks.CHAIN)),
                     new Fixture("lantern", 1, s -> s.is(Blocks.LANTERN) || s.is(Blocks.SOUL_LANTERN)), tempered, resonant);
+            // rf753 step 3: a chisel chest (a barrel) and a flywheel (a stonecutter's wheel); from level 4 powered.
+            case LATHE -> List.of(new Fixture("chisel_chest", 1, is(Blocks.BARREL)),
+                    new Fixture("flywheel", 1, is(Blocks.STONECUTTER)), tempered, resonant);
+            // A loom, then a spool rack (two blocks of wool: waxed thread forgives the pull).
+            case STITCHING_FRAME -> List.of(new Fixture("loom", 1, is(Blocks.LOOM)),
+                    new Fixture("spool_rack", 2, s -> s.is(BlockTags.WOOL)), tempered, resonant);
             // Forging rework step 4: a loupe (tinted glass) shows the grain clearer and opens the recut; a stonecutter's wheel.
             case JEWELLERS_BENCH -> List.of(new Fixture("loupe", 1, is(Blocks.TINTED_GLASS)),
                     new Fixture("cutting_wheel", 1, is(Blocks.STONECUTTER)), tempered, resonant);

@@ -101,6 +101,11 @@ public final class WorkpieceNbt {
         // rf750: a cast work's pour, cracks and soul.
         w.integrity = t.contains("Integrity") ? t.getDouble("Integrity") : 1;
         w.cracks = t.getInt("Cracks");
+        ListTag fits = t.getList("Fittings", Tag.TAG_STRING); // rf753
+        for (int i = 0; i < fits.size(); i++) {
+            com.jams.relicforge.core.workshop.Fitting f = com.jams.relicforge.core.workshop.Fitting.decode(fits.getString(i));
+            if (f != null) w.fit(f);
+        }
         if (t.contains("Soul")) {
             try {
                 w.soul = Rarity.byId(t.getString("Soul"));
@@ -187,6 +192,9 @@ public final class WorkpieceNbt {
             ListTag er = new ListTag();
             for (double d : w.echoRolls) er.add(DoubleTag.valueOf(d));
             t.put("EchoRolls", er);
+            ListTag fits = new ListTag();
+            for (com.jams.relicforge.core.workshop.Fitting f : w.fittings) fits.add(net.minecraft.nbt.StringTag.valueOf(f.encode()));
+            t.put("Fittings", fits);
         }
         if (w.rules >= WorkState.RELIC_CAST_RULES) {
             if (w.cap != null) t.putString("Cap", w.cap.id());

@@ -56,6 +56,8 @@ public final class WorkState {
     /** rf750: the sacrifice's affix this work carries on (the font's echo, at {@link SoulRules#ECHO} of its rolls), or "". */
     public String echo = "";
     public String echoElement = "";
+    /** rf753 (forging rework step 3): the fittings joined at the Fitter's Bench, one per slot at most. */
+    public final List<Fitting> fittings = new ArrayList<>();
     public List<Double> echoRolls = new ArrayList<>();
     public long seed;
     /** The work's elements, leading one first: these are the altar's rings and the essence's element. */
@@ -141,6 +143,19 @@ public final class WorkState {
     /** rf750 step 2: the finishing pass this cast work's kind gets, or null for none. */
     public Finish finish() {
         return Finish.of(com.jams.relicforge.core.artifact.ArtifactKind.byId(lean));
+    }
+
+    /** rf753: fits {@code f} in its slot (replacing what was there); returns the fitting it replaced, or null. */
+    public Fitting fit(Fitting f) {
+        Fitting old = null;
+        for (int i = 0; i < fittings.size(); i++) {
+            if (fittings.get(i).slot() == f.slot()) {
+                old = fittings.set(i, f);
+                return old;
+            }
+        }
+        fittings.add(f);
+        return null;
     }
 
     /** rf750: whether this work was cast at the Casting Forge and runs the new order. */

@@ -81,6 +81,14 @@ public final class Grading {
                 weight += 0.8;
             }
         }
+        // rf753: fittings at 0.5 each, at most 1.5 together; empty slots are left out.
+        if (!w.fittings.isEmpty()) {
+            double each = Math.min(0.5, 1.5 / w.fittings.size());
+            for (Fitting f : w.fittings) {
+                sum += each * f.quality();
+                weight += each;
+            }
+        }
         return weight == 0 ? 0 : sum / weight;
     }
 

@@ -56,7 +56,7 @@ public final class WorksRules {
             case BORE -> size;
             // Per cell of field: a 9 by 9 field reaps four plots a second.
             case REAPER -> 0.05 * Math.min(Shapes.MAX_FIELD, size);
-            case CISTERN, ANCHOR, CONCORD, TAP, TENDER, TICKER -> 0;
+            case CISTERN, ANCHOR, CONCORD, TAP, TENDER, TICKER, CONSERVATOR -> 0;
             // Grand works don't work items through a queue (a Gatehouse passes them on at once).
             case GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR, SPIRE, WARD, QUICKENING, GARDEN, DEMESNE, CHOIR, BREACH, APOTHEOSIS, WITNESS -> 0;
         };
@@ -73,7 +73,7 @@ public final class WorksRules {
             case REAPER -> 0.5;
             case CAULDRON -> 1.5;
             // An etching's Mana is its own (core.rune.works.Etching.cost); a Reliquary's by what it does.
-            case KILN, CISTERN, ANCHOR, ETCHER, RELIQUARY, CONCORD, TAP, TENDER, TICKER -> 0;
+            case KILN, CISTERN, ANCHOR, ETCHER, RELIQUARY, CONCORD, TAP, TENDER, TICKER, CONSERVATOR -> 0;
             case GATEHOUSE, LODESTAR, ORRERY, WELLSPRING, REACTOR, SPIRE, WARD, QUICKENING, GARDEN, DEMESNE, CHOIR, BREACH, APOTHEOSIS, WITNESS -> 0;
         };
     }

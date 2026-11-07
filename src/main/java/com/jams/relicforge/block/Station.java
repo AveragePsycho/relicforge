@@ -20,6 +20,10 @@ public enum Station {
     GRINDSTONE_MILL(Stage.FINISH),
     ARMOURERS_STAND(Stage.FINISH),
     BALANCE_BEAM(Stage.FINISH),
+    /** rf753 step 3: the fitting stations, and the bench that joins fittings to a finished head. */
+    LATHE(Stage.FIT),
+    STITCHING_FRAME(Stage.FIT),
+    FITTERS_BENCH(null),
     /** Relic forging rework step 2: the Jeweller's Bench, where a relic is faceted (and a gem cut). */
     JEWELLERS_BENCH(Stage.FACET),
     /** Forging rework step 4: the Inlay Bench, the Inscription Table moved, for every work cast at the Casting Forge. */
@@ -40,7 +44,8 @@ public enum Station {
 
     /** rf750: whether the old forging path (relics, modules, sundries, pre-rework works) runs a stage here. */
     public boolean oldPath() {
-        return this != SOUL_FONT && stage != Stage.FINISH && this != JEWELLERS_BENCH && this != INLAY_BENCH && this != WIRE_BENCH;
+        return this != SOUL_FONT && stage != Stage.FINISH && stage != Stage.FIT && this != FITTERS_BENCH
+                && this != JEWELLERS_BENCH && this != INLAY_BENCH && this != WIRE_BENCH;
     }
 
     /** rf750 step 2: the finishing pass this station gives, or null. */

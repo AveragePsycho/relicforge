@@ -49,6 +49,13 @@ public final class ModBlocks {
             new double[][]{{3, 0, 3, 13, 2, 13}, {7, 2, 7, 9, 8, 9}, {3, 8, 5, 13, 15, 11}});
     public static final RegistryObject<WorkshopStationBlock> BALANCE_BEAM = station(Station.BALANCE_BEAM, SoundType.WOOD, 1.5f, 0,
             new double[][]{{4, 0, 4, 12, 2, 12}, {7, 2, 7, 9, 14, 9}, {0, 14, 7, 16, 15.5, 9}, {0.5, 7, 5, 5.5, 8.5, 11}, {10.5, 7, 5, 15.5, 8.5, 11}});
+    // rf753 step 3: the fitting stations. Shapes face north.
+    public static final RegistryObject<WorkshopStationBlock> LATHE = station(Station.LATHE, SoundType.WOOD, 1.5f, 0,
+            new double[][]{{0, 0, 4, 16, 2, 12}, {1, 2, 6, 3, 10, 10}, {13, 2, 6, 15, 10, 10}, {3, 6.5, 7, 13, 8.5, 9}, {5, 2, 2, 11, 4, 5}});
+    public static final RegistryObject<WorkshopStationBlock> STITCHING_FRAME = station(Station.STITCHING_FRAME, SoundType.WOOD, 1.5f, 0,
+            new double[][]{{2, 0, 6, 14, 2, 10}, {2, 2, 7, 4, 15, 9}, {12, 2, 7, 14, 15, 9}, {4, 5, 7.5, 12, 13, 8.5}});
+    public static final RegistryObject<WorkshopStationBlock> FITTERS_BENCH = station(Station.FITTERS_BENCH, SoundType.WOOD, 1.5f, 0,
+            new double[][]{{0.5, 0, 2, 15.5, 11, 14}, {2, 11, 4, 6, 13, 8}, {10, 11, 9, 14, 12, 12}});
     // Forging rework step 4 (relic thread): the Jeweller's, Inlay and Wire Benches. Shapes face north.
     public static final RegistryObject<WorkshopStationBlock> JEWELLERS_BENCH = station(Station.JEWELLERS_BENCH, SoundType.WOOD, 1.5f, 0,
             new double[][]{{1, 0, 3, 15, 11, 13}, {2, 11, 5, 9, 13, 11}, {10, 11, 6, 14, 15, 10}});
@@ -805,6 +812,26 @@ public final class ModBlocks {
                 BLIGHT_WARD.get(), BLIGHT_TURRET.get(), BLIGHT_MORTAR.get(), BLIGHT_PORT.get(), BLIGHT_THORN.get(), BLIGHT_TETHER.get(),
                 BLIGHT_SHIELD.get(), BLIGHT_SPECIMEN.get(), BLIGHT_BODY.get(), BLIGHT_VENT.get());
     }
+
+    /**
+     * The Conservator (Vault dungeons step 2): a protected block's ghost while it regrows (passable, unbreakable, drops
+     * nothing), and the House's own Conservator, the Font that feeds it without end and the conduit between them. None
+     * can be had in survival; the House blocks drop nothing.
+     */
+    public static final RegistryObject<com.jams.relicforge.rune.conserve.PreservedGhostBlock> PRESERVED_GHOST = BLOCKS.register("preserved_ghost",
+            () -> new com.jams.relicforge.rune.conserve.PreservedGhostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.NONE)
+                    .strength(-1f, 3600000f).noCollission().noOcclusion().forceSolidOn().pushReaction(PushReaction.BLOCK)
+                    .sound(SoundType.AMETHYST).noLootTable().isValidSpawn((s, l, p, e) -> false).isSuffocating((s, l, p) -> false)
+                    .isViewBlocking((s, l, p) -> false)));
+    public static final RegistryObject<com.jams.relicforge.rune.conserve.HouseConservatorBlock> HOUSE_CONSERVATOR = BLOCKS.register("house_conservator",
+            () -> new com.jams.relicforge.rune.conserve.HouseConservatorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE)
+                    .strength(6f, 12f).sound(SoundType.DEEPSLATE_BRICKS).lightLevel(s -> 4).noLootTable()));
+    public static final RegistryObject<com.jams.relicforge.rune.conserve.HouseFontBlock> HOUSE_FONT = BLOCKS.register("house_font",
+            () -> new com.jams.relicforge.rune.conserve.HouseFontBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .strength(5f, 12f).sound(SoundType.AMETHYST).lightLevel(s -> 11).noLootTable()));
+    public static final RegistryObject<Block> HOUSE_CONDUIT = BLOCKS.register("house_conduit",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3f, 8f)
+                    .sound(SoundType.COPPER).noLootTable()));
 
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);

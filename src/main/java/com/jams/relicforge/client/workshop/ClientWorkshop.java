@@ -23,6 +23,7 @@ public final class ClientWorkshop {
                 case "blunt" -> new BalanceScreen(p);
                 default -> new GrindScreen(p);
             };
+            case FIT -> p.options().size() > 1 && p.options().get(1).equals("lathe") ? new LatheScreen(p) : new StitchScreen(p);
         };
         Minecraft.getInstance().setScreen(screen);
     }

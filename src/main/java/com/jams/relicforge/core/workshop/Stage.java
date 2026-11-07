@@ -33,6 +33,11 @@ public enum Stage {
      */
     FINISH,
     /**
+     * rf753 (forging rework step 3): a fitting turned at the Lathe or sewn at the Stitching Frame. Not a stage of any work:
+     * it makes a fitting item from a blank, and no order runs it.
+     */
+    FIT,
+    /**
      * Relic forging rework step 2: the Jeweller's Bench. The rough crystal is cleaved along its grain and its faces
      * ground ({@link FacetGame}); each face glints with one of the relic's minor parts, and one may be recut. Gives clarity.
      */

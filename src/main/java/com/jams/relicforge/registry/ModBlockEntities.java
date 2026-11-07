@@ -29,7 +29,8 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("workshop_station", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.StationBlockEntity::new,
                     ModBlocks.BELLOWS_FURNACE.get(), ModBlocks.FORGE_ANVIL.get(), ModBlocks.RESONANCE_ALTAR.get(),
                     ModBlocks.INSCRIPTION_TABLE.get(), ModBlocks.QUENCH_TROUGH.get(), ModBlocks.GRINDSTONE_MILL.get(),
-                    ModBlocks.ARMOURERS_STAND.get(), ModBlocks.BALANCE_BEAM.get(),
+                    ModBlocks.ARMOURERS_STAND.get(), ModBlocks.BALANCE_BEAM.get(), ModBlocks.LATHE.get(),
+                    ModBlocks.STITCHING_FRAME.get(), ModBlocks.FITTERS_BENCH.get(),
                     ModBlocks.JEWELLERS_BENCH.get(), ModBlocks.INLAY_BENCH.get(), ModBlocks.WIRE_BENCH.get()).build(null));
 
     // rf750 (forging rework): stations and parts that hold items.
@@ -113,4 +114,13 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.blight.block.HegemonModelBlockEntity>> HEGEMON_MODEL =
             BLOCK_ENTITIES.register("blight_model", () -> BlockEntityType.Builder.of(com.jams.relicforge.blight.block.HegemonModelBlockEntity::new,
                     ModBlocks.BLIGHT_MODEL.get()).build(null));
+    /** Vault dungeons step 2: a protected block's ghost (what it was, its block entity, when it regrows) and a House Conservator. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.rune.conserve.PreservedGhostBlockEntity>> PRESERVED_GHOST =
+            BLOCK_ENTITIES.register("preserved_ghost", () -> BlockEntityType.Builder.of(com.jams.relicforge.rune.conserve.PreservedGhostBlockEntity::new,
+                    ModBlocks.PRESERVED_GHOST.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.rune.conserve.HouseConservatorBlockEntity>> HOUSE_CONSERVATOR =
+            BLOCK_ENTITIES.register("house_conservator", () -> BlockEntityType.Builder.of(com.jams.relicforge.rune.conserve.HouseConservatorBlockEntity::new,
+                    ModBlocks.HOUSE_CONSERVATOR.get()).build(null));
 }

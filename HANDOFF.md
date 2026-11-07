@@ -12862,6 +12862,37 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf753: Vault dungeons step 2, the Conservator (Jams 2026-11-07, all A)
+
+- New ordinary Runeworks module `ModuleKind.CONSERVATOR` (rune `conservator`, shape `qwdwq`): a square plinth of frame
+  3 or 5 across standing alone, an upright on each corner, the keystone carved on it (`Shapes.plinth`). Not in
+  `ordinary()` (no writ entry, doesn't move the Grand Works bar). Numbers in pure `core.rune.works.ConservatorRules`:
+  box reaches 2/4/8 out (Crude/Tempered/Resonant), +2 for a wide plinth, round the plinth's middle; upkeep per order
+  0.4 + 0.6 per 1000 blocks a second; regrow 60 ticks; mining x4 slower; Plumb 100 ticks; falls 1200 ticks unpaid.
+- `rune/Conservators`: orders up per dimension (`Kept`: box, order bits, owner or null for the House, keystone,
+  until). The module's page toggles `conserve_<order>`; it pays each cycle like an Anchor, idles if its box reaches
+  ground its carver may not build on (corners + middle through `Machines.allowed`, cached 10 s) or meets another
+  side's order. Its carver, their Crew and their creatures are never bound; creative/spectators never are.
+- Hold watches instead of cancelling: a bound BreakEvent (pick, relic power through `Casters.mayEdit`, rune machine,
+  claim probes) notes the block + its block entity; if it's gone at the end of the tick its drops/xp never join
+  (`EntityJoinLevelEvent` at that block, same tick) and a `preserved_ghost` stands there (passable, unbreakable,
+  `forceSolidOn` so fluids can't wash it, drawn by `PreservedGhostRenderer` as the old block, pale) and regrows
+  with its block entity, pushing anyone in it out the near face. Blasts are ghosted at once; `LivingDestroyBlockEvent`
+  cancelled. Creature powers reach it through `Casters.mayEdit` (`Conservators.asked`). Kept blocks ring a bell
+  when hit. Bar cancels EntityPlaceEvent (not relic powers' own blocks: `Conservators.asking` wraps mayEdit). Dam
+  cancels buckets and every 4 ticks takes out fluid fed in from outside at the box's shell (shells up to 40k).
+  Fix cancels pistons touching the box and Endermen griefing near it. Bolt cancels pearl/chorus/Enderman teleports
+  into it. Plumb crumbles placed blocks after 5 s (creak 1 s before). Unsnared refuses leads, cobwebs, mobs boarding
+  boats/carts. Each thing turned aside costs the keystone Mana; the House pays nothing.
+- House blocks (Operator Utilities tab, no drops): `house_conservator` (block entity: reach each way, default 8, and
+  orders, default all but Plumb; `/relicforge conservator <pos> size|orders|show`, `/relicforge conservator list`)
+  keeps an order binding everyone while House Conduits join it to a `house_font`; break the Font or a conduit and
+  it falls. Dungeon code can raise standing orders with `Conservators.house(level, key, box, orders, until)`.
+- Assets `tools/gen_conservator_assets.py`, English `tools/conservator_lang.py`, guide pages after the Ticker's.
+- Not done: relic blinks under Bolt (only vanilla teleports), Blight taking blocks under Fix. Tests: `ConservatorTest`.
+  Not playtested.
+- Next: step 3, the dungeon planner.
+
 ## rf750: Vault dungeons step 1, Vaults take precedence (Jams 2026-11-07, all A)
 
 - Design doc: https://claude.ai/artifact/CnaHN5chXkh6461XcdfR3a (Vault dungeons, the Conservator, Vaults that hold
@@ -13801,3 +13832,25 @@ right one). Each logs its input in the result's `runes` and the server replays i
   carried hot works cool at half speed. "Lit" is not checked (the Hearth has no lit state).
 - Left: blunt/armour pass stat leanings (finish only feeds quality now), gear twists at the font, fittings (step 3+),
   guide pages, real textures.
+
+## rf753: forging rework step 3, fittings part 1 (Fitter's Bench, Lathe, Stitching Frame) and stat leanings
+
+Not playtested. Q14 A/Q15 A: fittings are optional slots (`core/workshop/FittingSlot.of(kind)`), each its own item
+(`item/FittingItem`, NBT `Fitting` = `Fitting.encode()`: slot|material|element|quality), joined at the **Fitter's
+Bench** (`FittingService.fit`: use it holding a finished cast head, next stage the Soul Font; each slot takes the best
+carried fitting that beats what's there, the replaced one comes back). They sit on `WorkState.fittings` (NBT
+`Fittings`) and count in `Grading.castScore` at 0.5 each, 1.5 at most, empty slots left out.
+- **Lathe** (`LatheGame`, `LatheScreen`): a blank (planks, log, bone, any ingot) turned to a guard, grip, pommel, haft
+  or bezel: Space pumps (pole lathe L1-2, flywheel L3 = stonecutter fixture, powered L4), hold to cut, mouse x column,
+  y depth; reaching more than 0.22*window below the surface catches (gouge, spin stalls, -0.08 each).
+- **Stitching Frame** (`StitchGame`, `StitchScreen`): leather/wool + 1 string -> wrap, padding or straps. Space on
+  the tick drives the needle, hold the mouse to pull taut (release at 0.7 of the pull); spool rack (2 wool) at L3
+  forgives the pull. Both games use `Stage.FIT` packets, routed to `FittingService` like the Casting Table's.
+- **Workmanship** (`core/workshop/Workmanship`, stack tag `Workmanship`, applied in `ArtifactNbt.profile(stack)` with
+  an LRU): a cast piece keeps integrity, form, its finish and fittings, and each leans its stat (integrity ->
+  durability, form -> damage/armor, edge -> damage + crit chance, armour finish -> toughness + KB resist, blunt finish
+  -> damage + knockback, guard -> resistance, grip/haft -> attack speed, pommel -> crit damage, wrap -> stamina regen,
+  padding -> KB resist + toughness, straps -> status resist, gem -> its element's power, inlay -> element power).
+  Loot and older pieces carry none. The tooltip lists fittings.
+- Relic slots BEZEL/LENS/COIL exist for the relic thread (no artifact effect). Step 4 (jeweller, wire, inlay benches)
+  is the relic thread's, for both kinds, outputting `FittingItem` GEM/INLAY. Material properties on fittings: not yet.

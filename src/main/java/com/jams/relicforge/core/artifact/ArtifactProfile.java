@@ -255,6 +255,11 @@ public record ArtifactProfile(ArtifactGenome genome, ArtifactBase base, Artifact
                 com.jams.relicforge.core.signature.Signature.NONE); // a stand-in: no signature of its own
     }
 
+    /** rf753: this profile with other numbers and stats (a cast piece's workmanship, core.workshop.Workmanship). */
+    public ArtifactProfile withNumbers(Map<String, Double> numbers, Map<String, Double> stats) {
+        return new ArtifactProfile(genome, base, material, numbers, stats, implicits, affixes, relicBook, gearRules, setKey, sigils, trait, alloy);
+    }
+
     public double number(String key) {
         return numbers.getOrDefault(key, 0.0);
     }

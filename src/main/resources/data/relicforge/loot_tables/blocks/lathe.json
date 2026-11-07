@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "relicforge:lathe",
+     "functions": [
+      {
+       "function": "minecraft:copy_state",
+       "block": "relicforge:lathe",
+       "properties": [
+        "tier"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
