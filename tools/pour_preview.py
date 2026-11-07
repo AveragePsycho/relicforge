@@ -171,7 +171,7 @@ def pour(t, rgb, k):
         els.append(liquid((5 / 16, y0, z0), (11 / 16, y1, z1), flow, 0, ('up',)))
     # Through B's floor into T1 (0,1,2); off D's south end into T2 (0,1,4).
     for tz, src_at, kind in ((2, 6, 'drop'), (4, 8, 'spill')):
-        at = src_at + FALL
+        at = src_at + FALL + (STEP if kind == 'spill' else 0)
         fill = max(0, min(1, (t - at) / TICKS))
         surface = 1 + 13 / 16 + (0.3 + 1.4 * fill) / 16
         if kind == 'drop':
@@ -179,23 +179,14 @@ def pour(t, rgb, k):
             if s:
                 els.append(liquid((0.5 - w, s[0], tz + 0.5 - w), (0.5 + w, s[1], tz + 0.5 + w), flow, 0, ('north', 'south', 'east', 'west')))
         else:
-            head = min(1, max(0, (t - src_at) / FALL)); tail = min(1, max(0, (t - TICKS - src_at) / FALL))
-            if head > 0 and tail < 1:
-                ax, ay, az = 0.5, 2 + 2 / 16 + 1.0 / 16, 4.0
-                bx, by, bz = 0.5, surface, 4 + 0.28
-                n = 8
-                prev = None
-                for i in range(n + 1):
-                    f = i / n
-                    if f < tail or f > head:
-                        prev = None
-                        continue
-                    p = (ax, ay + (by - ay) * f * f, az + (bz - az) * math.sqrt(f))
-                    if prev:
-                        ww = 3 / 16 * (1 - 0.45 * f)
-                        els.append(liquid((0.5 - ww, min(prev[1], p[1]) - 0.4 / 16, min(prev[2], p[2])),
-                                          (0.5 + ww, max(prev[1], p[1]) + 0.4 / 16, max(prev[2], p[2]) + 0.01), flow, 0, ('up', 'east', 'west', 'south')))
-                    prev = p
+            # Off the open end the way vanilla fluid leaves a ledge: flat over the lip to the open block's middle, then down.
+            run = min(1, max(0, (t - src_at) / STEP)); gone = min(1, max(0, (t - TICKS - src_at) / STEP))
+            if run > 0 and gone < 1:
+                lip = 2 + 2 / 16 + 0.2 / 16 + 1.6 / 16 * (1 - gone)
+                els.append(liquid((5 / 16, lip - 0.8 / 16, 4.0), (11 / 16, lip, 4.0 + (0.5 + w) * run), flow, 0, ('up', 'east', 'west', 'south')))
+                s2 = stream_span(lip, surface, t, src_at + STEP)
+                if s2:
+                    els.append(liquid((0.5 - w, s2[0], tz + 0.5 - w), (0.5 + w, s2[1], tz + 0.5 + w), flow, 0, ('north', 'south', 'east', 'west')))
         if fill > 0:
             cool = max(0, min(1, (t - at - TICKS) / COOL))
             idx = len(tints)

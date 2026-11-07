@@ -47,8 +47,8 @@ import java.util.TreeMap;
  * <p>
  * The pour now runs the way metal does. The faucet opens and a straight stream falls from its nozzle; it lands in the
  * channel under it and the channel fills, cell by cell along the run ({@link Run}), the flow texture running downstream;
- * it drops through a channel's floor or a spout into a table under it, or runs off a channel's open end into a table a
- * block lower. Each stream's head falls from the lip before it lands, and when the faucet shuts its tail falls after it.
+ * it drops through a channel's floor or a spout into a table under it, or runs off a channel's open end and falls
+ * straight down, as vanilla fluid leaves a ledge, into a table a block lower. Each stream's head falls from the lip before it lands, and when the faucet shuts its tail falls after it.
  * The mold fills from its gate, glows, then sets dark; the casting is then shown lying in it until it's knocked out
  * (workshop.CastRelease, drawn by HeldItemsRenderer).
  */
@@ -263,7 +263,8 @@ public final class ClientCastFx {
                     }
                 }
                 r.feed.put(tb, src);
-                if (src != null) r.tableAt.put(tb, r.at.get(src) + (r.roles.get(src) == Role.SPOUT ? STEP : FALL));
+                if (src != null) r.tableAt.put(tb, r.at.get(src) + (r.roles.get(src) == Role.SPOUT ? STEP : FALL)
+                        + (src.equals(tb.above()) ? 0 : STEP)); // off an open end: it runs over the lip first
             }
             // Molds with no cell over them fill from the mold beside them (several molds on one pour).
             for (BlockPos tb : tables) {
@@ -529,34 +530,27 @@ public final class ClientCastFx {
     }
 
     /**
-     * Metal running off the open end of the channel at {@code c} on side {@code d} and falling to {@code land}: it leaves
-     * the lip moving outward and arcs down into {@code into} (a lower channel or a table a block down).
+     * Metal running off the open end of the channel at {@code c} on side {@code d} into {@code into}, a block lower beside
+     * it, the way vanilla fluid leaves a ledge (Jams 2026-11-07: "a straight downward pour that mimics how vanilla fluids
+     * function"): it runs flat over the lip into the open block beside the channel, to its middle, then falls straight
+     * down there to {@code land}.
      */
     private static void spill(Ink ink, BlockPos c, Direction d, double land, BlockPos into, float t, int at, int ticks, int rgb) {
-        double lipY = c.getY() + CH_FLOOR + CH_DEPTH * 0.6;
-        Vec3 a = new Vec3(c.getX() + 0.5 + d.getStepX() * 0.5, lipY, c.getZ() + 0.5 + d.getStepZ() * 0.5);
-        // It lands a quarter block in, short of the middle, the way a pour off a lip does.
-        Vec3 b = new Vec3(into.getX() + 0.5 - d.getStepX() * 0.22, land, into.getZ() + 0.5 - d.getStepZ() * 0.22);
-        float head = Math.min(1, Math.max(0, (t - at) / FALL)), tail = Math.min(1, Math.max(0, (t - ticks - at) / FALL));
-        if (head <= 0 || tail >= 1) return;
-        int steps = 8;
-        Vec3 prev = null;
-        double run = 0;
-        for (int i = 0; i <= steps; i++) {
-            double f = i / (double) steps;
-            if (f < tail - 1e-6 || f > head + 1e-6) {
-                prev = null;
-                continue;
-            }
-            // Out over the lip first, then falling: the horizontal leads, the drop follows f squared.
-            Vec3 p = new Vec3(a.x + (b.x - a.x) * Math.sqrt(f), a.y + (b.y - a.y) * f * f, a.z + (b.z - a.z) * Math.sqrt(f));
-            if (prev != null) {
-                double len = p.distanceTo(prev);
-                ribbon(ink, prev, p, (CH_IN1 - CH_IN0) / 2 * (1 - 0.45 * f), run, run + len, rgb);
-                run += len;
-            }
-            prev = p;
-        }
+        float run = Math.min(1, Math.max(0, (t - at) / STEP)), gone = Math.min(1, Math.max(0, (t - ticks - at) / STEP));
+        if (run <= 0 || gone >= 1) return;
+        double lipY = c.getY() + CH_FLOOR + 0.2 / 16 + CH_DEPTH * (1 - gone);
+        BlockPos over = c.relative(d);
+        double ox = over.getX() + 0.5, oz = over.getZ() + 0.5;
+        // The flat run out over the lip to the open block's middle (plus the stream's width, so the fall joins it).
+        double reach = (0.5 + STREAM) * run;
+        double x0 = d.getStepX() > 0 ? over.getX() : d.getStepX() < 0 ? over.getX() + 1 - reach : c.getX() + CH_IN0;
+        double x1 = d.getStepX() > 0 ? over.getX() + reach : d.getStepX() < 0 ? over.getX() + 1 : c.getX() + CH_IN1;
+        double z0 = d.getStepZ() > 0 ? over.getZ() : d.getStepZ() < 0 ? over.getZ() + 1 - reach : c.getZ() + CH_IN0;
+        double z1 = d.getStepZ() > 0 ? over.getZ() + reach : d.getStepZ() < 0 ? over.getZ() + 1 : c.getZ() + CH_IN1;
+        flat(ink, x0, z0, x1, z1, lipY, d, rgb, 255);
+        box(ink, ink.flow, x0, lipY - 0.8 / 16, z0, x1, lipY, z1, rgb, 255, f -> f != Direction.UP);
+        // Then straight down in the middle of that block.
+        stream(ink, ox, oz, lipY, land, t, at + STEP, ticks, rgb);
     }
 
     /**
@@ -608,24 +602,6 @@ public final class ClientCastFx {
             case EAST -> face(ink, ink.flow, a, h, c, a, h, d, b, h, d, b, h, c, (float) fz0, (float) fx0, (float) fz1, (float) fx1, rgb, bright, 0, 1, 0, false);
             default -> face(ink, ink.flow, a, h, c, a, h, d, b, h, d, b, h, c, (float) fz0, (float) (1 - fx0), (float) fz1, (float) (1 - fx1), rgb, bright, 0, 1, 0, false);
         }
-    }
-
-    /** A ribbon of falling metal from {@code a} to {@code b}: a flat-topped strip of half-width {@code w}, flow along it. */
-    private static void ribbon(Ink ink, Vec3 a, Vec3 b, double w, double v0, double v1, int rgb) {
-        Vec3 along = b.subtract(a);
-        Vec3 across = new Vec3(-along.z, 0, along.x);
-        if (across.lengthSqr() < 1e-8) across = new Vec3(1, 0, 0);
-        across = across.normalize().scale(w);
-        double thick = 0.8 / 16;
-        Vec3 a0 = a.subtract(across), a1 = a.add(across), b0 = b.subtract(across), b1 = b.add(across);
-        float fv0 = (float) (v0 - Math.floor(v0)), fv1 = fv0 + (float) (v1 - v0);
-        if (fv1 > 1) fv1 = 1;
-        // Top, and the two edges (thin) so it has body seen from the side.
-        face(ink, ink.flow, a0, b0, b1, a1, fv0, fv1, rgb, 0, 1, 0);
-        Vec3 dn = new Vec3(0, -thick, 0);
-        face(ink, ink.flow, a0, a0.add(dn), b0.add(dn), b0, fv0, fv1, rgb, (float) -across.x, 0, (float) -across.z);
-        face(ink, ink.flow, b1, b1.add(dn), a1.add(dn), a1, fv0, fv1, rgb, (float) across.x, 0, (float) across.z);
-        face(ink, ink.flow, a0.add(dn), a1.add(dn), b1.add(dn), b0.add(dn), fv0, fv1, rgb, 0, -1, 0);
     }
 
     /** The widths cut into the mold or matrix on a table (the same Mold/Matrix profile the model is cut from), or null. */
@@ -719,15 +695,6 @@ public final class ClientCastFx {
             vert(ink, s, x2, y2, z2, u1, v1, r, g, b, nx, ny, nz);
             vert(ink, s, x3, y3, z3, u0, v1, r, g, b, nx, ny, nz);
         }
-    }
-
-    /** A quad from vector corners a, a', b', b (a..b runs along v from v0 to v1; across is u 0..1). */
-    private static void face(Ink ink, TextureAtlasSprite s, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float v0, float v1, int rgb, float nx, float ny, float nz) {
-        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
-        vert(ink, s, (float) p0.x, (float) p0.y, (float) p0.z, 0.3f, v0, r, g, b, nx, ny, nz);
-        vert(ink, s, (float) p1.x, (float) p1.y, (float) p1.z, 0.3f, v1, r, g, b, nx, ny, nz);
-        vert(ink, s, (float) p2.x, (float) p2.y, (float) p2.z, 0.7f, v1, r, g, b, nx, ny, nz);
-        vert(ink, s, (float) p3.x, (float) p3.y, (float) p3.z, 0.7f, v0, r, g, b, nx, ny, nz);
     }
 
     private static void vert(Ink ink, TextureAtlasSprite s, float x, float y, float z, float u, float v, int r, int g, int b, float nx, float ny, float nz) {
