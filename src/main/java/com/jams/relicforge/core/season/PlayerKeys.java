@@ -21,7 +21,8 @@ public final class PlayerKeys {
     public static final Set<String> KEEP = Set.of("RelicforgeReturn", "relicforge_guide_given", "relicforge.waymark",
             "relicforge_lantern", "RelicforgeSlip", "RelicforgeControlOwner", "RelicforgeControlFrom",
             "relicforge_blight_marked", "relicforge_blight_shoved", "relicforge_blight_reel_free", "relicforge_research_from",
-            "relicforge_offplan_from", "relicforge_renovation_from", "relicforge_hatch_back", "relicforge_lounge_from");
+            "relicforge_offplan_from", "relicforge_renovation_from", "relicforge_hatch_back", "relicforge_lounge_from",
+            "RelicforgeStacksCame");
     /** Kept, by start (keys built from a prefix). */
     public static final List<String> KEEP_PREFIXES = List.of("relicforge_resist_grace_");
 

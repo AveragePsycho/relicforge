@@ -2,7 +2,7 @@
 """Textures, models and blockstates for the Stacks (Vault dungeons step 4), and their English.
 
   textures/block/stacks_gate_{0..3}.png   a lattice of House alloy, gaps between, 1-4 lit notches on its top bar
-  textures/item/stacks_key.png            a House alloy key with a lit bow
+  models/item/stacks_key.json             a House alloy key in boxes, a lit eye in its bow (House block textures)
   models, blockstate (key=0..3), item models; lang keys in en_us.json.
 
 Deterministic. Run from the repo root:
@@ -11,6 +11,7 @@ Deterministic. Run from the repo root:
 import json
 import os
 import random
+import sys
 
 from PIL import Image
 
@@ -61,24 +62,20 @@ def gate(n):
 
 
 def key():
-    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    # Bow: a ring with a lit eye.
-    for y in range(2, 8):
-        for x in range(2, 8):
-            d = (x - 4.5) ** 2 + (y - 4.5) ** 2
-            if 2.0 <= d <= 7.5:
-                put(im, x, y, EDGE if d > 6 else ALLOY)
-    put(im, 4, 4, LIT)
-    put(im, 5, 5, LIT)
-    put(im, 4, 5, LIT)
-    put(im, 5, 4, LIT)
-    # Shaft down the diagonal, and two bits.
-    for i in range(7):
-        put(im, 7 + i, 7 + i, ALLOY)
-        put(im, 8 + i, 7 + i, EDGE)
-    for bx, by in ((11, 13), (12, 14), (9, 11), (10, 12)):
-        put(im, bx - 2, by + 1 if by < 14 else by, ALLOY)
-    im.save(os.path.join(IT, 'stacks_key.png'))
+    """A cuboid key (no flat sprites): bow ring, lit eye, shaft and two bits, in the House blocks' textures."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gen_backrooms_boss_items as boss
+    t = {'alloy': 'relicforge:block/house_conduit', 'lit': 'relicforge:block/house_font', 'particle': 'relicforge:block/house_conduit'}
+    z0, z1 = 7.5, 8.5
+    e = [boss.box([5, 15, z0], [11, 16, z1], 'alloy'),
+         boss.box([5, 10, z0], [11, 11, z1], 'alloy'),
+         boss.box([5, 11, z0], [6, 15, z1], 'alloy'),
+         boss.box([10, 11, z0], [11, 15, z1], 'alloy'),
+         boss.box([7, 12, 7.6], [9, 14, 8.4], 'lit'),
+         boss.box([7.5, 1, z0], [8.5, 10, z1], 'alloy'),
+         boss.box([8.5, 1, z0], [11, 2.5, z1], 'alloy'),
+         boss.box([8.5, 3.5, z0], [10, 5, z1], 'alloy')]
+    boss.write('stacks_key', t, e, credit=CREDIT)
 
 
 def write(path, d):
@@ -94,7 +91,6 @@ def models():
     write(os.path.join(BS, 'stacks_gate.json'),
           {'variants': {'key=%d' % n: {'model': 'relicforge:block/stacks_gate_%d' % n} for n in range(4)}})
     write(os.path.join(IM, 'stacks_gate.json'), {'parent': 'relicforge:block/stacks_gate_0'})
-    write(os.path.join(IM, 'stacks_key.json'), {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'relicforge:item/stacks_key'}})
 
 
 def lang():
