@@ -87,6 +87,8 @@ public final class CastingService {
         final List<BlockPos> extras = new ArrayList<>();
         /** The units the whole charge must come to: every mold's. */
         int units;
+        /** rf767: an Exo Schematic's cast (one metal, {@link HearthPlan#MATERIAL_COUNT} units, the old module path after). */
+        boolean module;
         /** rf766: the melt's colour, as the kiln shows it. */
         int rgb = 0xFF8A3A;
 
@@ -113,6 +115,8 @@ public final class CastingService {
         if (stack.isEmpty()) return false;
         // Relic forging rework: shards and relics melt into lumen.
         if (relicInput(stack)) return true;
+        // rf767: a Mainspring waits on a shelf to be wound into a sundry at the sundry matrix.
+        if (HearthPlan.mainspring(stack)) return true;
         return HearthPlan.materialOf(RelicContent.artifacts(), stack) != null;
     }
 
@@ -156,6 +160,37 @@ public final class CastingService {
         return out;
     }
 
+    /** rf767: a module's cast pours like a charm's (its game's shape); its base names it to the client. */
+    public static final ArtifactKind MODULE_FORM = ArtifactKind.CHARM;
+    public static final String MODULE_BASE = "@module";
+
+    /**
+     * rf767: the Casting Forge (the kiln's controller) used with an empty hand opens the cast at the nearest Casting Table
+     * within reach that holds a mold, a matrix or an Exo Schematic.
+     */
+    public static void openFrom(ServerPlayer player, BlockPos hearth) {
+        ServerLevel level = player.serverLevel();
+        BlockPos best = null;
+        int r = StationLevel.FIXTURE_REACH;
+        for (BlockPos p : BlockPos.betweenClosed(hearth.offset(-r, -r, -r), hearth.offset(r, r, r))) {
+            if (!(level.getBlockEntity(p) instanceof CastingTableBlockEntity t) || t.get(0).isEmpty() || pending(p)) continue;
+            if (best == null || p.distSqr(hearth) < best.distSqr(hearth)) best = p.immutable();
+        }
+        if (best == null) {
+            for (BlockPos p : channelled(level, hearth)) {
+                if (level.getBlockEntity(p) instanceof CastingTableBlockEntity t && !t.get(0).isEmpty() && !pending(p)) {
+                    best = p;
+                    break;
+                }
+            }
+        }
+        if (best == null) {
+            refuse(player, "no_mold");
+            return;
+        }
+        open(player, best);
+    }
+
     /** The Casting Table used with an empty hand: opens the load. */
     public static void open(ServerPlayer player, BlockPos table) {
         ServerLevel level = player.serverLevel();
@@ -169,6 +204,9 @@ public final class CastingService {
             return;
         }
         ArtifactKind kind = MoldItem.kind(mold);
+        // rf767 (the Hearth replaced, Jams: "all jobs cast"): an Exo Schematic on the table casts its module from one metal.
+        boolean module = kind == null && HearthPlan.schematic(mold);
+        if (module) kind = MODULE_FORM;
         if (kind == null) {
             refuse(player, "no_mold");
             return;
@@ -179,7 +217,8 @@ public final class CastingService {
             refuse(player, "no_kiln");
             return;
         }
-        if (r.capacity() < Mold.units(kind)) {
+        int need = module ? HearthPlan.MATERIAL_COUNT : Mold.units(kind);
+        if (r.capacity() < need) {
             refuse(player, "small_kiln");
             return;
         }
@@ -187,8 +226,8 @@ public final class CastingService {
         // Casting Table a channel run from the Hearth passes, holding a mold of the same kind, fills too, nearest first,
         // as many as the kiln holds.
         List<BlockPos> extras = new ArrayList<>();
-        int units = Mold.units(kind);
-        for (BlockPos p : channelled(level, hearth)) {
+        int units = need;
+        for (BlockPos p : module ? List.<BlockPos>of() : channelled(level, hearth)) {
             if (p.equals(table) || !(level.getBlockEntity(p) instanceof CastingTableBlockEntity other)) continue;
             if (MoldItem.kind(other.get(0)) != kind || pending(p)) continue;
             if (units + Mold.units(kind) > r.capacity() || extras.size() >= MAX_EXTRA) break;
@@ -216,8 +255,9 @@ public final class CastingService {
         long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
         // Expandable stations: a tall chimney stack lifts the kiln's heat ceiling past its level.
         int ceiling = StationBody.ceiling(r.level(), r.rig().count("chimney"));
-        Charge c = new Charge(table.immutable(), hearth.immutable(), kind, MoldItem.base(mold), ceiling, r.capacity(), window, seed,
-                level.getGameTime());
+        Charge c = new Charge(table.immutable(), hearth.immutable(), kind, module ? MODULE_BASE : MoldItem.base(mold), ceiling, r.capacity(),
+                window, seed, level.getGameTime());
+        c.module = module;
         c.extras.addAll(extras);
         c.units = units;
         if (!extras.isEmpty()) aids.add(Component.translatable("screen.relicforge.cast.molds", extras.size() + 1));
@@ -233,7 +273,7 @@ public final class CastingService {
         options.add(hasFuel(player) ? "fuel" : "nofuel");
         for (Entry e : shelves(level, hearth)) {
             options.add(e.index + "|" + ForgeRegistries.ITEMS.getKey(e.stack.getItem()) + "|" + e.material.id() + "|" + e.stack.getCount()
-                    + "|" + e.melt + "|" + (e.material.fits(kind) ? 1 : 0));
+                    + "|" + e.melt + "|" + (module || e.material.fits(kind) ? 1 : 0));
         }
         level.playSound(null, table, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(table, Stage.CAST, false, window, seed, 0,
@@ -308,10 +348,15 @@ public final class CastingService {
             clutch.merge(e.material.id(), w.getValue(), Integer::sum);
             total += w.getValue();
         }
-        if (total != Math.max(Mold.units(c.kind), c.units) || total > c.capacity || Alloying.check(clutch) != Alloying.Problem.NONE) return fail(player, c);
-        for (String id : clutch.keySet()) {
-            ArtifactMaterial m = RelicContent.artifacts().material(id).orElse(null);
-            if (m == null || !fits(m, c.kind, clutch.size() > 1)) return fail(player, c);
+        if (c.module) {
+            // A module stays one metal (rf490).
+            if (total != c.units || total > c.capacity || clutch.size() != 1) return fail(player, c);
+        } else {
+            if (total != Math.max(Mold.units(c.kind), c.units) || total > c.capacity || Alloying.check(clutch) != Alloying.Problem.NONE) return fail(player, c);
+            for (String id : clutch.keySet()) {
+                ArtifactMaterial m = RelicContent.artifacts().material(id).orElse(null);
+                if (m == null || !fits(m, c.kind, clutch.size() > 1)) return fail(player, c);
+            }
         }
         if (!fuel(player)) return fail(player, c);
         for (Map.Entry<Integer, Integer> w : want.entrySet()) {
@@ -395,6 +440,10 @@ public final class CastingService {
                 melts.put(order.get(i), Math.round(m * 1000) / 1000.0);
             }
         }
+        if (c.module) {
+            module(player, c, purity, integrity);
+            return;
+        }
         WorkState w = new WorkState();
         w.kind = JobKind.ARTIFACT;
         w.rules = WorkState.CAST_RULES;
@@ -440,6 +489,44 @@ public final class CastingService {
         level.playSound(null, c.table, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.8f, 0.8f);
         StationFx.play(level, StationMove.FINISH, StationFx.colour(null), at, at, 0);
         com.jams.relicforge.journey.Journeys.touch(player, "cast");
+    }
+
+    /**
+     * rf767: a module's pour: the schematic and its metal become the Exosuit module's work as the Hearth used to start it,
+     * already melted (its heat stage done, at the melt's purity), hot for the anvil, where its pattern picks the module.
+     */
+    private static void module(ServerPlayer player, Charge c, double purity, double integrity) {
+        ServerLevel level = player.serverLevel();
+        if (!(level.getBlockEntity(c.table) instanceof CastingTableBlockEntity be) || !HearthPlan.schematic(be.get(0))) {
+            for (ItemStack s : c.taken) give(player, s.copy());
+            return;
+        }
+        ItemStack schematic = be.get(0).copyWithCount(1);
+        List<ItemStack> inputs = new ArrayList<>();
+        inputs.add(schematic);
+        for (ItemStack s : c.taken) inputs.add(s.copy());
+        HearthPlan plan = HearthPlan.of(inputs, RelicContent.worldSalt(level.getServer()));
+        if (!plan.ok() || plan.kind() != JobKind.MODULE) {
+            for (ItemStack s : c.taken) give(player, s.copy());
+            return;
+        }
+        be.set(0, ItemStack.EMPTY);
+        WorkState w = new WorkState();
+        w.kind = JobKind.MODULE;
+        w.rarity = plan.rarity();
+        w.elements = new ArrayList<>(plan.elements());
+        w.tier = StationLevel.tier(c.level);
+        w.seed = c.seed;
+        w.integrity = integrity;
+        w.scores.put(Stage.HEAT, purity);
+        long now = level.getGameTime();
+        ItemStack piece = WorkpieceNbt.create(w, plan.material(), inputs, now);
+        WorkpieceNbt.heatNow(piece, now);
+        CastFx.pour(level, c.hearth, List.of(c.table), c.rgb);
+        give(player, piece);
+        level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 1.2f);
+        Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
+        StationFx.play(level, StationMove.FINISH, StationFx.colour(null), at, at, 0);
     }
 
     /** The client closed the cast without a result. */
@@ -516,6 +603,7 @@ public final class CastingService {
                 }
                 var shard = com.jams.relicforge.item.RelicShardItem.rarity(st);
                 if (shard.isPresent()) out.add(new RelicEntry(out.size(), s, i, st, false, shard.get()));
+                else if (HearthPlan.mainspring(st)) out.add(new RelicEntry(out.size(), s, i, st, false, com.jams.relicforge.sundry.MainspringItem.rank(st)));
             }
         }
         return out;
@@ -563,7 +651,7 @@ public final class CastingService {
         for (RelicEntry e : relicShelves(level, hearth)) {
             String name = e.relic ? com.jams.relicforge.item.RelicNbt.fromStack(e.stack).map(g -> g.name()).orElse("") : "";
             long gs = e.relic ? com.jams.relicforge.item.RelicNbt.fromStack(e.stack).map(g -> g.seed()).orElse(0L) : 0L;
-            options.add(e.index + "|" + ForgeRegistries.ITEMS.getKey(e.stack.getItem()) + "|" + (e.relic ? "relic" : "shard") + "|" + e.stack.getCount()
+            options.add(e.index + "|" + ForgeRegistries.ITEMS.getKey(e.stack.getItem()) + "|" + (e.relic ? "relic" : HearthPlan.mainspring(e.stack) ? "spring" : "shard") + "|" + e.stack.getCount()
                     + "|" + e.rank.id() + "|" + (c.cap.atLeast(e.rank) ? 1 : 0) + "|" + name.replace("|", "/") + "|" + gs);
         }
         level.playSound(null, table, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
@@ -598,7 +686,8 @@ public final class CastingService {
         HearthPlan plan = HearthPlan.of(inputs, RelicContent.worldSalt(level.getServer()));
         // R13 A: a sundry matrix takes a sundry's charge (a batch of shards, one relic to press); every other matrix a relic's.
         boolean sundry = com.jams.relicforge.core.workshop.Matrix.SUNDRY.equals(c.lean);
-        if (!plan.ok() || (sundry ? plan.kind() != JobKind.SUNDRY || HearthPlan.SUNDRY_WOUND.equals(plan.material()) : !plan.kind().relic())) {
+        // rf767: a Mainspring with them winds one that keeps its uses (the Hearth's old job).
+        if (!plan.ok() || (sundry ? plan.kind() != JobKind.SUNDRY : !plan.kind().relic())) {
             return fail(player, c);
         }
         if (!fuel(player)) return fail(player, c);

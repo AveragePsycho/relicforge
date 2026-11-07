@@ -27,7 +27,8 @@ from zfight import resolve
 ROOT = 'src/main/resources/assets/relicforge'
 BTEX = f'{ROOT}/textures/block/workshop'
 BMOD = f'{ROOT}/models/block'
-STATIONS = ('relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inscription_table', 'quench_trough',
+# rf767: the Casting Forge (relic_forge) is written by gen_station_parts.py now.
+STATIONS = ('bellows_furnace', 'forge_anvil', 'resonance_altar', 'quench_trough',
             'athanor', 'mortar', 'crucible', 'alembic', 'sealing_bench')
 METAL = ('trim', 'anvil', 'anvil_face')
 FULL_BRIGHT = {'block_light': 15, 'sky_light': 15}
@@ -353,17 +354,6 @@ def kit_resonance_altar(tier, more):
     for x, z in ((8, 2.0), (8, 14.0), (2.0, 8), (14.0, 8)): els += chip(x, 4.0, z, tier, 0.7)
     return els
 
-def kit_inscription_table(tier, more):
-    if not more:
-        els = book(3.5, 3, 5, 3.5, 4.5, 1.2, 'book_red') + book(3.8, 4.2, 5.4, 3.0, 4.0, 1.0, 'book_blue')
-        els += book(0.8, 10, 9.0, 1.6, 3.5, 0.9, 'book_green')
-        els += chip(7.5, 9.0, 1.5, tier, 0.6)                              # set in the apron's middle
-        return els
-    els = candle(14.0, 10, 12.4, 2.2)
-    els += scroll(8.5, 3, 5.5, 4.0) + scroll(8.8, 3, 7.2, 3.6) + scroll(8.6, 3.9, 6.3, 3.8)
-    els += crystals(14.0, 10, 8.8, 0.6)
-    return els
-
 def kit_quench_trough(tier, more):
     if not more:
         els = tongs(2.0, PLINTH_Y, 0.6, 6.5)                               # front, on the plinth
@@ -448,7 +438,6 @@ KITS = {name: globals()[f'kit_{name}'] for name in STATIONS}
 EMBLEMS = {
     'bellows_furnace': (4.5, 10.75, 8.5, 14.25, 5.1),     # on the chimney
     'forge_anvil': (6, 1.5, 10, 5.5, 2.6),                # on the stump
-    'inscription_table': (6, 4.5, 9, 7.5, 1.6),           # hung under the desk's apron
     'quench_trough': (6, 3.25, 10, 7.75, 2.35),           # on the front wall, over the bands
     'athanor': (6.5, 6.9, 9.5, 8.9, 1.6),                 # over the fire mouth
     'mortar': (6, 1, 10, 5, 2.6),                         # on the stump

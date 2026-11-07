@@ -30,7 +30,6 @@ import com.jams.relicforge.core.guide.visual.ToxicityDemo;
 import com.jams.relicforge.core.guide.visual.SealRunesDemo;
 import com.jams.relicforge.core.guide.visual.ArmourClasses;
 import com.jams.relicforge.core.guide.visual.AltarDemo;
-import com.jams.relicforge.core.guide.visual.AnvilDemo;
 import com.jams.relicforge.core.guide.visual.ArrayDemo;
 import com.jams.relicforge.core.guide.visual.BodyDemo;
 import com.jams.relicforge.core.guide.visual.MachineDemo;
@@ -61,11 +60,9 @@ import com.jams.relicforge.core.guide.visual.SacrificeDemo;
 import com.jams.relicforge.core.guide.visual.ShardFuseDemo;
 import com.jams.relicforge.core.guide.visual.SignatureDemo;
 import com.jams.relicforge.core.guide.visual.SignatureDepth;
-import com.jams.relicforge.core.guide.visual.StationTour;
 import com.jams.relicforge.core.guide.visual.ThreatList;
 import com.jams.relicforge.core.guide.visual.TornPage;
 import com.jams.relicforge.core.guide.visual.VoidRescue;
-import com.jams.relicforge.core.guide.visual.WorkshopMap;
 
 import java.util.List;
 
@@ -132,31 +129,33 @@ final class GuideContent {
 
         cornerstones(book.addChapter("cornerstones", Icon.relic("fabled")));
 
+        // rf767 (smeltery pass): the chapter opens on the whole path, the kiln to build, and the blocks to make; the old
+        // Hearth's ring of stations, its tour and the diamond/netherite tier pages are gone with it.
         book.addChapter("workshop", Icon.block("relic_forge", ""))
                 .section("guide.relicforge.section.workshop.setup")
-                .page(WorkshopMap::new, cap("workshop", "layout"))
-                .page(StationTour::new, cap("workshop", "stations"))
+                .page(com.jams.relicforge.core.guide.visual.ForgePath::new, cap("workshop", "path"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.StationViewer().showing("relic_forge", 0), cap("workshop", "kiln"))
                 .page(() -> new CraftGrid(List.of(
                         CraftGrid.shaped(Icon.of("relic_forge"), "block.relicforge.relic_forge",
                                 "minecraft:amethyst_shard", "minecraft:diamond", "minecraft:amethyst_shard",
                                 "minecraft:obsidian", "minecraft:gold_block", "minecraft:obsidian",
                                 "minecraft:obsidian", "minecraft:obsidian", "minecraft:obsidian"),
-                        CraftGrid.shaped(Icon.of("bellows_furnace"), "block.relicforge.bellows_furnace",
-                                "minecraft:iron_ingot", "minecraft:iron_bars", "minecraft:iron_ingot",
-                                "minecraft:leather", "minecraft:blast_furnace", "minecraft:leather",
-                                "minecraft:stone_bricks", "minecraft:stone_bricks", "minecraft:stone_bricks"),
+                        CraftGrid.shaped(Icon.of("forge_shelf"), "block.relicforge.forge_shelf",
+                                "minecraft:oak_planks", "minecraft:oak_planks", "minecraft:oak_planks",
+                                "minecraft:stick", "", "minecraft:stick",
+                                "minecraft:oak_planks", "minecraft:oak_planks", "minecraft:oak_planks"),
+                        CraftGrid.shaped(Icon.of("pattern_bench"), "block.relicforge.pattern_bench",
+                                "minecraft:clay_ball", "minecraft:iron_ingot", "minecraft:clay_ball",
+                                "minecraft:oak_planks", "minecraft:oak_planks", "minecraft:oak_planks",
+                                "minecraft:oak_planks", "", "minecraft:oak_planks"),
+                        CraftGrid.shaped(Icon.of("casting_table"), "block.relicforge.casting_table",
+                                "minecraft:smooth_stone_slab", "minecraft:smooth_stone_slab", "minecraft:smooth_stone_slab",
+                                "minecraft:bricks", "", "minecraft:bricks",
+                                "minecraft:bricks", "", "minecraft:bricks"),
                         CraftGrid.shaped(Icon.of("forge_anvil"), "block.relicforge.forge_anvil",
                                 "minecraft:iron_ingot", "minecraft:iron_ingot", "minecraft:iron_ingot",
                                 "", "minecraft:anvil", "",
                                 "minecraft:oak_log", "minecraft:oak_log", "minecraft:oak_log"),
-                        CraftGrid.shaped(Icon.of("resonance_altar"), "block.relicforge.resonance_altar",
-                                "minecraft:amethyst_shard", "minecraft:amethyst_block", "minecraft:amethyst_shard",
-                                "minecraft:iron_ingot", "", "minecraft:iron_ingot",
-                                "minecraft:polished_deepslate", "minecraft:polished_deepslate", "minecraft:polished_deepslate"),
-                        CraftGrid.shaped(Icon.of("inscription_table"), "block.relicforge.inscription_table",
-                                "minecraft:feather", "minecraft:book", "minecraft:ink_sac",
-                                "minecraft:oak_planks", "minecraft:oak_planks", "minecraft:oak_planks",
-                                "minecraft:oak_log", "", "minecraft:oak_log"),
                         CraftGrid.shaped(Icon.of("quench_trough"), "block.relicforge.quench_trough",
                                 "minecraft:iron_ingot", "", "minecraft:iron_ingot",
                                 "minecraft:oak_planks", "minecraft:water_bucket", "minecraft:oak_planks",
@@ -164,30 +163,29 @@ final class GuideContent {
                         cap("workshop", "recipes"))
                 .section("guide.relicforge.section.workshop.combining")
                 .page(() -> new RecipeDemo(List.of(
-                        step(Icon.of("relic_forge"), Icon.relic("rare"), "guide.relicforge.ui.fuse.top",
+                        step(Icon.of("casting_table"), Icon.relic("rare"), "guide.relicforge.ui.fuse.top",
                                 List.of(Icon.relic("rare"), Icon.relic("uncommon"), Icon.relic("common"))),
-                        step(Icon.of("relic_forge"), Icon.relic("fabled"), "guide.relicforge.ui.fuse.shared",
+                        step(Icon.of("casting_table"), Icon.relic("fabled"), "guide.relicforge.ui.fuse.shared",
                                 List.of(Icon.relic("rare"), Icon.relic("rare"), Icon.relic("uncommon"))))), cap("hearth", "fusion"))
                 .page(com.jams.relicforge.core.guide.visual.FusionBench::new, cap("hearth", "bench"))
                 .page(() -> new RecipeDemo(List.of(
-                        step(Icon.of("relic_forge"), Icon.relic("uncommon"), "guide.relicforge.ui.ten_shards",
+                        step(Icon.of("casting_table"), Icon.relic("uncommon"), "guide.relicforge.ui.ten_shards",
                                 List.of(Icon.shard("uncommon", 10))),
-                        step(Icon.of("relic_forge"), Icon.relic("rare"), "guide.relicforge.ui.ten_shards",
+                        step(Icon.of("casting_table"), Icon.relic("rare"), "guide.relicforge.ui.ten_shards",
                                 List.of(Icon.shard("rare", 10))))), cap("hearth", "shards"))
                 .page(com.jams.relicforge.core.guide.visual.ShardLedger::new, cap("hearth", "shard_ledger"))
                 .page(() -> new RecipeDemo(List.of(
-                        step(Icon.of("relic_forge"), Icon.artifact("blade", "iron", "common"), "", List.of(
+                        step(Icon.of("casting_table"), Icon.artifact("blade", "iron", "common"), "", List.of(
                                 Icon.of("minecraft:iron_ingot"), Icon.of("minecraft:iron_ingot"), Icon.of("minecraft:iron_ingot"))),
-                        step(Icon.of("relic_forge"), Icon.artifact("ring", "gold", "common"), "", List.of(
+                        step(Icon.of("casting_table"), Icon.artifact("ring", "gold", "common"), "", List.of(
                                 Icon.of("minecraft:gold_ingot"), Icon.of("minecraft:gold_ingot"), Icon.of("minecraft:gold_ingot"))),
-                        step(Icon.of("relic_forge"), Icon.artifact("helmet", "facsimile_plate", "common"), "", List.of(
+                        step(Icon.of("casting_table"), Icon.artifact("helmet", "facsimile_plate", "common"), "", List.of(
                                 Icon.of("facsimile_plate"), Icon.of("facsimile_plate"), Icon.of("facsimile_plate"), Icon.of("facsimile_plate"))),
-                        step(Icon.of("relic_forge"), Icon.artifact("pickaxe", "copper", "common"), "", List.of(
+                        step(Icon.of("casting_table"), Icon.artifact("pickaxe", "copper", "common"), "", List.of(
                                 Icon.of("minecraft:copper_ingot"), Icon.of("minecraft:copper_ingot"), Icon.of("minecraft:copper_ingot")))))
                         .strip("guide.relicforge.ui.materials", materials()), cap("hearth", "artifacts"))
                 .section("guide.relicforge.section.workshop.stages")
                 .page(HeatDemo::new, cap("stages", "furnace"))
-                .page(AnvilDemo::new, cap("stages", "anvil"))
                 .page(AltarDemo::new, cap("stages", "altar"))
                 // rf531: the element ring (who sings, who clashes) waits until the reader has lost or botched a seal at the altar.
                 .page(com.jams.relicforge.core.guide.visual.ElementWheel::new, cap("relics", "elements"), OUT_OF_TUNE)
@@ -202,14 +200,6 @@ final class GuideContent {
                         "", "minecraft:stick", ""))), cap("heat", "tongs"))
                 .page(QualityDemo::new, cap("quality", "grades"))
                 .page(AidsDemo::new, cap("quality", "aids"))
-                .section("guide.relicforge.section.workshop.tiers")
-                .page(com.jams.relicforge.core.guide.visual.TierTable::new, cap("upgrades", "tiers"))
-                .page(() -> new RecipeDemo(List.of(
-                        step(null, Icon.block("forge_anvil", "tempered"), "workshop.relicforge.tier.tempered",
-                                List.of(Icon.block("forge_anvil", "crude"), Icon.of("minecraft:diamond"), Icon.shard("common", 2))),
-                        step(null, Icon.block("forge_anvil", "resonant"), "workshop.relicforge.tier.resonant",
-                                List.of(Icon.block("forge_anvil", "tempered"), Icon.of("minecraft:netherite_ingot"), Icon.shard("rare", 3), Icon.of("pressure_core"))))),
-                        cap("upgrades", "how"))
                 .page(RepairDemo::new, cap("repair", "anvil"))
                 // rf754 (forging rework polish): the cast forge's stations, each written in the first time the reader uses it.
                 .section("guide.relicforge.section.workshop.forge")

@@ -26,7 +26,7 @@ LANG = f'{RES}/assets/relicforge/lang/en_us.json'
 
 KINDS = re.findall(r'^\s+([A-Z_]+)\(ArtifactCategory', open('src/main/java/com/jams/relicforge/core/artifact/ArtifactKind.java').read(), re.M)
 ARTIFACTS = [f'relicforge:artifact_{k.lower()}' for k in KINDS]
-STATIONS = ['relicforge:' + s for s in ('relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inscription_table',
+STATIONS = ['relicforge:' + s for s in ('relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inlay_bench',
                                         'quench_trough', 'athanor', 'mortar', 'crucible', 'alembic', 'sealing_bench')]
 BACKROOMS = ['relicforge:' + d for d in ('backrooms', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library', 'abyss')]
 BACKROOM_FLOORS = ('lobby', 'parkade', 'boiler_rooms', 'pool_rooms', 'mall', 'hotel', 'school', 'library')  # Backrooms audit D (core.backrooms.Scavenging order)
@@ -214,7 +214,7 @@ HEAD_NAMES = {'custodian': 'the Custodian', 'foreman': 'the Foreman', 'attendant
               'principal': 'the Principal'}
 FACSIMILE_PARTS = ['relicforge:facsimile_' + p for p in ('barbel', 'bile', 'cord', 'eye', 'fang', 'fin', 'fluke', 'gill', 'lure',
                                                          'membrane', 'plate', 'rib', 'scale', 'sinew', 'tooth')]
-FORGE_STATIONS = ['relicforge:' + s for s in ('relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inscription_table', 'quench_trough')]
+FORGE_STATIONS = ['relicforge:' + s for s in ('relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inlay_bench', 'quench_trough')]
 LAB_STATIONS = ['relicforge:' + s for s in ('athanor', 'mortar', 'crucible', 'alembic', 'sealing_bench')]
 # core/conjure/FormSpec.BUILT_IN["wielded"]; a datapack form counts as the built-in one it's made like (cast/Conjured).
 CONJURED_FORMS = ['blade', 'greataxe', 'hammer', 'spear', 'bow', 'chakram', 'shield', 'gauntlet', 'dagger', 'greatsword', 'katana', 'rapier',

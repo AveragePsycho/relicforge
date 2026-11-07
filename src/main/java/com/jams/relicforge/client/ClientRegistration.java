@@ -254,6 +254,21 @@ public final class ClientRegistration {
             // A sealed flask wears its wax (rf114).
             net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.FLASK.get(), RelicForge.id("sealed"),
                     (stack, level, entity, seed) -> stack.getTagElement(com.jams.relicforge.alchemy.Seals.TAG) != null ? 1f : 0f);
+            // rf767: a mold shows the piece it casts and a matrix its lean's channel (tools/gen_cast_molds.py): kind ordinal
+            // + 1, lean index + 1 (Matrix.LEANS, then blank, then sundry), 0 for a blank mold.
+            net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.MOLD.get(), RelicForge.id("cast"),
+                    (stack, level, entity, seed) -> {
+                        com.jams.relicforge.core.artifact.ArtifactKind k = com.jams.relicforge.item.MoldItem.kind(stack);
+                        return k == null ? 0f : k.ordinal() + 1;
+                    });
+            net.minecraft.client.renderer.item.ItemProperties.register(com.jams.relicforge.registry.ModItems.MATRIX.get(), RelicForge.id("cast"),
+                    (stack, level, entity, seed) -> {
+                        String l = com.jams.relicforge.item.MatrixItem.lean(stack);
+                        int i = com.jams.relicforge.core.workshop.Matrix.LEANS.indexOf(l);
+                        if (i < 0) i = com.jams.relicforge.core.workshop.Matrix.SUNDRY.equals(l) ? com.jams.relicforge.core.workshop.Matrix.LEANS.size() + 1
+                                : com.jams.relicforge.core.workshop.Matrix.LEANS.size();
+                        return i + 1;
+                    });
             // The conjured bow draws back as you pull (frames from its model overrides); the shield raises when blocking.
             var bow = com.jams.relicforge.registry.ModItems.conjured("bow");
             net.minecraft.client.renderer.item.ItemProperties.register(bow, new net.minecraft.resources.ResourceLocation("pull"),

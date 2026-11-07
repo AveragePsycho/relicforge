@@ -11,8 +11,8 @@ Same cuboid style as tools/gen_conjured_models.py and tools/gen_artifact_models.
                mutant_carapace,mutant_heart,workpiece,forge_tongs,smiths_guide,forge_flux,phoenix_cinder,
                sundry_{figurine,packet,charge,ration,fuse,stone,lens,bell}[_wound],mainspring}.json
   models/block/<station>.json, models/item/<station>.json, blockstates/<station>.json
-for the stations relic_forge (the Hearth), bellows_furnace, forge_anvil, resonance_altar,
-inscription_table, quench_trough.
+for the stations bellows_furnace, forge_anvil, resonance_altar,
+quench_trough (the Casting Forge, relic_forge, is gen_station_parts.py's since rf767).
 
 Tint indices:
   relic, relic_shard   0 = the gem / crystal (relic: genome colour, shard: rank colour), as before
@@ -1363,30 +1363,6 @@ def resonance_altar():
         m.box([x, 4, z], [x + 1, 4.75, z + 1], 'trim')
     return block_json(m, 'stone', ao=False)
 
-def inscription_table():
-    """A writing desk with a sloped board, a glowing rune sheet, an inkwell and a stylus."""
-    m = block_model()
-    for x0 in (1.25, 13.25):                                            # legs
-        for z0 in (2.25, 12.25):
-            m.box([x0, 0, z0], [x0 + 1.5, 8, z0 + 1.5], 'planks')
-    m.box([1.75, 2, 3], [14.25, 3, 13], 'planks')                       # shelf
-    m.box([1, 7, 2], [15, 9, 14], 'planks')                             # apron
-    m.box([0.5, 9, 1.5], [15.5, 10, 14.5], 'planks')                    # top
-    for x0 in (0.25, 13.75):                                            # metal corner caps
-        for z0 in (1.25, 12.75):
-            m.box([x0, 8.75, z0], [x0 + 2, 10.25, z0 + 2], 'trim')
-    # Sloped writing board, hinged at its front edge, propped up behind.
-    m.box([3, 10, 10.5], [12, 12.75, 12], 'planks')
-    slope = ('x', -22.5, [8, 10, 3])
-    m.box([2.5, 10, 3], [12.5, 11, 13], 'planks', slope)
-    m.box([2.25, 10, 2.5], [12.75, 11.5, 3.25], 'trim', slope)          # lip that holds the sheet
-    m.box([3.75, 11, 4], [11.25, 11.25, 12], 'paper', slope, faces=('up', 'north', 'east', 'west'), full=('up',))
-    # Inkwell on the right, a stylus standing in it.
-    m.box([12.75, 10, 4], [14.75, 11.75, 6], 'ink')
-    m.box([13.25, 11.75, 4.5], [14.25, 12.25, 5.5], 'brass')
-    m.box([13.55, 11.5, 4.8], [13.95, 16, 5.2], 'brass', ('z', 22.5, [13.75, 12, 5]))
-    return block_json(m, 'planks', ao=False)
-
 def quench_trough():
     """A banded wooden trough of water on two stone footings."""
     m = block_model()
@@ -1529,8 +1505,8 @@ def sealing_bench():
 
 STATIONS = {
     'athanor': athanor, 'mortar': mortar, 'crucible': crucible, 'alembic': alembic, 'sealing_bench': sealing_bench,
-    'relic_forge': hearth, 'bellows_furnace': bellows_furnace, 'forge_anvil': forge_anvil,
-    'resonance_altar': resonance_altar, 'inscription_table': inscription_table, 'quench_trough': quench_trough,
+    'bellows_furnace': bellows_furnace, 'forge_anvil': forge_anvil,
+    'resonance_altar': resonance_altar, 'quench_trough': quench_trough,
 }
 
 FACING_Y = {'north': 0, 'east': 90, 'south': 180, 'west': 270}

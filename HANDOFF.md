@@ -13970,6 +13970,38 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf767: smeltery pass, the Casting Forge replaces the Hearth (Jams 2026-11-07: "a more tinkers construct smeltery style pass ... replacing of the hearth and a clearer path"; picked "New kiln controller, all jobs cast")
+
+Not playtested.
+- **Controller.** `relic_forge` is the Casting Forge now (lang, full-block shape, new crude/tempered/resonant models from
+  `gen_station_parts.controller`: a stone block with a trim frame, embers behind an iron grate, a tier plaque). Using it
+  opens the cast at the nearest dressed Casting Table (`CastingService.openFrom`, FIXTURE_REACH or along the channels;
+  "no_mold" otherwise). Its old screen no longer opens: `RelicForgeBlockEntity.giveBack` hands back anything a placed
+  Hearth still held. `RelicForgeScreen`/menu are dead code, left registered.
+- **All jobs cast.** Exo modules: an Exo Schematic on the table (`CastingTableBlock`, `HearthPlan.schematic`), one metal,
+  3 units (`MODULE_FORM` CHARM, `MODULE_BASE` "@module"); the result builds the old module through `HearthPlan` with the
+  pour's purity as the heat score. Mainsprings load at the sundry matrix (`CastScreen.spring`, at most one per charge);
+  `loadRelic` takes SUNDRY_WOUND. Nothing starts an old-path work any more; old works in flight still finish.
+- **Inscription Table removed.** `RetiredBlocks` (MissingMappingsEvent) turns placed tables and table items into Inlay
+  Benches; `Station.runs/next` send every INSCRIBE to the Inlay Bench. Data, advancements, tags, lang, generators cleaned.
+  `gen_advancements.py` was re-run, which also wrote 66 missing recipe-unlock advancements (station blocks and parts).
+- **Guide.** Workshop chapter opens on `ForgePath` (the gear and relic paths, station by station, what goes in and one
+  line each; the stops follow CAST_ORDER/RELIC_ORDER), the kiln build (`StationViewer.showing("relic_forge", 0)`) and the
+  new starting recipes. Gone: WorkshopMap, StationTour, AnvilDemo, TierTable and the diamond/netherite upgrade page.
+  Every "Hearth" caption, tip and advancement line now says the Casting Forge / casting.
+- **Models.** `tools/gen_station_cores.py`: Grindstone Mill, Armourer's Stand, Balance Beam, Lathe, Stitching Frame,
+  Fitter's Bench (tiered), Casting Table, Pattern Bench, Forge Shelf on the workshop textures. `tools/gen_cast_molds.py`:
+  each mold shows its kind's outline and each matrix its lean's channel, cut from `Mold.profile`/`Matrix.profile`
+  (dumped by `tools/DumpProfiles.java` into `tools/cast_profiles.json`; item property `relicforge:cast`).
+
+## rf766: visible melting and pouring (CastFx)
+
+Not playtested. `workshop/CastFx` + `CastFxPacket` (MELT, POUR, DRAIN; tracking chunk; protocol 128) and
+`client/workshop/ClientCastFx` (AFTER_TRANSLUCENT_BLOCKS, lava sprites tinted by the charge's unit-weighted material
+colour, full bright): loading a kiln fills its hollow (`Stations.hollow`) as the charge melts (RISE 160 ticks), a pour runs
+along the channels into each mold, which fills and then cools with smoke (POUR 50, COOL 140, kept 5 minutes); meltdowns
+and slag drain it.
+
 ## rf765: every station part its own block, better part and body models (Jams 2026-11-07: "the models for the various bench components & upgrades need to be substantially improved"; picked "own blocks, old ones still count")
 
 Not playtested. `tools/gen_station_parts.py` writes 37 part blocks (Anvil Horn, Hardy Tool, Forge Brazier, Slack Tub,

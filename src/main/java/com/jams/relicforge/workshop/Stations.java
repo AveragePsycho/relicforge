@@ -66,7 +66,7 @@ public final class Stations {
 
     /** The stations that have levels of their own. The Bellows and the Quench Trough are fixtures of their stations. */
     public enum Kind {
-        CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, INSCRIPTION_TABLE, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM, LATHE, STITCHING_FRAME,
+        CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM, LATHE, STITCHING_FRAME,
         JEWELLERS_BENCH, INLAY_BENCH, WIRE_BENCH, QUENCH_TROUGH, FITTERS_BENCH;
 
         @Nullable
@@ -77,7 +77,6 @@ public final class Stations {
                 case FORGE_ANVIL -> ANVIL;
                 case SOUL_FONT -> SOUL_FONT;
                 case RESONANCE_ALTAR -> RESONANCE_ALTAR;
-                case INSCRIPTION_TABLE -> INSCRIPTION_TABLE;
                 case GRINDSTONE_MILL -> GRINDSTONE_MILL;
                 case ARMOURERS_STAND -> ARMOURERS_STAND;
                 case BALANCE_BEAM -> BALANCE_BEAM;
@@ -129,8 +128,6 @@ public final class Stations {
                     new Fixture("soul_lanterns", 2, is(Blocks.SOUL_LANTERN)), tempered, resonant);
             case RESONANCE_ALTAR -> List.of(new Fixture("amethyst", 1, is(Blocks.AMETHYST_CLUSTER)),
                     new Fixture("candles", 2, s -> s.is(BlockTags.CANDLES)), tempered, resonant);
-            case INSCRIPTION_TABLE -> List.of(new Fixture("bookshelves", 2, s -> s.is(Blocks.BOOKSHELF) || s.is(Blocks.CHISELED_BOOKSHELF)),
-                    new Fixture("lectern", 1, is(Blocks.LECTERN)), tempered, resonant);
             // rf750 step 2: the treadle (a grindstone to pedal) and the drip cooler (a water cauldron); from level 4 powered.
             case GRINDSTONE_MILL -> List.of(new Fixture("treadle", 1, is(Blocks.GRINDSTONE)),
                     new Fixture("drip_cooler", 1, is(Blocks.WATER_CAULDRON)), tempered, resonant);

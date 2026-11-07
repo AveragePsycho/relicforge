@@ -165,7 +165,7 @@ public final class TestKit {
                 var block = switch (site) {
                     case FURNACE -> ModBlocks.BELLOWS_FURNACE.get();
                     case ATHANOR -> ModBlocks.ATHANOR.get();
-                    case TABLE -> ModBlocks.INSCRIPTION_TABLE.get();
+                    case TABLE -> ModBlocks.INLAY_BENCH.get();
                     default -> ModBlocks.FORGE_ANVIL.get();
                 };
                 ItemStack st = new ItemStack(block);

@@ -28,7 +28,7 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.StationBlockEntity>> WORKSHOP_STATION =
             BLOCK_ENTITIES.register("workshop_station", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.StationBlockEntity::new,
                     ModBlocks.BELLOWS_FURNACE.get(), ModBlocks.FORGE_ANVIL.get(), ModBlocks.RESONANCE_ALTAR.get(),
-                    ModBlocks.INSCRIPTION_TABLE.get(), ModBlocks.QUENCH_TROUGH.get(), ModBlocks.GRINDSTONE_MILL.get(),
+                    ModBlocks.QUENCH_TROUGH.get(), ModBlocks.GRINDSTONE_MILL.get(),
                     ModBlocks.ARMOURERS_STAND.get(), ModBlocks.BALANCE_BEAM.get(), ModBlocks.LATHE.get(),
                     ModBlocks.STITCHING_FRAME.get(), ModBlocks.FITTERS_BENCH.get(),
                     ModBlocks.JEWELLERS_BENCH.get(), ModBlocks.INLAY_BENCH.get(), ModBlocks.WIRE_BENCH.get()).build(null));

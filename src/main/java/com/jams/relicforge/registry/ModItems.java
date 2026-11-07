@@ -263,8 +263,6 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.FORGE_ANVIL.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> RESONANCE_ALTAR = ITEMS.register("resonance_altar",
             () -> new BlockItem(ModBlocks.RESONANCE_ALTAR.get(), new Item.Properties()));
-    public static final RegistryObject<BlockItem> INSCRIPTION_TABLE = ITEMS.register("inscription_table",
-            () -> new BlockItem(ModBlocks.INSCRIPTION_TABLE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> QUENCH_TROUGH = ITEMS.register("quench_trough",
             () -> new BlockItem(ModBlocks.QUENCH_TROUGH.get(), new Item.Properties()));
     /** Vault dungeons step 2: the House's Conservator, Font and conduit, for building dungeon rooms (operator tab only). */

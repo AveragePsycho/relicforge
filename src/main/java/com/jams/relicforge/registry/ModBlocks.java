@@ -29,7 +29,7 @@ public final class ModBlocks {
                     .sound(SoundType.AMETHYST)
                     .noOcclusion()
                     .lightLevel(state -> 12),
-                    new double[][]{{1, 0, 1, 15, 3, 15}, {1.75, 3, 1.25, 14.25, 10, 14.25}, {0.75, 10, 0.75, 15.25, 12.5, 15.25}}));
+                    new double[][]{{0, 0, 0, 16, 16, 16}})); // rf767: the Casting Forge, a block of the kiln's wall
 
     // The forge workshop's stations (depth pass, step 4). Shapes face north; the block turns them.
     public static final RegistryObject<WorkshopStationBlock> BELLOWS_FURNACE = station(Station.BELLOWS_FURNACE, SoundType.STONE, 2.0f, 13,
@@ -38,8 +38,6 @@ public final class ModBlocks {
             new double[][]{{3, 0, 3, 13, 6, 13}, {4, 6, 5, 12, 8.5, 11}, {6, 8.5, 6, 10, 11.25, 10}, {0.25, 11.25, 5.5, 14.75, 14, 10.5}});
     public static final RegistryObject<WorkshopStationBlock> RESONANCE_ALTAR = station(Station.RESONANCE_ALTAR, SoundType.AMETHYST, 2.0f, 7,
             new double[][]{{1.5, 0, 1.5, 14.5, 4, 14.5}, {2.25, 4, 3.75, 13.75, 15.5, 12.25}});
-    public static final RegistryObject<WorkshopStationBlock> INSCRIPTION_TABLE = station(Station.INSCRIPTION_TABLE, SoundType.WOOD, 1.5f, 4,
-            new double[][]{{0.25, 0, 1.25, 15.75, 10.25, 14.75}, {2.25, 10, 2.5, 12.75, 15, 12.5}, {12.75, 10, 4, 14.75, 12.5, 6}});
     public static final RegistryObject<WorkshopStationBlock> QUENCH_TROUGH = station(Station.QUENCH_TROUGH, SoundType.WOOD, 1.5f, 0,
             new double[][]{{1, 0, 3, 15, 2.5, 13}, {1, 2.5, 3, 15, 9, 4.5}, {1, 2.5, 11.5, 15, 9, 13}, {1, 2.5, 4.5, 2.5, 9, 11.5}, {13.5, 2.5, 4.5, 15, 9, 11.5}});
     // rf750 step 2 (forging rework): the finishing stations. Shapes face north.
@@ -188,7 +186,7 @@ public final class ModBlocks {
     /** Every workshop block, the Hearth first, then the alchemy lab's (they share tiers, tints and item models). */
     public static java.util.List<net.minecraft.world.level.block.Block> workshop() {
         return java.util.List.of(RELIC_FORGE.get(), BELLOWS_FURNACE.get(), FORGE_ANVIL.get(), RESONANCE_ALTAR.get(),
-                INSCRIPTION_TABLE.get(), QUENCH_TROUGH.get(), ATHANOR.get(), MORTAR.get(), CRUCIBLE.get(), ALEMBIC.get(), SEALING_BENCH.get());
+                QUENCH_TROUGH.get(), ATHANOR.get(), MORTAR.get(), CRUCIBLE.get(), ALEMBIC.get(), SEALING_BENCH.get());
     }
 
     /** The rune a fold realm leaves where its space was taken (rf58): use it to step in. Unbreakable; no item. */

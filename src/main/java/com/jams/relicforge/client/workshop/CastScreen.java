@@ -57,6 +57,8 @@ public class CastScreen extends HeatScreen {
     private final List<Integer> order = new ArrayList<>();
     private final int level, capacity, units, flecks;
     private final boolean fuel;
+    /** rf767: an Exo Schematic's cast: one metal, any that melts here. */
+    private final boolean module;
     private final List<Entry> entries = new ArrayList<>();
     private final int[] chosen;
     private Button meltButton;
@@ -84,6 +86,7 @@ public class CastScreen extends HeatScreen {
         units = parse(o, 5);
         flecks = Math.max(0, parse(o, 6));
         fuel = o.size() > 7 && o.get(7).equals("fuel");
+        module = lean == null && o.size() > 2 && com.jams.relicforge.workshop.CastingService.MODULE_BASE.equals(o.get(2));
         if (lean != null) {
             // A relic cast's shelves: shards and relics, "index|item|relic or shard|count|rank|ok|name|seed".
             for (int i = 9; i < o.size(); i++) {
@@ -171,7 +174,18 @@ public class CastScreen extends HeatScreen {
 
     private int shardsChosen() {
         int n = 0;
-        for (int i = 0; i < entries.size(); i++) if (chosen[i] > 0 && !entries.get(i).relic) n += chosen[i];
+        for (int i = 0; i < entries.size(); i++) if (chosen[i] > 0 && !entries.get(i).relic && !spring(entries.get(i))) n += chosen[i];
+        return n;
+    }
+
+    /** rf767: a Mainspring on the shelf (a sundry matrix winds it with the shards or relic). */
+    private static boolean spring(Entry e) {
+        return com.jams.relicforge.workshop.HearthPlan.mainspring(e.icon());
+    }
+
+    private int springsChosen() {
+        int n = 0;
+        for (int i = 0; i < entries.size(); i++) if (chosen[i] > 0 && spring(entries.get(i))) n += chosen[i];
         return n;
     }
 
@@ -179,7 +193,7 @@ public class CastScreen extends HeatScreen {
     private List<com.jams.relicforge.core.relic.Rarity> ranks() {
         List<com.jams.relicforge.core.relic.Rarity> out = new ArrayList<>();
         for (int i = 0; i < entries.size(); i++) {
-            if (chosen[i] <= 0) continue;
+            if (chosen[i] <= 0 || spring(entries.get(i))) continue;
             for (int k = 0; k < (entries.get(i).relic ? chosen[i] : 1); k++) out.add(entries.get(i).rank);
         }
         return out;
@@ -191,7 +205,8 @@ public class CastScreen extends HeatScreen {
         int relics = relicsChosen(), shards = shardsChosen();
         if (relics > 0 && shards > 0) return false;
         // R13 A: a sundry matrix takes three shards, or one relic to press.
-        if (sundry()) return shards == com.jams.relicforge.core.workshop.Matrix.SUNDRY_SHARDS || relics == 1;
+        if (sundry()) return springsChosen() <= 1 && (shards == com.jams.relicforge.core.workshop.Matrix.SUNDRY_SHARDS || relics == 1);
+        if (springsChosen() > 0) return false;
         List<com.jams.relicforge.core.relic.Rarity> r = ranks();
         if (shards > 0) return shards == com.jams.relicforge.core.workshop.Matrix.SHARDS && r.stream().distinct().count() == 1;
         return relics >= com.jams.relicforge.core.fusion.Fusion.MIN_INPUTS && relics <= com.jams.relicforge.core.fusion.Fusion.MAX_INPUTS
@@ -204,6 +219,7 @@ public class CastScreen extends HeatScreen {
     }
 
     private boolean roomFor(Entry e) {
+        if (spring(e)) return sundry() && springsChosen() < 1;
         if (sundry()) return e.relic ? shardsChosen() == 0 && relicsChosen() < 1
                 : relicsChosen() == 0 && shardsChosen() < com.jams.relicforge.core.workshop.Matrix.SUNDRY_SHARDS;
         if (e.relic) return shardsChosen() == 0 && relicsChosen() < com.jams.relicforge.core.fusion.Fusion.MAX_INPUTS;
@@ -227,6 +243,7 @@ public class CastScreen extends HeatScreen {
     private boolean ready() {
         if (lean != null) return relicReady();
         Map<String, Integer> c = clutch();
+        if (module) return fuel && total() == units && total() <= capacity && c.size() == 1;
         if (!fuel || total() != units || total() > capacity || c.isEmpty() || Alloying.check(c) != Alloying.Problem.NONE) return false;
         for (String id : c.keySet()) {
             ArtifactMaterial m = RelicContent.artifacts().material(id).orElse(null);
@@ -480,7 +497,8 @@ public class CastScreen extends HeatScreen {
                 g.fill(x, y, x + (relics ? 16 : 12), y + 8, i < n ? LUMEN : TRACK);
             }
         } else {
-        Component mold = Component.translatable("item.relicforge.mold.of", Component.translatable("artifact.relicforge.kind." + kind.id()));
+        Component mold = module ? Component.translatable("item.relicforge.exo_schematic")
+                : Component.translatable("item.relicforge.mold.of", Component.translatable("artifact.relicforge.kind." + kind.id()));
         g.drawString(font, mold, px + 10, py + 24, TEXT, false);
         // The mold's units, filling as the charge is chosen.
         int n = total();

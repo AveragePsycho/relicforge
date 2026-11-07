@@ -100,7 +100,10 @@ public class RelicForgeBlock extends BaseEntityBlock {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
             if (WorkshopService.tryUpgrade(serverPlayer, pos, state)) return InteractionResult.CONSUME;
-            if (level.getBlockEntity(pos) instanceof RelicForgeBlockEntity forge) NetworkHooks.openScreen(serverPlayer, forge, pos);
+            // rf767 (Jams: the Hearth replaced, "all jobs cast"): the Casting Forge is the kiln's controller. What an old
+            // Hearth still held comes back out; otherwise it opens the cast at its nearest dressed Casting Table.
+            if (level.getBlockEntity(pos) instanceof RelicForgeBlockEntity forge && forge.giveBack(serverPlayer)) return InteractionResult.CONSUME;
+            com.jams.relicforge.workshop.CastingService.openFrom(serverPlayer, pos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

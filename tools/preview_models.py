@@ -152,7 +152,7 @@ ITEM_TINTS = {
     'relic': {0: (90, 200, 255)}, 'relic_shard': {0: (255, 170, 60)},
     'workpiece': {0: (255, 190, 90), 1: (120, 220, 255)},
 }
-BLOCKS = ['relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'inscription_table', 'quench_trough']
+BLOCKS = ['relic_forge', 'bellows_furnace', 'forge_anvil', 'resonance_altar', 'quench_trough']
 CRUDE, TEMPERED, RESONANT = (140, 140, 140), (95, 220, 210), (110, 90, 125)
 
 if __name__ == '__main__':

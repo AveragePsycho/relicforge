@@ -121,7 +121,7 @@ public class WorkshopStationBlock extends HorizontalDirectionalBlock implements 
             case JEWELLERS_BENCH -> {
                 if (random.nextInt(14) == 0) level.addParticle(ParticleTypes.END_ROD, x + (random.nextDouble() - 0.5) * 0.4, y + 0.9, z + (random.nextDouble() - 0.5) * 0.4, 0, 0.005, 0);
             }
-            case INSCRIPTION_TABLE, INLAY_BENCH -> {
+            case INLAY_BENCH -> {
                 if (random.nextInt(5) == 0) level.addParticle(ParticleTypes.ENCHANT, x, y + 1.3, z, (random.nextDouble() - 0.5) * 0.5, 0.2, (random.nextDouble() - 0.5) * 0.5);
             }
             case QUENCH_TROUGH -> {

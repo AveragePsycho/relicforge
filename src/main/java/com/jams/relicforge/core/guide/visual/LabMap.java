@@ -6,7 +6,7 @@ import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.guide.Icon;
 
 /**
- * The alchemy lab from above, laid out like the forge's {@link WorkshopMap} (rf116): the Athanor in the middle,
+ * The alchemy lab from above, laid out like the old forge workshop map (rf116): the Athanor in the middle,
  * the four stations and the forge's Resonance Altar round it inside the six-block ring, and the brew vessel carried
  * from the Athanor to each in turn, its brew taking colour as it goes. At the Sealing Bench it comes out as flasks.
  */

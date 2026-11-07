@@ -592,6 +592,26 @@ BODIES = {
 }
 
 
+# ---- the Casting Forge (rf767: the kiln's controller, in the Hearth's place; block id relic_forge) -------------
+def controller(tier):
+    trim = {'': W + 'trim', '_tempered': W + 'trim_tempered', '_resonant': W + 'trim_resonant'}[tier]
+    plaque = {'': W + 'brass', '_tempered': W + 'plaque_tempered', '_resonant': W + 'plaque_resonant'}[tier]
+    t = {'stone': W + 'stone', 'dark': W + 'stone_dark', 'iron': W + 'iron', 'embers': W + 'embers', 'coal': W + 'coal',
+         'trim': trim, 'plaque': plaque, 'brass': W + 'brass'}
+    els = [
+        box((0, 0, 0.5), (16, 16, 16), 'stone', up='dark', down='dark'),                        # the block in the kiln wall
+        box((0, 0, 0), (16, 2.5, 0.5), 'trim'), box((0, 13, 0), (16, 16, 0.5), 'trim'),          # its frame
+        box((0, 2.5, 0), (2.5, 13, 0.5), 'trim'), box((13.5, 2.5, 0), (16, 13, 0.5), 'trim'),
+        box((2.5, 2.5, 0.25), (13.5, 3.5, 0.5), 'dark'), box((2.5, 11.5, 0.25), (13.5, 13, 0.5), 'dark'),
+        box((3.5, 3.5, 0.45), (12.5, 11.5, 0.5), 'embers', faces=('north',), shade=False),      # the glow behind the grate
+        *[box((x, 3.5, -0.5), (x + 1, 11.5, 0.5), 'iron') for x in (4, 6.5, 9, 11.5)],            # the grate
+        box((3, 7, -0.75), (13, 8, 0.5), 'iron'),
+        box((6, 13.5, -0.5), (10, 15.5, 0), 'plaque'),                                          # the tier plaque
+        box((0.5, 16, 0.5), (15.5, 16.01, 15.5), 'coal', faces=('up',)),
+    ]
+    return t, els
+
+
 # ---- writing --------------------------------------------------------------------------------------------------
 def write(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -721,6 +741,9 @@ def main():
                                         'result': {'item': f'relicforge:{b}'}})
     for name, (textures, elements) in BODIES.items():
         write(f'{A}/models/block/{name}.json', model(textures, elements))
+    for tier in ('', '_tempered', '_resonant'):
+        t, els = controller(tier)
+        write(f'{A}/models/block/relic_forge{tier}.json', model(t, els))
     java()
     tags()
     lang()

@@ -53,7 +53,6 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.BELLOWS_FURNACE.get());
                 output.accept(ModItems.FORGE_ANVIL.get());
                 output.accept(ModItems.RESONANCE_ALTAR.get());
-                output.accept(ModItems.INSCRIPTION_TABLE.get());
                 output.accept(ModItems.QUENCH_TROUGH.get());
                 output.accept(ModItems.SOUL_FONT.get());
                 output.accept(ModItems.GRINDSTONE_MILL.get());

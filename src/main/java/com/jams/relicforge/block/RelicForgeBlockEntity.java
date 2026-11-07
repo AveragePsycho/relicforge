@@ -198,6 +198,20 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
         scan = null;
     }
 
+    /** rf767: hands back whatever an old Hearth still held (its inputs and output); true if there was any. */
+    public boolean giveBack(net.minecraft.server.level.ServerPlayer player) {
+        boolean any = false;
+        for (int i = 0; i < SLOTS; i++) {
+            ItemStack stack = items.getStackInSlot(i);
+            if (stack.isEmpty()) continue;
+            items.setStackInSlot(i, ItemStack.EMPTY);
+            if (!player.getInventory().add(stack)) player.drop(stack, false);
+            any = true;
+        }
+        if (any) setChanged();
+        return any;
+    }
+
     public void dropContents() {
         if (level == null) return;
         for (int i = 0; i < SLOTS; i++) {
