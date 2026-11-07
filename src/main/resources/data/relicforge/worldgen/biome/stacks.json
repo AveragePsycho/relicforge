@@ -1,0 +1,38 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.8,
+  "downfall": 0.0,
+  "effects": {
+    "fog_color": 1315860,
+    "sky_color": 0,
+    "water_color": 4159204,
+    "water_fog_color": 329011,
+    "ambient_sound": {
+      "sound_id": "relicforge:backrooms.hotel_hum"
+    },
+    "mood_sound": {
+      "sound": {"sound_id": "relicforge:mood.off_plan"},
+      "tick_delay": 6000,
+      "block_search_extent": 8,
+      "offset": 2.0
+    },
+    "additions_sound": {
+      "sound": {
+        "sound_id": "relicforge:backrooms.hotel_distant"
+      },
+      "tick_chance": 0.0009
+    },
+    "music": {
+      "sound": {
+        "sound_id": "relicforge:music.off_plan"
+      },
+      "min_delay": 6000,
+      "max_delay": 18000,
+      "replace_current_music": true
+    }
+  },
+  "spawners": {},
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

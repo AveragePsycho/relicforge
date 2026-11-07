@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "key=0": {
+      "model": "relicforge:block/stacks_gate_0"
+    },
+    "key=1": {
+      "model": "relicforge:block/stacks_gate_1"
+    },
+    "key=2": {
+      "model": "relicforge:block/stacks_gate_2"
+    },
+    "key=3": {
+      "model": "relicforge:block/stacks_gate_3"
+    }
+  }
+}

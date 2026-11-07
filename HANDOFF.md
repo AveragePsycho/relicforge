@@ -12862,6 +12862,32 @@ Jams 2026-11-02 (screenshot: 51 fps, ~800 MB/s allocation on the floor; robots' 
   genome gait isn't its role's, so old stutter robots get rebuilt at their docks.
 - Next: alien-lab redesign, Claude Doc https://claude.ai/artifact/YMMNLcMdPCBZq4FRufLfuR (6 questions, waiting on Jams).
 
+## rf756: Vault dungeons step 4, the Stacks (Jams 2026-11-07, all A)
+
+- New dimension `relicforge:stacks` (void, no skylight, fixed night, biome `stacks` with dark fog). Every suite's
+  wing is grown round `Stacks.origin(s)` = (suite ordinal x 1024, 128, 0). `withheld/stacks/StacksData` (roll-scoped,
+  in SeasonStores) keeps each wing's growth, built flag, the guardian fall it was grown after, entry, House
+  Conservator and room boxes.
+- `Stacks.grow(server, suite)`: kit = `WingBuilder.kit` (every `structures/withheld/<suite>/<kind>_<name>.nbt`,
+  sockets from jigsaw blocks named `relicforge:<shape>_<w>x<h>/<main|side|secret>`, stand-ins for missing kinds),
+  plan = `DungeonPlanner.grow(kit, seed(roll, suite, growth))`, then one step a server tick: clear the old rooms,
+  each room (template turned into place, tested against MC's own rotation, or drawn hollow from the wing's
+  `Palette`), joins (cut open; a locked join barred by a `stacks_gate` key=0..3; a secret one only a 1x2 gap; sealed
+  sockets walled), House Conduit under the floors from the Font room to the Conservator room, then dressing (key chest
+  per key, `stacks_key` tagged suite+key+growth; House Conservator over the whole wing keeping Hold+Bar; House Font;
+  Index Cabinet; a Vault door in a sealed entry wall is the way out) and the suite's own `Wing.dress`.
+- A standing House order (`wing:<suite>`: Fix, Bolt, Dam, Unsnared) over the wing's bounds, renewed every 100 ticks;
+  the Conservator's own Hold+Bar is renewed there too while its chunk isn't loaded.
+- Regrowth: every 100 ticks a registered wing whose guardian fell after its growth and is back (the week) grows afresh
+  once nobody's within its bounds. Old keys open nothing (growth in the tag).
+- Way in: `Vaults.door` sends an open Vault's door into the wing once `Stacks.register(suite, wing)` is called (none
+  yet, so every Vault works as before); the first time the door creaks shut while the wing builds. In the Stacks any
+  Vault door is the way back to where you came in (persisted `RelicforgeStacksCame`, else home). Logging in there
+  lands at the wing's entry. The wing's cabinet files you once the guardian is down.
+- Test: `/relicforge stacks grow|enter|show <suite>` grows any suite's stand-in wing. `WingBuilderTest`.
+- Assets: `tools/gen_stacks_assets.py` (gate textures 1-4 notches, key item, lang).
+- Next: step 5, the Fly Loft (rigging) wing: its room files, puzzles, guardian in the arena, then `Stacks.register`.
+
 ## rf754: Vault dungeons step 3, the dungeon planner (Jams 2026-11-07, all A)
 
 - (The forging thread's step 3 also landed as rf753; the Conservator is the other rf753.)

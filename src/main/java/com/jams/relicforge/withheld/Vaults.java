@@ -306,6 +306,11 @@ public final class Vaults {
 
     /** A hand on a Vault's door: shut, its House Script panel; open, it swings. */
     public static void door(ServerPlayer p, BlockPos lower, BlockState state) {
+        // In the Stacks, a Vault door is the wing's way back out.
+        if (com.jams.relicforge.withheld.stacks.Stacks.is(p.level())) {
+            com.jams.relicforge.withheld.stacks.Stacks.leave(p);
+            return;
+        }
         Suite s = at(p.level(), lower);
         if (s == null) {   // a dead door: an old roll's, or set by hand
             p.level().playSound(null, lower, com.jams.relicforge.secret.BuildingSounds.CREAK, SoundSource.BLOCKS, 0.5f, 0.4f);
@@ -315,6 +320,8 @@ public final class Vaults {
             com.jams.relicforge.secret.Seals.panel(p, lower, SealRules.site(s.seal));
             return;
         }
+        // A suite with its wing in the Stacks: the door leads there (Vault dungeons step 4).
+        if (com.jams.relicforge.withheld.stacks.Stacks.has(s) && com.jams.relicforge.withheld.stacks.Stacks.enter(p, s, lower)) return;
         Builder b = BUILDERS.get(s);
         if (b != null && b.through(p, lower, s)) return;
         VaultDoorBlock.swing(p.serverLevel(), lower, state);
@@ -324,6 +331,7 @@ public final class Vaults {
     @Nullable
     public static Suite inside(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel sl)) return null;
+        if (com.jams.relicforge.withheld.stacks.Stacks.is(level)) return com.jams.relicforge.withheld.stacks.Stacks.suiteAt(pos);
         Withheld d = Withheld.of(sl.getServer());
         for (Map.Entry<Suite, Withheld.Spot> e : d.vaults.entrySet())
             if (e.getValue().dim().equals(level.dimension().location()) && e.getValue().pos().distSqr(pos) <= (double) REACH * REACH) return e.getKey();
@@ -338,7 +346,9 @@ public final class Vaults {
         ServerLevel level = p.serverLevel();
         Suite s = inside(level, pos);
         Withheld.Spot v = s == null ? null : Withheld.vault(p.server, s);
-        if (s == null || v == null || !open(p.server, s) || guarded(level, v.pos(), s)) {
+        // A wing's cabinet stands by its arena; its guardian is up until it falls there (or wherever it's fought).
+        boolean held = com.jams.relicforge.withheld.stacks.Stacks.is(level) ? Withheld.guardianBack(p.server, s) : v != null && guarded(level, v.pos(), s);
+        if (s == null || v == null || !open(p.server, s) || held) {
             level.playSound(null, pos, com.jams.relicforge.secret.BuildingSounds.CREAK, SoundSource.BLOCKS, 0.6f, 0.5f);
             return;
         }

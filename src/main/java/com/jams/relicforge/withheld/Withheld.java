@@ -110,6 +110,12 @@ public final class Withheld extends SavedData {
         return WithheldRules.guardianBack(down == null ? 0 : down, server.overworld().getGameTime());
     }
 
+    /** When a suite's guardian last fell (overworld game time), or 0 if it never has this roll. */
+    public static long downAt(MinecraftServer server, Suite s) {
+        Long down = of(server).guardianDown.get(s);
+        return down == null ? 0 : down;
+    }
+
     /** A suite's guardian fell: it stays down an in-game week (Q10 B). */
     public static void guardianFell(MinecraftServer server, Suite s) {
         Withheld d = of(server);

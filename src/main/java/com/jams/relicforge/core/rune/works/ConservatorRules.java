@@ -72,8 +72,8 @@ public final class ConservatorRules {
     public static final int FALL_TICKS = 1200;
     /** House Conservators find their Font through at most this many House Conduits. */
     public static final int CONDUIT_REACH = 512;
-    /** A House Conservator's box by default, half each way (17 across), and the most it may reach (129 across). */
-    public static final int HOUSE_HALF = 8, HOUSE_MOST = 64;
+    /** A House Conservator's box by default, half each way (17 across), and the most it may reach (a whole wing). */
+    public static final int HOUSE_HALF = 8, HOUSE_MOST = 200;
 
     /** Mana each order costs a second, before its box's size. */
     static final double ORDER_BASE = 0.4;

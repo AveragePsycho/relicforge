@@ -825,6 +825,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> HOUSE_CONDUIT = BLOCKS.register("house_conduit",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3f, 8f)
                     .sound(SoundType.COPPER).noLootTable()));
+    /** Vault dungeons step 4: a wing's locked gate (opened only by its numbered key; unbreakable). */
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.StacksGateBlock> STACKS_GATE = BLOCKS.register("stacks_gate",
+            () -> new com.jams.relicforge.withheld.stacks.StacksGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(-1f, 3600000f).sound(SoundType.CHAIN).noOcclusion().noLootTable().isValidSpawn((st, l, p, e) -> false)));
 
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);

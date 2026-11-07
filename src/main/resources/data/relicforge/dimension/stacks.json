@@ -1,0 +1,13 @@
+{
+  "type": "relicforge:stacks",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "relicforge:stacks",
+      "features": false,
+      "lakes": false,
+      "layers": [],
+      "structure_overrides": []
+    }
+  }
+}

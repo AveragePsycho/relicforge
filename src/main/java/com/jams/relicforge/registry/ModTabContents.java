@@ -21,6 +21,7 @@ public final class ModTabContents {
             event.accept(ModItems.HOUSE_CONSERVATOR.get());
             event.accept(ModItems.HOUSE_FONT.get());
             event.accept(ModItems.HOUSE_CONDUIT.get());
+            event.accept(ModItems.STACKS_GATE.get());
         }
         if (event.getTabKey() != CreativeModeTabs.SPAWN_EGGS) return;
         for (var egg : ModCreativeTabs.SPAWN_EGGS) event.accept(egg);

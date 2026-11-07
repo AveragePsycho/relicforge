@@ -15243,5 +15243,8 @@
   "block.relicforge.preserved_ghost": "Regrowing Block",
   "block.relicforge.house_conservator": "House Conservator",
   "block.relicforge.house_font": "House Font",
-  "block.relicforge.house_conduit": "House Conduit"
+  "block.relicforge.house_conduit": "House Conduit",
+  "block.relicforge.stacks_gate": "Stacks Gate",
+  "item.relicforge.stacks_key": "Stacks Key",
+  "item.relicforge.stacks_key.number": "Key %s"
 }

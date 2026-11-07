@@ -274,6 +274,11 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.HOUSE_FONT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> HOUSE_CONDUIT = ITEMS.register("house_conduit",
             () -> new BlockItem(ModBlocks.HOUSE_CONDUIT.get(), new Item.Properties()));
+    /** Vault dungeons step 4: a wing's gate (operator tab) and the keys found in it (one growth only). */
+    public static final RegistryObject<BlockItem> STACKS_GATE = ITEMS.register("stacks_gate",
+            () -> new BlockItem(ModBlocks.STACKS_GATE.get(), new Item.Properties()));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.StacksKeyItem> STACKS_KEY = ITEMS.register("stacks_key",
+            () -> new com.jams.relicforge.withheld.stacks.StacksKeyItem(new Item.Properties().stacksTo(1)));
     // rf750 (forging rework): the multiblock stations' parts, and the mold.
     public static final RegistryObject<BlockItem> SOUL_FONT = ITEMS.register("soul_font", () -> new BlockItem(ModBlocks.SOUL_FONT.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> GRINDSTONE_MILL = ITEMS.register("grindstone_mill", () -> new BlockItem(ModBlocks.GRINDSTONE_MILL.get(), new Item.Properties()));
