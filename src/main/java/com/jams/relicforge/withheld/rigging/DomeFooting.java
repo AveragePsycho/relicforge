@@ -56,6 +56,13 @@ public final class DomeFooting implements Vaults.Builder {
     /** The rib's radius, and the dirt over the well. */
     static final int RIB = 16, DIRT = 3;
 
+    /** Only its buried part is recorded: the ground over it grows and weathers as ground does. */
+    @Override
+    public com.jams.relicforge.core.withheld.Reserves.Box box(BlockPos door) {
+        int x = door.getX(), floor = door.getY(), z = door.getZ() - 1;
+        return new com.jams.relicforge.core.withheld.Reserves.Box(x - HALF - 1, floor - 1, z - 3, x + HALF + 1, floor + TALL, z + DEPTH + 2);
+    }
+
     @Nullable
     @Override
     public BlockPos build(ServerLevel level, BlockPos at, Suite suite) {

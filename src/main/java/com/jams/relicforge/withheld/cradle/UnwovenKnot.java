@@ -60,6 +60,12 @@ public final class UnwovenKnot implements Vaults.Builder {
     /** The ledge before the door, cut out through the knot's wall. */
     static final int LEDGE = 5;
 
+    @Override
+    public com.jams.relicforge.core.withheld.Reserves.Box box(BlockPos door) {
+        int x = door.getX() - ROOM - 1, floor = door.getY(), z = door.getZ();
+        return new com.jams.relicforge.core.withheld.Reserves.Box(x - 12, floor - 6, z - 12, x + ROOM + LEDGE + RUN + 4, floor + TALL + HANG + 1, z + 12);
+    }
+
     @Nullable
     @Override
     public BlockPos build(ServerLevel level, BlockPos at, Suite suite) {

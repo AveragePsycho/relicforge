@@ -56,6 +56,12 @@ public final class Bathysphere implements Vaults.Builder {
     /** The sphere's radius; its middle's height; the slab over it; the anchor under it. */
     static final int R = 6, MID = AbyssLevel.LOW + AbyssLevel.OVERLAP + AbyssLevel.PERIOD / 3, SLAB = 12, ANCHOR = 16;
 
+    @Override
+    public com.jams.relicforge.core.withheld.Reserves.Box box(BlockPos door) {
+        int x = door.getX() - R, y = door.getY() + 1, z = door.getZ();
+        return new com.jams.relicforge.core.withheld.Reserves.Box(x - 14, y - ANCHOR - 3, z - 14, x + 14, y + SLAB + 2, z + 14);
+    }
+
     @Nullable
     @Override
     public BlockPos build(ServerLevel level, BlockPos at, Suite suite) {

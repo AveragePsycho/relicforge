@@ -13,6 +13,22 @@ public final class RefilingRules {
         return tierFromRare <= 0 ? 1 : 2;
     }
 
+    /** How far past the Research Floor plan's edge Cell Zero's way counts from (clear of every wing it can grow). */
+    public static final int CELL_MARGIN = 20;
+
+    /**
+     * Where Cell Zero stands (x, z): its way offset counted from the middle of the plan's edge the way points out of,
+     * {@link #CELL_MARGIN} beyond it, so no wing, maze or shift of the Floor ever reaches it. A way of nothing at all
+     * counts out of the east edge.
+     */
+    public static int[] cellZero(int[] way, int originX, int originZ, int xs, int zs) {
+        int dx = way[0], dz = way[1], midX = originX + xs / 2, midZ = originZ + zs / 2;
+        if (dz < 0) return new int[] {midX + dx, originZ - CELL_MARGIN + dz};
+        if (dz > 0) return new int[] {midX + dx, originZ + zs - 1 + CELL_MARGIN + dz};
+        if (dx < 0) return new int[] {originX - CELL_MARGIN + dx, midZ};
+        return new int[] {originX + xs - 1 + CELL_MARGIN + dx, midZ};
+    }
+
     /** How far a filed room (Index of Rooms) can be from you to be opened as a folder again. */
     public static final int ROOM_REACH = 64;
 

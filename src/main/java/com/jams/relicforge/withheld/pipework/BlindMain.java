@@ -58,6 +58,12 @@ public final class BlindMain implements Vaults.Builder {
     /** Lowest and highest ground the builder looks for. */
     static final int LOW = 36, HIGH = 100;
 
+    @Override
+    public com.jams.relicforge.core.withheld.Reserves.Box box(BlockPos door) {
+        int x = door.getX() - HALF, gy = door.getY(), z = door.getZ();
+        return new com.jams.relicforge.core.withheld.Reserves.Box(x - 12, gy - DOWN - 3, z - 9, x + 12, gy + 4, z + 9);
+    }
+
     @Nullable
     @Override
     public BlockPos build(ServerLevel level, BlockPos at, Suite suite) {
