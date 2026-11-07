@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:grindstone_mill"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.station.grindstone_mill.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.station.grindstone_mill.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "parent": "relicforge:main/hearth",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

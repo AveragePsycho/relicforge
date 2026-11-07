@@ -13901,3 +13901,22 @@ fitting framework, Lathe, Stitching Frame and Fitter's Bench (rf753); this built
   Hearth path, which still takes sundries.
 - Models: `tools/gen_relic_benches.py` (blocky vanilla-texture cuboids, tier in the trim). Not yet: guide pages,
   textures, GIF previews (the gear thread's step 5 polish).
+
+## rf756: forging rework step 5, polish (Jams 2026-11-07: "Continue, don't stop until the polish step")
+Not playtested.
+- **Guide.** Workshop chapter gains a "The Casting Forge" section (GuideContent, after RepairDemo): 8 animated pages
+  (ForgePourDemo, ForgeShapeDemo, GrindDemo, PlanishDemo, BalanceDemo, LatheDemo, StitchDemo, FittingsDemo in
+  core/guide/visual). Each page is gated on a hidden code advancement `relicforge:workshop/station/<id>`, awarded the
+  first time the player uses that station (WorkshopService.useStation; CastingService.open awards casting_table). The
+  relic thread's benches award too (a missing JSON is a no-op). GIFs: /mnt/project-files/forging/previews/forge_*.gif
+  (tools/guide_preview/render.sh workshop 22..29).
+- **Co-op** (workshop/Coop.java): presence, not shared input. A second player crouching within 3.5 blocks is the
+  partner. At the anvil (cast SHAPE) they strike: +2 swings. At the Casting Table's pour they work the bellows: the
+  timing window ×1.15. Shown as an aid line on the screen, no chat.
+- **Multi-mold casting** (CastingService): at open, other Casting Tables within 2 blocks (y ±1) holding the same mold
+  kind join the pour, up to 4 extra and what the kiln can melt. One pour game is played; every mold gets the same
+  purity/integrity, one workpiece per table (own seed via Seeds.combine(seed, i+1)); once-molds break.
+- **Art.** grindstone_mill wheel is one chunky vanilla grindstone disc. tools/forge_preview.py renders a contact sheet
+  of every forge station model (fills Minecraft's default uvs for faces without one; VANILLA=<unzipped client jar>).
+  Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
+- **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.

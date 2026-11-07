@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:stitching_frame"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.station.stitching_frame.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.station.stitching_frame.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "parent": "relicforge:main/hearth",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

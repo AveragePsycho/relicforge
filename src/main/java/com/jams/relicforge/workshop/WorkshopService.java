@@ -320,6 +320,8 @@ public final class WorkshopService {
     // --- stations -----------------------------------------------------------------------------
 
     public static void useStation(ServerPlayer player, BlockPos pos, BlockState state, Station station) {
+        // rf754: the first use of a cast-forge station writes its page into the Smith's Guide (no-op for the others).
+        com.jams.relicforge.advancement.CodeAdvancements.award(player, "workshop/station/" + station.id());
         if (tryUpgrade(player, pos, state)) return;
         if (station == Station.FORGE_ANVIL && tryRepair(player, pos, state)) return;
         // A brew carried to the altar plays its rings there too (alchemy, rf113).
@@ -482,6 +484,12 @@ public final class WorkshopService {
                 if (w.cast()) {
                     // rf750: the cast on the anvil: its kind, the pour's integrity (its lumps) and the swings this anvil gives.
                     extra = StationLevel.swings(lvl);
+                    // rf754 (Q16 A): a second smith crouched at the anvil strikes while this one holds: two more swings.
+                    ServerPlayer striker = Coop.partner(player, pos);
+                    if (striker != null) {
+                        extra += Coop.STRIKER_SWINGS;
+                        aids.add(Component.translatable("screen.relicforge.workshop.aid.striker", striker.getDisplayName()));
+                    }
                     options.add("@shape");
                     options.add(w.lean);
                     options.add(String.valueOf(w.integrity));

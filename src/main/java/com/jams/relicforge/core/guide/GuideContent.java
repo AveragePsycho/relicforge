@@ -210,7 +210,17 @@ final class GuideContent {
                         step(null, Icon.block("forge_anvil", "resonant"), "workshop.relicforge.tier.resonant",
                                 List.of(Icon.block("forge_anvil", "tempered"), Icon.of("minecraft:netherite_ingot"), Icon.shard("rare", 3), Icon.of("pressure_core"))))),
                         cap("upgrades", "how"))
-                .page(RepairDemo::new, cap("repair", "anvil"));
+                .page(RepairDemo::new, cap("repair", "anvil"))
+                // rf754 (forging rework polish): the cast forge's stations, each written in the first time the reader uses it.
+                .section("guide.relicforge.section.workshop.forge")
+                .page(com.jams.relicforge.core.guide.visual.ForgePourDemo::new, cap("forge", "pour"), "relicforge:workshop/station/casting_table")
+                .page(com.jams.relicforge.core.guide.visual.ForgeShapeDemo::new, cap("forge", "anvil"), "relicforge:workshop/station/forge_anvil")
+                .page(com.jams.relicforge.core.guide.visual.GrindDemo::new, cap("forge", "grind"), "relicforge:workshop/station/grindstone_mill")
+                .page(com.jams.relicforge.core.guide.visual.PlanishDemo::new, cap("forge", "planish"), "relicforge:workshop/station/armourers_stand")
+                .page(com.jams.relicforge.core.guide.visual.BalanceDemo::new, cap("forge", "balance"), "relicforge:workshop/station/balance_beam")
+                .page(com.jams.relicforge.core.guide.visual.LatheDemo::new, cap("forge", "lathe"), "relicforge:workshop/station/lathe")
+                .page(com.jams.relicforge.core.guide.visual.StitchDemo::new, cap("forge", "stitch"), "relicforge:workshop/station/stitching_frame")
+                .page(com.jams.relicforge.core.guide.visual.FittingsDemo::new, cap("forge", "fitter"), "relicforge:workshop/station/fitters_bench");
 
         book.addChapter("artifacts", Icon.artifact("blade", "iron", "fabled"))
                 .section("guide.relicforge.section.artifacts.pieces")

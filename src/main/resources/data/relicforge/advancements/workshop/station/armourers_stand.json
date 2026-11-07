@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "relicforge:armourers_stand"
+    },
+    "title": {
+      "translate": "advancements.relicforge.workshop.station.armourers_stand.title"
+    },
+    "description": {
+      "translate": "advancements.relicforge.workshop.station.armourers_stand.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "parent": "relicforge:main/hearth",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
