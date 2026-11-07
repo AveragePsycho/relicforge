@@ -255,6 +255,12 @@ public abstract class WorkshopScreen extends MinigameScreen {
     @Override
     protected boolean holding(net.minecraft.world.item.ItemStack inHand) {
         if (open.practice()) return true;
+        // The Lathe and the Stitching Frame turn a plain blank (planks, a log, leather...), not a workpiece: it has to stay
+        // in hand, as the server takes it when the game is done (FittingService puts its id at options[3]).
+        if (open.stage() == Stage.FIT) {
+            var id = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(inHand.getItem());
+            return !inHand.isEmpty() && id != null && open.options().size() > 3 && id.toString().equals(open.options().get(3));
+        }
         // A brew carried to the Resonance Altar (alchemy, rf113) plays the altar's game too.
         return open.job() == StageOpenPacket.BREW_JOB ? com.jams.relicforge.item.BrewVesselItem.is(inHand) : WorkpieceNbt.is(inHand);
     }
