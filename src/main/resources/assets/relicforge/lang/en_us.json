@@ -15527,5 +15527,12 @@
   "guide.relicforge.ui.path.relic.quench": "Dip it while it's still hot.",
   "guide.relicforge.ui.path.relic.facet": "Cleave each face along its grain, then polish it.",
   "guide.relicforge.ui.path.relic.fit": "Set a bezel, a cut gem lens or a wire coil.",
-  "guide.relicforge.ui.path.relic.inscribe": "Draw its runes. The relic is finished."
+  "guide.relicforge.ui.path.relic.inscribe": "Draw its runes. The relic is finished.",
+  "workshop.relicforge.kiln.status": "Kiln: %s/%s molten · %s melting · fuel %ss",
+  "workshop.relicforge.kiln.fuel_full": "The fire is fed",
+  "workshop.relicforge.kiln.no_kiln": "No kiln round it",
+  "workshop.relicforge.kiln.too_cold": "Too cold for that",
+  "workshop.relicforge.kiln.full": "The kiln is full",
+  "workshop.relicforge.kiln.no_fuel": "No fire",
+  "workshop.relicforge.kiln.no_mold": "No mold set"
 }

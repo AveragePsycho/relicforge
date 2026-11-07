@@ -91,6 +91,16 @@ public final class CastingService {
         boolean module;
         /** rf766: the melt's colour, as the kiln shows it. */
         int rgb = 0xFF8A3A;
+        /** rf769: the store's layers offered at the open (an entry's index past STORE_BASE points in), and what was drawn. */
+        final List<String> store = new ArrayList<>();
+        final Map<String, Integer> molten = new LinkedHashMap<>();
+        final Map<String, String> moltenIcons = new LinkedHashMap<>();
+        double storePurity = com.jams.relicforge.core.workshop.KilnStore.COLD;
+
+        /** Whether the whole charge came molten out of the kiln's store (no melt to play). */
+        boolean allMolten() {
+            return taken.isEmpty() && !molten.isEmpty();
+        }
 
         Charge(BlockPos table, BlockPos hearth, ArtifactKind kind, String base, int level, int capacity, double window, long seed, long openedAt) {
             this.table = table;
@@ -106,6 +116,29 @@ public final class CastingService {
     }
 
     private static final Map<UUID, Charge> CHARGES = new HashMap<>();
+
+    /** rf769: a load entry's index at or past this is a layer of the kiln's molten store, not a shelf slot. */
+    public static final int STORE_BASE = 10000;
+
+    @Nullable
+    static com.jams.relicforge.block.RelicForgeBlockEntity forge(net.minecraft.world.level.Level level, BlockPos hearth) {
+        return level.getBlockEntity(hearth) instanceof com.jams.relicforge.block.RelicForgeBlockEntity f ? f : null;
+    }
+
+    /** rf769: units drawn from the store go back into it (a cast given up before its pour), shown settling. */
+    private static void putBack(ServerLevel level, Charge c, double share) {
+        var f = forge(level, c.hearth);
+        if (f == null || c.molten.isEmpty()) return;
+        Map<String, Integer> back = new LinkedHashMap<>();
+        c.molten.forEach((k, v) -> {
+            int n = (int) Math.floor(v * share);
+            if (n > 0) back.put(k, n);
+        });
+        f.kiln().putBack(back, c.moltenIcons);
+        c.molten.clear();
+        f.setChanged();
+        Kilns.show(level, c.hearth, f, 20);
+    }
 
     /** One meltable on a shelf: where it sits, what it is, and the melt level it needs. */
     public record Entry(int index, ShelfBlockEntity shelf, int slot, ItemStack stack, ArtifactMaterial material, int melt) {}
@@ -185,7 +218,13 @@ public final class CastingService {
             }
         }
         if (best == null) {
-            refuse(player, "no_mold");
+            var f = forge(level, hearth);
+            if (f != null) {
+                Kilns.read(level, hearth, f);
+                Kilns.status(player, f, "no_mold");
+            } else {
+                refuse(player, "no_mold");
+            }
             return;
         }
         open(player, best);
@@ -275,6 +314,21 @@ public final class CastingService {
             options.add(e.index + "|" + ForgeRegistries.ITEMS.getKey(e.stack.getItem()) + "|" + e.material.id() + "|" + e.stack.getCount()
                     + "|" + e.melt + "|" + (module || e.material.fits(kind) ? 1 : 0));
         }
+        // rf769: the kiln's molten store, a layer per material, already melted (its purity rides along).
+        var forge = forge(level, hearth);
+        if (forge != null) {
+            var k = forge.kiln();
+            for (Map.Entry<String, Integer> layer : k.molten.entrySet()) {
+                ArtifactMaterial m = RelicContent.artifacts().material(layer.getKey()).orElse(null);
+                if (m == null) continue;
+                String icon = k.icons.getOrDefault(layer.getKey(), "");
+                if (ForgeRegistries.ITEMS.getValue(net.minecraft.resources.ResourceLocation.tryParse(icon)) == null
+                        || icon.isEmpty()) icon = "minecraft:iron_ingot";
+                options.add((STORE_BASE + c.store.size()) + "|" + icon + "|" + m.id() + "|" + layer.getValue() + "|" + meltLevel(m)
+                        + "|" + (module || m.fits(kind) ? 1 : 0) + "|" + Math.round(k.purity * 1000) / 1000.0);
+                c.store.add(m.id());
+            }
+        }
         level.playSound(null, table, SoundEvents.GRAVEL_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(table, Stage.CAST, false, window, seed, 0,
                 List.of(), options, List.of(), 1.0, JobKind.ARTIFACT.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false, "none",
@@ -341,6 +395,21 @@ public final class CastingService {
         }
         Map<String, Integer> clutch = new LinkedHashMap<>();
         int total = 0;
+        // rf769: what's drawn molten from the kiln's store.
+        Map<String, Integer> fromStore = new LinkedHashMap<>();
+        var forge = forge(level, c.hearth);
+        for (java.util.Iterator<Map.Entry<Integer, Integer>> it = want.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Integer, Integer> w = it.next();
+            if (w.getKey() < STORE_BASE) continue;
+            int i = w.getKey() - STORE_BASE;
+            if (forge == null || i >= c.store.size()) return fail(player, c);
+            String id = c.store.get(i);
+            if (forge.kiln().molten.getOrDefault(id, 0) < fromStore.getOrDefault(id, 0) + w.getValue()) return fail(player, c);
+            fromStore.merge(id, w.getValue(), Integer::sum);
+            clutch.merge(id, w.getValue(), Integer::sum);
+            total += w.getValue();
+            it.remove();
+        }
         for (Map.Entry<Integer, Integer> w : want.entrySet()) {
             if (w.getKey() < 0 || w.getKey() >= entries.size()) return fail(player, c);
             Entry e = entries.get(w.getKey());
@@ -358,7 +427,15 @@ public final class CastingService {
                 if (m == null || !fits(m, c.kind, clutch.size() > 1)) return fail(player, c);
             }
         }
-        if (!fuel(player)) return fail(player, c);
+        if (!want.isEmpty() && !fuel(player)) return fail(player, c);
+        if (!fromStore.isEmpty()) {
+            double pure = forge.kiln().purity;
+            for (String id : fromStore.keySet()) c.moltenIcons.put(id, forge.kiln().icons.getOrDefault(id, ""));
+            if (!forge.kiln().take(fromStore)) return fail(player, c);
+            c.molten.putAll(fromStore);
+            c.storePurity = pure;
+            forge.setChanged();
+        }
         for (Map.Entry<Integer, Integer> w : want.entrySet()) {
             Entry e = entries.get(w.getKey());
             ItemStack took = e.stack.split(w.getValue());
@@ -372,7 +449,7 @@ public final class CastingService {
         c.loaded = true;
         c.loadedAt = level.getGameTime();
         c.rgb = CastFx.colour(c.clutch);
-        CastFx.melt(level, c.hearth, total, c.capacity, c.rgb);
+        if (!c.allMolten()) CastFx.melt(level, c.hearth, total + (forge == null ? 0 : forge.kiln().units()), c.capacity, c.rgb);
         level.playSound(null, c.hearth, SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 0.8f);
         StationFx.play(level, StationMove.PUMP, StationFx.colour(null), Vec3.atCenterOf(c.hearth).add(0, 0.7, 0));
         return true;
@@ -406,6 +483,7 @@ public final class CastingService {
             level.playSound(null, c.hearth, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 1f, 0.6f);
             StationFx.play(level, StationMove.SHATTER, StationFx.colour(null), at);
             CastFx.drain(level, c.hearth);
+            putBack(level, c, 0.5);
             return;
         }
         List<String> order = meltOrder(c.clutch);
@@ -417,7 +495,7 @@ public final class CastingService {
             purity = Grading.PLAIN;
             integrity = Grading.PLAIN;
         } else {
-            int honest = HeatGame.duration(Math.max(1, c.clutch.size())) + pour.ticks();
+            int honest = (c.allMolten() ? 0 : HeatGame.duration(Math.max(1, c.clutch.size()))) + pour.ticks();
             long took = now - c.loadedAt;
             if (took < honest / 4) {
                 // Not a cast that could have been poured: it counts as walking away.
@@ -425,7 +503,8 @@ public final class CastingService {
                 slag(player, c);
                 return;
             }
-            double melt = WorkshopService.plausible(clamp(msg.score()), took, honest);
+            // rf769: metal drawn molten from the store carries the store's purity; only a melt played here is scored.
+            double melt = c.allMolten() ? c.storePurity : WorkshopService.plausible(clamp(msg.score()), took, honest);
             int flecks = CastGame.flecks(c.seed);
             int skimmed = Math.max(0, Math.min(flecks, (int) Math.round(msg.aux())));
             purity = CastGame.purity(melt, skimmed, flecks);
@@ -469,7 +548,9 @@ public final class CastingService {
         List<BlockPos> poured = new ArrayList<>();
         poured.add(c.table);
         poured.addAll(c.extras);
-        CastFx.pour(level, c.hearth, poured, c.rgb);
+        var forge = forge(level, c.hearth);
+        float left = forge == null || forge.kiln().units() <= 0 ? 0 : Math.max(0.15f, Math.min(1f, forge.kiln().units() / (float) Math.max(1, c.capacity)));
+        CastFx.pour(level, c.hearth, poured, c.rgb, left);
         // rf754: the other molds fill from the same melt: pieces as pure and as sound, each its own seed.
         for (int i = 0; i < c.extras.size(); i++) {
             BlockPos p = c.extras.get(i);
@@ -539,7 +620,13 @@ public final class CastingService {
 
     /** A kiln left loaded: the charge comes back out, a unit short (burnt to slag), unless a Phoenix Cinder burns for it. */
     private static void slag(ServerPlayer player, Charge c) {
+        // rf769 (L8 A): metal that came molten from the store goes back into it; nothing of it is lost.
+        if (c.taken.isEmpty()) {
+            putBack(player.serverLevel(), c, 1);
+            return;
+        }
         CastFx.drain(player.serverLevel(), c.hearth);
+        putBack(player.serverLevel(), c, 1);
         boolean saved = WorkshopService.burnCinder(player, c.hearth);
         if (!saved) WorkshopService.botched(player, c.hearth);
         boolean lost = saved;
@@ -561,7 +648,10 @@ public final class CastingService {
 
     public static void logout(ServerPlayer player) {
         Charge c = CHARGES.remove(player.getUUID());
-        if (c != null && c.loaded) for (ItemStack s : c.taken) give(player, s.copy());
+        if (c != null && c.loaded) {
+            putBack(player.serverLevel(), c, 1);
+            for (ItemStack s : c.taken) give(player, s.copy());
+        }
     }
 
     /** rf754: at most this many molds beside the first pour together. */

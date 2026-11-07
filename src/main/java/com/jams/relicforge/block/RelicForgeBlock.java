@@ -103,6 +103,10 @@ public class RelicForgeBlock extends BaseEntityBlock {
             // rf767 (Jams: the Hearth replaced, "all jobs cast"): the Casting Forge is the kiln's controller. What an old
             // Hearth still held comes back out; otherwise it opens the cast at its nearest dressed Casting Table.
             if (level.getBlockEntity(pos) instanceof RelicForgeBlockEntity forge && forge.giveBack(serverPlayer)) return InteractionResult.CONSUME;
+            // rf769 (liquids step 1): metal and fuel go into the kiln; sneaking empty-handed works the bellows.
+            net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
+            if (!held.isEmpty() && com.jams.relicforge.workshop.Kilns.feed(serverPlayer, pos, held, player.isShiftKeyDown())) return InteractionResult.CONSUME;
+            if (held.isEmpty() && player.isShiftKeyDown() && com.jams.relicforge.workshop.Kilns.stoke(serverPlayer, pos)) return InteractionResult.CONSUME;
             com.jams.relicforge.workshop.CastingService.openFrom(serverPlayer, pos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());

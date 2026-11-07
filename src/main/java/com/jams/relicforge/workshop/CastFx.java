@@ -39,16 +39,26 @@ public final class CastFx {
 
     /** The kiln at {@code hearth} filled {@code units} of {@code capacity} with a melt of {@code rgb}. */
     public static void melt(ServerLevel level, BlockPos hearth, int units, int capacity, int rgb) {
+        melt(level, hearth, units, capacity, rgb, RISE);
+    }
+
+    /** rf769: the same, rising (or settling) to that level over {@code ticks}: the kiln's store as it melts or is drawn. */
+    public static void melt(ServerLevel level, BlockPos hearth, int units, int capacity, int rgb, int ticks) {
         List<BlockPos> cells = Stations.hollow(level, hearth);
         if (cells.isEmpty()) return;
         float fill = capacity <= 0 ? 0.5f : Math.max(0.15f, Math.min(1f, units / (float) capacity));
-        send(level, hearth, new CastFxPacket(CastFxPacket.MELT, hearth, rgb, fill, RISE, longs(cells), new long[0], new long[0]));
+        send(level, hearth, new CastFxPacket(CastFxPacket.MELT, hearth, rgb, fill, Math.max(1, ticks), longs(cells), new long[0], new long[0]));
     }
 
     /** The kiln at {@code hearth} poured into the molds on {@code tables}. */
     public static void pour(ServerLevel level, BlockPos hearth, List<BlockPos> tables, int rgb) {
+        pour(level, hearth, tables, rgb, 0);
+    }
+
+    /** rf769: a pour that leaves {@code left} (0-1 of the hollow) still molten in the kiln's store: it settles, not drains. */
+    public static void pour(ServerLevel level, BlockPos hearth, List<BlockPos> tables, int rgb, float left) {
         List<BlockPos> channels = CastingService.channelCells(level, hearth);
-        send(level, hearth, new CastFxPacket(CastFxPacket.POUR, hearth, rgb, 0, POUR, new long[0], longs(tables), longs(channels)));
+        send(level, hearth, new CastFxPacket(CastFxPacket.POUR, hearth, rgb, left, POUR, new long[0], longs(tables), longs(channels)));
     }
 
     /** The kiln's melt let out without a pour. */

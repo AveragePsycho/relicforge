@@ -13970,6 +13970,24 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf769: liquids step 1, the kiln keeps its melt (Jams 2026-11-07: "the standard of modern tinkers construct"; doc https://claude.ai/artifact/CDzZToN9pmsoJnuixGGirg, all A except L6 C, L10 B, L5 unlettered = A)
+
+Not playtested. `core/workshop/KilnStore` (pure, `KilnStoreTest`) on `RelicForgeBlockEntity` (NBT "Kiln"), run by
+`workshop/Kilns`: use the Casting Forge holding metal (one; sneaking, the stack) or a hopper (ITEM_HANDLER capability,
+insert-only) and it queues; anything that burns in a furnace feeds the fire (`BURN_MAX` 30 min). One unit melts per
+`KilnStore.meltTicks` (120 ticks at level 1, 25% faster a level, halved while stoked) while fuel burns; sneak-use
+empty-handed pumps the bellows (stoked 3 s, units come in at purity 0.82 instead of 0.5; the store keeps one weighted
+purity). Ores melt to 1 unit (L6 C). The cast screen lists each molten layer beside the shelves (index past
+`CastingService.STORE_BASE`, orange bar); a charge all from the store skips the melt and casts at the store's purity;
+giving it up puts it back (L8 A), a meltdown puts half back. CastFx MELT now moves the client pool from its current
+level; a POUR that leaves metal settles instead of draining; the store is re-shown every 30 s. Status shows over the
+hotbar. Next: step 2 (Drain required to pour, L10 B; Faucet valve pour; flowing channels; spouts).
+
+## rf768: molds sit flat in the Casting Table
+
+`HeldItemsRenderer` draws a mold or matrix with ItemDisplayContext.NONE at 13 px (its cut lines up), and ClientCastFx
+fills the cut column by column from the gate (`Mold.profile`/`Matrix.profile`).
+
 ## rf767: smeltery pass, the Casting Forge replaces the Hearth (Jams 2026-11-07: "a more tinkers construct smeltery style pass ... replacing of the hearth and a clearer path"; picked "New kiln controller, all jobs cast")
 
 Not playtested.

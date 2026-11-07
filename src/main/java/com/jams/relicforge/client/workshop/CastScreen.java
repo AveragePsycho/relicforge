@@ -44,7 +44,17 @@ public class CastScreen extends HeatScreen {
 
     /** One shelf entry: a metal (material set), or for a relic cast a shard or a relic (relic forging rework). */
     private record Entry(int index, ItemStack icon, ArtifactMaterial material, int count, int melt, boolean fits,
-                         boolean relic, com.jams.relicforge.core.relic.Rarity rank, String name) {}
+                         boolean relic, com.jams.relicforge.core.relic.Rarity rank, String name, double molten) {
+        Entry(int index, ItemStack icon, ArtifactMaterial material, int count, int melt, boolean fits, boolean relic,
+              com.jams.relicforge.core.relic.Rarity rank, String name) {
+            this(index, icon, material, count, melt, fits, relic, rank, name, -1);
+        }
+
+        /** rf769: units already molten in the kiln's store (count is units, molten its purity). */
+        boolean isMolten() {
+            return molten >= 0;
+        }
+    }
 
     /** A relic cast's lumen: a cool violet-white instead of the metal's ember. */
     private static final int LUMEN = 0xFFC8B4FF;
@@ -110,8 +120,15 @@ public class CastScreen extends HeatScreen {
             ArtifactMaterial m = RelicContent.artifacts().material(p[2]).orElse(null);
             var item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(p[1]));
             if (m == null || item == null) continue;
+            double molten = -1;
+            if (p.length > 6 && !p[6].isEmpty()) {
+                try {
+                    molten = Double.parseDouble(p[6]);
+                } catch (NumberFormatException ignored) {
+                }
+            }
             entries.add(new Entry(Integer.parseInt(p[0]), new ItemStack(item), m, Integer.parseInt(p[3]), Integer.parseInt(p[4]), p[5].equals("1"),
-                    false, null, ""));
+                    false, null, "", molten));
         }
         chosen = new int[entries.size()];
         java.util.Random r = new java.util.Random(open.seed());
@@ -253,7 +270,7 @@ public class CastScreen extends HeatScreen {
     }
 
     private boolean usable(Entry e) {
-        return e.fits && e.melt <= level;
+        return e.fits && (e.isMolten() || e.melt <= level);
     }
 
     @Override
@@ -289,6 +306,25 @@ public class CastScreen extends HeatScreen {
             phase = Phase.MELT;
             meltButton.visible = false;
             sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 0.8f);
+            return;
+        }
+        // rf769: a charge all drawn from the kiln's store is molten already: straight to the skim, at the store's purity.
+        boolean allMolten = !order.isEmpty();
+        double pure = 0;
+        int n = 0;
+        for (int i : order) {
+            if (chosen[i] <= 0) continue;
+            Entry e = entries.get(i);
+            allMolten &= e.isMolten();
+            pure += Math.max(0, e.molten) * chosen[i];
+            n += chosen[i];
+        }
+        if (allMolten && n > 0) {
+            purity = pure / n;
+            meltsOut = List.of();
+            phase = Phase.SKIM;
+            meltButton.visible = false;
+            sound(SoundEvents.LAVA_AMBIENT, 1f, 0.8f);
             return;
         }
         Map<String, Integer> c = clutch();
@@ -518,6 +554,7 @@ public class CastScreen extends HeatScreen {
             boolean ok = usable(e), over = mouseX >= x && mouseX < x + 112 && mouseY >= y && mouseY < y + 20;
             g.fill(x, y, x + 112, y + 20, chosen[i] > 0 ? 0x60E89A3C : over && ok ? 0x40FFFFFF : 0x30000000);
             g.renderItem(e.icon, x + 2, y + 2);
+            if (e.isMolten()) g.fill(x + 2, y + 15, x + 18, y + 18, 0xFFE8742C); // rf769: molten in the kiln already
             if (!ok) g.fill(x + 2, y + 2, x + 18, y + 18, 0xA0303844); // too cold for this kiln, or not for this mold
             Component label = e.relic && !e.name.isEmpty() ? Component.literal(e.name)
                     : e.rank != null && !e.relic ? Component.translatable("rarity.relicforge." + e.rank.id()).append(" ").append(e.icon.getHoverName())

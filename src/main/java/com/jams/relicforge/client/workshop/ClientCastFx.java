@@ -56,7 +56,7 @@ public final class ClientCastFx {
         final List<BlockPos> cells = new ArrayList<>();
         final Set<BlockPos> set = new HashSet<>();
         int rgb, rise, drainTicks;
-        float fill;
+        float fill, from;
         long start, drainAt = -1;
     }
 
@@ -71,7 +71,11 @@ public final class ClientCastFx {
         long now = level.getGameTime();
         switch (p.kind()) {
             case CastFxPacket.MELT -> {
+                // rf769: the kiln's store moves from where it stands now to its new level, never from empty again.
+                Pool old = POOLS.get(p.hearth());
+                float was = old == null || old.drainAt >= 0 ? 0 : level(old, now);
                 Pool pool = new Pool();
+                pool.from = was;
                 for (long l : p.cells()) pool.cells.add(BlockPos.of(l));
                 pool.cells.sort((a, b) -> Integer.compare(a.getY(), b.getY()));
                 pool.set.addAll(pool.cells);
@@ -82,7 +86,16 @@ public final class ClientCastFx {
                 POOLS.put(p.hearth(), pool);
             }
             case CastFxPacket.POUR -> {
-                drain(p.hearth(), now, p.ticks());
+                // rf769: a pour that leaves metal in the store settles the melt to what's left instead of draining it.
+                Pool pool = POOLS.get(p.hearth());
+                if (p.fill() > 0 && pool != null && pool.drainAt < 0) {
+                    pool.from = level(pool, now);
+                    pool.fill = p.fill();
+                    pool.start = now;
+                    pool.rise = Math.max(1, p.ticks());
+                } else {
+                    drain(p.hearth(), now, p.ticks());
+                }
                 List<BlockPos> tables = new ArrayList<>(), channels = new ArrayList<>();
                 for (long l : p.tables()) tables.add(BlockPos.of(l));
                 for (long l : p.channels()) channels.add(BlockPos.of(l));
@@ -112,7 +125,7 @@ public final class ClientCastFx {
         float up = Math.min(1, (now - p.start) / p.rise);
         up = 1 - (1 - up) * (1 - up);
         float down = p.drainAt < 0 ? 0 : Math.min(1, (now - p.drainAt) / p.drainTicks);
-        return p.fill * up * (1 - down);
+        return (p.from + (p.fill - p.from) * up) * (1 - down);
     }
 
     @SubscribeEvent

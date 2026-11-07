@@ -162,8 +162,35 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
         refresh(true);
     }
 
+    // --- rf769: the kiln's store of molten metal (liquids step 1) ----------------------------------------------
+
+    private final com.jams.relicforge.core.workshop.KilnStore kiln = new com.jams.relicforge.core.workshop.KilnStore();
+    /** The kiln as last read (every few seconds): its level, the units its hollow holds, the heat it reaches. */
+    public int kilnLevel, kilnCapacity, kilnCeiling;
+    public long kilnReadAt = Long.MIN_VALUE;
+
+    public com.jams.relicforge.core.workshop.KilnStore kiln() {
+        return kiln;
+    }
+
+    private final net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> feeder =
+            net.minecraftforge.common.util.LazyOptional.of(() -> new com.jams.relicforge.workshop.Kilns.Feeder(this));
+
+    @Override
+    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> cap,
+                                                                            @Nullable net.minecraft.core.Direction side) {
+        if (cap == net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER) return feeder.cast();
+        return super.getCapability(cap, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        feeder.invalidate();
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, RelicForgeBlockEntity be) {
-        if (be.scan == null || (level.getGameTime() + pos.asLong()) % SCAN_TICKS == 0) be.refresh(true);
+        com.jams.relicforge.workshop.Kilns.tick((ServerLevel) level, pos, be);
     }
 
     @Override
@@ -171,12 +198,31 @@ public class RelicForgeBlockEntity extends BlockEntity implements MenuProvider {
         super.saveAdditional(tag);
         tag.put("Items", items.serializeNBT());
         hold.save(tag);
+        CompoundTag k = new CompoundTag();
+        net.minecraft.nbt.ListTag molten = new net.minecraft.nbt.ListTag(), queue = new net.minecraft.nbt.ListTag();
+        for (String m : kiln.encodeMolten()) molten.add(net.minecraft.nbt.StringTag.valueOf(m));
+        for (String q : kiln.encodeQueue()) queue.add(net.minecraft.nbt.StringTag.valueOf(q));
+        k.put("Molten", molten);
+        k.put("Queue", queue);
+        k.putInt("Progress", kiln.progress);
+        k.putInt("Burn", kiln.burn);
+        k.putDouble("Purity", kiln.purity);
+        tag.put("Kiln", k);
     }
 
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
         hold.load(tag);
+        CompoundTag k = tag.getCompound("Kiln");
+        List<String> molten = new ArrayList<>(), queue = new ArrayList<>();
+        net.minecraft.nbt.ListTag ml = k.getList("Molten", net.minecraft.nbt.Tag.TAG_STRING), ql = k.getList("Queue", net.minecraft.nbt.Tag.TAG_STRING);
+        for (int i = 0; i < ml.size(); i++) molten.add(ml.getString(i));
+        for (int i = 0; i < ql.size(); i++) queue.add(ql.getString(i));
+        kiln.decode(molten, queue);
+        kiln.progress = k.getInt("Progress");
+        kiln.burn = k.getInt("Burn");
+        kiln.purity = k.contains("Purity") ? k.getDouble("Purity") : com.jams.relicforge.core.workshop.KilnStore.COLD;
         // Forges from before the workshop held five relics and an output: move them into the new layout.
         ItemStackHandler saved = new ItemStackHandler();
         saved.deserializeNBT(tag.getCompound("Items"));
