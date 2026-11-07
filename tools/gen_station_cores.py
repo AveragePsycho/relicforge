@@ -160,24 +160,6 @@ def fitters_bench(tier):
     return t, els
 
 
-def casting_table():
-    """A stone table with an iron-rimmed top for the mold, on four pillars with stretchers."""
-    t = {'stone': gp.T['stone'], 'dark': gp.T['dark'], 'iron': gp.T['iron'], 'brass': gp.T['brass']}
-    els = [
-        *[box((x, 0, z), (x + 4, 1.5, z + 4), 'dark') for x, z in ((0.5, 0.5), (11.5, 0.5), (0.5, 11.5), (11.5, 11.5))],
-        *[box((x, 1.5, z), (x + 3, 10, z + 3), 'stone') for x, z in ((1, 1), (12, 1), (1, 12), (12, 12))],
-        box((4, 3, 1.5), (12, 4.5, 3.5), 'stone'), box((4, 3, 12.5), (12, 4.5, 14.5), 'stone'),
-        box((1.5, 3, 4), (3.5, 4.5, 12), 'stone'), box((12.5, 3, 4), (14.5, 4.5, 12), 'stone'),
-        box((0, 10, 0), (16, 12.5, 16), 'stone', up='dark'),                                    # the top
-        box((0, 12.5, 0), (16, 13, 16), 'dark'),
-        *rim(0, 0, 16, 16, 13, 14, 'iron', t=1),                                                # its rim
-        box((7, 13, 14.5), (9, 14.25, 16), 'brass'),                                              # the gate the pour runs in by
-        box((-0.01, 10.5, 6.5), (16.01, 11.5, 9.5), 'iron', faces=('east', 'west')),           # iron bands
-        box((6.5, 10.5, -0.01), (9.5, 11.5, 16.01), 'iron', faces=('north', 'south')),
-    ]
-    return t, els
-
-
 def pattern_bench():
     """A cabinet with a stone top, a screw press over a block of clay, and two pressed molds beside it."""
     t = {'planks': gp.T['planks'], 'log': gp.T['log'], 'stone': gp.T['stone'], 'iron': gp.T['iron'], 'dark': gp.T['dark'],
@@ -217,7 +199,8 @@ def forge_shelf():
 
 TIERED = {'grindstone_mill': grindstone_mill, 'armourers_stand': armourers_stand, 'balance_beam': balance_beam,
           'lathe': lathe, 'stitching_frame': stitching_frame, 'fitters_bench': fitters_bench}
-SINGLE = {'casting_table': casting_table, 'pattern_bench': pattern_bench, 'forge_shelf': forge_shelf}
+# casting_table: tools/gen_kiln_look.py (the kiln family) since the workshop look pass.
+SINGLE = {'pattern_bench': pattern_bench, 'forge_shelf': forge_shelf}
 
 
 def main():

@@ -1,13 +1,13 @@
 {
  "parent": "block/block",
  "textures": {
-  "top": "minecraft:block/spruce_planks",
-  "frame": "minecraft:block/stripped_spruce_log",
-  "copper": "minecraft:block/cut_copper",
-  "metal": "minecraft:block/iron_block",
+  "top": "relicforge:block/workshop/planks",
+  "frame": "relicforge:block/workshop/log_side",
+  "copper": "relicforge:block/workshop/copper",
+  "metal": "relicforge:block/kiln/iron",
   "cloth": "minecraft:block/black_wool",
-  "trim": "minecraft:block/polished_deepslate",
-  "particle": "minecraft:block/spruce_planks"
+  "trim": "relicforge:block/kiln/iron",
+  "particle": "relicforge:block/workshop/planks"
  },
  "elements": [
   {

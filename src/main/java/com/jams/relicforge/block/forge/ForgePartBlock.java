@@ -48,6 +48,21 @@ public class ForgePartBlock extends HorizontalDirectionalBlock {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
+    /** Workshop look pass: channels a step up or down beside a table, basin, spout or channel rejoin when it comes or goes. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onPlace(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState old, boolean moved) {
+        super.onPlace(state, level, pos, old, moved);
+        if (!old.is(state.getBlock())) PourChannelBlock.refreshAround(level, pos);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onRemove(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState newState, boolean moved) {
+        super.onRemove(state, level, pos, newState, moved);
+        if (!newState.is(state.getBlock())) PourChannelBlock.refreshAround(level, pos);
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
