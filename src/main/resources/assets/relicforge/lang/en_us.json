@@ -15561,5 +15561,6 @@
   "guide.relicforge.foundry.casting_table": "Under the faucet, beside or under a channel, or under a spout.",
   "guide.relicforge.foundry.casting_basin": "Fed like a table. Casts a block of the bottom layer.",
   "guide.relicforge.foundry.kiln_tank": "Holds more fuel. Lava only goes in with one, and only lava melts Fabled and Mythic.",
-  "guide.relicforge.foundry.kiln_duct": "Joins another walled hollow: more room, a faster melt."
+  "guide.relicforge.foundry.kiln_duct": "Joins another walled hollow: more room, a faster melt.",
+  "tooltip.relicforge.kit.shift": "Hold Shift for more"
 }
