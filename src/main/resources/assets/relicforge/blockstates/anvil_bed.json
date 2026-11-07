@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/anvil_bed"
+  },
+  "facing=east": {
+   "model": "relicforge:block/anvil_bed",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/anvil_bed",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/anvil_bed",
+   "y": 270
+  }
+ }
+}

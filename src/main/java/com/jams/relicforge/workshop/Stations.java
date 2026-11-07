@@ -6,6 +6,8 @@ import com.jams.relicforge.block.RelicForgeBlock;
 import com.jams.relicforge.block.Station;
 import com.jams.relicforge.block.StationTier;
 import com.jams.relicforge.block.WorkshopStationBlock;
+import com.jams.relicforge.core.workshop.Rig;
+import com.jams.relicforge.core.workshop.StationBody;
 import com.jams.relicforge.core.workshop.StationLevel;
 import com.jams.relicforge.core.workshop.WorkshopTier;
 import com.jams.relicforge.registry.ModBlocks;
@@ -65,7 +67,7 @@ public final class Stations {
     /** The stations that have levels of their own. The Bellows and the Quench Trough are fixtures of their stations. */
     public enum Kind {
         CASTING_FORGE, ANVIL, SOUL_FONT, RESONANCE_ALTAR, INSCRIPTION_TABLE, GRINDSTONE_MILL, ARMOURERS_STAND, BALANCE_BEAM, LATHE, STITCHING_FRAME,
-        JEWELLERS_BENCH, INLAY_BENCH, WIRE_BENCH;
+        JEWELLERS_BENCH, INLAY_BENCH, WIRE_BENCH, QUENCH_TROUGH, FITTERS_BENCH;
 
         @Nullable
         public static Kind of(BlockState state) {
@@ -84,6 +86,8 @@ public final class Stations {
                 case JEWELLERS_BENCH -> JEWELLERS_BENCH;
                 case INLAY_BENCH -> INLAY_BENCH;
                 case WIRE_BENCH -> WIRE_BENCH;
+                case QUENCH_TROUGH -> QUENCH_TROUGH;
+                case FITTERS_BENCH -> FITTERS_BENCH;
                 default -> null;
             };
         }
@@ -93,7 +97,7 @@ public final class Stations {
     public record Fixture(String id, int count, Predicate<BlockState> counts) {}
 
     /** What a station stands at now. {@code fixtures} is per level 2..5 whether that level's fixture is there. */
-    public record Reading(Kind kind, int grade, boolean[] fixtures, int level, int capacity, int bellows, @Nullable BlockPos chamber) {
+    public record Reading(Kind kind, int grade, boolean[] fixtures, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig) {
         public WorkshopTier tier() {
             return StationLevel.tier(Math.max(1, level));
         }
@@ -148,6 +152,8 @@ public final class Stations {
             // The Wire Bench: a draw plate's extra die (a lightning rod's copper), then an annealing furnace.
             case WIRE_BENCH -> List.of(new Fixture("draw_plate", 1, is(Blocks.LIGHTNING_ROD)),
                     new Fixture("annealing_furnace", 1, is(Blocks.BLAST_FURNACE)), tempered, resonant);
+            // Expandable stations: these two never had a ladder; they read their body and parts only.
+            case QUENCH_TROUGH, FITTERS_BENCH -> List.of();
         };
     }
 
@@ -165,10 +171,20 @@ public final class Stations {
         BlockState state = level.getBlockState(core);
         Kind kind = Kind.of(state);
         if (kind == null) return null;
+        // Expandable stations: a station with a body reads its body and parts, not the fixture ladder.
+        StationBody.Spec spec = state.getBlock() instanceof WorkshopStationBlock b ? StationBody.of(b.station().id()) : null;
+        if (spec != null) {
+            Rig rig = body(level, core, spec);
+            Reading out = new Reading(kind, rig.grade(), new boolean[0], rig.level(), 0, 0, null, rig);
+            show(level, core, state, out);
+            return out;
+        }
         int grade, capacity = 0;
         BlockPos chamber = null;
+        boolean glass = false;
         if (kind == Kind.CASTING_FORGE) {
             Chamber c = chamber(level, core, state);
+            glass = c != null && c.glass();
             grade = c == null ? 0 : c.grade;
             capacity = c == null ? 0 : c.air * UNITS_PER_BLOCK;
             chamber = c == null ? null : c.start;
@@ -194,7 +210,17 @@ public final class Stations {
         // The kiln's own parts: without a bellows, a shelf and a casting table it can't cast at all.
         if (kind == Kind.CASTING_FORGE && (bellows == 0 || shelves == 0 || tables == 0)) grade = Math.min(grade, 0);
         int lvl = StationLevel.level(grade, have);
-        Reading out = new Reading(kind, grade, have, lvl, capacity, bellows, chamber);
+        Rig rig = Rig.NONE;
+        if (kind == Kind.CASTING_FORGE) {
+            // Expandable stations: the kiln's parts (its walls are its body, the hollow its size).
+            java.util.Map<String, Integer> parts = new java.util.LinkedHashMap<>();
+            if (bellows > 0) parts.put("bellows", Math.min(3, bellows));
+            int stack = chimneyStack(level, core);
+            if (stack > 0) parts.put("chimney", stack);
+            if (glass) parts.put("spy_glass", 1);
+            rig = new Rig("relic_forge", Math.max(1, capacity / UNITS_PER_BLOCK), grade, parts);
+        }
+        Reading out = new Reading(kind, grade, have, lvl, capacity, bellows, chamber, rig);
         show(level, core, state, out);
         return out;
     }
@@ -226,6 +252,115 @@ public final class Stations {
         return columns.size();
     }
 
+    /** Expandable stations: what the station at {@code pos} is built as, {@link Rig#NONE} for none or a ladder station. */
+    public static Rig rig(Level level, BlockPos pos) {
+        Reading r = read(level, pos);
+        return r == null ? Rig.NONE : r.rig();
+    }
+
+    // --- expandable stations: the body and its parts ----------------------------------------------------
+
+    /** The tallest stack of Forge Chimney blocks within reach of the kiln, up to four. */
+    static int chimneyStack(Level level, BlockPos core) {
+        int best = 0, r = StationLevel.FIXTURE_REACH;
+        Block chimney = ModBlocks.CHIMNEY.get();
+        for (BlockPos p : BlockPos.betweenClosed(core.offset(-r, -r, -r), core.offset(r, r, r))) {
+            if (!level.getBlockState(p).is(chimney) || level.getBlockState(p.below()).is(chimney)) continue;
+            int n = 0;
+            BlockPos q = p.immutable();
+            while (n < 4 && level.getBlockState(q).is(chimney)) {
+                n++;
+                q = q.above();
+            }
+            best = Math.max(best, n);
+        }
+        return best;
+    }
+
+    /** The block a station's body is built of. */
+    @Nullable
+    public static Block bodyBlock(StationBody.Spec spec) {
+        return net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(RelicForge.id(spec.body()));
+    }
+
+    /**
+     * Reads a station's body: its body blocks joined side by side to the core (on the core's own layer, up to the
+     * spec's size), the footing under all of them (its grade), and the parts touching any of them, nearest first.
+     */
+    static Rig body(Level level, BlockPos core, StationBody.Spec spec) {
+        Block bodyBlock = bodyBlock(spec);
+        List<BlockPos> body = new ArrayList<>();
+        Set<BlockPos> seen = new HashSet<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        body.add(core.immutable());
+        seen.add(core.immutable());
+        queue.add(core.immutable());
+        while (!queue.isEmpty() && body.size() < spec.maxSize()) {
+            BlockPos p = queue.poll();
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos n = p.relative(d).immutable();
+                if (!seen.add(n) || body.size() >= spec.maxSize()) continue;
+                if (bodyBlock != null && level.getBlockState(n).is(bodyBlock)) {
+                    body.add(n);
+                    queue.add(n);
+                }
+            }
+        }
+        List<Integer> footing = new ArrayList<>();
+        for (BlockPos p : body) footing.add(grade(level.getBlockState(p.below())));
+        int grade = StationBody.grade(footing);
+        // Every block touching the body (beside it or above it, never the footing), nearest the core first.
+        Set<BlockPos> bodySet = new HashSet<>(body);
+        List<BlockPos> touching = new ArrayList<>();
+        Set<BlockPos> seenTouch = new HashSet<>();
+        for (BlockPos p : body) {
+            for (Direction d : Direction.values()) {
+                if (d == Direction.DOWN) continue;
+                BlockPos n = p.relative(d).immutable();
+                if (bodySet.contains(n) || !seenTouch.add(n)) continue;
+                touching.add(n);
+                // A part may also stand on a part's spot one up (a rack on the wall above the bench).
+                BlockPos up = n.above().immutable();
+                if (d != Direction.UP && !bodySet.contains(up) && seenTouch.add(up)) touching.add(up);
+            }
+        }
+        touching.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(core)));
+        List<String> found = new ArrayList<>();
+        for (BlockPos p : touching) {
+            String id = part(spec.station(), level.getBlockState(p));
+            if (id != null) found.add(id);
+        }
+        return StationBody.assemble(spec, body.size(), grade, found);
+    }
+
+    /** Which part of the station {@code station} the block is, or null. */
+    @Nullable
+    static String part(String station, BlockState s) {
+        if (s.isAir()) return null;
+        if (s.getBlock() instanceof BraceBlock) return StationBody.BRACE.id();
+        boolean flowing = !s.getFluidState().isEmpty() && s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && !s.getFluidState().isSource();
+        return switch (station) {
+            case "forge_anvil" -> s.is(Blocks.POINTED_DRIPSTONE) ? "horn" : s.is(Blocks.IRON_TRAPDOOR) ? "hardy"
+                    : s.is(BlockTags.CAMPFIRES) && s.getValue(CampfireBlock.LIT) ? "brazier" : s.is(ModBlocks.HAMMER_RACK.get()) ? "hammer_rack"
+                    : s.is(Blocks.WATER_CAULDRON) ? "slack_tub" : null;
+            case "quench_trough" -> s.is(Blocks.BARREL) ? "oil_cask" : s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE) ? "ice_chest"
+                    : s.is(Blocks.CHAIN) ? "hoist" : null;
+            case "grindstone_mill" -> s.is(Blocks.GRINDSTONE) ? "wheel" : s.is(BlockTags.WOODEN_PRESSURE_PLATES) ? "treadle"
+                    : s.is(Blocks.WATER_CAULDRON) ? "drip_cooler" : flowing ? "water_wheel" : null;
+            // The stakes are the three anvils: a whole one is the flat stake, a chipped one the dome, a damaged one the edge.
+            case "armourers_stand" -> s.is(Blocks.ANVIL) ? "stake_flat" : s.is(Blocks.CHIPPED_ANVIL) ? "stake_dome"
+                    : s.is(Blocks.DAMAGED_ANVIL) ? "stake_edge" : s.is(Blocks.SMITHING_TABLE) ? "rivet_set" : null;
+            case "balance_beam" -> s.is(Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE) ? "counterweight"
+                    : s.is(Blocks.LANTERN) || s.is(Blocks.SOUL_LANTERN) ? "lantern" : null;
+            case "lathe" -> s.is(Blocks.BARREL) ? "tool_rest" : s.is(Blocks.STONECUTTER) ? "flywheel"
+                    : s.is(BlockTags.WOODEN_PRESSURE_PLATES) ? "treadle" : flowing ? "water_wheel" : null;
+            case "stitching_frame" -> s.is(BlockTags.WOOL) ? "spool_rack" : s.is(Blocks.LOOM) ? "loom" : null;
+            case "fitters_bench" -> s.is(BlockTags.ANVIL) ? "vise" : null;
+            case "soul_font" -> s.is(BlockTags.CANDLES) ? "candles" : s.is(Blocks.SOUL_LANTERN) ? "soul_lantern" : null;
+            default -> null;
+        };
+    }
+
     /** The level of the station at {@code pos}, 0 if none or its structure doesn't hold. */
     public static int level(Level level, BlockPos pos) {
         Reading r = read(level, pos);
@@ -234,7 +369,7 @@ public final class Stations {
 
     // --- the kiln's chamber ---------------------------------------------------------------------------
 
-    private record Chamber(BlockPos start, int air, int grade) {}
+    private record Chamber(BlockPos start, int air, int grade, boolean glass) {}
 
     /**
      * The kiln's hollow: tried behind the Hearth first, then to its sides and above. A hollow that runs past
@@ -264,6 +399,7 @@ public final class Stations {
         queue.add(start);
         air.add(start);
         int walls = 0, graded1 = 0, graded3 = 0, graded5 = 0;
+        boolean glass = false;
         Set<BlockPos> seenWalls = new HashSet<>();
         while (!queue.isEmpty()) {
             BlockPos p = queue.poll();
@@ -280,6 +416,11 @@ public final class Stations {
                 seenWalls.add(n.immutable());
                 // The Hearth itself and the kiln's fixtures may stand in the wall; they don't grade it.
                 if (n.equals(core) || s.is(ModBlocks.BELLOWS_FURNACE.get()) || s.is(ModBlocks.CHIMNEY.get())) continue;
+                // Expandable stations: a pane of glass in the wall is the kiln's spy glass (it doesn't grade the wall).
+                if (s.is(net.minecraftforge.common.Tags.Blocks.GLASS) || s.is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES)) {
+                    glass = true;
+                    continue;
+                }
                 walls++;
                 int g = grade(s);
                 if (g >= 1) graded1++;
@@ -289,6 +430,6 @@ public final class Stations {
         }
         if (walls == 0) return null;
         int grade = graded5 * 4 >= walls * 3 ? 5 : graded3 * 4 >= walls * 3 ? 3 : graded1 * 4 >= walls * 3 ? 1 : 0;
-        return new Chamber(start.immutable(), air.size(), grade);
+        return new Chamber(start.immutable(), air.size(), grade, glass);
     }
 }

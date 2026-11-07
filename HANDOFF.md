@@ -13946,3 +13946,30 @@ Not playtested.
   of every forge station model (fills Minecraft's default uvs for faces without one; VANILLA=<unzipped client jar>).
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
+
+## rf758: expandable stations, every forge station a Tinkers-style multiblock (Jams 2026-11-07: E1-E8 "All A")
+
+Doc tab "Expandable stations" in https://claude.ai/artifact/NG5kHTCbvb4fcURVshdJjT. Not playtested.
+- **Framework (core/workshop).** `StationBody.SPECS`: each station's body block, max body size and parts (id, max,
+  bySize). `Stations.read` walks body blocks out from the core (BFS, sideways, up to maxSize), grades the footing under
+  core+body (three-in-four rule), finds parts touching the body (sides/above), nearest first; `StationBody.assemble`
+  caps them: the grade sets part slots (crude 2, tempered 4, resonant 6), level = grade base + 1 per 2 parts. A lone core
+  still works (E7). `Stations.part(station, state)` maps vanilla blocks to part ids (E5). Result is a `Rig`
+  (station|size|grade|k=v), carried in StageOpenPacket's last field `rig` and kept on the server Pending/Job so replays
+  match. Rig notes ("striker", "bath", "suited") are game state, not parts. Bare/old rigs replay as before.
+- **What parts do (E3, trade-offs).** Anvil: bed length lets long kinds overhang, horn = draw (Shift), hardy = cut
+  (Ctrl), hammer rack = light/sledge (Tab, sledge wild without a striker partner), slack tub = dip (Q), brazier.
+  Quench Trough: volume, oil cask, ice chest, hoist; the bath warms with use (`Troughs`, cools over 1200 ticks).
+  Grind Mill: wheels = grits (Tab), treadle (wood plate), drip cooler, water wheel. Lathe: bed length decides which
+  parts fit (haft 3, guard 2), tool rests = chisels (Tab), flywheel (stonecutter). Stitching Frame: size = holes,
+  spools = threads (Tab, before the first stitch), loom. Armourer's Stand: stakes (anvil/chipped/damaged) match kinds,
+  rivet sets add rivets; planishing floor 2+ shares plates across a set. Balance Beam: span = gain, counterweights
+  (middle-click), lantern. Fitter's Bench: sections = fitting room, vise needed to replace a set fitting. Kiln: chimney
+  stack raises the Charge ceiling, bellows pump, glass in the walls = spy glass. Soul Font: candles/soul lanterns steady
+  the binding window. Pour Channels replace adjacency for multi-mold casting (E6, `CastingService.channelled`).
+- **Client.** `RigPlan` draws only what's built (E4) beside the panel; screens take their rig records.
+- **Blocks.** 9 body blocks (anvil_bed, axle_frame, planishing_floor, beam_span, lathe_bed, frame_rail, bench_section,
+  pour_channel, font_rim). Guide page forge/build (BuildOutDemo). Sheet: /mnt/project-files/forging/previews/expandable_station_bodies.png.
+- **Tests.** ExpandableStationsTest.
+- **Left:** the Soul Font's second sacrifice from a bigger rim; a Forge Shelf part; relic bench parts (relic thread
+  builds them on this framework, E8). The old mill treadle (a grindstone) is now a wooden pressure plate.

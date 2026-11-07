@@ -36,7 +36,9 @@ def default_uvs(mo):
 
 NAMES = ["relic_forge", "forge_shelf", "casting_table", "pattern_bench", "forge_chimney", "hammer_rack", "station_brace",
          "forge_anvil", "quench_trough", "soul_font", "grindstone_mill", "armourers_stand", "balance_beam", "lathe",
-         "stitching_frame", "fitters_bench", "jewellers_bench", "wire_bench", "inlay_bench"]
+         "stitching_frame", "fitters_bench", "jewellers_bench", "wire_bench", "inlay_bench",
+         "anvil_bed", "axle_frame", "planishing_floor", "beam_span", "lathe_bed", "frame_rail", "bench_section",
+         "pour_channel", "font_rim"]
 
 
 def main(out):

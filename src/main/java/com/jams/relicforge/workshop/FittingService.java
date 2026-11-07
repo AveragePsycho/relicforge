@@ -57,7 +57,8 @@ public final class FittingService {
     static final int LEAST = 100;
     private static final double REACH_SQR = 8 * 8;
 
-    private record Job(BlockPos pos, Station station, String material, InteractionHand hand, int level, double window, long seed, long openedAt) {}
+    private record Job(BlockPos pos, Station station, String material, InteractionHand hand, int level, double window, long seed, long openedAt,
+                       com.jams.relicforge.core.workshop.Rig rig) {}
 
     private static final Map<UUID, Job> PENDING = new HashMap<>();
 
@@ -112,7 +113,8 @@ public final class FittingService {
         var id = ForgeRegistries.ITEMS.getKey(blank.getItem());
         String material = id == null ? "" : id.toString();
         long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
-        PENDING.put(player.getUUID(), new Job(pos.immutable(), station, material, hand, lvl, window, seed, level.getGameTime()));
+        com.jams.relicforge.core.workshop.Rig rig = Stations.rig(level, pos);
+        PENDING.put(player.getUUID(), new Job(pos.immutable(), station, material, hand, lvl, window, seed, level.getGameTime(), rig));
         List<String> options = new ArrayList<>();
         options.add(TAG);
         options.add(station.id());
@@ -120,7 +122,8 @@ public final class FittingService {
         options.add(material);
         for (FittingSlot s : makes(station)) options.add(s.id());
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, Stage.FIT, hand == InteractionHand.OFF_HAND,
-                window, seed, 0, List.of(), options, List.of(), 1.0, JobKind.ARTIFACT.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false));
+                window, seed, 0, List.of(), options, List.of(), 1.0, JobKind.ARTIFACT.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false,
+                "none", rig.station().isEmpty() ? "" : rig.encode()));
     }
 
     public static void result(ServerPlayer player, StageResultPacket msg) {
@@ -145,11 +148,15 @@ public final class FittingService {
             }
             double narrow, wide;
             if (j.station == Station.LATHE) {
-                narrow = LatheGame.replay(j.seed, slot, j.level, j.window, msg.runes()).score();
-                wide = LatheGame.replay(j.seed, slot, j.level, j.window * 2, msg.runes()).score();
+                // Expandable stations: the lathe as built; a part longer than its bed can't have been turned on it.
+                LatheGame.Turner turner = LatheGame.Turner.of(j.rig, j.level);
+                if (!turner.fits(slot)) return;
+                narrow = LatheGame.replay(j.seed, slot, turner, j.window, msg.runes()).score();
+                wide = LatheGame.replay(j.seed, slot, turner, j.window * 2, msg.runes()).score();
             } else {
-                narrow = StitchGame.replay(j.level, j.window, msg.runes()).score();
-                wide = StitchGame.replay(j.level, j.window * 2, msg.runes()).score();
+                StitchGame.Frame frame = StitchGame.Frame.of(j.rig, j.level);
+                narrow = StitchGame.replay(frame, j.window, msg.runes()).score();
+                wide = StitchGame.replay(frame, j.window * 2, msg.runes()).score();
             }
             double score = Math.max(0, Math.min(1, msg.score()));
             quality = WorkshopService.plausible(Math.max(narrow, Math.min(score, wide)), took, LEAST);
@@ -199,15 +206,21 @@ public final class FittingService {
             WorkshopService.refuseShared(player, Component.translatable("workshop.relicforge.fit.not_now"));
             return true;
         }
+        // Expandable stations: the bench sets as many fittings at once as it is long, and only with a vise can it take a
+        // set fitting back out for a better one.
+        com.jams.relicforge.core.workshop.Rig rig = Stations.rig(player.level(), pos);
+        int room = rig.station().isEmpty() ? slots.size() : Math.max(1, rig.size());
+        boolean vise = rig.station().isEmpty() || rig.has("vise");
         int joined = 0;
         for (FittingSlot slot : slots) {
+            if (joined >= room) break;
             int best = bestIn(player, slot);
             if (best < 0) continue;
             ItemStack s = player.getInventory().getItem(best);
             Fitting f = com.jams.relicforge.core.workshop.RelicFittings.as(slot, FittingItem.read(s));
             Fitting there = null;
             for (Fitting x : w.fittings) if (x.slot() == slot) there = x;
-            if (f == null || there != null && there.quality() >= f.quality()) continue;
+            if (f == null || there != null && (!vise || there.quality() >= f.quality())) continue;
             player.getInventory().removeItem(best, 1);
             Fitting old = w.fit(f);
             if (old != null) {

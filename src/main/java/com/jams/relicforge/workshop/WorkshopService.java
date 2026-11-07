@@ -27,6 +27,8 @@ import com.jams.relicforge.core.workshop.HeatGame;
 import com.jams.relicforge.core.workshop.JobKind;
 import com.jams.relicforge.core.workshop.Medium;
 import com.jams.relicforge.core.workshop.QuenchGame;
+import com.jams.relicforge.core.workshop.Rig;
+import com.jams.relicforge.core.workshop.StationBody;
 import com.jams.relicforge.core.workshop.RuneScript;
 import com.jams.relicforge.core.workshop.SoulRules;
 import com.jams.relicforge.core.workshop.Stage;
@@ -104,9 +106,9 @@ public final class WorkshopService {
     private static final double REACH_SQR = 8 * 8;
 
     /** The stage each player has open, so only results for it are taken. */
-    private record Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt, double window, double heat, int extra) {
+    private record Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt, double window, double heat, int extra, Rig rig) {
         Pending(BlockPos pos, Stage stage, InteractionHand hand, long openedAt, double window, double heat) {
-            this(pos, stage, hand, openedAt, window, heat, 0);
+            this(pos, stage, hand, openedAt, window, heat, 0, Rig.NONE);
         }
     }
 
@@ -430,6 +432,8 @@ public final class WorkshopService {
         double window = w.harder() ? tier.window(w.rarity) : tier.window;
         // rf750: a cast work plays at its station's own level, and a binding at the font's soul's.
         int lvl = Math.max(1, Stations.level(player.level(), pos));
+        // Expandable stations: what this station is built as (cast works and relic casts only; older works keep the old rules).
+        Rig rig = w.cast() || w.relicCast() ? Stations.rig(player.level(), pos) : Rig.NONE;
         SoulFont.Soul soul = null;
         Rarity ceiling = null;
         if (w.relicCast()) {
@@ -449,6 +453,8 @@ public final class WorkshopService {
                     return;
                 }
                 window = SoulRules.window(lvl, ceiling);
+                // Expandable stations: each candle and soul lantern round the font's rim steadies the binding.
+                window *= StationBody.steadied(rig.count("candles") + rig.count("soul_lantern"));
             }
         }
         List<Component> aids = new ArrayList<>();
@@ -471,6 +477,8 @@ public final class WorkshopService {
         List<String> glyphs = new ArrayList<>();
         List<String> elements = w.elements;
         int extra = 0;
+        // A trough still warm from the last quench carries its warmth into this one (a bigger bath keeps cooler).
+        if (stage == Stage.QUENCH && !rig.station().isEmpty()) rig = rig.with(QuenchGame.Trough.WARMTH, Troughs.warmth(player.serverLevel(), pos, rig));
         switch (stage) {
             case HEAT -> options.addAll(meltOrder(w)); // rf490: an alloy's materials, in the order they melt
             case RESONANCE -> {
@@ -494,6 +502,7 @@ public final class WorkshopService {
                     options.add(w.lean);
                     options.add(String.valueOf(w.integrity));
                     options.add(String.valueOf(extra));
+                    if (striker != null) rig = rig.with(com.jams.relicforge.core.workshop.ShapeGame.Anvil.STRIKER, 1);
                 } else {
                     options.addAll(patterns(player, stack, w));
                 }
@@ -531,6 +540,8 @@ public final class WorkshopService {
             case FINISH -> {
                 // rf750 step 2: the finishing pass: its kind, the station's level (the mill's spin) and the anvil's form (the dents).
                 extra = lvl;
+                if (w.finish() == com.jams.relicforge.core.workshop.Finish.ARMOR)
+                    rig = PlanishGame.Stand.note(rig, ArtifactKind.byId(w.lean));
                 options.add("@finish");
                 options.add(w.finish().id());
                 options.add(String.valueOf(lvl));
@@ -539,13 +550,13 @@ public final class WorkshopService {
             default -> {
             }
         }
-        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime(), window, heat, extra));
+        PENDING.put(player.getUUID(), new Pending(pos.immutable(), stage, hand, player.level().getGameTime(), window, heat, extra, rig));
         // Marked on the work itself, so leaving the game counts even if the leave never reaches the server (rf486).
         w.open = stage;
         WorkpieceNbt.write(stack, w);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(pos, stage, hand == InteractionHand.OFF_HAND,
                 window, w.seed, Volatility.of(elements), elements, options, choices, heat, w.kind.ordinal(), w.rarity.ordinal(), aids,
-                glyphs, false, w.twist(stage).id()));
+                glyphs, false, w.twist(stage).id(), rig.station().isEmpty() ? "" : rig.encode()));
     }
 
     /** The Inscription Table's script for a work with {@code slots} slots, as this smith sees it (rf191). */
@@ -822,8 +833,9 @@ public final class WorkshopService {
         // its replayed dips took, and the anvil, altar and table their own floors (rf310). A result back in
         // under a quarter of that can't be one (a quarter, so a server running slow doesn't throw away an
         // honest result); one back sooner than the whole least has its score capped by plausible().
+        QuenchGame.Trough trough = QuenchGame.Trough.of(p.rig);
         QuenchGame quench = msg.stage() == Stage.QUENCH && !msg.skip()
-                ? QuenchGame.replay(Medium.byIndex(msg.medium()), p.heat, p.window, msg.dips(), w.twist(Stage.QUENCH), w.seed) : null;
+                ? QuenchGame.replay(Medium.byIndex(msg.medium()), p.heat, p.window, msg.dips(), w.twist(Stage.QUENCH), w.seed, trough) : null;
         int honest = switch (msg.stage()) {
             case HEAT -> HeatGame.duration(Math.max(1, w.clutch.size()));
             case SHAPE -> ANVIL_LEAST;
@@ -852,7 +864,8 @@ public final class WorkshopService {
         // New Leaf: Smith-Born (and the Steady Hand Echo) lift every played stage toward perfect.
         double played = plausible(clamp(msg.score()), took, honest);
         if (!msg.skip() && !msg.disaster()) played = com.jams.relicforge.leaf.LeafEchoes.forging(player, played);
-        record(player, hand, stack, w, msg, played, quench, p.heat, p.window, p.extra);
+        record(player, hand, stack, w, msg, played, quench, p.heat, p.window, p.extra, p.rig);
+        if (msg.stage() == Stage.QUENCH && quench != null && !p.rig.station().isEmpty()) Troughs.quenched(level, p.pos, p.rig, p.heat);
     }
 
     /**
@@ -861,11 +874,11 @@ public final class WorkshopService {
      */
     private static void record(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, StageResultPacket msg, double score,
                                @Nullable QuenchGame quench, double heat, double window) {
-        record(player, hand, stack, w, msg, score, quench, heat, window, 0);
+        record(player, hand, stack, w, msg, score, quench, heat, window, 0, Rig.NONE);
     }
 
     private static void record(ServerPlayer player, InteractionHand hand, ItemStack stack, WorkState w, StageResultPacket msg, double score,
-                               @Nullable QuenchGame quench, double heat, double window, int extra) {
+                               @Nullable QuenchGame quench, double heat, double window, int extra, Rig rig) {
         long now = player.level().getGameTime();
         if (msg.skip() && w.cast()) {
             // rf750: a cast work's skipped stage is Plain and the work goes on (no XP at the end).
@@ -901,10 +914,12 @@ public final class WorkshopService {
                     // rf750: the blows are replayed here; a client's wider accessibility window counts up to twice the anvil's.
                     ArtifactKind kind = ArtifactKind.byId(w.lean);
                     int swings = Math.max(1, extra);
+                    // Expandable stations: the anvil as it was built when the game opened.
+                    com.jams.relicforge.core.workshop.ShapeGame.Anvil anvil = com.jams.relicforge.core.workshop.ShapeGame.Anvil.of(rig);
                     com.jams.relicforge.core.workshop.ShapeGame g = com.jams.relicforge.core.workshop.ShapeGame.replay(kind, w.seed, w.integrity,
-                            swings, window, heat, msg.runes());
+                            swings, window, heat, anvil, msg.runes());
                     com.jams.relicforge.core.workshop.ShapeGame wide = com.jams.relicforge.core.workshop.ShapeGame.replay(kind, w.seed, w.integrity,
-                            swings, window * 2, heat, msg.runes());
+                            swings, window * 2, heat, anvil, msg.runes());
                     w.scores.put(Stage.SHAPE, Math.max(g.form(), Math.min(score, wide.form())));
                     w.cracks += Math.min(g.cracks(), wide.cracks());
                     break;
@@ -939,7 +954,8 @@ public final class WorkshopService {
                         && takeLowestShards(player.getInventory(), s -> RelicShardItem.rarity(s).isPresent(), 1))) m = Medium.WATER;
                 // The quench was replayed above from the client's dips and lifts and the heat the trough
                 // opened with, so hardness and strain are the server's own.
-                if (quench == null || m != Medium.byIndex(msg.medium())) quench = QuenchGame.replay(m, heat, window, msg.dips(), w.twist(Stage.QUENCH), w.seed);
+                if (quench == null || m != Medium.byIndex(msg.medium()))
+                    quench = QuenchGame.replay(m, heat, window, msg.dips(), w.twist(Stage.QUENCH), w.seed, QuenchGame.Trough.of(rig));
                 double band = QuenchGame.window(window);
                 w.medium = m;
                 w.hardness = quench.hardness();
@@ -953,7 +969,7 @@ public final class WorkshopService {
                 return;
             }
             case SOUL -> bind(player, w, msg, msg.disaster() ? 0 : score);
-            case FINISH -> finishPass(w, msg, score, window, extra);
+            case FINISH -> finishPass(player, w, msg, score, window, extra, rig);
             case FACET -> facet(player, stack, w, msg, score, window, extra);
             case CAST -> {
                 return; // the Casting Table's own (CastingService)
@@ -1020,29 +1036,56 @@ public final class WorkshopService {
      * rf750 step 2: the finishing pass, replayed from the client's log at the station's window and at twice it (the
      * accessibility widening). A blued edge loses that share of the quench's hardness for good.
      */
-    private static void finishPass(WorkState w, StageResultPacket msg, double score, double window, int lvl) {
+    /**
+     * Expandable stations: the plates a smith has finished at one Armourer's Stand in a sitting (ten minutes), each of a
+     * different piece of the set. A planishing floor lets as many plates as the stand is big share their finish.
+     */
+    private record Sitting(BlockPos pos, long at, java.util.Set<String> kinds, double best) {}
+
+    private static final Map<UUID, Sitting> SITTINGS = new HashMap<>();
+    static final int SITTING_TICKS = 12000;
+
+    /** A plate's finish with the sitting's best: a weaker plate is lifted halfway to the best of its set so far. */
+    private static double sitting(ServerPlayer player, BlockPos at, String kind, double own, int floor) {
+        if (floor < 2) return own;
+        long now = player.level().getGameTime();
+        Sitting s = SITTINGS.get(player.getUUID());
+        if (s == null || !s.pos().equals(at) || now - s.at() > SITTING_TICKS || s.kinds().size() >= floor) s = null;
+        double out = s == null || s.kinds().contains(kind) ? own : Math.max(own, (own + s.best()) / 2);
+        java.util.Set<String> kinds = new java.util.HashSet<>(s == null ? java.util.Set.of() : s.kinds());
+        kinds.add(kind);
+        SITTINGS.put(player.getUUID(), new Sitting(at.immutable(), now, kinds, Math.max(own, s == null ? 0 : s.best())));
+        return out;
+    }
+
+    private static void finishPass(ServerPlayer player, WorkState w, StageResultPacket msg, double score, double window, int lvl, Rig rig) {
         Finish f = w.finish();
         if (f == null) return;
         double narrow, wide;
         switch (f) {
             case EDGE -> {
-                GrindGame g = GrindGame.replay(w.seed, Math.max(1, lvl), window, msg.runes());
-                GrindGame g2 = GrindGame.replay(w.seed, Math.max(1, lvl), window * 2, msg.runes());
+                GrindGame.Mill mill = GrindGame.Mill.of(rig, Math.max(1, lvl));
+                GrindGame g = GrindGame.replay(w.seed, mill, window, msg.runes());
+                GrindGame g2 = GrindGame.replay(w.seed, mill, window * 2, msg.runes());
                 narrow = g.score();
                 wide = g2.score();
                 w.hardness *= 1 - 0.5 * Math.min(g.blue(), g2.blue());
             }
             case ARMOR -> {
                 double form = w.score(Stage.SHAPE);
-                narrow = PlanishGame.replay(w.seed, form, window, msg.runes()).score();
-                wide = PlanishGame.replay(w.seed, form, window * 2, msg.runes()).score();
+                PlanishGame.Stand stand = PlanishGame.Stand.of(rig);
+                narrow = PlanishGame.replay(w.seed, form, window, stand, msg.runes()).score();
+                wide = PlanishGame.replay(w.seed, form, window * 2, stand, msg.runes()).score();
             }
             default -> {
-                narrow = BalanceGame.replay(w.seed, window, msg.runes()).score();
-                wide = BalanceGame.replay(w.seed, window * 2, msg.runes()).score();
+                BalanceGame.Beam beam = BalanceGame.Beam.of(rig);
+                narrow = BalanceGame.replay(w.seed, window, beam, msg.runes()).score();
+                wide = BalanceGame.replay(w.seed, window * 2, beam, msg.runes()).score();
             }
         }
-        w.scores.put(Stage.FINISH, msg.disaster() ? 0 : Math.max(narrow, Math.min(score, wide)));
+        double finish = msg.disaster() ? 0 : Math.max(narrow, Math.min(score, wide));
+        if (f == Finish.ARMOR && !msg.disaster()) finish = sitting(player, msg.pos(), w.lean, finish, PlanishGame.Stand.of(rig).floor());
+        w.scores.put(Stage.FINISH, finish);
     }
 
     // --- leaving a stage (rf486) ---------------------------------------------------------------

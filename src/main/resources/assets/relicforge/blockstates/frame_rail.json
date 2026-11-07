@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/frame_rail"
+  },
+  "facing=east": {
+   "model": "relicforge:block/frame_rail",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/frame_rail",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/frame_rail",
+   "y": 270
+  }
+ }
+}

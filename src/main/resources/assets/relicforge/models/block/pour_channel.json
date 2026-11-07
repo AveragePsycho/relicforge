@@ -1,0 +1,106 @@
+{
+ "parent": "block/block",
+ "textures": {
+  "stone": "minecraft:block/smooth_stone",
+  "lip": "minecraft:block/polished_deepslate",
+  "particle": "minecraft:block/smooth_stone"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    4
+   ],
+   "to": [
+    16,
+    2,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "down": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    2,
+    4
+   ],
+   "to": [
+    16,
+    5,
+    5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#lip"
+    },
+    "south": {
+     "texture": "#lip"
+    },
+    "east": {
+     "texture": "#lip"
+    },
+    "west": {
+     "texture": "#lip"
+    },
+    "up": {
+     "texture": "#lip"
+    },
+    "down": {
+     "texture": "#lip"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    2,
+    11
+   ],
+   "to": [
+    16,
+    5,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#lip"
+    },
+    "south": {
+     "texture": "#lip"
+    },
+    "east": {
+     "texture": "#lip"
+    },
+    "west": {
+     "texture": "#lip"
+    },
+    "up": {
+     "texture": "#lip"
+    },
+    "down": {
+     "texture": "#lip"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BAB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:deepslate_bricks"
+  },
+  "A": {
+   "item": "minecraft:amethyst_shard"
+  }
+ },
+ "result": {
+  "item": "relicforge:font_rim",
+  "count": 2
+ }
+}

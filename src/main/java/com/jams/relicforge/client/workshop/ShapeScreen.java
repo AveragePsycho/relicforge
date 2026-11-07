@@ -19,6 +19,10 @@ import java.util.List;
  * outline. Aim with the mouse (or A/D) at the column to strike; hold the button (or Space) to lift the hammer and let go
  * to bring it down. Let go on the gold band for a clean blow; early is a tap, late a heavy blow that moves twice as much
  * and cracks a piece gone cool. The piece glows less as it cools; struck black, it cracks.
+ *
+ * <p>Expandable stations: the anvil as built. Shift held as the hammer falls draws over the horn, Ctrl cuts on the
+ * hardy, Tab changes hammer from the rack, Q dips the piece in the slack tub. A piece too long for the bed hangs off
+ * its end, drawn darker.
  */
 public class ShapeScreen extends WorkshopScreen {
     private final ShapeGame game;
@@ -28,6 +32,7 @@ public class ShapeScreen extends WorkshopScreen {
     private int liftedAt, lastFall = -100, flash;
     private ShapeGame.Blow lastBlow;
     private int lastColumn = -1;
+    private ShapeGame.Hammer hammer = ShapeGame.Hammer.HAND;
 
     public ShapeScreen(StageOpenPacket open) {
         super(open);
@@ -40,13 +45,47 @@ public class ShapeScreen extends WorkshopScreen {
             swings = Integer.parseInt(o.get(3));
         } catch (RuntimeException ignored) {
         }
-        game = new ShapeGame(kind == null ? ArtifactKind.BLADE : kind, open.seed(), integrity, swings, window, open.heat());
+        game = new ShapeGame(kind == null ? ArtifactKind.BLADE : kind, open.seed(), integrity, swings, window, open.heat(),
+                ShapeGame.Anvil.of(open.rigOf()));
         panelH = 220;
     }
 
     @Override
     protected Component hint() {
-        return Component.translatable("screen.relicforge.workshop.hint.shape_cast");
+        net.minecraft.network.chat.MutableComponent h = Component.translatable("screen.relicforge.workshop.hint.shape_cast").copy();
+        ShapeGame.Anvil a = game.anvil;
+        if (a.horn()) h.append(" ").append(Component.translatable("screen.relicforge.workshop.hint.shape.horn"));
+        if (a.hardy()) h.append(" ").append(Component.translatable("screen.relicforge.workshop.hint.shape.hardy"));
+        if (a.hammers() > 0) h.append(" ").append(Component.translatable("screen.relicforge.workshop.hint.shape.rack"));
+        if (a.slack()) h.append(" ").append(Component.translatable("screen.relicforge.workshop.hint.shape.slack"));
+        return h;
+    }
+
+    private ShapeGame.Stroke stroke() {
+        if (hasShiftDown() && game.anvil.horn()) return ShapeGame.Stroke.DRAW;
+        if (hasControlDown() && game.anvil.hardy()) return ShapeGame.Stroke.CUT;
+        return ShapeGame.Stroke.PLAIN;
+    }
+
+    private void nextHammer() {
+        ShapeGame.Hammer[] all = ShapeGame.Hammer.values();
+        for (int i = 1; i <= all.length; i++) {
+            ShapeGame.Hammer h = all[(hammer.ordinal() + i) % all.length];
+            if (game.anvil.has(h)) {
+                hammer = h;
+                break;
+            }
+        }
+        sound(SoundEvents.CHAIN_PLACE, 1.2f, 0.4f);
+    }
+
+    private void dip() {
+        if (finished() || game.done() || lifting || !game.anvil.slack() || game.dipped()) return;
+        ShapeGame.Strike s = new ShapeGame.Strike(ticks(), 0, 0, ShapeGame.Stroke.DIP, ShapeGame.Hammer.HAND);
+        game.strike(s);
+        log.add(s.encode());
+        sound(SoundEvents.GENERIC_EXTINGUISH_FIRE, 0.7f, 0.6f);
+        sound(SoundEvents.BUCKET_EMPTY, 1.0f, 0.5f);
     }
 
     /** Where the meter stands now, 0 at rest to 1 at the top (it can overshoot, to 2, if held too long). */
@@ -65,7 +104,7 @@ public class ShapeScreen extends WorkshopScreen {
     private void fall() {
         if (!lifting) return;
         lifting = false;
-        ShapeGame.Strike s = new ShapeGame.Strike(ticks(), column, meter(0));
+        ShapeGame.Strike s = new ShapeGame.Strike(ticks(), column, meter(0), stroke(), hammer);
         ShapeGame.Blow b = game.strike(s);
         if (b == null) return;
         log.add(s.encode());
@@ -152,6 +191,14 @@ public class ShapeScreen extends WorkshopScreen {
             lift();
             return true;
         }
+        if (key == GLFW.GLFW_KEY_TAB && game.anvil.hammers() > 0) {
+            nextHammer();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_Q) {
+            dip();
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_A || key == GLFW.GLFW_KEY_LEFT) {
             column = Math.max(0, column - 1);
             return true;
@@ -177,13 +224,16 @@ public class ShapeScreen extends WorkshopScreen {
         double heat = game.heatAt(ticks());
         int glow = 0xFF000000 | WorkpieceNbt.heatColor(Math.max(0.2, heat));
         // The anvil's face.
-        g.fill(ax - 6, cy + 40, ax + aw + 6, cy + 50, 0xFF3A3A40);
+        int bedEnd = game.overhang() >= Mold.COLUMNS ? ax + aw + 6 : ax + (int) Math.round(game.overhang() * cw);
+        g.fill(ax - 6, cy + 40, bedEnd, cy + 50, 0xFF3A3A40);
+        if (game.anvil.horn()) g.fill(bedEnd, cy + 42, bedEnd + 12, cy + 46, 0xFF4A4A52);
         g.fill(ax + aw / 4, cy + 50, ax + aw * 3 / 4, cy + 70, 0xFF2A2A30);
         for (int i = 0; i < Mold.COLUMNS; i++) {
             int x0 = ax + (int) Math.round(i * cw), x1 = ax + (int) Math.round((i + 1) * cw);
             // The piece, mirrored about its centre line.
             int h = (int) Math.round(game.width(i) * scale);
-            g.fill(x0, cy - h, x1, cy + h, glow);
+            // Past the bed's end the piece hangs off, in shadow.
+            g.fill(x0, cy - h, x1, cy + h, i >= game.overhang() ? lerpColour(glow, 0xFF101014, 0.45) : glow);
             g.fill(x0, cy - h, x1, cy - h + 1, lerpColour(glow, 0xFFFFFFFF, 0.35));
             // The mold's ghost outline.
             int t = (int) Math.round(game.target(i) * scale);
@@ -192,7 +242,14 @@ public class ShapeScreen extends WorkshopScreen {
         }
         // Where the hammer will fall.
         int hx = ax + (int) Math.round((column + 0.5) * cw);
-        g.fill(hx - 1, cy - 44, hx + 2, cy - 38, lifting ? 0xFFFFFFFF : MUTED);
+        ShapeGame.Stroke st = stroke();
+        int mark = st == ShapeGame.Stroke.DRAW ? 0xFF8FD0FF : st == ShapeGame.Stroke.CUT ? 0xFFFF9A5A : lifting ? 0xFFFFFFFF : MUTED;
+        int hw = hammer == ShapeGame.Hammer.SLEDGE ? 3 : hammer == ShapeGame.Hammer.LIGHT ? 0 : 1;
+        g.fill(hx - 1 - hw, cy - 44, hx + 2 + hw, cy - 38, mark);
+        if (hammer != ShapeGame.Hammer.HAND) {
+            Component hn = Component.translatable("screen.relicforge.shape.hammer." + hammer.name().toLowerCase(java.util.Locale.ROOT));
+            g.drawString(font, hn, px + panelW - 22 - font.width(hn), py + 84, MUTED, false);
+        }
         if (flash > 0 && lastColumn >= 0) {
             int fx = ax + (int) Math.round((lastColumn + 0.5) * cw);
             int c = lastBlow == ShapeGame.Blow.CLEAN ? 0xFFFFF2A0 : lastBlow == ShapeGame.Blow.HEAVY ? HAZARD : 0xFFB0B0B0;
@@ -202,7 +259,7 @@ public class ShapeScreen extends WorkshopScreen {
         int mx = px + panelW - 16, my = py + 26, mh = 56;
         g.fill(mx - 2, my - 2, mx + 8, my + mh + 2, FRAME);
         g.fill(mx, my, mx + 6, my + mh, WELL);
-        int gTop = my + mh - (int) Math.round(Math.min(1, game.goldTop()) * mh), gBot = my + mh - (int) Math.round(ShapeGame.GOLD * mh);
+        int gTop = my + mh - (int) Math.round(Math.min(1, game.goldTop(hammer)) * mh), gBot = my + mh - (int) Math.round(ShapeGame.GOLD * mh);
         g.fill(mx, gTop, mx + 6, gBot, GOLD);
         g.fill(mx, my, mx + 6, gTop, 0x80E0522E);
         double m = meter(partialTick);

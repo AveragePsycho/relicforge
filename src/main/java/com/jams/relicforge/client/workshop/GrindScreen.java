@@ -28,6 +28,7 @@ public class GrindScreen extends WorkshopScreen {
     private boolean pressing;
     private final Random sparks = new Random();
     private Button done;
+    private GrindGame.Grit grit = GrindGame.Grit.MEDIUM;
 
     public GrindScreen(StageOpenPacket open) {
         super(open);
@@ -37,7 +38,8 @@ public class GrindScreen extends WorkshopScreen {
             level = Integer.parseInt(o.get(2));
         } catch (RuntimeException ignored) {
         }
-        game = new GrindGame(open.seed(), level, window);
+        // Expandable stations: the mill as built (a station still on its level reads as before).
+        game = new GrindGame(open.seed(), GrindGame.Mill.of(open.rigOf(), level), window);
         panelH = 210;
     }
 
@@ -49,7 +51,10 @@ public class GrindScreen extends WorkshopScreen {
 
     @Override
     protected Component hint() {
-        return Component.translatable("screen.relicforge.workshop.hint.grind" + (game.level >= 4 ? ".powered" : game.level >= 2 ? ".treadle" : ""));
+        net.minecraft.network.chat.MutableComponent h = Component.translatable("screen.relicforge.workshop.hint.grind"
+                + (game.mill.powered() ? ".powered" : game.mill.treadle() ? ".treadle" : "")).copy();
+        if (game.mill.grits() > 0) h.append(" ").append(Component.translatable("screen.relicforge.workshop.hint.grind.grits"));
+        return h;
     }
 
     private int ex() {
@@ -77,7 +82,7 @@ public class GrindScreen extends WorkshopScreen {
         if (finished() || game.done()) return;
         pressing = GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean treadle = down(GLFW.GLFW_KEY_SPACE);
-        game.tick(new GrindGame.Input(crank, treadle, pressing, x(), angle));
+        game.tick(new GrindGame.Input(crank, treadle, pressing, x(), angle, grit));
         crank = 0;
         wheel += game.speed() * 0.6;
         if (pressing && game.speed() > 0.05) {
@@ -117,7 +122,7 @@ public class GrindScreen extends WorkshopScreen {
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_A || key == GLFW.GLFW_KEY_D) {
             // The crank turns on alternate strokes; the same key twice does nothing.
-            if (key != lastCrankKey && game.level < 4) {
+            if (key != lastCrankKey && !game.mill.powered()) {
                 crank = Math.min(15, crank + 6);
                 sound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 0.6f + (float) game.speed() * 0.4f, 0.15f);
             }
@@ -133,6 +138,20 @@ public class GrindScreen extends WorkshopScreen {
             return true;
         }
         if (key == GLFW.GLFW_KEY_SPACE) return true;
+        if (key == GLFW.GLFW_KEY_TAB && game.mill.grits() > 0) {
+            // The next wheel on the axle: the mill's own, then coarse, then fine.
+            GrindGame.Grit[] order = {GrindGame.Grit.MEDIUM, GrindGame.Grit.COARSE, GrindGame.Grit.FINE};
+            int at = java.util.Arrays.asList(order).indexOf(grit);
+            for (int i = 1; i <= order.length; i++) {
+                GrindGame.Grit gr = order[(at + i) % order.length];
+                if (game.mill.has(gr)) {
+                    grit = gr;
+                    break;
+                }
+            }
+            sound(SoundEvents.GRINDSTONE_USE, 0.7f, 0.3f);
+            return true;
+        }
         return super.keyPressed(key, scan, mods);
     }
 
@@ -145,7 +164,9 @@ public class GrindScreen extends WorkshopScreen {
         // The wheel: a stone disc turning over the contact point, its spokes showing its speed.
         int wx = ex + (int) Math.round((x() + 0.5) * ew / (double) GrindGame.X_STEPS), wy = py + 82, wr = 42;
         g.fill(px + 12, wy - 2, px + panelW - 12, wy + 2, 0xFF4A3A28);
-        for (int r = wr; r > 0; r -= 2) ring(g, wx, wy, r, r > wr - 4 ? 0xFF6E6A62 : 0xFF8C887E, 2);
+        // The wheel in use: coarse is darker and pitted, fine pale and smooth.
+        int face = grit == GrindGame.Grit.COARSE ? 0xFF6A645A : grit == GrindGame.Grit.FINE ? 0xFFB4B0A6 : 0xFF8C887E;
+        for (int r = wr; r > 0; r -= 2) ring(g, wx, wy, r, r > wr - 4 ? 0xFF6E6A62 : (grit == GrindGame.Grit.COARSE && r % 6 == 0 ? 0xFF4E4A42 : face), 2);
         double turn = wheel + game.speed() * 0.6 * partialTick;
         for (int k = 0; k < 6; k++) {
             double a = turn + k * Math.PI / 3;

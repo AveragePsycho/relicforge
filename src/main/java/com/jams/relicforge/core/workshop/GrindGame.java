@@ -20,26 +20,68 @@ import java.util.List;
  * </ul>
  *
  * Every tick's input is logged ({@link Input#encode}, three characters) and the server replays it ({@link #replay}).
+ *
+ * <p>Expandable stations: the mill as built ({@link Mill}) in place of its level. A treadle (a wooden pressure plate)
+ * keeps it turning, a drip cooler (a water cauldron) slows the heating, a water wheel (flowing water against the frame)
+ * powers it, and each grindstone on the axle frame is a grit to switch to: coarse cuts fast and hot but can't take the
+ * edge past rough, fine is slow and cool and evens its neighbours.
  */
 public final class GrindGame {
     public static final int SEGMENTS = 16, MAX_TICKS = 600, X_STEPS = 32, ANGLE_STEPS = 16;
     public static final double RATE = 0.014, HEAT = 0.03, BLUE = 1.0;
 
-    /** One tick's input: the crank's motion (0..15), the treadle held, the blade pressed, where (0..31) and at what angle (0..15). */
-    public record Input(int crank, boolean treadle, boolean press, int x, int angle) {
+    /** A wheel on the mill: how fast it cuts, how hot it runs, how keen it can take the edge, how much it evens the neighbours. */
+    public enum Grit {
+        MEDIUM(1, 1, 1, 0.4), COARSE(2, 1.4, 0.7, 0.3), FINE(0.6, 0.6, 1, 0.65);
+
+        public final double rate, heat, cap, spread;
+
+        Grit(double rate, double heat, double cap, double spread) {
+            this.rate = rate;
+            this.heat = heat;
+            this.cap = cap;
+            this.spread = spread;
+        }
+    }
+
+    /** Expandable stations: the mill as built. {@code grits} is how many grindstones stand on its frame (0 to 2). */
+    public record Mill(boolean treadle, boolean cooler, boolean powered, int grits) {
+        /** The mill a level made before stations were built out (and for practice runs): 2 treadle, 3 cooler, 4 powered. */
+        public static Mill level(int level) {
+            return new Mill(level >= 2, level >= 3, level >= 4, 0);
+        }
+
+        public static Mill of(Rig rig, int level) {
+            if (rig == null || rig.station().isEmpty()) return level(level);
+            return new Mill(rig.has("treadle"), rig.has("drip_cooler"), rig.has("water_wheel"), rig.count("wheel"));
+        }
+
+        public boolean has(Grit g) {
+            return g == Grit.MEDIUM || g == Grit.COARSE && grits >= 1 || g == Grit.FINE && grits >= 2;
+        }
+    }
+
+    /** One tick's input: the crank's motion (0..15), the treadle held, the blade pressed, where (0..31), at what angle (0..15), on which wheel. */
+    public record Input(int crank, boolean treadle, boolean press, int x, int angle, Grit grit) {
         public Input {
             crank = clamp(crank, 15);
             x = clamp(x, X_STEPS - 1);
             angle = clamp(angle, ANGLE_STEPS - 1);
+            grit = grit == null ? Grit.MEDIUM : grit;
+        }
+
+        public Input(int crank, boolean treadle, boolean press, int x, int angle) {
+            this(crank, treadle, press, x, angle, Grit.MEDIUM);
         }
 
         public String encode() {
-            return "" + (char) ('@' + crank + (treadle ? 16 : 0)) + (char) ('@' + angle + (press ? 16 : 0)) + (char) ('@' + x);
+            return "" + (char) ('@' + crank + (treadle ? 16 : 0)) + (char) ('@' + angle + (press ? 16 : 0)) + (char) ('@' + x + 32 * grit.ordinal());
         }
 
         public static Input decode(String s, int i) {
             int a = s.charAt(i) - '@', b = s.charAt(i + 1) - '@', c = s.charAt(i + 2) - '@';
-            return new Input(a & 15, (a & 16) != 0, (b & 16) != 0, c, b & 15);
+            Grit g = Grit.values()[Math.max(0, Math.min(2, c / 32))];
+            return new Input(a & 15, (a & 16) != 0, (b & 16) != 0, c & 31, b & 15, g);
         }
 
         private static int clamp(int v, int max) {
@@ -48,6 +90,7 @@ public final class GrindGame {
     }
 
     public final int level;
+    public final Mill mill;
     public final double window;
     /** The angle the bevel wants, 0..1 of the scroll. */
     public final double bevel;
@@ -58,7 +101,16 @@ public final class GrindGame {
     private final List<Input> log = new ArrayList<>();
 
     public GrindGame(long seed, int level, double window) {
-        this.level = Math.max(1, level);
+        this(seed, Mill.level(Math.max(1, level)), window, Math.max(1, level));
+    }
+
+    public GrindGame(long seed, Mill mill, double window) {
+        this(seed, mill, window, mill.powered() ? 4 : mill.cooler() ? 3 : mill.treadle() ? 2 : 1);
+    }
+
+    private GrindGame(long seed, Mill mill, double window, int level) {
+        this.level = level;
+        this.mill = mill;
         this.window = Math.max(0.5, window);
         SeededRandom r = new SeededRandom(seed).fork("grind");
         bevel = 0.3 + 0.4 * r.nextDouble();
@@ -69,31 +121,35 @@ public final class GrindGame {
         if (done()) return;
         ticks++;
         log.add(in);
-        if (level >= 4) {
+        if (mill.powered()) {
             speed = 1;
         } else {
-            if (level >= 2 && in.treadle()) speed += (0.75 - speed) * 0.15;
+            if (mill.treadle() && in.treadle()) speed += (0.75 - speed) * 0.15;
             speed += in.crank() / 15.0 * 0.12;
             speed = Math.min(1.2, speed * 0.94);
         }
-        double cool = level >= 3 ? 0.94 : 0.965;
+        Grit grit = mill.has(in.grit()) ? in.grit() : Grit.MEDIUM;
+        double cool = mill.cooler() ? 0.94 : 0.965;
         for (int i = 0; i < SEGMENTS; i++) heat[i] *= cool;
         if (in.press() && speed > 0.05) {
             int seg = Math.min(SEGMENTS - 1, in.x() * SEGMENTS / X_STEPS);
             double off = in.angle() / (double) (ANGLE_STEPS - 1) - bevel, tol = 0.1 * window;
             double q = Math.abs(off) <= tol ? 1 : off < 0 ? 0.3 : -0.6;
-            double rate = RATE * Math.min(1, speed) * q;
-            grind(seg, rate);
-            grind(seg - 1, rate * 0.4);
-            grind(seg + 1, rate * 0.4);
-            heat[seg] += HEAT * Math.min(1.2, speed) * (level >= 3 ? 0.65 : 1);
+            double rate = RATE * Math.min(1, speed) * q * grit.rate;
+            grind(seg, rate, grit.cap);
+            grind(seg - 1, rate * grit.spread, grit.cap);
+            grind(seg + 1, rate * grit.spread, grit.cap);
+            heat[seg] += HEAT * Math.min(1.2, speed) * (mill.cooler() ? 0.65 : 1) * grit.heat;
             if (heat[seg] >= BLUE) blued[seg] = true;
         }
     }
 
-    private void grind(int seg, double rate) {
+    private void grind(int seg, double rate, double cap) {
         if (seg < 0 || seg >= SEGMENTS) return;
-        keen[seg] = Math.max(0, Math.min(1, keen[seg] + rate));
+        // A coarse wheel can't take an edge past rough (but never blunts one already keener).
+        double v = keen[seg] + rate;
+        if (rate > 0 && v > cap) v = Math.max(keen[seg], cap);
+        keen[seg] = Math.max(0, Math.min(1, v));
     }
 
     public boolean done() {
@@ -170,7 +226,11 @@ public final class GrindGame {
     }
 
     public static GrindGame replay(long seed, int level, double window, List<String> lines) {
-        GrindGame g = new GrindGame(seed, level, window);
+        return replay(seed, Mill.level(Math.max(1, level)), window, lines);
+    }
+
+    public static GrindGame replay(long seed, Mill mill, double window, List<String> lines) {
+        GrindGame g = new GrindGame(seed, mill, window);
         for (String s : lines) {
             for (int i = 0; i + 2 < s.length() && !g.done(); i += 3) {
                 try {

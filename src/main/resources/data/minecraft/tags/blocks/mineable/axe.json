@@ -17,6 +17,11 @@
     "relicforge:fitters_bench",
     "relicforge:jewellers_bench",
     "relicforge:inlay_bench",
-    "relicforge:wire_bench"
+    "relicforge:wire_bench",
+    "relicforge:axle_frame",
+    "relicforge:beam_span",
+    "relicforge:lathe_bed",
+    "relicforge:frame_rail",
+    "relicforge:bench_section"
   ]
 }

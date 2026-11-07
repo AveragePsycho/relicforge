@@ -29,6 +29,8 @@ public class LatheScreen extends WorkshopScreen {
     private double mouseX, mouseY;
     private int pump, lastCatches;
     private double turn;
+    private final LatheGame.Turner turner;
+    private LatheGame.Chisel chisel = LatheGame.Chisel.GOUGE;
 
     public LatheScreen(StageOpenPacket open) {
         super(open);
@@ -39,6 +41,7 @@ public class LatheScreen extends WorkshopScreen {
         } catch (RuntimeException ignored) {
         }
         level = lvl;
+        turner = LatheGame.Turner.of(open.rigOf(), lvl);
         for (int i = 4; i < o.size(); i++) {
             FittingSlot s = FittingSlot.byId(o.get(i));
             if (s != null) slots.add(s);
@@ -54,6 +57,8 @@ public class LatheScreen extends WorkshopScreen {
             FittingSlot s = slots.get(i);
             Button b = button(Component.translatable("fitting.relicforge.slot." + s.id()), btn -> pick(s), px + 20 + (i % 3) * 76, py + 60 + (i / 3) * 20, 70, 16);
             b.visible = game == null;
+            // A part longer than the bed can't be turned on it.
+            b.active = turner.fits(s);
             pickButtons.add(addRenderableWidget(b));
         }
         done = addRenderableWidget(button(Component.translatable("screen.relicforge.grind.done"), b -> finish(), px + panelW - 74, py + panelH - 22, 64, 14));
@@ -61,9 +66,9 @@ public class LatheScreen extends WorkshopScreen {
     }
 
     private void pick(FittingSlot s) {
-        if (game != null) return;
+        if (game != null || !turner.fits(s)) return;
         slot = s;
-        game = new LatheGame(open.seed(), s, level, window);
+        game = new LatheGame(open.seed(), s, turner, window);
         for (Button b : pickButtons) b.visible = false;
         if (done != null) done.visible = true;
         sound(SoundEvents.WOOD_PLACE, 1f, 0.6f);
@@ -72,7 +77,10 @@ public class LatheScreen extends WorkshopScreen {
     @Override
     protected Component hint() {
         if (game == null) return Component.translatable("screen.relicforge.workshop.hint.lathe.pick");
-        return Component.translatable(level >= 4 ? "screen.relicforge.workshop.hint.lathe.powered" : "screen.relicforge.workshop.hint.lathe");
+        net.minecraft.network.chat.MutableComponent h = Component.translatable(turner.powered()
+                ? "screen.relicforge.workshop.hint.lathe.powered" : "screen.relicforge.workshop.hint.lathe").copy();
+        if (turner.rests() > 0) h.append(" ").append(Component.translatable("screen.relicforge.workshop.hint.lathe.chisel"));
+        return h;
     }
 
     private int lx() {
@@ -102,7 +110,7 @@ public class LatheScreen extends WorkshopScreen {
     protected void tickGame() {
         if (game == null || finished() || game.done()) return;
         boolean press = GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
-        game.tick(new LatheGame.Input(pump, press, column(), aim()));
+        game.tick(new LatheGame.Input(pump, press, column(), aim(), chisel));
         pump = 0;
         turn += game.spin() * 0.8;
         if (press && game.spin() > 0.05 && ticks() % 3 == 0) sound(SoundEvents.AXE_STRIP, 1.4f + (float) game.spin() * 0.4f, 0.2f);
@@ -130,10 +138,22 @@ public class LatheScreen extends WorkshopScreen {
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_SPACE) {
-            if (game != null && level < 4) {
+            if (game != null && !turner.powered()) {
                 pump = 15;
                 sound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 0.7f, 0.25f);
             }
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_TAB && game != null && turner.rests() > 0) {
+            LatheGame.Chisel[] all = LatheGame.Chisel.values();
+            for (int i = 1; i <= all.length; i++) {
+                LatheGame.Chisel c = all[(chisel.ordinal() + i) % all.length];
+                if (turner.has(c)) {
+                    chisel = c;
+                    break;
+                }
+            }
+            sound(SoundEvents.CHAIN_PLACE, 1.3f, 0.35f);
             return true;
         }
         return super.keyPressed(key, scan, mods);
@@ -169,7 +189,14 @@ public class LatheScreen extends WorkshopScreen {
             int cx = lx + (int) Math.round((column() + 0.5) * cw);
             int reach = (int) Math.round(LatheGame.aimRadius(aim()) * SCALE);
             g.fill(lx - 4, cy + 46, lx + lw + 4, cy + 49, 0xFF6A6E78);
-            g.fill(cx - 1, cy + reach, cx + 2, cy + 46, 0xFFD0D4DC);
+            // The chisel's tip: a gouge's round, a skew's slant, a parting tool's thin blade, a scraper's flat.
+            int tw = chisel == LatheGame.Chisel.PARTING ? 0 : chisel == LatheGame.Chisel.SCRAPER ? 3 : 1;
+            g.fill(cx - tw, cy + reach, cx + 1 + tw, cy + 46, 0xFFD0D4DC);
+            if (chisel == LatheGame.Chisel.SKEW) g.fill(cx + 1, cy + reach, cx + 3, cy + reach + 2, 0xFFD0D4DC);
+            if (chisel != LatheGame.Chisel.GOUGE) {
+                Component cn = Component.translatable("screen.relicforge.lathe.chisel." + chisel.name().toLowerCase(java.util.Locale.ROOT));
+                g.drawString(font, cn, px + panelW - 20 - font.width(cn), py + 60, MUTED, false);
+            }
         }
         meter(g, px + 20, py + 26, 100, game.spin(), EMBER, Component.translatable("screen.relicforge.lathe.spin"));
         meter(g, px + 140, py + 26, 100, 1 - game.ticks() / (double) LatheGame.MAX_TICKS, MUTED, Component.translatable("screen.relicforge.grind.time"));

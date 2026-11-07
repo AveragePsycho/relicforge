@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "relicforge:block/beam_span"
+  },
+  "facing=east": {
+   "model": "relicforge:block/beam_span",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "relicforge:block/beam_span",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "relicforge:block/beam_span",
+   "y": 270
+  }
+ }
+}

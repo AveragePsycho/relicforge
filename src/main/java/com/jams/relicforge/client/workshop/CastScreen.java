@@ -239,6 +239,16 @@ public class CastScreen extends HeatScreen {
         return e.fits && e.melt <= level;
     }
 
+    @Override
+    protected boolean spyGlass() {
+        return open.rigOf().has("spy_glass");
+    }
+
+    @Override
+    protected int bellows() {
+        return Math.max(1, open.rigOf().count("bellows"));
+    }
+
     private void melt() {
         if (phase != Phase.LOAD || !ready()) return;
         List<String> picks = new ArrayList<>();

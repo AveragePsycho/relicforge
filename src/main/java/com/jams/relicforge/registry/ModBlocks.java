@@ -94,6 +94,46 @@ public final class ModBlocks {
                     .strength(2.5f, 6.0f).sound(SoundType.METAL).noOcclusion().lightLevel(state -> 3),
                     new double[][]{{2, 0, 2, 14, 2, 14}, {6, 2, 6, 10, 14, 10}, {3, 14, 3, 13, 16, 13}}));
 
+    /** Expandable stations: the body blocks a station is built out with (workshop.Stations, core.workshop.StationBody). */
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> ANVIL_BED = BLOCKS.register("anvil_bed",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
+                    new double[][]{{0, 0, 1, 16, 9, 15}, {0, 9, 2, 16, 11, 14}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> AXLE_FRAME = BLOCKS.register("axle_frame",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{0, 0, 2, 16, 2, 14}, {6, 2, 7, 10, 10, 9}, {0, 8.5, 7.5, 16, 9.5, 8.5}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> PLANISHING_FLOOR = BLOCKS.register("planishing_floor",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
+                    new double[][]{{0, 0, 0, 16, 2, 16}, {0, 2, 0, 16, 3, 1}, {0, 2, 15, 16, 3, 16}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> BEAM_SPAN = BLOCKS.register("beam_span",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{6, 0, 6, 10, 2, 10}, {7, 2, 7, 9, 12, 9}, {0, 12, 6.5, 16, 14, 9.5}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> LATHE_BED = BLOCKS.register("lathe_bed",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{0, 0, 4, 16, 2, 12}, {0, 2, 5, 16, 4, 7}, {0, 2, 9, 16, 4, 11}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> FRAME_RAIL = BLOCKS.register("frame_rail",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{0, 0, 6, 16, 2, 10}, {0, 13, 7, 16, 15, 9}, {7, 2, 7, 9, 13, 9}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> BENCH_SECTION = BLOCKS.register("bench_section",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
+                    new double[][]{{0, 9, 1, 16, 11, 15}, {6, 0, 6, 10, 9, 10}, {2, 3, 7, 14, 4, 9}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> FONT_RIM = BLOCKS.register("font_rim",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
+                    new double[][]{{0, 0, 0, 16, 5, 16}, {0, 5, 0, 16, 6, 16}}));
+
+    /** Expandable stations: the body blocks a station is built out with (workshop.Stations, core.workshop.StationBody). */
+    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> POUR_CHANNEL = BLOCKS.register("pour_channel",
+            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
+                    new double[][]{{0, 0, 4, 16, 2, 12}, {0, 2, 4, 16, 5, 5}, {0, 2, 11, 16, 5, 12}}));
+
     private static RegistryObject<WorkshopStationBlock> station(Station station, SoundType sound, float strength, int light, double[][] shape) {
         return BLOCKS.register(station.id(), () -> new WorkshopStationBlock(station, BlockBehaviour.Properties.of()
                 .mapColor(sound == SoundType.WOOD ? MapColor.WOOD : MapColor.STONE)

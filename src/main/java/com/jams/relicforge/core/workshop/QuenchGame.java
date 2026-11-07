@@ -24,18 +24,63 @@ import java.util.List;
  * <p>rf516, twists ({@link #twist}), replayed with the dips: a golden draw (ride the gap between {@link #DRAW_LOW} of the
  * line and the line for half its run) or a cold snap (the bath bites {@link #COLD} times harder; come through it with
  * no more than {@link #COLD_STRAIN} strain).
+ *
+ * <p>Expandable stations: the trough as built ({@link Trough}). Its bath starts warmer for every quench just taken in
+ * it (less so the longer the trough), and a warm bath draws heat more slowly. An oil cask widens oil's tolerance; an ice
+ * chest makes water bite harder and set harder, but tolerate less; a hoist lowers the work in over a few ticks, so a
+ * fresh dip opens the gap gently.
  */
 public final class QuenchGame {
     public static final double BAND_TOP = 0.5, BAND_BOTTOM = 0.2;
     /** After thirty seconds the tongs give out: the work drops into the trough and stays there. */
     public static final int MAX_TICKS = 600;
+    /** No quench runs past this many ticks, whatever the bath. */
+    public static final int HARD_STOP = 4000;
     /** How many dips and lifts the server takes. */
     public static final int MAX_TOGGLES = 256;
     static final double BATH = 0.05, DIP = 0.05, AIR = 0.004, CONDUCT = 0.025, SKIN = 1.5, STRAIN = 0.05;
     /** Par lifts at the line and dips again once the gap has eased back to this much of it. */
     public static final double EASE = 0.7;
 
+    /** Expandable stations: the trough as built when the quench opened. */
+    public record Trough(int volume, boolean oilCask, boolean iceChest, boolean hoist, int warmth) {
+        /** The rig note a trough's warmth travels as (0 to 9, steps of {@link #WARM_STEP}). */
+        public static final String WARMTH = "bath";
+        public static final double WARM_STEP = 0.012;
+        /** How many ticks the hoist takes to lower the work all the way in. */
+        public static final int HOIST_TICKS = 8;
+        public static final Trough BARE = new Trough(1, false, false, false, 0);
+
+        public static Trough of(Rig rig) {
+            if (rig == null) return BARE;
+            if (rig.station().isEmpty()) return new Trough(1, false, false, false, rig.count(WARMTH));
+            return new Trough(rig.size(), rig.has("oil_cask"), rig.has("ice_chest"), rig.has("hoist"), rig.count(WARMTH));
+        }
+
+        /** The same trough with its bath cold: what par and the fastest plunge are measured in, so a warm bath shows. */
+        public Trough cold() {
+            return warmth == 0 ? this : new Trough(volume, oilCask, iceChest, hoist, 0);
+        }
+
+        public double bath() {
+            return BATH + WARM_STEP * Math.max(0, Math.min(9, warmth));
+        }
+
+        public double rate(Medium m) {
+            return m.rate * (iceChest && m == Medium.WATER ? 1.25 : 1);
+        }
+
+        public double tolerance(Medium m) {
+            return m.tolerance * (oilCask && m == Medium.OIL ? 1.25 : 1) * (iceChest && m == Medium.WATER ? 0.85 : 1);
+        }
+
+        public double hardness(Medium m) {
+            return iceChest && m == Medium.WATER ? 1.06 : 1;
+        }
+    }
+
     public final Medium medium;
+    public final Trough trough;
     public final double window;
     private final double start;
     private double skin, core, strain;
@@ -45,12 +90,18 @@ public final class QuenchGame {
     private final List<Integer> toggles = new ArrayList<>();
     private TwistRun twist = TwistRun.none();
     private double strainAtSnap;
+    private int lastToggle;
     /** rf516: a twist's run, the golden draw's floor (a share of the line), the cold snap's bite and the strain it allows. */
     public static final int TWIST_TICKS = 60;
     public static final double DRAW_LOW = 0.6, COLD = 1.8, COLD_STRAIN = 0.015;
 
     public QuenchGame(Medium medium, double heat, double window) {
+        this(medium, heat, window, Trough.BARE);
+    }
+
+    public QuenchGame(Medium medium, double heat, double window, Trough trough) {
         this.medium = medium;
+        this.trough = trough == null ? Trough.BARE : trough;
         this.start = clamp(heat);
         this.skin = start;
         this.core = start;
@@ -94,6 +145,7 @@ public final class QuenchGame {
         if (done() || tick >= MAX_TICKS || in == dipped || toggles.size() >= MAX_TOGGLES) return;
         dipped = in;
         toggles.add(tick);
+        lastToggle = tick;
     }
 
     public void tick() {
@@ -102,8 +154,10 @@ public final class QuenchGame {
         boolean live = twist.during(tick);
         if (live && twist.twist == Twist.COLD_SNAP && tick == twist.start) strainAtSnap = strain;
         double bite = live && twist.twist == Twist.COLD_SNAP ? COLD : 1;
-        if (dipped) skin -= DIP * medium.rate * bite * (skin - BATH);
-        else skin -= AIR * (skin - BATH);
+        double bath = trough.bath();
+        double lowered = trough.hoist() ? Math.min(1, (tick - lastToggle + 1) / (double) Trough.HOIST_TICKS) : 1;
+        if (dipped) skin -= DIP * trough.rate(medium) * bite * lowered * (skin - bath);
+        else skin -= AIR * (skin - bath);
         double q = CONDUCT * (core - skin);
         core -= q;
         skin += q * SKIN;
@@ -127,7 +181,8 @@ public final class QuenchGame {
     }
 
     public boolean done() {
-        return core <= BAND_BOTTOM;
+        // A warm bath sits well below the band, but the hard stop makes sure no quench (or replay) can run forever.
+        return core <= BAND_BOTTOM || tick >= HARD_STOP;
     }
 
     public boolean dipped() {
@@ -149,7 +204,7 @@ public final class QuenchGame {
 
     /** How wide the gap may open before the work strains: the medium's tolerance, narrowing as the work cools. */
     public double line() {
-        return medium.tolerance * (0.4 + core);
+        return trough.tolerance(medium) * (0.4 + core);
     }
 
     public double strain() {
@@ -170,12 +225,12 @@ public final class QuenchGame {
         if (bandFrom < 0 || bandTicks == 0) return 0;
         double fell = bandFrom - Math.max(core, BAND_BOTTOM);
         if (fell <= 0) return 0;
-        double fastest = fastest(medium, bandFrom);
+        double fastest = fastest(medium, bandFrom, trough.cold());
         return clamp((fell / bandTicks) / fastest);
     }
 
     public double hardness() {
-        return hardness(medium, speed());
+        return clamp(hardness(medium, speed()) * trough.hardness(medium));
     }
 
     public double brittleness() {
@@ -189,14 +244,14 @@ public final class QuenchGame {
 
     /** The score within another window (the server checks the client's accessibility widening against it). */
     public double score(double window) {
-        double shortfall = Math.max(0, par(medium, start) - speed());
+        double shortfall = Math.max(0, par(medium, start, trough.cold()) - speed());
         return twist.apply(clamp(1 - (shortfall + 1.2 * strain) / window));
     }
 
     /** The results card: hardness against par, the strain taken, how many dips. */
     public StageReport report() {
         StageReport.Builder b = StageReport.of(score());
-        double par = par(medium, start);
+        double par = par(medium, start, trough.cold());
         b.line("quench.speed", StageReport.pct(speed()) + " / " + StageReport.pct(par), StageReport.tone(speed() / Math.max(1e-6, par), 0.95, 0.8));
         b.line("quench.hardness", StageReport.pct(hardness()), StageReport.Tone.PLAIN);
         b.line("quench.strain", StageReport.pct(brittleness()), brittleness() >= 0.5 ? StageReport.Tone.POOR
@@ -228,7 +283,12 @@ public final class QuenchGame {
 
     /** rf516: plays a quench back with its twist. */
     public static QuenchGame replay(Medium m, double heat, double window, List<Integer> toggles, Twist twist, long seed) {
-        QuenchGame g = new QuenchGame(m, heat, window).twist(twist, seed);
+        return replay(m, heat, window, toggles, twist, seed, Trough.BARE);
+    }
+
+    /** Expandable stations: a quench in a built trough, played back. */
+    public static QuenchGame replay(Medium m, double heat, double window, List<Integer> toggles, Twist twist, long seed, Trough trough) {
+        QuenchGame g = new QuenchGame(m, heat, window, trough).twist(twist, seed);
         int next = 0;
         int n = Math.min(toggles.size(), MAX_TOGGLES);
         while (!g.done()) {
@@ -243,7 +303,11 @@ public final class QuenchGame {
 
     /** The band's average fall per tick with the work held under from the start. */
     static double fastest(Medium m, double from) {
-        QuenchGame g = new QuenchGame(m, from, 1);
+        return fastest(m, from, Trough.BARE);
+    }
+
+    static double fastest(Medium m, double from, Trough trough) {
+        QuenchGame g = new QuenchGame(m, from, 1, trough);
         g.dip(true);
         while (!g.done()) g.tick();
         return (from - Math.max(g.core, BAND_BOTTOM)) / Math.max(1, g.bandTicks);
@@ -251,7 +315,11 @@ public final class QuenchGame {
 
     /** The speed a smith reaches who dips while the gap is under the line and lifts as it reaches it. */
     public static double par(Medium m, double heat) {
-        QuenchGame g = new QuenchGame(m, heat, 1);
+        return par(m, heat, Trough.BARE);
+    }
+
+    public static double par(Medium m, double heat, Trough trough) {
+        QuenchGame g = new QuenchGame(m, heat, 1, trough);
         while (!g.done()) {
             g.dip(g.dipped ? g.gap() < g.line() : g.gap() < g.line() * EASE);
             g.tick();
