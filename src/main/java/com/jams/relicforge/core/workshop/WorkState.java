@@ -31,6 +31,20 @@ public final class WorkState {
      * from the Soul Font's sacrifice ({@link SoulRules}), never from its material, and a Perfect forging promotes nothing.
      */
     public static final int CAST_RULES = 2;
+    /**
+     * Relic forging rework: a relic cast at the Casting Forge from shards or relics poured into a matrix. It runs
+     * {@link Stage#RELIC_ORDER}; a fusion's rank came from its bloom roll ({@code core.fusion.FusionOdds}), a Perfect
+     * forging promotes no fusion, and the kiln's level ({@link #cap}) caps it, not the old tiers.
+     */
+    public static final int RELIC_CAST_RULES = 3;
+    /** Relic forging rework: the highest rank the kiln that cast the work makes ({@link StationLevel#relicCap}); null for none. */
+    public Rarity cap;
+    /** Relic forging rework: the rank a relic cast reached for (its fusion's ceiling), which sets its twists; null for its rank. */
+    public Rarity reach;
+    /** Relic forging rework (R4 A): the seed of a fusion's keystone, the first relic dragged into the kiln; 0 for none. */
+    public long keystone;
+    /** Relic forging rework (R17 A): whether a fusion's relics were kindred, so its promotion keeps what they share. */
+    public boolean kindred;
     /** rf750: the pour's integrity, 0..1 (how evenly the mold filled: cold shuts and spills cost it). */
     public double integrity = 1;
     /** rf750: cracks left by striking the work too cold at the anvil, or a cold shut in the pour: flaws on the piece. */
@@ -101,7 +115,16 @@ public final class WorkState {
 
     /** rf516: the twist the work meets at {@code stage} (none for old works, artifacts and anything below Fabled). */
     public Twist twist(Stage stage) {
+        if (relicCast()) {
+            Rarity r = reach == null ? rarity : reach;
+            return r.atLeast(Rarity.FABLED) ? Twist.rollRelicCast(seed, r, elements.size()).getOrDefault(stage, Twist.NONE) : Twist.NONE;
+        }
         return harder() ? Twist.at(seed, rarity, elements.size(), stage) : Twist.NONE;
+    }
+
+    /** Relic forging rework: whether this is a relic cast at the Casting Forge, running {@link Stage#RELIC_ORDER}. */
+    public boolean relicCast() {
+        return rules >= RELIC_CAST_RULES && kind.relic();
     }
 
     public boolean done(Stage s) {
@@ -117,6 +140,10 @@ public final class WorkState {
     public Stage next() {
         if (cast()) {
             for (Stage c : Stage.CAST_ORDER) if (!done(c)) return c;
+            return null;
+        }
+        if (relicCast()) {
+            for (Stage c : Stage.RELIC_ORDER) if (!done(c) && !(c == Stage.RESONANCE && elements.size() < 2)) return c;
             return null;
         }
         Stage s = Stage.HEAT;

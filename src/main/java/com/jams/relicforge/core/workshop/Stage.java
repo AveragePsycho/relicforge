@@ -53,5 +53,11 @@ public enum Stage {
     }
 
     /** rf750: the order a cast work (rules {@link WorkState#CAST_RULES}) runs: cast, shape, quench, soul, then inscribe. */
+    /**
+     * Relic forging rework: the order a relic cast at the Casting Forge (rules {@link WorkState#RELIC_CAST_RULES}) runs:
+     * cast, attune at the altar (two or more elements only), settle in the quench, then inscribe.
+     */
+    public static final java.util.List<Stage> RELIC_ORDER = java.util.List.of(CAST, RESONANCE, QUENCH, INSCRIBE);
+
     public static final java.util.List<Stage> CAST_ORDER = java.util.List.of(CAST, SHAPE, QUENCH, SOUL, INSCRIBE);
 }

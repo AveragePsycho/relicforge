@@ -33,7 +33,7 @@ public class ResonanceScreen extends WorkshopScreen {
 
     public ResonanceScreen(StageOpenPacket open) {
         super(open);
-        game = new ResonanceGame(open.elements(), RelicContent.synergies(), window, open.seed()).twist(twist);
+        game = new ResonanceGame(open.elements(), RelicContent.synergies(), window, open.seed()).steady(stones(open.options())).twist(twist);
         chimed = new boolean[game.rings()];
         panelH = 230;
     }
@@ -258,5 +258,16 @@ public class ResonanceScreen extends WorkshopScreen {
             g.fill(mx0, py + 182, mx0 + 1, py + 194, colour(twist));
         }
         if (game.strain() > 0) meter(g, px + 175, py + 128, 70, game.strain(), BAD, Component.translatable("screen.relicforge.workshop.strain"));
+    }
+
+    /** Relic forging rework (R6 A): the Attunement Circle's standing stones, or -1 for an altar that plays as it always did. */
+    private static int stones(java.util.List<String> o) {
+        int i = o.indexOf("@stones");
+        if (i < 0 || i + 1 >= o.size()) return -1;
+        try {
+            return Integer.parseInt(o.get(i + 1));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 }

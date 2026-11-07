@@ -86,8 +86,10 @@ public enum Twist {
 
     /** The twists a station's wheel can land on, lucky break included. */
     public static List<Twist> wheel(Stage stage) {
+        // Relic forging rework: a relic's cast melts at the bellows, so it meets the furnace's twists.
+        Stage at = stage == Stage.CAST ? Stage.HEAT : stage;
         List<Twist> out = new ArrayList<>();
-        for (Twist t : values()) if (t.stage == stage) out.add(t);
+        for (Twist t : values()) if (t.stage == at) out.add(t);
         out.add(LUCKY);
         return out;
     }
@@ -111,6 +113,30 @@ public enum Twist {
             out.put(s, land(r, s));
         }
         return out;
+    }
+
+    /**
+     * Relic forging rework (R5 A): the twists a relic cast at the Casting Forge meets. The first always comes at the cast
+     * (its melt, where the relic takes shape, with the furnace's twists); a Mythic's second at the altar (two or more
+     * elements) or the trough.
+     */
+    public static Map<Stage, Twist> rollRelicCast(long seed, Rarity rarity, int elements) {
+        Map<Stage, Twist> out = new EnumMap<>(Stage.class);
+        if (count(rarity) == 0) return out;
+        SeededRandom r = new SeededRandom(Seeds.combine(seed, Seeds.ofString("twists")));
+        out.put(Stage.CAST, land(r, Stage.HEAT));
+        if (count(rarity) > 1) {
+            List<Stage> rest = new ArrayList<>(List.of(Stage.RESONANCE, Stage.QUENCH));
+            if (elements < 2) rest.remove(Stage.RESONANCE);
+            Stage s = rest.get(r.nextInt(rest.size()));
+            out.put(s, land(r, s));
+        }
+        return out;
+    }
+
+    /** The twist a relic cast meets at its melt (what the cast's screen spins before the bellows). */
+    public static Twist relicMelt(long seed, Rarity rarity) {
+        return rollRelicCast(seed, rarity, 0).getOrDefault(Stage.CAST, NONE);
     }
 
     /** The twist a work meets at {@code stage}, or {@link #NONE}. */
