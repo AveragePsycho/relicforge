@@ -5,7 +5,7 @@ import com.jams.relicforge.core.guide.Canvas;
 import com.jams.relicforge.core.guide.Draw;
 
 /**
- * rf758 (expandable stations): a station core grows its body sideways, parts drop onto the body, and the footing's
+ * rf758 (expandable stations): a station is built out from its core, parts drop onto the body, and the footing's
  * grade sets how many part slots light up.
  */
 public final class BuildOutDemo extends Anim {

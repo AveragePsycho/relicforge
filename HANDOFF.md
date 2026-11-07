@@ -13970,10 +13970,22 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf764: example builds in 3D, one page instead of 13 sheets (Jams 2026-11-07: "a 3d block view similar to rune works showing example configurations ... more granularly view content ... use building instead")
+
+Not playtested. Replaces rf763's 13 `StationBuild` sheet pages (class deleted) with one page, `StationViewer`
+(cap `forge/builds`, after BuildOutDemo in the "Building out" section, gated on forge_anvil's station advancement).
+Arrows pick the station (13) and the footing (Crude/Tempered/Resonant); a turning isometric model shows an example
+build from `StationViewer.example(station, grade)`: body (kiln walls, font square, stand/frame grid, line for the
+rest), parts beside it up to the grade's slots, brace in a spare slot, footing in the grade colour. The list names
+body and parts with counts; hovering or clicking a line lights its blocks and shows `guide.relicforge.part.<id>.does`
+(body: `part.body.<station>`). Wording: stations are built out, never grown. A new part needs entries in
+`StationViewer.PART_ITEMS` and `PART_LOOK` plus `guide.relicforge.part.<id>[.does]` (RelicBenchPartsTest checks the
+items, lang and that every example's rig counts the parts it shows). Previews: /mnt/project-files/forging/previews/build-sheets/.
+
 ## rf763: guide pages for building out stations (Jams 2026-11-07: "the guidebook pages for the new multiblock system")
 
 Not playtested. Workshop chapter, new section "Building out": the rf758 BuildOutDemo page, then one build sheet a
-station (`StationBuild`, 13 pages from `GuideContent.BUILD_SHEETS`), each written in on the station's first use
+station (`StationBuild`, 13 pages; replaced by rf764 StationViewer), each written in on the station's first use
 (hidden `workshop/station/<id>`; the kiln's waits on casting_table; added quench_trough's missing advancement). A sheet
 grows the body beside the core and drops each part (from `StationBody.SPECS`, icons in `StationBuild.PART_ITEMS`)
 onto it, naming it and what it changes (`guide.relicforge.part.<id>[.does]`); the caption says what the body's size

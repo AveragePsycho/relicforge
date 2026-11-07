@@ -30,7 +30,7 @@ public final class StationBody {
         }
     }
 
-    /** A station's body: the body block's id, how big it can grow (the core counts), and its parts. */
+    /** A station's body: the body block's id, how big it can be built (the core counts), and its parts. */
     public record Spec(String station, String body, int maxSize, List<Part> parts) {
         public Part part(String id) {
             for (Part p : parts) if (p.id().equals(id)) return p;

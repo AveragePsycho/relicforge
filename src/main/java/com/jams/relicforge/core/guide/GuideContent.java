@@ -221,14 +221,10 @@ final class GuideContent {
                 .page(com.jams.relicforge.core.guide.visual.LatheDemo::new, cap("forge", "lathe"), "relicforge:workshop/station/lathe")
                 .page(com.jams.relicforge.core.guide.visual.StitchDemo::new, cap("forge", "stitch"), "relicforge:workshop/station/stitching_frame")
                 .page(com.jams.relicforge.core.guide.visual.FittingsDemo::new, cap("forge", "fitter"), "relicforge:workshop/station/fitters_bench")
-                // rf758/rf759 (expandable stations): how stations grow, then each one's build sheet once the reader has used it.
+                // rf758/rf759 (expandable stations): how a station is built out, then any station's example builds in 3D.
                 .section("guide.relicforge.section.workshop.build")
-                .page(com.jams.relicforge.core.guide.visual.BuildOutDemo::new, cap("forge", "build"), "relicforge:workshop/station/forge_anvil");
-        for (String[] b : BUILD_SHEETS) {
-            String station = b[0];
-            book.chapter("workshop").page(() -> new com.jams.relicforge.core.guide.visual.StationBuild(station), cap("build", station),
-                    "relicforge:workshop/station/" + b[1]);
-        }
+                .page(com.jams.relicforge.core.guide.visual.BuildOutDemo::new, cap("forge", "build"), "relicforge:workshop/station/forge_anvil")
+                .page(com.jams.relicforge.core.guide.visual.StationViewer::new, cap("forge", "builds"), "relicforge:workshop/station/forge_anvil");
 
         book.addChapter("artifacts", Icon.artifact("blade", "iron", "fabled"))
                 .section("guide.relicforge.section.artifacts.pieces")
@@ -573,13 +569,6 @@ final class GuideContent {
      * advancement), so the chapter only shows once you have used one and never lists the ones you haven't met. Rite id,
      * advancement, token, and "passive" for a rite that isn't pressed.
      */
-    /** Expandable stations: each station's build sheet (StationBuild), and the station whose first use writes it in. */
-    private static final String[][] BUILD_SHEETS = {
-            {"forge_anvil", "forge_anvil"}, {"quench_trough", "quench_trough"}, {"grindstone_mill", "grindstone_mill"},
-            {"armourers_stand", "armourers_stand"}, {"balance_beam", "balance_beam"}, {"lathe", "lathe"},
-            {"stitching_frame", "stitching_frame"}, {"fitters_bench", "fitters_bench"}, {"relic_forge", "casting_table"},
-            {"soul_font", "soul_font"}, {"jewellers_bench", "jewellers_bench"}, {"wire_bench", "wire_bench"}, {"inlay_bench", "inlay_bench"}};
-
     private static final String[][] CORNERSTONES = {
             {"necromancy", "necromancy", "minecraft:bone"}, {"pocket_realm", "fold", "minecraft:paper"},
             {"mimicry", "mimicry", "minecraft:echo_shard"}, {"puppetry", "puppetry", "minecraft:string"},

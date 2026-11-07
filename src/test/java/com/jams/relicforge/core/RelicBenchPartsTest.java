@@ -38,7 +38,29 @@ class RelicBenchPartsTest {
     void everyPartHasABlockOnItsGuidePage() {
         for (StationBody.Spec spec : StationBody.SPECS.values())
             for (StationBody.Part p : spec.parts())
-                assertTrue(com.jams.relicforge.core.guide.visual.StationBuild.PART_ITEMS.containsKey(p.id()), spec.station() + " part " + p.id());
+            {
+                assertTrue(com.jams.relicforge.core.guide.visual.StationViewer.PART_ITEMS.containsKey(p.id()), spec.station() + " part " + p.id());
+                assertTrue(TestLang.has("guide.relicforge.part." + p.id()) && TestLang.has("guide.relicforge.part." + p.id() + ".does"), "lang for " + p.id());
+            }
+        for (String station : com.jams.relicforge.core.guide.visual.StationViewer.STATIONS)
+            assertTrue(TestLang.has("guide.relicforge.part.body." + station), "lang for " + station + "'s body");
+    }
+
+    @Test
+    void everyExampleBuildCountsEveryPartItShows() {
+        for (String station : com.jams.relicforge.core.guide.visual.StationViewer.STATIONS) {
+            assertNotNull(StationBody.of(station), station);
+            for (int g = 0; g < 3; g++) {
+                var ex = com.jams.relicforge.core.guide.visual.StationViewer.example(station, g);
+                Rig rig = ex.rig();
+                for (var e : ex.parts().entrySet())
+                    assertEquals(e.getValue().intValue(), rig.count(e.getKey()), station + " " + g + " " + e.getKey());
+                assertTrue(rig.partCount() >= Math.min(2, StationBody.slots(ex.grade())), station + " " + g + " shows parts");
+                assertTrue(rig.partCount() <= StationBody.slots(ex.grade()), station + " " + g + " within its footing's slots");
+                java.util.Set<String> at = new java.util.HashSet<>();
+                for (var b : ex.blocks()) assertTrue(at.add(b.x() + "," + b.y() + "," + b.z()), station + " " + g + " two blocks at " + b);
+            }
+        }
     }
 
     // --- the Jeweller's Bench -----------------------------------------------------------------
