@@ -13972,9 +13972,14 @@ Not playtested.
 
 ## rf776: Ponder scenes for every workshop station and the foundry (UI design U1: depend on Create's Ponder)
 
-Not playtested; Ponder was never run against these (no Ponder jar in the sandbox). Needs Ponder for Forge 1.20.1
-(https://github.com/Creators-of-Create/Ponder, branch mc1.20.1/dev, MIT) and Flywheel 1.0 on the client; without
-them nothing changes.
+Not playtested; Ponder was never run against these (no Ponder jar in the sandbox). Ponder for Forge 1.20.1
+(https://github.com/Creators-of-Create/Ponder, branch mc1.20.1/dev, MIT) and the Flywheel 1.0 it needs on the client
+are bundled in Relicforge's jar since rf777 (Jar-in-Jar, Jams 2026-11-07: "packaged within mods that need it").
+- **rf777 bundling:** build.gradle `jarJar.enable()`, repo https://maven.createmod.net, `jarJar` deps
+  `net.createmod.ponder:Ponder-Forge-1.20.1` [1.0,2.0) pinned 1.0.91 and `dev.engine-room.flywheel:flywheel-forge-1.20.1`
+  [1.0,2.0) pinned 1.0.6-beta-266 (Create 6's own versions, from its mc1.20.1/dev gradle.properties). `gradlew build`
+  now makes `build/libs/relicforge-<v>.jar` with both inside (reobfJarJar) and the bare `-slim` jar; install the one
+  without "-slim". CI runs `gradlew jarJar` and lists the nested jars. The dev client (runClient) has no Ponder.
 - **Optional, like Jade:** `compat/PonderCompat.setup()` (client setup) adds the plugin only when `ModList` has
   "ponder"; `compat/PonderScenes` (the PonderPlugin) is the only class that touches Ponder types. Those are
   compile-only stand-ins in `src/ponderapi/java` (README there; build.gradle compiles them and leaves

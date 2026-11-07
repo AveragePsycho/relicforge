@@ -6,4 +6,6 @@ runtime Ponder's real classes are used, and Relicforge only touches them when Po
 parameter types and return types must match Ponder's exactly (they were copied from the mc1.20.1/dev sources), so
 keep them in step if Ponder changes.
 
-Ponder needs Flywheel 1.0 on the client. Players without Ponder lose nothing but the scenes.
+The real Ponder, and the Flywheel 1.0 it needs on the client, ship inside Relicforge's jar (Jar-in-Jar, `jarJar` in
+build.gradle, the versions Create 6 for 1.20.1 ships: Ponder 1.0.91, Flywheel 1.0.6-beta-266), so players install
+nothing extra; Forge keeps the newest copy when Create brings its own. The `isLoaded` guard stays as a safety net.

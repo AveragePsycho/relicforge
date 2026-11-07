@@ -4322,7 +4322,7 @@ blocks; nothing is pushed into chat or onto the HUD unasked (players still learn
 - **Forge Kit** (`core/ui/ForgeKit`): one palette by job, the lens colours (green where something could go, gold what
   counts, red what's close but doesn't), and the tooltip ladder: one grey line saying what a thing is for, the summary
   on Shift.
-- **Ponder scenes** (Create's Ponder library, optional): with Ponder installed, every workshop station, its body and
+- **Ponder scenes** (Create's Ponder library, bundled in the jar with the Flywheel it needs): every workshop station, its body and
   its parts say "Hold [W] to Ponder" in their tooltips; the scene builds the station block by block on a Tempered
   footing (footing, core, body, then each part with what it changes, then the level it works at), and a whole foundry
   has its own. The Ponder key (default `.`) opens the scenes of the Relicforge block you're looking at. The scenes come

@@ -126,14 +126,24 @@ sourceSets { dhapi { java { srcDir 'src/dhapi/java' } } }
 sourceSets.main.java { srcDir 'src/jadeapi/java' }
 
 // The same for the few Ponder API types compat/PonderCompat and compat/PonderScenes use (src/ponderapi/README.md):
-// Ponder's real classes are used at runtime, and only when Ponder is installed.
+// they compile with the mod and are left out of the jar; the real Ponder rides inside the jar (jarJar below).
 sourceSets.main.java { srcDir 'src/ponderapi/java' }
+
+// Jar-in-Jar: Ponder and the Flywheel it needs ship inside Relicforge's jar, the way Create ships them, so players
+// install nothing extra. Forge unpacks them at launch and keeps only the newest copy when another mod (Create) brings
+// its own. `gradlew build` makes the jar with them inside (build/libs/relicforge-<version>.jar); the bare jar is "-slim".
+jarJar.enable()
 
 repositories {
     // Lodestone (rendering and particle library, used for relic visuals)
     maven {
         name = 'BlameJared'
         url = 'https://maven.blamejared.com/'
+    }
+    // Ponder and Flywheel (bundled, see jarJar above)
+    maven {
+        name = 'CreateMod'
+        url = 'https://maven.createmod.net'
     }
     // Put repositories for dependencies here
     // ForgeGradle automatically adds the Forge maven and Maven Central for you
@@ -186,6 +196,17 @@ dependencies {
     // (maven { url = 'https://maven.theillusivec4.top/' }) and uncomment this line:
     // runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.9.1+1.20.1")
 
+    // Ponder (the Create team's scene library) and Flywheel, which Ponder needs on the client: bundled, not compiled
+    // against (Relicforge compiles against src/ponderapi). Versions are the ones Create 6 for 1.20.1 ships with; the
+    // ranges let Forge pick a newer copy another mod brings. Neither is on the dev client's classpath, so runClient
+    // has no Ponder scenes (the stand-ins would shadow it).
+    jarJar(group: 'net.createmod.ponder', name: "Ponder-Forge-${minecraft_version}", version: '[1.0,2.0)') {
+        jarJar.pin(it, '1.0.91')
+    }
+    jarJar(group: 'dev.engine-room.flywheel', name: "flywheel-forge-${minecraft_version}", version: '[1.0,2.0)') {
+        jarJar.pin(it, '1.0.6-beta-266')
+    }
+
     // Pure-Java unit tests for the relic core (no Minecraft needed to run them).
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
@@ -214,11 +235,11 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
-// Example for how to get properties into the manifest for reading at runtime.
-tasks.named('jar', Jar).configure {
-    exclude 'snownee/**'
-    exclude 'net/createmod/**'
-    manifest {
+// The mod's own manifest, on both jars (the bare one and the one with Ponder and Flywheel inside).
+def modManifest = { Jar j ->
+    j.exclude 'snownee/**'
+    j.exclude 'net/createmod/**'
+    j.manifest {
         attributes([
                 'Specification-Title'     : mod_id,
                 'Specification-Vendor'    : mod_authors,
@@ -230,10 +251,25 @@ tasks.named('jar', Jar).configure {
                 'MixinConfigs'            : 'relicforge.mixins.json'
         ])
     }
+}
 
+tasks.named('jar', Jar).configure {
+    modManifest(it)
+    archiveClassifier = 'slim'
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'
 }
+
+// The jar players install: the mod with Ponder and Flywheel inside, reobfuscated like the bare one.
+tasks.named('jarJar', Jar).configure {
+    modManifest(it)
+    archiveClassifier = ''
+    finalizedBy 'reobfJarJar'
+}
+reobf {
+    jarJar {}
+}
+tasks.named('build').configure { dependsOn 'jarJar' }
 
 // However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:
 // tasks.named('publish').configure {

@@ -37,6 +37,13 @@ jobs:
       - name: Core tests
         run: bash ./gradlew test --stacktrace
 
+      # The jar players install, with Ponder and Flywheel inside (jarJar): proves the bundled versions resolve.
+      - name: Package (with bundled Ponder and Flywheel)
+        run: |
+          bash ./gradlew jarJar --stacktrace
+          ls -l build/libs
+          for j in build/libs/*.jar; do echo "== $j"; unzip -l "$j" | grep -E 'META-INF/jarjar/|META-INF/MANIFEST|net/createmod/' || true; done
+
       - name: Test report
         if: failure() || success()
         uses: actions/upload-artifact@v4

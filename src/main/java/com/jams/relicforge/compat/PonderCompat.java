@@ -12,8 +12,9 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * UI/UX design (2026-11-07, U1: depend on Create's Ponder library): Relicforge's Ponder scenes, when Ponder is installed.
- * Without Ponder nothing here touches a Ponder class, so the mod runs as before; with it, every workshop station, its
+ * UI/UX design (2026-11-07, U1: depend on Create's Ponder library): Relicforge's Ponder scenes. Ponder and Flywheel
+ * ship inside Relicforge's jar (jarJar in build.gradle), so they're always there; the guard is a safety net for a
+ * stripped or mismatched install, where nothing here touches a Ponder class. Every workshop station, its
  * body and parts show "Hold [W] to Ponder" in their tooltips, and the Ponder key opens the scenes of the Relicforge
  * block you're looking at. The scenes themselves are {@link PonderScenes}; the Ponder types are compile-only stand-ins
  * (src/ponderapi/README.md).
