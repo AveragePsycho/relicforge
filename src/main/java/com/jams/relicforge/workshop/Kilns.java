@@ -276,8 +276,7 @@ public final class Kilns {
         int rgb = CastFx.colour(java.util.Map.of(mat, units));
         CastFx.pour(level, hearth, List.of(target), rgb, k.units() / (float) Math.max(1, be.kilnCapacity));
         level.playSound(null, target, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.3f);
-        ItemStack cast = new ItemStack(out);
-        if (!player.getInventory().add(cast)) player.drop(cast, false);
+        CastRelease.hold(level, target, new ItemStack(out), player); // rf779: it sets in the mold or basin, then leaves
     }
 
     /** The storage block of {@code ingot} ("iron_ingot" to "iron_block"), or null if it has none. */
