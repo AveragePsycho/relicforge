@@ -2,22 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "ADA",
-    "OLO",
-    "OOO"
+    "BBB",
+    "BFB",
+    "BCB"
   ],
   "key": {
-    "A": {
-      "item": "minecraft:amethyst_shard"
+    "B": {
+      "item": "minecraft:bricks"
     },
-    "D": {
-      "item": "minecraft:diamond"
+    "F": {
+      "item": "minecraft:furnace"
     },
-    "O": {
-      "item": "minecraft:obsidian"
-    },
-    "L": {
-      "item": "minecraft:gold_block"
+    "C": {
+      "item": "minecraft:copper_block"
     }
   },
   "result": {

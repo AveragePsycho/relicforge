@@ -474,7 +474,7 @@ part('amethyst', 'amethyst_focus', 'Amethyst Focus', tex('brass', 'dark', 'ameth
 ], [I('amethyst_cluster'), I('gold_nugget')], sound='AMETHYST', colour='COLOR_PURPLE', light=5)
 
 
-# rf774 (W7 A): the kiln's own bellows, set against its wall (the old Bellows Furnace is the Reheating Forge now).
+# rf775 (W7 A): the kiln's own bellows, set against its wall (the old Bellows Furnace is the Reheating Forge now).
 part('bellows', 'kiln_bellows', 'Kiln Bellows', tex('planks', 'leather', 'iron', 'brass', 'dark'), [
     box((2, 0, 2), (14, 2, 14), 'planks'),                                                  # the board it rests on
     box((3, 2, 4), (13, 3, 15), 'planks'), box((3, 7, 4), (13, 8, 15), 'planks'),           # the two cheeks

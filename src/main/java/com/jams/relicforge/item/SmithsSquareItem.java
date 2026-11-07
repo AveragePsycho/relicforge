@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 
 /**
- * rf774: the Smith's Square. Used on a station, the Casting Forge or any block of a kiln, it shows the one who used it
+ * rf775: the Smith's Square. Used on a station, the Casting Forge or any block of a kiln, it shows the one who used it
  * where that station's parts could go and what counts ({@link com.jams.relicforge.workshop.Survey}). It reads first,
  * before the block's own use, so a station never takes it for a work.
  */

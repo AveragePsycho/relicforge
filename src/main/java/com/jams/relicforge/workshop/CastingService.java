@@ -169,7 +169,7 @@ public final class CastingService {
     public static final int MAX_SHELVES = 3;
 
     /**
-     * The Forge Shelves a kiln draws from: the nearest {@link #MAX_SHELVES} touching its walls (rf774, W4 A), in a fixed
+     * The Forge Shelves a kiln draws from: the nearest {@link #MAX_SHELVES} touching its walls (rf775, W4 A), in a fixed
      * order.
      */
     static List<ShelfBlockEntity> shelfBlocks(Level level, BlockPos hearth) {

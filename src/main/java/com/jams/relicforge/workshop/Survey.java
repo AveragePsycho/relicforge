@@ -11,7 +11,7 @@ import com.jams.relicforge.network.ModNetwork;
 import com.jams.relicforge.network.WorkshopSurveyPacket;
 import com.jams.relicforge.network.WorkshopSurveyPacket.Mark;
 import com.jams.relicforge.registry.ModBlocks;
-import net.minecraft.ChatFormatting;
+import com.jams.relicforge.core.ui.ForgeKit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -30,7 +30,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * rf774 (Jams 2026-11-07: "a system to enable players to more easily know what and where additions to their workshops
+ * rf775 (Jams 2026-11-07: "a system to enable players to more easily know what and where additions to their workshops
  * can be made"): the Smith's Square reads a station or a kiln the way the station reads itself, and shows the one player
  * who used it, in the world, where each missing part could go, what counts, and what is close but doesn't, with a card
  * of the station's level and what its next level needs. Nothing goes to chat.
@@ -49,7 +49,7 @@ public final class Survey {
         WorkshopSurveyPacket p;
         if (core == null) {
             p = new WorkshopSurveyPacket(used, List.of(), List.of(Component.translatable("workshop.relicforge.survey.none")
-                    .withStyle(ChatFormatting.YELLOW)));
+                    .withStyle(kit(ForgeKit.WARN))));
         } else if (level.getBlockState(core).getBlock() instanceof RelicForgeBlock) {
             p = kiln(level, core);
         } else {
@@ -134,7 +134,7 @@ public final class Survey {
         }
         card.add(grade(rig.grade()));
         card.add(Component.translatable("workshop.relicforge.survey.body", Component.translatable("block.relicforge." + spec.body()),
-                lay.body().size(), spec.maxSize()).withStyle(ChatFormatting.GRAY));
+                lay.body().size(), spec.maxSize()).withStyle(kit(ForgeKit.MUTED)));
         partsCard(card, spec, rig, have, used, slots);
         return new WorkshopSurveyPacket(core, marks, card);
     }
@@ -170,12 +170,12 @@ public final class Survey {
     }
 
     private static void partsCard(List<Component> card, StationBody.Spec spec, Rig rig, Map<String, Integer> have, int used, int slots) {
-        card.add(Component.translatable("workshop.relicforge.survey.slots", used, slots).withStyle(ChatFormatting.GRAY));
+        card.add(Component.translatable("workshop.relicforge.survey.slots", used, slots).withStyle(kit(ForgeKit.MUTED)));
         for (StationBody.Part sp : spec.parts()) {
             int cap = sp.cap(rig.size());
             int n = have.getOrDefault(sp.id(), 0);
             card.add(Component.translatable("workshop.relicforge.survey.part", Component.translatable("guide.relicforge.part." + sp.id()), n, cap)
-                    .withStyle(n > 0 ? ChatFormatting.GOLD : ChatFormatting.DARK_GRAY));
+                    .withStyle(n > 0 ? kit(ForgeKit.COUNTS) : kit(ForgeKit.EDGE_HINT)));
         }
         card.add(next(rig.grade(), used, slots));
     }
@@ -183,13 +183,13 @@ public final class Survey {
     /** What the next level needs: two more parts, or a better footing once every slot is full. */
     static Component next(int grade, int used, int slots) {
         int lvl = StationBody.level(grade, used);
-        if (lvl >= StationLevel.MAX) return Component.translatable("workshop.relicforge.survey.next.max").withStyle(ChatFormatting.GREEN);
-        if (grade <= 0) return Component.translatable("workshop.relicforge.survey.next.footing").withStyle(ChatFormatting.YELLOW);
+        if (lvl >= StationLevel.MAX) return Component.translatable("workshop.relicforge.survey.next.max").withStyle(kit(ForgeKit.GOOD));
+        if (grade <= 0) return Component.translatable("workshop.relicforge.survey.next.footing").withStyle(kit(ForgeKit.WARN));
         if (used + 2 - used % 2 <= slots) {
             int more = 2 - used % 2;
-            return Component.translatable("workshop.relicforge.survey.next.parts", more).withStyle(ChatFormatting.YELLOW);
+            return Component.translatable("workshop.relicforge.survey.next.parts", more).withStyle(kit(ForgeKit.WARN));
         }
-        return Component.translatable("workshop.relicforge.survey.next.grade").withStyle(ChatFormatting.YELLOW);
+        return Component.translatable("workshop.relicforge.survey.next.grade").withStyle(kit(ForgeKit.WARN));
     }
 
     // --- the kiln ------------------------------------------------------------------------------------
@@ -202,8 +202,8 @@ public final class Survey {
         card.add(title(Component.translatable("block.relicforge.relic_forge"), lvl));
         Stations.Kiln kiln = Stations.kiln(level, core);
         if (kiln == null) {
-            card.add(Component.translatable("workshop.relicforge.survey.kiln.no_hollow").withStyle(ChatFormatting.YELLOW));
-            // Where the hollow may be: any side of the forge (rf774, W5 A).
+            card.add(Component.translatable("workshop.relicforge.survey.kiln.no_hollow").withStyle(kit(ForgeKit.WARN)));
+            // Where the hollow may be: any side of the forge (rf775, W5 A).
             for (Direction d : Direction.values()) {
                 BlockPos n = core.relative(d);
                 if (level.getBlockState(n).isAir())
@@ -225,9 +225,9 @@ public final class Survey {
         Rig rig = kiln.rig();
         StationBody.Spec spec = StationBody.of("relic_forge");
         card.add(Component.translatable("workshop.relicforge.survey.kiln.hollow", cells.size(), cells.size() * Stations.UNITS_PER_BLOCK)
-                .withStyle(ChatFormatting.GRAY));
+                .withStyle(kit(ForgeKit.MUTED)));
         card.add(grade(rig.grade()));
-        if (bad > 0) card.add(Component.translatable("workshop.relicforge.survey.kiln.bad_walls", bad, kiln.walls().size()).withStyle(ChatFormatting.YELLOW));
+        if (bad > 0) card.add(Component.translatable("workshop.relicforge.survey.kiln.bad_walls", bad, kiln.walls().size()).withStyle(kit(ForgeKit.WARN)));
         // The pour: drains, faucets, the run, the tables it reaches.
         List<BlockPos> drains = Drains.drains(level, core), faucets = Drains.faucets(level, core);
         var run = Drains.run(level, core);
@@ -255,7 +255,7 @@ public final class Survey {
         card.add(line(!faucets.isEmpty(), "workshop.relicforge.survey.kiln.faucet", faucets.size()));
         card.add(line(!fed.isEmpty(), "workshop.relicforge.survey.kiln.fed", fed.size()));
         card.add(Component.translatable("workshop.relicforge.survey.kiln.tanks", Drains.tanks(level, core).size(),
-                Stations.attached(level, core).size()).withStyle(ChatFormatting.GRAY));
+                Stations.attached(level, core).size()).withStyle(kit(ForgeKit.MUTED)));
         // The kiln's parts, touching its walls, counted as the other stations' are.
         Map<String, Integer> have = new LinkedHashMap<>();
         int slots = StationBody.slots(rig.grade());
@@ -283,23 +283,28 @@ public final class Survey {
         for (int i = 0; i < fx.size() && i < r.fixtures().length; i++) {
             if (r.fixtures()[i]) continue;
             card.add(Component.translatable("workshop.relicforge.survey.next.fixture", i + 2,
-                    Component.translatable("workshop.relicforge.fixture." + fx.get(i).id()), fx.get(i).count()).withStyle(ChatFormatting.YELLOW));
+                    Component.translatable("workshop.relicforge.fixture." + fx.get(i).id()), fx.get(i).count()).withStyle(kit(ForgeKit.WARN)));
             return;
         }
-        if (r.level() >= StationLevel.MAX) card.add(Component.translatable("workshop.relicforge.survey.next.max").withStyle(ChatFormatting.GREEN));
+        if (r.level() >= StationLevel.MAX) card.add(Component.translatable("workshop.relicforge.survey.next.max").withStyle(kit(ForgeKit.GOOD)));
     }
 
     private static Component title(Component name, int level) {
-        return Component.translatable("workshop.relicforge.survey.title", name, level).withStyle(ChatFormatting.GOLD);
+        return Component.translatable("workshop.relicforge.survey.title", name, level).withStyle(kit(ForgeKit.COUNTS));
     }
 
     private static Component grade(int grade) {
         String g = grade >= 5 ? "resonant" : grade >= 3 ? "nether" : grade >= 1 ? "stone" : "none";
         return Component.translatable("workshop.relicforge.survey.grade", Component.translatable("workshop.relicforge.survey.grade." + g))
-                .withStyle(grade > 0 ? ChatFormatting.GRAY : ChatFormatting.YELLOW);
+                .withStyle(grade > 0 ? kit(ForgeKit.MUTED) : kit(ForgeKit.WARN));
     }
 
     private static Component line(boolean ok, String key, int n) {
-        return Component.translatable(key, n).withStyle(ok ? ChatFormatting.GRAY : ChatFormatting.YELLOW);
+        return Component.translatable(key, n).withStyle(ok ? kit(ForgeKit.MUTED) : kit(ForgeKit.WARN));
+    }
+
+    /** The card's colours are the Forge Kit's (rf775): muted facts, warnings, what counts, good news. */
+    private static net.minecraft.network.chat.Style kit(int argb) {
+        return net.minecraft.network.chat.Style.EMPTY.withColor(argb & 0xFFFFFF);
     }
 }

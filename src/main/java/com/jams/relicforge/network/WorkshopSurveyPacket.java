@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Server to one client (rf774): what the Smith's Square read off a station or a kiln. Each mark is a block: a free spot
+ * Server to one client (rf775): what the Smith's Square read off a station or a kiln. Each mark is a block: a free spot
  * where something could go ({@link #FREE}, its labels the lang keys of what fits), a block that counts ({@link #COUNTS}),
  * one that is close but doesn't ({@link #WRONG}, its label why), the kiln's hollow ({@link #HOLLOW}) or the pour's run
  * ({@link #RUN}). The card is the lines shown beside the crosshair.

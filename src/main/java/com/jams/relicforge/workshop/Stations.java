@@ -120,7 +120,7 @@ public final class Stations {
         Fixture tempered = new Fixture("tempered_brace", 1, s -> brace(s, StationTier.TEMPERED));
         Fixture resonant = new Fixture("resonant_brace", 1, s -> brace(s, StationTier.RESONANT));
         return switch (kind) {
-            // rf774 (W3 A): the kiln has no ladder; its walls and the parts touching them set its level.
+            // rf775 (W3 A): the kiln has no ladder; its walls and the parts touching them set its level.
             case CASTING_FORGE -> List.of();
             case ANVIL -> List.of(new Fixture("brazier", 1, s -> s.is(BlockTags.CAMPFIRES) && s.getValue(CampfireBlock.LIT)),
                     new Fixture("hammer_rack", 1, is(ModBlocks.HAMMER_RACK.get())), tempered, resonant);
@@ -177,7 +177,7 @@ public final class Stations {
             return out;
         }
         if (kind == Kind.CASTING_FORGE) {
-            // rf774 (W2-W4 A): the kiln reads as the other stations do: its walls are its body, the parts that touch them
+            // rf775 (W2-W4 A): the kiln reads as the other stations do: its walls are its body, the parts that touch them
             // count, and its level is the walls' grade plus its parts. No ladder; a bare kiln still melts and pours.
             Kiln k = kiln(level, core);
             int grade = k == null ? 0 : k.rig().grade();
@@ -256,7 +256,7 @@ public final class Stations {
         return layout(level, core, spec).rig();
     }
 
-    /** rf774: a station's body as built: its blocks, every spot touching it (nearest the core first), and what it reads as. */
+    /** rf775: a station's body as built: its blocks, every spot touching it (nearest the core first), and what it reads as. */
     public record Layout(List<BlockPos> body, List<BlockPos> touching, Rig rig) {}
 
     public static Layout layout(Level level, BlockPos core, StationBody.Spec spec) {
@@ -364,7 +364,7 @@ public final class Stations {
     private record Chamber(BlockPos start, int air, int grade, boolean glass, Set<BlockPos> cells, Set<BlockPos> walls) {}
 
     /**
-     * The kiln's hollow: tried behind the Hearth first, then to its sides, above, in front and below (rf774, W5 A: any
+     * The kiln's hollow: tried behind the Hearth first, then to its sides, above, in front and below (rf775, W5 A: any
      * side). A hollow that runs past
      * {@link #CHAMBER_MAX} blocks is open to the world and isn't a kiln.
      */
@@ -387,14 +387,14 @@ public final class Stations {
         return null;
     }
 
-    /** rf774: whether a block in the kiln's wall is one of its fittings, which don't grade it. */
+    /** rf775: whether a block in the kiln's wall is one of its fittings, which don't grade it. */
     public static boolean kilnFitting(BlockPos core, BlockPos at, BlockState s) {
         return at.equals(core) || kilnBellows(s) || s.is(ModBlocks.CHIMNEY.get()) || s.is(ModBlocks.KILN_DRAIN.get())
                 || s.is(ModBlocks.KILN_TANK.get()) || s.is(ModBlocks.KILN_DUCT.get())
                 || s.is(net.minecraftforge.common.Tags.Blocks.GLASS) || s.is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES);
     }
 
-    /** rf774 (W7 A): the Kiln Bellows, the kiln's own part (the Bellows Furnace is the Reheating Forge, a station of its own). */
+    /** rf775 (W7 A): the Kiln Bellows, the kiln's own part (the Bellows Furnace is the Reheating Forge, a station of its own). */
     public static boolean kilnBellows(BlockState s) {
         return s.getBlock() instanceof com.jams.relicforge.block.forge.StationPartBlock pb && pb.part().equals("bellows");
     }
@@ -412,7 +412,7 @@ public final class Stations {
     }
 
     /**
-     * rf774: a kiln as built: its hollow, its walls, every spot a part may take (in the wall or touching it from outside,
+     * rf775: a kiln as built: its hollow, its walls, every spot a part may take (in the wall or touching it from outside,
      * nearest the core first; a chimney's stack counts up from the block that touches), and what it reads as.
      */
     public record Kiln(BlockPos start, Set<BlockPos> hollow, Set<BlockPos> walls, List<BlockPos> touching, List<BlockPos> partAt,

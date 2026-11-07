@@ -1,6 +1,7 @@
 package com.jams.relicforge.client.workshop;
 
 import com.jams.relicforge.RelicForge;
+import com.jams.relicforge.core.ui.ForgeKit;
 import com.jams.relicforge.network.WorkshopSurveyPacket;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -26,9 +27,9 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.List;
 
 /**
- * rf774: what the Smith's Square read, drawn for the player who used it ({@link WorkshopSurveyPacket}): free spots in green
+ * rf775: what the Smith's Square read, drawn for the player who used it ({@link WorkshopSurveyPacket}): free spots in green
  * with what fits there written over them (cycling), what counts in gold, what doesn't in red with why, the kiln's hollow
- * faint and the pour's run in orange; and the card beside the crosshair. It fades after {@link #SHOW} ticks, or once the
+ * faint and the pour's run in ember: the Forge Kit's lens colours. The card beside the crosshair is a Kit card. It fades after {@link #SHOW} ticks, or once the
  * player walks away.
  */
 @Mod.EventBusSubscriber(modid = RelicForge.MODID, value = Dist.CLIENT)
@@ -80,29 +81,36 @@ public final class ClientSurvey {
         for (WorkshopSurveyPacket.Mark k : shown.marks()) {
             BlockPos p = BlockPos.of(k.pos());
             AABB box = new AABB(p);
-            float r, g, b, a;
+            int colour;
+            float a;
             switch (k.kind()) {
                 case WorkshopSurveyPacket.FREE -> {
                     box = box.deflate(0.12);
-                    r = 0.45f; g = 1f; b = 0.55f; a = pulse;
+                    colour = ForgeKit.FREE;
+                    a = pulse;
                 }
                 case WorkshopSurveyPacket.COUNTS -> {
                     box = box.inflate(0.005);
-                    r = 1f; g = 0.82f; b = 0.35f; a = 0.7f;
+                    colour = ForgeKit.COUNTS;
+                    a = 0.7f;
                 }
                 case WorkshopSurveyPacket.WRONG -> {
                     box = box.inflate(0.01);
-                    r = 1f; g = 0.3f; b = 0.25f; a = pulse;
+                    colour = ForgeKit.NOT_COUNTING;
+                    a = pulse;
                 }
                 case WorkshopSurveyPacket.HOLLOW -> {
                     box = box.deflate(0.35);
-                    r = 1f; g = 0.55f; b = 0.2f; a = 0.35f;
+                    colour = ForgeKit.ACCENT;
+                    a = 0.35f;
                 }
                 default -> {
                     box = box.deflate(0.25);
-                    r = 1f; g = 0.62f; b = 0.18f; a = 0.8f;
+                    colour = ForgeKit.ACCENT;
+                    a = 0.8f;
                 }
             }
+            float r = (colour >> 16 & 0xFF) / 255f, g = (colour >> 8 & 0xFF) / 255f, b = (colour & 0xFF) / 255f;
             LevelRenderer.renderLineBox(pose, lines, box.move(-cam.x, -cam.y, -cam.z), r, g, b, a * fade);
         }
         buffers.endBatch(RenderType.lines());
@@ -121,7 +129,7 @@ public final class ClientSurvey {
             pose.mulPose(event.getCamera().rotation());
             pose.scale(-0.02f, -0.02f, 0.02f);
             float x = -font.width(line) / 2f;
-            int colour = k.kind() == WorkshopSurveyPacket.FREE ? 0xFF9CF0A8 : 0xFFFF8A80;
+            int colour = k.kind() == WorkshopSurveyPacket.FREE ? ForgeKit.FREE : ForgeKit.NOT_COUNTING;
             font.drawInBatch(line, x, 0, colour, false, pose.last().pose(), text, Font.DisplayMode.SEE_THROUGH, 0x60000000,
                     LightTexture.FULL_BRIGHT);
             pose.popPose();
@@ -141,8 +149,8 @@ public final class ClientSurvey {
         for (Component c : card) w = Math.max(w, font.width(c));
         int x = g.guiWidth() / 2 + 16, h = card.size() * 10 + 6, y = Math.max(4, g.guiHeight() / 2 - h / 2);
         x = Math.min(x, g.guiWidth() - w - 10);
-        g.fill(x - 4, y - 3, x + w + 4, y + h - 3, 0xA0100C08);
-        g.fill(x - 4, y - 3, x + w + 4, y - 2, 0xFFB08A48);
-        for (int i = 0; i < card.size(); i++) g.drawString(font, card.get(i), x, y + i * 10, 0xFFE8E0D0, true);
+        g.fill(x - 4, y - 3, x + w + 4, y + h - 3, ForgeKit.ghost(ForgeKit.CARD, 0.85));
+        g.fill(x - 4, y - 3, x + w + 4, y - 2, ForgeKit.BRASS);
+        for (int i = 0; i < card.size(); i++) g.drawString(font, card.get(i), x, y + i * 10, ForgeKit.TEXT, true);
     }
 }

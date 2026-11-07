@@ -13,7 +13,7 @@
         "items": [
           {
             "items": [
-              "minecraft:amethyst_shard"
+              "minecraft:bricks"
             ]
           }
         ]
@@ -25,7 +25,7 @@
         "items": [
           {
             "items": [
-              "minecraft:diamond"
+              "minecraft:furnace"
             ]
           }
         ]
@@ -37,19 +37,7 @@
         "items": [
           {
             "items": [
-              "minecraft:obsidian"
-            ]
-          }
-        ]
-      }
-    },
-    "has_3": {
-      "trigger": "minecraft:inventory_changed",
-      "conditions": {
-        "items": [
-          {
-            "items": [
-              "minecraft:gold_block"
+              "minecraft:copper_block"
             ]
           }
         ]
@@ -61,8 +49,7 @@
       "has_the_recipe",
       "has_0",
       "has_1",
-      "has_2",
-      "has_3"
+      "has_2"
     ]
   ],
   "rewards": {

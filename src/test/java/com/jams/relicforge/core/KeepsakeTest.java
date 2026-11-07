@@ -88,5 +88,5 @@ class KeepsakeTest {
             "rivet_set", "counterweight", "beam_lantern", "tool_rest", "flywheel", "spool_rack", "frame_loom",
             "bench_vise", "font_candles", "font_lantern", "loupe_stand", "cleaving_block", "iron_lap", "felt_buff",
             "angle_plate", "draw_plate", "annealing_furnace", "tallow_pot", "wire_ratchet", "rune_shelf",
-            "rune_book_stand", "copper_tray", "amethyst_focus");
+            "rune_book_stand", "copper_tray", "amethyst_focus", "kiln_bellows");
 }
