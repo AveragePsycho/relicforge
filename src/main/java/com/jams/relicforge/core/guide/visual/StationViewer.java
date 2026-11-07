@@ -44,7 +44,11 @@ public final class StationViewer extends Anim {
             Map.entry("annealing_furnace", "annealing_furnace"), Map.entry("tallow_pot", "tallow_pot"),
             Map.entry("ratchet", "wire_ratchet"), Map.entry("bookshelf", "rune_shelf"), Map.entry("rune_book", "rune_book_stand"),
             Map.entry("copper_tray", "copper_tray"), Map.entry("amethyst", "amethyst_focus"),
-            Map.entry("brace", "station_brace"));
+            Map.entry("brace", "station_brace"),
+            // rf773: the foundry's blocks (FoundryBuild).
+            Map.entry("kiln_drain", "kiln_drain"), Map.entry("faucet", "faucet"), Map.entry("pour_channel", "pour_channel"),
+            Map.entry("output_spout", "output_spout"), Map.entry("casting_table", "casting_table"), Map.entry("casting_basin", "casting_basin"),
+            Map.entry("kiln_tank", "kiln_tank"), Map.entry("kiln_duct", "kiln_duct"));
 
     /** How each part looks in the model: its colour and how tall it stands (1 a full block). */
     private static final Map<String, double[]> PART_LOOK = Map.ofEntries(
@@ -337,6 +341,11 @@ public final class StationViewer extends Anim {
             {0b000, 0b100, 0b101, 0b001}, {0b010, 0b011, 0b111, 0b110}, {0b000, 0b010, 0b110, 0b100},
             {0b001, 0b101, 0b111, 0b011}, {0b000, 0b001, 0b011, 0b010}, {0b100, 0b110, 0b111, 0b101}};
 
+    /** rf773: draws any build of blocks the way this page draws a station (FoundryBuild's way in). */
+    static void draw(Canvas c, Example ex, int x, int y, int w, int h, double yaw, String focus, float t) {
+        render(c, ex, x, y, w, h, yaw, focus, t);
+    }
+
     private static void render(Canvas c, Example ex, int x, int y, int w, int h, double yaw, String focus, float t) {
         double minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9, maxY = 0;
         Map<Long, Block> at = new java.util.HashMap<>();
@@ -419,6 +428,7 @@ public final class StationViewer extends Anim {
             int facing = 0;
             if (!b.line.isEmpty() && !b.line.equals("body") && !b.line.equals("footing") && b.y == 1)
                 facing = b.z > maxZ ? 2 : b.x > maxX ? 1 : b.x < minX ? 3 : 0;
+            if (b.line.equals("faucet")) facing = 2; // rf773: the foundry's faucet points out of the kiln's front
             boolean lit = focus != null && focus.equals(b.line);
             boolean dim = focus != null && !lit && !b.line.equals("footing");
             float tint = lit ? 1.1f + 0.25f * pulse : dim ? 0.45f : 1f;

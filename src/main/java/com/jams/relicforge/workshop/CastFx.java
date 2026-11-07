@@ -28,6 +28,13 @@ public final class CastFx {
         for (Map.Entry<String, Integer> e : clutch.entrySet()) {
             ArtifactMaterial m = RelicContent.artifacts().material(e.getKey()).orElse(null);
             int t = m == null ? 0xC8C8D0 : m.tint();
+            if (com.jams.relicforge.core.workshop.KilnStore.essence(e.getKey())) { // rf773: essence glows its rank's colour
+                try {
+                    t = StationFx.colour(com.jams.relicforge.core.relic.Rarity.byId(e.getKey().substring(
+                            com.jams.relicforge.core.workshop.KilnStore.ESSENCE.length())));
+                } catch (RuntimeException ignored) {
+                }
+            }
             r += ((t >> 16) & 0xFF) * e.getValue();
             g += ((t >> 8) & 0xFF) * e.getValue();
             b += (t & 0xFF) * e.getValue();

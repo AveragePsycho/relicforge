@@ -135,6 +135,7 @@ final class GuideContent {
                 .section("guide.relicforge.section.workshop.setup")
                 .page(com.jams.relicforge.core.guide.visual.ForgePath::new, cap("workshop", "path"))
                 .page(() -> new com.jams.relicforge.core.guide.visual.StationViewer().showing("relic_forge", 0), cap("workshop", "kiln"))
+                .page(com.jams.relicforge.core.guide.visual.FoundryBuild::new, cap("workshop", "foundry"))
                 .page(() -> new CraftGrid(List.of(
                         CraftGrid.shaped(Icon.of("relic_forge"), "block.relicforge.relic_forge",
                                 "minecraft:amethyst_shard", "minecraft:diamond", "minecraft:amethyst_shard",

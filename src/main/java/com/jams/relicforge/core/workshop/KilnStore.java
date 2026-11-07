@@ -33,6 +33,16 @@ public final class KilnStore {
     /** One fed item waiting to melt: its material, the item to show for it, its units and the heat it needs. */
     public record Feed(String material, String item, int units, int heat) {}
 
+    /**
+     * rf773 (L7 A): a relic shard melts to one unit of essence of its rank, a layer keyed by this prefix and the rank's id
+     * ("@essence:rare"); a matrix cast draws it as it would shards of that rank.
+     */
+    public static final String ESSENCE = "@essence:";
+
+    public static boolean essence(String layer) {
+        return layer != null && layer.startsWith(ESSENCE);
+    }
+
     public final Map<String, Integer> molten = new LinkedHashMap<>();
     /** The item shown for each material's layer (the first one melted into it). */
     public final Map<String, String> icons = new LinkedHashMap<>();

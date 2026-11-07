@@ -107,6 +107,13 @@ public final class Kilns {
     @Nullable
     static KilnStore.Feed feedOf(ItemStack stack) {
         if (stack.isEmpty()) return null;
+        // rf773 (L7 A): a relic shard melts to a unit of its rank's essence (its leanings are lost in the melt).
+        var shard = com.jams.relicforge.item.RelicShardItem.rarity(stack);
+        if (shard.isPresent()) {
+            var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+            return new KilnStore.Feed(KilnStore.ESSENCE + shard.get().id(), key == null ? "" : key.toString(), 1,
+                    com.jams.relicforge.core.workshop.StationLevel.meltLevel(shard.get(), 0));
+        }
         ArtifactMaterial m = HearthPlan.materialOf(RelicContent.artifacts(), stack);
         if (m == null) m = oreOf(stack);
         if (m == null) return null;

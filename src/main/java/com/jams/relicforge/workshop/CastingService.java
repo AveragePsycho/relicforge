@@ -76,6 +76,8 @@ public final class CastingService {
         long loadedAt;
         final Map<String, Integer> clutch = new LinkedHashMap<>();
         final List<ItemStack> taken = new ArrayList<>();
+        /** rf773: the essence layers offered to a matrix cast, by rank, in their offered order. */
+        final List<Rarity> essence = new ArrayList<>();
         // Relic forging rework: a relic cast's matrix lean (null for a mold's cast), the kiln's rank cap, what was
         // loaded and the keystone (the first relic dragged in).
         String lean;
@@ -727,6 +729,22 @@ public final class CastingService {
             options.add(e.index + "|" + ForgeRegistries.ITEMS.getKey(e.stack.getItem()) + "|" + (e.relic ? "relic" : HearthPlan.mainspring(e.stack) ? "spring" : "shard") + "|" + e.stack.getCount()
                     + "|" + e.rank.id() + "|" + (c.cap.atLeast(e.rank) ? 1 : 0) + "|" + name.replace("|", "/") + "|" + gs);
         }
+        // rf773 (L7 A): the kiln's essence, drawn as shards of its rank.
+        if (fire != null) {
+            String shardId = String.valueOf(ForgeRegistries.ITEMS.getKey(com.jams.relicforge.registry.ModItems.RELIC_SHARD.get()));
+            for (Map.Entry<String, Integer> layer : fire.kiln().molten.entrySet()) {
+                if (!com.jams.relicforge.core.workshop.KilnStore.essence(layer.getKey())) continue;
+                Rarity rank;
+                try {
+                    rank = Rarity.byId(layer.getKey().substring(com.jams.relicforge.core.workshop.KilnStore.ESSENCE.length()));
+                } catch (RuntimeException e) {
+                    continue;
+                }
+                options.add((STORE_BASE + c.essence.size()) + "|" + shardId + "|shard|" + layer.getValue() + "|" + rank.id() + "|"
+                        + (c.cap.atLeast(rank) ? 1 : 0) + "|" + "|0");
+                c.essence.add(rank);
+            }
+        }
         level.playSound(null, table, SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.BLOCKS, 0.6f, 1.1f);
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new StageOpenPacket(table, Stage.CAST, false, window, seed, 0,
                 List.of(), options, List.of(), 1.0, JobKind.SHARDS.ordinal(), Rarity.COMMON.ordinal(), aids, List.of(), false, "none",
@@ -749,6 +767,23 @@ public final class CastingService {
         }
         List<ItemStack> inputs = new ArrayList<>();
         long keystone = 0;
+        // rf773: picks of the kiln's essence, rank to units.
+        Map<String, Integer> essence = new LinkedHashMap<>();
+        List<ItemStack> fromEssence = new ArrayList<>();
+        var fire = forge(level, c.hearth);
+        for (Map.Entry<Integer, Integer> w : new ArrayList<>(want.entrySet())) {
+            int j = w.getKey() - STORE_BASE;
+            if (j < 0) continue;
+            if (j >= c.essence.size() || fire == null || !c.cap.atLeast(c.essence.get(j))) return fail(player, c);
+            Rarity rank = c.essence.get(j);
+            String key = com.jams.relicforge.core.workshop.KilnStore.ESSENCE + rank.id();
+            essence.merge(key, w.getValue(), Integer::sum);
+            if (fire.kiln().molten.getOrDefault(key, 0) < essence.get(key)) return fail(player, c);
+            ItemStack shards = com.jams.relicforge.item.RelicShardItem.create(rank, java.util.Set.of(), w.getValue());
+            inputs.add(shards);
+            fromEssence.add(shards);
+            want.remove(w.getKey());
+        }
         for (Map.Entry<Integer, Integer> w : want.entrySet()) {
             if (w.getKey() < 0 || w.getKey() >= entries.size()) return fail(player, c);
             RelicEntry e = entries.get(w.getKey());
@@ -763,7 +798,14 @@ public final class CastingService {
         if (!plan.ok() || (sundry ? plan.kind() != JobKind.SUNDRY : !plan.kind().relic())) {
             return fail(player, c);
         }
-        if (!fuel(player)) return fail(player, c);
+        // Shelf shards and relics need the smith's fuel; essence is already molten.
+        if (!want.isEmpty() && !fuel(player)) return fail(player, c);
+        if (!essence.isEmpty()) {
+            if (!fire.kiln().take(essence)) return fail(player, c);
+            fire.setChanged();
+            // Taken as shards: given up, they come back as shards (nothing lost).
+            for (ItemStack in : fromEssence) c.taken.add(in.copy());
+        }
         for (Map.Entry<Integer, Integer> w : want.entrySet()) {
             RelicEntry e = entries.get(w.getKey());
             c.taken.add(e.stack.split(w.getValue()));

@@ -13970,6 +13970,16 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf773: liquids step 5, shard essence and the foundry guide page (Jams 2026-11-07, L7 A)
+
+- Relic shards fed to the kiln melt to essence of their rank (KilnStore.ESSENCE layers, "@essence:rare"; heat by rank,
+  so Fabled/Mythic need lava). A matrix cast offers the essence as shards of that rank (STORE_BASE indexes, no fuel
+  needed for them); taken shards keep no leanings. Given up, they come back as shards. Relics themselves don't melt
+  (fusion needs the relics' own seeds and kinship), so they stay on the shelves.
+- Guide: workshop chapter page 3 `FoundryBuild` (a whole foundry turning, hover a line to light it; StationViewer.draw
+  renders it, real blocks in game). Kiln and pour captions mention drains and faucets.
+- Not playtested.
+
 ## rf772: liquids step 4, attached kilns, Casting Basin, Ingot Mold, ores (Jams 2026-11-07, L4 A, L5 A, L6 C)
 
 - Kiln Duct (KilnPartBlock DUCT) in the kiln wall joins the closed hollow on its far side (Stations.attached, up to 3):
