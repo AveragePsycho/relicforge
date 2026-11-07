@@ -109,6 +109,12 @@ public final class Vaults {
 
     private static final Map<Suite, Builder> BUILDERS = new EnumMap<>(Suite.class);
 
+    /** A suite's Vault builder (its guardian, its tells), or null. */
+    @Nullable
+    public static Builder builder(Suite s) {
+        return BUILDERS.get(s);
+    }
+
     // After BUILDERS: static initialisers run in order, and register() needs the map.
     static {
         register(Suite.RIGGING, new com.jams.relicforge.withheld.rigging.DomeFooting());

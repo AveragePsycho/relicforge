@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "facing=north,number=1,signed=false": {
+      "model": "relicforge:block/signoff_sheet_1"
+    },
+    "facing=north,number=1,signed=true": {
+      "model": "relicforge:block/signoff_sheet_1_signed"
+    },
+    "facing=north,number=2,signed=false": {
+      "model": "relicforge:block/signoff_sheet_2"
+    },
+    "facing=north,number=2,signed=true": {
+      "model": "relicforge:block/signoff_sheet_2_signed"
+    },
+    "facing=north,number=3,signed=false": {
+      "model": "relicforge:block/signoff_sheet_3"
+    },
+    "facing=north,number=3,signed=true": {
+      "model": "relicforge:block/signoff_sheet_3_signed"
+    },
+    "facing=north,number=4,signed=false": {
+      "model": "relicforge:block/signoff_sheet_4"
+    },
+    "facing=north,number=4,signed=true": {
+      "model": "relicforge:block/signoff_sheet_4_signed"
+    },
+    "facing=east,number=1,signed=false": {
+      "model": "relicforge:block/signoff_sheet_1",
+      "y": 90
+    },
+    "facing=east,number=1,signed=true": {
+      "model": "relicforge:block/signoff_sheet_1_signed",
+      "y": 90
+    },
+    "facing=east,number=2,signed=false": {
+      "model": "relicforge:block/signoff_sheet_2",
+      "y": 90
+    },
+    "facing=east,number=2,signed=true": {
+      "model": "relicforge:block/signoff_sheet_2_signed",
+      "y": 90
+    },
+    "facing=east,number=3,signed=false": {
+      "model": "relicforge:block/signoff_sheet_3",
+      "y": 90
+    },
+    "facing=east,number=3,signed=true": {
+      "model": "relicforge:block/signoff_sheet_3_signed",
+      "y": 90
+    },
+    "facing=east,number=4,signed=false": {
+      "model": "relicforge:block/signoff_sheet_4",
+      "y": 90
+    },
+    "facing=east,number=4,signed=true": {
+      "model": "relicforge:block/signoff_sheet_4_signed",
+      "y": 90
+    },
+    "facing=south,number=1,signed=false": {
+      "model": "relicforge:block/signoff_sheet_1",
+      "y": 180
+    },
+    "facing=south,number=1,signed=true": {
+      "model": "relicforge:block/signoff_sheet_1_signed",
+      "y": 180
+    },
+    "facing=south,number=2,signed=false": {
+      "model": "relicforge:block/signoff_sheet_2",
+      "y": 180
+    },
+    "facing=south,number=2,signed=true": {
+      "model": "relicforge:block/signoff_sheet_2_signed",
+      "y": 180
+    },
+    "facing=south,number=3,signed=false": {
+      "model": "relicforge:block/signoff_sheet_3",
+      "y": 180
+    },
+    "facing=south,number=3,signed=true": {
+      "model": "relicforge:block/signoff_sheet_3_signed",
+      "y": 180
+    },
+    "facing=south,number=4,signed=false": {
+      "model": "relicforge:block/signoff_sheet_4",
+      "y": 180
+    },
+    "facing=south,number=4,signed=true": {
+      "model": "relicforge:block/signoff_sheet_4_signed",
+      "y": 180
+    },
+    "facing=west,number=1,signed=false": {
+      "model": "relicforge:block/signoff_sheet_1",
+      "y": 270
+    },
+    "facing=west,number=1,signed=true": {
+      "model": "relicforge:block/signoff_sheet_1_signed",
+      "y": 270
+    },
+    "facing=west,number=2,signed=false": {
+      "model": "relicforge:block/signoff_sheet_2",
+      "y": 270
+    },
+    "facing=west,number=2,signed=true": {
+      "model": "relicforge:block/signoff_sheet_2_signed",
+      "y": 270
+    },
+    "facing=west,number=3,signed=false": {
+      "model": "relicforge:block/signoff_sheet_3",
+      "y": 270
+    },
+    "facing=west,number=3,signed=true": {
+      "model": "relicforge:block/signoff_sheet_3_signed",
+      "y": 270
+    },
+    "facing=west,number=4,signed=false": {
+      "model": "relicforge:block/signoff_sheet_4",
+      "y": 270
+    },
+    "facing=west,number=4,signed=true": {
+      "model": "relicforge:block/signoff_sheet_4_signed",
+      "y": 270
+    }
+  }
+}

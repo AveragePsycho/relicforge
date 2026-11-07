@@ -28,6 +28,20 @@ public final class ModTabContents {
             event.accept(ModItems.FLY_DOOR.get());
             event.accept(ModItems.FLY_DECK.get());
             event.accept(ModItems.HAND_LINE.get());
+            event.accept(ModItems.SHEETING.get());
+            event.accept(ModItems.PIPE_GRATE.get());
+            event.accept(ModItems.WOVEN_SCREEN.get());
+            event.accept(ModItems.FILING_SHUTTER.get());
+            event.accept(ModItems.SIGNOFF_SHEET.get());
+            event.accept(ModItems.VALVE.get());
+            event.accept(ModItems.STRAND_PEG.get());
+            event.accept(ModItems.BALLAST_COCK.get());
+            event.accept(ModItems.CONVEYOR.get());
+            event.accept(ModItems.PRESS.get());
+            event.accept(ModItems.PRESS_HEAD.get());
+            event.accept(ModItems.CELL_PLATE.get());
+            event.accept(ModItems.DRAWER.get());
+            event.accept(ModItems.DRAWER_HANDLE.get());
         }
         if (event.getTabKey() != CreativeModeTabs.SPAWN_EGGS) return;
         for (var egg : ModCreativeTabs.SPAWN_EGGS) event.accept(egg);

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,flooded=false": {
+      "model": "relicforge:block/ballast_cock"
+    },
+    "facing=north,flooded=true": {
+      "model": "relicforge:block/ballast_cock_flooded"
+    },
+    "facing=east,flooded=false": {
+      "model": "relicforge:block/ballast_cock",
+      "y": 90
+    },
+    "facing=east,flooded=true": {
+      "model": "relicforge:block/ballast_cock_flooded",
+      "y": 90
+    },
+    "facing=south,flooded=false": {
+      "model": "relicforge:block/ballast_cock",
+      "y": 180
+    },
+    "facing=south,flooded=true": {
+      "model": "relicforge:block/ballast_cock_flooded",
+      "y": 180
+    },
+    "facing=west,flooded=false": {
+      "model": "relicforge:block/ballast_cock",
+      "y": 270
+    },
+    "facing=west,flooded=true": {
+      "model": "relicforge:block/ballast_cock_flooded",
+      "y": 270
+    }
+  }
+}

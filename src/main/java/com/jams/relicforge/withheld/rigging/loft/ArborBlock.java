@@ -28,8 +28,6 @@ import java.util.Set;
 public class ArborBlock extends Block {
     /** Sandbags it needs (across the whole joined cradle). */
     public static final IntegerProperty NEED = IntegerProperty.create("need", 1, 4);
-    /** How far from the cradle its doors may be: across (the room's half-width) and up. */
-    static final int DOORS_ACROSS = 5, DOORS_UP = 15;
 
     public ArborBlock(Properties p) {
         super(p);
@@ -56,20 +54,12 @@ public class ArborBlock extends Block {
         }
         BlockPos mid = cradle.get(0);
         sl.playSound(null, mid, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1f, 0.5f + 0.15f * bags);
-        List<BlockPos> doors = doors(level, cradle);
         if (bags < need) {
-            for (BlockPos d : doors) sl.sendParticles(ParticleTypes.POOF, d.getX() + 0.5, d.getY() + 0.5, d.getZ() + 0.5, 1, 0.3, 0.3, 0.3, 0.01);
-            if (!doors.isEmpty()) sl.playSound(null, doors.get(0), SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.8f, 0.6f);
+            com.jams.relicforge.withheld.stacks.Rooms.shudder(sl, mid, SoundEvents.WOOD_HIT);
             return;
         }
-        for (BlockPos d : doors) {
-            sl.setBlock(d, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            sl.sendParticles(ParticleTypes.CLOUD, d.getX() + 0.5, d.getY() + 0.5, d.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.02);
-        }
-        if (!doors.isEmpty()) {
-            sl.playSound(null, doors.get(0), SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 1f, 0.5f);
-            sl.playSound(null, doors.get(0), SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
-        }
+        if (com.jams.relicforge.withheld.stacks.Rooms.open(sl, mid, SoundEvents.PISTON_EXTEND))
+            sl.playSound(null, mid, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 1f, 0.6f);
     }
 
     /** Every arbor block joined to {@code pos} (at most 16). */
@@ -82,22 +72,6 @@ public class ArborBlock extends Block {
             if (!(level.getBlockState(p).getBlock() instanceof ArborBlock)) continue;
             out.add(p);
             for (Direction d : Direction.Plane.HORIZONTAL) if (seen.add(p.relative(d))) open.add(p.relative(d));
-        }
-        return out;
-    }
-
-    /** The flown doors in the cradle's room: within the room's half-width of the cradle's middle, up to its ceiling. */
-    static List<BlockPos> doors(Level level, List<BlockPos> cradle) {
-        int x = 0, z = 0, y = Integer.MAX_VALUE;
-        for (BlockPos c : cradle) {
-            x += c.getX();
-            z += c.getZ();
-            y = Math.min(y, c.getY());
-        }
-        BlockPos mid = new BlockPos(Math.round((float) x / cradle.size()), y, Math.round((float) z / cradle.size()));
-        List<BlockPos> out = new ArrayList<>();
-        for (BlockPos p : BlockPos.betweenClosed(mid.offset(-DOORS_ACROSS, -2, -DOORS_ACROSS), mid.offset(DOORS_ACROSS, DOORS_UP, DOORS_ACROSS))) {
-            if (level.getBlockState(p).getBlock() instanceof FlyDoorBlock) out.add(p.immutable());
         }
         return out;
     }

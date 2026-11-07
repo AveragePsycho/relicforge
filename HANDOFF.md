@@ -14036,3 +14036,27 @@ Not playtested.
   and a share too small for one adds none.
 - **Tests.** FontTwistFittingPropertyTest.
 - **Left:** co-op beyond the anvil striker and the pour (doc: bellows pumper while another skims).
+
+## rf760: Vault dungeons step 6, the other seven wings + guardian anti-cheese (Jams 2026-11-07 "proceed with the rest")
+
+Every suite now has its wing in the Stacks; every Vault door leads in. Not playtested.
+- **Shared** (`withheld/stacks`): `HouseWing(palette supplier, shut room files, shutter)` bars every onward exit of a
+  "shut" puzzle room with the wing's `ShutterBlock` (`Rooms.open` lifts every shutter in the room box when its puzzle
+  is done, `Rooms.shudder` when it isn't). Its guardian is the suite's own (`Vaults.builder(s).guardian`) moved into
+  the arena; `moveTo` shifts the stored home/door BlockPos tags by the same delta so its moves play out there.
+  Palettes are Suppliers (no RegistryObject.get() at class load). `withheld/stacks/wings/Wings.registerAll()`.
+- **Puzzles** (`withheld/stacks/puzzle`, op tab, unbreakable, no loot): Confiscation `signoff_sheet` (sign 1-4 in
+  order, a wrong one unsigns all; numbers shuffled per growth); Pipework `valve` (each wants open/shut, a wrong one
+  hisses every 30 ticks); Cradle `strand_peg` (tie every peg before any slips, held counter 0-15); Ballast
+  `ballast_cock` (floods the room to the cocks or blows it out, reach the high exits by swimming); Ablative
+  `conveyor` + `press`/`press_head` line (beat 50 ticks, 6 damage); Refiling `cell_plate` (the plate whose number is
+  the count of plates opens it, the rest re-file you to a random floor spot; iron doors are the false ways);
+  Extrude `drawer` + `drawer_handle` (a FlownDecks deck of most 3; climb the pulled drawers to the high exit).
+  `FlownDecks` now takes any `DeckBlock` + `DeckBlock.Haul`.
+- **Extrude** has no body: its arena holds an armor-stand marker and `Wings.onServerTick` punches players in the
+  arena box each `ExtrudeRules.BEAT` until they've lived `FIGHT`, then it falls.
+- **Anti-cheese** (Q12 A, `Stacks.fair` every second): a guardian in a wing drops leads and boats/mounts; a player in
+  the arena box the guardian can't path to (and 3+ blocks off) for 8 s is re-filed to the arena floor.
+- **Rooms**: `tools/gen_wing_rooms.py` (11-12 per suite into `structures/withheld/<suite>/`, editable in game);
+  assets `tools/gen_wing_assets.py`. Test `WingKitsTest` (all suites: every kind, real blocks, 25 weeks grow solvable
+  non-overlapping 15-30 room wings) replaces FlyLoftKitTest.

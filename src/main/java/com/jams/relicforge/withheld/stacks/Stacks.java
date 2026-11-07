@@ -214,6 +214,14 @@ public final class Stacks {
                 if (e.getValue().isEmpty()) BUILDING.remove(e.getKey());
             }
         }
+        if (server.getTickCount() % 20 == 3 && !WorldSecrets.off(server)) {
+            ServerLevel level = level(server);
+            if (level != null && !level.players().isEmpty()) {
+                StacksData d = StacksData.of(server);
+                for (Map.Entry<Suite, StacksData.Wing> e : d.wings.entrySet())
+                    if (e.getValue().built && has(e.getKey())) fair(level, e.getKey(), e.getValue());
+            }
+        }
         if (server.getTickCount() % EVERY != 0 || WorldSecrets.off(server)) return;
         ServerLevel level = level(server);
         if (level == null) return;
@@ -253,9 +261,63 @@ public final class Stacks {
                 e -> e.isAlive() && s.id.equals(e.getPersistentData().getString(com.jams.relicforge.withheld.Vaults.GUARDIAN))).isEmpty();
     }
 
+    /** Seconds a guardian may be unable to reach someone in its arena before the House re-files them to its floor. */
+    static final int UNREACHED = 8;
+    /** How far from its guardian, in the arena, someone may be re-filed. */
+    static final int FAIR = 40;
+    /** Each player's seconds out of their guardian's reach. */
+    private static final Map<java.util.UUID, Integer> OUT_OF_REACH = new java.util.HashMap<>();
+
+    /**
+     * Guardian anti-cheese (Q12 A): a guardian cuts any lead on it and leaves any boat or cart; anyone it can't reach
+     * for {@link #UNREACHED} seconds is re-filed to the arena floor, with the Clerk's paper sound.
+     */
+    static void fair(ServerLevel level, Suite s, StacksData.Wing w) {
+        if (w.arena == null || !level.isLoaded(w.arena)) return;
+        int[] b = w.bounds;
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(b[0] - 8, b[1] - 8, b[2] - 8, b[3] + 9, b[4] + 9, b[5] + 9);
+        int[] a = Rooms.box(level, w.arena);
+        net.minecraft.world.phys.AABB room = new net.minecraft.world.phys.AABB(a[0], a[1], a[2], a[3] + 1, a[4] + 1, a[5] + 1);
+        for (net.minecraft.world.entity.Mob g : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, box,
+                e -> e.isAlive() && s.id.equals(e.getPersistentData().getString(com.jams.relicforge.withheld.Vaults.GUARDIAN)))) {
+            if (g.isLeashed()) g.dropLeash(true, false);
+            if (g.isPassenger()) g.stopRiding();
+            for (ServerPlayer p : level.players()) {
+                if (p.isSpectator() || p.isCreative() || !room.contains(p.position()) || g.distanceToSqr(p) > FAIR * FAIR) {
+                    OUT_OF_REACH.remove(p.getUUID());
+                    continue;
+                }
+                var path = g.getNavigation().createPath(p, 1);
+                boolean reach = path != null && path.canReach() || g.distanceToSqr(p) < 9;
+                int out = reach ? 0 : OUT_OF_REACH.getOrDefault(p.getUUID(), 0) + 1;
+                if (out < UNREACHED) {
+                    OUT_OF_REACH.put(p.getUUID(), out);
+                    continue;
+                }
+                OUT_OF_REACH.remove(p.getUUID());
+                Vec3 to = refiled(level, w.arena);
+                level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.HOSTILE, 1.2f, 0.6f);
+                p.stopRiding();
+                p.teleportTo(to.x, to.y, to.z);
+                level.playSound(null, BlockPos.containing(to), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 1.2f, 0.6f);
+            }
+        }
+    }
+
+    /** A clear spot on the arena floor a few blocks from its middle. */
+    static Vec3 refiled(ServerLevel level, BlockPos arena) {
+        for (int i = 0; i < 12; i++) {
+            BlockPos q = arena.offset(level.random.nextInt(9) - 4, 0, level.random.nextInt(9) - 4);
+            if (level.getBlockState(q).isAir() && level.getBlockState(q.above()).isAir() && !level.getBlockState(q.below()).isAir())
+                return Vec3.atBottomCenterOf(q);
+        }
+        return Vec3.atBottomCenterOf(arena);
+    }
+
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent event) {
         BUILDING.clear();
+        OUT_OF_REACH.clear();
     }
 
     // --- in and out ------------------------------------------------------------------------------------------
@@ -356,5 +418,6 @@ public final class Stacks {
         DimensionTravel.register(LEVEL, Stacks::rescue);
         // The wings built so far: their Vaults' doors lead here.
         register(Suite.RIGGING, new com.jams.relicforge.withheld.rigging.loft.FlyLoft());
+        com.jams.relicforge.withheld.stacks.wings.Wings.registerAll();
     }
 }

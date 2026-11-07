@@ -15359,5 +15359,19 @@
   "block.relicforge.inlay_desk": "Inlay Desk",
   "screen.relicforge.workshop.hint.seat": "Click two neighbours on the ring to swap them; Enter binds",
   "screen.relicforge.workshop.weave.swaps": "Swaps: %s",
-  "screen.relicforge.workshop.hint.facet.lap": "Tab: change lap."
+  "screen.relicforge.workshop.hint.facet.lap": "Tab: change lap.",
+  "block.relicforge.sheeting": "Dust Sheeting",
+  "block.relicforge.pipe_grate": "Pipe Grate",
+  "block.relicforge.woven_screen": "Woven Screen",
+  "block.relicforge.filing_shutter": "Filing Shutter",
+  "block.relicforge.signoff_sheet": "Sign-off Sheet",
+  "block.relicforge.valve": "Valve",
+  "block.relicforge.strand_peg": "Strand Peg",
+  "block.relicforge.ballast_cock": "Ballast Cock",
+  "block.relicforge.conveyor": "Conveyor",
+  "block.relicforge.press": "Plating Press",
+  "block.relicforge.press_head": "Press Head",
+  "block.relicforge.cell_plate": "Cell Plate",
+  "block.relicforge.drawer": "Drawer",
+  "block.relicforge.drawer_handle": "Drawer Handle"
 }
