@@ -14260,3 +14260,10 @@ missing part: the hoist, the treadle, the treadle, the loom's tension guide. Whe
 It travels as the rig note `Rig.PARTNER` (not a part: no slot, no level), set in WorkshopService.open (quench/finish)
 and FittingService.use (lathe/frame), so the client game and the server replay agree. Aid lines name the partner
 (screen.relicforge.workshop.aid.hoist/treadle/taut). Test: ExpandableStationsTest.aPartnerStandsInForOneMissingPart.
+
+## rf778 workshop rooms (2026-11-07, not playtested)
+
+Floor is the footing: `core/workshop/WorkshopRoom` (pure flood + floor grade) and `workshop/Rooms` (Minecraft side,
+cache, room-part spots, hall). `StationBody.Part.room` marks room parts; `Stations.layout(level, core, spec, fresh)`
+returns `partAt`/`parts`/`bolted`; `Stations.Kiln` has `bolted` too. New parts: decide bolted (`p`) or room (`r`) in
+`StationBody.SPECS`. Square marks ROOM/FLOOR in `ClientSurvey`. Design + kiln-stone plan: DESIGN.md "rf778".

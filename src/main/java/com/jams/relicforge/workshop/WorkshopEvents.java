@@ -20,13 +20,13 @@ import net.minecraftforge.fml.common.Mod;
 public final class WorkshopEvents {
     private WorkshopEvents() {}
 
-    /** rf750 step 2 (Q1 A): how far a roofed hall reaches from its Casting Forge, and how often it's checked. */
-    public static final int HALL_REACH = 12, HALL_EVERY = 20;
+    /** rf750 step 2 (Q1 A): how often a smith's hall is checked (workshop rooms, K9 A: the hall is the closed room). */
+    public static final int HALL_EVERY = 20;
 
     /**
-     * rf750 step 2 (Q1 A): a roofed hall with a Casting Forge in it halves cooling. Every second, a smith under a roof
-     * within {@link #HALL_REACH} blocks of a Casting Forge (itself under a roof) has each hot work they carry cool half
-     * as fast: its heating time is pushed on by half the second.
+     * rf750 step 2 (Q1 A): a hall with a Casting Forge in it halves cooling. Every second, a smith in a closed room
+     * with a Casting Forge in its walls (workshop rooms, K9 A) has each hot work they carry cool half as fast: its
+     * heating time is pushed on by half the second.
      */
     @SubscribeEvent
     public static void hall(net.minecraftforge.event.TickEvent.PlayerTickEvent event) {
@@ -39,28 +39,13 @@ public final class WorkshopEvents {
         ItemStack off = p.getOffhandItem();
         if (WorkpieceNbt.is(off) && WorkpieceNbt.heat(off, now) > 0) hot.add(off);
         if (hot.isEmpty() || level.canSeeSky(p.blockPosition().above())) return;
-        if (!hallForge(level, p.blockPosition())) return;
+        // Workshop rooms (K9 A): the hall is a closed room with a Casting Forge in it.
+        if (!Rooms.forgeHall(level, p.blockPosition())) return;
         for (ItemStack s : hot) {
             CompoundTag t = s.getTagElement(WorkpieceNbt.ROOT);
             if (t == null || !t.contains("HeatedAt")) continue;
             t.putLong("HeatedAt", Math.min(now, t.getLong("HeatedAt") + HALL_EVERY / 2));
         }
-    }
-
-    /** Whether a roofed Casting Forge stands within {@link #HALL_REACH} blocks (its chunks' block entities, not a block scan). */
-    private static boolean hallForge(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos at) {
-        int r = HALL_REACH;
-        for (int cx = (at.getX() - r) >> 4; cx <= (at.getX() + r) >> 4; cx++) {
-            for (int cz = (at.getZ() - r) >> 4; cz <= (at.getZ() + r) >> 4; cz++) {
-                if (!level.hasChunk(cx, cz)) continue;
-                for (net.minecraft.core.BlockPos pos : level.getChunk(cx, cz).getBlockEntitiesPos()) {
-                    if (pos.distSqr(at) > r * r) continue;
-                    if (!(level.getBlockEntity(pos) instanceof com.jams.relicforge.block.RelicForgeBlockEntity)) continue;
-                    if (!level.canSeeSky(pos.above())) return true;
-                }
-            }
-        }
-        return false;
     }
 
     private static final String GUIDE_GIVEN = "relicforge_guide_given";
