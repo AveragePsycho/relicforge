@@ -245,4 +245,24 @@ class ExpandableStationsTest {
         assertTrue(StationBody.steadied(4) > 1);
         assertNotNull(StationBody.of("soul_font"));
     }
+
+    // --- the Soul Font's second sacrifice (rf758) ---------------------------------------------------
+
+    @Test
+    void aFullRimTakesASecondSacrificeWhoseEchoStacks() {
+        assertEquals(1, com.jams.relicforge.core.workshop.SoulRules.sacrifices(9), "a 3x3 rim takes one");
+        assertEquals(1, com.jams.relicforge.core.workshop.SoulRules.sacrifices(24), "a rim one short of 5x5 takes one");
+        assertEquals(2, com.jams.relicforge.core.workshop.SoulRules.sacrifices(25), "a full 5x5 rim takes two");
+        var rare = com.jams.relicforge.core.relic.Rarity.RARE;
+        var fabled = com.jams.relicforge.core.relic.Rarity.FABLED;
+        assertEquals(fabled, com.jams.relicforge.core.workshop.SoulRules.higher(rare, fabled));
+        assertEquals(rare, com.jams.relicforge.core.workshop.SoulRules.higher(rare, null));
+        List<Double> lone = com.jams.relicforge.core.workshop.SoulRules.echo(List.of(1.0, 0.5), null);
+        assertEquals(0.6, lone.get(0), 1e-9, "one sacrifice echoes at 60%, as before");
+        assertEquals(0.3, lone.get(1), 1e-9);
+        List<Double> both = com.jams.relicforge.core.workshop.SoulRules.echo(List.of(1.0, 0.5), List.of(1.0, 0.5));
+        assertTrue(both.get(0) > lone.get(0), "the same affix on both sacrifices echoes stronger");
+        assertTrue(both.get(0) <= 1.0 && both.get(1) <= 0.5, "but never past the better full roll");
+        assertEquals(both, com.jams.relicforge.core.workshop.SoulRules.echo(List.of(1.0, 0.5), List.of(1.0, 0.5)));
+    }
 }

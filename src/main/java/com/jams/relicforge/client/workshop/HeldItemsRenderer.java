@@ -42,7 +42,10 @@ public class HeldItemsRenderer<T extends HeldItemsBlockEntity> implements BlockE
                 pose.scale(0.6f, 0.6f, 0.6f);
             } else {
                 float t = (be.getLevel() == null ? 0 : be.getLevel().getGameTime()) + partialTick;
-                pose.translate(0, 1.15 + 0.05 * Math.sin(t / 10.0), 0);
+                // rf758: a second sacrifice circles the first, opposite it.
+                double turn = Math.toRadians(t * 2 + i * 180);
+                double off = be instanceof com.jams.relicforge.block.forge.SoulFontBlockEntity && !be.get(1 - Math.min(1, i)).isEmpty() ? 0.22 : 0;
+                pose.translate(off * Math.cos(turn), 1.15 + 0.05 * Math.sin(t / 10.0 + i * 3), off * Math.sin(turn));
                 pose.mulPose(Axis.YP.rotationDegrees(t * 2));
                 pose.scale(0.45f, 0.45f, 0.45f);
             }

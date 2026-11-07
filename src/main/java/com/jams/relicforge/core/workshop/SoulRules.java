@@ -26,6 +26,42 @@ public final class SoulRules {
     /** The share of its rolls the sacrifice's echo keeps. */
     public static final double ECHO = 0.6;
 
+    /** Expandable stations: the rim (core included) a font needs to take a second sacrifice, a full 5x5 basin. */
+    public static final int SECOND_RIM = 25;
+    /** The share of its rolls the second sacrifice adds when it carries the echoed affix too. */
+    public static final double STACK = 0.5;
+
+    /** How many sacrifices a font with a rim of {@code rim} blocks (core included) takes. */
+    public static int sacrifices(int rim) {
+        return rim >= SECOND_RIM ? 2 : 1;
+    }
+
+    /** The binding's ceiling with two sacrifices: the higher of the two (either may be null). */
+    public static Rarity higher(Rarity a, Rarity b) {
+        if (a == null) return b;
+        if (b == null) return a;
+        return b.ordinal() > a.ordinal() ? b : a;
+    }
+
+    /**
+     * An echo's rolls. {@code chosen} is the echoed affix's full rolls; {@code other}, when the other sacrifice carries the
+     * same affix, its full rolls (else null). One sacrifice echoes at {@link #ECHO}; the second adds {@link #STACK} of its
+     * own echo on top, but a stacked roll never passes the better of the two full rolls.
+     */
+    public static java.util.List<Double> echo(java.util.List<Double> chosen, java.util.List<Double> other) {
+        java.util.List<Double> out = new java.util.ArrayList<>();
+        for (int i = 0; i < chosen.size(); i++) {
+            double a = chosen.get(i);
+            if (other == null || i >= other.size()) {
+                out.add(a * ECHO);
+                continue;
+            }
+            double b = other.get(i), hi = Math.max(a, b), lo = Math.min(a, b);
+            out.add(Math.min(hi, hi * ECHO + lo * ECHO * STACK));
+        }
+        return out;
+    }
+
     /** A slot family: weapons, tools and trinkets each one; armour one per slot. */
     public static String family(ArtifactKind kind) {
         if (kind == null) return "";

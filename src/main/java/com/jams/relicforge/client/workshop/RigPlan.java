@@ -28,11 +28,15 @@ final class RigPlan {
             Map.entry("rivet_set", Items.SMITHING_TABLE), Map.entry("counterweight", Items.HEAVY_WEIGHTED_PRESSURE_PLATE),
             Map.entry("lantern", Items.LANTERN), Map.entry("tool_rest", Items.BARREL), Map.entry("flywheel", Items.STONECUTTER),
             Map.entry("spool_rack", Items.WHITE_WOOL), Map.entry("loom", Items.LOOM), Map.entry("vise", Items.ANVIL),
-            Map.entry("candles", Items.CANDLE), Map.entry("soul_lantern", Items.SOUL_LANTERN));
+            Map.entry("candles", Items.CANDLE), Map.entry("soul_lantern", Items.SOUL_LANTERN), Map.entry("spy_glass", Items.GLASS));
 
     private static ItemStack part(String id) {
         if (id.equals("hammer_rack")) return new ItemStack(ModItems.HAMMER_RACK.get());
         if (id.equals(StationBody.BRACE.id())) return new ItemStack(ModItems.STATION_BRACE.get());
+        // The kiln's parts (rf758: the Forge Shelf, up to three).
+        if (id.equals("bellows")) return new ItemStack(ModItems.BELLOWS_FURNACE.get());
+        if (id.equals("chimney")) return new ItemStack(ModItems.FORGE_CHIMNEY.get());
+        if (id.equals("forge_shelf")) return new ItemStack(ModItems.FORGE_SHELF.get());
         Item i = PART_ITEMS.get(id);
         return i == null ? ItemStack.EMPTY : new ItemStack(i);
     }

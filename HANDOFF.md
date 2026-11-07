@@ -13994,5 +13994,10 @@ Doc tab "Expandable stations" in https://claude.ai/artifact/NG5kHTCbvb4fcURVshdJ
 - **Blocks.** 9 body blocks (anvil_bed, axle_frame, planishing_floor, beam_span, lathe_bed, frame_rail, bench_section,
   pour_channel, font_rim). Guide page forge/build (BuildOutDemo). Sheet: /mnt/project-files/forging/previews/expandable_station_bodies.png.
 - **Tests.** ExpandableStationsTest.
-- **Left:** the Soul Font's second sacrifice from a bigger rim; a Forge Shelf part; relic bench parts (relic thread
-  builds them on this framework, E8). The old mill treadle (a grindstone) is now a wooden pressure plate.
+- **Soul Font second sacrifice (rf758 follow-up).** A full 5x5 rim (`SoulRules.SECOND_RIM` 25, core included) takes a
+  second sacrifice (SoulFontBlockEntity has 2 slots; `SoulFont.laid(level, pos, 1)` is empty while the rim is smaller).
+  Both must be similar; the higher ceiling counts (font level still caps it). Echo choices from the second use ids "b0".. ;
+  an affix both carry echoes at hi*0.6 + lo*0.3, never past the better full roll (`SoulRules.echo`).
+- **Forge Shelf part.** The kiln draws from its 3 nearest shelves (`CastingService.MAX_SHELVES`), shown as forge_shelf.
+- **Left:** relic bench parts (relic thread builds them on this framework, E8). The old mill treadle (a grindstone) is
+  now a wooden pressure plate.

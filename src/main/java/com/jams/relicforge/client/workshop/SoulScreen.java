@@ -12,7 +12,8 @@ import java.util.List;
 /**
  * rf750 (forging rework): the Soul Font's binding. The rings are the altar's game, with the piece's elements and the
  * sacrifice's; the soul's rank sits over them in its colour (none: the piece binds Common). At a high enough font, the
- * sacrifice's affixes are on offer down the side: pick one for the piece to echo.
+ * sacrifice's affixes are on offer down the side: pick one for the piece to echo. rf758: a full 5x5 rim's second
+ * sacrifice adds its affixes below; an affix both carry echoes stronger.
  */
 public class SoulScreen extends ResonanceScreen {
     private final List<StageOpenPacket.Choice> echoes;
@@ -31,9 +32,12 @@ public class SoulScreen extends ResonanceScreen {
     protected void init() {
         super.init();
         echoButtons.clear();
-        for (int i = 0; i < Math.min(4, echoes.size()); i++) {
+        // rf758: a second sacrifice's affixes follow the first's, set a little apart.
+        int gap = 0;
+        for (int i = 0; i < Math.min(7, echoes.size()); i++) {
             StageOpenPacket.Choice c = echoes.get(i);
-            Button b = button(c.label(), btn -> pick(c.id()), px + 262, py + 40 + i * 20, 120, 16);
+            if (gap == 0 && i > 0 && c.id().startsWith("b")) gap = 4;
+            Button b = button(c.label(), btn -> pick(c.id()), px + 262, py + 40 + i * 18 + gap, 120, 16);
             echoButtons.add(addRenderableWidget(b));
         }
     }
