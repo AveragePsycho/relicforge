@@ -29,6 +29,8 @@ public class GrindScreen extends WorkshopScreen {
     private final Random sparks = new Random();
     private Button done;
     private GrindGame.Grit grit = GrindGame.Grit.MEDIUM;
+    /** Minigame visual pass: the wheel in its frame and the blade sliding under it, drawn in core. */
+    private final com.jams.relicforge.core.workshop.view.GrindView view = new com.jams.relicforge.core.workshop.view.GrindView(open.seed());
 
     public GrindScreen(StageOpenPacket open) {
         super(open);
@@ -58,11 +60,11 @@ public class GrindScreen extends WorkshopScreen {
     }
 
     private int ex() {
-        return px + 20;
+        return scene()[0] + 10;
     }
 
     private int ew() {
-        return panelW - 40;
+        return scene()[2] - 20;
     }
 
     private int ey() {
@@ -85,6 +87,7 @@ public class GrindScreen extends WorkshopScreen {
         game.tick(new GrindGame.Input(crank, treadle, pressing, x(), angle, grit));
         crank = 0;
         wheel += game.speed() * 0.6;
+        view.tick(game, x(), angle, pressing, bite(), scene());
         if (pressing && game.speed() > 0.05) {
             double q = bite();
             if (q > 0.5) sound(SoundEvents.GRINDSTONE_USE, 1.2f + (float) game.speed() * 0.3f, 0.25f);
@@ -159,49 +162,6 @@ public class GrindScreen extends WorkshopScreen {
     protected void drawGame(GuiGraphics g, int mx, int my, float partialTick) {
         if (!finished()) mouseX = mx;
         if (done != null) done.visible = !finished();
-        int ex = ex(), ew = ew(), ey = ey();
-        double sw = ew / (double) GrindGame.SEGMENTS;
-        // The wheel: a stone disc turning over the contact point, its spokes showing its speed.
-        int wx = ex + (int) Math.round((x() + 0.5) * ew / (double) GrindGame.X_STEPS), wy = py + 82, wr = 42;
-        g.fill(px + 12, wy - 2, px + panelW - 12, wy + 2, 0xFF4A3A28);
-        // The wheel in use: coarse is darker and pitted, fine pale and smooth.
-        int face = grit == GrindGame.Grit.COARSE ? 0xFF6A645A : grit == GrindGame.Grit.FINE ? 0xFFB4B0A6 : 0xFF8C887E;
-        for (int r = wr; r > 0; r -= 2) ring(g, wx, wy, r, r > wr - 4 ? 0xFF6E6A62 : (grit == GrindGame.Grit.COARSE && r % 6 == 0 ? 0xFF4E4A42 : face), 2);
-        double turn = wheel + game.speed() * 0.6 * partialTick;
-        for (int k = 0; k < 6; k++) {
-            double a = turn + k * Math.PI / 3;
-            line(g, wx, wy, wx + Math.cos(a) * (wr - 4), wy + Math.sin(a) * (wr - 4), 0xFF5A564E, 1);
-        }
-        g.fill(wx - 3, wy - 3, wx + 3, wy + 3, 0xFF3A3530);
-        // The edge: each segment brighter the keener, straw then blue with heat.
-        for (int i = 0; i < GrindGame.SEGMENTS; i++) {
-            int x0 = ex + (int) Math.round(i * sw), x1 = ex + (int) Math.round((i + 1) * sw);
-            int steel = lerpColour(0xFF3C3E44, 0xFFF2F4F8, game.keen(i));
-            if (game.blued(i)) steel = lerpColour(steel, 0xFF3A5EC8, 0.7);
-            else if (game.heat(i) > 0.4) steel = lerpColour(steel, 0xFFE0C068, Math.min(1, (game.heat(i) - 0.4) / 0.6));
-            g.fill(x0, ey, x1, ey + 14, steel);
-            g.fill(x0, ey + 14, x1, ey + 22, 0xFF55575E);
-        }
-        g.fill(ex, ey - 1, ex + ew, ey, 0x60FFFFFF);
-        // The blade's tilt, beside the edge.
-        int ax = px + panelW - 26, ay = ey + 6;
-        double tilt = (angle / (double) (GrindGame.ANGLE_STEPS - 1)) * Math.PI / 2.2;
-        line(g, ax, ay, ax - Math.cos(tilt) * 14, ay - Math.sin(tilt) * 14, 0xFFE8E8F0, 2);
-        line(g, ax - 16, ay, ax + 2, ay, MUTED, 1);
-        // Sparks off the contact point, by how the blade bites.
-        if (pressing && !finished() && game.speed() > 0.05) {
-            double q = bite();
-            int n = q > 0.5 ? 10 + (int) (game.speed() * 10) : q > 0 ? 3 : 0;
-            int cy = wy + wr;
-            for (int k = 0; k < n; k++) {
-                double a = Math.PI * (0.05 + 0.4 * sparks.nextDouble()), len = 6 + sparks.nextDouble() * (q > 0.5 ? 26 : 8);
-                int c = q > 0.5 ? 0xFFFFE08A : 0xFFB07A40;
-                line(g, wx + 2, cy, wx + 2 + Math.cos(a) * len, cy + Math.sin(a) * len * 0.5, c, 1);
-            }
-        }
-        // Speed, time and the edge so far.
-        meter(g, px + 20, py + 26, 100, Math.min(1, game.speed()), EMBER, Component.translatable("screen.relicforge.grind.speed"));
-        meter(g, px + 140, py + 26, 100, 1 - game.ticks() / (double) GrindGame.MAX_TICKS, MUTED, Component.translatable("screen.relicforge.grind.time"));
-        meter(g, px + 20, py + 186, 100, game.score(), GOOD, Component.translatable("screen.relicforge.grind.edge", Math.round(game.score() * 100) + "%"));
+        view.draw(canvas(g, mx, my), scene(), game, grit, partialTick, ticks() + partialTick);
     }
 }

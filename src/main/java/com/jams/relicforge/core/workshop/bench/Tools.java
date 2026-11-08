@@ -42,6 +42,26 @@ public final class Tools {
         if (!heavy) Px.bar(c, hx, hy, across, -hw - 2, -hw, -1, 1, face); // the peen
     }
 
+    /**
+     * A hammer of a given head size ({@code hw} half its length across the shaft, {@code hd} half its depth along it),
+     * its striking face toward {@code faceSign} (+1 the left of the shaft as it points, -1 the right).
+     */
+    public static void hammer(Canvas c, double x, double y, double angle, double len, double hw, double hd, int faceSign, double hot, boolean dark) {
+        handle(c, x, y, angle, len, hw > 8 ? 2 : 1.5);
+        double hx = x + Math.cos(angle) * len, hy = y + Math.sin(angle) * len;
+        double across = angle + faceSign * Math.PI / 2;
+        Px.bar(c, hx, hy, across, -hw - 1, hw + 1, -hd - 1, hd + 1, 0xFF101114);
+        int face = dark ? 0xFF4A4E56 : STEEL;
+        Px.bar(c, hx, hy, across, -hw, hw, -hd, hd, face);
+        // Lit on the side toward the light (up-left), shaded on the other, a band where the eye goes through.
+        double litSide = Math.sin(across) * faceSign > 0 ? -1 : 1;
+        Px.bar(c, hx, hy, across, -hw, hw, litSide * hd, litSide * (hd - 1.5), Px.lighter(face, 0.45));
+        Px.bar(c, hx, hy, across, -hw, hw, -litSide * hd, -litSide * (hd - 1.5), Px.darker(face, 0.45));
+        Px.bar(c, hx, hy, across, -2, 2, -hd, hd, Px.darker(face, 0.2));
+        Px.bar(c, hx, hy, across, hw - 1.5, hw, -hd, hd, Px.mix(STEEL_LIGHT, 0xFFFF9A40, hot));
+        Px.bar(c, hx, hy, across, -hw, -hw + 1.5, -hd + 1, hd - 1, Px.darker(face, 0.1));
+    }
+
     /** Where a hammer's striking face is, for a grip, angle and shaft length (so sparks start at the blow). */
     public static double[] hammerFace(double x, double y, double angle, double len, boolean heavy) {
         double hw = heavy ? 7 : 4.5, across = angle + Math.PI / 2;

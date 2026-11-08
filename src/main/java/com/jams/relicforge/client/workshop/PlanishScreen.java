@@ -22,6 +22,8 @@ public class PlanishScreen extends WorkshopScreen {
     private int t, flash, lastTarget = -1, taps;
     private boolean lastGood;
     private static final int MAX_TAPS = 900;
+    /** Minigame visual pass: the plate on its stake, the hammer and the metronome, drawn in core. */
+    private final com.jams.relicforge.core.workshop.view.PlanishView view = new com.jams.relicforge.core.workshop.view.PlanishView(open.seed());
 
     public PlanishScreen(StageOpenPacket open) {
         super(open);
@@ -71,6 +73,7 @@ public class PlanishScreen extends WorkshopScreen {
         if (finished()) return;
         t++;
         if (flash > 0) flash--;
+        view.tick(scene());
         if (Math.floorMod(t, PlanishGame.BEAT) == 0) sound(SoundEvents.NOTE_BLOCK_HAT.value(), 1.0f, 0.5f);
         if (game.done() || t > PlanishGame.MAX_TICKS) finish();
     }
@@ -120,6 +123,8 @@ public class PlanishScreen extends WorkshopScreen {
         lastTarget = target;
         lastGood = good;
         flash = 6;
+        if (target >= PlanishGame.RIVET) view.tapped(rivetX(target - PlanishGame.RIVET), rivetY(target - PlanishGame.RIVET), good, true);
+        else view.tapped((int) Math.round(plX() + game.dents().get(target).x * plW()), (int) Math.round(plY() + game.dents().get(target).y * plH()), good, false);
         if (good) {
             sound(target >= PlanishGame.RIVET ? SoundEvents.ANVIL_USE : SoundEvents.ANVIL_PLACE, target >= PlanishGame.RIVET ? 1.6f : 1.3f, 0.45f);
             hit(0.25f);
@@ -137,53 +142,7 @@ public class PlanishScreen extends WorkshopScreen {
 
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        int x = plX(), y = plY(), w = plW(), h = plH();
-        // The stand's post behind the plate, and the plate.
-        g.fill(x + w / 2 - 4, y + h, x + w / 2 + 4, py + panelH - 30, 0xFF5A4028);
-        g.fill(x - 2, y - 2, x + w + 2, y + h + 2, 0xFF3E4048);
-        g.fill(x, y, x + w, y + h, 0xFF9AA0AA);
-        g.fill(x, y, x + w, y + 3, 0xFFC8CDD6);
-        // The dents: dark pits with a bright lip where they catch the light; flattened ones leave a faint ring.
-        List<PlanishGame.Dent> dents = game.dents();
-        for (int i = 0; i < dents.size(); i++) {
-            PlanishGame.Dent d = dents.get(i);
-            int dx = x + (int) Math.round(d.x * w), dy = y + (int) Math.round(d.y * h);
-            if (d.flat()) {
-                ring(g, dx, dy, 3, 0x30FFFFFF, 1);
-                continue;
-            }
-            g.fill(dx - 3, dy - 2, dx + 3, dy + 3, 0xFF5C626C);
-            g.fill(dx - 3, dy - 3, dx + 3, dy - 2, 0xFFE6EAF0);
-        }
-        // The rivets: a head that grows flush as it's peened, crooked when struck off the tick.
-        for (int i = 0; i < game.rivetCount(); i++) {
-            int rx = rivetX(i), ry = rivetY(i), s = game.strikes(i);
-            int r = 5 - s;
-            int c = game.skew(i) > 0 ? 0xFFB0703C : 0xFF6A6E78;
-            g.fill(rx - r, ry - r + game.skew(i), rx + r, ry + r, c);
-            g.fill(rx - r, ry - r + game.skew(i), rx + r, ry - r + game.skew(i) + 1, 0xFFDADDE4);
-        }
-        // The metronome: a pendulum swinging across the beat, its bob lit on the tick.
-        double phase = (t + partialTick) / PlanishGame.BEAT * Math.PI;
-        int mx = px + panelW - 18, my = py + 30;
-        double sw = Math.sin(phase);
-        line(g, mx, my, mx + sw * 10, my + 40, 0xFFB08A48, 1);
-        boolean onTick = game.onBeat(t);
-        g.fill((int) (mx + sw * 10) - 3, my + 38, (int) (mx + sw * 10) + 3, my + 44, onTick ? GOLD : 0xFF6A5030);
-        if (flash > 0 && lastTarget >= 0) {
-            int fx, fy;
-            if (lastTarget >= PlanishGame.RIVET) {
-                fx = rivetX(lastTarget - PlanishGame.RIVET);
-                fy = rivetY(lastTarget - PlanishGame.RIVET);
-            } else if (lastTarget < dents.size()) {
-                fx = x + (int) Math.round(dents.get(lastTarget).x * w);
-                fy = y + (int) Math.round(dents.get(lastTarget).y * h);
-            } else {
-                fx = fy = 0;
-            }
-            if (fx != 0) ring(g, fx, fy, 6 + (6 - flash), ((flash * 40) << 24) | ((lastGood ? 0xFFF2A0 : 0xE0522E) & 0xFFFFFF), 1);
-        }
-        meter(g, px + 20, py + 186, 100, game.planish(), GOOD, Component.translatable("screen.relicforge.planish.plate", Math.round(game.planish() * 100) + "%"));
-        meter(g, px + 140, py + 186, 100, game.rivets(), GOLD, Component.translatable("screen.relicforge.planish.rivets", Math.round(game.rivets() * 100) + "%"));
+        view.aim(mouseX, mouseY);
+        view.draw(canvas(g, mouseX, mouseY), scene(), game, t, partialTick, ticks() + partialTick);
     }
 }

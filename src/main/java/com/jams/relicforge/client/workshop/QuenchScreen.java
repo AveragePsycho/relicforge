@@ -40,6 +40,8 @@ public class QuenchScreen extends WorkshopScreen {
     private float depth, lastDepth;
     private double lastStrain;
     private float plungeFlash;
+    /** Minigame visual pass: the trough, the bath and the work in the tongs, drawn in core. */
+    private final com.jams.relicforge.core.workshop.view.QuenchView view = new com.jams.relicforge.core.workshop.view.QuenchView(open.seed());
 
     public QuenchScreen(StageOpenPacket open) {
         super(open);
@@ -84,6 +86,7 @@ public class QuenchScreen extends WorkshopScreen {
     }
 
     private void splash(boolean in) {
+        if (game != null) view.plunged(in, game.skin(), medium);
         if (in) {
             sound(SoundEvents.LAVA_EXTINGUISH, 1f + random.nextFloat() * 0.2f, 0.7f);
             sound(SoundEvents.GENERIC_SPLASH, 1.3f, 0.4f);
@@ -110,6 +113,7 @@ public class QuenchScreen extends WorkshopScreen {
         plungeFlash *= 0.8f;
         lastDepth = depth;
         tickFx();
+        view.tick(game, medium, open.heat(), scene());
         if (game == null || finished()) return;
         boolean was = game.dipped();
         boolean snapWas = game.coldSnap(), drawWas = game.goldenDraw();
@@ -207,204 +211,8 @@ public class QuenchScreen extends WorkshopScreen {
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float time = ticks() + partialTick;
-        int cx = px + panelW / 2, ty = py + 132;
-        if (game == null) {
-            Component pick = Component.translatable("screen.relicforge.workshop.medium");
-            centred(g, pick, cx, py + 24, TEXT);
-            drawTrough(g, cx, ty, Medium.WATER, time, 0.35f);
-            drawWork(g, cx, ty - 20, 0, open.heat(), time);
-            return;
-        }
-        Component name = Component.translatable("workshop.relicforge.medium." + medium.id());
-        text(g, name, px + 20, py + 22, panelW - 40, EMBER);
-        drawGap(g, time);
-        drawBand(g);
-        float d = lastDepth + (depth - lastDepth) * partialTick;
-        drawTrough(g, cx, ty, medium, time, 1);
-        if (game.coldSnap()) drawFrost(g, cx, ty, time);
-        drawWork(g, cx, ty - 20 + 50 * d + (1 - d) * (float) Math.sin(time * 0.2) * 1.2f, 0, game.skin(), time);
-        if (d > 0.5f) drawSurface(g, cx, ty, medium, time);
-        drawSteam(g, cx, ty);
-        drawResult(g);
-        if (plungeFlash > 0.05f) {
-            int a = (int) (plungeFlash * 140);
-            g.fill(px, py, px + panelW, py + panelH, a << 24 | 0xFFFFFF);
-        }
-    }
-
-    /** The gap between skin and core, with the medium's line (strain past it) and where to dip again. */
-    private void drawGap(GuiGraphics g, float time) {
-        int bx = px + 20, by = py + 46, bw = panelW - 40, bh = 10;
-        g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, FRAME);
-        g.fill(bx, by, bx + bw, by + bh, DEEP);
-        int line = bx + (int) Math.min(bw, game.line() / GAP_SCALE * bw);
-        int ease = bx + (int) Math.min(bw, game.line() * QuenchGame.EASE / GAP_SCALE * bw);
-        g.fill(bx, by, ease, by + bh, 0xFF24452F);
-        g.fill(ease, by, line, by + bh, 0xFF4A4424);
-        g.fill(line, by, bx + bw, by + bh, 0xFF4A2224);
-        g.fill(line, by - 4, line + 1, by + bh + 4, 0xFFFFFFFF);
-        // rf516: the golden draw, just under the line, its gold border filling as the gap rides in it.
-        if (game.goldenDraw()) {
-            int d0 = bx + (int) Math.min(bw, game.line() * QuenchGame.DRAW_LOW / GAP_SCALE * bw);
-            boolean in = game.inDraw();
-            g.fill(d0, by - 3, line, by - 1, in ? 0xFFFFFFFF : GOLD);
-            g.fill(d0, by + bh + 1, line, by + bh + 3, GOLD);
-            g.fill(d0, by, line, by + bh, in ? 0xA0FFD86B : 0x60FFD86B);
-            int fill = (int) Math.round((line - d0) * game.twistRun().toward());
-            g.fill(d0, by + bh + 1, d0 + fill, by + bh + 3, 0xFFFFFFFF);
-        }
-        double gap = Math.max(0, game.gap());
-        boolean over = gap > game.line();
-        int fill = bx + (int) Math.min(bw, gap / GAP_SCALE * bw);
-        float pulse = 0.5f + 0.5f * (float) Math.sin(time * 0.9);
-        g.fill(bx, by + 2, fill, by + bh - 2, over ? lerpColour(BAD, 0xFFFFFFFF, pulse * 0.4) : gap > game.line() * QuenchGame.EASE ? WARN : GOOD);
-        // The state on the right gets the room it needs (up to half), the caption the rest.
-        Component state = Component.translatable(over ? "screen.relicforge.workshop.quench.straining"
-                : game.dipped() ? "screen.relicforge.workshop.quench.under" : "screen.relicforge.workshop.quench.lifted");
-        int sw = Math.min(bw / 2, font.width(state));
-        text(g, state, bx + bw - sw, by - 11, sw, over ? BAD : game.dipped() ? 0xFF5FD4E0 : EMBER);
-        text(g, Component.translatable("screen.relicforge.workshop.quench.gap"), bx, by - 11, bw - sw - 6, MUTED);
-    }
-
-    /** The core falling through the hardening band, hot on the left; the skin rides ahead of it. */
-    private void drawBand(GuiGraphics g) {
-        int bx = px + 20, by = py + 72, bw = panelW - 40, bh = 8;
-        g.fill(bx - 2, by - 2, bx + bw + 2, by + bh + 2, FRAME);
-        for (int i = 0; i < bw; i++) {
-            double t = 1 - i / (double) bw;
-            g.fill(bx + i, by, bx + i + 1, by + bh, lerpColour(0xFF2A1410, 0xFFFFE8B0, t));
-        }
-        int top = bx + (int) ((1 - QuenchGame.BAND_TOP) * bw), bottom = bx + (int) ((1 - QuenchGame.BAND_BOTTOM) * bw);
-        g.fill(top, by - 4, bottom, by - 2, 0xFF5FD4E0);
-        g.fill(bottom, by - 5, bottom + 1, by + bh + 2, 0xFFFFFFFF);
-        int skin = bx + (int) ((1 - Math.max(0, game.skin())) * bw), core = bx + (int) ((1 - game.core()) * bw);
-        g.fill(skin - 1, by + 1, skin + 1, by + bh - 1, 0xFF6FA8E0);
-        g.fill(core - 2, by - 3, core + 3, by + bh + 3, 0xFF101018);
-        g.fill(core - 1, by - 2, core + 2, by + bh + 2, EMBER);
-        text(g, Component.translatable("screen.relicforge.workshop.quench.band"), bx, by + bh + 4, bw, MUTED);
-    }
-
-    /** Hardness so far, and the strain it has taken. */
-    private void drawResult(GuiGraphics g) {
-        int y = py + panelH - 12, w = (panelW - 50) / 2;
-        meter(g, px + 20, y, w, game.hardness(), 0xFF5FD4E0,
-                Component.translatable("screen.relicforge.workshop.quench.hardness", pct(game.hardness())));
-        double b = game.brittleness();
-        meter(g, px + 30 + w, y, w, b, b >= 0.5 ? BAD : b >= 0.25 ? WARN : GOOD,
-                Component.translatable("screen.relicforge.workshop.quench.strain", pct(b)));
-    }
-
-    private static int liquid(Medium m) {
-        return switch (m) {
-            case WATER -> 0xFF2A5AA0;
-            case OIL -> 0xFF5A4818;
-            case ESSENCE -> 0xFF6A3AA0;
-        };
-    }
-
-    /** The trough: banded planks, the liquid with a moving sheen. */
-    private void drawTrough(GuiGraphics g, int cx, int ty, Medium m, float time, float alpha) {
-        int x0 = cx - TROUGH_W / 2, x1 = cx + TROUGH_W / 2, y1 = ty + TROUGH_H;
-        g.fill(x0 + 6, y1, x1 + 6, y1 + 5, 0x60000000);
-        g.fill(x0, ty, x1, y1, 0xFF6B4A2B);
-        g.fill(x0, ty, x1, ty + 2, 0xFF8A6238);
-        for (int x = x0 + 18; x < x1 - 4; x += 22) g.fill(x, ty + 2, x + 1, y1, 0xFF5A3D22);
-        g.fill(x0 - 2, ty + 12, x1 + 2, ty + 16, 0xFF8C8C96);
-        g.fill(x0 - 2, y1 - 14, x1 + 2, y1 - 10, 0xFF8C8C96);
-        int liq = liquid(m);
-        int top = ty + 6;
-        g.fill(x0 + 6, top, x1 - 6, y1 - 6, liq);
-        g.fill(x0 + 6, y1 - 20, x1 - 6, y1 - 6, lerpColour(liq, 0xFF000000, 0.35));
-        int sheen = (int) ((time * 1.5f) % (TROUGH_W + 40)) - 20;
-        if (sheen > 6 && sheen < TROUGH_W - 26) g.fill(x0 + sheen, top + 2, x0 + sheen + 14, top + 3, 0x50FFFFFF);
-        // Expandable stations: a bath still warm from the last quench runs murky and steams.
-        int warm = QuenchGame.Trough.of(open.rigOf()).warmth();
-        if (warm > 0) {
-            g.fill(x0 + 6, top, x1 - 6, y1 - 6, (int) (warm * 9) << 24 | 0x8A5A3A);
-            for (int i = 0; i < warm + 2; i++) {
-                int sx = x0 + 10 + (int) ((i * 37 + time * 0.7f) % (TROUGH_W - 20));
-                int sy = top - 3 - (int) ((time * 0.4f + i * 5) % 10);
-                g.fill(sx, sy, sx + 2, sy + 1, 0x50E8E8F0);
-            }
-        }
-        if (alpha < 1) g.fill(x0 + 6, top, x1 - 6, y1 - 6, (int) ((1 - alpha) * 160) << 24 | 0x1E1A26);
-    }
-
-    /** The surface line drawn over a plunged work, with bubbles rising to it. */
-    private void drawSurface(GuiGraphics g, int cx, int ty, Medium m, float time) {
-        int x0 = cx - TROUGH_W / 2 + 6, x1 = cx + TROUGH_W / 2 - 6, top = ty + 6;
-        int liq = liquid(m);
-        g.fill(x0, top + 1, x1, ty + TROUGH_H - 6, (0x70 << 24) | (liq & 0xFFFFFF));
-        for (int x = x0; x < x1; x += 2) {
-            int dy = (int) Math.round(Math.sin(x * 0.25 + time * 0.5) * 1.2 * (1 + (game.dipped() ? 1 : 0)));
-            g.fill(x, top + dy, x + 2, top + dy + 1, lerpColour(liq, 0xFFFFFFFF, 0.55));
-        }
-        for (float[] b : bubbles) {
-            int bx = cx + (int) b[0], by = top + (int) b[1];
-            int s = (int) b[3];
-            g.fill(bx - s, by - s, bx + s + 1, by + s + 1, 0xA0E8F4FF);
-        }
-    }
-
-    /** The billet in the tongs, glowing with its heat, turned {@code degrees}. */
-    private void drawWork(GuiGraphics g, int cx, float cy, float degrees, double heat, float time) {
-        int colour = 0xFF000000 | WorkpieceNbt.heatColor(heat);
-        g.pose().pushPose();
-        g.pose().translate(cx, cy, 0);
-        g.pose().mulPose(Axis.ZP.rotationDegrees(degrees));
-        if (heat > 0.25) {
-            int glow = (int) (60 + 80 * heat + 30 * Math.sin(time * 0.4));
-            g.fill(-34, -8, 34, 8, Math.max(0, Math.min(255, glow)) / 3 << 24 | (colour & 0xFFFFFF));
-        }
-        g.fill(-28, -4, 28, 4, colour);
-        g.fill(-28, -4, 28, -3, lerpColour(colour, 0xFFFFFFFF, 0.4));
-        // Temper colours (rf191): as the core falls through the hardening band, its bright face runs straw to bronze
-        // to purple to blue, in from the ends.
-        if (game != null && game.core() <= QuenchGame.BAND_TOP) {
-            double t = Math.max(0, Math.min(1, (QuenchGame.BAND_TOP - game.core()) / (QuenchGame.BAND_TOP - QuenchGame.BAND_BOTTOM)));
-            int temper = t < 0.33 ? lerpColour(0xFFE8D27A, 0xFFB8783A, t / 0.33) : t < 0.66 ? lerpColour(0xFFB8783A, 0xFF7A4AA8, (t - 0.33) / 0.33)
-                    : lerpColour(0xFF7A4AA8, 0xFF3A6AC8, (t - 0.66) / 0.34);
-            int reach = (int) Math.round(6 + 22 * t);
-            g.fill(-28, -3, -28 + reach, 0, temper);
-            g.fill(28 - reach, -3, 28, 0, temper);
-        }
-        g.fill(-28, 3, 28, 4, lerpColour(colour, 0xFF000000, 0.4));
-        // The tongs: jaws on the billet, reins up out of the panel.
-        g.fill(-4, -7, 4, -4, 0xFF4A4A52);
-        g.fill(-3, -24, -1, -7, 0xFF3A3A42);
-        g.fill(1, -24, 3, -7, 0xFF3A3A42);
-        g.pose().popPose();
-        if (heat > 0.4 && game != null && !game.dipped()) {
-            for (int i = 0; i < 4; i++) {
-                float ph = (time * 0.7f + i * 9) % 30;
-                int x = cx - 18 + i * 12 + (int) (Math.sin(time * 0.3 + i) * 2);
-                g.fill(x, (int) (cy - 8 - ph), x + 1, (int) (cy - 4 - ph), (int) (120 * (1 - ph / 30)) << 24 | 0xFFE0B0);
-            }
-        }
-    }
-
-    /** rf516: a cold snap: the bath goes icy pale, with frost creeping in from the trough's sides. */
-    private void drawFrost(GuiGraphics g, int cx, int ty, float time) {
-        int x0 = cx - TROUGH_W / 2 + 6, x1 = cx + TROUGH_W / 2 - 6, top = ty + 6, bottom = ty + TROUGH_H - 6;
-        g.fill(x0, top, x1, bottom, 0x70BFE8FF);
-        Random r = new Random(516);
-        for (int i = 0; i < 40; i++) {
-            boolean left = i % 2 == 0;
-            int reach = 4 + r.nextInt(18);
-            int y = top + r.nextInt(Math.max(1, bottom - top));
-            int x = left ? x0 + r.nextInt(reach) : x1 - r.nextInt(reach);
-            g.fill(x, y, x + 2, y + 1, (int) (180 + 60 * Math.sin(time * 0.3 + i)) << 24 | 0xF0FAFF);
-        }
-        text(g, Component.translatable("screen.relicforge.workshop.cold_snap"), x0 + 4, top + 2, x1 - x0 - 8, 0xFFDDF4FF);
-    }
-
-    private void drawSteam(GuiGraphics g, int cx, int ty) {
-        for (float[] s : steam) {
-            int a = (int) Math.min(150, s[3] * 8);
-            int r = 3 + (int) s[2];
-            int x = cx + (int) s[0], y = ty + 4 + (int) s[1];
-            g.fill(x - r, y - r, x + r, y + r, a << 24 | 0xD8DCE4);
-        }
+        view.draw(canvas(g, mouseX, mouseY), scene(), game, medium, open.heat(), QuenchGame.Trough.of(open.rigOf()), partialTick, time);
+        if (game == null) centred(g, Component.translatable("screen.relicforge.workshop.medium"), px + panelW / 2, py + 26, TEXT);
     }
 
     @Override

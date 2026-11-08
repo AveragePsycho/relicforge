@@ -28,7 +28,9 @@ public final class Particles {
         /** Fine dust (its colour given) that hangs and sinks. */
         DUST,
         /** A star-shaped glint that stays put and twinkles out. */
-        GLINT
+        GLINT,
+        /** A bubble in a liquid: rises, wobbles, and bursts at {@link #surface}. */
+        BUBBLE
     }
 
     private static final class P {
@@ -44,6 +46,8 @@ public final class Particles {
     public double floor = Double.NaN;
     /** The floor's left and right ends: past them things fall on through. */
     public double floorX0 = -1e9, floorX1 = 1e9;
+    /** A liquid's surface (screen y) where bubbles burst, or NaN. */
+    public double surface = Double.NaN;
     private static final int CAP = 400;
 
     public Particles(long seed) {
@@ -122,6 +126,11 @@ public final class Particles {
         for (int i = 0; i < count; i++) add(Kind.DUST, x + rand() * w, y + spread(2), spread(0.3), -0.1 - rand() * 0.2, 20 + (int) (rand() * 25), 1, colour);
     }
 
+    /** Bubbles rising from ({@code x, y}) across {@code w}. */
+    public void bubbles(double x, double y, double w, int count) {
+        for (int i = 0; i < count; i++) add(Kind.BUBBLE, x + rand() * w, y, spread(0.2), -0.6 - rand() * 0.9, 40, rand() < 0.3 ? 2 : 1, 0);
+    }
+
     public void glint(double x, double y, int colour) {
         add(Kind.GLINT, x, y, 0, 0, 10, 3, colour == 0 ? 0xFFFFFFFF : colour);
     }
@@ -170,6 +179,11 @@ public final class Particles {
                     p.vy = p.vy * 0.9 + 0.03;
                 }
                 case GLINT -> {}
+                case BUBBLE -> {
+                    p.vx = p.vx * 0.8 + spread(0.25);
+                    p.vy = Math.max(-2, p.vy - 0.05);
+                    if (!Double.isNaN(surface) && p.y + p.vy <= surface) p.life = p.age + 1;
+                }
             }
             p.x += p.vx;
             p.y += p.vy;
@@ -235,6 +249,11 @@ public final class Particles {
                     c.fill(ix, iy, ix + s, iy + s, col);
                 }
                 case DUST -> c.fill(ix, iy, ix + 1, iy + 1, Px.alpha(p.colour, 0.6 * (1 - t)));
+                case BUBBLE -> {
+                    int r = (int) p.size;
+                    c.fill(ix - r, iy - r, ix + r + 1, iy + r + 1, 0x70E8F4FF);
+                    c.fill(ix - r, iy - r, ix - r + 1, iy - r + 1, 0xC0FFFFFF);
+                }
                 case GLINT -> {
                     double s = p.size * Math.sin(Math.PI * t);
                     int col = Px.alpha(p.colour, 1 - t * 0.5), r = (int) Math.round(s);

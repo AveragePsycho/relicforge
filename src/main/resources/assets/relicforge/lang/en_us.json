@@ -1686,7 +1686,7 @@
   "screen.relicforge.workshop.hint.shape": "Strike as the marker crosses the glowing mark: left click or Space for a light mark, right click or H for a heavy (red) one. A perfect streak of three or more makes the anvil ring.",
   "screen.relicforge.workshop.hint.resonance": "Turn rings (drag, scroll, A/D; pick with a click or 1-5) so every notch points up. Rings are coupled: a turn drags its partners along and pushes clashing rings back. Enter locks.",
   "screen.relicforge.workshop.hint.inscribe": "Draw each rune dot to dot on the lattice in one stroke, green to red. Guided runes fade once you start; memory runes are only glimpsed. Hold B to hide a guide and over-inscribe. Pick a choice for each slot (1-3).",
-  "screen.relicforge.workshop.hint.quench": "Hold the mouse or Space to dip, let go to lift. Lift before the gap reaches the white line, dip again once it's green. The faster the core crosses the blue band, the harder it sets.",
+  "screen.relicforge.workshop.hint.quench": "Hold the mouse or Space to dip, let go to lift. Lift before the gap dial's needle reaches the red, dip again once it's back in the green. The faster the core's bead crosses the blue band, the harder it sets.",
   "screen.relicforge.workshop.quench.gap": "Skin to core",
   "screen.relicforge.workshop.quench.under": "In the trough",
   "screen.relicforge.workshop.quench.lifted": "Lifted",
@@ -15827,5 +15827,13 @@
   "relicforge.ponder.foundry.text_8": "Fed like a table. Casts a block of the bottom layer.",
   "relicforge.ponder.foundry.text_9": "Holds more fuel. Lava only goes in with one, and only lava melts Fabled and Mythic.",
   "relicforge.ponder.foundry.text_10": "Joins another walled hollow: more room, a faster melt.",
-  "screen.relicforge.bench.purity": "Purity"
+  "screen.relicforge.bench.purity": "Purity",
+  "screen.relicforge.bench.blow.clean": "Clean",
+  "screen.relicforge.bench.blow.heavy": "Heavy",
+  "screen.relicforge.bench.blow.tap": "Tap",
+  "screen.relicforge.bench.blow.whiff": "Whiff",
+  "screen.relicforge.bench.hard": "Hardness",
+  "screen.relicforge.bench.strain": "Strain",
+  "screen.relicforge.bench.plate": "Plate",
+  "screen.relicforge.bench.rivets": "Rivets"
 }
