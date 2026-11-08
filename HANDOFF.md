@@ -13970,6 +13970,23 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf788: Ponder scenes play inside the Smith's Guide (Jams 2026-11-08, "Scenes play inside the page")
+
+Not playtested; compiled against the real Ponder only by the GitHub build.
+- `core/guide/visual/ScenePlayer`: a page that plays Ponder scenes in its picture box (158 wide), the scene's title and
+  current line beside it, controls under it (play/pause, restart, previous/next beat, scrub bar with the beats marked,
+  quarter turns). Several scenes share a page through arrows. Holds the end 3 s, then plays again.
+- `Canvas.Scene` + `Canvas.scene(id)` / `Canvas.scene(scene, box)`: null/false offline, so previews and tests draw the
+  fallback (the build turning, "press the Ponder key in the world"). `GuiCanvas` hands both to `PonderCompat`.
+- `compat/PonderGuide`: compiles the scene with `PonderIndex.getSceneAccess().compile(component)`, ticks/seeks it, and draws
+  it the way PonderUI.renderScene does (projection z hack, level lighting), laid out for a 340x230 view and scaled into the
+  box, scissored. Uses Ponder's foundation classes (PonderScene, SceneTransform, catnip LerpedFloat/DefaultSuperRenderTypeBuffer),
+  so `PonderCompat` guards it: on any LinkageError/RuntimeException it stops trying and pages fall back.
+- Ponder's speech bubbles are laid out for a whole screen and aren't drawn; `PonderScenes.play` records each scene's
+  current line with `scene.addInstruction` callbacks (`PonderScenes.caption`), which the page writes beside the box.
+- Pages: workshop chapter after the foundry page (kiln + foundry), forge chapter after Example builds (every station).
+- Preview the controls offline: `PREVIEW_OPTS=-Dscene=true tools/guide_preview/render.sh workshop 3 1 1 name 3`.
+
 ## rf781: Ponder scenes face the camera (Jams 2026-11-07: "many are rotated in the wrong direction")
 
 Not playtested. Ponder looks down from the north-west (it sees tops, north and west faces), but the guide's examples put the

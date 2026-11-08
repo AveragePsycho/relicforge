@@ -13,6 +13,7 @@ import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.createmod.ponder.api.scene.Selection;
 import net.createmod.ponder.foundation.PonderIndex;
+import net.createmod.ponder.foundation.PonderScene;
 import net.createmod.ponder.foundation.ui.PonderUI;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.Direction;
@@ -83,9 +84,17 @@ final class PonderScenes implements PonderPlugin {
         return out;
     }
 
+    /** rf788: each scene's line now, for the guide's player to write beside it (Ponder's own bubbles are screen-sized). */
+    private static final java.util.Map<PonderScene, String> CAPTIONS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    static String caption(PonderScene scene) {
+        return CAPTIONS.get(scene);
+    }
+
     /** Plays a demo's steps through Ponder. */
     static void play(BuildDemo demo, SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(demo.id(), BuildDemo.render(demo.title(), k -> I18n.get(k)));
+        scene.addInstruction(ps -> CAPTIONS.remove(ps));
         scene.configureBasePlate(0, 0, demo.plate());
         if (demo.plate() > 7) scene.scaleSceneView(7f / demo.plate());
         scene.showBasePlate();
@@ -97,8 +106,10 @@ final class PonderScenes implements PonderPlugin {
                 scene.idle(6);
             } else if (step instanceof BuildDemo.Text t) {
                 int[] at = t.at();
+                String line = BuildDemo.render(t.say(), k -> I18n.get(k));
+                scene.addInstruction(ps -> CAPTIONS.put(ps, line));
                 TextElementBuilder text = scene.overlay().showText(t.ticks())
-                        .text(BuildDemo.render(t.say(), k -> I18n.get(k)))
+                        .text(line)
                         .pointAt(util.vector().topOf(at[0], at[1], at[2]))
                         .placeNearTarget();
                 if (t.keyframe()) text.attachKeyFrame();

@@ -136,6 +136,8 @@ final class GuideContent {
                 .page(com.jams.relicforge.core.guide.visual.ForgePath::new, cap("workshop", "path"))
                 .page(() -> new com.jams.relicforge.core.guide.visual.StationViewer().showing("relic_forge", 0), cap("workshop", "kiln"))
                 .page(com.jams.relicforge.core.guide.visual.FoundryBuild::new, cap("workshop", "foundry"))
+                // rf788 (Jams 2026-11-08): the Ponder scenes, played on the page: the kiln built, then the whole foundry.
+                .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("build_relic_forge", "foundry"), cap("workshop", "watch"))
                 .page(() -> new CraftGrid(List.of(
                         CraftGrid.shaped(Icon.of("relic_forge"), "block.relicforge.relic_forge",
                                 "minecraft:bricks", "minecraft:bricks", "minecraft:bricks",
@@ -216,6 +218,7 @@ final class GuideContent {
                 .section("guide.relicforge.section.workshop.build")
                 .page(com.jams.relicforge.core.guide.visual.BuildOutDemo::new, cap("forge", "build"), "relicforge:workshop/station/forge_anvil")
                 .page(com.jams.relicforge.core.guide.visual.StationViewer::new, cap("forge", "builds"), "relicforge:workshop/station/forge_anvil")
+                .page(() -> com.jams.relicforge.core.guide.visual.ScenePlayer.builds("build_forge_anvil"), cap("forge", "watch"), "relicforge:workshop/station/forge_anvil")
                 // Kiln stones (Jams 2026-11-07, K5 A): what each wall stone does to a kiln.
                 .page(com.jams.relicforge.core.guide.visual.KilnStoneChart::new, cap("forge", "stones"), "relicforge:workshop/station/casting_table");
 

@@ -65,6 +65,42 @@ public interface Canvas {
         return false;
     }
 
+    /**
+     * A Ponder scene ({@code assets/relicforge/ponder/<id>}, e.g. "build_lathe"), played on a guide page
+     * ({@code visual.ScenePlayer}). The page owns it: it ticks it, seeks it and draws it through {@link #scene(Scene, int, int, int, int, float)}.
+     */
+    interface Scene {
+        /** One tick forward (twenty a second while playing). */
+        void tick();
+
+        /** Ticks played, and the whole scene's length. */
+        int time();
+
+        int length();
+
+        /** The keyframes' times, in order (the scene's beats: each new step of the build). */
+        int[] keyframes();
+
+        /** Jumps to {@code time}, from the start if it's behind. */
+        void seek(int time);
+
+        /** Turns the view a quarter turn (+1 clockwise, -1 back). */
+        void turn(int quarters);
+
+        /** The line the scene is saying now (rendered text, not a key), or null before the first. */
+        String caption();
+    }
+
+    /** rf788: the Ponder scene {@code id}, or null where it can't be played (no Ponder, offline previews and tests). */
+    default Scene scene(String id) {
+        return null;
+    }
+
+    /** rf788: draws {@code scene} in the box; false where it can't. */
+    default boolean scene(Scene scene, int x, int y, int w, int h, float partial) {
+        return false;
+    }
+
     /** The mouse is over this box (false where there's no mouse, as in tests). */
     default boolean hovering(int x, int y, int w, int h) {
         return false;

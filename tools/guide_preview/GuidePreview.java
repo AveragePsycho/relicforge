@@ -36,6 +36,29 @@ public class GuidePreview {
     }
 
     static final class Img implements com.jams.relicforge.core.guide.Canvas {
+        /** -Dscene=true: a stand-in scene (a striped box, a line of text, beats on the bar) to lay out ScenePlayer's controls. */
+        @Override
+        public Scene scene(String id) {
+            if (System.getProperty("scene") == null) return null;
+            return new Scene() {
+                int t = 140;
+                public void tick() { t++; }
+                public int time() { return t; }
+                public int length() { return 600; }
+                public int[] keyframes() { return new int[]{25, 110, 200, 290, 380, 470}; }
+                public void seek(int time) { t = time; }
+                public void turn(int q) {}
+                public String caption() { return "Walls round a closed hollow make the kiln. This hollow holds 4 blocks of air, and more air holds more metal."; }
+            };
+        }
+
+        @Override
+        public boolean scene(Scene s, int x, int y, int w, int h, float partial) {
+            if (System.getProperty("scene") == null) return false;
+            for (int i = 0; i < h; i += 8) fill(x, y + i, x + w, y + Math.min(h, i + 4), 0xFF2A3440);
+            return true;
+        }
+
         final BufferedImage img;
         final Graphics2D g;
         final int S;

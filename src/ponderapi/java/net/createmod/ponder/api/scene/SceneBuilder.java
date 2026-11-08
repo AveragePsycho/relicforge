@@ -21,4 +21,6 @@ public interface SceneBuilder {
 	void markAsFinished();
 
 	void rotateCameraY(float degrees);
+
+	void addInstruction(java.util.function.Consumer<net.createmod.ponder.foundation.PonderScene> callback);
 }

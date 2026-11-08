@@ -35,6 +35,35 @@ public final class PonderCompat {
         }
     }
 
+    /** rf788: a Relicforge scene to play on a guide page, or null (no Ponder, no such scene, or a Ponder we don't match). */
+    public static com.jams.relicforge.core.guide.Canvas.Scene guideScene(String id) {
+        if (!on || broken) return null;
+        try {
+            return PonderGuide.open(id);
+        } catch (RuntimeException | LinkageError ex) {
+            broken = true;
+            RelicForge.LOGGER.warn("Ponder: can't play scenes in the guide ({})", ex.toString());
+            return null;
+        }
+    }
+
+    /** rf788: draws a guide scene in its box; false (and the page falls back) if it can't. */
+    public static boolean drawGuideScene(net.minecraft.client.gui.GuiGraphics g, com.jams.relicforge.core.guide.Canvas.Scene scene,
+                                         int x, int y, int w, int h, float pt, float guiScale) {
+        if (broken || !(scene instanceof PonderGuide p)) return false;
+        try {
+            p.draw(g, x, y, w, h, pt, guiScale);
+            return true;
+        } catch (RuntimeException | LinkageError ex) {
+            broken = true;
+            RelicForge.LOGGER.warn("Ponder: can't draw scenes in the guide ({})", ex.toString());
+            return false;
+        }
+    }
+
+    /** Set once playing scenes in the guide failed: Ponder's insides moved, and the guide stops trying. */
+    private static boolean broken;
+
     /** The Ponder key: the looked-at Relicforge block's scenes, if it has any. */
     public static void lookAt(Minecraft mc) {
         if (!on || mc.level == null || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
