@@ -1,0 +1,44 @@
+{
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "relicforge:block/kiln/brick",
+  "top": "relicforge:block/kiln/brick_top",
+  "iron": "relicforge:block/kiln/iron",
+  "glass": "relicforge:block/kiln/glass",
+  "particle": "relicforge:block/kiln/brick"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    2,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#top"
+    },
+    "down": {
+     "texture": "#top"
+    }
+   }
+  }
+ ]
+}

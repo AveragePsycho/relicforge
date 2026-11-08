@@ -60,6 +60,7 @@ public final class ClientRegistration {
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.SHELF.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.CASTING_TABLE.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.SOUL_FONT.get(), com.jams.relicforge.client.workshop.HeldItemsRenderer::new);
+        event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.KILN_TANK.get(), com.jams.relicforge.client.workshop.KilnTankRenderer::new); // rf779d
         event.registerBlockEntityRenderer(com.jams.relicforge.registry.ModBlockEntities.QUICKSAND.get(),
                 com.jams.relicforge.client.vfx.Sand.Renderer::new);
         // Vault dungeons step 2: a protected block's ghost, drawn as the block it was, pale and see-through.

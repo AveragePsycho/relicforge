@@ -143,7 +143,10 @@ public final class AnvilView {
         Px.sunk(c, x0 + 4, top + 1, 3, 3, 0xFF0A0A0C);
     }
 
-    /** The work on the face: a lump drawn out toward a tapered bar, lumpy where blows missed, glowing with its heat. */
+    /**
+     * The work on the face: a rough lump that's squared up strike by strike into a square (true blows square it, misses
+     * leave it lumpy and bulged), glowing with its heat. Drawn flat, face on.
+     */
     private void drawWork(Canvas c, List<AnvilGame.Hit> hits, double heat) {
         double shaped = 0;
         int lumps = 0;
@@ -151,20 +154,32 @@ public final class AnvilView {
             shaped += h == AnvilGame.Hit.PERFECT ? 1 : h == AnvilGame.Hit.GOOD ? 0.6 : 0.1;
             if (h == AnvilGame.Hit.MISS) lumps++;
         }
-        double f = shaped / AnvilGame.STRIKES;
-        int len = (int) Math.round(22 + 50 * f);
-        double thick = 12 - 6 * f;
+        double f = Math.min(1, shaped / AnvilGame.STRIKES);
         int hot = Liquid.molten(Math.max(0, heat * 0.8)), body = heat > 0.15 ? Px.mix(0xFF3A3632, hot, Math.min(1, heat * 1.4)) : 0xFF3A3632;
-        int x0 = cx - len / 2 - 6;
-        if (heat > 0.3) Px.glow(c, cx - 6, face - thick / 2, len / 2.0 + 10, 14, Px.alpha(hot, 0.3 * heat));
-        for (int x = 0; x < len; x++) {
-            double t = x / (double) len;
-            double h = thick * (1 - f * 0.7 * Math.max(0, t - 0.45) / 0.55);
-            if (lumps > 0 && Math.abs(Math.sin(t * Math.PI * (1 + lumps))) > 0.85) h += 2;
-            int hh = (int) Math.max(2, Math.round(h));
-            c.fill(x0 + x, face - hh, x0 + x + 1, face, body);
-            c.fill(x0 + x, face - hh, x0 + x + 1, face - hh + 1, Px.lighter(body, 0.4));
-            c.fill(x0 + x, face - 1, x0 + x + 1, face, Px.darker(body, 0.4));
+        // From a squat round lump to a square block: half width and height, and how square its outline is.
+        double a = 15 - 4 * f, b = 8 + 3 * f, n = 2 + 10 * f * f, rough = (1 - f) * 0.22 + lumps * 0.05;
+        double ox = cx - 6, oy = face - b;
+        if (heat > 0.3) Px.glow(c, ox, oy, a + 12, b + 10, Px.alpha(hot, 0.3 * heat));
+        int k = 40;
+        double[] xs = new double[k], ys = new double[k];
+        for (int i = 0; i < k; i++) {
+            double t = i * Math.PI * 2 / k, ct = Math.cos(t), st = Math.sin(t);
+            double r = 1 + rough * (0.6 * Math.sin(3 * t + lumps * 1.7) + 0.4 * Math.sin(5 * t + 0.9 + lumps));
+            xs[i] = ox + a * r * Math.signum(ct) * Math.pow(Math.abs(ct), 2 / n);
+            ys[i] = Math.min(face, oy + b * r * Math.signum(st) * Math.pow(Math.abs(st), 2 / n));
+        }
+        Px.poly(c, xs, ys, Px.darker(body, 0.5));
+        for (int i = 0; i < k; i++) {
+            xs[i] = ox + (xs[i] - ox) * 0.94;
+            ys[i] = oy + (ys[i] - oy) * 0.94;
+        }
+        Px.poly(c, xs, ys, body);
+        // A lit edge along the top, scale specks as it cools.
+        c.fill((int) (ox - a * 0.7), (int) (oy - b * 0.94) + 1, (int) (ox + a * 0.7), (int) (oy - b * 0.94) + 2, Px.lighter(body, 0.35));
+        int specks = (int) ((1 - heat) * 8);
+        for (int i = 0; i < specks; i++) {
+            int sx = (int) (ox - a * 0.8 + (Px.hash(i, 1, 93) & 0xFF) / 255.0 * a * 1.6), sy = (int) (oy - b * 0.8 + (Px.hash(i, 2, 93) & 0xFF) / 255.0 * b * 1.6);
+            c.fill(sx, sy, sx + 1, sy + 1, 0x90201810);
         }
     }
 

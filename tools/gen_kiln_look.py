@@ -10,7 +10,7 @@ automatic corners), Casting Basin, Casting Table, Chimney.
 Numbers other code draws against (keep them; the liquids thread's ClientCastFx uses them):
   Faucet outlet x 6-10, z 6-10 (facing north), bottom y 4.  Output Spout nozzle x 7-9, bottom y 0.
   Pour Channel floor top y 2, walls x 3-13 (inner 5-11), a 4x4 hole x 6-10 when down=true.
-  Casting Table seat y 13 (HeldItemsRenderer).  Casting Basin floor y 3, rim y 14.  Kiln Tank inside 2-14 every way.
+  Casting Table seat y 13 (HeldItemsRenderer).  Casting Basin floor y 3, rim y 14.  Kiln Tank inside 0.5-15.5 across, 2-14 up (to the edge where joined).
 
 Writes models, blockstates and item models (recipes, loot and names stay with gen_kiln_parts.py / gen_station_parts.py,
 which no longer write these models). Run from the repo root: python3 tools/gen_kiln_look.py. Deterministic.
@@ -67,9 +67,12 @@ def edges(skip=(), tex='iron', w=1.5, lo=0.0, hi=16.0):
 
 
 def casing(open_faces=(), tex='brick', top='top'):
-    """Seared brick 0.25 inside the iron edges; open_faces leaves those faces off (a door or bore is built there)."""
-    faces = [f for f in FACES if f not in open_faces]
-    return [box((0.25, 0.25, 0.25), (15.75, 15.75, 15.75), tex, faces=faces, up=top, down=top)] + edges()
+    """Seared brick 0.25 inside the iron edges; open_faces leaves those faces off (a door or bore is built there). The
+    top and bottom are flush plates inside the edge bars (Jams 2026-11-08: the Casting Forge's underside showed through)."""
+    faces = [f for f in FACES if f not in open_faces and f not in ('up', 'down')]
+    els = [box((0.25, 0.25, 0.25), (15.75, 15.75, 15.75), tex, faces=faces)]
+    els += [box((1.5, 0, 1.5), (14.5, 0, 14.5), top, faces=('down',)), box((1.5, 16, 1.5), (14.5, 16, 14.5), top, faces=('up',))]
+    return els + edges()
 
 
 def tub(frm, to, tex, t=1.0, floor=True, **per):
@@ -155,12 +158,12 @@ def casting_forge(tier=''):
             box((2, 12.5, 0.25), (3.5, 13.5, 1.25), 'brick', faces=('north', 'down', 'east')),
             box((12.5, 12.5, 0.25), (14, 13.5, 1.25), 'brick', faces=('north', 'down', 'west')),
             box((2, 1.5, 0.25), (14, 1.5, 1.25), 'brick', faces=('up',))]
-    # The door, painted 1:1 (kiln/forge_door*): its peep window is see-through to the glow 1.5 px behind it.
+    # The door, painted 1:1 (kiln/forge_door*): its peep window (y 6-10) is see-through to the glow 1.5 px behind it.
     els += [box((2, 1.5, 1.25), (14, 13.5, 1.25), 'door', faces=('north',), uv=(2, 2.5, 14, 14.5)),
-            glow_plane(5, 7, 11, 10, 2.75),
-            box((5, 7, 1.25), (11, 7, 2.75), 'mouth', faces=('up',)), box((5, 10, 1.25), (11, 10, 2.75), 'mouth', faces=('down',)),
-            box((5, 7, 1.25), (5, 10, 2.75), 'mouth', faces=('east',)), box((11, 7, 1.25), (11, 10, 2.75), 'mouth', faces=('west',))]
-    els += [box((x, 7, 1.5), (x + 0.75, 10, 2.0), 'iron') for x in (6.75, 8.5)]                  # the window's bars
+            glow_plane(5, 6, 11, 10, 2.75),
+            box((5, 6, 1.25), (11, 6, 2.75), 'mouth', faces=('up',)), box((5, 10, 1.25), (11, 10, 2.75), 'mouth', faces=('down',)),
+            box((5, 6, 1.25), (5, 10, 2.75), 'mouth', faces=('east',)), box((11, 6, 1.25), (11, 10, 2.75), 'mouth', faces=('west',))]
+    els += [box((x, 6, 1.5), (x + 0.75, 10, 2.0), 'iron') for x in (6.75, 8.5)]                  # the window's bars
     # Hinge straps across from the jamb, standing proud, with studs; a ring handle on the right leaf.
     for y in (3, 10.75):
         els += [box((2, y, 0.5), (6.5, y + 1.25, 1.25), 'strap'), box((1.5, y - 0.25, 0.25), (2.5, y + 1.5, 1.25), 'strap')]
@@ -193,29 +196,31 @@ def drain():
     return t, els
 
 
-def tank(fill=0, lava=False):
-    """A tank you see into: a brick floor and lid, brick corner posts in the iron frame, glass on all four sides, the
-    fuel standing inside at fill quarters (coal heaped, or lava lit), and brass gauge marks on the front left post."""
-    t = {k: T[k] for k in ('brick', 'top', 'iron', 'glass', 'brass')}
-    t['fuel'] = T['lava'] if lava else T['coal']
-    els = edges()
-    els += [box((1.5, 0.25, 1.5), (14.5, 2, 14.5), 'top', faces=('up', 'down')),                 # floor
-            box((1.5, 14, 1.5), (14.5, 15.75, 14.5), 'top', faces=('up', 'down')),               # lid
-            box((0.25, 0.25, 0.25), (15.75, 2, 15.75), 'brick', faces=('north', 'south', 'east', 'west', 'down')),
-            box((0.25, 14, 0.25), (15.75, 15.75, 15.75), 'brick', faces=('north', 'south', 'east', 'west', 'up'))]
-    # Glass panes between the posts, facing out (the far ones vanish from inside, as vanilla glass does).
-    els += [box((1.5, 2, 1), (14.5, 14, 1), 'glass', faces=('north',)),
-            box((1.5, 2, 15), (14.5, 14, 15), 'glass', faces=('south',)),
-            box((1, 2, 1.5), (1, 14, 14.5), 'glass', faces=('west',)),
-            box((15, 2, 1.5), (15, 14, 14.5), 'glass', faces=('east',))]
-    if fill > 0:
-        h = 2 + 12 * fill / 4
-        els.append(box((1.75, 2, 1.75), (14.25, h, 14.25), 'fuel', faces=('north', 'south', 'east', 'west', 'up'),
-                       shade=not lava, uv=(0, 0, 16, 16) if lava else None))
-    # Gauge: three brass ticks on the front left upright, and a brass name plate on the lid's front.
-    els += [box((1.5, y, -0.25), (2.75, y + 0.5, 0), 'brass') for y in (5, 8, 11)]
-    els += [box((6, 14.25, -0.25), (10, 15.25, 0.25), 'brass')]
-    return t, els
+def tank_parts():
+    """The Kiln Tank as multipart pieces, so tanks that share a face read as one tank (Jams 2026-11-08): a lid when
+    nothing is joined above, a floor when nothing is joined below, glass on each unjoined side (at 0.5, facing out), and
+    iron corner posts only where neither of the corner's sides is joined (the post's top and bottom thirds only where the
+    lid or floor is gone, so they never sit in the slabs). All north/west-based; the blockstate turns them. The contents
+    are drawn by the liquids thread's renderer across a joined group (inner box 0.5-15.5 across; 2-14 up, or to the
+    block's edge where joined)."""
+    t = {k: T[k] for k in ('brick', 'top', 'iron', 'glass')}
+    lid = [box((0, 14, 0), (16, 16, 16), 'iron', up='top', down='top')]
+    floor = [box((0, 0, 0), (16, 2, 16), 'iron', up='top', down='top')]
+    glass = [box((0, 0, 0.5), (16, 16, 0.5), 'glass', faces=('north',))]
+    post = [box((0, 2, 0), (1.5, 14, 1.5), 'iron')]
+    post_top = [box((0, 14, 0), (1.5, 16, 1.5), 'iron')]
+    post_bottom = [box((0, 0, 0), (1.5, 2, 1.5), 'iron')]
+    return t, lid, floor, glass, post, post_top, post_bottom
+
+
+def tank_item(lid, floor, glass, post, post_top, post_bottom):
+    """A lone tank for the hand and the inventory, lava standing three quarters up (no renderer draws an item's fill)."""
+    els = lid + floor + glass + turn(glass, 'east') + turn(glass, 'south') + turn(glass, 'west')
+    for side in ('north', 'east', 'south', 'west'):
+        els += turn(post, side)
+    els += [box((0.75, 2, 0.75), (15.25, 11, 15.25), 'fuel', faces=('north', 'south', 'east', 'west', 'up'), shade=False,
+                uv=(0, 0, 16, 16))]
+    return els
 
 
 def duct_parts():
@@ -240,27 +245,26 @@ def duct_parts():
 
 
 def faucet():
-    """Hangs on a drain's face (back at z 16, pointing north): a riveted iron back plate, a brick trough with an open
-    top running out to an iron nozzle turned down over the block's middle (x 6-10, z 6-10, bottom y 4), and a brass
-    valve wheel on a stem over the trough."""
-    t = {k: T[k] for k in ('brick', 'top', 'iron', 'plate', 'brass', 'mouth')}
-    els = [box((3.5, 4, 14.5), (12.5, 13, 16), 'plate', north='plate', uv=None)]
-    els += [box((3, 4, 14), (13, 5, 16), 'iron'), box((3, 12, 14), (13, 13, 16), 'iron')]     # its edge bands
-    # The trough: floor y 6-7, walls to 9.5, from the plate to the nozzle.
-    els += [box((5, 6, 8), (11, 7, 14.5), 'brick', up='top'),
-            box((5, 7, 8), (6, 9.5, 14.5), 'brick'), box((10, 7, 8), (11, 9.5, 14.5), 'brick')]
-    # The nozzle: an iron box over the middle, open below, its rim a brass band.
-    els += [box((5.5, 5, 5.5), (10.5, 9.5, 6.5), 'iron'),                                    # its front wall
-            box((5.5, 5, 6.5), (6.5, 9.5, 10.5), 'iron'), box((9.5, 5, 6.5), (10.5, 9.5, 10.5), 'iron'),
-            box((5.5, 5, 10.5), (10.5, 6, 11), 'iron'),
-            box((6, 4, 6), (10, 5, 10), 'iron', faces=('north', 'south', 'east', 'west')),     # the lip
-            box((6.5, 4, 6.5), (9.5, 4, 9.5), 'mouth', faces=('down',), uv=(0, 0, 16, 16)),
-            box((6.5, 6, 6.5), (9.5, 6, 9.5), 'mouth', faces=('up',), uv=(0, 0, 16, 16)),
-            box((5.25, 8, 5.25), (10.75, 9, 10.75), 'brass', faces=('north', 'south', 'east', 'west', 'up', 'down'))]
-    # The valve: a stem up from the trough's back, a wheel of four spokes.
-    els += [box((7.5, 9.5, 11.5), (8.5, 13, 12.5), 'iron'),
-            box((5, 13, 11.5), (11, 14, 12.5), 'brass'), box((7.5, 13, 9), (8.5, 14, 15), 'brass'),
-            box((6.5, 13.25, 10.5), (9.5, 14.25, 13.5), 'iron')]
+    """Hangs on a drain's face (back toward z 16, pointing north), one iron body (Jams 2026-11-08: the spigot looked loose):
+    a bolted flange that stops at z 15.2, clear of the drain's collar standing 0.75 into this cell (it fought the collar);
+    an open iron trough running out over the block's middle, and the spigot turned straight down under its end, its mouth
+    x 6-10, z 6-10, bottom y 4, with a brass collar; a brass valve wheel on a valve body bridging the trough's walls."""
+    t = {k: T[k] for k in ('iron', 'plate', 'brass', 'mouth', 'top')}
+    els = [box((3.5, 4.5, 14), (12.5, 12.5, 15.2), 'plate')]
+    els += [box((x, y, 13.75), (x + 1, y + 1, 14), 'brass') for x in (4, 11) for y in (5, 11)]        # flange bolts
+    # The trough: floor y 7-8 from the flange to the spigot, walls to y 10.
+    els += [box((5.5, 7, 6), (10.5, 8, 14), 'iron', up='top'),
+            box((5.5, 8, 6), (6.5, 10, 14), 'iron'), box((9.5, 8, 6), (10.5, 10, 14), 'iron'),
+            box((6.5, 8, 6), (9.5, 10, 7), 'iron')]                                                    # its end wall
+    # The spigot: straight down from under the trough's end; dark inside at its mouth.
+    els += [box((6, 4, 6), (10, 7, 10), 'iron', down='mouth'),
+            box((5.75, 5, 5.75), (10.25, 6, 10.25), 'brass')]
+    # The valve: a stem across the trough's middle, a wheel of four spokes over it.
+    els += [box((5.5, 10, 10.25), (10.5, 11, 11.75), 'iron'),                # a bridge across the trough's walls
+            box((7.25, 11, 10.25), (8.75, 12, 11.75), 'iron'),             # the valve body on it
+            box((7.5, 12, 10.5), (8.5, 12.25, 11.5), 'iron'),
+            box((5.5, 12.25, 10.5), (10.5, 13.25, 11.5), 'brass'), box((7.5, 12.25, 8.5), (8.5, 13.25, 13.5), 'brass'),
+            box((7, 12.5, 10), (9, 13.5, 12), 'iron')]
     return t, els
 
 
@@ -400,17 +404,31 @@ def main():
         write(f'{A}/blockstates/{name}.json', {'variants': facing_variants(name)})
         write(f'{A}/models/item/{name}.json', {'parent': f'relicforge:block/{name}'})
 
-    # Kiln Tank: a model per fill and fuel.
-    variants = {}
-    for fill in range(5):
-        for lava in (False, True):
-            n = f'kiln_tank_{fill}' + ('_lava' if lava else '')
-            t, els = tank(fill, lava)
-            write(f'{A}/models/block/{n}.json', model(t, els))
-            for k, v in facing_variants(n).items():
-                variants[f'{k},fill={fill},lava={str(lava).lower()}'] = v
-    write(f'{A}/blockstates/kiln_tank.json', {'variants': variants})
-    write(f'{A}/models/item/kiln_tank.json', {'parent': 'relicforge:block/kiln_tank_3_lava'})
+    # Kiln Tank: multipart, joined tanks read as one (no frames or glass between them); no contents in the models.
+    t, lid, floor, glass, post, post_top, post_bottom = tank_parts()
+    for n, els in (('lid', lid), ('floor', floor), ('glass', glass), ('post', post), ('post_top', post_top),
+                   ('post_bottom', post_bottom)):
+        write(f'{A}/models/block/kiln_tank_{n}.json', part_model(t, els))
+    for fill in range(5):  # the old per-fill models are gone
+        for lava in ('', '_lava'):
+            old = f'{A}/models/block/kiln_tank_{fill}{lava}.json'
+            if os.path.exists(old):
+                os.remove(old)
+    mp = [{'when': {'up': 'false'}, 'apply': {'model': 'relicforge:block/kiln_tank_lid'}},
+          {'when': {'down': 'false'}, 'apply': {'model': 'relicforge:block/kiln_tank_floor'}}]
+    corner = {'north': 'west', 'east': 'north', 'south': 'east', 'west': 'south'}   # a piece's two sides, turned
+    for side in ('north', 'east', 'south', 'west'):
+        y = ROT[side][1]
+        a = lambda m: dict({'model': f'relicforge:block/kiln_tank_{m}'}, **({'y': y} if y else {}))
+        mp.append({'when': {side: 'false'}, 'apply': a('glass')})
+        both = {side: 'false', corner[side]: 'false'}
+        mp.append({'when': both, 'apply': a('post')})
+        mp.append({'when': dict(both, up='true'), 'apply': a('post_top')})
+        mp.append({'when': dict(both, down='true'), 'apply': a('post_bottom')})
+    write(f'{A}/blockstates/kiln_tank.json', {'multipart': mp})
+    t['fuel'] = T['lava']
+    write(f'{A}/models/block/kiln_tank.json', model(t, tank_item(lid, floor, glass, post, post_top, post_bottom)))
+    write(f'{A}/models/item/kiln_tank.json', {'parent': 'relicforge:block/kiln_tank'})
 
     # Kiln Duct: multipart, a bore on every joined side (automatic corners), plain brick elsewhere.
     t, core, plain, port = duct_parts()

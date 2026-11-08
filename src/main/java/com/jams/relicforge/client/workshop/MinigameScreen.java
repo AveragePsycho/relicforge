@@ -281,9 +281,17 @@ public abstract class MinigameScreen extends Screen {
 
     // --- input, mapped into the scaled space -------------------------------------------------------
 
+    /**
+     * Whether a game is running that leaving would cost (false: Escape just closes, no Leave / Stay). Screens with a setup
+     * step that nothing rides on yet (the Casting Forge before Melt) say false there.
+     */
+    protected boolean underway() {
+        return true;
+    }
+
     /** P13: Escape before a result asks first; true when it was taken here. */
     private boolean askLeave() {
-        if (sent || practice() || report != null) return false;
+        if (sent || practice() || report != null || !underway()) return false;
         if (confirming) {
             onClose();
         } else {
