@@ -35,12 +35,19 @@ import java.util.Map;
  *       to take one back. The mold wants its units exactly; a material this kiln can't get hot enough for sits cold and
  *       grey. Then Melt.</li>
  *   <li><b>Melt.</b> The bellows, as the furnace always played ({@link HeatScreen}).</li>
- *   <li><b>Skim.</b> Dross floats on the melt: click the dark flecks to drag them off before the pour. Space pours.</li>
+ *   <li><b>Skim.</b> Dross floats on the melt: click a dark fleck to lift it on the skimmer, then carry it over the slag bucket
+ *   to tip it in, one at a time, before the pour. Space pours.</li>
  *   <li><b>Pour.</b> Hold the mouse (or Space) to tip the kiln, let go to level it. The mold fills along its channel,
  *       and where it narrows the pour must slow: a trickle skins over and goes dark (a cold shut), a flood splashes.</li>
  * </ol>
  */
 public class CastScreen extends HeatScreen {
+    /** Before Melt nothing is in the kiln yet: closing costs nothing, so it doesn't ask. */
+    @Override
+    protected boolean underway() {
+        return phase != Phase.LOAD;
+    }
+
     private enum Phase { LOAD, MELT, SKIM, POUR }
 
     /** One shelf entry: a metal (material set), or for a relic cast a shard or a relic (relic forging rework). */
@@ -81,6 +88,9 @@ public class CastScreen extends HeatScreen {
     private final double[][] dross;
     private final boolean[] skimmed;
     private int skimmedCount, skimTicks;
+    /** The fleck on the skimmer, carried to the slag bucket (-1 none); where the mouse was last drawn. */
+    private int carried = -1;
+    private double skimMouseX, skimMouseY;
     // The pour.
     private CastGame pour;
     private final List<Integer> tilts = new ArrayList<>();
@@ -419,6 +429,17 @@ public class CastScreen extends HeatScreen {
                     if (d[1] < 0.05 || d[1] > 0.95) d[3] = -d[3];
                 }
                 castView.tickSkim(pool());
+                // A loaded skimmer carried over the slag bucket tips its fleck in.
+                if (carried >= 0) {
+                    int[] b = com.jams.relicforge.core.workshop.view.CastView.bucket(pool());
+                    if (skimMouseX >= b[0] - 4 && skimMouseX < b[0] + b[2] + 4 && skimMouseY >= b[1] - 10 && skimMouseY < b[1] + b[3]) {
+                        carried = -1;
+                        skimmedCount++;
+                        castView.dropped(pool());
+                        sound(SoundEvents.GRAVEL_FALL, 1.2f, 0.5f);
+                        if (skimmedCount == flecks) startPour();
+                    }
+                }
                 if (skimTicks > 20 * 12) startPour();
             }
             case POUR -> {
@@ -435,6 +456,11 @@ public class CastScreen extends HeatScreen {
 
     private void startPour() {
         if (phase != Phase.SKIM) return;
+        if (carried >= 0) {
+            // Still on the spoon when the skim ends: it slides back in and counts for nothing.
+            castView.spilled();
+            carried = -1;
+        }
         phase = Phase.POUR;
         pour = lean != null ? CastGame.matrix(lean, open.window()) : new CastGame(kind, open.window());
         for (String id : clutch().keySet()) {
@@ -466,6 +492,8 @@ public class CastScreen extends HeatScreen {
                 return super.clicked(mouseX, mouseY, button);
             }
             case SKIM -> {
+                // One fleck at a time: the skimmer has to be emptied in the bucket before it takes another.
+                if (carried >= 0) return true;
                 int[] pool = pool();
                 for (int i = 0; i < flecks; i++) {
                     if (skimmed[i]) continue;
@@ -473,10 +501,9 @@ public class CastScreen extends HeatScreen {
                     double fx = at[0], fy = at[1];
                     if (Math.abs(mouseX - fx) <= 6 && Math.abs(mouseY - fy) <= 5) {
                         skimmed[i] = true;
-                        castView.skimmed(fx, fy);
-                        skimmedCount++;
+                        carried = i;
+                        castView.picked(fx, fy);
                         sound(SoundEvents.BUCKET_FILL, 1.4f, 0.4f);
-                        if (skimmedCount == flecks) startPour();
                         return true;
                     }
                 }
@@ -522,7 +549,7 @@ public class CastScreen extends HeatScreen {
 
     /** The melt's pool on the skim: x, y, w, h. */
     private int[] pool() {
-        return new int[]{px + 30, py + 36, panelW - 60, 130};
+        return new int[]{px + 18, py + 36, panelW - 92, 130};
     }
 
     @Override
@@ -532,6 +559,8 @@ public class CastScreen extends HeatScreen {
             case MELT -> super.drawGame(g, mouseX, mouseY, partialTick);
             case SKIM -> {
                 castView.aim(mouseX, mouseY);
+                skimMouseX = mouseX;
+                skimMouseY = mouseY;
                 castView.drawSkim(canvas(g, mouseX, mouseY), scene(), pool(), dross, skimmed, purity, 1 - skimTicks / (20.0 * 12), partialTick,
                         ticks() + partialTick);
             }

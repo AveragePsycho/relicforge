@@ -20,7 +20,7 @@ import java.util.List;
  *
  * <p><b>Skim:</b> looking down into the crucible: the melt rolls with slow convection, dross floats on it as crusty
  * clumps that bob, and the skimmer (a perforated spoon) follows the mouse on a spring. Taking a fleck lifts it on the
- * spoon and flicks it onto the slag heap at the side.
+ * spoon, and the smith carries it out over the slag bucket by the kiln to tip it in.
  *
  * <p><b>Pour:</b> the crucible hangs in its cradle by the pouring lip (it pivots there, so the stream always falls in
  * the same place, down, into the mold's pour cup) and tips as the smith leans on its long shank. The mold is a sand
@@ -35,7 +35,8 @@ public final class CastView {
     private final List<Double> seams = new ArrayList<>();
     private int lastShuts;
     /** The lifted fleck riding the spoon, ticks since it was taken (-1 for none). */
-    private int carrying = -1;
+    private boolean carrying;
+    private int liftAge;
     private final List<double[]> slag = new ArrayList<>();
     private boolean lumen;
     private int tint = -1;
@@ -78,19 +79,36 @@ public final class CastView {
         skimY.to(y);
     }
 
-    /** A fleck taken at ({@code x, y}): it rides the spoon to the slag heap. */
-    public void skimmed(double x, double y) {
-        carrying = 0;
+    /** The slag bucket beside the crucible (x, y, w, h): carrying a fleck over it tips it in. */
+    public static int[] bucket(int[] pool) {
+        return new int[] {pool[0] + pool[2] + 16, pool[1] + pool[3] - 40, 36, 40};
+    }
+
+    /** A fleck lifted out at ({@code x, y}): it rides the spoon until it's carried over the bucket. */
+    public void picked(double x, double y) {
+        carrying = true;
+        liftAge = 0;
         fx.splash(x, y, melt(0.9), 5, 0.8);
+    }
+
+    /** The carried fleck tipped into the bucket at {@code pool}'s side. */
+    public void dropped(int[] pool) {
+        carrying = false;
+        int[] b = bucket(pool);
+        slag.add(new double[] {b[0] + 8 + fx.rand() * (b[2] - 16), b[1] + 6 - Math.min(5, slag.size() * 0.6)});
+        fx.dust(b[0] + 6, b[1] + 2, b[2] - 12, 0xFF5A4030, 4);
+        fx.chips(b[0] + b[2] / 2.0, b[1] + 2, 0xFF3A2A1E, 2, 0.6);
+    }
+
+    /** The carried fleck slid back into the melt (the skim ended with it still on the spoon). */
+    public void spilled() {
+        carrying = false;
     }
 
     public void tickSkim(int[] pool) {
         skimX.tick();
         skimY.tick();
-        if (carrying >= 0 && ++carrying > 14) {
-            slag.add(new double[] {pool[0] + pool[2] + 4 + fx.rand() * 10, pool[1] + pool[3] - 4 - slag.size() * 1.5});
-            carrying = -1;
-        }
+        if (carrying) liftAge++;
         if (fx.rand() < 0.3) fx.smoke(pool[0] + 20, pool[1] + 4, pool[2] - 40, 1);
         if (fx.rand() < 0.2) fx.embers(pool[0] + 20, pool[1] + pool[3] / 2.0, pool[2] - 40, 1);
         fx.tick();
@@ -138,7 +156,7 @@ public final class CastView {
                 double bob = Math.sin(time * 0.25 + i * 1.9) * 0.8;
                 drawFleck(c, p[0], p[1] + bob, i);
             }
-            for (double[] sl : slag) drawFleck(c, sl[0], sl[1], (int) sl[0]);
+            drawBucket(c, pool, time);
             fx.draw(c, partial);
             drawSkimmer(c, partial);
             // The time left: the rail at the foot.
@@ -157,12 +175,30 @@ public final class CastView {
         c.fill((int) x + 2, (int) y + 1, (int) x + 3, (int) y + 2, 0xFF140C08);
     }
 
+    /** The slag bucket: an iron pail with hoops, what's been skimmed heaped in its mouth. */
+    private void drawBucket(Canvas c, int[] pool, float time) {
+        int[] b = bucket(pool);
+        int x = b[0], y = b[1], w = b[2], h = b[3];
+        Px.ellipse(c, x + w / 2.0 + 2, y + h, w / 2.0 + 2, 4, 0x70000000);
+        Px.poly(c, new double[] {x, x + w, x + w - 4, x + 4}, new double[] {y + 4, y + 4, y + h, y + h}, 0xFF101114);
+        Px.poly(c, new double[] {x + 1, x + w - 1, x + w - 5, x + 5}, new double[] {y + 4, y + 4, y + h - 1, y + h - 1}, 0xFF4A4E56);
+        Px.poly(c, new double[] {x + 1, x + 6, x + 9, x + 5}, new double[] {y + 4, y + 4, y + h - 1, y + h - 1}, 0xFF6A6E76);
+        c.fill(x + 2, y + 12, x + w - 2, y + 14, 0xFF2A2C30);
+        c.fill(x + 4, y + h - 9, x + w - 4, y + h - 7, 0xFF2A2C30);
+        Px.ellipse(c, x + w / 2.0, y + 4, w / 2.0, 4, 0xFF2A2C30);
+        Px.ellipse(c, x + w / 2.0, y + 4, w / 2.0 - 2, 3, 0xFF140C08);
+        for (double[] sl : slag) drawFleck(c, sl[0], sl[1], (int) sl[0]);
+        // The bail handle, and a glow inviting the spoon when it's loaded.
+        Px.arc(c, x + w / 2.0, y + 4, w / 2.0 + 1, w / 2.0 + 2, Math.PI, Math.PI * 2, 0xFF6A6E76);
+        if (carrying) Px.glow(c, x + w / 2.0, y + 4, w / 2.0 + 4, 8, Px.alpha(0xFFFFC080, 0.18 + 0.08 * Math.sin(time * 0.4)));
+    }
+
     /** The skimmer: a long iron handle to a perforated bowl, held at the mouse. */
     private void drawSkimmer(Canvas c, float partial) {
         double x = skimX.at(partial), y = skimY.at(partial);
-        double lift = carrying >= 0 ? Math.min(1, carrying / 6.0) : 0;
+        double lift = carrying ? Math.min(1, liftAge / 6.0) : 0;
         double hx = x + 46, hy = y + 34 - lift * 20;
-        double by = y - lift * 24, bx = x + lift * 30;
+        double by = y - lift * 4, bx = x;
         Tools.rod(c, bx + 7, by + 3, hx, hy, 1.6, 0xFF5A5E66);
         Px.ellipse(c, bx + 2, by + 4, 10, 5, 0x50000000);
         Px.ellipse(c, bx, by + 1, 10, 6, 0xFF101114);
@@ -171,7 +207,11 @@ public final class CastView {
         for (int i = -2; i <= 2; i++) for (int j = -1; j <= 1; j += 2) if (Math.abs(i) + Math.abs(j) < 3)
             c.fill((int) Math.round(bx + i * 2.5), (int) Math.round(by + j * 1.2), (int) Math.round(bx + i * 2.5) + 1, (int) Math.round(by + j * 1.2) + 1, 0xFF101114);
         c.fill((int) bx - 6, (int) by - 4, (int) bx + 2, (int) by - 3, 0x60FFFFFF);
-        if (carrying >= 0) drawFleck(c, bx, by - 2, 3);
+        if (carrying) {
+            drawFleck(c, bx, by - 2, 3);
+            // Still hot off the melt: a faint glow under it, a wisp of smoke.
+            Px.glow(c, bx, by - 2, 7, 0x30FF8A30);
+        }
         Tools.handle(c, hx, hy, Math.atan2(hy - by, hx - bx), 14, 1.4);
     }
 

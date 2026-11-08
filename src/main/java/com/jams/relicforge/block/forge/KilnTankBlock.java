@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * (PipeBlock's six booleans): the frame between them goes (tools/gen_kiln_look.py, multipart) and the contents are drawn as
  * one column across the group.
  */
-public class KilnTankBlock extends KilnPartBlock {
+public class KilnTankBlock extends KilnPartBlock implements net.minecraft.world.level.block.EntityBlock {
     public static final IntegerProperty FILL = IntegerProperty.create("fill", 0, 4);
     public static final BooleanProperty LAVA = BooleanProperty.create("lava");
 
@@ -28,6 +28,12 @@ public class KilnTankBlock extends KilnPartBlock {
         BlockState s = defaultBlockState().setValue(FILL, 0).setValue(LAVA, false);
         for (BooleanProperty p : PipeBlock.PROPERTY_BY_DIRECTION.values()) s = s.setValue(p, false);
         registerDefaultState(s);
+    }
+
+    /** rf779d: its fuel is drawn by client.workshop.KilnTankRenderer, one column across joined tanks. */
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(net.minecraft.core.BlockPos pos, BlockState state) {
+        return new KilnTankBlockEntity(pos, state);
     }
 
     @Override

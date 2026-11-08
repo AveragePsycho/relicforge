@@ -59,8 +59,9 @@ final class ForgeGhosts {
         final CastView v = new CastView(5);
         final double[][] d = new double[6][4];
         final boolean[] gone = new boolean[6];
-        final int[] pool = {8 + 30, 6 + 40, 200, 110};
+        final int[] pool = {8 + 18, 6 + 36, 260 - 92, 130};
         int t, target;
+        boolean carrying;
         double mx = 200, my = 150;
         Skim() {
             java.util.Random r = new java.util.Random(3);
@@ -74,10 +75,15 @@ final class ForgeGhosts {
             for (int i = 0; i < d.length; i++) if (!gone[i]) { d[i][0] += d[i][2]; d[i][1] += d[i][3];
                 if (d[i][0] < .05 || d[i][0] > .95) d[i][2] = -d[i][2]; if (d[i][1] < .05 || d[i][1] > .95) d[i][3] = -d[i][3]; }
             while (target < d.length && gone[target]) target++;
-            if (target < d.length) {
+            if (carrying) {
+                int[] b = CastView.bucket(pool);
+                double bx = b[0] + b[2] / 2.0, by = b[1] + 2;
+                mx += (bx - mx) * 0.2; my += (by - my) * 0.2;
+                if (Math.hypot(bx - mx, by - my) < 4) { carrying = false; v.dropped(pool); }
+            } else if (target < d.length) {
                 double[] p = CastView.fleck(pool, d[target][0], d[target][1]);
-                mx += (p[0] - mx) * 0.15; my += (p[1] - my) * 0.15;
-                if (Math.hypot(p[0] - mx, p[1] - my) < 2 && t % 6 == 0) { gone[target] = true; v.skimmed(mx, my); }
+                mx += (p[0] - mx) * 0.25; my += (p[1] - my) * 0.25;
+                if (Math.hypot(p[0] - mx, p[1] - my) < 2) { gone[target] = true; carrying = true; v.picked(mx, my); }
             }
             v.aim(mx, my);
             v.tickSkim(pool);

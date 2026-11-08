@@ -13983,6 +13983,7 @@ kiln's forge, its parts and the foundry's pour on the south and east, behind the
 - The kiln scene shows the walls before the forge (it sits in a wall, so it floated with no walls yet).
 - `BuildDemoTest.everyCoreFacesTheCamera` guards it (the Soul Font is exempt: it sits inside its rim).
 Regenerate with tools/ponder_demos/run.sh after changing examples.
+- rf781b: ClientCastFx.tick skips while the game is paused (Jams: kiln particles piled up while paused, then burst out on unpause).
 
 ## rf776: Ponder scenes for every workshop station and the foundry (UI design U1: depend on Create's Ponder)
 
@@ -14316,6 +14317,13 @@ arcs, strain cracks; `soulLook()` gives the Font its slate), relic Anvil (`Anvil
 iron striker's rail with a brass rider), and the Concord's Attunement (`AttunementView`: brass orrery, carriages, striker;
 AttunementScreen now uses `benchScene()`). Screens keep the text and widgets and draw them over the view. `ForgeGamePreview`
 ghosts can set `panelW()`. The Pattern Bench is a plain menu and was left alone.
+
+## rf785 minigame touch-ups (2026-11-08, Jams playtest, not playtested)
+
+`MinigameScreen.underway()` (default true): false means Escape just closes with no Leave / Stay plaque; CastScreen says
+false before Melt (an unloaded kiln costs nothing server-side anyway). Skim: clicking a fleck only lifts it onto the
+skimmer (one at a time); carrying it over the slag bucket (`CastView.bucket(pool)`, right of the crucible) tips it in and
+only then counts. A fleck still on the spoon when the skim ends slides back and counts for nothing.
 rf785 (2026-11-08, playtest fixes): Kiln Tanks join (PipeBlock booleans, multipart frame; contents drawn by the liquids
 thread's renderer across a joined group, inner box 0.5-15.5 across, 2-14 up or to the edge where joined); the Faucet is one
 iron body whose flange stops at z 15.2, clear of the drain's collar (that fought); kiln casings have flush top/bottom plates.
