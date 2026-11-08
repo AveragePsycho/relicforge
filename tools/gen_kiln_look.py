@@ -158,12 +158,12 @@ def casting_forge(tier=''):
             box((2, 12.5, 0.25), (3.5, 13.5, 1.25), 'brick', faces=('north', 'down', 'east')),
             box((12.5, 12.5, 0.25), (14, 13.5, 1.25), 'brick', faces=('north', 'down', 'west')),
             box((2, 1.5, 0.25), (14, 1.5, 1.25), 'brick', faces=('up',))]
-    # The door, painted 1:1 (kiln/forge_door*): its peep window is see-through to the glow 1.5 px behind it.
+    # The door, painted 1:1 (kiln/forge_door*): its peep window (y 6-10) is see-through to the glow 1.5 px behind it.
     els += [box((2, 1.5, 1.25), (14, 13.5, 1.25), 'door', faces=('north',), uv=(2, 2.5, 14, 14.5)),
-            glow_plane(5, 7, 11, 10, 2.75),
-            box((5, 7, 1.25), (11, 7, 2.75), 'mouth', faces=('up',)), box((5, 10, 1.25), (11, 10, 2.75), 'mouth', faces=('down',)),
-            box((5, 7, 1.25), (5, 10, 2.75), 'mouth', faces=('east',)), box((11, 7, 1.25), (11, 10, 2.75), 'mouth', faces=('west',))]
-    els += [box((x, 7, 1.5), (x + 0.75, 10, 2.0), 'iron') for x in (6.75, 8.5)]                  # the window's bars
+            glow_plane(5, 6, 11, 10, 2.75),
+            box((5, 6, 1.25), (11, 6, 2.75), 'mouth', faces=('up',)), box((5, 10, 1.25), (11, 10, 2.75), 'mouth', faces=('down',)),
+            box((5, 6, 1.25), (5, 10, 2.75), 'mouth', faces=('east',)), box((11, 6, 1.25), (11, 10, 2.75), 'mouth', faces=('west',))]
+    els += [box((x, 6, 1.5), (x + 0.75, 10, 2.0), 'iron') for x in (6.75, 8.5)]                  # the window's bars
     # Hinge straps across from the jamb, standing proud, with studs; a ring handle on the right leaf.
     for y in (3, 10.75):
         els += [box((2, y, 0.5), (6.5, y + 1.25, 1.25), 'strap'), box((1.5, y - 0.25, 0.25), (2.5, y + 1.5, 1.25), 'strap')]
