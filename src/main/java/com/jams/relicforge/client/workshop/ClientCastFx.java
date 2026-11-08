@@ -75,7 +75,7 @@ public final class ClientCastFx {
     /** Casting Basin: inner floor and how high a full block of metal stands; its inner walls. */
     private static final double BASIN_FLOOR = 3 / 16.0, BASIN_TOP = 13 / 16.0, BASIN_IN = 2 / 16.0;
     /** A stream's half-width. */
-    private static final double STREAM = 1.6 / 16.0;
+    private static final double STREAM = 1.4 / 16.0; // inside the faucet nozzle's 3 px bore
 
     private static final class Pool {
         final List<BlockPos> cells = new ArrayList<>();
@@ -414,18 +414,57 @@ public final class ClientCastFx {
         double v = level(p, now) * p.cells.size();
         if (v <= 0.005) return;
         int rgb = hot(p.rgb);
-        for (Map.Entry<Integer, List<BlockPos>> layer : layers(p).entrySet()) {
+        // Each layer's fill, floor up; the surface is the last layer with metal in it.
+        List<Map.Entry<Integer, List<BlockPos>>> layers = new ArrayList<>(layers(p).entrySet());
+        List<Double> hs = new ArrayList<>();
+        for (Map.Entry<Integer, List<BlockPos>> layer : layers) {
             int k = layer.getValue().size();
             double h = Math.min(1, v / k);
-            for (BlockPos c : layer.getValue()) {
-                // A slow swell on the surface, so it reads as liquid.
-                double top = h >= 1 && p.set.contains(c.above()) ? 1 : h - 0.06 + 0.025 * Math.sin(now * 0.07 + c.getX() * 1.7 + c.getZ() * 2.3);
-                box(ink, ink.still, c.getX(), c.getY(), c.getZ(), c.getX() + 1, c.getY() + Math.max(0.02, top), c.getZ() + 1, rgb, 255,
-                        d -> !p.set.contains(c.relative(d)) || d == Direction.UP && h < 1);
-            }
+            if (h <= 0.001) break;
+            hs.add(h);
             v -= h * k;
             if (v <= 0) break;
         }
+        int surface = hs.size() - 1;
+        for (int i = 0; i <= surface; i++) {
+            double h = hs.get(i);
+            for (BlockPos c : layers.get(i).getValue()) {
+                if (i < surface) {
+                    // A full layer under the surface: closed wherever it meets wall, and on top where nothing stands over it.
+                    box(ink, ink.still, c.getX(), c.getY(), c.getZ(), c.getX() + 1, c.getY() + 1, c.getZ() + 1, rgb, 255,
+                            d -> !p.set.contains(c.relative(d)));
+                } else {
+                    surfaceCell(ink, p, c, h, now, rgb);
+                }
+            }
+        }
+    }
+
+    /**
+     * rf779c (Jams 2026-11-08: no top on a full block, no sides to the ripple): a surface cell. Its top is one quad whose
+     * corners take the ripple's height at those points, so neighbouring cells share their edges and the surface is one
+     * unbroken sheet; where the cell meets a wall its side rises to the same corners, so it's closed all round.
+     */
+    private static void surfaceCell(Ink ink, Pool p, BlockPos c, double h, float now, int rgb) {
+        int x = c.getX(), y = c.getY(), z = c.getZ();
+        double base = y + Math.min(h, 1) - 0.04;
+        float a = (float) ripple(base, x, z, now), b = (float) ripple(base, x, z + 1, now), cc = (float) ripple(base, x + 1, z + 1, now),
+                d = (float) ripple(base, x + 1, z, now);
+        float x0 = x, x1 = x + 1, z0 = z, z1 = z + 1, fy = y;
+        // The top: (x0,z0) (x0,z1) (x1,z1) (x1,z0).
+        face(ink, ink.still, x0, a, z0, x0, b, z1, x1, cc, z1, x1, d, z0, 0, 0, 1, 1, rgb, 255, 0, 1, 0);
+        float v0 = (float) Math.max(0, 1 - (Math.max(Math.max(a, b), Math.max(cc, d)) - y));
+        // Sides against the walls, each rising to its two corners: top-left, bottom-left, bottom-right, top-right.
+        if (!p.set.contains(c.north())) face(ink, ink.still, x1, d, z0, x1, fy, z0, x0, fy, z0, x0, a, z0, 0, v0, 1, 1, rgb, 255, 0, 0, -1);
+        if (!p.set.contains(c.south())) face(ink, ink.still, x0, b, z1, x0, fy, z1, x1, fy, z1, x1, cc, z1, 0, v0, 1, 1, rgb, 255, 0, 0, 1);
+        if (!p.set.contains(c.west())) face(ink, ink.still, x0, a, z0, x0, fy, z0, x0, fy, z1, x0, b, z1, 0, v0, 1, 1, rgb, 255, -1, 0, 0);
+        if (!p.set.contains(c.east())) face(ink, ink.still, x1, cc, z1, x1, fy, z1, x1, fy, z0, x1, d, z0, 0, v0, 1, 1, rgb, 255, 1, 0, 0);
+        if (!p.set.contains(c.below())) face(ink, ink.still, x0, fy, z1, x0, fy, z0, x1, fy, z0, x1, fy, z1, 0, 0, 1, 1, rgb, 255, 0, -1, 0);
+    }
+
+    /** The ripple's height at a block corner: two slow crossing swells, the same for every cell that shares the corner. */
+    private static double ripple(double base, int x, int z, float now) {
+        return base + 0.022 * Math.sin(now * 0.07 + x * 1.7 + z * 2.3) + 0.013 * Math.sin(now * 0.045 - x * 2.1 + z * 1.3);
     }
 
     /** How full a run cell is at pour time {@code t}: filling as the metal reaches it, emptying after the faucet shuts. */
