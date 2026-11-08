@@ -18,6 +18,9 @@ final class ForgeGhosts {
             case "planish" -> new Planish();
             case "balance" -> new Balance(false);
             case "dress" -> new Balance(true);
+            case "lathe" -> new Lathe();
+            case "stitch" -> new Stitch();
+            case "wire" -> new Wire();
             default -> throw new IllegalArgumentException(game);
         };
     }
@@ -232,5 +235,73 @@ final class ForgeGhosts {
         }
         boolean last;
         public void draw(GuidePreview.Img c, int[] s, float p, float time) { v.draw(c, s, g, dress, last, sweep, presses.toString(), filing, side, p, time); }
+    }
+
+    static final class Lathe implements ForgeGamePreview.Ghost {
+        final LatheGame g = new LatheGame(9, FittingSlot.GRIP, LatheGame.Turner.level(2), 1);
+        final LatheView v = new LatheView(9);
+        int t, col = 2, dir = 1;
+        public String title() { return "workshop.relicforge.stage.fit"; }
+        public String hint() { return "screen.relicforge.workshop.hint.lathe"; }
+        public int panelH() { return 210; }
+        public void tick() {
+            t++;
+            if (t % 5 == 0) { col += dir; if (col <= 1 || col >= LatheGame.COLUMNS - 2) dir = -dir; }
+            int aim = 0; double best = 1e9;
+            for (int a = 0; a < LatheGame.AIM_STEPS; a++) {
+                double d = Math.abs(LatheGame.aimRadius(a) - Math.max(g.target(col), g.radius(col) - 0.08));
+                if (d < best) { best = d; aim = a; }
+            }
+            boolean press = t > 20;
+            if (!g.done()) g.tick(new LatheGame.Input(t % 12 == 0 ? 15 : 0, press, col, aim, LatheGame.Chisel.GOUGE));
+            v.tick(g, col, aim, press, SC210);
+        }
+        public void draw(GuidePreview.Img c, int[] s, float p, float time) { v.draw(c, s, g, LatheGame.Chisel.GOUGE, p, time); }
+    }
+
+    static final class Stitch implements ForgeGamePreview.Ghost {
+        final StitchGame g = new StitchGame(StitchGame.Frame.level(3), 1);
+        final StitchView v = new StitchView(4);
+        int t, pullFrom = -1;
+        public String title() { return "workshop.relicforge.stage.fit"; }
+        public String hint() { return "screen.relicforge.workshop.hint.stitch"; }
+        public int panelH() { return 210; }
+        public void tick() {
+            t++;
+            v.tick(SC210);
+            if (g.done()) return;
+            if (!g.driven() && g.onBeat(t)) {
+                boolean good = g.drive(t);
+                int[] h = StitchView.hide(SC210);
+                double gap = h[2] / (double) (g.holes() + 1);
+                v.drove(good, h[0] + (g.hole() + 1) * gap, h[1] + h[3] / 2.0);
+            } else if (g.driven() && pullFrom < 0) {
+                pullFrom = t;
+            } else if (pullFrom >= 0 && t - pullFrom >= 20 + (g.hole() % 3 == 2 ? 10 : 0)) {
+                v.pulled(g.pull(t - pullFrom));
+                pullFrom = -1;
+            }
+        }
+        public void draw(GuidePreview.Img c, int[] s, float p, float time) {
+            v.draw(c, s, g, t, pullFrom >= 0 ? (t - pullFrom + p) / StitchGame.PULL : -1, p, time);
+        }
+    }
+
+    static final class Wire implements ForgeGamePreview.Ghost {
+        final WireGame g = new WireGame(6, 3, 1, WireGame.Drawbench.level(3));
+        final WireView v = new WireView(6);
+        int t; boolean pull;
+        static final int[] SC200 = com.jams.relicforge.core.workshop.bench.BenchFrame.scene(8, 6, 260, 200);
+        public String title() { return "workshop.relicforge.stage.fit"; }
+        public String hint() { return "screen.relicforge.workshop.hint.wire.anneal"; }
+        public int panelH() { return 200; }
+        public void tick() {
+            t++;
+            if (g.tension() > 0.8) pull = false; else if (g.tension() < 0.5) pull = true;
+            boolean anneal = g.hardness() > 0.8 && !g.annealing();
+            if (!g.done()) g.tick(t > 10 && pull, anneal);
+            v.tick(g, t > 10 && pull, SC200);
+        }
+        public void draw(GuidePreview.Img c, int[] s, float p, float time) { v.draw(c, s, g, 0xFFD9824A, p, time); }
     }
 }

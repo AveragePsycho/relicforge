@@ -270,4 +270,9 @@ public class ResonanceScreen extends WorkshopScreen {
             return -1;
         }
     }
+
+    @Override
+    protected com.jams.relicforge.core.workshop.bench.Surfaces.Kind sceneSurface() {
+        return com.jams.relicforge.core.workshop.bench.Surfaces.Kind.STONE;
+    }
 }

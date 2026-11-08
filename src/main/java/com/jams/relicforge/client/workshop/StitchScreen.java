@@ -24,8 +24,8 @@ public class StitchScreen extends WorkshopScreen {
     private final List<String> log = new ArrayList<>();
     private StitchGame game;
     private FittingSlot slot;
-    private int t, pullFrom = -1, flash;
-    private boolean lastGood;
+    private int t, pullFrom = -1;
+    private final com.jams.relicforge.core.workshop.view.StitchView view = new com.jams.relicforge.core.workshop.view.StitchView(open.seed());
 
     public StitchScreen(StageOpenPacket open) {
         super(open);
@@ -75,7 +75,7 @@ public class StitchScreen extends WorkshopScreen {
     protected void tickGame() {
         if (game == null || finished()) return;
         t++;
-        if (flash > 0) flash--;
+        view.tick(scene());
         if (Math.floorMod(t, StitchGame.BEAT) == 0) sound(SoundEvents.NOTE_BLOCK_HAT.value(), 0.8f, 0.45f);
         if (pullFrom >= 0 && t - pullFrom > StitchGame.PULL * 3 / 2) release();
         if (game.done() || t > StitchGame.MAX_TICKS) finish();
@@ -85,8 +85,9 @@ public class StitchScreen extends WorkshopScreen {
         if (game == null || finished() || game.driven() || game.done()) return;
         boolean good = game.drive(t);
         log.add("N," + t);
-        lastGood = good;
-        flash = 6;
+        int[] h = com.jams.relicforge.core.workshop.view.StitchView.hide(scene());
+        double gap = h[2] / (double) (game.holes() + 1);
+        view.drove(good, h[0] + (game.hole() + 1) * gap, h[1] + h[3] / 2.0);
         sound(good ? SoundEvents.ARMOR_EQUIP_LEATHER : SoundEvents.CHAIN_HIT, good ? 1.4f : 0.7f, 0.5f);
         if (!good) hit(0.3f);
     }
@@ -97,6 +98,7 @@ public class StitchScreen extends WorkshopScreen {
         pullFrom = -1;
         double tension = game.pull(held);
         log.add("P," + held);
+        view.pulled(tension);
         sound(SoundEvents.WOOL_HIT, (float) (0.8 + tension * 0.6), 0.5f);
         if (game.done()) finish();
     }
@@ -158,42 +160,12 @@ public class StitchScreen extends WorkshopScreen {
             centred(g, Component.translatable("screen.relicforge.lathe.pick"), px + panelW / 2, py + 40, TEXT);
             return;
         }
-        // The frame and the stretched hide.
-        int fx = px + 24, fy = py + 40, fw = panelW - 48, fh = 100;
-        g.fill(fx - 6, fy - 6, fx + fw + 6, fy + fh + 6, 0xFF5A4028);
-        g.fill(fx, fy, fx + fw, fy + fh, 0xFF8A5A34);
-        int sy = fy + fh / 2;
-        double gap = fw / (double) (game.holes() + 1);
-        int threadColour = game.thread() == StitchGame.Thread.SILK ? 0xFFF4F0FF : game.thread() == StitchGame.Thread.WAXED ? 0xFFD8C890 : 0xFFE8E0C8;
-        for (int i = 0; i < game.holes(); i++) {
-            int hx = fx + (int) Math.round((i + 1) * gap);
-            g.fill(hx - 1, sy - 1, hx + 2, sy + 2, 0xFF2A1A10);
-            if (i < game.hole()) {
-                // A sewn stitch: straight when on the beat, crooked off it; sagging when slack, puckered when overdrawn.
-                int nx = fx + (int) Math.round((i + 2) * gap);
-                int skew = game.spacing(i) < 1 ? 4 : 0;
-                int sag = game.tension(i) < 0.6 ? 5 : 0;
-                line(g, hx, sy + skew, nx, sy - skew + sag, threadColour, 1);
-            }
-        }
-        // The needle at the next hole; the thread drawn up while pulling.
-        if (!game.done()) {
-            int hx = fx + (int) Math.round((game.hole() + 1) * gap);
-            int c = flash > 0 ? (lastGood ? GOLD : BAD) : 0xFFD0D4DC;
-            g.fill(hx, sy - 22, hx + 1, sy - (game.driven() ? 0 : 6), c);
-            if (pullFrom >= 0) {
-                double tension = Math.min(1.5, (t - pullFrom + partialTick) / StitchGame.PULL);
-                line(g, hx, sy, hx + 30, sy - 40 * tension, threadColour, 1);
-            }
-            // The loom's tension guide: a mark where taut lies on the pull.
-            if (game.frame.loom()) {
-                int ty = sy - (int) Math.round(40 * StitchGame.TAUT);
-                g.fill(hx + 26, ty, hx + 36, ty + 1, 0xA0FFD86B);
-            }
-        }
-        // The frame's tick: a peg that lights on the beat.
-        boolean onTick = game.onBeat(t);
-        g.fill(px + panelW - 22, py + 24, px + panelW - 14, py + 32, onTick ? GOLD : 0xFF6A5030);
-        meter(g, px + 20, py + 186, 100, game.hole() / (double) game.holes(), GOOD, Component.translatable("screen.relicforge.stitch.seam"));
+        double pull = pullFrom >= 0 ? (t - pullFrom + partialTick) / StitchGame.PULL : -1;
+        view.draw(canvas(g, mouseX, mouseY), scene(), game, t, pull, partialTick, ticks() + partialTick);
+    }
+
+    @Override
+    protected com.jams.relicforge.core.workshop.bench.Surfaces.Kind sceneSurface() {
+        return game == null ? com.jams.relicforge.core.workshop.bench.Surfaces.Kind.DARK_OAK : null;
     }
 }

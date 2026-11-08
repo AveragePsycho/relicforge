@@ -625,4 +625,9 @@ public class InscriptionScreen extends WorkshopScreen {
             case RITE -> 0xFFC77DFF;
         };
     }
+
+    @Override
+    protected com.jams.relicforge.core.workshop.bench.Surfaces.Kind sceneSurface() {
+        return com.jams.relicforge.core.workshop.bench.Surfaces.Kind.DARK_OAK;
+    }
 }

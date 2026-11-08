@@ -322,4 +322,9 @@ public class FacetScreen extends WorkshopScreen {
         meter(g, px + 14, py + panelH - 16, 110, game.score(), GOOD,
                 Component.translatable("screen.relicforge.facet.clarity", Math.round(game.score() * 100) + "%"));
     }
+
+    @Override
+    protected com.jams.relicforge.core.workshop.bench.Surfaces.Kind sceneSurface() {
+        return com.jams.relicforge.core.workshop.bench.Surfaces.Kind.SLATE;
+    }
 }

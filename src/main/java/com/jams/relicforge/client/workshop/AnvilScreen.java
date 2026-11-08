@@ -326,4 +326,9 @@ public class AnvilScreen extends WorkshopScreen {
             g.fill(cx + x, cy - h / 2, cx + x + 1, cy - h / 2 + 1, lerpColour(colour, 0xFFFFFFFF, 0.4));
         }
     }
+
+    @Override
+    protected com.jams.relicforge.core.workshop.bench.Surfaces.Kind sceneSurface() {
+        return com.jams.relicforge.core.workshop.bench.Surfaces.Kind.STONE;
+    }
 }

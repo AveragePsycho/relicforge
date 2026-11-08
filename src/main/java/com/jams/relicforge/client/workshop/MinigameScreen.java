@@ -172,6 +172,14 @@ public abstract class MinigameScreen extends Screen {
         return false;
     }
 
+    /**
+     * The surface laid under {@link #drawGame} in the bench scene, for screens whose game doesn't paint its own scene
+     * (null for those that do).
+     */
+    protected com.jams.relicforge.core.workshop.bench.Surfaces.Kind sceneSurface() {
+        return null;
+    }
+
     /** The scene box (x, y, w, h) the game draws in when {@link #benchScene}. */
     protected int[] scene() {
         return com.jams.relicforge.core.workshop.bench.BenchFrame.scene(px, py, panelW, panelH);
@@ -415,6 +423,13 @@ public abstract class MinigameScreen extends Screen {
                     "=" + font.plainSubstrByWidth(title.getString(), Math.max(20, ruleTo - px - 30)), ruleTo, getClass().getSimpleName().hashCode());
             int[] s = scene();
             gc.clip(s[0], s[1], s[2], s[3]);
+            com.jams.relicforge.core.workshop.bench.Surfaces.Kind under = sceneSurface();
+            if (under != null) {
+                // Screens without a scene of their own still stand on the bench's shared surface and lamp light.
+                int seed = getClass().getSimpleName().hashCode() & 0xFFF;
+                com.jams.relicforge.core.workshop.bench.Surfaces.fill(gc, under, s[0], s[1], s[2], s[3], seed);
+                com.jams.relicforge.core.workshop.bench.Surfaces.light(gc, s[0], s[1], s[2], s[3], 0.45, s[0] + s[2] / 2.0, s[1], 170, 0x30FFF0D0);
+            }
             drawGame(g, mouseX, mouseY, partialTick);
             gc.unclip();
             com.jams.relicforge.core.workshop.bench.BenchFrame.bezelShade(gc, s);

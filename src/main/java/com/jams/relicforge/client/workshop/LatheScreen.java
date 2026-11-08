@@ -28,7 +28,7 @@ public class LatheScreen extends WorkshopScreen {
     private Button done;
     private double mouseX, mouseY;
     private int pump, lastCatches;
-    private double turn;
+    private final com.jams.relicforge.core.workshop.view.LatheView view = new com.jams.relicforge.core.workshop.view.LatheView(open.seed());
     private final LatheGame.Turner turner;
     private LatheGame.Chisel chisel = LatheGame.Chisel.GOUGE;
 
@@ -84,18 +84,18 @@ public class LatheScreen extends WorkshopScreen {
     }
 
     private int lx() {
-        return px + 24;
+        return com.jams.relicforge.core.workshop.view.LatheView.lx(scene());
     }
 
     private int lw() {
-        return panelW - 48;
+        return com.jams.relicforge.core.workshop.view.LatheView.lw(scene());
     }
 
     private int cy() {
-        return py + 100;
+        return com.jams.relicforge.core.workshop.view.LatheView.cy(scene());
     }
 
-    private static final double SCALE = 40;
+    private static final double SCALE = com.jams.relicforge.core.workshop.view.LatheView.SCALE;
 
     private int column() {
         return Mth.clamp((int) Math.floor((mouseX - lx()) / (lw() / (double) LatheGame.COLUMNS)), 0, LatheGame.COLUMNS - 1);
@@ -112,7 +112,7 @@ public class LatheScreen extends WorkshopScreen {
         boolean press = GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         game.tick(new LatheGame.Input(pump, press, column(), aim(), chisel));
         pump = 0;
-        turn += game.spin() * 0.8;
+        view.tick(game, column(), aim(), press, scene());
         if (press && game.spin() > 0.05 && ticks() % 3 == 0) sound(SoundEvents.AXE_STRIP, 1.4f + (float) game.spin() * 0.4f, 0.2f);
         if (game.catches() > lastCatches) {
             sound(SoundEvents.SHIELD_BREAK, 0.7f, 0.6f);
@@ -167,39 +167,15 @@ public class LatheScreen extends WorkshopScreen {
             centred(g, Component.translatable("screen.relicforge.lathe.pick"), px + panelW / 2, py + 40, TEXT);
             return;
         }
-        int lx = lx(), lw = lw(), cy = cy();
-        double cw = lw / (double) LatheGame.COLUMNS;
-        // Headstock and tailstock.
-        g.fill(lx - 14, cy - 18, lx - 4, cy + 18, 0xFF5A4028);
-        g.fill(lx + lw + 4, cy - 10, lx + lw + 12, cy + 10, 0xFF5A4028);
-        double t = turn + game.spin() * 0.8 * partialTick;
-        for (int c = 0; c < LatheGame.COLUMNS; c++) {
-            int x0 = lx + (int) Math.round(c * cw), x1 = lx + (int) Math.round((c + 1) * cw);
-            int h = (int) Math.round(game.radius(c) * SCALE);
-            // The turning blank: a band of grain that rolls with the spin.
-            int grain = ((int) Math.floor(t + c * 0.3)) % 2 == 0 ? 0xFFB08850 : 0xFFA07840;
-            g.fill(x0, cy - h, x1, cy + h, grain);
-            g.fill(x0, cy - h, x1, cy - h + 1, 0xFFD8B880);
-            int tg = (int) Math.round(game.target(c) * SCALE);
-            g.fill(x0, cy - tg, x1, cy - tg + 1, 0xA0FFFFFF);
-            g.fill(x0, cy + tg, x1, cy + tg + 1, 0xA0FFFFFF);
+        view.draw(canvas(g, mx, my), scene(), game, chisel, partialTick, ticks() + partialTick);
+        if (chisel != LatheGame.Chisel.GOUGE && !finished()) {
+            Component cn = Component.translatable("screen.relicforge.lathe.chisel." + chisel.name().toLowerCase(java.util.Locale.ROOT));
+            g.drawString(font, cn, scene()[0] + scene()[2] - 40 - font.width(cn), scene()[1] + 8, MUTED, false);
         }
-        // The tool rest and the chisel where it reaches.
-        if (!finished()) {
-            int cx = lx + (int) Math.round((column() + 0.5) * cw);
-            int reach = (int) Math.round(LatheGame.aimRadius(aim()) * SCALE);
-            g.fill(lx - 4, cy + 46, lx + lw + 4, cy + 49, 0xFF6A6E78);
-            // The chisel's tip: a gouge's round, a skew's slant, a parting tool's thin blade, a scraper's flat.
-            int tw = chisel == LatheGame.Chisel.PARTING ? 0 : chisel == LatheGame.Chisel.SCRAPER ? 3 : 1;
-            g.fill(cx - tw, cy + reach, cx + 1 + tw, cy + 46, 0xFFD0D4DC);
-            if (chisel == LatheGame.Chisel.SKEW) g.fill(cx + 1, cy + reach, cx + 3, cy + reach + 2, 0xFFD0D4DC);
-            if (chisel != LatheGame.Chisel.GOUGE) {
-                Component cn = Component.translatable("screen.relicforge.lathe.chisel." + chisel.name().toLowerCase(java.util.Locale.ROOT));
-                g.drawString(font, cn, px + panelW - 20 - font.width(cn), py + 60, MUTED, false);
-            }
-        }
-        meter(g, px + 20, py + 26, 100, game.spin(), EMBER, Component.translatable("screen.relicforge.lathe.spin"));
-        meter(g, px + 140, py + 26, 100, 1 - game.ticks() / (double) LatheGame.MAX_TICKS, MUTED, Component.translatable("screen.relicforge.grind.time"));
-        meter(g, px + 20, py + 186, 100, game.match(), GOOD, Component.translatable("screen.relicforge.lathe.match", Math.round(game.match() * 100) + "%"));
+    }
+
+    @Override
+    protected com.jams.relicforge.core.workshop.bench.Surfaces.Kind sceneSurface() {
+        return game == null ? com.jams.relicforge.core.workshop.bench.Surfaces.Kind.OAK : null;
     }
 }
