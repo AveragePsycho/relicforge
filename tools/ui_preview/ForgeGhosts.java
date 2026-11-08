@@ -457,7 +457,7 @@ final class ForgeGhosts {
             if (!g.done()) {
                 rec(g.advance(1));
                 boolean on = Math.abs(g.marker() - g.mark()) < g.window / 4;
-                if (on && hits.size() != 3) rec(g.strike(g.heavy()));
+                if (hits.size() == 3 ? t % 37 == 0 : on) rec(g.strike(g.heavy()));
             }
             v.tick(g, SC210);
         }
