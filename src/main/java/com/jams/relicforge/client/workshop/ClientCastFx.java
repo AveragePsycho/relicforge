@@ -312,6 +312,9 @@ public final class ClientCastFx {
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
+        // Paused, the particle engine stands still but this tick still runs: spawning would pile particles up and loose
+        // them all at once on unpause (Jams 2026-11-08).
+        if (Minecraft.getInstance().isPaused()) return;
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null || POOLS.isEmpty() && POURS.isEmpty()) return;
         long now = level.getGameTime();
