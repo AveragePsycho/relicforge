@@ -144,8 +144,8 @@ public final class AnvilView {
     }
 
     /**
-     * The work on the face: a rough lump that's squared up strike by strike into a cube (true blows square it, misses
-     * leave it lumpy and bulged), glowing with its heat. As it squares, its top and side faces come out in three-quarter view.
+     * The work on the face: a rough lump that's squared up strike by strike into a square (true blows square it, misses
+     * leave it lumpy and bulged), glowing with its heat. Drawn flat, face on.
      */
     private void drawWork(Canvas c, List<AnvilGame.Hit> hits, double heat) {
         double shaped = 0;
@@ -158,7 +158,6 @@ public final class AnvilView {
         int hot = Liquid.molten(Math.max(0, heat * 0.8)), body = heat > 0.15 ? Px.mix(0xFF3A3632, hot, Math.min(1, heat * 1.4)) : 0xFF3A3632;
         // From a squat round lump to a square block: half width and height, and how square its outline is.
         double a = 15 - 4 * f, b = 8 + 3 * f, n = 2 + 10 * f * f, rough = (1 - f) * 0.22 + lumps * 0.05;
-        double depth = 7 * f;
         double ox = cx - 6, oy = face - b;
         if (heat > 0.3) Px.glow(c, ox, oy, a + 12, b + 10, Px.alpha(hot, 0.3 * heat));
         int k = 40;
@@ -168,14 +167,6 @@ public final class AnvilView {
             double r = 1 + rough * (0.6 * Math.sin(3 * t + lumps * 1.7) + 0.4 * Math.sin(5 * t + 0.9 + lumps));
             xs[i] = ox + a * r * Math.signum(ct) * Math.pow(Math.abs(ct), 2 / n);
             ys[i] = Math.min(face, oy + b * r * Math.signum(st) * Math.pow(Math.abs(st), 2 / n));
-        }
-        // The top and right faces, coming out as it squares (back and up by depth).
-        if (f > 0.35) {
-            int top = Px.lighter(body, 0.3), side = Px.darker(body, 0.3);
-            Px.poly(c, new double[] {ox - a, ox + a, ox + a + depth, ox - a + depth}, new double[] {oy - b, oy - b, oy - b - depth * 0.6, oy - b - depth * 0.6},
-                    Px.mix(body, top, f));
-            Px.poly(c, new double[] {ox + a, ox + a + depth, ox + a + depth, ox + a}, new double[] {oy - b, oy - b - depth * 0.6, face - depth * 0.6, face},
-                    Px.mix(body, side, f));
         }
         Px.poly(c, xs, ys, Px.darker(body, 0.5));
         for (int i = 0; i < k; i++) {
