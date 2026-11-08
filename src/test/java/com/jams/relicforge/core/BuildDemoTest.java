@@ -97,4 +97,17 @@ class BuildDemoTest {
             throw new IllegalStateException(e);
         }
     }
+
+    /** Ponder looks from the north-west, so every scene is turned to show its core's front (north or west), and a kiln's forge faces out of its wall. */
+    @Test
+    void everyCoreFacesTheCamera() {
+        for (BuildDemo d : BuildDemo.all()) {
+            BuildDemo.Block core = d.blocks().stream().filter(b -> b.id().equals(d.id().equals("foundry") ? "relic_forge" : d.component())).findFirst().orElseThrow();
+            org.junit.jupiter.api.Assertions.assertTrue(core.facing() == 0 || core.facing() == 3, d.id() + ": core faces " + core.facing());
+            if (d.id().equals("build_soul_font")) continue; // the font sits inside its rim, seen from above
+            int[] ahead = {core.x() + (core.facing() == 3 ? -1 : 0), core.y(), core.z() + (core.facing() == 0 ? -1 : 0)};
+            org.junit.jupiter.api.Assertions.assertTrue(d.blocks().stream().noneMatch(b -> b.x() == ahead[0] && b.y() == ahead[1] && b.z() == ahead[2]),
+                    d.id() + ": something stands in front of the core");
+        }
+    }
 }
