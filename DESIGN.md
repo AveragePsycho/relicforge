@@ -4353,3 +4353,30 @@ Design doc: https://claude.ai/artifact/9N473jyZVzNL7339Q44ors ("Workshop rooms a
   160), marks floor that grades nothing, draws room parts that count with a thread to the core (`ROOM`), and its card
   says closed room or open air. Part tooltips say Bolted part / Room part (`tooltip.relicforge.kit.kind.*`).
 - Test: `WorkshopRoomTest`.
+
+## rf780: kiln stones (Jams 2026-11-07, K5-K8 A)
+
+Not playtested. A kiln's walls keep their grade and now also give a quirk by stone family, the writ families
+(`WritStone`). `core/workshop/KilnStone`: each family's `Quirk` (pace, unstoked pace, coal and lava draught, stoke
+length, cold/stoked purity, a cold floor, capacity, heat ceiling, duct pace, fuel-free melting, essence pace and purity,
+other-metal purity, pour window). `KilnStone.mix`: the biggest family full, a second with a quarter of the walls at half,
+the rest trim; red nether bricks count as nether bricks, dark prismarine as prismarine, crying obsidian as obsidian,
+purpur as end stone, weathered copper as copper at half. Slabs and stairs count as their stone.
+- Families (better / costs): firebrick pump +50% / 10% slower unstoked; mud capacity +25% / fuel +25%; andesite cold
+  purity +0.08 / stoked -0.04; granite pace +25% / fuel +25%; diorite window +20% / pace -10%; tuff fuel lasts 30% longer /
+  capacity -15%; calcite purity +0.05 / pace -15%; mossy purity +0.08 / pace -25%; sandstone capacity +25% / heat -1;
+  deepslate fuel and stoke +20% / pace -10%; dripstone pace +15% / capacity -15%; copper duct pace x2 / capacity -10%;
+  netherrack melts at a quarter pace with no fuel / purity -0.05; nether bricks stoke x2 / fuel +15%; blackstone lava
+  lasts 50% longer / coal +20%; gilded blackstone as blackstone + essence pace +25%; basalt capacity +20% / pace -10%;
+  magma unstoked never under 0.65 / fuel +20%; quartz purity +0.1 / pace -20%; amethyst essence purity +0.1 / other
+  -0.05; prismarine window +30% / pace -20%; obsidian lava lasts twice as long / stoke -25%; end stone and purpur
+  capacity +50% / fuel +20%. Design-doc changes: dripstone and prismarine had pour speed and cast set time, which don't
+  exist (pours are instant), so they got pace and window instead.
+- Wiring: `KilnStore.tick(now, level, pace, quirk)` (fractional fuel burn, fuel-free melt, purity by
+  `KilnStone.purity`); `Stations.flood` counts families and ice; `Reading.stone()/quirk()/ceiling()`; capacity times
+  `room`; `Kilns` stoke length, duct pace, ceiling, family tells (`Kilns.tell`: sparks, steam, mist, motes...). Pour
+  window in both cast paths. Grade tags widened: tuff, calcite, raw granite/andesite/diorite, mossy, dripstone,
+  packed mud, netherrack, copper (stone); quartz (Nether); end stone, prismarine (resonant).
+- Ice and packed ice in a kiln wall turn to water when the kiln is read while it has fuel (K8 A).
+- The Square's kiln card lists up to three families with share and what each does (full, half or trim).
+- Test: `KilnStoneTest`.

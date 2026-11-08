@@ -416,6 +416,8 @@ public final class StationViewer extends Anim {
             minZ = Math.min(minZ, b.z);
             maxZ = Math.max(maxZ, b.z);
         }
+        java.util.Set<Long> taken = new java.util.HashSet<>();
+        for (Block b : ex.blocks) taken.add(key(b.x, b.y, b.z));
         List<Canvas.Placed> out = new ArrayList<>();
         for (Block b : ex.blocks) {
             String id = switch (b.line) {
@@ -429,12 +431,28 @@ public final class StationViewer extends Anim {
             if (!b.line.isEmpty() && !b.line.equals("body") && !b.line.equals("footing") && b.y == 1)
                 facing = b.z > maxZ ? 2 : b.x > maxX ? 1 : b.x < minX ? 3 : 0;
             if (b.line.equals("faucet")) facing = 2; // rf773: the foundry's faucet points out of the kiln's front
+            if (b.line.isEmpty()) facing = outward(b, taken, minX, maxX, minZ, maxZ);
             boolean lit = focus != null && focus.equals(b.line);
             boolean dim = focus != null && !lit && !b.line.equals("footing");
             float tint = lit ? 1.1f + 0.25f * pulse : dim ? 0.45f : 1f;
             out.add(new Canvas.Placed(id, b.x - cx, b.y - cy, b.z - cz, facing, tint));
         }
         return out;
+    }
+
+    /** A core faces a free side that leads out of the build, so no part stands in front of it; a kiln's core faces out of its wall, not into the hollow (north if none). */
+    private static int outward(Block b, java.util.Set<Long> taken, int minX, int maxX, int minZ, int maxZ) {
+        int[][] steps = {{0, 1, 2}, {1, 0, 1}, {-1, 0, 3}, {0, -1, 0}}; // dx, dz, facing: south, east, west, north
+        for (int[] d : steps) {
+            int x = b.x + d[0], z = b.z + d[1];
+            if (taken.contains(key(x, b.y, z))) continue;
+            if (x < minX || x > maxX || z < minZ || z > maxZ) return d[2];
+        }
+        return 0;
+    }
+
+    private static long key(int x, int y, int z) {
+        return ((long) (x + 512) << 40) | ((long) (y + 512) << 20) | (z + 512);
     }
 
     /** A block of each grade's footing (and the kiln's walls): stone bricks, nether bricks, obsidian. */

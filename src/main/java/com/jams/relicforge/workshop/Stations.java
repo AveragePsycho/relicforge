@@ -96,7 +96,22 @@ public final class Stations {
     public record Fixture(String id, int count, Predicate<BlockState> counts) {}
 
     /** What a station stands at now. {@code fixtures} is per level 2..5 whether that level's fixture is there. */
-    public record Reading(Kind kind, int grade, boolean[] fixtures, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig) {
+    public record Reading(Kind kind, int grade, boolean[] fixtures, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig,
+                          com.jams.relicforge.core.workshop.KilnStone.Mix stone, List<BlockPos> ice) {
+        public Reading(Kind kind, int grade, boolean[] fixtures, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig) {
+            this(kind, grade, fixtures, level, capacity, bellows, chamber, rig, com.jams.relicforge.core.workshop.KilnStone.Mix.NONE, List.of());
+        }
+
+        /** Kiln stones: the kiln's quirk (plain for any other station). */
+        public com.jams.relicforge.core.workshop.KilnStone.Quirk quirk() {
+            return stone.quirk();
+        }
+
+        /** The kiln's heat ceiling: its level, a tall chimney, and its stone (sandstone runs a step cooler). */
+        public int ceiling() {
+            return Math.max(1, Math.min(StationLevel.MAX, StationBody.ceiling(level, rig.count("chimney")) + stone.quirk().heat()));
+        }
+
         public WorkshopTier tier() {
             return StationLevel.tier(Math.max(1, level));
         }
@@ -223,9 +238,11 @@ public final class Stations {
             Kiln k = kiln(level, core);
             int grade = k == null ? 0 : k.rig().grade();
             Rig rig = k == null ? Rig.NONE : k.rig();
-            int capacity = k == null ? 0 : k.hollow().size() * UNITS_PER_BLOCK;
+            // Kiln stones: the walls' families stretch or shrink what the hollow holds.
+            var mix = k == null ? com.jams.relicforge.core.workshop.KilnStone.Mix.NONE : k.mix();
+            int capacity = k == null ? 0 : Math.max(1, (int) Math.round(k.hollow().size() * UNITS_PER_BLOCK * mix.quirk().room()));
             Reading out = new Reading(kind, grade, new boolean[0], k == null ? 0 : rig.level(), capacity, rig.count("bellows"),
-                    k == null ? null : k.start(), rig);
+                    k == null ? null : k.start(), rig, mix, k == null ? List.of() : k.ice());
             show(level, core, state, out);
             return out;
         }
@@ -431,7 +448,8 @@ public final class Stations {
 
     // --- the kiln's chamber ---------------------------------------------------------------------------
 
-    private record Chamber(BlockPos start, int air, int grade, boolean glass, Set<BlockPos> cells, Set<BlockPos> walls) {}
+    private record Chamber(BlockPos start, int air, int grade, boolean glass, Set<BlockPos> cells, Set<BlockPos> walls,
+                           com.jams.relicforge.core.workshop.KilnStone.Mix mix, List<BlockPos> ice) {}
 
     /**
      * The kiln's hollow: tried behind the Hearth first, then to its sides, above, in front and below (rf775, W5 A: any
@@ -455,6 +473,17 @@ public final class Stations {
             if (c != null) return c;
         }
         return null;
+    }
+
+    /** Kiln stones: the writ family a wall block belongs to (a slab or stair as its stone). */
+    public static com.jams.relicforge.core.rune.works.WritStone family(BlockState s) {
+        Block b = s.getBlock();
+        if (b instanceof net.minecraft.world.level.block.SlabBlock || b instanceof net.minecraft.world.level.block.StairBlock) {
+            Block base = baseOf(b);
+            if (base != null) b = base;
+        }
+        var key = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(b);
+        return com.jams.relicforge.core.rune.works.WritStone.of(key == null ? null : key.toString());
     }
 
     /** rf775: whether a block in the kiln's wall is one of its fittings, which don't grade it. */
@@ -486,7 +515,7 @@ public final class Stations {
      * nearest the core first; a chimney's stack counts up from the block that touches), and what it reads as.
      */
     public record Kiln(BlockPos start, Set<BlockPos> hollow, Set<BlockPos> walls, List<BlockPos> touching, List<BlockPos> partAt,
-                       List<String> parts, int bolted, Rig rig) {}
+                       List<String> parts, int bolted, Rig rig, com.jams.relicforge.core.workshop.KilnStone.Mix mix, List<BlockPos> ice) {}
 
     @Nullable
     public static Kiln kiln(Level level, BlockPos core) {
@@ -546,7 +575,7 @@ public final class Stations {
         }
         StationBody.Spec spec = StationBody.of("relic_forge");
         Rig rig = StationBody.assemble(spec, c.air(), c.grade(), found.subList(0, bolted), roomFound);
-        return new Kiln(c.start(), c.cells(), c.walls(), touching, at, found, bolted, rig);
+        return new Kiln(c.start(), c.cells(), c.walls(), touching, at, found, bolted, rig, c.mix(), c.ice());
     }
 
     /** rf766: the kiln's hollow, the air its melt fills (empty for no kiln at {@code core}). */
@@ -608,6 +637,9 @@ public final class Stations {
         air.add(start);
         int walls = 0, graded1 = 0, graded3 = 0, graded5 = 0;
         boolean glass = false;
+        // Kiln stones (K5 A): the walls' stone families; ice in the walls (K8 A) melts when the kiln fires.
+        java.util.Map<com.jams.relicforge.core.rune.works.WritStone, Integer> families = new java.util.EnumMap<>(com.jams.relicforge.core.rune.works.WritStone.class);
+        List<BlockPos> ice = new ArrayList<>();
         Set<BlockPos> seenWalls = new HashSet<>();
         while (!queue.isEmpty()) {
             BlockPos p = queue.poll();
@@ -629,6 +661,8 @@ public final class Stations {
                     continue;
                 }
                 walls++;
+                if (s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE)) ice.add(n.immutable());
+                families.merge(family(s), 1, Integer::sum);
                 int g = grade(s);
                 if (g >= 1) graded1++;
                 if (g >= 3) graded3++;
@@ -637,6 +671,7 @@ public final class Stations {
         }
         if (walls == 0) return null;
         int grade = graded5 * 4 >= walls * 3 ? 5 : graded3 * 4 >= walls * 3 ? 3 : graded1 * 4 >= walls * 3 ? 1 : 0;
-        return new Chamber(start.immutable(), air.size(), grade, glass, air, seenWalls);
+        return new Chamber(start.immutable(), air.size(), grade, glass, air, seenWalls,
+                com.jams.relicforge.core.workshop.KilnStone.mix(families, walls), ice);
     }
 }

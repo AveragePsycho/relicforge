@@ -13970,6 +13970,20 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf781: Ponder scenes face the camera (Jams 2026-11-07: "many are rotated in the wrong direction")
+
+Not playtested. Ponder looks down from the north-west (it sees tops, north and west faces), but the guide's examples put the
+kiln's forge, its parts and the foundry's pour on the south and east, behind the walls.
+- `BuildDemo.Frame` turns each scene in quarter turns about the plate to the way that shows the core's front (north or west)
+  and the most Relicforge blocks unhidden and near the camera (`score`, ray toward the camera from each block's three
+  visible faces). Facings go round with the blocks.
+- `StationViewer.placed`: a core faces a free side leading out of the build (`outward`), so no part stands in front of it; the
+  kiln's Casting Forge faces out of its wall, not into the hollow (it always faced north before). The guide page shows this too.
+- `FoundryBuild`: the Casting Forge moved to the main kiln's side wall (3, 1, 1), clear of the pour's pier that covered its front.
+- The kiln scene shows the walls before the forge (it sits in a wall, so it floated with no walls yet).
+- `BuildDemoTest.everyCoreFacesTheCamera` guards it (the Soul Font is exempt: it sits inside its rim).
+Regenerate with tools/ponder_demos/run.sh after changing examples.
+
 ## rf776: Ponder scenes for every workshop station and the foundry (UI design U1: depend on Create's Ponder)
 
 Not playtested; Ponder was never run against these (no Ponder jar in the sandbox). Ponder for Forge 1.20.1
@@ -14268,7 +14282,11 @@ cache, room-part spots, hall). `StationBody.Part.room` marks room parts; `Statio
 returns `partAt`/`parts`/`bolted`; `Stations.Kiln` has `bolted` too. New parts: decide bolted (`p`) or room (`r`) in
 `StationBody.SPECS`. Square marks ROOM/FLOOR in `ClientSurvey`. Design + kiln-stone plan: DESIGN.md "rf778".
 
-## rf780 workshop look pass (2026-11-07, not playtested)
+## rf780 kiln stones (2026-11-07, not playtested)
+
+`core/workshop/KilnStone` (families, mix, purity) read from the kiln's walls in `Stations.flood`; tuning lives in its
+static block. `RelicForgeBlockEntity.kilnStone` holds the mix between reads. DESIGN.md "rf780".
+## rf782 workshop look pass (2026-11-07, not playtested)
 Every kiln-side block rebuilt on one material set: seared brick in a blackened iron frame, brass where a hand goes, embers
 where the fire shows. `tools/kiln_textures.py` paints `textures/block/kiln/*` and overwrites the shared
 `workshop/{iron,brass,stone,stone_dark,trim,anvil,anvil_face}` so the stations match. `tools/gen_kiln_look.py` owns the models
