@@ -14327,3 +14327,20 @@ only then counts. A fleck still on the spoon when the skim ends slides back and 
 rf785 (2026-11-08, playtest fixes): Kiln Tanks join (PipeBlock booleans, multipart frame; contents drawn by the liquids
 thread's renderer across a joined group, inner box 0.5-15.5 across, 2-14 up or to the edge where joined); the Faucet is one
 iron body whose flange stops at z 15.2, clear of the drain's collar (that fought); kiln casings have flush top/bottom plates.
+
+## rf789 cast shaping reworked: free blows spread the metal to fill the outline (2026-11-08, Jams, not playtested)
+
+Jams: the anvil game was confusing (hammer locked to columns, a gold band). Now `ShapeGame` is a top-down grid
+(`GX` 48 x `GY` 20 cells, two per mold column) of metal thickness; `inside(i,j)` is the mold profile mirrored about the
+centre line. The cast starts as the outline shrunk ~0.62-0.78 toward its middle, lumpy by integrity, holding about the
+outline's area of metal piled thick (start form ~0.54). A blow lands anywhere (`Strike(tick, x, y, meter, stroke,
+hammer)`, encoded `tick,x*100,y*100,meter*1000,mode`; old 3-field column blows decode to null): it takes up to TAKE of each
+cell's metal under the face (down to KEEP 0.55), and `flow` pushes it out ring by ring, topping each thin cell to FULL 0.7
+before the rest goes on (fills hollows nearest the blow first, then pushes the edge out there). Off the grid it's lost.
+Face radius grows with lift (HAND 1.3+0.55m, LIGHT 0.85, SLEDGE 1.9/2.2 with striker). Draw (horn) flows lengthwise only,
+cut (hardy) throws the metal away. form = fill - 0.6 * spill (covered = thickness >= 0.5). Lift past the top is HEAVY (cracks
+cool metal), under 0.45 a TAP; no gold band. `window` no longer changes anything (both server replays agree).
+Simulated (`ForgeShapeDemo.aim`, a one-blow-ahead smith using `copy()`): ~0.80 in 10 swings, careless blows ~0.62.
+`ShapeView` draws it top-down: per-cell metal (thick lighter), chalk outline, hammer from above over the aim with the
+face's ring (coloured by the blow it would be), lift dial at bottom right, heat tube bottom left. Screen: mouse aims
+anywhere, WASD/arrows nudge. Preview: `forge_game_preview.sh shape`.

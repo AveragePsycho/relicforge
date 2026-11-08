@@ -186,38 +186,47 @@ class ForgingReworkTest {
     }
 
     @Test
-    void goodBlowsBringTheCastToItsOutline() {
+    void theCastStartsSmallAndBlowsSpreadItToTheOutline() {
         ShapeGame g = new ShapeGame(ArtifactKind.BLADE, 7, 0.5, 16, 1.0, 1.0);
-        double before = g.error();
-        // A smith who always strikes the column furthest over the outline, cleanly.
+        assertTrue(g.startForm() < 0.65, "the cast comes out short of its outline: " + g.startForm());
+        assertEquals(0, g.spill(), 1e-9, "and all inside it");
+        // A smith who strikes where the demo's ghost does, cleanly.
         for (int i = 0; !g.done(); i++) {
-            int worst = 0;
-            double over = -1;
-            for (int c = 0; c < Mold.COLUMNS; c++) {
-                double d = g.width(c) - g.target(c);
-                if (d > over) {
-                    over = d;
-                    worst = c;
-                }
-            }
-            g.strike(new ShapeGame.Strike(i * 20, worst, 0.8));
+            double[] a = com.jams.relicforge.core.guide.visual.ForgeShapeDemo.aim(g, 0.8);
+            if (a == null) break;
+            g.strike(new ShapeGame.Strike(i * 20, a[0], a[1], 0.8));
         }
-        assertTrue(g.error() < before, "error " + before + " -> " + g.error());
+        assertTrue(g.form() > g.startForm() + 0.2, "form " + g.startForm() + " -> " + g.form());
         assertEquals(0, g.cracks());
-        assertTrue(g.longestStreak() >= 10);
+    }
+
+    @Test
+    void blowsKeepTheMetalAndPushItOutFromUnderTheFace() {
+        ShapeGame g = new ShapeGame(ArtifactKind.CHESTPLATE, 7, 1, 10, 1, 1);
+        double before = volume(g), under = g.thickness(ShapeGame.GX / 2, ShapeGame.GY / 2);
+        g.strike(new ShapeGame.Strike(10, ShapeGame.GX / 2.0 + 0.5, ShapeGame.GY / 2.0 + 0.5, 0.8));
+        assertEquals(before, volume(g), 1e-6, "a blow in the middle loses no metal");
+        assertTrue(g.thickness(ShapeGame.GX / 2, ShapeGame.GY / 2) < under, "the metal under the face thins");
+    }
+
+    private static double volume(ShapeGame g) {
+        double v = 0;
+        for (int i = 0; i < ShapeGame.GX; i++) for (int j = 0; j < ShapeGame.GY; j++) v += g.thickness(i, j);
+        return v;
     }
 
     @Test
     void coldOrHeavyBlowsCrack() {
         ShapeGame cold = new ShapeGame(ArtifactKind.HAMMER, 3, 1, 10, 1, 0.3);
-        cold.strike(new ShapeGame.Strike(0, 5, 0.99)); // heavy on a cool piece
+        cold.strike(new ShapeGame.Strike(0, 20, 10, 1.2)); // heavy on a cool piece
         assertEquals(1, cold.cracks());
         ShapeGame black = new ShapeGame(ArtifactKind.HAMMER, 3, 1, 10, 1, 0.1);
-        black.strike(new ShapeGame.Strike(0, 5, 0.8));
+        black.strike(new ShapeGame.Strike(0, 20, 10, 0.8));
         assertEquals(1, black.cracks());
-        assertEquals(ShapeGame.Blow.TAP, cold.blow(0.5));
+        assertEquals(ShapeGame.Blow.TAP, cold.blow(0.3));
         assertEquals(ShapeGame.Blow.CLEAN, cold.blow(0.75));
         assertEquals(ShapeGame.Blow.WHIFF, cold.blow(0.1));
+        assertEquals(ShapeGame.Blow.HEAVY, cold.blow(1.1));
     }
 
     @Test
@@ -225,13 +234,14 @@ class ForgingReworkTest {
         ShapeGame live = new ShapeGame(ArtifactKind.HELMET, 99, 0.7, 12, 1.25, 0.9);
         List<String> log = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
-            ShapeGame.Strike s = new ShapeGame.Strike(i * 15, (i * 7) % Mold.COLUMNS, 0.6 + 0.03 * i);
+            ShapeGame.Strike s = new ShapeGame.Strike(i * 15, (i * 7.3) % ShapeGame.GX, 4 + (i * 3.7) % 12, 0.6 + 0.03 * i);
             log.add(s.encode());
             live.strike(s);
         }
         ShapeGame replay = ShapeGame.replay(ArtifactKind.HELMET, 99, 0.7, 12, 1.25, 0.9, log);
         assertEquals(live.form(), replay.form(), 1e-9);
         assertEquals(live.cracks(), replay.cracks());
+        for (int i = 0; i < ShapeGame.GX; i++) for (int j = 0; j < ShapeGame.GY; j++) assertEquals(live.thickness(i, j), replay.thickness(i, j), 1e-9);
     }
 
     @Test

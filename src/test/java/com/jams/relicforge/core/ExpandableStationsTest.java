@@ -84,20 +84,22 @@ class ExpandableStationsTest {
         ShapeGame.Anvil longBed = ShapeGame.Anvil.of(rig("forge_anvil", 3, 1, Map.of()));
         ShapeGame a = new ShapeGame(ArtifactKind.GREATSWORD, 5, 0.6, 10, 1, 1, shortBed);
         ShapeGame b = new ShapeGame(ArtifactKind.GREATSWORD, 5, 0.6, 10, 1, 1, longBed);
-        assertEquals(Mold.COLUMNS / 3, a.overhang());
-        assertEquals(Mold.COLUMNS, b.overhang());
-        int c = Mold.COLUMNS - 2;
-        double w0 = a.width(c);
-        a.strike(new ShapeGame.Strike(10, c, 0.8));
-        b.strike(new ShapeGame.Strike(10, c, 0.8));
-        assertTrue(w0 - a.width(c) < w0 - b.width(c), "the overhanging end moves less");
-        assertEquals(Mold.COLUMNS, new ShapeGame(ArtifactKind.DAGGER, 5, 0.6, 10, 1, 1, shortBed).overhang(), "a dagger fits any bed");
+        assertEquals(ShapeGame.GX / 3, a.overhang());
+        assertEquals(ShapeGame.GX, b.overhang());
+        // Strike the thickest metal past the short bed's end, the same blow on both.
+        int ti = a.overhang(), tj = 0;
+        for (int i = a.overhang(); i < ShapeGame.GX; i++) for (int j = 0; j < ShapeGame.GY; j++) if (a.thickness(i, j) > a.thickness(ti, tj)) { ti = i; tj = j; }
+        double t0 = a.thickness(ti, tj);
+        a.strike(new ShapeGame.Strike(10, ti + 0.5, tj + 0.5, 0.8));
+        b.strike(new ShapeGame.Strike(10, ti + 0.5, tj + 0.5, 0.8));
+        assertTrue(t0 - a.thickness(ti, tj) < t0 - b.thickness(ti, tj), "the overhanging end moves less");
+        assertEquals(ShapeGame.GX, new ShapeGame(ArtifactKind.DAGGER, 5, 0.6, 10, 1, 1, shortBed).overhang(), "a dagger fits any bed");
     }
 
     @Test
     void strokesAndHammersNeedTheirParts() {
         ShapeGame bare = new ShapeGame(ArtifactKind.BLADE, 3, 0.7, 10, 1, 1, ShapeGame.Anvil.BARE);
-        ShapeGame.Strike cut = new ShapeGame.Strike(10, 5, 0.5, ShapeGame.Stroke.CUT, ShapeGame.Hammer.SLEDGE);
+        ShapeGame.Strike cut = new ShapeGame.Strike(10, 20, 10, 0.3, ShapeGame.Stroke.CUT, ShapeGame.Hammer.SLEDGE);
         bare.strike(cut);
         assertEquals(9, bare.swingsLeft(), "without a hardy a cut is a plain blow, one swing");
         ShapeGame.Anvil full = ShapeGame.Anvil.of(rig("forge_anvil", 2, 5, Map.of("hardy", 1, "hammer_rack", 2, "slack_tub", 1, "horn", 1)));
@@ -107,14 +109,14 @@ class ExpandableStationsTest {
         assertEquals(1, g.cuts());
         // The slack tub: one dip, no swing, and the heat comes back.
         double before = g.heatAt(1200);
-        assertNull(g.strike(new ShapeGame.Strike(600, 0, 0, ShapeGame.Stroke.DIP, ShapeGame.Hammer.HAND)));
+        assertNull(g.strike(new ShapeGame.Strike(600, 0, 0, 0, ShapeGame.Stroke.DIP, ShapeGame.Hammer.HAND)));
         assertEquals(8, g.swingsLeft());
         assertTrue(g.heatAt(1200) > before);
-        assertTrue(g.goldTop(ShapeGame.Hammer.LIGHT) > g.goldTop(ShapeGame.Hammer.HAND));
-        assertTrue(g.goldTop(ShapeGame.Hammer.SLEDGE) < g.goldTop(ShapeGame.Hammer.HAND), "a sledge without a striker is narrower");
+        assertTrue(g.radius(ShapeGame.Hammer.LIGHT, 0.8) < g.radius(ShapeGame.Hammer.HAND, 0.8), "a light hammer has a small face");
+        assertTrue(g.radius(ShapeGame.Hammer.SLEDGE, 0.8) > g.radius(ShapeGame.Hammer.HAND, 0.8), "a sledge a broad one");
         ShapeGame.Anvil struck = ShapeGame.Anvil.of(rig("forge_anvil", 2, 5, Map.of("hammer_rack", 2)).with(ShapeGame.Anvil.STRIKER, 1));
         ShapeGame s = new ShapeGame(ArtifactKind.BLADE, 3, 0.7, 10, 1, 1, struck);
-        assertEquals(s.goldTop(ShapeGame.Hammer.HAND), s.goldTop(ShapeGame.Hammer.SLEDGE), 1e-9);
+        assertTrue(s.radius(ShapeGame.Hammer.SLEDGE, 0.8) > g.radius(ShapeGame.Hammer.SLEDGE, 0.8), "a striker beside the smith broadens the sledge");
     }
 
     @Test
@@ -124,7 +126,7 @@ class ExpandableStationsTest {
         List<String> log = new ArrayList<>();
         ShapeGame.Stroke[] strokes = ShapeGame.Stroke.values();
         for (int i = 0; i < 12; i++) {
-            ShapeGame.Strike s = new ShapeGame.Strike(20 + i * 20, (i * 7) % Mold.COLUMNS, 0.6 + (i % 4) * 0.08,
+            ShapeGame.Strike s = new ShapeGame.Strike(20 + i * 20, (i * 7.3) % ShapeGame.GX, 5 + (i * 3.1) % 10, 0.6 + (i % 4) * 0.08,
                     i == 4 ? ShapeGame.Stroke.DIP : strokes[i % 3], ShapeGame.Hammer.values()[i % 3]);
             live.strike(s);
             log.add(s.encode());
@@ -132,7 +134,8 @@ class ExpandableStationsTest {
         ShapeGame replayed = ShapeGame.replay(ArtifactKind.KATANA, 9, 0.5, 12, 1.1, 0.9, anvil, log);
         assertEquals(live.form(), replayed.form(), 1e-12);
         assertEquals(live.cracks(), replayed.cracks());
-        assertEquals("10,3,700", new ShapeGame.Strike(10, 3, 0.7).encode(), "a plain blow encodes as it always did");
+        assertEquals("10,300,450,700,0", new ShapeGame.Strike(10, 3, 4.5, 0.7).encode(), "a plain blow: tick, where, lift");
+        assertNull(ShapeGame.Strike.decode("10,3,700"), "an old column blow doesn't play on the new anvil");
     }
 
     // --- the trough ----------------------------------------------------------------------------

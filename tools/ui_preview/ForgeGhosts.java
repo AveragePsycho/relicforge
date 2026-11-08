@@ -121,31 +121,34 @@ final class ForgeGhosts {
         final ShapeGame g = new ShapeGame(com.jams.relicforge.core.artifact.ArtifactKind.BLADE, 4, 0.5, 10, 1, 0.9,
                 new ShapeGame.Anvil(3, true, true, 2, true, false));
         final ShapeView v = new ShapeView(3);
-        int t, col = 6, liftAt = -1, next = 20;
+        int t, liftAt = -1, next = 24;
+        double ax = 30, ay = 3, tx = ax, ty = ay;
         public String title() { return "workshop.relicforge.stage.shape"; }
         public String hint() { return "screen.relicforge.workshop.hint.shape_cast"; }
         public int panelH() { return 220; }
         double meter() { return liftAt < 0 ? 0 : (t - liftAt) / (double) ShapeGame.LIFT; }
         public void tick() {
             t++;
-            if (g.done()) { v.tick(g, t, false, 0, col, SCENE); return; }
-            if (liftAt < 0 && t >= next) {
-                // Aim at the worst column.
-                double worst = -1;
-                for (int i = 0; i < Mold.COLUMNS; i++) { double e = Math.abs(g.width(i) - g.target(i)); if (e > worst) { worst = e; col = i; } }
-                liftAt = t;
+            if (g.done()) { v.tick(g, t, false, 0, SCENE); return; }
+            if (liftAt < 0 && t >= next - 12 && t < next) {
+                double[] a = com.jams.relicforge.core.guide.visual.ForgeShapeDemo.aim(g, 0.85);
+                if (a != null) { tx = a[0]; ty = a[1]; }
             }
-            int hold = (t / 50) % 3 == 0 ? 14 : 18;
+            ax += (tx - ax) * 0.3;
+            ay += (ty - ay) * 0.3;
+            if (liftAt < 0 && t >= next) liftAt = t;
+            int hold = (t / 60) % 4 == 0 ? 11 : 19;
             if (liftAt >= 0 && t - liftAt >= hold) {
-                ShapeGame.Strike s = new ShapeGame.Strike(t, col, meter());
+                double m = meter();
+                ShapeGame.Strike s = new ShapeGame.Strike(t, tx, ty, m);
                 ShapeGame.Blow b = g.strike(s);
-                if (b != null) v.blow(g, b, col, t, SCENE);
-                liftAt = -1; next = t + 10;
+                if (b != null) v.blow(g, b, s.x(), s.y(), g.radius(ShapeGame.Hammer.HAND, m), t, SCENE);
+                liftAt = -1; next = t + 22;
             }
-            v.tick(g, t, liftAt >= 0, meter(), col, SCENE);
+            v.tick(g, t, liftAt >= 0, meter(), SCENE);
         }
         public void draw(GuidePreview.Img c, int[] s, float p, float time) {
-            v.draw(c, s, g, t, meter(), col, ShapeGame.Stroke.PLAIN, ShapeGame.Hammer.HAND, liftAt >= 0, p, time);
+            v.draw(c, s, g, t, meter(), ax, ay, ShapeGame.Stroke.PLAIN, ShapeGame.Hammer.HAND, liftAt >= 0, p, time);
         }
     }
 

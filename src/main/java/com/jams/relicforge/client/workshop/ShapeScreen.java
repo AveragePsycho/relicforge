@@ -1,7 +1,6 @@
 package com.jams.relicforge.client.workshop;
 
 import com.jams.relicforge.core.artifact.ArtifactKind;
-import com.jams.relicforge.core.workshop.Mold;
 import com.jams.relicforge.core.workshop.ShapeGame;
 import com.jams.relicforge.network.ForgeFxPacket;
 import com.jams.relicforge.network.StageOpenPacket;
@@ -15,10 +14,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * rf750 (forging rework): the anvil for a cast piece ({@link ShapeGame}). The rough cast lies over its mold's ghost
- * outline. Aim with the mouse (or A/D) at the column to strike; hold the button (or Space) to lift the hammer and let go
- * to bring it down. Let go on the gold band for a clean blow; early is a tap, late a heavy blow that moves twice as much
- * and cracks a piece gone cool. The piece glows less as it cools; struck black, it cracks.
+ * rf750 (forging rework), reworked rf789: the anvil for a cast piece ({@link ShapeGame}), seen from above. The cast lies
+ * as a small thick lump inside its mold's chalked outline. The hammer goes wherever the mouse is (or WASD/arrows nudge
+ * it); hold the button (or Space) to lift it and let go to bring it down: the metal under its face spreads out from
+ * the blow. Lifted higher, the face covers more and moves more; held past the top it comes down heavy and cracks a piece
+ * gone cool. The piece glows less as it cools; struck black, it cracks.
  *
  * <p>Expandable stations: the anvil as built. Shift held as the hammer falls draws over the horn, Ctrl cuts on the
  * hardy, Tab changes hammer from the rack, Q dips the piece in the slack tub. A piece too long for the bed hangs off
@@ -27,11 +27,11 @@ import java.util.List;
 public class ShapeScreen extends WorkshopScreen {
     private final ShapeGame game;
     private final List<String> log = new ArrayList<>();
-    private int column = Mold.COLUMNS / 2;
+    /** Where the hammer is aimed, in grid cells. */
+    private double aimX = ShapeGame.GX / 2.0, aimY = ShapeGame.GY / 2.0;
     private boolean lifting;
     private int liftedAt, lastFall = -100, flash;
     private ShapeGame.Blow lastBlow;
-    private int lastColumn = -1;
     private ShapeGame.Hammer hammer = ShapeGame.Hammer.HAND;
     /** Minigame visual pass: the anvil, the piece and the swung hammer, drawn in core. */
     private final com.jams.relicforge.core.workshop.view.ShapeView view;
@@ -84,7 +84,7 @@ public class ShapeScreen extends WorkshopScreen {
 
     private void dip() {
         if (finished() || game.done() || lifting || !game.anvil.slack() || game.dipped()) return;
-        ShapeGame.Strike s = new ShapeGame.Strike(ticks(), 0, 0, ShapeGame.Stroke.DIP, ShapeGame.Hammer.HAND);
+        ShapeGame.Strike s = new ShapeGame.Strike(ticks(), 0, 0, 0, ShapeGame.Stroke.DIP, ShapeGame.Hammer.HAND);
         game.strike(s);
         log.add(s.encode());
         view.dipped();
@@ -108,15 +108,15 @@ public class ShapeScreen extends WorkshopScreen {
     private void fall() {
         if (!lifting) return;
         lifting = false;
-        ShapeGame.Strike s = new ShapeGame.Strike(ticks(), column, meter(0), stroke(), hammer);
+        double m = meter(0);
+        ShapeGame.Strike s = new ShapeGame.Strike(ticks(), aimX, aimY, m, stroke(), hammer);
         ShapeGame.Blow b = game.strike(s);
         if (b == null) return;
         log.add(s.encode());
         lastFall = ticks();
         lastBlow = b;
-        lastColumn = column;
         flash = 8;
-        view.blow(game, b, column, ticks(), scene());
+        view.blow(game, b, s.x(), s.y(), game.radius(s.hammer(), m), ticks(), scene());
         switch (b) {
             case CLEAN -> {
                 sound(SoundEvents.ANVIL_USE, 1.4f, 0.6f);
@@ -148,31 +148,33 @@ public class ShapeScreen extends WorkshopScreen {
     protected void tickGame() {
         if (flash > 0) flash--;
         if (lifting && meter(0) >= 2) fall(); // held to the very top: it falls on its own, heavy
-        view.tick(game, ticks(), lifting, meter(0), column, scene());
+        view.tick(game, ticks(), lifting, meter(0), scene());
     }
 
-    private int ax() {
-        return com.jams.relicforge.core.workshop.view.ShapeView.ax(scene());
+    private void aim(double mouseX, double mouseY) {
+        int[] sc = scene();
+        double x = com.jams.relicforge.core.workshop.view.ShapeView.cellX(sc, mouseX);
+        double y = com.jams.relicforge.core.workshop.view.ShapeView.cellY(sc, mouseY);
+        aimX = Math.max(-1, Math.min(ShapeGame.GX + 1, x));
+        aimY = Math.max(-1, Math.min(ShapeGame.GY + 1, y));
     }
 
-    private int aw() {
-        return com.jams.relicforge.core.workshop.view.ShapeView.aw(scene());
+    private void nudge(double dx, double dy) {
+        aimX = Math.max(-1, Math.min(ShapeGame.GX + 1, aimX + dx));
+        aimY = Math.max(-1, Math.min(ShapeGame.GY + 1, aimY + dy));
+        keyAim = true;
     }
 
-    private int ay() {
-        return py + 92;
-    }
-
-    private void aim(double mouseX) {
-        int c = (int) Math.floor((mouseX - ax()) / (aw() / (double) Mold.COLUMNS));
-        if (c >= 0 && c < Mold.COLUMNS) column = c;
-    }
+    /** Aimed with the keys: the mouse doesn't take the hammer back until it moves. */
+    private boolean keyAim;
+    private double lastMouseX = Double.NaN, lastMouseY = Double.NaN;
 
     @Override
     protected boolean clicked(double mouseX, double mouseY, int button) {
         if (super.clicked(mouseX, mouseY, button)) return true;
         if (button == 0) {
-            aim(mouseX);
+            aim(mouseX, mouseY);
+            keyAim = false;
             lift();
             return true;
         }
@@ -181,7 +183,8 @@ public class ShapeScreen extends WorkshopScreen {
 
     @Override
     protected boolean dragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        aim(mouseX);
+        aim(mouseX, mouseY);
+        keyAim = false;
         return true;
     }
 
@@ -206,11 +209,19 @@ public class ShapeScreen extends WorkshopScreen {
             return true;
         }
         if (key == GLFW.GLFW_KEY_A || key == GLFW.GLFW_KEY_LEFT) {
-            column = Math.max(0, column - 1);
+            nudge(-1, 0);
             return true;
         }
         if (key == GLFW.GLFW_KEY_D || key == GLFW.GLFW_KEY_RIGHT) {
-            column = Math.min(Mold.COLUMNS - 1, column + 1);
+            nudge(1, 0);
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_W || key == GLFW.GLFW_KEY_UP) {
+            nudge(0, -1);
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_S || key == GLFW.GLFW_KEY_DOWN) {
+            nudge(0, 1);
             return true;
         }
         return super.keyPressed(key, scan, mods);
@@ -224,8 +235,13 @@ public class ShapeScreen extends WorkshopScreen {
 
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (!lifting && !finished()) aim(mouseX);
-        view.draw(canvas(g, mouseX, mouseY), scene(), game, ticks(), meter(partialTick), column, stroke(), hammer, lifting, partialTick,
+        if (mouseX != lastMouseX || mouseY != lastMouseY) {
+            if (!Double.isNaN(lastMouseX)) keyAim = false;
+            lastMouseX = mouseX;
+            lastMouseY = mouseY;
+        }
+        if (!keyAim && !finished()) aim(mouseX, mouseY);
+        view.draw(canvas(g, mouseX, mouseY), scene(), game, ticks(), meter(partialTick), aimX, aimY, stroke(), hammer, lifting, partialTick,
                 ticks() + partialTick);
     }
 }
