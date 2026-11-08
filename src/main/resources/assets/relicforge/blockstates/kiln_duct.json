@@ -1,19 +1,115 @@
 {
- "variants": {
-  "facing=north": {
-   "model": "relicforge:block/kiln_duct"
+ "multipart": [
+  {
+   "apply": {
+    "model": "relicforge:block/kiln_duct_core"
+   }
   },
-  "facing=east": {
-   "model": "relicforge:block/kiln_duct",
-   "y": 90
+  {
+   "when": {
+    "north": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_port"
+   }
   },
-  "facing=south": {
-   "model": "relicforge:block/kiln_duct",
-   "y": 180
+  {
+   "when": {
+    "north": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_plain"
+   }
   },
-  "facing=west": {
-   "model": "relicforge:block/kiln_duct",
-   "y": 270
+  {
+   "when": {
+    "south": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_port",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_plain",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_port",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_plain",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_port",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_plain",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_port",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_plain_top",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_port",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_duct_plain_top",
+    "x": 90
+   }
   }
- }
+ ]
 }

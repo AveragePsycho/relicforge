@@ -1,16 +1,41 @@
 #!/usr/bin/env python3
 """Forging rework step 4 (relic thread): the Jeweller's Bench, the Inlay Bench and the Wire Bench.
 
-Also writes the benches' body blocks for expandable stations (BODIES). Writes each bench's crude/tempered/resonant block models (blocky cuboids on vanilla textures; the tier shows in the
+Also writes the benches' body blocks for expandable stations (BODIES). Writes each bench's crude/tempered/resonant block models (blocky cuboids on the workshop's material set since the look pass; the tier shows in the
 trim: deepslate, gold, amethyst, as the rf752 finishing stations do), its blockstate, item model, loot table (keeps the
 tier) and crafting recipe. Run from the repo root: python3 tools/gen_relic_benches.py. Deterministic.
 """
-import json, os
+import json, os, sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import zfight  # noqa: E402
+from gen_backrooms import fit_uvs  # noqa: E402
 
 ROOT = 'src/main/resources'
 A = f'{ROOT}/assets/relicforge'
 D = f'{ROOT}/data/relicforge'
 TRIMS = {'': 'minecraft:block/polished_deepslate', '_tempered': 'minecraft:block/gold_block', '_resonant': 'minecraft:block/amethyst_block'}
+
+# Workshop look pass (2026-11-07): the benches are drawn on the workshop's one material set (one wood, the kiln's blackened
+# iron, its brass), not a different vanilla wood each; the tier still shows in the trim.
+W, K = 'relicforge:block/workshop/', 'relicforge:block/kiln/'
+FAMILY = {'minecraft:block/oak_planks': W + 'planks', 'minecraft:block/dark_oak_planks': W + 'planks',
+          'minecraft:block/spruce_planks': W + 'planks', 'minecraft:block/stripped_oak_log': W + 'log_side',
+          'minecraft:block/stripped_dark_oak_log': W + 'log_side', 'minecraft:block/stripped_spruce_log': W + 'log_side',
+          'minecraft:block/iron_block': K + 'iron', 'minecraft:block/polished_deepslate': K + 'iron',
+          'minecraft:block/gold_block': K + 'brass', 'minecraft:block/cut_copper': W + 'copper',
+          'minecraft:block/smooth_stone': W + 'stone'}
+
+
+def family(tex):
+    return {k: FAMILY.get(v, v) for k, v in tex.items()}
+
+
+def bench_model(tex, elements):
+    import copy
+    mo = {'parent': 'block/block', 'textures': family(tex), 'elements': copy.deepcopy(elements)}
+    fit_uvs(mo)
+    return zfight.tidy(mo)
 
 
 def box(frm, to, tex):
@@ -149,7 +174,7 @@ def main():
             tex = dict(spec['textures'])
             tex['trim'] = trim
             tex['particle'] = spec['textures']['top']
-            write(f'{A}/models/block/{name}{suffix}.json', {'parent': 'block/block', 'textures': tex, 'elements': spec['elements']})
+            write(f'{A}/models/block/{name}{suffix}.json', bench_model(tex, spec['elements']))
         variants = {}
         for facing, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
             for tier, suffix in (('crude', ''), ('tempered', '_tempered'), ('resonant', '_resonant')):
@@ -171,7 +196,7 @@ def bodies():
     for name, spec in BODIES.items():
         tex = dict(spec['textures'])
         tex['particle'] = spec['textures']['top']
-        write(f'{A}/models/block/{name}.json', {'parent': 'block/block', 'textures': tex, 'elements': spec['elements']})
+        write(f'{A}/models/block/{name}.json', bench_model(tex, spec['elements']))
         variants = {}
         for facing, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
             v = {'model': f'relicforge:block/{name}'}

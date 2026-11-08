@@ -91,34 +91,25 @@ public final class Survey {
         int lvl = r == null ? 0 : r.level();
         card.add(title(Component.translatable("block.relicforge." + id), lvl));
         if (spec == null) {
-            // A station on the old ladder (the Attunement Circle): its footing and the next fixture.
-            int grade = Stations.grade(level.getBlockState(core.below()));
+            // A station on the old ladder (the Attunement Circle): its room's floor and the next fixture.
+            var room = Rooms.of(level, List.of(core), Set.of(), true);
+            int grade = Rooms.grade(level, room, List.of(core));
             card.add(grade(grade));
-            if (grade == 0) marks.add(new Mark(core.below().asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.footing")));
+            card.add(roomLine(room));
+            floor(level, room, List.of(core), marks);
             ladder(card, r);
             return new WorkshopSurveyPacket(core, marks, card);
         }
-        Stations.Layout lay = Stations.layout(level, core, spec);
+        Stations.Layout lay = Stations.layout(level, core, spec, true);
         Rig rig = lay.rig();
-        // The body and its footing.
-        for (BlockPos b : lay.body()) {
-            marks.add(new Mark(b.asLong(), WorkshopSurveyPacket.COUNTS, List.of()));
-            if (Stations.grade(level.getBlockState(b.below())) == 0)
-                marks.add(new Mark(b.below().asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.footing")));
-        }
-        // The parts touching it, counted the way StationBody.assemble counts them.
-        List<BlockPos> at = new ArrayList<>();
-        List<String> ids = new ArrayList<>();
-        for (BlockPos p : lay.touching()) {
-            String part = Stations.part(id, level.getBlockState(p));
-            if (part != null) {
-                at.add(p);
-                ids.add(part);
-            }
-        }
+        // The body; its footing is the room's floor (workshop rooms, K1 A), drawn after everything else.
+        for (BlockPos b : lay.body()) marks.add(new Mark(b.asLong(), WorkshopSurveyPacket.COUNTS, List.of()));
+        // The parts found, bolted ones touching first, then room parts, counted the way StationBody.assemble counts them.
+        List<BlockPos> at = lay.partAt();
+        List<String> ids = lay.parts();
         Map<String, Integer> have = new LinkedHashMap<>();
         int slots = StationBody.slots(rig.grade());
-        int used = count(spec, rig, at, ids, have, marks);
+        int used = count(spec, rig, at, ids, lay.bolted(), have, marks);
         List<String> wanted = wanted(spec, rig, have, used, slots);
         Set<BlockPos> bodySet = new HashSet<>(lay.body());
         int free = 0;
@@ -133,14 +124,55 @@ public final class Survey {
             free++;
         }
         card.add(grade(rig.grade()));
+        card.add(roomLine(lay.room()));
         card.add(Component.translatable("workshop.relicforge.survey.body", Component.translatable("block.relicforge." + spec.body()),
                 lay.body().size(), spec.maxSize()).withStyle(kit(ForgeKit.MUTED)));
         partsCard(card, spec, rig, have, used, slots);
+        floor(level, lay.room(), lay.body(), marks);
         return new WorkshopSurveyPacket(core, marks, card);
     }
 
+    /** Workshop rooms: whether the station stands in a closed room (its floor its footing) or in the open. */
+    static Component roomLine(com.jams.relicforge.core.workshop.WorkshopRoom.Room room) {
+        return room.closed()
+                ? Component.translatable("workshop.relicforge.survey.room.closed", room.floor().size()).withStyle(kit(ForgeKit.MUTED))
+                : Component.translatable("workshop.relicforge.survey.room.open").withStyle(kit(ForgeKit.MUTED));
+    }
+
+    /** The most floor blocks washed, so a big hall stays readable (and the packet small). */
+    static final int MOST_FLOOR = 160;
+
+    /**
+     * Workshop rooms (step 2): the floor that grades the station, washed in its grade's colour, the blocks that grade
+     * nothing marked; nearest the core first. Added last, so a packet that runs long drops floor before anything else.
+     */
+    static void floor(Level level, com.jams.relicforge.core.workshop.WorkshopRoom.Room room, List<BlockPos> body, List<Mark> marks) {
+        List<BlockPos> floor = new ArrayList<>();
+        if (room.closed()) {
+            for (var f : room.floor().keySet()) floor.add(Rooms.pos(f));
+        } else {
+            var w = Rooms.world(level);
+            Set<BlockPos> seen = new HashSet<>();
+            for (BlockPos b : body) {
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                    var f = com.jams.relicforge.core.workshop.WorkshopRoom.floorUnder(w, b.getX() + dx, b.getY() - 1, b.getZ() + dz);
+                    if (f != null && seen.add(Rooms.pos(f))) floor.add(Rooms.pos(f));
+                }
+            }
+        }
+        BlockPos core = body.get(0);
+        floor.sort(java.util.Comparator.<BlockPos>comparingDouble(p -> p.distSqr(core)).thenComparingLong(BlockPos::asLong));
+        int n = 0;
+        for (BlockPos f : floor) {
+            if (n++ >= MOST_FLOOR) break;
+            int g = Rooms.floorGrade(level, f, level.getBlockState(f));
+            if (g <= 0) marks.add(new Mark(f.asLong(), WorkshopSurveyPacket.WRONG, List.of("workshop.relicforge.survey.why.floor")));
+            else marks.add(new Mark(f.asLong(), WorkshopSurveyPacket.FLOOR, List.of(Integer.toString(g))));
+        }
+    }
+
     /** Marks each found part (at {@code at}, ids {@code ids}, nearest first) as counting or not; returns how many count. */
-    static int count(StationBody.Spec spec, Rig rig, List<BlockPos> at, List<String> ids, Map<String, Integer> have, List<Mark> marks) {
+    static int count(StationBody.Spec spec, Rig rig, List<BlockPos> at, List<String> ids, int bolted, Map<String, Integer> have, List<Mark> marks) {
         int slots = StationBody.slots(rig.grade()), used = 0;
         for (int i = 0; i < at.size(); i++) {
             BlockPos p = at.get(i);
@@ -155,7 +187,9 @@ public final class Survey {
             } else {
                 have.put(part, n + 1);
                 used++;
-                marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.COUNTS, List.of("guide.relicforge.part." + part)));
+                // A room part draws a thread to the station it serves (workshop rooms, step 2).
+                marks.add(new Mark(p.asLong(), i >= bolted ? WorkshopSurveyPacket.ROOM : WorkshopSurveyPacket.COUNTS,
+                        List.of("guide.relicforge.part." + part)));
             }
         }
         return used;
@@ -200,7 +234,7 @@ public final class Survey {
         Stations.Reading r = Stations.read(level, core);
         int lvl = r == null ? 0 : r.level();
         card.add(title(Component.translatable("block.relicforge.relic_forge"), lvl));
-        Stations.Kiln kiln = Stations.kiln(level, core);
+        Stations.Kiln kiln = Stations.kiln(level, core, true);
         if (kiln == null) {
             card.add(Component.translatable("workshop.relicforge.survey.kiln.no_hollow").withStyle(kit(ForgeKit.WARN)));
             // Where the hollow may be: any side of the forge (rf775, W5 A).
@@ -228,6 +262,7 @@ public final class Survey {
                 .withStyle(kit(ForgeKit.MUTED)));
         card.add(grade(rig.grade()));
         if (bad > 0) card.add(Component.translatable("workshop.relicforge.survey.kiln.bad_walls", bad, kiln.walls().size()).withStyle(kit(ForgeKit.WARN)));
+        stones(card, kiln.mix());
         // The pour: drains, faucets, the run, the tables it reaches.
         List<BlockPos> drains = Drains.drains(level, core), faucets = Drains.faucets(level, core);
         var run = Drains.run(level, core);
@@ -259,7 +294,7 @@ public final class Survey {
         // The kiln's parts, touching its walls, counted as the other stations' are.
         Map<String, Integer> have = new LinkedHashMap<>();
         int slots = StationBody.slots(rig.grade());
-        int used = count(spec, rig, kiln.partAt(), kiln.parts(), have, marks);
+        int used = count(spec, rig, kiln.partAt(), kiln.parts(), kiln.bolted(), have, marks);
         List<String> wanted = wanted(spec, rig, have, used, slots);
         // A spy glass only counts set in the wall, so a free spot outside is never one.
         wanted.remove("guide.relicforge.part.spy_glass");
@@ -274,6 +309,26 @@ public final class Survey {
         }
         partsCard(card, spec, rig, have, used, slots);
         return new WorkshopSurveyPacket(core, marks, card);
+    }
+
+    /**
+     * Kiln stones: the walls' families and shares, biggest first (at most three), and what each one that counts does: the
+     * biggest in full, a second with a quarter of the walls at half; the rest is trim.
+     */
+    static void stones(List<Component> card, com.jams.relicforge.core.workshop.KilnStone.Mix mix) {
+        int shown = 0;
+        for (var sh : mix.shares()) {
+            if (shown++ >= 3 || mix.walls() <= 0) break;
+            String id = sh.family().name().toLowerCase(java.util.Locale.ROOT);
+            int pct = (int) Math.round(100.0 * sh.blocks() / mix.walls());
+            Component name = Component.translatable("workshop.relicforge.kilnstone." + id);
+            if (sh.weight() <= 0 || !com.jams.relicforge.core.workshop.KilnStone.quirky(sh.family())) {
+                card.add(Component.translatable("workshop.relicforge.survey.kiln.stone.trim", name, pct).withStyle(kit(ForgeKit.EDGE_HINT)));
+            } else {
+                card.add(Component.translatable(sh.weight() >= 1 ? "workshop.relicforge.survey.kiln.stone.full" : "workshop.relicforge.survey.kiln.stone.half",
+                        name, pct, Component.translatable("workshop.relicforge.kilnstone." + id + ".does")).withStyle(kit(ForgeKit.MUTED)));
+            }
+        }
     }
 
     /** A station on the fixture ladder: the next level's fixture. */

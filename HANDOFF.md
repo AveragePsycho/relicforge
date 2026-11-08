@@ -13970,6 +13970,20 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf781: Ponder scenes face the camera (Jams 2026-11-07: "many are rotated in the wrong direction")
+
+Not playtested. Ponder looks down from the north-west (it sees tops, north and west faces), but the guide's examples put the
+kiln's forge, its parts and the foundry's pour on the south and east, behind the walls.
+- `BuildDemo.Frame` turns each scene in quarter turns about the plate to the way that shows the core's front (north or west)
+  and the most Relicforge blocks unhidden and near the camera (`score`, ray toward the camera from each block's three
+  visible faces). Facings go round with the blocks.
+- `StationViewer.placed`: a core faces a free side leading out of the build (`outward`), so no part stands in front of it; the
+  kiln's Casting Forge faces out of its wall, not into the hollow (it always faced north before). The guide page shows this too.
+- `FoundryBuild`: the Casting Forge moved to the main kiln's side wall (3, 1, 1), clear of the pour's pier that covered its front.
+- The kiln scene shows the walls before the forge (it sits in a wall, so it floated with no walls yet).
+- `BuildDemoTest.everyCoreFacesTheCamera` guards it (the Soul Font is exempt: it sits inside its rim).
+Regenerate with tools/ponder_demos/run.sh after changing examples.
+
 ## rf776: Ponder scenes for every workshop station and the foundry (UI design U1: depend on Create's Ponder)
 
 Not playtested; Ponder was never run against these (no Ponder jar in the sandbox). Ponder for Forge 1.20.1
@@ -14260,3 +14274,35 @@ missing part: the hoist, the treadle, the treadle, the loom's tension guide. Whe
 It travels as the rig note `Rig.PARTNER` (not a part: no slot, no level), set in WorkshopService.open (quench/finish)
 and FittingService.use (lathe/frame), so the client game and the server replay agree. Aid lines name the partner
 (screen.relicforge.workshop.aid.hoist/treadle/taut). Test: ExpandableStationsTest.aPartnerStandsInForOneMissingPart.
+
+## rf778 workshop rooms (2026-11-07, not playtested)
+
+Floor is the footing: `core/workshop/WorkshopRoom` (pure flood + floor grade) and `workshop/Rooms` (Minecraft side,
+cache, room-part spots, hall). `StationBody.Part.room` marks room parts; `Stations.layout(level, core, spec, fresh)`
+returns `partAt`/`parts`/`bolted`; `Stations.Kiln` has `bolted` too. New parts: decide bolted (`p`) or room (`r`) in
+`StationBody.SPECS`. Square marks ROOM/FLOOR in `ClientSurvey`. Design + kiln-stone plan: DESIGN.md "rf778".
+
+## rf780 kiln stones (2026-11-07, not playtested)
+
+`core/workshop/KilnStone` (families, mix, purity) read from the kiln's walls in `Stations.flood`; tuning lives in its
+static block. `RelicForgeBlockEntity.kilnStone` holds the mix between reads. DESIGN.md "rf780".
+## rf782 workshop look pass (2026-11-07, not playtested)
+Every kiln-side block rebuilt on one material set: seared brick in a blackened iron frame, brass where a hand goes, embers
+where the fire shows. `tools/kiln_textures.py` paints `textures/block/kiln/*` and overwrites the shared
+`workshop/{iron,brass,stone,stone_dark,trim,anvil,anvil_face}` so the stations match. `tools/gen_kiln_look.py` owns the models
+and blockstates of the Casting Forge (a kiln door, 3 tiers), Kiln Drain/Tank/Duct, Faucet, Output Spout, Pour Channel,
+Casting Basin, Casting Table, Chimney (the older generators no longer write them). `PourChannelBlock` and `KilnDuctBlock`
+join automatically (multipart); `Stations.attached` follows duct runs; `Schematic` writes the joins into Ponder scenes.
+`tools/workshop_preview.py` renders block scenes and Ponder schematics offline. Numbers the pour visuals draw against are in
+gen_kiln_look's docstring.
+
+## rf783 forging minigame visual pass (2026-11-08, not playtested; commits titled rf778a-c)
+
+Every forge station minigame is drawn by a core view in `core/workshop/view` (Melt, Cast skim/pour, Shape, Quench, Grind,
+Planish, Balance, Lathe, Stitch, Wire) on the shared bench kit `core/workshop/bench` (Px shapes, Spring, Particles,
+Liquid pools/streams, Surfaces, Tools, Gauges, BenchFrame). Screens keep the game rules and input; they call
+`view.tick(...)` from `tickGame` and `view.draw(canvas(...), scene(), ...)` from `drawGame`. `MinigameScreen.benchScene()`
+(true for WorkshopScreen) draws the bench frame, clips to `scene()` and stamps the result seal; `sceneSurface()` lays the
+shared surface under screens with no view yet (Facet, Inscription, Resonance/Soul, Anvil). Next: full views for those.
+Preview any game offline: `tools/ui_preview/forge_game_preview.sh <melt|melt_alloy|skim|pour|pour_lumen|shape|quench|grind|
+planish|balance|dress|lathe|stitch|wire> <frames> <ticks per frame>` (ghost players in `ForgeGhosts`). DESIGN.md "rf783".

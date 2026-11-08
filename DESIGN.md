@@ -4329,3 +4329,73 @@ blocks; nothing is pushed into chat or onto the HUD unasked (players still learn
   from the same examples as the guide's Example builds page, so they follow the station rules.
 - Next in the plan: the Smith's Square lens and the workshop tooltips (the workshop thread), stations showing their
   state on the block, every screen on the Kit, and more guide pictures turned into scenes.
+
+## rf778: workshop rooms (Jams 2026-11-07, K1-K4, K9 A)
+
+Design doc: https://claude.ai/artifact/9N473jyZVzNL7339Q44ors ("Workshop rooms and kiln stones"). Not playtested.
+- **The floor is the footing.** A station's air is flooded (`core/workshop/WorkshopRoom`, at most 2,048 blocks of air);
+  if it closes, the station is in a closed room and three in four of the room's whole floor set its grade, so one good
+  floor grades every station in it. A flood that runs on is the open air: three in four of the floor under the body and
+  one block round it (`WorkshopRoom.openGrade`). Floors are found under each column's lowest air, looking down through
+  rugs, furniture, block entities, non-full blocks, the mod's own blocks and station parts (`Rooms.floorGrade`), at most
+  3 blocks. Slabs and stairs grade as their stone everywhere (`Stations.grade` -> `baseOf`). The Attunement Circle (still
+  on the ladder) reads its room the same way. Reads are kept 40 ticks per start (`Rooms.of`); the Square reads afresh.
+- **Bolted and room parts** (`StationBody.Part.room`). Bolted parts must touch the body (rf775). Room parts count on any
+  surface of the closed room within 16 blocks of the core, or within 6 blocks (2 up or down) in the open; every station
+  in reach that uses one counts it. Bolted parts are counted first, then room parts, nearest first, into the same slots
+  (`StationBody.assemble(spec, size, grade, bolted, room)`). The split: kiln shelves; anvil brazier/hammer rack/slack
+  tub; trough ice chest; every Armourer's stake and rivet set; beam lantern; Stitching spool racks and loom; font
+  candles and soul lanterns; Jeweller's cleaving block/iron lap/felt buff; Wire annealing furnace/tallow pot; Inlay
+  bookshelves/rune book/amethyst. The kiln's Forge Shelves are drawn from `Kiln.partAt` (touching first, then room).
+- **Hall cooling** is the room: a smith in a closed room with a Casting Forge in its walls cools hot works at half pace
+  (`Rooms.forgeHall`, cached per room); the 12-block roofed rule is gone.
+- **The Square** washes the floor that grades the station in its grade's colour (`WorkshopSurveyPacket.FLOOR`, nearest
+  160), marks floor that grades nothing, draws room parts that count with a thread to the core (`ROOM`), and its card
+  says closed room or open air. Part tooltips say Bolted part / Room part (`tooltip.relicforge.kit.kind.*`).
+- Test: `WorkshopRoomTest`.
+
+## rf780: kiln stones (Jams 2026-11-07, K5-K8 A)
+
+Not playtested. A kiln's walls keep their grade and now also give a quirk by stone family, the writ families
+(`WritStone`). `core/workshop/KilnStone`: each family's `Quirk` (pace, unstoked pace, coal and lava draught, stoke
+length, cold/stoked purity, a cold floor, capacity, heat ceiling, duct pace, fuel-free melting, essence pace and purity,
+other-metal purity, pour window). `KilnStone.mix`: the biggest family full, a second with a quarter of the walls at half,
+the rest trim; red nether bricks count as nether bricks, dark prismarine as prismarine, crying obsidian as obsidian,
+purpur as end stone, weathered copper as copper at half. Slabs and stairs count as their stone.
+- Families (better / costs): firebrick pump +50% / 10% slower unstoked; mud capacity +25% / fuel +25%; andesite cold
+  purity +0.08 / stoked -0.04; granite pace +25% / fuel +25%; diorite window +20% / pace -10%; tuff fuel lasts 30% longer /
+  capacity -15%; calcite purity +0.05 / pace -15%; mossy purity +0.08 / pace -25%; sandstone capacity +25% / heat -1;
+  deepslate fuel and stoke +20% / pace -10%; dripstone pace +15% / capacity -15%; copper duct pace x2 / capacity -10%;
+  netherrack melts at a quarter pace with no fuel / purity -0.05; nether bricks stoke x2 / fuel +15%; blackstone lava
+  lasts 50% longer / coal +20%; gilded blackstone as blackstone + essence pace +25%; basalt capacity +20% / pace -10%;
+  magma unstoked never under 0.65 / fuel +20%; quartz purity +0.1 / pace -20%; amethyst essence purity +0.1 / other
+  -0.05; prismarine window +30% / pace -20%; obsidian lava lasts twice as long / stoke -25%; end stone and purpur
+  capacity +50% / fuel +20%. Design-doc changes: dripstone and prismarine had pour speed and cast set time, which don't
+  exist (pours are instant), so they got pace and window instead.
+- Wiring: `KilnStore.tick(now, level, pace, quirk)` (fractional fuel burn, fuel-free melt, purity by
+  `KilnStone.purity`); `Stations.flood` counts families and ice; `Reading.stone()/quirk()/ceiling()`; capacity times
+  `room`; `Kilns` stoke length, duct pace, ceiling, family tells (`Kilns.tell`: sparks, steam, mist, motes...). Pour
+  window in both cast paths. Grade tags widened: tuff, calcite, raw granite/andesite/diorite, mossy, dripstone,
+  packed mud, netherrack, copper (stone); quartz (Nether); end stone, prismarine (resonant).
+- Ice and packed ice in a kiln wall turn to water when the kiln is read while it has fuel (K8 A).
+- The Square's kiln card lists up to three families with share and what each does (full, half or trim).
+- Test: `KilnStoneTest`.
+
+## rf782: rooms and kiln stones in the guide and Ponder (Jams 2026-11-07, step 4)
+
+Not playtested. `StationViewer.example` lays a floor (the footing) a block round the whole build with a rug on it, and
+sets room parts two blocks off the station (behind it; in front of a kiln, the room its Casting Forge faces), so the
+guide's Example builds page and every station's Ponder scene show a station in a room. Ponder: the footing line is
+`guide.relicforge.demo.floor`, room parts say `demo.room_part`; a new scene `kiln_stones` (component Casting Forge)
+builds a granite and a firebrick kiln side by side and says what each does and how mixes count. Guide page
+`KilnStoneChart` (workshop chapter, after Example builds) lists each kiln family with what it does (same lang as the
+Square's card). Regenerate with tools/ponder_demos/run.sh after changing examples or demo lang.
+
+## rf783: forging minigame visual pass (Jams 2026-11-07: Tinkers/Create quality, one shared look, tactile like Jacksmith and Potion Craft)
+
+Physical tells replace bars wherever the game has one: a pour too fast brims the cup, too slow skins the front; a quench's
+core shows as a glow line inside the work; the balance tips on a heavy spring with a spirit level; the hammer's lift and a
+swing dial show the blow; wire sags, trembles under strain and whips on a snap; stitches lie crooked off the beat and pucker
+when overdrawn. Everything moves on damped springs and particles (sparks, shavings, filings, steam, embers), so the scenes
+settle like objects rather than snap like widgets. Readouts that stay are bench instruments (dials, rails, tallies, brass
+plates) in the Forge Kit colours.

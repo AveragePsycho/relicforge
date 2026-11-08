@@ -1,14 +1,14 @@
 {
  "parent": "block/block",
  "textures": {
-  "top": "minecraft:block/oak_planks",
-  "frame": "minecraft:block/stripped_oak_log",
-  "drum": "minecraft:block/stripped_oak_log",
-  "metal": "minecraft:block/iron_block",
-  "copper": "minecraft:block/cut_copper",
+  "top": "relicforge:block/workshop/planks",
+  "frame": "relicforge:block/workshop/log_side",
+  "drum": "relicforge:block/workshop/log_side",
+  "metal": "relicforge:block/kiln/iron",
+  "copper": "relicforge:block/workshop/copper",
   "chain": "minecraft:block/chain",
   "trim": "minecraft:block/amethyst_block",
-  "particle": "minecraft:block/oak_planks"
+  "particle": "relicforge:block/workshop/planks"
  },
  "elements": [
   {

@@ -33,7 +33,17 @@ public class HeldItemsRenderer<T extends HeldItemsBlockEntity> implements BlockE
             pose.pushPose();
             pose.translate(0.5, 0, 0.5);
             pose.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
-            if (be instanceof ShelfBlockEntity) {
+            if (be instanceof CastingTableBlockEntity && i == CastingTableBlockEntity.CAST) {
+                // rf779: the casting lies in the mold once its metal has set (ClientCastFx draws the pour over it till then),
+                // until it's knocked out (workshop.CastRelease).
+                if (ClientCastFx.covers(be.getBlockPos())) {
+                    pose.popPose();
+                    continue;
+                }
+                pose.translate(0, (13 + 2.6) / 16.0, 0);
+                pose.mulPose(Axis.XP.rotationDegrees(90));
+                pose.scale(0.5f, 0.5f, 0.5f);
+            } else if (be instanceof ShelfBlockEntity) {
                 pose.translate((i - 1) * 0.3, 0.6 + (i % 2) * 0.0, 0.05);
                 pose.scale(0.35f, 0.35f, 0.35f);
             } else if (be instanceof CastingTableBlockEntity && (s.getItem() instanceof com.jams.relicforge.item.MoldItem

@@ -1,0 +1,30 @@
+{
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "relicforge:block/kiln/brick",
+  "top": "relicforge:block/kiln/brick_top",
+  "iron": "relicforge:block/kiln/iron",
+  "mouth": "relicforge:block/kiln/mouth",
+  "brass": "relicforge:block/kiln/brass",
+  "particle": "relicforge:block/kiln/brick"
+ },
+ "elements": [
+  {
+   "from": [
+    0.25,
+    0.25,
+    0.25
+   ],
+   "to": [
+    15.75,
+    15.75,
+    0.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#top"
+    }
+   }
+  }
+ ]
+}

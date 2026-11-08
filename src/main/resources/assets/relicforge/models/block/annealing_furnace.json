@@ -6,8 +6,8 @@
   "dark": "relicforge:block/workshop/stone_dark",
   "embers": "relicforge:block/workshop/embers",
   "coal": "relicforge:block/workshop/coal",
-  "bricks": "minecraft:block/bricks",
-  "top": "minecraft:block/smooth_stone",
+  "bricks": "relicforge:block/kiln/brick",
+  "top": "relicforge:block/kiln/brick_top",
   "particle": "relicforge:block/workshop/iron"
  },
  "elements": [

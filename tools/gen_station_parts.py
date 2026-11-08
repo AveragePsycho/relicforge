@@ -404,7 +404,7 @@ part('draw_plate', 'draw_plate', 'Draw Plate', tex('iron', 'face', 'dark', 'log'
     box((3.25, 10.25, 0), (3.75, 10.75, 6.5), 'copper'),                                    # wire coming through
     box((1, 15, 6), (15, 16, 10), 'dark'),
 ], [I('lightning_rod'), I('iron_ingot')])
-part('annealing_furnace', 'annealing_furnace', 'Annealing Furnace', tex('iron', 'dark', 'embers', 'coal', bricks=V + 'bricks', top=V + 'smooth_stone'), [
+part('annealing_furnace', 'annealing_furnace', 'Annealing Furnace', tex('iron', 'dark', 'embers', 'coal', bricks='relicforge:block/kiln/brick', top='relicforge:block/kiln/brick_top'), [
     box((1, 0, 2), (15, 10, 15), 'bricks'), box((0.5, 10, 1.5), (15.5, 11.5, 15.5), 'top'),  # the body and its slab
     box((5, 2, 1.9), (11, 7, 2), 'embers', faces=('north',), shade=False),                  # the glowing mouth
     box((4, 1, 1.5), (12, 2, 2), 'dark'), box((4, 7, 1.5), (12, 8, 2), 'dark'),
@@ -590,35 +590,8 @@ BODIES = {
         box((11.5, 1.5, 10.5), (12.5, 10, 11.5), 'log'), box((10, 10, 9), (14, 13, 13), 'dark', up='face'),  # sledge
         box((2, 4, 12.5), (3, 5, 13), 'brass'), box((13, 4, 12.5), (14, 5, 13), 'brass'),
     ]),
-    # The chimney: a brick stack narrowing to a stone cap, soot round its mouth.
-    'forge_chimney': (tex('dark', 'coal', bricks=V + 'bricks', cap=V + 'smooth_stone'), [
-        box((1.5, 0, 1.5), (14.5, 6, 14.5), 'bricks'),
-        box((2.5, 6, 2.5), (13.5, 13, 13.5), 'bricks'),
-        box((2, 13, 2), (14, 14.5, 14), 'cap'),
-        box((3.5, 14.5, 3.5), (12.5, 16, 12.5), 'bricks'),
-        box((4.5, 15.99, 4.5), (11.5, 16.01, 11.5), 'coal', faces=('up',)),
-    ]),
+    # The chimney: tools/gen_kiln_look.py (the kiln family) since the workshop look pass.
 }
-
-
-# ---- the Casting Forge (rf767: the kiln's controller, in the Hearth's place; block id relic_forge) -------------
-def controller(tier):
-    trim = {'': W + 'trim', '_tempered': W + 'trim_tempered', '_resonant': W + 'trim_resonant'}[tier]
-    plaque = {'': W + 'brass', '_tempered': W + 'plaque_tempered', '_resonant': W + 'plaque_resonant'}[tier]
-    t = {'stone': W + 'stone', 'dark': W + 'stone_dark', 'iron': W + 'iron', 'embers': W + 'embers', 'coal': W + 'coal',
-         'trim': trim, 'plaque': plaque, 'brass': W + 'brass'}
-    els = [
-        box((0, 0, 0.5), (16, 16, 16), 'stone', up='dark', down='dark'),                        # the block in the kiln wall
-        box((0, 0, 0), (16, 2.5, 0.5), 'trim'), box((0, 13, 0), (16, 16, 0.5), 'trim'),          # its frame
-        box((0, 2.5, 0), (2.5, 13, 0.5), 'trim'), box((13.5, 2.5, 0), (16, 13, 0.5), 'trim'),
-        box((2.5, 2.5, 0.25), (13.5, 3.5, 0.5), 'dark'), box((2.5, 11.5, 0.25), (13.5, 13, 0.5), 'dark'),
-        box((3.5, 3.5, 0.45), (12.5, 11.5, 0.5), 'embers', faces=('north',), shade=False),      # the glow behind the grate
-        *[box((x, 3.5, -0.5), (x + 1, 11.5, 0.5), 'iron') for x in (4, 6.5, 9, 11.5)],            # the grate
-        box((3, 7, -0.75), (13, 8, 0.5), 'iron'),
-        box((6, 13.5, -0.5), (10, 15.5, 0), 'plaque'),                                          # the tier plaque
-        box((0.5, 16, 0.5), (15.5, 16.01, 15.5), 'coal', faces=('up',)),
-    ]
-    return t, els
 
 
 # ---- writing --------------------------------------------------------------------------------------------------
@@ -750,9 +723,7 @@ def main():
                                         'result': {'item': f'relicforge:{b}'}})
     for name, (textures, elements) in BODIES.items():
         write(f'{A}/models/block/{name}.json', model(textures, elements))
-    for tier in ('', '_tempered', '_resonant'):
-        t, els = controller(tier)
-        write(f'{A}/models/block/relic_forge{tier}.json', model(t, els))
+    # The Casting Forge (relic_forge) is drawn by tools/gen_kiln_look.py since the workshop look pass.
     java()
     tags()
     lang()

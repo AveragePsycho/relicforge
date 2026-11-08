@@ -1,14 +1,14 @@
 {
  "parent": "block/block",
  "textures": {
-  "top": "minecraft:block/dark_oak_planks",
-  "frame": "minecraft:block/stripped_dark_oak_log",
-  "lap": "minecraft:block/smooth_stone",
-  "metal": "minecraft:block/iron_block",
+  "top": "relicforge:block/workshop/planks",
+  "frame": "relicforge:block/workshop/log_side",
+  "lap": "relicforge:block/workshop/stone",
+  "metal": "relicforge:block/kiln/iron",
   "crystal": "minecraft:block/amethyst_block",
   "glass": "minecraft:block/tinted_glass",
-  "trim": "minecraft:block/gold_block",
-  "particle": "minecraft:block/dark_oak_planks"
+  "trim": "relicforge:block/kiln/brass",
+  "particle": "relicforge:block/workshop/planks"
  },
  "elements": [
   {

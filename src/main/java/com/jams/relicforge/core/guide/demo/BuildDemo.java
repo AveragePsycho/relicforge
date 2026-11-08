@@ -121,6 +121,7 @@ public final class BuildDemo {
         List<BuildDemo> out = new ArrayList<>();
         for (String s : StationViewer.STATIONS) out.add(station(s));
         out.add(foundry());
+        out.add(stones());
         return out;
     }
 
@@ -130,24 +131,33 @@ public final class BuildDemo {
         boolean kiln = station.equals("relic_forge");
         Frame f = new Frame(ex);
         List<Step> steps = new ArrayList<>();
-        // The footing.
-        List<int[]> footing = f.line("footing");
+        // The floor, its footing (workshop rooms, K1 A), with a rug on it.
+        List<int[]> footing = new ArrayList<>(f.line("footing"));
         steps.add(new Show(footing));
+        if (!f.line("rug").isEmpty()) steps.add(new Show(f.line("rug")));
         steps.add(new Wait(GAP));
-        steps.add(text(new Say("guide.relicforge.demo.footing", "guide.relicforge.ui.build.grade.tempered"), f.centre(footing), true));
-        // The core.
-        List<int[]> core = f.line("");
-        steps.add(new Show(core));
-        steps.add(new Wait(GAP));
-        steps.add(text(new Say(kiln ? "guide.relicforge.demo.kiln_core" : "guide.relicforge.demo.core", "block.relicforge." + station), core.get(0), true));
-        // The body.
-        List<int[]> body = f.line("body");
+        steps.add(text(new Say(kiln ? "guide.relicforge.demo.footing" : "guide.relicforge.demo.floor", "guide.relicforge.ui.build.grade.tempered"),
+                f.centre(footing), true));
+        // The core and the body: a station's core first, then its body round it; a kiln's walls first, then the
+        // Casting Forge into its gap in them (it sits in a wall, so it would float with no walls yet).
+        List<int[]> core = f.line(""), body = f.line("body");
+        Say coreSay = new Say(kiln ? "guide.relicforge.demo.kiln_core" : "guide.relicforge.demo.core", "block.relicforge." + station);
+        Say bodySay = kiln ? new Say("guide.relicforge.demo.kiln_walls", ex.size())
+                : new Say("guide.relicforge.demo.body", "block.relicforge." + StationBody.of(station).body(), StationBody.of(station).maxSize());
+        if (!kiln) {
+            steps.add(new Show(core));
+            steps.add(new Wait(GAP));
+            steps.add(text(coreSay, core.get(0), true));
+        }
         if (!body.isEmpty()) {
             steps.add(new Show(body));
             steps.add(new Wait(GAP));
-            Say say = kiln ? new Say("guide.relicforge.demo.kiln_walls", ex.size())
-                    : new Say("guide.relicforge.demo.body", "block.relicforge." + StationBody.of(station).body(), StationBody.of(station).maxSize());
-            steps.add(text(say, f.centre(body), true));
+            steps.add(text(bodySay, f.centre(body), true));
+        }
+        if (kiln) {
+            steps.add(new Show(core));
+            steps.add(new Wait(GAP));
+            steps.add(text(coreSay, core.get(0), true));
         }
         // The parts, in the order the example set them.
         for (String part : ex.parts().keySet()) {
@@ -156,7 +166,10 @@ public final class BuildDemo {
             steps.add(new Show(at));
             steps.add(new Wait(GAP / 2));
             steps.add(new Outline(at, ForgeKit.COUNTS, READ));
-            steps.add(text(new Say("guide.relicforge.demo.part", "guide.relicforge.part." + part, "guide.relicforge.part." + part + ".does"), at.get(0), false));
+            // Workshop rooms (K4 A): a room part says it stands anywhere in the room.
+            boolean room = StationBody.of(station).part(part) != null && StationBody.of(station).part(part).room();
+            steps.add(text(new Say(room ? "guide.relicforge.demo.room_part" : "guide.relicforge.demo.part", "guide.relicforge.part." + part,
+                    "guide.relicforge.part." + part + ".does"), at.get(0), false));
         }
         // What it all adds up to.
         steps.add(new Success(core.get(0)));
@@ -190,6 +203,45 @@ public final class BuildDemo {
         return new BuildDemo("foundry", "kiln_drain", new Say("guide.relicforge.demo.foundry_title"), f.plate, f.blocks, steps);
     }
 
+    /** Kiln stones (K5 A): the two stones the scene builds its kilns of, side by side. */
+    public static final String[] STONES = {"granite", "bricks"};
+
+    /**
+     * Kiln stones (Jams 2026-11-07, K5 A): two small kilns side by side, one granite and one firebrick, each with what its
+     * stone does, then how mixed walls count.
+     */
+    public static BuildDemo stones() {
+        List<Block> blocks = new ArrayList<>();
+        List<Step> steps = new ArrayList<>();
+        int plate = 9;
+        int[][] origin = {{1, 3}, {5, 3}};
+        String[] ids = {"minecraft:granite", "minecraft:bricks"};
+        for (int k = 0; k < 2; k++) {
+            List<int[]> walls = new ArrayList<>();
+            int ox = origin[k][0], oz = origin[k][1];
+            int[] core = {ox + 1, 1, oz};
+            for (int x = 0; x < 3; x++) for (int y = 1; y <= 2; y++) for (int z = 0; z < 3; z++) {
+                boolean wall = x == 0 || x == 2 || z == 0 || z == 2 || y == 2;
+                if (!wall || (x == 1 && y == 1 && z == 0)) continue;
+                int[] at = {ox + x, y, oz + z};
+                blocks.add(new Block(ids[k], at[0], at[1], at[2], 0));
+                walls.add(at);
+            }
+            // The Casting Forge in the north wall, facing out of its hollow toward Ponder's camera (north-west).
+            blocks.add(new Block("relic_forge", core[0], core[1], core[2], 0));
+            steps.add(new Show(walls));
+            steps.add(new Show(List.<int[]>of(core)));
+            steps.add(new Wait(GAP));
+            steps.add(new Outline(walls, ForgeKit.COUNTS, READ));
+            steps.add(text(new Say("guide.relicforge.demo.stones.kiln", "workshop.relicforge.kilnstone." + STONES[k],
+                    "workshop.relicforge.kilnstone." + STONES[k] + ".does"), core, true));
+        }
+        steps.add(text(new Say("guide.relicforge.demo.stones.mix"), new int[]{2, 2, 4}, true));
+        steps.add(new Success(new int[]{2, 1, 3}));
+        steps.add(new Success(new int[]{6, 1, 3}));
+        return new BuildDemo("kiln_stones", "relic_forge", new Say("guide.relicforge.demo.stones.title"), plate, blocks, steps);
+    }
+
     private static Text text(Say say, int[] at, boolean keyframe) {
         return new Text(say, at, READ, keyframe);
     }
@@ -197,10 +249,12 @@ public final class BuildDemo {
     /** An example moved onto a base plate: layer 0 the plate, the footing on layer 1, centred across the plate. */
     private static final class Frame {
         final int plate;
+        final String core;
         final List<Block> blocks = new ArrayList<>();
         final Map<String, List<int[]>> lines = new LinkedHashMap<>();
 
         Frame(StationViewer.Example ex) {
+            core = ex.station();
             List<Canvas.Placed> placed = StationViewer.placed(ex, null, 0, 0, 0, 0);
             int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
             for (StationViewer.Block b : ex.blocks()) {
@@ -223,6 +277,106 @@ public final class BuildDemo {
                 blocks.add(new Block(p.block(), at[0], at[1], at[2], p.facing()));
                 lines.computeIfAbsent(b.line(), k -> new ArrayList<>()).add(at);
             }
+            turn(bestTurn());
+        }
+
+        // --- facing the camera ---
+        // Ponder looks down on the plate from the north-west: it sees blocks' tops, north and west faces. The examples are
+        // drawn for the guide's turning view, fronts mostly south, so the build is turned (in quarter turns about the
+        // plate's middle) to the way that shows the most Relicforge blocks unhidden and front-on, the core above all.
+
+        /** Toward the camera, in blocks: west, up and north (Ponder's -35 degree pitch, 145 degree yaw). */
+        private static final double[] TO_CAMERA = {-0.47, 0.574, -0.67};
+
+        private int bestTurn() {
+            int best = 0;
+            double bestScore = Double.NEGATIVE_INFINITY;
+            for (int q = 0; q < 4; q++) {
+                double sc = score(q);
+                if (sc > bestScore + 1e-9) {
+                    bestScore = sc;
+                    best = q;
+                }
+            }
+            return best;
+        }
+
+        /**
+         * How well the build reads turned {@code q} quarter turns: each Relicforge block seen (+1) and how near the camera's
+         * side of the plate it stands (up to +1), the core counting x3; a turn that shows the core's front always wins.
+         */
+        double score(int q) {
+            java.util.Set<Long> solid = new java.util.HashSet<>();
+            List<int[]> turned = new ArrayList<>();
+            for (Block b : blocks) {
+                int[] p = turn(q, b.x(), b.z());
+                turned.add(new int[]{p[0], b.y(), p[1]});
+                if (!b.id().equals("minecraft:glass")) solid.add(key(p[0], b.y(), p[1]));
+            }
+            double sc = 0, mid = (plate - 1) / 2.0, flat = Math.hypot(TO_CAMERA[0], TO_CAMERA[2]);
+            for (int i = 0; i < blocks.size(); i++) {
+                Block b = blocks.get(i);
+                if (b.id().contains(":")) continue;
+                boolean isCore = b.id().equals(core);
+                double w = isCore ? 3 : 1;
+                int[] p = turned.get(i);
+                sc += w * seen(p, solid);
+                sc += w * ((p[0] - mid) * TO_CAMERA[0] + (p[2] - mid) * TO_CAMERA[2]) / flat / Math.max(1, mid);
+                int facing = (b.facing() + q) & 3;
+                if (isCore && (facing == 0 || facing == 3)) sc += 100; // the core's front always shows
+            }
+            return sc;
+        }
+
+        /**
+         * How much of the block the camera sees, 0 to 1: of the middles of its three faces that look toward the camera
+         * (top, west, north), the share whose straight line toward the camera leaves the build without passing through
+         * another block.
+         */
+        private static double seen(int[] p, java.util.Set<Long> solid) {
+            double[][] from = {{p[0] + 0.5, p[1] + 1.01, p[2] + 0.5}, {p[0] - 0.01, p[1] + 0.5, p[2] + 0.5}, {p[0] + 0.5, p[1] + 0.5, p[2] - 0.01}};
+            int clear = 0;
+            for (double[] f : from) if (clear(f, p, solid)) clear++;
+            return clear / 3.0;
+        }
+
+        private static boolean clear(double[] f, int[] p, java.util.Set<Long> solid) {
+            long self = key(p[0], p[1], p[2]);
+            for (double t = 0; t < 12; t += 0.2) {
+                long k = key((int) Math.floor(f[0] + TO_CAMERA[0] * t), (int) Math.floor(f[1] + TO_CAMERA[1] * t), (int) Math.floor(f[2] + TO_CAMERA[2] * t));
+                if (k != self && solid.contains(k)) return false;
+            }
+            return true;
+        }
+
+        /** {@code (x, z)} turned {@code q} quarter turns clockwise seen from above (north to east) about the plate's middle. */
+        private int[] turn(int q, int x, int z) {
+            for (int i = 0; i < (q & 3); i++) {
+                int nx = plate - 1 - z;
+                z = x;
+                x = nx;
+            }
+            return new int[]{x, z};
+        }
+
+        /** Turns every block and line point {@code q} quarter turns; facings go round with them. */
+        private void turn(int q) {
+            if ((q & 3) == 0) return;
+            List<Block> was = new ArrayList<>(blocks);
+            blocks.clear();
+            for (Block b : was) {
+                int[] p = turn(q, b.x(), b.z());
+                blocks.add(new Block(b.id(), p[0], b.y(), p[1], (b.facing() + q) & 3));
+            }
+            for (List<int[]> pts : lines.values()) for (int[] at : pts) {
+                int[] p = turn(q, at[0], at[2]);
+                at[0] = p[0];
+                at[2] = p[1];
+            }
+        }
+
+        private static long key(int x, int y, int z) {
+            return ((long) (x + 512) << 40) | ((long) (y + 512) << 20) | (z + 512);
         }
 
         List<int[]> line(String id) {

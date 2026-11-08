@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * rf773 (liquids step 5): a whole foundry, turning: the kiln with its drain, faucet and tank, a second kiln joined by a
- * duct, and the pour's run: channels to a table under them, a spout over another, and a basin beside the run. Hovering a
+ * duct, and the pour's run: channels to a table under them, a spout over another, and a basin a block lower beside the run. Hovering a
  * line lights its blocks and says what they do.
  */
 public final class FoundryBuild extends Anim {
@@ -34,8 +34,9 @@ public final class FoundryBuild extends Anim {
         List<StationViewer.Block> blocks = new ArrayList<>();
         java.util.Set<Long> used = new java.util.HashSet<>();
         int wall = 0xFF6A625A, footing = Draw.tier(0);
-        // The main kiln: walls x 0-3, z 0-2, y 1-5 round a hollow x 1-2, z 1, y 1-4; the Casting Forge in its front wall.
-        put(blocks, used, 2, 1, 2, 0xFFC8A060, 1, "");
+        // The main kiln: walls x 0-3, z 0-2, y 1-5 round a hollow x 1-2, z 1, y 1-4; the Casting Forge in its side wall,
+        // facing out clear of the pour's pier in front.
+        put(blocks, used, 3, 1, 1, 0xFFC8A060, 1, "");
         put(blocks, used, 1, 4, 2, LOOK.get("kiln_drain")[0], 1, "kiln_drain");
         put(blocks, used, 3, 2, 1, LOOK.get("kiln_tank")[0], 1, "kiln_tank");
         put(blocks, used, 0, 2, 1, LOOK.get("kiln_duct")[0], 1, "kiln_duct");
@@ -48,17 +49,15 @@ public final class FoundryBuild extends Anim {
             boolean hollow = x == -1 && z == 1 && y <= 2;
             if (!hollow) put(blocks, used, x, y, z, wall, 1, "body");
         }
-        // The pour: a faucet on the drain, channels on a brick pier, a table under one, a spout over another, a basin beside.
+        // The pour: a faucet on the drain, channels on a brick pier, a table under one, a spout over another, a basin a block lower beside.
         put(blocks, used, 1, 4, 3, LOOK.get("faucet")[0], 0.55, "faucet");
         for (int z = 3; z <= 5; z++) put(blocks, used, 1, 3, z, LOOK.get("pour_channel")[0], 0.3, "pour_channel");
         put(blocks, used, 1, 2, 4, LOOK.get("casting_table")[0], 0.8, "casting_table");
         put(blocks, used, 1, 2, 5, LOOK.get("output_spout")[0], 0.8, "output_spout");
         put(blocks, used, 1, 1, 5, LOOK.get("casting_table")[0], 0.8, "casting_table");
-        put(blocks, used, 2, 3, 3, LOOK.get("casting_basin")[0], 0.85, "casting_basin");
-        for (int y = 1; y <= 2; y++) {
-            put(blocks, used, 1, y, 3, wall, 1, "body");
-            put(blocks, used, 2, y, 3, wall, 1, "body");
-        }
+        put(blocks, used, 2, 2, 3, LOOK.get("casting_basin")[0], 0.85, "casting_basin"); // rf779: a block lower, off the channel's side
+        for (int y = 1; y <= 2; y++) put(blocks, used, 1, y, 3, wall, 1, "body");
+        put(blocks, used, 2, 1, 3, wall, 1, "body");
         put(blocks, used, 1, 1, 4, wall, 1, "body");
         List<StationViewer.Block> under = new ArrayList<>();
         for (StationViewer.Block b : blocks) if (b.y() == 1) under.add(new StationViewer.Block(b.x(), 0, b.z(), footing, 1, "footing"));

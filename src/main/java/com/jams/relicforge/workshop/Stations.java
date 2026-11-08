@@ -96,7 +96,22 @@ public final class Stations {
     public record Fixture(String id, int count, Predicate<BlockState> counts) {}
 
     /** What a station stands at now. {@code fixtures} is per level 2..5 whether that level's fixture is there. */
-    public record Reading(Kind kind, int grade, boolean[] fixtures, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig) {
+    public record Reading(Kind kind, int grade, boolean[] fixtures, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig,
+                          com.jams.relicforge.core.workshop.KilnStone.Mix stone, List<BlockPos> ice) {
+        public Reading(Kind kind, int grade, boolean[] fixtures, int level, int capacity, int bellows, @Nullable BlockPos chamber, Rig rig) {
+            this(kind, grade, fixtures, level, capacity, bellows, chamber, rig, com.jams.relicforge.core.workshop.KilnStone.Mix.NONE, List.of());
+        }
+
+        /** Kiln stones: the kiln's quirk (plain for any other station). */
+        public com.jams.relicforge.core.workshop.KilnStone.Quirk quirk() {
+            return stone.quirk();
+        }
+
+        /** The kiln's heat ceiling: its level, a tall chimney, and its stone (sandstone runs a step cooler). */
+        public int ceiling() {
+            return Math.max(1, Math.min(StationLevel.MAX, StationBody.ceiling(level, rig.count("chimney")) + stone.quirk().heat()));
+        }
+
         public WorkshopTier tier() {
             return StationLevel.tier(Math.max(1, level));
         }
@@ -154,12 +169,53 @@ public final class Stations {
         };
     }
 
-    /** A block's grade: 5, 3 or 1 by its tag, else 0. */
+    /** A block's grade: 5, 3 or 1 by its tag, else 0. A slab or stair grades as its stone (workshop rooms, K1 A). */
     public static int grade(BlockState s) {
+        int g = tagGrade(s);
+        if (g > 0) return g;
+        if (s.getBlock() instanceof net.minecraft.world.level.block.SlabBlock || s.getBlock() instanceof net.minecraft.world.level.block.StairBlock) {
+            Block base = baseOf(s.getBlock());
+            if (base != null) return tagGrade(base.defaultBlockState());
+        }
+        return 0;
+    }
+
+    private static int tagGrade(BlockState s) {
         if (s.is(GRADE_RESONANT)) return 5;
         if (s.is(GRADE_NETHER)) return 3;
         if (s.is(GRADE_STONE)) return 1;
         return 0;
+    }
+
+    private static final java.util.Map<Block, java.util.Optional<Block>> BASES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The full block a slab or stair is cut from, by its id: "stone_brick_slab" is "stone_bricks", "cobblestone_stairs"
+     * is "cobblestone", "quartz_slab" is "quartz_block"; null if none is found.
+     */
+    @Nullable
+    static Block baseOf(Block cut) {
+        return BASES.computeIfAbsent(cut, b -> {
+            var key = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(b);
+            if (key == null) return java.util.Optional.empty();
+            String path = key.getPath();
+            String stem = path.endsWith("_slab") ? path.substring(0, path.length() - 5)
+                    : path.endsWith("_stairs") ? path.substring(0, path.length() - 7) : null;
+            if (stem == null) return java.util.Optional.empty();
+            for (String c : new String[] {stem, stem + "s", stem + "_block", stem.replace("_brick", "_bricks"), stem.replace("_tile", "_tiles")}) {
+                Block found = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(
+                        new net.minecraft.resources.ResourceLocation(key.getNamespace(), c));
+                if (found != null && found != Blocks.AIR) return java.util.Optional.of(found);
+            }
+            return java.util.Optional.empty();
+        }).orElse(null);
+    }
+
+    /** Whether the block is a part of any station (furniture, never a floor). */
+    public static boolean anyPart(BlockState s) {
+        if (s.isAir()) return false;
+        for (String station : StationBody.SPECS.keySet()) if (part(station, s) != null) return true;
+        return kilnPart(s) != null;
     }
 
     /** Reads the station whose core is at {@code core}, or null if there isn't one. Also sets the core's look from its level. */
@@ -182,13 +238,16 @@ public final class Stations {
             Kiln k = kiln(level, core);
             int grade = k == null ? 0 : k.rig().grade();
             Rig rig = k == null ? Rig.NONE : k.rig();
-            int capacity = k == null ? 0 : k.hollow().size() * UNITS_PER_BLOCK;
+            // Kiln stones: the walls' families stretch or shrink what the hollow holds.
+            var mix = k == null ? com.jams.relicforge.core.workshop.KilnStone.Mix.NONE : k.mix();
+            int capacity = k == null ? 0 : Math.max(1, (int) Math.round(k.hollow().size() * UNITS_PER_BLOCK * mix.quirk().room()));
             Reading out = new Reading(kind, grade, new boolean[0], k == null ? 0 : rig.level(), capacity, rig.count("bellows"),
-                    k == null ? null : k.start(), rig);
+                    k == null ? null : k.start(), rig, mix, k == null ? List.of() : k.ice());
             show(level, core, state, out);
             return out;
         }
-        int grade = grade(level.getBlockState(core.below()));
+        // Workshop rooms (K1 A): the room's floor, or the floor under and round the core in the open.
+        int grade = Rooms.grade(level, Rooms.of(level, List.of(core.immutable()), Set.of(), false), List.of(core.immutable()));
         // The fixtures round the core, counted once each.
         List<Fixture> fx = fixtures(kind);
         int[] found = new int[fx.size()];
@@ -256,10 +315,19 @@ public final class Stations {
         return layout(level, core, spec).rig();
     }
 
-    /** rf775: a station's body as built: its blocks, every spot touching it (nearest the core first), and what it reads as. */
-    public record Layout(List<BlockPos> body, List<BlockPos> touching, Rig rig) {}
+    /**
+     * rf775: a station's body as built: its blocks, every spot touching it (nearest the core first), and what it reads as.
+     * Workshop rooms: also its room ({@code room}), and every part found, bolted ones touching first and then room parts
+     * in reach, each nearest first ({@code partAt}/{@code parts}), in the order {@link StationBody#assemble} counts them.
+     */
+    public record Layout(List<BlockPos> body, List<BlockPos> touching, com.jams.relicforge.core.workshop.WorkshopRoom.Room room,
+                         List<BlockPos> partAt, List<String> parts, int bolted, Rig rig) {}
 
     public static Layout layout(Level level, BlockPos core, StationBody.Spec spec) {
+        return layout(level, core, spec, false);
+    }
+
+    public static Layout layout(Level level, BlockPos core, StationBody.Spec spec, boolean fresh) {
         Block bodyBlock = bodyBlock(spec);
         List<BlockPos> body = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
@@ -278,9 +346,9 @@ public final class Stations {
                 }
             }
         }
-        List<Integer> footing = new ArrayList<>();
-        for (BlockPos p : body) footing.add(grade(level.getBlockState(p.below())));
-        int grade = StationBody.grade(footing);
+        // Workshop rooms (K1 A): the closed room's floor grades it, or in the open the floor under and round the body.
+        var room = Rooms.of(level, body, Set.of(), fresh);
+        int grade = Rooms.grade(level, room, body);
         // Every block touching the body (beside it or above it, never the footing), nearest the core first.
         Set<BlockPos> bodySet = new HashSet<>(body);
         List<BlockPos> touching = new ArrayList<>();
@@ -297,12 +365,31 @@ public final class Stations {
             }
         }
         touching.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(core)));
+        List<BlockPos> at = new ArrayList<>();
         List<String> found = new ArrayList<>();
         for (BlockPos p : touching) {
             String id = part(spec.station(), level.getBlockState(p));
-            if (id != null) found.add(id);
+            if (id != null) {
+                at.add(p);
+                found.add(id);
+            }
         }
-        return new Layout(body, touching, StationBody.assemble(spec, body.size(), grade, found));
+        int bolted = found.size();
+        // K3 A: room parts anywhere in the room (or near, in the open); a bolted part out there doesn't count.
+        Set<BlockPos> skip = new HashSet<>(bodySet);
+        skip.addAll(touching);
+        List<String> roomFound = new ArrayList<>();
+        for (BlockPos p : Rooms.roomSpots(level, core, room, skip)) {
+            String id = part(spec.station(), level.getBlockState(p));
+            StationBody.Part sp = id == null ? null : spec.part(id);
+            if (sp != null && sp.room()) {
+                at.add(p);
+                found.add(id);
+                roomFound.add(id);
+            }
+        }
+        Rig rig = StationBody.assemble(spec, body.size(), grade, found.subList(0, bolted), roomFound);
+        return new Layout(body, touching, room, at, found, bolted, rig);
     }
 
     /** Which part of the station {@code station} the block is, or null. */
@@ -361,7 +448,8 @@ public final class Stations {
 
     // --- the kiln's chamber ---------------------------------------------------------------------------
 
-    private record Chamber(BlockPos start, int air, int grade, boolean glass, Set<BlockPos> cells, Set<BlockPos> walls) {}
+    private record Chamber(BlockPos start, int air, int grade, boolean glass, Set<BlockPos> cells, Set<BlockPos> walls,
+                           com.jams.relicforge.core.workshop.KilnStone.Mix mix, List<BlockPos> ice) {}
 
     /**
      * The kiln's hollow: tried behind the Hearth first, then to its sides, above, in front and below (rf775, W5 A: any
@@ -385,6 +473,17 @@ public final class Stations {
             if (c != null) return c;
         }
         return null;
+    }
+
+    /** Kiln stones: the writ family a wall block belongs to (a slab or stair as its stone). */
+    public static com.jams.relicforge.core.rune.works.WritStone family(BlockState s) {
+        Block b = s.getBlock();
+        if (b instanceof net.minecraft.world.level.block.SlabBlock || b instanceof net.minecraft.world.level.block.StairBlock) {
+            Block base = baseOf(b);
+            if (base != null) b = base;
+        }
+        var key = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(b);
+        return com.jams.relicforge.core.rune.works.WritStone.of(key == null ? null : key.toString());
     }
 
     /** rf775: whether a block in the kiln's wall is one of its fittings, which don't grade it. */
@@ -416,10 +515,15 @@ public final class Stations {
      * nearest the core first; a chimney's stack counts up from the block that touches), and what it reads as.
      */
     public record Kiln(BlockPos start, Set<BlockPos> hollow, Set<BlockPos> walls, List<BlockPos> touching, List<BlockPos> partAt,
-                       List<String> parts, Rig rig) {}
+                       List<String> parts, int bolted, Rig rig, com.jams.relicforge.core.workshop.KilnStone.Mix mix, List<BlockPos> ice) {}
 
     @Nullable
     public static Kiln kiln(Level level, BlockPos core) {
+        return kiln(level, core, false);
+    }
+
+    @Nullable
+    public static Kiln kiln(Level level, BlockPos core, boolean fresh) {
         Chamber c = chamber(level, core, level.getBlockState(core));
         if (c == null) return null;
         Set<BlockPos> seen = new HashSet<>(c.cells());
@@ -454,9 +558,24 @@ public final class Stations {
                 }
             }
         }
+        int bolted = found.size();
+        // Workshop rooms (K3 A): the kiln's room parts (its Forge Shelves) anywhere in the room its Casting Forge faces.
+        Set<BlockPos> blocked = new HashSet<>(c.cells());
+        var room = Rooms.of(level, List.of(core.immutable()), blocked, fresh);
+        Set<BlockPos> skip = new HashSet<>(seen);
+        List<String> roomFound = new ArrayList<>();
+        for (BlockPos p : Rooms.roomSpots(level, core, room, skip)) {
+            if (!counted.add(p)) continue;
+            String id = kilnPart(level.getBlockState(p));
+            if ("forge_shelf".equals(id)) {
+                found.add(id);
+                at.add(p);
+                roomFound.add(id);
+            }
+        }
         StationBody.Spec spec = StationBody.of("relic_forge");
-        Rig rig = StationBody.assemble(spec, c.air(), c.grade(), found);
-        return new Kiln(c.start(), c.cells(), c.walls(), touching, at, found, rig);
+        Rig rig = StationBody.assemble(spec, c.air(), c.grade(), found.subList(0, bolted), roomFound);
+        return new Kiln(c.start(), c.cells(), c.walls(), touching, at, found, bolted, rig, c.mix(), c.ice());
     }
 
     /** rf766: the kiln's hollow, the air its melt fills (empty for no kiln at {@code core}). */
@@ -467,10 +586,13 @@ public final class Stations {
 
     /** rf772 (L4 A): how many kilns may be joined to one by Kiln Ducts. */
     public static final int MAX_ATTACHED = 3;
+    /** How many Kiln Ducts one kiln's runs may hold in all. */
+    public static final int MAX_RUN = 48;
 
     /**
      * rf772 (liquids step 4, L4 A): the hollows joined to the kiln at {@code core} by Kiln Ducts in its wall: for each duct,
-     * the closed hollow on its far side (not the kiln's own), at most {@link #MAX_ATTACHED}.
+     * the closed hollow on its far side (not the kiln's own), at most {@link #MAX_ATTACHED}. Since the look pass a duct in
+     * the wall may lead a run of ducts away (round corners, through other walls) to a hollow further off.
      */
     public static List<Set<BlockPos>> attached(Level level, BlockPos core) {
         Chamber main = chamber(level, core, level.getBlockState(core));
@@ -480,6 +602,13 @@ public final class Stations {
         for (BlockPos c : main.cells()) {
             for (Direction d : Direction.values()) {
                 BlockPos n = c.relative(d);
+                if (level.getBlockState(n).is(ModBlocks.KILN_DUCT.get()) && seenDucts.add(n.immutable())) ducts.add(n.immutable());
+            }
+        }
+        // Workshop look pass: ducts join into runs (KilnDuctBlock); follow each run out from the wall to its far end.
+        for (int i = 0; i < ducts.size() && ducts.size() < MAX_RUN; i++) {
+            for (Direction d : Direction.values()) {
+                BlockPos n = ducts.get(i).relative(d);
                 if (level.getBlockState(n).is(ModBlocks.KILN_DUCT.get()) && seenDucts.add(n.immutable())) ducts.add(n.immutable());
             }
         }
@@ -508,6 +637,9 @@ public final class Stations {
         air.add(start);
         int walls = 0, graded1 = 0, graded3 = 0, graded5 = 0;
         boolean glass = false;
+        // Kiln stones (K5 A): the walls' stone families; ice in the walls (K8 A) melts when the kiln fires.
+        java.util.Map<com.jams.relicforge.core.rune.works.WritStone, Integer> families = new java.util.EnumMap<>(com.jams.relicforge.core.rune.works.WritStone.class);
+        List<BlockPos> ice = new ArrayList<>();
         Set<BlockPos> seenWalls = new HashSet<>();
         while (!queue.isEmpty()) {
             BlockPos p = queue.poll();
@@ -529,6 +661,8 @@ public final class Stations {
                     continue;
                 }
                 walls++;
+                if (s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE)) ice.add(n.immutable());
+                families.merge(family(s), 1, Integer::sum);
                 int g = grade(s);
                 if (g >= 1) graded1++;
                 if (g >= 3) graded3++;
@@ -537,6 +671,7 @@ public final class Stations {
         }
         if (walls == 0) return null;
         int grade = graded5 * 4 >= walls * 3 ? 5 : graded3 * 4 >= walls * 3 ? 3 : graded1 * 4 >= walls * 3 ? 1 : 0;
-        return new Chamber(start.immutable(), air.size(), grade, glass, air, seenWalls);
+        return new Chamber(start.immutable(), air.size(), grade, glass, air, seenWalls,
+                com.jams.relicforge.core.workshop.KilnStone.mix(families, walls), ice);
     }
 }

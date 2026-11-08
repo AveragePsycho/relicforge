@@ -64,6 +64,22 @@ public final class ClientSurvey {
         if (event.getLevel().isClientSide()) shown = null;
     }
 
+    /** A straight thread from a room part's centre to its station's core. */
+    private static void thread(PoseStack pose, VertexConsumer lines, Vec3 cam, BlockPos from, BlockPos to, int colour, float a) {
+        float r = (colour >> 16 & 0xFF) / 255f, g = (colour >> 8 & 0xFF) / 255f, b = (colour & 0xFF) / 255f;
+        float x0 = (float) (from.getX() + 0.5 - cam.x), y0 = (float) (from.getY() + 0.5 - cam.y), z0 = (float) (from.getZ() + 0.5 - cam.z);
+        float x1 = (float) (to.getX() + 0.5 - cam.x), y1 = (float) (to.getY() + 0.5 - cam.y), z1 = (float) (to.getZ() + 0.5 - cam.z);
+        float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1e-3f) return;
+        dx /= len;
+        dy /= len;
+        dz /= len;
+        var m = pose.last();
+        lines.vertex(m.pose(), x0, y0, z0).color(r, g, b, a).normal(m.normal(), dx, dy, dz).endVertex();
+        lines.vertex(m.pose(), x1, y1, z1).color(r, g, b, a).normal(m.normal(), dx, dy, dz).endVertex();
+    }
+
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
@@ -98,6 +114,20 @@ public final class ClientSurvey {
                     box = box.inflate(0.01);
                     colour = ForgeKit.NOT_COUNTING;
                     a = pulse;
+                }
+                case WorkshopSurveyPacket.ROOM -> {
+                    // Workshop rooms: a room part that counts, with a thread to the station it serves.
+                    box = box.inflate(0.005);
+                    colour = ForgeKit.COUNTS;
+                    a = 0.7f;
+                    thread(pose, lines, cam, p, shown.core(), colour, 0.45f * fade);
+                }
+                case WorkshopSurveyPacket.FLOOR -> {
+                    // Workshop rooms: the floor that grades the station, a faint wash in its grade's colour.
+                    box = new AABB(p.getX() + 0.06, p.getY() + 1.0, p.getZ() + 0.06, p.getX() + 0.94, p.getY() + 1.015, p.getZ() + 0.94);
+                    String g = k.labels().isEmpty() ? "1" : k.labels().get(0);
+                    colour = g.equals("5") ? 0xFFB98BE8 : g.equals("3") ? 0xFFC8605A : 0xFFB8B0A2;
+                    a = 0.3f;
                 }
                 case WorkshopSurveyPacket.HOLLOW -> {
                     box = box.deflate(0.35);

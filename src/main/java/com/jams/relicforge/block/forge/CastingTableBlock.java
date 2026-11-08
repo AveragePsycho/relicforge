@@ -17,7 +17,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * rf750: the Casting Table, where the mold sits. Use it with a mold to set the mold (swapping the one there); with an
- * empty hand to cast into it (the Casting Forge's game opens); sneaking with an empty hand to take the mold back.
+ * empty hand to cast into it (the Casting Forge's game opens); sneaking with an empty hand to take the mold back. rf779:
+ * a casting still setting in the mold is taken out first by an empty hand (it would leave by itself in a moment).
  */
 public class CastingTableBlock extends HeldItemsBlock {
     public CastingTableBlock(Properties properties, double[][] boxes) {
@@ -27,6 +28,13 @@ public class CastingTableBlock extends HeldItemsBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new CastingTableBlockEntity(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+            net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        if (level.isClientSide() || type != com.jams.relicforge.registry.ModBlockEntities.CASTING_TABLE.get()) return null;
+        return (l, p, s, be) -> CastingTableBlockEntity.serverTick(l, p, s, (CastingTableBlockEntity) be);
     }
 
     @Override
@@ -47,6 +55,12 @@ public class CastingTableBlock extends HeldItemsBlock {
             return InteractionResult.CONSUME;
         }
         if (!held.isEmpty()) return InteractionResult.PASS;
+        if (!table.get(CastingTableBlockEntity.CAST).isEmpty()) {
+            ItemStack cast = table.takeCast();
+            if (!player.getInventory().add(cast)) player.drop(cast, false);
+            level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.6f, 1.4f);
+            return InteractionResult.CONSUME;
+        }
         if (player.isShiftKeyDown()) {
             if (mold.isEmpty()) return InteractionResult.PASS;
             player.setItemInHand(hand, mold);

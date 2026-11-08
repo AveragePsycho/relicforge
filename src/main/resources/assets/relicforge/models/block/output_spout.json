@@ -2,80 +2,83 @@
  "parent": "block/block",
  "render_type": "minecraft:cutout",
  "textures": {
-  "stone": "minecraft:block/polished_deepslate",
-  "iron": "relicforge:block/workshop/iron",
-  "particle": "minecraft:block/polished_deepslate"
+  "brick": "relicforge:block/kiln/brick",
+  "top": "relicforge:block/kiln/brick_top",
+  "iron": "relicforge:block/kiln/iron",
+  "brass": "relicforge:block/kiln/brass",
+  "mouth": "relicforge:block/kiln/mouth",
+  "particle": "relicforge:block/kiln/brick"
  },
  "elements": [
   {
    "from": [
     4,
-    10,
+    11,
     4
    ],
    "to": [
     12,
-    11.0,
+    12.25,
     12
    ],
    "faces": {
     "north": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "south": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "east": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "west": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "up": {
-     "texture": "#stone"
+     "texture": "#top"
     },
     "down": {
-     "texture": "#stone"
+     "texture": "#brick"
     }
    }
   },
   {
    "from": [
     4,
-    11.0,
+    12.25,
     4
    ],
    "to": [
     12,
     16,
-    5.0
+    5.25
    ],
    "faces": {
     "north": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "south": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "east": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "west": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "up": {
-     "texture": "#stone"
+     "texture": "#top"
     },
     "down": {
-     "texture": "#stone"
+     "texture": "#brick"
     }
    }
   },
   {
    "from": [
     4,
-    11.0,
-    11.0
+    12.25,
+    10.75
    ],
    "to": [
     12,
@@ -84,118 +87,167 @@
    ],
    "faces": {
     "north": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "south": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "east": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "west": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "up": {
-     "texture": "#stone"
+     "texture": "#top"
     },
     "down": {
-     "texture": "#stone"
+     "texture": "#brick"
     }
    }
   },
   {
    "from": [
     4,
-    11.0,
-    5.0
+    12.25,
+    5.25
    ],
    "to": [
-    5.0,
+    5.25,
     16,
-    11.0
+    10.75
    ],
    "faces": {
     "north": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "south": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "east": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "west": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "up": {
-     "texture": "#stone"
+     "texture": "#top"
     },
     "down": {
-     "texture": "#stone"
+     "texture": "#brick"
     }
    }
   },
   {
    "from": [
-    11.0,
-    11.0,
-    5.0
+    10.75,
+    12.25,
+    5.25
    ],
    "to": [
     12,
     16,
-    11.0
+    10.75
    ],
    "faces": {
     "north": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "south": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "east": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "west": {
-     "texture": "#stone"
+     "texture": "#brick"
     },
     "up": {
-     "texture": "#stone"
+     "texture": "#top"
     },
     "down": {
-     "texture": "#stone"
+     "texture": "#brick"
     }
    }
   },
   {
    "from": [
-    6,
-    4,
-    6
+    5.25,
+    12.24,
+    5.25
    ],
    "to": [
-    10,
-    10,
-    10
+    10.75,
+    12.26,
+    10.75
+   ],
+   "faces": {
+    "up": {
+     "texture": "#mouth",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    3.75,
+    13,
+    3.75
+   ],
+   "to": [
+    12.25,
+    14,
+    12.25
    ],
    "faces": {
     "north": {
-     "texture": "#stone"
+     "texture": "#iron"
     },
     "south": {
-     "texture": "#stone"
+     "texture": "#iron"
     },
     "east": {
-     "texture": "#stone"
+     "texture": "#iron"
     },
     "west": {
-     "texture": "#stone"
-    },
-    "up": {
-     "texture": "#stone"
+     "texture": "#iron"
     },
     "down": {
-     "texture": "#stone"
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    3.75,
+    15,
+    3.75
+   ],
+   "to": [
+    12.25,
+    15.5,
+    12.25
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
     }
    }
   },
@@ -207,8 +259,72 @@
    ],
    "to": [
     10.5,
-    8,
+    11,
     10.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
+    "west": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#mouth"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    5.25,
+    8.5,
+    5.25
+   ],
+   "to": [
+    10.75,
+    9.5,
+    10.75
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "south": {
+     "texture": "#brass"
+    },
+    "east": {
+     "texture": "#brass"
+    },
+    "west": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass"
+    },
+    "down": {
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    6.5,
+    3,
+    6.5
+   ],
+   "to": [
+    9.5,
+    7,
+    9.5
    ],
    "faces": {
     "north": {
@@ -239,27 +355,27 @@
    ],
    "to": [
     9,
-    4,
+    3,
     9
    ],
    "faces": {
     "north": {
-     "texture": "#iron"
+     "texture": "#brass"
     },
     "south": {
-     "texture": "#iron"
+     "texture": "#brass"
     },
     "east": {
-     "texture": "#iron"
+     "texture": "#brass"
     },
     "west": {
-     "texture": "#iron"
+     "texture": "#brass"
     },
     "up": {
-     "texture": "#iron"
+     "texture": "#brass"
     },
     "down": {
-     "texture": "#iron"
+     "texture": "#mouth"
     }
    }
   }

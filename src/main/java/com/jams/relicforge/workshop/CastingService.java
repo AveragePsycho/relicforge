@@ -169,15 +169,15 @@ public final class CastingService {
     public static final int MAX_SHELVES = 3;
 
     /**
-     * The Forge Shelves a kiln draws from: the nearest {@link #MAX_SHELVES} touching its walls (rf775, W4 A), in a fixed
+     * The Forge Shelves a kiln draws from: the nearest {@link #MAX_SHELVES} touching its walls (rf775, W4 A) or in its room (K3 A), in a fixed
      * order.
      */
     static List<ShelfBlockEntity> shelfBlocks(Level level, BlockPos hearth) {
         List<ShelfBlockEntity> found = new ArrayList<>();
         Stations.Kiln kiln = Stations.kiln(level, hearth);
         if (kiln == null) return found;
-        // touching is nearest the core first already.
-        for (BlockPos p : kiln.touching()) {
+        // Touching shelves first, then the room's (workshop rooms, K3 A), each nearest the core first.
+        for (BlockPos p : kiln.partAt()) {
             if (found.size() >= MAX_SHELVES) break;
             if (level.getBlockEntity(p) instanceof ShelfBlockEntity s) found.add(s);
         }
@@ -284,7 +284,8 @@ public final class CastingService {
             extras.add(p.immutable());
             units += Mold.units(kind);
         }
-        double window = StationLevel.window(r.level());
+        // Kiln stones: diorite and prismarine walls widen the pour window.
+        double window = StationLevel.window(r.level()) * r.quirk().window();
         List<Component> aids = new ArrayList<>();
         int mastery = WorkshopEvents.mastery(player);
         if (mastery > 0) {
@@ -304,7 +305,7 @@ public final class CastingService {
         }
         long seed = Seeds.combine(level.getRandom().nextLong(), Seeds.combine(level.getGameTime(), player.getUUID().getLeastSignificantBits()));
         // Expandable stations: a tall chimney stack lifts the kiln's heat ceiling past its level.
-        int ceiling = StationBody.ceiling(r.level(), r.rig().count("chimney"));
+        int ceiling = r.ceiling();
         // rf771 (L2 A): only a lava fire melts Fabled and Mythic metal.
         var fire = forge(level, hearth);
         if (fire == null || !fire.kiln().hot()) ceiling = Math.min(ceiling, com.jams.relicforge.core.workshop.KilnStore.LAVA_HEAT - 1);
@@ -351,7 +352,7 @@ public final class CastingService {
 
     /**
      * Expandable stations (E6 A), rf770 (L10 B): the Casting Tables the kiln at {@code hearth} pours into, nearest along the
-     * run first: under its faucets, beside or under its Pour Channels, under their Output Spouts ({@link Drains}).
+     * run first: under its faucets, under its Pour Channels or a block lower beside their open ends, under their Output Spouts ({@link Drains}).
      */
     public static List<BlockPos> channelled(Level level, BlockPos hearth) {
         return Drains.positions(Drains.run(level, hearth).tables());
@@ -530,7 +531,7 @@ public final class CastingService {
             be.set(0, ItemStack.EMPTY);
             level.playSound(null, c.table, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
         }
-        give(player, piece);
+        CastRelease.hold(level, c.table, piece, player); // rf779: it sets in the mold, then leaves by itself
         List<BlockPos> poured = new ArrayList<>();
         poured.add(c.table);
         poured.addAll(c.extras);
@@ -544,7 +545,7 @@ public final class CastingService {
             WorkState x = WorkpieceNbt.read(piece);
             x.seed = com.jams.relicforge.core.random.Seeds.combine(c.seed, i + 1);
             x.base = MoldItem.base(other.get(0));
-            give(player, WorkpieceNbt.create(x, Alloying.base(c.clutch), List.of(), now));
+            CastRelease.hold(level, p, WorkpieceNbt.create(x, Alloying.base(c.clutch), List.of(), now), player);
             if (MoldItem.once(other.get(0))) {
                 other.set(0, ItemStack.EMPTY);
                 level.playSound(null, p, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
@@ -590,7 +591,7 @@ public final class CastingService {
         ItemStack piece = WorkpieceNbt.create(w, plan.material(), inputs, now);
         WorkpieceNbt.heatNow(piece, now);
         CastFx.pour(level, c.hearth, List.of(c.table), c.rgb);
-        give(player, piece);
+        CastRelease.hold(level, c.table, piece, player);
         level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.8f, 1.2f);
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
         StationFx.play(level, StationMove.FINISH, StationFx.colour(null), at, at, 0);
@@ -698,7 +699,8 @@ public final class CastingService {
             refuse(player, "no_kiln");
             return;
         }
-        double window = StationLevel.window(r.level());
+        // Kiln stones: diorite and prismarine walls widen the pour window.
+        double window = StationLevel.window(r.level()) * r.quirk().window();
         List<Component> aids = new ArrayList<>();
         int mastery = WorkshopEvents.mastery(player);
         if (mastery > 0) {
@@ -922,7 +924,7 @@ public final class CastingService {
             }
         }
         CastFx.pour(level, c.hearth, List.of(c.table), StationFx.colour(w.rarity));
-        give(player, piece);
+        CastRelease.hold(level, c.table, piece, player);
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
         level.playSound(null, c.table, SoundEvents.LAVA_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.4f);
         if (bloomed) {
