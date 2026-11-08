@@ -14316,3 +14316,6 @@ arcs, strain cracks; `soulLook()` gives the Font its slate), relic Anvil (`Anvil
 iron striker's rail with a brass rider), and the Concord's Attunement (`AttunementView`: brass orrery, carriages, striker;
 AttunementScreen now uses `benchScene()`). Screens keep the text and widgets and draw them over the view. `ForgeGamePreview`
 ghosts can set `panelW()`. The Pattern Bench is a plain menu and was left alone.
+rf785 (2026-11-08, playtest fixes): Kiln Tanks join (PipeBlock booleans, multipart frame; contents drawn by the liquids
+thread's renderer across a joined group, inner box 0.5-15.5 across, 2-14 up or to the edge where joined); the Faucet is one
+iron body whose flange stops at z 15.2, clear of the drain's collar (that fought); kiln casings have flush top/bottom plates.

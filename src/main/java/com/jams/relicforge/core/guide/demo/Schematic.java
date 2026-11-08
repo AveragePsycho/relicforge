@@ -94,7 +94,7 @@ public final class Schematic {
     private static final int[][] STEP = {{0, 0, -1}, {1, 0, 0}, {0, 0, 1}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}};
 
     /**
-     * Workshop look pass: the joins a Pour Channel or Kiln Duct shows in the scene (Ponder places states as written; it
+     * Workshop look pass: the joins a Pour Channel, Kiln Duct or Kiln Tank shows in the scene (Ponder places states as written; it
      * doesn't ask the blocks), worked out as block.forge.PourChannelBlock / KilnDuctBlock do. Null for other blocks.
      */
     static String[] joins(Map<String, String> at, String id, int x, int y, int z, int facing) {
@@ -114,6 +114,11 @@ public final class Schematic {
             boolean down = under.equals("relicforge:casting_table") || under.equals("relicforge:casting_basin")
                     || under.equals("relicforge:output_spout");
             return new String[]{"north", "" + open[0], "east", "" + open[1], "south", "" + open[2], "west", "" + open[3], "down", "" + down};
+        }
+        if (id.equals("relicforge:kiln_tank")) {
+            String[] out = new String[12];
+            for (int i = 0; i < 6; i++) { out[2 * i] = SIDES[i]; out[2 * i + 1] = "" + near.apply(STEP[i], 0).equals(id); }
+            return out;
         }
         if (id.equals("relicforge:kiln_duct")) {
             int ducts = 0, only = -1;

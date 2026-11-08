@@ -1,154 +1,180 @@
 {
- "variants": {
-  "facing=north,fill=0,lava=false": {
-   "model": "relicforge:block/kiln_tank_0"
+ "multipart": [
+  {
+   "when": {
+    "up": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_lid"
+   }
   },
-  "facing=east,fill=0,lava=false": {
-   "model": "relicforge:block/kiln_tank_0",
-   "y": 90
+  {
+   "when": {
+    "down": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_floor"
+   }
   },
-  "facing=south,fill=0,lava=false": {
-   "model": "relicforge:block/kiln_tank_0",
-   "y": 180
+  {
+   "when": {
+    "north": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_glass"
+   }
   },
-  "facing=west,fill=0,lava=false": {
-   "model": "relicforge:block/kiln_tank_0",
-   "y": 270
+  {
+   "when": {
+    "north": "false",
+    "west": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post"
+   }
   },
-  "facing=north,fill=0,lava=true": {
-   "model": "relicforge:block/kiln_tank_0_lava"
+  {
+   "when": {
+    "north": "false",
+    "west": "false",
+    "up": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post_top"
+   }
   },
-  "facing=east,fill=0,lava=true": {
-   "model": "relicforge:block/kiln_tank_0_lava",
-   "y": 90
+  {
+   "when": {
+    "north": "false",
+    "west": "false",
+    "down": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post_bottom"
+   }
   },
-  "facing=south,fill=0,lava=true": {
-   "model": "relicforge:block/kiln_tank_0_lava",
-   "y": 180
+  {
+   "when": {
+    "east": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_glass",
+    "y": 90
+   }
   },
-  "facing=west,fill=0,lava=true": {
-   "model": "relicforge:block/kiln_tank_0_lava",
-   "y": 270
+  {
+   "when": {
+    "east": "false",
+    "north": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post",
+    "y": 90
+   }
   },
-  "facing=north,fill=1,lava=false": {
-   "model": "relicforge:block/kiln_tank_1"
+  {
+   "when": {
+    "east": "false",
+    "north": "false",
+    "up": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post_top",
+    "y": 90
+   }
   },
-  "facing=east,fill=1,lava=false": {
-   "model": "relicforge:block/kiln_tank_1",
-   "y": 90
+  {
+   "when": {
+    "east": "false",
+    "north": "false",
+    "down": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post_bottom",
+    "y": 90
+   }
   },
-  "facing=south,fill=1,lava=false": {
-   "model": "relicforge:block/kiln_tank_1",
-   "y": 180
+  {
+   "when": {
+    "south": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_glass",
+    "y": 180
+   }
   },
-  "facing=west,fill=1,lava=false": {
-   "model": "relicforge:block/kiln_tank_1",
-   "y": 270
+  {
+   "when": {
+    "south": "false",
+    "east": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post",
+    "y": 180
+   }
   },
-  "facing=north,fill=1,lava=true": {
-   "model": "relicforge:block/kiln_tank_1_lava"
+  {
+   "when": {
+    "south": "false",
+    "east": "false",
+    "up": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post_top",
+    "y": 180
+   }
   },
-  "facing=east,fill=1,lava=true": {
-   "model": "relicforge:block/kiln_tank_1_lava",
-   "y": 90
+  {
+   "when": {
+    "south": "false",
+    "east": "false",
+    "down": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post_bottom",
+    "y": 180
+   }
   },
-  "facing=south,fill=1,lava=true": {
-   "model": "relicforge:block/kiln_tank_1_lava",
-   "y": 180
+  {
+   "when": {
+    "west": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_glass",
+    "y": 270
+   }
   },
-  "facing=west,fill=1,lava=true": {
-   "model": "relicforge:block/kiln_tank_1_lava",
-   "y": 270
+  {
+   "when": {
+    "west": "false",
+    "south": "false"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post",
+    "y": 270
+   }
   },
-  "facing=north,fill=2,lava=false": {
-   "model": "relicforge:block/kiln_tank_2"
+  {
+   "when": {
+    "west": "false",
+    "south": "false",
+    "up": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post_top",
+    "y": 270
+   }
   },
-  "facing=east,fill=2,lava=false": {
-   "model": "relicforge:block/kiln_tank_2",
-   "y": 90
-  },
-  "facing=south,fill=2,lava=false": {
-   "model": "relicforge:block/kiln_tank_2",
-   "y": 180
-  },
-  "facing=west,fill=2,lava=false": {
-   "model": "relicforge:block/kiln_tank_2",
-   "y": 270
-  },
-  "facing=north,fill=2,lava=true": {
-   "model": "relicforge:block/kiln_tank_2_lava"
-  },
-  "facing=east,fill=2,lava=true": {
-   "model": "relicforge:block/kiln_tank_2_lava",
-   "y": 90
-  },
-  "facing=south,fill=2,lava=true": {
-   "model": "relicforge:block/kiln_tank_2_lava",
-   "y": 180
-  },
-  "facing=west,fill=2,lava=true": {
-   "model": "relicforge:block/kiln_tank_2_lava",
-   "y": 270
-  },
-  "facing=north,fill=3,lava=false": {
-   "model": "relicforge:block/kiln_tank_3"
-  },
-  "facing=east,fill=3,lava=false": {
-   "model": "relicforge:block/kiln_tank_3",
-   "y": 90
-  },
-  "facing=south,fill=3,lava=false": {
-   "model": "relicforge:block/kiln_tank_3",
-   "y": 180
-  },
-  "facing=west,fill=3,lava=false": {
-   "model": "relicforge:block/kiln_tank_3",
-   "y": 270
-  },
-  "facing=north,fill=3,lava=true": {
-   "model": "relicforge:block/kiln_tank_3_lava"
-  },
-  "facing=east,fill=3,lava=true": {
-   "model": "relicforge:block/kiln_tank_3_lava",
-   "y": 90
-  },
-  "facing=south,fill=3,lava=true": {
-   "model": "relicforge:block/kiln_tank_3_lava",
-   "y": 180
-  },
-  "facing=west,fill=3,lava=true": {
-   "model": "relicforge:block/kiln_tank_3_lava",
-   "y": 270
-  },
-  "facing=north,fill=4,lava=false": {
-   "model": "relicforge:block/kiln_tank_4"
-  },
-  "facing=east,fill=4,lava=false": {
-   "model": "relicforge:block/kiln_tank_4",
-   "y": 90
-  },
-  "facing=south,fill=4,lava=false": {
-   "model": "relicforge:block/kiln_tank_4",
-   "y": 180
-  },
-  "facing=west,fill=4,lava=false": {
-   "model": "relicforge:block/kiln_tank_4",
-   "y": 270
-  },
-  "facing=north,fill=4,lava=true": {
-   "model": "relicforge:block/kiln_tank_4_lava"
-  },
-  "facing=east,fill=4,lava=true": {
-   "model": "relicforge:block/kiln_tank_4_lava",
-   "y": 90
-  },
-  "facing=south,fill=4,lava=true": {
-   "model": "relicforge:block/kiln_tank_4_lava",
-   "y": 180
-  },
-  "facing=west,fill=4,lava=true": {
-   "model": "relicforge:block/kiln_tank_4_lava",
-   "y": 270
+  {
+   "when": {
+    "west": "false",
+    "south": "false",
+    "down": "true"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln_tank_post_bottom",
+    "y": 270
+   }
   }
- }
+ ]
 }
