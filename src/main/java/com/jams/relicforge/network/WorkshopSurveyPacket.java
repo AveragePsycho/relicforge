@@ -18,7 +18,11 @@ import java.util.function.Supplier;
  * ({@link #RUN}). The card is the lines shown beside the crosshair.
  */
 public record WorkshopSurveyPacket(BlockPos core, List<Mark> marks, List<Component> card) {
-    public static final int FREE = 0, COUNTS = 1, WRONG = 2, HOLLOW = 3, RUN = 4;
+    /**
+     * Workshop rooms: {@link #ROOM} is a room part that counts (drawn with a thread to the core), {@link #FLOOR} a floor
+     * block that grades the station (its one label the grade, 1, 3 or 5).
+     */
+    public static final int FREE = 0, COUNTS = 1, WRONG = 2, HOLLOW = 3, RUN = 4, ROOM = 5, FLOOR = 6;
     private static final int MAX = 400;
 
     public record Mark(long pos, int kind, List<String> labels) {}

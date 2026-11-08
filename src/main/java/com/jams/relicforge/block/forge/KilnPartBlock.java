@@ -37,9 +37,18 @@ public class KilnPartBlock extends ForgePartBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // A faucet put on a drain's face points away from it.
+        // A faucet put on a drain's face points away from it. rf779: one set down beside a drain any other way does too,
+        // so it never ends up pouring back into the wall.
         Direction face = context.getClickedFace();
-        if (role == Role.FAUCET && face.getAxis().isHorizontal()) return defaultBlockState().setValue(FACING, face);
+        if (role == Role.FAUCET) {
+            BlockPos at = context.getClickedPos();
+            if (face.getAxis().isHorizontal() && context.getLevel().getBlockState(at.relative(face.getOpposite())).is(com.jams.relicforge.registry.ModBlocks.KILN_DRAIN.get()))
+                return defaultBlockState().setValue(FACING, face);
+            for (Direction d : Direction.Plane.HORIZONTAL)
+                if (context.getLevel().getBlockState(at.relative(d)).is(com.jams.relicforge.registry.ModBlocks.KILN_DRAIN.get()))
+                    return defaultBlockState().setValue(FACING, d.getOpposite());
+            if (face.getAxis().isHorizontal()) return defaultBlockState().setValue(FACING, face);
+        }
         return super.getStateForPlacement(context);
     }
 

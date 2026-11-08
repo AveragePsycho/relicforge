@@ -64,12 +64,22 @@ public final class WorkshopTooltips {
         }
         if (part == null) return;
         List<Component> at = new ArrayList<>();
-        for (StationBody.Spec spec : StationBody.SPECS.values()) if (spec.part(part) != null) at.add(station(spec));
+        boolean room = false, bolted = false;
+        for (StationBody.Spec spec : StationBody.SPECS.values()) {
+            StationBody.Part sp = spec.part(part);
+            if (sp == null) continue;
+            at.add(station(spec));
+            if (sp.room()) room = true;
+            else bolted = true;
+        }
         if (at.isEmpty()) return;
         Component where = at.get(0);
         for (int i = 1; i < at.size(); i++) where = Component.translatable("tooltip.relicforge.kit.or", where, at.get(i));
         lines.add(role("tooltip.relicforge.kit.role.part", where));
-        more(lines, "tooltip.relicforge.kit.use.part.1", "guide.relicforge.part." + part + ".does");
+        // Workshop rooms (K4 A): bolted parts touch the body; room parts stand anywhere in the room.
+        String kind = room && bolted ? "mixed" : room ? "room" : "bolted";
+        lines.add(role("tooltip.relicforge.kit.kind." + kind, ""));
+        more(lines, "tooltip.relicforge.kit.use.part." + kind, "guide.relicforge.part." + part + ".does");
     }
 
     private static Component station(StationBody.Spec spec) {

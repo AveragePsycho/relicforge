@@ -11,7 +11,10 @@ import java.util.function.Function;
  * rf770 (liquids step 2; Jams 2026-11-07, L10 B: "a Drain is required to pour"): where a kiln's metal can run. It leaves
  * the kiln only through a Faucet on a Kiln Drain. Under a faucet, metal falls into a Casting Table, an Output Spout (and
  * through it into the table below) or a Pour Channel; along channels it runs level or a step down, never up; a table
- * beside or under a channel is fed, and so is a table under a spout hung below a channel. Pure: the world is read through
+ * under a channel is fed (it drops through the channel's floor), and so is a table under a spout hung below a channel.
+ * rf779 (Jams 2026-11-07, "flows in strange ways through pour channels"): a table beside a channel is fed only when it
+ * stands a block lower, so the metal runs off the channel's open end down into it; one level with the channel would have
+ * the metal climb its rim, so it isn't fed. Pure: the world is read through
  * {@code at}, cells are block positions.
  */
 public final class PourRun {
@@ -52,9 +55,13 @@ public final class PourRun {
             for (int[] s : SIDES) {
                 P n = c.at(s[0], 0, s[2]);
                 Cell k = at.apply(n);
-                if (k == Cell.TABLE) tables.add(n);
-                else if (k == Cell.CHANNEL && cells.add(n)) queue.add(n);
-                else if (k != Cell.CHANNEL && at.apply(n.below()) == Cell.CHANNEL && cells.add(n.below())) queue.add(n.below());
+                if (k == Cell.CHANNEL) {
+                    if (cells.add(n)) queue.add(n);
+                } else if (k == Cell.OTHER) {
+                    Cell low = at.apply(n.below());
+                    if (low == Cell.CHANNEL && cells.add(n.below())) queue.add(n.below());
+                    else if (low == Cell.TABLE) tables.add(n.below());
+                }
             }
         }
         return new Result(new ArrayList<>(tables), new ArrayList<>(cells));

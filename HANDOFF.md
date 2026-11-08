@@ -14260,3 +14260,20 @@ missing part: the hoist, the treadle, the treadle, the loom's tension guide. Whe
 It travels as the rig note `Rig.PARTNER` (not a part: no slot, no level), set in WorkshopService.open (quench/finish)
 and FittingService.use (lathe/frame), so the client game and the server replay agree. Aid lines name the partner
 (screen.relicforge.workshop.aid.hoist/treadle/taut). Test: ExpandableStationsTest.aPartnerStandsInForOneMissingPart.
+
+## rf778 workshop rooms (2026-11-07, not playtested)
+
+Floor is the footing: `core/workshop/WorkshopRoom` (pure flood + floor grade) and `workshop/Rooms` (Minecraft side,
+cache, room-part spots, hall). `StationBody.Part.room` marks room parts; `Stations.layout(level, core, spec, fresh)`
+returns `partAt`/`parts`/`bolted`; `Stations.Kiln` has `bolted` too. New parts: decide bolted (`p`) or room (`r`) in
+`StationBody.SPECS`. Square marks ROOM/FLOOR in `ClientSurvey`. Design + kiln-stone plan: DESIGN.md "rf778".
+
+## rf780 workshop look pass (2026-11-07, not playtested)
+Every kiln-side block rebuilt on one material set: seared brick in a blackened iron frame, brass where a hand goes, embers
+where the fire shows. `tools/kiln_textures.py` paints `textures/block/kiln/*` and overwrites the shared
+`workshop/{iron,brass,stone,stone_dark,trim,anvil,anvil_face}` so the stations match. `tools/gen_kiln_look.py` owns the models
+and blockstates of the Casting Forge (a kiln door, 3 tiers), Kiln Drain/Tank/Duct, Faucet, Output Spout, Pour Channel,
+Casting Basin, Casting Table, Chimney (the older generators no longer write them). `PourChannelBlock` and `KilnDuctBlock`
+join automatically (multipart); `Stations.attached` follows duct runs; `Schematic` writes the joins into Ponder scenes.
+`tools/workshop_preview.py` renders block scenes and Ponder schematics offline. Numbers the pour visuals draw against are in
+gen_kiln_look's docstring.

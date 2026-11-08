@@ -4329,3 +4329,27 @@ blocks; nothing is pushed into chat or onto the HUD unasked (players still learn
   from the same examples as the guide's Example builds page, so they follow the station rules.
 - Next in the plan: the Smith's Square lens and the workshop tooltips (the workshop thread), stations showing their
   state on the block, every screen on the Kit, and more guide pictures turned into scenes.
+
+## rf778: workshop rooms (Jams 2026-11-07, K1-K4, K9 A)
+
+Design doc: https://claude.ai/artifact/9N473jyZVzNL7339Q44ors ("Workshop rooms and kiln stones"). Not playtested.
+- **The floor is the footing.** A station's air is flooded (`core/workshop/WorkshopRoom`, at most 2,048 blocks of air);
+  if it closes, the station is in a closed room and three in four of the room's whole floor set its grade, so one good
+  floor grades every station in it. A flood that runs on is the open air: three in four of the floor under the body and
+  one block round it (`WorkshopRoom.openGrade`). Floors are found under each column's lowest air, looking down through
+  rugs, furniture, block entities, non-full blocks, the mod's own blocks and station parts (`Rooms.floorGrade`), at most
+  3 blocks. Slabs and stairs grade as their stone everywhere (`Stations.grade` -> `baseOf`). The Attunement Circle (still
+  on the ladder) reads its room the same way. Reads are kept 40 ticks per start (`Rooms.of`); the Square reads afresh.
+- **Bolted and room parts** (`StationBody.Part.room`). Bolted parts must touch the body (rf775). Room parts count on any
+  surface of the closed room within 16 blocks of the core, or within 6 blocks (2 up or down) in the open; every station
+  in reach that uses one counts it. Bolted parts are counted first, then room parts, nearest first, into the same slots
+  (`StationBody.assemble(spec, size, grade, bolted, room)`). The split: kiln shelves; anvil brazier/hammer rack/slack
+  tub; trough ice chest; every Armourer's stake and rivet set; beam lantern; Stitching spool racks and loom; font
+  candles and soul lanterns; Jeweller's cleaving block/iron lap/felt buff; Wire annealing furnace/tallow pot; Inlay
+  bookshelves/rune book/amethyst. The kiln's Forge Shelves are drawn from `Kiln.partAt` (touching first, then room).
+- **Hall cooling** is the room: a smith in a closed room with a Casting Forge in its walls cools hot works at half pace
+  (`Rooms.forgeHall`, cached per room); the 12-block roofed rule is gone.
+- **The Square** washes the floor that grades the station in its grade's colour (`WorkshopSurveyPacket.FLOOR`, nearest
+  160), marks floor that grades nothing, draws room parts that count with a thread to the core (`ROOM`), and its card
+  says closed room or open air. Part tooltips say Bolted part / Room part (`tooltip.relicforge.kit.kind.*`).
+- Test: `WorkshopRoomTest`.
