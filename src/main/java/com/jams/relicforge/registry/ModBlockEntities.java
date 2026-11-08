@@ -42,6 +42,11 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.forge.CastingTableBlockEntity>> CASTING_TABLE =
             BLOCK_ENTITIES.register("casting_table", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.forge.CastingTableBlockEntity::new,
                     ModBlocks.CASTING_TABLE.get()).build(null));
+    /** rf779d: joined Kiln Tanks draw their fuel as one column (client.workshop.KilnTankRenderer). */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.forge.KilnTankBlockEntity>> KILN_TANK =
+            BLOCK_ENTITIES.register("kiln_tank", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.forge.KilnTankBlockEntity::new,
+                    ModBlocks.KILN_TANK.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.jams.relicforge.block.forge.SoulFontBlockEntity>> SOUL_FONT =
             BLOCK_ENTITIES.register("soul_font", () -> BlockEntityType.Builder.of(com.jams.relicforge.block.forge.SoulFontBlockEntity::new,
