@@ -13970,6 +13970,23 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf788: Ponder scenes play inside the Smith's Guide (Jams 2026-11-08, "Scenes play inside the page")
+
+Not playtested; compiled against the real Ponder only by the GitHub build.
+- `core/guide/visual/ScenePlayer`: a page that plays Ponder scenes in its picture box (158 wide), the scene's title and
+  current line beside it, controls under it (play/pause, restart, previous/next beat, scrub bar with the beats marked,
+  quarter turns). Several scenes share a page through arrows. Holds the end 3 s, then plays again.
+- `Canvas.Scene` + `Canvas.scene(id)` / `Canvas.scene(scene, box)`: null/false offline, so previews and tests draw the
+  fallback (the build turning, "press the Ponder key in the world"). `GuiCanvas` hands both to `PonderCompat`.
+- `compat/PonderGuide`: compiles the scene with `PonderIndex.getSceneAccess().compile(component)`, ticks/seeks it, and draws
+  it the way PonderUI.renderScene does (projection z hack, level lighting), laid out for a 340x230 view and scaled into the
+  box, scissored. Uses Ponder's foundation classes (PonderScene, SceneTransform, catnip LerpedFloat/DefaultSuperRenderTypeBuffer),
+  so `PonderCompat` guards it: on any LinkageError/RuntimeException it stops trying and pages fall back.
+- Ponder's speech bubbles are laid out for a whole screen and aren't drawn; `PonderScenes.play` records each scene's
+  current line with `scene.addInstruction` callbacks (`PonderScenes.caption`), which the page writes beside the box.
+- Pages: workshop chapter after the foundry page (kiln + foundry), forge chapter after Example builds (every station).
+- Preview the controls offline: `PREVIEW_OPTS=-Dscene=true tools/guide_preview/render.sh workshop 3 1 1 name 3`.
+
 ## rf781: Ponder scenes face the camera (Jams 2026-11-07: "many are rotated in the wrong direction")
 
 Not playtested. Ponder looks down from the north-west (it sees tops, north and west faces), but the guide's examples put the
@@ -14328,6 +14345,18 @@ rf785 (2026-11-08, playtest fixes): Kiln Tanks join (PipeBlock booleans, multipa
 thread's renderer across a joined group, inner box 0.5-15.5 across, 2-14 up or to the edge where joined); the Faucet is one
 iron body whose flange stops at z 15.2, clear of the drain's collar (that fought); kiln casings have flush top/bottom plates.
 
+## rf788 Font Dais + Planishing Floor (2026-11-08, Jams, not playtested)
+Jams: "change [the soul font rim] to be a font dais with the font resting on top of a floor/pyramid of them" and "a
+similar change is needed for the planishing floor ... but a dais doesn't work for their aesthetic".
+- StationBody.Spec.under: the Soul Font and the Armourer's Stand stand ON their body. Stations.layout reads it from the
+  block under the core, across and down (never up to the core's layer); the grade reads the floor under the body's
+  lowest blocks (Stations.ground). Soul Font max 36 (1 + 9 + 25 pyramid + core; SECOND_RIM 25 = a 5 x 5 floor),
+  Armourer's Stand max 10 (3 x 3 floor + stand).
+- block/forge/JoinedFloorBlock (full block, N/E/S/W joins): font_rim (id kept for placed blocks, named Font Dais) and
+  planishing_floor. tools/gen_station_floors.py owns their models (multipart: edges, corner pillars and runs only round
+  the outside) and textures workshop/planish.png, soul_band.png; gen_station_parts no longer writes them.
+- StationViewer/BuildDemo build the body first, then the core on top; Schematic writes the joins. Survey offers body
+  spots beside the body under the core.
 ## rf789 cast shaping reworked: free blows spread the metal to fill the outline (2026-11-08, Jams, not playtested)
 
 Jams: the anvil game was confusing (hammer locked to columns, a gold band). Now `ShapeGame` is a top-down grid

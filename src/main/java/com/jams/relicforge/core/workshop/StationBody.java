@@ -39,8 +39,12 @@ public final class StationBody {
         }
     }
 
-    /** A station's body: the body block's id, how big it can be built (the core counts), and its parts. */
-    public record Spec(String station, String body, int maxSize, List<Part> parts) {
+    /**
+     * A station's body: the body block's id, how big it can be built (the core counts), and its parts. {@code under}: the
+     * core stands on its body (Jams 2026-11-08: the Soul Font rests on a dais floor or stepped pyramid, the Armourer's
+     * Stand on its planishing floor) instead of the body ringing it on its own layer.
+     */
+    public record Spec(String station, String body, int maxSize, List<Part> parts, boolean under) {
         public Part part(String id) {
             for (Part p : parts) if (p.id().equals(id)) return p;
             return null;
@@ -68,14 +72,15 @@ public final class StationBody {
             spec("forge_anvil", "anvil_bed", 3, p("horn", 1), p("hardy", 1), r("brazier", 1), r("hammer_rack", 2), r("slack_tub", 1)),
             spec("quench_trough", "quench_trough", 4, p("oil_cask", 1), r("ice_chest", 1), p("hoist", 1)),
             spec("grindstone_mill", "axle_frame", 3, new Part("wheel", 2, true), p("treadle", 1), p("drip_cooler", 1), p("water_wheel", 1)),
-            spec("armourers_stand", "planishing_floor", 9, r("stake_flat", 1), r("stake_dome", 1), r("stake_edge", 1), r("rivet_set", 2)),
+            under("armourers_stand", "planishing_floor", 10, r("stake_flat", 1), r("stake_dome", 1), r("stake_edge", 1), r("rivet_set", 2)),
             spec("balance_beam", "beam_span", 7, p("counterweight", 3), r("lantern", 1)),
             spec("lathe", "lathe_bed", 4, new Part("tool_rest", 3, false), p("flywheel", 1), p("treadle", 1), p("water_wheel", 1)),
             spec("stitching_frame", "frame_rail", 9, r("spool_rack", 3), r("loom", 1)),
             spec("fitters_bench", "bench_section", 3, p("vise", 1)),
             // The Casting Forge keeps its kiln (its walls are its body, the hollow its size); these are its parts.
             spec("relic_forge", "relic_forge", 27, p("bellows", 3), p("chimney", 4), p("spy_glass", 1), r("forge_shelf", 3)),
-            spec("soul_font", "font_rim", 25, r("candles", 4), r("soul_lantern", 4)),
+            // The font rests on its dais (font_rim, named Font Dais): a floor of them under it, or a stepped pyramid (1 + 9 + 25 under the font).
+            under("soul_font", "font_rim", 36, r("candles", 4), r("soul_lantern", 4)),
             // The relic thread's benches (E8): the Jeweller's Bench (FacetGame.Lapidary), the Wire Bench
             // (WireGame.Drawbench) and the Inlay Bench (RuneScript.Desk).
             spec("jewellers_bench", "lapidary_board", 3, p("loupe", 3), r("cleaving_block", 1), r("iron_lap", 1), r("felt_buff", 1),
@@ -102,9 +107,18 @@ public final class StationBody {
     }
 
     private static Map.Entry<String, Spec> spec(String station, String body, int max, Part... parts) {
+        return spec(station, body, max, false, parts);
+    }
+
+    /** A station that stands on its body (see {@link Spec}). */
+    private static Map.Entry<String, Spec> under(String station, String body, int max, Part... parts) {
+        return spec(station, body, max, true, parts);
+    }
+
+    private static Map.Entry<String, Spec> spec(String station, String body, int max, boolean under, Part... parts) {
         List<Part> all = new java.util.ArrayList<>(List.of(parts));
         all.add(BRACE);
-        return Map.entry(station, new Spec(station, body, max, List.copyOf(all)));
+        return Map.entry(station, new Spec(station, body, max, List.copyOf(all), under));
     }
 
     /** The station's body rules, or null for a station still on the fixture ladder. */

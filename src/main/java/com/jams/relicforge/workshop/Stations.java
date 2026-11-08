@@ -327,6 +327,16 @@ public final class Stations {
         return layout(level, core, spec, false);
     }
 
+    private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+
+    /** The body blocks that stand on the floor: those with no body block under them (a dais's lowest step, the core). */
+    public static List<BlockPos> ground(List<BlockPos> body) {
+        Set<BlockPos> set = new HashSet<>(body);
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos p : body) if (!set.contains(p.below())) out.add(p);
+        return out;
+    }
+
     public static Layout layout(Level level, BlockPos core, StationBody.Spec spec, boolean fresh) {
         Block bodyBlock = bodyBlock(spec);
         List<BlockPos> body = new ArrayList<>();
@@ -334,11 +344,20 @@ public final class Stations {
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         body.add(core.immutable());
         seen.add(core.immutable());
-        queue.add(core.immutable());
+        // Jams 2026-11-08: a station that stands on its body (the Soul Font on its dais, the Armourer's Stand on its
+        // floor) reads the body from the block under it: across and down, never back up to the core's layer.
+        BlockPos start = spec.under() ? core.below().immutable() : core.immutable();
+        if (!spec.under()) queue.add(start);
+        else if (bodyBlock != null && level.getBlockState(start).is(bodyBlock)) {
+            seen.add(start);
+            body.add(start);
+            queue.add(start);
+        }
         while (!queue.isEmpty() && body.size() < spec.maxSize()) {
             BlockPos p = queue.poll();
-            for (Direction d : Direction.Plane.HORIZONTAL) {
+            for (Direction d : spec.under() ? Direction.values() : HORIZONTAL) {
                 BlockPos n = p.relative(d).immutable();
+                if (spec.under() && n.getY() >= core.getY()) continue;
                 if (!seen.add(n) || body.size() >= spec.maxSize()) continue;
                 if (bodyBlock != null && level.getBlockState(n).is(bodyBlock)) {
                     body.add(n);
@@ -346,9 +365,10 @@ public final class Stations {
                 }
             }
         }
-        // Workshop rooms (K1 A): the closed room's floor grades it, or in the open the floor under and round the body.
+        // Workshop rooms (K1 A): the closed room's floor grades it, or in the open the floor under and round the body
+        // (under the body's lowest blocks: a dais's upper steps stand on its lower ones, not on the floor).
         var room = Rooms.of(level, body, Set.of(), fresh);
-        int grade = Rooms.grade(level, room, body);
+        int grade = Rooms.grade(level, room, ground(body));
         // Every block touching the body (beside it or above it, never the footing), nearest the core first.
         Set<BlockPos> bodySet = new HashSet<>(body);
         List<BlockPos> touching = new ArrayList<>();

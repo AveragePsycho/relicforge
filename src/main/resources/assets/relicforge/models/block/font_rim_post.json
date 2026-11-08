@@ -1,0 +1,38 @@
+{
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "stone": "minecraft:block/polished_blackstone",
+  "brick": "minecraft:block/polished_blackstone_bricks",
+  "pillar": "minecraft:block/chiseled_polished_blackstone",
+  "soul": "relicforge:block/workshop/soul_band",
+  "particle": "minecraft:block/polished_blackstone"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    1,
+    16,
+    1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pillar"
+    },
+    "west": {
+     "texture": "#pillar"
+    },
+    "up": {
+     "texture": "#pillar"
+    },
+    "down": {
+     "texture": "#pillar"
+    }
+   }
+  }
+ ]
+}

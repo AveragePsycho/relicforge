@@ -115,9 +115,10 @@ public final class Survey {
         int free = 0;
         for (BlockPos p : lay.touching()) {
             if (free >= MOST_FREE || !level.getBlockState(p).isAir()) continue;
-            boolean beside = p.getY() == core.getY();
+            // A body block more on the core's layer (or, for a station standing on its body, beside the body under it).
+            boolean beside = spec.under() ? p.getY() < core.getY() : p.getY() == core.getY();
             List<String> labels = new ArrayList<>(wanted);
-            // A body block more on the core's layer, while the body has room to grow.
+            // ... while the body has room to grow.
             if (beside && lay.body().size() < spec.maxSize() && !bodySet.contains(p)) labels.add(0, "block.relicforge." + spec.body());
             if (labels.isEmpty()) continue;
             marks.add(new Mark(p.asLong(), WorkshopSurveyPacket.FREE, labels));
@@ -128,7 +129,7 @@ public final class Survey {
         card.add(Component.translatable("workshop.relicforge.survey.body", Component.translatable("block.relicforge." + spec.body()),
                 lay.body().size(), spec.maxSize()).withStyle(kit(ForgeKit.MUTED)));
         partsCard(card, spec, rig, have, used, slots);
-        floor(level, lay.room(), lay.body(), marks);
+        floor(level, lay.room(), Stations.ground(lay.body()), marks);
         return new WorkshopSurveyPacket(core, marks, card);
     }
 

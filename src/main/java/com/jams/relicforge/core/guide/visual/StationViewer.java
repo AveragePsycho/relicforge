@@ -103,7 +103,7 @@ public final class StationViewer extends Anim {
         List<Block> blocks = new ArrayList<>();
         List<int[]> body = new ArrayList<>();
         boolean kiln = station.equals("relic_forge");
-        int size;
+        int size = 0;
         if (kiln) {
             // The kiln: walls round a hollow, the core set in the front wall; the hollow is its size.
             int wx = 3 + g, wz = g == 2 ? 4 : 3, wy = g == 0 ? 2 : 3;
@@ -117,28 +117,45 @@ public final class StationViewer extends Anim {
         } else {
             int max = spec.maxSize();
             int want = g == 0 ? Math.min(max, 2) : g == 1 ? Math.min(max, Math.max(2, (max + 2) / 2)) : max;
-            boolean grid = station.equals("armourers_stand") || station.equals("stitching_frame");
-            boolean square = station.equals("soul_font");
+            boolean grid = station.equals("stitching_frame");
             List<int[]> cells = new ArrayList<>();
-            if (square) {
-                int r = g == 0 ? 0 : g == 1 ? 1 : 2;
-                for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) cells.add(new int[]{x, z});
-                if (r == 0) cells.add(new int[]{1, 0});
+            if (spec.under()) {
+                // Jams 2026-11-08: the core stands on its body. The Soul Font on a dais that steps up a level a grade
+                // (one block, a 3 x 3 floor, then a 5 x 5 / 3 x 3 / 1 pyramid); the Armourer's Stand on its floor.
+                int top = 1;
+                if (station.equals("soul_font")) {
+                    int steps = g == 0 ? 1 : g == 1 ? 1 : 3, r0 = g == 0 ? 0 : g == 1 ? 1 : 2;
+                    for (int s = 0; s < steps; s++) {
+                        int r = r0 - s;
+                        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) body.add(new int[]{x, 1 + s, z});
+                    }
+                    top = steps + 1;
+                } else {
+                    // A rectangle of floor: one block, 3 x 2, then 3 x 3.
+                    int w = g == 0 ? 1 : 3, d = g == 0 ? 1 : g == 1 ? 2 : 3;
+                    for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) body.add(new int[]{x - w / 2, 1, z - d / 2});
+                    top = 2;
+                }
+                size = body.size() + 1;
+                blocks.add(new Block(0, top, 0, CORE, 1, ""));
+                int bodyColour = BODY_COLOUR.getOrDefault(spec.body(), 0xFF6A625A);
+                for (int[] b : body) blocks.add(new Block(b[0], b[1], b[2], bodyColour, 0.9, "body"));
             } else if (grid) {
                 int side = (int) Math.ceil(Math.sqrt(want));
                 for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) if (cells.size() < want) cells.add(new int[]{x, z});
             } else {
                 for (int x = 0; x < Math.min(want, 5); x++) cells.add(new int[]{x, 0});
             }
-            size = cells.size();
-            int bodyColour = BODY_COLOUR.getOrDefault(spec.body(), 0xFF6A625A);
-            for (int i = 0; i < cells.size(); i++) {
-                int[] c = cells.get(i);
-                boolean core = square ? c[0] == 0 && c[1] == 0 : i == 0;
-                if (core) blocks.add(new Block(c[0], 1, c[1], CORE, 1, ""));
-                else body.add(new int[]{c[0], 1, c[1]});
+            if (!spec.under()) {
+                size = cells.size();
+                int bodyColour = BODY_COLOUR.getOrDefault(spec.body(), 0xFF6A625A);
+                for (int i = 0; i < cells.size(); i++) {
+                    int[] c = cells.get(i);
+                    if (i == 0) blocks.add(new Block(c[0], 1, c[1], CORE, 1, ""));
+                    else body.add(new int[]{c[0], 1, c[1]});
+                }
+                for (int[] b : body) blocks.add(new Block(b[0], b[1], b[2], bodyColour, 0.9, "body"));
             }
-            for (int[] b : body) blocks.add(new Block(b[0], b[1], b[2], bodyColour, square ? 0.4 : 0.9, "body"));
         }
         if (kiln) for (int[] b : body) blocks.add(new Block(b[0], b[1], b[2], BODY_COLOUR.get("relic_forge"), 1, "body"));
         int footing = Draw.tier(g);

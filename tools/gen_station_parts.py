@@ -501,15 +501,7 @@ BODIES = {
         box((0, 8.25, 7), (16, 10, 9), 'dark'),                                                  # the shaft
         box((7, 7.75, 6.5), (9, 10.5, 9.5), 'brass'),                                            # a collar
     ]),
-    # The planishing floor: tiled plate with an iron border and studs; it tiles into a floor.
-    'planishing_floor': (tex('stone', 'iron', 'brass', 'dark'), [
-        box((0, 0, 0), (16, 2, 16), 'stone'),
-        box((0, 2, 0), (16, 2.5, 1), 'iron'), box((0, 2, 15), (16, 2.5, 16), 'iron'),
-        box((0, 2, 1), (1, 2.5, 15), 'iron'), box((15, 2, 1), (16, 2.5, 15), 'iron'),
-        box((3.5, 2, 3.5), (4.5, 2.5, 4.5), 'brass'), box((11.5, 2, 3.5), (12.5, 2.5, 4.5), 'brass'),
-        box((3.5, 2, 11.5), (4.5, 2.5, 12.5), 'brass'), box((11.5, 2, 11.5), (12.5, 2.5, 12.5), 'brass'),
-        box((6, 2, 6), (10, 2.25, 10), 'dark'),
-    ]),
+    # The planishing floor and the font rim (Font Dais): tools/gen_station_floors.py (joined floors the core stands on).
     # The beam span: a post on a cross foot carrying a run of beam, with hooks under it.
     'beam_span': (tex('log', 'log_top', 'planks', 'iron', 'brass', 'dark'), [
         box((3, 0, 7), (13, 1.5, 9), 'dark'), box((7, 0, 3), (9, 1.5, 13), 'dark'),
@@ -546,14 +538,6 @@ BODIES = {
         box((6, 0, 6), (10, 7, 10), 'log', up='log_top'), box((4, 0, 4), (12, 1.5, 12), 'dark'),
         box((0, 3, 7), (16, 4, 9), 'planks'),                                                    # the stretcher
         box((1, 11, 12), (4, 12, 14), 'iron'), box((12, 11, 2.5), (14.5, 11.5, 4), 'brass'),      # a few tools on top
-    ]),
-    # The font rim: carved dark stone with a soul-lit groove round its top.
-    'font_rim': (tex('dark', 'trim', 'amethyst', stone=V + 'polished_blackstone', brick=V + 'polished_blackstone_bricks'), [
-        box((0, 0, 0), (16, 1.5, 16), 'stone'),
-        box((0.5, 1.5, 0.5), (15.5, 5, 15.5), 'brick'),
-        box((0, 5, 0), (16, 6.5, 16), 'stone'),
-        box((2, 6.49, 2), (14, 6.51, 14), 'dark', faces=('up',)),
-        box((3, 6.5, 7.5), (13, 6.75, 8.5), 'amethyst', shade=False), box((7.5, 6.5, 3), (8.5, 6.75, 13), 'amethyst', shade=False),
     ]),
     # The lapidary board: a stone-topped table section, a dop block and stick standing in it.
     'lapidary_board': (tex('marble', 'log', 'log_top', 'planks', 'iron', 'brass', 'dark'), [

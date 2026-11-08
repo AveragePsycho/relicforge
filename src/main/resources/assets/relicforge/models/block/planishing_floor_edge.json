@@ -1,0 +1,228 @@
+{
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "deck": "relicforge:block/workshop/planish",
+  "stone": "relicforge:block/workshop/stone",
+  "iron": "relicforge:block/kiln/iron",
+  "brass": "relicforge:block/kiln/brass",
+  "particle": "relicforge:block/workshop/planish"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    0,
+    0.5
+   ],
+   "to": [
+    15,
+    13,
+    0.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    1,
+    13,
+    0
+   ],
+   "to": [
+    15,
+    16,
+    1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron"
+    },
+    "up": {
+     "texture": "#iron"
+    },
+    "down": {
+     "texture": "#iron"
+    }
+   }
+  },
+  {
+   "from": [
+    1,
+    0,
+    0.5
+   ],
+   "to": [
+    15,
+    0,
+    1
+   ],
+   "faces": {
+    "down": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    3.5,
+    14,
+    -0.25
+   ],
+   "to": [
+    4.5,
+    15,
+    0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass",
+     "uv": [
+      3.5,
+      15.75,
+      4.5,
+      16.0
+     ]
+    },
+    "down": {
+     "texture": "#brass",
+     "uv": [
+      3.5,
+      0,
+      4.5,
+      0.25
+     ]
+    },
+    "east": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      1,
+      0.25,
+      2
+     ]
+    },
+    "west": {
+     "texture": "#brass",
+     "uv": [
+      15.75,
+      1,
+      16.0,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    7.5,
+    14,
+    -0.25
+   ],
+   "to": [
+    8.5,
+    15,
+    0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass",
+     "uv": [
+      7.5,
+      15.75,
+      8.5,
+      16.0
+     ]
+    },
+    "down": {
+     "texture": "#brass",
+     "uv": [
+      7.5,
+      0,
+      8.5,
+      0.25
+     ]
+    },
+    "east": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      1,
+      0.25,
+      2
+     ]
+    },
+    "west": {
+     "texture": "#brass",
+     "uv": [
+      15.75,
+      1,
+      16.0,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    11.5,
+    14,
+    -0.25
+   ],
+   "to": [
+    12.5,
+    15,
+    0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#brass"
+    },
+    "up": {
+     "texture": "#brass",
+     "uv": [
+      11.5,
+      15.75,
+      12.5,
+      16.0
+     ]
+    },
+    "down": {
+     "texture": "#brass",
+     "uv": [
+      11.5,
+      0,
+      12.5,
+      0.25
+     ]
+    },
+    "east": {
+     "texture": "#brass",
+     "uv": [
+      0,
+      1,
+      0.25,
+      2
+     ]
+    },
+    "west": {
+     "texture": "#brass",
+     "uv": [
+      15.75,
+      1,
+      16.0,
+      2
+     ]
+    }
+   }
+  }
+ ]
+}
