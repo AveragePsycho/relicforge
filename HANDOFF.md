@@ -14316,3 +14316,10 @@ arcs, strain cracks; `soulLook()` gives the Font its slate), relic Anvil (`Anvil
 iron striker's rail with a brass rider), and the Concord's Attunement (`AttunementView`: brass orrery, carriages, striker;
 AttunementScreen now uses `benchScene()`). Screens keep the text and widgets and draw them over the view. `ForgeGamePreview`
 ghosts can set `panelW()`. The Pattern Bench is a plain menu and was left alone.
+
+## rf785 minigame touch-ups (2026-11-08, Jams playtest, not playtested)
+
+`MinigameScreen.underway()` (default true): false means Escape just closes with no Leave / Stay plaque; CastScreen says
+false before Melt (an unloaded kiln costs nothing server-side anyway). Skim: clicking a fleck only lifts it onto the
+skimmer (one at a time); carrying it over the slag bucket (`CastView.bucket(pool)`, right of the crucible) tips it in and
+only then counts. A fleck still on the spoon when the skim ends slides back and counts for nothing.

@@ -15099,7 +15099,7 @@
   "workshop.relicforge.station.soul_font.info": "Binds a cast piece's rank from a similar item laid on it.",
   "screen.relicforge.workshop.hint.cast.load": "Click the shelf's metal into the kiln (right click takes it back), then Melt.",
   "screen.relicforge.workshop.hint.cast.melt": "Pump the bellows (click or Space) to hold the pyrometer's glowing thread in the lit band.",
-  "screen.relicforge.workshop.hint.cast.skim": "Skim the dross off the melt with the spoon (click a fleck). Space pours.",
+  "screen.relicforge.workshop.hint.cast.skim": "Lift a fleck of dross with the skimmer (click it) and carry it out to the slag bucket. Space pours.",
   "screen.relicforge.workshop.hint.cast.pour": "Hold (mouse or Space) to lean on the shank and tip the crucible; let go to bring it back.",
   "screen.relicforge.workshop.hint.shape_cast": "Aim at the column, hold to lift the hammer, let go on the gold.",
   "screen.relicforge.workshop.hint.soul": "Turn the rings until every notch points up, then Seal.",
