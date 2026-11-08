@@ -141,15 +141,14 @@ public final class ModBlocks {
                     .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
                     new double[][]{{0, 9, 2, 16, 11.5, 14}, {6, 0, 6, 10, 9, 10}}));
 
-    public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> POUR_CHANNEL = BLOCKS.register("pour_channel",
-            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
-                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
-                    new double[][]{{0, 0, 4, 16, 2, 12}, {0, 2, 4, 16, 5, 5}, {0, 2, 11, 16, 5, 12}}));
+    public static final RegistryObject<com.jams.relicforge.block.forge.PourChannelBlock> POUR_CHANNEL = BLOCKS.register("pour_channel",
+            () -> new com.jams.relicforge.block.forge.PourChannelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
+                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion()));
 
     /** rf770 (liquids step 2): the kiln's way out (tools/gen_kiln_parts.py writes their models). */
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> KILN_DRAIN = BLOCKS.register("kiln_drain",
             () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
-                    .strength(3.0f, 6.0f).sound(SoundType.DEEPSLATE_BRICKS),
+                    .strength(3.0f, 6.0f).sound(SoundType.DEEPSLATE_BRICKS).noOcclusion(), // its bore is set into it
                     new double[][]{{0, 0, 0, 16, 16, 16}}, com.jams.relicforge.block.forge.KilnPartBlock.Role.DRAIN));
     /** rf771: the kiln's fuel store, its window lit when lava stands in it. */
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnTankBlock> KILN_TANK = BLOCKS.register("kiln_tank",
@@ -159,10 +158,10 @@ public final class ModBlocks {
                             && st.getValue(com.jams.relicforge.block.forge.KilnTankBlock.FILL) > 0 ? 10 : 0),
                     new double[][]{{0, 0, 0, 16, 16, 16}}));
     /** rf772: joins another hollow to the kiln; the Casting Basin casts a block from the pour. */
-    public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> KILN_DUCT = BLOCKS.register("kiln_duct",
-            () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
+    public static final RegistryObject<com.jams.relicforge.block.forge.KilnDuctBlock> KILN_DUCT = BLOCKS.register("kiln_duct",
+            () -> new com.jams.relicforge.block.forge.KilnDuctBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
                     .strength(3.0f, 6.0f).sound(SoundType.DEEPSLATE_BRICKS).noOcclusion(),
-                    new double[][]{{0, 0, 0, 16, 16, 16}}, com.jams.relicforge.block.forge.KilnPartBlock.Role.DUCT));
+                    new double[][]{{0, 0, 0, 16, 16, 16}}));
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> CASTING_BASIN = BLOCKS.register("casting_basin",
             () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
                     .strength(2.5f, 6.0f).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion(),

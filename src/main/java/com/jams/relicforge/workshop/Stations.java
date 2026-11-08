@@ -586,10 +586,13 @@ public final class Stations {
 
     /** rf772 (L4 A): how many kilns may be joined to one by Kiln Ducts. */
     public static final int MAX_ATTACHED = 3;
+    /** How many Kiln Ducts one kiln's runs may hold in all. */
+    public static final int MAX_RUN = 48;
 
     /**
      * rf772 (liquids step 4, L4 A): the hollows joined to the kiln at {@code core} by Kiln Ducts in its wall: for each duct,
-     * the closed hollow on its far side (not the kiln's own), at most {@link #MAX_ATTACHED}.
+     * the closed hollow on its far side (not the kiln's own), at most {@link #MAX_ATTACHED}. Since the look pass a duct in
+     * the wall may lead a run of ducts away (round corners, through other walls) to a hollow further off.
      */
     public static List<Set<BlockPos>> attached(Level level, BlockPos core) {
         Chamber main = chamber(level, core, level.getBlockState(core));
@@ -599,6 +602,13 @@ public final class Stations {
         for (BlockPos c : main.cells()) {
             for (Direction d : Direction.values()) {
                 BlockPos n = c.relative(d);
+                if (level.getBlockState(n).is(ModBlocks.KILN_DUCT.get()) && seenDucts.add(n.immutable())) ducts.add(n.immutable());
+            }
+        }
+        // Workshop look pass: ducts join into runs (KilnDuctBlock); follow each run out from the wall to its far end.
+        for (int i = 0; i < ducts.size() && ducts.size() < MAX_RUN; i++) {
+            for (Direction d : Direction.values()) {
+                BlockPos n = ducts.get(i).relative(d);
                 if (level.getBlockState(n).is(ModBlocks.KILN_DUCT.get()) && seenDucts.add(n.immutable())) ducts.add(n.immutable());
             }
         }

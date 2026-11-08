@@ -14286,3 +14286,12 @@ returns `partAt`/`parts`/`bolted`; `Stations.Kiln` has `bolted` too. New parts: 
 
 `core/workshop/KilnStone` (families, mix, purity) read from the kiln's walls in `Stations.flood`; tuning lives in its
 static block. `RelicForgeBlockEntity.kilnStone` holds the mix between reads. DESIGN.md "rf780".
+## rf782 workshop look pass (2026-11-07, not playtested)
+Every kiln-side block rebuilt on one material set: seared brick in a blackened iron frame, brass where a hand goes, embers
+where the fire shows. `tools/kiln_textures.py` paints `textures/block/kiln/*` and overwrites the shared
+`workshop/{iron,brass,stone,stone_dark,trim,anvil,anvil_face}` so the stations match. `tools/gen_kiln_look.py` owns the models
+and blockstates of the Casting Forge (a kiln door, 3 tiers), Kiln Drain/Tank/Duct, Faucet, Output Spout, Pour Channel,
+Casting Basin, Casting Table, Chimney (the older generators no longer write them). `PourChannelBlock` and `KilnDuctBlock`
+join automatically (multipart); `Stations.attached` follows duct runs; `Schematic` writes the joins into Ponder scenes.
+`tools/workshop_preview.py` renders block scenes and Ponder schematics offline. Numbers the pour visuals draw against are in
+gen_kiln_look's docstring.
