@@ -115,6 +115,12 @@ public final class Schematic {
                     || under.equals("relicforge:output_spout");
             return new String[]{"north", "" + open[0], "east", "" + open[1], "south", "" + open[2], "west", "" + open[3], "down", "" + down};
         }
+        if (id.equals("relicforge:font_rim") || id.equals("relicforge:planishing_floor")) {
+            // JoinedFloorBlock: side by side they join into one floor.
+            String[] out = new String[8];
+            for (int i = 0; i < 4; i++) { out[2 * i] = SIDES[i]; out[2 * i + 1] = "" + near.apply(STEP[i], 0).equals(id); }
+            return out;
+        }
         if (id.equals("relicforge:kiln_tank")) {
             String[] out = new String[12];
             for (int i = 0; i < 6; i++) { out[2 * i] = SIDES[i]; out[2 * i + 1] = "" + near.apply(STEP[i], 0).equals(id); }

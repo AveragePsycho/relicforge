@@ -101,10 +101,10 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
                     .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
                     new double[][]{{0, 0, 2, 16, 2, 14}, {6, 2, 7, 10, 10, 9}, {0, 8.5, 7.5, 16, 9.5, 8.5}}));
+    // Jams 2026-11-08: the Armourer's Stand stands on its floor; side by side the plates join (JoinedFloorBlock).
     public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> PLANISHING_FLOOR = BLOCKS.register("planishing_floor",
-            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
-                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
-                    new double[][]{{0, 0, 0, 16, 2, 16}, {0, 2, 0, 16, 3, 1}, {0, 2, 15, 16, 3, 16}}));
+            () -> new com.jams.relicforge.block.forge.JoinedFloorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(2.5f, 6.0f).sound(SoundType.STONE).noOcclusion()));
     public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> BEAM_SPAN = BLOCKS.register("beam_span",
             () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
                     .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
@@ -121,10 +121,10 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
                     .strength(2.0f, 6.0f).sound(SoundType.WOOD).noOcclusion(),
                     new double[][]{{0, 9, 1, 16, 11, 15}, {6, 0, 6, 10, 9, 10}, {2, 3, 7, 14, 4, 9}}));
+    // Jams 2026-11-08: the Font Dais (id font_rim, kept for placed blocks): the Soul Font rests on a floor or stepped pyramid of them.
     public static final RegistryObject<com.jams.relicforge.block.forge.ForgePartBlock> FONT_RIM = BLOCKS.register("font_rim",
-            () -> new com.jams.relicforge.block.forge.ForgePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
-                    .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion(),
-                    new double[][]{{0, 0, 0, 16, 5, 16}, {0, 5, 0, 16, 6, 16}}));
+            () -> new com.jams.relicforge.block.forge.JoinedFloorBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .strength(2.5f, 6.0f).sound(SoundType.POLISHED_DEEPSLATE).noOcclusion().lightLevel(s -> 3)));
 
     /** Expandable stations: the body blocks a station is built out with (workshop.Stations, core.workshop.StationBody). */
     /** Expandable stations (E8): the relic benches' body blocks (tools/gen_relic_benches.py writes their models). */

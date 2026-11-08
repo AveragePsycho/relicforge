@@ -14327,3 +14327,16 @@ only then counts. A fleck still on the spoon when the skim ends slides back and 
 rf785 (2026-11-08, playtest fixes): Kiln Tanks join (PipeBlock booleans, multipart frame; contents drawn by the liquids
 thread's renderer across a joined group, inner box 0.5-15.5 across, 2-14 up or to the edge where joined); the Faucet is one
 iron body whose flange stops at z 15.2, clear of the drain's collar (that fought); kiln casings have flush top/bottom plates.
+
+## rf788 Font Dais + Planishing Floor (2026-11-08, Jams, not playtested)
+Jams: "change [the soul font rim] to be a font dais with the font resting on top of a floor/pyramid of them" and "a
+similar change is needed for the planishing floor ... but a dais doesn't work for their aesthetic".
+- StationBody.Spec.under: the Soul Font and the Armourer's Stand stand ON their body. Stations.layout reads it from the
+  block under the core, across and down (never up to the core's layer); the grade reads the floor under the body's
+  lowest blocks (Stations.ground). Soul Font max 36 (1 + 9 + 25 pyramid + core; SECOND_RIM 25 = a 5 x 5 floor),
+  Armourer's Stand max 10 (3 x 3 floor + stand).
+- block/forge/JoinedFloorBlock (full block, N/E/S/W joins): font_rim (id kept for placed blocks, named Font Dais) and
+  planishing_floor. tools/gen_station_floors.py owns their models (multipart: edges, corner pillars and runs only round
+  the outside) and textures workshop/planish.png, soul_band.png; gen_station_parts no longer writes them.
+- StationViewer/BuildDemo build the body first, then the core on top; Schematic writes the joins. Survey offers body
+  spots beside the body under the core.

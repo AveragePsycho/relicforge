@@ -142,9 +142,12 @@ public final class BuildDemo {
         // Casting Forge into its gap in them (it sits in a wall, so it would float with no walls yet).
         List<int[]> core = f.line(""), body = f.line("body");
         Say coreSay = new Say(kiln ? "guide.relicforge.demo.kiln_core" : "guide.relicforge.demo.core", "block.relicforge." + station);
+        StationBody.Spec spec = StationBody.of(station);
+        // A station standing on its body (the Soul Font's dais, the Armourer's Stand's floor) is built body first too.
+        boolean bodyFirst = kiln || spec.under();
         Say bodySay = kiln ? new Say("guide.relicforge.demo.kiln_walls", ex.size())
-                : new Say("guide.relicforge.demo.body", "block.relicforge." + StationBody.of(station).body(), StationBody.of(station).maxSize());
-        if (!kiln) {
+                : new Say(spec.under() ? "guide.relicforge.demo.body_under" : "guide.relicforge.demo.body", "block.relicforge." + spec.body(), spec.maxSize());
+        if (!bodyFirst) {
             steps.add(new Show(core));
             steps.add(new Wait(GAP));
             steps.add(text(coreSay, core.get(0), true));
@@ -154,7 +157,7 @@ public final class BuildDemo {
             steps.add(new Wait(GAP));
             steps.add(text(bodySay, f.centre(body), true));
         }
-        if (kiln) {
+        if (bodyFirst) {
             steps.add(new Show(core));
             steps.add(new Wait(GAP));
             steps.add(text(coreSay, core.get(0), true));
