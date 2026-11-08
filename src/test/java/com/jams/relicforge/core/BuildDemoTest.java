@@ -34,9 +34,9 @@ class BuildDemoTest {
     }
 
     @Test
-    void oneScenePerStationAndTheFoundry() {
+    void oneScenePerStationTheFoundryAndTheKilnStones() {
         List<BuildDemo> all = BuildDemo.all();
-        assertEquals(StationViewer.STATIONS.size() + 1, all.size());
+        assertEquals(StationViewer.STATIONS.size() + 2, all.size(), "a scene per station, the foundry and the kiln stones");
         Set<String> ids = new HashSet<>();
         for (BuildDemo d : all) assertTrue(ids.add(d.id()), "two scenes called " + d.id());
     }

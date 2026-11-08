@@ -4380,3 +4380,13 @@ purpur as end stone, weathered copper as copper at half. Slabs and stairs count 
 - Ice and packed ice in a kiln wall turn to water when the kiln is read while it has fuel (K8 A).
 - The Square's kiln card lists up to three families with share and what each does (full, half or trim).
 - Test: `KilnStoneTest`.
+
+## rf781: rooms and kiln stones in the guide and Ponder (Jams 2026-11-07, step 4)
+
+Not playtested. `StationViewer.example` lays a floor (the footing) a block round the whole build with a rug on it, and
+sets room parts two blocks off the station (behind it; in front of a kiln, the room its Casting Forge faces), so the
+guide's Example builds page and every station's Ponder scene show a station in a room. Ponder: the footing line is
+`guide.relicforge.demo.floor`, room parts say `demo.room_part`; a new scene `kiln_stones` (component Casting Forge)
+builds a granite and a firebrick kiln side by side and says what each does and how mixes count. Guide page
+`KilnStoneChart` (workshop chapter, after Example builds) lists each kiln family with what it does (same lang as the
+Square's card). Regenerate with tools/ponder_demos/run.sh after changing examples or demo lang.

@@ -121,6 +121,7 @@ public final class BuildDemo {
         List<BuildDemo> out = new ArrayList<>();
         for (String s : StationViewer.STATIONS) out.add(station(s));
         out.add(foundry());
+        out.add(stones());
         return out;
     }
 
@@ -130,11 +131,13 @@ public final class BuildDemo {
         boolean kiln = station.equals("relic_forge");
         Frame f = new Frame(ex);
         List<Step> steps = new ArrayList<>();
-        // The footing.
-        List<int[]> footing = f.line("footing");
+        // The floor, its footing (workshop rooms, K1 A), with a rug on it.
+        List<int[]> footing = new ArrayList<>(f.line("footing"));
         steps.add(new Show(footing));
+        if (!f.line("rug").isEmpty()) steps.add(new Show(f.line("rug")));
         steps.add(new Wait(GAP));
-        steps.add(text(new Say("guide.relicforge.demo.footing", "guide.relicforge.ui.build.grade.tempered"), f.centre(footing), true));
+        steps.add(text(new Say(kiln ? "guide.relicforge.demo.footing" : "guide.relicforge.demo.floor", "guide.relicforge.ui.build.grade.tempered"),
+                f.centre(footing), true));
         // The core.
         List<int[]> core = f.line("");
         steps.add(new Show(core));
@@ -156,7 +159,10 @@ public final class BuildDemo {
             steps.add(new Show(at));
             steps.add(new Wait(GAP / 2));
             steps.add(new Outline(at, ForgeKit.COUNTS, READ));
-            steps.add(text(new Say("guide.relicforge.demo.part", "guide.relicforge.part." + part, "guide.relicforge.part." + part + ".does"), at.get(0), false));
+            // Workshop rooms (K4 A): a room part says it stands anywhere in the room.
+            boolean room = StationBody.of(station).part(part) != null && StationBody.of(station).part(part).room();
+            steps.add(text(new Say(room ? "guide.relicforge.demo.room_part" : "guide.relicforge.demo.part", "guide.relicforge.part." + part,
+                    "guide.relicforge.part." + part + ".does"), at.get(0), false));
         }
         // What it all adds up to.
         steps.add(new Success(core.get(0)));
@@ -188,6 +194,45 @@ public final class BuildDemo {
         }
         steps.add(new Success(core.get(0)));
         return new BuildDemo("foundry", "kiln_drain", new Say("guide.relicforge.demo.foundry_title"), f.plate, f.blocks, steps);
+    }
+
+    /** Kiln stones (K5 A): the two stones the scene builds its kilns of, side by side. */
+    public static final String[] STONES = {"granite", "bricks"};
+
+    /**
+     * Kiln stones (Jams 2026-11-07, K5 A): two small kilns side by side, one granite and one firebrick, each with what its
+     * stone does, then how mixed walls count.
+     */
+    public static BuildDemo stones() {
+        List<Block> blocks = new ArrayList<>();
+        List<Step> steps = new ArrayList<>();
+        int plate = 9;
+        int[][] origin = {{1, 3}, {5, 3}};
+        String[] ids = {"minecraft:granite", "minecraft:bricks"};
+        for (int k = 0; k < 2; k++) {
+            List<int[]> walls = new ArrayList<>();
+            int ox = origin[k][0], oz = origin[k][1];
+            int[] core = {ox + 1, 1, oz + 2};
+            for (int x = 0; x < 3; x++) for (int y = 1; y <= 2; y++) for (int z = 0; z < 3; z++) {
+                boolean wall = x == 0 || x == 2 || z == 0 || z == 2 || y == 2;
+                if (!wall || (x == 1 && y == 1 && z == 2)) continue;
+                int[] at = {ox + x, y, oz + z};
+                blocks.add(new Block(ids[k], at[0], at[1], at[2], 0));
+                walls.add(at);
+            }
+            // The Casting Forge in the front wall, facing out of its hollow (south).
+            blocks.add(new Block("relic_forge", core[0], core[1], core[2], 2));
+            steps.add(new Show(walls));
+            steps.add(new Show(List.<int[]>of(core)));
+            steps.add(new Wait(GAP));
+            steps.add(new Outline(walls, ForgeKit.COUNTS, READ));
+            steps.add(text(new Say("guide.relicforge.demo.stones.kiln", "workshop.relicforge.kilnstone." + STONES[k],
+                    "workshop.relicforge.kilnstone." + STONES[k] + ".does"), core, true));
+        }
+        steps.add(text(new Say("guide.relicforge.demo.stones.mix"), new int[]{2, 2, 4}, true));
+        steps.add(new Success(new int[]{2, 1, 5}));
+        steps.add(new Success(new int[]{6, 1, 5}));
+        return new BuildDemo("kiln_stones", "relic_forge", new Say("guide.relicforge.demo.stones.title"), plate, blocks, steps);
     }
 
     private static Text text(Say say, int[] at, boolean keyframe) {

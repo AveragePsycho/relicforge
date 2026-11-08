@@ -141,11 +141,7 @@ public final class StationViewer extends Anim {
             for (int[] b : body) blocks.add(new Block(b[0], b[1], b[2], bodyColour, square ? 0.4 : 0.9, "body"));
         }
         if (kiln) for (int[] b : body) blocks.add(new Block(b[0], b[1], b[2], BODY_COLOUR.get("relic_forge"), 1, "body"));
-        // The footing under the core and its body.
         int footing = Draw.tier(g);
-        List<Block> under = new ArrayList<>();
-        for (Block b : blocks) if (b.y == 1) under.add(new Block(b.x, 0, b.z, footing, 1, "footing"));
-        blocks.addAll(under);
         // The parts: one of each first, then the extras, as many as the footing carries; each set against the body.
         List<String> order = new ArrayList<>();
         int bodySize = size;
@@ -171,6 +167,10 @@ public final class StationViewer extends Anim {
                         break;
                     }
                 }
+            } else if (spec.part(id) != null && spec.part(id).room()) {
+                // Workshop rooms (K4 A): a room part stands apart from the station, anywhere in its room.
+                int[] at = apart(blocks, kiln);
+                blocks.add(new Block(at[0], at[1], at[2], (int) look[0], look[1], id));
             } else {
                 // A kiln's chimney stands on its roof; every other part beside the body.
                 List<int[]> spots = spots(blocks, kiln, kiln && id.equals("chimney"));
@@ -180,7 +180,47 @@ public final class StationViewer extends Anim {
             }
             placed.merge(id, 1, Integer::sum);
         }
+        // Workshop rooms (K1 A): the floor is the footing, laid under everything and a block round it, with a rug on it.
+        int minX = 99, maxX = -99, minZ = 99, maxZ = -99;
+        java.util.Set<Long> taken = new java.util.HashSet<>();
+        for (Block b : blocks) {
+            minX = Math.min(minX, b.x);
+            maxX = Math.max(maxX, b.x);
+            minZ = Math.min(minZ, b.z);
+            maxZ = Math.max(maxZ, b.z);
+            taken.add(pack(b.x, b.y, b.z));
+        }
+        List<Block> floor = new ArrayList<>();
+        for (int x = minX - 1; x <= maxX + 1; x++) for (int z = minZ - 1; z <= maxZ + 1; z++) floor.add(new Block(x, 0, z, footing, 1, "footing"));
+        blocks.addAll(floor);
+        int rx = kiln ? maxX : minX, rz = kiln ? maxZ + 1 : maxZ + 1;
+        if (!taken.contains(pack(rx, 1, rz))) blocks.add(new Block(rx, 1, rz, RUG, 0.06, "rug"));
         return new Example(station, grade, size, blocks, placed);
+    }
+
+    /** The rug's colour in the model. */
+    private static final int RUG = 0xFF9A3A32;
+
+    /**
+     * Where the next room part stands: a row two blocks off the station (so it plainly doesn't touch), in front of a kiln
+     * (its room is the one its Casting Forge faces), behind anything else; along the row from one end.
+     */
+    private static int[] apart(List<Block> blocks, boolean kiln) {
+        java.util.Set<Long> taken = new java.util.HashSet<>();
+        int minX = 99, maxX = -99, minZ = 99, maxZ = -99;
+        for (Block b : blocks) {
+            taken.add(pack(b.x, b.y, b.z));
+            if (b.y < 1 || !(b.line.isEmpty() || b.line.equals("body"))) continue;
+            minX = Math.min(minX, b.x);
+            maxX = Math.max(maxX, b.x);
+            minZ = Math.min(minZ, b.z);
+            maxZ = Math.max(maxZ, b.z);
+        }
+        int z = kiln ? maxZ + 2 : minZ - 2;
+        for (int i = 0; ; i++) {
+            int x = minX + i;
+            if (!taken.contains(pack(x, 1, z))) return new int[]{x, 1, z};
+        }
     }
 
     /** Spots a part can stand touching the body: beside it first (front, then back), then on top; never on the footing. */
@@ -422,6 +462,7 @@ public final class StationViewer extends Anim {
                 case "" -> ex.station;
                 case "body" -> kiln ? grade : StationBody.of(ex.station).body();
                 case "footing" -> grade;
+                case "rug" -> "minecraft:red_carpet";
                 default -> PART_ITEMS.get(b.line);
             };
             if (id == null) continue;
@@ -430,7 +471,7 @@ public final class StationViewer extends Anim {
                 facing = b.z > maxZ ? 2 : b.x > maxX ? 1 : b.x < minX ? 3 : 0;
             if (b.line.equals("faucet")) facing = 2; // rf773: the foundry's faucet points out of the kiln's front
             boolean lit = focus != null && focus.equals(b.line);
-            boolean dim = focus != null && !lit && !b.line.equals("footing");
+            boolean dim = focus != null && !lit && !b.line.equals("footing") && !b.line.equals("rug");
             float tint = lit ? 1.1f + 0.25f * pulse : dim ? 0.45f : 1f;
             out.add(new Canvas.Placed(id, b.x - cx, b.y - cy, b.z - cz, facing, tint));
         }

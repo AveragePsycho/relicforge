@@ -215,7 +215,9 @@ final class GuideContent {
                 // rf758/rf759 (expandable stations): how a station is built out, then any station's example builds in 3D.
                 .section("guide.relicforge.section.workshop.build")
                 .page(com.jams.relicforge.core.guide.visual.BuildOutDemo::new, cap("forge", "build"), "relicforge:workshop/station/forge_anvil")
-                .page(com.jams.relicforge.core.guide.visual.StationViewer::new, cap("forge", "builds"), "relicforge:workshop/station/forge_anvil");
+                .page(com.jams.relicforge.core.guide.visual.StationViewer::new, cap("forge", "builds"), "relicforge:workshop/station/forge_anvil")
+                // Kiln stones (Jams 2026-11-07, K5 A): what each wall stone does to a kiln.
+                .page(com.jams.relicforge.core.guide.visual.KilnStoneChart::new, cap("forge", "stones"), "relicforge:workshop/station/casting_table");
 
         book.addChapter("artifacts", Icon.artifact("blade", "iron", "fabled"))
                 .section("guide.relicforge.section.artifacts.pieces")
