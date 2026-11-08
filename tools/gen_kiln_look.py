@@ -248,7 +248,7 @@ def faucet():
     """Hangs on a drain's face (back toward z 16, pointing north), one iron body (Jams 2026-11-08: the spigot looked loose):
     a bolted flange that stops at z 15.2, clear of the drain's collar standing 0.75 into this cell (it fought the collar);
     an open iron trough running out over the block's middle, and the spigot turned straight down under its end, its mouth
-    x 6-10, z 6-10, bottom y 4, with a brass collar; a brass valve wheel on a stem across the trough."""
+    x 6-10, z 6-10, bottom y 4, with a brass collar; a brass valve wheel on a valve body bridging the trough's walls."""
     t = {k: T[k] for k in ('iron', 'plate', 'brass', 'mouth', 'top')}
     els = [box((3.5, 4.5, 14), (12.5, 12.5, 15.2), 'plate')]
     els += [box((x, y, 13.75), (x + 1, y + 1, 14), 'brass') for x in (4, 11) for y in (5, 11)]        # flange bolts
@@ -260,9 +260,11 @@ def faucet():
     els += [box((6, 4, 6), (10, 7, 10), 'iron', down='mouth'),
             box((5.75, 5, 5.75), (10.25, 6, 10.25), 'brass')]
     # The valve: a stem across the trough's middle, a wheel of four spokes over it.
-    els += [box((7.5, 10, 10.5), (8.5, 12, 11.5), 'iron'),
-            box((5.5, 12, 10.5), (10.5, 13, 11.5), 'brass'), box((7.5, 12, 8.5), (8.5, 13, 13.5), 'brass'),
-            box((7, 12.25, 10), (9, 13.25, 12), 'iron')]
+    els += [box((5.5, 10, 10.25), (10.5, 11, 11.75), 'iron'),                # a bridge across the trough's walls
+            box((7.25, 11, 10.25), (8.75, 12, 11.75), 'iron'),             # the valve body on it
+            box((7.5, 12, 10.5), (8.5, 12.25, 11.5), 'iron'),
+            box((5.5, 12.25, 10.5), (10.5, 13.25, 11.5), 'brass'), box((7.5, 12.25, 8.5), (8.5, 13.25, 13.5), 'brass'),
+            box((7, 12.5, 10), (9, 13.5, 12), 'iron')]
     return t, els
 
 
