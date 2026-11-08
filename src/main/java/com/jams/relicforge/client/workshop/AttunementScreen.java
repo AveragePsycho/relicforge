@@ -35,6 +35,7 @@ public class AttunementScreen extends MinigameScreen {
     private final int[] flash;
     private final int metal;
     private int missFlash;
+    private final com.jams.relicforge.core.workshop.view.AttunementView view;
 
     public AttunementScreen(AttunementOpenPacket open) {
         super(Component.translatable(open.practice() ? "screen.relicforge.attunement.practice" : "screen.relicforge.attunement.title",
@@ -43,6 +44,7 @@ public class AttunementScreen extends MinigameScreen {
         // The window this client plays at: the Concord's tier widening times the accessibility setting (this.window).
         this.game = new AttunementGame(open.rings(), RelicContent.synergies(), open.widen() * window, open.seed());
         this.flash = new int[game.rings()];
+        this.view = new com.jams.relicforge.core.workshop.view.AttunementView(open.seed());
         this.metal = 0xFF000000 | EmblemNbt.metalColour(open.metal());
         panelW = 320;
         panelH = 262;
@@ -115,6 +117,7 @@ public class AttunementScreen extends MinigameScreen {
         if (missFlash > 0) missFlash--;
         int boundBefore = game.boundCount();
         game.tick();
+        view.tick(scene());
         if (game.boundCount() < boundBefore) sound(SoundEvents.AMETHYST_BLOCK_BREAK, 0.7f, 0.8f);
         if (game.done()) finish();
     }
@@ -123,6 +126,7 @@ public class AttunementScreen extends MinigameScreen {
         if (finished() || game.done()) return;
         strikes.add(game.ticks());
         List<Integer> landed = game.strike();
+        view.struck(landed, scene());
         if (landed.isEmpty()) {
             missFlash = 8;
             hit(0.3f);
@@ -168,16 +172,21 @@ public class AttunementScreen extends MinigameScreen {
 
     // --- drawing ------------------------------------------------------------------------------
 
+    @Override
+    protected boolean benchScene() {
+        return true;
+    }
+
     private int cx() {
-        return px + 200;
+        return com.jams.relicforge.core.workshop.view.AttunementView.cx(scene());
     }
 
     private int cy() {
-        return py + 128;
+        return com.jams.relicforge.core.workshop.view.AttunementView.cy(scene());
     }
 
     private static double radius(int ring) {
-        return 30 + ring * 12;
+        return com.jams.relicforge.core.workshop.view.AttunementView.radius(ring);
     }
 
     private int rankColour(int ring) {
@@ -189,64 +198,20 @@ public class AttunementScreen extends MinigameScreen {
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partial) {
         int cx = cx(), cy = cy();
-        double outer = radius(game.rings() - 1) + 8;
-        // The well, and the line up from the blank's notch where every strike must land.
-        int wx = (int) (cx - outer - 4), wy = (int) (cy - outer - 4), ws = (int) (outer * 2 + 8);
-        g.fill(wx, wy, wx + ws, wy + ws, WELL);
-        ForgeFrame.outline(g::fill, wx - 1, wy - 1, ws + 2, ws + 2, FRAME);
-        line(g, cx, cy - 16, cx, cy - outer, missFlash > 0 ? BAD : 0x60FFE6A0, 1);
-        for (int i = 0; i < game.rings(); i++) {
-            double r = radius(i);
-            int colour = rankColour(i);
-            boolean bound = game.bound(i);
-            double phase = game.phase(i);
-            // A bound ring glows, dimming as it slips; an unbound one is a faint track.
-            int track = bound ? lerpColour(ForgeFrame.mix(colour, 0xFF000000, 0.75), colour, phase) : ForgeFrame.mix(colour, 0xFF000000, 0.78);
-            if (bound && phase < 0.3 && ticks() % 6 < 3) track = BAD;
-            ring(g, cx, cy, r, track, bound ? 2 : 1);
-            // Its window at the top.
-            double w = Math.toRadians(game.window(i));
-            int wc = game.open(i) ? GOOD : ForgeFrame.mix(GOOD, 0xFF000000, 0.6);
-            for (double a = -w; a <= w; a += 0.04) {
-                int x = cx + (int) Math.round(Math.sin(a) * r), y = cy - (int) Math.round(Math.cos(a) * r);
-                g.fill(x - 1, y - 1, x + 2, y + 2, wc);
-            }
-            // The relic riding its notch.
-            double a = Math.toRadians(game.angleAt(i, partial));
+        int[] colours = new int[game.rings()];
+        for (int i = 0; i < colours.length; i++) colours[i] = rankColour(i);
+        view.draw(canvas(g, mouseX, mouseY), scene(), game, colours, metal, partial, ticks() + partial);
+        // The relics themselves, riding their carriages.
+        for (int i = 0; i < Math.min(game.rings(), open.relics().size()); i++) {
+            double r = radius(i), a = Math.toRadians(game.angleAt(i, partial));
             int nx = cx + (int) Math.round(Math.sin(a) * r), ny = cy - (int) Math.round(Math.cos(a) * r);
-            int glow = flash[i] > 0 ? 0xFFFFFFFF : colour;
-            g.fill(nx - 4, ny - 4, nx + 5, ny + 5, ForgeFrame.mix(glow, 0xFF000000, 0.5));
-            g.fill(nx - 3, ny - 3, nx + 4, ny + 4, glow);
-            if (i < open.relics().size()) {
-                g.pose().pushPose();
-                g.pose().translate(nx - 5, ny - 5, 0);
-                g.pose().scale(0.625f, 0.625f, 1);
-                g.renderItem(open.relics().get(i), 0, 0);
-                g.pose().popPose();
-            }
-            // Its steps, as pips down the left.
-            int sx = px + 10, sy = py + 30 + i * 12;
-            g.fill(sx, sy, sx + 6, sy + 6, colour);
-            for (int s = 0; s < AttunementGame.STEPS; s++) {
-                int c = s < game.steps(i) ? (bound ? GOOD : WARN) : TRACK;
-                g.fill(sx + 10 + s * 7, sy, sx + 15 + s * 7, sy + 6, c);
-            }
-            if (bound) {
-                int pc = phase < 0.3 ? BAD : GOOD;
-                ForgeFrame.bar(g::fill, sx + 34, sy + 1, 24, 4, phase, pc, ForgeFrame.mix(pc, 0xFF000000, 0.3));
-            }
+            g.pose().pushPose();
+            g.pose().translate(nx - 5, ny - 5, 0);
+            g.pose().scale(0.625f, 0.625f, 1);
+            g.renderItem(open.relics().get(i), 0, 0);
+            g.pose().popPose();
         }
-        // The blank in the middle, in its metal, with its notch at the top.
-        ring(g, cx, cy, 14, metal, 3);
-        ring(g, cx, cy, 9, ForgeFrame.mix(metal, 0xFF000000, 0.35), 2);
-        int bound = game.boundCount();
-        for (int k = 0; k < bound; k++) {
-            double a = Math.PI * 2 * k / game.rings();
-            g.fill(cx + (int) (Math.sin(a) * 5) - 1, cy - (int) (Math.cos(a) * 5) - 1, cx + (int) (Math.sin(a) * 5) + 2, cy - (int) (Math.cos(a) * 5) + 2, GOOD);
-        }
-        g.fill(cx - 1, cy - 19, cx + 2, cy - 13, missFlash > 0 ? BAD : 0xFFFFE6A0);
-        // Time left, along the bottom.
-        meter(g, px + 12, py + panelH - 14, panelW - 24, 1 - game.progress(), game.progress() > 0.8 ? BAD : WARN,
-                Component.translatable("screen.relicforge.attunement.time", game.boundCount() + "/" + game.rings()));
+        Component left = Component.translatable("screen.relicforge.attunement.time", game.boundCount() + "/" + game.rings());
+        g.drawString(font, left, scene()[0] + 8, scene()[1] + scene()[3] - 22, game.progress() > 0.8 ? BAD : MUTED, false);
     }
 }

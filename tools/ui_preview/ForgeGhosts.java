@@ -21,6 +21,12 @@ final class ForgeGhosts {
             case "lathe" -> new Lathe();
             case "stitch" -> new Stitch();
             case "wire" -> new Wire();
+            case "facet" -> new Facet();
+            case "inscribe" -> new Inscribe();
+            case "resonance" -> new Resonance(false);
+            case "soul" -> new Resonance(true);
+            case "anvil" -> new Anvil();
+            case "attune" -> new Attune();
             default -> throw new IllegalArgumentException(game);
         };
     }
@@ -303,5 +309,181 @@ final class ForgeGhosts {
             v.tick(g, t > 10 && pull, SC200);
         }
         public void draw(GuidePreview.Img c, int[] s, float p, float time) { v.draw(c, s, g, 0xFFD9824A, p, time); }
+    }
+
+    static final class Facet implements ForgeGamePreview.Ghost {
+        final FacetGame g = new FacetGame(12, 3, 1, new boolean[] {false, true, false, false}, FacetGame.Lapidary.level(3));
+        final FacetView v = new FacetView(12);
+        final int[] colours = {0xFFFFD86B, 0xFF7FD6E8, 0xFF8AE07A, 0xFFE6E0F0, 0xFFE6E0F0, 0xFFE6E0F0};
+        int t, step, hold, wait;
+        boolean grinding;
+        static final int[] SC220 = com.jams.relicforge.core.workshop.bench.BenchFrame.scene(8, 6, 260, 220);
+        public String title() { return "workshop.relicforge.stage.facet"; }
+        public String hint() { return "screen.relicforge.workshop.hint.facet"; }
+        public int panelH() { return 220; }
+        double ang() { return Math.toRadians(step * 180.0 / g.bench.steps()); }
+        double faceAngle() { return -Math.PI / 2 + (g.face() + 0.5) * 2 * Math.PI / g.faces; }
+        public void tick() {
+            t++;
+            if (!g.done()) {
+                if (!g.cleaved()) {
+                    int best = 0; double be = 1e9;
+                    for (int k = 0; k < g.bench.steps(); k++) if (g.error(g.face(), k) < be) { be = g.error(g.face(), k); best = k; }
+                    if (step != best && t % 2 == 0) step += Integer.signum(best - step);
+                    else if (step == best && ++wait > 20) {
+                        wait = 0;
+                        g.strike(step, false);
+                        v.struck(g.chipped(g.face()) ? 1 : 0, ang(), SC220);
+                    }
+                } else {
+                    grinding = true;
+                    hold++;
+                    if (g.shine(g.face(), hold, FacetGame.Lap.PLAIN) >= FacetGame.PEAK) {
+                        int f = g.face();
+                        g.grind(hold, FacetGame.Lap.PLAIN);
+                        v.polished(colours[f], true, -Math.PI / 2 + (f + 0.5) * 2 * Math.PI / g.faces, SC220);
+                        hold = 0;
+                        grinding = false;
+                    }
+                }
+            }
+            v.tick(g, ang(), grinding, grinding ? g.shine(g.face(), hold, FacetGame.Lap.PLAIN) : 0, faceAngle(), FacetGame.Lap.PLAIN, SC220);
+        }
+        public void draw(GuidePreview.Img c, int[] s, float p, float time) {
+            v.draw(c, s, g, false, grinding, grinding ? g.shine(g.face(), hold, FacetGame.Lap.PLAIN) : 0, FacetGame.Lap.PLAIN, colours, 0, p, time);
+        }
+    }
+
+    /** The Inscription Table: the quill tracing two runes over their guides, the second over-inscribed. */
+    static final class Inscribe implements ForgeGamePreview.Ghost {
+        static final int[] SC = com.jams.relicforge.core.workshop.bench.BenchFrame.scene(8, 6, 380, 250);
+        final InscriptionView v = new InscriptionView(5);
+        final String[] shapes = {"wdwqw", "aqaa"};
+        int t, rune, step, verdict, judged = -100;
+        java.util.List<double[]> last = java.util.List.of(), ink = new java.util.ArrayList<>();
+        double mx = 60, my = 80;
+        public String title() { return "workshop.relicforge.stage.inscribe"; }
+        public String hint() { return "screen.relicforge.workshop.hint.inscribe"; }
+        public int panelH() { return 250; }
+        public int panelW() { return 380; }
+        java.util.List<double[]> guide() {
+            java.util.List<double[]> out = new java.util.ArrayList<>();
+            for (com.jams.relicforge.core.rune.Hex h : RuneScript.place(shapes[rune % 2]).points()) {
+                double[] uv = com.jams.relicforge.core.rune.Slate.uv(h);
+                out.add(new double[] {SC[0] + 5 + uv[0] * 156, SC[1] + 2 + uv[1] * 156});
+            }
+            return out;
+        }
+        public void tick() {
+            t++;
+            java.util.List<double[]> g = guide();
+            if (t - judged > 16 && step < g.size()) {
+                double[] p = g.get(step);
+                mx += (p[0] - mx) * 0.5; my += (p[1] - my) * 0.5;
+                if (Math.hypot(p[0] - mx, p[1] - my) < 1.5) { ink.add(p); step++; }
+            } else if (step >= g.size()) {
+                verdict = rune % 2;
+                v.inked(verdict, ink);
+                last = ink; ink = new java.util.ArrayList<>(); step = 0; rune++; judged = t;
+            }
+            v.quill(mx, my, !ink.isEmpty());
+            v.tick(SC);
+        }
+        public void draw(GuidePreview.Img c, int[] s, float p, float time) {
+            java.util.List<double[]> dots = new java.util.ArrayList<>();
+            for (com.jams.relicforge.core.rune.Hex h : com.jams.relicforge.core.rune.Slate.dots()) {
+                double[] uv = com.jams.relicforge.core.rune.Slate.uv(h);
+                dots.add(new double[] {s[0] + 5 + uv[0] * 156, s[1] + 2 + uv[1] * 156});
+            }
+            int rx = s[0] + 5 + 156 + 14;
+            int[] pad = {rx - 6, s[1] - 2, s[0] + s[2] - rx + 3, s[3] - 24 + 2};
+            double alpha = ink.isEmpty() ? 1 : Math.max(0, 1 - ink.size() * 0.25);
+            v.draw(c, s, new int[] {s[0] + 5, s[1] + 2, 156}, pad, dots, null, guide(), alpha, ink, false, 0, 0, last, verdict, t - judged, true, p, time);
+        }
+    }
+
+    /** The Resonance Altar (or the Soul Font): the ghost turns each ring true in turn, a clash pulling against it. */
+    static final class Resonance implements ForgeGamePreview.Ghost {
+        static final int[] SC = com.jams.relicforge.core.workshop.bench.BenchFrame.scene(8, 6, 260, 230);
+        final boolean soul;
+        final ResonanceGame g;
+        final ResonanceView v = new ResonanceView(8);
+        final int[] colours = {0xFFE0603A, 0xFF5FD4A0, 0xFF7FA8D8, 0xFFC77DFF};
+        int t, ring;
+        Resonance(boolean soul) {
+            this.soul = soul;
+            com.jams.relicforge.core.axis.SynergyTable st = new com.jams.relicforge.core.axis.SynergyTable()
+                    .set("fire", "earth", 1).set("fire", "water", -1).set("water", "void", 1);
+            g = new ResonanceGame(List.of("fire", "earth", "water", "void"), st, 1.0, 21);
+        }
+        public String title() { return soul ? "workshop.relicforge.stage.soul" : "workshop.relicforge.stage.resonance"; }
+        public String hint() { return "screen.relicforge.workshop.hint.resonance"; }
+        public int panelH() { return 230; }
+        public void tick() {
+            t++;
+            if (!g.done()) {
+                double a = ((g.angle(ring) % 360) + 540) % 360 - 180;
+                if (Math.abs(a) > 4) g.turn(ring, -Math.signum(a) * Math.min(6, Math.abs(a)));
+                else if (t % 4 == 0) ring = (ring + 1) % g.rings();
+                g.tick();
+            }
+            v.tick(g, colours, SC);
+        }
+        public void draw(GuidePreview.Img c, int[] s, float p, float time) { v.draw(c, s, g, colours, ring, soul, p, time); }
+    }
+
+    /** The relic Anvil: the ghost strikes as the rider crosses the mark, missing now and then. */
+    static final class Anvil implements ForgeGamePreview.Ghost {
+        final AnvilGame g = new AnvilGame(1, 4);
+        final AnvilView v = new AnvilView(4);
+        final java.util.List<AnvilGame.Hit> hits = new java.util.ArrayList<>();
+        int t;
+        public String title() { return "workshop.relicforge.stage.shape"; }
+        public String hint() { return "screen.relicforge.workshop.hint.shape"; }
+        public int panelH() { return 210; }
+        void rec(AnvilGame.Hit h) {
+            if (h == null) return;
+            hits.add(h);
+            v.struck(h, g.heavy(), g.perfectRun() >= 3, Math.max(0.3, 0.9 - hits.size() * 0.04), SC210);
+        }
+        public void tick() {
+            t++;
+            if (!g.done()) {
+                rec(g.advance(1));
+                boolean on = Math.abs(g.marker() - g.mark()) < g.window / 4;
+                if (on && hits.size() != 3) rec(g.strike(g.heavy()));
+            }
+            v.tick(g, SC210);
+        }
+        public void draw(GuidePreview.Img c, int[] s, float p, float time) {
+            v.draw(c, s, g, hits, Math.max(0.3, 0.9 - hits.size() * 0.04), false, new int[] {0xFFE0A040}, p, time);
+        }
+    }
+
+    /** The Concord's Attunement: the ghost strikes as each carriage passes the top. */
+    static final class Attune implements ForgeGamePreview.Ghost {
+        static final int[] SC = com.jams.relicforge.core.workshop.bench.BenchFrame.scene(8, 6, 320, 262);
+        final com.jams.relicforge.core.emblem.AttunementGame g = new com.jams.relicforge.core.emblem.AttunementGame(List.of(
+                new com.jams.relicforge.core.emblem.AttunementGame.Ring(2, "fire"), new com.jams.relicforge.core.emblem.AttunementGame.Ring(3, "water"),
+                new com.jams.relicforge.core.emblem.AttunementGame.Ring(4, "earth")),
+                new com.jams.relicforge.core.axis.SynergyTable().set("fire", "earth", 1).set("fire", "water", -1), 1.2, 3);
+        final AttunementView v = new AttunementView(3);
+        final int[] colours = {0xFF55AAFF, 0xFFAA55FF, 0xFFFFAA00};
+        int t;
+        public String title() { return "screen.relicforge.attunement.practice"; }
+        public String hint() { return "screen.relicforge.attunement.hint"; }
+        public int panelH() { return 262; }
+        public int panelW() { return 320; }
+        public void tick() {
+            t++;
+            if (!g.done()) {
+                boolean any = false;
+                for (int i = 0; i < g.rings(); i++) if (g.open(i) && (!g.bound(i) || g.phase(i) < 0.6)) any = true;
+                if (any && t % 3 == 0) v.struck(g.strike(), SC);
+                g.tick();
+            }
+            v.tick(SC);
+        }
+        public void draw(GuidePreview.Img c, int[] s, float p, float time) { v.draw(c, s, g, colours, 0xFFC8CCD4, p, time); }
     }
 }

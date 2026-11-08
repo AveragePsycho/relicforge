@@ -16,6 +16,7 @@ public class ForgeGamePreview {
         String title();
         String hint();
         int panelH();
+        default int panelW() { return 260; }
         void tick();
         void draw(GuidePreview.Img c, int[] scene, float partial, float time);
         /** The ghost's mouse in panel space, and whether it's pressed, or null. */
@@ -31,7 +32,7 @@ public class ForgeGamePreview {
         out.mkdirs();
         int frames = Integer.parseInt(a[2]), step = Integer.parseInt(a[3]), scale = a.length > 4 ? Integer.parseInt(a[4]) : 2;
         Ghost ghost = ForgeGhosts.of(game);
-        int pw = 260, ph = ghost.panelH();
+        int pw = ghost.panelW(), ph = ghost.panelH();
         for (int f = 0; f < frames; f++) {
             for (int s = 0; s < step; s++) ghost.tick();
             int sw = pw + 16, sh = ph + 56;

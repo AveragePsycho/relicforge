@@ -14303,6 +14303,16 @@ Planish, Balance, Lathe, Stitch, Wire) on the shared bench kit `core/workshop/be
 Liquid pools/streams, Surfaces, Tools, Gauges, BenchFrame). Screens keep the game rules and input; they call
 `view.tick(...)` from `tickGame` and `view.draw(canvas(...), scene(), ...)` from `drawGame`. `MinigameScreen.benchScene()`
 (true for WorkshopScreen) draws the bench frame, clips to `scene()` and stamps the result seal; `sceneSurface()` lays the
-shared surface under screens with no view yet (Facet, Inscription, Resonance/Soul, Anvil). Next: full views for those.
+shared surface under screens with no view of their own (none left after rf784).
 Preview any game offline: `tools/ui_preview/forge_game_preview.sh <melt|melt_alloy|skim|pour|pour_lumen|shape|quench|grind|
-planish|balance|dress|lathe|stitch|wire> <frames> <ticks per frame>` (ghost players in `ForgeGhosts`). DESIGN.md "rf783".
+planish|balance|dress|lathe|stitch|wire|facet|inscribe|resonance|soul|anvil|attune> <frames> <ticks per frame>` (ghost players in `ForgeGhosts`). DESIGN.md "rf783".
+
+## rf784 the rest of the minigame scenes (2026-11-08, not playtested)
+
+Views for the Jeweller's Bench (`FacetView`: stone on a dop in a vise, lit facets, chisel, loupe, turning lap), Inscription
+Table (`InscriptionView`: tacked vellum, pricked lattice, spring quill, wet ink drying, verdict glow/spatter, leather pad the
+side text sits on), Resonance Altar and Soul Font (`ResonanceView`: carved rings with element glass, weighted turning,
+arcs, strain cracks; `soulLook()` gives the Font its slate), relic Anvil (`AnvilView`: anvil + work + falling hammer over an
+iron striker's rail with a brass rider), and the Concord's Attunement (`AttunementView`: brass orrery, carriages, striker;
+AttunementScreen now uses `benchScene()`). Screens keep the text and widgets and draw them over the view. `ForgeGamePreview`
+ghosts can set `panelW()`. The Pattern Bench is a plain menu and was left alone.

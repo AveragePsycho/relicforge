@@ -30,6 +30,7 @@ public class ResonanceScreen extends WorkshopScreen {
     private int selected;
     private boolean left, right, dragging;
     private double dragX;
+    private final com.jams.relicforge.core.workshop.view.ResonanceView view = new com.jams.relicforge.core.workshop.view.ResonanceView(open.seed());
 
     public ResonanceScreen(StageOpenPacket open) {
         super(open);
@@ -54,15 +55,26 @@ public class ResonanceScreen extends WorkshopScreen {
     }
 
     private int cx() {
-        return px + 90;
+        return com.jams.relicforge.core.workshop.view.ResonanceView.cx(scene());
     }
 
     private int cy() {
-        return py + 100;
+        return com.jams.relicforge.core.workshop.view.ResonanceView.cy(scene());
     }
 
     private double radius(int ring) {
-        return 22 + ring * 13;
+        return com.jams.relicforge.core.workshop.view.ResonanceView.radius(ring);
+    }
+
+    private int[] colours() {
+        int[] c = new int[game.rings()];
+        for (int i = 0; i < c.length; i++) c[i] = 0xFF000000 | ElementStyle.of(game.elements.get(i)).color();
+        return c;
+    }
+
+    /** The Soul Font's looks (blue slate, cold light) over the altar's. */
+    protected boolean soulLook() {
+        return false;
     }
 
     @Override
@@ -82,6 +94,7 @@ public class ResonanceScreen extends WorkshopScreen {
         if (left) game.turn(selected, -3);
         if (right) game.turn(selected, 3);
         game.tick();
+        view.tick(game, colours(), scene());
         for (int i = 0; i < game.rings(); i++) {
             boolean aligned = game.alignment(i) >= 0.85;
             if (aligned && !chimed[i]) {
@@ -190,45 +203,9 @@ public class ResonanceScreen extends WorkshopScreen {
 
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        int cx = cx(), cy = cy();
-        // rf516: rings shiver before a tremor.
-        if (game.tremorIn() >= 0) {
-            float near = 1 - game.tremorIn() / (float) ResonanceGame.TELL;
-            cx += (int) Math.round((Math.random() - 0.5) * 3 * near);
-            cy += (int) Math.round((Math.random() - 0.5) * 3 * near);
-        }
-        // The marker the notches aim at.
-        double outer = radius(game.rings() - 1) + 10;
-        g.fill(cx - 1, cy - (int) outer - 6, cx + 2, cy - (int) outer + 2, 0xFFFFFFFF);
-        // Synergy links and clashes between rings, as arcs at the side.
-        for (int i = 0; i < game.rings(); i++) {
-            int colour = 0xFF000000 | ElementStyle.of(game.elements.get(i)).color();
-            double r = radius(i);
-            int base = lerpColour(WELL, colour, 0.35 + 0.35 * game.alignment(i));
-            ring(g, cx, cy, r, base, i == selected ? 3 : 2);
-            // rf516: the tuning fork's ring rings gold, brighter as it holds true, the gold filling round it.
-            if (i == game.forkRing()) {
-                var run = game.twistRun();
-                ring(g, cx, cy, r + 3, lerpColour(0xFF6A5420, GOLD, game.alignment(i)), 1);
-                int steps = (int) (48 * run.toward());
-                for (int k = 0; k < steps; k++) {
-                    double ka = Math.PI * 2 * k / 48 - Math.PI / 2;
-                    int kx = cx + (int) Math.round(Math.cos(ka) * (r + 5)), ky = cy + (int) Math.round(Math.sin(ka) * (r + 5));
-                    g.fill(kx, ky, kx + 1, ky + 1, 0xFFFFF4B0);
-                }
-            }
-            double a = Math.toRadians(game.angle(i)) - Math.PI / 2;
-            int nx = cx + (int) Math.round(Math.cos(a) * r), ny = cy + (int) Math.round(Math.sin(a) * r);
-            int notch = game.alignment(i) >= 0.85 ? 0xFFFFFFFF : colour;
-            g.fill(nx - 3, ny - 3, nx + 4, ny + 4, notch);
-            if (i == selected) g.fill(nx - 1, ny - 1, nx + 2, ny + 2, 0xFF000000);
-        }
-        // Centre crystal, brighter as the rings line up.
-        int glow = lerpColour(0xFF4A3A28, 0xFFFFE6A0, game.meanAlignment());
-        g.fill(cx - 5, cy - 8, cx + 6, cy + 9, glow);
-
+        view.draw(canvas(g, mouseX, mouseY), scene(), game, colours(), selected, soulLook(), partialTick, ticks() + partialTick);
         // The legend: each ring's element, and who clashes or sings with whom.
-        int lx = px + 175, ly = py + 30;
+        int lx = scene()[0] + 172, ly = scene()[1] + 8;
         for (int i = 0; i < game.rings(); i++) {
             int colour = 0xFF000000 | ElementStyle.of(game.elements.get(i)).color();
             g.fill(lx, ly + i * 12 + 1, lx + 6, ly + i * 12 + 7, colour);
@@ -236,7 +213,7 @@ public class ResonanceScreen extends WorkshopScreen {
             g.drawString(font, name, lx + 10, ly + i * 12, i == selected ? 0xFFFFFFFF : TEXT, false);
         }
         // The pairs, in two columns, stopping above the strain meter (its label sits at py + 118).
-        int ry = ly + game.rings() * 12 + 4, rows = Math.max(1, (py + 116 - ry) / 10), n = 0;
+        int ry = ly + game.rings() * 12 + 4, rows = Math.max(1, (scene()[1] + 128 - ry) / 10), n = 0;
         for (int i = 0; i < game.rings(); i++) {
             for (int j = i + 1; j < game.rings(); j++) {
                 if (!game.clashes(i, j) && !game.synergise(i, j)) continue;
@@ -247,17 +224,6 @@ public class ResonanceScreen extends WorkshopScreen {
                 n++;
             }
         }
-        meter(g, px + 175, py + 150, 70, game.stability(), GOOD, Component.translatable("screen.relicforge.workshop.stability",
-                Math.round(game.stability() * 100) + "%"));
-        meter(g, px + 10, py + 186, 150, game.progress(), MUTED, Component.translatable("screen.relicforge.workshop.time"));
-        // rf516: where on the clock the twist comes.
-        var run = game.twistRun();
-        if (run.any() && run.twist != com.jams.relicforge.core.workshop.Twist.LUCKY) {
-            int mx0 = px + 10 + (int) (150.0 * run.start / ResonanceGame.DURATION), mx1 = px + 10 + (int) (150.0 * (run.start + run.length) / ResonanceGame.DURATION);
-            g.fill(mx0, py + 184, Math.max(mx0 + 1, mx1), py + 185, colour(twist));
-            g.fill(mx0, py + 182, mx0 + 1, py + 194, colour(twist));
-        }
-        if (game.strain() > 0) meter(g, px + 175, py + 128, 70, game.strain(), BAD, Component.translatable("screen.relicforge.workshop.strain"));
     }
 
     /** Relic forging rework (R6 A): the Attunement Circle's standing stones, or -1 for an altar that plays as it always did. */
@@ -269,10 +235,5 @@ public class ResonanceScreen extends WorkshopScreen {
         } catch (NumberFormatException e) {
             return -1;
         }
-    }
-
-    @Override
-    protected com.jams.relicforge.core.workshop.bench.Surfaces.Kind sceneSurface() {
-        return com.jams.relicforge.core.workshop.bench.Surfaces.Kind.STONE;
     }
 }

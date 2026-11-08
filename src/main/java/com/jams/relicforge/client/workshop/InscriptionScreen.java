@@ -44,6 +44,7 @@ public class InscriptionScreen extends WorkshopScreen {
     private RuneScript.Mark lastMark;
     private Stroke guide;
     private int offered;
+    private final com.jams.relicforge.core.workshop.view.InscriptionView view = new com.jams.relicforge.core.workshop.view.InscriptionView(open.seed());
     /** Expandable stations (E8): the Inlay Bench as built, the rune read from its book (-1 none). */
     private final RuneScript.Desk desk;
     private final int book;
@@ -127,6 +128,7 @@ public class InscriptionScreen extends WorkshopScreen {
 
     @Override
     protected void tickGame() {
+        view.tick(scene());
         if (finished()) return;
         // A memory rune's glimpse ends.
         RuneScript.Glyph g = glyph();
@@ -244,6 +246,7 @@ public class InscriptionScreen extends WorkshopScreen {
         lastStroke.addAll(stroke);
         lastMark = m;
         feedbackAt = ticks();
+        view.inked(m.broken() ? 2 : m.over() ? 1 : 0, points(stroke));
         if (m.broken()) {
             sound(SoundEvents.GLASS_BREAK, 1.4f, 0.5f);
             hit(0.4f);
@@ -462,38 +465,20 @@ public class InscriptionScreen extends WorkshopScreen {
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int x0 = cx0(), y0 = cy0();
-        // The parchment and its lattice.
-        g.fill(x0 - 3, y0 - 3, x0 + CANVAS + 3, y0 + CANVAS + 3, 0xFF6B4A2B);
-        g.fill(x0, y0, x0 + CANVAS, y0 + CANVAS, 0xFFE8DCC0);
-        g.fillGradient(x0, y0, x0 + CANVAS, y0 + CANVAS, 0x00000000, 0x30704020);
+        int[] sc = scene();
+        int rx = x0 + CANVAS + 14;
+        int[] pad = {rx - 6, y0 - 4, px + panelW - 10 - rx + 12, sc[1] + sc[3] - 24 - (y0 - 4)};
         Hex under = choosing || finished() ? null : dotUnder(mouseX, mouseY);
-        for (Hex h : Slate.dots()) {
-            double[] at = dotAt(h);
-            int c = h.equals(under) ? 0xFFB08A48 : 0x90806850;
-            int r = h.equals(under) ? 2 : 1;
-            g.fill((int) at[0] - r, (int) at[1] - r, (int) at[0] + r + (r == 1 ? 1 : 0), (int) at[1] + r + (r == 1 ? 1 : 0), c);
-        }
-        // The guide.
+        List<double[]> dots = new ArrayList<>();
+        for (Hex h : Slate.dots()) dots.add(dotAt(h));
         double alpha = guideAlpha();
-        if (alpha > 0 && guide != null) {
-            int a = (int) Math.round(alpha * 0xC0);
-            path(g, guide.points(), (a / 3) << 24 | 0xA07CFF, 5);
-            path(g, guide.points(), a << 24 | 0x7A5AC0, 2);
-            double[] s = dotAt(guide.points().get(0)), e = dotAt(guide.points().get(guide.points().size() - 1));
-            g.fill((int) s[0] - 3, (int) s[1] - 3, (int) s[0] + 4, (int) s[1] + 4, a << 24 | 0x3FB55A);
-            g.fill((int) e[0] - 2, (int) e[1] - 2, (int) e[0] + 3, (int) e[1] + 3, a << 24 | 0xB5523F);
-        }
-        // The last rune's ink in its verdict's colour, briefly; then the ink being drawn, and a line to the pointer.
-        if (lastMark != null && ticks() - feedbackAt < FEEDBACK && !lastStroke.isEmpty()) {
-            path(g, lastStroke, lastMark.broken() ? 0xFFB5302A : lastMark.over() ? 0xFFC8901A : 0xFF2A6A3A, 3);
-        }
-        if (!stroke.isEmpty()) {
-            path(g, stroke, 0xFF1A120C, 3);
-            if (drawing) {
-                double[] last = dotAt(stroke.get(stroke.size() - 1));
-                line(g, last[0], last[1], mouseX, mouseY, 0x601A120C, 1);
-            }
-        }
+        boolean onSheet = mouseX >= x0 - 10 && mouseX < x0 + CANVAS + 10 && mouseY >= y0 - 10 && mouseY < y0 + CANVAS + 10;
+        boolean quill = !choosing && !finished() && !seating && (drawing || onSheet);
+        view.quill(mouseX, mouseY, drawing);
+        view.draw(canvas(g, mouseX, mouseY), sc, new int[] {x0, y0, CANVAS}, pad, dots, under == null ? null : dotAt(under),
+                alpha > 0 && guide != null ? points(guide.points()) : List.of(), alpha, points(stroke), drawing, mouseX, mouseY,
+                lastMark == null ? List.of() : points(lastStroke), lastMark == null ? 0 : lastMark.broken() ? 2 : lastMark.over() ? 1 : 0,
+                ticks() - feedbackAt, quill, partialTick, ticks() + partialTick);
         // Feedback over the parchment, fading.
         if (lastMark != null && ticks() - feedbackAt < FEEDBACK + 10 && !drawing) {
             Component fbText = Component.translatable(lastMark.broken() ? "screen.relicforge.workshop.rune.broken"
@@ -503,11 +488,10 @@ public class InscriptionScreen extends WorkshopScreen {
         drawSide(g);
     }
 
-    private void path(GuiGraphics g, List<Hex> pts, int colour, int width) {
-        for (int i = 0; i + 1 < pts.size(); i++) {
-            double[] a = dotAt(pts.get(i)), b = dotAt(pts.get(i + 1));
-            line(g, a[0], a[1], b[0], b[1], colour, width);
-        }
+    private List<double[]> points(List<Hex> pts) {
+        List<double[]> out = new ArrayList<>(pts.size());
+        for (Hex h : pts) out.add(dotAt(h));
+        return out;
     }
 
     private void drawSide(GuiGraphics g) {
@@ -624,10 +608,5 @@ public class InscriptionScreen extends WorkshopScreen {
             case FLOW -> 0xFF5FD4A0;
             case RITE -> 0xFFC77DFF;
         };
-    }
-
-    @Override
-    protected com.jams.relicforge.core.workshop.bench.Surfaces.Kind sceneSurface() {
-        return com.jams.relicforge.core.workshop.bench.Surfaces.Kind.DARK_OAK;
     }
 }
