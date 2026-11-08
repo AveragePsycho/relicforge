@@ -149,6 +149,16 @@ public final class GuiCanvas implements Canvas {
     }
 
     @Override
+    public Scene scene(String id) {
+        return com.jams.relicforge.compat.PonderCompat.guideScene(id);
+    }
+
+    @Override
+    public boolean scene(Scene scene, int x, int y, int w, int h, float partial) {
+        return com.jams.relicforge.compat.PonderCompat.drawGuideScene(g, scene, x, y, w, h, partial, scale);
+    }
+
+    @Override
     public void clip(int x, int y, int w, int h) {
         g.enableScissor((int) Math.floor(x * scale), (int) Math.floor(y * scale), (int) Math.ceil((x + w) * scale), (int) Math.ceil((y + h) * scale));
     }

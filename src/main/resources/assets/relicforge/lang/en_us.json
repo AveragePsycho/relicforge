@@ -15908,5 +15908,9 @@
   "relicforge.ponder.kiln_stones.header": "Kiln stones",
   "relicforge.ponder.kiln_stones.text_1": "Granite walls: melts 25% faster; burns fuel 25% faster.",
   "relicforge.ponder.kiln_stones.text_2": "Firebrick walls: holds a bellows pump 50% longer; 10% slower unstoked.",
-  "relicforge.ponder.kiln_stones.text_3": "The stone with the most wall blocks counts in full; a second with a quarter of the walls counts at half. Less than that is trim."
+  "relicforge.ponder.kiln_stones.text_3": "The stone with the most wall blocks counts in full; a second with a quarter of the walls counts at half. Less than that is trim.",
+  "guide.relicforge.page.workshop.watch": "§6Watch it built:§r a kiln goes up block by block, then a whole foundry. Pause, scrub the bar to a beat, or turn the view with the arrows.",
+  "guide.relicforge.page.forge.watch": "§6Watch them built:§r every station on a Tempered footing, block by block, with what each part does. Pick a station with the arrows over the words.",
+  "guide.relicforge.scene.watch": "Watch it go up.",
+  "guide.relicforge.scene.none": "The scene can't play here. In the world, look at the block and press the Ponder key."
 }
