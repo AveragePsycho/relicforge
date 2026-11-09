@@ -71,7 +71,7 @@ final class PonderScenes implements PonderPlugin {
         var tag = helper.registerTag("workshop").title("Workshop").description("Building out Relicforge's forge stations, kilns and foundries").addToIndex();
         if (icon != null) tag.item(icon, true, false);
         tag.register();
-        // rf789: Runic Awling's scenes, filed under the Awl.
+        // rf790: Runic Awling's scenes, filed under the Awl.
         Item awl = ForgeRegistries.ITEMS.getValue(RelicForge.id("artifact_awl"));
         var runes = helper.registerTag("runic_awling").title("Runic Awling").description("Carving rune arrays with an Awl, and what they do").addToIndex();
         if (awl != null) runes.item(awl, true, false);
@@ -90,7 +90,7 @@ final class PonderScenes implements PonderPlugin {
         }
     }
 
-    /** rf789: each scene's runes (the element drawing them), made afresh each time the scene starts. */
+    /** rf790: each scene's runes (the element drawing them), made afresh each time the scene starts. */
     private static final java.util.Map<PonderScene, PonderRunes> RUNES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** The scene's components that are items in this game (a part's block may have no item). */

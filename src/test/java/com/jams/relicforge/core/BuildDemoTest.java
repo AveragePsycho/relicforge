@@ -112,7 +112,7 @@ class BuildDemoTest {
         }
     }
 
-    /** rf789: the awling scenes carve the shipped runes (their shapes as the rune data has them), each on the slate. */
+    /** rf790: the awling scenes carve the shipped runes (their shapes as the rune data has them), each on the slate. */
     @Test
     void awlScenesCarveTheShippedRunes() throws Exception {
         for (int i = 0; i < com.jams.relicforge.core.guide.demo.AwlDemo.ARRAY.length; i++) {

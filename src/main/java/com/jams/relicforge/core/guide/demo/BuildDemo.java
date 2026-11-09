@@ -51,7 +51,7 @@ public final class BuildDemo {
     public record Wait(int ticks) implements Step {}
 
     /**
-     * rf789 (Runic Awling scenes): a rune cut into a block face over {@code ticks}, stroke drawn dot to dot as the slate
+     * rf790 (Runic Awling scenes): a rune cut into a block face over {@code ticks}, stroke drawn dot to dot as the slate
      * draws it. {@code face} is a direction's 3D index (0 down, 1 up, 2 north, 3 south, 4 west, 5 east); {@code stroke}
      * is {@code core.rune.Stroke.encode()}. The face keeps every rune cut into it.
      */
@@ -99,7 +99,7 @@ public final class BuildDemo {
         return tag;
     }
 
-    /** rf789: every scene Ponder plays: the workshop's builds ({@link #all}), then Runic Awling's ({@link AwlDemo#all}). */
+    /** rf790: every scene Ponder plays: the workshop's builds ({@link #all}), then Runic Awling's ({@link AwlDemo#all}). */
     public static List<BuildDemo> scenes() {
         List<BuildDemo> out = new ArrayList<>(all());
         out.addAll(AwlDemo.all());

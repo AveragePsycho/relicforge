@@ -259,7 +259,7 @@ final class GuideContent {
                 .section("guide.relicforge.section.runes.carving")
                 .page(SlateDemo::new, cap("runes", "slate"))
                 .page(ArrayDemo::new, cap("runes", "arrays"))
-                // rf789 (Jams 2026-11-09): the carving and the array at work, as Ponder scenes on the page.
+                // rf790 (Jams 2026-11-09): the carving and the array at work, as Ponder scenes on the page.
                 .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_carve", "awl_array"), cap("runes", "watch"))
                 .page(MachineDemo::new, cap("runes", "machines"))
                 .page(BodyDemo::new, cap("runes", "bodies"))

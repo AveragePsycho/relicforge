@@ -489,10 +489,10 @@ public final class ClientInscriptions {
         SEGMENTS.clear();
     }
 
-    // --- cuts drawn outside the world (rf789) ----------------------------------------------------------
+    // --- cuts drawn outside the world (rf790) ----------------------------------------------------------
 
     /**
-     * rf789: a carved face drawn somewhere other than the level (a Ponder scene, in its own block space): the block at
+     * rf790: a carved face drawn somewhere other than the level (a Ponder scene, in its own block space): the block at
      * {@code pos} cut with {@code strokes}, as far as {@code drawn} (0-1) of their length (a rune being carved), its grooves
      * {@code fill} full of {@code color}. The same grooves the world draws, seen from about {@code dist} blocks.
      */
