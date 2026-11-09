@@ -15,7 +15,6 @@ import net.createmod.ponder.api.scene.Selection;
 import net.createmod.ponder.foundation.PonderIndex;
 import net.createmod.ponder.foundation.PonderScene;
 import net.createmod.ponder.foundation.ui.PonderUI;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -91,9 +90,17 @@ final class PonderScenes implements PonderPlugin {
         return CAPTIONS.get(scene);
     }
 
+    /**
+     * A lang line as written, not yet formatted: BuildDemo.render fills its arguments itself. (I18n.get formats with no
+     * arguments, and a line with a %s comes back as "Format error: ...", which the guide showed, Jams 2026-11-09.)
+     */
+    private static String raw(String key) {
+        return net.minecraft.locale.Language.getInstance().getOrDefault(key);
+    }
+
     /** Plays a demo's steps through Ponder. */
     static void play(BuildDemo demo, SceneBuilder scene, SceneBuildingUtil util) {
-        scene.title(demo.id(), BuildDemo.render(demo.title(), k -> I18n.get(k)));
+        scene.title(demo.id(), BuildDemo.render(demo.title(), PonderScenes::raw));
         scene.addInstruction(ps -> CAPTIONS.remove(ps));
         scene.configureBasePlate(0, 0, demo.plate());
         if (demo.plate() > 7) scene.scaleSceneView(7f / demo.plate());
@@ -106,7 +113,7 @@ final class PonderScenes implements PonderPlugin {
                 scene.idle(6);
             } else if (step instanceof BuildDemo.Text t) {
                 int[] at = t.at();
-                String line = BuildDemo.render(t.say(), k -> I18n.get(k));
+                String line = BuildDemo.render(t.say(), PonderScenes::raw);
                 scene.addInstruction(ps -> CAPTIONS.put(ps, line));
                 TextElementBuilder text = scene.overlay().showText(t.ticks())
                         .text(line)
