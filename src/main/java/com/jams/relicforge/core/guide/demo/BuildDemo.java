@@ -33,7 +33,7 @@ public final class BuildDemo {
     }
 
     /** One beat of the scene. */
-    public sealed interface Step permits Show, Text, Outline, Success, Wait {}
+    public sealed interface Step permits Show, Text, Outline, Success, Wait, Carve, Pour, Hand, Walk {}
 
     /** Blocks drop in from above. */
     public record Show(List<int[]> at) implements Step {}
@@ -50,16 +50,37 @@ public final class BuildDemo {
     /** A pause. */
     public record Wait(int ticks) implements Step {}
 
+    /**
+     * rf789 (Runic Awling scenes): a rune cut into a block face over {@code ticks}, stroke drawn dot to dot as the slate
+     * draws it. {@code face} is a direction's 3D index (0 down, 1 up, 2 north, 3 south, 4 west, 5 east); {@code stroke}
+     * is {@code core.rune.Stroke.encode()}. The face keeps every rune cut into it.
+     */
+    public record Carve(int[] at, int face, String stroke, int ticks) implements Step {}
+
+    /** Mana poured into (or drained out of) a carved face's grooves, to {@code to} (0-1 of them full) over {@code ticks}. */
+    public record Pour(int[] at, int face, float to, int colour, int ticks) implements Step {}
+
+    /** The hand using {@code item} (an item id, bare for Relicforge's own) on a block face: Ponder's right-click prompt. */
+    public record Hand(int[] at, int face, String item, int ticks) implements Step {}
+
+    /** A creature ({@code entity}, a registry id) moving from one point to another over {@code ticks}; {@code name} keeps it between walks. */
+    public record Walk(String name, String entity, double[] from, double[] to, int ticks) implements Step {}
+
     /** Ticks a line of text stays up, and the pause after it. */
     public static final int READ = 70, GAP = 15;
 
-    private final String id, component;
+    private final String id, component, tag;
     private final Say title;
     private final int plate;
     private final List<Block> blocks;
     private final List<Step> steps;
 
     private BuildDemo(String id, String component, Say title, int plate, List<Block> blocks, List<Step> steps) {
+        this(id, component, "workshop", title, plate, blocks, steps);
+    }
+
+    BuildDemo(String id, String component, String tag, Say title, int plate, List<Block> blocks, List<Step> steps) {
+        this.tag = tag;
         this.id = id;
         this.component = component;
         this.title = title;
@@ -71,6 +92,18 @@ public final class BuildDemo {
     /** The scene's id (its schematic's name and its lang keys' middle): {@code build_<station>}, or {@code foundry}. */
     public String id() {
         return id;
+    }
+
+    /** The Ponder tag the scene is filed under: "workshop", or "runic_awling". */
+    public String tag() {
+        return tag;
+    }
+
+    /** rf789: every scene Ponder plays: the workshop's builds ({@link #all}), then Runic Awling's ({@link AwlDemo#all}). */
+    public static List<BuildDemo> scenes() {
+        List<BuildDemo> out = new ArrayList<>(all());
+        out.addAll(AwlDemo.all());
+        return out;
     }
 
     /** The block whose tooltip opens this scene first (the station's core). */

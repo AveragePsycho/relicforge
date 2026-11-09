@@ -20,7 +20,7 @@ public class PonderDemos {
         Map<String, String> out = new LinkedHashMap<>();
         Path dir = assets.resolve("ponder");
         Files.createDirectories(dir);
-        for (BuildDemo d : BuildDemo.all()) {
+        for (BuildDemo d : BuildDemo.scenes()) {
             Files.write(dir.resolve(d.id() + ".nbt"), Schematic.of(d));
             out.putAll(d.ponderLang(k -> {
                 String v = lang.get(k);
@@ -31,6 +31,6 @@ public class PonderDemos {
         Files.createDirectories(Path.of("build"));
         Gson g = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
         Files.writeString(Path.of("build/ponder_lang.json"), g.toJson(out));
-        System.out.println(BuildDemo.all().size() + " scenes, " + out.size() + " lang lines");
+        System.out.println(BuildDemo.scenes().size() + " scenes, " + out.size() + " lang lines");
     }
 }

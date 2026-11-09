@@ -43,7 +43,7 @@ class BuildDemoTest {
 
     @Test
     void schematicsAreInStep() throws Exception {
-        for (BuildDemo d : BuildDemo.all()) {
+        for (BuildDemo d : BuildDemo.scenes()) {
             Path p = ASSETS.resolve("ponder/" + d.id() + ".nbt");
             assertTrue(Files.exists(p), p + " missing: run tools/ponder_demos/run.sh");
             assertArrayEquals(Schematic.of(d), Files.readAllBytes(p), p + " is stale: run tools/ponder_demos/run.sh");
@@ -53,7 +53,7 @@ class BuildDemoTest {
     @Test
     void ponderLangIsInStep() throws Exception {
         Map<String, String> lang = lang();
-        for (BuildDemo d : BuildDemo.all()) {
+        for (BuildDemo d : BuildDemo.scenes()) {
             Map<String, String> want = d.ponderLang(k -> {
                 String v = lang.get(k);
                 assertNotNull(v, "no lang key " + k + " in " + d.id());
@@ -66,13 +66,14 @@ class BuildDemoTest {
             assertFalse(lang.containsKey(next), next + " is left over: run tools/ponder_demos/run.sh");
         }
         assertTrue(lang.containsKey("relicforge.ponder.tag.workshop"));
+        assertTrue(lang.containsKey("relicforge.ponder.tag.runic_awling"));
     }
 
     @Test
     void everyShownBlockIsInTheSchematicAndEveryIdIsABlock() {
         Set<String> blockstates = new HashSet<>();
         for (Path p : listBlockstates()) blockstates.add(p.getFileName().toString().replace(".json", ""));
-        for (BuildDemo d : BuildDemo.all()) {
+        for (BuildDemo d : BuildDemo.scenes()) {
             Set<String> placed = new HashSet<>();
             for (BuildDemo.Block b : d.blocks()) {
                 placed.add(b.x() + "," + b.y() + "," + b.z());
@@ -109,5 +110,24 @@ class BuildDemoTest {
             org.junit.jupiter.api.Assertions.assertTrue(d.blocks().stream().noneMatch(b -> b.x() == ahead[0] && b.y() == ahead[1] && b.z() == ahead[2]),
                     d.id() + ": something stands in front of the core");
         }
+    }
+
+    /** rf789: the awling scenes carve the shipped runes (their shapes as the rune data has them), each on the slate. */
+    @Test
+    void awlScenesCarveTheShippedRunes() throws Exception {
+        for (int i = 0; i < com.jams.relicforge.core.guide.demo.AwlDemo.ARRAY.length; i++) {
+            String[] r = com.jams.relicforge.core.guide.demo.AwlDemo.ARRAY[i];
+            Map<String, Object> data = new Gson().fromJson(Files.readString(Path.of("src/main/resources/data/relicforge/relicforge/rune/" + r[0] + ".json")),
+                    new TypeToken<Map<String, Object>>() {}.getType());
+            assertEquals(data.get("shape"), r[2], r[0] + "'s shape");
+            assertTrue(com.jams.relicforge.core.rune.Slate.fits(com.jams.relicforge.core.guide.demo.AwlDemo.stroke(i)), r[0] + " fits the slate");
+        }
+        List<String> ids = new java.util.ArrayList<>();
+        for (BuildDemo d : com.jams.relicforge.core.guide.demo.AwlDemo.all()) {
+            ids.add(d.id());
+            assertEquals("runic_awling", d.tag());
+            assertTrue(d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Carve), d.id() + " carves");
+        }
+        assertEquals(List.of("awl_carve", "awl_array"), ids);
     }
 }

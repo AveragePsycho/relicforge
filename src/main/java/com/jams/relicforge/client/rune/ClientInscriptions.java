@@ -489,6 +489,36 @@ public final class ClientInscriptions {
         SEGMENTS.clear();
     }
 
+    // --- cuts drawn outside the world (rf789) ----------------------------------------------------------
+
+    /**
+     * rf789: a carved face drawn somewhere other than the level (a Ponder scene, in its own block space): the block at
+     * {@code pos} cut with {@code strokes}, as far as {@code drawn} (0-1) of their length (a rune being carved), its grooves
+     * {@code fill} full of {@code color}. The same grooves the world draws, seen from about {@code dist} blocks.
+     */
+    public static void drawCut(net.minecraft.client.renderer.MultiBufferSource buffers, PoseStack.Pose pose, BlockPos pos, Direction dir,
+                               List<Stroke> strokes, double drawn, float fill, int color, BlockState state, int light, double dist) {
+        if (strokes.isEmpty() || drawn <= 0) return;
+        Face f = new Face(pos, dir, strokes, fill, color & 0xFFFFFF, false, 0, false, (byte) 0, 0);
+        List<double[]> all = new ArrayList<>();
+        strokes(f, all);
+        double total = 0;
+        for (double[] seg : all) total += Math.hypot(seg[2] - seg[0], seg[3] - seg[1]);
+        double left = total * Math.min(1, drawn);
+        List<double[]> segs = new ArrayList<>();
+        for (double[] seg : all) {
+            if (left <= 1e-6) break;
+            double len = Math.hypot(seg[2] - seg[0], seg[3] - seg[1]);
+            double t = len < 1e-9 ? 1 : Math.min(1, left / len);
+            segs.add(new double[] {seg[0], seg[1], seg[0] + (seg[2] - seg[0]) * t, seg[1] + (seg[3] - seg[1]) * t});
+            left -= len;
+        }
+        TextureAtlasSprite sprite = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
+        grooves(buffers.getBuffer(BLOCKS), pose, Vec3.ZERO, f, segs, sprite, light, lift(dist), step(dist));
+        if (fill > 0.001f && (color & 0xFFFFFF) != 0)
+            fillGrooves(buffers.getBuffer(FILL), pose, Vec3.ZERO, f, segs, light, lift(dist) + 3 * step(dist), step(dist));
+    }
+
     // --- cached cuts (rf700) ----------------------------------------------------------------------------
 
     /** Each plain face's cut as last drawn: kept while it's drawn, rebuilt when it moves to another distance band. */

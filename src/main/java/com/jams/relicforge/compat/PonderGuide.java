@@ -55,7 +55,7 @@ final class PonderGuide implements Canvas.Scene {
 
     /** The block a scene is filed under (its first component). */
     private static String component(String id) {
-        for (var d : com.jams.relicforge.core.guide.demo.BuildDemo.all()) if (d.id().equals(id)) return d.component();
+        for (var d : com.jams.relicforge.core.guide.demo.BuildDemo.scenes()) if (d.id().equals(id)) return d.component();
         return null;
     }
 

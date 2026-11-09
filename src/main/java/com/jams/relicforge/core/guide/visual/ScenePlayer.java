@@ -56,6 +56,7 @@ public final class ScenePlayer implements Visual {
     @Override
     public void tick() {
         ticks++;
+        if (stand != null) stand.tick();
         if (scene == null) return;
         if (paused) {
             scene.idle();
@@ -202,10 +203,23 @@ public final class ScenePlayer implements Visual {
 
     /** No player here: the build turning, and how to see the scene in the world. */
     private void fallback(Canvas c, String id, int x, int y, int w, int h, float partial) {
-        StationViewer.Example ex = id.equals("foundry") ? FoundryBuild.build()
-                : StationViewer.example(id.startsWith("build_") ? id.substring(6) : id, BuildDemo.GRADE);
+        if (id.startsWith("awl_")) {
+            // Runic Awling: the guide's own drawings of the same thing (the slate, the array at work).
+            if (stand == null || !standFor.equals(id)) {
+                stand = id.equals("awl_array") ? new ArrayDemo() : new SlateDemo();
+                standFor = id;
+            }
+            stand.draw(c, x, y, w, h, partial);
+            return;
+        }
+        if (!id.equals("foundry") && !id.startsWith("build_")) return;
+        StationViewer.Example ex = id.equals("foundry") ? FoundryBuild.build() : StationViewer.example(id.substring(6), BuildDemo.GRADE);
         StationViewer.draw(c, ex, x, y, w, h, ((ticks + partial) / 480.0) * Math.PI * 2 + 0.8, null, ticks + partial);
     }
+
+    /** The picture standing in for a scene that can't play (ticked with the page). */
+    private Visual stand;
+    private String standFor = "";
 
     private void arrow(Canvas c, int x, int y, String label, int what) {
         boolean over = c.hovering(x, y, 11, 11);

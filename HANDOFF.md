@@ -13970,6 +13970,21 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf789: Runic Awling in Ponder (Jams 2026-11-09, "proceed with the runic awling integration")
+
+Not playtested; compiled against the real Ponder only by the GitHub build.
+- `core/guide/demo/AwlDemo`: scenes as data like BuildDemo: `awl_carve` (an Awl opens the slate; When Ward, Who Enemies, What
+  Emit cut stroke by stroke) and `awl_array` (a relic set as focus, Mana poured, a zombie walks into the ward, the array
+  casts and drains). Filed under the Awl (`artifact_awl`, so its tooltip gets Hold [W] to Ponder) and a "Runic Awling" tag.
+- New BuildDemo steps: `Carve` (encoded Stroke on a face, over ticks), `Pour` (groove fill), `Hand` (Ponder's right-click
+  prompt with an item), `Walk` (a creature walked tick by tick). `BuildDemo.scenes()` = all() + AwlDemo.all(); every tool,
+  test and Ponder registration goes through scenes(). BuildDemo has a `tag()`.
+- Runes aren't blocks: `compat/PonderRunes` is a Ponder scene element holding each carved face (strokes, how far cut, fill)
+  and drawing it with `ClientInscriptions.drawCut` (the world's own groove/fill drawing, at scene coordinates).
+- Guide: runes chapter page after "arrays" plays both (ScenePlayer); falls back to SlateDemo/ArrayDemo offline.
+- Next (not built): a first machine (frame, keystone, quill writ, Mana, Intake/Outflow) and blots, which need ClientWrits'
+  drawing the same way.
+
 ## rf788: Ponder scenes play inside the Smith's Guide (Jams 2026-11-08, "Scenes play inside the page")
 
 Not playtested; compiled against the real Ponder only by the GitHub build.

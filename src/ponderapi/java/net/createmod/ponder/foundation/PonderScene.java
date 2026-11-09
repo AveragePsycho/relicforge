@@ -42,6 +42,8 @@ public class PonderScene {
 		throw new UnsupportedOperationException("stand-in");
 	}
 
+	public void addElement(net.createmod.ponder.api.element.PonderElement e) {}
+
 	public void renderScene(SuperRenderTypeBuffer buffer, GuiGraphics graphics, float pt) {}
 
 	public class SceneTransform {
