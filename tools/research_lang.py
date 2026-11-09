@@ -184,7 +184,7 @@ L = {
     "ledger.relicforge.titles.firsts_intro": "Deeds no one on this server had done before, and who did them first. A First title carries a gold name and one more quirk.",
     "ledger.relicforge.titles.firsts_empty": "No Firsts on record yet.",
     "ledger.relicforge.titles.first_line": "by %s, day %s",
-    "guide.relicforge.page.ledger.research": "The Ledger notes deeds of note on its own and pays each as a Research Satchel, from a fund that grows with your level. Hover each grade.",
+    "guide.relicforge.page.ledger.research": "The Ledger notes deeds of note by itself and pays each as a Research Satchel, from a fund that grows with your level. Hover each grade.",
     "guide.relicforge.page.ledger.titles": "Dangerous, exceptional or odd deeds can earn a title, worn from the Ledger's Titles page. Hover each.",
     "guide.relicforge.ui.research": "Research grades",
     "guide.relicforge.ui.hint.research.note": "Something worth a line. A small satchel, 1 Renown",
