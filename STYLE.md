@@ -92,6 +92,7 @@ clicking opens that page, hovering names its chapter. Links are automatic from o
 | Tooltip first line | what it is or does, a phrase | < 12 words |
 | Tooltip control hint | action then result ("Sneak and right-click to dowse.") | one line |
 | Relic explainer | present tense, what happens; numbers via `%s` | 1-2 sentences |
+| Demo relic "try this" line (creative tab) | a short test script, so orders are fine ("Shoot a zombie."), then what happens | 1-4 sentences, no semicolons |
 | Works problem/status | what is wrong and what it should be | one sentence |
 | Advancement | Title Case name; description is the goal as a command | < 12 words |
 | Banner, plaque, refusal | title only, no instructions | 1-4 words |
@@ -119,3 +120,8 @@ One pass at a time (they all edit `en_us.json`), each pushed to master:
 rite, panel, signature, modifier, form); 5 progression (ascend, margin, quire, leaf, research,
 title, advancements); 6 world/story (message, ledger, archivist, annex, blight, death) and
 hard-coded Java strings. Keys, `%s` args and `{key.*}` tokens never change in a rewrite.
+
+All six passes were done on 2026-11-09. Left as they are on purpose: Ledger contract goals and
+Ascension trials (goals, worded like advancements), screen buttons and key legends, demo relic
+lines (orders kept, semicolons removed), lore and memos, and `/relicforge` admin command replies
+(operator text, not player text).
