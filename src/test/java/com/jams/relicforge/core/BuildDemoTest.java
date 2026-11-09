@@ -128,7 +128,7 @@ class BuildDemoTest {
             assertEquals("runic_awling", d.tag());
             assertTrue(d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Carve), d.id() + " carves");
         }
-        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_channels", "awl_conduits"), ids);
+        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_channels", "awl_conduits", "awl_sorter"), ids);
     }
 
     /** rf791: the machine scenes carve the shipped Crush, Intake and Outflow runes, and their writs read as the scenes say. */
@@ -173,6 +173,26 @@ class BuildDemoTest {
             assertEquals(com.jams.relicforge.core.rune.works.Writs.DARK, marks.get("1,0"), "the scratch stays dark");
             assertEquals(com.jams.relicforge.core.rune.works.Writs.LIT, marks.get("0,0"), "Take, before it, was read");
             assertEquals(com.jams.relicforge.core.rune.works.Writs.LIT, marks.get("1,-2"), "the quill passes the cracked cell and Gives");
+            // rf792: the sorter's writ lies on its wheel's own blocks; ore turns right and leaves by Give I, cobblestone runs on.
+            var key = new com.jams.relicforge.core.rune.works.Cell(com.jams.relicforge.core.guide.demo.AwlDemo.SORT_KEY[0],
+                    com.jams.relicforge.core.guide.demo.AwlDemo.SORT_KEY[1], com.jams.relicforge.core.guide.demo.AwlDemo.SORT_KEY[2]);
+            BuildDemo sorter = com.jams.relicforge.core.guide.demo.AwlDemo.sorter();
+            java.util.Set<com.jams.relicforge.core.rune.works.Cell> wheel = new java.util.HashSet<>();
+            for (BuildDemo.Block b : sorter.blocks()) if (b.id().equals("minecraft:deepslate_bricks")) wheel.add(new com.jams.relicforge.core.rune.works.Cell(b.x(), b.y(), b.z()));
+            String[] ore = com.jams.relicforge.core.guide.demo.AwlDemo.writ("sorter", true);
+            var sorted = com.jams.relicforge.core.rune.works.WritScene.cells(ore[0]);
+            assertEquals(12, sorted.size(), "the sorter's twelve glyphs: " + ore[0]);
+            for (var c : sorted) {
+                var spot = new com.jams.relicforge.core.rune.works.WritLattice.Spot(Math.floorDiv(c.col(), 2), Math.floorDiv(c.row(), 2));
+                var at = com.jams.relicforge.core.rune.works.WritLattice.cell(key, com.jams.relicforge.core.rune.works.Side.NORTH, spot);
+                assertTrue(wheel.contains(at), "cell " + c.col() + "," + c.row() + " lies on the wheel, not " + at);
+                assertTrue(at.y() > 1, "and above the ports' row");
+            }
+            assertTrue(ore[1].contains("1:-2:") && ore[1].contains("relicforge:grit") && ore[1].contains("gave"), "ore turns right and gives grit: " + ore[1]);
+            String[] stone = com.jams.relicforge.core.guide.demo.AwlDemo.writ("sorter_stone", true);
+            assertTrue(!stone[1].contains("1:-2:") && stone[1].contains("0:-3:") && stone[1].contains("gave"), "stone runs straight on: " + stone[1]);
+            String[] cutOnly = com.jams.relicforge.core.guide.demo.AwlDemo.writ("sorter", false);
+            assertTrue(com.jams.relicforge.core.rune.works.WritScene.cells(cutOnly[0]).stream().noneMatch(c -> c.mark() == com.jams.relicforge.core.rune.works.Writs.LIT));
             assertTrue(wrong[1].contains(":tier:") && wrong[1].contains("worked") == false, "the frame couldn't read Hush, so nothing was worked: " + wrong[1]);
         } finally {
             com.jams.relicforge.core.guide.visual.WritDemo.source(com.jams.relicforge.core.rune.RuneBook::new, () -> com.jams.relicforge.core.rune.works.WritBook.EMPTY);

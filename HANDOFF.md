@@ -13983,6 +13983,9 @@ Not playtested; compiled against the real Ponder only by the GitHub build.
   goes through it). PonderRunes takes the block from the scene's level, so the base plate's stone shows in its grooves.
 - BuildDemoTest.grooveRunsJoinAsTheGameJoinsThem: each run joins face to face by Grooves.links over the scene's blocks,
   and the Kiln and wheel form by Shapes.find.
+- `awl_sorter`: a 7-wide Tempered wheel (deepslate bricks) with QuillDemo's sorter writ (Take, Is, Ore: right to Deed I and
+  Give I, straight on to Deed II and Give II), Intake and Outflows I and II along its foot (numerals cut as the world cuts
+  them), raw iron run to Outflow I, cobblestone to II. AwlDemo.writ("sorter"/"sorter_stone") reads QuillDemo.scene.
 
 ## rf791: Runic Awling in Ponder, a first machine (Jams 2026-11-09, "continue with the initial machines")
 

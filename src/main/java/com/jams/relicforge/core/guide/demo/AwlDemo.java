@@ -30,7 +30,7 @@ public final class AwlDemo {
     private static final int PLATE = 5, CARVE = 30;
 
     public static List<BuildDemo> all() {
-        return List.of(carve(), array(), machine(), wrong(), channels(), conduits());
+        return List.of(carve(), array(), machine(), wrong(), channels(), conduits(), sorter());
     }
 
     // --- rf791: a first machine ---------------------------------------------------------------------------
@@ -102,9 +102,85 @@ public final class AwlDemo {
         return new BuildDemo("awl_writ_wrong", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.wrong_title"), PLATE, blocks, steps);
     }
 
-    /** A {@link BuildDemo.Writ}'s writ as the world draws it (QuillDemo's first, run by the real quill): {cells, path, colour}. */
+    /**
+     * A {@link BuildDemo.Writ}'s writ as the world draws it, run by the real quill: {cells, path, colour}. "first" and
+     * "first_wrong" (QuillDemo.machine); "sorter" (QuillDemo's Tempered sorter), run with ore waiting, or with
+     * "sorter_stone" cobblestone. Not {@code ran}: as just cut, nothing lit and no path.
+     */
     public static String[] writ(String name, boolean ran) {
-        return com.jams.relicforge.core.guide.visual.QuillDemo.machine(name.endsWith("_wrong"), ran);
+        if (!name.startsWith("sorter")) return com.jams.relicforge.core.guide.visual.QuillDemo.machine(name.endsWith("_wrong"), ran);
+        String[] w = com.jams.relicforge.core.guide.visual.QuillDemo.scene("sorter", name.equals("sorter_stone") ? 1 : 0);
+        // The mill's grit is drawn as iron on the page; in the world the bead carries the grit itself.
+        String path = w[1].replace(":minecraft:iron_ingot", ":relicforge:grit");
+        if (ran) return new String[] {w[0], path, w[2]};
+        List<String> cells = new ArrayList<>();
+        for (String c : w[0].split("\\|")) {
+            String[] q = c.split(":", 5);
+            if (q.length == 5 && q[2].equals(String.valueOf(com.jams.relicforge.core.rune.works.Writs.LIT)))
+                q[2] = String.valueOf(com.jams.relicforge.core.rune.works.Writs.DIM);
+            cells.add(String.join(":", q));
+        }
+        return new String[] {String.join("|", cells), "", w[2]};
+    }
+
+    // --- rf792: a sorting writ ------------------------------------------------------------------------------
+
+    /** The sorter's keystone, the hub of a 7-wide Tempered wheel; its ports along the wheel's foot, a chest before each. */
+    public static final int[] SORT_KEY = {4, 4, 5};
+    static final int[] SORT_IN = {3, 1, 5}, SORT_ONE = {4, 1, 5}, SORT_TWO = {5, 1, 5};
+    private static final int PLATE_BIG = 9;
+
+    /** A sorting writ: a Tempered wheel whose writ reads the stack in hand, ore to Outflow I, anything else to Outflow II. */
+    public static BuildDemo sorter() {
+        List<BuildDemo.Block> wheel = disc(SORT_KEY, 3, "minecraft:deepslate_bricks");
+        List<BuildDemo.Block> chests = new ArrayList<>();
+        for (int[] p : new int[][] {SORT_IN, SORT_ONE, SORT_TWO}) chests.add(new BuildDemo.Block("minecraft:chest", p[0], p[1], p[2] - 1, 0));
+        List<BuildDemo.Block> blocks = new ArrayList<>(wheel);
+        blocks.addAll(chests);
+        int[] inChest = {SORT_IN[0], 1, SORT_IN[2] - 1}, oneChest = {SORT_ONE[0], 1, SORT_ONE[2] - 1}, twoChest = {SORT_TWO[0], 1, SORT_TWO[2] - 1};
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(wheel)));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(say("sorter_frame", SORT_KEY, true));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "sorter", false, 8 * 11));
+        steps.add(say("sorter_writ", SORT_KEY, true));
+        steps.add(new BuildDemo.Carve(SORT_IN, NORTH, rune(1).encode(), 12));
+        steps.add(new BuildDemo.Carve(SORT_ONE, NORTH, rune(2).encode(), 12));
+        steps.add(new BuildDemo.Groove(SORT_ONE, NORTH, numeral(1), 1));
+        steps.add(new BuildDemo.Carve(SORT_TWO, NORTH, rune(2).encode(), 12));
+        steps.add(new BuildDemo.Groove(SORT_TWO, NORTH, numeral(2), 1));
+        steps.add(say("sorter_ports", SORT_ONE, true));
+        steps.add(new BuildDemo.Show(at(chests)));
+        steps.add(new BuildDemo.Hand(inChest, NORTH, "minecraft:raw_iron", 30));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "sorter", true, 1));
+        steps.add(new BuildDemo.Wait(30));
+        steps.add(new BuildDemo.Success(oneChest));
+        steps.add(say("sorter_ore", SORT_KEY, true));
+        steps.add(new BuildDemo.Hand(inChest, NORTH, "minecraft:cobblestone", 30));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "sorter_stone", true, 1));
+        steps.add(new BuildDemo.Wait(30));
+        steps.add(new BuildDemo.Success(twoChest));
+        steps.add(say("sorter_stone", SORT_KEY, true));
+        return new BuildDemo("awl_sorter", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.sorter_title"), PLATE_BIG, blocks, steps);
+    }
+
+    /** A Crushing Wheel's disc of radius {@code r} standing round {@code hub}, facing north (Shapes.inDisc). */
+    private static List<BuildDemo.Block> disc(int[] hub, int r, String id) {
+        List<BuildDemo.Block> out = new ArrayList<>();
+        for (int v = r; v >= -r; v--)
+            for (int u = -r; u <= r; u++)
+                if (com.jams.relicforge.core.rune.works.Shapes.inDisc(u, v, r)) out.add(new BuildDemo.Block(id, hub[0] + u, hub[1] + v, hub[2], 0));
+        return out;
+    }
+
+    /** A port's numeral as the world cuts it (ClientInscriptions.numeral): a square cartouche in the face's lower corner round 1 to 4 strokes. */
+    static double[][] numeral(int n) {
+        double u0 = 0.72, v0 = 0.72, u1 = 0.92, v1 = 0.92;
+        List<double[]> out = new ArrayList<>(List.of(new double[] {u0, v0, u1, v0}, new double[] {u1, v0, u1, v1}, new double[] {u1, v1, u0, v1},
+                new double[] {u0, v1, u0, v0}));
+        double step = (u1 - u0) / (n + 1);
+        for (int i = 1; i <= n; i++) out.add(new double[] {u0 + i * step, v0 + 0.04, u0 + i * step, v1 - 0.04});
+        return out.toArray(new double[0][]);
     }
 
     // --- rf792: machines joined ---------------------------------------------------------------------------
