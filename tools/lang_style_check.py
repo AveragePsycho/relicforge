@@ -17,12 +17,13 @@ import sys
 
 LANG = pathlib.Path(__file__).resolve().parent.parent / "src/main/resources/assets/relicforge/lang/en_us.json"
 
+# The workshop kiln is lowercase; the rune one is "Mana Kiln". A key name in brackets, "(Shift)", is a screen control.
 # Key prefixes whose lines are captions or tooltips (no semicolons, word limits).
 CAPTION = ("relicforge.ponder.", "guide.relicforge.demo.")
 TOOLTIP = ("tooltip.relicforge.",)
 SUBTITLE = ("subtitles.",)
 
-NAMES = ["Mana", "Stamina", "Kiln", "Conduit", "Cistern", "Intake", "Outflow",
+NAMES = ["Mana", "Stamina", "Conduit", "Cistern", "Intake", "Outflow",
          "Crude", "Tempered", "Resonant", "Fabled", "Mythic"]
 
 
@@ -41,7 +42,7 @@ def check(key, s):
         return hits
     if re.search(r"\bround\b(?! (of|trip|robin|table|number|shape|ball|stone|ed))", s):
         hits.append("round -> around")
-    if re.search(r"\bshift\b|\bShift\b|shift-click", s):
+    if re.search(r"\bshift\b|(?<!\()\bShift\b(?!\))|shift-click", s):
         hits.append("Shift -> sneak")
     if re.search(r"\bEpic\b", s):
         hits.append("Epic is not a rank")
