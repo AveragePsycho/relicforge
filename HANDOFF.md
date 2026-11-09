@@ -2,6 +2,8 @@
 
 How things stand, what's next, and what you need to know to pick it up. The full design
 reference is `DESIGN.md`, in the repo root and in the project as `claude/relicforge-design.md`.
+Every player-facing line of text follows `STYLE.md` (tense, word choice, names, styling); check it
+with `python3 tools/lang_style_check.py`.
 
 ## The project
 
