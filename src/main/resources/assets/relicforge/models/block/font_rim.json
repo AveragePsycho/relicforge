@@ -125,6 +125,12 @@
     "north": {
      "texture": "#pillar"
     },
+    "south": {
+     "texture": "#pillar"
+    },
+    "east": {
+     "texture": "#pillar"
+    },
     "west": {
      "texture": "#pillar"
     },
@@ -230,6 +236,12 @@
    ],
    "faces": {
     "east": {
+     "texture": "#pillar"
+    },
+    "west": {
+     "texture": "#pillar"
+    },
+    "south": {
      "texture": "#pillar"
     },
     "north": {
@@ -339,6 +351,12 @@
     "south": {
      "texture": "#pillar"
     },
+    "north": {
+     "texture": "#pillar"
+    },
+    "west": {
+     "texture": "#pillar"
+    },
     "east": {
      "texture": "#pillar"
     },
@@ -444,6 +462,12 @@
    ],
    "faces": {
     "west": {
+     "texture": "#pillar"
+    },
+    "east": {
+     "texture": "#pillar"
+    },
+    "north": {
      "texture": "#pillar"
     },
     "south": {

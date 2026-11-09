@@ -23,6 +23,12 @@
     "north": {
      "texture": "#pillar"
     },
+    "south": {
+     "texture": "#pillar"
+    },
+    "east": {
+     "texture": "#pillar"
+    },
     "west": {
      "texture": "#pillar"
     },

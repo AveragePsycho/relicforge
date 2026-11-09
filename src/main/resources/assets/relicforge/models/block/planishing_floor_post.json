@@ -23,6 +23,12 @@
     "north": {
      "texture": "#iron"
     },
+    "south": {
+     "texture": "#iron"
+    },
+    "east": {
+     "texture": "#iron"
+    },
     "west": {
      "texture": "#iron"
     },

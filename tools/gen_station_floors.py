@@ -104,7 +104,7 @@ def dais():
     joined = [box((1, 0, 0), (15, 16, 1), 'stone', faces=('up', 'down'))]
     edge = dais_profile(1, 15)
     fill = [box((0, 0, 0), (1, 16, 1), 'stone', faces=('up', 'down'))]
-    post = [box((0, 0, 0), (1, 16, 1), 'pillar', faces=('north', 'west', 'up', 'down'))]
+    post = [box((0, 0, 0), (1, 16, 1), 'pillar', faces=FACES)]
     run_n = dais_profile(0, 1)            # north unjoined, west joined: the north face runs on through the corner
     run_w = west(dais_profile(15, 16))    # west unjoined, north joined
     return DAIS_T, core, joined, edge, fill, post, run_n, run_w
@@ -129,7 +129,7 @@ def planish():
     joined = [box((1, 0, 0), (15, 16, 1), 'deck', faces=('up', 'down'), down='stone')]
     edge = planish_profile(1, 15, rivets=(3.5, 7.5, 11.5))
     fill = [box((0, 0, 0), (1, 16, 1), 'deck', faces=('up', 'down'), down='stone')]
-    post = [box((0, 0, 0), (1, 16, 1), 'iron', faces=('north', 'west', 'up', 'down'))]
+    post = [box((0, 0, 0), (1, 16, 1), 'iron', faces=FACES)]
     run_n = planish_profile(0, 1)
     run_w = west(planish_profile(15, 16))
     return PLANISH_T, core, joined, edge, fill, post, run_n, run_w
