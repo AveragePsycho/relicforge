@@ -146,9 +146,9 @@ public final class AwlDemo {
         steps.add(say("sorter_writ", SORT_KEY, true));
         steps.add(new BuildDemo.Carve(SORT_IN, NORTH, rune(1).encode(), 12));
         steps.add(new BuildDemo.Carve(SORT_ONE, NORTH, rune(2).encode(), 12));
-        steps.add(new BuildDemo.Groove(SORT_ONE, NORTH, numeral(1), 1));
+        steps.add(new BuildDemo.Groove(SORT_ONE, NORTH, numeral(1), 1, "num_1"));
         steps.add(new BuildDemo.Carve(SORT_TWO, NORTH, rune(2).encode(), 12));
-        steps.add(new BuildDemo.Groove(SORT_TWO, NORTH, numeral(2), 1));
+        steps.add(new BuildDemo.Groove(SORT_TWO, NORTH, numeral(2), 1, "num_2"));
         steps.add(say("sorter_ports", SORT_ONE, true));
         steps.add(new BuildDemo.Show(at(chests)));
         steps.add(new BuildDemo.Hand(inChest, NORTH, "minecraft:raw_iron", 30));
@@ -213,7 +213,7 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Carve(out, NORTH, rune(2).encode(), CARVE));
         steps.add(new BuildDemo.Carve(barrel, WEST, rune(1).encode(), CARVE));
         steps.add(say("channels_ports", barrel, false));
-        run(steps, CHANNEL_RUN);
+        run(steps, CHANNEL_RUN, "channel");
         steps.add(say("channels_run", new int[] {4, 0, 2}, true));
         steps.add(new BuildDemo.Hand(inBarrel, NORTH, "minecraft:raw_iron", 30));
         steps.add(new BuildDemo.Writ(key, NORTH, "first", true, 1));
@@ -245,7 +245,7 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Show(List.of(barrel)));
         steps.add(new BuildDemo.Hand(barrel, NORTH, "relic_shard", 30));
         steps.add(say("fuel", barrel, false));
-        run(steps, CONDUIT_RUN);
+        run(steps, CONDUIT_RUN, "conduit");
         steps.add(say("conduits", new int[] {3, 0, 2}, true));
         // Mana runs down the run from the Kiln, face by face.
         for (int[] f : CONDUIT_RUN) steps.add(new BuildDemo.Pour(new int[] {f[0], f[1], f[2]}, f[3], 1f, com.jams.relicforge.core.guide.Draw.MANA, 5));
@@ -343,7 +343,7 @@ public final class AwlDemo {
                 lines.add(edgeLine(faces[i], faces[j], false));
             }
             lines.removeIf(java.util.Objects::isNull);
-            steps.add(new BuildDemo.Groove(new int[] {faces[i][0], faces[i][1], faces[i][2]}, faces[i][3], lines.toArray(new double[0][]), ticks));
+            steps.add(new BuildDemo.Groove(new int[] {faces[i][0], faces[i][1], faces[i][2]}, faces[i][3], lines.toArray(new double[0][]), ticks, "channel"));
         }
     }
 
@@ -356,7 +356,7 @@ public final class AwlDemo {
     }
 
     /** A groove run cut face by face, each face's lines joining it to the faces before and after it. */
-    private static void run(List<BuildDemo.Step> steps, int[][] faces) {
+    private static void run(List<BuildDemo.Step> steps, int[][] faces, String word) {
         for (int i = 0; i < faces.length; i++) {
             // Cut the way the run goes: in from the edge the last face ended at, to the middle, then out to the next.
             List<double[]> lines = new ArrayList<>();
@@ -367,7 +367,7 @@ public final class AwlDemo {
                 double[] e = edgeUv(faces[i][3], edge);
                 lines.add(j < i ? new double[] {e[0], e[1], 0.5, 0.5} : new double[] {0.5, 0.5, e[0], e[1]});
             }
-            steps.add(new BuildDemo.Groove(new int[] {faces[i][0], faces[i][1], faces[i][2]}, faces[i][3], lines.toArray(new double[0][]), PER_FACE));
+            steps.add(new BuildDemo.Groove(new int[] {faces[i][0], faces[i][1], faces[i][2]}, faces[i][3], lines.toArray(new double[0][]), PER_FACE, word));
         }
     }
 

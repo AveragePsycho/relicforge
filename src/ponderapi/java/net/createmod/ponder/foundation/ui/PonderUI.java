@@ -11,6 +11,10 @@ public class PonderUI extends net.minecraft.client.gui.screens.Screen {
 		super(Component.empty());
 	}
 
+	public net.createmod.ponder.foundation.PonderScene getActiveScene() {
+		throw new UnsupportedOperationException("stand-in");
+	}
+
 	public static PonderUI of(ItemStack item) {
 		throw new UnsupportedOperationException("stand-in");
 	}

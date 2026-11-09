@@ -30,6 +30,7 @@ public final class PonderCompat {
         try {
             PonderScenes.register();
             on = true;
+            PonderInspect.register(); // rf795: identify mode names carved runes and glyphs
         } catch (RuntimeException | LinkageError ex) {
             RelicForge.LOGGER.warn("Ponder: no Relicforge scenes ({})", ex.toString()); // a Ponder we don't match
         }

@@ -13972,6 +13972,22 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf795: Ponder's identify mode names carved runes and writ glyphs (Jams 2026-11-09)
+
+Not playtested; compiled against the real Ponder only by the GitHub build.
+- compat/PonderInspect: each frame of a PonderUI with identify mode on, the mouse ray (SceneTransform.screenToScene, as
+  Ponder's own) goes to PonderRunes.look, which finds the carved face or writ cell on the block Ponder picked
+  (PonderUI's private identifyMode/hoveredTooltipItem/hoveredBlockPos, read by reflection; a mismatch logs once and
+  leaves Ponder as it is). Lines go under the block's name through ItemTooltipEvent; base-plate blocks (no tooltip in
+  Ponder) get their block's item so carved plate faces (Channels, Conduits) show too.
+- Writ: the glyph under the cursor (Seal (Crush), Deed I (rune), Take, Give, or its own name), its grade, what it does,
+  and Cracked / scratch states; between cells, the block's glyphs in reading order. The hovered cell (or carved face)
+  gets a thin gold outline (PonderRunes.drawHover).
+- Text in core/guide/demo/InspectText (lang keys only); geometry in core/guide/demo/Inspect. New lang:
+  glyph.relicforge.does.* (every op, marks by reader, port numerals), .inspect.*, .tier.*, .state.*. Runes use the rune
+  table's own rune.relicforge.<clause>.<id> lines. BuildDemo.Groove gained `word` (channel, conduit, num_1...).
+- PonderInspectTest: every glyph and every rune/groove in the scenes has its words; ray/face/cell picking.
+
 ## rf794: Ponder scenes for Gather, Filter and Overflow ports (Jams 2026-11-09, after the style guide)
 
 Not playtested; compiled against the real Ponder only by the GitHub build. Captions follow STYLE.md.

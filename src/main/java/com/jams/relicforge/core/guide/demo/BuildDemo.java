@@ -78,7 +78,8 @@ public final class BuildDemo {
      * rf792: a groove (Channel, Conduit) cut on a face over {@code ticks}: {@code lines} (u0, v0, u1, v1 on the face) from its
      * middle to each edge where it joins the next face of its run, as the world cuts a joined groove.
      */
-    public record Groove(int[] at, int face, double[][] lines, int ticks) implements Step {}
+    /** rf795: {@code word} is what the groove is (a rune id like channel, or a glyph id like num_1), for Ponder's identify mode. */
+    public record Groove(int[] at, int face, double[][] lines, int ticks, String word) implements Step {}
 
     /** rf792: an item ({@code item}, an item id, bare for Relicforge's own) sliding along {@code points} over {@code ticks}; {@code name} keeps it between slides. */
     public record Slide(String name, String item, double[][] points, int ticks) implements Step {}

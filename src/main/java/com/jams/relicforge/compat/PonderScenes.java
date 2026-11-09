@@ -204,7 +204,7 @@ final class PonderScenes implements PonderPlugin {
                 Direction dir = Direction.from3DDataValue(g.face());
                 for (int i = 1; i <= g.ticks(); i++) {
                     double drawn = i / (double) g.ticks();
-                    scene.addInstruction(ps -> runes(ps).groove(pos, dir, g.lines(), drawn));
+                    scene.addInstruction(ps -> runes(ps).groove(pos, dir, g.lines(), drawn, g.word()));
                     scene.idle(1);
                 }
             } else if (step instanceof BuildDemo.Slide sl) {
@@ -282,6 +282,11 @@ final class PonderScenes implements PonderPlugin {
     private static String same(String cell) {
         String[] q = cell.split(":", 5);
         return q.length < 5 ? cell : q[0] + ":" + q[1] + ":" + q[4];
+    }
+
+    /** rf795: the scene's runes, or null for a scene that has none (no Runic Awling beats). */
+    static PonderRunes runesOf(PonderScene ps) {
+        return RUNES.get(ps);
     }
 
     private static PonderRunes runes(PonderScene ps) {

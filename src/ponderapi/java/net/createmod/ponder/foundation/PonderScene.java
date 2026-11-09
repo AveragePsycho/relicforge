@@ -38,6 +38,10 @@ public class PonderScene {
 		throw new UnsupportedOperationException("stand-in");
 	}
 
+	public net.createmod.ponder.api.level.PonderLevel getWorld() {
+		throw new UnsupportedOperationException("stand-in");
+	}
+
 	public SceneTransform getTransform() {
 		throw new UnsupportedOperationException("stand-in");
 	}
@@ -56,6 +60,10 @@ public class PonderScene {
 		}
 
 		public void updateSceneRVE(float pt) {}
+
+		public net.minecraft.world.phys.Vec3 screenToScene(double x, double y, int depth, float pt) {
+			throw new UnsupportedOperationException("stand-in");
+		}
 
 		public void tick() {}
 	}
