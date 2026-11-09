@@ -272,6 +272,8 @@ final class GuideContent {
                 .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_machine", "awl_writ_wrong", "awl_sorter"), cap("runes", "watch_machine"))
                 // rf792: machines joined: Channels between them, Mana from a Kiln by Conduit.
                 .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_channels", "awl_conduits"), cap("runes", "watch_links"))
+                // rf794: ports that gather drops, and Filter and Overflow Intakes sorting what Channels carry.
+                .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_gather", "awl_filter"), cap("runes", "watch_ports"))
                 // Jams (2026-10-27): the module runes and the first shapes stay open, so a reader can carve the keystone that writes the rest in.
                 .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"))
                 .page(() -> new ShapeModels(ShapeModels.FIRST), cap("runes", "shapes_first"))

@@ -209,6 +209,17 @@ final class PonderScenes implements PonderPlugin {
                 }
             } else if (step instanceof BuildDemo.Slide sl) {
                 slide(scene, sl, mobs);
+            } else if (step instanceof BuildDemo.Hang hg) {
+                // rf794: an item frame hung on a block's face, holding what a Filter lets through.
+                BlockPos pos = new BlockPos(hg.at()[0], hg.at()[1], hg.at()[2]);
+                Direction dir = Direction.from3DDataValue(hg.face());
+                Item item = ForgeRegistries.ITEMS.getValue(hg.item().contains(":") ? new ResourceLocation(hg.item()) : RelicForge.id(hg.item()));
+                scene.world().createEntity(level -> {
+                    var f = new net.minecraft.world.entity.decoration.ItemFrame(level, pos.relative(dir), dir);
+                    if (item != null) f.setItem(new ItemStack(item), false);
+                    return f;
+                });
+                scene.idle(5);
             }
         }
         scene.markAsFinished();
