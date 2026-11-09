@@ -60,7 +60,8 @@ jargon ("hexes", "aggro", "proc", "DPS") unless the mod implements and names tha
 - **Colour codes**, Smith's Guide and screens only (Ponder captions, tooltip first lines and
   chat stay plain): `§6` a named block/item/station, first mention on a page only; `§e` the one
   thing to remember, at most once a page; `§c` real loss or danger only; always close with `§r`.
-  No other colours, no `§l`/`§o`.
+  No other colours, except a colour that matches how the thing already looks in game (Mana `§9`, blessings `§d`,
+  Afflictions `§b`, Variant Assimilation `§5`); no `§l`/`§o`.
 - **Numbers**: digits for anything measured ("3 by 3", "7 blocks wide", "25% faster"). Spell
   units in sentences ("4 seconds"); `4s` only in compact stat lines and tooltips. Ranges use
   "to" ("9 to 15 blocks across").
