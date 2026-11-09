@@ -128,7 +128,7 @@ class BuildDemoTest {
             assertEquals("runic_awling", d.tag());
             assertTrue(d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Carve), d.id() + " carves");
         }
-        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_channels", "awl_conduits", "awl_sorter"), ids);
+        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_channels", "awl_conduits", "awl_sorter", "awl_gather", "awl_filter"), ids);
     }
 
     /** rf791: the machine scenes carve the shipped Crush, Intake and Outflow runes, and their writs read as the scenes say. */
@@ -226,6 +226,33 @@ class BuildDemoTest {
         int[] first = com.jams.relicforge.core.guide.demo.AwlDemo.CONDUIT_RUN[0], last = com.jams.relicforge.core.guide.demo.AwlDemo.CONDUIT_RUN[com.jams.relicforge.core.guide.demo.AwlDemo.CONDUIT_RUN.length - 1];
         assertTrue(kiln.blocks().contains(new com.jams.relicforge.core.rune.works.Cell(first[0], first[1], first[2])), "the run starts on the Kiln");
         assertTrue(wheel.blocks().contains(new com.jams.relicforge.core.rune.works.Cell(last[0], last[1], last[2])), "the run ends on the wheel");
+    }
+
+    /**
+     * rf794: the port scenes carve the shipped Gather, Filter and Overflow runes (the twists on dots the Intake leaves
+     * free), and the Filter scene's channel network joins where it says, as the game joins grooves.
+     */
+    @Test
+    void portScenesCarveTheShippedRunesAndJoin() throws Exception {
+        for (String[] r : com.jams.relicforge.core.guide.demo.AwlDemo.PORT_RUNES) {
+            Map<String, Object> data = new Gson().fromJson(Files.readString(Path.of("src/main/resources/data/relicforge/relicforge/rune/" + r[0] + ".json")),
+                    new TypeToken<Map<String, Object>>() {}.getType());
+            assertEquals(data.get("shape"), r[1], r[0] + "'s shape");
+            var port = com.jams.relicforge.core.guide.demo.AwlDemo.rune(1);
+            var twist = com.jams.relicforge.core.guide.demo.AwlDemo.beside(r[1], port);
+            assertTrue(com.jams.relicforge.core.rune.Slate.fits(twist), r[0] + " fits the slate");
+            assertTrue(twist.points().stream().noneMatch(port.points()::contains), r[0] + " keeps clear of the Intake");
+        }
+        BuildDemo d = com.jams.relicforge.core.guide.demo.AwlDemo.filter();
+        var t = terrain(d);
+        int[][] net = com.jams.relicforge.core.guide.demo.AwlDemo.FILTER_NET;
+        java.util.Set<com.jams.relicforge.core.rune.works.Cell.Face> carved = new java.util.HashSet<>();
+        for (int[] f : net) carved.add(com.jams.relicforge.core.guide.demo.AwlDemo.face(f));
+        for (int[] j : com.jams.relicforge.core.guide.demo.AwlDemo.FILTER_JOINS) {
+            var a = com.jams.relicforge.core.guide.demo.AwlDemo.face(net[j[0]]);
+            var b = com.jams.relicforge.core.guide.demo.AwlDemo.face(net[j[1]]);
+            assertTrue(com.jams.relicforge.core.rune.works.Grooves.links(a, carved::contains, t).contains(b), "filter: " + a + " joins " + b);
+        }
     }
 
     private static void check(BuildDemo d, int[][] run) {

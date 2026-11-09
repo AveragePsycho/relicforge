@@ -30,7 +30,7 @@ public final class AwlDemo {
     private static final int PLATE = 5, CARVE = 30;
 
     public static List<BuildDemo> all() {
-        return List.of(carve(), array(), machine(), wrong(), channels(), conduits(), sorter());
+        return List.of(carve(), array(), machine(), wrong(), channels(), conduits(), sorter(), gather(), filter());
     }
 
     // --- rf791: a first machine ---------------------------------------------------------------------------
@@ -254,6 +254,107 @@ public final class AwlDemo {
         return new BuildDemo("awl_conduits", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.conduits_title"), PLATE_WIDE, blocks, steps);
     }
 
+    // --- rf794: Gather, Filter and Overflow ---------------------------------------------------------------
+
+    /** Port runes (shapes as the rune data has them; BuildDemoTest checks): Gather, Filter (a Who), Overflow (a How). */
+    public static final String[][] PORT_RUNES = {{"gather", "wwee"}, {"filter", "dwqwd"}, {"overflow", "qwqe"}};
+    /** The Gather barrel, and where the drops lie round it (within 4 blocks of its top). */
+    static final int[] GATHER_BARREL = {2, 1, 2};
+    private static final double[][] DROPS = {{0.6, 1.05, 0.7}, {4.3, 1.05, 1.2}, {1.2, 1.05, 4.2}, {3.8, 1.05, 4.0}};
+    private static final String[] DROPPED = {"minecraft:rotten_flesh", "minecraft:bone", "minecraft:arrow", "minecraft:string"};
+
+    /** Picking up drops: a barrel with Gather carved on top takes in what lies round it. */
+    public static BuildDemo gather() {
+        List<BuildDemo.Block> blocks = List.of(new BuildDemo.Block("minecraft:barrel", GATHER_BARREL[0], GATHER_BARREL[1], GATHER_BARREL[2], 0));
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(blocks)));
+        for (int i = 0; i < DROPS.length; i++) steps.add(new BuildDemo.Slide("drop" + i, DROPPED[i], new double[][] {DROPS[i], DROPS[i]}, 1));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(new BuildDemo.Hand(GATHER_BARREL, UP, "artifact_awl", 30));
+        steps.add(new BuildDemo.Carve(GATHER_BARREL, UP, middle(PORT_RUNES[0][1]).encode(), CARVE));
+        steps.add(say("gather_rule", GATHER_BARREL, true));
+        // Each drop drifts to the barrel's top and in.
+        double[] over = {GATHER_BARREL[0] + 0.5, GATHER_BARREL[1] + 1.4, GATHER_BARREL[2] + 0.5}, in = {GATHER_BARREL[0] + 0.5, GATHER_BARREL[1] + 0.5, GATHER_BARREL[2] + 0.5};
+        for (int i = 0; i < DROPS.length; i++) steps.add(new BuildDemo.Slide("drop" + i, DROPPED[i], new double[][] {DROPS[i], over, in}, 16));
+        steps.add(new BuildDemo.Success(GATHER_BARREL));
+        steps.add(say("gather_shows", GATHER_BARREL, true));
+        steps.add(say("gather_channels", GATHER_BARREL, false));
+        return new BuildDemo("awl_gather", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.gather_title"), PLATE, blocks, steps);
+    }
+
+    /** The barrels in {@link #filter}: the source, the Filter barrel, the Overflow barrel, in a row along the plate's middle. */
+    public static final int[] SOURCE = {1, 1, 3}, FILTERED = {3, 1, 3}, OVERFLOWED = {5, 1, 3};
+    /** The channel network in {@link #filter}: the source's Outflow, the floor in front of the row, the two Intakes. */
+    public static final int[][] FILTER_NET = {{1, 1, 3, NORTH}, {1, 0, 2, UP}, {2, 0, 2, UP}, {3, 0, 2, UP}, {4, 0, 2, UP}, {5, 0, 2, UP},
+            {3, 1, 3, NORTH}, {5, 1, 3, NORTH}};
+    /** Which faces of {@link #FILTER_NET} join (index pairs), the source first. */
+    public static final int[][] FILTER_JOINS = {{0, 1}, {1, 2}, {2, 3}, {3, 4}, {4, 5}, {3, 6}, {5, 7}};
+
+    /** Sorting with Filters: an Outflow's Channels pass a Filter Intake (raw iron framed on its barrel) and end at an Overflow Intake. */
+    public static BuildDemo filter() {
+        List<BuildDemo.Block> blocks = new ArrayList<>();
+        for (int[] b : new int[][] {SOURCE, FILTERED, OVERFLOWED}) blocks.add(new BuildDemo.Block("minecraft:barrel", b[0], b[1], b[2], 0));
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(blocks)));
+        steps.add(new BuildDemo.Carve(SOURCE, NORTH, rune(2).encode(), 1));
+        steps.add(new BuildDemo.Carve(FILTERED, NORTH, rune(1).encode(), 1));
+        steps.add(new BuildDemo.Carve(OVERFLOWED, NORTH, rune(1).encode(), 1));
+        net(steps, FILTER_NET, FILTER_JOINS, 1);
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(say("filter_rule", new int[] {3, 0, 2}, true));
+        steps.add(new BuildDemo.Carve(FILTERED, NORTH, beside(PORT_RUNES[1][1], rune(1)).encode(), CARVE));
+        steps.add(new BuildDemo.Hang(FILTERED, WEST, "minecraft:raw_iron"));
+        steps.add(say("filter_frame", FILTERED, true));
+        steps.add(new BuildDemo.Carve(OVERFLOWED, NORTH, beside(PORT_RUNES[2][1], rune(1)).encode(), CARVE));
+        steps.add(say("overflow", OVERFLOWED, true));
+        steps.add(new BuildDemo.Hand(SOURCE, NORTH, "minecraft:raw_iron", 25));
+        steps.add(new BuildDemo.Slide("iron", "minecraft:raw_iron", new double[][] {{1.5, 1.4, 2.85}, {1.5, 1.1, 2.45}, {3.5, 1.1, 2.45}, {3.5, 1.4, 2.85}, {3.5, 1.5, 3.5}}, 36));
+        steps.add(new BuildDemo.Success(FILTERED));
+        steps.add(new BuildDemo.Hand(SOURCE, NORTH, "minecraft:cobblestone", 25));
+        steps.add(new BuildDemo.Slide("stone", "minecraft:cobblestone", new double[][] {{1.5, 1.4, 2.85}, {1.5, 1.1, 2.45}, {5.5, 1.1, 2.45}, {5.5, 1.4, 2.85}, {5.5, 1.5, 3.5}}, 48));
+        steps.add(new BuildDemo.Success(OVERFLOWED));
+        steps.add(say("filter_run", FILTERED, true));
+        return new BuildDemo("awl_filter", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.filter_title"), PLATE_WIDE, blocks, steps);
+    }
+
+    /**
+     * A branching groove network cut outward from its first face: each face in from the edge toward the face it was
+     * reached from, to the middle, then out to each face it leads on to.
+     */
+    private static void net(List<BuildDemo.Step> steps, int[][] faces, int[][] joins, int ticks) {
+        List<List<Integer>> next = new ArrayList<>();
+        for (int i = 0; i < faces.length; i++) next.add(new ArrayList<>());
+        for (int[] j : joins) {
+            next.get(j[0]).add(j[1]);
+            next.get(j[1]).add(j[0]);
+        }
+        int[] from = new int[faces.length];
+        java.util.Arrays.fill(from, -2);
+        java.util.ArrayDeque<Integer> todo = new java.util.ArrayDeque<>(List.of(0));
+        from[0] = -1;
+        while (!todo.isEmpty()) {
+            int i = todo.poll();
+            List<double[]> lines = new ArrayList<>();
+            if (from[i] >= 0) lines.add(edgeLine(faces[i], faces[from[i]], true));
+            for (int j : next.get(i)) {
+                if (from[j] != -2) continue;
+                from[j] = i;
+                todo.add(j);
+                lines.add(edgeLine(faces[i], faces[j], false));
+            }
+            lines.removeIf(java.util.Objects::isNull);
+            steps.add(new BuildDemo.Groove(new int[] {faces[i][0], faces[i][1], faces[i][2]}, faces[i][3], lines.toArray(new double[0][]), ticks));
+        }
+    }
+
+    /** The line on face {@code f} between its middle and its edge toward {@code to}: in from the edge, or out to it. */
+    private static double[] edgeLine(int[] f, int[] to, boolean in) {
+        com.jams.relicforge.core.rune.works.Side edge = com.jams.relicforge.core.rune.works.Grooves.edgeTo(face(f), face(to));
+        if (edge == null) return null;
+        double[] e = edgeUv(f[3], edge);
+        return in ? new double[] {e[0], e[1], 0.5, 0.5} : new double[] {0.5, 0.5, e[0], e[1]};
+    }
+
     /** A groove run cut face by face, each face's lines joining it to the faces before and after it. */
     private static void run(List<BuildDemo.Step> steps, int[][] faces) {
         for (int i = 0; i < faces.length; i++) {
@@ -317,6 +418,17 @@ public final class AwlDemo {
     /** {@link #MACHINE}'s {@code i}th rune, in the middle of the slate. */
     public static Stroke rune(int i) {
         return middle(MACHINE[i][1]);
+    }
+
+    /** rf794: a rune of {@code shape} on the slate's dots that {@code next} leaves free, as a twist carved beside its port rune. */
+    public static Stroke beside(String shape, Stroke next) {
+        java.util.Set<Hex> used = new java.util.HashSet<>(next.points());
+        for (Hex h : Slate.dots())
+            for (int d = 0; d < 6; d++) {
+                Stroke s = Stroke.draw(shape, h, d);
+                if (Slate.fits(s) && s.points().stream().noneMatch(used::contains)) return s;
+            }
+        return middle(shape);
     }
 
     /** A rune of {@code shape} near the middle of the slate. */

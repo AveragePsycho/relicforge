@@ -13972,6 +13972,17 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf794: Ponder scenes for Gather, Filter and Overflow ports (Jams 2026-11-09, after the style guide)
+
+Not playtested; compiled against the real Ponder only by the GitHub build. Captions follow STYLE.md.
+- `awl_gather` "Picking up dropped items": drops lie around a barrel, Gather is carved on its top, they slide in.
+- `awl_filter` "Sorting items with Filters": an Outflow barrel, Channels along the floor to two Intake barrels; Filter is
+  carved beside one Intake (AwlDemo.beside: on dots the Intake leaves free) with raw iron framed on its block (new BuildDemo
+  step `Hang`, an ItemFrame in PonderScenes), Overflow beside the other. Raw iron stops at the Filter, cobblestone goes on.
+- AwlDemo.net cuts a branching groove network from its first face (FILTER_NET + FILTER_JOINS); BuildDemoTest checks the joins
+  with Grooves.links and the port runes against their data.
+- Guide: runes chapter page ScenePlayer("awl_gather", "awl_filter"), cap watch_ports; offline fallback WorksPlans(ORE).
+
 ## rf793: Ponder scenes fit tall builds; grooves cut along their run (Jams 2026-11-09 playtest)
 
 - PonderScenes.play scales the view by min(1, 7/plate, 4.2/(top+1)): the Kiln scene and the 7-wide sorter no longer run off
