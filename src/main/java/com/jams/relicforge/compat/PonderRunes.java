@@ -42,7 +42,23 @@ final class PonderRunes extends PonderElementBase implements PonderSceneElement 
         }
     }
 
+    /** rf791: a writ across a wall, round its keystone: its cells as the world gets them, and the one being cut. */
+    private static final class Writ {
+        final BlockPos anchor;
+        final Direction side;
+        String cells = "", path = "";
+        int colour, cutting = -1;
+        double part;
+
+        Writ(BlockPos anchor, Direction side) {
+            this.anchor = anchor;
+            this.side = side;
+        }
+    }
+
     private final Map<Long, Cut> cuts = new LinkedHashMap<>();
+    private final Map<Long, Writ> writs = new LinkedHashMap<>();
+    private int age;
     private final Map<BlockPos, BlockState> blocks;
 
     PonderRunes(Map<BlockPos, BlockState> blocks) {
@@ -71,6 +87,25 @@ final class PonderRunes extends PonderElementBase implements PonderSceneElement 
         c.colour = colour;
     }
 
+    /**
+     * rf791: the writ round the keystone at {@code anchor}, face {@code side}, reads {@code cells} and {@code path} (as
+     * rune.WritService.encodedLang sends them), the cell at {@code cutting} (-1 none) cut as far as {@code part}. The
+     * keystone's own rune goes under the writ's seal, as in the world.
+     */
+    void writ(BlockPos anchor, Direction side, String cells, String path, int colour, int cutting, double part) {
+        Writ w = writs.computeIfAbsent(anchor.asLong() * 6 + side.ordinal(), k -> new Writ(anchor, side));
+        w.cells = cells;
+        w.path = path;
+        w.colour = colour;
+        w.cutting = cutting;
+        w.part = part;
+    }
+
+    @Override
+    public void tick(net.createmod.ponder.foundation.PonderScene scene) {
+        age++;
+    }
+
     @Override
     public void renderFirst(PonderLevel world, MultiBufferSource buffer, GuiGraphics graphics, float pt) {}
 
@@ -81,11 +116,15 @@ final class PonderRunes extends PonderElementBase implements PonderSceneElement 
     public void renderLast(PonderLevel world, MultiBufferSource buffer, GuiGraphics graphics, float pt) {
         var pose = graphics.pose().last();
         for (Cut c : cuts.values()) {
+            if (writs.containsKey(c.pos.asLong() * 6 + c.dir.ordinal())) continue;
             // A face is drawn stroke by stroke: the finished ones whole, the one being cut as far as the awl has gone.
             for (int i = 0; i < c.strokes.size(); i++) {
                 List<Stroke> one = List.of(c.strokes.get(i));
                 ClientInscriptions.drawCut(buffer, pose, c.pos, c.dir, one, c.drawn.get(i), c.fill, c.colour, c.state, LightTexture.FULL_BRIGHT, 6);
             }
         }
+        for (Writ w : writs.values())
+            com.jams.relicforge.client.rune.ClientWrits.drawWrit(buffer, graphics.pose(), world, w.anchor, w.side, w.colour, w.cells, w.path, w.cutting, w.part,
+                    (age + pt) / 20.0, 6);
     }
 }

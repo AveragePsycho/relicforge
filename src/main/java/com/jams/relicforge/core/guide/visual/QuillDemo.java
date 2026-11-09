@@ -379,6 +379,51 @@ public final class QuillDemo extends Anim {
         return new String[] {String.join("|", cells), String.join(";", path), String.valueOf(FrameGlyphs.colour(ModuleKind.CRUSH))};
     }
 
+    /** rf791: the glyph a Crude wheel's first writ gets wrong in the Ponder scene (a Tempered verb), and a stroke that's no glyph. */
+    public static final String WRONG = "hush", STRAY = "qwqw";
+
+    /**
+     * rf791 (Runic Awling in Ponder: a first machine): the Crude Crusher's first writ ({@link #FIRST}'s) as the world draws
+     * it, for compat.PonderScenes. {@code wrong}: Deed I cut as a Tempered glyph the frame can't read and a scratch beside
+     * it. {@code ran}: as it reads after a cycle with ore waiting, run by the real {@link Quill}; otherwise as just cut. {cells,
+     * path, colour}, the cells in the order they're cut and encoded as rune.WritService.encodedLang sends them, the keystone
+     * the anchor.
+     */
+    public static String[] machine(boolean wrong, boolean ran) {
+        RuneBook rb = WritDemo.runes();
+        WritBook wb = WritDemo.writs();
+        Writ writ = new Writ(ModuleKind.CRUSH, square(3), new WritLattice.Spot(0, 0));
+        for (String[] g : FIRST_WRIT) {
+            String shape = wrong && g[0].equals("deed0") ? wb.shape(WRONG, rb) : own(g[0], ModuleKind.CRUSH, rb, wb);
+            writ.cut(Integer.parseInt(g[1]), Integer.parseInt(g[2]), shape, rb, wb);
+        }
+        if (wrong) writ.cut(1, 0, STRAY, rb, wb);
+        writ.read(rb, wb);
+        int tier = Glyph.CRUDE;
+        Quill.Trace t = Quill.Trace.NONE;
+        if (ran) {
+            Mill mill = new Mill();
+            mill.feed("raw_iron", "ore", 8);
+            t = Quill.run(writ.grid, mill, tier, Quill.BEATS[0], null);
+        }
+        java.util.Set<Long> went = new java.util.HashSet<>();
+        List<String> path = new ArrayList<>();
+        for (Quill.Step st : t.steps()) {
+            went.add(WritGrid.key(st.col(), st.row()));
+            // The mill's grit is drawn as iron on the page; in the world the bead carries the grit itself.
+            String item = "minecraft:iron_ingot".equals(st.item()) ? "relicforge:grit" : st.item();
+            if (st.quill() == 0) path.add(com.jams.relicforge.core.rune.works.WritScene.encode(st.col(), st.row(), st.grade(), st.cool(), st.note(), item));
+        }
+        Long bad = t.errorStep() >= 0 ? WritGrid.key(t.steps().get(t.errorStep()).col(), t.steps().get(t.errorStep()).row()) : null;
+        List<String> cells = new ArrayList<>();
+        writ.cut.forEach((k, st) -> {
+            Glyph g = writ.glyphs.get(k);
+            int mark = g == null ? Writs.DARK : g.tier() > tier || k.equals(bad) ? Writs.CRACKED : went.contains(k) ? Writs.LIT : Writs.DIM;
+            cells.add(com.jams.relicforge.core.rune.works.WritScene.encode(WritGrid.col(k), WritGrid.row(k), mark, WritPage.look(g, tier), st));
+        });
+        return new String[] {String.join("|", cells), String.join(";", path), String.valueOf(FrameGlyphs.colour(ModuleKind.CRUSH))};
+    }
+
     // --- condensing: a coil before the deed --------------------------------------------------------------------
 
     /**

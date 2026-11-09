@@ -33,7 +33,7 @@ public final class BuildDemo {
     }
 
     /** One beat of the scene. */
-    public sealed interface Step permits Show, Text, Outline, Success, Wait, Carve, Pour, Hand, Walk {}
+    public sealed interface Step permits Show, Text, Outline, Success, Wait, Carve, Pour, Hand, Walk, Writ {}
 
     /** Blocks drop in from above. */
     public record Show(List<int[]> at) implements Step {}
@@ -65,6 +65,14 @@ public final class BuildDemo {
 
     /** A creature ({@code entity}, a registry id) moving from one point to another over {@code ticks}; {@code name} keeps it between walks. */
     public record Walk(String name, String entity, double[] from, double[] to, int ticks) implements Step {}
+
+    /**
+     * rf791: a writ-language writ across the wall round the keystone at {@code at}, face {@code face}, as the world draws it:
+     * {@code writ} names it ("first", the Crude Crusher's first writ; "first_wrong", the same cut wrong), as just cut or,
+     * {@code ran}, as it reads after a cycle (QuillDemo.machine works it out when the scene plays, once the game's glyphs are
+     * loaded). Cells it didn't have before are cut one after another over {@code ticks}; the rest take their new look at once.
+     */
+    public record Writ(int[] at, int face, String writ, boolean ran, int ticks) implements Step {}
 
     /** Ticks a line of text stays up, and the pause after it. */
     public static final int READ = 70, GAP = 15;

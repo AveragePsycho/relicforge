@@ -13970,6 +13970,24 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf791: Runic Awling in Ponder, a first machine (Jams 2026-11-09, "continue with the initial machines")
+
+Jams checked rf790 in game: working. Not playtested yet; compiled against the real Ponder only by the GitHub build.
+- `awl_machine`: a 3x3 stone-brick wall (a Crude Crushing Wheel, the smallest crush disc), Crush carved on the keystone,
+  the first writ (QuillDemo FIRST's: seal, Take, Deed I, Right, Give, End) cut glyph by glyph, Intake and Outflow carved on
+  the wall's west end with a chest before each, Mana, ore in, then the writ as it reads after a cycle (every glyph lit, the
+  quill's bead carrying raw iron then grit along the thread).
+- `awl_writ_wrong`: the same writ with Hush (Tempered) where Deed I goes and a stray scratch: Hush cracks and the quill
+  passes it (the ore goes out uncrushed, as the real Quill runs it), the scratch stays dark; scraped and recut, it runs.
+- New BuildDemo step `Writ(at, face, writ, ran, ticks)`: named writs worked out at scene compile time by
+  `QuillDemo.machine(wrong, ran)` with the real Quill, because the glyph books aren't loaded when Ponder registers.
+  New cells cut one after another (grooves running along the glyph's dots, cartouche once whole); the seal isn't cut, it's
+  the keystone's rune. BuildDemoTest.machineScenesReadAsTheySay checks the marks the captions describe.
+- Drawing: `ClientWrits.drawWrit` (grooves and fills as the world draws them, one cell partly cut) and `WritFx.drawOne`
+  (cartouches, glow, thread, bead and its item) for a Ponder scene; PonderRunes holds writs beside cuts and hides the
+  keystone's rune under its writ. Stand-in PonderLevel now extends Level, as the real one does.
+- Guide: runes chapter page after "what a module needs" plays both; offline it falls back to QuillDemo FIRST.
+
 ## rf790: Runic Awling in Ponder (Jams 2026-11-09, "proceed with the runic awling integration")
 
 Not playtested; compiled against the real Ponder only by the GitHub build.
@@ -13982,8 +14000,7 @@ Not playtested; compiled against the real Ponder only by the GitHub build.
 - Runes aren't blocks: `compat/PonderRunes` is a Ponder scene element holding each carved face (strokes, how far cut, fill)
   and drawing it with `ClientInscriptions.drawCut` (the world's own groove/fill drawing, at scene coordinates).
 - Guide: runes chapter page after "arrays" plays both (ScenePlayer); falls back to SlateDemo/ArrayDemo offline.
-- Next (not built): a first machine (frame, keystone, quill writ, Mana, Intake/Outflow) and blots, which need ClientWrits'
-  drawing the same way.
+- Next: built as rf791.
 
 ## rf788: Ponder scenes play inside the Smith's Guide (Jams 2026-11-08, "Scenes play inside the page")
 

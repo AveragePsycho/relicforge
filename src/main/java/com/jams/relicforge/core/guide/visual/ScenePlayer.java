@@ -204,9 +204,9 @@ public final class ScenePlayer implements Visual {
     /** No player here: the build turning, and how to see the scene in the world. */
     private void fallback(Canvas c, String id, int x, int y, int w, int h, float partial) {
         if (id.startsWith("awl_")) {
-            // Runic Awling: the guide's own drawings of the same thing (the slate, the array at work).
+            // Runic Awling: the guide's own drawings of the same thing (the slate, the array at work, a first writ cut and run).
             if (stand == null || !standFor.equals(id)) {
-                stand = id.equals("awl_array") ? new ArrayDemo() : new SlateDemo();
+                stand = id.equals("awl_array") ? new ArrayDemo() : id.equals("awl_carve") ? new SlateDemo() : new QuillDemo(QuillDemo.FIRST);
                 standFor = id;
             }
             stand.draw(c, x, y, w, h, partial);

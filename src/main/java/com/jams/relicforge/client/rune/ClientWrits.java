@@ -369,6 +369,65 @@ public final class ClientWrits {
         WritFx.draw(buffers, event.getPoseStack(), cam, level, flame, (t + event.getPartialTick()) / 20.0, langWrits(cam));
     }
 
+    // --- writs drawn outside the world (rf791) ---------------------------------------------------------
+
+    /**
+     * rf791: a writ-language writ drawn somewhere other than the level (a Ponder scene, its pose in the scene's block
+     * space), as the world draws it: {@code cells} and {@code path} as rune.WritService.encodedLang sends them, the cell at
+     * {@code cutting} (an index into them, -1 for none) only cut as far as {@code part} (0-1), its cartouche coming once
+     * it's whole. Seen from about {@code dist} blocks, {@code time} in seconds for the quill's bead.
+     */
+    public static void drawWrit(MultiBufferSource buffers, PoseStack pose, net.minecraft.world.level.Level level, BlockPos anchor, Direction side, int colour,
+                                String cells, String path, int cutting, double part, double time, double dist) {
+        List<String> each = new ArrayList<>(cells.isEmpty() ? List.of() : List.of(cells.split("\\|")));
+        String cut = cutting >= 0 && cutting < each.size() ? each.remove(cutting) : null;
+        Shown w = parseLang(0, "L#" + anchor.asLong() + "#" + side.get3DDataValue() + "#" + colour + "#" + String.join("|", each) + "#" + path + "#");
+        if (w == null) return;
+        Map<BlockPos, List<double[]>> pieces = new LinkedHashMap<>(w.pieces());
+        if (cut != null && part > 0) {
+            // The glyph going in: its grooves as far along its dots as the cutting has got.
+            List<WritScene.Cell> one = WritScene.cells(cut);
+            if (!one.isEmpty()) {
+                List<double[]> dots = one.get(0).dots();
+                double total = 0;
+                for (int i = 0; i + 1 < dots.size(); i++) total += Math.hypot(dots.get(i + 1)[0] - dots.get(i)[0], dots.get(i + 1)[1] - dots.get(i)[1]);
+                double left = total * Math.min(1, part);
+                var cell = WorksTerrain.cell(anchor);
+                var face = WorksTerrain.side(side);
+                for (int i = 0; i + 1 < dots.size() && left > 1e-6; i++) {
+                    double[] a = dots.get(i), b = dots.get(i + 1);
+                    double len = Math.hypot(b[0] - a[0], b[1] - a[1]), t = len < 1e-9 ? 1 : Math.min(1, left / len);
+                    join(cell, face, a[0], a[1], a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Writs.DIM, pieces);
+                    left -= len;
+                }
+            }
+        }
+        PoseStack.Pose last = pose.last();
+        VertexConsumer blocks = buffers.getBuffer(BLOCKS);
+        double lift = ClientInscriptions.lift(dist), step = ClientInscriptions.step(dist);
+        int light = LightTexture.FULL_BRIGHT;
+        for (Map.Entry<BlockPos, List<double[]>> e : pieces.entrySet()) {
+            BlockState state = level.getBlockState(e.getKey());
+            if (state.isAir()) continue;
+            TextureAtlasSprite sprite = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
+            ClientInscriptions.grooves(blocks, last, Vec3.ZERO, face(e.getKey(), side), e.getValue(), sprite, light, lift, step);
+        }
+        VertexConsumer fill = buffers.getBuffer(FILL);
+        for (Map.Entry<BlockPos, List<double[]>> e : pieces.entrySet()) {
+            if (level.getBlockState(e.getKey()).isAir()) continue;
+            for (int mark : new int[] {Writs.BLOT, Writs.LIT, Writs.DIM, Writs.CRACKED, Writs.GUTTER, Writs.HOT}) {
+                List<double[]> these = new ArrayList<>();
+                for (double[] seg : e.getValue()) if ((int) seg[4] == mark) these.add(seg);
+                if (these.isEmpty()) continue;
+                if (mark == Writs.BLOT) these = WritLook.smear(these);
+                else if (mark == Writs.CRACKED) these.addAll(WritLook.cracks(these));
+                ClientInscriptions.Face filled = new ClientInscriptions.Face(e.getKey(), side, List.of(), 1, WritLook.fill(mark, colour), false, 0, false, (byte) 0, 0);
+                ClientInscriptions.fillGrooves(fill, last, Vec3.ZERO, filled, these, light, lift + 3 * step, step);
+            }
+        }
+        WritFx.drawOne(buffers, pose, level, w, dist, time);
+    }
+
     /** The writ-language writs worth drawing from {@code cam}, each with how far it is. */
     private static List<Object[]> langWrits(Vec3 cam) {
         List<Object[]> out = new ArrayList<>();

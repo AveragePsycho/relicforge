@@ -76,8 +76,35 @@ final class WritFx {
         buffers.endBatch();
     }
 
+    /**
+     * rf791: one writ's cartouches and glow somewhere other than the level (a Ponder scene, its pose already in the scene's
+     * block space): seen from about {@code dist} blocks, lit as by day. Batches are left for the caller's buffers to end.
+     */
+    static void drawOne(MultiBufferSource buffers, PoseStack pose, net.minecraft.world.level.Level level, ClientWrits.Shown w, double dist, double time) {
+        WritLook.Setting setting = ClientConfig.writVfx();
+        if (setting == WritLook.Setting.OFF || !w.lang()) return;
+        WritLook.Detail detail = WritLook.detail(dist, setting);
+        if (detail == WritLook.Detail.GROOVES) return;
+        ClientInscriptions.Face anchor = new ClientInscriptions.Face(w.anchor(), w.side(), List.of(), 0, 0, false, 0, false, (byte) 0, 0);
+        int stone = level.getBlockState(w.anchor()).getMapColor(level, w.anchor()).col;
+        List<WritLook.Part> parts = new java.util.ArrayList<>(WritLook.trim(w.cells(), w.path(), WritLook.trimOn(stone), (a, b) -> !level.getBlockState(wallBlock(w, a + 0.5, b + 0.5)).isAir()));
+        parts.addAll(w.parts());
+        parts.addAll(WritLook.running(w.cells(), w.path(), w.colour(), time));
+        float[] light = new float[w.cells().size()];
+        java.util.Arrays.fill(light, 1f);
+        Pen p = new Pen(w, parts, anchor, Vec3.ZERO, pose.last().pose(), detail, light, ClientInscriptions.lift(dist), ClientInscriptions.step(dist), true);
+        VertexConsumer flat = buffers.getBuffer(RelicRenderTypes.HOLD_WINDOW);
+        p.flat(flat, WritLook.Layer.BASE);
+        p.flat(flat, WritLook.Layer.BRIGHT);
+        p.glow(buffers.getBuffer(GLOW));
+        if (detail != WritLook.Detail.FULL) return;
+        String item = WritLook.carried(w.path(), time);
+        double[] at = WritLook.bead(w.path(), time);
+        if (item != null && at != null) icon(pose, buffers, level, p, item, at[0], at[1] - WritLook.ICON_RISE);
+    }
+
     /** {@code item} drawn flat on the wall at wall point (u, v), facing out, as an item frame holds it. */
-    private static void icon(PoseStack pose, MultiBufferSource.BufferSource buffers, ClientLevel level, Pen p, String item, double u, double v) {
+    private static void icon(PoseStack pose, MultiBufferSource buffers, net.minecraft.world.level.Level level, Pen p, String item, double u, double v) {
         net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(item);
         if (id == null) return;
         net.minecraft.world.item.Item it = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);

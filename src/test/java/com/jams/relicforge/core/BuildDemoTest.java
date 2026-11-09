@@ -128,6 +128,54 @@ class BuildDemoTest {
             assertEquals("runic_awling", d.tag());
             assertTrue(d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Carve), d.id() + " carves");
         }
-        assertEquals(List.of("awl_carve", "awl_array"), ids);
+        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong"), ids);
+    }
+
+    /** rf791: the machine scenes carve the shipped Crush, Intake and Outflow runes, and their writs read as the scenes say. */
+    @Test
+    void machineScenesReadAsTheySay() throws Exception {
+        for (int i = 0; i < com.jams.relicforge.core.guide.demo.AwlDemo.MACHINE.length; i++) {
+            String[] r = com.jams.relicforge.core.guide.demo.AwlDemo.MACHINE[i];
+            Map<String, Object> data = new Gson().fromJson(Files.readString(Path.of("src/main/resources/data/relicforge/relicforge/rune/" + r[0] + ".json")),
+                    new TypeToken<Map<String, Object>>() {}.getType());
+            assertEquals(data.get("shape"), r[1], r[0] + "'s shape");
+            assertTrue(com.jams.relicforge.core.rune.Slate.fits(com.jams.relicforge.core.guide.demo.AwlDemo.rune(i)), r[0] + " fits the slate");
+        }
+        List<com.jams.relicforge.core.data.PoolLoader.RawFile> files = new java.util.ArrayList<>();
+        for (String dir : List.of("rune", "writ", "writ_mark", "glyph")) {
+            try (var list = Files.list(Path.of("src/main/resources/data/relicforge/relicforge", dir))) {
+                for (Path f : list.sorted().toList()) files.add(new com.jams.relicforge.core.data.PoolLoader.RawFile("relicforge", dir + "/" + f.getFileName(), Files.readString(f)));
+            }
+        }
+        var runes = com.jams.relicforge.core.rune.RuneData.load(files).book();
+        var writs = com.jams.relicforge.core.rune.works.WritBook.load(files).book();
+        com.jams.relicforge.core.guide.visual.WritDemo.source(() -> runes, () -> writs);
+        try {
+            String[] cut = com.jams.relicforge.core.guide.demo.AwlDemo.writ("first", false);
+            var cells = com.jams.relicforge.core.rune.works.WritScene.cells(cut[0]);
+            assertEquals(6, cells.size(), "the first writ's six glyphs");
+            assertTrue(cells.stream().allMatch(c -> c.mark() == com.jams.relicforge.core.rune.works.Writs.DIM), "just cut, nothing lit: " + cut[0]);
+            assertTrue(cut[1].isEmpty());
+            // The seal is the keystone's own rune.
+            assertEquals(com.jams.relicforge.core.rune.Stroke.canonical(runes.get("crush").shape()), cells.get(0).stroke().canonical());
+
+            String[] ran = com.jams.relicforge.core.guide.demo.AwlDemo.writ("first", true);
+            var lit = com.jams.relicforge.core.rune.works.WritScene.cells(ran[0]);
+            assertTrue(lit.stream().allMatch(c -> c.mark() == com.jams.relicforge.core.rune.works.Writs.LIT), "run, every glyph lit: " + ran[0]);
+            assertTrue(ran[1].contains("grit"), "grit in the quill's hand: " + ran[1]);
+
+            String[] wrong = com.jams.relicforge.core.guide.demo.AwlDemo.writ("first_wrong", true);
+            var bad = com.jams.relicforge.core.rune.works.WritScene.cells(wrong[0]);
+            assertEquals(7, bad.size());
+            java.util.Map<String, Integer> marks = new java.util.HashMap<>();
+            for (var c : bad) marks.put(c.col() + "," + c.row(), c.mark());
+            assertEquals(com.jams.relicforge.core.rune.works.Writs.CRACKED, marks.get("0,-1"), "Hush where Deed I goes cracks: " + wrong[0]);
+            assertEquals(com.jams.relicforge.core.rune.works.Writs.DARK, marks.get("1,0"), "the scratch stays dark");
+            assertEquals(com.jams.relicforge.core.rune.works.Writs.LIT, marks.get("0,0"), "Take, before it, was read");
+            assertEquals(com.jams.relicforge.core.rune.works.Writs.LIT, marks.get("1,-2"), "the quill passes the cracked cell and Gives");
+            assertTrue(wrong[1].contains(":tier:") && wrong[1].contains("worked") == false, "the frame couldn't read Hush, so nothing was worked: " + wrong[1]);
+        } finally {
+            com.jams.relicforge.core.guide.visual.WritDemo.source(com.jams.relicforge.core.rune.RuneBook::new, () -> com.jams.relicforge.core.rune.works.WritBook.EMPTY);
+        }
     }
 }

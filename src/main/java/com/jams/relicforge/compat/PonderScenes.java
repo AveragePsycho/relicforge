@@ -122,7 +122,7 @@ final class PonderScenes implements PonderPlugin {
     static void play(BuildDemo demo, SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(demo.id(), BuildDemo.render(demo.title(), PonderScenes::raw));
         scene.addInstruction(ps -> CAPTIONS.remove(ps));
-        boolean carves = demo.steps().stream().anyMatch(st -> st instanceof BuildDemo.Carve || st instanceof BuildDemo.Pour);
+        boolean carves = demo.steps().stream().anyMatch(st -> st instanceof BuildDemo.Carve || st instanceof BuildDemo.Pour || st instanceof BuildDemo.Writ);
         if (carves) {
             java.util.Map<BlockPos, BlockState> states = new java.util.HashMap<>();
             for (BuildDemo.Block b : demo.blocks()) {
@@ -136,6 +136,7 @@ final class PonderScenes implements PonderPlugin {
             });
         }
         java.util.Map<String, Float> fills = new java.util.HashMap<>();
+        java.util.Map<String, String> writs = new java.util.HashMap<>();
         java.util.Map<String, ElementLink<EntityElement>> mobs = new java.util.HashMap<>();
         scene.configureBasePlate(0, 0, demo.plate());
         if (demo.plate() > 7) scene.scaleSceneView(7f / demo.plate());
@@ -191,9 +192,70 @@ final class PonderScenes implements PonderPlugin {
                 scene.idle(h.ticks());
             } else if (step instanceof BuildDemo.Walk w) {
                 walk(scene, w, mobs);
+            } else if (step instanceof BuildDemo.Writ w) {
+                writ(scene, w, writs);
             }
         }
         scene.markAsFinished();
+    }
+
+    /**
+     * rf791: a writ taking its new look: cells it didn't have cut one after another, a glyph's grooves running along its
+     * dots, the rest changed at once. Worked out as the scene is put together, when the game's glyphs are loaded.
+     */
+    private static void writ(SceneBuilder scene, BuildDemo.Writ w, java.util.Map<String, String> writs) {
+        BlockPos pos = new BlockPos(w.at()[0], w.at()[1], w.at()[2]);
+        Direction dir = Direction.from3DDataValue(w.face());
+        String[] now = com.jams.relicforge.core.guide.demo.AwlDemo.writ(w.writ(), w.ran());
+        String key = pos.asLong() + "/" + w.face();
+        java.util.Set<String> had = new java.util.HashSet<>();
+        for (String c : cells(writs.getOrDefault(key, ""))) had.add(same(c));
+        writs.put(key, now[0]);
+        List<String> cells = cells(now[0]);
+        List<Integer> fresh = new ArrayList<>();
+        // The seal isn't cut: it's the keystone's own rune, there from the start.
+        for (int i = 0; i < cells.size(); i++) if (!had.contains(same(cells.get(i))) && !seal(cells.get(i))) fresh.add(i);
+        int colour = Integer.parseInt(now[2]);
+        if (fresh.isEmpty() || w.ticks() <= 1) {
+            scene.addInstruction(ps -> runes(ps).writ(pos, dir, now[0], now[1], colour, -1, 0));
+            scene.idle(1);
+            return;
+        }
+        int per = Math.max(1, w.ticks() / fresh.size());
+        for (int k = 0; k < fresh.size(); k++) {
+            // What's on the wall while the k-th new glyph goes in: the old cells and the new ones cut so far.
+            java.util.Set<Integer> later = new java.util.HashSet<>(fresh.subList(k + 1, fresh.size()));
+            List<String> shown = new ArrayList<>();
+            int cutting = -1;
+            for (int i = 0; i < cells.size(); i++) {
+                if (later.contains(i)) continue;
+                if (i == fresh.get(k)) cutting = shown.size();
+                shown.add(cells.get(i));
+            }
+            String joined = String.join("|", shown);
+            int at = cutting;
+            for (int t = 1; t <= per; t++) {
+                double part = Math.min(1, t / (per * 0.8));
+                scene.addInstruction(ps -> runes(ps).writ(pos, dir, joined, "", colour, at, part));
+                scene.idle(1);
+            }
+        }
+        scene.addInstruction(ps -> runes(ps).writ(pos, dir, now[0], now[1], colour, -1, 0));
+    }
+
+    private static List<String> cells(String encoded) {
+        return encoded.isEmpty() ? List.of() : List.of(encoded.split("\\|"));
+    }
+
+    private static boolean seal(String cell) {
+        String[] q = cell.split(":", 5);
+        return q.length == 5 && q[3].equals("s");
+    }
+
+    /** A cell's place and stroke ("col:row:mark:look:stroke" less its mark and look): the same glyph however it reads. */
+    private static String same(String cell) {
+        String[] q = cell.split(":", 5);
+        return q.length < 5 ? cell : q[0] + ":" + q[1] + ":" + q[4];
     }
 
     private static PonderRunes runes(PonderScene ps) {
