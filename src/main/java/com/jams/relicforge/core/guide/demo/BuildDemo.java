@@ -33,7 +33,7 @@ public final class BuildDemo {
     }
 
     /** One beat of the scene. */
-    public sealed interface Step permits Show, Text, Outline, Success, Wait, Carve, Pour, Hand, Walk, Writ {}
+    public sealed interface Step permits Show, Text, Outline, Success, Wait, Carve, Pour, Hand, Walk, Writ, Groove, Slide {}
 
     /** Blocks drop in from above. */
     public record Show(List<int[]> at) implements Step {}
@@ -73,6 +73,15 @@ public final class BuildDemo {
      * loaded). Cells it didn't have before are cut one after another over {@code ticks}; the rest take their new look at once.
      */
     public record Writ(int[] at, int face, String writ, boolean ran, int ticks) implements Step {}
+
+    /**
+     * rf792: a groove (Channel, Conduit) cut on a face over {@code ticks}: {@code lines} (u0, v0, u1, v1 on the face) from its
+     * middle to each edge where it joins the next face of its run, as the world cuts a joined groove.
+     */
+    public record Groove(int[] at, int face, double[][] lines, int ticks) implements Step {}
+
+    /** rf792: an item ({@code item}, an item id, bare for Relicforge's own) sliding along {@code points} over {@code ticks}; {@code name} keeps it between slides. */
+    public record Slide(String name, String item, double[][] points, int ticks) implements Step {}
 
     /** Ticks a line of text stays up, and the pause after it. */
     public static final int READ = 70, GAP = 15;

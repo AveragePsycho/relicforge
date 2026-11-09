@@ -128,7 +128,7 @@ class BuildDemoTest {
             assertEquals("runic_awling", d.tag());
             assertTrue(d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Carve), d.id() + " carves");
         }
-        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong"), ids);
+        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_channels", "awl_conduits", "awl_sorter"), ids);
     }
 
     /** rf791: the machine scenes carve the shipped Crush, Intake and Outflow runes, and their writs read as the scenes say. */
@@ -173,9 +173,87 @@ class BuildDemoTest {
             assertEquals(com.jams.relicforge.core.rune.works.Writs.DARK, marks.get("1,0"), "the scratch stays dark");
             assertEquals(com.jams.relicforge.core.rune.works.Writs.LIT, marks.get("0,0"), "Take, before it, was read");
             assertEquals(com.jams.relicforge.core.rune.works.Writs.LIT, marks.get("1,-2"), "the quill passes the cracked cell and Gives");
+            // rf792: the sorter's writ lies on its wheel's own blocks; ore turns right and leaves by Give I, cobblestone runs on.
+            var key = new com.jams.relicforge.core.rune.works.Cell(com.jams.relicforge.core.guide.demo.AwlDemo.SORT_KEY[0],
+                    com.jams.relicforge.core.guide.demo.AwlDemo.SORT_KEY[1], com.jams.relicforge.core.guide.demo.AwlDemo.SORT_KEY[2]);
+            BuildDemo sorter = com.jams.relicforge.core.guide.demo.AwlDemo.sorter();
+            java.util.Set<com.jams.relicforge.core.rune.works.Cell> wheel = new java.util.HashSet<>();
+            for (BuildDemo.Block b : sorter.blocks()) if (b.id().equals("minecraft:deepslate_bricks")) wheel.add(new com.jams.relicforge.core.rune.works.Cell(b.x(), b.y(), b.z()));
+            String[] ore = com.jams.relicforge.core.guide.demo.AwlDemo.writ("sorter", true);
+            var sorted = com.jams.relicforge.core.rune.works.WritScene.cells(ore[0]);
+            assertEquals(12, sorted.size(), "the sorter's twelve glyphs: " + ore[0]);
+            for (var c : sorted) {
+                var spot = new com.jams.relicforge.core.rune.works.WritLattice.Spot(Math.floorDiv(c.col(), 2), Math.floorDiv(c.row(), 2));
+                var at = com.jams.relicforge.core.rune.works.WritLattice.cell(key, com.jams.relicforge.core.rune.works.Side.NORTH, spot);
+                assertTrue(wheel.contains(at), "cell " + c.col() + "," + c.row() + " lies on the wheel, not " + at);
+                assertTrue(at.y() > 1, "and above the ports' row");
+            }
+            assertTrue(ore[1].contains("1:-2:") && ore[1].contains("relicforge:grit") && ore[1].contains("gave"), "ore turns right and gives grit: " + ore[1]);
+            String[] stone = com.jams.relicforge.core.guide.demo.AwlDemo.writ("sorter_stone", true);
+            assertTrue(!stone[1].contains("1:-2:") && stone[1].contains("0:-3:") && stone[1].contains("gave"), "stone runs straight on: " + stone[1]);
+            String[] cutOnly = com.jams.relicforge.core.guide.demo.AwlDemo.writ("sorter", false);
+            assertTrue(com.jams.relicforge.core.rune.works.WritScene.cells(cutOnly[0]).stream().noneMatch(c -> c.mark() == com.jams.relicforge.core.rune.works.Writs.LIT));
             assertTrue(wrong[1].contains(":tier:") && wrong[1].contains("worked") == false, "the frame couldn't read Hush, so nothing was worked: " + wrong[1]);
         } finally {
             com.jams.relicforge.core.guide.visual.WritDemo.source(com.jams.relicforge.core.rune.RuneBook::new, () -> com.jams.relicforge.core.rune.works.WritBook.EMPTY);
         }
+    }
+
+    /**
+     * rf792: the joining scenes' runes are the shipped ones, each groove run joins face to face as the game joins grooves
+     * (Grooves.link over the scene's own blocks and plate), and the Kiln is one the game would form.
+     */
+    @Test
+    void grooveRunsJoinAsTheGameJoinsThem() throws Exception {
+        for (String[] r : com.jams.relicforge.core.guide.demo.AwlDemo.GROOVES) {
+            Map<String, Object> data = new Gson().fromJson(Files.readString(Path.of("src/main/resources/data/relicforge/relicforge/rune/" + r[0] + ".json")),
+                    new TypeToken<Map<String, Object>>() {}.getType());
+            assertEquals(data.get("shape"), r[1], r[0] + "'s shape");
+        }
+        for (int i = 0; i < com.jams.relicforge.core.guide.demo.AwlDemo.GROOVES.length; i++)
+            assertTrue(com.jams.relicforge.core.rune.Slate.fits(com.jams.relicforge.core.guide.demo.AwlDemo.groove(i)));
+        check(com.jams.relicforge.core.guide.demo.AwlDemo.channels(), com.jams.relicforge.core.guide.demo.AwlDemo.CHANNEL_RUN);
+        BuildDemo conduits = com.jams.relicforge.core.guide.demo.AwlDemo.conduits();
+        check(conduits, com.jams.relicforge.core.guide.demo.AwlDemo.CONDUIT_RUN);
+        var t = terrain(conduits);
+        var kiln = com.jams.relicforge.core.rune.works.Shapes.find(com.jams.relicforge.core.rune.works.ModuleKind.KILN, t,
+                new com.jams.relicforge.core.rune.works.Cell(4, 2, 4), com.jams.relicforge.core.rune.works.Side.WEST);
+        assertTrue(kiln.ok(), "the Kiln forms");
+        var wheel = com.jams.relicforge.core.rune.works.Shapes.find(com.jams.relicforge.core.rune.works.ModuleKind.CRUSH, t,
+                new com.jams.relicforge.core.rune.works.Cell(1, 2, 3), com.jams.relicforge.core.rune.works.Side.NORTH);
+        assertTrue(wheel.ok(), "the wheel forms");
+        // The run's ends are on the modules' own blocks.
+        int[] first = com.jams.relicforge.core.guide.demo.AwlDemo.CONDUIT_RUN[0], last = com.jams.relicforge.core.guide.demo.AwlDemo.CONDUIT_RUN[com.jams.relicforge.core.guide.demo.AwlDemo.CONDUIT_RUN.length - 1];
+        assertTrue(kiln.blocks().contains(new com.jams.relicforge.core.rune.works.Cell(first[0], first[1], first[2])), "the run starts on the Kiln");
+        assertTrue(wheel.blocks().contains(new com.jams.relicforge.core.rune.works.Cell(last[0], last[1], last[2])), "the run ends on the wheel");
+    }
+
+    private static void check(BuildDemo d, int[][] run) {
+        var t = terrain(d);
+        java.util.Set<com.jams.relicforge.core.rune.works.Cell.Face> carved = new java.util.HashSet<>();
+        for (int[] f : run) carved.add(com.jams.relicforge.core.guide.demo.AwlDemo.face(f));
+        for (int i = 0; i + 1 < run.length; i++) {
+            var a = com.jams.relicforge.core.guide.demo.AwlDemo.face(run[i]);
+            var b = com.jams.relicforge.core.guide.demo.AwlDemo.face(run[i + 1]);
+            assertTrue(com.jams.relicforge.core.rune.works.Grooves.links(a, carved::contains, t).contains(b), d.id() + ": " + a + " joins " + b);
+        }
+    }
+
+    /** The scene's blocks and plate as the works see them: stone bricks and the plate's stone are frame, barrels solid. */
+    private static com.jams.relicforge.core.rune.works.Terrain terrain(BuildDemo d) {
+        Map<String, String> at = new java.util.HashMap<>();
+        for (BuildDemo.Block b : d.blocks()) at.put(b.x() + "," + b.y() + "," + b.z(), b.id());
+        return new com.jams.relicforge.core.rune.works.Terrain() {
+            public Kind kind(com.jams.relicforge.core.rune.works.Cell c) {
+                if (c.y() == 0 && c.x() >= 0 && c.z() >= 0 && c.x() < d.plate() && c.z() < d.plate()) return Kind.FRAME;
+                String id = at.get(c.x() + "," + c.y() + "," + c.z());
+                if (id == null) return Kind.AIR;
+                return id.equals("minecraft:stone_bricks") ? Kind.FRAME : Kind.SOLID;
+            }
+
+            public int tier(com.jams.relicforge.core.rune.works.Cell c) {
+                return kind(c) == Kind.FRAME ? 0 : -1;
+            }
+        };
     }
 }
