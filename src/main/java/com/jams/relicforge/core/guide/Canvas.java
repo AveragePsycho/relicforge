@@ -27,6 +27,17 @@ public interface Canvas {
         return paragraph(key, x, y, w, argb);
     }
 
+    /**
+     * A paragraph wrapped to {@code w} whose keyword links ({@link GuideLinks}) are drawn in {@code linkArgb},
+     * underlined; {@code links} finds them in the paragraph's text as the reader sees it. Returns the caption key of
+     * the page the hovered link opens, or null. Where links can't be drawn (tests, previews), a plain paragraph.
+     */
+    default String linkedParagraph(String key, int x, int y, int w, int argb, int linkArgb,
+                                   java.util.function.Function<String, java.util.List<GuideLinks.Span>> links) {
+        paragraph(key, x, y, w, argb);
+        return null;
+    }
+
     /** An item, {@code 16 * scale} pixels square, with its count; hovering it names it (and gives its note). */
     void icon(Icon icon, int x, int y, float scale);
 

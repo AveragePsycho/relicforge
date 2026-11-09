@@ -34,6 +34,10 @@ public final class GuideView {
     private java.util.function.Predicate<GuidePage> unread = p -> false;
     private java.util.function.Consumer<GuidePage> onRead = p -> {};
     private boolean fresh;
+    /** The caption key of the page the hovered keyword link opens, from the last draw; null when none is hovered. */
+    private String link;
+    /** Keyword links' colour: the brass of the book's trim, lit. */
+    public static final int LINK = 0xFFE8C170;
     /** The ribbon that marks a page written in since the reader last looked. */
     public static final int RIBBON = 0xFFC2412F, RIBBON_LIGHT = 0xFFE8735A;
 
@@ -184,8 +188,26 @@ public final class GuideView {
         return Math.min(DOT, pitch(ch) - 1);
     }
 
+    /** The chapter and page whose caption is {@code caption} in this reader's book, or null. */
+    public int[] locate(String caption) {
+        for (int c = 0; c < chapters().size(); c++) {
+            List<GuidePage> pages = chapters().get(c).pages();
+            for (int p = 0; p < pages.size(); p++) if (pages.get(p).caption().equals(caption)) return new int[] {c, p};
+        }
+        return null;
+    }
+
+    /** Follows a keyword link: opens the page whose caption is {@code caption}. Returns whether it moved. */
+    public boolean follow(String caption) {
+        int[] to = locate(caption);
+        if (to == null || (to[0] == chapter && to[1] == page)) return false;
+        show(to[0], to[1]);
+        return true;
+    }
+
     /** A click; returns whether it turned the book (so the screen plays the page sound). */
     public boolean click(double x, double y) {
+        if (link != null && y >= CAP_Y && follow(link)) return true;
         if (visual != null && x >= VIS_X && y >= VIS_Y && x < VIS_X + GuideBook.VISUAL_W && y < VIS_Y + GuideBook.VISUAL_H
                 && visual.click((int) Math.floor(x - VIS_X), (int) Math.floor(y - VIS_Y))) return true;
         int tab = tabAt(x, y);
@@ -253,8 +275,13 @@ public final class GuideView {
             c.clip(ox + VIS_X, oy + VIS_Y, GuideBook.VISUAL_W, GuideBook.VISUAL_H);
             visual.draw(c, ox + VIS_X, oy + VIS_Y, GuideBook.VISUAL_W, GuideBook.VISUAL_H, partial);
             c.unclip();
-            c.paragraph(gp.caption(), ox + VIS_X, oy + CAP_Y, GuideBook.VISUAL_W, Draw.TEXT);
-        }
+            // Keyword links (STYLE.md, Links): a term with its own page in this reader's book opens it when clicked.
+            link = c.linkedParagraph(gp.caption(), ox + VIS_X, oy + CAP_Y, GuideBook.VISUAL_W, Draw.TEXT, LINK,
+                    text -> GuideLinks.get().find(text, gp.caption(), k -> locate(k) != null));
+            int[] to = link == null ? null : locate(link);
+            if (to != null) c.tip(ox + VIS_X, oy + CAP_Y, GuideBook.VISUAL_W, FOOT_Y - CAP_Y - 12, "guide.relicforge.link",
+                    c.words(chapters().get(to[0]).title()));
+        } else link = null;
         if (fresh) ribbon(c, ox + PAGE_X + PAGE_W - 12, oy + 25, 14);
         // rf393: a chapter with pages still to find says so on its last page.
         if (ch.unwritten() > 0 && page == ch.pages().size() - 1) {

@@ -1754,6 +1754,7 @@
   "guide.relicforge.chapter.relics": "Relics",
   "guide.relicforge.chapter.death": "Death and Lost Items",
   "guide.relicforge.chapter_of": "Chapter %s of %s",
+  "guide.relicforge.link": "Click to open its page in %s.",
   "guide.relicforge.section_page": "%s / %s",
   "guide.relicforge.page.welcome.cover": "Relics and shards drop from hostile creatures. Press {key.relicforge.core} to open your Spatial Core and socket a relic; the next pages show how to cast it. Hover anything in this book to name it.",
   "guide.relicforge.page.welcome.ranks": "Five ranks, Common to Mythic. Tougher creatures drop rarer relics and shards. Fabled and Mythic relics are rare finds; most are forged from lesser ones.",

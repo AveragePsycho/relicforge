@@ -67,6 +67,19 @@ jargon ("hexes", "aggro", "proc", "DPS") unless the mod implements and names tha
 - **Punctuation**: full stops; one colon per line, only label-then-meaning ("When: Ward.");
   no semicolons in captions or tooltips; no ellipses, exclamation marks or em dashes.
 
+## Links
+
+Smith's Guide captions link their keywords to the page that explains them: drawn underlined in light brass,
+clicking opens that page, hovering names its chapter. Links are automatic from one table,
+`src/main/resources/assets/relicforge/guide/links.json` (term -> page id, `guide.relicforge.page.<id>`), handled by
+`core.guide.GuideLinks`.
+- A term links at its first mention in a caption only, never to its own page, and only once the reader has the page
+  it points at (unfound pages stay secret). Plurals with -s match; a lowercase term also matches capitalised.
+- Text already coloured with a `§` code is never linked; it's the page naming its own subject.
+- When you add a page that explains a term, add the term to `links.json` (GuideLinksTest checks every target exists).
+  Use the exact glossary name. Leave out words that mean something else elsewhere ("Hold" the verb, Blight "Tenders").
+- Write sentences that work without the link. Never write "see page X" or "click here".
+
 ## Per surface
 
 | Surface | Shape | Length |

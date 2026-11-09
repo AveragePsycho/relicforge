@@ -101,6 +101,38 @@ public final class GuiCanvas implements Canvas {
     }
 
     @Override
+    public String linkedParagraph(String key, int x, int y, int w, int argb, int linkArgb,
+                                  java.util.function.Function<String, List<com.jams.relicforge.core.guide.GuideLinks.Span>> links) {
+        String text = component(key).getString();
+        List<com.jams.relicforge.core.guide.GuideLinks.Span> spans = links.apply(text);
+        if (spans.isEmpty()) {
+            paragraph(key, x, y, w, argb);
+            return null;
+        }
+        // Each link carries the page it opens as its style's insertion, so the hovered one can be read back off the line.
+        net.minecraft.network.chat.MutableComponent c = Component.empty();
+        int at = 0;
+        net.minecraft.network.chat.Style link = net.minecraft.network.chat.Style.EMPTY
+                .withColor(net.minecraft.network.chat.TextColor.fromRgb(linkArgb & 0xFFFFFF)).withUnderlined(true);
+        for (var s : spans) {
+            if (s.start() > at) c.append(Component.literal(text.substring(at, s.start())));
+            c.append(Component.literal(text.substring(s.start(), s.end())).withStyle(link.withInsertion(s.target())));
+            at = s.end();
+        }
+        if (at < text.length()) c.append(Component.literal(text.substring(at)));
+        List<FormattedCharSequence> lines = font.split(c, w);
+        String hovered = null;
+        for (int i = 0; i < lines.size(); i++) {
+            g.drawString(font, lines.get(i), x, y + i * 10, argb, false);
+            if (over(x, y + i * 10, w, 10)) {
+                net.minecraft.network.chat.Style st = font.getSplitter().componentStyleAtWidth(lines.get(i), (int) Math.floor(mouseX - x));
+                if (st != null && st.getInsertion() != null) hovered = st.getInsertion();
+            }
+        }
+        return hovered;
+    }
+
+    @Override
     public void icon(Icon icon, int x, int y, float s) {
         ItemStack stack = draw(icon, x, y, s);
         if (stack != null && over(x, y, Math.round(16 * s), Math.round(16 * s))) {
