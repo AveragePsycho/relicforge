@@ -15101,7 +15101,7 @@
   "screen.relicforge.workshop.hint.cast.load": "Click the shelf's metal into the kiln (right click takes it back), then Melt.",
   "screen.relicforge.workshop.hint.cast.melt": "Pump the bellows (click or Space) to hold the pyrometer's glowing thread in the lit band.",
   "screen.relicforge.workshop.hint.cast.skim": "Lift a fleck of dross with the skimmer (click it) and carry it out to the slag bucket. Space pours.",
-  "screen.relicforge.workshop.hint.cast.pour": "Hold (mouse or Space) to lean on the shank and tip the crucible; let go to bring it back.",
+  "screen.relicforge.workshop.hint.cast.pour": "Hold the mouse to take the crucible: move to carry it, drag down to tip it. Keep the stream in the cup. (Space tips, A/D carry.)",
   "screen.relicforge.workshop.hint.shape_cast": "Hold to lift the hammer, let go to strike. Spread the metal out to the chalk line.",
   "screen.relicforge.workshop.hint.soul": "Turn the rings until every notch points up, then Seal.",
   "screen.relicforge.cast.melt": "Melt",

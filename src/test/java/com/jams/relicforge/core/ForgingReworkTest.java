@@ -136,10 +136,17 @@ class ForgingReworkTest {
     @Test
     void aSteadyPourFillsCleanAndATrickleSkinsOver() {
         CastGame good = new CastGame(ArtifactKind.BLADE, 1.0);
-        while (!good.done()) good.tick(Math.pow(good.ideal() / CastGame.MAX_FLOW, 1 / 1.5));
+        while (!good.done()) good.tick(good.tiltFor(good.ideal()));
         assertEquals(1, good.fill(), 1e-9);
         assertEquals(0, good.shuts());
-        assertTrue(good.integrity() > 0.95, "integrity " + good.integrity());
+        assertTrue(good.integrity() > 0.9, "integrity " + good.integrity());
+
+        // Held still where the first of the stream went in, the pot throws past the cup as it leans further.
+        CastGame still = new CastGame(ArtifactKind.BLADE, 1.0);
+        double at = still.steady(still.tiltFor(still.ideal()));
+        while (!still.done()) still.tick(still.tiltFor(still.ideal()), at);
+        assertTrue(still.missed() > 0.1, "missed " + still.missed());
+        assertTrue(still.integrity() < good.integrity());
 
         CastGame trickle = new CastGame(ArtifactKind.BLADE, 1.0);
         while (!trickle.done()) trickle.tick(0.12);
@@ -154,15 +161,16 @@ class ForgingReworkTest {
 
     @Test
     void pourReplaysFromItsLog() {
-        List<Integer> tilts = new ArrayList<>();
+        List<int[]> hand = new ArrayList<>();
         CastGame live = new CastGame(ArtifactKind.CHESTPLATE, 1.25);
         for (int i = 0; !live.done(); i++) {
-            int v = (i / 10) % 2 == 0 ? 14 : 9;
-            tilts.add(v);
-            live.tick(v / (double) CastGame.TILT_STEPS);
+            int[] v = {(i / 10) % 2 == 0 ? 14 : 9, 30 - Math.min(10, i / 6)};
+            hand.add(v);
+            live.tick(v[0] / (double) CastGame.TILT_STEPS, v[1] / (double) CastGame.X_STEPS);
         }
-        CastGame replay = CastGame.replay(ArtifactKind.CHESTPLATE, 1.25, CastGame.decode(CastGame.encode(tilts)));
+        CastGame replay = CastGame.replay(ArtifactKind.CHESTPLATE, 1.25, CastGame.decode(CastGame.encode(hand)));
         assertEquals(live.integrity(), replay.integrity(), 1e-9);
+        assertEquals(live.missed(), replay.missed(), 1e-12);
         assertEquals(0, CastGame.replay(ArtifactKind.BLADE, 1, List.of()).integrity(), 1e-9); // never poured
     }
 

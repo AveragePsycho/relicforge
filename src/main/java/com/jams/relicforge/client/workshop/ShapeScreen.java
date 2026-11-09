@@ -107,8 +107,9 @@ public class ShapeScreen extends WorkshopScreen {
 
     private void fall() {
         if (!lifting) return;
-        lifting = false;
+        // Read the lift before letting go: meter() is 0 once the hammer isn't lifting (that made every blow a whiff).
         double m = meter(0);
+        lifting = false;
         ShapeGame.Strike s = new ShapeGame.Strike(ticks(), aimX, aimY, m, stroke(), hammer);
         ShapeGame.Blow b = game.strike(s);
         if (b == null) return;

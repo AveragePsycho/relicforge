@@ -96,7 +96,7 @@ final class ForgeGhosts {
         final CastGame g;
         final CastView v = new CastView(9);
         final double[] prof;
-        double tilt;
+        double tilt, x = 0.8;
         int t;
         Pour(boolean lumen) {
             g = lumen ? CastGame.matrix("melee", 1) : new CastGame(com.jams.relicforge.core.artifact.ArtifactKind.BLADE, 1);
@@ -108,11 +108,16 @@ final class ForgeGhosts {
         public int panelH() { return 220; }
         public void tick() {
             t++;
-            double want = Math.pow(Math.max(0.05, g.ideal() / CastGame.MAX_FLOW), 2 / 3.0);
-            if (t < 30) want = 0; else if (t < 70) want = Math.min(1, want * 1.5); else if (t > 120 && t < 150) want *= 0.4;
-            tilt = Math.max(0, Math.min(1, tilt + Math.signum(want - tilt) * 0.05));
-            if (!g.done()) g.tick(Math.round(tilt * 20) / 20.0);
-            v.tickPour(g, g.done() ? 0 : tilt, SCENE);
+            // A hand that carries the pot in over the cup, leans it, overdoes it once (the stream throws past the cup and
+            // splashes) and slides back to catch it.
+            double want = g.tiltFor(g.ideal());
+            if (t < 25) want = 0; else if (t > 70 && t < 95) want = Math.min(1, want * 1.35);
+            tilt = want;
+            double wantX = t < 12 ? 0.8 : g.steady(g.tilt());
+            if (t > 70 && t < 88) wantX += 0.05;
+            x += (wantX - x) * 0.25;
+            if (!g.done()) g.tick(Math.round(tilt * CastGame.TILT_STEPS) / (double) CastGame.TILT_STEPS, Math.round(x * CastGame.X_STEPS) / (double) CastGame.X_STEPS);
+            v.tickPour(g, g.tilt(), SCENE);
         }
         public void draw(GuidePreview.Img c, int[] s, float p, float time) { v.drawPour(c, s, g, prof, p, time); }
     }

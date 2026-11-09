@@ -37,8 +37,11 @@ import java.util.Map;
  *   <li><b>Melt.</b> The bellows, as the furnace always played ({@link HeatScreen}).</li>
  *   <li><b>Skim.</b> Dross floats on the melt: click a dark fleck to lift it on the skimmer, then carry it over the slag bucket
  *   to tip it in, one at a time, before the pour. Space pours.</li>
- *   <li><b>Pour.</b> Hold the mouse (or Space) to tip the kiln, let go to level it. The mold fills along its channel,
- *       and where it narrows the pour must slow: a trickle skins over and goes dark (a cold shut), a flood splashes.</li>
+ *   <li><b>Pour.</b> rf792: grab the crucible (hold the mouse) and carry it: left and right slides it along over the
+ *       mold, dragging down leans it (Space leans it and A/D slide it from the keyboard). Let go and it settles level where
+ *       it is. The stream has to land in the pour cup, and it throws further as the pot tips and runs harder; the pot
+ *       has to lean further as it empties. The mold fills along its channel, and where it narrows the pour must slow: a
+ *       trickle skins over and goes dark (a cold shut), a flood brims over the cup.</li>
  * </ol>
  */
 public class CastScreen extends HeatScreen {
@@ -93,9 +96,17 @@ public class CastScreen extends HeatScreen {
     private double skimMouseX, skimMouseY;
     // The pour.
     private CastGame pour;
-    private final List<Integer> tilts = new ArrayList<>();
-    private double tilt;
-    private boolean tipping;
+    /** The hand on the crucible each tick: {lean step, place step} ({@link CastGame#encode}). */
+    private final List<int[]> hand = new ArrayList<>();
+    /** Where the hand holds the pot: its lean (0..1) and its place along the bench (0..1). */
+    private double handTilt, handX = 0.75;
+    /** Held by the mouse: the drag line it was grabbed at (dragging below it leans the pot). */
+    private boolean grabbed;
+    private double grabY;
+    /** From the keyboard: Space leans, A/D slide. */
+    private boolean tipping, slideLeft, slideRight;
+    /** How far down the mouse drags to lean the pot all the way. */
+    private static final double TIP_PX = 60;
     /** Minigame visual pass: the skim and the pour, drawn in core. */
     private final com.jams.relicforge.core.workshop.view.CastView castView;
 
@@ -443,12 +454,21 @@ public class CastScreen extends HeatScreen {
                 if (skimTicks > 20 * 12) startPour();
             }
             case POUR -> {
-                tilt = Math.max(0, Math.min(1, tilt + (tipping ? 0.05 : -0.08)));
-                int step = (int) Math.round(tilt * CastGame.TILT_STEPS);
-                tilts.add(step);
-                pour.tick(step / (double) CastGame.TILT_STEPS);
-                castView.tickPour(pour, tilt, scene());
-                if (pour.flow() > 0 && ticks() % 4 == 0) sound(SoundEvents.LAVA_POP, 0.8f + (float) tilt * 0.4f, 0.3f);
+                if (grabbed) {
+                    handX = com.jams.relicforge.core.workshop.view.CastView.along(scene(), skimMouseX);
+                    handTilt = Math.max(0, Math.min(1, (skimMouseY - grabY) / TIP_PX));
+                } else {
+                    handTilt = tipping ? Math.min(1, handTilt + 0.03) : Math.max(0, handTilt - 0.08);
+                    if (slideLeft) handX = Math.max(0, handX - 0.01);
+                    if (slideRight) handX = Math.min(1, handX + 0.01);
+                }
+                int[] step = {(int) Math.round(handTilt * CastGame.TILT_STEPS), (int) Math.round(handX * CastGame.X_STEPS)};
+                hand.add(step);
+                double missedBefore = pour.missed();
+                pour.tick(step[0] / (double) CastGame.TILT_STEPS, step[1] / (double) CastGame.X_STEPS);
+                castView.tickPour(pour, pour.tilt(), scene());
+                if (pour.flow() > 0 && ticks() % 4 == 0) sound(SoundEvents.LAVA_POP, 0.8f + (float) pour.tilt() * 0.4f, 0.3f);
+                if (pour.missed() > missedBefore + 1e-4 && ticks() % 3 == 0) sound(SoundEvents.LAVA_EXTINGUISH, 1.6f, 0.15f);
                 if (pour.done()) poured();
             }
         }
@@ -477,7 +497,7 @@ public class CastScreen extends HeatScreen {
         Component text = Component.translatable("screen.relicforge.workshop.result", Component.translatable("workshop.relicforge.measure.cast"),
                 Math.round((pure + integrity) / 2 * 100) + "%");
         sound(SoundEvents.LAVA_EXTINGUISH, 1.1f, 0.8f);
-        super.send(false, purity, skimmedCount, "", List.of(), meltsOut, 0, List.of(), CastGame.encode(tilts), text, card);
+        super.send(false, purity, skimmedCount, "", List.of(), meltsOut, 0, List.of(), CastGame.encode(hand), text, card);
     }
 
     @Override
@@ -510,7 +530,12 @@ public class CastScreen extends HeatScreen {
                 return true;
             }
             case POUR -> {
-                if (button == 0) tipping = true;
+                if (button == 0) {
+                    // Take hold of the shank where the pot is now leaning, so it doesn't jump.
+                    grabbed = true;
+                    grabY = mouseY - pour.tilt() * TIP_PX;
+                    sound(SoundEvents.CHAIN_HIT, 0.9f, 0.4f);
+                }
                 return true;
             }
         }
@@ -519,7 +544,10 @@ public class CastScreen extends HeatScreen {
 
     @Override
     protected boolean released(double mouseX, double mouseY, int button) {
-        if (phase == Phase.POUR && button == 0) tipping = false;
+        if (phase == Phase.POUR && button == 0) {
+            grabbed = false;
+            handTilt = 0;
+        }
         return super.released(mouseX, mouseY, button);
     }
 
@@ -536,12 +564,22 @@ public class CastScreen extends HeatScreen {
             }
             return true;
         }
+        if (phase == Phase.POUR && (key == GLFW.GLFW_KEY_A || key == GLFW.GLFW_KEY_LEFT)) {
+            slideLeft = true;
+            return true;
+        }
+        if (phase == Phase.POUR && (key == GLFW.GLFW_KEY_D || key == GLFW.GLFW_KEY_RIGHT)) {
+            slideRight = true;
+            return true;
+        }
         return super.keyPressed(key, scan, mods);
     }
 
     @Override
     public boolean keyReleased(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_SPACE && phase == Phase.POUR) tipping = false;
+        if (key == GLFW.GLFW_KEY_A || key == GLFW.GLFW_KEY_LEFT) slideLeft = false;
+        if (key == GLFW.GLFW_KEY_D || key == GLFW.GLFW_KEY_RIGHT) slideRight = false;
         return super.keyReleased(key, scan, mods);
     }
 
@@ -564,8 +602,12 @@ public class CastScreen extends HeatScreen {
                 castView.drawSkim(canvas(g, mouseX, mouseY), scene(), pool(), dross, skimmed, purity, 1 - skimTicks / (20.0 * 12), partialTick,
                         ticks() + partialTick);
             }
-            case POUR -> castView.drawPour(canvas(g, mouseX, mouseY), scene(), pour,
+            case POUR -> {
+                skimMouseX = mouseX;
+                skimMouseY = mouseY;
+                castView.drawPour(canvas(g, mouseX, mouseY), scene(), pour,
                     lean != null ? com.jams.relicforge.core.workshop.Matrix.profile(lean) : Mold.profile(kind), partialTick, ticks() + partialTick);
+            }
         }
     }
 

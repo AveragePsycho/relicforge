@@ -22,10 +22,12 @@ import java.util.List;
  * clumps that bob, and the skimmer (a perforated spoon) follows the mouse on a spring. Taking a fleck lifts it on the
  * spoon, and the smith carries it out over the slag bucket by the kiln to tip it in.
  *
- * <p><b>Pour:</b> the crucible hangs in its cradle by the pouring lip (it pivots there, so the stream always falls in
- * the same place, down, into the mold's pour cup) and tips as the smith leans on its long shank. The mold is a sand
- * mold cut away to show the channel filling from its foot, its rising surface rippled by the stream. Too fast and the
- * cup brims and splashes over; too slow and the front dulls and grows a skin, and a cold shut leaves a dark seam.
+ * <p><b>Pour:</b> rf792: the crucible is carried by its long shank over the mold and tipped by hand: it slides along
+ * the bench and leans about its lip on the game's springs ({@link CastGame#x}, {@link CastGame#tilt}), heavy while
+ * full. The stream arcs from the lip and throws further the harder it runs; where it lands is where it lands, in the
+ * pour cup or splashing on the flask beside it. The mold is a sand mold cut away to show the channel filling from its
+ * foot, its rising surface rippled by the stream. Too fast and the cup brims and splashes over; too slow and the front
+ * dulls and grows a skin, and a cold shut leaves a dark seam.
  */
 public final class CastView {
     private final Particles fx;
@@ -221,18 +223,39 @@ public final class CastView {
     private double lipX, lipY;
     private int mx, my, mh, mw, cupY;
 
-    private void layout(int[] s) {
-        lipX = s[0] + s[2] * 0.55;
+    /** The bench along which the pot is carried: its left end and length, in scene pixels. */
+    private static double trackX0(int[] s) {
+        return s[0] + 20;
+    }
+
+    private static double trackW(int[] s) {
+        return s[2] - 40;
+    }
+
+    /** A point on screen as a place along the bench, 0..1 (where the hand holds the pot). */
+    public static double along(int[] s, double px) {
+        return Math.max(0, Math.min(1, (px - trackX0(s)) / trackW(s)));
+    }
+
+    private static double benchX(int[] s, double along) {
+        return trackX0(s) + along * trackW(s);
+    }
+
+    private double landX;
+
+    private void layout(int[] s, CastGame g) {
+        lipX = benchX(s, g.x() + CastGame.LIP * g.tilt());
         lipY = s[1] + 52;
+        landX = benchX(s, g.landing());
         mw = 40;
-        mx = (int) Math.round(lipX);
+        mx = (int) Math.round(benchX(s, CastGame.CUP));
         my = s[1] + 76;
         mh = s[1] + s[3] - 30 - my;
         cupY = my - 8;
     }
 
     public void tickPour(CastGame g, double tilt, int[] s) {
-        layout(s);
+        layout(s, g);
         tip.to(tilt).tick();
         double flow = g.flow() / CastGame.MAX_FLOW, ideal = g.ideal() / CastGame.MAX_FLOW;
         // The cup brims when the pour runs faster than the channel can take.
@@ -247,6 +270,13 @@ public final class CastView {
         }
         if (g.spill() > 0 && cup.pos > 0.6 && fx.rand() < 0.6) fx.splash(mx + (fx.rand() < 0.5 ? -9 : 9), cupY - 2, melt(1), 2, 1.1);
         if (flow > 0.05 && !g.done() && fx.rand() < 0.5) fx.sparks(mx, levelY(g.fill()), 0.15, 1);
+        // A stream that misses the cup splashes where it lands: on the flask's top, or the bench beyond it.
+        if (flow > 0.02 && !g.done() && Math.abs(g.landing() - CastGame.CUP) > g.cupHalf()) {
+            double ground = Math.abs(landX - mx) < mw + 12 ? cupY - 5 : s[1] + s[3] - 20;
+            fx.splash(landX, ground, melt(0.9), 2, 0.9);
+            if (fx.rand() < 0.3) fx.sparks(landX, ground, 0.3, 2);
+            if (fx.rand() < 0.4) fx.smoke(landX - 3, ground - 2, 6, 1);
+        }
         if (fx.rand() < 0.25) fx.smoke(mx - 6, levelY(g.fill()) - 3, 12, 1);
         fx.floor = s[1] + s[3] - 14;
         fx.tick();
@@ -257,7 +287,7 @@ public final class CastView {
     }
 
     public void drawPour(Canvas c, int[] s, CastGame g, double[] profile, float partial, float time) {
-        layout(s);
+        layout(s, g);
         c.batch(() -> {
             // The wall behind: kiln brick on the left where the kiln stands, the room's dark beyond.
             Surfaces.fill(c, Surfaces.Kind.KILN, s[0], s[1], s[2], s[3] - 20, 23);
@@ -272,22 +302,24 @@ public final class CastView {
     }
 
     private void drawCrucible(Canvas c, CastGame g, float partial, float time) {
-        double t = Math.max(0, Math.min(1, tip.at(partial)));
+        double t = Math.max(0, Math.min(1, g.tilt()));
         double angle = t * 1.15;
         double w = 42, h = 36;
         // Pivot at the lip: the pot's base sits where the lip offset, turned, puts it.
         double ox = w / 2 + 3, oy = -h - 1;
         double bx = lipX - (ox * Math.cos(angle) - oy * Math.sin(angle));
         double by = lipY - (ox * Math.sin(angle) + oy * Math.cos(angle));
-        // The cradle's post and the axle through the lip.
-        // A bracket from the kiln wall carries the axle.
-        Tools.rod(c, lipX + 3, lipY - 60, lipX + 3, lipY - 2, 2, 0xFF3A3C42);
-        double fill = Math.max(0.08, 1 - g.fill() * 0.85);
+        // A chain from the hoist overhead takes some of the weight at the lip.
+        for (int k = 0; k < 7; k++) {
+            double cy0 = lipY - 46 + k * 6.5;
+            Px.ellipse(c, lipX + 3, cy0, k % 2 == 0 ? 1.5 : 1, 3, 0xFF5A5C62);
+        }
+        double fill = Math.max(0.06, g.metal() * 0.9);
         double[] lip = Tools.crucible(c, bx, by, angle, w, h, fill, melt(0.9));
         // The shank the smith leans on, out of the pot's far side.
         double sx = bx - Math.cos(angle) * (w / 2) + Math.sin(angle) * (h * 0.5), sy = by - Math.sin(angle) * (w / 2) - Math.cos(angle) * (h * 0.5);
-        Tools.rod(c, sx, sy, sx - Math.cos(angle) * 34, sy - Math.sin(angle) * 34, 1.5, 0xFF4A4E56);
-        Tools.handle(c, sx - Math.cos(angle) * 34, sy - Math.sin(angle) * 34, angle + Math.PI, 16, 1.6);
+        Tools.rod(c, sx, sy, sx - Math.cos(angle) * 22, sy - Math.sin(angle) * 22, 1.5, 0xFF4A4E56);
+        Tools.handle(c, sx - Math.cos(angle) * 22, sy - Math.sin(angle) * 22, angle + Math.PI, 13, 1.6);
         Px.disc(c, lipX + 3, lipY - 2, 3, 0xFF2A2C30);
         Px.disc(c, lipX + 2.5, lipY - 2.5, 1, 0xFFA0A4AC);
         // The stream from the lip, down into the cup, its strands running down.
@@ -295,9 +327,34 @@ public final class CastView {
         if (flow > 0.01 && !g.done()) {
             double ideal = g.ideal() / CastGame.MAX_FLOW;
             double steady = ideal <= 0 ? 1 : Math.min(1, flow / Math.max(0.05, ideal));
-            Liquid.stream(c, lip[0], lip[1], levelCup(g), flow, melt(0.55 + 0.45 * steady), time, true);
+            boolean in = Math.abs(g.landing() - CastGame.CUP) <= g.cupHalf();
+            double endY = in ? levelCup(g) : Math.abs(landX - mx) < mw + 12 ? cupY - 5 : lipY + 140;
+            drawStream(c, lip[0], lip[1], landX, endY, flow, melt(0.55 + 0.45 * steady), time);
         } else if (t > 0.05) {
             Liquid.lip(c, lip[0], lip[1], t * 2, melt(0.8));
+        }
+    }
+
+    /**
+     * The stream thrown from the lip: it leaves sideways at the speed it runs and falls, so it arcs out and down to
+     * where it lands, thinning as it falls; a trickle breaks into beads.
+     */
+    private void drawStream(Canvas c, double x0, double y0, double x1, double y1, double flow, int colour, float time) {
+        int n = (int) Math.max(8, (y1 - y0) / 2);
+        double px = x0, py = y0;
+        for (int i = 1; i <= n; i++) {
+            double u = i / (double) n;
+            double x = x0 + (x1 - x0) * Math.sqrt(u), y = y0 + (y1 - y0) * u;
+            double half = Math.max(0.5, (0.8 + flow * 2.2) / Math.sqrt(1 + u * 3));
+            if (flow < 0.25 && u > 0.35 && Math.sin((y - time * 3.5) * 0.4) < 0.1) {
+                px = x;
+                py = y;
+                continue;
+            }
+            Px.capsule(c, px, py, x, y, half, colour);
+            if (half > 1) Px.capsule(c, px - half * 0.4, py, x - half * 0.4, y, 0.4, Px.lighter(colour, 0.4));
+            px = x;
+            py = y;
         }
     }
 

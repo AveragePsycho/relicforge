@@ -14405,3 +14405,16 @@ Simulated (`ForgeShapeDemo.aim`, a one-blow-ahead smith using `copy()`): ~0.80 i
 `ShapeView` draws it top-down: per-cell metal (thick lighter), chalk outline, hammer from above over the aim with the
 face's ring (coloured by the blow it would be), lift dial at bottom right, heat tube bottom left. Screen: mouse aims
 anywhere, WASD/arrows nudge. Preview: `forge_game_preview.sh shape`.
+
+## rf792 hands-on pour + shaping whiff fix (2026-11-09, Jams, not playtested)
+
+Whiffs: `ShapeScreen.fall()` set `lifting = false` before reading `meter(0)`, which is 0 when not lifting, so every blow
+went in as meter 0 (WHIFF). The bug was there since rf750; now the meter is read first.
+Pour (`CastGame`): the client sends the hand each tick, `{lean step 0..20, place step 0..40}` as two letters
+(`encode/decode` now `List<int[]>`). The pot follows on springs (slower when full), flow starts past a lean that climbs from
+0.12 to 0.62 as the pot empties (`runAt`, `tiltFor`), a sudden lean sloshes a surge, the pot runs dry (CHARGE 1.12).
+The stream lands at `x + LIP*tilt + THROW*flow` (LIP 0.18, THROW 0.06) and must stay within `CUP` 0.62 +- `CUP_HALF` 0.045 x
+window; a miss is lost metal (`missed`, MISS_COST 1.5). `tick(tilt)` is a steady hand (`steady()`) for demos/tests.
+Simulated: steady hand ~0.95, held still ~0.0-0.7, flood 0. Screen: hold mouse = grab (x follows mouse via
+`CastView.along`, dragging down from the grab line leans, 60 px = full), release = settles level in place; Space leans,
+A/D slide. `CastView` draws the pot at the game's place and lean, an arcing stream, splashes where it misses.

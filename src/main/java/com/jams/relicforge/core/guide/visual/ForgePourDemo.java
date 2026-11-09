@@ -26,7 +26,7 @@ public final class ForgePourDemo extends Anim {
             }
             return;
         }
-        double want = ticks < 15 ? 0 : Math.pow(game.ideal() / CastGame.MAX_FLOW, 1 / 1.5);
+        double want = ticks < 15 ? 0 : game.tiltFor(game.ideal());
         tilt += (want - tilt) * 0.35;
         game.tick(tilt);
     }
