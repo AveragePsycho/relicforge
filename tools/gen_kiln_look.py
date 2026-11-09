@@ -90,15 +90,20 @@ def ring_z(x0, y0, x1, y1, z0, z1, tex, t=1.0):
             box((x0, y0 + t, z0), (x0 + t, y1 - t, z1), tex), box((x1 - t, y0 + t, z0), (x1, y1 - t, z1), tex)]
 
 
-def bore(z_face, depth, side='north', r=(4, 12)):
+def bore(z_face, depth, side='north', r=(4, 12), solid=False):
     """A bore into a block face at z_face (north face at 0, south at 16): an iron collar standing 0.75 proud, the bore's
     walls running depth px in, a dark end lit with embers. Returns elements for a north-facing bore (z grows inward)."""
     a, b = r
     els = ring_z(a - 1, a - 1, b + 1, b + 1, -0.75, 0.75, 'iron', t=1.5)               # the collar
-    els += [box((a + 0.5, a + 0.5, 0.75), (b - 0.5, a + 1.0, depth), 'mouth', faces=('up',)),
-            box((a + 0.5, b - 1.0, 0.75), (b - 0.5, b - 0.5, depth), 'mouth', faces=('down',)),
-            box((a + 0.5, a + 1.0, 0.75), (a + 1.0, b - 1.0, depth), 'mouth', faces=('east',)),
-            box((b - 1.0, a + 1.0, 0.75), (b - 0.5, b - 1.0, depth), 'mouth', faces=('west',)),
+    # The bore's walls: solid sooted slabs drawn on every side (Jams 2026-11-09: one-sided walls let the bricks round
+    # the drain show through), on the dark middle of the mouth texture, not its brick-coloured rim.
+    # (A duct's bores from several sides would cross as solid slabs, so its walls stay one-sided.)
+    soot = (5, 5, 11, 11)
+    f = lambda inner: FACES if solid else (inner,)
+    els += [box((a + 0.5, a + 0.5, 0.75), (b - 0.5, a + 1.0, depth), 'mouth', faces=f('up'), uv=soot),
+            box((a + 0.5, b - 1.0, 0.75), (b - 0.5, b - 0.5, depth), 'mouth', faces=f('down'), uv=soot),
+            box((a + 0.5, a + 1.0, 0.75), (a + 1.0, b - 1.0, depth), 'mouth', faces=f('east'), uv=soot),
+            box((b - 1.0, a + 1.0, 0.75), (b - 0.5, b - 1.0, depth), 'mouth', faces=f('west'), uv=soot),
             box((a + 1.0, a + 1.0, depth), (b - 1.0, b - 1.0, depth), 'mouth', faces=('north',), uv=(0, 0, 16, 16))]
     return els
 
@@ -189,7 +194,7 @@ def drain():
                 box((0.25, 13, 0.25), (15.75, 15.75, 0.25), 'brick', faces=('north',)),
                 box((0.25, 3, 0.25), (3, 13, 0.25), 'brick', faces=('north',)),
                 box((13, 3, 0.25), (15.75, 13, 0.25), 'brick', faces=('north',))]
-        face += bore(0, 8, r=(4, 12))
+        face += bore(0, 8, r=(4, 12), solid=True)
         els += turn(face, side)
     # A brass drip lip under the front collar.
     els += [box((6, 1.5, -1.25), (10, 2.5, 0.25), 'brass')]
