@@ -42,7 +42,7 @@ One thing has one name everywhere (guide, tooltip, Ponder, panel). Add new syste
 | A built rune machine | machine | module, contraption, build |
 | Relic screen | panel | menu, GUI |
 | Mouse | right-click, left-click ("Right-click" only starting a sentence) | use, RMB |
-| Crouching | sneak, sneak-cast, sneak and right-click | Shift, crouch |
+| Crouching | sneak, sneak-cast, sneak and right-click (Shift only as a key name in screen hints) | crouch |
 | Mod keys | `{key.relicforge.*}` tokens / `Component.keybind` | (G), press G |
 
 Settled name clashes (Jams 2026-11-09): the rune-carved Mana burner is the **Mana Kiln**; the
@@ -65,7 +65,7 @@ jargon ("hexes", "aggro", "proc", "DPS") unless the mod implements and names tha
 - **Numbers**: digits for anything measured ("3 by 3", "7 blocks wide", "25% faster"). Spell
   units in sentences ("4 seconds"); `4s` only in compact stat lines and tooltips. Ranges use
   "to" ("9 to 15 blocks across").
-- **Punctuation**: full stops; one colon per line, only label-then-meaning ("When: Ward.");
+- **Punctuation**: full stops (minigame shout-outs like "Perfect!" keep their "!"); one colon per line, only label-then-meaning ("When: Ward.");
   no semicolons in captions or tooltips; no ellipses, exclamation marks or em dashes.
 
 ## Links

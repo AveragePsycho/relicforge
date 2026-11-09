@@ -17,11 +17,13 @@ import sys
 
 LANG = pathlib.Path(__file__).resolve().parent.parent / "src/main/resources/assets/relicforge/lang/en_us.json"
 
-# The workshop kiln is lowercase; the rune one is "Mana Kiln". A key name in brackets, "(Shift)", is a screen control.
+# The workshop kiln is lowercase; the rune one is "Mana Kiln". Shift is a real key in screen hints; crouching is "sneak".
 # Key prefixes whose lines are captions or tooltips (no semicolons, word limits).
 CAPTION = ("relicforge.ponder.", "guide.relicforge.demo.")
 TOOLTIP = ("tooltip.relicforge.",)
 SUBTITLE = ("subtitles.",)
+# Minigame shout-outs ("Perfect!", "Meltdown!") flash for a moment like a sound effect and keep their "!".
+SHOUTS = ("screen.relicforge.workshop.", "screen.relicforge.alchemy.")
 
 NAMES = ["Mana", "Stamina", "Conduit", "Cistern", "Intake", "Outflow",
          "Crude", "Tempered", "Resonant", "Fabled", "Mythic"]
@@ -42,14 +44,14 @@ def check(key, s):
         return hits
     if re.search(r"\bround\b(?! (of|trip|robin|table|number|shape|ball|stone|ed))", s):
         hits.append("round -> around")
-    if re.search(r"\bshift\b|(?<!\()\bShift\b(?!\))|shift-click", s):
-        hits.append("Shift -> sneak")
+    if re.search(r"\bcrouch", s):
+        hits.append("crouch -> sneak")
     if re.search(r"\bEpic\b", s):
         hits.append("Epic is not a rank")
     for n in NAMES:
         if re.search(r"(?<![\w{.])" + n.lower() + r"s?\b", s):
             hits.append("lowercase " + n)
-    if re.search(r"!|\.\.\.|…|—", s):
+    if not key.startswith(SHOUTS) and re.search(r"!|\.\.\.|…|—", s):
         hits.append("! ... or dash")
     for code in re.findall(r"§([0-9a-fk-o])", s):
         if code not in "6ec":
