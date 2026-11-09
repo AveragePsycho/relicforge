@@ -30,7 +30,7 @@ public final class AwlDemo {
     private static final int PLATE = 5, CARVE = 30;
 
     public static List<BuildDemo> all() {
-        return List.of(carve(), array(), machine(), wrong());
+        return List.of(carve(), array(), machine(), wrong(), channels(), conduits(), sorter());
     }
 
     // --- rf791: a first machine ---------------------------------------------------------------------------
@@ -102,14 +102,224 @@ public final class AwlDemo {
         return new BuildDemo("awl_writ_wrong", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.wrong_title"), PLATE, blocks, steps);
     }
 
-    /** A {@link BuildDemo.Writ}'s writ as the world draws it (QuillDemo's first, run by the real quill): {cells, path, colour}. */
+    /**
+     * A {@link BuildDemo.Writ}'s writ as the world draws it, run by the real quill: {cells, path, colour}. "first" and
+     * "first_wrong" (QuillDemo.machine); "sorter" (QuillDemo's Tempered sorter), run with ore waiting, or with
+     * "sorter_stone" cobblestone. Not {@code ran}: as just cut, nothing lit and no path.
+     */
     public static String[] writ(String name, boolean ran) {
-        return com.jams.relicforge.core.guide.visual.QuillDemo.machine(name.endsWith("_wrong"), ran);
+        if (!name.startsWith("sorter")) return com.jams.relicforge.core.guide.visual.QuillDemo.machine(name.endsWith("_wrong"), ran);
+        String[] w = com.jams.relicforge.core.guide.visual.QuillDemo.scene("sorter", name.equals("sorter_stone") ? 1 : 0);
+        // The mill's grit is drawn as iron on the page; in the world the bead carries the grit itself.
+        String path = w[1].replace(":minecraft:iron_ingot", ":relicforge:grit");
+        if (ran) return new String[] {w[0], path, w[2]};
+        List<String> cells = new ArrayList<>();
+        for (String c : w[0].split("\\|")) {
+            String[] q = c.split(":", 5);
+            if (q.length == 5 && q[2].equals(String.valueOf(com.jams.relicforge.core.rune.works.Writs.LIT)))
+                q[2] = String.valueOf(com.jams.relicforge.core.rune.works.Writs.DIM);
+            cells.add(String.join(":", q));
+        }
+        return new String[] {String.join("|", cells), "", w[2]};
+    }
+
+    // --- rf792: a sorting writ ------------------------------------------------------------------------------
+
+    /** The sorter's keystone, the hub of a 7-wide Tempered wheel; its ports along the wheel's foot, a chest before each. */
+    public static final int[] SORT_KEY = {4, 4, 5};
+    static final int[] SORT_IN = {3, 1, 5}, SORT_ONE = {4, 1, 5}, SORT_TWO = {5, 1, 5};
+    private static final int PLATE_BIG = 9;
+
+    /** A sorting writ: a Tempered wheel whose writ reads the stack in hand, ore to Outflow I, anything else to Outflow II. */
+    public static BuildDemo sorter() {
+        List<BuildDemo.Block> wheel = disc(SORT_KEY, 3, "minecraft:deepslate_bricks");
+        List<BuildDemo.Block> chests = new ArrayList<>();
+        for (int[] p : new int[][] {SORT_IN, SORT_ONE, SORT_TWO}) chests.add(new BuildDemo.Block("minecraft:chest", p[0], p[1], p[2] - 1, 0));
+        List<BuildDemo.Block> blocks = new ArrayList<>(wheel);
+        blocks.addAll(chests);
+        int[] inChest = {SORT_IN[0], 1, SORT_IN[2] - 1}, oneChest = {SORT_ONE[0], 1, SORT_ONE[2] - 1}, twoChest = {SORT_TWO[0], 1, SORT_TWO[2] - 1};
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(wheel)));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(say("sorter_frame", SORT_KEY, true));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "sorter", false, 8 * 11));
+        steps.add(say("sorter_writ", SORT_KEY, true));
+        steps.add(new BuildDemo.Carve(SORT_IN, NORTH, rune(1).encode(), 12));
+        steps.add(new BuildDemo.Carve(SORT_ONE, NORTH, rune(2).encode(), 12));
+        steps.add(new BuildDemo.Groove(SORT_ONE, NORTH, numeral(1), 1));
+        steps.add(new BuildDemo.Carve(SORT_TWO, NORTH, rune(2).encode(), 12));
+        steps.add(new BuildDemo.Groove(SORT_TWO, NORTH, numeral(2), 1));
+        steps.add(say("sorter_ports", SORT_ONE, true));
+        steps.add(new BuildDemo.Show(at(chests)));
+        steps.add(new BuildDemo.Hand(inChest, NORTH, "minecraft:raw_iron", 30));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "sorter", true, 1));
+        steps.add(new BuildDemo.Wait(30));
+        steps.add(new BuildDemo.Success(oneChest));
+        steps.add(say("sorter_ore", SORT_KEY, true));
+        steps.add(new BuildDemo.Hand(inChest, NORTH, "minecraft:cobblestone", 30));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "sorter_stone", true, 1));
+        steps.add(new BuildDemo.Wait(30));
+        steps.add(new BuildDemo.Success(twoChest));
+        steps.add(say("sorter_stone", SORT_KEY, true));
+        return new BuildDemo("awl_sorter", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.sorter_title"), PLATE_BIG, blocks, steps);
+    }
+
+    /** A Crushing Wheel's disc of radius {@code r} standing round {@code hub}, facing north (Shapes.inDisc). */
+    private static List<BuildDemo.Block> disc(int[] hub, int r, String id) {
+        List<BuildDemo.Block> out = new ArrayList<>();
+        for (int v = r; v >= -r; v--)
+            for (int u = -r; u <= r; u++)
+                if (com.jams.relicforge.core.rune.works.Shapes.inDisc(u, v, r)) out.add(new BuildDemo.Block(id, hub[0] + u, hub[1] + v, hub[2], 0));
+        return out;
+    }
+
+    /** A port's numeral as the world cuts it (ClientInscriptions.numeral): a square cartouche in the face's lower corner round 1 to 4 strokes. */
+    static double[][] numeral(int n) {
+        double u0 = 0.72, v0 = 0.72, u1 = 0.92, v1 = 0.92;
+        List<double[]> out = new ArrayList<>(List.of(new double[] {u0, v0, u1, v0}, new double[] {u1, v0, u1, v1}, new double[] {u1, v1, u0, v1},
+                new double[] {u0, v1, u0, v0}));
+        double step = (u1 - u0) / (n + 1);
+        for (int i = 1; i <= n; i++) out.add(new double[] {u0 + i * step, v0 + 0.04, u0 + i * step, v1 - 0.04});
+        return out.toArray(new double[0][]);
+    }
+
+    // --- rf792: machines joined ---------------------------------------------------------------------------
+
+    /** Groove runes (shapes as the rune data has them; BuildDemoTest checks): Channel, Conduit, and the Kiln's keystone. */
+    public static final String[][] GROOVES = {{"channel", "www"}, {"conduit", "wwww"}, {"kiln", "qwqwq"}};
+    static final int UP = 1, SOUTH = 3, EAST = 5;
+    private static final int PLATE_WIDE = 7, PER_FACE = 8;
+
+    /**
+     * The channel run in {@link #channels}: the crusher's Outflow, three floor faces, the barrel's Intake; each {x, y, z,
+     * face}. Public so BuildDemoTest can check each face joins the next as the game joins grooves.
+     */
+    public static final int[][] CHANNEL_RUN = {{3, 1, 3, NORTH}, {3, 0, 2, UP}, {4, 0, 2, UP}, {5, 0, 2, UP}, {6, 1, 2, WEST}};
+    /** The conduit run in {@link #conduits}: the Kiln's north wall, the plinth under it, the floor, the crusher's corner block. */
+    public static final int[][] CONDUIT_RUN = {{5, 2, 3, NORTH}, {5, 1, 3, NORTH}, {5, 0, 2, UP}, {4, 0, 2, UP}, {3, 0, 2, UP}, {2, 0, 2, UP}, {2, 1, 3, NORTH}};
+
+    /** Linking machines: the crusher's Outflow runs along Channels to an Intake on a barrel across the floor. */
+    public static BuildDemo channels() {
+        List<BuildDemo.Block> blocks = new ArrayList<>(wallAt(1, 3));
+        int[] key = {2, 2, 3}, in = {1, 1, 3}, inBarrel = {0, 1, 3}, out = {3, 1, 3}, barrel = {6, 1, 2};
+        blocks.add(new BuildDemo.Block("minecraft:barrel", inBarrel[0], inBarrel[1], inBarrel[2], 0));
+        blocks.add(new BuildDemo.Block("minecraft:barrel", barrel[0], barrel[1], barrel[2], 0));
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(blocks)));
+        steps.add(new BuildDemo.Writ(key, NORTH, "first", false, 1));
+        steps.add(new BuildDemo.Carve(in, WEST, rune(1).encode(), 1));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(say("channels_start", key, true));
+        steps.add(new BuildDemo.Carve(out, NORTH, rune(2).encode(), CARVE));
+        steps.add(new BuildDemo.Carve(barrel, WEST, rune(1).encode(), CARVE));
+        steps.add(say("channels_ports", barrel, false));
+        run(steps, CHANNEL_RUN);
+        steps.add(say("channels_run", new int[] {4, 0, 2}, true));
+        steps.add(new BuildDemo.Hand(inBarrel, NORTH, "minecraft:raw_iron", 30));
+        steps.add(new BuildDemo.Writ(key, NORTH, "first", true, 1));
+        double[][] slide = {{3.5, 1.25, 2.85}, {3.5, 1.08, 2.45}, {5.5, 1.08, 2.45}, {5.9, 1.25, 2.45}, {6.5, 1.4, 2.5}};
+        steps.add(new BuildDemo.Slide("grit", "grit", slide, 50));
+        steps.add(new BuildDemo.Success(barrel));
+        steps.add(say("channels_done", barrel, true));
+        return new BuildDemo("awl_channels", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.channels_title"), PLATE_WIDE, blocks, steps);
+    }
+
+    /** Feeding Mana: a Kiln burns shards, Conduits carry its Mana along the floor to the crusher. */
+    public static BuildDemo conduits() {
+        List<BuildDemo.Block> wheel = wallAt(0, 3), kiln = kiln();
+        List<BuildDemo.Block> blocks = new ArrayList<>(wheel);
+        blocks.addAll(kiln);
+        int[] key = {1, 2, 3}, kilnKey = {4, 2, 4}, feed = {4, 4, 4}, barrel = {4, 5, 4};
+        blocks.add(new BuildDemo.Block("minecraft:barrel", barrel[0], barrel[1], barrel[2], 0));
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(wheel)));
+        steps.add(new BuildDemo.Writ(key, NORTH, "first", false, 1));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(say("conduit_need", key, true));
+        steps.add(new BuildDemo.Show(at(kiln)));
+        steps.add(new BuildDemo.Hand(kilnKey, WEST, "artifact_awl", 30));
+        steps.add(new BuildDemo.Carve(kilnKey, WEST, groove(2).encode(), CARVE));
+        steps.add(new BuildDemo.Success(kilnKey));
+        steps.add(say("kiln", kilnKey, true));
+        steps.add(new BuildDemo.Carve(feed, UP, rune(1).encode(), CARVE));
+        steps.add(new BuildDemo.Show(List.of(barrel)));
+        steps.add(new BuildDemo.Hand(barrel, NORTH, "relic_shard", 30));
+        steps.add(say("fuel", barrel, false));
+        run(steps, CONDUIT_RUN);
+        steps.add(say("conduits", new int[] {3, 0, 2}, true));
+        // Mana runs down the run from the Kiln, face by face.
+        for (int[] f : CONDUIT_RUN) steps.add(new BuildDemo.Pour(new int[] {f[0], f[1], f[2]}, f[3], 1f, com.jams.relicforge.core.guide.Draw.MANA, 5));
+        steps.add(new BuildDemo.Success(key));
+        steps.add(say("conduit_run", key, true));
+        return new BuildDemo("awl_conduits", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.conduits_title"), PLATE_WIDE, blocks, steps);
+    }
+
+    /** A groove run cut face by face, each face's lines joining it to the faces before and after it. */
+    private static void run(List<BuildDemo.Step> steps, int[][] faces) {
+        for (int i = 0; i < faces.length; i++) {
+            List<double[]> lines = new ArrayList<>();
+            for (int j : new int[] {i - 1, i + 1}) {
+                if (j < 0 || j >= faces.length) continue;
+                com.jams.relicforge.core.rune.works.Side edge = com.jams.relicforge.core.rune.works.Grooves.edgeTo(face(faces[i]), face(faces[j]));
+                if (edge == null) continue;
+                double[] e = edgeUv(faces[i][3], edge);
+                lines.add(new double[] {0.5, 0.5, e[0], e[1]});
+            }
+            steps.add(new BuildDemo.Groove(new int[] {faces[i][0], faces[i][1], faces[i][2]}, faces[i][3], lines.toArray(new double[0][]), PER_FACE));
+        }
+    }
+
+    public static com.jams.relicforge.core.rune.works.Cell.Face face(int[] f) {
+        return new com.jams.relicforge.core.rune.works.Cell.Face(new com.jams.relicforge.core.rune.works.Cell(f[0], f[1], f[2]),
+                com.jams.relicforge.core.rune.works.Side.values()[f[3]]);
+    }
+
+    /** Where on face {@code face} (0 down to 5 east) the middle of its edge toward {@code edge} lies, as (u, v): as the world cuts it. */
+    static double[] edgeUv(int face, com.jams.relicforge.core.rune.works.Side edge) {
+        String name = com.jams.relicforge.core.rune.works.Side.values()[face].name().toLowerCase(java.util.Locale.ROOT);
+        double[] c = Slate.point(name, 0.5, 0.5);
+        double[] want = {c[0] + edge.dx * 0.5, c[1] + edge.dy * 0.5, c[2] + edge.dz * 0.5};
+        double[] best = null;
+        double bestD = Double.MAX_VALUE;
+        for (double[] uv : new double[][] {{0.5, 0}, {0.5, 1}, {0, 0.5}, {1, 0.5}}) {
+            double[] p = Slate.point(name, uv[0], uv[1]);
+            double d = (p[0] - want[0]) * (p[0] - want[0]) + (p[1] - want[1]) * (p[1] - want[1]) + (p[2] - want[2]) * (p[2] - want[2]);
+            if (d < bestD) {
+                bestD = d;
+                best = uv;
+            }
+        }
+        return best;
+    }
+
+    /** {@link #GROOVES}' {@code i}th rune, in the middle of the slate. */
+    public static Stroke groove(int i) {
+        return middle(GROOVES[i][1]);
+    }
+
+    /** A 3 by 3 stone-brick wall from x {@code x0}, standing at z {@code z}: a Crude Crushing Wheel's frame. */
+    private static List<BuildDemo.Block> wallAt(int x0, int z) {
+        List<BuildDemo.Block> out = new ArrayList<>();
+        for (int y = 1; y <= 3; y++) for (int x = x0; x < x0 + 3; x++) out.add(new BuildDemo.Block("minecraft:stone_bricks", x, y, z, 0));
+        return out;
+    }
+
+    /** A Kiln: a 3 by 3 plinth, on it a flue three high at (5, 2..4, 4) walled on its four sides. */
+    private static List<BuildDemo.Block> kiln() {
+        List<BuildDemo.Block> out = new ArrayList<>();
+        for (int z = 3; z <= 5; z++) for (int x = 4; x <= 6; x++) out.add(new BuildDemo.Block("minecraft:stone_bricks", x, 1, z, 0));
+        for (int y = 2; y <= 4; y++)
+            for (int[] w : new int[][] {{4, 4}, {6, 4}, {5, 3}, {5, 5}}) out.add(new BuildDemo.Block("minecraft:stone_bricks", w[0], y, w[1], 0));
+        return out;
     }
 
     /** {@link #MACHINE}'s {@code i}th rune, in the middle of the slate. */
     public static Stroke rune(int i) {
-        String shape = MACHINE[i][1];
+        return middle(MACHINE[i][1]);
+    }
+
+    /** A rune of {@code shape} near the middle of the slate. */
+    private static Stroke middle(String shape) {
         for (int d = 0; d < 6; d++) {
             Stroke s = Stroke.draw(shape, new Hex(-1, 0), d);
             if (Slate.fits(s)) return s;

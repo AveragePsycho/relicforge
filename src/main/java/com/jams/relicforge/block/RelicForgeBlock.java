@@ -123,9 +123,9 @@ public class RelicForgeBlock extends BaseEntityBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        double x = pos.getX() + 0.5, y = pos.getY() + 0.9, z = pos.getZ() + 0.5;
-        if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.SMALL_FLAME, x + (random.nextDouble() - 0.5) * 0.6, y, z + (random.nextDouble() - 0.5) * 0.6, 0, 0.01, 0);
-        if (random.nextInt(6) == 0) level.addParticle(ParticleTypes.LAVA, x, y, z, 0, 0, 0);
+        // rf779e (Jams 2026-11-09): the Casting Forge is a kiln door, not a hearth: no flames or molten spits off it. The melt
+        // shows (and bubbles) in the kiln's hollow (client.workshop.ClientCastFx); the door only crackles.
+        double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
         if (random.nextInt(40) == 0) level.playLocalSound(x, y, z, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 0.7f, 0.9f, false);
     }
 }

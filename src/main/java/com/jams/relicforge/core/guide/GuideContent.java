@@ -269,7 +269,9 @@ final class GuideContent {
                 // the dots a writ is cut on, named part by part.
                 .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.STEPS), cap("runes", "writ_steps"))
                 // rf791 (Jams 2026-11-09): a first machine built and run, and a writ gone wrong put right, as Ponder scenes.
-                .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_machine", "awl_writ_wrong"), cap("runes", "watch_machine"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_machine", "awl_writ_wrong", "awl_sorter"), cap("runes", "watch_machine"))
+                // rf792: machines joined: Channels between them, Mana from a Kiln by Conduit.
+                .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_channels", "awl_conduits"), cap("runes", "watch_links"))
                 // Jams (2026-10-27): the module runes and the first shapes stay open, so a reader can carve the keystone that writes the rest in.
                 .page(() -> new RuneTable(RuneTable.WORKS), cap("runes", "works"))
                 .page(() -> new ShapeModels(ShapeModels.FIRST), cap("runes", "shapes_first"))

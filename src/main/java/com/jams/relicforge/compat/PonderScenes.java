@@ -122,7 +122,8 @@ final class PonderScenes implements PonderPlugin {
     static void play(BuildDemo demo, SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(demo.id(), BuildDemo.render(demo.title(), PonderScenes::raw));
         scene.addInstruction(ps -> CAPTIONS.remove(ps));
-        boolean carves = demo.steps().stream().anyMatch(st -> st instanceof BuildDemo.Carve || st instanceof BuildDemo.Pour || st instanceof BuildDemo.Writ);
+        boolean carves = demo.steps().stream().anyMatch(st -> st instanceof BuildDemo.Carve || st instanceof BuildDemo.Pour || st instanceof BuildDemo.Writ
+                || st instanceof BuildDemo.Groove);
         if (carves) {
             java.util.Map<BlockPos, BlockState> states = new java.util.HashMap<>();
             for (BuildDemo.Block b : demo.blocks()) {
@@ -194,6 +195,16 @@ final class PonderScenes implements PonderPlugin {
                 walk(scene, w, mobs);
             } else if (step instanceof BuildDemo.Writ w) {
                 writ(scene, w, writs);
+            } else if (step instanceof BuildDemo.Groove g) {
+                BlockPos pos = new BlockPos(g.at()[0], g.at()[1], g.at()[2]);
+                Direction dir = Direction.from3DDataValue(g.face());
+                for (int i = 1; i <= g.ticks(); i++) {
+                    double drawn = i / (double) g.ticks();
+                    scene.addInstruction(ps -> runes(ps).groove(pos, dir, g.lines(), drawn));
+                    scene.idle(1);
+                }
+            } else if (step instanceof BuildDemo.Slide sl) {
+                slide(scene, sl, mobs);
             }
         }
         scene.markAsFinished();
@@ -262,6 +273,47 @@ final class PonderScenes implements PonderPlugin {
         PonderRunes r = RUNES.get(ps);
         // A scene played before its runes were set up has nothing to draw on (shouldn't happen: they're its first beat).
         return r != null ? r : new PonderRunes(java.util.Map.of());
+    }
+
+    /** rf792: an item sliding along a groove's run, point to point at an even pace, bobbing as a dropped item does. */
+    private static void slide(SceneBuilder scene, BuildDemo.Slide sl, java.util.Map<String, ElementLink<EntityElement>> mobs) {
+        double[][] pts = sl.points();
+        if (pts.length < 2) return;
+        Item item = ForgeRegistries.ITEMS.getValue(sl.item().contains(":") ? new ResourceLocation(sl.item()) : RelicForge.id(sl.item()));
+        if (item == null) return;
+        ElementLink<EntityElement> link = mobs.get(sl.name());
+        if (link == null) {
+            double[] a = pts[0];
+            link = scene.world().createEntity(level -> {
+                net.minecraft.world.entity.item.ItemEntity e = new net.minecraft.world.entity.item.ItemEntity(level, a[0], a[1], a[2], new ItemStack(item));
+                e.setNoGravity(true);
+                e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                e.setPickUpDelay(32767);
+                return e;
+            });
+            mobs.put(sl.name(), link);
+        }
+        double total = 0;
+        double[] lens = new double[pts.length - 1];
+        for (int i = 0; i + 1 < pts.length; i++) {
+            lens[i] = Math.sqrt(Math.pow(pts[i + 1][0] - pts[i][0], 2) + Math.pow(pts[i + 1][1] - pts[i][1], 2) + Math.pow(pts[i + 1][2] - pts[i][2], 2));
+            total += lens[i];
+        }
+        ElementLink<EntityElement> it = link;
+        for (int t = 1; t <= sl.ticks(); t++) {
+            double along = total * t / sl.ticks();
+            int seg = 0;
+            while (seg < lens.length - 1 && along > lens[seg]) along -= lens[seg++];
+            double f = lens[seg] < 1e-9 ? 1 : Math.min(1, along / lens[seg]);
+            double[] a = pts[seg], b = pts[seg + 1];
+            double x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, z = a[2] + (b[2] - a[2]) * f;
+            scene.world().modifyEntity(it, e -> {
+                e.setOldPosAndRot();
+                e.setPos(x, y, z);
+                e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            });
+            scene.idle(1);
+        }
     }
 
     /** A creature walking a straight line a tick at a time, facing where it goes, legs swinging. */

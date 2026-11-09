@@ -13970,6 +13970,23 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf792: Runic Awling in Ponder, machines joined (Jams 2026-11-09, "continue with the implementation")
+
+Not playtested; compiled against the real Ponder only by the GitHub build.
+- `awl_channels`: the crusher's Outflow on its wall, Channels on the plate's top round the inside corner, an Intake carved on
+  a barrel; ore in, grit slides along the run (an ItemEntity moved tick by tick, BuildDemo `Slide`) into the barrel.
+- `awl_conduits`: a Kiln (3x3 plinth, flue 3 tall walled on four sides, keystone on its west wall), an Intake under a barrel
+  of shards on its wall top, Conduits from its north wall down the plinth and along the floor to the wheel, Mana poured
+  along them face by face.
+- New BuildDemo step `Groove(at, face, lines, ticks)`: a joined groove cut as the world cuts it (centre to each joining
+  edge); AwlDemo.run works the lines out with core Grooves.edgeTo. `ClientInscriptions.drawLines` draws them (drawCut now
+  goes through it). PonderRunes takes the block from the scene's level, so the base plate's stone shows in its grooves.
+- BuildDemoTest.grooveRunsJoinAsTheGameJoinsThem: each run joins face to face by Grooves.links over the scene's blocks,
+  and the Kiln and wheel form by Shapes.find.
+- `awl_sorter`: a 7-wide Tempered wheel (deepslate bricks) with QuillDemo's sorter writ (Take, Is, Ore: right to Deed I and
+  Give I, straight on to Deed II and Give II), Intake and Outflows I and II along its foot (numerals cut as the world cuts
+  them), raw iron run to Outflow I, cobblestone to II. AwlDemo.writ("sorter"/"sorter_stone") reads QuillDemo.scene.
+
 ## rf791: Runic Awling in Ponder, a first machine (Jams 2026-11-09, "continue with the initial machines")
 
 Jams checked rf790 in game: working. Not playtested yet; compiled against the real Ponder only by the GitHub build.
