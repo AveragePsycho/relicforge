@@ -32,6 +32,9 @@ final class PonderRunes extends PonderElementBase implements PonderSceneElement 
         final BlockState state;
         final List<Stroke> strokes = new ArrayList<>();
         final List<Double> drawn = new ArrayList<>();
+        /** rf792: a groove's lines (u0, v0, u1, v1), and how far they're cut. */
+        final List<double[]> lines = new ArrayList<>();
+        double linesDrawn;
         float fill;
         int colour;
 
@@ -80,6 +83,13 @@ final class PonderRunes extends PonderElementBase implements PonderSceneElement 
         } else c.drawn.set(i, drawn);
     }
 
+    /** rf792: a groove's {@code lines} cut into the face as far as {@code drawn} (0-1), beside any rune on it. */
+    void groove(BlockPos pos, Direction dir, double[][] lines, double drawn) {
+        Cut c = cut(pos, dir);
+        if (c.lines.isEmpty()) for (double[] l : lines) c.lines.add(l);
+        c.linesDrawn = drawn;
+    }
+
     /** The face's grooves {@code fill} full of {@code colour} (ARGB). */
     void pour(BlockPos pos, Direction dir, float fill, int colour) {
         Cut c = cut(pos, dir);
@@ -117,11 +127,16 @@ final class PonderRunes extends PonderElementBase implements PonderSceneElement 
         var pose = graphics.pose().last();
         for (Cut c : cuts.values()) {
             if (writs.containsKey(c.pos.asLong() * 6 + c.dir.ordinal())) continue;
+            // The block as the scene has it (the base plate's stone too), for the groove walls' texture.
+            BlockState there = world.getBlockState(c.pos);
+            BlockState state = there.isAir() ? c.state : there;
             // A face is drawn stroke by stroke: the finished ones whole, the one being cut as far as the awl has gone.
             for (int i = 0; i < c.strokes.size(); i++) {
                 List<Stroke> one = List.of(c.strokes.get(i));
-                ClientInscriptions.drawCut(buffer, pose, c.pos, c.dir, one, c.drawn.get(i), c.fill, c.colour, c.state, LightTexture.FULL_BRIGHT, 6);
+                ClientInscriptions.drawCut(buffer, pose, c.pos, c.dir, one, c.drawn.get(i), c.fill, c.colour, state, LightTexture.FULL_BRIGHT, 6);
             }
+            if (!c.lines.isEmpty())
+                ClientInscriptions.drawLines(buffer, pose, c.pos, c.dir, c.lines, c.linesDrawn, c.fill, c.colour, state, LightTexture.FULL_BRIGHT, 6);
         }
         for (Writ w : writs.values())
             com.jams.relicforge.client.rune.ClientWrits.drawWrit(buffer, graphics.pose(), world, w.anchor, w.side, w.colour, w.cells, w.path, w.cutting, w.part,

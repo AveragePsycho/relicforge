@@ -30,7 +30,7 @@ public final class AwlDemo {
     private static final int PLATE = 5, CARVE = 30;
 
     public static List<BuildDemo> all() {
-        return List.of(carve(), array(), machine(), wrong());
+        return List.of(carve(), array(), machine(), wrong(), channels(), conduits());
     }
 
     // --- rf791: a first machine ---------------------------------------------------------------------------
@@ -107,9 +107,143 @@ public final class AwlDemo {
         return com.jams.relicforge.core.guide.visual.QuillDemo.machine(name.endsWith("_wrong"), ran);
     }
 
+    // --- rf792: machines joined ---------------------------------------------------------------------------
+
+    /** Groove runes (shapes as the rune data has them; BuildDemoTest checks): Channel, Conduit, and the Kiln's keystone. */
+    public static final String[][] GROOVES = {{"channel", "www"}, {"conduit", "wwww"}, {"kiln", "qwqwq"}};
+    static final int UP = 1, SOUTH = 3, EAST = 5;
+    private static final int PLATE_WIDE = 7, PER_FACE = 8;
+
+    /**
+     * The channel run in {@link #channels}: the crusher's Outflow, three floor faces, the barrel's Intake; each {x, y, z,
+     * face}. Public so BuildDemoTest can check each face joins the next as the game joins grooves.
+     */
+    public static final int[][] CHANNEL_RUN = {{3, 1, 3, NORTH}, {3, 0, 2, UP}, {4, 0, 2, UP}, {5, 0, 2, UP}, {6, 1, 2, WEST}};
+    /** The conduit run in {@link #conduits}: the Kiln's north wall, the plinth under it, the floor, the crusher's corner block. */
+    public static final int[][] CONDUIT_RUN = {{5, 2, 3, NORTH}, {5, 1, 3, NORTH}, {5, 0, 2, UP}, {4, 0, 2, UP}, {3, 0, 2, UP}, {2, 0, 2, UP}, {2, 1, 3, NORTH}};
+
+    /** Linking machines: the crusher's Outflow runs along Channels to an Intake on a barrel across the floor. */
+    public static BuildDemo channels() {
+        List<BuildDemo.Block> blocks = new ArrayList<>(wallAt(1, 3));
+        int[] key = {2, 2, 3}, in = {1, 1, 3}, inBarrel = {0, 1, 3}, out = {3, 1, 3}, barrel = {6, 1, 2};
+        blocks.add(new BuildDemo.Block("minecraft:barrel", inBarrel[0], inBarrel[1], inBarrel[2], 0));
+        blocks.add(new BuildDemo.Block("minecraft:barrel", barrel[0], barrel[1], barrel[2], 0));
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(blocks)));
+        steps.add(new BuildDemo.Writ(key, NORTH, "first", false, 1));
+        steps.add(new BuildDemo.Carve(in, WEST, rune(1).encode(), 1));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(say("channels_start", key, true));
+        steps.add(new BuildDemo.Carve(out, NORTH, rune(2).encode(), CARVE));
+        steps.add(new BuildDemo.Carve(barrel, WEST, rune(1).encode(), CARVE));
+        steps.add(say("channels_ports", barrel, false));
+        run(steps, CHANNEL_RUN);
+        steps.add(say("channels_run", new int[] {4, 0, 2}, true));
+        steps.add(new BuildDemo.Hand(inBarrel, NORTH, "minecraft:raw_iron", 30));
+        steps.add(new BuildDemo.Writ(key, NORTH, "first", true, 1));
+        double[][] slide = {{3.5, 1.25, 2.85}, {3.5, 1.08, 2.45}, {5.5, 1.08, 2.45}, {5.9, 1.25, 2.45}, {6.5, 1.4, 2.5}};
+        steps.add(new BuildDemo.Slide("grit", "grit", slide, 50));
+        steps.add(new BuildDemo.Success(barrel));
+        steps.add(say("channels_done", barrel, true));
+        return new BuildDemo("awl_channels", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.channels_title"), PLATE_WIDE, blocks, steps);
+    }
+
+    /** Feeding Mana: a Kiln burns shards, Conduits carry its Mana along the floor to the crusher. */
+    public static BuildDemo conduits() {
+        List<BuildDemo.Block> wheel = wallAt(0, 3), kiln = kiln();
+        List<BuildDemo.Block> blocks = new ArrayList<>(wheel);
+        blocks.addAll(kiln);
+        int[] key = {1, 2, 3}, kilnKey = {4, 2, 4}, feed = {4, 4, 4}, barrel = {4, 5, 4};
+        blocks.add(new BuildDemo.Block("minecraft:barrel", barrel[0], barrel[1], barrel[2], 0));
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(wheel)));
+        steps.add(new BuildDemo.Writ(key, NORTH, "first", false, 1));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(say("conduit_need", key, true));
+        steps.add(new BuildDemo.Show(at(kiln)));
+        steps.add(new BuildDemo.Hand(kilnKey, WEST, "artifact_awl", 30));
+        steps.add(new BuildDemo.Carve(kilnKey, WEST, groove(2).encode(), CARVE));
+        steps.add(new BuildDemo.Success(kilnKey));
+        steps.add(say("kiln", kilnKey, true));
+        steps.add(new BuildDemo.Carve(feed, UP, rune(1).encode(), CARVE));
+        steps.add(new BuildDemo.Show(List.of(barrel)));
+        steps.add(new BuildDemo.Hand(barrel, NORTH, "relic_shard", 30));
+        steps.add(say("fuel", barrel, false));
+        run(steps, CONDUIT_RUN);
+        steps.add(say("conduits", new int[] {3, 0, 2}, true));
+        // Mana runs down the run from the Kiln, face by face.
+        for (int[] f : CONDUIT_RUN) steps.add(new BuildDemo.Pour(new int[] {f[0], f[1], f[2]}, f[3], 1f, com.jams.relicforge.core.guide.Draw.MANA, 5));
+        steps.add(new BuildDemo.Success(key));
+        steps.add(say("conduit_run", key, true));
+        return new BuildDemo("awl_conduits", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.conduits_title"), PLATE_WIDE, blocks, steps);
+    }
+
+    /** A groove run cut face by face, each face's lines joining it to the faces before and after it. */
+    private static void run(List<BuildDemo.Step> steps, int[][] faces) {
+        for (int i = 0; i < faces.length; i++) {
+            List<double[]> lines = new ArrayList<>();
+            for (int j : new int[] {i - 1, i + 1}) {
+                if (j < 0 || j >= faces.length) continue;
+                com.jams.relicforge.core.rune.works.Side edge = com.jams.relicforge.core.rune.works.Grooves.edgeTo(face(faces[i]), face(faces[j]));
+                if (edge == null) continue;
+                double[] e = edgeUv(faces[i][3], edge);
+                lines.add(new double[] {0.5, 0.5, e[0], e[1]});
+            }
+            steps.add(new BuildDemo.Groove(new int[] {faces[i][0], faces[i][1], faces[i][2]}, faces[i][3], lines.toArray(new double[0][]), PER_FACE));
+        }
+    }
+
+    public static com.jams.relicforge.core.rune.works.Cell.Face face(int[] f) {
+        return new com.jams.relicforge.core.rune.works.Cell.Face(new com.jams.relicforge.core.rune.works.Cell(f[0], f[1], f[2]),
+                com.jams.relicforge.core.rune.works.Side.values()[f[3]]);
+    }
+
+    /** Where on face {@code face} (0 down to 5 east) the middle of its edge toward {@code edge} lies, as (u, v): as the world cuts it. */
+    static double[] edgeUv(int face, com.jams.relicforge.core.rune.works.Side edge) {
+        String name = com.jams.relicforge.core.rune.works.Side.values()[face].name().toLowerCase(java.util.Locale.ROOT);
+        double[] c = Slate.point(name, 0.5, 0.5);
+        double[] want = {c[0] + edge.dx * 0.5, c[1] + edge.dy * 0.5, c[2] + edge.dz * 0.5};
+        double[] best = null;
+        double bestD = Double.MAX_VALUE;
+        for (double[] uv : new double[][] {{0.5, 0}, {0.5, 1}, {0, 0.5}, {1, 0.5}}) {
+            double[] p = Slate.point(name, uv[0], uv[1]);
+            double d = (p[0] - want[0]) * (p[0] - want[0]) + (p[1] - want[1]) * (p[1] - want[1]) + (p[2] - want[2]) * (p[2] - want[2]);
+            if (d < bestD) {
+                bestD = d;
+                best = uv;
+            }
+        }
+        return best;
+    }
+
+    /** {@link #GROOVES}' {@code i}th rune, in the middle of the slate. */
+    public static Stroke groove(int i) {
+        return middle(GROOVES[i][1]);
+    }
+
+    /** A 3 by 3 stone-brick wall from x {@code x0}, standing at z {@code z}: a Crude Crushing Wheel's frame. */
+    private static List<BuildDemo.Block> wallAt(int x0, int z) {
+        List<BuildDemo.Block> out = new ArrayList<>();
+        for (int y = 1; y <= 3; y++) for (int x = x0; x < x0 + 3; x++) out.add(new BuildDemo.Block("minecraft:stone_bricks", x, y, z, 0));
+        return out;
+    }
+
+    /** A Kiln: a 3 by 3 plinth, on it a flue three high at (5, 2..4, 4) walled on its four sides. */
+    private static List<BuildDemo.Block> kiln() {
+        List<BuildDemo.Block> out = new ArrayList<>();
+        for (int z = 3; z <= 5; z++) for (int x = 4; x <= 6; x++) out.add(new BuildDemo.Block("minecraft:stone_bricks", x, 1, z, 0));
+        for (int y = 2; y <= 4; y++)
+            for (int[] w : new int[][] {{4, 4}, {6, 4}, {5, 3}, {5, 5}}) out.add(new BuildDemo.Block("minecraft:stone_bricks", w[0], y, w[1], 0));
+        return out;
+    }
+
     /** {@link #MACHINE}'s {@code i}th rune, in the middle of the slate. */
     public static Stroke rune(int i) {
-        String shape = MACHINE[i][1];
+        return middle(MACHINE[i][1]);
+    }
+
+    /** A rune of {@code shape} near the middle of the slate. */
+    private static Stroke middle(String shape) {
         for (int d = 0; d < 6; d++) {
             Stroke s = Stroke.draw(shape, new Hex(-1, 0), d);
             if (Slate.fits(s)) return s;

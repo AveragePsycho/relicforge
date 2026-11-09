@@ -502,6 +502,17 @@ public final class ClientInscriptions {
         Face f = new Face(pos, dir, strokes, fill, color & 0xFFFFFF, false, 0, false, (byte) 0, 0);
         List<double[]> all = new ArrayList<>();
         strokes(f, all);
+        drawLines(buffers, pose, pos, dir, all, drawn, fill, color, state, light, dist);
+    }
+
+    /**
+     * rf792: lines cut into a face (u0, v0, u1, v1 on it: a groove's run to the edges it joins), drawn somewhere other
+     * than the level as {@link #drawCut} draws runes: as far as {@code drawn} (0-1) of their length, {@code fill} full.
+     */
+    public static void drawLines(net.minecraft.client.renderer.MultiBufferSource buffers, PoseStack.Pose pose, BlockPos pos, Direction dir,
+                                 List<double[]> all, double drawn, float fill, int color, BlockState state, int light, double dist) {
+        if (all.isEmpty() || drawn <= 0) return;
+        Face f = new Face(pos, dir, List.of(), fill, color & 0xFFFFFF, false, 0, false, (byte) 0, 0);
         double total = 0;
         for (double[] seg : all) total += Math.hypot(seg[2] - seg[0], seg[3] - seg[1]);
         double left = total * Math.min(1, drawn);

@@ -206,7 +206,13 @@ public final class ScenePlayer implements Visual {
         if (id.startsWith("awl_")) {
             // Runic Awling: the guide's own drawings of the same thing (the slate, the array at work, a first writ cut and run).
             if (stand == null || !standFor.equals(id)) {
-                stand = id.equals("awl_array") ? new ArrayDemo() : id.equals("awl_carve") ? new SlateDemo() : new QuillDemo(QuillDemo.FIRST);
+                stand = switch (id) {
+                    case "awl_array" -> new ArrayDemo();
+                    case "awl_carve" -> new SlateDemo();
+                    case "awl_channels" -> new WorksPlans(WorksPlans.Plan.ORE);
+                    case "awl_conduits" -> new WorksPlans(WorksPlans.Plan.POWER);
+                    default -> new QuillDemo(QuillDemo.FIRST);
+                };
                 standFor = id;
             }
             stand.draw(c, x, y, w, h, partial);
