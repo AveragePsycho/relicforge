@@ -79,7 +79,7 @@ TREE = {
              {'tick': {'trigger': 'minecraft:tick'}}, None, False),
     # The workshop.
     'main/shard': ('main/root', 'relicforge:relic_shard', 'task', 'Splinters',
-              'Pick up a relic shard. Monsters drop them; hold use with ten of one rank to fuse a relic.',
+              'Pick up a relic shard. Monsters drop them, and ten of one rank fuse into a relic.',
               {'shard': has('relicforge:relic_shard')}, None, False),
     'main/hearth': ('main/shard', 'relicforge:relic_forge', 'task', 'Kindling',
                'Build the Hearth, the Relic Forge itself.', {'hearth': has('relicforge:relic_forge')}, None, False),

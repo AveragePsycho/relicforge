@@ -9,7 +9,7 @@ KEYS = {
     "rune.relicforge.name.conservator": "Conservator",
     "rune.relicforge.what.conservator": "The keystone of a Conservator: keeps a Preservation Order over the ground around it",
     "works.relicforge.module.conservator": "Conservator",
-    "works.relicforge.how.conservator": "A square plinth of frame 3 or 5 across with an upright on each corner. Switch on its orders below; each costs Mana a second, more for a bigger box, and every thing it turns aside costs more. You and your Crew are never bound.",
+    "works.relicforge.how.conservator": "A square plinth of frame 3 or 5 across with an upright on each corner. Its orders switch on below. Each costs Mana a second, more for a bigger box, and every thing it turns aside costs more. You and your Crew are never bound.",
     "guide.relicforge.ui.works.size.conservator": "3 or 5 across",
     "guide.relicforge.ui.works.shape.conservator": "Conservator: a square plinth of frame blocks 3 or 5 across, standing alone, an upright on each corner, carved on the plinth. Its box reaches 2, 4 or 8 blocks out (Crude, Tempered, Resonant), 2 more from a wide plinth.",
     "guide.relicforge.page.runes.conservator_rune": "A Conservator keeps ground. Its page switches its orders on: Hold, Bar, Dam, Fix, Bolt, Plumb and Unsnared. Nothing guards the Conservator itself.",

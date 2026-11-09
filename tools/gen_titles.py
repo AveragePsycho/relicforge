@@ -123,7 +123,7 @@ THEMES = {
         marks=[taken("any", -0.05, -0.08), a(HP), dealt("melee", 0.06, 0.09), a(SPEED)],
         quirks=[
             quirk("Iron golems take you for a stray and follow you about.", oddity=attitude("minecraft:iron_golem", "follow")),
-            quirk("Armorers sell to you dearly; they take it personally.", oddity=trade("minecraft:armorer", 0.25)),
+            quirk("Armorers sell to you dearly. They take it personally.", oddity=trade("minecraft:armorer", 0.25)),
             quirk("You move a little lighter, and arrows find you a little easier.", stat("move_speed", 0.02, 0.04, "armor", -1, -1)),
         ]),
     "brink": dict(
@@ -137,7 +137,7 @@ THEMES = {
         quirks=[
             quirk("Your heart is loud when you are low: those near can hear it.", oddity=habit("minecraft:block.note_block.basedrum", "low")),
             quirk("Healing is a little slower on you, as if it doesn't quite believe you.", stat("healing_power", -0.06, -0.04)),
-            quirk("Wolves won't hunt with you; they can smell how close you came.", oddity=attitude("minecraft:wolf", "fear")),
+            quirk("Wolves won't hunt with you. They can smell how close you came.", oddity=attitude("minecraft:wolf", "fear")),
         ]),
     "bare_hands": dict(
         match=["bare_hands"], conduct="bare_handed", weight=10,
@@ -162,7 +162,7 @@ THEMES = {
         marks=[a(HP), a(DMG), attr("might", 0.05, 0.08), attr("vitality", 0.05, 0.08)],
         quirks=[
             quirk("Relic bearers mark you as easy prey and come for you first.", oddity=attitude("@bearer", "resent")),
-            quirk("The Ledger's clerks talk about you; its hunters find you from further off.", oddity=notice(0.25)),
+            quirk("The Ledger's clerks talk about you, so its hunters find you from further off.", oddity=notice(0.25)),
             quirk("Facsimiles find you hard to read and lose interest sooner.", oddity=notice(-0.2)),
         ]),
     "heights": dict(
@@ -176,7 +176,7 @@ THEMES = {
         quirks=[
             quirk("Phantoms won't come near you.", oddity=attitude("minecraft:phantom", "fear")),
             quirk("Feathers drift off you as you run.", oddity=trace("minecraft:white_ash", "sprint")),
-            quirk("Parrots perch on nothing near you; they follow you instead.", oddity=attitude("minecraft:parrot", "follow")),
+            quirk("Parrots perch on nothing near you. They follow you instead.", oddity=attitude("minecraft:parrot", "follow")),
         ]),
     "drowned": dict(
         match=["drowned", "abyss", "aquatic"], weight=10,
@@ -189,7 +189,7 @@ THEMES = {
         quirks=[
             quirk("Rain mends you a little.", gear("interval", [{"type": "heal", "share": 0.02, "target": "self"}], {"seconds": 5, "world": "rain", "self": "wet"})),
             quirk("Drowned ignore you, mistaking you for one of their own.", oddity=attitude("minecraft:drowned", "ignore")),
-            quirk("Fishermen sell to you cheaply; you smell of the sea.", oddity=trade("minecraft:fisherman", -0.2)),
+            quirk("Fishermen sell to you cheaply. You smell of the sea.", oddity=trade("minecraft:fisherman", -0.2)),
         ]),
     "fire": dict(
         match=["fire", "nether", "element:fire"], weight=10,
@@ -215,7 +215,7 @@ THEMES = {
         quirks=[
             quirk("Bats follow you around like moths around a lamp.", oddity=attitude("minecraft:bat", "follow")),
             quirk("Bright sun makes you squint: a little weaker at noon.", gear("interval", [me("minecraft:weakness", 4)], {"seconds": 3, "world": ["day", "open_sky"]})),
-            quirk("Spiders ignore you; you smell of their places.", oddity=attitude("minecraft:spider", "ignore")),
+            quirk("Spiders ignore you. You smell of their places.", oddity=attitude("minecraft:spider", "ignore")),
         ]),
     "odd_tool": dict(
         match=["odd_tool"], weight=10,
@@ -279,7 +279,7 @@ THEMES = {
         marks=[a(HP), dealt("any", 0.04, 0.07), attr("max_mana", 0.06, 0.1)],
         quirks=[
             quirk("Cats will have nothing to do with you.", oddity=attitude("minecraft:cat", "fear")),
-            quirk("Wandering traders sell to you dearly; they've heard about you.", oddity=trade("minecraft:wandering_trader", 0.2)),
+            quirk("Wandering traders sell to you dearly. They've heard about you.", oddity=trade("minecraft:wandering_trader", 0.2)),
             quirk("You talk to yourself, and things answer.", oddity=habit("minecraft:ambient.cave", "night")),
         ]),
     "blight": dict(
@@ -395,7 +395,7 @@ THEMES = {
         ],
         marks=[taken("magic", -0.1, -0.15), attr("spirit", 0.05, 0.08), dealt("magic", 0.08, 0.12)],
         quirks=[
-            quirk("Witches leave you alone; you smell like them.", oddity=attitude("minecraft:witch", "ignore")),
+            quirk("Witches leave you alone. You smell like them.", oddity=attitude("minecraft:witch", "ignore")),
             quirk("You eat like a bird: food fills you a little less.", stat("health_regen", -0.1, -0.05)),
             quirk("Spores drift off you.", oddity=trace("minecraft:spore_blossom_air", "walk")),
         ]),
@@ -435,7 +435,7 @@ THEMES = {
         marks=[dealt("any", 0.05, 0.08), attr("finesse", 0.05, 0.08), a(SPEED)],
         quirks=[
             quirk("The first hit you take each fight rings like glass.", oddity=habit("minecraft:block.glass.break", "hurt")),
-            quirk("Toolsmiths sell to you cheaply; you never wear anything out.", oddity=trade("minecraft:toolsmith", -0.15)),
+            quirk("Toolsmiths sell to you cheaply. You never wear anything out.", oddity=trade("minecraft:toolsmith", -0.15)),
             quirk("Vexes come for you first.", oddity=attitude("minecraft:vex", "resent")),
         ]),
     # --- rf402: new themes ---------------------------------------------------------------------------------------
@@ -476,7 +476,7 @@ THEMES = {
         quirks=[
             quirk("While you sneak you are hard to see.", oddity=effect("minecraft:invisibility", "sneak")),
             quirk("Sunlight glares off you: you glow by day.", oddity=effect("minecraft:glowing", "day")),
-            quirk("Cats follow you; they know one of their own.", oddity=attitude("minecraft:cat", "follow")),
+            quirk("Cats follow you. They know one of their own.", oddity=attitude("minecraft:cat", "follow")),
         ]),
     "wither": dict(
         match=["wither"], weight=10,
@@ -501,7 +501,7 @@ THEMES = {
         marks=[taken("freeze", -0.4, -0.6), dealt("relicforge:cold", 0.1, 0.14), attr("vitality", 0.05, 0.08), a(ARMOR)],
         quirks=[
             quirk("Snowflakes drift off you.", oddity=trace("minecraft:snowflake", "walk")),
-            quirk("Strays leave you be; you're as cold as they are.", oddity=attitude("minecraft:stray", "ignore")),
+            quirk("Strays leave you be. You're as cold as they are.", oddity=attitude("minecraft:stray", "ignore")),
             quirk("Warm places make you sluggish.", gear("interval", [me("minecraft:slowness", 4)], {"seconds": 3, "dimension": "minecraft:the_nether"})),
         ]),
     "blind": dict(
@@ -539,7 +539,7 @@ THEMES = {
         ],
         marks=[a(HP), dealt("vs:monster", 0.05, 0.08), a(SPEED)],
         quirks=[
-            quirk("Wild animals no longer bolt from you; some even follow.", oddity=attitude("@animal", "follow")),
+            quirk("Wild animals no longer bolt from you, and some even follow.", oddity=attitude("@animal", "follow")),
             quirk("Shepherds sell to you cheaply.", oddity=trade("minecraft:shepherd", -0.2)),
             quirk("You find wheat seeds in your pockets.", oddity=find("minecraft:wheat_seeds", 10)),
         ]),
@@ -695,7 +695,7 @@ THEMES = {
         ],
         marks=[a(HP), a(DMG), attr("max_mana", 0.05, 0.08), attr("max_stamina", 0.05, 0.08)],
         quirks=[
-            quirk("Villagers sell to you a little cheaper; they've heard of you.", oddity=trade("*", -0.05)),
+            quirk("Villagers sell to you a little cheaper. They've heard of you.", oddity=trade("*", -0.05)),
             quirk("The Ledger's hunters find you from a little further.", oddity=notice(0.1)),
             quirk("A little brass glint follows you.", oddity=trace("minecraft:wax_on", "sprint")),
         ]),
@@ -723,7 +723,7 @@ THEMES = {
         marks=[dealt("vs:blight", 0.1, 0.14), taken("from:blight", -0.08, -0.12), a(ARMOR)],
         quirks=[
             quirk("Spores drift after you, sleepy and harmless.", oddity=trace("minecraft:spore_blossom_air", "walk")),
-            quirk("You walk softly; your steps barely sound.", oddity=habit("minecraft:block.wood.step", "dark")),
+            quirk("You walk softly, and your steps barely sound.", oddity=habit("minecraft:block.wood.step", "dark")),
             quirk("Ash settles on you at night.", oddity=trace("minecraft:ash", "night")),
         ]),
     "finished_dish": dict(
@@ -749,7 +749,7 @@ THEMES = {
         marks=[dealt("vs:department_head", 0.1, 0.15), dealt("vs:boss", 0.05, 0.08), taken("from:boss", -0.05, -0.08)],
         quirks=[
             quirk("A bell rings once when you start a fight, like a desk bell.", oddity=habit("minecraft:block.bell.use", "fight")),
-            quirk("Librarians want more from you; they know what you did to their clerks.", oddity=trade("minecraft:librarian", 0.2)),
+            quirk("Librarians want more from you. They know what you did to their clerks.", oddity=trade("minecraft:librarian", 0.2)),
             quirk("Paper turns up on you, stamped with a seal that isn't the Ledger's.", oddity=find("minecraft:paper", 15)),
         ]),
     # Backrooms PvP (pvp/backrooms-pvp-design.md section 6, P9A): titles from killing players in the Backrooms. Their tags
@@ -764,7 +764,7 @@ THEMES = {
         ],
         marks=[dealt("vs:player", 0.06, 0.1), dealt("vs:boss", 0.05, 0.08), a(HP)],
         quirks=[
-            quirk("The Ledger's clerks talk about you; its hunters find you from further off.", oddity=notice(0.2)),
+            quirk("The Ledger's clerks talk about you, so its hunters find you from further off.", oddity=notice(0.2)),
             quirk("Gold flecks drift off you as you run.", oddity=trace("minecraft:wax_on", "sprint")),
             quirk("Librarians make an upstart pay full price, and then some.", oddity=trade("minecraft:librarian", 0.15)),
         ]),
@@ -832,7 +832,7 @@ THEMES = {
         quirks=[
             quirk("A tube light's buzz follows you in the dark.", oddity=habit("minecraft:block.beacon.ambient", "dark")),
             quirk("Wolves that see you fight won't leave your side.", oddity=attitude("minecraft:wolf", "follow")),
-            quirk("You heal a touch slower; you've learned not to count on it.", stat("healing_power", -0.06, -0.04)),
+            quirk("You heal a touch slower. You've learned not to count on it.", stat("healing_power", -0.06, -0.04)),
         ]),
 }
 
