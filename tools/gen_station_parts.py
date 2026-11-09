@@ -343,15 +343,52 @@ part('vise', 'bench_vise', 'Bench Vise', tex('iron', 'dark', 'face', 'log', 'log
 ], [I('anvil'), I('iron_ingot')], sound='METAL')
 
 # The Soul Font's.
-part('candles', 'font_candles', 'Font Candles', tex('dark', 'wax', 'candle', 'flame', 'trim', soul=V + 'soul_fire_0'), [
+def flame(cx, cz, y, h=4.0, w=2.5):
+    """A whole soul flame on two crossed planes over a wick, the animated texture shown in full (uv 0-16), not sliced."""
+    els = []
+    for frm, to, faces in (((cx - w / 2, y, cz), (cx + w / 2, y + h, cz), ('north', 'south')),
+                           ((cx, y, cz - w / 2), (cx, y + h, cz + w / 2), ('east', 'west'))):
+        el = box(frm, to, 'soul', faces=faces, shade=False)
+        for f in el['faces'].values():
+            f['uv'] = [0, 0, 16, 16]
+        els.append(el)
+    return els
+
+
+DRIP = [3, 4, 4, 7]  # a strip of the pool's ring on candle_top: drips are the melt, a shade under the body
+
+
+def pin(el, face, uv):
+    """Pin a uv on one face (or every face when face is None)."""
+    for f, v in el['faces'].items():
+        if face is None or f == face:
+            v['uv'] = list(uv)
+    return el
+
+
+def candle(x0, z0, w, h, drips=()):
+    """A pillar candle (Jams 2026-11-09: no red cap): cream body, a melted lip round its top, a pooled top with the wick
+    standing in it, a soul flame over the wick, and cream drips down its sides."""
+    x1, z1, top = x0 + w, z0 + w, 1.5 + h
+    cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+    els = [box((x0, 1.5, z0), (x1, top - 0.5, z1), 'candle', faces=('north', 'south', 'east', 'west')),
+           pin(box((x0 - 0.25, top - 0.75, z0 - 0.25), (x1 + 0.25, top, z1 + 0.25), 'candle', up='melt'), 'up', [0, 0, 16, 16]),  # the melted lip
+           box((cx - 0.25, top, cz - 0.25), (cx + 0.25, top + 1, cz + 0.25), 'dark')]                   # the wick
+    for side, at, length in drips:
+        if side == 'north':
+            els.append(pin(box((at, top - 0.75 - length, z0 - 0.5), (at + 0.75, top - 0.75, z0), 'melt', faces=('north', 'east', 'west', 'down')), None, DRIP))
+        elif side == 'west':
+            els.append(pin(box((x0 - 0.5, top - 0.75 - length, at), (x0, top - 0.75, at + 0.75), 'melt', faces=('west', 'north', 'south', 'down')), None, DRIP))
+    return els + flame(cx, cz, top + 0.5, h=3.5, w=2.25)
+
+
+# The Soul Font's.
+part('candles', 'font_candles', 'Font Candles', tex('dark', 'candle', 'trim', melt=W + 'candle_top', soul=V + 'soul_fire_0'), [
     *disc_y(0, 1.5, 8, 8, 6.5, 'dark'), box((2, 1.5, 2), (14, 2, 14), 'trim', faces=('up',)),
-    box((3, 1.5, 3), (6, 10, 6), 'candle', up='wax'), box((4.25, 10, 4.25), (4.75, 11, 4.75), 'dark'),
-    box((9.5, 1.5, 3.5), (12.5, 7.5, 6.5), 'candle', up='wax'), box((10.75, 7.5, 4.75), (11.25, 8.5, 5.25), 'dark'),
-    box((5.5, 1.5, 9.5), (8.5, 12.5, 12.5), 'candle', up='wax'), box((6.75, 12.5, 10.75), (7.25, 13.5, 11.25), 'dark'),
-    box((10.5, 1.5, 9.5), (12, 5, 11), 'candle', up='wax'),
-    box((2.75, 6, 4), (3, 9, 5), 'wax'), box((8, 9, 10.5), (8.75, 12, 11.5), 'wax'),         # wax runs
-    box((4, 11, 4), (5, 13, 5), 'soul', shade=False), box((10.5, 8.5, 4.5), (11.5, 10.5, 5.5), 'soul', shade=False),
-    box((6.5, 13.5, 10.5), (7.5, 15.5, 11.5), 'soul', shade=False),
+    *candle(3, 3, 3, 8.5, drips=(('west', 4, 3), ('north', 4.5, 1.5))),
+    *candle(9.5, 3.5, 3, 6, drips=(('north', 10.25, 2),)),
+    *candle(5.5, 9.5, 3, 11, drips=(('north', 7, 4), ('west', 10.5, 2))),
+    *candle(10.5, 9.5, 2, 3.5),
 ], [G('candles'), I('soul_sand')], sound='CANDLE', colour='STONE', light=12)
 part('soul_lantern', 'font_lantern', 'Font Lantern', tex('iron', 'glass', soul=V + 'soul_fire_0'), LANTERN('soul'),
      [I('soul_lantern'), I('iron_nugget')], light=10)
@@ -695,7 +732,23 @@ def lang():
         f.write('\n')
 
 
+def candle_top():
+    """workshop/candle_top.png: a candle's pooled top, cream round a glossier melted pool and the wick's dark spot."""
+    from PIL import Image
+    im = Image.new('RGBA', (16, 16))
+    for x in range(16):
+        for y in range(16):
+            d = max(abs(x - 7.5), abs(y - 7.5))
+            n = ((x * 7 + y * 13) % 5) - 2
+            c = (236, 224, 196) if d > 5 else (214, 198, 160) if d > 1.5 else (90, 70, 50)
+            if 1.5 < d <= 5 and (x + y) % 6 == 0:
+                c = (246, 238, 214)  # a glint on the pool
+            im.putpixel((x, y), (c[0] + n, c[1] + n, c[2] + n, 255))
+    im.save(f'{A}/textures/block/workshop/candle_top.png')
+
+
 def main():
+    candle_top()
     for pid, p in PARTS.items():
         b = p['block']
         write(f'{A}/models/block/{b}.json', model(p['textures'], p['elements']))
