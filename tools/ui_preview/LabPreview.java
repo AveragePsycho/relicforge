@@ -78,7 +78,7 @@ public class LabPreview {
             var l = r.lines().get(i);
             int col = switch (l.tone()) { case GOOD -> 0xFF6BE08A; case FAIR -> 0xFFE8D25A; case POOR -> 0xFFE0524D; default -> TEXT; };
             c.fill(x + 10, y + 41 + i * 11, x + 13, y + 44 + i * 11, col);
-            c.text("report.relicforge." + l.key(), x + 17, y + 39 + i * 11, TEXT, l.arg());
+            c.text(l.langKey(), x + 17, y + 39 + i * 11, TEXT, l.arg());
         }
     }
 

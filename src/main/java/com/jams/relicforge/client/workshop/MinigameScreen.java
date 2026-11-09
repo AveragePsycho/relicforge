@@ -528,7 +528,7 @@ public abstract class MinigameScreen extends Screen {
                         Component.translatable("workshop.relicforge.twist." + parts[0]), parts[2]);
             }
         }
-        return Component.translatable("report.relicforge." + l.key(), l.arg());
+        return Component.translatable(l.langKey(), l.arg());
     }
 
     /** Under the panel: how to play (up to three lines), and what widened the window. */

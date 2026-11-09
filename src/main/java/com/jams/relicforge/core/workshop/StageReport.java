@@ -11,7 +11,15 @@ import java.util.List;
 public record StageReport(double score, List<Line> lines) {
     public enum Tone { GOOD, FAIR, POOR, PLAIN }
 
-    public record Line(String key, String arg, Tone tone) {}
+    public record Line(String key, String arg, Tone tone) {
+        /**
+         * The lang key the card shows this line with. The older games give a short key ("heat.band"), the rf750
+         * forging games the whole key ("report.relicforge.cast.purity"); prefixing those again showed the raw key.
+         */
+        public String langKey() {
+            return key.startsWith("report.") ? key : "report.relicforge." + key;
+        }
+    }
 
     public StageReport {
         lines = List.copyOf(lines);
