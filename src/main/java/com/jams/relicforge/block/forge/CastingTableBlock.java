@@ -17,7 +17,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * rf750: the Casting Table, where the mold sits. Use it with a mold to set the mold (swapping the one there); with an
- * empty hand to cast into it (the Casting Forge's game opens); sneaking with an empty hand to take the mold back. rf779:
+ * empty hand to cast into it (the Casting Forge's game opens); sneaking, with anything in hand, to take the mold back
+ * ({@link SneakTake}). rf779:
  * a casting still setting in the mold is taken out first by an empty hand (it would leave by itself in a moment).
  */
 public class CastingTableBlock extends HeldItemsBlock {
@@ -61,14 +62,41 @@ public class CastingTableBlock extends HeldItemsBlock {
             level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.6f, 1.4f);
             return InteractionResult.CONSUME;
         }
-        if (player.isShiftKeyDown()) {
-            if (mold.isEmpty()) return InteractionResult.PASS;
-            player.setItemInHand(hand, mold);
-            table.set(0, ItemStack.EMPTY);
-            level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.6f, 1.2f);
-            return InteractionResult.CONSUME;
-        }
         if (player instanceof ServerPlayer sp) CastingService.open(sp, pos);
         return InteractionResult.CONSUME;
+    }
+
+    /** Takes the mold off the table into the player's inventory, and any casting still setting in it first. */
+    public static void takeMold(Level level, BlockPos pos, Player player, CastingTableBlockEntity table) {
+        ItemStack cast = table.get(CastingTableBlockEntity.CAST).isEmpty() ? ItemStack.EMPTY : table.takeCast();
+        ItemStack mold = table.get(0).copy();
+        table.set(0, ItemStack.EMPTY);
+        for (ItemStack s : new ItemStack[]{cast, mold}) {
+            if (s.isEmpty()) continue;
+            if (player.getMainHandItem().isEmpty()) player.setItemInHand(InteractionHand.MAIN_HAND, s);
+            else if (!player.getInventory().add(s)) player.drop(s, false);
+        }
+        level.playSound(null, pos, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 0.6f, 1.2f);
+    }
+
+    /**
+     * Jams 2026-11-09: sneak-use takes the mold off the table whatever is in hand. Vanilla skips a block's use when a
+     * sneaking player holds an item, so this runs on the click event, before that.
+     */
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = com.jams.relicforge.RelicForge.MODID)
+    public static final class SneakTake {
+        private SneakTake() {}
+
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onUse(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+            Player player = event.getEntity();
+            if (event.getHand() != InteractionHand.MAIN_HAND || !player.isSecondaryUseActive()) return;
+            Level level = event.getLevel();
+            BlockPos pos = event.getPos();
+            if (!(level.getBlockEntity(pos) instanceof CastingTableBlockEntity table) || table.get(0).isEmpty()) return;
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide()));
+            if (!level.isClientSide()) takeMold(level, pos, player, table);
+        }
     }
 }

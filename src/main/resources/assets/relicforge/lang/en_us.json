@@ -15715,7 +15715,7 @@
   "tooltip.relicforge.kit.role.casting_table": "Holds the mold the metal is poured into",
   "tooltip.relicforge.kit.use.casting_table.1": "Use holding a mold, matrix or ingot mold: sets it",
   "tooltip.relicforge.kit.use.casting_table.2": "Use empty-handed: opens the cast, if a faucet's run feeds it",
-  "tooltip.relicforge.kit.use.casting_table.3": "Sneak-use empty-handed: takes the mold back",
+  "tooltip.relicforge.kit.use.casting_table.3": "Sneak-use: takes the mold back",
   "tooltip.relicforge.kit.role.pattern_bench": "Presses molds from clay",
   "tooltip.relicforge.kit.use.pattern_bench.1": "Use: choose a mold to press from clay balls",
   "tooltip.relicforge.kit.use.pattern_bench.2": "Use holding a found pattern: teaches it to the bench",
