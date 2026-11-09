@@ -203,7 +203,7 @@ def drain():
 
 def tank_parts():
     """The Kiln Tank as multipart pieces, so tanks that share a face read as one tank (Jams 2026-11-08): a lid when
-    nothing is joined above, a floor when nothing is joined below, glass on each unjoined side (at 0.5, facing out), and
+    nothing is joined above, a floor when nothing is joined below, glass on each unjoined side (at 0.1, facing out), and
     iron corner posts only where neither of the corner's sides is joined (the post's top and bottom thirds only where the
     lid or floor is gone, so they never sit in the slabs). All north/west-based; the blockstate turns them. The contents
     are drawn by the liquids thread's renderer across a joined group (inner box 0.5-15.5 across; 2-14 up, or to the
@@ -211,7 +211,8 @@ def tank_parts():
     t = {k: T[k] for k in ('brick', 'top', 'iron', 'glass')}
     lid = [box((0, 14, 0), (16, 16, 16), 'iron', up='top', down='top')]
     floor = [box((0, 0, 0), (16, 2, 16), 'iron', up='top', down='top')]
-    glass = [box((0, 0, 0.5), (16, 16, 0.5), 'glass', faces=('north',))]
+    # At 0.1, clear of the contents' faces at 0.5 (KilnTankRenderer.IN; same plane, same facing = flicker, Jams 2026-11-09).
+    glass = [box((0, 0, 0.1), (16, 16, 0.1), 'glass', faces=('north',))]
     post = [box((0, 2, 0), (1.5, 14, 1.5), 'iron')]
     post_top = [box((0, 14, 0), (1.5, 16, 1.5), 'iron')]
     post_bottom = [box((0, 0, 0), (1.5, 2, 1.5), 'iron')]
