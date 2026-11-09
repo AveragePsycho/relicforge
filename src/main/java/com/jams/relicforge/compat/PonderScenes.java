@@ -140,7 +140,11 @@ final class PonderScenes implements PonderPlugin {
         java.util.Map<String, String> writs = new java.util.HashMap<>();
         java.util.Map<String, ElementLink<EntityElement>> mobs = new java.util.HashMap<>();
         scene.configureBasePlate(0, 0, demo.plate());
-        if (demo.plate() > 7) scene.scaleSceneView(7f / demo.plate());
+        // Wide plates and tall builds (a Kiln, a 7-wide wheel) are scaled down to fit the view, top and sides (Jams 2026-11-09).
+        int top = 1;
+        for (BuildDemo.Block b : demo.blocks()) top = Math.max(top, b.y() + 1);
+        float fit = Math.min(1f, Math.min(7f / demo.plate(), 4.2f / top));
+        if (fit < 1f) scene.scaleSceneView(fit);
         scene.showBasePlate();
         scene.idle(10);
         int outlines = 0;

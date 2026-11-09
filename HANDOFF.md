@@ -13972,6 +13972,14 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf793: Ponder scenes fit tall builds; grooves cut along their run (Jams 2026-11-09 playtest)
+
+- PonderScenes.play scales the view by min(1, 7/plate, 4.2/(top+1)): the Kiln scene and the 7-wide sorter no longer run off
+  the top of the view (in Ponder and the guide's player alike).
+- AwlDemo.run: each groove face is cut in from the edge the last face ended at, to the middle, then out to the next (was
+  middle-out both ways, so a conduit seemed to start from the far side).
+- sorter_frame caption reworded to Jams's line. Further rune-work scenes wait on the style guide thread (Jams).
+
 ## rf792: Runic Awling in Ponder, machines joined (Jams 2026-11-09, "continue with the implementation")
 
 Not playtested; compiled against the real Ponder only by the GitHub build.

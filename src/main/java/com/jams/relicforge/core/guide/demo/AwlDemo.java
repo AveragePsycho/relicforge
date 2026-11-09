@@ -257,13 +257,14 @@ public final class AwlDemo {
     /** A groove run cut face by face, each face's lines joining it to the faces before and after it. */
     private static void run(List<BuildDemo.Step> steps, int[][] faces) {
         for (int i = 0; i < faces.length; i++) {
+            // Cut the way the run goes: in from the edge the last face ended at, to the middle, then out to the next.
             List<double[]> lines = new ArrayList<>();
             for (int j : new int[] {i - 1, i + 1}) {
                 if (j < 0 || j >= faces.length) continue;
                 com.jams.relicforge.core.rune.works.Side edge = com.jams.relicforge.core.rune.works.Grooves.edgeTo(face(faces[i]), face(faces[j]));
                 if (edge == null) continue;
                 double[] e = edgeUv(faces[i][3], edge);
-                lines.add(new double[] {0.5, 0.5, e[0], e[1]});
+                lines.add(j < i ? new double[] {e[0], e[1], 0.5, 0.5} : new double[] {0.5, 0.5, e[0], e[1]});
             }
             steps.add(new BuildDemo.Groove(new int[] {faces[i][0], faces[i][1], faces[i][2]}, faces[i][3], lines.toArray(new double[0][]), PER_FACE));
         }
