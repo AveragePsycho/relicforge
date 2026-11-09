@@ -115,7 +115,11 @@ public final class Kilns {
             default -> null;
         };
         if (p == null) return;
-        level.sendParticles(p, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 2, 0.35, 0.2, 0.35, 0.01);
+        // rf779e (Jams 2026-11-09): from the kiln's hollow, over its melt, never off the Casting Forge door itself.
+        List<BlockPos> hollow = Stations.hollow(level, pos);
+        if (hollow.isEmpty()) return;
+        BlockPos c = hollow.get(level.random.nextInt(hollow.size()));
+        level.sendParticles(p, c.getX() + 0.5, c.getY() + 0.6, c.getZ() + 0.5, 2, 0.3, 0.2, 0.3, 0.01);
     }
 
     /** rf771: each tank's window shows how much fuel the kiln has left, and whether it's lava. */
