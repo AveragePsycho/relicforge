@@ -48,7 +48,7 @@ public class GuidePreview {
                 public int[] keyframes() { return new int[]{25, 110, 200, 290, 380, 470}; }
                 public void seek(int time) { t = time; }
                 public void turn(int q) {}
-                public String caption() { return "Walls round a closed hollow make the kiln. This hollow holds 4 blocks of air, and more air holds more metal."; }
+                public String caption() { return "Walls around an enclosed space of air make the kiln. The more air inside, the more metal it holds, and this kiln holds 4 blocks of air."; }
             };
         }
 

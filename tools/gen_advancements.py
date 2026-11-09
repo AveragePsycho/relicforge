@@ -265,7 +265,7 @@ RITES = {
     'refile': ('minecraft:bookshelf', 'Misfiled', 'Swap two folders whole.', 'Misfile', 'Misfile a room into the Lobby.'),
     'ablative': ('minecraft:iron_chestplate', 'Plated', 'Bolt two plates on.', 'Full Plating', 'Go into Full Plating with every plate on.'),
     'ballast': ('minecraft:heart_of_the_sea', 'Trimmed', 'Trim your ballast two steps Heavy or Light.', 'Crush Depth', 'Let go Crush Depth at full Heavy.'),
-    'cradle': ('minecraft:string', 'String Figure', 'String a strand between two things.', 'Netted', 'Close a figure of strands round a foe.'),
+    'cradle': ('minecraft:string', 'String Figure', 'String a strand between two things.', 'Netted', 'Close a figure of strands around a foe.'),
     'pipework': ('minecraft:hopper', 'Plumbed In', 'Feed a cast through a Pipework run.', 'Tapped Main', 'Feed a run tapped into a Plenum Main.'),
 }
 

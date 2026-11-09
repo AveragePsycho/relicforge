@@ -213,7 +213,7 @@ THEMES = {
         ],
         marks=[dealt("vs:monster", 0.05, 0.08), taken("from:monster", -0.04, -0.06), attr("finesse", 0.05, 0.08)],
         quirks=[
-            quirk("Bats follow you round like moths round a lamp.", oddity=attitude("minecraft:bat", "follow")),
+            quirk("Bats follow you around like moths around a lamp.", oddity=attitude("minecraft:bat", "follow")),
             quirk("Bright sun makes you squint: a little weaker at noon.", gear("interval", [me("minecraft:weakness", 4)], {"seconds": 3, "world": ["day", "open_sky"]})),
             quirk("Spiders ignore you; you smell of their places.", oddity=attitude("minecraft:spider", "ignore")),
         ]),
@@ -267,7 +267,7 @@ THEMES = {
         quirks=[
             quirk("Pillagers single you out.", oddity=attitude("minecraft:pillager", "resent")),
             quirk("Alone you feel the quiet: slightly slower with no foes about.", stat("move_speed", -0.02, -0.01)),
-            quirk("Villagers crowd round you when you are near.", oddity=attitude("minecraft:villager", "follow")),
+            quirk("Villagers crowd around you when you are near.", oddity=attitude("minecraft:villager", "follow")),
         ]),
     "solo": dict(
         match=["solo"], weight=8,
@@ -356,7 +356,7 @@ THEMES = {
         ],
         marks=[dealt("any", 0.04, 0.06), taken("any", -0.03, -0.05), attr("resolve", 0.06, 0.09)],
         quirks=[
-            quirk("Cartographers sell to you cheaply: you know your way round paperwork.", oddity=trade("minecraft:cartographer", -0.2)),
+            quirk("Cartographers sell to you cheaply: you know your way around paperwork.", oddity=trade("minecraft:cartographer", -0.2)),
             quirk("Librarians want nothing to do with your paperwork: they charge more.", oddity=trade("minecraft:librarian", 0.2)),
             quirk("You hear a page turn now and then.", oddity=habit("minecraft:item.book.page_turn", "always")),
         ]),
