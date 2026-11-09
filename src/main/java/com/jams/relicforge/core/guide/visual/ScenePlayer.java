@@ -56,7 +56,11 @@ public final class ScenePlayer implements Visual {
     @Override
     public void tick() {
         ticks++;
-        if (scene == null || paused) return;
+        if (scene == null) return;
+        if (paused) {
+            scene.idle();
+            return;
+        }
         if (scene.time() >= scene.length()) {
             if (++held >= HOLD) {
                 held = 0;
@@ -174,11 +178,12 @@ public final class ScenePlayer implements Visual {
         int by = y + sh + 2;
         if (played) {
             int bx = x;
+            // A pixel between buttons, so a lit edge never runs into its neighbour's.
             button(c, bx, by, 2, paused ? "play" : "pause");
-            button(c, bx + 13, by, 3, "restart");
-            button(c, bx + 26, by, 6, "=<");
-            button(c, bx + 39, by, 7, "=>");
-            int barX = bx + 54, barW = SCENE_W - 54 - 28;
+            button(c, bx + 15, by, 3, "restart");
+            button(c, bx + 30, by, 6, "=<");
+            button(c, bx + 45, by, 7, "=>");
+            int barX = bx + 61, barW = SCENE_W - 61 - 33;
             bar = new int[]{barX - originX, by + 4 - originY, barW, 4};
             Draw.box(c, barX, by + 4, barW, 4, Draw.TRACK, Draw.EDGE);
             int len = Math.max(1, scene.length());
@@ -190,8 +195,8 @@ public final class ScenePlayer implements Visual {
             if (fill > 0) c.fill(barX + 1, by + 5, barX + 1 + fill, by + 7, Draw.BRASS);
             int hx = barX + 1 + fill;
             c.fill(hx - 1, by + 2, hx + 1, by + 10, Draw.BRASS_LIGHT);
-            button(c, x + SCENE_W - 25, by, 4, "=↺");
-            button(c, x + SCENE_W - 12, by, 5, "=↻");
+            button(c, x + SCENE_W - 29, by, 4, "back");
+            button(c, x + SCENE_W - 14, by, 5, "round");
         }
     }
 
@@ -225,6 +230,16 @@ public final class ScenePlayer implements Visual {
             case "restart" -> {
                 c.fill(x + 3, y + 3, x + 4, y + 9, ink);
                 for (int i = 0; i < 4; i++) c.fill(x + 8 - i, y + 2 + i, x + 9 - i, y + 10 - i, ink);
+            }
+            case "round", "back" -> {
+                // A hooked arrow over the top, its head pointing down: right for a quarter turn round, left for back.
+                boolean right = label.equals("round");
+                int near = right ? x + 3 : x + 8, far = right ? x + 8 : x + 3;
+                c.fill(Math.min(near, far), y + 3, Math.max(near, far) + 1, y + 4, ink);
+                c.fill(near, y + 3, near + 1, y + 7, ink);
+                c.fill(far, y + 3, far + 1, y + 8, ink);
+                c.fill(far - 2, y + 7, far + 3, y + 8, ink);
+                c.fill(far - 1, y + 8, far + 2, y + 9, ink);
             }
             default -> Draw.centred(c, label, x + 6, y + 2, ink);
         }

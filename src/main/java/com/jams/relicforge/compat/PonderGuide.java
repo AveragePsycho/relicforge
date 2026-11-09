@@ -31,7 +31,7 @@ import java.util.List;
 final class PonderGuide implements Canvas.Scene {
     private static final Vector3f LIGHT_0 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize(), LIGHT_1 = new Vector3f(0.2F, 1.0F, -0.7F).normalize();
     /** The size of screen the scene is laid out for before it's scaled into the box (about Ponder's own view). */
-    private static final int VIEW_W = 340, VIEW_H = 230;
+    private static final int VIEW_W = 350, VIEW_H = 260;
 
     private final PonderScene scene;
 
@@ -63,6 +63,11 @@ final class PonderGuide implements Canvas.Scene {
     public void tick() {
         PonderUI.ponderTicks++;
         scene.tick();
+    }
+
+    @Override
+    public void idle() {
+        scene.getTransform().tick();
     }
 
     @Override

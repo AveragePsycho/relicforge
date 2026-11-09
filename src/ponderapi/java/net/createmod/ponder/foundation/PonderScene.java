@@ -54,5 +54,7 @@ public class PonderScene {
 		}
 
 		public void updateSceneRVE(float pt) {}
+
+		public void tick() {}
 	}
 }

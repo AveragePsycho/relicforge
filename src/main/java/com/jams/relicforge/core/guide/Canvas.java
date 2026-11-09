@@ -73,6 +73,9 @@ public interface Canvas {
         /** One tick forward (twenty a second while playing). */
         void tick();
 
+        /** A tick while paused: the scene stands still, but the view still turns. */
+        default void idle() {}
+
         /** Ticks played, and the whole scene's length. */
         int time();
 
