@@ -37,7 +37,7 @@ One thing has one name everywhere (guide, tooltip, Ponder, panel). Add new syste
 | Ranks | Common, Uncommon, Rare, Fabled, Mythic (always capitalised; there is no Epic) | rarity tier |
 | Grades | Crude, Tempered, Resonant (capitalised, also before "stone"/"glyphs") | tier 1/2/3 |
 | Resources | Mana, Stamina | mana, MP |
-| Placed blocks, items, stations, carved runes | Awl, Kiln, Cistern, Conduit, Channel, Intake, Outflow, Forge Anvil | awl, kiln, pipe |
+| Placed blocks, items, stations, carved runes | Awl, Mana Kiln, Cistern, Conduit, Channel, Intake, Outflow, Forge Anvil | awl, kiln, pipe |
 | System words | relic, artifact, rune, rune array, glyph, writ, quill, frame, keystone, seal, cell, slate, panel (lowercase) | Relic, Glyph |
 | A built rune machine | machine | module, contraption, build |
 | Relic screen | panel | menu, GUI |
@@ -45,9 +45,9 @@ One thing has one name everywhere (guide, tooltip, Ponder, panel). Add new syste
 | Crouching | sneak, sneak-cast, sneak and right-click | Shift, crouch |
 | Mod keys | `{key.relicforge.*}` tokens / `Component.keybind` | (G), press G |
 
-Name clashes being settled (see the style guide doc): "Kiln" is both the workshop smeltery and
-the rune Mana burner; "Conduit" is both the carved Mana line and the Blight's cables. Proposed:
-rune one -> "Mana Kiln", Blight ones -> "Blight lines". Until decided, say which one you mean.
+Settled name clashes (Jams 2026-11-09): the rune-carved Mana burner is the **Mana Kiln**; the
+workshop smeltery stays the (lowercase) kiln, with its Kiln Drain/Tank/Duct/Bellows blocks. The
+Blight's glowing cables are **Blight Lines**; carved Mana lines stay Conduits.
 
 Plain words: "the usage of" -> "using"; "a 7 wide wheel" -> "a wheel 7 blocks wide";
 "unstoked", "the hollow", "the run" -> name the thing. Contractions are fine. No borrowed game
