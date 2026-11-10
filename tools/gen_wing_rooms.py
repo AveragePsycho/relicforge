@@ -129,7 +129,7 @@ def common(w, seed):
 
     r = Room(w, 'rest_alcove', 9, 6, 7, seed + 6)
     r.sides('main', 'side', 'side', 'side')
-    r.set(7, 1, 1, st('water_cauldron', level='3'))
+    r.set(7, 1, 1, st('relicforge:staff_kettle', cups='4'))
     r.lamp(4, 3, 1)
     r.scatter(3)
     rooms.append(r)

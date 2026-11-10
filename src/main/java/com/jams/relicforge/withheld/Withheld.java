@@ -44,6 +44,8 @@ public final class Withheld extends SavedData {
     final Map<Suite, Long> guardianDown = new EnumMap<>(Suite.class);
     final Map<Suite, Set<UUID>> drawers = new EnumMap<>(Suite.class);
     final Map<Suite, Spot> vaults = new EnumMap<>(Suite.class);
+    /** Each Vault's waymarks that are up (or can't be): a bit a mark (Waymarks). */
+    final Map<Suite, Integer> marks = new EnumMap<>(Suite.class);
 
     public static Withheld of(MinecraftServer server) {
         Withheld d = server.overworld().getDataStorage().computeIfAbsent(Withheld::load, Withheld::new, NAME);
@@ -55,6 +57,7 @@ public final class Withheld extends SavedData {
             d.guardianDown.clear();
             d.drawers.clear();
             d.vaults.clear();
+            d.marks.clear();
             d.setDirty();
         }
         return d;
@@ -165,6 +168,7 @@ public final class Withheld extends SavedData {
         if (server.getTickCount() % Vaults.TELL_EVERY == 3) Vaults.tells(server);
         if (server.getTickCount() % Vaults.EVERY != 17) return;
         Vaults.pass(server);
+        if (!WorldSecrets.off(server)) Waymarks.pass(server);
     }
 
     // --- saving --------------------------------------------------------------------------------------
@@ -196,6 +200,7 @@ public final class Withheld extends SavedData {
                 t.putString("Dim", v.dim().toString());
                 t.putLong("Pos", v.pos().asLong());
             }
+            if (marks.containsKey(s)) t.putInt("Marks", marks.get(s));
             list.add(t);
         }
         tag.put("Suites", list);
@@ -219,6 +224,7 @@ public final class Withheld extends SavedData {
                 for (Tag y : t.getList("Drawers", Tag.TAG_COMPOUND)) ids.add(((CompoundTag) y).getUUID("Id"));
                 d.drawers.put(s, ids);
             }
+            if (t.contains("Marks")) d.marks.put(s, t.getInt("Marks"));
             if (t.contains("Dim")) d.vaults.put(s, new Spot(new ResourceLocation(t.getString("Dim")), BlockPos.of(t.getLong("Pos"))));
         }
         return d;

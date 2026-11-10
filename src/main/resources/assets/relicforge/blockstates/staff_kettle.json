@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "cups=0": {
+      "model": "relicforge:block/staff_kettle"
+    },
+    "cups=1": {
+      "model": "relicforge:block/staff_kettle"
+    },
+    "cups=2": {
+      "model": "relicforge:block/staff_kettle"
+    },
+    "cups=3": {
+      "model": "relicforge:block/staff_kettle"
+    },
+    "cups=4": {
+      "model": "relicforge:block/staff_kettle"
+    }
+  }
+}

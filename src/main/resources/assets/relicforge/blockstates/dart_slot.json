@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,cocked=false": {
+      "model": "relicforge:block/dart_slot"
+    },
+    "facing=north,cocked=true": {
+      "model": "relicforge:block/dart_slot"
+    },
+    "facing=east,cocked=false": {
+      "model": "relicforge:block/dart_slot",
+      "y": 90
+    },
+    "facing=east,cocked=true": {
+      "model": "relicforge:block/dart_slot",
+      "y": 90
+    },
+    "facing=south,cocked=false": {
+      "model": "relicforge:block/dart_slot",
+      "y": 180
+    },
+    "facing=south,cocked=true": {
+      "model": "relicforge:block/dart_slot",
+      "y": 180
+    },
+    "facing=west,cocked=false": {
+      "model": "relicforge:block/dart_slot",
+      "y": 270
+    },
+    "facing=west,cocked=true": {
+      "model": "relicforge:block/dart_slot",
+      "y": 270
+    }
+  }
+}

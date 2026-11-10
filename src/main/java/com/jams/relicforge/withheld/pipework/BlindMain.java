@@ -152,7 +152,7 @@ public final class BlindMain implements Vaults.Builder {
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
     /** The Nether ground at x, z from {@link #HIGH} down: a solid top with two blocks of air over it; -1 for none. */
-    static int ground(ServerLevel level, int x, int z) {
+    public static int ground(ServerLevel level, int x, int z) {
         for (int y = HIGH; y >= LOW; y--) {
             BlockPos q = new BlockPos(x, y, z);
             BlockState s = level.getBlockState(q.below());

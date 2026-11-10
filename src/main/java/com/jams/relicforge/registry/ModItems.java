@@ -295,6 +295,13 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> CONVEYOR = ITEMS.register("conveyor", () -> new BlockItem(ModBlocks.CONVEYOR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> PRESS = ITEMS.register("press", () -> new BlockItem(ModBlocks.PRESS.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> PRESS_HEAD = ITEMS.register("press_head", () -> new BlockItem(ModBlocks.PRESS_HEAD.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> HOUSE_LAMP = ITEMS.register("house_lamp", () -> new BlockItem(ModBlocks.HOUSE_LAMP.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> HOUSE_TILE = ITEMS.register("house_tile", () -> new BlockItem(ModBlocks.HOUSE_TILE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> FALSE_TILE = ITEMS.register("false_tile", () -> new BlockItem(ModBlocks.FALSE_TILE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> DART_SLOT = ITEMS.register("dart_slot", () -> new BlockItem(ModBlocks.DART_SLOT.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> MUSTER_PLATE = ITEMS.register("muster_plate", () -> new BlockItem(ModBlocks.MUSTER_PLATE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> STAFF_KETTLE = ITEMS.register("staff_kettle", () -> new BlockItem(ModBlocks.STAFF_KETTLE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> DUST_SHEET = ITEMS.register("dust_sheet", () -> new BlockItem(ModBlocks.DUST_SHEET.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> CELL_PLATE = ITEMS.register("cell_plate", () -> new BlockItem(ModBlocks.CELL_PLATE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> DRAWER = ITEMS.register("drawer", () -> new BlockItem(ModBlocks.DRAWER.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> DRAWER_HANDLE = ITEMS.register("drawer_handle", () -> new BlockItem(ModBlocks.DRAWER_HANDLE.get(), new Item.Properties()));

@@ -314,7 +314,7 @@ def rest():
     r.sides('main', 'side', 'side', 'side')
     r.set(1, 1, 1, barrel())
     r.set(2, 1, 1, barrel())
-    r.set(7, 1, 1, st('water_cauldron', level='3'))
+    r.set(7, 1, 1, st('relicforge:staff_kettle', cups='4'))
     r.set(7, 1, 5, st('crafting_table'))
     r.set(1, 1, 5, st('lantern', hanging='false'))
     r.chain(4, 3, 4, 4, lantern=True)

@@ -16100,5 +16100,11 @@
   "relicforge.ponder.awl_cistern.text_1": "A Cistern is a hollow walled in by frame stone on every side. Its rune goes on a wall, facing out from the hollow.",
   "relicforge.ponder.awl_cistern.text_2": "Each block of hollow stores 400 Mana. This one is 2 blocks hollow, so it stores 800.",
   "relicforge.ponder.awl_cistern.text_3": "Conduits join a Cistern to a Mana Kiln. Mana that the machines on the network don't use goes into the Cistern.",
-  "relicforge.ponder.awl_cistern.text_4": "When the Mana Kiln can't keep up, the machines on the network draw from the Cistern instead."
+  "relicforge.ponder.awl_cistern.text_4": "When the Mana Kiln can't keep up, the machines on the network draw from the Cistern instead.",
+  "block.relicforge.house_tile": "House Tile",
+  "block.relicforge.false_tile": "False Tile",
+  "block.relicforge.dart_slot": "Dart Slot",
+  "block.relicforge.muster_plate": "Muster Plate",
+  "block.relicforge.staff_kettle": "Staff Kettle",
+  "block.relicforge.dust_sheet": "Dust Sheet"
 }

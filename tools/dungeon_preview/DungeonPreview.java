@@ -27,7 +27,7 @@ public class DungeonPreview {
             Map.entry(DungeonKit.Kind.KEY, new Color(240, 220, 60)), Map.entry(DungeonKit.Kind.LOCK, new Color(200, 80, 60)),
             Map.entry(DungeonKit.Kind.CONSERVATOR, new Color(150, 90, 200)), Map.entry(DungeonKit.Kind.FONT, new Color(90, 200, 220)),
             Map.entry(DungeonKit.Kind.REST, new Color(120, 160, 200)), Map.entry(DungeonKit.Kind.ARENA, new Color(130, 40, 40)),
-            Map.entry(DungeonKit.Kind.CABINET, new Color(60, 60, 70)));
+            Map.entry(DungeonKit.Kind.CABINET, new Color(60, 60, 70)), Map.entry(DungeonKit.Kind.CACHE, new Color(235, 150, 40)));
 
     /** The stand-in kit, or a suite's room files when KIT names their folder (needs the game's jars on the class path). */
     static DungeonKit kit() throws Exception {

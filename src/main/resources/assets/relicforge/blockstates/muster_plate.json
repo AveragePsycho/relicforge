@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "relicforge:block/muster_plate"
+    },
+    "stage=1": {
+      "model": "relicforge:block/muster_plate"
+    },
+    "stage=2": {
+      "model": "relicforge:block/muster_plate"
+    }
+  }
+}

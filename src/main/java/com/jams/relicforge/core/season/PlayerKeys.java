@@ -34,7 +34,7 @@ public final class PlayerKeys {
      * inside a compound, saved-data names and lang keys. Only the source test reads this.
      */
     public static final Set<String> NOT_PLAYER = Set.of(
-            "RelicforgeCorpseBorn", "corpse", "relicforge_corpse_purge", "relicforge_vault_guardian", "relicforge_flyman", "relicforge_clerk", "relicforge_pipefitter", "relicforge_pipefitter_door", "relicforge_weaver", "relicforge_weaver_home", "relicforge_diver", "relicforge_diver_home", "relicforge_prototype", "relicforge_prototype_plates", "relicforge_works_clerk", "relicforge_works_clerk_home", "relicforge_filed_away", "relicforge_drawer_runner", "relicforge_drawer_lived",
+            "RelicforgeCorpseBorn", "corpse", "relicforge_corpse_purge", "relicforge_vault_guardian", "relicforge_watch", "relicforge_flyman", "relicforge_clerk", "relicforge_pipefitter", "relicforge_pipefitter_door", "relicforge_weaver", "relicforge_weaver_home", "relicforge_diver", "relicforge_diver_home", "relicforge_prototype", "relicforge_prototype_plates", "relicforge_works_clerk", "relicforge_works_clerk_home", "relicforge_filed_away", "relicforge_drawer_runner", "relicforge_drawer_lived",
             ":ground", "relicforge_clue_frame", "_blight_hives", "_blight_holds", "_ledger", "ledger.relicforge.source.board",
             "apo_essence", "relicforge_blightkin", "apo_lean", "apo_paid", "apo_run", "apo_to", "apo_committed", "apo_next_foe", "bar", "op", "double_or_nothing", "flesh:", "worn:",
             "home:", "lens_wear", "writ", "relicforge.element.",

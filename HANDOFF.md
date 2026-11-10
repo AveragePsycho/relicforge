@@ -14483,3 +14483,44 @@ window; a miss is lost metal (`missed`, MISS_COST 1.5). `tick(tilt)` is a steady
 Simulated: steady hand ~0.95, held still ~0.0-0.7, flood 0. Screen: hold mouse = grab (x follows mouse via
 `CastView.along`, dragging down from the grab line leans, 60 px = full), release = settles level in place; Space leans,
 A/D slide. `CastView` draws the pot at the game's place and lean, an arcing stream, splashes where it misses.
+
+## rf797: Vault dungeons, quality and variety pass + waymarks (Jams 2026-11-10 "continue the vaults and their above ground signifiers, improve dungeon quality, variety and quantity of interesting elements")
+
+Not playtested. Every wing regrows from the new kit the next time it's empty (`Stacks.KIT` 2, `StacksData.Wing.kit`).
+- **Planner** (`core.withheld.dungeon`): `Kind.CACHE` (1-2 a wing, always behind secret joins, never a loop end);
+  `pick` takes a room the wing has fewest of 3 times in 4 and side rooms prefer a kind with an unseen room (`fresh`),
+  so a wing shows most of its kit before repeating; at most 2 rest rooms. Kits now ship CORRIDOR files, so the main
+  path uses shaped corridors (code-drawn ones still bridge gaps).
+- **Rooms**: `tools/gen_wing_rooms2.py` writes 16 more per suite (all eight, the Fly Loft too) in its palette:
+  corridor_stair (rises 5 on half-steps), corridor_gallery, corridor_crook, junction_rotunda, junction_split (two
+  floors, ladder), junction_bridge (one-wide bridge over a pit with a side way and a secret way at the bottom),
+  puzzle_lamps, puzzle_tiles, puzzle_darts, puzzle_watch, cache_strongroom, cache_niche, rest_mess, key_strongbox
+  (dart slots across the approach), entry_lobby, arena_pit (31x14x31, gallery round a sunken floor, steps on four
+  sides; a second arena so the fight isn't in the same room every week). Plus puzzle_strands_span (Cradle, five pegs)
+  and puzzle_press_floor (Ablative, a deck of presses over belts). Sockets off the ground floor are fine: the room
+  just needs a floor one under the socket.
+- **Elements** (`withheld/stacks/element`, op tab, unbreakable): `house_lamp` (five on a ring by NUMBER, a hand turns
+  it and both neighbours over, all lit lifts the shutters; five means every deal is solvable; `Elements.deal`),
+  `house_tile`/`false_tile` (false ones have a hairline crack, give 5 ticks after a step, 20 if sneaking, back after
+  70; `Elements.lay` deals a fresh true path each growth), `dart_slot` (click + smoke, bolt 9 ticks later to the first
+  solid block, 5 damage, no entity; slots along a wall fire in a run; asleep with no player within 28),
+  `muster_plate` (first player across turns out the watch: 3 + extra players, to 7, of the suite's staff
+  (`MusterPlateBlock.staff`), tagged `relicforge_watch`; every 30 ticks one in three leaks the suite's power
+  (`Leakers.leak`, now public); ways on open when they're down; a regrowth discards old watches), `staff_kettle`
+  (4 cups a growth: Regeneration II 10 s, some food, clears hunger and poison), `dust_sheet` (walk-through; hangs in
+  every secret join's gap now instead of bare air). `Stacks.Wing.shutter()` is what bars the shared rooms.
+- **Loot**: caches hold `chests/stacks_cache` (a relic uncommon 4 / rare 5 / fabled 1, 2 in 3 a sundry, materials,
+  1 in 10 a Phoenix Cinder); dead-end rooms and one other room in four get a barrel of `chests/stacks_scrap` in a
+  corner (`WingBuilder.nook`).
+- **Waymarks** (`core.withheld.WaymarkRules`, `withheld/Waymarks`, `Withheld.marks` bits): four round a Vault in open
+  land, one a quarter at about 26/44/68/96 blocks, each leaning toward it, put up when their ground loads (old worlds
+  too). V1: a chain made off to a mossy footing going up to nothing (13/10/7/4 tall, nearest tallest), the two nearest
+  with a stub of rib rising toward the Footing; skipped on water, settled chunks. V3: capped mainsteel standpipes whose
+  elbow points at the Main. V4: purpur posts on island tops with an arm and an end rod pointing in. Not done: V5 (Abyss
+  shuffles), V2/V6/V7/V8 (their ground is drawn per visit; they keep their own tells).
+- **Previews**: `tools/wing_preview/render.py <suite> <out.png> [new]`; sheets in
+  `/mnt/project-files/vault-dungeons/<suite>_new_rooms.png`, plans `cradle_plans.png`, `ablative_plans.png`.
+- **Tests**: `WingKitsTest` (variety, hidden caches, three floor levels in 8 of 12 wings, shared rooms hold their
+  pieces), `WaymarkRulesTest`.
+- **Ideas not built**: one-way shortcut doors back toward the entry, wear per growth (lights out, cobwebs), a second
+  own puzzle for Rigging/Confiscation/Pipework/Ballast/Refiling/Extrude, guardian-specific arena dressing.

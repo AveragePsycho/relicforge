@@ -26,6 +26,8 @@ public final class StacksData extends SavedData {
     static final class Wing {
         /** How many times it's been grown (its seed counts it). */
         int growth;
+        /** The kit version (Stacks.KIT) it was grown from. */
+        int kit;
         boolean built;
         /** The guardian's fall (Withheld.downAt) it was last grown after. */
         long grownAfter;
@@ -66,6 +68,7 @@ public final class StacksData extends SavedData {
             Wing w = e.getValue();
             CompoundTag t = new CompoundTag();
             t.putInt("Growth", w.growth);
+            t.putInt("Kit", w.kit);
             t.putBoolean("Built", w.built);
             t.putLong("GrownAfter", w.grownAfter);
             t.putLong("Entry", w.entry.asLong());
@@ -95,6 +98,7 @@ public final class StacksData extends SavedData {
             CompoundTag t = all.getCompound(k);
             Wing w = new Wing();
             w.growth = t.getInt("Growth");
+            w.kit = t.getInt("Kit");
             w.built = t.getBoolean("Built");
             w.grownAfter = t.getLong("GrownAfter");
             w.entry = BlockPos.of(t.getLong("Entry"));

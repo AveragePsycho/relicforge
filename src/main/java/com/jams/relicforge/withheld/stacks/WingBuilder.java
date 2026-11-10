@@ -243,8 +243,10 @@ public final class WingBuilder {
     void gap(DungeonPlan.Placed r, int socket) {
         BlockPos c = world(r.cell(socket));
         Facing f = r.facing(socket);
-        level.setBlock(c, Blocks.AIR.defaultBlockState(), FLAGS);
-        if (!f.vertical()) level.setBlock(c.above(), Blocks.AIR.defaultBlockState(), FLAGS);
+        // rf797: a dust sheet hangs in the gap, so a secret join reads as a grey panel of wall until it's walked into.
+        BlockState sheet = f.vertical() ? Blocks.AIR.defaultBlockState() : ModBlocks.DUST_SHEET.get().defaultBlockState();
+        level.setBlock(c, sheet, FLAGS);
+        if (!f.vertical()) level.setBlock(c.above(), sheet, FLAGS);
     }
 
     /** The cells of an opening {@code w} by {@code h} whose bottom middle is {@code c}, in a wall facing {@code f}. */
@@ -346,8 +348,67 @@ public final class WingBuilder {
             case CABINET -> level.setBlock(stand, ModBlocks.INDEX_CABINET.get().defaultBlockState()
                     .setValue(IndexCabinetBlock.FACING, Direction.SOUTH), Block.UPDATE_ALL);
             case ENTRY -> wayOut(r);
+            case CACHE -> {
+                BlockPos at = level.getBlockState(stand).isAir() ? stand : nook(r, 0);
+                if (at != null) crate(at, Blocks.CHEST.defaultBlockState(), CACHE_LOOT, r.index());
+            }
             default -> {}
         }
+        // rf797: something small to find in rooms off the way through (a barrel in a corner), not in every one.
+        if (!r.room().drawn() && (r.kind() == DungeonKit.Kind.JUNCTION || r.kind() == DungeonKit.Kind.REST || r.kind() == DungeonKit.Kind.PUZZLE)) {
+            boolean leaf = joins(r.index()) == 1;
+            java.util.Random rng = new java.util.Random(plan.seed() * 43 + r.index());
+            if (leaf || rng.nextInt(4) == 0) {
+                BlockPos at = nook(r, rng.nextInt(1 << 16));
+                if (at != null) crate(at, Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP), SCRAP_LOOT, r.index());
+            }
+        }
+    }
+
+    /** What a wing's caches and its odd barrels hold. */
+    public static final ResourceLocation CACHE_LOOT = new ResourceLocation(RelicForge.MODID, "chests/stacks_cache"),
+            SCRAP_LOOT = new ResourceLocation(RelicForge.MODID, "chests/stacks_scrap");
+
+    int joins(int room) {
+        int n = 0;
+        for (DungeonPlan.Link l : plan.links()) if (l.a() == room || l.b() == room) n++;
+        return n;
+    }
+
+    void crate(BlockPos at, BlockState box, ResourceLocation loot, int index) {
+        level.setBlock(at, box, Block.UPDATE_ALL);
+        if (level.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c)
+            c.setLootTable(loot, plan.seed() * 131 + index * 7919L + growth);
+    }
+
+    /**
+     * A floor spot against a wall of {@code r}, clear above and away from its ways in and its middle: where a crate
+     * can stand without being in anyone's way. Null if the room has none.
+     */
+    @Nullable
+    BlockPos nook(DungeonPlan.Placed r, int pick) {
+        BlockPos c = corner(r);
+        List<BlockPos> spots = new ArrayList<>();
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int x = 1; x < r.sx() - 1; x++) for (int z = 1; z < r.sz() - 1; z++) {
+            if (x != 1 && x != r.sx() - 2 && z != 1 && z != r.sz() - 2) continue;
+            boolean near = false;
+            for (int s = 0; s < r.room().sockets().size(); s++) {
+                int[] sc = r.cell(s);
+                if (Math.abs(sc[0] - r.x() - x) + Math.abs(sc[2] - r.z() - z) <= 3) near = true;
+            }
+            if (near) continue;
+            for (int y = 1; y < Math.min(r.sy() - 2, 4); y++) {
+                m.set(c.getX() + x, c.getY() + y, c.getZ() + z);
+                if (!level.getBlockState(m).isAir()) continue;
+                if (!level.getBlockState(m.above()).isAir()) break;
+                BlockState under = level.getBlockState(m.below());
+                if (under.isFaceSturdy(level, m.below(), Direction.UP) && !(under.getBlock() instanceof com.jams.relicforge.withheld.stacks.element.FalseTileBlock)
+                        && !under.is(ModBlocks.CONVEYOR.get())) spots.add(m.immutable());
+                break;
+            }
+        }
+        return spots.isEmpty() ? null : spots.get(Math.floorMod(pick, spots.size()));
     }
 
     /** The way back out: a Vault door in a wall the entry room joins nothing through (else beside where you arrive). */

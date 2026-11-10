@@ -121,18 +121,25 @@ public final class DungeonPlanner {
             while (count() < shape.minRooms() && stuck < 200) {
                 int at = rng.nextInt(rooms.size());
                 Kind k = rooms.get(at).kind();
-                if (k == Kind.ARENA || k == Kind.CABINET || k == Kind.CONSERVATOR) {
+                if (k == Kind.ARENA || k == Kind.CABINET || k == Kind.CONSERVATOR || k == Kind.CACHE) {
                     stuck++;
                     continue;
                 }
                 Kind side = rng.nextInt(3) == 0 ? Kind.REST : rng.nextBoolean() ? Kind.PUZZLE : Kind.JUNCTION;
-                if (!kit.has(side)) side = Kind.JUNCTION;
+                if (!kit.has(side) || side == Kind.REST && of(Kind.REST) >= 2) side = Kind.JUNCTION;
+                // A kind the wing hasn't shown every room of yet, before more of one it has.
+                if (side != Kind.REST && !fresh(side)) {
+                    Kind other = side == Kind.PUZZLE ? Kind.JUNCTION : Kind.PUZZLE;
+                    if (fresh(other)) side = other;
+                }
                 if (attach(at, side, Tag.SIDE, null, false, zone.get(at)) == null) stuck++;
             }
             if (count() < shape.minRooms()) return null;
             // The Conservator behind a secret join, and the Font that feeds it somewhere in the wing.
             if (kit.has(Kind.CONSERVATOR) && !hidden(Kind.CONSERVATOR)) return null;
             if (kit.has(Kind.FONT) && !hidden(Kind.FONT)) return null;
+            // A cache or two behind secret joins (rf797): what a wing's dead ends and odd walls are worth searching for.
+            if (kit.has(Kind.CACHE)) for (int i = 1 + rng.nextInt(2); i > 0 && count() < shape.maxRooms(); i--) hidden(Kind.CACHE);
             if (count() > shape.maxRooms()) return null;
             loops(1 + rng.nextInt(2));
             List<int[]> sealed = new ArrayList<>();
@@ -143,6 +150,22 @@ public final class DungeonPlanner {
             }
             DungeonPlan plan = new DungeonPlan(seed, List.copyOf(rooms), List.copyOf(links), List.copyOf(main), Map.copyOf(keys), sealed);
             return plan.solvable() ? plan : null;
+        }
+
+        /** Whether the kit has a room of this kind the wing has none of yet. */
+        boolean fresh(Kind k) {
+            for (Room r : kit.of(k)) {
+                boolean used = false;
+                for (Placed p : rooms) if (p.room() == r) used = true;
+                if (!used) return true;
+            }
+            return false;
+        }
+
+        int of(Kind k) {
+            int n = 0;
+            for (Placed p : rooms) if (p.kind() == k) n++;
+            return n;
         }
 
         int count() {
@@ -200,8 +223,8 @@ public final class DungeonPlanner {
             for (Tag want : new Tag[] {Tag.SECRET, Tag.SIDE}) {
                 for (int from : order) {
                     Kind k = rooms.get(from).kind();
-                    if (k == Kind.ARENA || k == Kind.CABINET || k == Kind.CONSERVATOR || k == Kind.FONT || rooms.get(from).room().drawn()) continue;
-                    if (attachVia(from, kind, want, null, kind == Kind.CONSERVATOR, zone.get(from)) != null) return true;
+                    if (k == Kind.ARENA || k == Kind.CABINET || k == Kind.CONSERVATOR || k == Kind.FONT || k == Kind.CACHE || rooms.get(from).room().drawn()) continue;
+                    if (attachVia(from, kind, want, null, kind == Kind.CONSERVATOR || kind == Kind.CACHE, zone.get(from)) != null) return true;
                 }
             }
             return false;
@@ -353,7 +376,7 @@ public final class DungeonPlanner {
             int made = 0;
             List<int[]> open = new ArrayList<>();
             for (Placed p : rooms) {
-                if (p.room().drawn() || p.kind() == Kind.CONSERVATOR || p.kind() == Kind.FONT || p.kind() == Kind.CABINET) continue;
+                if (p.room().drawn() || p.kind() == Kind.CONSERVATOR || p.kind() == Kind.FONT || p.kind() == Kind.CABINET || p.kind() == Kind.CACHE) continue;
                 for (int s : open(p.index(), Tag.SIDE)) open.add(new int[] {p.index(), s});
                 for (int s : open(p.index(), Tag.MAIN)) open.add(new int[] {p.index(), s});
             }
@@ -390,8 +413,21 @@ public final class DungeonPlanner {
             }
         }
 
+        /**
+         * A room from the pool: three times in four one of those the wing has fewest of so far, so a wing shows its
+         * whole kit before it repeats a room (rf797).
+         */
         Room pick(List<Room> pool) {
-            return pool.get(rng.nextInt(pool.size()));
+            if (pool.size() < 2 || rng.nextInt(4) == 0) return pool.get(rng.nextInt(pool.size()));
+            int least = Integer.MAX_VALUE;
+            int[] n = new int[pool.size()];
+            for (int i = 0; i < n.length; i++) {
+                for (Placed p : rooms) if (p.room() == pool.get(i)) n[i]++;
+                least = Math.min(least, n[i]);
+            }
+            List<Room> fresh = new ArrayList<>();
+            for (int i = 0; i < n.length; i++) if (n[i] == least) fresh.add(pool.get(i));
+            return fresh.get(rng.nextInt(fresh.size()));
         }
     }
 }

@@ -43,6 +43,11 @@ public final class FlyLoft implements Stacks.Wing {
         }
     }
 
+    @Override
+    public net.minecraft.world.level.block.state.BlockState shutter() {
+        return ModBlocks.FLY_DOOR.get().defaultBlockState();
+    }
+
     @Nullable
     @Override
     public Entity guardian(ServerLevel level, BlockPos at, Suite s) {

@@ -42,6 +42,13 @@ public final class ModTabContents {
             event.accept(ModItems.CELL_PLATE.get());
             event.accept(ModItems.DRAWER.get());
             event.accept(ModItems.DRAWER_HANDLE.get());
+            event.accept(ModItems.HOUSE_LAMP.get());
+            event.accept(ModItems.HOUSE_TILE.get());
+            event.accept(ModItems.FALSE_TILE.get());
+            event.accept(ModItems.DART_SLOT.get());
+            event.accept(ModItems.MUSTER_PLATE.get());
+            event.accept(ModItems.STAFF_KETTLE.get());
+            event.accept(ModItems.DUST_SHEET.get());
         }
         if (event.getTabKey() != CreativeModeTabs.SPAWN_EGGS) return;
         for (var egg : ModCreativeTabs.SPAWN_EGGS) event.accept(egg);

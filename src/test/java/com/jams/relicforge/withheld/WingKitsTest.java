@@ -98,4 +98,71 @@ class WingKitsTest {
         }
         }
     }
+    /** rf797: a wing shows most of its kit before it repeats a room, hides its caches, and isn't all on one floor. */
+    @Test
+    void wingsAreVariedAndHideTheirCaches() throws IOException {
+        for (com.jams.relicforge.core.withheld.Suite suite : com.jams.relicforge.core.withheld.Suite.values()) {
+            DungeonKit kit = kit(suite);
+            int levels = 0;
+            for (int week = 1; week <= 12; week++) {
+                String at = suite.id + " week " + week;
+                DungeonPlan plan = DungeonPlanner.grow(kit, DungeonPlanner.seed(999, suite.ordinal(), week), DungeonPlanner.Shape.WING);
+                assertNotNull(plan, at);
+                java.util.Set<String> ids = new java.util.HashSet<>();
+                int rooms = 0;
+                for (DungeonPlan.Placed r : plan.rooms()) if (!r.room().drawn() && r.kind() != DungeonKit.Kind.CORRIDOR) {
+                    ids.add(r.room().id());
+                    rooms++;
+                }
+                assertTrue(ids.size() * 3 >= rooms * 2, at + ": " + ids.size() + " different rooms of " + rooms);
+                List<DungeonPlan.Placed> caches = plan.of(DungeonKit.Kind.CACHE);
+                assertTrue(!caches.isEmpty() && caches.size() <= 2, at + ": " + caches.size() + " caches");
+                for (DungeonPlan.Placed c : caches)
+                    for (DungeonPlan.Link l : plan.links()) if (l.a() == c.index() || l.b() == c.index()) assertTrue(l.secret(), at + ": a cache in plain sight");
+                java.util.Set<Integer> floors = new java.util.HashSet<>();
+                for (DungeonPlan.Placed r : plan.rooms()) floors.add(r.y());
+                if (floors.size() >= 3) levels++;
+            }
+            assertTrue(levels >= 8, suite.id + ": only " + levels + " of 12 wings on three floor levels or more");
+        }
+    }
+
+    /** rf797: the rooms every wing has are set up the way their blocks expect. */
+    @Test
+    void theSharedRoomsHoldTheirPieces() throws IOException {
+        for (com.jams.relicforge.core.withheld.Suite suite : com.jams.relicforge.core.withheld.Suite.values()) {
+            List<String> names = new ArrayList<>();
+            List<CompoundTag> tags = files(suite, names);
+            for (String need : List.of("puzzle_lamps", "puzzle_tiles", "puzzle_darts", "puzzle_watch", "cache_strongroom", "rest_mess", "arena_pit",
+                    "corridor_stair", "junction_split", "junction_bridge")) assertTrue(names.contains(need), suite.id + " has no " + need);
+            for (int i = 0; i < tags.size(); i++) {
+                java.util.Map<String, Integer> count = new java.util.HashMap<>();
+                java.util.Set<String> numbers = new java.util.HashSet<>();
+                ListOf palette = new ListOf(tags.get(i));
+                for (Tag t : tags.get(i).getList("blocks", Tag.TAG_COMPOUND)) {
+                    CompoundTag state = palette.state(((CompoundTag) t).getInt("state"));
+                    String n = state.getString("Name");
+                    count.merge(n, 1, Integer::sum);
+                    if (n.equals("relicforge:house_lamp")) numbers.add(state.getCompound("Properties").getString("number"));
+                }
+                String name = suite.id + "/" + names.get(i);
+                if (names.get(i).startsWith("puzzle_lamps")) {
+                    assertEquals(5, count.getOrDefault("relicforge:house_lamp", 0), name);
+                    assertEquals(java.util.Set.of("0", "1", "2", "3", "4"), numbers, name);
+                }
+                if (names.get(i).startsWith("puzzle_watch")) assertEquals(1, count.getOrDefault("relicforge:muster_plate", 0), name);
+                if (names.get(i).startsWith("puzzle_tiles")) {
+                    assertTrue(count.getOrDefault("relicforge:false_tile", 0) >= 30, name);
+                    assertTrue(count.getOrDefault("relicforge:house_tile", 0) >= 9, name);
+                }
+                if (names.get(i).startsWith("entry_")) assertEquals(2, count.getOrDefault("relicforge:vault_door", 0), name);
+            }
+        }
+    }
+
+    record ListOf(CompoundTag file) {
+        CompoundTag state(int i) {
+            return file.getList("palette", Tag.TAG_COMPOUND).getCompound(i);
+        }
+    }
 }

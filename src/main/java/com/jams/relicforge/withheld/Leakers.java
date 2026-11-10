@@ -60,7 +60,7 @@ public final class Leakers {
     }
 
     /** {@code m} uses one of {@code s}'s powers on {@code p}. */
-    static void leak(ServerLevel level, Suite s, Mob m, ServerPlayer p) {
+    public static void leak(ServerLevel level, Suite s, Mob m, ServerPlayer p) {
         Vec3 from = m.getEyePosition(), to = p.getBoundingBox().getCenter();
         switch (s) {
             case RIGGING -> {

@@ -14,7 +14,7 @@ import java.util.Map;
  */
 public final class DungeonKit {
     /** What a room is for in the wing. */
-    public enum Kind { ENTRY, CORRIDOR, JUNCTION, PUZZLE, KEY, LOCK, CONSERVATOR, FONT, REST, ARENA, CABINET }
+    public enum Kind { ENTRY, CORRIDOR, JUNCTION, PUZZLE, KEY, LOCK, CONSERVATOR, FONT, REST, ARENA, CABINET, CACHE }
 
     /** How a socket may be used: on the way through, off to the side, or hidden. */
     public enum Tag { MAIN, SIDE, SECRET }
@@ -127,6 +127,7 @@ public final class DungeonKit {
         k.add(box("font", Kind.FONT, 7, 6, 7, d, Tag.MAIN, Tag.SIDE, Tag.SIDE, Tag.SIDE));
         k.add(box("arena", Kind.ARENA, 21, 12, 21, d, Tag.MAIN, Tag.MAIN, Tag.SIDE, Tag.SIDE));
         k.add(box("cabinet", Kind.CABINET, 7, 6, 7, d, Tag.MAIN, Tag.SIDE, Tag.SIDE, Tag.SIDE));
+        k.add(box("cache", Kind.CACHE, 7, 6, 7, d, Tag.MAIN, Tag.SIDE, Tag.SIDE, Tag.SIDE));
         return k;
     }
 

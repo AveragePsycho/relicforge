@@ -65,6 +65,9 @@ public final class Stacks {
     /** Persistent tag: where a player came into the Stacks from (dim, pos, yaw). */
     static final String CAME = "RelicforgeStacksCame";
 
+    /** The room kits' version: a wing grown from an older one is regrown when it's next empty. */
+    static final int KIT = 2;
+
     /** What a suite's wing looks like and puts in its rooms. */
     public interface Wing {
         /** Blocks for the rooms code draws (stand-ins and corridors). */
@@ -72,6 +75,11 @@ public final class Stacks {
 
         /** Puts the suite's own things in a room once it's built (its guardian in the arena, its puzzles); by default nothing. */
         default void dress(ServerLevel level, DungeonPlan plan, DungeonPlan.Placed room, BlockPos origin, int growth) {}
+
+        /** What bars the ways on out of a room every wing has (the lamp room, the watch room) till it's done. */
+        default net.minecraft.world.level.block.state.BlockState shutter() {
+            return com.jams.relicforge.registry.ModBlocks.FILING_SHUTTER.get().defaultBlockState();
+        }
 
         /** Its guardian, woken standing at {@code at} in the arena (the floor's middle); null for none. */
         @Nullable
@@ -138,6 +146,13 @@ public final class Stacks {
         // The old rooms go first.
         for (int[] box : java.util.List.copyOf(w.rooms)) steps.add(() -> WingBuilder.clear(level, box));
         steps.add(() -> {
+            // The last growth's watches go with their rooms.
+            if (w.built) {
+                int[] ob = w.bounds;
+                for (net.minecraft.world.entity.Mob m : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+                        new net.minecraft.world.phys.AABB(ob[0] - 8, ob[1] - 8, ob[2] - 8, ob[3] + 9, ob[4] + 9, ob[5] + 9),
+                        e -> e.getPersistentData().contains(com.jams.relicforge.withheld.stacks.element.MusterPlateBlock.WATCH))) m.discard();
+            }
             w.rooms.clear();
             w.built = false;
             Conservators.lift(level, "wing:" + s.id);
@@ -152,9 +167,11 @@ public final class Stacks {
         for (DungeonPlan.Placed r : plan.rooms()) steps.add(() -> {
             b.dress(r);
             wing(s).dress(level, plan, r, origin, growth);
+            com.jams.relicforge.withheld.stacks.element.Elements.dress(level, plan, r, origin, wing(s).shutter());
         });
         steps.add(() -> {
             w.growth = growth;
+            w.kit = KIT;
             w.built = true;
             w.grownAfter = Withheld.downAt(server, s);
             w.entry = b.entry();
@@ -234,6 +251,8 @@ public final class Stacks {
             long down = Withheld.downAt(server, s);
             if (w.built && has(s)) wake(level, s, w);
             if (w.built && has(s) && down > w.grownAfter && Withheld.guardianBack(server, s) && !occupied(level, w) && !building(s)) grow(server, s);
+            // A wing grown from an older kit is grown afresh from this one, once nobody's inside (rf797).
+            else if (w.built && has(s) && w.kit < KIT && !occupied(level, w) && !building(s)) grow(server, s);
         }
     }
 

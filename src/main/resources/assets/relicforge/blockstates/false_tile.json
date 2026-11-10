@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "gone=false": {
+      "model": "relicforge:block/false_tile"
+    },
+    "gone=true": {
+      "model": "relicforge:block/false_tile_gone"
+    }
+  }
+}

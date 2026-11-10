@@ -982,6 +982,26 @@ public final class ModBlocks {
             () -> new com.jams.relicforge.withheld.stacks.puzzle.DrawerHandleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f)
                     .sound(SoundType.METAL).noOcclusion().noCollission().noLootTable().isValidSpawn((st, l, q, e) -> false)));
 
+    // --- rf797: what every wing's rooms can hold (lamp rings, false tiles, dart slots, the watch, kettles, dust sheets). ---
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.element.HouseLampBlock> HOUSE_LAMP = BLOCKS.register("house_lamp",
+            () -> new com.jams.relicforge.withheld.stacks.element.HouseLampBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(-1f, 3600000f)
+                    .sound(SoundType.LANTERN).noOcclusion().noCollission().lightLevel(st -> st.getValue(com.jams.relicforge.withheld.stacks.element.HouseLampBlock.LIT) ? 12 : 0).noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<Block> HOUSE_TILE = BLOCKS.register("house_tile",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(-1f, 3600000f).sound(SoundType.DEEPSLATE_TILES).noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.element.FalseTileBlock> FALSE_TILE = BLOCKS.register("false_tile",
+            () -> new com.jams.relicforge.withheld.stacks.element.FalseTileBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE).strength(-1f, 3600000f).sound(SoundType.DEEPSLATE_TILES)
+                    .dynamicShape().noOcclusion().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.element.DartSlotBlock> DART_SLOT = BLOCKS.register("dart_slot",
+            () -> new com.jams.relicforge.withheld.stacks.element.DartSlotBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1f, 3600000f).sound(SoundType.STONE).noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.element.MusterPlateBlock> MUSTER_PLATE = BLOCKS.register("muster_plate",
+            () -> new com.jams.relicforge.withheld.stacks.element.MusterPlateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1f, 3600000f).sound(SoundType.METAL)
+                    .noOcclusion().noCollission().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.element.KettleBlock> STAFF_KETTLE = BLOCKS.register("staff_kettle",
+            () -> new com.jams.relicforge.withheld.stacks.element.KettleBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3600000f).sound(SoundType.LANTERN).noOcclusion().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.element.DustSheetBlock> DUST_SHEET = BLOCKS.register("dust_sheet",
+            () -> new com.jams.relicforge.withheld.stacks.element.DustSheetBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).strength(-1f, 3600000f).sound(SoundType.WOOL)
+                    .noCollission().noLootTable().isValidSpawn((st, l, q, e) -> false)));
+
     private static net.minecraft.world.phys.shapes.VoxelShape painting() {
         return Block.box(0, 0, 14.5, 16, 16, 16);
     }

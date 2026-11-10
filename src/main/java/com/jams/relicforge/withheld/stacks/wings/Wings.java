@@ -70,7 +70,7 @@ public final class Wings {
             }
         });
         Stacks.register(Suite.CRADLE, new HouseWing(() -> new WingBuilder.Palette(b(Blocks.END_STONE_BRICKS), b(Blocks.PURPUR_BLOCK),
-                b(Blocks.END_STONE_BRICKS), b(Blocks.PEARLESCENT_FROGLIGHT)), Set.of("puzzle_strands"), ModBlocks.WOVEN_SCREEN));
+                b(Blocks.END_STONE_BRICKS), b(Blocks.PEARLESCENT_FROGLIGHT)), Set.of("puzzle_strands", "puzzle_strands_span"), ModBlocks.WOVEN_SCREEN));
         Stacks.register(Suite.BALLAST, new HouseWing(() -> new WingBuilder.Palette(b(Blocks.WAXED_WEATHERED_CUT_COPPER),
                 b(Blocks.WAXED_CUT_COPPER), b(Blocks.IRON_BLOCK), b(Blocks.SEA_LANTERN)), Set.of(), ModBlocks.PIPE_GRATE));
         Stacks.register(Suite.ABLATIVE, new HouseWing(() -> new WingBuilder.Palette(b(Blocks.POLISHED_DEEPSLATE), b(Blocks.DEEPSLATE_TILES),

@@ -46,6 +46,11 @@ public class HouseWing implements Stacks.Wing {
         dressed(level, plan, room, name, origin, growth);
     }
 
+    @Override
+    public BlockState shutter() {
+        return shutter.get().defaultBlockState();
+    }
+
     /** A wing's own touches to a room once it's built (its puzzle's start); by default none. */
     protected void dressed(ServerLevel level, DungeonPlan plan, DungeonPlan.Placed room, String name, BlockPos origin, int growth) {}
 
