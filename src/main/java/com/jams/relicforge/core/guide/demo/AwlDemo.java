@@ -30,7 +30,7 @@ public final class AwlDemo {
     private static final int PLATE = 5, CARVE = 30;
 
     public static List<BuildDemo> all() {
-        return List.of(carve(), array(), machine(), wrong(), channels(), conduits(), sorter(), gather(), filter());
+        return List.of(carve(), array(), machine(), wrong(), channels(), conduits(), sorter(), gather(), filter(), split(), cistern());
     }
 
     // --- rf791: a first machine ---------------------------------------------------------------------------
@@ -315,6 +315,85 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Success(OVERFLOWED));
         steps.add(say("filter_run", FILTERED, true));
         return new BuildDemo("awl_filter", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.filter_title"), PLATE_WIDE, blocks, steps);
+    }
+
+    // --- rf796: Split and Cisterns -------------------------------------------------------------------------
+
+    /** The twist and the store (shapes as the rune data has them; BuildDemoTest checks): Split (a How), Cistern. */
+    public static final String[][] STORE_RUNES = {{"split", "wdaw"}, {"cistern", "awwwa"}};
+    /** The two Intake barrels {@link #split} shares between: where {@link #filter} has its Filter and Overflow barrels. */
+    public static final int[] LEFT_IN = FILTERED, RIGHT_IN = OVERFLOWED;
+
+    /** Sharing items: an Outflow with Split beside it sends to its two Intakes in turn. */
+    public static BuildDemo split() {
+        List<BuildDemo.Block> blocks = new ArrayList<>();
+        for (int[] b : new int[][] {SOURCE, LEFT_IN, RIGHT_IN}) blocks.add(new BuildDemo.Block("minecraft:barrel", b[0], b[1], b[2], 0));
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(blocks)));
+        steps.add(new BuildDemo.Carve(SOURCE, NORTH, rune(2).encode(), 1));
+        steps.add(new BuildDemo.Carve(LEFT_IN, NORTH, rune(1).encode(), 1));
+        steps.add(new BuildDemo.Carve(RIGHT_IN, NORTH, rune(1).encode(), 1));
+        net(steps, FILTER_NET, FILTER_JOINS, 1);
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(say("split_without", new int[] {3, 0, 2}, true));
+        steps.add(new BuildDemo.Hand(SOURCE, NORTH, "artifact_awl", 30));
+        steps.add(new BuildDemo.Carve(SOURCE, NORTH, beside(STORE_RUNES[0][1], rune(2)).encode(), CARVE));
+        steps.add(say("split_rule", SOURCE, true));
+        steps.add(new BuildDemo.Hand(SOURCE, NORTH, "minecraft:raw_iron", 25));
+        // Four ores, one after another, each to the other barrel from the last.
+        for (int i = 0; i < 4; i++) {
+            double x = (i % 2 == 0 ? LEFT_IN : RIGHT_IN)[0] + 0.5;
+            steps.add(new BuildDemo.Slide("ore" + i, "minecraft:raw_iron",
+                    new double[][] {{1.5, 1.4, 2.85}, {1.5, 1.1, 2.45}, {x, 1.1, 2.45}, {x, 1.4, 2.85}, {x, 1.5, 3.5}}, i % 2 == 0 ? 30 : 42));
+        }
+        steps.add(new BuildDemo.Success(LEFT_IN));
+        steps.add(new BuildDemo.Success(RIGHT_IN));
+        steps.add(say("split_run", new int[] {4, 1, 3}, true));
+        return new BuildDemo("awl_split", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.split_title"), PLATE_WIDE, blocks, steps);
+    }
+
+    /**
+     * The Cistern in {@link #cistern}: a block of stone bricks 3 wide, 3 deep and 4 tall, hollow 2 blocks up its middle,
+     * keystone on its north face by the upper hollow block.
+     */
+    public static final int[] CISTERN_KEY = {1, 3, 3};
+    static final int[][] CISTERN_HOLLOW = {{1, 2, 4}, {1, 3, 4}};
+    /** The conduit run from the Mana Kiln's front wall, down its plinth, along the plate's front row, up onto the Cistern's front. */
+    public static final int[][] CISTERN_RUN = {{5, 2, 3, NORTH}, {5, 1, 3, NORTH}, {5, 0, 2, UP}, {4, 0, 2, UP}, {3, 0, 2, UP}, {2, 0, 2, UP}, {1, 0, 2, UP}, {1, 1, 3, NORTH}, {1, 2, 3, NORTH}};
+
+    /** Storing Mana: a Mana Kiln's Conduits run to a Cistern, which keeps what no machine uses. */
+    public static BuildDemo cistern() {
+        List<BuildDemo.Block> cube = new ArrayList<>();
+        for (int y = 1; y <= 4; y++)
+            for (int z = 3; z <= 5; z++)
+                for (int x = 0; x <= 2; x++)
+                    if (x != 1 || z != 4 || (y != CISTERN_HOLLOW[0][1] && y != CISTERN_HOLLOW[1][1])) cube.add(new BuildDemo.Block("minecraft:stone_bricks", x, y, z, 0));
+        List<BuildDemo.Block> kiln = kiln();
+        List<BuildDemo.Block> blocks = new ArrayList<>(cube);
+        blocks.addAll(kiln);
+        int[] kilnKey = {4, 2, 4}, feed = {4, 4, 4}, barrel = {4, 5, 4};
+        blocks.add(new BuildDemo.Block("minecraft:barrel", barrel[0], barrel[1], barrel[2], 0));
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(kiln)));
+        steps.add(new BuildDemo.Carve(kilnKey, WEST, groove(2).encode(), 1));
+        steps.add(new BuildDemo.Carve(feed, UP, rune(1).encode(), 1));
+        steps.add(new BuildDemo.Show(List.of(barrel)));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(new BuildDemo.Show(at(cube)));
+        steps.add(say("cistern_shape", CISTERN_KEY, true));
+        steps.add(new BuildDemo.Hand(CISTERN_KEY, NORTH, "artifact_awl", 30));
+        steps.add(new BuildDemo.Carve(CISTERN_KEY, NORTH, middle(STORE_RUNES[1][1]).encode(), CARVE));
+        steps.add(new BuildDemo.Success(CISTERN_KEY));
+        steps.add(say("cistern_size", CISTERN_KEY, false));
+        run(steps, CISTERN_RUN, "conduit");
+        steps.add(new BuildDemo.Hand(barrel, NORTH, "relic_shard", 30));
+        steps.add(say("cistern_link", new int[] {3, 0, 2}, true));
+        // The Mana Kiln's Mana runs down the Conduits and fills the Cistern.
+        for (int[] f : CISTERN_RUN) steps.add(new BuildDemo.Pour(new int[] {f[0], f[1], f[2]}, f[3], 1f, com.jams.relicforge.core.guide.Draw.MANA, 5));
+        steps.add(new BuildDemo.Pour(CISTERN_KEY, NORTH, 1f, com.jams.relicforge.core.guide.Draw.MANA, 40));
+        steps.add(new BuildDemo.Success(CISTERN_KEY));
+        steps.add(say("cistern_back", CISTERN_KEY, true));
+        return new BuildDemo("awl_cistern", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.cistern_title"), PLATE_WIDE, blocks, steps);
     }
 
     /**

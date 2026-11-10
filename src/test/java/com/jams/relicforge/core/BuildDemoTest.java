@@ -128,7 +128,7 @@ class BuildDemoTest {
             assertEquals("runic_awling", d.tag());
             assertTrue(d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Carve), d.id() + " carves");
         }
-        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_channels", "awl_conduits", "awl_sorter", "awl_gather", "awl_filter"), ids);
+        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_channels", "awl_conduits", "awl_sorter", "awl_gather", "awl_filter", "awl_split", "awl_cistern"), ids);
     }
 
     /** rf791: the machine scenes carve the shipped Crush, Intake and Outflow runes, and their writs read as the scenes say. */
@@ -253,6 +253,34 @@ class BuildDemoTest {
             var b = com.jams.relicforge.core.guide.demo.AwlDemo.face(net[j[1]]);
             assertTrue(com.jams.relicforge.core.rune.works.Grooves.links(a, carved::contains, t).contains(b), "filter: " + a + " joins " + b);
         }
+    }
+
+    /** rf796: the Split and Cistern runes are the shipped ones, the Cistern and Mana Kiln form, and the run joins them. */
+    @Test
+    void storeScenesFormAsTheGameFormsThem() throws Exception {
+        for (String[] r : com.jams.relicforge.core.guide.demo.AwlDemo.STORE_RUNES) {
+            Map<String, Object> data = new Gson().fromJson(Files.readString(Path.of("src/main/resources/data/relicforge/relicforge/rune/" + r[0] + ".json")),
+                    new TypeToken<Map<String, Object>>() {}.getType());
+            assertEquals(data.get("shape"), r[1], r[0] + "'s shape");
+        }
+        var split = com.jams.relicforge.core.guide.demo.AwlDemo.beside(com.jams.relicforge.core.guide.demo.AwlDemo.STORE_RUNES[0][1], com.jams.relicforge.core.guide.demo.AwlDemo.rune(2));
+        assertTrue(com.jams.relicforge.core.rune.Slate.fits(split));
+        assertTrue(split.points().stream().noneMatch(com.jams.relicforge.core.guide.demo.AwlDemo.rune(2).points()::contains), "Split keeps clear of the Outflow");
+        BuildDemo d = com.jams.relicforge.core.guide.demo.AwlDemo.cistern();
+        check(d, com.jams.relicforge.core.guide.demo.AwlDemo.CISTERN_RUN);
+        var t = terrain(d);
+        int[] k = com.jams.relicforge.core.guide.demo.AwlDemo.CISTERN_KEY;
+        var cistern = com.jams.relicforge.core.rune.works.Shapes.find(com.jams.relicforge.core.rune.works.ModuleKind.CISTERN, t,
+                new com.jams.relicforge.core.rune.works.Cell(k[0], k[1], k[2]), com.jams.relicforge.core.rune.works.Side.NORTH);
+        assertTrue(cistern.ok(), "the Cistern forms");
+        assertEquals(2, cistern.size(), "two blocks of hollow");
+        var kiln = com.jams.relicforge.core.rune.works.Shapes.find(com.jams.relicforge.core.rune.works.ModuleKind.KILN, t,
+                new com.jams.relicforge.core.rune.works.Cell(4, 2, 4), com.jams.relicforge.core.rune.works.Side.WEST);
+        assertTrue(kiln.ok(), "the Mana Kiln forms");
+        int[][] run = com.jams.relicforge.core.guide.demo.AwlDemo.CISTERN_RUN;
+        assertTrue(kiln.blocks().contains(new com.jams.relicforge.core.rune.works.Cell(run[0][0], run[0][1], run[0][2])), "the run starts on the Mana Kiln");
+        int[] last = run[run.length - 1];
+        assertTrue(cistern.blocks().contains(new com.jams.relicforge.core.rune.works.Cell(last[0], last[1], last[2])), "the run ends on the Cistern");
     }
 
     private static void check(BuildDemo d, int[][] run) {

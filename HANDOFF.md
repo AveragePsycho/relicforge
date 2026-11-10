@@ -13972,6 +13972,17 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf796: Ponder scenes for Split and Cisterns (Jams 2026-11-10, "onto the next rune work elements")
+
+Not playtested; compiled against the real Ponder only by the GitHub build. Captions follow STYLE.md ("Mana Kiln").
+- `awl_split` "Sharing items with Split": the Filter scene's barrels and Channels, Split carved beside the source's
+  Outflow (AwlDemo.beside), four raw iron going to the two Intake barrels in turn.
+- `awl_cistern` "Storing Mana in a Cistern": a Mana Kiln and a stone-brick Cistern (3x3x4, hollow 2 blocks up its
+  middle, keystone on its north face), Conduits from the Kiln's front wall along the plate up onto the Cistern; Mana
+  runs down them and fills the Cistern's rune. BuildDemoTest checks the Cistern and Kiln form (Shapes.find) and the run
+  joins (Grooves.links) from one to the other.
+- Guide: runes chapter page ScenePlayer("awl_split", "awl_cistern"), cap watch_stores.
+
 ## rf795: Ponder's identify mode names carved runes and writ glyphs (Jams 2026-11-09)
 
 Not playtested; compiled against the real Ponder only by the GitHub build.

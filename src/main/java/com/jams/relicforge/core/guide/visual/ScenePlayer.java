@@ -211,7 +211,8 @@ public final class ScenePlayer implements Visual {
                     case "awl_carve" -> new SlateDemo();
                     case "awl_channels" -> new WorksPlans(WorksPlans.Plan.ORE);
                     case "awl_conduits" -> new WorksPlans(WorksPlans.Plan.POWER);
-                    case "awl_gather", "awl_filter" -> new WorksPlans(WorksPlans.Plan.ORE);
+                    case "awl_gather", "awl_filter", "awl_split" -> new WorksPlans(WorksPlans.Plan.ORE);
+                    case "awl_cistern" -> new WorksPlans(WorksPlans.Plan.POWER);
                     case "awl_sorter" -> new QuillDemo(QuillDemo.RUN);
                     default -> new QuillDemo(QuillDemo.FIRST);
                 };
