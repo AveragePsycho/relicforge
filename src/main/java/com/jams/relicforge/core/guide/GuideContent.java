@@ -515,7 +515,7 @@ final class GuideContent {
                 .page(com.jams.relicforge.core.guide.visual.StrandDemo::new, cap("interstice", "strands"), INTERSTICE)
                 .page(com.jams.relicforge.core.guide.visual.PlatingDemo::new, cap("interstice", "plating"), INTERSTICE)
                 .page(com.jams.relicforge.core.guide.visual.CourierDemo::new, cap("interstice", "couriers"), INTERSTICE)
-                .page(com.jams.relicforge.core.guide.visual.StitchDemo::new, cap("interstice", "stitch"), adv("stitch"));
+                .page(com.jams.relicforge.core.guide.visual.SeamStitchDemo::new, cap("interstice", "stitch"), adv("stitch"));
 
         // Q5 A: the Backrooms keeps its secrets, but getting out is a control.
         book.addChapter("backrooms", Icon.of("name_badge"))

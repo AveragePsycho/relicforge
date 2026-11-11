@@ -14,7 +14,7 @@ public final class HeatDemo extends Anim {
     private static final double TOP = 1.2;
     private HeatGame game;
     private boolean held;
-    private int run, pumpAnim, rest, lastPump = -10;
+    private int run, rest;
 
     public HeatDemo() {
         restart();
@@ -23,13 +23,11 @@ public final class HeatDemo extends Anim {
     private void restart() {
         game = new HeatGame(0.2, 1.4, 0x5EED + run * 7919L);
         rest = 0;
-        lastPump = -10;
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (pumpAnim > 0) pumpAnim--;
         if (game.done()) {
             if (++rest > 50) {
                 run++;
@@ -42,10 +40,6 @@ public final class HeatDemo extends Anim {
         double aim = greedy ? 1.15 : game.centreAt(t + 6);
         boolean cold = game.temperature() < aim - game.half * 0.35;
         held = cold && (held ? game.air() > 0 : game.air() > 0.5);
-        if (held && game.air() > 0) {
-            pumpAnim = 5;
-            lastPump = t;
-        }
         game.squeeze(held);
         game.tick();
     }
@@ -72,8 +66,8 @@ public final class HeatDemo extends Anim {
         c.text("guide.relicforge.ui.band", gx + gw + 7, Math.max(gy, Math.min(gy + gh - 9, (bandTop + bandBottom) / 2 - 4)), Draw.STAMINA);
         c.text("guide.relicforge.ui.melts", gx + gw + 7, melt - 10, Draw.BAD);
 
-        // The bellows, squashed on each pump, and the fire from its nozzle.
-        int bx = x + 92, by = y + 30, squash = pumpAnim * 2;
+        // The bellows, closing as the air is squeezed out of them, and the fire from its nozzle.
+        int bx = x + 92, by = y + 30, squash = (int) Math.round((1 - game.air()) * 14);
         int top = by + squash, bottom = by + 46;
         c.fill(bx, top, bx + 56, top + 5, 0xFF6B4A2B);
         c.fill(bx + 3, top + 5, bx + 53, bottom - 5, 0xFF7A2E22);
@@ -89,7 +83,7 @@ public final class HeatDemo extends Anim {
             c.fill(fx, fy, fx + 2, fy + 2, r1 < 0.5 ? Draw.EMBER : 0xFFFFE08A);
         }
         // What the ghost presses.
-        boolean down = pumpAnim > 2;
+        boolean down = held && !game.done();
         int kx = bx + 2, ky = bottom + 8;
         Draw.mouse(c, kx, ky, down);
         c.text("guide.relicforge.ui.or", kx + 16, ky + 5, Draw.MUTED);

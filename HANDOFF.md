@@ -13972,6 +13972,15 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf804: Smith's Guide caught up with the gesture minigames (Jams 2026-11-11, "update the smith's guide and remove/update the old pages referring to the outdated minigames")
+
+Not playtested. Pages rendered with `tools/guide_preview/render.sh workshop <n>` (10 kiln, 14 trough, 21 pour, 22 anvil, 25 balance, 27 stitch).
+
+- Captions rewritten for the rf789/rf792/rf799 play: `stages.furnace` (squeeze the bellows), `stages.trough` (tongs follow the hand), `forge.pour` (carry and tip), `forge.anvil` (free blows spread a small cast to the chalk line), `forge.balance` (scrub the file), `forge.stitch` (click the hole, drag the thread). `GuideTest` caps a caption at 4 lines.
+- Demos: `ForgePourDemo` redrawn (crucible on its shank carried over the flask's cup, arcing stream, pointer across to carry and down to tip). `HeatDemo` bellows close with `HeatGame.air()`. `QuenchDemo`, `BalanceDemo` and `StitchDemo` show a pointer doing the gesture in place of the "Hold" mouse and Space key. `guide.relicforge.ui.hold` removed.
+- Fix found on the way: since rf756 the Interstice's Stitch page (`interstice.stitch`) had been showing the Stitching Frame demo, because the forge demo took over the class name. The original is back as `SeamStitchDemo`.
+- Not done: the Wire Bench, Jeweller's Bench and dross skim still have no guide page of their own.
+
 ## rf803: writs in the machine-frame scenes; Ponder's topic buttons wrap (Jams 2026-11-10)
 
 Not playtested; compiled against the real Ponder only by the GitHub build.

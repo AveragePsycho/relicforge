@@ -6,8 +6,8 @@ import com.jams.relicforge.core.guide.Draw;
 import com.jams.relicforge.core.workshop.StitchGame;
 
 /**
- * rf754 (forging rework polish): the Stitching Frame, played on the real game: the needle driven on the frame's tick,
- * the thread drawn snug and let go, hole by hole along the seam.
+ * rf754 (forging rework polish): the Stitching Frame, played on the real game: the next hole clicked on the frame's
+ * tick to drive the needle, the thread dragged out until it sits taut and let go, hole by hole along the seam.
  */
 public final class StitchDemo extends Anim {
     private StitchGame game = new StitchGame(1, 1.2);
@@ -49,12 +49,12 @@ public final class StitchDemo extends Anim {
         if (!game.done()) {
             int hx = fx + (int) Math.round((game.hole() + 1) * gap);
             c.fill(hx, sy - 18, hx + 1, sy - (game.driven() ? 0 : 5), 0xFFD0D4DC);
-            if (pullFrom >= 0 && ticks >= pullFrom) {
-                double t = Math.min(1.2, (ticks - pullFrom + partial) / StitchGame.PULL);
-                Draw.line(c, hx, sy, hx + 24, sy - 30 * t, 0xFFE8E0C8, 1);
-            }
+            // The hand: on the hole to drive, then dragging the thread out of it.
+            double t = pullFrom >= 0 && ticks >= pullFrom ? Math.min(1.2, (ticks - pullFrom + partial) / StitchGame.PULL) : 0;
+            int px = hx + (int) Math.round(24 * t), py = sy - (int) Math.round(30 * t);
+            if (t > 0) Draw.line(c, hx, sy, px, py, t >= StitchGame.TAUT ? Draw.GOOD : 0xFFE8E0C8, 1);
+            Draw.cursor(c, px + 1, py + 1, game.driven());
         }
         c.fill(x + w - 18, y + 6, x + w - 10, y + 14, game.onBeat(ticks) ? Draw.BRASS_LIGHT : 0xFF6A5030);
-        Draw.key(c, "guide.relicforge.ui.space", x + 10, y + 4, game.driven() && pullFrom == ticks - 2);
     }
 }

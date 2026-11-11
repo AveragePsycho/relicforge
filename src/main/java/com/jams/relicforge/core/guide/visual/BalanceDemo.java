@@ -63,9 +63,13 @@ public final class BalanceDemo extends Anim {
             c.fill(cx - 3, by - 3, cx + 3, by + 3, Draw.BRASS);
             c.fill(cx - half - 10, by, cx - half - 5, by + 1, Draw.MUTED);
             c.fill(cx + half + 5, by, cx + half + 10, by + 1, Draw.MUTED);
-            if (ticks % 30 < 12 && filing != 0) {
-                int fx = cx + filing * (half - 10);
-                c.fill(fx - 7, by - 12 + (ticks % 4), fx + 7, by - 10 + (ticks % 4), 0xFFD0D4DC);
+            if (ticks % 30 < 14 && filing != 0) {
+                // The file laid on the heavy head and scrubbed back and forth, the hand on it.
+                int fx = cx + filing * (half - 10) + (int) Math.round(Math.sin((ticks % 30 + partial) * 1.4) * 7);
+                int fy = by + (int) Math.round(filing * (half - 10) * Math.sin(a)) - 9;
+                c.fill(fx - 9, fy, fx + 9, fy + 2, 0xFFD0D4DC);
+                c.fill(fx + 9, fy - 1, fx + 14, fy + 3, 0xFF6A4A2E);
+                Draw.cursor(c, fx + 10, fy + 2, true);
             }
         } else {
             int x0 = x + 14, ww = w - 28, y0 = y + 70;
@@ -79,6 +83,7 @@ public final class BalanceDemo extends Anim {
             int fx = x0 + (int) Math.round(Math.min(sweep, BalanceGame.DRESS_TICKS) / (double) BalanceGame.DRESS_TICKS * ww);
             boolean bear = presses.length() > 0 && presses.charAt(presses.length() - 1) == '1';
             c.fill(fx - 1, y0 - 16, fx + 2, y0 - (bear ? 1 : 6), bear ? Draw.WHITE : Draw.MUTED);
+            Draw.cursor(c, fx + 3, y0 - 20, bear);
         }
         c.text("guide.relicforge.ui.hang", x + 10, y + 6, Draw.MUTED);
         Draw.bar(c, x + 10, y + 17, 80, 4, game.balance(), Draw.GOOD);

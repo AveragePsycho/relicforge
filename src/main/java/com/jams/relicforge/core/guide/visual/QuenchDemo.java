@@ -69,8 +69,9 @@ public final class QuenchDemo extends Anim {
         if (d < 0.5 && heat > 0.4) c.fill(bxm - 26, billetY - 6, bxm + 26, billetY + 6, Draw.alpha(col, 0.3));
         c.fill(bxm - 22, billetY - 3, bxm + 22, billetY + 3, col);
         c.fill(bxm - 3, billetY - 5, bxm + 3, billetY - 3, 0xFF4A4A52);
-        c.fill(bxm - 2, y + 30, bxm - 1, billetY - 5, 0xFF3A3A42);
-        c.fill(bxm + 1, y + 30, bxm + 2, billetY - 5, 0xFF3A3A42);
+        int grip = (int) (y + 22 + d * 30);
+        c.fill(bxm - 2, grip, bxm - 1, billetY - 5, 0xFF3A3A42);
+        c.fill(bxm + 1, grip, bxm + 2, billetY - 5, 0xFF3A3A42);
         // The surface over a dipped billet, and steam.
         if (d > 0.4) {
             c.fill(tx + 5, ty + 5, tx + tw - 5, ty + th - 5, 0x702A5AA0);
@@ -81,10 +82,8 @@ public final class QuenchDemo extends Anim {
             }
         }
         c.fill(tx + 5, ty + 5, tx + tw - 5, ty + 6, 0x80FFFFFF);
-        // Hold to dip.
-        boolean down = game.dipped() && !game.done();
-        Draw.mouse(c, x + 12, y + 70, down);
-        c.text("guide.relicforge.ui.hold", x + 10, y + 90, down ? Draw.ICE : Draw.MUTED);
+        // The hand on the tongs: down lowers the work into the bath, up raises it.
+        Draw.cursor(c, bxm + 4, (int) (y + 24 + d * 30), false);
         // Hardness so far.
         int rx = tx + tw + 8;
         c.text("guide.relicforge.ui.hard", rx, y + 66, Draw.MUTED);
