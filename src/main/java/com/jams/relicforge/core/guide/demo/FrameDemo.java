@@ -95,7 +95,7 @@ public final class FrameDemo {
     }
 
     /**
-     * rf802: {@code kind}'s frame as {@link #bare} sets it, and the room its writ needs: where the frame's own wall can't
+     * rf803: {@code kind}'s frame as {@link #bare} sets it, and the room its writ needs: where the frame's own wall can't
      * hold the writ (a Mould's one block, an Etcher's), one or two more frame blocks set against the keystone the way the
      * quill starts out, as a player has to.
      */
@@ -185,7 +185,7 @@ public final class FrameDemo {
     }
 
     /**
-     * rf802: {@code kind}'s first writ on its scene's frame, as the world draws it ({cells, path, colour}; {@code ran}: after
+     * rf803: {@code kind}'s first writ on its scene's frame, as the world draws it ({cells, path, colour}; {@code ran}: after
      * a cycle), or null for a machine that runs on its seal alone. The wall is the one the works would give it
      * ({@link com.jams.relicforge.core.rune.works.WritLattice#wall}).
      */
@@ -223,7 +223,7 @@ public final class FrameDemo {
             for (BuildDemo.Block b : set.blocks())
                 if (b.y() > set.key()[1]) steps.add(new BuildDemo.Groove(new int[] {b.x(), b.y(), b.z()}, face, new double[][] {{0.5, 1, 0.5, 0}}, 8, "conduit"));
         }
-        // rf802: its writ, cut round the seal and run once (a Still and a Concord run on the seal alone).
+        // rf803: its writ, cut round the seal and run once (a Still and a Concord run on the seal alone).
         List<String> roles = com.jams.relicforge.core.guide.visual.QuillDemo.frameRoles(m.kind());
         var wall = roles == null ? null : wall(m.kind(), set.all(), set.key(), set.face());
         List<String[]> plan = wall == null ? null : com.jams.relicforge.core.guide.visual.QuillDemo.framePlan(m.kind(), wall);

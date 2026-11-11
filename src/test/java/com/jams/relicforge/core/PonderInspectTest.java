@@ -122,7 +122,7 @@ class PonderInspectTest {
         assertEquals(List.of("rune.relicforge.name.intake", "rune.relicforge.name.filter", "rune.relicforge.who.filter"), keys);
     }
 
-    /** rf802: six topic buttons on a short screen wrap before the bottom bar; a tall screen keeps Ponder's one column. */
+    /** rf803: six topic buttons on a short screen wrap before the bottom bar; a tall screen keeps Ponder's one column. */
     @Test
     void topicButtonsWrapBeforeTheBottomBar() {
         for (int height : new int[] {240, 267, 360, 540}) {
@@ -137,7 +137,7 @@ class PonderInspectTest {
         assertArrayEquals(new int[] {61, 111}, Inspect.tagSpot(5, 6, 267), "four rows at GUI scale 4 on 1080p: the sixth is second in the next column");
     }
 
-    /** rf802: every machine frame's own writ names every cell. */
+    /** rf803: every machine frame's own writ names every cell. */
     @Test
     void frameWritsNameEveryCell() {
         for (var m : com.jams.relicforge.core.guide.demo.FrameDemo.MACHINES) {

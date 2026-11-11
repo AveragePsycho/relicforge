@@ -394,7 +394,7 @@ public final class QuillDemo extends Anim {
         return new String[] {String.join("|", cells), String.join(";", path), String.valueOf(FrameGlyphs.colour(ModuleKind.CRUSH))};
     }
 
-    // --- rf802: a machine frame's own first writ, fitted to its wall -----------------------------------------------
+    // --- rf803: a machine frame's own first writ, fitted to its wall -----------------------------------------------
 
     /** The glyphs of {@code kind}'s plainest working writ, after its seal, or null for one that runs on its seal alone. */
     public static List<String> frameRoles(ModuleKind kind) {

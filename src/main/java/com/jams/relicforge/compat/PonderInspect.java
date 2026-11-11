@@ -62,7 +62,7 @@ final class PonderInspect {
         return f;
     }
 
-    /** rf802: a Ponder screen's topic buttons, wrapped into columns where one would run into the bottom bar. */
+    /** rf803: a Ponder screen's topic buttons, wrapped into columns where one would run into the bottom bar. */
     private static void layout(ScreenEvent.Init.Post event) {
         if (!(event.getScreen() instanceof PonderUI ui)) return;
         try {

@@ -983,7 +983,7 @@ public final class ModBlocks {
                     .sound(SoundType.METAL).noOcclusion().noCollission().noLootTable().isValidSpawn((st, l, q, e) -> false)));
 
     // --- rf797: what every wing's rooms can hold (lamp rings, false tiles, dart slots, the watch, kettles, dust sheets). ---
-    public static final RegistryObject<com.jams.relicforge.withheld.stacks.element.HouseLampBlock> HOUSE_LAMP = BLOCKS.register("house_lamp",
+    public static final RegistryObject<com.jams.relicforge.withheld.stacks.element.HouseLampBlock> HOUSE_LAMP = BLOCKS.register("wing_lamp",
             () -> new com.jams.relicforge.withheld.stacks.element.HouseLampBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(-1f, 3600000f)
                     .sound(SoundType.LANTERN).noOcclusion().noCollission().lightLevel(st -> st.getValue(com.jams.relicforge.withheld.stacks.element.HouseLampBlock.LIT) ? 12 : 0).noLootTable().isValidSpawn((st, l, q, e) -> false)));
     public static final RegistryObject<Block> HOUSE_TILE = BLOCKS.register("house_tile",

@@ -39,7 +39,7 @@ public final class Inspect {
     }
 
     /**
-     * rf802 (Jams 2026-11-10: six topics ran down into Ponder's bottom bar): where topic button {@code i} of {@code n} goes
+     * rf803 (Jams 2026-11-10: six topics ran down into Ponder's bottom bar): where topic button {@code i} of {@code n} goes
      * on a Ponder screen {@code height} tall. Ponder stacks them down the left edge 30 apart from y 81 however many there
      * are; here they wrap into a second column (and on) once the next would reach the bar of buttons along the bottom.
      */

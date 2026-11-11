@@ -13,7 +13,7 @@ import gen_wing_assets as a  # noqa: E402
 from gen_wing_assets import img, save, write, box, cube, plain, facing_states, plate_model, BM, BS, IM, BT, CREDIT  # noqa: E402
 
 LANG_KEYS = {
-    "block.relicforge.house_lamp": "House Lamp",
+    "block.relicforge.wing_lamp": "Wing Lamp",
     "block.relicforge.house_tile": "House Tile",
     "block.relicforge.false_tile": "False Tile",
     "block.relicforge.dart_slot": "Dart Slot",
@@ -40,7 +40,7 @@ def textures():
                     px(im, x, y, glass if d <= 7 else rim)
         if lit:
             px(im, 6, 6, (255, 250, 220))
-        save(im, 'house_lamp' + ('_lit' if lit else ''))
+        save(im, 'wing_lamp' + ('_lit' if lit else ''))
     # House tiles: four dark slabs to a block; the false one has a hairline across two of them.
     for false in (False, True):
         im = img((74, 76, 84), 911, 4)
@@ -85,11 +85,11 @@ def textures():
 def models():
     lamps = []
     for lit in ('false', 'true'):
-        m = 'house_lamp' + ('_lit' if lit == 'true' else '')
+        m = 'wing_lamp' + ('_lit' if lit == 'true' else '')
         plate_model(m, 'relicforge:block/' + m, edge='minecraft:block/copper_block')
         for n in range(8):
             lamps.append(('lit=%s,number=%d' % (lit, n), 'relicforge:block/' + m))
-    facing_states('house_lamp', lamps)
+    facing_states('wing_lamp', lamps)
     cube('house_tile', 'relicforge:block/house_tile')
     plain('house_tile')
     cube('false_tile', 'relicforge:block/false_tile')
@@ -110,7 +110,7 @@ def models():
     write(os.path.join(BS, 'staff_kettle.json'), {'variants': {'cups=%d' % c: {'model': 'relicforge:block/staff_kettle'} for c in range(5)}})
     cube('dust_sheet', 'relicforge:block/dust_sheet')
     plain('dust_sheet')
-    for item, model in {'house_lamp': 'house_lamp', 'house_tile': 'house_tile', 'false_tile': 'false_tile', 'dart_slot': 'dart_slot',
+    for item, model in {'wing_lamp': 'wing_lamp', 'house_tile': 'house_tile', 'false_tile': 'false_tile', 'dart_slot': 'dart_slot',
                         'muster_plate': 'muster_plate', 'staff_kettle': 'staff_kettle', 'dust_sheet': 'dust_sheet'}.items():
         write(os.path.join(IM, item + '.json'), {'parent': 'relicforge:block/' + model})
 

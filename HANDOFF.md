@@ -13972,7 +13972,7 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
-## rf802: writs in the machine-frame scenes; Ponder's topic buttons wrap (Jams 2026-11-10)
+## rf803: writs in the machine-frame scenes; Ponder's topic buttons wrap (Jams 2026-11-10)
 
 Not playtested; compiled against the real Ponder only by the GitHub build.
 - Jams's screenshot: with six Awl topics, Ponder's column of topic buttons (fixed 30 apart from y 81) ran into the bottom

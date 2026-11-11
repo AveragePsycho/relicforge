@@ -16010,6 +16010,7 @@
   "block.relicforge.muster_plate": "Muster Plate",
   "block.relicforge.staff_kettle": "Staff Kettle",
   "block.relicforge.dust_sheet": "Dust Sheet",
+  "block.relicforge.wing_lamp": "Wing Lamp",
   "relicforge.ponder.build_relic_forge.header": "Building the Casting Forge",
   "relicforge.ponder.build_relic_forge.text_1": "Every station stands on a footing, and the footing's stone sets its grade. Stone is Crude, nether brick or blackstone is Tempered, and obsidian or end stone is Resonant (Tempered footing: 4 parts).",
   "relicforge.ponder.build_relic_forge.text_2": "Walls around an enclosed space of air make the kiln. The more air inside, the more metal it holds, and this kiln holds 4 blocks of air.",

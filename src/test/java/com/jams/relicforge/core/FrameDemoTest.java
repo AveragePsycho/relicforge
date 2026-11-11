@@ -52,7 +52,7 @@ class FrameDemoTest {
                 assertTrue(b.x() >= 0 && b.z() >= 0 && b.x() < d.plate() && b.z() < d.plate() && b.y() >= 1, m.id() + " stands on its plate");
             for (String line : new String[] {"title", "shape", "does"})
                 assertTrue(lang.containsKey("guide.relicforge.demo.machine.frame." + m.id() + "." + line), m.id() + "." + line);
-            // rf802: its writ is cut on its own wall (with room added where the frame is one block) and runs clean.
+            // rf803: its writ is cut on its own wall (with room added where the frame is one block) and runs clean.
             java.util.List<String> roles = com.jams.relicforge.core.guide.visual.QuillDemo.frameRoles(m.kind());
             boolean writes = d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Writ);
             assertEquals(roles != null, writes, m.id() + " cuts a writ");
