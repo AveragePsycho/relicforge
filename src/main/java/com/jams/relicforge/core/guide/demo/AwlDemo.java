@@ -30,7 +30,26 @@ public final class AwlDemo {
     private static final int PLATE = 5, CARVE = 30;
 
     public static List<BuildDemo> all() {
-        return List.of(carve(), array(), machine(), wrong(), channels(), conduits(), sorter(), gather(), filter(), split(), cistern());
+        return List.of(carve(), array(), machine(), wrong(), sorter(), counter(), channels(), gather(), filter(), split(), conduits(), cistern());
+    }
+
+    /**
+     * rf798 (Jams 2026-11-10: split the Ponder categories so topics are easier to find): the topics the Awl's scenes are
+     * filed under, each a Ponder tag with its own rune icon (tools/ponder_tag_icons.py), in the order the index lists them.
+     */
+    public static final String ARRAYS = "rune_arrays", MACHINES = "rune_machines", ITEMS = "rune_items", MANA = "rune_mana";
+    public static final List<String> TOPICS = List.of(ARRAYS, MACHINES, ITEMS, MANA);
+
+    /**
+     * Items besides the Awl a scene is filed on, so its topic lists them and pondering them opens it: grit (what a first
+     * machine makes, and what Channels carry) and Relic Shards (what a Mana Kiln burns).
+     */
+    public static List<String> alsoOn(String scene) {
+        return switch (scene) {
+            case "awl_machine", "awl_channels" -> List.of("grit");
+            case "awl_conduits", "awl_cistern" -> List.of("relic_shard");
+            default -> List.of();
+        };
     }
 
     // --- rf791: a first machine ---------------------------------------------------------------------------
@@ -73,7 +92,7 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Wait(20));
         steps.add(new BuildDemo.Success(OUT_CHEST));
         steps.add(say("run", KEY, true));
-        return new BuildDemo("awl_machine", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.title"), PLATE, blocks, steps);
+        return new BuildDemo("awl_machine", "artifact_awl", MACHINES, new BuildDemo.Say("guide.relicforge.demo.machine.title"), PLATE, blocks, steps);
     }
 
     /** When a writ goes wrong: a glyph above the frame's tier cracks, a scratch stays dark; scraped and cut again, it runs. */
@@ -99,7 +118,7 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Wait(20));
         steps.add(new BuildDemo.Success(OUT_CHEST));
         steps.add(say("fixed", KEY, true));
-        return new BuildDemo("awl_writ_wrong", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.wrong_title"), PLATE, blocks, steps);
+        return new BuildDemo("awl_writ_wrong", "artifact_awl", MACHINES, new BuildDemo.Say("guide.relicforge.demo.machine.wrong_title"), PLATE, blocks, steps);
     }
 
     /**
@@ -108,8 +127,10 @@ public final class AwlDemo {
      * "sorter_stone" cobblestone. Not {@code ran}: as just cut, nothing lit and no path.
      */
     public static String[] writ(String name, boolean ran) {
-        if (!name.startsWith("sorter")) return com.jams.relicforge.core.guide.visual.QuillDemo.machine(name.endsWith("_wrong"), ran);
-        String[] w = com.jams.relicforge.core.guide.visual.QuillDemo.scene("sorter", name.equals("sorter_stone") ? 1 : 0);
+        if (!name.startsWith("sorter") && !name.startsWith("counter")) return com.jams.relicforge.core.guide.visual.QuillDemo.machine(name.endsWith("_wrong"), ran);
+        // rf798: "counter" with FEW stacks waiting, "counter_many" with MANY.
+        String[] w = name.startsWith("counter") ? com.jams.relicforge.core.guide.visual.QuillDemo.scene("counter", name.equals("counter_many") ? MANY : FEW)
+                : com.jams.relicforge.core.guide.visual.QuillDemo.scene("sorter", name.equals("sorter_stone") ? 1 : 0);
         // The mill's grit is drawn as iron on the page; in the world the bead carries the grit itself.
         String path = w[1].replace(":minecraft:iron_ingot", ":relicforge:grit");
         if (ran) return new String[] {w[0], path, w[2]};
@@ -161,7 +182,42 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Wait(30));
         steps.add(new BuildDemo.Success(twoChest));
         steps.add(say("sorter_stone", SORT_KEY, true));
-        return new BuildDemo("awl_sorter", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.sorter_title"), PLATE_BIG, blocks, steps);
+        return new BuildDemo("awl_sorter", "artifact_awl", MACHINES, new BuildDemo.Say("guide.relicforge.demo.machine.sorter_title"), PLATE_BIG, blocks, steps);
+    }
+
+    // --- rf798: a writ that counts -------------------------------------------------------------------------
+
+    /** Stacks waiting in {@link #counter}'s two runs: too few to start (Over III), then enough. */
+    public static final int FEW = 2, MANY = 5;
+
+    /** A counting writ: the sorter's Tempered wheel, its writ counting the stacks that wait and working only on more than 3. */
+    public static BuildDemo counter() {
+        List<BuildDemo.Block> wheel = disc(SORT_KEY, 3, "minecraft:deepslate_bricks");
+        int[] inChest = {SORT_IN[0], 1, SORT_IN[2] - 1}, outChest = {SORT_TWO[0], 1, SORT_TWO[2] - 1};
+        List<BuildDemo.Block> chests = List.of(new BuildDemo.Block("minecraft:chest", inChest[0], inChest[1], inChest[2], 0),
+                new BuildDemo.Block("minecraft:chest", outChest[0], outChest[1], outChest[2], 0));
+        List<BuildDemo.Block> blocks = new ArrayList<>(wheel);
+        blocks.addAll(chests);
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(wheel)));
+        steps.add(new BuildDemo.Carve(SORT_IN, NORTH, rune(1).encode(), 1));
+        steps.add(new BuildDemo.Carve(SORT_TWO, NORTH, rune(2).encode(), 1));
+        steps.add(new BuildDemo.Show(at(chests)));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(say("counter_rule", SORT_KEY, true));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "counter", false, 8 * 9));
+        steps.add(say("counter_writ", SORT_KEY, true));
+        steps.add(say("counter_ring", SORT_KEY, false));
+        steps.add(new BuildDemo.Hand(inChest, NORTH, "minecraft:raw_iron", 30));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "counter", true, 1));
+        steps.add(new BuildDemo.Wait(30));
+        steps.add(say("counter_few", SORT_KEY, true));
+        steps.add(new BuildDemo.Hand(inChest, NORTH, "minecraft:raw_iron", 30));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "counter_many", true, 1));
+        steps.add(new BuildDemo.Wait(30));
+        steps.add(new BuildDemo.Success(outChest));
+        steps.add(say("counter_many", SORT_KEY, true));
+        return new BuildDemo("awl_counter", "artifact_awl", MACHINES, new BuildDemo.Say("guide.relicforge.demo.machine.counter_title"), PLATE_BIG, blocks, steps);
     }
 
     /** A Crushing Wheel's disc of radius {@code r} standing round {@code hub}, facing north (Shapes.inDisc). */
@@ -221,7 +277,7 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Slide("grit", "grit", slide, 50));
         steps.add(new BuildDemo.Success(barrel));
         steps.add(say("channels_done", barrel, true));
-        return new BuildDemo("awl_channels", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.channels_title"), PLATE_WIDE, blocks, steps);
+        return new BuildDemo("awl_channels", "artifact_awl", ITEMS, new BuildDemo.Say("guide.relicforge.demo.machine.channels_title"), PLATE_WIDE, blocks, steps);
     }
 
     /** Feeding Mana: a Kiln burns shards, Conduits carry its Mana along the floor to the crusher. */
@@ -251,7 +307,7 @@ public final class AwlDemo {
         for (int[] f : CONDUIT_RUN) steps.add(new BuildDemo.Pour(new int[] {f[0], f[1], f[2]}, f[3], 1f, com.jams.relicforge.core.guide.Draw.MANA, 5));
         steps.add(new BuildDemo.Success(key));
         steps.add(say("conduit_run", key, true));
-        return new BuildDemo("awl_conduits", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.conduits_title"), PLATE_WIDE, blocks, steps);
+        return new BuildDemo("awl_conduits", "artifact_awl", MANA, new BuildDemo.Say("guide.relicforge.demo.machine.conduits_title"), PLATE_WIDE, blocks, steps);
     }
 
     // --- rf794: Gather, Filter and Overflow ---------------------------------------------------------------
@@ -279,7 +335,7 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Success(GATHER_BARREL));
         steps.add(say("gather_shows", GATHER_BARREL, true));
         steps.add(say("gather_channels", GATHER_BARREL, false));
-        return new BuildDemo("awl_gather", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.gather_title"), PLATE, blocks, steps);
+        return new BuildDemo("awl_gather", "artifact_awl", ITEMS, new BuildDemo.Say("guide.relicforge.demo.machine.gather_title"), PLATE, blocks, steps);
     }
 
     /** The barrels in {@link #filter}: the source, the Filter barrel, the Overflow barrel, in a row along the plate's middle. */
@@ -314,7 +370,7 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Slide("stone", "minecraft:cobblestone", new double[][] {{1.5, 1.4, 2.85}, {1.5, 1.1, 2.45}, {5.5, 1.1, 2.45}, {5.5, 1.4, 2.85}, {5.5, 1.5, 3.5}}, 48));
         steps.add(new BuildDemo.Success(OVERFLOWED));
         steps.add(say("filter_run", FILTERED, true));
-        return new BuildDemo("awl_filter", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.filter_title"), PLATE_WIDE, blocks, steps);
+        return new BuildDemo("awl_filter", "artifact_awl", ITEMS, new BuildDemo.Say("guide.relicforge.demo.machine.filter_title"), PLATE_WIDE, blocks, steps);
     }
 
     // --- rf796: Split and Cisterns -------------------------------------------------------------------------
@@ -349,7 +405,7 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Success(LEFT_IN));
         steps.add(new BuildDemo.Success(RIGHT_IN));
         steps.add(say("split_run", new int[] {4, 1, 3}, true));
-        return new BuildDemo("awl_split", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.split_title"), PLATE_WIDE, blocks, steps);
+        return new BuildDemo("awl_split", "artifact_awl", ITEMS, new BuildDemo.Say("guide.relicforge.demo.machine.split_title"), PLATE_WIDE, blocks, steps);
     }
 
     /**
@@ -393,7 +449,7 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Pour(CISTERN_KEY, NORTH, 1f, com.jams.relicforge.core.guide.Draw.MANA, 40));
         steps.add(new BuildDemo.Success(CISTERN_KEY));
         steps.add(say("cistern_back", CISTERN_KEY, true));
-        return new BuildDemo("awl_cistern", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.machine.cistern_title"), PLATE_WIDE, blocks, steps);
+        return new BuildDemo("awl_cistern", "artifact_awl", MANA, new BuildDemo.Say("guide.relicforge.demo.machine.cistern_title"), PLATE_WIDE, blocks, steps);
     }
 
     /**
@@ -556,7 +612,7 @@ public final class AwlDemo {
         }
         steps.add(new BuildDemo.Success(CARVED));
         steps.add(text(new BuildDemo.Say("guide.relicforge.demo.awl.order"), true));
-        return new BuildDemo("awl_carve", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.awl.carve_title"), PLATE, blocks, steps);
+        return new BuildDemo("awl_carve", "artifact_awl", ARRAYS, new BuildDemo.Say("guide.relicforge.demo.awl.carve_title"), PLATE, blocks, steps);
     }
 
     /** At work: the carved array takes a relic as its focus and Mana, then casts at a creature that walks into it. */
@@ -580,7 +636,7 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Walk("foe", "minecraft:zombie", near, back, 8));
         steps.add(text(new BuildDemo.Say("guide.relicforge.demo.awl.cast"), true));
         steps.add(text(new BuildDemo.Say("guide.relicforge.demo.awl.turret"), false));
-        return new BuildDemo("awl_array", "artifact_awl", "runic_awling", new BuildDemo.Say("guide.relicforge.demo.awl.array_title"), PLATE, blocks, steps);
+        return new BuildDemo("awl_array", "artifact_awl", ARRAYS, new BuildDemo.Say("guide.relicforge.demo.awl.array_title"), PLATE, blocks, steps);
     }
 
     /** The array's {@code i}th rune, on the slate where the guide's slate page draws it. */

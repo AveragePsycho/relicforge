@@ -214,6 +214,7 @@ public final class ScenePlayer implements Visual {
                     case "awl_gather", "awl_filter", "awl_split" -> new WorksPlans(WorksPlans.Plan.ORE);
                     case "awl_cistern" -> new WorksPlans(WorksPlans.Plan.POWER);
                     case "awl_sorter" -> new QuillDemo(QuillDemo.RUN);
+                    case "awl_counter" -> new QuillDemo(QuillDemo.COUNT);
                     default -> new QuillDemo(QuillDemo.FIRST);
                 };
                 standFor = id;

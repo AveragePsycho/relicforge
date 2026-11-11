@@ -270,6 +270,8 @@ final class GuideContent {
                 .page(() -> new com.jams.relicforge.core.guide.visual.WritDemo(com.jams.relicforge.core.guide.visual.WritDemo.STEPS), cap("runes", "writ_steps"))
                 // rf791 (Jams 2026-11-09): a first machine built and run, and a writ gone wrong put right, as Ponder scenes.
                 .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_machine", "awl_writ_wrong", "awl_sorter"), cap("runes", "watch_machine"))
+                // rf798: a writ that counts the stacks waiting and works in batches.
+                .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_counter"), cap("runes", "watch_count"))
                 // rf792: machines joined: Channels between them, Mana from a Kiln by Conduit.
                 .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_channels", "awl_conduits"), cap("runes", "watch_links"))
                 // rf794: ports that gather drops, and Filter and Overflow Intakes sorting what Channels carry.

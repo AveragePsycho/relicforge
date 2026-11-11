@@ -13972,6 +13972,20 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf798: Ponder topics for the Awl's scenes; a counting writ (Jams 2026-11-10)
+
+Not playtested; compiled against the real Ponder only by the GitHub build.
+- The "Runic Awling" Ponder tag is split into four topics (AwlDemo.TOPICS): Rune Arrays, Runework Machines, Moving
+  Items, Making and Storing Mana. Each has its own rune icon (textures/ponder/tag/<tag>.png, tools/ponder_tag_icons.py)
+  and the Awl as its main item; Ponder starts the Awl's scenes at the first one of the topic it was opened from, and
+  the Awl's own Ponder screen shows the four topics as buttons. AwlDemo.all() is in topic order.
+- AwlDemo.alsoOn: grit also carries awl_machine + awl_channels, Relic Shards awl_conduits + awl_cistern, so those items
+  ponder and the topics list them. Vanilla items (barrels, stone bricks) are left alone: Ponder would put "Hold W to
+  Ponder" on them.
+- `awl_counter` "Waiting for a batch with a writ": the sorter's Tempered wheel with QuillDemo's counter writ (Tally Wait,
+  Ring, Over III), run with 2 stacks waiting (Ends) and 5 (Takes, crushes, Gives). Guide page watch_count.
+- The Workshop tag is unchanged (one item per station already).
+
 ## rf796: Ponder scenes for Split and Cisterns (Jams 2026-11-10, "onto the next rune work elements")
 
 Not playtested; compiled against the real Ponder only by the GitHub build. Captions follow STYLE.md ("Mana Kiln").

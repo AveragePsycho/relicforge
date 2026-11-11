@@ -10,6 +10,8 @@ public interface TagBuilder {
 
 	TagBuilder addToIndex();
 
+	TagBuilder idAsIcon();
+
 	TagBuilder item(ItemLike item, boolean useAsIcon, boolean useAsMainItem);
 
 	void register();

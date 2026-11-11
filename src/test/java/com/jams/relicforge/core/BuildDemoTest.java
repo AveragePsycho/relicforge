@@ -66,7 +66,12 @@ class BuildDemoTest {
             assertFalse(lang.containsKey(next), next + " is left over: run tools/ponder_demos/run.sh");
         }
         assertTrue(lang.containsKey("relicforge.ponder.tag.workshop"));
-        assertTrue(lang.containsKey("relicforge.ponder.tag.runic_awling"));
+        // rf798: every Awl topic has its name, its line and its icon.
+        for (String topic : com.jams.relicforge.core.guide.demo.AwlDemo.TOPICS) {
+            assertTrue(lang.containsKey("relicforge.ponder.tag." + topic), topic);
+            assertTrue(lang.containsKey("relicforge.ponder.tag." + topic + ".description"), topic);
+            assertTrue(Files.exists(Path.of("src/main/resources/assets/relicforge/textures/ponder/tag/" + topic + ".png")), topic + "'s icon");
+        }
     }
 
     @Test
@@ -123,12 +128,18 @@ class BuildDemoTest {
             assertTrue(com.jams.relicforge.core.rune.Slate.fits(com.jams.relicforge.core.guide.demo.AwlDemo.stroke(i)), r[0] + " fits the slate");
         }
         List<String> ids = new java.util.ArrayList<>();
+        java.util.Set<String> topics = new java.util.HashSet<>();
         for (BuildDemo d : com.jams.relicforge.core.guide.demo.AwlDemo.all()) {
             ids.add(d.id());
-            assertEquals("runic_awling", d.tag());
+            assertTrue(com.jams.relicforge.core.guide.demo.AwlDemo.TOPICS.contains(d.tag()), d.id() + " is filed under a topic");
+            topics.add(d.tag());
+            for (String also : com.jams.relicforge.core.guide.demo.AwlDemo.alsoOn(d.id()))
+                assertTrue(Files.exists(Path.of("src/main/resources/assets/relicforge/models/item/" + also + ".json")), also + " is an item");
             assertTrue(d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Carve), d.id() + " carves");
         }
-        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_channels", "awl_conduits", "awl_sorter", "awl_gather", "awl_filter", "awl_split", "awl_cistern"), ids);
+        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_sorter", "awl_counter", "awl_channels", "awl_gather", "awl_filter", "awl_split",
+                "awl_conduits", "awl_cistern"), ids);
+        assertEquals(new java.util.HashSet<>(com.jams.relicforge.core.guide.demo.AwlDemo.TOPICS), topics, "no topic is empty");
     }
 
     /** rf791: the machine scenes carve the shipped Crush, Intake and Outflow runes, and their writs read as the scenes say. */
@@ -189,6 +200,19 @@ class BuildDemoTest {
                 assertTrue(at.y() > 1, "and above the ports' row");
             }
             assertTrue(ore[1].contains("1:-2:") && ore[1].contains("relicforge:grit") && ore[1].contains("gave"), "ore turns right and gives grit: " + ore[1]);
+            // rf798: the counter's writ lies on the same wheel; two stacks waiting End, five turn right at Over and leave as grit.
+            String[] few = com.jams.relicforge.core.guide.demo.AwlDemo.writ("counter", true), many = com.jams.relicforge.core.guide.demo.AwlDemo.writ("counter_many", true);
+            var counted = com.jams.relicforge.core.rune.works.WritScene.cells(few[0]);
+            assertEquals(10, counted.size(), "the counter's ten glyphs: " + few[0]);
+            for (var c : counted) {
+                double[] mid = c.centre();
+                var spot = com.jams.relicforge.core.rune.works.WritLattice.spot(mid[0], mid[1]);
+                var on = com.jams.relicforge.core.rune.works.WritLattice.cell(new com.jams.relicforge.core.rune.works.Cell(4, 4, 5), com.jams.relicforge.core.rune.works.Side.NORTH, spot);
+                assertTrue(wheel.contains(on), "counter cell " + c.col() + "," + c.row() + " is on the wheel");
+            }
+            assertFalse(few[1].contains("relicforge:grit") || few[1].contains("iron_ingot"), "two stacks: nothing crushed: " + few[1]);
+            assertTrue(many[1].contains("relicforge:grit"), "five stacks: grit: " + many[1]);
+            assertEquals("", com.jams.relicforge.core.guide.demo.AwlDemo.writ("counter", false)[1]);
             String[] stone = com.jams.relicforge.core.guide.demo.AwlDemo.writ("sorter_stone", true);
             assertTrue(!stone[1].contains("1:-2:") && stone[1].contains("0:-3:") && stone[1].contains("gave"), "stone runs straight on: " + stone[1]);
             String[] cutOnly = com.jams.relicforge.core.guide.demo.AwlDemo.writ("sorter", false);

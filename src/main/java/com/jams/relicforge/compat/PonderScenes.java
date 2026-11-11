@@ -71,20 +71,34 @@ final class PonderScenes implements PonderPlugin {
         var tag = helper.registerTag("workshop").title("Workshop").description("Building out Relicforge's forge stations, kilns and foundries").addToIndex();
         if (icon != null) tag.item(icon, true, false);
         tag.register();
-        // rf790: Runic Awling's scenes, filed under the Awl.
+        // rf798: the Awl's scenes filed by topic, each topic with its own rune icon and the Awl as its main item. Opened
+        // from a topic, the Awl's scenes start at that topic's first; the items listed open their own scenes.
         Item awl = ForgeRegistries.ITEMS.getValue(RelicForge.id("artifact_awl"));
-        var runes = helper.registerTag("runic_awling").title("Runic Awling").description("Carving rune arrays with an Awl, and what they do").addToIndex();
-        if (awl != null) runes.item(awl, true, false);
-        runes.register();
-        for (String filed : List.of("workshop", "runic_awling")) {
+        String[][] topics = {
+                {com.jams.relicforge.core.guide.demo.AwlDemo.ARRAYS, "Rune Arrays", "Carving runes with an Awl, and how an array casts"},
+                {com.jams.relicforge.core.guide.demo.AwlDemo.MACHINES, "Runework Machines", "Building machines from frame stone and writing their writs"},
+                {com.jams.relicforge.core.guide.demo.AwlDemo.ITEMS, "Moving Items", "Channels and the ports that send, take, gather and sort items"},
+                {com.jams.relicforge.core.guide.demo.AwlDemo.MANA, "Making and Storing Mana", "Mana Kilns, Conduits and Cisterns"}};
+        for (String[] t : topics) {
+            var topic = helper.registerTag(t[0]).title(t[1]).description(t[2]).idAsIcon().addToIndex();
+            if (awl != null) topic.item(awl, false, true);
+            topic.register();
+        }
+        List<String> all = new ArrayList<>(List.of("workshop"));
+        all.addAll(com.jams.relicforge.core.guide.demo.AwlDemo.TOPICS);
+        for (String filed : all) {
             var add = helper.addToTag(RelicForge.id(filed));
             List<ResourceLocation> seen = new ArrayList<>();
             for (BuildDemo demo : BuildDemo.scenes()) {
                 if (!demo.tag().equals(filed)) continue;
-                ResourceLocation core = RelicForge.id(demo.component());
-                if (!seen.contains(core) && ForgeRegistries.ITEMS.containsKey(core)) {
-                    seen.add(core);
-                    add.add(core);
+                List<String> on = new ArrayList<>(List.of(demo.component()));
+                on.addAll(com.jams.relicforge.core.guide.demo.AwlDemo.alsoOn(demo.id()));
+                for (String c : on) {
+                    ResourceLocation item = RelicForge.id(c);
+                    if (!seen.contains(item) && ForgeRegistries.ITEMS.containsKey(item)) {
+                        seen.add(item);
+                        add.add(item);
+                    }
                 }
             }
         }

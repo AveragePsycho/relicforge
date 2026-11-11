@@ -115,7 +115,7 @@ public final class BuildDemo {
         return id;
     }
 
-    /** The Ponder tag the scene is filed under: "workshop", or "runic_awling". */
+    /** The Ponder tag the scene is filed under: "workshop", or one of AwlDemo.TOPICS. */
     public String tag() {
         return tag;
     }
@@ -162,6 +162,7 @@ public final class BuildDemo {
         List<String> out = new ArrayList<>();
         out.add(component);
         for (Block b : blocks) if (!b.id.contains(":") && !out.contains(b.id)) out.add(b.id);
+        for (String also : AwlDemo.alsoOn(id)) if (!out.contains(also)) out.add(also);
         return out;
     }
 
