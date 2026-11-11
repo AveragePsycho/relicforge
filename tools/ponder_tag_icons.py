@@ -7,7 +7,8 @@ from PIL import Image, ImageDraw
 DIRS = [(1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1)]
 TURNS = "wqasde"
 # tag -> the rune drawn on it (shapes as data/relicforge/relicforge/rune/<id>.json has them)
-ICONS = {"rune_arrays": "qaq", "rune_machines": "dwdwd", "rune_items": "wwaa", "rune_mana": "qwqwq"}
+ICONS = {"rune_arrays": "qaq", "rune_machines": "dwdwd", "rune_items": "wwaa", "rune_mana": "qwqwq",
+         "rune_frames_ore": "eqeqe", "rune_frames_craft": "dqwqd"}
 OUT = "src/main/resources/assets/relicforge/textures/ponder/tag/"
 S = 4  # supersampling
 

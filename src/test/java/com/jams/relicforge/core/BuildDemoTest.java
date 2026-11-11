@@ -138,7 +138,9 @@ class BuildDemoTest {
             assertTrue(d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Carve), d.id() + " carves");
         }
         assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_sorter", "awl_counter", "awl_channels", "awl_gather", "awl_filter", "awl_split",
-                "awl_conduits", "awl_cistern"), ids);
+                "awl_conduits", "awl_cistern"), ids.subList(0, 12));
+        // rf799: then a scene per machine frame (FrameDemoTest).
+        for (String id : ids.subList(12, ids.size())) assertTrue(id.startsWith("frame_"), id);
         assertEquals(new java.util.HashSet<>(com.jams.relicforge.core.guide.demo.AwlDemo.TOPICS), topics, "no topic is empty");
     }
 

@@ -30,7 +30,9 @@ public final class AwlDemo {
     private static final int PLATE = 5, CARVE = 30;
 
     public static List<BuildDemo> all() {
-        return List.of(carve(), array(), machine(), wrong(), sorter(), counter(), channels(), gather(), filter(), split(), conduits(), cistern());
+        List<BuildDemo> out = new ArrayList<>(List.of(carve(), array(), machine(), wrong(), sorter(), counter(), channels(), gather(), filter(), split(), conduits(), cistern()));
+        out.addAll(FrameDemo.all());
+        return out;
     }
 
     /**
@@ -38,7 +40,9 @@ public final class AwlDemo {
      * filed under, each a Ponder tag with its own rune icon (tools/ponder_tag_icons.py), in the order the index lists them.
      */
     public static final String ARRAYS = "rune_arrays", MACHINES = "rune_machines", ITEMS = "rune_items", MANA = "rune_mana";
-    public static final List<String> TOPICS = List.of(ARRAYS, MACHINES, ITEMS, MANA);
+    /** rf799: the machine frames (FrameDemo), in two topics: those that work ore and metal, and the rest. */
+    public static final String FRAMES_ORE = "rune_frames_ore", FRAMES_CRAFT = "rune_frames_craft";
+    public static final List<String> TOPICS = List.of(ARRAYS, MACHINES, ITEMS, MANA, FRAMES_ORE, FRAMES_CRAFT);
 
     /**
      * Items besides the Awl a scene is filed on, so its topic lists them and pondering them opens it: grit (what a first
@@ -567,7 +571,7 @@ public final class AwlDemo {
     }
 
     /** A rune of {@code shape} near the middle of the slate. */
-    private static Stroke middle(String shape) {
+    static Stroke middle(String shape) {
         for (int d = 0; d < 6; d++) {
             Stroke s = Stroke.draw(shape, new Hex(-1, 0), d);
             if (Slate.fits(s)) return s;
@@ -591,7 +595,7 @@ public final class AwlDemo {
                 new BuildDemo.Block("minecraft:chest", OUT_CHEST[0], OUT_CHEST[1], OUT_CHEST[2], 0));
     }
 
-    private static BuildDemo.Text say(String line, int[] at, boolean keyframe) {
+    static BuildDemo.Text say(String line, int[] at, boolean keyframe) {
         return new BuildDemo.Text(new BuildDemo.Say("guide.relicforge.demo.machine." + line), at, BuildDemo.READ, keyframe);
     }
 

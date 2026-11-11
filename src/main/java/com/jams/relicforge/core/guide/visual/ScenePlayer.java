@@ -222,6 +222,16 @@ public final class ScenePlayer implements Visual {
             stand.draw(c, x, y, w, h, partial);
             return;
         }
+        if (id.startsWith("frame_")) {
+            // rf799: a machine's frame: the guide's own turning model of it.
+            if (stand == null || !standFor.equals(id)) {
+                com.jams.relicforge.core.rune.works.ModuleKind kind = com.jams.relicforge.core.rune.works.ModuleKind.byId(id.substring(6));
+                stand = kind == null ? null : new ShapeModels(List.of(kind));
+                standFor = id;
+            }
+            if (stand != null) stand.draw(c, x, y, w, h, partial);
+            return;
+        }
         if (!id.equals("foundry") && !id.startsWith("build_")) return;
         StationViewer.Example ex = id.equals("foundry") ? FoundryBuild.build() : StationViewer.example(id.substring(6), BuildDemo.GRADE);
         StationViewer.draw(c, ex, x, y, w, h, ((ticks + partial) / 480.0) * Math.PI * 2 + 0.8, null, ticks + partial);

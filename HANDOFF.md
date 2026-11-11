@@ -13972,6 +13972,19 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf799: a Ponder scene for every machine frame (Jams 2026-11-10, "explore any other missing ponder scenes")
+
+Not playtested; compiled against the real Ponder only by the GitHub build.
+- core/guide/demo/FrameDemo: one scene per machine that had none (Wash Basin, Sifter, Millstone, Press, Mould, Chiller,
+  Cauldron, Bore; Still, Etcher, Reliquary, Concord, Reaper, Tender, Ticker), built from the guide's own example frames
+  (ShapeModels.plan), turned so the keystone faces the camera, layer by layer, then the rune carved and two lines: what
+  the frame is, what the machine does. Mould gets its item frame, the Still its Conduit coil.
+- Two more Awl topics with icons: rune_frames_ore "Ore and Metal Machines", rune_frames_craft "Craft and Upkeep Machines".
+  Scene ids frame_<kind>; guide pages watch_frames_ore / watch_frames_craft after the shape models (RUNEWORKS gate).
+- FrameDemoTest: each scene's rune is the shipped one and Shapes.find forms it from the scene's own blocks.
+- Left out on purpose: Anchor (needs its Conduit ring), Plenum Tap (needs a Main), Conservator and the grand works
+  (found by play). Vanilla items still carry no scenes (Jams confirmed 2026-11-10).
+
 ## rf798: Ponder topics for the Awl's scenes; a counting writ (Jams 2026-11-10)
 
 Not playtested; compiled against the real Ponder only by the GitHub build.

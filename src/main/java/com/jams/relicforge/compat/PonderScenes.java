@@ -78,7 +78,9 @@ final class PonderScenes implements PonderPlugin {
                 {com.jams.relicforge.core.guide.demo.AwlDemo.ARRAYS, "Rune Arrays", "Carving runes with an Awl, and how an array casts"},
                 {com.jams.relicforge.core.guide.demo.AwlDemo.MACHINES, "Runework Machines", "Building machines from frame stone and writing their writs"},
                 {com.jams.relicforge.core.guide.demo.AwlDemo.ITEMS, "Moving Items", "Channels and the ports that send, take, gather and sort items"},
-                {com.jams.relicforge.core.guide.demo.AwlDemo.MANA, "Making and Storing Mana", "Mana Kilns, Conduits and Cisterns"}};
+                {com.jams.relicforge.core.guide.demo.AwlDemo.MANA, "Making and Storing Mana", "Mana Kilns, Conduits and Cisterns"},
+                {com.jams.relicforge.core.guide.demo.AwlDemo.FRAMES_ORE, "Ore and Metal Machines", "The frames that wash, sift, grind, press, cast, chill, melt and mine"},
+                {com.jams.relicforge.core.guide.demo.AwlDemo.FRAMES_CRAFT, "Craft and Upkeep Machines", "The frames that distil, etch, condense, bind, farm, mend and signal"}};
         for (String[] t : topics) {
             var topic = helper.registerTag(t[0]).title(t[1]).description(t[2]).idAsIcon().addToIndex();
             if (awl != null) topic.item(awl, false, true);

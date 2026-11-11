@@ -443,6 +443,18 @@ public final class ShapeModels extends Anim {
         return out;
     }
 
+    /**
+     * rf799: a machine's example frame for the Ponder scenes (core.guide.demo.FrameDemo): each cell's mark ('#' frame, 'K'
+     * the keystone, '~' water, 'g' grate, 'i' ice, 'f' fire, 't' the bench, 'a' a solid block, 's' rock, 'd' soil, 'c' a
+     * crop), layer 0 lowest, with the face the keystone is carved on and the frame's grade.
+     */
+    public record Plan(Map<Cell, Character> cells, Cell key, Side face, int tier) {}
+
+    public static Plan plan(ModuleKind kind) {
+        Layout l = layout(kind);
+        return new Plan(cells(l), keystone(l), l.face, l.tier);
+    }
+
     /** A layout's keystone. */
     static Cell keystone(Layout l) {
         for (int y = 0; y < l.layers.length; y++) {

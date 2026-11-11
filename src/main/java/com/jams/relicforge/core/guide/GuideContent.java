@@ -287,6 +287,9 @@ final class GuideContent {
                 .page(() -> new ShapeModels(ShapeModels.FOURTH), cap("runes", "shapes_fourth"), RUNEWORKS)
                 .page(() -> new ShapeModels(ShapeModels.FIFTH), cap("runes", "shapes_fifth"), RUNEWORKS)
                 .page(() -> new ShapeModels(ShapeModels.SIXTH), cap("runes", "shapes_sixth"), RUNEWORKS)
+                // rf799: every machine frame built step by step, as Ponder scenes.
+                .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer(com.jams.relicforge.core.guide.demo.FrameDemo.ids(com.jams.relicforge.core.guide.demo.AwlDemo.FRAMES_ORE)), cap("runes", "watch_frames_ore"), RUNEWORKS)
+                .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer(com.jams.relicforge.core.guide.demo.FrameDemo.ids(com.jams.relicforge.core.guide.demo.AwlDemo.FRAMES_CRAFT)), cap("runes", "watch_frames_craft"), RUNEWORKS)
                 // rf393: Rubbings (rf354) had no page.
                 // Writs in the writ language (design automation/writ-language): the glyphs, a run read beat by beat, each module's own.
                 .page(() -> new com.jams.relicforge.core.guide.visual.QuillDemo(com.jams.relicforge.core.guide.visual.QuillDemo.GLYPHS), cap("runes", "quill_glyphs"), RUNEWORKS)
