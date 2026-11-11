@@ -75,7 +75,7 @@ class PonderInspectTest {
 
     @Test
     void theScenesWritsNameEveryCell() {
-        for (String name : List.of("first", "first_wrong", "sorter", "counter_many")) {
+        for (String name : List.of("first", "first_wrong", "sorter", "counter_many", "memory_3", "signal_on", "coil")) {
             String cells = AwlDemo.writ(name, true)[0];
             List<WritScene.Cell> all = WritScene.cells(cells);
             for (int i = 0; i < all.size(); i++) said(InspectText.writ(cells, i, 0, 0, runes, writs), name + " cell " + i);

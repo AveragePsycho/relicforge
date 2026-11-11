@@ -135,12 +135,12 @@ class BuildDemoTest {
             topics.add(d.tag());
             for (String also : com.jams.relicforge.core.guide.demo.AwlDemo.alsoOn(d.id()))
                 assertTrue(Files.exists(Path.of("src/main/resources/assets/relicforge/models/item/" + also + ".json")), also + " is an item");
-            assertTrue(d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Carve), d.id() + " carves");
+            assertTrue(d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Carve || s instanceof BuildDemo.Writ), d.id() + " carves");
         }
-        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_sorter", "awl_counter", "awl_channels", "awl_gather", "awl_filter", "awl_split",
-                "awl_conduits", "awl_cistern"), ids.subList(0, 12));
+        assertEquals(List.of("awl_carve", "awl_array", "awl_machine", "awl_writ_wrong", "awl_sorter", "awl_counter", "awl_memory", "awl_signal", "awl_coil", "awl_channels", "awl_gather",
+                "awl_filter", "awl_split", "awl_conduits", "awl_cistern"), ids.subList(0, 15));
         // rf800: then a scene per machine frame (FrameDemoTest).
-        for (String id : ids.subList(12, ids.size())) assertTrue(id.startsWith("frame_"), id);
+        for (String id : ids.subList(15, ids.size())) assertTrue(id.startsWith("frame_"), id);
         assertEquals(new java.util.HashSet<>(com.jams.relicforge.core.guide.demo.AwlDemo.TOPICS), topics, "no topic is empty");
     }
 
@@ -215,6 +215,35 @@ class BuildDemoTest {
             assertFalse(few[1].contains("relicforge:grit") || few[1].contains("iron_ingot"), "two stacks: nothing crushed: " + few[1]);
             assertTrue(many[1].contains("relicforge:grit"), "five stacks: grit: " + many[1]);
             assertEquals("", com.jams.relicforge.core.guide.demo.AwlDemo.writ("counter", false)[1]);
+            // rf801: the memory, signal and coil writs lie on the wheel too, and run as their scenes say.
+            int[] over = com.jams.relicforge.core.guide.demo.AwlDemo.OVER_WHEEL;
+            var topBlock = new com.jams.relicforge.core.rune.works.Cell(over[0], over[1] - 1, over[2]);
+            assertTrue(wheel.contains(topBlock), "the lamp and the lever stand on the wheel's top block");
+            for (String name : List.of("memory_3", "signal_on", "coil")) {
+                String[] w = com.jams.relicforge.core.guide.demo.AwlDemo.writ(name, true);
+                boolean top = false;
+                for (var c : com.jams.relicforge.core.rune.works.WritScene.cells(w[0])) {
+                    double[] mid = c.centre();
+                    var on = com.jams.relicforge.core.rune.works.WritLattice.cell(key, com.jams.relicforge.core.rune.works.Side.NORTH,
+                            com.jams.relicforge.core.rune.works.WritLattice.spot(mid[0], mid[1]));
+                    assertTrue(wheel.contains(on), name + " cell " + c.col() + "," + c.row() + " is on the wheel");
+                    assertTrue(c.mark() != com.jams.relicforge.core.rune.works.Writs.DARK, name + " cell " + c.col() + "," + c.row() + " is a glyph the frame reads");
+                    // Ring (1,-5) and the Signal mark (0,-5) are cut on the top block, under the lamp and the lever.
+                    if (c.row() == -5 && c.col() == (name.equals("memory_3") ? 1 : 0)) top = on.equals(topBlock);
+                }
+                if (!name.equals("coil")) assertTrue(top, name + ": the cell the lamp or lever serves is on the top block");
+            }
+            String[] m1 = com.jams.relicforge.core.guide.demo.AwlDemo.writ("memory_1", true), m2 = com.jams.relicforge.core.guide.demo.AwlDemo.writ("memory_2", true),
+                    m3 = com.jams.relicforge.core.guide.demo.AwlDemo.writ("memory_3", true);
+            assertFalse(m1[1].contains("rang") || m2[1].contains("rang"), "runs one and two don't ring: " + m2[1]);
+            assertTrue(m3[1].contains("1:-5:") && m3[1].contains("rang") && m3[1].contains("ended"), "the third run rings and ends: " + m3[1]);
+            assertTrue(m1[1].contains("ended") && m2[1].contains("ended"), "and the others end: " + m1[1]);
+            String[] off = com.jams.relicforge.core.guide.demo.AwlDemo.writ("signal", true), on = com.jams.relicforge.core.guide.demo.AwlDemo.writ("signal_on", true);
+            assertTrue(off[1].contains("ended") && !off[1].contains("took"), "lever off: the quill Ends, nothing taken: " + off[1]);
+            assertTrue(on[1].contains("relicforge:grit") && on[1].contains("gave") && on[1].contains("ended"), "lever on: grit given: " + on[1]);
+            String[] coil = com.jams.relicforge.core.guide.demo.AwlDemo.writ("coil", true);
+            assertEquals(2, coil[1].split("pressed", -1).length - 1, "the coil Presses twice: " + coil[1]);
+            assertTrue(!coil[1].contains("burst") && coil[1].contains("worked") && coil[1].contains("gave") && coil[1].contains("ended"), "and Deed III works: " + coil[1]);
             String[] stone = com.jams.relicforge.core.guide.demo.AwlDemo.writ("sorter_stone", true);
             assertTrue(!stone[1].contains("1:-2:") && stone[1].contains("0:-3:") && stone[1].contains("gave"), "stone runs straight on: " + stone[1]);
             String[] cutOnly = com.jams.relicforge.core.guide.demo.AwlDemo.writ("sorter", false);

@@ -146,6 +146,8 @@ public final class Schematic {
     /** The palette index of a block facing {@code facing} (-1: no facing written); Relicforge blocks also show lit. */
     private static int state(Map<String, Integer> palette, List<String[]> states, String id, int facing, String[] joins) {
         String[] s = facing < 0 ? new String[]{id} : new String[]{id, "facing", FACING[facing & 3], "lit", "true"};
+        // rf801: a scene's lever stands on the block under it (a lever's own default hangs on a wall).
+        if (id.equals("minecraft:lever")) s = new String[]{id, "face", "floor", "facing", "north", "powered", "false"};
         if (joins != null) {
             String[] w = java.util.Arrays.copyOf(s, s.length + joins.length);
             System.arraycopy(joins, 0, w, s.length, joins.length);

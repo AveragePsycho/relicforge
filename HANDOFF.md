@@ -13972,6 +13972,23 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf801: Ponder scenes for memory, signal and condensing writs (Jams 2026-11-10, "do the coils & memory/signal writs, leave out great glyphs")
+
+Not playtested; compiled against the real Ponder only by the GitHub build.
+- Three scenes on the sorter's 7-wide Tempered wheel, in the Machines topic after awl_counter (core/guide/demo/AwlDemo):
+  awl_memory (a Vessel counts runs; Over II sends the third through Ring and a lamp on the wheel's top block lights),
+  awl_signal (a lever on the top block, the Signal mark cut under it; Over turns to Take/Deed I/Give only with it on;
+  a closing line on Ring and Bell), awl_coil (Draw, three blanks, Press, a three-right-turn loop over its own path,
+  Press, Deed III from the Rich flask).
+- Their writs are QuillDemo.scene("memory" n runs / "signal" power / "wheel_coil"), laid out to fit the wheel
+  (THIRD_RUN, LEVERED, WHEEL_COIL) and run by the real Quill. THIRD_RUN's trick: both branches cross the Vessel on the
+  line across the main one, in opposite ways, and each runs on into the other's last corner, which turns it down to an End.
+- New step BuildDemo.Power (Ponder's toggleRedstonePower: lever thrown, lamp lit). Schematic writes a lever standing on
+  the block under it.
+- Guide pages watch_logic (memory + signal) and watch_coil after watch_count; off Ponder they show QuillDemo's pages.
+- BuildDemoTest: the three writs lie on the wheel, Ring and the Signal mark on its top block, and run as the captions say.
+- Great glyphs left out (Jams).
+
 ## rf800: a Ponder scene for every machine frame (Jams 2026-11-10, "explore any other missing ponder scenes")
 
 Not playtested; compiled against the real Ponder only by the GitHub build.

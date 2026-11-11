@@ -33,7 +33,7 @@ public final class BuildDemo {
     }
 
     /** One beat of the scene. */
-    public sealed interface Step permits Show, Text, Outline, Success, Wait, Carve, Pour, Hand, Walk, Writ, Groove, Slide, Hang {}
+    public sealed interface Step permits Show, Text, Outline, Success, Wait, Carve, Pour, Hand, Walk, Writ, Groove, Slide, Hang, Power {}
 
     /** Blocks drop in from above. */
     public record Show(List<int[]> at) implements Step {}
@@ -86,6 +86,9 @@ public final class BuildDemo {
 
     /** rf794: an item frame hung on face {@code face} of the block at {@code at}, holding {@code item} (a Filter's or a Mould's pick). */
     public record Hang(int[] at, int face, String item) implements Step {}
+
+    /** rf801: the redstone blocks at {@code at} switched over: a lever thrown, a lamp lit (or back again). */
+    public record Power(List<int[]> at) implements Step {}
 
     /** Ticks a line of text stays up, and the pause after it. */
     public static final int READ = 70, GAP = 15;

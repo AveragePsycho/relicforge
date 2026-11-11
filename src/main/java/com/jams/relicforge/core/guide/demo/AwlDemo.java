@@ -30,7 +30,7 @@ public final class AwlDemo {
     private static final int PLATE = 5, CARVE = 30;
 
     public static List<BuildDemo> all() {
-        List<BuildDemo> out = new ArrayList<>(List.of(carve(), array(), machine(), wrong(), sorter(), counter(), channels(), gather(), filter(), split(), conduits(), cistern()));
+        List<BuildDemo> out = new ArrayList<>(List.of(carve(), array(), machine(), wrong(), sorter(), counter(), memory(), signal(), coil(), channels(), gather(), filter(), split(), conduits(), cistern()));
         out.addAll(FrameDemo.all());
         return out;
     }
@@ -131,9 +131,13 @@ public final class AwlDemo {
      * "sorter_stone" cobblestone. Not {@code ran}: as just cut, nothing lit and no path.
      */
     public static String[] writ(String name, boolean ran) {
-        if (!name.startsWith("sorter") && !name.startsWith("counter")) return com.jams.relicforge.core.guide.visual.QuillDemo.machine(name.endsWith("_wrong"), ran);
-        // rf798: "counter" with FEW stacks waiting, "counter_many" with MANY.
-        String[] w = name.startsWith("counter") ? com.jams.relicforge.core.guide.visual.QuillDemo.scene("counter", name.equals("counter_many") ? MANY : FEW)
+        if (name.startsWith("first")) return com.jams.relicforge.core.guide.visual.QuillDemo.machine(name.endsWith("_wrong"), ran);
+        // rf798: "counter" with FEW stacks waiting, "counter_many" with MANY. rf801: "coil"; "memory_1" to "memory_3", its
+        // first three runs; "signal" with the lever off, "signal_on" with it on.
+        String[] w = name.equals("coil") ? com.jams.relicforge.core.guide.visual.QuillDemo.scene("wheel_coil", 0)
+                : name.startsWith("memory") ? com.jams.relicforge.core.guide.visual.QuillDemo.scene("memory", name.charAt(name.length() - 1) - '0')
+                : name.startsWith("signal") ? com.jams.relicforge.core.guide.visual.QuillDemo.scene("signal", name.equals("signal_on") ? 15 : 0)
+                : name.startsWith("counter") ? com.jams.relicforge.core.guide.visual.QuillDemo.scene("counter", name.equals("counter_many") ? MANY : FEW)
                 : com.jams.relicforge.core.guide.visual.QuillDemo.scene("sorter", name.equals("sorter_stone") ? 1 : 0);
         // The mill's grit is drawn as iron on the page; in the world the bead carries the grit itself.
         String path = w[1].replace(":minecraft:iron_ingot", ":relicforge:grit");
@@ -222,6 +226,99 @@ public final class AwlDemo {
         steps.add(new BuildDemo.Success(outChest));
         steps.add(say("counter_many", SORT_KEY, true));
         return new BuildDemo("awl_counter", "artifact_awl", MACHINES, new BuildDemo.Say("guide.relicforge.demo.machine.counter_title"), PLATE_BIG, blocks, steps);
+    }
+
+    // --- rf801: memory, signals and condensing ---------------------------------------------------------------
+
+    /** The block over the wheel's top, where the memory scene's lamp and the signal scene's lever stand. */
+    public static final int[] OVER_WHEEL = {SORT_KEY[0], SORT_KEY[1] + 4, SORT_KEY[2]};
+
+    /** The sorter's wheel with an Intake and an Outflow and a chest before each: {the wheel, the chests}, the ports cut. */
+    private static List<List<BuildDemo.Block>> fedWheel(List<BuildDemo.Step> steps) {
+        List<BuildDemo.Block> wheel = disc(SORT_KEY, 3, "minecraft:deepslate_bricks");
+        List<BuildDemo.Block> chests = List.of(new BuildDemo.Block("minecraft:chest", SORT_IN[0], 1, SORT_IN[2] - 1, 0),
+                new BuildDemo.Block("minecraft:chest", SORT_TWO[0], 1, SORT_TWO[2] - 1, 0));
+        steps.add(new BuildDemo.Show(at(wheel)));
+        steps.add(new BuildDemo.Carve(SORT_IN, NORTH, rune(1).encode(), 1));
+        steps.add(new BuildDemo.Carve(SORT_TWO, NORTH, rune(2).encode(), 1));
+        steps.add(new BuildDemo.Show(at(chests)));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        return List.of(wheel, chests);
+    }
+
+    /** A writ with a memory: a Vessel keeps count of its runs, and on the third the quill reaches Ring and a lamp lights. */
+    public static BuildDemo memory() {
+        List<BuildDemo.Block> wheel = disc(SORT_KEY, 3, "minecraft:deepslate_bricks");
+        List<BuildDemo.Block> lamp = List.of(new BuildDemo.Block("minecraft:redstone_lamp", OVER_WHEEL[0], OVER_WHEEL[1], OVER_WHEEL[2], 0));
+        List<BuildDemo.Block> blocks = new ArrayList<>(wheel);
+        blocks.addAll(lamp);
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        steps.add(new BuildDemo.Show(at(wheel)));
+        steps.add(new BuildDemo.Wait(BuildDemo.GAP));
+        steps.add(say("memory_rule", SORT_KEY, true));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "memory_1", false, 8 * 13));
+        steps.add(say("memory_writ", SORT_KEY, true));
+        steps.add(new BuildDemo.Show(at(lamp)));
+        steps.add(say("memory_lamp", OVER_WHEEL, false));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "memory_1", true, 1));
+        steps.add(new BuildDemo.Wait(30));
+        steps.add(say("memory_first", SORT_KEY, true));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "memory_2", true, 1));
+        steps.add(new BuildDemo.Wait(30));
+        steps.add(say("memory_second", SORT_KEY, false));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "memory_3", true, 1));
+        steps.add(new BuildDemo.Wait(20));
+        steps.add(new BuildDemo.Power(at(lamp)));
+        steps.add(new BuildDemo.Success(OVER_WHEEL));
+        steps.add(say("memory_third", OVER_WHEEL, true));
+        return new BuildDemo("awl_memory", "artifact_awl", MACHINES, new BuildDemo.Say("guide.relicforge.demo.machine.memory_title"), PLATE_BIG, blocks, steps);
+    }
+
+    /** A writ that reads redstone: a lever on the wheel's top block, the Signal mark cut under it, and the wheel works only while it's on. */
+    public static BuildDemo signal() {
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        List<List<BuildDemo.Block>> fed = fedWheel(steps);
+        List<BuildDemo.Block> lever = List.of(new BuildDemo.Block("minecraft:lever", OVER_WHEEL[0], OVER_WHEEL[1], OVER_WHEEL[2], 0));
+        List<BuildDemo.Block> blocks = new ArrayList<>(fed.get(0));
+        blocks.addAll(fed.get(1));
+        blocks.addAll(lever);
+        int[] inChest = {SORT_IN[0], 1, SORT_IN[2] - 1}, outChest = {SORT_TWO[0], 1, SORT_TWO[2] - 1};
+        steps.add(say("signal_rule", SORT_KEY, true));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "signal", false, 8 * 9));
+        steps.add(new BuildDemo.Show(at(lever)));
+        steps.add(say("signal_writ", OVER_WHEEL, true));
+        steps.add(new BuildDemo.Hand(inChest, NORTH, "minecraft:raw_iron", 30));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "signal", true, 1));
+        steps.add(new BuildDemo.Wait(30));
+        steps.add(say("signal_off", SORT_KEY, true));
+        steps.add(new BuildDemo.Power(at(lever)));
+        steps.add(new BuildDemo.Wait(10));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "signal_on", true, 1));
+        steps.add(new BuildDemo.Wait(30));
+        steps.add(new BuildDemo.Success(outChest));
+        steps.add(say("signal_on", SORT_KEY, true));
+        steps.add(say("signal_bell", SORT_KEY, false));
+        return new BuildDemo("awl_signal", "artifact_awl", MACHINES, new BuildDemo.Say("guide.relicforge.demo.machine.signal_title"), PLATE_BIG, blocks, steps);
+    }
+
+    /** A condensing writ: Draw, a coil that cools the flask for two Presses, and Deed III paid from the Rich flask. */
+    public static BuildDemo coil() {
+        List<BuildDemo.Step> steps = new ArrayList<>();
+        List<List<BuildDemo.Block>> fed = fedWheel(steps);
+        List<BuildDemo.Block> blocks = new ArrayList<>(fed.get(0));
+        blocks.addAll(fed.get(1));
+        int[] inChest = {SORT_IN[0], 1, SORT_IN[2] - 1}, outChest = {SORT_TWO[0], 1, SORT_TWO[2] - 1};
+        steps.add(say("coil_rule", SORT_KEY, true));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "coil", false, 8 * 11));
+        steps.add(say("coil_press", SORT_KEY, true));
+        steps.add(say("coil_turns", SORT_KEY, false));
+        steps.add(new BuildDemo.Hand(inChest, NORTH, "minecraft:raw_iron", 30));
+        steps.add(new BuildDemo.Writ(SORT_KEY, NORTH, "coil", true, 1));
+        steps.add(new BuildDemo.Wait(40));
+        steps.add(say("coil_thread", SORT_KEY, true));
+        steps.add(new BuildDemo.Success(outChest));
+        steps.add(say("coil_rich", SORT_KEY, true));
+        return new BuildDemo("awl_coil", "artifact_awl", MACHINES, new BuildDemo.Say("guide.relicforge.demo.machine.coil_title"), PLATE_BIG, blocks, steps);
     }
 
     /** A Crushing Wheel's disc of radius {@code r} standing round {@code hub}, facing north (Shapes.inDisc). */

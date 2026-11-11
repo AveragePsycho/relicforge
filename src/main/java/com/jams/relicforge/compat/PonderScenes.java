@@ -236,6 +236,10 @@ final class PonderScenes implements PonderPlugin {
                     return f;
                 });
                 scene.idle(5);
+            } else if (step instanceof BuildDemo.Power pw) {
+                // rf801: a lever thrown or a lamp lit.
+                scene.world().toggleRedstonePower(select(util, pw.at()));
+                scene.idle(5);
             }
         }
         scene.markAsFinished();

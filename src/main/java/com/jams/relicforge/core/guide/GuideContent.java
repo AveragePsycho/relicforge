@@ -272,6 +272,9 @@ final class GuideContent {
                 .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_machine", "awl_writ_wrong", "awl_sorter"), cap("runes", "watch_machine"))
                 // rf798: a writ that counts the stacks waiting and works in batches.
                 .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_counter"), cap("runes", "watch_count"))
+                // rf801: writs that keep a count between runs, read a lever, and condense Mana in a coil.
+                .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_memory", "awl_signal"), cap("runes", "watch_logic"))
+                .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_coil"), cap("runes", "watch_coil"))
                 // rf792: machines joined: Channels between them, Mana from a Kiln by Conduit.
                 .page(() -> new com.jams.relicforge.core.guide.visual.ScenePlayer("awl_channels", "awl_conduits"), cap("runes", "watch_links"))
                 // rf794: ports that gather drops, and Filter and Overflow Intakes sorting what Channels carry.

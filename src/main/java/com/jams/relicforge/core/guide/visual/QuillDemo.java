@@ -346,7 +346,21 @@ public final class QuillDemo extends Anim {
         RuneBook rb = WritDemo.runes();
         WritBook wb = WritDemo.writs();
         Mill mill = new Mill();
+        int runs = 1;
         Writ writ = switch (name) {
+            case "wheel_coil" -> {
+                mill.feed("raw_iron", "ore", 1);
+                yield rows(ModuleKind.CRUSH, WHEEL_COIL, COILED_WORDS, 2, 6, rb, wb);
+            }
+            case "memory" -> {
+                runs = Math.max(1, feed);
+                yield rows(ModuleKind.CRUSH, THIRD_RUN, THIRD_RUN_WORDS, 2, 6, rb, wb);
+            }
+            case "signal" -> {
+                mill.signal = feed;
+                mill.feed("raw_iron", "ore", 8);
+                yield rows(ModuleKind.CRUSH, LEVERED, SIGNAL_WORDS, 0, 6, rb, wb);
+            }
             case "coil" -> {
                 mill.feed("raw_iron", "ore", 1);
                 yield rows(ModuleKind.CRUSH, COILED, COILED_WORDS, 2, 8, rb, wb);
@@ -363,6 +377,7 @@ public final class QuillDemo extends Anim {
         };
         int tier = Glyph.TEMPERED;
         Quill.Trace t = Quill.run(writ.grid, mill, tier, Quill.BEATS[1], null);
+        for (int i = 1; i < runs; i++) t = Quill.run(writ.grid, mill, tier, Quill.BEATS[1], null);
         Set<Long> went = new java.util.HashSet<>();
         List<String> path = new ArrayList<>();
         for (Quill.Step st : t.steps()) {
@@ -378,6 +393,52 @@ public final class QuillDemo extends Anim {
         });
         return new String[] {String.join("|", cells), String.join(";", path), String.valueOf(FrameGlyphs.colour(ModuleKind.CRUSH))};
     }
+
+    // --- rf801: the Ponder scenes' writs for condensing, memory and signals, laid out to fit a 7-wide wheel -------------
+
+    /**
+     * {@link #COILED}'s coil on a wheel: Draw, three blank cells and the first Press, then three right turns round and
+     * across its own path to the second, Rich; left and down through Take, Deed III and Give to End.
+     */
+    private static final String[] WHEEL_COIL = {
+            ".  .  >  .  >",
+            ".  .  PR .  .",
+            "<  PR .  .  >",
+            "T  .  .  .  .",
+            "3D .  .  .  .",
+            "G  .  DR .  .",
+            "E  .  S  .  ."};
+
+    /**
+     * A writ that rings on its third run. Up from the seal: the Vessel trades its kept count into the tally, Add I, Over II.
+     * Over: right to Ring, round and back across the Vessel from the right. Not over: round the left and back across it
+     * from the left. Either way the Vessel keeps the new count, and the quill runs on to the far corner, which turns it
+     * down to an End.
+     */
+    private static final String[] THIRD_RUN = {
+            "<  .  <  .  .",
+            ".  .  II R  >",
+            ".  .  OV .  .",
+            ".  .  I  .  .",
+            ".  .  AD .  .",
+            "<  .  VS .  >",
+            "E  .  S  .  E"};
+    private static final Map<String, String> THIRD_RUN_WORDS = Map.ofEntries(Map.entry(">", "right"), Map.entry("<", "left"),
+            Map.entry("VS", "vessel"), Map.entry("AD", "add"), Map.entry("I", "num_1"), Map.entry("II", "num_2"), Map.entry("OV", "over"),
+            Map.entry("R", "ring"), Map.entry("E", "end"), Map.entry("S", "seal"));
+
+    /**
+     * A writ that works only while its top block is powered: Tally the Signal mark (cut on the wheel's top block), Right,
+     * and Over (more than none) turns down through Take, Deed I, Give and End. With no signal the quill runs on to End.
+     */
+    private static final String[] LEVERED = {
+            ">  OV E",
+            "ms T  .",
+            "TL 1  .",
+            ".  G  .",
+            ".  E  .",
+            ".  .  .",
+            "S  .  ."};
 
     /** rf791: the glyph a Crude wheel's first writ gets wrong in the Ponder scene (a Tempered verb), and a stroke that's no glyph. */
     public static final String WRONG = "hush", STRAY = "qwqw";
@@ -553,7 +614,7 @@ public final class QuillDemo extends Anim {
             "S  .  .  ."};
     private static final Map<String, String> SIGNAL_WORDS = Map.ofEntries(Map.entry("I", "num_1"), Map.entry("B", "bell"), Map.entry("ms", "redstone"),
             Map.entry("TL", "tally"), Map.entry("S", "seal"), Map.entry("E", "end"), Map.entry("OV", "over"), Map.entry("T", "take"),
-            Map.entry("1", "deed0"), Map.entry("G", "give"));
+            Map.entry("1", "deed0"), Map.entry("G", "give"), Map.entry(">", "right"));
     /** The lever off, then on. */
     private static final int[] LEVERS = {0, 15};
 
