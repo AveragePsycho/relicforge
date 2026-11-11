@@ -18,7 +18,7 @@ import gen_wing_rooms as wings  # noqa: E402
 import gen_wing_rooms2 as more  # noqa: E402
 
 EXTRA = {
-    'relicforge:house_lamp': (255, 220, 120), 'relicforge:house_tile': (74, 76, 84), 'relicforge:false_tile': (104, 72, 72),
+    'relicforge:wing_lamp': (255, 220, 120), 'relicforge:house_tile': (74, 76, 84), 'relicforge:false_tile': (104, 72, 72),
     'relicforge:dart_slot': (200, 60, 60), 'relicforge:muster_plate': (230, 180, 60), 'relicforge:staff_kettle': (170, 176, 186),
     'relicforge:backrooms_wallpaper': (196, 180, 110), 'relicforge:backrooms_carpet': (150, 130, 80),
     'relicforge:fluorescent_panel': (240, 240, 220), 'relicforge:backrooms_ceiling': (200, 200, 190),

@@ -16261,5 +16261,6 @@
   "relicforge.ponder.frame_tender.text_2": "It keeps the writs around it in repair, for Mana and Relic Shards.",
   "relicforge.ponder.frame_ticker.header": "Building a Ticker",
   "relicforge.ponder.frame_ticker.text_1": "A Ticker is one frame block with its rune on any open face. Its writ runs across the frame blocks around it.",
-  "relicforge.ponder.frame_ticker.text_2": "It works no items. Its writ only reads and sends signals, such as redstone."
+  "relicforge.ponder.frame_ticker.text_2": "It works no items. Its writ only reads and sends signals, such as redstone.",
+  "block.relicforge.wing_lamp": "Wing Lamp"
 }

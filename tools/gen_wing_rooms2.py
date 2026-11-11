@@ -58,7 +58,7 @@ def ramp(r, across, start, step, y0, rise, along='z'):
 
 
 def lamp(r, n, x, y, z, facing):
-    r.set(x, y, z, st('relicforge:house_lamp', facing=facing, lit='false', number=str(n)))
+    r.set(x, y, z, st('relicforge:wing_lamp', facing=facing, lit='false', number=str(n)))
 
 
 def slot(r, x, y, z, facing):

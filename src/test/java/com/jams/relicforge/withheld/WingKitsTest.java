@@ -143,11 +143,11 @@ class WingKitsTest {
                     CompoundTag state = palette.state(((CompoundTag) t).getInt("state"));
                     String n = state.getString("Name");
                     count.merge(n, 1, Integer::sum);
-                    if (n.equals("relicforge:house_lamp")) numbers.add(state.getCompound("Properties").getString("number"));
+                    if (n.equals("relicforge:wing_lamp")) numbers.add(state.getCompound("Properties").getString("number"));
                 }
                 String name = suite.id + "/" + names.get(i);
                 if (names.get(i).startsWith("puzzle_lamps")) {
-                    assertEquals(5, count.getOrDefault("relicforge:house_lamp", 0), name);
+                    assertEquals(5, count.getOrDefault("relicforge:wing_lamp", 0), name);
                     assertEquals(java.util.Set.of("0", "1", "2", "3", "4"), numbers, name);
                 }
                 if (names.get(i).startsWith("puzzle_watch")) assertEquals(1, count.getOrDefault("relicforge:muster_plate", 0), name);
