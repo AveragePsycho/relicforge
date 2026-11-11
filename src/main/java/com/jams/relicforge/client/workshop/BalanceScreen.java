@@ -22,6 +22,10 @@ public class BalanceScreen extends WorkshopScreen {
     private StringBuilder line = new StringBuilder();
     private int t, filing, fileSide, fileFrom;
     private boolean dressing, bearing;
+    /** rf799: the file cuts on its strokes: while it's held to a side, how far the hand has scrubbed it back and forth
+     * (not how long it sat there) is what comes off. This many pixels of travel is one tick of the old held file. */
+    private static final double STROKE_PX = 7;
+    private double mouseX, mouseY, strokeX, strokeY, travel, grabX;
     private int sweep;
     private final StringBuilder presses = new StringBuilder();
     private double tilt;
@@ -70,7 +74,7 @@ public class BalanceScreen extends WorkshopScreen {
     /** The imbalance as it would stand with the file still on the metal. */
     private double shown() {
         double v = game.imbalance();
-        if (filing > 0) v -= fileSide * BalanceGame.FILE_RATE * Math.min(BalanceGame.MAX_FILE, filing);
+        if (filing > 0) v -= fileSide * BalanceGame.FILE_RATE * Math.min(BalanceGame.MAX_FILE, filing - 1);
         return v;
     }
 
@@ -81,8 +85,14 @@ public class BalanceScreen extends WorkshopScreen {
         tilt += (shown() - tilt) * 0.2;
         view.tick(game, shown(), filing, fileSide, dressing, bearing, sweep, scene());
         if (filing > 0) {
-            filing++;
-            if (filing % 4 == 0) sound(SoundEvents.BRUSH_GENERIC, 0.8f + filing * 0.01f, 0.4f);
+            double moved = Math.abs(mouseX - strokeX) + Math.abs(mouseY - strokeY);
+            strokeX = mouseX;
+            strokeY = mouseY;
+            travel += Math.min(40, moved);
+            view.stroke(mouseX - grabX, moved > 0.5);
+            int now = 1 + (int) (travel / STROKE_PX);
+            if (now > filing && t % 2 == 0) sound(SoundEvents.BRUSH_GENERIC, 0.8f + (float) Math.min(1, moved / 20) * 0.6f, 0.4f);
+            filing = now;
             if (filing > BalanceGame.MAX_FILE) stopFile();
         }
         if (dressing) {
@@ -98,9 +108,11 @@ public class BalanceScreen extends WorkshopScreen {
 
     private void stopFile() {
         if (filing <= 0) return;
-        int held = Math.min(BalanceGame.MAX_FILE, filing);
-        game.file(fileSide, held);
-        add("F," + fileFrom + "," + fileSide + "," + held);
+        int held = Math.min(BalanceGame.MAX_FILE, filing - 1);
+        if (held > 0) {
+            game.file(fileSide, held);
+            add("F," + fileFrom + "," + fileSide + "," + held);
+        }
         filing = 0;
     }
 
@@ -135,6 +147,10 @@ public class BalanceScreen extends WorkshopScreen {
             filing = 1;
             fileSide = side;
             fileFrom = t;
+            travel = 0;
+            grabX = mx;
+            strokeX = mouseX = mx;
+            strokeY = mouseY = my;
             return true;
         }
         if (button == 2 && game.weightsLeft() > 0) {
@@ -167,6 +183,8 @@ public class BalanceScreen extends WorkshopScreen {
 
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
         view.draw(canvas(g, mouseX, mouseY), scene(), game, dressing, bearing, sweep, presses.toString(), filing, fileSide, partialTick,
                 ticks() + partialTick);
     }

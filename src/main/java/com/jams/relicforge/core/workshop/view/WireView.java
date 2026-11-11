@@ -36,11 +36,25 @@ public final class WireView {
         wy = s[1] + 70;
     }
 
+    private double hand = Double.NaN;
+
+    /** rf799: the crank in the hand, at {@code angle} (radians) round the drum's hub; NaN when it's let go. */
+    public void crank(double angle) {
+        hand = angle;
+    }
+
+    /** The drum's hub on the bench, for the screen to read the hand's angle round it. */
+    public double[] hub(int[] s) {
+        layout(s);
+        return new double[] {right, wy};
+    }
+
     public void tick(WireGame g, boolean pull, int[] s) {
         layout(s);
         t++;
         lastDrum = drum;
-        if (drawnBefore >= 0 && g.drawn() > drawnBefore) drum += (g.drawn() - drawnBefore) * 40;
+        if (!Double.isNaN(hand)) drum = hand; // let go, it carries on from where the hand left it
+        else if (drawnBefore >= 0 && g.drawn() > drawnBefore) drum += (g.drawn() - drawnBefore) * 40;
         drawnBefore = g.drawn();
         // The strain trembles the wire: a jitter that grows past the sweet band.
         double strain = Math.max(0, g.tension() - WireGame.SWEET_LO);
@@ -71,7 +85,7 @@ public final class WireView {
 
     public void draw(Canvas c, int[] s, WireGame g, int metal, float partial, float time) {
         layout(s);
-        double turn = lastDrum + (drum - lastDrum) * partial;
+        double turn = Double.isNaN(hand) ? lastDrum + (drum - lastDrum) * partial : hand;
         c.batch(() -> {
             Surfaces.fill(c, Surfaces.Kind.STONE, s[0], s[1], s[2], s[3], 121);
             Surfaces.light(c, s[0], s[1], s[2], s[3], 0.35, s[0] + s[2] * 0.4, s[1], 160, 0x30FFF0D0);

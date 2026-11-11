@@ -98,10 +98,24 @@ public final class WireGame {
         }
     }
 
+    /** rf799: the crank's turning is sent in {@link #FORCE_STEPS} steps; a steady hold of old is step {@link #STEADY}. */
+    public static final int FORCE_STEPS = 7, STEADY = 5;
+
+    /** A plain hold on the crank (the keyboard's, and how it always played): a steady turn or none. */
     public void tick(boolean pull, boolean anneal) {
+        tick(pull ? STEADY : 0, anneal);
+    }
+
+    /**
+     * rf799: one tick with the crank turned at {@code force} (0 let go, to {@link #FORCE_STEPS} as fast as it goes): the
+     * faster it's turned the faster the tension climbs, and only letting go eases it.
+     */
+    public void tick(int force, boolean anneal) {
         if (done()) return;
+        force = Math.max(0, Math.min(FORCE_STEPS, force));
+        boolean pull = force > 0;
         ticks++;
-        log.append((char) ('@' + (pull ? 1 : 0) + (anneal ? 2 : 0)));
+        log.append((char) ('a' + force + (anneal ? 8 : 0)));
         if (annealing > 0) {
             annealing--;
             tension *= 0.8;
@@ -113,7 +127,7 @@ public final class WireGame {
             return;
         }
         double climb = 0.03 * (1 + 0.45 * hardness) / Math.sqrt(window);
-        if (pull) tension += climb;
+        if (pull) tension += climb * force / STEADY;
         else tension = Math.max(0, tension - bench.ease());
         if (tension >= BITE) {
             // The wire moves, fastest just short of the snap.
@@ -215,7 +229,13 @@ public final class WireGame {
         WireGame g = new WireGame(seed, level, window, bench);
         for (String s : lines) {
             for (int i = 0; i < s.length() && !g.done(); i++) {
-                int c = s.charAt(i) - '@';
+                char ch = s.charAt(i);
+                if (ch >= 'a' && ch <= 'p') {
+                    g.tick((ch - 'a') & 7, ((ch - 'a') & 8) != 0);
+                    continue;
+                }
+                // A log from before the crank had a speed: held or not.
+                int c = ch - '@';
                 if (c < 0 || c > 3) return g;
                 g.tick((c & 1) != 0, (c & 2) != 0);
             }

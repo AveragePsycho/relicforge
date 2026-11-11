@@ -51,6 +51,30 @@ public final class QuenchView {
         cx = tx + tw / 2;
     }
 
+    /** Where the hand holds the tongs: how far down (0 lifted clear, 1 held under) and how far to the side, in pixels. */
+    private double hand = -1, handX;
+
+    /**
+     * rf799: the tongs go where the hand does. {@code depth} 0 (lifted clear) to 1 (held under), {@code side} pixels off
+     * the trough's middle; a negative depth hands them back to the game (in or out, nothing between).
+     */
+    public void hand(double depth, double side) {
+        hand = depth;
+        handX = Math.max(-14, Math.min(14, side));
+    }
+
+    /** How far down a point on the bench is for the tongs, 0 (lifted clear) to 1 (held under); the surface is at a half. */
+    public double depthAt(int[] s, double y) {
+        layout(s);
+        return Math.max(0, Math.min(1, (y - (surfaceY - 22)) / 46.0));
+    }
+
+    /** How far to the side of the trough's middle a point on the bench is, in pixels. */
+    public double sideAt(int[] s, double x) {
+        layout(s);
+        return x - cx;
+    }
+
     /** The work went in or came out. */
     public void plunged(boolean in, double skin, Medium m) {
         bath.disturb(0.5, in ? 3.5 : -2);
@@ -69,8 +93,10 @@ public final class QuenchView {
         layout(s);
         ticks++;
         boolean under = game != null && game.dipped();
-        depth.to(under ? 1 : 0).tick();
-        sway.to(0).tick();
+        // The game dropping the work in by itself (left hanging too long) wins over the hand.
+        boolean dropped = under && hand >= 0 && hand < 0.5;
+        depth.to(hand < 0 || dropped || game == null ? (under ? 1 : 0) : hand).tick();
+        sway.to(hand < 0 ? 0 : handX).tick();
         bath.tick();
         fx.surface = surfaceY + 1;
         fx.floor = s[1] + s[3] - 2;

@@ -45,16 +45,32 @@ public final class BalanceView {
         by = s[1] + 46;
     }
 
+    private double strokeOff = Double.NaN;
+    private boolean strokeMoving;
+
+    /** rf799: the file in the hand: how far along its stroke it is (pixels either way of where it was set down) and
+     * whether it's moving (only a moving file cuts and sheds filings). NaN leaves it rasping by itself. */
+    public void stroke(double off, boolean moving) {
+        strokeOff = off;
+        strokeMoving = moving;
+    }
+
     /** {@code filing} the file's stroke count (0 when not filing), {@code side} where it files. */
     public void tick(BalanceGame g, double shown, int filing, int side, boolean dressing, boolean bearing, int sweep, int[] s) {
         layout(s);
         tip.to(Math.max(-0.45, Math.min(0.45, shown * 0.6 * g.beam.gain()))).tick();
         fx.floor = s[1] + s[3] - 10;
         if (filing > 0) {
-            if (filing % 3 == 0) raspDir = -raspDir;
-            rasp.to(raspDir).tick();
+            boolean byHand = !Double.isNaN(strokeOff);
+            if (byHand) {
+                rasp.pos = Math.max(-2, Math.min(2, strokeOff / 6));
+                rasp.vel = 0;
+            } else {
+                if (filing % 3 == 0) raspDir = -raspDir;
+                rasp.to(raspDir).tick();
+            }
             double a = tip.pos, ex = cx + Math.cos(a) * side * 68, ey = by + Math.sin(a) * side * 68;
-            if (fx.rand() < 0.7) fx.dust(ex - 4, ey + 6, 8, 0xFFB8BCC4, 2);
+            if ((!byHand || strokeMoving) && fx.rand() < 0.7) fx.dust(ex - 4, ey + 6, 8, 0xFFB8BCC4, 2);
         } else {
             rasp.to(0).tick();
         }

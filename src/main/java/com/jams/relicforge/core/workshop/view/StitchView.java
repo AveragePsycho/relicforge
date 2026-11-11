@@ -53,6 +53,14 @@ public final class StitchView {
         return g.thread() == StitchGame.Thread.SILK ? 0xFFF4F0FF : g.thread() == StitchGame.Thread.WAXED ? 0xFFD8C890 : 0xFFE8E0C8;
     }
 
+    private double handX = Double.NaN, handY;
+
+    /** rf799: where the hand has the thread's end (the mouse), or NaN for none: the thread runs from the hole to it. */
+    public void hand(double x, double y) {
+        handX = x;
+        handY = y;
+    }
+
     /** {@code pull} 0..1.5 how far the thread is drawn up (negative when not pulling). */
     public void draw(Canvas c, int[] s, StitchGame g, int t, double pull, float partial, float time) {
         int[] h = hide(s);
@@ -104,7 +112,20 @@ public final class StitchView {
                 if (pull >= 0) {
                     double taut = Math.min(1.5, pull);
                     double ex = hx + 34, ey = sy - 46 * Math.min(1, taut) - flex.at(partial) * 4;
-                    double slack = Math.max(0, 1 - taut) * 18;
+                    if (!Double.isNaN(handX)) {
+                        ex = handX;
+                        ey = handY;
+                    }
+                    double slack = Math.max(0, StitchGame.TAUT - taut) * 22;
+                    // The stitch on the hide: a loop of slack thread that closes as it's drawn, flat at taut; drawn
+                    // past that the hide puckers round the hole.
+                    double loop = Math.max(0, StitchGame.TAUT - taut) * 12;
+                    if (loop > 0.6) Px.annulus(c, hx - loop - 1, sy, loop - 0.6, loop + 0.4, thread);
+                    double pucker = Math.max(0, taut - StitchGame.TAUT - 0.06) * 14;
+                    for (int k = 0; k < (int) pucker; k++) {
+                        c.fill(hx - 5 - k * 2, sy - 3 - k, hx - 4 - k * 2, sy + 4 + k, 0x70301808);
+                        c.fill(hx + 4 + k * 2, sy - 3 - k, hx + 5 + k * 2, sy + 4 + k, 0x70301808);
+                    }
                     for (int k = 0; k <= 20; k++) {
                         double u = k / 20.0;
                         double x = hx + (ex - hx) * u, y = sy + (ey - sy) * u + Math.sin(Math.PI * u) * slack;
