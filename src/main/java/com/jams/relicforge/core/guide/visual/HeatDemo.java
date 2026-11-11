@@ -13,6 +13,7 @@ import com.jams.relicforge.core.workshop.HeatGame;
 public final class HeatDemo extends Anim {
     private static final double TOP = 1.2;
     private HeatGame game;
+    private boolean held;
     private int run, pumpAnim, rest, lastPump = -10;
 
     public HeatDemo() {
@@ -39,11 +40,13 @@ public final class HeatDemo extends Anim {
         int t = game.ticks();
         boolean greedy = run % 3 == 2 && t > 110 && t < 150;
         double aim = greedy ? 1.15 : game.centreAt(t + 6);
-        if (game.temperature() < aim - game.half * 0.35 && t - lastPump >= 2) {
-            game.pump();
+        boolean cold = game.temperature() < aim - game.half * 0.35;
+        held = cold && (held ? game.air() > 0 : game.air() > 0.5);
+        if (held && game.air() > 0) {
             pumpAnim = 5;
             lastPump = t;
         }
+        game.squeeze(held);
         game.tick();
     }
 

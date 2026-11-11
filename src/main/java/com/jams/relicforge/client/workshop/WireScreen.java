@@ -22,6 +22,11 @@ public class WireScreen extends WorkshopScreen {
     private final com.jams.relicforge.core.workshop.view.WireView view = new com.jams.relicforge.core.workshop.view.WireView(open.seed());
     private int lastDie, lastSnaps;
     private boolean anneal;
+    /** rf799: the crank is turned by hand: hold the mouse and circle it round the drum. How fast it goes round (smoothed
+     * over a few ticks) is how hard the wire is pulled. Space still gives a plain steady turn. */
+    private double mouseX, mouseY, lastAngle = Double.NaN, turning, crankAngle;
+    /** A full-force turn is this many radians a tick (about a turn and a quarter a second). */
+    private static final double FULL_TURN = 0.4;
 
     public WireScreen(StageOpenPacket open) {
         super(open);
@@ -64,10 +69,37 @@ public class WireScreen extends WorkshopScreen {
     @Override
     protected void tickGame() {
         if (finished() || game.done()) return;
-        boolean pull = GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS
-                || down(GLFW.GLFW_KEY_SPACE);
+        boolean grab = GLFW.glfwGetMouseButton(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        int force = 0;
+        if (grab) {
+            double[] hub = view.hub(scene());
+            double dx = mouseX - hub[0], dy = mouseY - hub[1];
+            double step = 0;
+            if (dx * dx + dy * dy >= 36) {
+                // Only a hand out on the handle turns it: at the hub there's no telling which way it's going.
+                double a = Math.atan2(dy, dx);
+                if (!Double.isNaN(lastAngle)) {
+                    step = a - lastAngle;
+                    while (step > Math.PI) step -= 2 * Math.PI;
+                    while (step < -Math.PI) step += 2 * Math.PI;
+                }
+                lastAngle = a;
+                crankAngle = a;
+            }
+            // Either way round winds it, but it has to keep going round: waggling it back and forth comes to nothing.
+            turning += (step - turning) * 0.45;
+            force = (int) Math.round(Math.min(1, Math.abs(turning) / FULL_TURN) * WireGame.FORCE_STEPS);
+            view.crank(crankAngle);
+            if (force > 0 && ticks() % 4 == 0) sound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 0.8f + (float) Math.min(1, Math.abs(turning) / FULL_TURN) * 0.6f, 0.12f);
+        } else {
+            lastAngle = Double.NaN;
+            turning = 0;
+            view.crank(Double.NaN);
+            if (down(GLFW.GLFW_KEY_SPACE)) force = WireGame.STEADY;
+        }
+        boolean pull = force > 0;
         double before = game.drawn();
-        game.tick(pull, anneal);
+        game.tick(force, anneal);
         anneal = false;
         view.tick(game, pull, scene());
         if (pull && game.tension() > 0.75 && ticks() % 3 == 0) sound(SoundEvents.CHAIN_STEP, 0.6f + (float) game.tension() * 0.3f, 0.35f);
@@ -101,6 +133,8 @@ public class WireScreen extends WorkshopScreen {
 
     @Override
     protected void drawGame(GuiGraphics g, int mx, int my, float partialTick) {
+        mouseX = mx;
+        mouseY = my;
         view.draw(canvas(g, mx, my), scene(), game, metal, partialTick, ticks() + partialTick);
     }
 }

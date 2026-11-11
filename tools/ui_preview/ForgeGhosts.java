@@ -43,10 +43,16 @@ final class ForgeGhosts {
         public String hint() { return "screen.relicforge.workshop.hint.cast.melt"; }
         public int panelH() { return 220; }
         int[] scene = BenchFrame();
+        boolean held;
         static int[] BenchFrame() { return com.jams.relicforge.core.workshop.bench.BenchFrame.scene(8, 6, 260, 220); }
         public void tick() {
             t++;
-            if (!g.done() && g.temperature() < g.centre() - 0.02 && t % 3 == 0) { g.pump(); v.pumped(); }
+            // Strokes: squeeze while the fire is under the band, and only start one on a decent lungful.
+            boolean cold = !g.done() && g.temperature() < g.centre() - 0.02;
+            held = cold && (held ? g.air() > 0 : g.air() > 0.5);
+            double before = g.air();
+            g.squeeze(held);
+            v.squeezed(1 - g.air(), held && before > 0);
             g.tick();
             v.tick(g, scene);
         }

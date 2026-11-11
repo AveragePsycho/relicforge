@@ -174,6 +174,33 @@ public final class HeatGame {
         if (!done()) velocity += PUMP * pumpScale * (1 - DAMPING);
     }
 
+    /** rf799: the bellows' lung. Squeezed, it empties {@link #SQUEEZE} of itself a tick; let go, it draws {@link #REFILL} back. */
+    public static final double SQUEEZE = 0.25, REFILL = 0.12;
+    /** A whole lungful is worth this many of the old pumps. */
+    static final double BREATH = 3;
+    private double air = 1;
+
+    /**
+     * rf799: one tick of the hand on the bellows, before {@link #tick}. Held down, the boards close and what air is left
+     * in them blows into the fire (a full stroke is a roar, a short press a puff, and an empty bellows gives nothing);
+     * let go, they breathe back open. So the fire is fed in strokes, sized by how long each is held.
+     */
+    public void squeeze(boolean held) {
+        if (done()) return;
+        if (held) {
+            double out = Math.min(air, SQUEEZE);
+            air -= out;
+            velocity += PUMP * pumpScale * (1 - DAMPING) * BREATH * out;
+        } else {
+            air = Math.min(1, air + REFILL);
+        }
+    }
+
+    /** How full the bellows are, 0 (boards shut) to 1. */
+    public double air() {
+        return air;
+    }
+
     public void tick() {
         if (done()) return;
         if (flareIn < 0 && flares.chance(0.008 + 0.03 * volatility)) {

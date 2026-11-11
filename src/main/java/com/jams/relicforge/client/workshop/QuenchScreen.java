@@ -35,7 +35,11 @@ public class QuenchScreen extends WorkshopScreen {
     private final List<Button> mediumButtons = new ArrayList<>();
     private final List<float[]> bubbles = new ArrayList<>(), steam = new ArrayList<>();
     private final Random random = new Random();
-    private boolean mouseHeld, spaceHeld;
+    private boolean spaceHeld;
+    /** rf799: the tongs follow the mouse down into the bath and up out of it. Space still dips from the keyboard, and
+     * then the mouse stands aside until it moves again. */
+    private boolean keyMode;
+    private double handDepth, handSide, lastMouseX = Double.NaN, lastMouseY = Double.NaN;
     /** 0 lifted, 1 under: eases toward where the tongs are. */
     private float depth, lastDepth;
     private double lastStrain;
@@ -68,7 +72,7 @@ public class QuenchScreen extends WorkshopScreen {
         game = new QuenchGame(m, open.heat(), window, QuenchGame.Trough.of(open.rigOf())).twist(twist, open.seed());
         for (Button b : mediumButtons) removeWidget(b);
         mediumButtons.clear();
-        mouseHeld = spaceHeld = false;
+        spaceHeld = false;
         sound(SoundEvents.BUCKET_FILL, 1f, 0.6f);
     }
 
@@ -77,11 +81,19 @@ public class QuenchScreen extends WorkshopScreen {
         return game == null ? null : game.twistRun();
     }
 
-    /** Dips while the mouse or Space is held, lifts when neither is. */
+    /** Whether the hand has the work under: lowered past the surface (a little slack either way, so it doesn't chatter
+     * at the waterline), or Space held. */
+    private boolean under() {
+        if (keyMode) return spaceHeld;
+        boolean in = game != null && game.dipped();
+        return in ? handDepth > 0.42 : handDepth > 0.58;
+    }
+
+    /** Dips while the work is held under, lifts when it's raised clear. */
     private void steer() {
         if (game == null || finished() || game.done() || holdGame()) return;
         boolean was = game.dipped();
-        game.dip(mouseHeld || spaceHeld);
+        game.dip(under());
         if (game.dipped() != was) splash(game.dipped());
     }
 
@@ -118,7 +130,8 @@ public class QuenchScreen extends WorkshopScreen {
         boolean was = game.dipped();
         boolean snapWas = game.coldSnap(), drawWas = game.goldenDraw();
         // The tongs follow the hands from the moment the game starts (input during the wheel waited).
-        if (game.ticks() == 0) game.dip(mouseHeld || spaceHeld);
+        if (game.ticks() == 0) game.dip(under());
+        steer();
         game.tick();
         // rf516: the bath freezing over, and thawing; the golden draw's chime and its twinkle while the gap rides in it.
         if (game.coldSnap() && !snapWas) {
@@ -169,27 +182,10 @@ public class QuenchScreen extends WorkshopScreen {
     }
 
     @Override
-    protected boolean clicked(double x, double y, int button) {
-        if (super.clicked(x, y, button)) return true;
-        if (button != 0 || game == null) return false;
-        mouseHeld = true;
-        steer();
-        return true;
-    }
-
-    @Override
-    protected boolean released(double x, double y, int button) {
-        if (button == 0 && mouseHeld) {
-            mouseHeld = false;
-            steer();
-        }
-        return super.released(x, y, button);
-    }
-
-    @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_SPACE && game != null) {
             spaceHeld = true;
+            keyMode = true;
             steer();
             return true;
         }
@@ -211,13 +207,21 @@ public class QuenchScreen extends WorkshopScreen {
     @Override
     protected void drawGame(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float time = ticks() + partialTick;
+        if (mouseX != lastMouseX || mouseY != lastMouseY) {
+            if (!Double.isNaN(lastMouseX)) keyMode = false;
+            lastMouseX = mouseX;
+            lastMouseY = mouseY;
+        }
+        handDepth = keyMode ? (spaceHeld ? 1 : 0) : view.depthAt(scene(), mouseY);
+        handSide = keyMode ? 0 : view.sideAt(scene(), mouseX);
+        view.hand(game == null ? -1 : handDepth, handSide);
         view.draw(canvas(g, mouseX, mouseY), scene(), game, medium, open.heat(), QuenchGame.Trough.of(open.rigOf()), partialTick, time);
         if (game == null) centred(g, Component.translatable("screen.relicforge.workshop.medium"), px + panelW / 2, py + 26, TEXT);
     }
 
     @Override
     public void removed() {
-        mouseHeld = spaceHeld = false;
+        spaceHeld = false;
         super.removed();
     }
 }

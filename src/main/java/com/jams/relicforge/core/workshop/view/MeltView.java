@@ -67,6 +67,15 @@ public final class MeltView {
         pumps++;
     }
 
+    private double closed = -1;
+    private boolean blowing;
+
+    /** rf799: the bellows as the hand has them: how far shut (0 open, 1 shut) and whether air is leaving the nozzle. */
+    public void squeezed(double closed, boolean blowing) {
+        this.closed = closed;
+        this.blowing = blowing;
+    }
+
     /** Box positions inside the scene, shared by tick (particles) and draw. */
     private int kx, ky, kw, kh, bx, by, gx, gy, gh;
 
@@ -84,7 +93,11 @@ public final class MeltView {
 
     public void tick(HeatGame g, int[] s) {
         layout(s);
-        bellows.to(0).tick();
+        bellows.to(closed < 0 ? 0 : closed).tick();
+        if (blowing) {
+            fx.dust(bx - 4, by + 30, 4, 0xFFB0A090, 1);
+            if (fx.rand() < 0.7) fx.embers(kx + kw - 30, ky + kh - 16, 20, 2);
+        }
         thread.to(Math.min(TOP, g.temperature())).tick();
         double t = Math.min(1, g.temperature());
         int bed = ky + kh - 10;

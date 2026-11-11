@@ -83,21 +83,35 @@ public class HeatScreen extends WorkshopScreen {
         return game.twistRun();
     }
 
-    private void pump() {
-        if (finished() || game.done() || holdGame()) return;
-        game.pump();
-        view.pumped();
-        pumpAnim = 6;
-        sound(SoundEvents.FIRECHARGE_USE, 1.5f + (float) Math.random() * 0.2f, 0.15f);
-        if (ticks() - lastFx >= 3) {
-            fx(ForgeFxPacket.Kind.PUMP);
-            lastFx = ticks();
+    /** rf799: the hand on the bellows (mouse or Space held): squeezed they blow, let go they breathe back in. */
+    private boolean mouseDown, spaceDown;
+
+    private void bellowsTick() {
+        boolean held = (mouseDown || spaceDown) && !holdGame();
+        double before = game.air();
+        game.squeeze(held);
+        boolean blowing = held && before > 1e-6;
+        view.squeezed(1 - game.air(), blowing);
+        if (blowing) {
+            pumpAnim = 6;
+            // The start of a stroke whooshes, deeper the fuller the bellows; the rest of it hisses on.
+            if (before - game.air() > 0 && (before > 0.99 || ticks() % 2 == 0)) {
+                sound(SoundEvents.FIRECHARGE_USE, 1.1f + (float) (1 - before) * 0.8f, 0.08f + 0.12f * (float) before);
+            }
+            if (ticks() - lastFx >= 3) {
+                fx(ForgeFxPacket.Kind.PUMP);
+                lastFx = ticks();
+            }
+        } else if (held && ticks() % 6 == 0) {
+            // Shut and empty: nothing left to give until it's let go.
+            sound(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 0.7f, 0.12f);
         }
     }
 
     @Override
     protected void tickGame() {
         if (finished()) return;
+        bellowsTick();
         game.tick();
         view.tick(game, scene());
         if (pumpAnim > 0) pumpAnim--;
@@ -144,16 +158,34 @@ public class HeatScreen extends WorkshopScreen {
     protected boolean clicked(double mouseX, double mouseY, int button) {
         if (super.clicked(mouseX, mouseY, button)) return true;
         if (button == 0) {
-            pump();
+            mouseDown = true;
             return true;
         }
         return false;
     }
 
     @Override
+    protected boolean released(double mouseX, double mouseY, int button) {
+        if (button == 0) mouseDown = false;
+        return super.released(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scan, int mods) {
+        if (key == GLFW.GLFW_KEY_SPACE) spaceDown = false;
+        return super.keyReleased(key, scan, mods);
+    }
+
+    @Override
+    public void removed() {
+        mouseDown = spaceDown = false;
+        super.removed();
+    }
+
+    @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_SPACE) {
-            pump();
+            spaceDown = true;
             return true;
         }
         return super.keyPressed(key, scan, mods);

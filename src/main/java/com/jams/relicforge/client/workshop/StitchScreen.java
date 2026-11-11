@@ -24,7 +24,14 @@ public class StitchScreen extends WorkshopScreen {
     private final List<String> log = new ArrayList<>();
     private StitchGame game;
     private FittingSlot slot;
-    private int t, pullFrom = -1;
+    private int t;
+    /** rf799: the thread in the hand. After a drive the mouse, still held, drags the thread out from where it took hold:
+     * how far it's drawn is how tight the stitch sets when it's let go. The thread gives a little (a spring), so a
+     * snatched pull overshoots. */
+    private boolean pulling;
+    private double grabX, grabY, mouseX, mouseY, pull, pullVel;
+    /** Drawn this far (in pixels) the thread is at the game's full pull ({@link StitchGame#PULL} ticks of the old hold). */
+    private static final double PULL_PX = 60;
     private final com.jams.relicforge.core.workshop.view.StitchView view = new com.jams.relicforge.core.workshop.view.StitchView(open.seed());
 
     public StitchScreen(StageOpenPacket open) {
@@ -77,7 +84,12 @@ public class StitchScreen extends WorkshopScreen {
         t++;
         view.tick(scene());
         if (Math.floorMod(t, StitchGame.BEAT) == 0) sound(SoundEvents.NOTE_BLOCK_HAT.value(), 0.8f, 0.45f);
-        if (pullFrom >= 0 && t - pullFrom > StitchGame.PULL * 3 / 2) release();
+        if (pulling) {
+            double want = Math.min(1.5, Math.hypot(mouseX - grabX, mouseY - grabY) / PULL_PX);
+            pullVel += (want - pull) * 0.35 - pullVel * 0.45;
+            pull = Math.max(0, Math.min(1.5, pull + pullVel));
+            if (Math.abs(pullVel) > 0.02 && t % 3 == 0) sound(SoundEvents.WOOL_STEP, 0.9f + (float) pull * 0.7f, 0.2f);
+        }
         if (game.done() || t > StitchGame.MAX_TICKS) finish();
     }
 
@@ -93,9 +105,10 @@ public class StitchScreen extends WorkshopScreen {
     }
 
     private void release() {
-        if (pullFrom < 0 || game == null) return;
-        int held = t - pullFrom;
-        pullFrom = -1;
+        if (!pulling || game == null) return;
+        int held = (int) Math.round(pull * StitchGame.PULL);
+        pulling = false;
+        pull = pullVel = 0;
         double tension = game.pull(held);
         log.add("P," + held);
         view.pulled(tension);
@@ -143,8 +156,19 @@ public class StitchScreen extends WorkshopScreen {
     @Override
     protected boolean clicked(double mx, double my, int button) {
         if (super.clicked(mx, my, button)) return true;
-        if (button != 0 || game == null || finished() || !game.driven() || pullFrom >= 0) return false;
-        pullFrom = t;
+        if (button != 0 || game == null || finished() || game.done() || pulling) return false;
+        if (!game.driven()) {
+            // The needle goes in where it's put: on the next awl hole.
+            int[] h = com.jams.relicforge.core.workshop.view.StitchView.hide(scene());
+            double gap = h[2] / (double) (game.holes() + 1);
+            if (Math.hypot(mx - (h[0] + (game.hole() + 1) * gap), my - (h[1] + h[3] / 2.0)) > 12) return false;
+            drive();
+        }
+        if (!game.driven()) return true;
+        pulling = true;
+        grabX = mouseX = mx;
+        grabY = mouseY = my;
+        pull = pullVel = 0;
         return true;
     }
 
@@ -160,8 +184,11 @@ public class StitchScreen extends WorkshopScreen {
             centred(g, Component.translatable("screen.relicforge.lathe.pick"), px + panelW / 2, py + 40, TEXT);
             return;
         }
-        double pull = pullFrom >= 0 ? (t - pullFrom + partialTick) / StitchGame.PULL : -1;
-        view.draw(canvas(g, mouseX, mouseY), scene(), game, t, pull, partialTick, ticks() + partialTick);
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
+        if (pulling) view.hand(mouseX, mouseY);
+        else view.hand(Double.NaN, 0);
+        view.draw(canvas(g, mouseX, mouseY), scene(), game, t, pulling ? pull : -1, partialTick, ticks() + partialTick);
     }
 
     @Override
