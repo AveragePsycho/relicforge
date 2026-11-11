@@ -206,6 +206,7 @@ final class GuideContent {
                 .page(RepairDemo::new, cap("repair", "anvil"))
                 // rf754 (forging rework polish): the cast forge's stations, each written in the first time the reader uses it.
                 .section("guide.relicforge.section.workshop.forge")
+                .page(com.jams.relicforge.core.guide.visual.SkimDemo::new, cap("forge", "skim"), "relicforge:workshop/station/casting_table")
                 .page(com.jams.relicforge.core.guide.visual.ForgePourDemo::new, cap("forge", "pour"), "relicforge:workshop/station/casting_table")
                 .page(com.jams.relicforge.core.guide.visual.ForgeShapeDemo::new, cap("forge", "anvil"), "relicforge:workshop/station/forge_anvil")
                 .page(com.jams.relicforge.core.guide.visual.GrindDemo::new, cap("forge", "grind"), "relicforge:workshop/station/grindstone_mill")
@@ -213,6 +214,8 @@ final class GuideContent {
                 .page(com.jams.relicforge.core.guide.visual.BalanceDemo::new, cap("forge", "balance"), "relicforge:workshop/station/balance_beam")
                 .page(com.jams.relicforge.core.guide.visual.LatheDemo::new, cap("forge", "lathe"), "relicforge:workshop/station/lathe")
                 .page(com.jams.relicforge.core.guide.visual.StitchDemo::new, cap("forge", "stitch"), "relicforge:workshop/station/stitching_frame")
+                .page(com.jams.relicforge.core.guide.visual.WireDemo::new, cap("forge", "wire"), "relicforge:workshop/station/wire_bench")
+                .page(com.jams.relicforge.core.guide.visual.FacetDemo::new, cap("forge", "facet"), "relicforge:workshop/station/jewellers_bench")
                 .page(com.jams.relicforge.core.guide.visual.FittingsDemo::new, cap("forge", "fitter"), "relicforge:workshop/station/fitters_bench")
                 // rf758/rf759 (expandable stations): how a station is built out, then any station's example builds in 3D.
                 .section("guide.relicforge.section.workshop.build")

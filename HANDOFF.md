@@ -13972,6 +13972,15 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf805: guide pages for the skim, the Wire Bench and the Jeweller's Bench (Jams 2026-11-11, "go ahead on adding the wire & jewelers bench & the dross skim")
+
+Not playtested. Rendered with `tools/guide_preview/render.sh workshop <n>` (21 skim, 29 wire, 30 facet).
+
+- `SkimDemo` (`forge.skim`, before the pour page, on the casting_table advancement): scripted, no game behind it. The skimmer lifts a fleck, carries it to the slag bucket, and the purity bar climbs by `CastGame.purity`.
+- `WireDemo` (`forge.wire`, on wire_bench): plays the real `WireGame`. The hand circles the crank, holds the sweet band, eases off as the wire darkens before a flaw. Every third run it snaps on purpose.
+- `FacetDemo` (`forge.facet`, on jewellers_bench): plays the real `FacetGame.gem` with three faces. The chisel turns to the grain and strikes, then the face is held to the lap until the shine reaches the mark.
+- `links.json`: Wire Bench and Jeweller's Bench now link to their pages. This replaces the "Not done" line under rf804.
+
 ## rf804: Smith's Guide caught up with the gesture minigames (Jams 2026-11-11, "update the smith's guide and remove/update the old pages referring to the outdated minigames")
 
 Not playtested. Pages rendered with `tools/guide_preview/render.sh workshop <n>` (10 kiln, 14 trough, 21 pour, 22 anvil, 25 balance, 27 stitch).
