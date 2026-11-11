@@ -394,6 +394,123 @@ public final class QuillDemo extends Anim {
         return new String[] {String.join("|", cells), String.join(";", path), String.valueOf(FrameGlyphs.colour(ModuleKind.CRUSH))};
     }
 
+    // --- rf802: a machine frame's own first writ, fitted to its wall -----------------------------------------------
+
+    /** The glyphs of {@code kind}'s plainest working writ, after its seal, or null for one that runs on its seal alone. */
+    public static List<String> frameRoles(ModuleKind kind) {
+        return switch (kind) {
+            // A Still's and a Concord's loops run whole on the seal.
+            case STILL, CONCORD -> null;
+            // A Tender's Take finds a fault and Deed I mends it; nothing to give.
+            case TENDER -> List.of("take", "deed0", "end");
+            // A Ticker works nothing: it reads the redstone at the mark's block and rings it out.
+            case TICKER -> List.of("tally", "redstone", "ring", "end");
+            default -> List.of("take", "deed0", "give", "end");
+        };
+    }
+
+    /**
+     * {@code kind}'s plainest working writ fitted to {@code wall} (its frame's own, the keystone at spot 0, 0), as the
+     * world draws it: the seal in one of the keystone's cells and the glyphs along the shortest path the quill can walk
+     * from it, turning with Left and Right where the wall makes it. {@code ran}: after a cycle of the real quill. {cells in
+     * the order cut, path, colour}, or null when the kind has no writ of its own or the wall can't hold it.
+     */
+    public static String[] frame(ModuleKind kind, Set<WritLattice.Spot> wall, int tier, boolean ran) {
+        RuneBook rb = WritDemo.runes();
+        WritBook wb = WritDemo.writs();
+        List<String[]> best = framePlan(kind, wall);
+        if (best == null) return null;
+        for (String[] g : best) if (own(g[0], kind, rb, wb) == null) return null;
+        Writ writ = new Writ(kind, wall, new WritLattice.Spot(0, 0));
+        for (String[] g : best) writ.cut(Integer.parseInt(g[1]), Integer.parseInt(g[2]), own(g[0], kind, rb, wb), rb, wb);
+        writ.read(rb, wb);
+        Quill.Trace t = Quill.Trace.NONE;
+        if (ran) {
+            // Any machine: something always waits, Deed I always works it, and the page shows no item for it.
+            Mill any = new Mill() {
+                @Override
+                public String[] take(int port) {
+                    return new String[] {"stone", "any", "1"};
+                }
+
+                @Override
+                public String deed(String[] h, int which, Quill.Bend bend) {
+                    return null;
+                }
+
+                @Override
+                public String item(String[] h) {
+                    return null;
+                }
+            };
+            any.signal = 15;
+            t = Quill.run(writ.grid, any, tier, Quill.BEATS[Math.max(0, Math.min(Quill.BEATS.length - 1, tier))], null);
+        }
+        Set<Long> went = new java.util.HashSet<>();
+        List<String> path = new ArrayList<>();
+        for (Quill.Step st : t.steps()) {
+            went.add(WritGrid.key(st.col(), st.row()));
+            if (st.quill() == 0) path.add(com.jams.relicforge.core.rune.works.WritScene.encode(st.col(), st.row(), st.grade(), st.cool(), st.note(), st.item()));
+        }
+        Long bad = t.errorStep() >= 0 ? WritGrid.key(t.steps().get(t.errorStep()).col(), t.steps().get(t.errorStep()).row()) : null;
+        List<String> out = new ArrayList<>();
+        writ.cut.forEach((k, st) -> {
+            Glyph g = writ.glyphs.get(k);
+            int mark = g == null ? Writs.DARK : g.tier() > tier || k.equals(bad) ? Writs.CRACKED : went.contains(k) ? Writs.LIT : Writs.DIM;
+            out.add(com.jams.relicforge.core.rune.works.WritScene.encode(WritGrid.col(k), WritGrid.row(k), mark, WritPage.look(g, tier), st));
+        });
+        return new String[] {String.join("|", out), String.join(";", path), String.valueOf(FrameGlyphs.colour(kind))};
+    }
+
+    /**
+     * Where {@link #frame}'s glyphs go on {@code wall}: {role, column, row} each, the seal first, then in the order the
+     * quill meets them. The shortest path that holds them all; on a wall with no room for End the writ goes without (the
+     * quill running off the wall ends the cycle as well). Null when the kind has no writ or the wall is too small.
+     */
+    public static List<String[]> framePlan(ModuleKind kind, Set<WritLattice.Spot> wall) {
+        List<String> all = frameRoles(kind);
+        if (all == null) return null;
+        Set<Long> cells = WritGrid.cells(wall);
+        for (List<String> roles : List.of(all, all.subList(0, all.size() - 1))) {
+            for (int len = roles.size(); len <= roles.size() + 6; len++) {
+                for (int[] seal : new int[][] {{0, 1}, {1, 1}, {0, 0}, {1, 0}}) {
+                    List<String[]> plan = new ArrayList<>();
+                    plan.add(new String[] {"seal", "" + seal[0], "" + seal[1]});
+                    Set<Long> used = new java.util.HashSet<>(Set.of(WritGrid.key(seal[0], seal[1])));
+                    if (fit(cells, used, seal[0], seal[1], Quill.UP, roles, 0, len, plan)) return plan;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Walks the quill on from (c, r) heading {@code dir}, laying {@code roles} from {@code next} on in exactly {@code left}
+     * more cells: each cell takes the next glyph, a turn, or nothing. A mark comes straight after its Tally.
+     */
+    private static boolean fit(Set<Long> cells, Set<Long> used, int c, int r, int dir, List<String> roles, int next, int left, List<String[]> plan) {
+        if (next == roles.size()) return left == 0;
+        if (left < roles.size() - next) return false;
+        int[] dc = {0, 1, 0, -1}, dr = {-1, 0, 1, 0};
+        int nc = c + dc[dir], nr = r + dr[dir];
+        long k = WritGrid.key(nc, nr);
+        if (!cells.contains(k) || !used.add(k)) return false;
+        plan.add(new String[] {roles.get(next), "" + nc, "" + nr});
+        if (fit(cells, used, nc, nr, dir, roles, next + 1, left - 1, plan)) return true;
+        plan.remove(plan.size() - 1);
+        boolean marked = next > 0 && roles.get(next - 1).equals("tally");
+        if (!marked) {
+            for (int turn : new int[] {1, 3}) {
+                plan.add(new String[] {turn == 1 ? "right" : "left", "" + nc, "" + nr});
+                if (fit(cells, used, nc, nr, (dir + turn) % 4, roles, next, left - 1, plan)) return true;
+                plan.remove(plan.size() - 1);
+            }
+            if (fit(cells, used, nc, nr, dir, roles, next, left - 1, plan)) return true;
+        }
+        used.remove(k);
+        return false;
+    }
+
     // --- rf801: the Ponder scenes' writs for condensing, memory and signals, laid out to fit a 7-wide wheel -------------
 
     /**
@@ -1121,7 +1238,7 @@ public final class QuillDemo extends Anim {
     }
 
     /** A Crusher in miniature: Deed I grinds ore to twice as much grit, Deed II stone to sand. */
-    private static final class Mill implements Quill.Machine<String[]> {
+    private static class Mill implements Quill.Machine<String[]> {
         final Deque<String[]> waiting = new ArrayDeque<>();
 
         void feed(String item, String kind, int n) {

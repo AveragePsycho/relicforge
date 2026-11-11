@@ -19,41 +19,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** rf800: every machine-frame Ponder scene carves the shipped rune on a frame the works core would form, facing the camera. */
 class FrameDemoTest {
-    /** The scene's blocks as the works see them (as rune.WorksTerrain reads the real ones). */
+    @org.junit.jupiter.api.BeforeAll
+    static void load() throws Exception {
+        PonderInspectTest.load();
+    }
+
+    @org.junit.jupiter.api.AfterAll
+    static void reset() {
+        PonderInspectTest.reset();
+    }
+
     private static Terrain terrain(BuildDemo d) {
-        Map<Cell, String> at = new HashMap<>();
-        for (BuildDemo.Block b : d.blocks()) at.put(new Cell(b.x(), b.y(), b.z()), b.id());
-        return new Terrain() {
-            public Kind kind(Cell c) {
-                String id = at.get(c);
-                if (id == null) return c.y() == 0 ? Kind.SOLID : Kind.AIR;
-                return switch (id) {
-                    case "minecraft:stone_bricks", "minecraft:deepslate_bricks", "minecraft:obsidian" -> Kind.FRAME;
-                    case "minecraft:water" -> Kind.WATER;
-                    case "minecraft:oak_trapdoor" -> Kind.GRATE;
-                    case "minecraft:wheat" -> Kind.AIR;
-                    case "minecraft:campfire", "minecraft:farmland" -> Kind.OTHER;
-                    default -> Kind.SOLID;
-                };
-            }
-
-            public int tier(Cell c) {
-                String id = at.get(c);
-                return "minecraft:stone_bricks".equals(id) ? 0 : "minecraft:deepslate_bricks".equals(id) ? 1 : "minecraft:obsidian".equals(id) ? 2 : -1;
-            }
-
-            public boolean heat(Cell c) {
-                return "minecraft:campfire".equals(at.get(c));
-            }
-
-            public int chill(Cell c) {
-                return "minecraft:ice".equals(at.get(c)) ? 2 : "minecraft:water".equals(at.get(c)) ? 1 : 0;
-            }
-
-            public boolean table(Cell c) {
-                return "inlay_bench".equals(at.get(c));
-            }
-        };
+        return FrameDemo.terrain(d.blocks());
     }
 
     @Test
@@ -75,6 +52,25 @@ class FrameDemoTest {
                 assertTrue(b.x() >= 0 && b.z() >= 0 && b.x() < d.plate() && b.z() < d.plate() && b.y() >= 1, m.id() + " stands on its plate");
             for (String line : new String[] {"title", "shape", "does"})
                 assertTrue(lang.containsKey("guide.relicforge.demo.machine.frame." + m.id() + "." + line), m.id() + "." + line);
+            // rf802: its writ is cut on its own wall (with room added where the frame is one block) and runs clean.
+            java.util.List<String> roles = com.jams.relicforge.core.guide.visual.QuillDemo.frameRoles(m.kind());
+            boolean writes = d.steps().stream().anyMatch(s -> s instanceof BuildDemo.Writ);
+            assertEquals(roles != null, writes, m.id() + " cuts a writ");
+            if (roles != null) {
+                String[] cut = FrameDemo.writ(m.kind(), false), ran = FrameDemo.writ(m.kind(), true);
+                assertNotNull(ran, m.id() + " has a writ");
+                var wall = com.jams.relicforge.core.rune.works.WritLattice.wall(terrain(d), new Cell(set.key()[0], set.key()[1], set.key()[2]), set.face(), shape.blocks());
+                var cells = com.jams.relicforge.core.rune.works.WritScene.cells(ran[0]);
+                assertTrue(cells.size() > roles.size() - 1, m.id() + "'s glyphs: " + ran[0]);
+                for (var c : cells) {
+                    assertTrue(wall.contains(new com.jams.relicforge.core.rune.works.WritLattice.Spot(Math.floorDiv(c.col(), 2), Math.floorDiv(c.row(), 2))), m.id() + " cell " + c.col() + "," + c.row() + " is on its wall");
+                    assertEquals(com.jams.relicforge.core.rune.works.Writs.LIT, c.mark(), m.id() + " cell " + c.col() + "," + c.row() + " is read");
+                }
+                assertEquals("", cut[1], m.id() + ": no path before it runs");
+                String last = roles.get(roles.size() - 1).equals("end") && ran[1].contains("ended") ? "ended" : roles.contains("give") ? "gave" : "worked";
+                assertTrue(ran[1].contains(last) && !ran[1].contains(":tier:") && !ran[1].contains("empty_hand"), m.id() + " runs: " + ran[1]);
+                assertTrue(set.room().size() <= 1, m.id() + " needs at most one block of room");
+            }
             assertEquals("frame_" + m.id(), d.id());
             assertEquals(m.topic(), d.tag());
         }

@@ -31,7 +31,7 @@ import java.util.List;
 final class PonderInspect {
     private PonderInspect() {}
 
-    private static Field identify, item, block;
+    private static Field identify, item, block, tags;
     private static boolean broken;
     /** The tooltip stack Ponder shows this frame, and the lines that go under it. */
     private static ItemStack shown;
@@ -46,6 +46,12 @@ final class PonderInspect {
             RelicForge.LOGGER.warn("Ponder: identify mode won't name runes ({})", ex.toString());
             return;
         }
+        try {
+            tags = field("tagButtons");
+            MinecraftForge.EVENT_BUS.addListener(PonderInspect::layout);
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            RelicForge.LOGGER.warn("Ponder: topic buttons stay in one column ({})", ex.toString());
+        }
         MinecraftForge.EVENT_BUS.addListener(PonderInspect::frame);
         MinecraftForge.EVENT_BUS.addListener(PonderInspect::tooltip);
     }
@@ -54,6 +60,22 @@ final class PonderInspect {
         Field f = PonderUI.class.getDeclaredField(name);
         f.setAccessible(true);
         return f;
+    }
+
+    /** rf802: a Ponder screen's topic buttons, wrapped into columns where one would run into the bottom bar. */
+    private static void layout(ScreenEvent.Init.Post event) {
+        if (!(event.getScreen() instanceof PonderUI ui)) return;
+        try {
+            if (!(tags.get(ui) instanceof List<?> buttons)) return;
+            for (int i = 0; i < buttons.size(); i++) {
+                if (!(buttons.get(i) instanceof net.minecraft.client.gui.components.AbstractWidget w)) continue;
+                int[] at = com.jams.relicforge.core.guide.demo.Inspect.tagSpot(i, buttons.size(), ui.height);
+                w.setX(at[0]);
+                w.setY(at[1]);
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            RelicForge.LOGGER.warn("Ponder: topic buttons stay in one column ({})", ex.toString());
+        }
     }
 
     /** Each frame of a Ponder screen: what identify mode points at, made ready for the tooltip. */

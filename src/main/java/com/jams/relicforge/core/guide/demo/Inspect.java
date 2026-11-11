@@ -38,6 +38,17 @@ public final class Inspect {
         return new double[] {u, v, t, bx, by, bz};
     }
 
+    /**
+     * rf802 (Jams 2026-11-10: six topics ran down into Ponder's bottom bar): where topic button {@code i} of {@code n} goes
+     * on a Ponder screen {@code height} tall. Ponder stacks them down the left edge 30 apart from y 81 however many there
+     * are; here they wrap into a second column (and on) once the next would reach the bar of buttons along the bottom.
+     */
+    public static int[] tagSpot(int i, int n, int height) {
+        int rows = Math.max(1, (height - 126) / 30);
+        if (n <= rows) return new int[] {31, 81 + i * 30};
+        return new int[] {31 + (i / rows) * 30, 81 + (i % rows) * 30};
+    }
+
     /** The cell of {@code cells} whose square holds wall point (u, v), or -1. A great glyph's square is its whole face. */
     public static int cellAt(List<WritScene.Cell> cells, double u, double v) {
         for (int i = 0; i < cells.size(); i++) {

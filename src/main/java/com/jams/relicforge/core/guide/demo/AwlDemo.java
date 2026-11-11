@@ -131,6 +131,11 @@ public final class AwlDemo {
      * "sorter_stone" cobblestone. Not {@code ran}: as just cut, nothing lit and no path.
      */
     public static String[] writ(String name, boolean ran) {
+        if (name.startsWith("frame_")) {
+            // rf802: a machine frame's own first writ (FrameDemo.writ); nothing where it has none.
+            String[] w = FrameDemo.writ(com.jams.relicforge.core.rune.works.ModuleKind.byId(name.substring(6)), ran);
+            return w == null ? new String[] {"", "", "0"} : w;
+        }
         if (name.startsWith("first")) return com.jams.relicforge.core.guide.visual.QuillDemo.machine(name.endsWith("_wrong"), ran);
         // rf798: "counter" with FEW stacks waiting, "counter_many" with MANY. rf801: "coil"; "memory_1" to "memory_3", its
         // first three runs; "signal" with the lever off, "signal_on" with it on.

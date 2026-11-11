@@ -71,10 +71,53 @@ public final class FrameDemo {
     }
 
     /** A frame turned and set on its plate: its blocks (lowest first), its keystone, the face carved, the plate's width. */
-    public record Set(List<BuildDemo.Block> blocks, int[] key, Side face, int plate) {}
+    public record Set(List<BuildDemo.Block> blocks, int[] key, Side face, int plate, List<BuildDemo.Block> room) {
+        /** The frame and the writ's room together: everything the scene's schematic holds. */
+        public List<BuildDemo.Block> all() {
+            List<BuildDemo.Block> out = new ArrayList<>(blocks);
+            out.addAll(room);
+            return out;
+        }
+    }
+
+    /** The grade a scene's frame is built in: its example's, but a Ticker's Tempered, as its glyphs need. */
+    public static int tier(ModuleKind kind) {
+        int tier = ShapeModels.plan(kind).tier();
+        return kind == ModuleKind.TICKER ? Math.max(1, tier) : tier;
+    }
+
+    /** The wall the works would give {@code kind}'s writ on these blocks, or null when they don't form it. */
+    private static java.util.Set<com.jams.relicforge.core.rune.works.WritLattice.Spot> wall(ModuleKind kind, List<BuildDemo.Block> blocks, int[] key, Side face) {
+        com.jams.relicforge.core.rune.works.Terrain t = terrain(blocks);
+        Cell at = new Cell(key[0], key[1], key[2]);
+        var shape = com.jams.relicforge.core.rune.works.Shapes.find(kind, t, at, face);
+        return shape.ok() ? com.jams.relicforge.core.rune.works.WritLattice.wall(t, at, face, shape.blocks()) : null;
+    }
+
+    /**
+     * rf802: {@code kind}'s frame as {@link #bare} sets it, and the room its writ needs: where the frame's own wall can't
+     * hold the writ (a Mould's one block, an Etcher's), one or two more frame blocks set against the keystone the way the
+     * quill starts out, as a player has to.
+     */
+    public static Set set(ModuleKind kind) {
+        Set bare = bare(kind);
+        if (com.jams.relicforge.core.guide.visual.QuillDemo.frameRoles(kind) == null) return bare;
+        Cell key = new Cell(bare.key()[0], bare.key()[1], bare.key()[2]);
+        List<BuildDemo.Block> room = new ArrayList<>();
+        for (int more = 0; more <= 2; more++) {
+            if (more > 0) {
+                Cell c = com.jams.relicforge.core.rune.works.WritLattice.cell(key, bare.face(), new com.jams.relicforge.core.rune.works.WritLattice.Spot(0, -more));
+                room.add(new BuildDemo.Block(FRAME[Math.max(0, Math.min(2, tier(kind)))], c.x(), c.y(), c.z(), 0));
+            }
+            Set with = new Set(bare.blocks(), bare.key(), bare.face(), bare.plate(), List.copyOf(room));
+            var wall = wall(kind, with.all(), bare.key(), bare.face());
+            if (wall != null && com.jams.relicforge.core.guide.visual.QuillDemo.framePlan(kind, wall) != null) return with;
+        }
+        return bare;
+    }
 
     /** {@code kind}'s example frame, turned so its keystone's face is one the camera sees (north, west or up). */
-    public static Set set(ModuleKind kind) {
+    static Set bare(ModuleKind kind) {
         ShapeModels.Plan plan = ShapeModels.plan(kind);
         int turns = switch (plan.face()) {
             case SOUTH, EAST -> 2;
@@ -93,9 +136,9 @@ public final class FrameDemo {
         List<BuildDemo.Block> blocks = new ArrayList<>();
         for (Map.Entry<Cell, Character> e : cells) {
             int[] p = place(e.getKey(), turns, maxX, maxZ, ox, oz);
-            blocks.add(new BuildDemo.Block(block(e.getValue(), plan.tier()), p[0], p[1], p[2], 0));
+            blocks.add(new BuildDemo.Block(block(e.getValue(), tier(kind)), p[0], p[1], p[2], 0));
         }
-        return new Set(blocks, place(plan.key(), turns, maxX, maxZ, ox, oz), face, plate);
+        return new Set(blocks, place(plan.key(), turns, maxX, maxZ, ox, oz), face, plate, List.of());
     }
 
     /** A layout cell on the plate: turned half round when {@code turns} is 2, layer 0 standing on the plate. */
@@ -104,7 +147,55 @@ public final class FrameDemo {
         return new int[] {ox + x, c.y() + 1, oz + z};
     }
 
-    private static final int CARVE = 30;
+    /** A scene's blocks as the works see them (as rune.WorksTerrain reads the real ones); the plate under them is solid. */
+    public static com.jams.relicforge.core.rune.works.Terrain terrain(List<BuildDemo.Block> blocks) {
+        Map<Cell, String> at = new java.util.HashMap<>();
+        for (BuildDemo.Block b : blocks) at.put(new Cell(b.x(), b.y(), b.z()), b.id());
+        return new com.jams.relicforge.core.rune.works.Terrain() {
+            public Kind kind(Cell c) {
+                String id = at.get(c);
+                if (id == null) return c.y() == 0 ? Kind.SOLID : Kind.AIR;
+                return switch (id) {
+                    case "minecraft:stone_bricks", "minecraft:deepslate_bricks", "minecraft:obsidian" -> Kind.FRAME;
+                    case "minecraft:water" -> Kind.WATER;
+                    case "minecraft:oak_trapdoor" -> Kind.GRATE;
+                    case "minecraft:wheat" -> Kind.AIR;
+                    case "minecraft:campfire", "minecraft:farmland" -> Kind.OTHER;
+                    default -> Kind.SOLID;
+                };
+            }
+
+            public int tier(Cell c) {
+                String id = at.get(c);
+                return FRAME[0].equals(id) ? 0 : FRAME[1].equals(id) ? 1 : FRAME[2].equals(id) ? 2 : -1;
+            }
+
+            public boolean heat(Cell c) {
+                return "minecraft:campfire".equals(at.get(c));
+            }
+
+            public int chill(Cell c) {
+                return "minecraft:ice".equals(at.get(c)) ? 2 : "minecraft:water".equals(at.get(c)) ? 1 : 0;
+            }
+
+            public boolean table(Cell c) {
+                return "inlay_bench".equals(at.get(c));
+            }
+        };
+    }
+
+    /**
+     * rf802: {@code kind}'s first writ on its scene's frame, as the world draws it ({cells, path, colour}; {@code ran}: after
+     * a cycle), or null for a machine that runs on its seal alone. The wall is the one the works would give it
+     * ({@link com.jams.relicforge.core.rune.works.WritLattice#wall}).
+     */
+    public static String[] writ(ModuleKind kind, boolean ran) {
+        Set set = set(kind);
+        var wall = wall(kind, set.all(), set.key(), set.face());
+        return wall == null ? null : com.jams.relicforge.core.guide.visual.QuillDemo.frame(kind, wall, tier(kind), ran);
+    }
+
+    private static final int CARVE = 30, GLYPH = 18;
 
     static BuildDemo scene(Machine m) {
         Set set = set(m.kind());
@@ -132,9 +223,28 @@ public final class FrameDemo {
             for (BuildDemo.Block b : set.blocks())
                 if (b.y() > set.key()[1]) steps.add(new BuildDemo.Groove(new int[] {b.x(), b.y(), b.z()}, face, new double[][] {{0.5, 1, 0.5, 0}}, 8, "conduit"));
         }
+        // rf802: its writ, cut round the seal and run once (a Still and a Concord run on the seal alone).
+        List<String> roles = com.jams.relicforge.core.guide.visual.QuillDemo.frameRoles(m.kind());
+        var wall = roles == null ? null : wall(m.kind(), set.all(), set.key(), set.face());
+        List<String[]> plan = wall == null ? null : com.jams.relicforge.core.guide.visual.QuillDemo.framePlan(m.kind(), wall);
+        if (plan != null) {
+            if (!set.room().isEmpty()) {
+                List<int[]> room = new ArrayList<>();
+                for (BuildDemo.Block b : set.room()) room.add(new int[] {b.x(), b.y(), b.z()});
+                steps.add(new BuildDemo.Show(room));
+                steps.add(AwlDemo.say("frame_room", room.get(0), true));
+            }
+            steps.add(new BuildDemo.Writ(set.key(), face, "frame_" + m.id(), false, GLYPH * (plan.size() - 1)));
+            steps.add(new BuildDemo.Wait(BuildDemo.GAP / 2));
+            steps.add(AwlDemo.say(m.kind() == ModuleKind.TENDER ? "frame_writ_tender" : m.kind() == ModuleKind.TICKER ? "frame_writ_ticker" : "frame_writ", set.key(), true));
+            boolean turns = plan.stream().anyMatch(g -> g[0].equals("left") || g[0].equals("right"));
+            if (turns) steps.add(AwlDemo.say("frame_turns", set.key(), false));
+            steps.add(new BuildDemo.Writ(set.key(), face, "frame_" + m.id(), true, 1));
+            steps.add(new BuildDemo.Wait(30));
+        }
         steps.add(new BuildDemo.Success(set.key()));
         steps.add(AwlDemo.say("frame." + m.id() + ".does", set.key(), true));
         return new BuildDemo("frame_" + m.id(), "artifact_awl", m.topic(), new BuildDemo.Say("guide.relicforge.demo.machine.frame." + m.id() + ".title"), set.plate(),
-                set.blocks(), steps);
+                set.all(), steps);
     }
 }

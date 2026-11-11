@@ -13972,6 +13972,22 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf802: writs in the machine-frame scenes; Ponder's topic buttons wrap (Jams 2026-11-10)
+
+Not playtested; compiled against the real Ponder only by the GitHub build.
+- Jams's screenshot: with six Awl topics, Ponder's column of topic buttons (fixed 30 apart from y 81) ran into the bottom
+  bar at GUI scale 4. compat/PonderInspect.layout (ScreenEvent.Init.Post, PonderUI's private tagButtons by reflection)
+  moves them to core Inspect.tagSpot: one column while they fit above the bar, else wrapped into more columns.
+- Each frame scene now cuts and runs the machine's plainest working writ after its rune (FrameDemo.scene):
+  QuillDemo.frameRoles (Take, Deed I, Give, End; Tender Take, Deed I, End; Ticker Tally, Signal, Ring, End; Still and
+  Concord none, they run on the seal), QuillDemo.framePlan fits them to the wall the works would give the frame
+  (WritLattice.wall on the scene's own blocks), shortest path from the seal, Left/Right where the wall makes it turn, End
+  dropped where there's no room (Sifter). QuillDemo.frame runs it on the real Quill with a stand-in machine.
+- A Mould and an Etcher are one block of wall: FrameDemo.set adds one frame block against the keystone (Set.room), shown
+  with its own caption before the writ. The Ticker's scene is built Tempered (its glyphs need it).
+- Captions frame_room, frame_writ, frame_writ_tender, frame_writ_ticker, frame_turns (shared by the scenes).
+- FrameDemoTest: each writ lies on its wall, every glyph is read, and it runs to Give/End. PonderInspectTest: the wrap.
+
 ## rf801: Ponder scenes for memory, signal and condensing writs (Jams 2026-11-10, "do the coils & memory/signal writs, leave out great glyphs")
 
 Not playtested; compiled against the real Ponder only by the GitHub build.

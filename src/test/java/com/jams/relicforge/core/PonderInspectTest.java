@@ -122,6 +122,32 @@ class PonderInspectTest {
         assertEquals(List.of("rune.relicforge.name.intake", "rune.relicforge.name.filter", "rune.relicforge.who.filter"), keys);
     }
 
+    /** rf802: six topic buttons on a short screen wrap before the bottom bar; a tall screen keeps Ponder's one column. */
+    @Test
+    void topicButtonsWrapBeforeTheBottomBar() {
+        for (int height : new int[] {240, 267, 360, 540}) {
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (int i = 0; i < 6; i++) {
+                int[] at = Inspect.tagSpot(i, 6, height);
+                assertTrue(at[1] + 20 <= height - 55, "button " + i + " clears the bottom bar at height " + height + ": y " + at[1]);
+                assertTrue(seen.add(at[0] + "," + at[1]), "no two share a spot");
+            }
+        }
+        assertArrayEquals(new int[] {31, 231}, Inspect.tagSpot(5, 6, 360), "room for all six: Ponder's own column");
+        assertArrayEquals(new int[] {61, 111}, Inspect.tagSpot(5, 6, 267), "four rows at GUI scale 4 on 1080p: the sixth is second in the next column");
+    }
+
+    /** rf802: every machine frame's own writ names every cell. */
+    @Test
+    void frameWritsNameEveryCell() {
+        for (var m : com.jams.relicforge.core.guide.demo.FrameDemo.MACHINES) {
+            String cells = AwlDemo.writ("frame_" + m.id(), true)[0];
+            if (cells.isEmpty()) continue;
+            List<WritScene.Cell> all = WritScene.cells(cells);
+            for (int i = 0; i < all.size(); i++) said(InspectText.writ(cells, i, 0, 0, runes, writs), m.id() + " cell " + i);
+        }
+    }
+
     @Test
     void aRayFindsTheFaceSpotItCrosses() {
         // The camera looks from the north-west and above; aim at a spot on block (2, 2, 2)'s north face.
