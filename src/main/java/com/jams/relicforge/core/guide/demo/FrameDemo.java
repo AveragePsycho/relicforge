@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * rf799 (Jams 2026-11-10, "explore any other missing ponder scenes"): a Ponder scene per machine frame that had none: the
+ * rf800 (Jams 2026-11-10, "explore any other missing ponder scenes"): a Ponder scene per machine frame that had none: the
  * frame built layer by layer from the guide's own example ({@link ShapeModels#plan}, which the works core checks forms),
  * its rune carved on the keystone, and a line each on what the frame is and what the machine does. The Crushing Wheel,
  * Mana Kiln and Cistern have their own scenes in {@link AwlDemo}; the Anchor (a ring of Conduits), the Plenum Tap (a

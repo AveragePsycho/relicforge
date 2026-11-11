@@ -444,7 +444,7 @@ public final class ShapeModels extends Anim {
     }
 
     /**
-     * rf799: a machine's example frame for the Ponder scenes (core.guide.demo.FrameDemo): each cell's mark ('#' frame, 'K'
+     * rf800: a machine's example frame for the Ponder scenes (core.guide.demo.FrameDemo): each cell's mark ('#' frame, 'K'
      * the keystone, '~' water, 'g' grate, 'i' ice, 'f' fire, 't' the bench, 'a' a solid block, 's' rock, 'd' soil, 'c' a
      * crop), layer 0 lowest, with the face the keystone is carved on and the frame's grade.
      */

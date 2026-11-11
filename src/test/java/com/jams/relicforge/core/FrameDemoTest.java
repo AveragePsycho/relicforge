@@ -17,7 +17,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** rf799: every machine-frame Ponder scene carves the shipped rune on a frame the works core would form, facing the camera. */
+/** rf800: every machine-frame Ponder scene carves the shipped rune on a frame the works core would form, facing the camera. */
 class FrameDemoTest {
     /** The scene's blocks as the works see them (as rune.WorksTerrain reads the real ones). */
     private static Terrain terrain(BuildDemo d) {

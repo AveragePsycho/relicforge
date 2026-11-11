@@ -13972,7 +13972,7 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
-## rf799: a Ponder scene for every machine frame (Jams 2026-11-10, "explore any other missing ponder scenes")
+## rf800: a Ponder scene for every machine frame (Jams 2026-11-10, "explore any other missing ponder scenes")
 
 Not playtested; compiled against the real Ponder only by the GitHub build.
 - core/guide/demo/FrameDemo: one scene per machine that had none (Wash Basin, Sifter, Millstone, Press, Mould, Chiller,
