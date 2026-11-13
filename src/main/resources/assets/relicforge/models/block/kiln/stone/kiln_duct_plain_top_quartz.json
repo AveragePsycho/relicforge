@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_duct_plain_top",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/quartz_bricks",
+  "top": "minecraft:block/quartz_bricks",
+  "particle": "minecraft:block/quartz_bricks"
+ }
+}

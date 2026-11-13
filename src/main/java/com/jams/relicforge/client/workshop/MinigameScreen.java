@@ -37,7 +37,8 @@ import java.util.List;
 public abstract class MinigameScreen extends Screen {
     // The Spatial Core's walnut and brass (rf310; was a purple slate).
     protected static final int PANEL = WorkshopSkin.WALNUT, PANEL_EDGE = ForgeFrame.BRASS_DARK, TEXT = ForgeFrame.INK, MUTED = ForgeFrame.MUTED;
-    protected static final int GOOD = 0xFF6BE08A, WARN = 0xFFE8D25A, BAD = 0xFFE0524D, EMBER = 0xFFE89A3C, DEEP = ForgeFrame.FIELD;
+    // Workshop review (2026-11-13): the Forge Kit names these; every station screen takes them from here.
+    protected static final int GOOD = com.jams.relicforge.core.ui.ForgeKit.GOOD, WARN = com.jams.relicforge.core.ui.ForgeKit.WARN, BAD = com.jams.relicforge.core.ui.ForgeKit.BAD, EMBER = com.jams.relicforge.core.ui.ForgeKit.ACCENT, DEEP = ForgeFrame.FIELD;
     /** A bar's or gauge's frame, an empty pip or track, and a dark well inside a frame. */
     protected static final int FRAME = ForgeFrame.BRASS_DARK, TRACK = ForgeFrame.PLATE, WELL = WorkshopSkin.WELL;
 

@@ -23,13 +23,13 @@ public class KilnDuctBlock extends KilnPartBlock {
         super(properties, boxes, Role.DUCT);
         BlockState s = defaultBlockState();
         for (BooleanProperty p : PipeBlock.PROPERTY_BY_DIRECTION.values()) s = s.setValue(p, false);
-        registerDefaultState(s.setValue(PipeBlock.NORTH, true).setValue(PipeBlock.SOUTH, true));
+        registerDefaultState(s.setValue(PipeBlock.NORTH, true).setValue(PipeBlock.SOUTH, true).setValue(KilnWall.WALL, KilnWall.SEARED));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(PipeBlock.NORTH, PipeBlock.EAST, PipeBlock.SOUTH, PipeBlock.WEST, PipeBlock.UP, PipeBlock.DOWN);
+        builder.add(PipeBlock.NORTH, PipeBlock.EAST, PipeBlock.SOUTH, PipeBlock.WEST, PipeBlock.UP, PipeBlock.DOWN, KilnWall.WALL);
     }
 
     @Override
@@ -75,6 +75,7 @@ public class KilnDuctBlock extends KilnPartBlock {
             if (end != null) open[end.ordinal()] = true;
         }
         for (Direction d : Direction.values()) state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(d), open[d.ordinal()]);
-        return state;
+        // Workshop review (2026-11-13): its brick takes the look of the wall stone round it.
+        return state.setValue(KilnWall.WALL, KilnWall.around(level, pos));
     }
 }

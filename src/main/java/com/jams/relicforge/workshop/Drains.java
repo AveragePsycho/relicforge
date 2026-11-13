@@ -82,6 +82,11 @@ public final class Drains {
         return PourRun.from(faucets, p -> cell(level, new BlockPos(p.x(), p.y(), p.z())));
     }
 
+    /** Where one faucet's metal runs. */
+    public static PourRun.Result runFrom(Level level, BlockPos faucet) {
+        return PourRun.from(List.of(p(faucet)), p -> cell(level, new BlockPos(p.x(), p.y(), p.z())));
+    }
+
     /** The kiln that pours into {@code table}, nearest first; null if none does. */
     @Nullable
     public static BlockPos feeding(Level level, BlockPos table) {

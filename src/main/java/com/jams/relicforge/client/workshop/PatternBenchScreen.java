@@ -80,7 +80,7 @@ public class PatternBenchScreen extends Screen {
         WorkshopSkin.window(g, px, py, panelW, panelH, 750);
         WorkshopSkin.heading(g, font, title, px + 8, py + 7, px + panelW - 10);
         Component c = Component.translatable("screen.relicforge.bench.clay", clay);
-        g.drawString(font, c, px + panelW - 10 - font.width(c), py + 22, clay >= com.jams.relicforge.workshop.Patterns.CLAY ? 0xFFE8D8B0 : 0xFFE0524D, false);
+        g.drawString(font, c, px + panelW - 10 - font.width(c), py + 22, clay >= com.jams.relicforge.workshop.Patterns.CLAY ? 0xFFE8D8B0 : com.jams.relicforge.core.ui.ForgeKit.BAD, false);
         super.render(g, mouseX, mouseY, partialTick);
     }
 }

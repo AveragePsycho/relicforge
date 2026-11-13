@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_drain",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/mossy_stone_bricks",
+  "top": "minecraft:block/mossy_stone_bricks",
+  "particle": "minecraft:block/mossy_stone_bricks"
+ }
+}

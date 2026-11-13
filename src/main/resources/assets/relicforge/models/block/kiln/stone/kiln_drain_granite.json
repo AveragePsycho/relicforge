@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_drain",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/polished_granite",
+  "top": "minecraft:block/polished_granite",
+  "particle": "minecraft:block/polished_granite"
+ }
+}

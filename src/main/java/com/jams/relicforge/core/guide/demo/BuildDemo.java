@@ -180,6 +180,7 @@ public final class BuildDemo {
         for (String s : StationViewer.STATIONS) out.add(station(s));
         out.add(foundry());
         out.add(stones());
+        out.add(room());
         return out;
     }
 
@@ -301,6 +302,55 @@ public final class BuildDemo {
         steps.add(new Success(new int[]{2, 1, 3}));
         steps.add(new Success(new int[]{6, 1, 3}));
         return new BuildDemo("kiln_stones", "relic_forge", new Say("guide.relicforge.demo.stones.title"), plate, blocks, steps);
+    }
+
+    /**
+     * Workshop rooms (K1-K4 A; workshop review 2026-11-13: the build scenes only ever showed an open floor): an anvil in a
+     * closed room. The floor first (all of it is the footing), then the station, two walls and the room parts set well
+     * apart, then the last walls and the roof with a doorway left in them, which still counts as closed.
+     */
+    public static BuildDemo room() {
+        List<Block> blocks = new ArrayList<>();
+        List<Step> steps = new ArrayList<>();
+        int plate = 9, lo = 1, hi = 7, roof = 5;
+        List<int[]> floor = new ArrayList<>(), far = new ArrayList<>(), near = new ArrayList<>(), top = new ArrayList<>();
+        for (int x = lo; x <= hi; x++) for (int z = lo; z <= hi; z++) {
+            blocks.add(new Block("minecraft:nether_bricks", x, 1, z, 0));
+            floor.add(new int[]{x, 1, z});
+            blocks.add(new Block("minecraft:stone_bricks", x, roof, z, 0));
+            top.add(new int[]{x, roof, z});
+            boolean wall = x == lo || x == hi || z == lo || z == hi;
+            if (!wall) continue;
+            for (int y = 2; y < roof; y++) {
+                // The doorway: two tall, in the north wall, toward Ponder's camera.
+                if (z == lo && x == 4 && y <= 3) continue;
+                blocks.add(new Block("minecraft:stone_bricks", x, y, z, 0));
+                // Ponder looks from the north-west: the south and east walls stand behind the room, the others in front.
+                (z == hi || x == hi ? far : near).add(new int[]{x, y, z});
+            }
+        }
+        int[] core = {3, 2, 4}, bed = {4, 2, 4}, brazier = {6, 2, 6}, tub = {2, 2, 6};
+        blocks.add(new Block("forge_anvil", core[0], core[1], core[2], 0));
+        blocks.add(new Block("anvil_bed", bed[0], bed[1], bed[2], 0));
+        blocks.add(new Block("forge_brazier", brazier[0], brazier[1], brazier[2], 0));
+        blocks.add(new Block("slack_tub", tub[0], tub[1], tub[2], 0));
+        steps.add(new Show(floor));
+        steps.add(new Wait(GAP));
+        steps.add(new Outline(floor, ForgeKit.COUNTS, READ));
+        steps.add(text(new Say("guide.relicforge.demo.room.floor"), new int[]{4, 1, 4}, true));
+        steps.add(new Show(List.of(core, bed)));
+        steps.add(new Show(far));
+        steps.add(new Wait(GAP));
+        steps.add(new Show(List.of(brazier, tub)));
+        steps.add(new Outline(List.of(brazier, tub), ForgeKit.COUNTS, READ));
+        steps.add(text(new Say("guide.relicforge.demo.room.parts", StationBody.ROOM_REACH), brazier, true));
+        steps.add(new Show(near));
+        steps.add(new Show(top));
+        steps.add(new Wait(GAP));
+        steps.add(text(new Say("guide.relicforge.demo.room.closed", com.jams.relicforge.core.workshop.WorkshopRoom.DOOR_WIDE,
+                com.jams.relicforge.core.workshop.WorkshopRoom.DOOR_TALL), new int[]{4, 3, 1}, true));
+        steps.add(new Success(new int[]{4, 2, 1}));
+        return new BuildDemo("workshop_room", "forge_anvil", new Say("guide.relicforge.demo.room.title"), plate, blocks, steps);
     }
 
     private static Text text(Say say, int[] at, boolean keyframe) {

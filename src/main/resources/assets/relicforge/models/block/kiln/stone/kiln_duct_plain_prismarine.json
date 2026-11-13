@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_duct_plain",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/prismarine_bricks",
+  "top": "minecraft:block/prismarine_bricks",
+  "particle": "minecraft:block/prismarine_bricks"
+ }
+}

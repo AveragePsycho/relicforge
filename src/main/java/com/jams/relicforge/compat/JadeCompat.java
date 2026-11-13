@@ -21,7 +21,7 @@ import snownee.jade.api.WailaPlugin;
  * shows nothing, as the wall it has taken on would show the wall behind it. Once it unfolds, or while its camouflage is
  * thinned by moving, it shows as itself.
  *
- * <p>rf557: also the quiet mob-level line ({@link JadeMobLevel}).
+ * <p>rf557: also the quiet mob-level line ({@link JadeMobLevel}). Workshop review: and what a kiln holds ({@link JadeKiln}).
  *
  * <p>Jade finds this through its {@link WailaPlugin} annotation and loads it only when Jade is installed; the Jade
  * types are compile-only stand-ins (src/jadeapi/README.md).
@@ -40,6 +40,12 @@ public final class JadeCompat implements IWailaPlugin {
         } catch (RuntimeException | LinkageError ex) {
             com.jams.relicforge.RelicForge.LOGGER.warn("Jade: no mob level line ({})", ex.toString()); // a Jade we don't match
         }
+        try {
+            registration.registerBlockDataProvider(JadeKiln.INSTANCE, com.jams.relicforge.block.RelicForgeBlockEntity.class);
+            registration.registerBlockDataProvider(JadeKiln.INSTANCE, com.jams.relicforge.block.forge.KilnTankBlockEntity.class);
+        } catch (RuntimeException | LinkageError ex) {
+            com.jams.relicforge.RelicForge.LOGGER.warn("Jade: no kiln readout ({})", ex.toString());
+        }
     }
 
     @Override
@@ -51,6 +57,12 @@ public final class JadeCompat implements IWailaPlugin {
             registration.registerEntityComponent(JadeMobLevel.INSTANCE, net.minecraft.world.entity.Mob.class);
         } catch (RuntimeException | LinkageError ex) {
             com.jams.relicforge.RelicForge.LOGGER.warn("Jade: no mob level line ({})", ex.toString());
+        }
+        try {
+            registration.registerBlockComponent(JadeKiln.INSTANCE, com.jams.relicforge.block.RelicForgeBlock.class);
+            registration.registerBlockComponent(JadeKiln.INSTANCE, com.jams.relicforge.block.forge.KilnTankBlock.class);
+        } catch (RuntimeException | LinkageError ex) {
+            com.jams.relicforge.RelicForge.LOGGER.warn("Jade: no kiln readout ({})", ex.toString());
         }
     }
 

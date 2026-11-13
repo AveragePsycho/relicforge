@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_duct_port",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/magma",
+  "top": "minecraft:block/magma",
+  "particle": "minecraft:block/magma"
+ }
+}

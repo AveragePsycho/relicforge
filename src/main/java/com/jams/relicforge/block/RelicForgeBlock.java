@@ -128,4 +128,19 @@ public class RelicForgeBlock extends BaseEntityBlock {
         double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
         if (random.nextInt(40) == 0) level.playLocalSound(x, y, z, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 0.7f, 0.9f, false);
     }
+
+    /** Redstone: a comparator reads how full the kiln's store of molten metal is (1 as soon as it holds anything). */
+    @Override
+    @SuppressWarnings("deprecation")
+    public boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof RelicForgeBlockEntity be)) return 0;
+        int units = be.kiln().units();
+        return units <= 0 ? 0 : Math.max(1, Math.min(15, (int) Math.floor(units * 15.0 / Math.max(1, be.kilnCapacity))));
+    }
 }

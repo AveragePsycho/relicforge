@@ -354,6 +354,23 @@ def chimney():
 
 
 # ---- writing -----------------------------------------------------------------------------------------------------
+# Workshop review (2026-11-13): the look a Kiln Drain or Duct takes from the wall stone round it (block.forge.KilnWall
+# names the same looks): the brick and top textures swapped for the stone's own, the iron, brass and bore kept.
+STONES = {'mossy': 'mossy_stone_bricks', 'andesite': 'polished_andesite', 'granite': 'polished_granite',
+          'diorite': 'polished_diorite', 'bricks': 'bricks', 'mud': 'mud_bricks', 'sandstone': 'cut_sandstone', 'tuff': 'tuff',
+          'calcite': 'calcite', 'netherrack': 'netherrack', 'deepslate': 'deepslate_bricks', 'copper': 'cut_copper',
+          'nether_bricks': 'nether_bricks', 'blackstone': 'polished_blackstone_bricks', 'basalt': 'smooth_basalt',
+          'quartz': 'quartz_bricks', 'dripstone': 'dripstone_block', 'amethyst': 'amethyst_block',
+          'prismarine': 'prismarine_bricks', 'gilded': 'gilded_blackstone', 'obsidian': 'obsidian', 'magma': 'magma',
+          'end_stone': 'end_stone_bricks', 'netherite': 'netherite_block', 'sculk': 'sculk'}
+
+
+def stone_model(parent, stone):
+    """A fitting's model in a wall stone's look: the parent with its brick swapped."""
+    tex = V + STONES[stone]
+    return {'parent': f'relicforge:block/{parent}', 'render_type': 'minecraft:cutout', 'textures': {'brick': tex, 'top': tex, 'particle': tex}}
+
+
 def write(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w') as f:
@@ -402,7 +419,17 @@ def main():
             variants[f'{k},tier={name}'] = v
     write(f'{A}/blockstates/relic_forge.json', {'variants': variants})
 
-    singles = {'kiln_drain': drain, 'faucet': faucet, 'output_spout': spout, 'casting_basin': basin,
+    # Kiln Drain: one model a wall stone look.
+    t, els = drain()
+    write(f'{A}/models/block/kiln_drain.json', model(t, els))
+    write(f'{A}/models/item/kiln_drain.json', {'parent': 'relicforge:block/kiln_drain'})
+    variants = facing_variants('kiln_drain', ',wall=seared')
+    for stone in STONES:
+        write(f'{A}/models/block/kiln/stone/kiln_drain_{stone}.json', stone_model('kiln_drain', stone))
+        variants.update(facing_variants(f'kiln/stone/kiln_drain_{stone}', f',wall={stone}'))
+    write(f'{A}/blockstates/kiln_drain.json', {'variants': variants})
+
+    singles = {'faucet': faucet, 'output_spout': spout, 'casting_basin': basin,
                'casting_table': casting_table, 'forge_chimney': chimney}
     for name, fn in singles.items():
         t, els = fn()
@@ -443,15 +470,20 @@ def main():
     write(f'{A}/models/block/kiln_duct_plain_top.json', part_model(t, plain['up']))
     write(f'{A}/models/block/kiln_duct_port.json', part_model(t, port['north']))
     mp = [{'apply': {'model': 'relicforge:block/kiln_duct_core'}}]
-    for side in FACES:
-        x, y = ROT[side]
-        for on, piece in (('true', 'port'), ('false', 'plain_top' if side in ('up', 'down') else 'plain')):
-            a = {'model': f'relicforge:block/kiln_duct_{piece}'}
-            if x:
-                a['x'] = x
-            if y:
-                a['y'] = y
-            mp.append({'when': {side: on}, 'apply': a})
+    for stone in ['seared'] + list(STONES):
+        if stone != 'seared':
+            for piece in ('plain', 'plain_top', 'port'):
+                write(f'{A}/models/block/kiln/stone/kiln_duct_{piece}_{stone}.json', stone_model(f'kiln_duct_{piece}', stone))
+        for side in FACES:
+            x, y = ROT[side]
+            for on, piece in (('true', 'port'), ('false', 'plain_top' if side in ('up', 'down') else 'plain')):
+                a = {'model': f'relicforge:block/kiln_duct_{piece}' if stone == 'seared'
+                     else f'relicforge:block/kiln/stone/kiln_duct_{piece}_{stone}'}
+                if x:
+                    a['x'] = x
+                if y:
+                    a['y'] = y
+                mp.append({'when': {side: on, 'wall': stone}, 'apply': a})
     write(f'{A}/blockstates/kiln_duct.json', {'multipart': mp})
     # The item: a duct bored front to back (a straight run).
     whole = core + turn(plain['north'], 'east') + turn(plain['north'], 'west') \

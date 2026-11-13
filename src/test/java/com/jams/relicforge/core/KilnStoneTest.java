@@ -111,4 +111,11 @@ class KilnStoneTest {
         for (int i = 0; i < 2000; i++) cold.tick(i, 1, 1, KilnStone.Quirk.PLAIN);
         assertEquals(0, cold.units(), "a plain kiln with no fuel melts nothing");
     }
+
+    @Test
+    void prismarineSetsCastingsFaster() {
+        assertEquals(0.5, KilnStone.setTime(KilnStone.mix(walls(WritStone.DARK_PRISMARINE, 20), 20)), 1e-9);
+        assertEquals(0.75, KilnStone.setTime(KilnStone.mix(walls(WritStone.PLAIN, 12, WritStone.PRISMARINE, 8), 20)), 1e-9);
+        assertEquals(1.0, KilnStone.setTime(KilnStone.mix(walls(WritStone.GRANITE, 20), 20)), 1e-9);
+    }
 }

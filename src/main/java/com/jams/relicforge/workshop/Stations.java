@@ -188,7 +188,7 @@ public final class Stations {
             int grade = k == null ? 0 : k.rig().grade();
             Rig rig = k == null ? Rig.NONE : k.rig();
             // Kiln stones: the walls' families stretch or shrink what the hollow holds.
-            var mix = k == null ? com.jams.relicforge.core.workshop.KilnStone.Mix.NONE : k.mix();
+            var mix = k == null || !com.jams.relicforge.config.ServerConfig.kilnStones() ? com.jams.relicforge.core.workshop.KilnStone.Mix.NONE : k.mix();
             int capacity = k == null ? 0 : Math.max(1, (int) Math.round(k.hollow().size() * UNITS_PER_BLOCK * mix.quirk().room()));
             Reading out = new Reading(kind, grade, k == null ? 0 : rig.level(), capacity, rig.count("bellows"),
                     k == null ? null : k.start(), rig, mix, k == null ? List.of() : k.ice());

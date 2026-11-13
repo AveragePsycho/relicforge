@@ -150,10 +150,10 @@ public final class ModBlocks {
                     .strength(2.0f, 6.0f).sound(SoundType.STONE).noOcclusion()));
 
     /** rf770 (liquids step 2): the kiln's way out (tools/gen_kiln_parts.py writes their models). */
-    public static final RegistryObject<com.jams.relicforge.block.forge.KilnPartBlock> KILN_DRAIN = BLOCKS.register("kiln_drain",
-            () -> new com.jams.relicforge.block.forge.KilnPartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
+    public static final RegistryObject<com.jams.relicforge.block.forge.KilnDrainBlock> KILN_DRAIN = BLOCKS.register("kiln_drain",
+            () -> new com.jams.relicforge.block.forge.KilnDrainBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)
                     .strength(3.0f, 6.0f).sound(SoundType.DEEPSLATE_BRICKS).noOcclusion(), // its bore is set into it
-                    new double[][]{{0, 0, 0, 16, 16, 16}}, com.jams.relicforge.block.forge.KilnPartBlock.Role.DRAIN));
+                    new double[][]{{0, 0, 0, 16, 16, 16}}));
     /** rf771: the kiln's fuel store, its window lit when lava stands in it. */
     public static final RegistryObject<com.jams.relicforge.block.forge.KilnTankBlock> KILN_TANK = BLOCKS.register("kiln_tank",
             () -> new com.jams.relicforge.block.forge.KilnTankBlock(BlockBehaviour.Properties.of().mapColor(MapColor.DEEPSLATE)

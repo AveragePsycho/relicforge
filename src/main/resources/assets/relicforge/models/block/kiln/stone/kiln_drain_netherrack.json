@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_drain",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/netherrack",
+  "top": "minecraft:block/netherrack",
+  "particle": "minecraft:block/netherrack"
+ }
+}

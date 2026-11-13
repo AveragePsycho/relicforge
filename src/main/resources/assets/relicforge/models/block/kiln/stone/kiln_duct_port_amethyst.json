@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_duct_port",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/amethyst_block",
+  "top": "minecraft:block/amethyst_block",
+  "particle": "minecraft:block/amethyst_block"
+ }
+}

@@ -1,5 +1,5 @@
 # Compiles the mod and runs the core JUnit suite on every push and pull request to master.
-# The GameTest smoke set (runGameTestServer) is a later step and not run here yet.
+# A second job starts a GameTest server and runs the in-game tests (gametest/, the workshop's so far).
 name: CI
 
 on:
@@ -55,4 +55,33 @@ jobs:
           path: |
             build/reports/tests/test/
             build/test-results/test/
+          if-no-files-found: ignore
+
+  # In-game tests: a headless server builds each test's plot and runs it, then exits with the number that failed.
+  gametest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: In-game tests (GameTest server)
+        run: bash ./gradlew runGameTestServer --stacktrace
+
+      - name: Server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gametest-log
+          path: |
+            run/logs/
+            run/crash-reports/
           if-no-files-found: ignore

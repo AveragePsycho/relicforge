@@ -221,6 +221,18 @@ public final class KilnStone {
         };
     }
 
+    /**
+     * Prismarine walls draw the heat off a mold: a casting poured from such a kiln sets in half the time (three quarters
+     * as the kiln's second stone). 1 for every other kiln. (The design's first idea for prismarine; rf779 gave casts a
+     * set time for it to act on.)
+     */
+    public static double setTime(Mix mix) {
+        for (Share s : mix.shares()) {
+            if (s.family() == WritStone.PRISMARINE && s.weight() > 0) return s.weight() >= 1 ? 0.5 : 0.75;
+        }
+        return 1;
+    }
+
     /** One family's share of the walls and the strength it acts at (1, 0.5 or 0: trim). */
     public record Share(WritStone family, int blocks, double weight) {}
 

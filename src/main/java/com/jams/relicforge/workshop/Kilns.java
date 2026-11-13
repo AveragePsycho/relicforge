@@ -90,7 +90,7 @@ public final class Kilns {
     /** How fast the kiln melts for the kilns joined to it. */
     public static double pace(RelicForgeBlockEntity be) {
         // Kiln stones: copper walls carry the joined kilns' heat twice as well.
-        return 1 + KilnStore.DUCT_PACE * be.kilnStone.quirk().duct() * Math.max(0, be.kilnDucts);
+        return (1 + KilnStore.DUCT_PACE * be.kilnStone.quirk().duct() * Math.max(0, be.kilnDucts)) * com.jams.relicforge.config.ServerConfig.workshopMeltPace();
     }
 
     /**
@@ -274,6 +274,11 @@ public final class Kilns {
         k.stokedUntil = level.getGameTime() + Math.round(KilnStore.STOKE_TICKS * be.kilnStone.quirk().stoke());
         level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("bellows"), SoundSource.BLOCKS, 0.4f, 1.4f);
         level.sendParticles(ParticleTypes.FLAME, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 6, 0.3, 0.2, 0.3, 0.02);
+        // Co-op: a pump given while another smith's melt is on this kiln lifts that melt; the fire answers so both can tell.
+        if (CastingService.helped(player, pos)) {
+            level.playSound(null, pos, com.jams.relicforge.registry.ModSounds.forge("flare"), SoundSource.BLOCKS, 0.5f, 1.2f);
+            level.sendParticles(ParticleTypes.LAVA, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 4, 0.3, 0.2, 0.3, 0.02);
+        }
         status(player, be, null);
         return true;
     }
@@ -286,25 +291,29 @@ public final class Kilns {
      * runs out as one ingot, or a block of it (nine units; a metal with no block of its own can't fill a basin).
      */
     public static void castOut(ServerPlayer player, BlockPos target, boolean basin) {
-        ServerLevel level = player.serverLevel();
+        castOut(player.serverLevel(), player, target, basin);
+    }
+
+    /** The same with no smith at it (a faucet under a redstone signal, {@link #auto}): nothing is told, it just pours or doesn't. */
+    public static boolean castOut(ServerLevel level, @Nullable ServerPlayer player, BlockPos target, boolean basin) {
         BlockPos hearth = Drains.feeding(level, target);
         if (hearth == null || !(level.getBlockEntity(hearth) instanceof RelicForgeBlockEntity be)) {
-            CastingService.refuse(player, Workshop.hearthNear(level, target) == null ? "no_kiln" : "no_drain");
-            return;
+            if (player != null) CastingService.refuse(player, Workshop.hearthNear(level, target) == null ? "no_kiln" : "no_drain");
+            return false;
         }
         KilnStore k = be.kiln();
         String mat = k.bottom();
         if (mat == null) {
             read(level, hearth, be);
-            status(player, be, "empty");
-            return;
+            if (player != null) status(player, be, "empty");
+            return false;
         }
         ArtifactMaterial m = RelicContent.artifacts().material(mat).orElse(null);
         net.minecraft.world.item.Item ingot = m == null ? null
                 : ForgeRegistries.ITEMS.getValue(net.minecraft.resources.ResourceLocation.tryParse(m.repair()));
         if (ingot == null || ingot == net.minecraft.world.item.Items.AIR) {
-            status(player, be, "cannot_cast");
-            return;
+            if (player != null) status(player, be, "cannot_cast");
+            return false;
         }
         net.minecraft.world.item.Item out = ingot;
         int units = INGOT;
@@ -312,21 +321,46 @@ public final class Kilns {
             out = blockOf(ingot);
             units = BLOCK;
             if (out == null) {
-                status(player, be, "no_block");
-                return;
+                if (player != null) status(player, be, "no_block");
+                return false;
             }
         }
         if (!k.take(java.util.Map.of(mat, units))) {
             read(level, hearth, be);
-            status(player, be, "too_little");
-            return;
+            if (player != null) status(player, be, "too_little");
+            return false;
         }
         be.setChanged();
         int rgb = CastFx.colour(java.util.Map.of(mat, units));
         CastFx.pour(level, hearth, List.of(target), rgb, k.units() / (float) Math.max(1, be.kilnCapacity));
         level.playSound(null, target, com.jams.relicforge.registry.ModSounds.forge("pour"), SoundSource.BLOCKS, 0.5f, 1.3f);
-        CastRelease.hold(level, target, new ItemStack(out), player); // rf779: it sets in the mold or basin, then leaves
+        CastRelease.hold(level, target, new ItemStack(out), player, CastRelease.setTicks(level, hearth)); // rf779: it sets in the mold or basin, then leaves
+        return true;
     }
+
+    /**
+     * Redstone (workshop review, item 4): a Faucet under a signal pours by itself, as a Tinkers faucet does: into the
+     * first Ingot Mold or Casting Basin it feeds that stands empty. Only the casts with no game to play; a mold or a
+     * matrix still wants its smith. With a hopper feeding the Casting Forge and a chest under the table, ingots and
+     * blocks cast themselves.
+     */
+    public static boolean auto(ServerLevel level, BlockPos faucet, BlockState state) {
+        if (!com.jams.relicforge.config.ServerConfig.redstoneFaucets()) return false;
+        BlockPos drain = faucet.relative(state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).getOpposite());
+        BlockPos hearth = Drains.hearthOf(level, drain);
+        if (hearth == null || !Drains.faucets(level, hearth).contains(faucet)) return false;
+        for (BlockPos t : Drains.positions(Drains.runFrom(level, faucet).tables())) {
+            if (level.getBlockEntity(t) instanceof com.jams.relicforge.block.forge.CastingTableBlockEntity table) {
+                if (!(table.get(0).getItem() instanceof com.jams.relicforge.item.IngotMoldItem)) continue;
+                if (!table.get(com.jams.relicforge.block.forge.CastingTableBlockEntity.CAST).isEmpty() || CastingService.pending(t)) continue;
+                if (castOut(level, null, t, false)) return true;
+            } else if (!CastRelease.setting(level, t) && castOut(level, null, t, true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 
     /** The storage block of {@code ingot} ("iron_ingot" to "iron_block"), or null if it has none. */
     @Nullable

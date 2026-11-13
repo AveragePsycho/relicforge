@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_duct_plain",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/gilded_blackstone",
+  "top": "minecraft:block/gilded_blackstone",
+  "particle": "minecraft:block/gilded_blackstone"
+ }
+}

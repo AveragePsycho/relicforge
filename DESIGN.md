@@ -4410,3 +4410,17 @@ each. A cast's loaded charge is written onto its Casting Forge until the cast en
 metal, never a crash. The forge has a sound family of its own (hammer, bellows, fire, pour, quench, grind, lathe, thread,
 wire, gem, ring, soul, set and knock-out), synthesised like the mod's other families, so the stations stop sounding like
 vanilla blocks.
+
+## rf807: the workshop joins the rest of the game (Jams 2026-11-13, workshop review items 4 to 9)
+
+- **Redstone reads and pours, it doesn't play.** Comparators read the melt, the fuel and a waiting casting; a powered
+  Faucet casts ingots and blocks by itself. Nothing automated plays a minigame, so automated metal is plain metal and
+  quality stays a smith's work.
+- **A second pair of hands is worth a little.** A friend on the bellows lifts a played melt by a few points, capped, so
+  helping is felt but a crowd can't carry a bad melt.
+- **A doorway is part of the room.** A room with a door or a window is still a room; only a missing wall is open air.
+  Players build rooms with doors, so the rule follows them.
+- **Fittings wear the kiln's stone.** A drain or duct in a wall of quirky stone looks like that wall with its iron and
+  bore, so a kiln reads as one build. Plain stone keeps the seared brick.
+- **Asked, not told.** The stone tooltip is under Shift with a Square in the bag; the Jade lines sit on the block you
+  look at. Nothing is pushed.

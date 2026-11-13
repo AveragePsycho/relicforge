@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_duct_plain",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/mud_bricks",
+  "top": "minecraft:block/mud_bricks",
+  "particle": "minecraft:block/mud_bricks"
+ }
+}

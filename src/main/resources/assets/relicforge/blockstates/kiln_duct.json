@@ -7,7 +7,8 @@
   },
   {
    "when": {
-    "north": "true"
+    "north": "true",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_port"
@@ -15,7 +16,8 @@
   },
   {
    "when": {
-    "north": "false"
+    "north": "false",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_plain"
@@ -23,7 +25,8 @@
   },
   {
    "when": {
-    "south": "true"
+    "south": "true",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_port",
@@ -32,7 +35,8 @@
   },
   {
    "when": {
-    "south": "false"
+    "south": "false",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_plain",
@@ -41,7 +45,8 @@
   },
   {
    "when": {
-    "east": "true"
+    "east": "true",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_port",
@@ -50,7 +55,8 @@
   },
   {
    "when": {
-    "east": "false"
+    "east": "false",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_plain",
@@ -59,7 +65,8 @@
   },
   {
    "when": {
-    "west": "true"
+    "west": "true",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_port",
@@ -68,7 +75,8 @@
   },
   {
    "when": {
-    "west": "false"
+    "west": "false",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_plain",
@@ -77,7 +85,8 @@
   },
   {
    "when": {
-    "up": "true"
+    "up": "true",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_port",
@@ -86,7 +95,8 @@
   },
   {
    "when": {
-    "up": "false"
+    "up": "false",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_plain_top",
@@ -95,7 +105,8 @@
   },
   {
    "when": {
-    "down": "true"
+    "down": "true",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_port",
@@ -104,10 +115,2961 @@
   },
   {
    "when": {
-    "down": "false"
+    "down": "false",
+    "wall": "seared"
    },
    "apply": {
     "model": "relicforge:block/kiln_duct_plain_top",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mossy"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_mossy"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mossy",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_mossy",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mossy",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_mossy",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mossy",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_mossy",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mossy",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_mossy",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mossy",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "mossy"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_mossy",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_andesite"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_andesite"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_andesite",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_andesite",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_andesite",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_andesite",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_andesite",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_andesite",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_andesite",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_andesite",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_andesite",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "andesite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_andesite",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_granite"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_granite"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_granite",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_granite",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_granite",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_granite",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_granite",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_granite",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_granite",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_granite",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_granite",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "granite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_granite",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_diorite"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_diorite"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_diorite",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_diorite",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_diorite",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_diorite",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_diorite",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_diorite",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_diorite",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_diorite",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_diorite",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "diorite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_diorite",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_bricks"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_bricks"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_bricks",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_bricks",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_bricks",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_bricks",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_bricks",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_bricks",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_bricks",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_bricks",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_bricks",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_bricks",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mud"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_mud"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mud",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_mud",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mud",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_mud",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mud",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_mud",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mud",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_mud",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_mud",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "mud"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_mud",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sandstone"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_sandstone"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sandstone",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_sandstone",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sandstone",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_sandstone",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sandstone",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_sandstone",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sandstone",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_sandstone",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sandstone",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "sandstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_sandstone",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_tuff"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_tuff"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_tuff",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_tuff",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_tuff",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_tuff",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_tuff",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_tuff",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_tuff",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_tuff",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_tuff",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "tuff"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_tuff",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_calcite"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_calcite"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_calcite",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_calcite",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_calcite",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_calcite",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_calcite",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_calcite",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_calcite",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_calcite",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_calcite",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "calcite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_calcite",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherrack"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_netherrack"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherrack",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_netherrack",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherrack",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_netherrack",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherrack",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_netherrack",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherrack",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_netherrack",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherrack",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "netherrack"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_netherrack",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_deepslate"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_deepslate"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_deepslate",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_deepslate",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_deepslate",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_deepslate",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_deepslate",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_deepslate",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_deepslate",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_deepslate",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_deepslate",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "deepslate"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_deepslate",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_copper"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_copper"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_copper",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_copper",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_copper",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_copper",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_copper",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_copper",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_copper",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_copper",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_copper",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "copper"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_copper",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_nether_bricks"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_nether_bricks"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_nether_bricks",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_nether_bricks",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_nether_bricks",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_nether_bricks",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_nether_bricks",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_nether_bricks",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_nether_bricks",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_nether_bricks",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_nether_bricks",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "nether_bricks"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_nether_bricks",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_blackstone"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_blackstone"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_blackstone",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_blackstone",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_blackstone",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_blackstone",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_blackstone",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_blackstone",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_blackstone",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_blackstone",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_blackstone",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "blackstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_blackstone",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_basalt"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_basalt"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_basalt",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_basalt",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_basalt",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_basalt",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_basalt",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_basalt",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_basalt",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_basalt",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_basalt",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "basalt"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_basalt",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_quartz"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_quartz"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_quartz",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_quartz",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_quartz",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_quartz",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_quartz",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_quartz",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_quartz",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_quartz",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_quartz",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "quartz"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_quartz",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_dripstone"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_dripstone"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_dripstone",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_dripstone",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_dripstone",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_dripstone",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_dripstone",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_dripstone",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_dripstone",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_dripstone",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_dripstone",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "dripstone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_dripstone",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_amethyst"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_amethyst"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_amethyst",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_amethyst",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_amethyst",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_amethyst",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_amethyst",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_amethyst",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_amethyst",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_amethyst",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_amethyst",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "amethyst"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_amethyst",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_prismarine"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_prismarine"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_prismarine",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_prismarine",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_prismarine",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_prismarine",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_prismarine",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_prismarine",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_prismarine",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_prismarine",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_prismarine",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "prismarine"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_prismarine",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_gilded"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_gilded"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_gilded",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_gilded",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_gilded",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_gilded",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_gilded",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_gilded",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_gilded",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_gilded",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_gilded",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "gilded"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_gilded",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_obsidian"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_obsidian"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_obsidian",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_obsidian",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_obsidian",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_obsidian",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_obsidian",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_obsidian",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_obsidian",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_obsidian",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_obsidian",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "obsidian"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_obsidian",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_magma"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_magma"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_magma",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_magma",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_magma",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_magma",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_magma",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_magma",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_magma",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_magma",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_magma",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "magma"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_magma",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_end_stone"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_end_stone"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_end_stone",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_end_stone",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_end_stone",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_end_stone",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_end_stone",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_end_stone",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_end_stone",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_end_stone",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_end_stone",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "end_stone"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_end_stone",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherite"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_netherite"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherite",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_netherite",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherite",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_netherite",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherite",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_netherite",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherite",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_netherite",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_netherite",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "netherite"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_netherite",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "north": "true",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sculk"
+   }
+  },
+  {
+   "when": {
+    "north": "false",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_sculk"
+   }
+  },
+  {
+   "when": {
+    "south": "true",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sculk",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "south": "false",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_sculk",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "east": "true",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sculk",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "east": "false",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_sculk",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "west": "true",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sculk",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "west": "false",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_sculk",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "up": "true",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sculk",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "up": "false",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_sculk",
+    "x": 270
+   }
+  },
+  {
+   "when": {
+    "down": "true",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_port_sculk",
+    "x": 90
+   }
+  },
+  {
+   "when": {
+    "down": "false",
+    "wall": "sculk"
+   },
+   "apply": {
+    "model": "relicforge:block/kiln/stone/kiln_duct_plain_top_sculk",
     "x": 90
    }
   }

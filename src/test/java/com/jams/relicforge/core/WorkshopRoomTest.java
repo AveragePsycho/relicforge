@@ -83,8 +83,8 @@ class WorkshopRoomTest {
     @Test
     void anOpenRoomIsntClosed() {
         Box b = room(4, 2, 1);
-        // A hole in the wall: the flood runs out into the world.
-        b.solid.remove(new P(-1, 1, 1));
+        // A wall missing three wide (more than a doorway): the flood runs out into the world.
+        for (int z = 0; z <= 2; z++) for (int y = 1; y <= 2; y++) b.solid.remove(new P(-1, y, z));
         WorkshopRoom.Room r = WorkshopRoom.read(b, List.of(new P(1, 1, 1)), Set.of());
         assertFalse(r.closed());
     }
@@ -123,5 +123,50 @@ class WorkshopRoomTest {
         assertEquals(1, rig.count("horn"));
         assertEquals(1, rig.count("hammer_rack"));
         assertEquals(0, rig.count("brazier"));
+    }
+
+    /** Workshop review (2026-11-13): an open doorway or a window doesn't make a room open air; a missing wall does. */
+    @Test
+    void doorwaysAndWindowsDontOpenARoom() {
+        Box b = room(6, 3, 3);
+        // A doorway two tall in the x = -1 wall, and a window in the z = 6 wall.
+        b.solid.remove(new P(-1, 1, 2));
+        b.solid.remove(new P(-1, 2, 2));
+        b.solid.remove(new P(3, 2, 6));
+        WorkshopRoom.Room r = WorkshopRoom.read(b, List.of(new P(2, 1, 2)), Set.of());
+        assertTrue(r.closed(), "a doorway and a window");
+        assertEquals(3, r.grade());
+        assertTrue(r.air().contains(new P(-1, 1, 2)), "the doorway's own air is the room's");
+        assertFalse(r.air().contains(new P(-2, 1, 2)), "nothing past it");
+        // Double doors are still a doorway.
+        b.solid.remove(new P(-1, 1, 3));
+        b.solid.remove(new P(-1, 2, 3));
+        assertTrue(WorkshopRoom.read(b, List.of(new P(2, 1, 2)), Set.of()).closed(), "double doors");
+        // A wall missing three wide is not.
+        b.solid.remove(new P(-1, 1, 4));
+        b.solid.remove(new P(-1, 2, 4));
+        assertFalse(WorkshopRoom.read(b, List.of(new P(2, 1, 2)), Set.of()).closed(), "a gap three wide");
+    }
+
+    @Test
+    void aStationInANookKeepsTheHallItOpensOnto() {
+        // A hall with a doorway out, and a nook one wide off its far wall where the station stands.
+        Box b = room(6, 3, 1);
+        b.solid.remove(new P(-1, 1, 2));
+        b.solid.remove(new P(-1, 2, 2));
+        b.solid.remove(new P(6, 1, 3));
+        b.solid.remove(new P(6, 2, 3));
+        b.put(7, 1, 3, 0);
+        b.put(7, 2, 3, 0);
+        b.put(6, 0, 3, 1);
+        b.put(6, 3, 3, 0);
+        for (int y = 1; y <= 2; y++) {
+            b.put(6, y, 2, 0);
+            b.put(6, y, 4, 0);
+        }
+        WorkshopRoom.Room r = WorkshopRoom.read(b, List.of(new P(6, 1, 3)), Set.of());
+        assertTrue(r.closed());
+        assertTrue(r.air().contains(new P(2, 1, 2)), "the hall is the nook's room");
+        assertFalse(r.air().contains(new P(-2, 1, 2)));
     }
 }

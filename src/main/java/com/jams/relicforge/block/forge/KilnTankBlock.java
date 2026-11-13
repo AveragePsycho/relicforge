@@ -59,4 +59,17 @@ public class KilnTankBlock extends KilnPartBlock implements net.minecraft.world.
             state = state.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(d), level.getBlockState(pos.relative(d)).getBlock() instanceof KilnTankBlock);
         return state;
     }
+
+    /** Redstone: a comparator reads the kiln's fuel off a tank's gauge (0, 4, 8, 11, 15). */
+    @Override
+    @SuppressWarnings("deprecation")
+    public boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public int getAnalogOutputSignal(BlockState state, net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        return Math.round(state.getValue(FILL) * 15 / 4f);
+    }
 }

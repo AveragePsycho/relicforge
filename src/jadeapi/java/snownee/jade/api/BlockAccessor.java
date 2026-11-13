@@ -6,6 +6,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 public interface BlockAccessor extends Accessor<BlockHitResult> {
+    net.minecraft.world.level.block.entity.BlockEntity getBlockEntity();
+
+    net.minecraft.core.BlockPos getPosition();
+
     interface Builder {
         Builder level(Level level);
 

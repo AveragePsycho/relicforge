@@ -52,6 +52,23 @@ public class KilnPartBlock extends ForgePartBlock {
         return super.getStateForPlacement(context);
     }
 
+    /** Redstone: a Faucet under a signal pours by itself, and again each time its casting has left, while the signal holds. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block block, BlockPos from, boolean moving) {
+        super.neighborChanged(state, level, pos, block, from, moving);
+        if (role == Role.FAUCET && !level.isClientSide() && level.hasNeighborSignal(pos) && !level.getBlockTicks().hasScheduledTick(pos, this))
+            level.scheduleTick(pos, this, 2);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void tick(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (role != Role.FAUCET || !level.hasNeighborSignal(pos)) return;
+        com.jams.relicforge.workshop.Kilns.auto(level, pos, state);
+        level.scheduleTick(pos, this, com.jams.relicforge.workshop.CastRelease.SET + 10);
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {

@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_duct_port",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/polished_diorite",
+  "top": "minecraft:block/polished_diorite",
+  "particle": "minecraft:block/polished_diorite"
+ }
+}

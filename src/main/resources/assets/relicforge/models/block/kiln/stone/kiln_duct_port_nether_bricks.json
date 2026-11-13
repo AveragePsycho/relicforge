@@ -1,0 +1,9 @@
+{
+ "parent": "relicforge:block/kiln_duct_port",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "brick": "minecraft:block/nether_bricks",
+  "top": "minecraft:block/nether_bricks",
+  "particle": "minecraft:block/nether_bricks"
+ }
+}

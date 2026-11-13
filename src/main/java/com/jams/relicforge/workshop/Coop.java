@@ -17,6 +17,12 @@ public final class Coop {
 
     public static final int STRIKER_SWINGS = 2;
     public static final double BELLOWS = 1.15;
+    /**
+     * A shared kiln (workshop review, item 5): while one smith plays a melt, another working the kiln's own bellows
+     * (sneak-use on the Casting Forge) lifts that melt's purity by this much a pump, for up to this many pumps.
+     */
+    public static final double PUMP = 0.03;
+    public static final int PUMPS = 3;
     /** How near the station the partner must crouch. */
     public static final double REACH = 3.5;
 

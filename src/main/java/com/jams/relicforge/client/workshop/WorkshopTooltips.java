@@ -34,7 +34,9 @@ public final class WorkshopTooltips {
     @SubscribeEvent
     public static void tooltip(ItemTooltipEvent event) {
         ResourceLocation key = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
-        if (key == null || !key.getNamespace().equals(RelicForge.MODID)) return;
+        if (key == null) return;
+        stone(event);
+        if (!key.getNamespace().equals(RelicForge.MODID)) return;
         List<Component> lines = new ArrayList<>();
         String id = key.getPath();
         if (I18n.exists(ROLE + id)) {
@@ -47,6 +49,32 @@ public final class WorkshopTooltips {
         if (lines.isEmpty()) return;
         List<Component> tip = event.getToolTip();
         tip.addAll(Math.min(1, tip.size()), lines);
+    }
+
+    /**
+     * Kiln stones and workshop rooms (the design's stone tooltip): to a smith carrying a Smith's Square, holding Shift
+     * over a block shows what it grades as a floor or a kiln wall, and what a kiln walled in its stone does. Nothing
+     * without the Square or without Shift, so ordinary stone stays ordinary.
+     */
+    private static void stone(ItemTooltipEvent event) {
+        if (!(event.getItemStack().getItem() instanceof net.minecraft.world.item.BlockItem item)) return;
+        if (!com.jams.relicforge.client.ClientHooks.shiftDown() || event.getEntity() == null) return;
+        if (!event.getEntity().getInventory().contains(new net.minecraft.world.item.ItemStack(com.jams.relicforge.registry.ModItems.SMITHS_SQUARE.get()))) return;
+        net.minecraft.world.level.block.state.BlockState state = item.getBlock().defaultBlockState();
+        int grade = com.jams.relicforge.workshop.Stations.grade(state);
+        if (grade <= 0) return;
+        List<Component> tip = event.getToolTip();
+        String g = grade >= 5 ? "resonant" : grade >= 3 ? "nether" : "stone";
+        tip.add(Component.translatable("tooltip.relicforge.kit.stone.grade", Component.translatable("workshop.relicforge.survey.grade." + g))
+                .withStyle(Style.EMPTY.withColor(ForgeKit.MUTED & 0xFFFFFF)));
+        var family = com.jams.relicforge.workshop.Stations.family(state);
+        if (family != null && com.jams.relicforge.core.workshop.KilnStone.quirky(family)) {
+            String id = family.name().toLowerCase(java.util.Locale.ROOT);
+            if (I18n.exists("workshop.relicforge.kilnstone." + id + ".does")) {
+                tip.add(Component.translatable("tooltip.relicforge.kit.stone.kiln", Component.translatable("workshop.relicforge.kilnstone." + id + ".does"))
+                        .withStyle(Style.EMPTY.withColor(ForgeKit.TEXT & 0xFFFFFF)));
+            }
+        }
     }
 
     /** A station's body block or part: which station takes it, and (with Shift) what it does there. */

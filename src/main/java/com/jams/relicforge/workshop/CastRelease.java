@@ -47,6 +47,12 @@ public final class CastRelease {
 
     private static final List<Pending> PENDING = new ArrayList<>();
 
+    /** How long a casting poured from the kiln at {@code hearth} takes to set: {@link #SET}, less for prismarine walls. */
+    public static int setTicks(ServerLevel level, @Nullable BlockPos hearth) {
+        if (hearth == null || !(level.getBlockEntity(hearth) instanceof com.jams.relicforge.block.RelicForgeBlockEntity be)) return SET;
+        return CastFx.POUR + (int) Math.round((SET - CastFx.POUR) * com.jams.relicforge.core.workshop.KilnStone.setTime(be.kilnStone));
+    }
+
     /** {@code cast} was poured at {@code target}: it sets there and leaves by itself after {@link #SET} ticks. */
     public static void hold(ServerLevel level, BlockPos target, ItemStack cast, @Nullable ServerPlayer pourer) {
         hold(level, target, cast, pourer, SET);
@@ -64,6 +70,12 @@ public final class CastRelease {
             return;
         }
         PENDING.add(new Pending(level.dimension(), target.immutable(), cast, at, who));
+    }
+
+    /** Whether a casting is still setting at {@code pos} (a basin's; a table holds its own). */
+    public static boolean setting(ServerLevel level, BlockPos pos) {
+        for (Pending p : PENDING) if (p.dim == level.dimension() && p.pos.equals(pos)) return true;
+        return false;
     }
 
     @SubscribeEvent

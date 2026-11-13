@@ -473,7 +473,34 @@ public final class ServerConfig {
 
     static { BUILDER.pop(); }
 
+    // ---- The workshop ----
+    static { BUILDER.comment("The forge workshop: kilns, casting and its automation.").push("workshop"); }
+
+    public static final ForgeConfigSpec.DoubleValue WORKSHOP_MELT_PACE = BUILDER
+            .comment("How fast kilns melt what is fed to them. 1 is as designed, 2 twice as fast, 0.5 half.")
+            .translation("relicforge.configgui.workshop.meltPace")
+            .defineInRange("meltPace", 1.0, 0.25, 4.0);
+
+    public static final ForgeConfigSpec.BooleanValue WORKSHOP_KILN_STONES = BUILDER
+            .comment("Whether the stone a kiln's walls are built of changes how it works (granite melts faster and burns more,",
+                    "tuff makes fuel last, and so on). Off: every kiln works as plain stone; the walls still set its grade.")
+            .translation("relicforge.configgui.workshop.kilnStones")
+            .define("kilnStones", true);
+
+    public static final ForgeConfigSpec.BooleanValue WORKSHOP_REDSTONE_FAUCETS = BUILDER
+            .comment("Whether a Faucet under a redstone signal pours Ingot Molds and Casting Basins by itself.")
+            .translation("relicforge.configgui.workshop.redstoneFaucets")
+            .define("redstoneFaucets", true);
+
+    static { BUILDER.pop(); }
+
     public static final ForgeConfigSpec SPEC = BUILDER.build();
+
+    public static double workshopMeltPace() { return get(WORKSHOP_MELT_PACE, 1.0); }
+
+    public static boolean kilnStones() { return get(WORKSHOP_KILN_STONES, true); }
+
+    public static boolean redstoneFaucets() { return get(WORKSHOP_REDSTONE_FAUCETS, true); }
 
     public static boolean backroomsEntry() { return get(BACKROOMS_ENTRY, true); }
 

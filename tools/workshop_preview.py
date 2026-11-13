@@ -106,6 +106,7 @@ def state_models(block, props):
     """[(model ref, x, y, uvlock)] for a block id and its properties, from its blockstate file."""
     p = _path(block, 'blockstates', 'json')
     bs = json.load(open(p))
+    props = dict({'wall': 'seared'}, **props)   # kiln drains and ducts: seared brick unless a wall stone is named
     out = []
     if 'variants' in bs:
         best = None

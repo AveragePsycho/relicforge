@@ -98,6 +98,8 @@ public final class CastingService {
         final Map<String, Integer> molten = new LinkedHashMap<>();
         final Map<String, String> moltenIcons = new LinkedHashMap<>();
         double storePurity = com.jams.relicforge.core.workshop.KilnStore.COLD;
+        /** Co-op: pumps another smith gave the kiln's bellows while this melt was on ({@link Coop#PUMP} each). */
+        int pumps;
 
         /** Whether the whole charge came molten out of the kiln's store (no melt to play). */
         boolean allMolten() {
@@ -508,7 +510,7 @@ public final class CastingService {
                 return;
             }
             // rf769: metal drawn molten from the store carries the store's purity; only a melt played here is scored.
-            double melt = c.allMolten() ? c.storePurity : WorkshopService.plausible(clamp(msg.score()), took, honest);
+            double melt = c.allMolten() ? c.storePurity : Math.min(1, WorkshopService.plausible(clamp(msg.score()), took, honest) + Coop.PUMP * c.pumps);
             int flecks = CastGame.flecks(c.seed);
             int skimmed = Math.max(0, Math.min(flecks, (int) Math.round(msg.aux())));
             purity = CastGame.purity(melt, skimmed, flecks);
@@ -548,7 +550,7 @@ public final class CastingService {
             be.set(0, ItemStack.EMPTY);
             level.playSound(null, c.table, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
         }
-        CastRelease.hold(level, c.table, piece, player); // rf779: it sets in the mold, then leaves by itself
+        CastRelease.hold(level, c.table, piece, player, CastRelease.setTicks(level, c.hearth)); // rf779: it sets in the mold, then leaves by itself
         List<BlockPos> poured = new ArrayList<>();
         poured.add(c.table);
         poured.addAll(c.extras);
@@ -562,7 +564,7 @@ public final class CastingService {
             WorkState x = WorkpieceNbt.read(piece);
             x.seed = com.jams.relicforge.core.random.Seeds.combine(c.seed, i + 1);
             x.base = MoldItem.base(other.get(0));
-            CastRelease.hold(level, p, WorkpieceNbt.create(x, Alloying.base(c.clutch), List.of(), now), player);
+            CastRelease.hold(level, p, WorkpieceNbt.create(x, Alloying.base(c.clutch), List.of(), now), player, CastRelease.setTicks(level, c.hearth));
             if (MoldItem.once(other.get(0))) {
                 other.set(0, ItemStack.EMPTY);
                 level.playSound(null, p, SoundEvents.DECORATED_POT_SHATTER, SoundSource.BLOCKS, 0.8f, 1f);
@@ -608,7 +610,7 @@ public final class CastingService {
         ItemStack piece = WorkpieceNbt.create(w, plan.material(), inputs, now);
         WorkpieceNbt.heatNow(piece, now);
         CastFx.pour(level, c.hearth, List.of(c.table), c.rgb);
-        CastRelease.hold(level, c.table, piece, player);
+        CastRelease.hold(level, c.table, piece, player, CastRelease.setTicks(level, c.hearth));
         level.playSound(null, c.table, com.jams.relicforge.registry.ModSounds.forge("pour"), SoundSource.BLOCKS, 0.8f, 1.2f);
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
         StationFx.play(level, StationMove.FINISH, StationFx.colour(null), at, at, 0);
@@ -659,6 +661,21 @@ public final class CastingService {
             putBack(player.serverLevel(), c, 1);
             for (ItemStack s : c.taken) give(player, s.copy());
         }
+    }
+
+    /**
+     * Co-op on a shared kiln: {@code helper} worked the kiln's bellows while other smiths' loaded melts were on it. Each
+     * such melt counts the pump (up to {@link Coop#PUMPS}); true if any did.
+     */
+    public static boolean helped(ServerPlayer helper, BlockPos hearth) {
+        boolean any = false;
+        for (Map.Entry<UUID, Charge> e : CHARGES.entrySet()) {
+            Charge c = e.getValue();
+            if (e.getKey().equals(helper.getUUID()) || !c.loaded || c.allMolten() || !c.hearth.equals(hearth) || c.pumps >= Coop.PUMPS) continue;
+            c.pumps++;
+            any = true;
+        }
+        return any;
     }
 
     /** rf754: at most this many molds beside the first pour together. */
@@ -950,7 +967,7 @@ public final class CastingService {
             }
         }
         CastFx.pour(level, c.hearth, List.of(c.table), StationFx.colour(w.rarity));
-        CastRelease.hold(level, c.table, piece, player);
+        CastRelease.hold(level, c.table, piece, player, CastRelease.setTicks(level, c.hearth));
         Vec3 at = Vec3.atCenterOf(c.table).add(0, 0.6, 0);
         level.playSound(null, c.table, com.jams.relicforge.registry.ModSounds.forge("pour"), SoundSource.BLOCKS, 0.6f, 1.4f);
         if (bloomed) {

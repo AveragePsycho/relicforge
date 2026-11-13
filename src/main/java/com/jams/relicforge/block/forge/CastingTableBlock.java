@@ -99,4 +99,18 @@ public class CastingTableBlock extends HeldItemsBlock {
             if (!level.isClientSide()) takeMold(level, pos, player, table);
         }
     }
+
+    /** Redstone: a comparator reads the table: 0 bare, 7 a mold waiting, 15 a casting setting in it. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof CastingTableBlockEntity table)) return 0;
+        return !table.get(CastingTableBlockEntity.CAST).isEmpty() ? 15 : table.get(0).isEmpty() ? 0 : 7;
+    }
 }

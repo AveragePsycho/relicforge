@@ -13972,6 +13972,45 @@ Not playtested.
   Sheet: /mnt/project-files/forging/previews/forge_stations.png. ShapeScreen's target outline is ice blue (white vanished on hot metal).
 - **Left:** material properties on fittings (a fitting's material doesn't yet change its lean); co-op beyond the anvil and pour.
 
+## rf807: workshop review, items 4 to 9 (Jams 2026-11-13, "proceed with all of the missing elements")
+
+Not playtested. Nothing here was seen or heard in game; the GameTests below have only been compiled here (CI runs them).
+- **Automation (item 4).** Comparators: Casting Forge = melt fill 1-15, Kiln Tank = fuel gauge (0/4/8/11/15), Casting
+  Table/Ingot Mold = 0 bare, 7 mold set, 15 casting waiting. A Faucet under a redstone signal pours by itself
+  (`KilnPartBlock.neighborChanged/tick`, `Kilns.auto`, `Drains.runFrom`): the first empty Ingot Mold table or Casting
+  Basin it feeds, again every `CastRelease.SET + 10` ticks while powered. `Kilns.castOut` takes a null player.
+  ServerConfig `workshop.redstoneFaucets` turns it off. Hoppers were not touched (the kiln takes items by hand and drain).
+- **Co-op (item 5).** Someone else working the Kiln Bellows while a smith's melt is in play helps it: `Coop.PUMP` 0.03
+  quality a pump, `Coop.PUMPS` 3 at most (`Charge.pumps`, `CastingService.helped`, called from `Kilns.stoke`; a flare
+  and its sound when it counted). Anvil striker and shared pour are as before.
+- **Jade + config (item 6).** `compat/JadeKiln`: looking at a Casting Forge or Kiln Tank shows melt units/capacity, the
+  top three layers, what is queued and the fire. The stubs in src/jadeapi (IBlockComponentProvider, BlockAccessor,
+  registerBlockComponent/registerBlockDataProvider) were written from memory of Jade 11, not checked against the jar;
+  registration is wrapped in try/catch LinkageError. ServerConfig section `workshop`: `meltPace` (0.25-4),
+  `kilnStones` (off = every wall stone plain), `redstoneFaucets`.
+- **Leftovers (item 7).**
+  - Doorways: `core/workshop/WorkshopRoom.read` floods again with the doorway rule when the first flood runs out: an
+    opening up to `DOOR_WIDE` 2 by `DOOR_TALL` 3 (a doorway, double doors, a window) ends the room at its own air; a gap
+    three wide is open air. Air pinched like a doorway but joined to the station (a nook) is the room's own.
+  - Stone tooltips: Shift on a graded block with a Smith's Square carried shows its floor grade and what it does as a
+    kiln wall (`WorkshopTooltips.stone`).
+  - Prismarine: castings from a prismarine kiln set in half the time, three quarters as second stone
+    (`KilnStone.setTime`, `CastRelease.setTicks`).
+  - Ponder scene `workshop_room` (`BuildDemo.room()`): floor, parts standing apart, a doorway. 47 scenes now.
+  - Kiln Drain and Kiln Duct take the wall stone's look: block state `wall` (`block/forge/KilnWall`, 25 looks + seared),
+    set from the wall blocks touching (most common family; plain stone stays seared). `KilnDrainBlock` is new. Models
+    in models/block/kiln/stone (tools/gen_kiln_look.py `STONES`, vanilla textures). The Kiln Tank has no brick, so it
+    didn't need it. Drains and ducts already placed change look on their next neighbour update.
+- **Item 8.** The blunt/armour stat leanings were already built in rf753 (`Workmanship`), and the lookup key is Ponder's
+  (`key.relicforge.ponder`); the review's list was stale on both. Station screens were already on ForgeFrame;
+  `MinigameScreen`'s GOOD/WARN/BAD/EMBER now come from `ForgeKit` (same values). The other screens of the mod (the UI
+  thread's 51) were not touched.
+- **GameTests (item 9).** `gametest/WorkshopGameTests` (6 tests: room + doorway, missing wall, kiln hollow + stone,
+  drain look, comparators, kept charge through save/load), each built in the empty plot
+  data/relicforge/structures/workshop_empty.nbt (tools/gen_gametest_plot.py). CI job `gametest` runs
+  `gradlew runGameTestServer`. In a dev client: `/test runall`.
+- Tests: WorkshopRoomTest (doorways, nook), KilnStoneTest (prismarine), BuildDemoTest (scene count).
+
 ## rf806: workshop review, items 1 to 3 (Jams 2026-11-13, "proceed with all of the missing elements starting with 1, 2 and 3")
 
 Not playtested. Whole-mod compile and the core tests pass. The sounds have not been heard by anyone: they are synthesised

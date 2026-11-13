@@ -1,18 +1,393 @@
 {
  "variants": {
-  "facing=north": {
+  "facing=north,wall=seared": {
    "model": "relicforge:block/kiln_drain"
   },
-  "facing=east": {
+  "facing=east,wall=seared": {
    "model": "relicforge:block/kiln_drain",
    "y": 90
   },
-  "facing=south": {
+  "facing=south,wall=seared": {
    "model": "relicforge:block/kiln_drain",
    "y": 180
   },
-  "facing=west": {
+  "facing=west,wall=seared": {
    "model": "relicforge:block/kiln_drain",
+   "y": 270
+  },
+  "facing=north,wall=mossy": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_mossy"
+  },
+  "facing=east,wall=mossy": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_mossy",
+   "y": 90
+  },
+  "facing=south,wall=mossy": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_mossy",
+   "y": 180
+  },
+  "facing=west,wall=mossy": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_mossy",
+   "y": 270
+  },
+  "facing=north,wall=andesite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_andesite"
+  },
+  "facing=east,wall=andesite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_andesite",
+   "y": 90
+  },
+  "facing=south,wall=andesite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_andesite",
+   "y": 180
+  },
+  "facing=west,wall=andesite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_andesite",
+   "y": 270
+  },
+  "facing=north,wall=granite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_granite"
+  },
+  "facing=east,wall=granite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_granite",
+   "y": 90
+  },
+  "facing=south,wall=granite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_granite",
+   "y": 180
+  },
+  "facing=west,wall=granite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_granite",
+   "y": 270
+  },
+  "facing=north,wall=diorite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_diorite"
+  },
+  "facing=east,wall=diorite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_diorite",
+   "y": 90
+  },
+  "facing=south,wall=diorite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_diorite",
+   "y": 180
+  },
+  "facing=west,wall=diorite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_diorite",
+   "y": 270
+  },
+  "facing=north,wall=bricks": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_bricks"
+  },
+  "facing=east,wall=bricks": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_bricks",
+   "y": 90
+  },
+  "facing=south,wall=bricks": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_bricks",
+   "y": 180
+  },
+  "facing=west,wall=bricks": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_bricks",
+   "y": 270
+  },
+  "facing=north,wall=mud": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_mud"
+  },
+  "facing=east,wall=mud": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_mud",
+   "y": 90
+  },
+  "facing=south,wall=mud": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_mud",
+   "y": 180
+  },
+  "facing=west,wall=mud": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_mud",
+   "y": 270
+  },
+  "facing=north,wall=sandstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_sandstone"
+  },
+  "facing=east,wall=sandstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_sandstone",
+   "y": 90
+  },
+  "facing=south,wall=sandstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_sandstone",
+   "y": 180
+  },
+  "facing=west,wall=sandstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_sandstone",
+   "y": 270
+  },
+  "facing=north,wall=tuff": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_tuff"
+  },
+  "facing=east,wall=tuff": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_tuff",
+   "y": 90
+  },
+  "facing=south,wall=tuff": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_tuff",
+   "y": 180
+  },
+  "facing=west,wall=tuff": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_tuff",
+   "y": 270
+  },
+  "facing=north,wall=calcite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_calcite"
+  },
+  "facing=east,wall=calcite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_calcite",
+   "y": 90
+  },
+  "facing=south,wall=calcite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_calcite",
+   "y": 180
+  },
+  "facing=west,wall=calcite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_calcite",
+   "y": 270
+  },
+  "facing=north,wall=netherrack": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_netherrack"
+  },
+  "facing=east,wall=netherrack": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_netherrack",
+   "y": 90
+  },
+  "facing=south,wall=netherrack": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_netherrack",
+   "y": 180
+  },
+  "facing=west,wall=netherrack": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_netherrack",
+   "y": 270
+  },
+  "facing=north,wall=deepslate": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_deepslate"
+  },
+  "facing=east,wall=deepslate": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_deepslate",
+   "y": 90
+  },
+  "facing=south,wall=deepslate": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_deepslate",
+   "y": 180
+  },
+  "facing=west,wall=deepslate": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_deepslate",
+   "y": 270
+  },
+  "facing=north,wall=copper": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_copper"
+  },
+  "facing=east,wall=copper": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_copper",
+   "y": 90
+  },
+  "facing=south,wall=copper": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_copper",
+   "y": 180
+  },
+  "facing=west,wall=copper": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_copper",
+   "y": 270
+  },
+  "facing=north,wall=nether_bricks": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_nether_bricks"
+  },
+  "facing=east,wall=nether_bricks": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_nether_bricks",
+   "y": 90
+  },
+  "facing=south,wall=nether_bricks": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_nether_bricks",
+   "y": 180
+  },
+  "facing=west,wall=nether_bricks": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_nether_bricks",
+   "y": 270
+  },
+  "facing=north,wall=blackstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_blackstone"
+  },
+  "facing=east,wall=blackstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_blackstone",
+   "y": 90
+  },
+  "facing=south,wall=blackstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_blackstone",
+   "y": 180
+  },
+  "facing=west,wall=blackstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_blackstone",
+   "y": 270
+  },
+  "facing=north,wall=basalt": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_basalt"
+  },
+  "facing=east,wall=basalt": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_basalt",
+   "y": 90
+  },
+  "facing=south,wall=basalt": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_basalt",
+   "y": 180
+  },
+  "facing=west,wall=basalt": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_basalt",
+   "y": 270
+  },
+  "facing=north,wall=quartz": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_quartz"
+  },
+  "facing=east,wall=quartz": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_quartz",
+   "y": 90
+  },
+  "facing=south,wall=quartz": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_quartz",
+   "y": 180
+  },
+  "facing=west,wall=quartz": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_quartz",
+   "y": 270
+  },
+  "facing=north,wall=dripstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_dripstone"
+  },
+  "facing=east,wall=dripstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_dripstone",
+   "y": 90
+  },
+  "facing=south,wall=dripstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_dripstone",
+   "y": 180
+  },
+  "facing=west,wall=dripstone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_dripstone",
+   "y": 270
+  },
+  "facing=north,wall=amethyst": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_amethyst"
+  },
+  "facing=east,wall=amethyst": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_amethyst",
+   "y": 90
+  },
+  "facing=south,wall=amethyst": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_amethyst",
+   "y": 180
+  },
+  "facing=west,wall=amethyst": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_amethyst",
+   "y": 270
+  },
+  "facing=north,wall=prismarine": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_prismarine"
+  },
+  "facing=east,wall=prismarine": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_prismarine",
+   "y": 90
+  },
+  "facing=south,wall=prismarine": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_prismarine",
+   "y": 180
+  },
+  "facing=west,wall=prismarine": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_prismarine",
+   "y": 270
+  },
+  "facing=north,wall=gilded": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_gilded"
+  },
+  "facing=east,wall=gilded": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_gilded",
+   "y": 90
+  },
+  "facing=south,wall=gilded": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_gilded",
+   "y": 180
+  },
+  "facing=west,wall=gilded": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_gilded",
+   "y": 270
+  },
+  "facing=north,wall=obsidian": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_obsidian"
+  },
+  "facing=east,wall=obsidian": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_obsidian",
+   "y": 90
+  },
+  "facing=south,wall=obsidian": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_obsidian",
+   "y": 180
+  },
+  "facing=west,wall=obsidian": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_obsidian",
+   "y": 270
+  },
+  "facing=north,wall=magma": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_magma"
+  },
+  "facing=east,wall=magma": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_magma",
+   "y": 90
+  },
+  "facing=south,wall=magma": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_magma",
+   "y": 180
+  },
+  "facing=west,wall=magma": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_magma",
+   "y": 270
+  },
+  "facing=north,wall=end_stone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_end_stone"
+  },
+  "facing=east,wall=end_stone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_end_stone",
+   "y": 90
+  },
+  "facing=south,wall=end_stone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_end_stone",
+   "y": 180
+  },
+  "facing=west,wall=end_stone": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_end_stone",
+   "y": 270
+  },
+  "facing=north,wall=netherite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_netherite"
+  },
+  "facing=east,wall=netherite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_netherite",
+   "y": 90
+  },
+  "facing=south,wall=netherite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_netherite",
+   "y": 180
+  },
+  "facing=west,wall=netherite": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_netherite",
+   "y": 270
+  },
+  "facing=north,wall=sculk": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_sculk"
+  },
+  "facing=east,wall=sculk": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_sculk",
+   "y": 90
+  },
+  "facing=south,wall=sculk": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_sculk",
+   "y": 180
+  },
+  "facing=west,wall=sculk": {
+   "model": "relicforge:block/kiln/stone/kiln_drain_sculk",
    "y": 270
   }
  }
